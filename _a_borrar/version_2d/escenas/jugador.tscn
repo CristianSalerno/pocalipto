@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/jugador.gd" id="1_jpodt"]
+[ext_resource type="Texture2D" path="res://assets/personaje/superviviente.png" id="2_njcx7"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_xutah"]
+
+[sub_resource type="Gradient" id="Gradient_ovq70"]
+offsets = PackedFloat32Array(0, 1, 0.55)
+colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 0, 0.7, 0.7, 0.7, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_as36m"]
+gradient = SubResource("Gradient_ovq70")
+width = 512
+height = 512
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[node name="Jugador" type="CharacterBody2D" unique_id=1748705000]
+motion_mode = 1
+script = ExtResource("1_jpodt")
+
+[node name="Colision" type="CollisionShape2D" parent="." unique_id=979922997]
+shape = SubResource("CircleShape2D_xutah")
+
+[node name="Cuerpo" type="Node2D" parent="." unique_id=2086638213]
+
+[node name="Sprite" type="Sprite2D" parent="Cuerpo" unique_id=995963514]
+texture_filter = 1
+texture = ExtResource("2_njcx7")
+hframes = 13
+
+[node name="Camara" type="Camera2D" parent="." unique_id=1930762885]
+zoom = Vector2(2, 2)
+position_smoothing_enabled = true
+position_smoothing_speed = 8.0
+
+[node name="Luz" type="PointLight2D" parent="." unique_id=769010322]
+color = Color(1, 0.86, 0.62, 1)
+energy = 1.3
+range_item_cull_mask = 3
+shadow_enabled = true
+shadow_filter = 1
+shadow_filter_smooth = 2.0
+texture = SubResource("GradientTexture2D_as36m")
+texture_scale = 0.625

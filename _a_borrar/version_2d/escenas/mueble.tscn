@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/mueble.gd" id="1_4aonu"]
+
+[node name="Mueble" type="StaticBody2D" unique_id=517118686]
+script = ExtResource("1_4aonu")

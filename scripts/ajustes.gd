@@ -1,0 +1,127 @@
+extends Node
+## Ajustes del juego: volumen, pantalla completa, calidad gráfica, hora de inicio,
+## duración del día y tipo de mapa.
+## Está siempre cargado (es un "autoload" llamado Ajustes, ver project.godot),
+## así que el menú principal, el menú de pausa y el reloj pueden leerlo.
+## Se guardan en el ordenador de quien juega (user://ajustes.cfg), así que
+## se recuerdan aunque cierres el juego.
+
+const ARCHIVO := "user://ajustes.cfg"
+const Mando = preload("res://scripts/mando.gd")
+
+## Volumen general, de 0.0 (silencio) a 1.0 (máximo).
+var volumen := 0.8
+var pantalla_completa := false
+## Hora a la que empieza cada partida nueva (16 = las 16:00).
+var hora_inicio := 16
+## Calidad alta: sombras suaves en esquinas, desenfoque de lejos, más hierba y sombras de farolas.
+## Calidad baja: para ordenadores más justos.
+var calidad_alta := true
+## Partida nueva con la intro en bici y el tutorial (las pruebas automáticas la quitan)
+var intro := OS.get_environment("POCALIPTO_SIN_INTRO") == ""
+## Duración de un día entero: 0 = corto (8 min), 1 = normal (12 min), 2 = largo (24 min)
+var duracion_dia := 1
+const DURACIONES := ["Corto (8 min)", "Normal (12 min)", "Largo (24 min)"]
+const MINUTOS_POR_SEGUNDO := [3.0, 2.0, 1.0]  # minutos de juego por cada segundo real
+## true = un barrio nuevo en cada partida; false = siempre el mapa fijo de datos/mapa.gd
+var mapa_aleatorio := true
+## Lo pone el menú principal al pulsar "Continuar partida" (no se guarda en el archivo)
+var cargar_partida := false
+## true si lo último que se ha tocado es el mando (los avisos enseñan sus botones)
+var usando_mando := false
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS  # funciona también con el juego en pausa
+	_teclas_de_menu()
+	Mando.configurar()  # mando de PS5 y otros (ver scripts/mando.gd)
+	Input.joy_connection_changed.connect(_al_conectar_mando)
+	usando_mando = not Input.get_connected_joypads().is_empty()
+	cargar()
+	aplicar()
+
+
+## Pantalla completa en cualquier momento: F11, Alt+Intro o Cmd+Ctrl+F (la de los Mac).
+func _input(evento: InputEvent) -> void:
+	if Mando.es_del_mando(evento):
+		usando_mando = true
+	elif evento is InputEventKey or evento is InputEventMouseButton:
+		usando_mando = false
+	if not (evento is InputEventKey and evento.pressed and not evento.echo):
+		return
+	var tecla: InputEventKey = evento
+	var mac := tecla.keycode == KEY_F and tecla.meta_pressed and tecla.ctrl_pressed
+	var alt_intro := tecla.keycode == KEY_ENTER and tecla.alt_pressed
+	if tecla.keycode == KEY_F11 or mac or alt_intro:
+		pantalla_completa = not pantalla_completa
+		aplicar()
+		guardar()
+		get_viewport().set_input_as_handled()
+
+
+## Los menús se manejan con las flechas, pero también con WASD (arriba/abajo
+## para elegir, izquierda/derecha para cambiar un valor) y con E para aceptar.
+## Esc (o P) abre y cierra el menú de pausa.
+func _teclas_de_menu() -> void:
+	var extra := {
+		"ui_up": [KEY_W],
+		"ui_down": [KEY_S],
+		"ui_left": [KEY_A],
+		"ui_right": [KEY_D],
+		"ui_accept": [KEY_E],
+		"pausa": [KEY_ESCAPE, KEY_P],
+	}
+	for accion in extra:
+		if not InputMap.has_action(accion):
+			InputMap.add_action(accion)
+		for tecla in extra[accion]:
+			var evento := InputEventKey.new()
+			evento.physical_keycode = tecla
+			InputMap.action_add_event(accion, evento)
+
+
+## Pone en marcha los ajustes (sonido y ventana).
+func aplicar() -> void:
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volumen, 0.0001)))
+	AudioServer.set_bus_mute(0, volumen <= 0.001)
+	if DisplayServer.get_name() == "headless":
+		return  # sin ventana (pruebas automáticas)
+	var modo := DisplayServer.WINDOW_MODE_FULLSCREEN if pantalla_completa else DisplayServer.WINDOW_MODE_WINDOWED
+	if DisplayServer.window_get_mode() != modo:
+		DisplayServer.window_set_mode(modo)
+
+
+func guardar() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("sonido", "volumen", volumen)
+	cfg.set_value("pantalla", "pantalla_completa", pantalla_completa)
+	cfg.set_value("partida", "hora_inicio", hora_inicio)
+	cfg.set_value("pantalla", "calidad_alta", calidad_alta)
+	cfg.set_value("partida", "duracion_dia", duracion_dia)
+	cfg.set_value("partida", "mapa_aleatorio", mapa_aleatorio)
+	cfg.save(ARCHIVO)
+
+
+func cargar() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(ARCHIVO) != OK:
+		return  # primera vez: se quedan los valores de arriba
+	volumen = clampf(cfg.get_value("sonido", "volumen", volumen), 0.0, 1.0)
+	pantalla_completa = cfg.get_value("pantalla", "pantalla_completa", pantalla_completa)
+	hora_inicio = clampi(cfg.get_value("partida", "hora_inicio", hora_inicio), 0, 23)
+	calidad_alta = cfg.get_value("pantalla", "calidad_alta", calidad_alta)
+	duracion_dia = clampi(cfg.get_value("partida", "duracion_dia", duracion_dia), 0, 2)
+	mapa_aleatorio = cfg.get_value("partida", "mapa_aleatorio", mapa_aleatorio)
+
+
+## Minutos de juego que pasan por cada segundo real (según la duración del día elegida).
+func minutos_por_segundo() -> float:
+	return MINUTOS_POR_SEGUNDO[duracion_dia]
+
+
+## Se ha enchufado o quitado un mando: se avisa en la partida.
+func _al_conectar_mando(_id: int, conectado: bool) -> void:
+	usando_mando = conectado
+	var escena := get_tree().current_scene
+	if escena and escena.has_method("mostrar_mensaje"):
+		escena.mostrar_mensaje("Mando conectado  ·  Create: ver los botones" if conectado else "Mando desconectado", 3.0)

@@ -1,0 +1,3 @@
+Aquí está la versión 2D de Pocalipto (vista desde arriba), guardada el 10/12/2026
+al pasar el juego a 3D. Godot ignora esta carpeta (por el archivo .gdignore).
+Si ya no la necesitas, puedes borrar la carpeta _a_borrar entera.

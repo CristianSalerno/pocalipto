@@ -1,0 +1,79 @@
+extends Node3D
+## LUZ DE UNA HABITACIÓN: una lámpara colgada del techo y un interruptor en la pared,
+## junto a la puerta. Con E junto al interruptor se enciende o se apaga.
+## De noche, con la luz encendida, los infectados de fuera te ven desde más lejos.
+## Este nodo está en el interruptor; la lámpara va aparte, en el centro de la habitación.
+
+const Atrezo = preload("res://scripts/3d/atrezo.gd")
+const COLOR_LUZ := Color(1.0, 0.82, 0.58)  # luz cálida de bombilla
+
+var casillas := {}  # casillas de la habitación (Vector2i -> true)
+var clave := Vector2i.ZERO  # para guardar la partida
+var pos_lampara := Vector3.ZERO
+var alcance := 4.0
+var con_sombras := true
+var encendida := false
+var palanca: MeshInstance3D
+var bombilla: StandardMaterial3D
+var luz: OmniLight3D
+
+
+func configurar(p_casillas: Dictionary, p_clave: Vector2i, posicion: Vector3, giro: float, p_pos_lampara: Vector3, p_alcance: float, p_sombras: bool) -> void:
+	casillas = p_casillas
+	clave = p_clave
+	position = posicion
+	rotation.y = giro
+	pos_lampara = p_pos_lampara
+	alcance = p_alcance
+	con_sombras = p_sombras
+
+
+func _ready() -> void:
+	add_to_group("interactuables")
+	add_to_group("luces")
+	# Interruptor: placa blanca con una palanquita
+	var plastico := Atrezo.color(Color(0.88, 0.86, 0.8), 0.5)
+	Atrezo.caja(self, Vector3(0.08, 0.12, 0.015), Vector3(0, 0, 0), plastico)
+	palanca = Atrezo.caja(self, Vector3(0.025, 0.045, 0.02), Vector3(0, 0, 0.014), Atrezo.color(Color(0.7, 0.68, 0.62), 0.5))
+
+	# Lámpara en el centro de la habitación, colgando del techo
+	var lampara := Node3D.new()
+	lampara.top_level = true
+	add_child(lampara)
+	lampara.global_position = pos_lampara
+	var metal := Atrezo.color(Color(0.25, 0.25, 0.27), 0.5, 0.6)
+	Atrezo.cilindro(lampara, 0.006, 0.006, 0.25, Vector3(0, 1.675, 0), metal, Vector3.ZERO, 6)  # cable
+	Atrezo.cilindro(lampara, 0.05, 0.2, 0.13, Vector3(0, 1.5, 0), metal)  # pantalla
+	bombilla = StandardMaterial3D.new()
+	bombilla.albedo_color = Color(0.9, 0.88, 0.8)
+	bombilla.emission = COLOR_LUZ
+	Atrezo.esfera(lampara, 0.05, Vector3(0, 1.43, 0), bombilla)
+	luz = OmniLight3D.new()
+	luz.position = Vector3(0, 1.38, 0)
+	luz.light_color = COLOR_LUZ
+	luz.light_energy = 1.5
+	luz.omni_range = alcance
+	luz.omni_attenuation = 1.1
+	luz.shadow_enabled = con_sombras
+	lampara.add_child(luz)
+	_aplicar()
+
+
+func texto_accion() -> String:
+	return "apagar la luz" if encendida else "encender la luz"
+
+
+func usar(_principal) -> void:
+	alternar()
+
+
+func alternar() -> void:
+	encendida = not encendida
+	_aplicar()
+
+
+func _aplicar() -> void:
+	luz.visible = encendida
+	bombilla.emission_enabled = encendida
+	bombilla.emission_energy_multiplier = 4.0 if encendida else 0.0
+	palanca.rotation.x = -0.4 if encendida else 0.4  # la palanca sube o baja

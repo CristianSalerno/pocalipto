@@ -1,0 +1,176 @@
+extends Node
+## Escenas nuevas para el vídeo promocional v3 (se elige con la variable CLIP).
+## lluvia ácida, zona radiactiva, mutantes, modo libre (obra) y búnker de hormigón.
+var n := 0
+var clip := OS.get_environment("CLIP")
+var z = null
+var esc = null
+var monstruos := []
+
+func _ready():
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	process_priority = 1000  # después del mundo: así podemos mover la cámara a mano
+	Ajustes.mapa_aleatorio = false
+	Ajustes.intro = false
+	Ajustes.hora_inicio = {"acida": 15, "zona": 21, "mutante": 21, "obra": 12, "bunker3": 12, "geiger": 16}.get(clip, 15)
+
+func _zona(m, tipo):
+	for x in get_tree().get_nodes_in_group("zonas_radiactivas"):
+		if x.tipo == tipo: return x
+	return null
+
+func _process(_d):
+	n += 1
+	var m = get_tree().current_scene
+	if m == null or m.get("jugador") == null: return
+	var j = m.jugador
+	if n == 1:
+		for s in get_tree().get_nodes_in_group("supervivientes"): s.queue_free()
+	if n == 2:
+		# que no salgan la viñeta de la fábrica ni los rótulos de los sitios
+		m.vinetas_vistas.append("fabrica")
+		for x in ["vertedero", "cisterna", "crater"]: m.vinetas_vistas.append("zona_" + x)
+		for l in ["gasolinera", "granja", "pueblo"]: m.vinetas_vistas.append("lugar_" + l)
+		for c in m.hud.get_children():
+			if c is Control and c.get_child_count() > 0 and c.get_child(0) is ColorRect:
+				c.queue_free()
+		m.hud.etiqueta_ayuda.visible = false
+	if n >= 1:
+		m.hud.visible = clip in ["acida", "geiger"]
+	match clip:
+		"acida":
+			# Lluvia ácida en el barrio: corres a casa con el medidor chasqueando
+			if n == 2:
+				m.clima.poner("acida", 300)
+				for e in get_tree().get_nodes_in_group("enemigos"): e.queue_free()
+				j.global_position = Vector3(21.5, 0, 21.5)
+				j.mirando = 0.0
+				m.zoom = 0.85
+				m.supervivencia.radiacion = 46.0
+				Input.action_press("mover_arriba")
+				Input.action_press("correr")
+			if n == 70: Input.action_release("correr")
+			if n == 90: Input.action_release("mover_arriba")
+		"geiger":
+			# Te acercas andando al vertedero: el medidor se dispara
+			if n == 2:
+				z = _zona(m, "cisterna")
+				m.clima.poner("nublado", 300)
+				j.global_position = z.global_position + Vector3(-1.5, 0, -27)
+				j.mirando = PI
+				m.zoom = 1.0
+				m.mundo_grande.crear_todo_ya()
+				for e in get_tree().get_nodes_in_group("enemigos"): e.queue_free()
+				m.supervivencia.radiacion = 22.0
+				Input.action_press("mover_abajo")
+		"zona":
+			# Vuelta de cámara alrededor del vertedero al anochecer, con mutantes
+			if n == 2:
+				z = _zona(m, "vertedero")
+				m.clima.poner("despejado", 300)
+				j.global_position = z.global_position + Vector3(0, 0, 60)
+				m.mundo_grande.crear_todo_ya()
+				for e in get_tree().get_nodes_in_group("enemigos"):
+					if e.global_position.distance_to(z.global_position) < 40: e.queue_free()
+				for k in 3:
+					var e = m.crear_enemigo(z.global_position + Vector3(-4 + k * 4, 0, -2 + k), true)
+					monstruos.append(e)
+			if n > 2:
+				var a = 0.5 + n / 90.0 * 0.5
+				m.camara.fov = 55
+				m.camara.global_position = z.global_position + Vector3(cos(a) * 13, 3.2 - n * 0.008, sin(a) * 13)
+				m.camara.look_at(z.global_position + Vector3(0, 0.9, 0))
+				m.camara.keep_aspect = Camera3D.KEEP_HEIGHT
+		"mutante":
+			# De noche, en primera persona con la pistola: un mutante viene a por ti
+			if n == 2:
+				z = _zona(m, "crater")
+				m.clima.poner("despejado", 300)
+				j.global_position = z.global_position + Vector3(0, 0, 14)
+				j.mirando = 0.0
+				m.mundo_grande.crear_todo_ya()
+				for e in get_tree().get_nodes_in_group("enemigos"): e.queue_free()
+				m.lleva_linterna = true
+				m.alternar_pistola()
+				for k in 2:
+					var e = m.crear_enemigo(j.global_position + Vector3(-1.2 + k * 2.6, 0, -9 - k * 2.5), true)
+					e.set_meta("de_zona", true)
+					e.estado = "perseguir"
+					monstruos.append(e)
+			if n > 2:
+				# Cámara baja detrás del hombro, mirando a los mutantes que se acercan
+				m.camara.keep_aspect = Camera3D.KEEP_HEIGHT
+				m.camara.fov = 58
+				j.mirando = 0.0
+				j.modelo.rotation.y = 0.0
+				var k = n / 135.0
+				m.camara.global_position = j.global_position + Vector3(0.9 - k * 0.5, 1.75, 2.6 - k * 0.6)
+				m.camara.look_at(j.global_position + Vector3(0, 1.2, -7.0))
+			if n > 70 and n % 18 == 0 and m.espera_disparo <= 0.0:
+				m.disparar()
+		"obra":
+			# Modo libre: el plano del búnker en azul y, a mitad, se construye todo de golpe
+			if n == 2:
+				m.clima.poner("despejado", 300)
+				for e in get_tree().get_nodes_in_group("enemigos"): e.queue_free()
+				m.mochila.infinito = true
+				j.global_position = Vector3(44.5, 0, 6.5)
+				m.construccion.alternar_libre()
+				var ml = m.construccion.modo_libre
+				ml.giro = 1  # el plano en vertical (cabe mejor en el vídeo)
+				var base := Vector2i(52, 9)
+				var its = ml._items_plano(1, base)
+				var k := 0
+				while ml._problema_plano(its) != "" and k < 30:
+					base += Vector2i(1, 1)
+					its = ml._items_plano(1, base)
+					k += 1
+				ml._anadir(its)
+				ml.foco = Vector3(base.x + 1.5, 0, base.y - 3.5)
+				m.zoom = 0.6
+				esc = base
+			if n == 60:
+				m.construccion.modo_libre.construir_todo()
+				var e2 = null
+				for c in get_tree().get_nodes_in_group("construcciones"):
+					if c.pieza == "escotilla": e2 = c
+				if e2: e2.usar(m)
+				m.construccion.modo_libre.foco = Vector3(esc.x + 1.5, -12, esc.y - 3.5)
+				m.zoom = 0.6
+			if n > 2:
+				m.camara.keep_aspect = Camera3D.KEEP_WIDTH
+				m.hud.visible = false
+		"bunker3":
+			# Paseo en primera persona por el búnker de hormigón (plano mediano)
+			if n == 2:
+				m.clima.poner("despejado", 300)
+				for e in get_tree().get_nodes_in_group("enemigos"): e.queue_free()
+				m.mochila.infinito = true
+				m.construccion.alternar_libre()
+				var ml = m.construccion.modo_libre
+				var base := Vector2i(52, 9)
+				var its = ml._items_plano(1, base)
+				var k := 0
+				while ml._problema_plano(its) != "" and k < 30:
+					base += Vector2i(1, 1)
+					its = ml._items_plano(1, base)
+					k += 1
+				ml._anadir(its)
+				ml.construir_todo()
+				m.construccion.alternar_libre()
+				for c in get_tree().get_nodes_in_group("construcciones"):
+					if c.pieza == "escotilla": esc = c
+				esc.usar(m)
+				for c in get_tree().get_nodes_in_group("construcciones"):
+					if c.pieza == "puerta_blindada": c.usar(m)
+				j.global_position = Vector3(esc.casilla.x - 1.5, -12, esc.casilla.y - 0.5)
+				j.mirando = PI / 2.0 - 0.2
+				j.modelo.rotation.y = j.mirando
+				m.cambiar_vista()
+				m.mochila.infinito = false
+			if n > 2:
+				m.camara.keep_aspect = Camera3D.KEEP_HEIGHT
+				# avanza despacio hacia el dormitorio girando un poco
+				j.global_position.x -= 0.035
+				j.mirando += 0.0025
+				j.modelo.rotation.y = j.mirando

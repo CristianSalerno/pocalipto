@@ -1,0 +1,816 @@
+extends Node3D
+## MUNDO GRANDE (unos 10 × 10 km): el barrio está en el centro y alrededor hay campo abierto
+## que se va creando a trozos ("parcelas" de 64 × 64 m) según te mueves, y se borra al alejarte.
+## Siempre sale igual para el mismo número de mapa.
+##
+## Biomas (zonas):
+##   - bosque: pinos y árboles muy juntos, suelo oscuro
+##   - pradera: hierba, algún árbol suelto, arbustos y rocas
+##   - campo de cultivo: hileras amarillas, sin árboles
+##   - secarral: tierra seca, árboles muertos y rocas
+##   - lago: agua (no se puede entrar)
+## Además hay carreteras que salen del barrio (las del mapa) y siguen kilómetros, con coches
+## abandonados y cabañas en ruinas por el camino.
+## Los árboles del bosque también se pueden talar (E).
+
+const TAM := 64.0  # metros de cada parcela
+const RADIO := 4  # parcelas que se ven alrededor (4 → 9 × 9 parcelas, unos 600 m)
+const RADIO_FISICA := 1  # parcelas con choques (árboles, agua, cabañas)
+const MEDIO_MUNDO := 5000.0  # 5 km hacia cada lado desde el centro del barrio
+const ANCHO_CARRETERA := 7.0
+
+var mundo: Node  # el mundo del barrio (mundo_3d.gd)
+var semilla := 1
+var centro := Vector3.ZERO  # centro del barrio
+var barrio := Rect2()  # zona del barrio (ahí no se crea campo)
+var carreteras_x: Array[float] = []  # carreteras que van de oeste a este (su z)
+var carreteras_z: Array[float] = []  # carreteras que van de norte a sur (su x)
+var parcelas := {}  # Vector2i -> Node3D
+var gente := {}  # Vector2i -> infectados y supervivientes que salieron en esa parcela
+const INFECTADOS_CAMPO_MAX := 18  # como mucho, a la vez, por el campo
+var con_fisica := {}  # Vector2i -> Node3D (los choques de esa parcela)
+var arboles_talados := {}  # "x,z" -> true (para que no vuelvan a salir)
+var reservas: Array[Rect2] = []  # zonas sin árboles (la fábrica...)
+var bosques: Array[Rect2] = []  # zonas que siempre son bosque (el camino de la bici)
+var camino: PackedVector2Array = []  # sendero de tierra (x, z) por el bosque
+var _ruido_bioma := FastNoiseLite.new()
+var _ruido_humedad := FastNoiseLite.new()
+var _ruido_detalle := FastNoiseLite.new()
+var _ultima := Vector2i(999999, 999999)
+var _pendientes: Array[Vector2i] = []
+var _mallas := {}
+var _arriba := false
+var _materiales_arbol: Array[StandardMaterial3D] = []
+var _cache := {}  # lo que hay en cada parcela (para no calcularlo dos veces)
+var _mat_suelo: StandardMaterial3D
+var _mat_agua: StandardMaterial3D
+var _mat_asfalto: Material
+var _mat_raya: StandardMaterial3D
+var _mat_madera: Material
+var _mat_teja: Material
+
+
+func configurar(p_mundo: Node, p_semilla: int, tam_barrio: Vector2i) -> void:
+	mundo = p_mundo
+	semilla = p_semilla
+	barrio = Rect2(-2, -2, tam_barrio.x + 4, tam_barrio.y + 4)
+	centro = Vector3(tam_barrio.x / 2.0, 0, tam_barrio.y / 2.0)
+	_ruido_bioma.seed = semilla
+	_ruido_bioma.frequency = 0.0022
+	_ruido_bioma.fractal_octaves = 3
+	_ruido_humedad.seed = semilla + 11
+	_ruido_humedad.frequency = 0.0016
+	_ruido_detalle.seed = semilla + 23
+	_ruido_detalle.frequency = 0.05
+	_materiales()
+	_mallas_de_arboles()
+	_buscar_carreteras(tam_barrio)
+	_crear_bordes()
+
+
+func _materiales() -> void:
+	var Atrezo = load("res://scripts/3d/atrezo.gd")
+	_mat_suelo = Atrezo.mat("hierba", Color.WHITE, 0.22, true).duplicate()
+	_mat_suelo.vertex_color_use_as_albedo = true  # cada bioma tiñe la hierba de su color
+	_mat_suelo.vertex_color_is_srgb = true
+	_mat_agua = StandardMaterial3D.new()
+	_mat_agua.albedo_color = Color(0.16, 0.3, 0.34, 0.9)
+	_mat_agua.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_mat_agua.metallic = 0.15
+	_mat_agua.roughness = 0.04
+	_mat_agua.metallic_specular = 0.9
+	_mat_agua.rim_enabled = true
+	_mat_agua.rim = 0.6
+	_mat_agua.rim_tint = 0.8
+	_mat_asfalto = Atrezo.mat("asfalto", Color.WHITE, 0.25, true) if ResourceLoader.exists("res://assets/texturas/asfalto.png") else Atrezo.color(Color(0.18, 0.18, 0.19), 0.9)
+	_mat_raya = StandardMaterial3D.new()
+	_mat_raya.albedo_color = Color(0.85, 0.75, 0.4)
+	_mat_madera = Atrezo.color(Color(0.36, 0.27, 0.19), 0.95)
+	_mat_teja = Atrezo.color(Color(0.25, 0.2, 0.18), 0.9)
+
+
+## Las carreteras del barrio que llegan al borde siguen por el campo.
+func _buscar_carreteras(tam: Vector2i) -> void:
+	var mapa: Array = mundo.MAPA
+	for y in mapa.size():
+		var fila: String = mapa[y]
+		if fila.length() > 0 and (fila[0] == "=" or fila[fila.length() - 1] == "="):
+			if carreteras_x.is_empty() or absf(carreteras_x[-1] - (y + 0.5)) > 1.5:
+				carreteras_x.append(y + 0.5)
+	for x in tam.x:
+		var arriba: String = mapa[0][x] if x < mapa[0].length() else " "
+		var abajo: String = mapa[mapa.size() - 1][x] if x < mapa[mapa.size() - 1].length() else " "
+		if arriba == "=" or abajo == "=":
+			if carreteras_z.is_empty() or absf(carreteras_z[-1] - (x + 0.5)) > 1.5:
+				carreteras_z.append(x + 0.5)
+	# Si el barrio no tiene ninguna, una carretera de este a oeste por el sur
+	if carreteras_x.is_empty():
+		carreteras_x.append(tam.y + 8.5)
+	# Y siempre una que va hacia el norte, por si acaso
+	if carreteras_z.is_empty():
+		carreteras_z.append(tam.x + 30.5)
+	# Centro de cada carretera: las de varias filas se juntan en una
+	for i in carreteras_x.size():
+		carreteras_x[i] = _centro_carretera_fila(carreteras_x[i], mapa)
+
+
+func _centro_carretera_fila(z: float, mapa: Array) -> float:
+	var y := floori(z)
+	var arriba := y
+	var abajo := y
+	while arriba > 0 and _letra(mapa, 0, arriba - 1) == "=":
+		arriba -= 1
+	while abajo < mapa.size() - 1 and _letra(mapa, 0, abajo + 1) == "=":
+		abajo += 1
+	return (arriba + abajo + 1) / 2.0
+
+
+func _letra(mapa: Array, x: int, y: int) -> String:
+	if y < 0 or y >= mapa.size():
+		return " "
+	var fila: String = mapa[y]
+	return fila[x] if x < fila.length() else " "
+
+
+## Paredes invisibles al final del mundo (a 5 km del barrio).
+func _crear_bordes() -> void:
+	for lado in 4:
+		var limite := StaticBody3D.new()
+		var forma := CollisionShape3D.new()
+		var caja := BoxShape3D.new()
+		var horizontal := lado < 2
+		caja.size = Vector3(MEDIO_MUNDO * 2.0 + 2.0, 6, 1) if horizontal else Vector3(1, 6, MEDIO_MUNDO * 2.0 + 2.0)
+		forma.shape = caja
+		limite.add_child(forma)
+		var signo := -1.0 if lado % 2 == 0 else 1.0
+		limite.position = centro + (Vector3(0, 3, signo * MEDIO_MUNDO) if horizontal else Vector3(signo * MEDIO_MUNDO, 3, 0))
+		add_child(limite)
+
+
+# ---------------------------------------------------------------- qué hay en cada sitio
+
+## El bioma de un punto: "bosque", "pradera", "campo", "secarral" o "lago".
+func bioma(x: float, z: float) -> String:
+	for r in bosques:
+		if r.has_point(Vector2(x, z)):
+			return "bosque"
+	var lejos := Vector2(x - centro.x, z - centro.z).length()
+	var b := _ruido_bioma.get_noise_2d(x, z)
+	var h := _ruido_humedad.get_noise_2d(x, z)
+	if lejos < 70.0:
+		b *= lejos / 70.0  # alrededor del barrio, campo abierto
+	if b < -0.42 and lejos > 120.0:
+		return "lago"
+	if b > 0.18:
+		return "bosque"
+	if h < -0.25:
+		return "secarral"
+	if h > 0.22 and b < 0.05:
+		return "campo"
+	return "pradera"
+
+
+func _color_bioma(nombre: String, x: float, z: float) -> Color:
+	var d := _ruido_detalle.get_noise_2d(x, z) * 0.08
+	match nombre:
+		"bosque": return Color(0.55 + d, 0.62 + d, 0.42 + d)
+		"campo":
+			var hilera := 0.06 if fmod(absf(x), 3.0) < 1.2 else 0.0  # surcos
+			return Color(1.15 + d - hilera, 1.0 + d - hilera, 0.55 + d)
+		"secarral": return Color(1.05 + d, 0.88 + d, 0.7 + d)
+		"lago": return Color(0.9, 0.82, 0.62)  # orilla de arena
+	if _ruido_bioma.get_noise_2d(x, z) < -0.36 and Vector2(x - centro.x, z - centro.z).length() > 120.0:
+		return Color(1.05 + d, 0.95 + d, 0.72 + d)  # cerca del lago: arena y barro
+	return Color(1.0 + d, 1.0 + d, 0.92 + d)
+
+
+func en_carretera(x: float, z: float, margen := 0.0) -> bool:
+	for cz in carreteras_x:
+		if absf(z - cz) < ANCHO_CARRETERA / 2.0 + margen:
+			return true
+	for cx in carreteras_z:
+		if absf(x - cx) < ANCHO_CARRETERA / 2.0 + margen:
+			return true
+	return false
+
+
+# ---------------------------------------------------------------- crear y borrar parcelas
+
+func _process(_delta: float) -> void:
+	if mundo == null or mundo.jugador == null:
+		return
+	var p: Vector3 = mundo.jugador.global_position
+	var aqui := Vector2i(floori(p.x / TAM), floori(p.z / TAM))
+	if aqui != _ultima:
+		_ultima = aqui
+		_pendientes.clear()
+		# Las más cercanas primero
+		var lista: Array[Vector2i] = []
+		for dz in range(-RADIO, RADIO + 1):
+			for dx in range(-RADIO, RADIO + 1):
+				lista.append(aqui + Vector2i(dx, dz))
+		lista.sort_custom(func(a, b): return (a - aqui).length_squared() < (b - aqui).length_squared())
+		for c in lista:
+			if not parcelas.has(c) and _dentro_del_mundo(c):
+				_pendientes.append(c)
+		# Borrar las lejanas
+		for c in parcelas.keys():
+			if absi(c.x - aqui.x) > RADIO + 1 or absi(c.y - aqui.y) > RADIO + 1:
+				parcelas[c].queue_free()
+				parcelas.erase(c)
+				_quitar_gente(c)
+		for c in con_fisica.keys():
+			if absi(c.x - aqui.x) > RADIO_FISICA or absi(c.y - aqui.y) > RADIO_FISICA:
+				con_fisica[c].queue_free()
+				con_fisica.erase(c)
+		for dz in range(-RADIO_FISICA, RADIO_FISICA + 1):
+			for dx in range(-RADIO_FISICA, RADIO_FISICA + 1):
+				var c := aqui + Vector2i(dx, dz)
+				if not con_fisica.has(c) and _dentro_del_mundo(c):
+					con_fisica[c] = _crear_fisica(c)
+	# Una o dos parcelas por fotograma, para que no dé tirones
+	for i in 2:
+		if _pendientes.is_empty():
+			break
+		var c: Vector2i = _pendientes.pop_front()
+		if not parcelas.has(c):
+			parcelas[c] = _crear_parcela(c)
+
+
+func _dentro_del_mundo(c: Vector2i) -> bool:
+	var medio := Vector2((c.x + 0.5) * TAM - centro.x, (c.y + 0.5) * TAM - centro.z)
+	return absf(medio.x) < MEDIO_MUNDO + TAM and absf(medio.y) < MEDIO_MUNDO + TAM
+
+
+## Crea todo ya (sin esperar a los fotogramas): para las pruebas y al empezar.
+func crear_todo_ya() -> void:
+	_process(0.0)
+	while not _pendientes.is_empty():
+		var c: Vector2i = _pendientes.pop_front()
+		if not parcelas.has(c):
+			parcelas[c] = _crear_parcela(c)
+
+
+func _azar_de(c: Vector2i, extra := 0) -> RandomNumberGenerator:
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = hash(Vector3i(c.x, c.y, semilla + extra))
+	return rnd
+
+
+## Árboles, piedras, cabañas... de una parcela (siempre los mismos).
+func _cosas_de(c: Vector2i) -> Dictionary:
+	if _cache.has(c):
+		return _cache[c]
+	if _cache.size() > 400:
+		_cache.clear()
+	var rnd := _azar_de(c)
+	var cosas := {"pino": [], "arbol": [], "muerto": [], "arbusto": [], "roca": [], "cabana": [], "coche": []}
+	var origen := Vector2(c.x * TAM, c.y * TAM)
+	var paso := 3.2
+	var y := 0.0
+	while y < TAM:
+		var x := 0.0
+		while x < TAM:
+			var px := origen.x + x + rnd.randf_range(0.0, paso)
+			var pz := origen.y + y + rnd.randf_range(0.0, paso)
+			x += paso
+			if barrio.grow(6.0).has_point(Vector2(px, pz)) or en_carretera(px, pz, 2.5) or _reservado(px, pz) or _en_camino(px, pz, 2.6):
+				continue
+			if arboles_talados.has("%d,%d" % [roundi(px * 10), roundi(pz * 10)]):
+				continue
+			var b := bioma(px, pz)
+			var tirada := rnd.randf()
+			var punto := Vector3(px, 0, pz)
+			match b:
+				"bosque":
+					if tirada < 0.42:
+						cosas["pino" if rnd.randf() < 0.65 else "arbol"].append(punto)
+					elif tirada < 0.5:
+						cosas["arbusto"].append(punto)
+				"pradera":
+					if tirada < 0.025:
+						cosas["arbol"].append(punto)
+					elif tirada < 0.07:
+						cosas["arbusto"].append(punto)
+					elif tirada < 0.08:
+						cosas["roca"].append(punto)
+				"secarral":
+					if tirada < 0.02:
+						cosas["muerto"].append(punto)
+					elif tirada < 0.04:
+						cosas["roca"].append(punto)
+				"campo":
+					pass
+		y += paso
+	# Una cabaña en ruinas de vez en cuando (no en bosque cerrado ni en el lago)
+	var sitio := origen + Vector2(rnd.randf_range(12, TAM - 12), rnd.randf_range(12, TAM - 12))
+	if rnd.randf() < 0.18 and bioma(sitio.x, sitio.y) in ["pradera", "secarral", "campo"] and not en_carretera(sitio.x, sitio.y, 6.0) and not barrio.grow(20).has_point(sitio) and not _reservado(sitio.x, sitio.y, 10.0):
+		cosas["cabana"].append([Vector3(sitio.x, 0, sitio.y), rnd.randf_range(0, TAU)])
+	# Coches abandonados en el arcén
+	for cz in carreteras_x:
+		if cz >= origen.y and cz < origen.y + TAM and rnd.randf() < 0.22:
+			var cx := origen.x + rnd.randf_range(8, TAM - 8)
+			if not barrio.grow(12).has_point(Vector2(cx, cz)) and not _reservado(cx, cz, 6.0):
+				cosas["coche"].append([Vector3(cx, 0, cz + (ANCHO_CARRETERA / 2.0 - 1.2) * (1 if rnd.randf() < 0.5 else -1)), -PI / 2.0 + rnd.randf_range(-0.25, 0.25)])
+	_cache[c] = cosas
+	return cosas
+
+
+func _crear_parcela(c: Vector2i) -> Node3D:
+	var nodo := Node3D.new()
+	nodo.name = "Parcela_%d_%d" % [c.x, c.y]
+	add_child(nodo)
+	var origen := Vector3(c.x * TAM, 0, c.y * TAM)
+	_crear_suelo(nodo, origen)
+	_crear_agua(nodo, origen, c)
+	_crear_carreteras(nodo, origen)
+	var cosas := _cosas_de(c)
+	var rnd := _azar_de(c, 5)
+	for tipo in ["pino", "arbol", "muerto", "arbusto", "roca"]:
+		var lista: Array = cosas[tipo]
+		if lista.is_empty():
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = _mallas[tipo]
+		mm.instance_count = lista.size()
+		for i in lista.size():
+			var esc := rnd.randf_range(0.8, 1.3)
+			var t := Transform3D(Basis(Vector3.UP, rnd.randf_range(0, TAU)).scaled(Vector3.ONE * esc), lista[i])
+			mm.set_instance_transform(i, t)
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tipo != "arbusto" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.visibility_range_end = TAM * (RADIO + 0.5)
+		nodo.add_child(mmi)
+	for cabana in cosas["cabana"]:
+		_crear_cabana(nodo, cabana[0], cabana[1])
+	_poner_gente(c, origen)
+	# Los coches abandonados se quedan aunque te alejes (por si te llevas uno)
+	for coche in cosas["coche"]:
+		var clave := "coche_%d_%d" % [roundi(coche[0].x), roundi(coche[0].z)]
+		if not mundo.has_node(clave):
+			var v: Node3D = mundo.crear_coche(coche[0], coche[1], Vector2i(roundi(coche[0].x), roundi(coche[0].z)), true)
+			v.name = clave
+	return nodo
+
+
+func _crear_suelo(nodo: Node3D, origen: Vector3) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 16
+	var paso := TAM / n
+	for j in n:
+		for i in n:
+			var esquinas := [Vector2(i, j), Vector2(i + 1, j), Vector2(i, j + 1), Vector2(i + 1, j), Vector2(i + 1, j + 1), Vector2(i, j + 1)]
+			for e in esquinas:
+				var x: float = origen.x + e.x * paso
+				var z: float = origen.z + e.y * paso
+				st.set_color(_color_bioma(bioma(x, z), x, z))
+				st.set_normal(Vector3.UP)
+				st.set_uv(Vector2(x, z) * 0.22)
+				st.add_vertex(Vector3(x, -0.04, z))
+	st.index()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = _mat_suelo
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	nodo.add_child(mi)
+
+
+func _celdas_de_agua(origen: Vector3) -> Array:
+	var celdas := []
+	var n := 16
+	var paso := TAM / n
+	for j in n:
+		for i in n:
+			var x := origen.x + (i + 0.5) * paso
+			var z := origen.z + (j + 0.5) * paso
+			if bioma(x, z) == "lago":
+				celdas.append(Rect2(origen.x + i * paso, origen.z + j * paso, paso, paso))
+	return celdas
+
+
+func _crear_agua(nodo: Node3D, origen: Vector3, _c: Vector2i) -> void:
+	var celdas := _celdas_de_agua(origen)
+	if celdas.is_empty():
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for r in celdas:
+		var a := Vector3(r.position.x, 0.03, r.position.y)
+		var b := a + Vector3(r.size.x, 0, 0)
+		var d := a + Vector3(0, 0, r.size.y)
+		var e := a + Vector3(r.size.x, 0, r.size.y)
+		for v in [a, b, d, b, e, d]:
+			st.set_normal(Vector3.UP)
+			st.add_vertex(v)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = _mat_agua
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	nodo.add_child(mi)
+
+
+func _crear_carreteras(nodo: Node3D, origen: Vector3) -> void:
+	for cz in carreteras_x:
+		if cz + ANCHO_CARRETERA < origen.z or cz - ANCHO_CARRETERA > origen.z + TAM:
+			continue
+		var tramo := Rect2(origen.x, cz - ANCHO_CARRETERA / 2.0, TAM, ANCHO_CARRETERA)
+		_tramo(nodo, tramo, true)
+	for cx in carreteras_z:
+		if cx + ANCHO_CARRETERA < origen.x or cx - ANCHO_CARRETERA > origen.x + TAM:
+			continue
+		var tramo := Rect2(cx - ANCHO_CARRETERA / 2.0, origen.z, ANCHO_CARRETERA, TAM)
+		_tramo(nodo, tramo, false)
+
+
+## Un trozo de carretera (sin pisar el barrio, que ya tiene la suya) con la raya del medio.
+func _tramo(nodo: Node3D, r: Rect2, este_oeste: bool) -> void:
+	var dentro := barrio.intersection(r)
+	var trozos := [r]
+	if dentro.has_area():
+		trozos = []
+		if este_oeste:
+			if dentro.position.x > r.position.x:
+				trozos.append(Rect2(r.position.x, r.position.y, dentro.position.x - r.position.x, r.size.y))
+			if dentro.end.x < r.end.x:
+				trozos.append(Rect2(dentro.end.x, r.position.y, r.end.x - dentro.end.x, r.size.y))
+		else:
+			if dentro.position.y > r.position.y:
+				trozos.append(Rect2(r.position.x, r.position.y, r.size.x, dentro.position.y - r.position.y))
+			if dentro.end.y < r.end.y:
+				trozos.append(Rect2(r.position.x, dentro.end.y, r.size.x, r.end.y - dentro.end.y))
+	for t in trozos:
+		if t.size.x <= 0.01 or t.size.y <= 0.01:
+			continue
+		var mi := MeshInstance3D.new()
+		var plano := PlaneMesh.new()
+		plano.size = t.size
+		mi.mesh = plano
+		mi.material_override = _mat_asfalto
+		mi.position = Vector3(t.get_center().x, 0.0, t.get_center().y)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		nodo.add_child(mi)
+		# Raya discontinua
+		var largo: float = t.size.x if este_oeste else t.size.y
+		var k := 0.0
+		while k + 3.0 < largo:
+			var raya := MeshInstance3D.new()
+			var pr := PlaneMesh.new()
+			pr.size = Vector2(3.0, 0.15) if este_oeste else Vector2(0.15, 3.0)
+			raya.mesh = pr
+			raya.material_override = _mat_raya
+			raya.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			raya.position = Vector3(t.position.x + k + 1.5, 0.01, t.get_center().y) if este_oeste else Vector3(t.get_center().x, 0.01, t.position.y + k + 1.5)
+			nodo.add_child(raya)
+			k += 7.0
+
+
+## Cabaña en ruinas: cuatro paredes de tablas (una a medias) y un tejado hundido.
+func _crear_cabana(nodo: Node3D, pos: Vector3, giro: float) -> void:
+	var Atrezo = load("res://scripts/3d/atrezo.gd")
+	var r := Node3D.new()
+	r.position = pos
+	r.rotation.y = giro
+	nodo.add_child(r)
+	Atrezo.caja(r, Vector3(5, 2.4, 0.15), Vector3(0, 1.2, -2), _mat_madera)
+	Atrezo.caja(r, Vector3(0.15, 2.4, 4), Vector3(-2.5, 1.2, 0), _mat_madera)
+	Atrezo.caja(r, Vector3(0.15, 1.3, 4), Vector3(2.5, 0.65, 0), _mat_madera)
+	Atrezo.caja(r, Vector3(2.2, 2.4, 0.15), Vector3(-1.4, 1.2, 2), _mat_madera)
+	Atrezo.caja(r, Vector3(5.4, 0.1, 2.6), Vector3(-0.3, 2.45, -0.7), _mat_teja, Vector3(0.25, 0, 0.12))
+
+
+# ---------------------------------------------------------------- choques (solo cerca)
+
+func _crear_fisica(c: Vector2i) -> Node3D:
+	var cuerpo := StaticBody3D.new()
+	add_child(cuerpo)
+	var cosas := _cosas_de(c)
+	for tipo in ["pino", "arbol", "muerto"]:
+		for p in cosas[tipo]:
+			var forma := CollisionShape3D.new()
+			var cil := CylinderShape3D.new()
+			cil.radius = 0.3
+			cil.height = 3.0
+			forma.shape = cil
+			forma.position = p + Vector3(0, 1.5, 0)
+			cuerpo.add_child(forma)
+	for cabana in cosas["cabana"]:
+		var base := Transform3D(Basis(Vector3.UP, cabana[1]), cabana[0])
+		for pared in [[Vector3(5, 2.4, 0.2), Vector3(0, 1.2, -2)], [Vector3(0.2, 2.4, 4), Vector3(-2.5, 1.2, 0)], [Vector3(0.2, 1.3, 4), Vector3(2.5, 0.65, 0)], [Vector3(2.2, 2.4, 0.2), Vector3(-1.4, 1.2, 2)]]:
+			var forma := CollisionShape3D.new()
+			var caja := BoxShape3D.new()
+			caja.size = pared[0]
+			forma.shape = caja
+			forma.transform = base * Transform3D(Basis(), pared[1])
+			cuerpo.add_child(forma)
+	# El agua: no se puede entrar
+	for r in _celdas_de_agua(Vector3(c.x * TAM, 0, c.y * TAM)):
+		var forma := CollisionShape3D.new()
+		var caja := BoxShape3D.new()
+		caja.size = Vector3(r.size.x, 2, r.size.y)
+		forma.shape = caja
+		forma.position = Vector3(r.get_center().x, 1, r.get_center().y)
+		cuerpo.add_child(forma)
+	return cuerpo
+
+
+## El árbol del campo más cercano a un punto (para talarlo), o Vector3.INF.
+func arbol_cerca(p: Vector3, distancia: float) -> Vector3:
+	var c := Vector2i(floori(p.x / TAM), floori(p.z / TAM))
+	var mejor := Vector3.INF
+	var d_mejor := distancia
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var cosas := _cosas_de(c + Vector2i(dx, dz))
+			for tipo in ["pino", "arbol", "muerto"]:
+				for q in cosas[tipo]:
+					var d := Vector2(q.x - p.x, q.z - p.z).length()
+					if d < d_mejor:
+						d_mejor = d
+						mejor = q
+	return mejor
+
+
+## Talar un árbol del campo: desaparece (y no vuelve a salir) y se rehacen sus parcelas.
+func talar(q: Vector3) -> void:
+	arboles_talados["%d,%d" % [roundi(q.x * 10), roundi(q.z * 10)]] = true
+	var c := Vector2i(floori(q.x / TAM), floori(q.z / TAM))
+	_cache.erase(c)
+	if parcelas.has(c):
+		parcelas[c].queue_free()
+		parcelas[c] = _crear_parcela(c)
+	if con_fisica.has(c):
+		con_fisica[c].queue_free()
+		con_fisica[c] = _crear_fisica(c)
+
+
+# ---------------------------------------------------------------- mallas de los árboles
+
+func _mallas_de_arboles() -> void:
+	_mallas["pino"] = _malla_pino()
+	_mallas["arbol"] = _malla_arbol()
+	_mallas["muerto"] = _malla_muerto()
+	_mallas["arbusto"] = _malla_arbusto()
+	_mallas["roca"] = _malla_roca()
+
+
+func _pieza(st: SurfaceTool, malla: Mesh, t: Transform3D, color: Color, abollado := 0.0) -> void:
+	var arrays := malla.surface_get_arrays(0)
+	if abollado > 0.0:
+		# Bultos: cada vértice se mueve un poco según su sitio (así la copa no es una bola lisa)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		for i in vertices.size():
+			var v := vertices[i]
+			var r := _ruido_detalle.get_noise_3d(v.x * 40.0 + t.origin.x * 7.0, v.y * 40.0, v.z * 40.0 + t.origin.z * 7.0)
+			vertices[i] = v * (1.0 + r * abollado)
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+	var colores := PackedColorArray()
+	colores.resize(arrays[Mesh.ARRAY_VERTEX].size())
+	colores.fill(color)
+	arrays[Mesh.ARRAY_COLOR] = colores
+	var temporal := ArrayMesh.new()
+	temporal.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	st.append_from(temporal, 0, t)
+
+
+## Desde arriba, las copas de los árboles que quedan entre la cámara y tú se vuelven
+## transparentes (si no, en el bosque no te verías). En primera persona, no.
+func vista_de_arriba(si: bool) -> void:
+	if si == _arriba:
+		return
+	_arriba = si
+	for m in _materiales_arbol:
+		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER if si else BaseMaterial3D.DISTANCE_FADE_DISABLED
+
+
+func _material_color(rugosidad := 0.9) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.distance_fade_min_distance = 6.0
+	m.distance_fade_max_distance = 11.0
+	_materiales_arbol.append(m)
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true  # los colores de arriba están escritos "a ojo" (sRGB)
+	m.roughness = rugosidad
+	return m
+
+
+func _malla_pino() -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tronco := CylinderMesh.new()
+	tronco.top_radius = 0.1
+	tronco.bottom_radius = 0.2
+	tronco.height = 2.0
+	tronco.radial_segments = 8
+	_pieza(st, tronco, Transform3D(Basis(), Vector3(0, 1.0, 0)), Color(0.28, 0.2, 0.14))
+	for k in 4:
+		var cono := CylinderMesh.new()
+		cono.top_radius = 0.0
+		cono.bottom_radius = 1.7 - k * 0.33
+		cono.height = 2.2 - k * 0.2
+		cono.radial_segments = 12
+		cono.rings = 2
+		var verde := Color(0.06, 0.13, 0.07).lerp(Color(0.1, 0.18, 0.09), k / 3.0)
+		_pieza(st, cono, Transform3D(Basis(Vector3.UP, k * 0.7), Vector3(0, 2.1 + k * 1.15, 0)), verde, 0.25)
+	st.generate_normals()
+	var m := st.commit()
+	m.surface_set_material(0, _material_color())
+	return m
+
+
+func _malla_arbol() -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tronco := CylinderMesh.new()
+	tronco.top_radius = 0.14
+	tronco.bottom_radius = 0.24
+	tronco.height = 3.0
+	tronco.radial_segments = 8
+	_pieza(st, tronco, Transform3D(Basis(), Vector3(0, 1.5, 0)), Color(0.3, 0.22, 0.16))
+	var copas := [[Vector3(0, 3.9, 0), 1.6], [Vector3(0.9, 3.4, 0.3), 1.1], [Vector3(-0.8, 3.5, -0.4), 1.15], [Vector3(0.2, 4.6, -0.6), 1.0]]
+	for i in copas.size():
+		var esfera := SphereMesh.new()
+		esfera.radius = copas[i][1]
+		esfera.height = copas[i][1] * 1.7
+		esfera.radial_segments = 14
+		esfera.rings = 9
+		var verde := Color(0.12, 0.2, 0.08).lerp(Color(0.2, 0.24, 0.09), i / 4.0)
+		_pieza(st, esfera, Transform3D(Basis(), copas[i][0]), verde, 0.45)
+	st.generate_normals()
+	var m := st.commit()
+	m.surface_set_material(0, _material_color())
+	return m
+
+
+func _malla_muerto() -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var corteza := Color(0.3, 0.24, 0.19)
+	var tronco := CylinderMesh.new()
+	tronco.top_radius = 0.1
+	tronco.bottom_radius = 0.22
+	tronco.height = 2.6
+	tronco.radial_segments = 7
+	_pieza(st, tronco, Transform3D(Basis(), Vector3(0, 1.3, 0)), corteza)
+	for k in 4:
+		var rama := CylinderMesh.new()
+		rama.top_radius = 0.02
+		rama.bottom_radius = 0.07
+		rama.height = 1.3
+		rama.radial_segments = 5
+		var b := Basis(Vector3.UP, k * TAU / 4.0 + 0.3) * Basis(Vector3.RIGHT, 0.7)
+		_pieza(st, rama, Transform3D(b, Vector3(0, 1.8 + k * 0.2, 0) + b * Vector3(0, 0.6, 0)), corteza)
+	st.generate_normals()
+	var m := st.commit()
+	m.surface_set_material(0, _material_color())
+	return m
+
+
+func _malla_arbusto() -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for p in [Vector3(0, 0.35, 0), Vector3(0.35, 0.3, 0.15), Vector3(-0.3, 0.28, -0.1)]:
+		var esfera := SphereMesh.new()
+		esfera.radius = 0.45
+		esfera.height = 0.7
+		esfera.radial_segments = 8
+		esfera.rings = 5
+		_pieza(st, esfera, Transform3D(Basis(), p), Color(0.16, 0.22, 0.09), 0.5)
+	st.generate_normals()
+	var m := st.commit()
+	m.surface_set_material(0, _material_color())
+	return m
+
+
+func _malla_roca() -> Mesh:
+	var esfera := SphereMesh.new()
+	esfera.radius = 0.6
+	esfera.height = 0.8
+	esfera.radial_segments = 7
+	esfera.rings = 4
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_pieza(st, esfera, Transform3D(Basis().scaled(Vector3(1.2, 0.8, 1.0)), Vector3(0, 0.2, 0)), Color(0.45, 0.44, 0.42))
+	st.generate_normals()
+	var m := st.commit()
+	m.surface_set_material(0, _material_color(0.95))
+	return m
+
+
+
+# ---------------------------------------------------------------- zonas especiales y sendero
+
+func reservar(zona: Rect2) -> void:
+	reservas.append(zona)
+	_cache.clear()
+
+
+func _reservado(x: float, z: float, margen := 0.0) -> bool:
+	for r in reservas:
+		if r.grow(margen).has_point(Vector2(x, z)):
+			return true
+	return false
+
+
+func _en_camino(x: float, z: float, ancho: float) -> bool:
+	if camino.size() < 2:
+		return false
+	var p := Vector2(x, z)
+	for i in camino.size() - 1:
+		if Geometry2D.get_closest_point_to_segment(p, camino[i], camino[i + 1]).distance_to(p) < ancho:
+			return true
+	return false
+
+
+## Sendero de tierra por el bosque (lo usa la intro de la bici). Alrededor, siempre bosque.
+func poner_camino(puntos: PackedVector2Array) -> void:
+	camino = puntos
+	var Atrezo = load("res://scripts/3d/atrezo.gd")
+	var tierra: Material = Atrezo.mat("tierra", Color(0.85, 0.78, 0.66), 0.3, true)
+	var minimo := Vector2(INF, INF)
+	var maximo := -minimo
+	for i in puntos.size():
+		minimo = minimo.min(puntos[i])
+		maximo = maximo.max(puntos[i])
+		if i == 0:
+			continue
+		var a := puntos[i - 1]
+		var b := puntos[i]
+		var tramo := MeshInstance3D.new()
+		var plano := PlaneMesh.new()
+		plano.size = Vector2(3.2, a.distance_to(b) + 3.2)
+		tramo.mesh = plano
+		tramo.material_override = tierra
+		tramo.position = Vector3((a.x + b.x) / 2.0, -0.01 + i * 0.0005, (a.y + b.y) / 2.0)
+		tramo.rotation.y = atan2(b.x - a.x, b.y - a.y)
+		tramo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(tramo)
+	bosques.append(Rect2(minimo, maximo - minimo).grow(45.0))
+	_cache.clear()
+	for c in parcelas.keys():
+		parcelas[c].queue_free()
+	parcelas.clear()
+	_ultima = Vector2i(999999, 999999)
+
+
+
+# ---------------------------------------------------------------- gente por el campo
+
+## Infectados (y alguna persona viva) por el campo. Salen al crear la parcela, lejos de ti,
+## y se van cuando la parcela se borra (si no te están persiguiendo). No se guardan.
+func _poner_gente(c: Vector2i, origen: Vector3) -> void:
+	var medio := origen + Vector3(TAM / 2.0, 0, TAM / 2.0)
+	if barrio.grow(60).has_point(Vector2(medio.x, medio.z)) or mundo.jugador == null:
+		return
+	if mundo.get("intro_activa"):
+		return  # mientras vas en bici por el sendero, el bosque está tranquilo
+	var rnd := RandomNumberGenerator.new()
+	rnd.randomize()
+	var lista := []
+	var b := bioma(medio.x, medio.z)
+	var probabilidad: float = {"bosque": 0.45, "pradera": 0.3, "campo": 0.25, "secarral": 0.35, "lago": 0.0}[b]
+	if mundo.reloj.fase() == "Noche":
+		probabilidad *= 1.6
+	var en_campo := 0
+	for e in get_tree().get_nodes_in_group("enemigos"):
+		if e.has_meta("del_campo"):
+			en_campo += 1
+	var cuantos := 0
+	if rnd.randf() < probabilidad:
+		cuantos = rnd.randi_range(1, 3)
+	for i in cuantos:
+		if en_campo >= INFECTADOS_CAMPO_MAX:
+			break
+		var p := origen + Vector3(rnd.randf_range(4, TAM - 4), 0, rnd.randf_range(4, TAM - 4))
+		if bioma(p.x, p.z) == "lago" or _reservado(p.x, p.z) or p.distance_to(mundo.jugador.global_position) < 35.0:
+			continue
+		# Con lluvia ácida, algunos salen ya mutados (monstruos radiactivos)
+		var mutado: bool = mundo.clima.valor("acido") > 0.5 and rnd.randf() < 0.35
+		var e: Node3D = mundo.crear_enemigo(p, mutado)
+		e.set_meta("del_campo", true)
+		lista.append(e)
+		en_campo += 1
+	# Alguna persona viva (pocas)
+	if rnd.randf() < 0.035 and b != "lago":
+		var p := origen + Vector3(rnd.randf_range(8, TAM - 8), 0, rnd.randf_range(8, TAM - 8))
+		if p.distance_to(mundo.jugador.global_position) > 30.0 and not _reservado(p.x, p.z):
+			var s: Node3D = mundo.crear_superviviente_campo(p, rnd)
+			if s:
+				lista.append(s)
+	if not lista.is_empty():
+		gente[c] = lista
+
+
+func _quitar_gente(c: Vector2i) -> void:
+	if not gente.has(c):
+		return
+	for n in gente[c]:
+		if not is_instance_valid(n):
+			continue
+		var persigue: bool = n.get("estado") in ["perseguir", "atacar", "romper"]
+		if not persigue and n.global_position.distance_to(mundo.jugador.global_position) > 120.0:
+			n.remove_from_group("enemigos")
+			n.queue_free()
+	gente.erase(c)

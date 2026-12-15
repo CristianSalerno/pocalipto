@@ -1,0 +1,132 @@
+# Backlog de Pocalipto
+
+Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobrevive día a día en un mundo postapocalíptico: explora casas a oscuras con un halo de luz, recoge materiales, construye barricadas, fabrica armas y cultiva comida.
+
+**Cómo se usa este archivo**
+- Las tareas se hacen **en orden**, de arriba abajo, salvo que una esté marcada como bloqueada.
+- Estados: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · `[!]` bloqueada (necesita a Conie)
+- Cada tarea hecha se anota en `DIARIO.md` con la fecha, qué se hizo y cómo probarla.
+- Conie puede añadir, quitar o reordenar tareas cuando quiera. Para eso basta con editar este archivo.
+
+---
+
+## Fase 1 · Prototipo núcleo
+- [x] P1-01 Proyecto de Godot 4.7, escena principal y mapa de una casa definido con texto
+- [x] P1-02 Movimiento WASD, el personaje mira hacia el ratón y la cámara lo sigue
+- [x] P1-03 Noche oscura con halo de luz que no atraviesa paredes
+- [x] P1-04 Objetos recogibles (madera, clavos, lata, agua) e inventario en el HUD
+- [x] P1-05 Niebla de memoria: las zonas ya vistas quedan visibles en tono tenue al alejarse
+- [x] P1-06 Puertas que se abren y cierran con la tecla E (bloquean el paso y la luz cuando están cerradas)
+- [x] P1-06b Ventana de inventario: se abre y se cierra con Tab (o I) y muestra cada objeto con su icono y cantidad (iconos provisionales de pixel art)
+- [x] P1-07 Recoger con la tecla E en vez de al pasar por encima, con un aviso "E: recoger X"
+- [x] P1-08 Muebles con botín: armarios y cajones que se registran con E y dan objetos aleatorios
+- [x] P1-09 Reorganizar el código: escenas `.tscn` separadas para jugador, objeto y pared, y datos de objetos en un archivo aparte
+
+## Fase 2.5 · Paso a 3D (decidido por Conie: cámara inclinada en 3D)
+- [x] 3D-01 Mundo 3D a partir del mismo mapa de texto: suelo, paredes con altura, puertas, muebles, objetos y decoración, con cámara inclinada que sigue al jugador
+- [x] 3D-02 Jugador 3D: muñeco low-poly animado, andar, correr, agacharse, rodar y mirar hacia el ratón
+- [x] 3D-03 Luz 3D: linterna con sombras reales y ciclo día/noche (sol, luna, niebla, desenfoque de lejos)
+- [x] 3D-04 Interacción en 3D con E (puertas que giran, recoger, registrar muebles) e interfaz (barras, reloj, inventario)
+- [x] 3D-05 Las paredes que tapan al jugador se bajan para poder verlo
+- [!] 3D-06 Niebla de memoria en 3D (las zonas no vistas quedan oscuras)
+- [x] 3D-07 Hacer del 3D la escena principal y guardar la versión 2D en `_a_borrar/`
+- [x] 3D-08 Jugar solo con teclado: el personaje mira hacia donde camina (sin ratón); inventario y zoom con teclas (pedido por Conie)
+- [x] 3D-09 Personaje más realista: figura redondeada con rodillas y codos, capucha, mochila con saco y mejor animación (pedido por Conie)
+- [x] 3D-10 Mapa más real: paredes finas (yeso dentro, ladrillo fuera), zócalos, texturas de más calidad, muebles nuevos (mesa, sillas, cama, sofá, estantería, alfombras) y exterior con hierba 3D, valla, carretera, cubos, barriles y farola (pedido por Conie)
+- [x] 3D-11 Saltar vallas: con Espacio junto a una valla, el personaje la salta (pedido por Conie)
+- [x] 3D-12 Día y noche más visibles: cielo que cambia de color, sol y luna, estrellas, y elegir a qué hora empieza la partida (pedido por Conie)
+
+## Fase 2 · Bucle de supervivencia
+- [x] P2-01 Reloj de juego y ciclo día/noche (la oscuridad cambia de forma gradual), con contador "Día N"
+- [x] P2-02 Barras de salud, hambre y sed que bajan con el tiempo
+- [x] P2-03 Consumir objetos desde el inventario (comer la lata, beber agua)
+- [x] P2-04 Ampliar la ventana de inventario (P1-06b) con huecos limitados y peso máximo
+- [x] P2-04b Mejorar al personaje: sprite de pixel art con animación al caminar, correr (Shift) con barra de energía, andar agachado y en silencio (Ctrl) y movimiento más suave (pedido por Conie)
+- [x] P2-04c Más movilidad: rodar/esquivar con Espacio (gasta energía), giro suave, animación de caminar más fluida y polvo al correr (pedido por Conie)
+- [x] P2-04d Más gráficos: texturas de pixel art para suelo, paredes, hierba y camino; puerta, muebles y objetos dibujados; decoración exterior (pedido por Conie)
+- [x] P2-05 Primer enemigo: un infectado que deambula y persigue al jugador si lo ve u oye
+- [x] P2-06 Combate cuerpo a cuerpo básico (golpe con la tecla F, sin ratón) y muerte del jugador → pantalla de "Has sobrevivido N días"
+- [x] P2-06b Vehículo: un coche que funciona; con E te subes y te bajas, y se conduce con WASD (pedido por Conie)
+- [x] P2-06c Mapa distinto en cada partida: casas, habitaciones, calles y decoración generadas al azar al empezar (pedido por Conie)
+- [x] P2-06d Menú principal (nueva partida, opciones, créditos, salir) y menú de pausa con Esc (pedido por Conie; adelanta la P5-05)
+- [x] T-01 Usar lo útil de `stack-para-compartir.md`: física Jolt, fuente Chakra Petch (OFL), hierba con `visibility_range` y archivo de créditos y licencias
+- [x] P2-07 Oleadas nocturnas: de noche aparecen más enemigos que se dirigen al refugio
+- [x] P2-08 Guardar y cargar partida
+
+## Fase 3 · Construcción y crafteo
+- [x] P3-01 Modo construcción (tecla B) con cuadrícula y vista previa de dónde se coloca
+- [x] P3-02 Barricadas de madera en puertas y ventanas (cuestan madera + clavos)
+- [x] P3-03 Los enemigos golpean las barricadas, que pierden vida y se pueden reparar
+- [x] P3-04 Sistema de recetas definido en datos (fácil añadir nuevas)
+- [x] P3-05 Mesa de trabajo: algunas recetas solo se fabrican junto a ella
+- [x] P3-06 Desmontar muebles para obtener materiales
+- [x] P3-07 Ventanas en las casas: se ven a través, los infectados las rompen y se pueden tapiar con una barricada (pedido por Conie)
+- [x] P3-08 Cámara en primera persona: tecla V para cambiar de vista, todo con teclado (pedido por Conie)
+- [x] P3-09 Techos en las casas (se esconden desde arriba al entrar; en primera persona se ve el techo) (pedido por Conie)
+- [x] P3-10 Clima que va cambiando: despejado, nublado, niebla, lluvia y tormenta (pedido por Conie)
+- [x] P3-11 Arreglos: la lluvia atraviesa los techos y las puertas no llegan hasta arriba (pedido por Conie)
+- [x] P3-12 Luces en las habitaciones con interruptor en la pared, y fabricar más a mano (tecla G) (pedido por Conie)
+- [x] P3-13 Personaje nuevo según el diseño de Conie (en 3D) y brazos en primera persona (pedido por Conie)
+- [x] P3-14 Meter en el juego el personaje hecho en Blender, con su esqueleto y animaciones (pedido por Conie)
+- [x] P3-15 Texto de inicio: "Hoy es el día 1 desde que el mundo se fue a la mierda" (y el día que toque al cargar) (pedido por Conie)
+- [x] P3-16 Móvil viejo tipo Nokia (tecla M): mirar la hora, el día y la batería (pedido por Conie)
+- [x] P3-17 Radio en la casa: con E se escuchan noticias (en texto) que dan pistas de que hay más gente viva (pedido por Conie)
+- [x] P3-18 Blindar el coche con tablas y chapas, estilo Mad Max: más vida y empuja a los infectados (pedido por Conie)
+- [x] P3-19 Gráficos: mejorar la iluminación (niebla con volumen, luz rebotada, colores de cine) y quitar lo "cuadrado" (bordes redondeados en todo) (pedido por Conie)
+- [x] P3-20 Primera persona dentro del coche, con volante y salpicadero (pedido por Conie)
+- [x] P3-21 Brazos más reales en primera persona: codos doblados, manos con dedos, balanceo al andar (pedido por Conie)
+- [x] P3-22 Pantalla completa con F11 / Cmd+Ctrl+F y la imagen se adapta al tamaño de la pantalla (pedido por Conie)
+
+## Fase 3C · Pulir lo que se ve y se toca (pedido por Conie, 12/12)
+- [x] P3-23 Primera persona: la pistola se coge siempre con las dos manos
+- [x] P3-24 Primera persona sin nada en las manos: no se ven manos flotando. Objetos para llevar en la mano: pistola (tecla 1) y linterna (tecla L, con su cono de luz); las manos solo se ven si llevas algo (o al dar un puñetazo)
+- [x] P3-25 Móvil en primera persona: la mano lo saca con una animación y se ve el móvil cogido en la mano
+- [x] P3-26 Inventario con el personaje dibujado: se ve si está herido (sangre, vendas, cojera) y el estado de cada cosa
+- [x] P3-27 HUD nuevo y más bonito: barra horizontal abajo con salud, hambre, sed y energía, y un reloj con el día y el clima
+- [x] P3-28 Coches más reales: 5 o 6 modelos distintos (de los 80 a 2026), se abollan y se rompen (cristales, humo, ruedas), y algunos están averiados y hay que repararlos
+- [x] P3-29 Talar árboles (dan madera)
+- [x] P3-30 Mapa enorme (unos 10 × 10 km) con bosques y otros biomas (campos, pueblo, lago, carretera...), que se va creando a trozos alrededor del jugador
+- [x] P3-31 Mapa enorme (segunda parte): infectados y supervivientes por el campo, más pueblos y casas en las que se pueda entrar (gasolinera, granja...), y un mapa (tecla) para no perderse
+- [x] P3-32 Viñetas de cómic: la primera vez que descubres un sitio sale su página de cómic, viñeta a viñeta (pedido por Conie)
+- [x] P3-33 La fábrica ("Riverdale Factory") en el bosque, al oeste del barrio, con infectados dentro (pedido por Conie)
+- [x] P3-34 Intro: la partida empieza en bici eléctrica por un sendero del bosque; la batería se agota justo al llegar a la fábrica (pedido por Conie)
+- [x] P3-35 Tutorial paso a paso después de la viñeta de la fábrica (pedido por Conie)
+- [x] P3-36 Vídeo promocional vertical (reel) con imágenes del juego (pedido por Conie) → `_promo/reel_promo.mp4`
+- [x] P3-38 Manos más naturales en primera persona: dedos que rodean de verdad la pistola, la linterna y el móvil (pedido por Conie)
+- [x] P3-40 Menú de depuración (F2): materiales infinitos, todos los objetos, inmortal y teletransporte (pedido por Conie)
+- [x] P3-41 HUD nuevo con las imágenes de ChatGPT: barra de metal, iconos, minimapa con brújula y mapa en papel viejo (pedido por Conie)
+- [x] P3-42 Que los infectados también rompan lo que construyes fuera del barrio (ahora solo chocan)
+- [x] P3-43 Más construcciones (chapa, puerta, pinchos, suelo, techo, hoguera, cama), pala y búnker subterráneo (pedido por Conie)
+- [x] P3-44 Jugar con el mando de PS5 (DualSense): mover, botones, menús, conversaciones y vibración (pedido por Conie)
+- [x] P3-45 La pala en la mano (tecla 2): se ve desde arriba y en primera persona, golpea más fuerte y se usa al cavar (pedido por Conie)
+- [x] P3-46 Construcciones mejores, cemento y hormigón, modo libre desde arriba (tecla O) y planos de búnker que se construyen de golpe (pedido por Conie)
+- [x] P3-47 Lluvia ácida, radiación con medidor Geiger, zonas radiactivas y monstruos radiactivos (pedido por Conie)
+- [x] P3-48 Vídeo promo v3, mejor que el anterior, con lo nuevo (pedido por Conie)
+- [x] P3-39 Vídeo promo en inglés y con imágenes nuevas (sin la viñeta de cómic) (pedido por Conie)
+- [x] P3-37 Un pueblo en el campo con varias casas en las que se pueda entrar (como el barrio, pero lejos)
+
+## Fase 3B · Otros supervivientes y territorio (pedido por Conie)
+- [x] PS-01 Supervivientes por el mapa (personas vivas, no infectados) que deambulan y buscan comida
+- [x] PS-02 Hablar con ellos (E): conversación sencilla con opciones
+- [x] PS-03 Aliarse: un aliado te sigue, te ayuda a pelear y vigila la base
+- [ ] PS-04 Grupos rivales que reclaman zonas del mapa (territorio) y pueden atacar tu base
+- [ ] PS-05 La base como centro: almacén compartido, camas y defensas que los aliados usan
+
+## Fase 4 · Comida y armas
+- [ ] P4-01 Huerto: plantar semillas, regar y cosechar tras varios días
+- [ ] P4-02 Recoger agua de lluvia y hervirla
+- [ ] P4-03 Armas cuerpo a cuerpo con durabilidad (tubo, bate, hacha)
+- [ ] P4-04 Armas de fuego con munición escasa y ruido que atrae enemigos
+- [ ] P4-05 Linterna con pilas (cono de luz que se suma al halo)
+
+## Fase 5 · Contenido, arte y sonido
+- [!] P5-01 Definir estilo visual: paleta, tamaño de tile (32 px) y guía para generar assets con IA (necesita a Conie)
+- [ ] P5-02 Sustituir los cuadrados de colores por sprites (jugador, enemigos, objetos, tiles)
+- [ ] P5-03 Mapa más grande con varias casas y un búnker como refugio inicial
+- [ ] P5-04 Sonidos: pasos, golpes, recoger objetos y ambiente nocturno
+- [x] P5-05 Menú principal, pausa y opciones (volumen, pantalla completa) (hecho junto con P2-06d)
+
+## Fase 6 · Publicación
+- [ ] P6-01 Exportar a macOS y Windows desde Godot
+- [!] P6-02 Cuenta de Steamworks y página de "Próximamente" (necesita a Conie)
+- [ ] P6-03 Demo jugable para Steam Next Fest

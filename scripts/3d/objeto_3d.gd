@@ -1,0 +1,51 @@
+extends Node3D
+## Un objeto tirado en el suelo, en 3D: su icono está tumbado en el suelo
+## (así recibe la luz como el resto) y gira despacio.
+## Se recoge acercándose y pulsando E.
+
+var tipo := ""
+var datos := {}
+var cantidad := 1
+var icono: Sprite3D
+var tiempo := 0.0
+
+
+func configurar(p_tipo: String, p_datos: Dictionary, p_posicion: Vector3, p_cantidad := 1) -> void:
+	tipo = p_tipo
+	datos = p_datos
+	position = p_posicion
+	cantidad = p_cantidad
+
+
+func _ready() -> void:
+	add_to_group("interactuables")
+	tiempo = randf() * 10.0
+	icono = Sprite3D.new()
+	var ruta: String = datos.get("icono", "")
+	if ruta != "" and ResourceLoader.exists(ruta):
+		icono.texture = load(ruta)
+	icono.pixel_size = 0.028  # 16 píxeles = 0,45 metros
+	icono.axis = Vector3.AXIS_Y  # tumbado en el suelo
+	icono.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	icono.shaded = true
+	icono.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD  # para que proyecte sombra
+	add_child(icono)
+
+
+func _process(delta: float) -> void:
+	tiempo += delta
+	icono.position.y = 0.04 + sin(tiempo * 2.5) * 0.015
+	icono.rotation.y = tiempo * 0.6
+
+
+func texto_accion() -> String:
+	var texto: String = "recoger " + datos.get("nombre", "?")
+	if cantidad > 1:
+		texto += " x%d" % cantidad
+	return texto
+
+
+func usar(principal) -> void:
+	cantidad -= principal.recoger(tipo, cantidad)
+	if cantidad <= 0:
+		queue_free()

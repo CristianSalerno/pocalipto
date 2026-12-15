@@ -1,0 +1,1104 @@
+# Diario de desarrollo de Pocalipto
+
+Las entradas nuevas van arriba.
+
+---
+
+## 15/12/2026 — P3-47 Lluvia ácida, radiación con medidor Geiger y monstruos radiactivos · P3-48 Vídeo promo v3
+
+Pedido por Conie: "lluvias ácidas y radiación, un medidor del mismo y monstruos radiactivos, luego un vídeo promocional mejor que el anterior".
+
+**Lluvia ácida** (un tiempo nuevo del clima, sale de vez en cuando y dura entre 1 y 2,5 horas del juego)
+- Llueve verde y espeso, y el aire se vuelve verdoso. Sale un aviso grande: "LLUVIA ÁCIDA".
+- Si te pilla sin techo: te quema la piel (baja la salud poco a poco) y te da radiación. La pantalla parpadea en verde.
+- A cubierto no pasa nada: dentro de las casas, de la fábrica, de la tienda de la gasolinera, de las casas del pueblo, debajo de tu tejadillo, en el coche o en el búnker.
+- Con la lluvia ácida, algunos infectados del campo salen ya mutados.
+
+**Radiación**
+- Barra nueva (de 0 a 100 %). Sube con la lluvia ácida, en las zonas radiactivas y cerca de los monstruos (y con cada golpe que te dan).
+- Por encima del 40 % ya no te curas solo y pierdes salud poco a poco (más cuanto más alta). Por encima del 75 % además te cansas antes. Con mucha, la pantalla late en verde.
+- Baja sola muy despacio. **Pastillas antirradiación** (objeto nuevo): quitan 40 %. Hay en la gasolinera, en la granja y en el centro de cada zona radiactiva.
+- Se guarda en la partida.
+
+**Medidor Geiger** (arriba a la derecha, debajo del reloj)
+- Una aguja con la radiación de ahora (en verde, amarillo y rojo) y un número en mSv/h.
+- Suena: chasquidos al azar, como uno de verdad, más rápidos cuanta más radiación. Una lucecita se enciende con cada chasquido.
+- Abajo, la dosis que llevas en %, con marcas en 40 y 75. El borde parpadea en verde con lluvia ácida o mucha radiación.
+
+**Zonas radiactivas** (tres sitios nuevos, salen en el minimapa en verde y en el mapa al descubrirlos)
+- **Vertedero radiactivo**, detrás de la fábrica: bidones amarillos con el trébol, tirados y goteando.
+- **La cisterna volcada**, junto a la carretera del sur (a 1,5-2,5 km): un camión cisterna de lado con un charco verde enorme.
+- **El cráter**, en el bosque del noroeste: rocas alrededor, un trozo de metal retorcido y bidones.
+- Todas con suelo quemado, charcos verdes que brillan, árboles muertos, carteles de "PELIGRO RADIACTIVO", luz verde y motas que flotan.
+
+**Monstruos radiactivos**
+- Infectados mutados: más grandes y encorvados, con bultos verdes que brillan, un brazo enorme, ojos verdes y luz verde alrededor.
+- Aguantan 260 (un infectado normal, 100), pegan 22 y cada golpe da radiación. Van algo más lentos.
+- Viven en las zonas radiactivas (salen al acercarte; si los matas a todos, no vuelven hasta que te vayas lejos y regreses).
+
+**Menú de depuración (º):** "Que empiece la lluvia ácida", "Quitar la radiación" e "Ir a" cada zona radiactiva.
+
+**Vídeo promo v3** (_promo/reel_promo_EN_v3.mp4, vertical para redes, en inglés, 34 s): plano por plano con lo nuevo (lluvia ácida, medidor Geiger en grande, zonas radiactivas, mutantes, modo libre "planéalo desde arriba y constrúyelo de golpe", búnker de hormigón) más mundo abierto, exploración, la noche y el coche blindado. Montado al ritmo de la música (100 pulsaciones por minuto) con destellos y zoom en cada corte, efecto de interferencia en los planos radiactivos, gradación de color de cine y grano. Música nueva hecha por programa: latidos al principio, batería y bajo desde la lluvia ácida, chasquidos de Geiger, subida antes del título y golpe final. Las herramientas están en _promo/herramientas (clip3.gd.txt, grabar3.sh, montar3.py, musica3.py).
+
+Probado: lluvia ácida (quema y da radiación sin techo), zona radiactiva (radiación al acercarse y monstruos), pastillas (de 90 % a 50 %), una hora con radiación al 100 % (-12 de salud), guardar y cargar, y las pruebas de antes (modo libre, búnker, pala, menú).
+
+---
+
+## 15/12/2026 — P3-46 Construcciones mejores, hormigón, modo libre y planos de búnker
+
+Pedido por Conie: "mejorar las construcciones, un modo libre para ir más rápido, un búnker como si fuera una casa (de cemento) y poder crearlo todo de una sola tirada si tenemos los materiales". Elegidas por ella: cámara desde arriba, planos hechos y también dibujarlos, y cemento que se encuentra.
+
+**Cemento y hormigón**
+- Objeto nuevo **Cemento** (sacos): hay en la fábrica (3 montones), en la gasolinera y en el granero de la granja. En las partidas que ya existían también aparecen al cargar.
+- En la mesa de trabajo: 1 cemento + 1 agua = **6 bloques de hormigón** (pesan poco: 0,08 kg cada uno).
+- Texturas nuevas hechas a mano: hormigón (con juntas de encofrado y los agujeritos de las varillas), chapa ondulada oxidada y metal pintado de verde.
+
+**Piezas nuevas**
+- **Pared de hormigón:** ocupa la casilla entera, como las paredes de las casas, y aguanta muchísimo (70 golpes). Las paredes seguidas forman un muro continuo, sin juntas.
+- **Puerta blindada:** hoja de acero pintada, con refuerzos, remaches y mirilla, en un marco de hormigón.
+- **Suelo de hormigón** (en la superficie).
+- **Lámpara de obra:** foco en un trípode que alumbra de verdad (E: encender y apagar).
+- **Revestir de hormigón** (en el búnker): la casilla queda con suelo, techo y paredes de hormigón y fluorescentes en el techo. Parece una casa en vez de una cueva.
+
+**Las piezas de antes, mejor hechas:** cada tabla con su tono de madera, clavos redondos, postes de la valla en punta, riostra en el muro de tablas, chapa ondulada oxidada de verdad en el muro de chapa, el tejadillo y la trampilla, bisagras en la puerta y la cama con tela.
+
+**Modo libre (tecla O, de "obra")**
+- La cámara sube y ves todo desde arriba como un plano. El personaje se queda quieto.
+- Con el ratón vas dibujando un **proyecto** (en azul): clic para una pieza, arrastrar para hacer una fila entera de muros o vallas. Con la herramienta **Habitación** arrastras un rectángulo: en la superficie salen paredes de hormigón alrededor y suelo dentro; en el búnker se cava y se reviste todo el rectángulo.
+- Clic derecho: quitar del proyecto (o desmontar algo ya hecho). Q / E: cambiar de herramienta. R: girar. WASD: mover la vista. Rueda: zoom.
+- El panel dice cuánto cuesta todo el proyecto, lo que te falta y cuánto tardarás.
+- **Intro: construir todo de golpe** si tienes los materiales (y la pala si hay que cavar). Construirlo lleva su tiempo: el reloj del juego avanza (un búnker mediano, unas 4 horas), así que te dará hambre y sed y puede hacerse de noche.
+- Retroceso: borrar el proyecto. O o B: salir (el proyecto se queda hasta que lo construyas o lo borres).
+
+**Planos ya hechos** (en el modo libre, Q hasta llegar a ellos): refugio pequeño, búnker mediano (dormitorio y taller con puerta blindada) y búnker grande (pasillo y tres salas). Se pone donde quieres la trampilla, R lo gira, y con Intro se cava y se construye entero: trampilla, salas de hormigón, paredes, puertas, camas, mesa y lámparas. Bajo tierra también se pueden añadir, pegados a lo ya cavado. Los planos están en datos/planos.gd dibujados con letras, así que es fácil hacer más.
+
+**Más cosas:** desde arriba, dentro del búnker las paredes y piezas altas se ven bajitas (como una maqueta) para ver las salas; en primera persona se ven enteras. El búnker se puede alejar hasta 30 m de la entrada.
+
+Probado: plano mediano desde la superficie (152 cosas en unas 4 horas de juego), habitación de hormigón en la superficie, fila de muros, habitación en el búnker, guardar y cargar, y las pruebas de antes (construir, barricada, mesa, romper, búnker, pala, pinchos). Fotos del modo libre arriba y abajo, de las piezas y del búnker por dentro.
+
+---
+
+## 15/12/2026 — P3-37 Un pueblo en el campo: Villaespina
+
+- **Dónde está:** a unos 1,4 km al este del barrio, siguiendo la carretera que sale hacia el este (si ahí hubiera un lago, busca otro sitio más lejos o hacia el oeste). Al llegar sale el rótulo "VILLAESPINA" y queda marcado en el mapa (J).
+- **Qué hay:**
+  - **6 edificios en los que se puede entrar**, a los dos lados de la carretera: 3 casas pequeñas, 2 casas grandes (con salón y dormitorio separados por un tabique) y una **tienda de ultramarinos** con escaparate, estanterías y mostrador.
+  - Cada casa tiene **puerta de verdad** (E para abrir y cerrar, como las del barrio), ventanas con cristal (algunas rotas), suelo de madera, paredes de ladrillo o pintadas y **tejado a dos aguas** que se esconde desde arriba cuando entras (en primera persona, V, se queda).
+  - **14 muebles para registrar con E** (armarios y cajoneras), más camas, sofás, mesas con sillas, estanterías y alfombras.
+  - Cosas por el suelo dentro de las casas: latas, agua, trapos, clavos, madera, chatarra, una venda y un botiquín.
+  - **5 infectados:** 3 por la calle y la plaza, y 2 **encerrados dentro de casas** (cuidado al abrir la puerta).
+  - Aceras, una plaza con fuente, 7 farolas (se encienden de noche), carteles con el nombre a la entrada, un coche abandonado en medio de la calle, contenedores y barriles.
+- Se guarda en la partida: qué puertas dejaste abiertas, qué muebles ya registraste, lo que queda por el suelo y los infectados.
+- Archivos cambiados: `scripts/3d/lugar_3d.gd` (el pueblo; arriba está la lista `CASAS_PUEBLO`: para añadir una casa basta con añadir una línea) y `scripts/3d/mundo_3d.gd` (dónde se pone).
+
+**Cómo probarlo:**
+1. Empieza una **partida nueva** (en una partida guardada de antes el pueblo también aparece, pero sin las cosas del suelo ni los infectados, porque esas solo se ponen al empezar).
+2. Lo más rápido: F2 (o º) → menú de depuración → "Ir a: Villaespina". O ve andando o en coche hacia el este por la carretera.
+3. E delante de una puerta para abrirla, E en armarios y cajoneras para registrarlos. Desde arriba, al entrar se quita el tejado; V para verlo en primera persona.
+
+Probado en Godot 4.7.2: el juego carga y corre sin errores nuevos; ir al pueblo, abrir una puerta, registrar un armario, el tejado que se esconde, el rótulo, guardar y cargar (la puerta sigue abierta y el armario registrado). Fotos de la calle y de una casa grande por dentro.
+
+**Dudas para Conie:**
+- Le he puesto de nombre **Villaespina**. Si prefieres otro nombre, dímelo y lo cambio.
+- Los muebles del pueblo todavía no se pueden **desmontar** (B + E) como los del barrio, y los infectados no rompen las puertas del pueblo (solo las del barrio). Si lo quieres, lo apunto como tarea.
+
+---
+
+## 15/12/2026 — PS-03 Aliarse: un aliado te sigue, te ayuda a pelear y vigila la base
+
+- En la conversación con un superviviente (E) hay una respuesta nueva: **"¿Quieres venir conmigo?"**.
+  - Solo dice que sí si se fía bastante de ti (arriba a la derecha tiene que poner **Amistoso** o **Confía en ti**). Para conseguirlo: pregúntale quién es y dale lo que te pide ("¿Necesitas algo?").
+  - Pueden ir contigo **2 personas** como mucho a la vez.
+  - Ruiz (el hostil) nunca llega a fiarse tanto: va por libre.
+- **Un aliado:**
+  - **Te sigue** a unos pasos. Si se queda muy atrás (más de 40 m) o se atasca en una pared, aparece a tu lado. Si vas en coche, en bici o bajas al búnker, te espera donde está.
+  - **Te ayuda a pelear:** si un infectado se acerca a menos de 10 m de ti, va a por él y le pega (5 golpes para tumbarlo).
+  - **Vigila la base:** háblale (E) y elige "Quédate aquí vigilando". Se queda en ese sitio, dando vueltas, y ataca a los infectados que se acerquen (hasta 14 m). Si tú estás lejos, te avisa: "¡Vienen infectados!". Para que vuelva contigo: "Ven conmigo. Sígueme".
+  - Encima de la cabeza pone "Nombre · contigo" (en azul), y en el minimapa sale como un punto azul en vez de verde.
+  - Los infectados que tiene pegados le hacen daño. Con poca salud se aparta para curarse (se cura solo si no hay infectados cerca). Con "¿Cómo estás?" te dice cuánta salud le queda. **Si llega a 0, muere** y sale el aviso "X ha muerto".
+  - Con "Separémonos" deja de ir contigo y se queda por esa zona.
+- Los aliados se guardan en la partida (dónde están, si te siguen o vigilan, y su salud).
+- La ayuda de la ventana de conversación ahora dice bien cuántas respuestas hay (1-6).
+- Archivos: scripts/3d/superviviente_3d.gd (cómo se comporta el aliado; arriba están los números para cambiar fuerza, velocidad, cuántos aliados...), scripts/3d/conversacion.gd (las frases nuevas), y un poco en ventana_dialogo.gd, minimapa.gd y mundo_3d.gd (guardar).
+
+**Cómo probarlo:** acércate a Tomás o a Lucía (los amables) → E → "¿Quién eres?" → "¿Necesitas algo?" → dale lo que pide (Tomás una lata, Lucía agua; con F2, el menú de depuración, puedes darte todos los objetos) → "¿Quieres venir conmigo?". Anda un poco y verás que te sigue. Busca un infectado y mira cómo te ayuda. Después háblale otra vez (E) → "Quédate aquí vigilando" y aléjate.
+
+Probado en Godot 4.7.2: carga y se ejecuta sin errores; el aliado se une, te alcanza, ataca y tumba a un infectado, vigila, se guarda y se carga, se separa, y muere si le hacen mucho daño.
+
+**Nota:** P3-37 (el pueblo) está marcada como "en curso" por otra sesión que trabajaba a la vez, así que he pasado a la siguiente. En mundo_3d.gd solo he añadido dos trocitos para guardar y cargar a los aliados (en guardar_partida y _aplicar_partida), sobre el archivo actual del Mac.
+
+**Dudas para Conie:**
+- ¿Te parece bien que los aliados puedan morir? Si prefieres que solo "caigan heridos" y se levanten al rato, se cambia.
+- De momento los infectados no van a por los aliados a propósito (solo les hacen daño si están pegados a ellos). ¿Quieres que también los persigan?
+- Con 2 aliados a la vez, ¿te parecen pocos o muchos?
+
+---
+
+## 13/12/2026 — P3-45 La pala en la mano (tecla 2)
+
+Pedido por Conie: "equípalo con una pala".
+- **Tecla 2:** sacas o guardas la pala (si la llevas en la mochila). No se puede llevar a la vez que la pistola: al sacar una, guardas la otra.
+- **Desde arriba:** el personaje lleva la pala en la mano derecha, colgando junto a la pierna con la hoja cerca del suelo.
+- **En primera persona (V):** se ve la mano agarrando el palo y la hoja delante, hacia arriba. Hecha en Blender con la misma mano que la pistola, la linterna y el móvil: palo de madera, mango en T y hoja de acero con punta y el filo más claro.
+- **F con la pala:** golpeas con ella. Hace más daño que el puño (40 en vez de 25: tres golpes por infectado) y llega más lejos (1,9 m). En primera persona, la hoja baja de golpe hacia delante.
+- **Cavar:** al ponerte a cavar en el búnker (o al hacer la entrada) el personaje saca la pala él solo, y cada palada se ve con el mismo movimiento.
+- Si tiras la pala o la dejas en otro sitio, se guarda sola. Se guarda en la partida si la llevabas en la mano.
+- En la ayuda de teclas (H) sale "2: pala". Con el mando de PS5 todavía no hay botón para sacarla (están todos ocupados), pero al cavar la saca sola.
+- Unido con los cambios del mando de PS5 (P3-44), que se hicieron mientras tanto.
+
+Probado: sacar sin pala (avisa), sacar con pala, cambiar a pistola y volver, golpe con pala a 1,7 m, primera persona, guardar, quedarse sin pala en la mochila, el búnker, disparar y el menú. Fotos desde arriba y en primera persona (quieto y golpeando).
+
+---
+
+## 13/12/2026 — P3-44 Jugar con el mando de PS5
+
+Pedido por Conie. Ahora se puede jugar con el mando de PS5 (DualSense). El teclado sigue funcionando igual, y se puede cambiar de uno a otro cuando quieras.
+
+**Cómo conectarlo al Mac:** con el cable USB-C, o por Bluetooth (con el mando apagado, mantén pulsados a la vez el botón PS y el botón Create hasta que la luz parpadee, y elígelo en Ajustes del sistema → Bluetooth). Al conectarlo durante la partida sale el aviso "Mando conectado".
+
+**Botones:**
+- Stick izquierdo: moverse (en el coche y la bici: acelerar, frenar y girar). Stick derecho arriba/abajo: zoom.
+- ✕: usar, recoger, abrir, hablar, subir al coche y colocar al construir.
+- ○: rodar o saltar una valla. □: golpear. △: inventario.
+- L2 (mantener): correr. L1 (mantener): agacharse.
+- R2: disparar (la primera vez saca la pistola). R1: sacar o guardar la pistola.
+- Cruceta: ↑ linterna · ↓ móvil · ← modo construcción · → fabricar.
+- Construyendo: ✕ colocar · R1 otra pieza · R2 girar o reparar · ← salir.
+- R3 (pulsar el stick derecho): primera persona. L3 (pulsar el izquierdo): arreglar el coche que tienes al lado.
+- Panel táctil: mapa. Create: lista de botones. Options: pausa.
+- Menús: cruceta o stick para elegir, ✕ para aceptar y ○ para volver. En el inventario: stick para elegir, ✕ usar, ○ tirar y △ cerrar. En las conversaciones: arriba/abajo y ✕. En el cómic: ✕ siguiente viñeta y ○ saltar. En el tutorial: mantener Create para saltarlo.
+
+**Más cosas:**
+- Cuando juegas con el mando, los avisos enseñan sus botones en vez de las teclas ("✕: abrir puerta" en vez de "E: abrir puerta"). También cambian la ayuda, el tutorial, el inventario y el panel de construir.
+- El mando vibra cuando te golpean y un poco al disparar.
+- Archivo nuevo: scripts/mando.gd (ahí se cambia qué hace cada botón).
+- Probado en Godot simulando el mando: andar, correr, inventario, linterna, pistola, construir, cambiar de pieza, pausa y los textos con los botones. No lo he podido probar con un mando de verdad.
+
+**Dudas para Conie:**
+- Pruébalo con tu mando y dime si algún botón te resulta incómodo: se cambia fácilmente.
+- El móvil (pasar mensaje, tecla N) y el tiempo rápido (T) todavía no tienen botón en el mando.
+
+---
+
+## 13/12/2026 — P3-39 Vídeo promo en inglés con imágenes nuevas
+
+- Vídeo nuevo: `_promo/reel_promo_EN_v2.mp4` (vertical 1080 × 1920, 26 segundos, para Shorts, Reels o TikTok). Todo en inglés y **sin la viñeta de cómic**.
+- Todas las imágenes están grabadas hoy del juego, con lo último que se ha hecho:
+  1. "DAY 1 SINCE THE WORLD WENT TO HELL."
+  2. **A 10 × 10 KM OPEN WORLD:** el personaje corriendo, con el HUD nuevo de metal y el minimapa con brújula.
+  3. **EXPLORE AND LOOT:** la cámara gira alrededor de la Granja de los Olmos, con infectados.
+  4. **CHOP, CRAFT AND BUILD:** talando un árbol.
+  5. **BUILD YOUR BASE:** de noche, una base con muros de chapa, pinchos, hoguera, cama y mesa, y los infectados llegando mientras disparas.
+  6. **SURVIVE THE NIGHT:** primera persona con las manos nuevas cogiendo la pistola y la linterna.
+  7. **DIG YOUR OWN BUNKER (12 meters underground):** dentro del búnker, con las bombillas, la escalera, la cama y la hoguera.
+  8. **ARMOR YOUR CAR (Mad Max style):** el coche blindado atropellando infectados.
+  9. Título: POCALIPTO · A SURVIVAL GAME · COMING SOON ON STEAM.
+- El vídeo anterior en inglés (`reel_promo_EN.mp4`) y el de español siguen ahí, sin tocar.
+- Las herramientas para rehacerlo están actualizadas en `_promo/herramientas/` (Godot no las mira). No se ha cambiado nada del juego.
+- **Cómo verlo:** abre `_promo/reel_promo_EN_v2.mp4` en el Finder (doble clic).
+- Probado: el juego carga y se ejecuta sin errores en Godot 4.7.2.
+
+**Dudas para Conie:**
+- Quité el plano del mapa de papel (J) porque sus textos están en español ("MAPA", "J: CERRAR"…) y quedaba raro en un vídeo en inglés. Los números del HUD sí salen. Si quieres el juego en inglés para los vídeos, se puede añadir como tarea.
+- La música es la misma de tráiler hecha por ordenador. Si tienes una canción libre que te guste (CC0 o similar), se puede poner.
+
+---
+
+## 13/12/2026 — P3-42 Los infectados rompen lo que construyes fuera del barrio
+
+- Antes, fuera del barrio (por ejemplo junto a la fábrica) los infectados se chocaban con tus vallas y muros y se quedaban empujando. Ahora, si te persiguen o vienen en horda y se chocan **de frente** con algo que has construido (valla, muro, chapa, puerta cerrada, mesa...), se ponen a golpearlo hasta romperlo, igual que en el barrio. Al romperse, deja una madera en el suelo y sale el aviso "¡Los infectados han roto tu…!".
+- Si solo lo rozan de lado, o hay un hueco al lado por el que caben (por ejemplo, una pieza ya rota), siguen andando y pasan por el hueco en vez de romper otra pieza.
+- Paseando tranquilos (sin haberte visto) siguen sin romper nada. Lo que se pisa (suelo, pinchos, trampilla) y las puertas abiertas tampoco las rompen.
+- Archivo cambiado: scripts/3d/enemigo_3d.gd (función nueva `_buscar_obstaculo_fuera`).
+
+**Cómo probarlo:**
+1. Empieza una partida (o ve a la fábrica con el menú de depuración: F2 o º → teletransporte).
+2. Pulsa B y construye una fila de vallas o muros (Q para cambiar de pieza) entre tú y unos infectados.
+3. Deja que te vean (o espera a la noche, que vienen en horda): verás que se paran delante, golpean la pieza, le baja la barrita de vida y la rompen. Truco: activa "Inmortal" en el menú de depuración para mirarlo con calma.
+
+Probado: un infectado persiguiéndote contra una fila de vallas (rompe una sola y pasa) y uno en horda contra una fila de muros de tablas (rompe uno en unos 18 segundos y pasa). El juego arranca y corre sin errores nuevos.
+
+**Duda para Conie:** cuando un infectado deja de verte (por ejemplo, detrás de un muro alto) se va a "investigar" y en ese modo no rompe nada, así que puede quedarse empujando el muro. ¿Quieres que también rompan cuando solo te han oído, o prefieres que el muro alto sirva para esconderse?
+
+---
+
+## 13/12/2026 — P3-43 Construcciones nuevas, pala y búnker subterráneo
+
+Pedido por Conie: "más tipos de construcciones, y una pala para cavar y hacer búnkeres subterráneos".
+
+**Piezas nuevas en el modo construcción (B, y Q para cambiar):**
+- **Muro de chapa:** más alto y más duro que el muro de madera (aguanta 26 golpes).
+- **Puerta:** como un muro, pero con E se abre y se cierra. Abierta, pasas tú… y también los infectados: ciérrala.
+- **Pinchos:** trampa en el suelo. Tú la pisas sin problema, pero los infectados que pasan por encima se hacen daño (y los pinchos se van gastando).
+- **Suelo de tablas** y **techo**: para hacer casetas fuera del barrio.
+- **Hoguera:** da luz por la noche (con llamas que se mueven).
+- **Cama de campaña:** E para dormir. Solo de noche y sin infectados cerca: pasas a las 7:00 con la energía llena (pero con algo más de hambre y sed).
+- **Entrada de búnker:** necesita llevar una pala. Tardas 8 s en hacerla.
+
+**La pala:** se fabrica en la mesa de trabajo (2 madera + 2 chatarra) y hay una en el granero de la Granja de los Olmos. No se gasta.
+
+**El búnker:**
+- Al hacer la entrada se cava debajo una sala de 3 × 3 m, a 12 m bajo tierra, con una escalera de mano.
+- E en la trampilla: bajas. E en la escalera: subes.
+- Abajo, B abre el modo construcción del búnker. La primera pieza es **Cavar**: con la pala haces el búnker más grande, 1 m cada vez (4 s por casilla; al acabar vuelves al modo construcción para seguir). Se puede cavar hasta 20 m desde la entrada.
+- En lo cavado se puede poner: muros, chapa, puertas, suelo, hoguera, cama y mesa de trabajo.
+- Abajo no hay sol ni lluvia: solo las bombillas del techo. Los infectados no bajan y casi no te oyen, así que es el sitio más seguro para dormir.
+- Desde arriba se ve como una maqueta (paredes bajitas y sin techo); en primera persona (V) se ven las paredes enteras, el techo, las vigas y el túnel de la escalera.
+- Todo se guarda en la partida: lo cavado y lo construido abajo.
+
+Probado: cada pieza nueva, abrir y cerrar la puerta (los infectados pueden pasar o no), los pinchos hiriendo a un infectado, dormir, hacer la entrada, bajar, cavar, poner una cama abajo, guardar y cargar, subir, y las pruebas de antes (construir, barricada, romper, mesa, menú). Fotos del búnker desde arriba y en primera persona.
+
+---
+
+## 12/12/2026 — El menú de depuración también se abre con º
+
+- En el Mac, F2 sola sube el brillo de la pantalla (hay que pulsar fn + F2), y por eso parecía que no había materiales infinitos.
+- Ahora el menú también se abre con la tecla º (la de arriba a la izquierda, debajo de Esc).
+
+---
+
+## 12/12/2026 — Arreglo: ya se puede construir fuera del barrio
+
+- Fallo (avisado por Conie): fuera del barrio (por ejemplo al empezar junto a la fábrica) el modo construcción decía siempre "es el borde del mapa". Pasaba porque construir solo estaba pensado para el barrio de antes, que era todo el mapa.
+- Ahora se puede construir en todo el mundo. Solo se prohíbe en el agua de los lagos y en el límite de 5 km.
+- Lo construido fuera del barrio frena a los infectados de verdad (chocan con ello), pero de momento no se ponen a romperlo, porque su sistema de caminos solo existe dentro del barrio. Queda apuntado.
+- Probado: valla junto a la fábrica, guardar y cargar con ella, y las pruebas de construir, barricada y romper dentro del barrio.
+
+---
+
+## 12/12/2026 — P3-41 HUD nuevo con las imágenes de ChatGPT
+
+Conie trajo cuatro imágenes hechas con ChatGPT (barra de metal, iconos, papel de mapa y aro de brújula). Están recortadas y metidas en assets/hud/, y los originales en _referencias/hud_chatgpt/.
+- **Barra de abajo:** la barra de metal oxidado con borde naranja. En cada hexágono va su icono (corazón, lata, gota, rayo) y en cada hueco una barra de color que se llena, con un brillo arriba y el número a la derecha. Si baja del 20 %, el icono y la barra parpadean en rojo. Se adapta al ancho de la pantalla.
+- **Placas a los lados:** a la izquierda la mochila (icono, huecos y kilos); a la derecha la pistola y la linterna (se encienden cuando las llevas) y "H: teclas".
+- **Minimapa nuevo (arriba a la derecha):** dentro del aro oxidado con N-E-S-O. Enseña unos 90 m alrededor: paredes, suelos y calles del barrio, bosque, lagos, cultivos, carreteras, el sendero, coches, sitios, personas (verde) e infectados cercanos (rojo). El norte siempre arriba y tú eres la flecha blanca. Se dibuja poco a poco para que no dé tirones.
+- **Reloj** a la izquierda del minimapa, con el mismo estilo (placa oscura con borde naranja).
+- **Mapa (J):** ahora es el papel viejo con pliegues y manchas de café, con el terreno pintado encima como acuarela y las carreteras a lápiz.
+
+---
+
+## 12/12/2026 — P3-40 Menú de depuración (F2)
+
+Para probar el juego sin tener que buscar materiales ni andar kilómetros. Se abre con **F2** (el juego se para). Flechas para elegir, E o Intro para usar, F2 o Esc para cerrar.
+- **Materiales infinitos y todos los objetos:** hay 99 de cada cosa en la mochila y no se gasta nada al construir, fabricar, blindar o arreglar coches, comer o curarse. La mochila no tiene límite y se puede fabricar sin mesa de trabajo. Al quitarlo, se queda con 5 de cada.
+- **Inmortal:** no bajan la salud, el hambre, la sed ni la energía.
+- **Pasar 3 horas.**
+- **Teletransporte:** a tu casa, la fábrica, la gasolinera, la granja, el bosque, el lago, los cultivos o el secarral más cercanos, un sitio al azar (hasta 4,5 km) o subido directamente al coche más cercano. Si vas en coche o en bici, te bajas antes. Siempre busca un sitio libre (sin pared, árbol ni agua).
+- Con cualquiera de los dos modos activos, en el **mapa (J) un clic** te lleva a ese sitio.
+- Ojo: si guardas la partida con materiales infinitos, se guardan los 99 de cada cosa.
+- Archivo nuevo: scripts/menu_depuracion.gd.
+
+---
+
+## 12/12/2026 — P3-38 Manos más naturales al coger las cosas
+
+- Las manos de primera persona ahora son una mano de verdad, con esqueleto (base libre "generic-hand", licencia MIT), y en Blender se le doblan los dedos alrededor de cada objeto. El script está en _referencias/blender/manos_fp.py y genera assets/personaje/manos_fp.glb.
+- **Pistola:** la derecha empuña con los tres dedos rodeando la empuñadura, el índice en el gatillo y el pulgar por el lado. La izquierda la sujeta con los dos pulgares hacia delante, como se agarra de verdad. Al apuntar, la pistola sube al centro; al disparar, da un culatazo.
+- **Linterna:** agarrada en puño, con el pulgar cerca del botón. La luz sale de la linterna.
+- **Móvil:** la palma detrás, los dedos por el borde y el pulgar delante.
+- Muñeca y antebrazo van cosidos a la mano (sin bultos) y el reloj está en la muñeca izquierda.
+- Con la pistola y la linterna a la vez, la luz sale de la pistola (la mano izquierda está en la pistola).
+- Puñetazo, coche y bici siguen usando los brazos de antes.
+- Pendiente (P3-39): rehacer el vídeo promo en inglés y con imágenes nuevas, sin la viñeta de cómic.
+
+---
+
+## 12/12/2026 — Vídeo promocional y P3-31 Mapa enorme (segunda parte)
+
+**Vídeo promo (pedido por Conie):** reel vertical de 33 segundos para YouTube Shorts, Instagram o TikTok, con imágenes de verdad del juego, textos grandes y música de tráiler hecha por ordenador. Está en `_promo/reel_promo.mp4`. Las herramientas para rehacerlo están en `_promo/herramientas/` (Godot no las mira).
+
+**P3-31, el campo cobra vida:**
+- **Infectados por el campo:** según andas van saliendo infectados (más en el bosque y de noche), como mucho 18 a la vez. Cuando te alejas mucho desaparecen, salvo que te estén persiguiendo. No se guardan en la partida (vuelven a salir solos). Ahora andan en línea recta fuera del barrio (antes se quedaban quietos).
+- **Personas vivas por el campo:** de vez en cuando aparece alguien de la lista (por ejemplo Ruiz, que no salía en el barrio). Se le puede hablar igual.
+- **La Gasolinera del Norte:** a unos 600 m al norte, junto a la carretera. Tiene marquesina, surtidores (uno tirado), cartel alto y una tienda en la que se puede entrar, con estanterías, mostrador, comida, agua, un botiquín, trapos y chatarra.
+- **La Granja de los Olmos:** a unos 650 m al sureste, en los cultivos. Tiene casa de piedra en la que se puede entrar, granero rojo con balas de paja, silo, tractor viejo y valla de madera. Dentro hay madera, clavos, chatarra, comida, agua y trapos.
+- La primera vez que llegas a un lugar sale su nombre en grande.
+- **Mapa (tecla J):** mapa de papel con las zonas (bosque, pradera, cultivos, secarral, lagos), las carreteras, el sendero de la bici, el barrio, la fábrica, los coches y los lugares que has descubierto (los que no, salen con "?"). Tú eres la flecha roja. Z/X: acercar y alejar (de 600 m a 10 km). El juego se para mientras miras el mapa.
+- Sigue pendiente para más adelante: más pueblos con varias casas.
+
+---
+
+## 12/12/2026 — P3-32 a P3-35: la bici, la fábrica, la viñeta de cómic y el tutorial
+
+- **Intro en bici eléctrica (P3-34):** una partida nueva empieza a las 19:00 (atardecer, como en el cómic), montado en una bici eléctrica de ruedas gordas en un sendero de tierra del bosque, a unos 400 m al oeste de la fábrica.
+  - W: pedalear · A/D: girar · S: frenar · V: primera persona (se ve el manillar con tus manos) · E: bajarte.
+  - Desde arriba se ve al personaje sentado, pedaleando y agarrado al manillar.
+  - La batería se va gastando con los metros (abajo pone el %). Al llegar a la fábrica se agota del todo, la bici se para y te bajas.
+  - En el bosque, desde arriba, las copas de los árboles entre la cámara y tú se vuelven transparentes para que te veas.
+- **La fábrica (P3-33):** nave de ladrillo con el letrero RIVERDALE FACTORY, portón de chapa oxidada entreabierto, ventanas rotas, chimenea, depósito de agua en alto, claraboyas con haces de luz y patio con alambrada de espino. Dentro hay 9 infectados, máquinas, pilares y una pasarela. Desde arriba, si entras, el tejado se esconde.
+- **Viñetas de cómic (P3-32):** al llegar sale la página de cómic de Conie, viñeta a viñeta, y al final la página entera. Se pasa sola, o con E/Intro; con Esc se salta. El juego se para mientras tanto. Cada viñeta sale solo la primera vez (se guarda). Para añadir más viñetas: imagen en assets/vinetas/ y una entrada en datos/vinetas.gd.
+  - En la imagen del cómic, los bocadillos se tradujeron al español con una letra de cómic (Bangers, licencia OFL).
+  - En la camiseta se quitó el logo y el personaje de Pokémon (son de una marca registrada y no se pueden usar en un juego para vender). En su lugar va el mando sonriente de la camiseta del juego.
+- **Tutorial (P3-35):** después de la viñeta, un cartel arriba te va guiando, con una flecha que señala adónde ir y los metros que faltan:
+  1. corre (huye de la fábrica);
+  2. ve al barrio;
+  3. abre una puerta;
+  4. registra un mueble;
+  5. abre la mochila;
+  6. cuida las barras;
+  7. construye barricadas (B);
+  8. teclas útiles.
+  - Cada paso se cumple haciéndolo. Con F1 se salta.
+  - Mientras dura el tutorial no hay hordas. Se guarda en qué paso vas.
+- **Arreglo:** dentro del coche ya se puede pulsar V para la primera persona (antes solo funcionaba si la ponías antes de subir).
+- Las pruebas automáticas empiezan sin intro (variable POCALIPTO_SIN_INTRO).
+
+---
+
+## 12/12/2026 — P3-30 Mapa enorme (primera parte): 10 × 10 km alrededor del barrio
+
+- El barrio ya no tiene paredes invisibles: alrededor hay campo abierto de unos 10 × 10 km (5 km hacia cada lado). El límite de verdad está a 5 km.
+- El campo se va creando a trozos de 64 × 64 m según andas (se ven unos 600 m alrededor) y se borra lo que queda lejos, para que vaya fluido. Siempre sale igual con el mismo número de mapa.
+- Zonas (biomas): bosque (pinos y árboles con copa, muy juntos), pradera (hierba, árboles sueltos, arbustos y rocas), campos de cultivo (amarillos, con surcos), secarral (tierra seca, árboles muertos y rocas) y lagos (agua con orilla de arena; no se puede entrar).
+- Las carreteras del barrio siguen kilómetros por el campo (con su raya), y hay una que va de norte a sur. En el arcén hay coches abandonados de verdad (averiados, se pueden arreglar con R y llevártelos). Por el campo hay cabañas en ruinas.
+- Los árboles del bosque también se talan con E (5 madera) y no vuelven a salir.
+- Se guardan en la partida los árboles talados del campo y los coches del campo (si te llevas uno, sigue donde lo dejes).
+- Las nubes siguen al jugador.
+- Archivo nuevo: scripts/3d/mundo_grande.gd (ahí se cambian el tamaño, la cantidad de árboles, los colores de cada zona...). En mundo_3d.gd, MUNDO_GRANDE = false vuelve al barrio cerrado de antes.
+- Falta para una segunda parte (anotado en la lista): infectados por el campo, más pueblos y casas en las que se pueda entrar, y un mapa para no perderse.
+
+---
+
+## 12/12/2026 — PS-02 Hablar con los supervivientes (conversación con opciones)
+
+- Acércate a Marta, Tomás o Lucía y pulsa **E**: abajo se abre una ventana con su nombre, lo que te dice (aparece letra a letra) y tus respuestas.
+- Respuestas:
+  1. **¿Quién eres?** — se presenta (Marta era enfermera, Tomás profesor...).
+  2. **¿Qué sabes de por aquí?** — te cuenta un rumor (la gasolinera, Los Cuervos...).
+  3. **¿Necesitas algo?** — te pide algo (Marta una venda, Tomás una lata, Lucía agua). Si lo llevas en la mochila, se lo puedes dar y **te da algo a cambio** (botiquín, clavos, madera).
+  4. **Dame todo lo que lleves** — le amenazas. Se enfada y ya no vuelve a hablar contigo (los amables te tiran una lata y huyen).
+  5. **Adiós.**
+- Arriba a la derecha de la ventana pone **cuánto se fía de ti**: Hostil, Desconfía, Neutral, Amistoso o Confía en ti. Sube si te presentas y si le ayudas, y baja si le amenazas. Esto servirá para la siguiente tarea (PS-03, aliarse).
+- Mientras hablas, el personaje no se mueve, pero el tiempo sigue: si se acerca un infectado, la persona sale corriendo y la conversación se corta.
+- **Teclas:** E para hablar · 1 a 5 para responder directamente · o W/S (o flechas) y E/Intro · Esc para irte. También vale el ratón.
+- Archivos nuevos: `scripts/ventana_dialogo.gd` (la ventana) y `scripts/3d/conversacion.gd` (qué se dice y qué pasa con cada respuesta). Los textos de cada persona (quién es, qué pide, qué regala) están en `datos/supervivientes.gd`: puedes cambiarlos ahí.
+- De momento, cuánto se fía de ti no se guarda en la partida (los supervivientes todavía no se guardan).
+- Probado en Godot 4.7.2: carga sin errores, se abre la ventana, se puede preguntar, dar una venda y recibir el botiquín, despedirse, amenazar, y se cierra sola al alejarte.
+
+**Nota:** me he saltado P3-30 (mapa enorme de 10 × 10 km). Cuando empecé, otra sesión estaba haciendo P3-28 (coches) en los mismos archivos del mapa, y es un cambio muy grande como para hacerlo a la vez sin pisarnos. P3-28 ya está terminada, así que P3-30 queda como la siguiente tarea (sigue en `[ ]`). Después de que terminara P3-28 he vuelto a probar todo junto y funciona.
+
+**Dudas para Conie:**
+- ¿Te gustan las 5 respuestas? Si quieres otras (por ejemplo "¿Quieres venir conmigo?" o comerciar), dímelo y las añado.
+- La ventana tapa un poco a los dos personajes desde la vista de arriba. Si prefieres que salga a un lado de la pantalla, se cambia fácil.
+
+---
+
+## 12/12/2026 — P3-28 Coches más reales: 6 modelos, golpes y averías
+
+- Seis modelos inventados (sin marcas), en datos/coches.gd: berlina de 1984, compacto de 1993, todoterreno de 2004, pickup de 2012 (con lona en la caja), furgoneta de 2018 y eléctrico de 2026 (con barra de luz, acelera más y casi no hace ruido). Cada uno tiene su tamaño, velocidad, ruido, aguante y colores.
+- La carrocería se dibuja a partir de su silueta de lado (con los huecos de las ruedas), con pilares, techo, cristales, parachoques, faros, rejilla, retrovisores, puertas y manillas. Los viejos pueden tener óxido.
+- Golpes: al chocar contra algo, el coche pierde vida y la chapa se hunde justo donde has dado. Con poca vida los cristales se rajan, luego revientan, sale humo blanco y después negro, y al final no arranca.
+- Averías: los coches abandonados del mapa ahora son coches de verdad, pero averiados (rueda pinchada, batería muerta o motor roto) y con golpes. Junto a un coche, R lo arregla si llevas lo necesario (chatarra, trapos, clavos): tardas unos segundos dando golpes. Con la rueda pinchada se puede conducir, pero muy despacio. R también arregla la chapa de un coche golpeado.
+- Cuando un coche aparcado se va, su sitio vuelve a ser de paso para los infectados.
+- El blindaje Mad Max y la vista al volante (V) se adaptan al tamaño de cada modelo.
+- Se guardan el modelo, la vida y la avería de cada coche.
+- Nota para quien edite a la vez: en mundo_3d.gd se ha juntado el cambio de la conversación (PS-02, "dialogo_abierto") con lo de los coches. Si editas mundo_3d.gd, hazlo sobre el archivo actual del Mac.
+
+---
+
+## 12/12/2026 — P3-29 Talar árboles
+
+- Junto a un árbol aparece "E: talar árbol". Al pulsarlo das hachazos durante 5 segundos (cada golpe hace ruido y saltan astillas). Si te mueves, paras.
+- Al terminar, el árbol cae hacia el lado contrario a ti, queda el tocón y te llevas 5 de madera (si no cabe en la mochila, cae al suelo).
+- Por donde estaba el árbol ya se puede pasar (también los infectados).
+- Los árboles talados se guardan en la partida.
+- Archivo nuevo: scripts/3d/arbol_3d.gd (ahí se cambia cuánto tarda y cuánta madera da).
+
+---
+
+## 12/12/2026 — P3-26 Inventario con el personaje
+
+- Al abrir el inventario (Tab) se ve a la izquierda tu personaje en 3D, dando vueltas despacio.
+- Las heridas se ven en el cuerpo: cuanta menos salud, más manchas de sangre en la piel y la ropa. Si vas mal de salud, lleva una venda en el brazo; si estás muy herido o sin fuerzas, se le ve encorvado. Si llevas la pistola, la tiene en la mano.
+- Debajo pone cómo estás, con palabras: "Sin un rasguño", "Herido grave", "Hambriento", "Con sed", "Agotado"... (en rojo si es grave).
+- El dibujo del personaje solo se calcula con el inventario abierto (no gasta nada mientras juegas).
+- Archivo nuevo: scripts/retrato_personaje.gd.
+
+---
+
+## 12/12/2026 — P3-27 HUD nuevo
+
+- Abajo hay una franja oscura de lado a lado con:
+  - a la izquierda, la mochila (huecos y kilos);
+  - en el centro, salud, hambre, sed y energía en horizontal, cada una con su icono, su número y una barra con rayitas cada 25 %. Si una baja del 20 %, su icono y su número parpadean en rojo;
+  - a la derecha, lo que llevas en las manos (pistola y linterna se iluminan cuando las llevas).
+- Arriba a la derecha, un reloj: el día en grande, la hora, el sol o la luna (naranja al amanecer y al atardecer) y el clima con su dibujito (sol, nube, niebla, lluvia o tormenta).
+- La lista de teclas se ve los primeros 15 segundos y luego se esconde. Con H se enseña o se oculta.
+- Los iconos están dibujados con formas (scripts/hud_icono.gd), sin imágenes.
+- Las versiones antiguas de hud.gd y barras.gd están en _a_borrar/hud_viejo por si se quieren comparar.
+
+---
+
+## 12/12/2026 — P3-25 Móvil en la mano en primera persona
+
+- En primera persona, al pulsar M la mano izquierda sube el móvil delante de la cara (con el reloj en la muñeca) y se ve la pantalla de verdad: hora, día, tiempo, batería y mensajes (N para pasar al siguiente). Al pulsar M otra vez, la mano lo baja.
+- La pantalla del móvil 3D es el mismo dibujo del móvil de siempre, pintado en la pantallita del móvil de la mano.
+- Si llevabas la linterna, se guarda mientras miras el móvil (la luz sigue encendida). La pistola sigue en la mano derecha.
+- Desde arriba y dentro del coche, el móvil sigue saliendo en la esquina como antes.
+
+---
+
+## 12/12/2026 — P3-23 y P3-24: pistola con las dos manos, linterna y nada de manos flotando
+
+- En primera persona ya no se ven manos si no llevas nada. Las manos suben desde abajo cuando sacas algo.
+- Tecla 1: sacar o guardar la pistola. Se coge siempre con las dos manos (la izquierda la abraza por debajo). K dispara (si está guardada, la saca).
+- Tecla L: encender o apagar la linterna. Va en la mano izquierda y su haz de luz alumbra hacia donde miras (también desde la vista de arriba). Si llevas pistola y linterna a la vez, la linterna va cruzada por debajo.
+- Ojo: de noche, con la linterna encendida, los infectados te ven desde más lejos.
+- Al dar un puñetazo (F) aparece el puño derecho.
+- Desde arriba, la pistola del personaje solo se ve si la has sacado.
+- La mano izquierda ahora es un espejo hecho en Blender (antes salía negra con poca luz).
+- Se guarda en la partida si llevabas la pistola o la linterna.
+
+---
+
+## 12/12/2026 — PS-01 Otros supervivientes por el mapa
+
+- Ya no estás sola: salen 3 personas vivas (Marta, Tomás y Lucía) fuera de las casas, lejos de donde empiezas.
+- Pasean, se paran a rebuscar comida, huyen corriendo si ven un infectado cerca y de noche se esconden.
+- Si te acercas se paran a mirarte, y llevan su nombre encima. Con E les hablas y te dicen una frase (pistas sobre la gasolinera, Los Cuervos, la radio...). La conversación con opciones será PS-02.
+- Usan el mismo modelo que el protagonista con otra ropa (cada uno su color, con o sin gafas y sin el dibujo de la camiseta).
+- Para cambiar nombres, colores, frases o cuántos salen: datos/supervivientes.gd.
+- De momento los infectados no van a por ellos y no se guardan en la partida (al continuar vuelven a salir).
+- Probado: aparecen, pasean, huyen de un infectado, se paran a mirarte y hablan. Combate y continuar partida siguen bien.
+
+---
+
+## 12/12/2026 — P3-20, P3-21 y P3-22: coche en primera persona, brazos nuevos y pantalla completa
+
+- Arreglo importante: las cajas redondeadas de P3-19 tenían las caras del revés (algunas paredes y muebles se veían raros). Ya está corregido.
+- P3-20: dentro del coche, la tecla V pone la vista desde el asiento del conductor. Hay salpicadero, relojes que se encienden (la aguja marca la velocidad), retrovisor, palanca de cambios, asientos y techo tapizado. El volante gira al girar y las manos van agarradas a él. La cámara mira un poco hacia donde giras y tiembla un poco con el motor. El techo del coche es un poco más alto para que quepa la cabeza.
+- P3-21: brazos nuevos hechos en Blender (_referencias/blender/brazos_fp.py → assets/personaje/brazos_fp.glb): antebrazo con forma, mano con dedos, dos posturas (agarrando y puño). Se balancean al andar, respiran en reposo y se retrasan un poco al girar. Puñetazo con el puño cerrado; la pistola se sujeta con las dos manos y da un culatazo al disparar. Tienen su propia luz suave para que de noche no se vean quemados.
+- P3-22: pantalla completa con F11, Alt+Intro o Cmd+Ctrl+F (también en Opciones). Ahora la imagen y los textos se adaptan al tamaño de la pantalla.
+- Ojo: dentro del editor de Godot el juego se ve "incrustado" en la pestaña Juego y ahí no puede ponerse en pantalla completa. Hay que desactivar "Incrustar juego" en esa pestaña.
+- Probado: coche en primera persona, disparo, puñetazo, primera persona andando, desmontar, combate, continuar partida.
+
+---
+
+## 11/12/2026 — P3-19 Gráficos más reales
+
+- Colores "de cine" (AgX): las zonas muy iluminadas ya no se queman a blanco y los colores quedan más naturales. Un poco más de contraste y menos saturación.
+- Luz rebotada (SSIL): una pared iluminada tiñe un poco lo que tiene al lado.
+- Niebla con volumen: de noche y con niebla o lluvia se ven los conos de luz de farolas y lámparas.
+- Dentro de casa, en primera persona, ya casi no hay bruma: la habitación se ve limpia.
+- Bordes suaves (antialiasing 4x en calidad alta).
+- Todas las cajas del juego (muebles, puertas, tablas, atrezo) tienen ahora los cantos redondeados, para que no parezca todo hecho de cubos.
+- En calidad baja se apagan la luz rebotada y la niebla con volumen, para que vaya fluido.
+- Probado: construir, ventanas, coche, saltar valla, romper, luces. Todo funciona igual.
+
+---
+
+## 2026-12-11 · Arma de pruebas (pedido por Conie)
+- **Qué cambió:** el personaje lleva una **pistola** en la mano derecha. Con la tecla **K** estira el brazo, dispara hacia donde mira y el infectado que tenga delante (hasta 20 m, sin paredes en medio) cae de un tiro. Hay fogonazo y una estela de la bala. **Balas infinitas.**
+- En primera persona también se ve la pistola en la mano.
+- **Es solo para probar el juego.** Se quita poniendo `ARMA_DE_PRUEBAS` en `false` en `scripts/3d/mundo_3d.gd`. Las armas de verdad (munición escasa, ruido que atrae infectados) son la tarea P4-04.
+- **Sonido:** el juego todavía no tiene sonido. Es la tarea P5-04.
+- **Probado:** un infectado a 6 m cae de un disparo. Hay fotos del disparo desde fuera y en primera persona.
+
+## 2026-12-11 · P3-15 a P3-18: rótulo de inicio, móvil, radio y coche blindado (pedido por Conie)
+- **P3-15 · Rótulo de inicio:**
+  - Al empezar una partida nueva, la pantalla sale de negro con el texto **"Hoy es el día 1 desde que el mundo se fue a la mierda."** y debajo "La radio de casa todavía funciona. Quizá no estás solo.".
+  - Al cargar una partida: "Día N desde que el mundo se fue a la mierda. Sigues vivo.".
+  - **Cada amanecer** sale arriba el día nuevo con una frase distinta ("Anoche se oyeron disparos a lo lejos. Alguien más resiste."...).
+- **P3-16 · Móvil viejo (tecla M):**
+  - Un móvil de los de antes (marca inventada "TOKO") sube desde abajo a la derecha. En su pantallita verde se ve la **hora**, el **día**, el **tiempo que hace** y la **batería** (baja con los días). Dice "Sin red".
+  - Tiene **mensajes** que llegaron antes del apagón, todos pistas de que hay gente viva (el súper del barrio, el campamento de la gasolinera, "los de las motos"...). Con la tecla **N** pasas al siguiente.
+  - Archivo nuevo: `scripts/movil.gd`. Los mensajes se cambian ahí, en la lista MENSAJES.
+- **P3-17 · Radio:**
+  - En la habitación más cercana a donde empiezas hay una **mesita con una radio de pilas**. Con **E** se escucha una emisión (sale abajo, en texto).
+  - Cada día hay emisiones nuevas que cuentan la historia: el ejército se fue, gente en el polideportivo, un **campamento en la gasolinera del norte** y un grupo peligroso, **Los Cuervos**, con motos y coches blindados. Cuando ya lo has oído todo ese día: "shhh... krrr... vuelve mañana".
+  - Lo que ya has oído se guarda con la partida. Archivo nuevo: `scripts/3d/radio_3d.gd` (las emisiones están en la lista EMISIONES).
+- **P3-18 · Coche blindado estilo Mad Max:** en el modo construcción (B), mira al coche y pulsa E:
+  - **Nivel 1, tablas y chapas** (6 madera, 12 clavos, 2 chatarra): tablas cruzadas en las ventanas, rejilla en el parabrisas, chapas oxidadas atornilladas en las puertas y una rueda de repuesto en el techo. Los infectados casi no lo frenan al atropellarlos.
+  - **Nivel 2, ariete con pinchos** (4 madera, 8 clavos, 4 chatarra): una cuña de madera y chapa con pinchos delante. Atropellar hace el **doble de daño** y aparta a los infectados.
+  - El blindaje se guarda con la partida. Los costes están en `datos/construcciones.gd` (lista BLINDAJE).
+- **Probado:** Godot 4.7.2 sin errores.
+  - Fotos del rótulo, del móvil, de la radio y del coche con los dos niveles de blindaje.
+  - Prueba de escuchar dos emisiones seguidas.
+  - Prueba de blindar sin materiales y con materiales, y que el blindaje se guarda.
+  - Las pruebas antiguas (coche, construcción, mesa, ventanas, menú y guardado) siguen bien.
+- **Siguiente:** la Fase 3B, "Otros supervivientes" (gente por el mapa, hablar, aliarse, territorio).
+
+## 2026-12-11 · P3-14 Personaje de Blender en el juego
+- **Qué cambió:** el personaje del juego ahora es el modelo hecho en Blender (`assets/personaje/personaje.glb`), el mismo de la página 3D, con su esqueleto:
+  - cuerpo, manos y cara de una pieza;
+  - pelo rizado, gafas, bigote y barba;
+  - camiseta, pantalón de bolsillos, calcetines y botas;
+  - mochila, taza, walkie y reloj.
+- **Animaciones:** las mismas de antes (andar, correr, agacharse, rodar, saltar vallas, golpear y morir). El script las calcula sobre un "muñeco guía" invisible y cada fotograma copia su postura a los huesos del modelo.
+- Si algún día falta el archivo .glb, el juego vuelve a usar el muñeco hecho con formas.
+- **Para cambiar el personaje:** el programa de Blender que lo crea está en `_referencias/blender/personaje.py`.
+- **La primera vez que abras el proyecto, Godot tarda unos segundos** en importar el modelo (son 5 MB).
+- **Probado:** Godot 4.7.2 sin errores. Fotos andando, agachado, rodando y golpeando. Las pruebas de saltar vallas, combate, primera persona, menú y guardado siguen bien.
+
+## 2026-12-11 · P3-13 Personaje nuevo (diseño de Conie)
+- **Qué cambió:** el muñeco 3D ahora es el personaje de la hoja de diseño de Conie (guardada en `_referencias/personaje_conie.png`):
+  - **Cuerpo:** grandote, con barriga (se le asoma un poco la tripa), y brazos al aire con manga corta.
+  - **Cabeza:** cara redonda con papada, **gafas de pasta negra**, **bigote** y **pelo rizado** oscuro.
+  - **Ropa:** **camiseta blanca** sucia con manchas de sangre y **pantalón corto negro** de bolsillos con dos rayas blancas. Calcetines blancos y zapatillas grises.
+  - **Reloj negro** en la muñeca izquierda.
+  - **Mochila militar verde** con bolsillos, correas por delante y el parche **"GAMER SURVIVOR"**.
+- **Primera persona (V):** ahora se ven sus **brazos con el reloj**. Se mueven al andar y el derecho da el puñetazo (F) o los martillazos al desmontar.
+- **El dibujo de la camiseta es otro:** un mando de consola amarillo con cara (`assets/personaje/camiseta.png`, hecho por mí). Pikachu y el logo de Pokémon tienen dueño (Nintendo) y no se pueden meter en un juego sin permiso. Por lo mismo, si algún día ponemos la bebida energética, será de una marca inventada.
+- **Lo que aún no se usa de la hoja:**
+  - los sprites 2D "desde arriba" (el juego ahora es 3D, así que se usa el muñeco 3D);
+  - las armas (bate, pistola, escopeta, cuchillo), que llegarán con la Fase 4;
+  - los iconos (linterna, mapa, munición...), que entrarán cuando existan esos objetos.
+- **Probado:** Godot 4.7.2 sin errores.
+  - Fotos del personaje de frente, de lado y de espaldas, y de los brazos en primera persona.
+  - Las pruebas de combate, primera persona, menú y guardado siguen bien.
+
+## 2026-12-11 · P3-11 Arreglos (lluvia y puertas) y P3-12 Luces y fabricar con G (pedido por Conie)
+- **Lluvia dentro de casa (arreglado):** antes las gotas se paraban con unas "cajas de choque" de la tarjeta gráfica, que en tu Mac no funcionaban. Ahora cada gota sabe en qué casilla está y desaparece si esa casilla tiene tejado. Funciona igual en cualquier ordenador.
+- **Puertas hasta arriba (arreglado):** las puertas son un poco más altas (1,68 m) y encima llevan un **dintel de ladrillo** hasta lo alto de la pared. Ya no queda hueco entre la puerta y el techo.
+- **Luces con interruptor:**
+  - Cada habitación tiene una **lámpara colgando del techo** y un **interruptor en la pared**, al lado de una puerta.
+  - Acércate y pulsa **E: encender la luz / apagar la luz**. La palanquita del interruptor sube y baja y la bombilla da luz cálida.
+  - **Ojo:** de noche, con la luz encendida, los infectados de fuera **te ven desde más lejos** (por las ventanas).
+  - Las luces encendidas se guardan con la partida.
+  - Archivo nuevo: `scripts/3d/luz_habitacion.gd`.
+- **Fabricar:** la tecla **G** abre el inventario directamente en la lista **FABRICAR**. También se puede llegar con Tab bajando con las flechas. Se elige la receta con las flechas y se fabrica con E. Las recetas de la mesa de trabajo solo funcionan junto a ella (E en la mesa).
+- **Probado:** Godot 4.7.2 sin errores.
+  - Fotos con lluvia: fuera llueve y dentro de casa ya no cae ni una gota.
+  - Encender una luz con E, de noche con la luz encendida "se te ve" y la luz se guarda.
+  - G abre FABRICAR y las puertas siguen girando.
+  - Las pruebas antiguas (barricadas, ventanas, mesa, recetas, menú y guardado) siguen bien.
+- **Duda para Conie:** ¿qué cosas quieres poder fabricar? Ahora hay venda, clavos y botiquín.
+
+## 2026-12-11 · P3-09 Techos y P3-10 Clima (pedido por Conie)
+- **Techos:** todas las casas tienen **tejado plano**, con láminas, humedades, tubos de ventilación, aparatos de aire y chapas sueltas.
+  - **Vista de arriba:** ves los tejados de las casas. Cuando **entras** en una casa, o una casa te tapa, su tejado **desaparece** para que veas dentro.
+  - **Primera persona:** dentro de casa ves el **techo**. Por eso dentro está más oscuro y la luz entra por las ventanas.
+  - Textura nueva del tejado: `assets/texturas/tejado.png` (hecha por mí con código, sin licencias de nadie). Archivo nuevo: `scripts/3d/techo_3d.gd`.
+- **Clima que va cambiando** (archivo nuevo `scripts/clima.gd`): cada 3 a 8 horas del juego el tiempo cambia poco a poco (unos 40 minutos del juego) entre:
+  - **Despejado** · **Nublado** (menos sol, más sombras de nubes)
+  - **Niebla** (bruma espesa pegada al suelo; en primera persona casi no ves a lo lejos)
+  - **Lluvia** (gotas que caen y no entran en casa; los infectados te **oyen menos** porque la lluvia tapa tus ruidos)
+  - **Tormenta** (lluvia, cielo muy oscuro y **relámpagos** que iluminan todo de golpe)
+  - El clima sale arriba a la derecha, junto a la hora ("Día 1 · 15:03 · Día · Lluvia"), y avisa al cambiar ("Empieza a llover..."). Con tormenta la linterna se enciende un poco aunque sea de día.
+  - Se guarda con la partida. Para que salga más o menos un clima, cambia `probabilidad` en `scripts/clima.gd`.
+- **Probado:** Godot 4.7.2 sin errores.
+  - Fotos de la lluvia (por fuera y desde dentro, en primera persona, sin agua dentro de casa) y de la niebla (desde arriba y en primera persona).
+  - Una prueba pasa 3 días seguidos y salen los 5 climas.
+  - Hay relámpagos y el clima se guarda y se carga.
+  - Las pruebas antiguas (ventanas, infectados, primera persona, desmontar, menú y guardado) siguen bien.
+- **Duda para Conie:** ¿te gustan los tejados planos o los prefieres inclinados (a dos aguas)?
+
+## 2026-12-11 · Arreglo: las puertas no giraban
+- **Qué pasaba:** desde la tarea P3-03, las puertas se abrían y cerraban de golpe, sin girar. Lo encontró Conie.
+- **Por qué:** al añadir que los infectados rompan puertas, borré sin querer la parte de `scripts/3d/puerta_3d.gd` que hace girar la hoja.
+- **Arreglado:** la he vuelto a poner. Ahora una prueba abre y cierra una puerta y comprueba que gira (-90° abierta, 0° cerrada) en tres mapas distintos.
+
+## 2026-12-11 · P3-07 Ventanas (pedido por Conie)
+- **Qué cambió:** las casas tienen **ventanas**: pared hasta la cintura, cristal con marco de madera, alféizar de piedra y pared encima. En los mapas al azar se abren solas en las paredes de fuera. En el mapa fijo hay 10, y en `datos/mapa.gd` se ponen con la letra **O**.
+  - **Se ve a través:** entra la luz del sol y los infectados de fuera **te pueden ver** por el cristal.
+  - **Los infectados las rompen:** si te han visto o vienen en horda, rompen el cristal (aguanta 3 golpes, saltan cristales) y luego **trepan** por la ventana.
+  - **Tú puedes saltar** por una ventana rota con Espacio, como las vallas.
+  - **Tapiarlas:** con la **Barricada** (B, Q hasta "Barricada", mirar a la ventana y E). Las tablas tapan el hueco del cristal y vale igual con la ventana entera o rota. Si los infectados rompen las tablas, luego van a por el cristal.
+  - Se guarda con la partida qué ventanas están rotas.
+- **Archivo nuevo:** `scripts/3d/ventana_3d.gd`.
+- **Probado:**
+  - un infectado de fuera te ve por el cristal, lo rompe en unos 4 s y entra;
+  - tú saltas por la ventana rota;
+  - tapiarla, y que no deja poner una valla en una ventana;
+  - guardar y cargar.
+
+  También se probaron tres mapas al azar (de 37 a 57 ventanas cada uno) y que las pruebas antiguas siguen bien.
+
+## 2026-12-11 · P3-08 Cámara en primera persona (pedido por Conie)
+- **Qué cambió:** con la tecla **V** cambias entre la vista de arriba y la vista desde los ojos del personaje. Sin ratón:
+  - **W / S:** avanzar y retroceder hacia donde miras.
+  - **A / D:** girar.
+  - Shift corre, Ctrl se agacha (la cámara baja), Espacio salta vallas y ventanas rotas, y E, F, B y Tab funcionan igual.
+- En primera persona **no te ves a ti mismo**, las paredes no se bajan, el desenfoque de lo lejano se quita y hay más **bruma**, para que no se vea el final del mapa y dé más miedo.
+- **Al conducir** se usa siempre la vista de arriba. **Al morir** vuelve sola a la vista de arriba para ver la escena.
+- **Probado:** W avanza unos 4 m en 1 s, A gira sin moverse, S retrocede, y al volver con V todo queda como antes.
+- **Dudas para Conie:**
+  1. ¿Giras bien de rápido con A/D o lo prefieres más lento o más rápido? Está en `GIRO_PRIMERA_PERSONA`, en `scripts/3d/jugador_3d.gd`.
+  2. Las casas no tienen techo, así que en primera persona se ve el cielo. ¿Quieres techos (que desaparezcan en la vista de arriba)?
+
+## 2026-12-11 · P3-06 Desmontar muebles
+- **Qué cambió:** en el modo construcción (B), si miras a un mueble de la casa sale "E: desmontar ...". Al pulsar E el personaje empieza a dar martillazos: saltan astillas y aparece abajo una barra de progreso.
+  - **Tarda unos segundos y hace ruido:** los infectados cercanos lo oyen.
+  - **Si te mueves, paras.**
+  - Al terminar, el mueble desaparece, su sitio queda libre y te llevas sus materiales. Lo que no cabe en la mochila cae al suelo.
+- **Qué da cada mueble:**
+
+  | Mueble | Tiempo | Da |
+  |---|---|---|
+  | Armario | 5 s | 4 madera, 2 clavos |
+  | Cajonera | 4 s | 2 madera, 2 clavos, 1 chatarra |
+  | Cama | 6 s | 3 madera, 1 chatarra, 2 trapos |
+  | Sofá | 5 s | 1 madera, 2 chatarras, 2 trapos |
+  | Estantería | 4 s | 3 madera, 1 clavo |
+  | Mesa con sillas | 5 s | 4 madera, 2 clavos |
+  | Cajas de cartón | 2 s | 1 trapo |
+
+  Todo esto se cambia en `datos/muebles.gd` (lista DESMONTAR).
+- **Armarios y cajoneras:** primero hay que registrarlos (E fuera del modo construcción), para no perder lo que llevan dentro.
+- Los muebles desmontados se guardan con la partida.
+- **Cómo probarlo:** registra un armario, pulsa B, míralo y pulsa E. Espera 5 segundos sin moverte.
+- **Probado:** Godot 4.7.2 sin errores. La prueba comprobó:
+  - que un armario sin registrar no se deja desmontar, y registrado sí (da 4 madera y 2 clavos y libera la casilla);
+  - que al moverte paras de desmontar la cama;
+  - guardar y cargar.
+
+  Además se probaron tres mapas al azar y las pruebas de la mesa, la construcción y el guardado.
+- **Con esto se acaba la Fase 3 (construcción y fabricación).** La siguiente es la Fase 4 (comida y armas).
+
+## 2026-12-11 · P3-05 Mesa de trabajo
+- **Qué cambió:**
+  - En el modo construcción (B) hay una pieza nueva: **Mesa de trabajo** (6 madera + 10 clavos). Pulsa Q hasta que salga. Tiene martillo, sierra y tornillo de banco encima.
+  - Al acercarte sale **"E: usar mesa de trabajo"**. Con E se abre el inventario ya colocado en las recetas de la mesa.
+- **Recetas que solo se hacen junto a la mesa** (en la lista ponen "(mesa de trabajo)"):
+  - 1 chatarra → 5 clavos (antes se podía hacer en cualquier sitio)
+  - 2 vendas + 1 trapo → **Botiquín**, un objeto nuevo que cura 60 de salud
+- Si estás lejos de la mesa, la receta sale en gris y te avisa: "hay que estar junto a una mesa de trabajo".
+- Los infectados también pueden romper la mesa si les corta el paso.
+- **Para que una receta pida mesa:** añade `"mesa": true` en `datos/recetas.gd`.
+- **Cómo probarlo:** consigue 6 maderas y 10 clavos. B, Q hasta "Mesa de trabajo", E. Sal con B, acércate a la mesa y pulsa E.
+- **Probado:** Godot 4.7.2 sin errores. La prueba comprobó:
+  - construir la mesa y el aviso "E: usar mesa de trabajo";
+  - que con E se abre el inventario en la receta correcta, sin comerte nada sin querer;
+  - fabricar clavos y un botiquín;
+  - que lejos de la mesa no deja fabricarlos;
+  - que la mesa se guarda con la partida.
+
+## 2026-12-11 · P3-04 Recetas para fabricar
+- **Qué cambió:**
+  - En el **inventario (Tab)** hay una lista nueva debajo de la mochila: **FABRICAR**. Baja con las flechas hasta una receta y pulsa **E**.
+  - Cada receta dice qué necesita y cuánto tienes: en verde si te llega y en rojo si te falta.
+- **Objetos nuevos** (con su dibujo):
+  - **Trapo:** sale en armarios y cajoneras.
+  - **Chatarra:** sale en cajoneras.
+  - **Venda:** se usa como la comida (E en el inventario) y cura 25 de salud.
+- **Recetas por ahora:**
+  - 2 trapos → 1 venda
+  - 1 chatarra → 5 clavos
+- **Para añadir recetas:** `datos/recetas.gd` (qué sale, cuántos y qué gasta). Los objetos nuevos se añaden en `datos/objetos.gd`, y su dibujo en `assets/objetos/`.
+- Si lo fabricado no cabe en la mochila, lo dejas en el suelo a tus pies.
+- **Archivo nuevo:** `datos/recetas.gd`.
+- **Cómo probarlo:** registra armarios y cajoneras hasta tener 2 trapos. Abre el inventario con Tab, baja hasta "Venda" y pulsa E.
+- **Probado:** Godot 4.7.2 sin errores. La prueba comprobó:
+  - moverse con las flechas entre la mochila y las recetas;
+  - fabricar una venda y clavos;
+  - que sin ingredientes no deja fabricar;
+  - curarse con la venda (de 50 a 75 de salud).
+
+  La prueba antigua del inventario sigue bien.
+- **Idea para Conie:** ¿qué te gustaría poder fabricar? (por ejemplo: antorcha, garrote, trampa con clavos...).
+
+## 2026-12-11 · P3-03 Los infectados rompen lo que construyes (y las puertas)
+- **Qué cambió:**
+  - Un infectado que **te persigue** o que va **en horda** ya no se queda atascado: si lo que le corta el camino es una valla, un muro, una barricada o una **puerta cerrada**, se pone a golpearlo con los brazos en alto. Saltan astillas y aparece encima una **barrita de vida**, que pasa de verde a roja.
+  - Cuando se rompe:
+    - una valla, un muro o una barricada desaparece y deja **1 madera** en el suelo (sale el aviso "¡Los infectados han roto tu valla!");
+    - una puerta **cae al suelo** y el hueco queda abierto para siempre. En ese hueco puedes poner una barricada.
+  - Si rodear es corto, prefieren rodear. Solo rompen cuando el rodeo es largo o no hay otro camino.
+  - Los que **pasean tranquilos no rompen nada**. Solo rompen si te han visto o si van en horda.
+- **Cuánto aguantan** (cada golpe quita 10, más o menos un golpe por segundo):
+
+  | Pieza | Vida |
+  |---|---|
+  | Valla | 60 |
+  | Barricada | 120 |
+  | Muro | 150 |
+  | Puerta normal | 80 |
+
+  Una puerta con barricada aguanta 120 + 80. Los valores se cambian en `datos/construcciones.gd`.
+- **Reparar:** en el modo construcción (B), mira a una pieza dañada y pulsa **R**. Cuesta poco:
+
+  | Pieza | Reparar cuesta |
+  |---|---|
+  | Valla | 1 madera + 2 clavos |
+  | Barricada | 1 madera + 3 clavos |
+  | Muro | 2 maderas + 4 clavos |
+
+  Abajo se ve la vida que le queda. Si desmontas una pieza dañada, recuperas menos material.
+- Se guardan con la partida la vida de cada pieza y las puertas golpeadas o rotas.
+- **Archivo nuevo:** `scripts/3d/barra_vida_3d.gd` (la barrita de vida).
+- **Cómo probarlo:**
+  1. Rodéate de vallas al anochecer, deja que un infectado te vea y mira cómo las golpea.
+  2. Luego entra en el modo construcción y repara con R.
+- **Probado:** Godot 4.7.2 sin errores. Las pruebas comprobaron:
+  - que un infectado rompe una valla de un cerco y te alcanza;
+  - que una horda rompe una barricada y luego la puerta, y entra;
+  - que uno que pasea no rompe nada;
+  - reparar con R;
+  - guardar y cargar (vida de las piezas, puerta rota).
+
+  Las pruebas antiguas siguen bien, salvo una que esperaba que una puerta cerrada parase para siempre a un infectado que te persigue. Ese cambio es a propósito: si no, las barricadas no servirían para nada.
+- **Duda para Conie:** ¿te gusta que puedan **echar abajo las puertas** si te han visto? Si prefieres que una puerta cerrada les pare siempre, cambia `LOS_INFECTADOS_ROMPEN_PUERTAS` a `false` en `scripts/3d/mundo_3d.gd` (o dímelo).
+
+## 2026-12-11 · P3-02 Barricadas en las puertas
+- **Qué cambió:** en el modo construcción (B) hay una pieza nueva, la **Barricada** (3 madera + 6 clavos). Se elige pulsando Q hasta que salga.
+  - Ponte delante de una **puerta cerrada**, mira hacia ella y pulsa E: quedan tablas clavadas por las dos caras.
+  - Una puerta atrancada **no se puede abrir**: ni tú ni los infectados.
+  - Para quitar las tablas: B, mira a la puerta y E. Recuperas la madera y los clavos.
+- **Avisos que salen:**
+  - en una puerta abierta: "Cierra la puerta para poder atrancarla";
+  - una valla o un muro en una puerta: "En las puertas solo se puede poner una barricada".
+- Las barricadas se guardan con la partida.
+- **Ventanas:** el juego todavía no tiene ventanas (las casas solo tienen paredes y puertas), así que de momento las barricadas solo van en las puertas. Ver la duda de abajo.
+- **Cómo probarlo:** consigue 3 maderas y 6 clavos, ve a una puerta cerrada, B, Q hasta "Barricada" y E. Sal con B e intenta abrir la puerta con E.
+- **Probado:** Godot 4.7.2 sin errores. Una prueba comprobó:
+  - poner la barricada con y sin materiales;
+  - que la puerta no se abre;
+  - que los infectados no pasan;
+  - desmontarla;
+  - que en una puerta abierta no deja ponerla;
+  - guardar y cargar.
+- **Duda para Conie:** ¿quieres que las casas tengan **ventanas**? Dejarían ver el exterior, y los infectados podrían colarse por ellas si no las atrancas. Si te gusta la idea, la apunto como tarea nueva.
+
+## 2026-12-11 · P3-01 Modo construcción
+- **Qué cambió:** con la tecla **B** entras en el modo construcción. Ves una cuadrícula en el suelo y, en la casilla de delante del personaje, la pieza en transparente: **verde** si se puede poner ahí y **roja** si no. Abajo se explica el motivo, por ejemplo "Te falta: 2 madera" o "hay algo en medio".
+- **Piezas:**
+  - **Valla de madera** (2 madera + 4 clavos): frena a los infectados, pero tú puedes saltarla con Espacio.
+  - **Muro de tablas** (4 madera + 8 clavos): alto, no lo atraviesa nadie.
+- **Teclas (todo con teclado):** WASD para moverte y elegir la casilla (se construye hacia donde miras) · **E o Intro**: colocar · **R**: girar · **Q**: cambiar de pieza · **B**: salir.
+- **Si te equivocas:** pon la cuadrícula sobre una pieza tuya y pulsa E para **desmontarla**. Recuperas todos los materiales.
+- Los infectados ya no pueden pasar por donde construyes: buscan otro camino. Las piezas se guardan con la partida.
+- **Para añadir piezas nuevas:** `datos/construcciones.gd` (nombre, coste, si se puede saltar...) y su dibujo en `scripts/3d/construccion_3d.gd`.
+- **Archivos nuevos:** `datos/construcciones.gd`, `scripts/3d/construccion_3d.gd`, `scripts/3d/modo_construccion.gd`.
+- **Cómo probarlo:** registra armarios para conseguir madera y clavos, pulsa B, mira hacia una casilla libre y pulsa E.
+- **Probado:** Godot 4.7.2 sin errores. Una prueba automática comprobó:
+  - que sin materiales no deja construir, y con materiales sí (y se gastan);
+  - que la valla se puede saltar y el muro no;
+  - que el camino de los infectados rodea lo construido;
+  - que al desmontar recuperas los materiales;
+  - que lo construido se guarda y se carga.
+  Las pruebas antiguas (vallas, coche, golpes, inventario, menú y guardado) siguen funcionando.
+- **Aún no:** los infectados todavía no rompen lo que construyes. Eso es la tarea P3-03.
+
+## 2026-12-11 · P2-08 Guardar y cargar partida
+- **Qué cambió:**
+  - En el **menú de pausa (Esc)** hay un botón nuevo, **"Guardar partida"**. Debajo sale "Partida guardada", o por qué no se pudo (por ejemplo, si vas en el coche: "Bájate del coche para guardar").
+  - **Guardado automático cada amanecer** (sale "Amanece... (partida guardada)").
+  - En el **menú principal**, si hay una partida guardada, aparece arriba **"Continuar partida (Día 3 · 21:40)"**, ya elegido. Con Intro sigues donde lo dejaste.
+- **Qué se guarda:** el barrio (se vuelve a construir el mismo a partir de su número), el día y la hora, salud, hambre, sed y energía, la mochila, dónde estás, qué puertas están abiertas, qué muebles ya registraste, los objetos que hay en el suelo (también los que tiraste), los infectados (dónde están y su salud, y si iban en horda), el coche y cuántas noches han pasado.
+- **Al morir, la partida guardada se borra:** es como los juegos de supervivencia "de una sola vida". Si prefieres poder volver a la última partida guardada, cambia `BORRAR_AL_MORIR` a `false` en `scripts/partida.gd` (o dímelo y lo hago).
+- **Arreglo importante:** el generador de mapas no era del todo repetible (los muebles podían cambiar de sitio con el mismo número de mapa). Ahora el mismo número da siempre exactamente el mismo barrio. Esto también arregla repetir un mapa con `SEMILLA_FIJA`.
+- **Archivo nuevo:** `scripts/partida.gd`. La partida se guarda en tu ordenador (`user://partida.cfg`, en la carpeta de datos de Godot).
+- **Cómo probarlo:** empieza una partida, recoge cosas, abre puertas y registra algún mueble. Pulsa **Esc → Guardar partida → Menú principal** y luego **Continuar partida**: todo debe estar igual.
+- **Probado:** Godot 4.7.2 sin errores. Una prueba guardó y cargó en dos arranques distintos del juego y comparó barrio, hora, hambre, mochila, posición, puertas, muebles, infectados y objetos: todo igual. Otra prueba comprobó el botón "Continuar partida", el botón "Guardar partida" de la pausa y que al morir se borra la partida guardada.
+- **Duda para Conie:** ¿te gusta que al morir se pierda la partida (una sola vida), o prefieres poder volver al último guardado?
+
+## 2026-12-11 · P2-07 Oleadas nocturnas
+- **Qué cambió:** al caer la noche (21:00) sale el aviso **"¡Se acerca una horda de N infectados a tu refugio!"**. Aparece un grupo de infectados por los **bordes del mapa**, siempre lejos de ti, y van **todos juntos hacia tu refugio**.
+  - El **refugio** es la casa donde empiezas la partida: la horda va hasta su puerta y se queda rondando por allí.
+  - **Cada noche la horda es más grande:** 4 infectados la primera noche, 7 la segunda, 10 la tercera... hasta un máximo de 18. Nunca habrá más de 30 infectados a la vez, para que el juego vaya fluido.
+  - Si por el camino te ven o te oyen, dejan la horda y van a por ti.
+  - **Si cierras la puerta de tu refugio, no pueden entrar** (todavía no saben romper puertas). Eso llegará con las barricadas de la fase 3: los infectados golpearán puertas y barricadas, y tú podrás repararlas.
+  - Si empiezas la partida de noche (Opciones → Hora de inicio), la primera horda llega a los 15 segundos.
+- **Para ajustar:** cuántos llegan la primera noche, cuántos más cada noche y los máximos están al principio de `scripts/3d/mundo_3d.gd` (`HORDA_BASE`, `HORDA_POR_NOCHE`, `HORDA_MAXIMO` y `ENEMIGOS_MAXIMO`).
+- **Cómo probarlo:** pulsa ▶, entra en tu casa (la de delante de donde empiezas) y cierra la puerta con **E**. Mantén pulsada la **T** hasta que se haga de noche y verás el aviso. Abre la puerta para ver cómo llegan.
+- **Probado:** Godot 4.7.2 sin errores. Una prueba automática comprobó que de noche aparecen 4 infectados que se acercan al refugio (de 50 m a 21 m en 20 segundos) y que la segunda noche llegan 7 más. También saqué una captura de la horda llegando a la puerta.
+- **Duda para Conie:** ¿quieres que las hordas también se vayan al amanecer (que desaparezcan) o que se queden por el barrio? Ahora se quedan.
+
+## 2026-12-11 · T-01 Herramientas del stack + más opciones (pedido por Conie)
+- **Aviso:** esta mañana la **tarea programada diaria** hizo el menú (P2-06d) mientras yo, en el chat, empezaba a hacer otro. **Me he quedado con el suyo**, que está muy bien, y encima he añadido lo que aportaba el mío. No se ha borrado nada de su trabajo.
+- **Lo que he usado de `stack-para-compartir.md`:**
+  - **Física Jolt** (viene dentro de Godot): choques más sólidos. Comprobé que vallas, puertas, coche, infectados y combate funcionan igual que antes.
+  - **Fuente Chakra Petch** (Google Fonts, licencia OFL) en todos los menús: títulos, botones, opciones y créditos. Está en `assets/fuentes/`.
+  - **Esquinas en chaflán** (cortadas en diagonal) en paneles y botones de los menús.
+  - **Hierba por trozos con `visibility_range`:** la hierba se divide en trozos de 8 × 8 casillas y los que quedan lejos de la cámara no se dibujan. Gasta menos.
+  - **`CREDITOS.md`:** autor, enlace y licencia de todo lo que viene de fuera (Godot, Jolt y la fuente), anotado el mismo día. Los créditos del menú ya incluyen Jolt y la fuente.
+  - **`TECNOLOGIAS.md`:** qué se ha adoptado, qué queda para más adelante (sonido, música por capas, idiomas, Steam...) y qué se descartó y por qué.
+  - **No he podido usar** Poly Haven, ambientCG, Freesound ni itch.io (KayKit): mi entorno no puede descargar de esas webs. Lo de GitHub, como las fuentes de Google, sí funciona. Si algún día quieres texturas escaneadas de Poly Haven, se pueden permitir esas webs en Ajustes → Capacidades de Claude.
+- **Opciones nuevas** en el menú (debajo de las que ya había):
+  - **Calidad gráfica:** Alta o Baja (para ordenadores más lentos). La baja quita las sombras suaves de las esquinas, el desenfoque de lejos y las sombras de las farolas, y pone menos hierba.
+  - **Duración del día:** Corto (8 min), Normal (12 min) o Largo (24 min).
+  - **Mapa:** "Nuevo en cada partida" o "Siempre el mismo" (el mapa fijo de `datos/mapa.gd`).
+  - Se aplican al empezar una partida nueva y se guardan solas.
+- Arreglé que, en Opciones, la flecha abajo pudiera saltar a un botón del menú de detrás. También acorté la línea de teclas de arriba para que quepa entera.
+- **Cómo probarlo:** pulsa ▶ y entra en **Opciones**. Cambia "Calidad gráfica" (Intro), "Duración del día" (←/→) y "Mapa" (Intro), pulsa **Esc** y luego **Nueva partida**.
+- **Probado:** Godot 4.7.2 sin errores. Repetí con Jolt las pruebas automáticas de saltar vallas, conducir, combate, puerta e infectado, inventario con teclado y zoom. Además, una prueba recorrió las opciones nuevas con el teclado y comprobó que la partida usa lo elegido.
+
+## 2026-12-11 · P2-06d Menú principal y menú de pausa (pedido por Conie; también cubre la P5-05)
+- **Qué cambió:** el juego ya no empieza directamente en la partida, sino en un **menú principal** con un fondo de noche: luna, estrellas que parpadean, casas en ruinas, niebla y una farola que falla de vez en cuando.
+  - **Nueva partida:** fundido a negro, "Inventando un barrio nuevo..." y empieza el juego.
+  - **Opciones:** **volumen** general, **pantalla completa** (Sí / No) y **hora de inicio** de la partida (de 00:00 a 23:00; al lado pone si es día, noche, amanecer o atardecer). Se guardan solas en tu ordenador y se recuerdan al volver a abrir el juego. Ahora mismo el juego aún no tiene sonidos, así que el volumen se notará cuando lleguen (tarea P5-04).
+  - **Créditos:** idea de Conie, programación de Conie y Claude, y Godot Engine. Se completarán en la tarea T-01 (archivo de créditos y licencias).
+  - **Salir:** cierra el juego.
+- **Menú de pausa:** durante la partida, pulsa **Esc** (o **P**). El juego se para del todo (reloj, hambre, infectados...). Tiene **Continuar**, **Opciones**, **Menú principal** y **Salir del juego**, y abajo un resumen de las teclas. Esc otra vez vuelve al juego.
+  - Si tienes el **inventario abierto**, Esc lo cierra (no pausa).
+  - En la pantalla de **"HAS MUERTO"**, Esc te lleva al menú principal (Intro o R siguen empezando otra partida).
+- **Todo se maneja con el teclado:** flechas o **W/S** para elegir, **A/D** o flechas izquierda/derecha para cambiar un valor, **Intro, Espacio o E** para aceptar y **Esc** para volver. El ratón también funciona.
+- **La hora de inicio** ya no se cambia en `scripts/reloj.gd`: ahora se elige en Opciones.
+- **Archivos nuevos:** `escenas/menu_principal.tscn` (la escena con la que arranca el juego), `scripts/menus/` (menú principal, pausa, opciones y `estilo_menu.gd` con los colores de todos los menús) y `scripts/ajustes.gd` (guarda las opciones; está siempre cargado con el nombre `Ajustes`).
+- **Cómo probarlo:** pulsa ▶ en Godot. Verás el menú. Muévete con W/S y pulsa Intro en "Opciones", cambia la hora de inicio a 22:00 con A/D, pulsa Esc y luego "Nueva partida": empezarás de noche. En la partida pulsa **Esc** para pausar.
+- **Si quieres probar solo la partida** sin pasar por el menú: abre `escenas/mundo_3d.tscn` en el editor y pulsa **F6** (ejecutar escena actual).
+- **Probado:** Godot 4.7.2 sin errores. Una prueba automática con teclas simuladas comprobó: moverse por el menú con W/S, abrir y cerrar Opciones y Créditos con Esc, que la partida empieza a la hora elegida, que Esc pausa y para el reloj, que Esc cierra el inventario sin pausar, Opciones desde la pausa, volver al menú principal desde la pausa y volver al menú tras morir. También saqué capturas del menú, las opciones, los créditos y la pausa.
+- **Dudas para Conie:**
+  - El lema del menú es **"Sobrevive una noche más."**. ¿Te gusta o prefieres otro?
+  - En Créditos he puesto "Programación: Conie y Claude". Dime si quieres cambiar cómo apareces (otro nombre, tu estudio...).
+
+## 2026-12-10 · P2-06c Mapa distinto en cada partida (pedido por Conie)
+- **Qué cambió:** cada vez que empiezas una partida (al pulsar ▶ o al volver a empezar tras morir) se **inventa un barrio nuevo**, más grande que antes (72 × 48 casillas):
+  - Una **calle** de lado a lado con aceras, **farolas**, el **coche que funciona** cerca de ti y varios **coches abandonados**.
+  - **Casas** a los dos lados de la calle, de tamaños distintos, con la puerta mirando a la calle, un **camino de tierra** hasta la acera y casi siempre un **jardín con valla**.
+  - Cada casa se divide en **habitaciones** con puertas entre ellas, y cada habitación se amuebla según su tipo: **dormitorio** (cama, armario, cajonera), **salón** (sofá, estantería, alfombra), **cocina** (mesa con sillas, cajonera, armario) o **trastero** (armario, cajas). Hay objetos sueltos por el suelo.
+  - **Árboles, arbustos, rocas, barriles, neumáticos y contenedores** repartidos por el exterior.
+  - Entre **5 y 8 infectados** por fuera (nunca demasiado cerca de donde empiezas) y, a veces, alguno escondido dentro de una casa.
+  - Empiezas siempre delante de la puerta de una casa.
+- Abajo a la derecha pone **"Mapa nº 123456"**: es el número del mapa. Si uno te gusta y quieres repetirlo, ponlo en `SEMILLA_FIJA` al principio de `scripts/3d/mundo_3d.gd`.
+- **El mapa fijo de antes** sigue en `datos/mapa.gd`. Para volver a usarlo, pon `MAPA_ALEATORIO := false` en `scripts/3d/mundo_3d.gd`.
+- **Archivo nuevo:** `scripts/3d/generador_mapa.gd` (explicado paso a paso al principio). Ahí se ajusta el tamaño del barrio, cuántas casas, árboles e infectados hay y qué muebles lleva cada tipo de habitación.
+- **Cómo probarlo:** pulsa ▶ varias veces (o muere y pulsa **Intro**): cada vez el barrio es distinto.
+- **Probado:** Godot 4.7.2 sin errores. Generé varios mapas, los revisé enteros como texto, comprobé con capturas que se construyen bien en 3D y que se puede entrar en la casa de inicio en tres partidas distintas.
+
+## 2026-12-10 · P2-06b Coche que funciona (pedido por Conie)
+- **Qué cambió:** en la calle, a la izquierda del camino de la casa, hay un **coche azul** que funciona (letra **K** en `datos/mapa.gd`). El oxidado sigue siendo decoración.
+  - Acércate y pulsa **E: subir al coche**. El personaje desaparece dentro y la cámara se aleja un poco.
+  - **W** acelera, **S** frena (y si ya estás parado, va marcha atrás) y **A/D** giran. Las ruedas de delante giran con el volante y todas ruedan al avanzar.
+  - **De noche se encienden los faros.**
+  - Si **atropellas a un infectado** le haces daño según la velocidad (a tope, lo matas de un golpe). Dentro del coche los infectados **no pueden golpearte**, pero **el motor hace mucho ruido** y te oyen desde lejos.
+  - Pulsa **E** otra vez para bajar: sales por el lado que esté libre. Si no hay sitio, te avisa.
+- **Para ajustar:** velocidad máxima, aceleración, giro y daño al atropellar están al principio de `scripts/3d/vehiculo_3d.gd`.
+- **Cómo probarlo:** pulsa ▶, sal por el camino hasta la calle, ve hacia la izquierda y pulsa **E** junto al coche azul.
+- **Probado:** Godot 4.7.2 sin errores. Una prueba automática comprobó subir, acelerar hasta 14 m/s, girar, frenar y bajar. También hice una captura de noche con los faros.
+- **Idea para más adelante:** gasolina que se gaste y haya que buscar en el mapa.
+
+## 2026-12-10 · P2-06 Combate y pantalla de muerte
+- **Golpear con F** (en vez del clic izquierdo, porque querías jugar sin ratón). El personaje da un puñetazo girando el cuerpo. Daña a los infectados que tengas **delante y cerca** (unos 1,4 m): les quita 25 de salud, así que hacen falta **4 golpes**. Al golpearlos parpadean en rojo y se van un poco hacia atrás, y al morir caen al suelo y desaparecen al rato.
+- Cada golpe gasta un poco de energía (8) y hace algo de ruido, así que pelear puede atraer a otros infectados.
+- **Truco:** si un infectado va a golpearte, **rueda (Espacio)** para esquivarlo y luego golpea.
+- **Muerte:** si la salud llega a 0 (por golpes, hambre o sed), el personaje cae al suelo y sale la pantalla **"HAS MUERTO · Has sobrevivido N días y N horas"**. Con **Intro** o **R** empiezas una partida nueva.
+- **Para ajustar:** el daño, el alcance y la espera entre golpes están al principio de `scripts/3d/jugador_3d.gd`.
+- **Cómo probarlo:** pulsa ▶, busca un infectado y pulsa **F** cuando esté delante. Para ver la pantalla de muerte, déjate golpear.
+- **Probado:** Godot 4.7.2 sin errores. Una prueba automática comprobó los 4 golpes, que el infectado muere, la muerte del jugador, la pantalla final y que Intro empieza una partida nueva.
+
+## 2026-12-10 · P2-05 Primer enemigo: el infectado
+- **Qué cambió:** hay **3 infectados** en el mapa (letra **I** en `datos/mapa.gd`): uno a la izquierda de la casa, uno a la derecha y uno cerca de la calle. Tienen piel verdosa, ojos blancos, ropa rota con manchas de sangre y andan torpes, arrastrando una pierna.
+- **Cómo se comportan:**
+  - **Deambulan** despacio cerca de donde aparecieron.
+  - **Te ven** si estás delante de ellos y sin paredes en medio. De día ven hasta unos 11 m y de noche unos 6 m, pero **la linterna te delata** y entonces te ven a unos 8 m. Agachado te ven menos.
+  - **Te oyen:** correr se oye a 10 m, andar a 5 m y agachado casi nada. Cuando oyen algo van a mirar, con un **?** amarillo encima.
+  - **Te persiguen** cuando te ven, con un **!** rojo encima y los brazos estirados. Van más lentos que tú corriendo y rodean las paredes. Si te pierden de vista unos segundos, se rinden.
+  - **Te golpean** si te alcanzan: quitan 12 de salud y la pantalla parpadea en rojo. **Si ruedas (Espacio) en el momento justo, esquivas el golpe.**
+  - **No saben abrir puertas ni saltar vallas:** cerrar una puerta o saltar la valla es buena forma de escapar.
+- Ya tienen salud y pueden morir; el golpe del jugador llega en la siguiente tarea (P2-06).
+- **Para ajustar:** velocidad, distancia de visión, oído y daño están al principio de `scripts/3d/enemigo_3d.gd`.
+- **Cómo probarlo:** pulsa ▶ y acércate a uno de los infectados (por ejemplo, el de la derecha de la casa). Prueba a correr cerca para que te oiga, a ir agachado para que no, y a meterte en la casa cerrando la puerta.
+- **Probado:** Godot 4.7.2 sin errores. Pruebas automáticas: te persigue y te golpea, no pasa por una puerta cerrada y no te oye si vas agachado.
+
+## 2026-12-10 · 3D-12 Día y noche más visibles (pedido por Conie)
+- **Ya existía un ciclo de día y noche** (tarea P2-01), pero costaba notarlo: la partida empezaba a las 19:00 y un día dura 12 minutos reales. Ahora se nota mucho más:
+  - **El sol se mueve de verdad:** sale por el este a las 6:00, sube hasta las 13:00 y se pone por el oeste a las 20:00. Al amanecer y al atardecer las sombras se alargan y la luz se vuelve dorada.
+  - **Sombras de nubes** que pasan despacio por el suelo durante el día.
+  - **Luna** azulada de noche, que también hace sombras suaves.
+  - **Luciérnagas** flotando por el exterior de noche.
+  - Junto al reloj pone la **fase**: "Día 1 · 16:30 · Día" (Amanecer, Día, Atardecer o Noche). Al cambiar de fase sale un aviso: "Amanece...", "Ya es de día", "Empieza a anochecer..." o "Es de noche. Ten cuidado.".
+  - **La partida empieza a las 16:00**, así ves primero el día y en unos 2 minutos empieza el atardecer.
+- **Para elegir la hora de inicio:** en `scripts/reloj.gd` cambia `HORA_INICIO` (por ejemplo 22.0 para empezar de noche u 8.0 por la mañana). Allí también está `MINUTOS_POR_SEGUNDO` para que los días duren más o menos. Cuando haya menú principal (tarea P5-05), se podrá elegir desde el menú.
+- **Cómo probarlo:** pulsa ▶ y mantén pulsada la **T** para ver pasar un día entero.
+- **Probado:** Godot 4.7.2 sin errores; capturas a las 16:30, 19:37, 23:31 y 6:31, y comprobados los avisos de cada fase.
+
+## 2026-12-10 · 3D-11 Saltar vallas (pedido por Conie)
+- **Qué cambió:** cuando estás junto a una valla mirando hacia ella, abajo aparece **"Espacio: saltar valla"**. Al pulsar **Espacio**, el personaje la salta: apoya una mano, recoge las piernas y cae al otro lado. Gasta un poco de energía (10).
+- Si al otro lado no hay sitio (una pared o un mueble), no salta. Si no hay valla delante, **Espacio** sigue siendo rodar.
+- Para que algo más se pueda saltar, basta con meter su cuerpo de choque en el grupo `"valla"` (ver `scripts/3d/atrezo.gd`, función `valla`). La altura y la duración del salto están al principio de `scripts/3d/jugador_3d.gd`.
+- **Cómo probarlo:** pulsa ▶, ve hacia la valla de delante de la casa y pulsa **Espacio** mirándola.
+- **Probado:** Godot 4.7.2 sin errores; una prueba automática comprobó el aviso, el salto y que sin valla se rueda.
+
+## 2026-12-10 · 3D-10 Mapa más real (pedido por Conie)
+- **Paredes:** ahora son **finas**, como las de verdad, y se unen solas en esquinas y cruces. Por fuera son de **ladrillo** y por dentro de **yeso** algo sucio y desconchado, con **zócalo** de madera abajo y un remate arriba.
+- **Texturas nuevas de más calidad**, sin píxeles y con relieve (la luz marca juntas, grietas y vetas). Están en `assets/texturas/`: tablones, ladrillo, yeso, hierba seca, tierra, asfalto, acera, madera de muebles, tela y alfombra. El suelo continúa sin cortes entre casillas.
+- **Muebles nuevos** (letras en `datos/mapa.gd`):
+  - **B** cama (deshecha).
+  - **S** sofá con cojines.
+  - **E** estantería con libros, algunos caídos.
+  - **W** mesa con 4 sillas (una volcada), un plato, una botella y una vela.
+  - **R** alfombra.
+  - **Z** cajas de cartón.
+  - Cama, sofá y estantería se pegan solos a la pared que tengan al lado.
+- **Exterior:**
+  - **Hierba 3D** que se mueve con el viento.
+  - **F** valla de madera (con alguna tabla rota) que se une sola.
+  - Una **calle** con acera, bordillo y línea pintada (**_** acera, **=** carretera).
+  - **V** farolas que **se encienden de noche** y hacen sombra.
+  - **G** barriles oxidados (alguno tumbado), **N** neumáticos y **U** contenedor con bolsas de basura.
+  - **Árboles secos** más naturales, con ramas que se dividen y raíces.
+  - **Rocas y arbustos** irregulares.
+  - El **coche** está ahora en la calle: más detallado, oxidado y con una rueda pinchada.
+- **Archivos nuevos:** `scripts/3d/atrezo.gd` (fabrica todas las piezas de decorado) y `scripts/3d/hierba_3d.gd` (la hierba). Cambiados: `scripts/3d/mundo_3d.gd` y `datos/mapa.gd`.
+- **Cómo probarlo:** pulsa ▶. Recorre la casa (cada habitación tiene muebles distintos), sal por la puerta hacia la calle y mantén pulsada la **T** para ver las farolas encendidas de noche.
+- **Probado:** Godot 4.7.2 sin errores; capturas de día y de noche dentro y fuera de la casa.
+
+## 2026-12-10 · 3D-09 Personaje más realista (pedido por Conie)
+- **Qué cambió:** el muñeco de cajas es ahora un superviviente con formas redondeadas:
+  - **Cabeza:** gorro de lana rojo, ojos, nariz, orejas y barba corta.
+  - **Ropa:** chaqueta verde con cuello alto, cremallera, bolsillos y capucha a la espalda; cinturón con hebilla y bolsita; pantalón; botas con suela; guantes.
+  - **Mochila** con bolsillo, solapa, correas por delante y un **saco de dormir** enrollado encima.
+  - **Articulaciones de verdad:** caderas, rodillas, hombros, codos y cuello.
+- **Animación nueva:**
+  - **Andar:** las rodillas se doblan al levantar el pie, los brazos se balancean al revés que las piernas y el tronco gira un poco con cada paso.
+  - **Correr:** zancada más larga, codos doblados y el cuerpo inclinado hacia delante.
+  - **Parado:** respira.
+  - **Agachado:** en cuclillas, con el tronco hacia delante.
+  - **Rodar:** se hace una bola mientras da la vuelta.
+- **Sombras:** ahora el personaje **hace sombra con el sol**, pero no con su propia linterna (si no, taparía media pantalla de noche).
+- Todo está en `scripts/3d/jugador_3d.gd` (función `_construir_muneco`): los colores de la ropa se cambian ahí fácilmente.
+- **Cómo probarlo:** pulsa ▶, acerca la cámara con **Z** y camina, corre (**Shift**), agáchate (**Ctrl/C**) y rueda (**Espacio**).
+- **Probado:** Godot 4.7.2 sin errores; capturas de cerca andando, corriendo, agachado y rodando.
+
+## 2026-12-10 · 3D-08 Jugar solo con teclado (pedido por Conie)
+- **Qué cambió:** el ratón ya no hace falta para nada.
+  - El personaje **mira solo hacia donde camina**: norte, sur, este, oeste y diagonales, con **WASD o las flechas**. Si te paras, sigue mirando hacia donde ibas, y si ruedas parado, rueda hacia ahí.
+  - **Inventario con teclado:** con **Tab** o **I** se abre. Las **flechas** (o WASD) eligen el hueco, que se marca con un borde dorado. **E** o **Intro** comen o beben, y **Q** tira uno al suelo. Debajo de los huecos pone qué es lo elegido y qué puedes hacer con ello. El ratón sigue funcionando por si acaso.
+  - **Zoom con Z** (acercar) **y X** (alejar). La rueda del ratón también sigue funcionando.
+- **Cómo probarlo:** pulsa ▶ y muévete con las flechas: el personaje se gira solo. Abre el inventario con **Tab** y prueba flechas, **E** y **Q**.
+- **Probado:** Godot 4.7.2 sin errores. Una prueba automática comprobó que mira al norte, al sur, al este y al oeste, que se come y se bebe con E, que el personaje no se mueve con el inventario abierto y que Z acerca la cámara.
+
+## 2026-12-10 · Paso a 3D (3D-01 a 3D-05 y 3D-07, decidido por Conie)
+- **Qué cambió:** el juego ya es **3D con la cámara en diagonal**, como el prototipo que elegiste. Es la misma casa y el mismo mapa, pero ahora:
+  - **Paredes con altura** y texturas de ladrillo, suelo de tablones, césped y camino.
+  - **Sombras de verdad:** tu linterna proyecta sombras y las paredes y puertas cerradas tapan la luz. El sol se mueve con la hora y de noche hay una luna azulada.
+  - **Profundidad:** niebla según la hora, sombreado suave en las esquinas, brillo en las luces y desenfoque de lo que está lejos.
+  - **Personaje 3D:** un muñeco sencillo con chaqueta, mochila y botas. Mueve piernas y brazos al andar, se agacha, se inclina al correr y da una voltereta al rodar.
+  - **Puertas que giran** sobre la bisagra, **armarios** con puertas que se abren y **cajoneras** a las que se les sale el cajón al registrarlas.
+  - **Objetos** tumbados en el suelo, girando despacio.
+  - **Paredes que se bajan:** cuando una pared queda entre la cámara y tú, se baja para que siempre te veas.
+  - **Zoom** con la rueda del ratón.
+- **Lo que no cambia:** inventario, mochila con peso, reloj, barras, comer y beber, botín de muebles y todas las teclas (WASD, Shift, Ctrl/C, Espacio, E, Tab/I, T).
+- **Archivos:** escena principal `escenas/mundo_3d.tscn`. Scripts nuevos en `scripts/3d/`: `mundo_3d.gd`, `jugador_3d.gd`, `puerta_3d.gd`, `mueble_3d.gd` y `objeto_3d.gd`. También `scripts/hud.gd` (interfaz) y `datos/mapa.gd` (el mapa de texto, ahora en su propio archivo).
+- **La versión 2D** está guardada en `_a_borrar/version_2d/` (Godot la ignora). Si ya no la quieres, puedes borrar esa carpeta.
+- **Para ajustar:** la posición de la cámara, el zoom, la altura de las paredes y los colores del día y la noche están al principio de `scripts/3d/mundo_3d.gd`. La velocidad del personaje y la fuerza de la linterna, al principio de `scripts/3d/jugador_3d.gd`.
+- **Cómo probarlo:** pulsa ▶. Muévete con **WASD** y mira con el ratón. Abre la puerta con **E** y entra en la casa. Mantén pulsada la **T** para ver la noche con la linterna. Usa la **rueda del ratón** para acercar o alejar.
+- **Probado:** Godot 4.7.2 sin errores, también sin ningún archivo 2D. Pruebas automáticas de andar (4,2 m/s), correr (7,1 m/s), voltereta (3,1 m), agacharse, puertas, registrar un armario, recoger una lata y comer y beber desde el inventario. Capturas de día, de atardecer y de noche.
+- **Duda para Conie (3D-06, marcada [!]):** en 2D, la "niebla de memoria" mantenía visibles en tono tenue las zonas ya vistas. En 3D, de noche todo queda casi a oscuras salvo lo que alumbra tu linterna, y las sombras reales ya dan sensación de explorar. ¿Quieres que también en 3D lo no visto quede completamente negro y lo ya visto se recuerde en tono tenue? Es bastante trabajo, así que lo dejo parado hasta que me digas.
+
+## 2026-12-10 · P2-04d Más gráficos y texturas (pedido por Conie)
+- **Qué cambió:** se acabaron los cuadrados de colores. Todo tiene dibujo de pixel art:
+  - **Suelo** de tablones de madera, con 4 variantes que se mezclan para que no se vea repetido.
+  - **Paredes** de ladrillo, con alguna agrietada de vez en cuando.
+  - **Césped** con briznas, tierra y florecitas secas, y un **camino de tierra** hasta la puerta.
+  - **Puertas** de madera con pomo. Al abrirse quedan pegadas a la bisagra.
+  - **Armarios y cajoneras** dibujados. Cuando ya los has registrado se ven abiertos y vacíos.
+  - **Objetos en el suelo** con el mismo icono que en el inventario.
+  - **Decoración exterior:** árboles secos (sus ramas tapan al personaje al pasar por debajo), arbustos, rocas (no se pueden atravesar) y un **coche abandonado** oxidado que bloquea el paso y proyecta sombra de noche.
+- Todos los dibujos están en `assets/` (carpetas `tiles`, `objetos` y `decoracion`) y son **provisionales**, como el personaje, hasta que decidas el estilo en la P5-01.
+- **Para poner decoración:** en el mapa de texto de `main.gd`, **T** = árbol, **b** = arbusto, **r** = roca, **X** = coche y **,** = camino de tierra.
+- **Cómo probarlo:** pulsa ▶ y date una vuelta por fuera (a la derecha de la casa están el coche y los árboles). Mantén pulsada la **T** para verlo de noche.
+- **Probado:** Godot 4.7.2 sin errores; revisé capturas de día y de noche dentro y fuera de la casa.
+
+## 2026-12-10 · P2-04c Más movilidad (pedido por Conie)
+- **Rodar con Espacio:** el personaje hace una voltereta rápida hacia donde te mueves (o hacia donde miras si estás quieto). Avanza unas 3 casillas en un tercio de segundo y gasta 18 de energía. Hay un pequeño descanso entre voltereta y voltereta, y sin energía no se puede. Servirá para esquivar a los enemigos.
+- **Giro suave:** el personaje ya no gira de golpe hacia el ratón: se gira rápido pero de forma natural.
+- **Animación más fluida:** caminar tiene ahora 8 fotogramas (antes 4) y también hay animación de caminar agachado. El dibujo tiene 13 fotogramas en total, incluida la postura de rodar.
+- **Polvo:** al correr y al rodar salen nubecitas de polvo de los pies.
+- La línea de ayuda de arriba es un poco más pequeña para que quepan todas las teclas.
+- **Para ajustar:** la velocidad de la voltereta, cuánto dura, cuánta energía gasta y lo rápido que gira el personaje están al principio de `scripts/jugador.gd`.
+- **Cómo probarlo:** pulsa ▶, muévete con WASD y pulsa **Espacio** para rodar. Mantén **Shift** para correr y ver el polvo.
+- **Probado:** Godot 4.7.2 sin errores. Una prueba automática comprobó la voltereta, el gasto de energía, el descanso entre volteretas, que sin energía no se rueda, el polvo al correr y la animación agachado.
+
+## 2026-12-10 · P2-04b Mejorar al personaje (tarea nueva pedida por Conie)
+- **Aspecto:** el círculo con nariz se ha convertido en un **superviviente de pixel art** visto desde arriba: chaqueta verde, mochila a la espalda y pelo castaño. Tiene animación al caminar (pies y brazos que se mueven) y una postura agachada. El dibujo está en `assets/personaje/superviviente.png` (6 fotogramas de 24×24). Es **provisional**, igual que los iconos, hasta que decidas el estilo en la P5-01.
+- **Movilidad:**
+  - **Andar** con WASD. Ahora arranca y frena de forma suave, sin tirones.
+  - **Correr** con **Shift**: va mucho más rápido, pero gasta **energía**. Hay una 4.ª barra amarilla, "Energía". Si llega a 0 te agotas y no puedes volver a correr hasta recuperar un poco. Se recupera sola, pero más despacio si tienes mucha hambre o sed.
+  - **Agacharse** con **Ctrl** o **C** (mantener pulsado): vas lento, pero casi no haces ruido. Esto servirá con los enemigos de la P2-05, que te oirán más si corres y menos si vas agachado.
+- **Para ajustar:** las velocidades, la aceleración y el gasto de energía están al principio de `scripts/jugador.gd`. La recuperación de energía, en `scripts/supervivencia.gd`.
+- **Cómo probarlo:** pulsa ▶. Camina con WASD, mantén **Shift** para correr (mira cómo baja la barra amarilla) y mantén **Ctrl** o **C** para ir agachado.
+- **Probado:** Godot 4.7.2 sin errores. Una prueba automática midió las velocidades: andar unos 132 px/s, correr unos 227 px/s y agachado unos 45 px/s. También comprobó que corriendo te agotas en unos 4,5 s y que la energía se recupera.
+
+## 2026-12-10 · P2-04 Mochila con huecos y peso máximo
+- **Qué cambió:** la mochila tiene **12 huecos** y aguanta **25 kg**. Cada objeto pesa algo y en cada hueco cabe un máximo:
+  - Madera: 1,5 kg, 10 por hueco.
+  - Clavos: 0,02 kg, 50 por hueco.
+  - Lata: 0,4 kg, 5 por hueco.
+  - Agua: 1 kg, 5 por hueco.
+- En la ventana del inventario (y arriba a la izquierda en la pantalla) se ve "Huecos 4 / 12 · Peso 23,3 / 25 kg". Se pone en rojo cuando vas casi lleno.
+- Si algo no cabe, sale **"Llevas demasiado peso"** o **"No te queda sitio en la mochila"** y el objeto se queda en el suelo.
+- Si registras un mueble y no te cabe todo, lo que sobra **cae al suelo** a tu lado y puedes recogerlo luego con **E**.
+- **Clic derecho** en un objeto del inventario lo **tira al suelo** (de uno en uno).
+- Quité la lista de objetos que salía arriba a la izquierda: ahora está todo en la ventana de inventario.
+- **Para ajustar:** el número de huecos y el peso máximo están en `scripts/mochila.gd`. El peso y la pila de cada objeto, en `datos/objetos.gd`.
+- Archivo nuevo: `scripts/mochila.gd`.
+- **Cómo probarlo:** registra muebles hasta llenar la mochila, abre el inventario con **Tab** y tira cosas con **clic derecho**.
+- **Probado:** Godot 4.7.2 sin errores. Las pruebas automáticas comprobaron el límite de peso, el de huecos (700 clavos → solo caben 600), lo que sobra del mueble cayendo al suelo, el clic derecho para tirar y volver a recogerlo con E.
+
+## 2026-12-10 · P2-03 Comer y beber desde el inventario
+- **Qué cambió:** abre el inventario (**Tab** o **I**) y haz **clic** en la lata o en el agua. La lata sube el hambre 35 puntos y el agua sube la sed 40. Debajo del nombre pone "(clic: comer)" o "(clic: beber)". Al pasar el ratón por encima, el hueco se ilumina.
+- Si la barra ya está llena, no se gasta y sale "Ahora no te hace falta".
+- **Para ajustar o añadir comida:** en `datos/objetos.gd`, cada objeto puede tener `"consumir": {"hambre": 35.0}` (también sirve con `"sed"` o `"salud"`) y un `"verbo"`. Así, añadir por ejemplo unas vendas que curen es solo escribir una línea.
+- **Cómo probarlo:** pulsa ▶, registra muebles hasta encontrar latas o agua, mantén pulsada la **T** para que bajen las barras, abre el inventario y haz clic en la comida.
+- **Probado:** Godot 4.7.2 sin errores; una prueba hizo clics de verdad sobre la ventana y comprobó que sube la barra, que se gasta el objeto, que la madera no se come y que con la barra llena no se gasta.
+
+## 2026-12-10 · P2-02 Barras de salud, hambre y sed
+- **Qué cambió:** abajo a la izquierda hay tres barras: **Salud** (roja), **Hambre** (naranja) y **Sed** (azul). Todas empiezan llenas.
+- El hambre se vacía en un día y medio de juego y la sed en un día. Con la velocidad actual eso son unos 18 y 12 minutos reales.
+- Si el hambre o la sed llegan a 0, la salud baja. Si las dos están por encima de la mitad, la salud se recupera poco a poco. Cuando una barra está muy baja, parpadea.
+- Si la salud llega a 0, el personaje se queda quieto y sale "Has muerto". La pantalla final de verdad llega en la tarea P2-06.
+- **Para ajustar:** todas las velocidades están al principio de `scripts/supervivencia.gd`.
+- Archivos nuevos: `scripts/supervivencia.gd` y `scripts/barras.gd`.
+- **Cómo probarlo:** pulsa ▶ y mantén pulsada la **T** (tiempo rápido) para ver cómo bajan las barras.
+- **Probado:** Godot 4.7.2 sin errores; una prueba hizo pasar 12, 26, 46 y 76 horas y comprobó que las barras bajan, que la salud sufre cuando la sed llega a 0 y que se muere.
+
+## 2026-12-10 · P2-01 Reloj y ciclo día/noche
+- **Qué cambió:** ahora el tiempo pasa. Arriba a la derecha se ve **"Día 1 · 19:00"**. La partida empieza a las 19:00: atardece con un tono anaranjado, a las 21:00 es noche cerrada (solo ves con tu halo), amanece entre las 5:00 y las 8:00, y de 8:00 a 18:00 es de día. A medianoche cambia el día.
+- De día el halo y la niebla de memoria se apagan poco a poco, porque ya no hacen falta.
+- **Velocidad:** un día entero dura 12 minutos reales. Se cambia en `scripts/reloj.gd` (`MINUTOS_POR_SEGUNDO`). Allí también están las horas del amanecer y del anochecer.
+- **Tecla de prueba T:** mientras la mantienes pulsada, el tiempo va 30 veces más rápido. Sirve para ver el ciclo entero sin esperar. Se quitará o se esconderá antes de publicar.
+- Archivo nuevo: `scripts/reloj.gd`.
+- **Cómo probarlo:** pulsa ▶ y mira el reloj. Mantén pulsada la **T** para ver la noche y el amanecer.
+- **Probado:** Godot 4.7.2 sin errores; capturas a las 19:00, 20:00, 23:00, 6:30, 12:00 y 19:30, y comprobado que se pasa al Día 2.
+
+## 2026-12-10 · P1-09 Reorganizar el código (fin de la Fase 1)
+- **Qué cambió:** el juego se ve y se juega igual que antes, pero el proyecto está mejor ordenado para seguir creciendo:
+  - Carpeta nueva **`escenas/`**: `jugador.tscn`, `pared.tscn`, `objeto.tscn`, `puerta.tscn` y `mueble.tscn`. Ahora puedes abrirlas con doble clic en el editor de Godot y ver o cambiar sus piezas. Por ejemplo, en `jugador.tscn` está la luz (el halo): puedes cambiar su color o su fuerza sin tocar código.
+  - Carpeta nueva **`datos/`**: `objetos.gd` (la lista de objetos) y `muebles.gd` (los muebles y su botín). Para añadir un objeto o cambiar probabilidades, se edita solo ahí.
+  - Los scripts de `scripts/` son ahora más cortos.
+- **Cómo probarlo:** pulsa ▶ y juega como antes: WASD, E y Tab. No debería notarse ninguna diferencia.
+- **Probado:** Godot 4.7.2 sin errores; repetí las pruebas automáticas de las tareas anteriores y la captura es idéntica.
+- **Nota técnica:** las escenas de puerta y mueble todavía dibujan sus piezas desde el script. Se pasarán a sprites en la Fase 5.
+
+## 2026-12-10 · P1-08 Muebles con botín
+- **Qué cambió:** la casa tiene 11 muebles: **armarios** (dos puertas) y **cajoneras** (tres cajones). Al acercarte sale **"E: registrar armario"**. Al pulsar **E** te da objetos al azar y un mensaje del tipo "Encontraste: Clavos x2", o "No hay nada útil". Cada mueble solo se registra una vez: después se ve más oscuro.
+- El botín cambia en cada partida.
+- **Para ajustar el botín:** en `main.gd`, en `MUEBLES`, cada línea del botín es `[objeto, probabilidad, mínimo, máximo]`. Por ejemplo `["c", 0.45, 1, 4]` significa "45 % de probabilidad de encontrar entre 1 y 4 clavos".
+- En el mapa de texto: **A** = armario, **J** = cajonera.
+- Archivo nuevo: `scripts/mueble.gd`.
+- **Cómo probarlo:** pulsa ▶, entra en la casa y ponte junto a un mueble (están pegados a las paredes, en las esquinas de las habitaciones). Pulsa **E**.
+- **Probado:** Godot 4.7.2 sin errores; una prueba automática registró los 11 muebles y comprobó que los objetos llegan al inventario.
+
+## 2026-12-10 · P1-07 Recoger con la tecla E
+- **Qué cambió:** los objetos ya no se recogen al pasar por encima. Al acercarte aparece abajo **"E: recoger Madera"** (o el objeto que sea) y se recoge al pulsar **E**.
+- Ahora la E funciona igual para todo: busca lo más cercano que se pueda usar (una puerta, un objeto y, pronto, los muebles) y lo usa. Así es fácil añadir cosas nuevas.
+- Archivo nuevo: `scripts/objeto.gd`.
+- **Cómo probarlo:** pulsa ▶, entra en la casa (puerta con **E**), acércate a un cuadrado de color y pulsa **E**.
+- **Probado:** Godot 4.7.2 sin errores. Una prueba automática comprobó el aviso, la recogida y que la E sigue abriendo puertas.
+
+## 2026-12-10 · P1-06b Ventana de inventario (tarea nueva pedida por Conie)
+- **Backlog:** añadí la tarea P1-06b justo después de las puertas. Cambié la P2-04 para que ahora sea "ampliar esta ventana con huecos limitados y peso máximo", y así no se repite.
+- **Qué cambió:** con **Tab** o **I** se abre una ventana en el centro de la pantalla con tus objetos: icono, nombre y cantidad. Se cierra con la misma tecla. Mientras está abierta, el personaje no se mueve y la E no hace nada.
+- **Primeros assets:** dibujé 4 iconos de pixel art de 16×16 píxeles (madera, clavos, lata y agua) en `assets/objetos/`. Son **provisionales**: el estilo definitivo depende de la tarea P5-01, que sigue esperando tu decisión.
+- Archivo nuevo: `scripts/ventana_inventario.gd`. También se tocaron `main.gd` (tecla y conexión) y `jugador.gd` (se queda quieto con la ventana abierta).
+- **Cómo probarlo:** pulsar ▶, recoger algunos objetos dentro de la casa (abre la puerta con **E**) y pulsar **Tab** o **I**.
+- **Probado:** Godot 4.7.2 sin errores. Una prueba automática recogió objetos, abrió la ventana, comprobó que el personaje no se movía y la cerró.
+- **Nota:** los objetos del suelo siguen siendo cuadrados de colores. Cambiarlos por estos iconos corresponde a la tarea P5-02.
+
+## 2026-12-10 · P1-06 Puertas que se abren y se cierran
+- **Qué cambió:** la casa tiene ahora 5 puertas de madera (la de entrada y las de las 4 habitaciones). Empiezan cerradas.
+- Puerta cerrada: no se puede pasar, la luz no la atraviesa y tampoco "se ve" a través de ella (la niebla de memoria no recuerda lo que hay detrás).
+- Puerta abierta: se puede pasar y la luz entra.
+- Al acercarte a una puerta aparece abajo el aviso **"E: abrir puerta"** o **"E: cerrar puerta"**. Si estás justo encima de una puerta abierta no te deja cerrarla (sale "Apártate de la puerta para cerrarla").
+- En el mapa de texto de `main.gd` las puertas son la letra **D**. Para poner o quitar puertas basta con cambiar un `.` por una `D` (o al revés) en un hueco entre paredes.
+- Archivo nuevo: `scripts/puerta.gd` (comentado en español).
+- **Cómo probarlo:** pulsar ▶, caminar con **WASD** hacia la puerta de la casa (abajo) y pulsar **E** para abrirla. Entrar y volver a pulsar **E** para cerrarla detrás de ti: la luz ya no sale fuera.
+- **Probado:** Godot 4.7.2 sin errores; un recorrido automático comprobó que la puerta cerrada bloquea por los dos lados, que se abre y cierra con E y que no se cierra si estás encima.
+- **Nota:** de momento la E solo sirve para las puertas. Los objetos se siguen recogiendo al pasar por encima; eso cambia en la siguiente tarea (P1-07).
+
+## 2026-12-10 · P1-05 Niebla de memoria
+- **Qué cambió:** ahora el juego "recuerda" lo que has visto. Las zonas por las que ya has pasado (y que tu luz alcanzó sin paredes en medio) se quedan visibles en un tono azulado y tenue cuando te alejas. Lo que nunca has visto sigue totalmente negro.
+- Archivo nuevo: `scripts/niebla_memoria.gd` (está comentado en español). En `scripts/main.gd` solo se añadieron unas líneas para activarla.
+- Ajustes fáciles al principio de `niebla_memoria.gd`: `BRILLO_RECUERDO` (0.5 = lo recordado se ve más o menos claro), `COLOR_RECUERDO` (el tono) y `RADIO_VISION` (hasta cuántas casillas se recuerda; 4.5).
+- Ya está preparada para las puertas (P1-06): una puerta cerrada podrá tapar la vista igual que una pared.
+- **Cómo probarlo:** abrir el proyecto en Godot y pulsar ▶. Moverse con WASD, entrar en la casa, recorrer un par de habitaciones y salir: las habitaciones visitadas siguen viéndose en tono tenue; las que no has pisado siguen negras.
+- **Probado:** Godot 4.7.2 sin errores al importar ni al ejecutar; grabé un recorrido y revisé las capturas.
+- **Duda para Conie (no urgente):** ahora los objetos (latas, agua…) también se ven en las zonas recordadas, aunque ya no estés cerca. ¿Prefieres que se vean (más fácil encontrar cosas) o que solo se recuerden suelo y paredes (más misterio)? Por ahora los he dejado visibles.
+
+## 2026-12-10 · Prototipo inicial (P1-01 a P1-04)
+- Proyecto de Godot 4.7.2 creado e importado en el Mac de Conie.
+- Casa a oscuras con halo de luz que no atraviesa paredes; movimiento WASD; el personaje mira hacia el ratón.
+- Madera, clavos, latas y agua repartidos por la casa; se recogen al pasar por encima y aparecen en el inventario.
+- **Cómo probarlo:** abrir el proyecto en Godot y pulsar ▶. Moverse con WASD y entrar por la puerta de abajo.

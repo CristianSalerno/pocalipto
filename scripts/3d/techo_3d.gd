@@ -1,0 +1,147 @@
+extends Node3D
+## TECHO de una casa: un tejado plano que cubre todas sus habitaciones y sus paredes.
+##   - Desde arriba se ven los tejados de las casas; el de la casa en la que estás
+##     (o el que te tapa) se esconde para que veas dentro.
+##   - En primera persona se ve el techo de yeso desde dentro.
+##   - La lluvia no atraviesa los tejados.
+
+const Atrezo = preload("res://scripts/3d/atrezo.gd")
+const ALTO := 1.8  # a la altura de lo alto de las paredes
+const GROSOR := 0.14
+const CAPA_OCULTA := 1 << 19  # capa 20: la cámara no la dibuja (pero la lluvia sí choca)
+
+var casillas := {}  # Vector2i -> true: casillas que cubre (habitaciones + paredes)
+var interior := {}  # Vector2i -> true: solo las habitaciones (para saber si estás dentro)
+var mat_arriba: Material
+var mat_abajo: Material
+var semilla := 0
+var visto := true  # false = escondido desde arriba
+var sombras := []  # [MeshInstance3D, sombra original]
+
+
+func configurar(p_casillas: Dictionary, p_interior: Dictionary, p_mat_arriba: Material, p_mat_abajo: Material, p_semilla: int) -> void:
+	casillas = p_casillas
+	interior = p_interior
+	mat_arriba = p_mat_arriba
+	mat_abajo = p_mat_abajo
+	semilla = p_semilla
+
+
+func _ready() -> void:
+	add_to_group("techos")
+	var arriba := SurfaceTool.new()
+	arriba.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var abajo := SurfaceTool.new()
+	abajo.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var y1 := ALTO + GROSOR
+	var y0 := ALTO
+	for c in casillas:
+		var x0: float = c.x
+		var z0: float = c.y
+		var x1 := x0 + 1.0
+		var z1 := z0 + 1.0
+		# Cara de arriba (mira hacia arriba) y techo de abajo (mira hacia abajo)
+		_quad(arriba, Vector3(x0, y1, z0), Vector3(x1, y1, z0), Vector3(x1, y1, z1), Vector3(x0, y1, z1), Vector3.UP)
+		_quad(abajo, Vector3(x0, y0, z1), Vector3(x1, y0, z1), Vector3(x1, y0, z0), Vector3(x0, y0, z0), Vector3.DOWN)
+		# Cantos donde se acaba el tejado
+		if not casillas.has(c + Vector2i(0, -1)):
+			_quad(arriba, Vector3(x1, y1, z0), Vector3(x0, y1, z0), Vector3(x0, y0, z0), Vector3(x1, y0, z0), Vector3.FORWARD)
+		if not casillas.has(c + Vector2i(0, 1)):
+			_quad(arriba, Vector3(x0, y1, z1), Vector3(x1, y1, z1), Vector3(x1, y0, z1), Vector3(x0, y0, z1), Vector3.BACK)
+		if not casillas.has(c + Vector2i(1, 0)):
+			_quad(arriba, Vector3(x1, y1, z1), Vector3(x1, y1, z0), Vector3(x1, y0, z0), Vector3(x1, y0, z1), Vector3.RIGHT)
+		if not casillas.has(c + Vector2i(-1, 0)):
+			_quad(arriba, Vector3(x0, y1, z0), Vector3(x0, y1, z1), Vector3(x0, y0, z1), Vector3(x0, y0, z0), Vector3.LEFT)
+	var mi_arriba := MeshInstance3D.new()
+	arriba.generate_tangents()
+	mi_arriba.mesh = arriba.commit()
+	mi_arriba.material_override = mat_arriba
+	add_child(mi_arriba)
+	var mi_abajo := MeshInstance3D.new()
+	abajo.generate_tangents()
+	mi_abajo.mesh = abajo.commit()
+	mi_abajo.material_override = mat_abajo
+	mi_abajo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi_abajo)
+	_detalles()
+	for mi in find_children("*", "MeshInstance3D", true, false):
+		sombras.append([mi, mi.cast_shadow])
+
+
+## Esconde o enseña el tejado. Escondido no se dibuja ni hace sombra,
+## pero la lluvia sigue parándose en él (así no llueve dentro de casa).
+func poner_visto(si: bool) -> void:
+	if si == visto:
+		return
+	visto = si
+	for s in sombras:
+		var mi: MeshInstance3D = s[0]
+		mi.layers = 1 if si else CAPA_OCULTA
+		mi.cast_shadow = s[1] if si else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, normal: Vector3) -> void:
+	# Coordenadas de textura según la posición en el mundo (así no se notan las juntas)
+	var uv := func(p: Vector3) -> Vector2:
+		return Vector2(p.x + p.y, p.z + p.y) * 0.5
+	for p in [a, b, c, a, c, d]:
+		st.set_normal(normal)
+		st.set_uv(uv.call(p))
+		st.add_vertex(p)
+
+
+## Cosas encima del tejado: chimeneas de ventilación, una máquina de aire y algún trasto.
+func _detalles() -> void:
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = semilla
+	var lista := interior.keys()
+	if lista.is_empty():
+		return
+	var metal := Atrezo.color(Color(0.5, 0.5, 0.52), 0.45, 0.6)
+	var oxido := Atrezo.color(Color(0.45, 0.28, 0.18), 0.8, 0.2)
+	var y := ALTO + GROSOR
+	for i in clampi(lista.size() / 12, 1, 6):
+		var c: Vector2i = lista[rnd.randi() % lista.size()]
+		var pos := Vector3(c.x + rnd.randf_range(0.25, 0.75), y, c.y + rnd.randf_range(0.25, 0.75))
+		match rnd.randi() % 3:
+			0:  # tubo de ventilación con sombrerete
+				Atrezo.cilindro(self, 0.07, 0.07, 0.4, pos + Vector3(0, 0.2, 0), metal)
+				Atrezo.cilindro(self, 0.12, 0.12, 0.04, pos + Vector3(0, 0.42, 0), metal)
+			1:  # máquina de aire acondicionado
+				Atrezo.caja(self, Vector3(0.6, 0.4, 0.45), pos + Vector3(0, 0.2, 0), metal, Vector3(0, rnd.randf() * PI, 0))
+				Atrezo.cilindro(self, 0.15, 0.15, 0.02, pos + Vector3(0, 0.41, 0), Atrezo.color(Color(0.15, 0.15, 0.15)))
+			2:  # chapa oxidada suelta
+				Atrezo.caja(self, Vector3(0.7, 0.02, 0.5), pos + Vector3(0, 0.02, 0), oxido, Vector3(rnd.randf_range(-0.05, 0.05), rnd.randf() * PI, 0))
+
+
+## El tejado partido en pocos rectángulos (para que la lluvia choque con él).
+func rectangulos() -> Array:
+	var quedan := casillas.duplicate()
+	var lista := []
+	var orden := casillas.keys()
+	orden.sort_custom(func(a, b): return a.y < b.y or (a.y == b.y and a.x < b.x))
+	for c in orden:
+		if not quedan.has(c):
+			continue
+		var ancho := 1
+		while quedan.has(c + Vector2i(ancho, 0)):
+			ancho += 1
+		var alto := 1
+		var sigue := true
+		while sigue:
+			for dx in ancho:
+				if not quedan.has(c + Vector2i(dx, alto)):
+					sigue = false
+					break
+			if sigue:
+				alto += 1
+		for dy in alto:
+			for dx in ancho:
+				quedan.erase(c + Vector2i(dx, dy))
+		lista.append(Rect2i(c, Vector2i(ancho, alto)))
+	return lista
+
+
+## ¿Está esta casilla bajo este tejado (dentro de la casa)?
+func cubre(c: Vector2i) -> bool:
+	return casillas.has(c)

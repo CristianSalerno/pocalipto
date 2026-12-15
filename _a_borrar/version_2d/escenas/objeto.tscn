@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/objeto.gd" id="1_bob0o"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_8gfep"]
+radius = 12.0
+
+[node name="Objeto" type="Area2D" unique_id=1738447283]
+script = ExtResource("1_bob0o")
+
+[node name="Colision" type="CollisionShape2D" parent="." unique_id=2027202357]
+shape = SubResource("CircleShape2D_8gfep")
+
+[node name="Dibujo" type="Sprite2D" parent="." unique_id=1935377994]

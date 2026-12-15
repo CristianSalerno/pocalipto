@@ -1,0 +1,131 @@
+extends Node
+## La mochila del superviviente: qué lleva, cuánto pesa y cuántos huecos ocupa.
+## Cada objeto tiene un peso (en kg) y una "pila": cuántos caben en un hueco.
+## Por ejemplo, 23 clavos con pila 50 ocupan 1 hueco; 12 maderas con pila 10 ocupan 2.
+
+signal cambiada  # se ha metido o sacado algo
+
+const HUECOS := 12  # huecos de la mochila
+const PESO_MAXIMO := 25.0  # kilos que se pueden llevar
+
+const DatosObjetos = preload("res://datos/objetos.gd")
+
+var contenido := {}  # nombre del objeto -> cantidad
+var _tipo_por_nombre := {}  # "Madera" -> "m"
+## Modo depuración (F2): hay de todo y nada se gasta. La mochila no tiene límite.
+var infinito := false:
+	set(v):
+		infinito = v
+		if v:
+			for tipo in DatosObjetos.OBJETOS:
+				var nombre: String = DatosObjetos.OBJETOS[tipo]["nombre"]
+				contenido[nombre] = maxi(cantidad(nombre), CANTIDAD_INFINITA)
+		cambiada.emit()
+const CANTIDAD_INFINITA := 99
+
+
+func _init() -> void:
+	for tipo in DatosObjetos.OBJETOS:
+		_tipo_por_nombre[DatosObjetos.OBJETOS[tipo]["nombre"]] = tipo
+
+
+## Datos de un objeto (peso, pila, icono...) a partir de su nombre.
+func datos_de(nombre: String) -> Dictionary:
+	return DatosObjetos.OBJETOS.get(_tipo_por_nombre.get(nombre, ""), {})
+
+
+func tipo_de(nombre: String) -> String:
+	return _tipo_por_nombre.get(nombre, "")
+
+
+func cantidad(nombre: String) -> int:
+	return contenido.get(nombre, 0)
+
+
+## Kilos que pesa todo lo que llevas.
+func peso_total() -> float:
+	var total := 0.0
+	for nombre in contenido:
+		total += contenido[nombre] * float(datos_de(nombre).get("peso", 0.0))
+	return total
+
+
+## Huecos ocupados.
+func huecos_usados() -> int:
+	var total := 0
+	for nombre in contenido:
+		total += ceili(contenido[nombre] / float(_pila(nombre)))
+	return total
+
+
+## Cuántas unidades de ese objeto (por su letra) caben todavía.
+func cuanto_cabe(tipo: String) -> int:
+	if infinito:
+		return 1000000
+	var datos: Dictionary = DatosObjetos.OBJETOS[tipo]
+	var nombre: String = datos["nombre"]
+	var pila := _pila(nombre)
+
+	# Por peso
+	var peso: float = datos.get("peso", 0.0)
+	var por_peso := 1000000
+	if peso > 0.0:
+		por_peso = floori((PESO_MAXIMO - peso_total()) / peso + 0.0001)
+
+	# Por huecos: lo que falta para llenar el último hueco de ese objeto + huecos libres
+	var hueco_a_medias := (pila - cantidad(nombre) % pila) % pila
+	var por_huecos := hueco_a_medias + (HUECOS - huecos_usados()) * pila
+
+	return max(0, min(por_peso, por_huecos))
+
+
+## Explica por qué no cabe un objeto (para el mensaje en pantalla).
+func motivo_lleno(tipo: String) -> String:
+	var peso: float = DatosObjetos.OBJETOS[tipo].get("peso", 0.0)
+	if peso_total() + peso > PESO_MAXIMO + 0.0001:
+		return "Llevas demasiado peso"
+	return "No te queda sitio en la mochila"
+
+
+## Mete hasta "cuantos" objetos. Devuelve cuántos ha podido meter.
+func anadir(tipo: String, cuantos: int) -> int:
+	var n: int = min(cuantos, cuanto_cabe(tipo))
+	if n > 0:
+		var nombre: String = DatosObjetos.OBJETOS[tipo]["nombre"]
+		contenido[nombre] = cantidad(nombre) + n
+		cambiada.emit()
+	return n
+
+
+## Saca objetos por su nombre. Devuelve cuántos ha sacado.
+func quitar(nombre: String, cuantos: int) -> int:
+	if infinito and tipo_de(nombre) != "":
+		cambiada.emit()
+		return cuantos  # en depuración no se gasta nada
+	var n: int = min(cuantos, cantidad(nombre))
+	if n > 0:
+		contenido[nombre] -= n
+		if contenido[nombre] <= 0:
+			contenido.erase(nombre)
+		cambiada.emit()
+	return n
+
+
+## Lista de huecos ocupados para dibujarlos: [[nombre, cantidad], ...]
+func pilas() -> Array:
+	var lista := []
+	if infinito:  # en depuración, un hueco por objeto (si no, no cabría todo)
+		for nombre in contenido:
+			lista.append([nombre, contenido[nombre]])
+		return lista
+	for nombre in contenido:
+		var resto: int = contenido[nombre]
+		var pila := _pila(nombre)
+		while resto > 0:
+			lista.append([nombre, min(resto, pila)])
+			resto -= pila
+	return lista
+
+
+func _pila(nombre: String) -> int:
+	return max(1, int(datos_de(nombre).get("pila", 1)))

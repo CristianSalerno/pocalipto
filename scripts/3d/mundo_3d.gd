@@ -1,0 +1,3076 @@
+extends Node3D
+## Escena principal en 3D. Construye el mundo a partir del mapa de texto
+## (datos/mapa.gd): 1 casilla = 1 metro. La cámara mira en diagonal desde arriba
+## y sigue al jugador. Reutiliza las mismas piezas que la versión 2D:
+## reloj, supervivencia (barras), mochila e inventario.
+
+## Mapa: si MAPA_ALEATORIO es true, cada partida inventa un barrio nuevo
+## (scripts/3d/generador_mapa.gd). Si es false, se usa el mapa fijo de datos/mapa.gd.
+var MAPA_ALEATORIO := true  # se elige en el menú: Opciones → Mapa
+## Para repetir un mapa concreto, pon aquí su número (se ve abajo a la derecha). 0 = al azar.
+const SEMILLA_FIJA := 0
+const MAPA_FIJO = preload("res://datos/mapa.gd").MAPA
+const Generador = preload("res://scripts/3d/generador_mapa.gd")
+const Partida = preload("res://scripts/partida.gd")
+const Mando = preload("res://scripts/mando.gd")
+var datos_cargados := {}  # partida guardada que se está cargando (vacío = partida nueva)
+var MAPA: Array = []
+## Si es true, alrededor del barrio hay un mundo de 10 × 10 km (scripts/3d/mundo_grande.gd)
+const MUNDO_GRANDE := true
+var mundo_grande: Node3D
+var _marca_arbol: Node3D  # marca invisible del árbol del campo que estás talando
+var fabrica: Node3D  # la fábrica del bosque (scripts/3d/fabrica_3d.gd)
+var bici: Node3D  # la bici eléctrica de la intro
+var bici_actual: Node3D = null  # la bici en la que vas montado (o null)
+var tutorial: CanvasLayer
+var tutorial_paso := -1  # -1 = no ha empezado; 99 = terminado
+var vinetas_vistas: Array = []  # viñetas de cómic que ya has visto
+var intro_activa := false
+var ventana_mapa: CanvasLayer
+var bunker: Node3D  # el búnker bajo tierra
+var depuracion: CanvasLayer  # menú F2 (scripts/menu_depuracion.gd)
+var _llegada := false
+var _sin_bateria_avisado := false
+var semilla_mapa := 0
+var centro_mapa := Vector3(23, 0, 12)
+const DatosObjetos = preload("res://datos/objetos.gd")
+const DatosMuebles = preload("res://datos/muebles.gd")
+var OBJETOS: Dictionary = DatosObjetos.OBJETOS
+var MUEBLES: Dictionary = DatosMuebles.MUEBLES
+var MUEBLES_DESMONTAR: Dictionary = DatosMuebles.DESMONTAR
+const Construccion = preload("res://scripts/3d/construccion_3d.gd")
+
+const Atrezo = preload("res://scripts/3d/atrezo.gd")
+const DatosConstrucciones = preload("res://datos/construcciones.gd")
+const DatosRecetas = preload("res://datos/recetas.gd")
+
+const ALTO_PARED := 1.8  # metros
+const GROSOR_PARED := 0.24  # las paredes son finas, como las de verdad
+const CARA_PARED := 0.88  # distancia del centro de una casilla a la cara de la pared vecina
+## Letras del mapa que son "dentro de la casa" (llevan suelo de madera)
+const INTERIOR := ".DBSEWRZmclaAJ"
+const ALTO_PARED_BAJADA := 0.35  # altura de las paredes que tapan al jugador
+const DISTANCIA_USO := 1.3  # metros a los que se puede usar algo con E
+
+## Cámara: dónde se coloca respecto al jugador (arriba y hacia atrás)
+const CAMARA_DESPLAZAMIENTO := Vector3(0, 10.5, 8.5)
+const CAMARA_SUAVIDAD := 6.0
+const ZOOM_MIN := 0.55
+const ZOOM_MAX := 1.6
+
+# Colores del cielo y del ambiente
+const AMBIENTE_NOCHE := Color(0.12, 0.14, 0.25)
+const AMBIENTE_DIA := Color(0.72, 0.68, 0.62)
+const FONDO_NOCHE := Color(0.01, 0.012, 0.02)
+const FONDO_DIA := Color(0.55, 0.52, 0.48)
+const NIEBLA_NOCHE := Color(0.03, 0.04, 0.07)
+const NIEBLA_DIA := Color(0.68, 0.6, 0.5)
+const SOL_DIA := Color(1.0, 0.88, 0.72)
+const SOL_ATARDECER := Color(1.0, 0.55, 0.3)
+const LUNA := Color(0.5, 0.6, 0.9)
+
+var jugador: CharacterBody3D
+var camara: Camera3D
+var zoom := 1.0
+var reloj: Node
+var clima: Node  # el tiempo que hace (ver scripts/clima.gd)
+var lluvia: GPUParticles3D
+var mat_lluvia: StandardMaterial3D  # se vuelve verde con la lluvia ácida
+var supervivencia: Node
+var mochila: Node
+var inventario := {}
+var hud: CanvasLayer
+var ventana_inventario: CanvasLayer
+var entorno: Environment
+var atributos_camara: CameraAttributesPractical  # desenfoque de lo lejano (solo en la vista de arriba)
+var _dentro_de_casa := 0.0  # 0 = fuera, 1 = bajo un techo (para quitar bruma)
+var primera_persona := false  # tecla V: vista desde los ojos del personaje
+## ARMA DE PRUEBAS (pedida por Conie para probar el juego): con K se dispara hacia donde miras
+## y el infectado que esté delante (hasta 20 m) cae de un tiro. Balas infinitas.
+## Ponlo en false para quitarla. Las armas de verdad llegarán con la tarea P4-04.
+const ARMA_DE_PRUEBAS := true
+const ALCANCE_DISPARO := 20.0
+var espera_disparo := 0.0
+var movil: CanvasLayer  # el móvil viejo (tecla M), ver scripts/movil.gd
+var brazos_fp: Node3D  # brazos que se ven en primera persona
+var brazo_der_fp: Node3D
+var brazo_izq_fp: Node3D
+var puno_der_fp: MeshInstance3D
+var agarre_der_fp: MeshInstance3D
+var pistola_fp: Node3D
+var boca_fp: Node3D  # punta del cañón de la pistola en primera persona
+var luz_brazos: OmniLight3D
+var linterna_fp: Node3D
+var cristal_linterna: StandardMaterial3D
+var foco: SpotLight3D  # el haz de la linterna de mano
+var lleva_pistola := false  # tecla 1
+var lleva_linterna := false  # tecla L
+var _sacar_pistola := 0.0  # 0 = guardada, 1 = en la mano (para la animación de sacarla)
+var _sacar_pala := 0.0
+var lleva_pala := false  # tecla 2
+var pose_pala: Node3D
+var _sacar_linterna := 0.0
+var _sacar_movil := 0.0
+var movil_fp: Node3D  # el móvil en la mano izquierda (primera persona)
+## Manos hechas en Blender cogiendo cada cosa (assets/personaje/manos_fp.glb): cada pose
+## tiene su posición de reposo y se mueve entera (sacar, apuntar, culatazo...).
+var pose_pistola: Node3D
+var pose_linterna: Node3D
+var pose_movil: Node3D
+var _base_poses := {}  # pose -> Transform3D de reposo
+var foco_fp: Node3D  # punta de la linterna de la mano
+var _tiempo_brazos := 0.0
+var _mirando_antes := 0.0
+var _inercia_brazos := 0.0
+const CAPA_BRAZOS_FP := 1 << 18  # capa visual 19: solo los brazos de primera persona
+const FOV_ARRIBA := 40.0
+const FOV_PRIMERA_PERSONA := 72.0
+const FOV_COCHE := 76.0  # sentado al volante se ve un poco más abierto
+const ALTURA_OJOS := 1.45
+var sol: DirectionalLight3D
+var luna: DirectionalLight3D
+var nubes: Decal  # sombras de nubes que pasan por el suelo
+var luciernagas: CPUParticles3D
+const TAM_NUBES := 160.0
+var cosa_cercana: Node3D = null
+## OLEADAS NOCTURNAS: cada noche llega una horda hacia el refugio (donde empezaste).
+const HORDA_BASE := 4  # infectados la primera noche
+const HORDA_POR_NOCHE := 3  # cuántos más cada noche siguiente
+const HORDA_MAXIMO := 18
+const ENEMIGOS_MAXIMO := 30  # nunca más de esto a la vez (para que el juego vaya fluido)
+var refugio := Vector3.ZERO
+var tamano_mapa := Vector2i.ZERO
+var noches_con_horda := 0
+var construccion: Node3D  # modo construcción (tecla B), ver scripts/3d/modo_construccion.gd
+var coche_actual: Node3D = null  # el coche que conduces (o null)
+var zoom_coche := 1.0  # al conducir la cámara se aleja un poco
+var paredes := []  # [MeshInstance3D, posición x, posición z] para bajarlas si tapan
+var luz_de_casilla := {}  # casilla de una habitación -> su luz (ver scripts/3d/luz_habitacion.gd)
+var jugador_iluminado := false  # de noche en una habitación con la luz encendida (te ven más)
+var radio: Node3D  # la radio de la casa (ver scripts/3d/radio_3d.gd)
+var ventanas := {}  # casilla -> ventana (ver scripts/3d/ventana_3d.gd)
+var desmontables := {}  # casilla del mapa -> mueble que se puede desmontar (ver datos/muebles.gd)
+var talando: Node3D = null  # lo que estás talando o arreglando ahora
+var tarea := {}  # la tarea larga en curso (ver empezar_tarea)
+var progreso_tala := 0.0
+var espera_hachazo := 0.0
+var arboles_talados := []
+var coches_abandonados := []  # [posición, giro, casilla] (se crean cuando ya hay rejilla)  # casillas de los árboles talados (para guardar)
+var muebles_desmontados := []  # casillas de los muebles que ya has desmontado (para guardar)
+var rejilla := AStarGrid2D.new()  # mapa de casillas para que los enemigos busquen caminos
+## Otra igual, pero en la que las puertas cerradas y lo que construyes se pueden "atravesar"
+## rompiéndolo (cuesta más que rodear). La usan los infectados que te persiguen y las hordas.
+var rejilla_romper := AStarGrid2D.new()
+const PESO_PUERTA := 8.0  # una puerta cerrada "cuesta" como andar 8 casillas
+const PESO_VENTANA := 4.0  # romper un cristal "cuesta" como andar 4 casillas
+const PESO_OBRA := 10.0  # una valla, muro o barricada, como andar 10
+## Si es true, un infectado que te persigue puede echar abajo una puerta cerrada.
+## Ponlo en false si prefieres que las puertas cerradas les paren siempre.
+const LOS_INFECTADOS_ROMPEN_PUERTAS := true
+## Letras del mapa que los enemigos no pueden atravesar (paredes, vallas, muebles grandes...)
+const BLOQUEA_ENEMIGOS := "#FTrGNUVXABSEWJ"
+var espera_paredes := 0.0
+
+var mat_suelo: StandardMaterial3D
+var mat_ladrillo: StandardMaterial3D
+var mat_yeso: StandardMaterial3D
+var mat_zocalo: StandardMaterial3D
+var mat_tierra: StandardMaterial3D
+var mat_acera: StandardMaterial3D
+var mat_asfalto: StandardMaterial3D
+
+
+func _ready() -> void:
+	randomize()
+	_configurar_controles()
+
+	reloj = Node.new()
+	reloj.set_script(load("res://scripts/reloj.gd"))
+	add_child(reloj)
+	supervivencia = Node.new()
+	supervivencia.set_script(load("res://scripts/supervivencia.gd"))
+	add_child(supervivencia)
+	reloj.tiempo_pasado.connect(supervivencia.avanzar)
+	clima = Node.new()
+	clima.set_script(load("res://scripts/clima.gd"))
+	add_child(clima)
+	reloj.tiempo_pasado.connect(clima.avanzar)
+	clima.cambiado.connect(_al_cambiar_clima)
+	reloj.cambio_de_fase.connect(_al_cambiar_fase)
+	supervivencia.muerto.connect(_al_morir)
+	mochila = Node.new()
+	mochila.set_script(load("res://scripts/mochila.gd"))
+	add_child(mochila)
+	inventario = mochila.contenido
+
+	_elegir_mapa()
+	_crear_materiales()
+	_construir_mapa()
+	# Alrededor del barrio, el mundo grande (bosques, campos, lagos, carreteras...)
+	if MUNDO_GRANDE:
+		mundo_grande = Node3D.new()
+		mundo_grande.set_script(load("res://scripts/3d/mundo_grande.gd"))
+		add_child(mundo_grande)
+		mundo_grande.configurar(self, semilla_mapa, tamano_mapa)
+		_crear_fabrica()
+		_crear_lugares()
+		_crear_zonas_radiactivas()
+	_crear_techos()
+	_crear_luces()
+	_colocar_radio()
+	_crear_ambiente()
+	_crear_lluvia()
+
+	camara = Camera3D.new()
+	camara.fov = 40.0
+	camara.cull_mask &= ~(1 << 19)  # capa 20: tejados escondidos
+	add_child(camara)
+	jugador.camara = camara
+	# Móvil (tecla M)
+	movil = CanvasLayer.new()
+	movil.set_script(load("res://scripts/movil.gd"))
+	movil.reloj = reloj
+	movil.clima = clima
+	add_child(movil)
+
+	_crear_brazos_fp()
+	_colocar_camara(1.0)
+
+	hud = CanvasLayer.new()
+	hud.set_script(load("res://scripts/hud.gd"))
+	add_child(hud)
+	hud.configurar(supervivencia)
+	hud.actualizar_mochila(mochila)
+	if MAPA_ALEATORIO:
+		hud.poner_semilla(semilla_mapa)
+	mochila.cambiada.connect(func(): hud.actualizar_mochila(mochila))
+
+	ventana_inventario = CanvasLayer.new()
+	ventana_inventario.set_script(load("res://scripts/ventana_inventario.gd"))
+	add_child(ventana_inventario)
+	ventana_inventario.configurar(mochila, supervivencia)
+	ventana_inventario.objeto_pulsado.connect(consumir)
+	ventana_inventario.objeto_soltado.connect(_tirar_al_suelo)
+	ventana_inventario.receta_pulsada.connect(fabricar)
+	# El búnker subterráneo (se cava con la pala; ver scripts/3d/bunker_3d.gd)
+	bunker = Node3D.new()
+	bunker.set_script(load("res://scripts/3d/bunker_3d.gd"))
+	bunker.mundo = self
+	add_child(bunker)
+	construccion = Node3D.new()
+	construccion.set_script(load("res://scripts/3d/modo_construccion.gd"))
+	construccion.mundo = self
+	add_child(construccion)
+
+	if not datos_cargados.is_empty():
+		_aplicar_partida(datos_cargados)
+	elif reloj.fase() == "Noche":
+		# Si la partida empieza de noche, la primera horda llega a los 15 segundos
+		get_tree().create_timer(15.0).timeout.connect(_lanzar_horda)
+
+	if not Ajustes.calidad_alta:
+		for farola in get_tree().get_nodes_in_group("farolas"):
+			farola.shadow_enabled = false  # calidad baja: menos sombras
+
+	# Partida nueva: infectados en la fábrica y, si toca, la intro en bici
+	var con_intro: bool = datos_cargados.is_empty() and fabrica != null and Ajustes.intro
+	if datos_cargados.is_empty() and fabrica:
+		fabrica.crear_infectados()
+		for lugar in get_tree().get_nodes_in_group("lugares"):
+			lugar.poner_objetos()
+		_poner_cemento()
+		_poner_cosas_radiacion()
+	else:
+		if not datos_cargados.get("cemento_puesto", false):
+			_poner_cemento()  # partida de antes de que hubiera cemento: se pone ahora
+		if not datos_cargados.get("radiacion_puesta", false):
+			_poner_cosas_radiacion()  # partida de antes de la radiación
+	# Menú de depuración (F2): materiales infinitos, inmortal y teletransporte
+	hud.minimapa.mundo = self
+	depuracion = CanvasLayer.new()
+	depuracion.set_script(load("res://scripts/menu_depuracion.gd"))
+	depuracion.mundo = self
+	add_child(depuracion)
+	# Mapa (tecla J)
+	ventana_mapa = CanvasLayer.new()
+	ventana_mapa.set_script(load("res://scripts/ventana_mapa.gd"))
+	ventana_mapa.mundo = self
+	add_child(ventana_mapa)
+	if con_intro:
+		_empezar_intro()
+	# Rótulo de entrada
+	if con_intro:
+		hud.rotulo("Hoy es el día 1 desde que el mundo se fue a la mierda.",
+			"A la bici le queda poca batería. Tienes que encontrar un refugio.", 4.5, true)
+	elif datos_cargados.is_empty():
+		hud.rotulo("Hoy es el día 1 desde que el mundo se fue a la mierda.",
+			"La radio de casa todavía funciona. Quizá no estás solo.", 4.5, true)
+	else:
+		hud.rotulo("Día %d desde que el mundo se fue a la mierda." % reloj.dia, "Sigues vivo.", 3.0, true)
+
+	# Menú de pausa (Esc). Ver scripts/menus/menu_pausa.gd
+	var pausa := CanvasLayer.new()
+	pausa.set_script(load("res://scripts/menus/menu_pausa.gd"))
+	pausa.mundo = self
+	add_child(pausa)
+
+
+func _elegir_mapa() -> void:
+	MAPA_ALEATORIO = Ajustes.mapa_aleatorio
+	if Ajustes.cargar_partida:
+		Ajustes.cargar_partida = false
+		datos_cargados = Partida.cargar()
+		if not datos_cargados.is_empty():
+			MAPA_ALEATORIO = datos_cargados["mapa_aleatorio"]
+	if MAPA_ALEATORIO:
+		semilla_mapa = SEMILLA_FIJA if SEMILLA_FIJA != 0 else randi() % 1000000
+		if not datos_cargados.is_empty():
+			semilla_mapa = datos_cargados["semilla"]
+		MAPA = Generador.generar(semilla_mapa)
+	else:
+		MAPA = MAPA_FIJO
+	var ancho := 0
+	for fila in MAPA:
+		ancho = max(ancho, fila.length())
+	centro_mapa = Vector3(ancho / 2.0, 0, MAPA.size() / 2.0)
+
+
+func _configurar_controles() -> void:
+	var acciones := {
+		"mover_arriba": [KEY_W, KEY_UP],
+		"mover_abajo": [KEY_S, KEY_DOWN],
+		"mover_izquierda": [KEY_A, KEY_LEFT],
+		"mover_derecha": [KEY_D, KEY_RIGHT],
+		"interactuar": [KEY_E],
+		"inventario": [KEY_TAB, KEY_I],
+		"acelerar_tiempo": [KEY_T],
+		"correr": [KEY_SHIFT],
+		"agacharse": [KEY_CTRL, KEY_C],
+		"rodar": [KEY_SPACE],
+		"acercar": [KEY_Z],  # zoom de la cámara
+		"alejar": [KEY_X],
+		"inv_usar": [KEY_E, KEY_ENTER],  # dentro del inventario: comer o beber
+		"inv_tirar": [KEY_Q],  # dentro del inventario: tirar al suelo
+		"golpear": [KEY_F],
+		"reiniciar": [KEY_ENTER, KEY_R],  # en la pantalla de muerte
+		"vista": [KEY_V],
+		"fabricar": [KEY_G],
+		"movil": [KEY_M],  # sacar o guardar el móvil
+		"disparar": [KEY_K],  # arma de pruebas
+		"pistola": [KEY_1],  # sacar o guardar la pistola
+		"linterna": [KEY_L],  # encender o apagar la linterna
+		"pala": [KEY_2],  # sacar o guardar la pala
+		"ayuda": [KEY_H],
+		"mapa": [KEY_J],  # abrir y cerrar el mapa
+		"reparar": [KEY_R],  # arreglar el coche que tienes al lado  # enseñar u ocultar la lista de teclas
+		"movil_siguiente": [KEY_N],  # siguiente mensaje del móvil  # abre el inventario directamente en la lista FABRICAR  # cambiar entre la vista de arriba y la primera persona
+		"construir": [KEY_B],  # entrar y salir del modo construcción
+		"construir_libre": [KEY_O],  # modo libre ("obra"): construir desde arriba con el ratón
+		"construir_girar": [KEY_R],
+		"construir_pieza": [KEY_Q],
+		"construir_colocar": [KEY_ENTER],
+	}
+	for accion in acciones:
+		if not InputMap.has_action(accion):
+			InputMap.add_action(accion)
+		for tecla in acciones[accion]:
+			var evento := InputEventKey.new()
+			evento.physical_keycode = tecla
+			InputMap.action_add_event(accion, evento)
+
+
+# ---------------------------------------------------------------- construir el mundo
+
+func _color(c: Color, rugosidad := 0.85) -> StandardMaterial3D:
+	return Atrezo.color(c, rugosidad)
+
+
+func _crear_materiales() -> void:
+	# Texturas "de mundo": continúan de una casilla a otra sin cortes
+	mat_suelo = Atrezo.mat("madera_suelo", Color.WHITE, 0.5, true)
+	mat_ladrillo = Atrezo.mat("ladrillo", Color.WHITE, 0.8, true)
+	mat_yeso = Atrezo.mat("yeso", Color(0.95, 0.95, 0.9), 0.4, true)
+	mat_zocalo = Atrezo.mat("madera_mueble", Color(0.55, 0.45, 0.38), 1.0, true)
+	mat_tierra = Atrezo.mat("tierra", Color.WHITE, 0.35, true)
+	mat_acera = Atrezo.mat("acera", Color.WHITE, 0.5, true)
+	mat_asfalto = Atrezo.mat("asfalto", Color.WHITE, 0.25, true)
+
+
+func _plano(mat: Material, pos: Vector3, tam := Vector2(1, 1)) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var p := PlaneMesh.new()
+	p.size = tam
+	mi.mesh = p
+	mi.material_override = mat
+	mi.position = pos
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	return mi
+
+
+func _variante(x: int, y: int, n: int) -> int:
+	return absi((x * 73856093) ^ (y * 19349663)) % n
+
+
+func _letra(x: int, y: int) -> String:
+	if y < 0 or y >= MAPA.size():
+		return " "
+	var fila: String = MAPA[y]
+	return fila[x] if x >= 0 and x < fila.length() else " "
+
+
+func _construir_mapa() -> void:
+	var alto := MAPA.size()
+	var ancho := 0
+	for fila in MAPA:
+		ancho = max(ancho, fila.length())
+
+	# Suelo exterior: un plano grande con textura de hierba seca
+	var margen := 14
+	var suelo := _plano(Atrezo.mat("hierba", Color.WHITE, 0.22, true), Vector3(ancho / 2.0, -0.01, alto / 2.0),
+		Vector2(ancho + margen * 2, alto + margen * 2))
+	suelo.name = "Hierba"
+
+	# Límites invisibles para no salir del mapa (con el mundo grande, el límite está a 5 km)
+	for r in ([] if MUNDO_GRANDE else [Rect2(-1, -1, ancho + 2, 1), Rect2(-1, alto, ancho + 2, 1), Rect2(-1, 0, 1, alto), Rect2(ancho, 0, 1, alto)]):
+		var limite := StaticBody3D.new()
+		var forma := CollisionShape3D.new()
+		var caja := BoxShape3D.new()
+		caja.size = Vector3(r.size.x, 4, r.size.y)
+		forma.shape = caja
+		limite.position = Vector3(r.position.x + r.size.x / 2.0, 2, r.position.y + r.size.y / 2.0)
+		limite.add_child(forma)
+		add_child(limite)
+
+	var inicio := Vector3(ancho / 2.0, 0, alto - 2)
+	tamano_mapa = Vector2i(ancho, alto)
+	var sitios_hierba := []
+	var semilla := 0
+	for y in range(-5, alto + 5):
+		for x in range(-5, ancho + 5):
+			var c := _letra(x, y)
+			var centro := Vector3(x + 0.5, 0, y + 0.5)
+			semilla += 1
+			if c in INTERIOR:
+				_plano(mat_suelo, centro + Vector3(0, 0.002, 0))
+			match c:
+				"#":
+					_crear_pared(x, y)
+				",", "P":
+					_plano(mat_tierra, centro + Vector3(0, 0.004, 0))
+					if c == "P":
+						inicio = centro
+				"_":
+					_plano(mat_acera, centro + Vector3(0, 0.06, 0))
+					var bordillo := Atrezo.caja(self, Vector3(1, 0.06, 1), centro + Vector3(0, 0.03, 0), mat_acera)
+					bordillo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				"=", "K":
+					_plano(mat_asfalto, centro + Vector3(0, 0.003, 0))
+					if c == "K":  # mirando hacia el este, a lo largo de la calle
+						crear_coche(centro, -PI / 2.0, Vector2i(x, y), false)
+				"D":
+					_crear_puerta(x, y)
+				"O":
+					_crear_ventana(x, y)
+				"A", "J", "B", "S", "E":
+					_crear_mueble(c, x, y, semilla)
+				"W":
+					_hacer_desmontable(Atrezo.mesa(self, centro, _variante(x, y, 4) * PI / 2.0, semilla), c, Vector2i(x, y))
+				"R":
+					Atrezo.alfombra(self, centro, (PI / 2.0 if _es_pared(x - 1, y) or _es_pared(x + 1, y) else 0.0))
+				"Z":
+					_hacer_desmontable(Atrezo.cajas(self, centro, semilla), c, Vector2i(x, y))
+				"F":
+					var vecinas := [_letra(x, y - 1) == "F", _letra(x, y + 1) == "F", _letra(x + 1, y) == "F", _letra(x - 1, y) == "F"]
+					Atrezo.valla(self, centro, vecinas, semilla)
+				"V":
+					Atrezo.farola(self, centro, 0.0 if y < alto / 2.0 else PI)
+				"G":
+					Atrezo.barril(self, centro, semilla)
+				"N":
+					Atrezo.neumaticos(self, centro, semilla)
+				"U":
+					Atrezo.contenedor(self, centro, 0.2, semilla)
+				"T":
+					_crear_arbol(Atrezo.arbol_seco(self, centro, semilla), Vector2i(x, y))
+				"b":
+					Atrezo.arbusto(self, centro, semilla)
+				"r":
+					Atrezo.roca(self, centro, semilla)
+				"X":  # coche abandonado y averiado (se puede arreglar con R)
+					coches_abandonados.append([centro + Vector3(0, 0, -0.3), -PI / 2.0 + 0.12, Vector2i(x, y)])
+			# Debajo de farolas y coches: acera o asfalto, según lo que haya al lado
+			if c in "VXK":
+				var al_lado := _letra(x - 1, y) + _letra(x + 1, y)
+				if "_" in al_lado and c == "V":
+					_plano(mat_acera, centro + Vector3(0, 0.06, 0))
+					Atrezo.caja(self, Vector3(1, 0.06, 1), centro + Vector3(0, 0.03, 0), mat_acera).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				elif "=" in al_lado and c == "X":
+					_plano(mat_asfalto, centro + Vector3(0, 0.003, 0))
+			if OBJETOS.has(c):
+				_crear_objeto(c, centro)
+			# La hierba crece en el exterior (no en caminos, acera ni carretera)
+			if c in " TbrGNUFI":
+				sitios_hierba.append(Vector2i(x, y))
+
+	# Línea discontinua pintada en medio de la carretera (carreteras de 2 casillas de ancho)
+	var pintura := Atrezo.color(Color(0.85, 0.75, 0.35), 0.7)
+	for y in alto:
+		for x in range(0, ancho, 3):
+			var es := func(dx: int, dy: int) -> bool: return _letra(x + dx, y + dy) in "=K"
+			if es.call(0, 0) and es.call(0, 1) and not es.call(0, -1) and not es.call(0, 2):
+				_plano(pintura, Vector3(x + 0.5, 0.006, y + 1.0), Vector2(1.4, 0.12))
+
+	# Hierba en trozos de 8 x 8 casillas: cada trozo se oculta solo cuando está lejos
+	# de la cámara (visibility_range), así la hierba que no se ve no gasta.
+	var trozos := {}
+	for s in sitios_hierba:
+		var clave := Vector2i(floori(s.x / 8.0), floori(s.y / 8.0))
+		if not trozos.has(clave):
+			trozos[clave] = []
+		trozos[clave].append(s)
+	for clave in trozos:
+		var hierba := MultiMeshInstance3D.new()
+		hierba.set_script(load("res://scripts/3d/hierba_3d.gd"))
+		hierba.matas_por_casilla = 5 if Ajustes.calidad_alta else 2
+		add_child(hierba)
+		hierba.configurar(trozos[clave], clave.x * 1000 + clave.y, Vector3(clave.x * 8 + 4, 0, clave.y * 8 + 4), 36.0)
+
+	jugador = CharacterBody3D.new()
+	jugador.set_script(load("res://scripts/3d/jugador_3d.gd"))
+	jugador.position = inicio
+	refugio = inicio
+	jugador.supervivencia = supervivencia
+	add_child(jugador)
+
+	_preparar_rejilla(ancho, alto)
+	for datos_coche in coches_abandonados:
+		var abandonado := crear_coche(datos_coche[0], datos_coche[1], datos_coche[2], true)
+		for dx in range(-2, 3):
+			abandonado.celdas_bloqueadas.append(datos_coche[2] + Vector2i(dx, 0))
+	# Enemigos ('I' en el mapa)
+	for y in alto:
+		for x in ancho:
+			if _letra(x, y) == "I":
+				crear_enemigo(Vector3(x + 0.5, 0, y + 0.5))
+	_crear_supervivientes()
+
+
+## Rejilla de caminos para los enemigos: cada casilla es libre u ocupada.
+func _preparar_rejilla(ancho: int, alto: int) -> void:
+	for r in [rejilla, rejilla_romper]:
+		r.region = Rect2i(0, 0, ancho, alto)
+		r.cell_size = Vector2(1, 1)
+		r.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+		r.update()
+	for y in alto:
+		for x in ancho:
+			var c := _letra(x, y)
+			if c in BLOQUEA_ENEMIGOS:
+				rejilla.set_point_solid(Vector2i(x, y), true)
+				rejilla_romper.set_point_solid(Vector2i(x, y), true)
+			if c == "X":  # el coche ocupa varias casillas
+				for dx in range(-2, 3):
+					var casilla := Vector2i(x + dx, y)
+					if rejilla.is_in_boundsv(casilla):
+						rejilla.set_point_solid(casilla, true)
+						rejilla_romper.set_point_solid(casilla, true)
+	for puerta in get_tree().get_nodes_in_group("puertas"):
+		_actualizar_casilla(puerta.casilla)  # las puertas empiezan cerradas
+		puerta.cambiada.connect(func(p): _actualizar_casilla(p.casilla))
+	for casilla in ventanas:
+		_actualizar_casilla(casilla)
+		ventanas[casilla].cambiada.connect(func(v): _actualizar_casilla(v.casilla))
+
+
+## Vuelve a calcular si los infectados pueden pasar por una casilla con puerta o con algo construido.
+func _actualizar_casilla(casilla: Vector2i) -> void:
+	if not rejilla.is_in_boundsv(casilla):
+		return  # fuera del barrio no hay rejilla de caminos (lo construido allí solo estorba físicamente)
+	var puerta := puerta_en(casilla)
+	var obra := construccion_en(casilla)
+	if obra and not obra.bloquea():
+		obra = null  # suelo, pinchos, trampilla o una puerta tuya abierta: se puede pasar
+	var cerrada: bool = puerta != null and not puerta.abierta
+	var ventana := ventana_en(casilla)
+	var cristal: bool = ventana != null and not ventana.rota
+	rejilla.set_point_solid(casilla, cerrada or cristal or obra != null)
+	rejilla_romper.set_point_solid(casilla, cerrada and not LOS_INFECTADOS_ROMPEN_PUERTAS)
+	rejilla_romper.set_point_weight_scale(casilla, 1.0 + (PESO_PUERTA if cerrada else 0.0) + (PESO_VENTANA if cristal else 0.0) + (PESO_OBRA if obra else 0.0))
+
+
+## Lo que un infectado tendría que romper para pasar por esa casilla (o null).
+func obstaculo_en(casilla: Vector2i) -> Node3D:
+	var obra := construccion_en(casilla)
+	if obra and obra.bloquea():
+		return obra
+	var puerta := puerta_en(casilla)
+	if puerta and not puerta.abierta and LOS_INFECTADOS_ROMPEN_PUERTAS:
+		return puerta
+	var ventana := ventana_en(casilla)
+	if ventana and not ventana.rota:
+		return ventana
+	return null
+
+
+## Camino (lista de puntos) desde "desde" hasta "hasta" esquivando paredes y puertas cerradas.
+## Con romper = true, el camino puede pasar por puertas y construcciones (habrá que romperlas).
+func ruta(desde: Vector3, hasta: Vector3, romper := false) -> PackedVector3Array:
+	var r: AStarGrid2D = rejilla_romper if romper else rejilla
+	var a := Vector2i(floori(desde.x), floori(desde.z))
+	var b := Vector2i(floori(hasta.x), floori(hasta.z))
+	var puntos := PackedVector3Array()
+	if not r.is_in_boundsv(a) or not r.is_in_boundsv(b):
+		return puntos
+	if r.is_point_solid(b):
+		return puntos  # no se puede llegar (por ejemplo, detrás de una puerta cerrada)
+	var era_solido := r.is_point_solid(a)
+	r.set_point_solid(a, false)  # por si está pegado a algo
+	var camino := r.get_id_path(a, b, true)
+	r.set_point_solid(a, era_solido)
+	for i in range(1, camino.size()):
+		puntos.append(Vector3(camino[i].x + 0.5, 0, camino[i].y + 0.5))
+	if not puntos.is_empty():
+		puntos[puntos.size() - 1] = Vector3(hasta.x, 0, hasta.z)
+	return puntos
+
+
+# ---------------------------------------------------------------- guardar y cargar
+
+## Guarda la partida. Devuelve "" si ha ido bien, o el motivo por el que no se pudo.
+func guardar_partida() -> String:
+	if supervivencia.esta_muerto:
+		return "No se puede guardar: has muerto"
+	if coche_actual:
+		return "Bájate del coche para guardar"
+	if bici_actual:
+		return "Bájate de la bici para guardar"
+	var d := {}
+	d["mapa_aleatorio"] = MAPA_ALEATORIO
+	d["semilla"] = semilla_mapa
+	d["dia"] = reloj.dia
+	d["minutos"] = reloj.minutos
+	d["hora_inicio"] = reloj.hora_inicio
+	d["noches_con_horda"] = noches_con_horda
+	for barra in ["salud", "hambre", "sed", "energia", "radiacion"]:
+		d[barra] = supervivencia.get(barra)
+	d["mochila"] = mochila.contenido.duplicate()
+	d["jugador_pos"] = jugador.global_position
+	d["jugador_mirando"] = jugador.mirando
+	d["refugio"] = refugio
+	var abiertas := []
+	for puerta in get_tree().get_nodes_in_group("puertas"):
+		if puerta.abierta:
+			abiertas.append(puerta.casilla)
+	d["puertas_abiertas"] = abiertas
+	var registrados := []
+	for mueble in get_tree().get_nodes_in_group("muebles"):
+		if mueble.registrado:
+			registrados.append(mueble.clave())
+	d["muebles_registrados"] = registrados
+	var objetos := []
+	for cosa in get_tree().get_nodes_in_group("interactuables"):
+		if cosa.get("tipo") != null and cosa.get("cantidad") != null and not cosa.is_queued_for_deletion():
+			objetos.append([cosa.tipo, cosa.global_position, cosa.cantidad])
+	d["objetos"] = objetos
+	var enemigos := []
+	for e in get_tree().get_nodes_in_group("enemigos"):
+		if e.has_meta("del_campo") or e.has_meta("de_zona"):
+			continue  # los del campo y los de las zonas radiactivas salen solos otra vez
+		enemigos.append([e.global_position, e.salud, "horda" if e.estado == "horda" or (e.estado == "romper" and e.estado_antes == "horda") else "deambular", e.origen, e.radiactivo])
+	d["enemigos"] = enemigos
+	var coches := []
+	for coche in get_tree().get_nodes_in_group("vehiculos"):
+		coches.append([coche.global_position, coche.rotation.y, coche.blindaje, coche.modelo, coche.salud, coche.averia, str(coche.name)])
+	d["coches"] = coches
+	var construidas := []
+	for p in get_tree().get_nodes_in_group("construcciones"):
+		if not p.is_queued_for_deletion():
+			construidas.append([p.pieza, p.casilla, p.a_lo_largo_x, p.salud, p.nivel, p.abierta])
+	d["construcciones"] = construidas
+	d["bunker"] = bunker.excavadas.keys()
+	d["bunker_hormigon"] = bunker.revestidas.keys()
+	d["cemento_puesto"] = true
+	d["radiacion_puesta"] = true
+	var salud_puertas := {}  # solo las golpeadas o rotas
+	for puerta in get_tree().get_nodes_in_group("puertas"):
+		if puerta.salud < puerta.VIDA:
+			salud_puertas[puerta.casilla] = puerta.salud
+	d["salud_puertas"] = salud_puertas
+	var salud_ventanas := {}
+	for casilla in ventanas:
+		if ventanas[casilla].salud < ventanas[casilla].VIDA:
+			salud_ventanas[casilla] = ventanas[casilla].salud
+	d["salud_ventanas"] = salud_ventanas
+	d["muebles_desmontados"] = muebles_desmontados.duplicate()
+	d["arboles_talados"] = arboles_talados.duplicate()
+	d["vinetas_vistas"] = vinetas_vistas.duplicate()
+	d["tutorial_paso"] = tutorial.paso if tutorial and tutorial.activo else tutorial_paso
+	if bici:
+		d["bici"] = [bici.global_position, bici.rotation.y, bici.bateria]
+		d["camino"] = mundo_grande.camino if mundo_grande else PackedVector2Array()
+	if mundo_grande:
+		d["arboles_campo"] = mundo_grande.arboles_talados.keys()
+	d["clima"] = [clima.siguiente, clima.minutos_para_cambiar]
+	if radio:
+		d["radio_oidas"] = radio.oidas.duplicate()
+	var encendidas := []
+	for luz in get_tree().get_nodes_in_group("luces"):
+		if luz.encendida:
+			encendidas.append(luz.clave)
+	d["luces_encendidas"] = encendidas
+	d["en_mano"] = [lleva_pistola, lleva_linterna, lleva_pala]
+	var aliados := []  # PS-03: la gente que va contigo
+	for s in get_tree().get_nodes_in_group("supervivientes"):
+		if s.aliado:
+			aliados.append(s.datos_aliado())
+	d["aliados"] = aliados
+	return "" if Partida.guardar(d) else "No se pudo guardar la partida"
+
+
+## Pone el mundo como estaba en la partida guardada (después de construirlo).
+func _aplicar_partida(d: Dictionary) -> void:
+	reloj.dia = d["dia"]
+	reloj.hora_inicio = d["hora_inicio"]
+	reloj.minutos = d["minutos"]
+	reloj.fase_actual = reloj.fase()
+	noches_con_horda = d["noches_con_horda"]
+	for barra in ["salud", "hambre", "sed", "energia", "radiacion"]:
+		supervivencia.set(barra, d.get(barra, 0.0))
+	supervivencia.cambiado.emit()
+	mochila.contenido.clear()
+	mochila.contenido.merge(d["mochila"])
+	mochila.cambiada.emit()
+	refugio = d["refugio"]
+	jugador.global_position = d["jugador_pos"]
+	jugador.mirando = d["jugador_mirando"]
+	jugador.modelo.rotation.y = jugador.mirando
+	for puerta in get_tree().get_nodes_in_group("puertas"):
+		if puerta.casilla in d["puertas_abiertas"] and not puerta.abierta:
+			puerta.alternar()
+	for mueble in get_tree().get_nodes_in_group("muebles"):
+		if mueble.clave() in d["muebles_registrados"]:
+			mueble.marcar_registrado()
+	# Objetos del suelo: se quitan los del mapa y se ponen los guardados
+	for cosa in get_tree().get_nodes_in_group("interactuables"):
+		if cosa.get("tipo") != null and cosa.get("cantidad") != null:
+			cosa.remove_from_group("interactuables")
+			cosa.queue_free()
+	for o in d["objetos"]:
+		_crear_objeto(o[0], o[1], o[2])
+	# Infectados: igual
+	for e in get_tree().get_nodes_in_group("enemigos"):
+		e.remove_from_group("enemigos")
+		e.queue_free()
+	for datos_e in d["enemigos"]:
+		var e := crear_enemigo(datos_e[0], datos_e.size() > 4 and datos_e[4])
+		e.salud = datos_e[1]
+		e.origen = datos_e[3]
+		if datos_e[2] == "horda":
+			e.ir_al_refugio.call_deferred(refugio)
+	for datos_aliado in d.get("aliados", []):  # PS-03
+		load("res://scripts/3d/superviviente_3d.gd").poner_aliado(self, datos_aliado)
+	if mundo_grande:
+		for clave in d.get("arboles_campo", []):
+			mundo_grande.arboles_talados[clave] = true
+	# Los coches del campo (se llaman "coche_x_z") se crean otra vez; los del barrio van por orden
+	var coches := []
+	var guardados := []
+	var del_campo := []
+	for g in d["coches"]:
+		if g.size() > 6 and String(g[6]).begins_with("coche_"):
+			del_campo.append(g)
+		else:
+			guardados.append(g)
+	for v in get_tree().get_nodes_in_group("vehiculos"):
+		if not str(v.name).begins_with("coche_"):
+			coches.append(v)
+	for g in del_campo:
+		var partes := String(g[6]).split("_")
+		var casilla := Vector2i(int(partes[1]), int(partes[2]))
+		var v: Node3D = get_node_or_null(String(g[6]))
+		if v == null:
+			v = crear_coche(Vector3(casilla.x, 0, casilla.y), g[1], casilla, true)
+			v.name = String(g[6])
+		coches.append(v)
+		guardados.append(g)
+	d["coches"] = guardados
+	for i in mini(coches.size(), d["coches"].size()):
+		coches[i].global_position = d["coches"][i][0]
+		coches[i].rotation.y = d["coches"][i][1]
+		if d["coches"][i].size() > 2:
+			coches[i].blindar(d["coches"][i][2])
+		if d["coches"][i].size() > 5 and d["coches"][i][3] == coches[i].modelo:
+			coches[i].salud = d["coches"][i][4]
+			coches[i].averia = d["coches"][i][5]
+			if coches[i].salud < coches[i].vida_max:
+				coches[i].abollar_al_azar()
+			coches[i].salud = d["coches"][i][4]
+			coches[i]._actualizar_estado()
+		if coches[i].global_position.distance_to(coches[i].origen) > 1.5 and not coches[i].celdas_bloqueadas.is_empty():
+			liberar_celdas(coches[i].celdas_bloqueadas)
+			coches[i].celdas_bloqueadas = []
+	if d.has("clima"):
+		clima.poner(d["clima"][0], d["clima"][1])
+	if radio and d.has("radio_oidas"):
+		radio.oidas = d["radio_oidas"]
+	var en_mano: Array = d.get("en_mano", [false, false])
+	lleva_pistola = en_mano[0]
+	lleva_linterna = en_mano[1]
+	jugador.lleva_pistola = lleva_pistola
+	lleva_pala = en_mano.size() > 2 and en_mano[2]
+	jugador.lleva_pala = lleva_pala
+	var encendidas: Array = d.get("luces_encendidas", [])
+	for luz in get_tree().get_nodes_in_group("luces"):
+		if luz.clave in encendidas and not luz.encendida:
+			luz.alternar()
+	vinetas_vistas = d.get("vinetas_vistas", ["fabrica"])
+	tutorial_paso = d.get("tutorial_paso", 99)
+	if tutorial_paso >= 0 and tutorial_paso < 99:
+		empezar_tutorial(tutorial_paso)
+	if d.has("bici"):
+		if mundo_grande and d.get("camino", PackedVector2Array()).size() > 1:
+			mundo_grande.poner_camino(d["camino"])
+		bici = CharacterBody3D.new()
+		bici.set_script(load("res://scripts/3d/bici_3d.gd"))
+		add_child(bici)
+		bici.global_position = d["bici"][0]
+		bici.rotation.y = d["bici"][1]
+		bici.bateria = d["bici"][2]
+	for casilla in d.get("arboles_talados", []):
+		for arbol in get_tree().get_nodes_in_group("arboles"):
+			if arbol.casilla == casilla and not arbol.talado:
+				arbol.caer(Vector3.ZERO, true)
+				arboles_talados.append(casilla)
+				rejilla.set_point_solid(casilla, false)
+				rejilla_romper.set_point_solid(casilla, false)
+	for casilla in d.get("muebles_desmontados", []):
+		if desmontables.has(casilla):
+			quitar_mueble(desmontables[casilla])
+	var salud_ventanas: Dictionary = d.get("salud_ventanas", {})
+	for casilla in salud_ventanas:
+		if ventanas.has(casilla):
+			ventanas[casilla].salud = salud_ventanas[casilla]
+			if salud_ventanas[casilla] <= 0.0:
+				ventanas[casilla].romper(false)
+	var salud_puertas: Dictionary = d.get("salud_puertas", {})
+	for puerta in get_tree().get_nodes_in_group("puertas"):
+		if salud_puertas.has(puerta.casilla):
+			puerta.salud = salud_puertas[puerta.casilla]
+			if puerta.salud <= 0.0:
+				puerta.romper(false)
+			else:
+				puerta.barra.poner.call_deferred(puerta.salud / puerta.VIDA, puerta.global_position + Vector3(0, puerta.ALTO + 0.4, 0))
+	bunker.cargar(d.get("bunker", []), d.get("bunker_hormigon", []))
+	for c in d.get("construcciones", []):
+		var p := crear_construccion(c[0], c[1], c[2], c[3] if c.size() > 3 else 0.0, c[4] if c.size() > 4 else 0.0)
+		if c.size() > 5 and c[5]:
+			p.usar(self)  # puerta que estaba abierta
+	jugador.suelo_y = jugador.global_position.y if jugador.global_position.y < -1.0 else 0.0
+	_colocar_camara(1.0)
+	mostrar_mensaje("Partida cargada", 2.0)
+
+
+## Al caer la noche aparece una horda por los bordes del mapa y va hacia el refugio.
+func _lanzar_horda() -> void:
+	if tutorial and tutorial.activo:
+		return  # durante el tutorial no hay hordas
+	noches_con_horda += 1
+	var cuantos := mini(HORDA_BASE + HORDA_POR_NOCHE * (noches_con_horda - 1), HORDA_MAXIMO)
+	cuantos = mini(cuantos, ENEMIGOS_MAXIMO - get_tree().get_nodes_in_group("enemigos").size())
+	var puestos := 0
+	for intento in 400:
+		if puestos >= cuantos:
+			break
+		# Una casilla libre cerca de un borde del mapa, lejos del jugador
+		var borde := randi() % 4
+		var x := randi_range(1, tamano_mapa.x - 2)
+		var y := randi_range(1, tamano_mapa.y - 2)
+		match borde:
+			0: y = randi_range(1, 3)
+			1: y = randi_range(tamano_mapa.y - 4, tamano_mapa.y - 2)
+			2: x = randi_range(1, 3)
+			3: x = randi_range(tamano_mapa.x - 4, tamano_mapa.x - 2)
+		var casilla := Vector2i(x, y)
+		if rejilla.is_point_solid(casilla) or _letra(x, y) != " ":
+			continue
+		var pos := Vector3(x + 0.5, 0, y + 0.5)
+		if pos.distance_to(jugador.global_position) < 22.0:
+			continue
+		var enemigo := crear_enemigo(pos)
+		enemigo.ir_al_refugio(refugio)
+		puestos += 1
+	if puestos > 0:
+		mostrar_mensaje("Es de noche. ¡Se acerca una horda de %d infectados a tu refugio!" % puestos, 4.5)
+	else:
+		mostrar_mensaje("Es de noche. Ten cuidado.", 3.0)
+
+
+## Pone una pieza construida (valla, muro...) en una casilla. Los infectados ya no pasan por ahí.
+func crear_construccion(pieza: String, casilla: Vector2i, a_lo_largo_x: bool, salud := 0.0, nivel := 0.0) -> Node3D:
+	var p := StaticBody3D.new()
+	p.set_script(load("res://scripts/3d/construccion_3d.gd"))
+	p.configurar(pieza, casilla, a_lo_largo_x, nivel)
+	p.salud = salud  # 0 = nueva
+	p.mundo = self
+	add_child(p)
+	if nivel > -1.0:
+		var puerta := puerta_en(casilla)
+		if puerta and DatosConstrucciones.PIEZAS[pieza].get("solo_en_puertas", false):
+			puerta.atrancada = true  # barricada: la puerta ya no se abre
+		_actualizar_casilla(casilla)
+	if pieza == "escotilla":
+		bunker.preparar_entrada(p)
+	return p
+
+
+## Una puerta tuya se ha abierto o cerrado: los infectados ya pueden (o no) pasar por ahí.
+func actualizar_paso(casilla: Vector2i) -> void:
+	_actualizar_casilla(casilla)
+
+
+## Dormir en la cama de campaña: de noche y sin infectados cerca, pasas a las 7:00.
+func dormir() -> void:
+	for e in get_tree().get_nodes_in_group("enemigos"):
+		if e.global_position.distance_to(jugador.global_position) < 18.0 and absf(e.global_position.y - jugador.global_position.y) < 3.0:
+			mostrar_mensaje("No puedes dormir: hay infectados cerca", 2.0)
+			return
+	var hora: float = reloj.hora()
+	if hora > 7.0 and hora < 19.0:
+		mostrar_mensaje("Ahora no tienes sueño (solo se duerme de noche)", 2.0)
+		return
+	var hasta := 7.0 * 60.0
+	var faltan: float = (hasta - reloj.minutos) if reloj.minutos < hasta else (24.0 * 60.0 - reloj.minutos + hasta)
+	reloj.minutos += faltan
+	if reloj.minutos >= 24.0 * 60.0:
+		reloj.minutos -= 24.0 * 60.0
+		reloj.dia += 1
+	supervivencia.sumar("energia", 100.0)
+	supervivencia.sumar("hambre", -15.0)
+	supervivencia.sumar("sed", -20.0)
+	hud.rotulo("Has dormido", "Día %d · 07:00" % reloj.dia, 2.5, true)
+
+
+func quitar_construccion(p: Node3D) -> void:
+	p.remove_from_group("construcciones")
+	p.queue_free()
+	if p.nivel > -1.0:
+		var puerta := puerta_en(p.casilla)
+		if puerta:
+			puerta.atrancada = false
+		_actualizar_casilla(p.casilla)
+	if p.pieza == "escotilla":
+		bunker.quitar_entrada(p)
+
+
+## Los infectados han roto una pieza: desaparece y deja una madera en el suelo.
+func construccion_rota(p: Node3D) -> void:
+	var nombre: String = DatosConstrucciones.PIEZAS[p.pieza]["nombre"]
+	_crear_objeto("m", p.global_position + Vector3(randf_range(-0.2, 0.2), 0, 0.3))
+	quitar_construccion(p)
+	if p.global_position.distance_to(jugador.global_position) < 30.0:
+		mostrar_mensaje("¡Los infectados han roto tu %s!" % nombre.to_lower(), 2.5)
+
+
+## La pieza construida que hay en esa casilla, o null.
+## Sacos de cemento en la fábrica, la gasolinera y la granja (una vez por partida).
+func _poner_cemento() -> void:
+	if fabrica:
+		var cuantos := [4, 4, 3]
+		var sitios: Array = fabrica.sitios_cemento()
+		for i in sitios.size():
+			_crear_objeto("e", sitios[i], cuantos[i])
+	for lugar in get_tree().get_nodes_in_group("lugares"):
+		for s in lugar.sitios_cemento():
+			_crear_objeto("e", s[0], s[1])
+
+
+## ¿Se ve el interior desde dentro? (primera persona, pero no en el modo libre de construir)
+func vista_interior() -> bool:
+	return primera_persona and not (construccion and construccion.libre)
+
+
+func construccion_en(casilla: Vector2i, nivel := 0.0) -> Node3D:
+	for p in get_tree().get_nodes_in_group("construcciones"):
+		if p.casilla == casilla and absf(p.nivel - nivel) < 1.0 and not p.is_queued_for_deletion():
+			return p
+	return null
+
+
+## La puerta que hay en esa casilla, o null.
+func puerta_en(casilla: Vector2i) -> Node3D:
+	for puerta in get_tree().get_nodes_in_group("puertas"):
+		if puerta.casilla == casilla:
+			return puerta
+	return null
+
+
+## Otras personas vivas (Fase 3B): salen fuera, lejos de ti, y pasean buscando comida.
+func _crear_supervivientes() -> void:
+	var datos = load("res://datos/supervivientes.gd")
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = semilla_mapa + 77
+	var puestos: Array[Vector3] = []
+	for persona in datos.LISTA.slice(0, datos.CUANTOS):
+		for intento in 200:
+			var casilla := Vector2i(rnd.randi_range(1, tamano_mapa.x - 2), rnd.randi_range(1, tamano_mapa.y - 2))
+			var pos := Vector3(casilla.x + 0.5, 0, casilla.y + 0.5)
+			if not casilla_de_fuera_libre(casilla) or pos.distance_to(jugador.global_position) < 15.0:
+				continue
+			var junto := false
+			for otro in puestos:
+				if otro.distance_to(pos) < 10.0:
+					junto = true
+			if junto:
+				continue
+			puestos.append(pos)
+			var s := CharacterBody3D.new()
+			s.set_script(load("res://scripts/3d/superviviente_3d.gd"))
+			s.position = pos
+			s.mundo = self
+			s.jugador = jugador
+			s.nombre = persona["nombre"]
+			s.ropa = persona["ropa"]
+			s.pantalon = persona["pantalon"]
+			s.sin_gafas = not persona["gafas"]
+			s.frases = persona["frases"]
+			add_child(s)
+			break
+
+
+## Casilla de fuera (hierba, camino, acera o carretera) por la que se puede andar.
+func casilla_de_fuera_libre(casilla: Vector2i) -> bool:
+	if not rejilla.is_in_boundsv(casilla) or rejilla.is_point_solid(casilla):
+		return false
+	return _letra(casilla.x, casilla.y) in " ,_=" and not _techado(casilla)
+
+
+func _techado(casilla: Vector2i) -> bool:
+	for techo in get_tree().get_nodes_in_group("techos"):
+		if techo.cubre(casilla):
+			return true
+	return false
+
+
+func crear_enemigo(pos: Vector3, radiactivo := false) -> CharacterBody3D:
+	var enemigo := CharacterBody3D.new()
+	enemigo.set_script(load("res://scripts/3d/enemigo_3d.gd"))
+	enemigo.position = pos
+	enemigo.radiactivo = radiactivo
+	enemigo.mundo = self
+	enemigo.jugador = jugador
+	add_child(enemigo)
+	return enemigo
+
+
+## Un enemigo ha golpeado al jugador.
+func jugador_herido(dano: float, desde: Vector3) -> void:
+	if absf(desde.y - jugador.global_position.y) > 3.0:
+		return  # uno está en el búnker y el otro arriba
+	if supervivencia.esta_muerto or jugador.modo == "rodar" or coche_actual:
+		return  # rodando se esquivan los golpes, y dentro del coche no te alcanzan
+	supervivencia.sumar("salud", -dano)
+	hud.destello_dano()
+	Mando.vibrar(0.5, 0.8, 0.3)  # el mando vibra al recibir un golpe
+	var empuje := jugador.global_position - desde
+	empuje.y = 0
+	jugador.velocity += empuje.normalized() * 3.0
+	if supervivencia.salud <= 0.0 and not supervivencia.esta_muerto:
+		supervivencia.esta_muerto = true
+		supervivencia.muerto.emit()
+
+
+func _es_pared(x: int, y: int) -> bool:
+	if y < 0 or y >= MAPA.size():
+		return false
+	var fila: String = MAPA[y]
+	return x >= 0 and x < fila.length() and fila[x] in "#O"
+
+
+## Pared fina que se une sola con las paredes y puertas vecinas.
+## Por fuera es de ladrillo; por el lado de las habitaciones lleva yeso y zócalo.
+func _crear_pared(x: int, y: int) -> void:
+	var raiz := Node3D.new()  # todo lo que se dibuja (para poder bajarla si tapa)
+	raiz.position = Vector3(x + 0.5, 0, y + 0.5)
+	add_child(raiz)
+	var cuerpo := StaticBody3D.new()
+	cuerpo.position = raiz.position
+	add_child(cuerpo)
+
+	var g := GROSOR_PARED / 2.0
+	var une := func(dx: int, dy: int) -> bool:
+		var c := _letra(x + dx, y + dy)
+		return c == "#" or c == "D" or c == "O"
+	var n: bool = une.call(0, -1)
+	var s: bool = une.call(0, 1)
+	var e: bool = une.call(1, 0)
+	var o: bool = une.call(-1, 0)
+	# Trozos: el poste del centro y un brazo hacia cada vecina
+	var trozos := [[Vector3(GROSOR_PARED, 0, GROSOR_PARED), Vector3.ZERO]]
+	if n: trozos.append([Vector3(GROSOR_PARED, 0, 0.5 - g), Vector3(0, 0, -(0.5 + g) / 2.0)])
+	if s: trozos.append([Vector3(GROSOR_PARED, 0, 0.5 - g), Vector3(0, 0, (0.5 + g) / 2.0)])
+	if e: trozos.append([Vector3(0.5 - g, 0, GROSOR_PARED), Vector3((0.5 + g) / 2.0, 0, 0)])
+	if o: trozos.append([Vector3(0.5 - g, 0, GROSOR_PARED), Vector3(-(0.5 + g) / 2.0, 0, 0)])
+	for trozo in trozos:
+		var tam: Vector3 = trozo[0] + Vector3(0, ALTO_PARED, 0)
+		var centro: Vector3 = trozo[1] + Vector3(0, ALTO_PARED / 2.0, 0)
+		Atrezo.caja(raiz, tam, centro, mat_ladrillo)
+		var forma := CollisionShape3D.new()
+		var caja := BoxShape3D.new()
+		caja.size = tam
+		forma.shape = caja
+		forma.position = centro
+		cuerpo.add_child(forma)
+	# Remate de la parte de arriba
+	Atrezo.caja(raiz, Vector3(GROSOR_PARED + 0.04, 0.05, GROSOR_PARED + 0.04), Vector3(0, ALTO_PARED, 0), _color(Color(0.5, 0.48, 0.45)))
+
+	# Yeso y zócalo en las caras que dan a una habitación
+	var ancho_x := Vector2(-0.5 if o else -g, 0.5 if e else g)  # de dónde a dónde va la pared en X
+	var ancho_z := Vector2(-0.5 if n else -g, 0.5 if s else g)  # y en Z
+	var caras := [
+		[Vector2i(0, -1), Vector3(0, 0, -g - 0.006), Vector3(ancho_x.y - ancho_x.x, 0, 0.012), (ancho_x.x + ancho_x.y) / 2.0, true],
+		[Vector2i(0, 1), Vector3(0, 0, g + 0.006), Vector3(ancho_x.y - ancho_x.x, 0, 0.012), (ancho_x.x + ancho_x.y) / 2.0, true],
+		[Vector2i(1, 0), Vector3(g + 0.006, 0, 0), Vector3(0.012, 0, ancho_z.y - ancho_z.x), (ancho_z.x + ancho_z.y) / 2.0, false],
+		[Vector2i(-1, 0), Vector3(-g - 0.006, 0, 0), Vector3(0.012, 0, ancho_z.y - ancho_z.x), (ancho_z.x + ancho_z.y) / 2.0, false],
+	]
+	for cara in caras:
+		var lado: Vector2i = cara[0]
+		if not (_letra(x + lado.x, y + lado.y) in INTERIOR) or _letra(x + lado.x, y + lado.y) == "D":
+			continue
+		var pos: Vector3 = cara[1]
+		var tam: Vector3 = cara[2]
+		if cara[4]:
+			pos.x = cara[3]
+		else:
+			pos.z = cara[3]
+		Atrezo.caja(raiz, tam + Vector3(0, ALTO_PARED - 0.04, 0), pos + Vector3(0, ALTO_PARED / 2.0, 0), mat_yeso)
+		var hacia := Vector3(lado.x, 0, lado.y) * 0.012
+		Atrezo.caja(raiz, tam + Vector3(0, 0.12, 0) + Vector3(absf(hacia.x), 0, absf(hacia.z)), pos + hacia + Vector3(0, 0.06, 0), mat_zocalo)
+	paredes.append([raiz, x + 0.5, y + 0.5])
+
+
+func _crear_ventana(x: int, y: int) -> void:
+	var horizontal := _es_pared(x - 1, y) or _es_pared(x + 1, y) or _letra(x - 1, y) == "D" or _letra(x + 1, y) == "D"
+	var v := Node3D.new()
+	v.set_script(load("res://scripts/3d/ventana_3d.gd"))
+	v.configurar(Vector2i(x, y), horizontal, mat_ladrillo, mat_yeso)
+	# Qué caras dan a una habitación (en el giro de la ventana, +z es sur si es horizontal y este si no)
+	var delante := Vector2i(0, 1) if horizontal else Vector2i(1, 0)
+	for lado in [1, -1]:
+		var c := _letra(x + delante.x * lado, y + delante.y * lado)
+		if c in INTERIOR and c != "D":
+			v.lados_con_yeso.append(lado)
+	add_child(v)
+	ventanas[Vector2i(x, y)] = v
+	paredes.append([v.dibujo, x + 0.5, y + 0.5])
+
+
+## La ventana que hay en esa casilla, o null.
+func ventana_en(casilla: Vector2i) -> Node3D:
+	return ventanas.get(casilla)
+
+
+func _crear_puerta(x: int, y: int) -> void:
+	var horizontal := _es_pared(x - 1, y) or _es_pared(x + 1, y)
+	var puerta := StaticBody3D.new()
+	puerta.set_script(load("res://scripts/3d/puerta_3d.gd"))
+	puerta.configurar(Vector2i(x, y), horizontal)
+	add_child(puerta)
+	# Dintel: el trozo de pared que hay encima de la puerta (así el hueco llega hasta arriba)
+	var dintel := Node3D.new()
+	dintel.position = Vector3(x + 0.5, 0, y + 0.5)
+	dintel.rotation.y = 0.0 if horizontal else PI / 2.0
+	add_child(dintel)
+	var alto_dintel: float = ALTO_PARED - puerta.ALTO
+	Atrezo.caja(dintel, Vector3(1.0, alto_dintel, GROSOR_PARED), Vector3(0, puerta.ALTO + alto_dintel / 2.0, 0), mat_ladrillo)
+	Atrezo.caja(dintel, Vector3(1.0, 0.05, GROSOR_PARED + 0.04), Vector3(0, ALTO_PARED, 0), _color(Color(0.5, 0.48, 0.45)))
+	paredes.append([dintel, x + 0.5, y + 0.5])
+
+
+## Muebles que se pegan a la pared que tengan al lado (mira arriba, abajo, derecha, izquierda).
+## La espalda del mueble queda contra la pared.
+func _crear_mueble(letra: String, x: int, y: int, semilla: int) -> void:
+	var fondo: float = {"A": 0.5, "J": 0.45, "B": 2.0, "S": 0.85, "E": 0.35}[letra]  # profundidad
+	var giro := 0.0
+	var hacia := Vector3.ZERO  # dirección hacia la pared
+	if _es_pared(x, y - 1):
+		hacia = Vector3(0, 0, -1)
+	elif _es_pared(x, y + 1):
+		hacia = Vector3(0, 0, 1)
+		giro = PI
+	elif _es_pared(x + 1, y):
+		hacia = Vector3(1, 0, 0)
+		giro = -PI / 2.0
+	elif _es_pared(x - 1, y):
+		hacia = Vector3(-1, 0, 0)
+		giro = PI / 2.0
+	var pos := Vector3(x + 0.5, 0, y + 0.5) + hacia * (CARA_PARED - fondo / 2.0 - 0.01)
+	var nodo: Node3D
+	match letra:
+		"A", "J":
+			var datos: Dictionary = MUEBLES[letra]
+			var mueble := StaticBody3D.new()
+			mueble.set_script(load("res://scripts/3d/mueble_3d.gd"))
+			mueble.configurar(datos["clase"], datos, pos, giro)
+			add_child(mueble)
+			nodo = mueble
+		"B":
+			nodo = Atrezo.cama(self, pos, giro, semilla)
+		"S":
+			nodo = Atrezo.sofa(self, pos, giro, semilla)
+		"E":
+			nodo = Atrezo.estanteria(self, pos, giro, semilla)
+	_hacer_desmontable(nodo, letra, Vector2i(x, y))
+
+
+func _hacer_desmontable(nodo: Node3D, letra: String, casilla: Vector2i) -> void:
+	nodo.add_to_group("desmontables")
+	nodo.set_meta("letra", letra)
+	nodo.set_meta("casilla", casilla)
+	desmontables[casilla] = nodo
+
+
+## El mueble desmontable que ocupa esa casilla (o null). Los grandes (cama, sofá) ocupan dos.
+func mueble_en_casilla(casilla: Vector2i) -> Node3D:
+	if desmontables.has(casilla):
+		return desmontables[casilla]
+	var forma := PhysicsShapeQueryParameters3D.new()
+	var caja := BoxShape3D.new()
+	caja.size = Vector3(0.6, 0.6, 0.6)
+	forma.shape = caja
+	forma.transform = Transform3D(Basis(), Vector3(casilla.x + 0.5, 0.4, casilla.y + 0.5))
+	for choque in get_world_3d().direct_space_state.intersect_shape(forma, 6):
+		var n: Node = choque["collider"]
+		while n and n != self:
+			if n.is_in_group("desmontables"):
+				return n
+			n = n.get_parent()
+	return null
+
+
+## Quita un mueble desmontado: desaparece y su casilla queda libre.
+func quitar_mueble(nodo: Node3D) -> void:
+	var casilla: Vector2i = nodo.get_meta("casilla")
+	desmontables.erase(casilla)
+	muebles_desmontados.append(casilla)
+	nodo.remove_from_group("desmontables")
+	nodo.remove_from_group("interactuables")
+	nodo.queue_free()
+	rejilla.set_point_solid(casilla, false)
+	rejilla_romper.set_point_solid(casilla, false)
+
+
+## Termina de desmontar un mueble: te da sus materiales (lo que no cabe cae al suelo).
+## Envuelve un árbol dibujado para que se pueda talar (scripts/3d/arbol_3d.gd).
+func _crear_arbol(dibujo: Node3D, casilla: Vector2i) -> void:
+	var a := Node3D.new()
+	a.set_script(load("res://scripts/3d/arbol_3d.gd"))
+	add_child(a)
+	a.global_position = Vector3(dibujo.global_position.x, 0, dibujo.global_position.z)
+	a.mundo = self
+	a.casilla = casilla
+	dibujo.reparent(a)
+	a.arbol = dibujo
+
+
+func empezar_a_talar(arbol: Node3D) -> void:
+	empezar_tarea(arbol, "TALANDO ÁRBOL", arbol.SEGUNDOS, _acabar_tala.bind(arbol))
+
+
+## Los árboles del mundo grande no son nodos sueltos: se pone una marca donde está el árbol.
+func _talar_arbol_del_campo(q: Vector3) -> void:
+	if _marca_arbol == null:
+		_marca_arbol = Node3D.new()
+		add_child(_marca_arbol)
+	_marca_arbol.global_position = q
+	empezar_tarea(_marca_arbol, "TALANDO ÁRBOL", 5.0, func():
+		mundo_grande.talar(q)
+		var metidos: int = mochila.anadir("m", 5)
+		if metidos < 5:
+			soltar_en_suelo("m", 5 - metidos)
+		Construccion.astillas(self, q + Vector3(0, 1.0, 0))
+		mostrar_mensaje("¡Árbol talado!  (+5 madera)", 2.5))
+
+
+func _acabar_tala(arbol: Node3D) -> void:
+	arbol.caer(jugador.global_position)
+	arboles_talados.append(arbol.casilla)
+	rejilla.set_point_solid(arbol.casilla, false)
+	rejilla_romper.set_point_solid(arbol.casilla, false)
+	var cuantos: int = arbol.MADERA
+	var metidos: int = mochila.anadir("m", cuantos)
+	if metidos < cuantos:
+		soltar_en_suelo("m", cuantos - metidos)
+	mostrar_mensaje("¡Árbol talado!  (+%d madera)" % cuantos, 2.5)
+
+
+## Tareas que llevan un rato (talar, arreglar un coche...): das golpes cada 0,6 s, haces ruido
+## y sale una barra de progreso. Si te mueves o te alejas, paras.
+func empezar_tarea(objetivo: Node3D, titulo: String, segundos: float, al_acabar: Callable) -> void:
+	tarea = {"objetivo": objetivo, "titulo": titulo, "segundos": segundos, "al_acabar": al_acabar}
+	progreso_tala = 0.0
+	espera_hachazo = 0.0
+	talando = objetivo
+
+
+func _seguir_tarea(delta: float) -> void:
+	var objetivo: Node3D = tarea["objetivo"]
+	if not is_instance_valid(objetivo) or Vector2(jugador.velocity.x, jugador.velocity.z).length() > 0.5 or jugador.global_position.distance_to(objetivo.global_position) > 3.2:
+		talando = null
+		hud.poner_construccion("")
+		mostrar_mensaje("Lo has dejado a medias", 1.2)
+		return
+	progreso_tala += delta
+	espera_hachazo -= delta
+	var hacia := objetivo.global_position - jugador.global_position
+	jugador.mirando = atan2(-hacia.x, -hacia.z)
+	if espera_hachazo <= 0.0:
+		espera_hachazo = 0.6
+		jugador.tiempo_golpe = 0.3
+		Construccion.astillas(self, jugador.global_position + Vector3(0, 0.9, 0) + hacia.normalized() * 0.7)
+	var total: float = tarea["segundos"]
+	var llenos := int(clampf(progreso_tala / total, 0.0, 1.0) * 20.0)
+	hud.poner_construccion(String(tarea["titulo"]) + "\n[" + "|".repeat(llenos) + ".".repeat(20 - llenos) + "]  %d%%\nMuévete para parar" % int(100.0 * progreso_tala / total))
+	if progreso_tala >= total:
+		talando = null
+		hud.poner_construccion("")
+		tarea["al_acabar"].call()
+
+
+## Arreglar un coche (tecla R junto a él): primero la avería; si no tiene, la chapa.
+func arreglar_coche(coche: Node3D) -> void:
+	var Coches = load("res://datos/coches.gd")
+	var arreglo: Dictionary
+	var titulo := ""
+	if coche.averia != "":
+		arreglo = Coches.AVERIAS[coche.averia]
+		titulo = "ARREGLANDO: " + String(arreglo["texto"]).to_upper()
+	elif coche.salud < coche.vida_max - 1.0:
+		arreglo = Coches.ARREGLO_CHAPA
+		titulo = "ARREGLANDO LA CHAPA"
+	else:
+		mostrar_mensaje("Este coche está bien", 1.2)
+		return
+	var falta := []
+	for tipo in arreglo["coste"]:
+		var nombre: String = OBJETOS[tipo]["nombre"]
+		if mochila.cantidad(nombre) < arreglo["coste"][tipo]:
+			falta.append("%d %s" % [arreglo["coste"][tipo] - mochila.cantidad(nombre), nombre.to_lower()])
+	if not falta.is_empty():
+		mostrar_mensaje("Para arreglarlo te falta: " + ", ".join(falta), 2.0)
+		return
+	empezar_tarea(coche, titulo, arreglo["segundos"], func():
+		for tipo in arreglo["coste"]:
+			mochila.quitar(OBJETOS[tipo]["nombre"], arreglo["coste"][tipo])
+		if coche.averia != "":
+			coche.arreglar_averia()
+			mostrar_mensaje("¡Arreglado! Ya arranca", 2.0)
+		else:
+			coche.arreglar_chapa()
+			mostrar_mensaje("Chapa arreglada: como nuevo", 2.0))
+
+
+## Un coche aparcado se ha ido: sus casillas vuelven a ser de paso.
+func liberar_celdas(celdas: Array) -> void:
+	for casilla in celdas:
+		if rejilla.is_in_boundsv(casilla) and not _es_pared(casilla.x, casilla.y):
+			rejilla.set_point_solid(casilla, false)
+			rejilla_romper.set_point_solid(casilla, false)
+
+
+## Coche nuevo: modelo según la casilla (siempre el mismo en el mismo mapa).
+func crear_coche(pos: Vector3, giro: float, casilla: Vector2i, abandonado: bool) -> Node3D:
+	var Coches = load("res://datos/coches.gd")
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = semilla_mapa * 7919 + casilla.x * 131 + casilla.y * 17
+	var coche := CharacterBody3D.new()
+	coche.set_script(load("res://scripts/3d/vehiculo_3d.gd"))
+	coche.modelo = Coches.ORDEN[rnd.randi() % Coches.ORDEN.size()]
+	coche.semilla = rnd.randi()
+	coche.position = pos
+	coche.rotation.y = giro
+	if abandonado:
+		coche.fraccion_inicial = rnd.randf_range(0.3, 0.75)
+		coche.averia = ["rueda", "bateria", "motor"][rnd.randi() % 3]
+	add_child(coche)
+	if abandonado:
+		coche.abollar_al_azar()
+	return coche
+
+
+func desmontar_mueble(nodo: Node3D) -> void:
+	var datos: Dictionary = MUEBLES_DESMONTAR[nodo.get_meta("letra")]
+	var partes := []
+	for tipo in datos["da"]:
+		var cuantos: int = datos["da"][tipo]
+		var metidos: int = mochila.anadir(tipo, cuantos)
+		if metidos < cuantos:
+			soltar_en_suelo(tipo, cuantos - metidos)
+		partes.append("+%d %s" % [cuantos, String(OBJETOS[tipo]["nombre"]).to_lower()])
+	Construccion.astillas(self, nodo.global_position + Vector3(0, 0.6, 0))
+	quitar_mueble(nodo)
+	mostrar_mensaje("Has desmontado: %s  (%s)" % [String(datos["nombre"]).to_lower(), ", ".join(partes)], 2.5)
+
+
+func _crear_objeto(tipo: String, pos: Vector3, cantidad := 1) -> void:
+	var objeto := Node3D.new()
+	objeto.set_script(load("res://scripts/3d/objeto_3d.gd"))
+	objeto.configurar(tipo, OBJETOS[tipo], pos, cantidad)
+	add_child(objeto)
+
+
+func _crear_ambiente() -> void:
+	entorno = Environment.new()
+	entorno.background_mode = Environment.BG_COLOR
+	entorno.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	# Colores "de cine" (AgX): las luces fuertes no se queman a blanco y los tonos quedan naturales
+	entorno.tonemap_mode = Environment.TONE_MAPPER_AGX
+	entorno.tonemap_exposure = 1.15
+	entorno.ssao_enabled = Ajustes.calidad_alta  # sombras suaves en las esquinas
+	entorno.ssao_intensity = 2.5
+	# Luz rebotada: una pared iluminada tiñe un poco lo que tiene al lado
+	entorno.ssil_enabled = Ajustes.calidad_alta
+	entorno.ssil_intensity = 0.8
+	entorno.glow_enabled = true  # brillo alrededor de las luces
+	entorno.glow_intensity = 0.6
+	entorno.fog_enabled = true
+	# Niebla con volumen: se ven los conos de las farolas y las lámparas en la bruma
+	entorno.volumetric_fog_enabled = Ajustes.calidad_alta
+	entorno.volumetric_fog_density = 0.0
+	entorno.volumetric_fog_length = 40.0
+	entorno.volumetric_fog_gi_inject = 0.0
+	entorno.volumetric_fog_ambient_inject = 0.15
+	# Un poco más de contraste y un pelín menos de saturación: aspecto más apagado y real
+	entorno.adjustment_enabled = true
+	entorno.adjustment_contrast = 1.06
+	entorno.adjustment_saturation = 0.92
+	# Bordes suaves (antialiasing)
+	get_viewport().msaa_3d = Viewport.MSAA_4X if Ajustes.calidad_alta else Viewport.MSAA_2X
+	get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if not Ajustes.calidad_alta else Viewport.SCREEN_SPACE_AA_DISABLED
+	var mundo := WorldEnvironment.new()
+	mundo.environment = entorno
+	# Desenfoque de lo que está lejos (profundidad)
+	var atributos := CameraAttributesPractical.new()
+	atributos.dof_blur_far_enabled = Ajustes.calidad_alta
+	atributos.dof_blur_far_distance = 19.0
+	atributos.dof_blur_far_transition = 8.0
+	atributos.dof_blur_amount = 0.08
+	mundo.camera_attributes = atributos
+	atributos_camara = atributos
+	add_child(mundo)
+
+	sol = DirectionalLight3D.new()
+	sol.shadow_enabled = true
+	sol.directional_shadow_max_distance = 40.0
+	add_child(sol)
+	luna = DirectionalLight3D.new()
+	luna.light_color = LUNA
+	luna.shadow_enabled = true
+	luna.directional_shadow_max_distance = 30.0
+	luna.rotation_degrees = Vector3(-55, 30, 0)
+	add_child(luna)
+	_crear_nubes()
+	_crear_luciernagas()
+
+
+## Sombras de nubes: una textura de ruido proyectada desde arriba que se mueve con el viento.
+func _crear_nubes() -> void:
+	var ruido := FastNoiseLite.new()
+	ruido.frequency = 0.012
+	ruido.fractal_octaves = 4
+	var textura := NoiseTexture2D.new()
+	textura.noise = ruido
+	textura.width = 256
+	textura.height = 256
+	textura.seamless = true
+	await textura.changed
+	# La repetimos 2x2 para poder moverla sin que se note el salto
+	var base := textura.get_image()
+	var grande := Image.create(512, 512, false, Image.FORMAT_RGBA8)
+	for y in 512:
+		for x in 512:
+			var v := base.get_pixel(x % 256, y % 256).r
+			var sombra := clampf((v - 0.5) * 3.0, 0.0, 1.0)  # solo las zonas "densas" hacen sombra
+			grande.set_pixel(x, y, Color(0, 0, 0, sombra))
+	nubes = Decal.new()
+	nubes.texture_albedo = ImageTexture.create_from_image(grande)
+	nubes.size = Vector3(TAM_NUBES, 30, TAM_NUBES)
+	nubes.position = centro_mapa + Vector3(0, 10, 0)
+	nubes.albedo_mix = 1.0
+	nubes.modulate = Color(1, 1, 1, 0.35)
+	nubes.cull_mask = 1  # el muñeco (capa 2) no se oscurece raro
+	add_child(nubes)
+
+
+## Luciérnagas: puntitos de luz que flotan por el exterior de noche.
+func _crear_luciernagas() -> void:
+	luciernagas = CPUParticles3D.new()
+	luciernagas.amount = 90
+	luciernagas.lifetime = 7.0
+	luciernagas.preprocess = 7.0
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.06, 0.06)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.albedo_color = Color(0.85, 1.0, 0.45)
+	m.emission_enabled = true
+	m.emission = Color(0.8, 1.0, 0.4)
+	m.emission_energy_multiplier = 4.0
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	quad.material = m
+	luciernagas.mesh = quad
+	luciernagas.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	luciernagas.amount = 160
+	luciernagas.emission_box_extents = Vector3(centro_mapa.x, 0.6, centro_mapa.z)
+	luciernagas.position = centro_mapa + Vector3(0, 1.0, 0)
+	luciernagas.direction = Vector3(1, 0.3, 0)
+	luciernagas.spread = 180.0
+	luciernagas.gravity = Vector3.ZERO
+	luciernagas.initial_velocity_min = 0.1
+	luciernagas.initial_velocity_max = 0.4
+	luciernagas.angular_velocity_min = -40
+	luciernagas.angular_velocity_max = 40
+	var rampa := Gradient.new()
+	rampa.set_color(0, Color(1, 1, 1, 0))
+	rampa.add_point(0.2, Color(1, 1, 1, 1))
+	rampa.add_point(0.5, Color(1, 1, 1, 0.2))
+	rampa.add_point(0.7, Color(1, 1, 1, 1))
+	rampa.set_color(rampa.get_point_count() - 1, Color(1, 1, 1, 0))
+	luciernagas.color_ramp = rampa
+	luciernagas.emitting = false
+	add_child(luciernagas)
+
+
+# ---------------------------------------------------------------- techos y clima
+
+## Un tejado por casa: junta las habitaciones que se tocan (por puertas) y cubre también sus paredes.
+func _crear_techos() -> void:
+	var tejado: StandardMaterial3D = Atrezo.mat("tejado", Color.WHITE, 1.0).duplicate()
+	tejado.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var techo_yeso := Atrezo.color(Color(0.8, 0.78, 0.72), 0.95).duplicate() as StandardMaterial3D
+	techo_yeso.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var vistas := {}
+	var numero := 0
+	for y in MAPA.size():
+		for x in String(MAPA[y]).length():
+			var inicio := Vector2i(x, y)
+			if vistas.has(inicio) or not _letra(x, y) in INTERIOR:
+				continue
+			# Todas las casillas de dentro conectadas con esta
+			var interior := {}
+			var pendientes := [inicio]
+			vistas[inicio] = true
+			while not pendientes.is_empty():
+				var c: Vector2i = pendientes.pop_back()
+				interior[c] = true
+				for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var v: Vector2i = c + d
+					if not vistas.has(v) and _letra(v.x, v.y) in INTERIOR:
+						vistas[v] = true
+						pendientes.append(v)
+			if interior.size() < 6:
+				continue  # un objeto suelto en la calle, no una casa
+			# Y las paredes, puertas y ventanas que las rodean (también en diagonal, por las esquinas)
+			var cubre := interior.duplicate()
+			for c in interior:
+				for dy in [-1, 0, 1]:
+					for dx in [-1, 0, 1]:
+						var v: Vector2i = c + Vector2i(dx, dy)
+						if _letra(v.x, v.y) in "#DO":
+							cubre[v] = true
+			var techo := Node3D.new()
+			techo.set_script(load("res://scripts/3d/techo_3d.gd"))
+			techo.configurar(cubre, interior, tejado, techo_yeso, numero * 101 + semilla_mapa)
+			add_child(techo)
+			numero += 1
+
+
+## La radio va en la habitación más cercana a donde empiezas, pegada a una pared.
+func _colocar_radio() -> void:
+	var mejor := Vector2i(-1, -1)
+	var mejor_d := INF
+	var junto := Vector2i.ZERO
+	for y in MAPA.size():
+		for x in String(MAPA[y]).length():
+			if _letra(x, y) != ".":
+				continue
+			var c := Vector2i(x, y)
+			if desmontables.has(c) or rejilla.is_point_solid(c):
+				continue
+			var cerca_puerta := false
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				if _letra(x + d.x, y + d.y) == "D":
+					cerca_puerta = true
+			if cerca_puerta:
+				continue
+			for d in [Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1)]:
+				if _letra(x + d.x, y + d.y) == "#":
+					var dist := Vector2(x + 0.5, y + 0.5).distance_to(Vector2(refugio.x, refugio.z))
+					if dist < mejor_d:
+						mejor_d = dist
+						mejor = c
+						junto = d
+					break
+	if mejor.x < 0:
+		return
+	radio = Node3D.new()
+	radio.set_script(load("res://scripts/3d/radio_3d.gd"))
+	radio.position = Vector3(mejor.x + 0.5 + junto.x * 0.25, 0, mejor.y + 0.5 + junto.y * 0.25)
+	radio.rotation.y = atan2(-junto.x, -junto.y)  # mirando hacia la habitación
+	add_child(radio)
+	rejilla.set_point_solid(mejor, true)
+	rejilla_romper.set_point_solid(mejor, true)
+
+
+## Una luz por habitación (las habitaciones las separan paredes y puertas),
+## con su interruptor en la pared, al lado de una puerta.
+func _crear_luces() -> void:
+	var vistas := {}
+	var direcciones := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	for y in MAPA.size():
+		for x in String(MAPA[y]).length():
+			var inicio := Vector2i(x, y)
+			if vistas.has(inicio) or not _letra(x, y) in INTERIOR or _letra(x, y) == "D":
+				continue
+			var cuarto := {}
+			var pendientes := [inicio]
+			vistas[inicio] = true
+			while not pendientes.is_empty():
+				var c: Vector2i = pendientes.pop_back()
+				cuarto[c] = true
+				for d in direcciones:
+					var v: Vector2i = c + d
+					if not vistas.has(v) and _letra(v.x, v.y) in INTERIOR and _letra(v.x, v.y) != "D":
+						vistas[v] = true
+						pendientes.append(v)
+			if cuarto.size() < 4:
+				continue
+			# La lámpara, en la casilla del cuarto más cercana al centro
+			var centro := Vector2.ZERO
+			var minimo := Vector2i(999, 999)
+			var maximo := Vector2i(-999, -999)
+			for c in cuarto:
+				centro += Vector2(c) + Vector2(0.5, 0.5)
+				minimo = Vector2i(mini(minimo.x, c.x), mini(minimo.y, c.y))
+				maximo = Vector2i(maxi(maximo.x, c.x), maxi(maximo.y, c.y))
+			centro /= cuarto.size()
+			var mejor: Vector2i = cuarto.keys()[0]
+			for c in cuarto:
+				if (Vector2(c) + Vector2(0.5, 0.5)).distance_to(centro) < (Vector2(mejor) + Vector2(0.5, 0.5)).distance_to(centro):
+					mejor = c
+			var lampara := Vector3(mejor.x + 0.5, 0, mejor.y + 0.5)
+			var tam := maximo - minimo + Vector2i.ONE
+			var alcance := maxf(tam.x, tam.y) * 0.8 + 1.5
+			# El interruptor: en la pared de al lado de una puerta del cuarto
+			var sitio := _sitio_interruptor(cuarto)
+			if sitio.is_empty():
+				continue
+			var luz := Node3D.new()
+			luz.set_script(load("res://scripts/3d/luz_habitacion.gd"))
+			luz.configurar(cuarto, inicio, sitio[0], sitio[1], lampara, alcance, Ajustes.calidad_alta)
+			add_child(luz)
+			for c in cuarto:
+				luz_de_casilla[c] = luz
+
+
+## Dónde va el interruptor de un cuarto: [posición, giro], o [] si no hay pared buena.
+func _sitio_interruptor(cuarto: Dictionary) -> Array:
+	var direcciones := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var g := GROSOR_PARED / 2.0 + 0.02
+	# Mejor junto a una puerta: en la pared que hay al lado de la puerta, mirando al cuarto
+	for c in cuarto:
+		for n in direcciones:
+			var puerta: Vector2i = c - n  # la puerta está detrás de esta casilla
+			if _letra(puerta.x, puerta.y) != "D":
+				continue
+			for lado in [Vector2i(n.y, n.x), Vector2i(-n.y, -n.x)]:
+				var pared: Vector2i = puerta + lado
+				if _letra(pared.x, pared.y) == "#" and cuarto.has(c + lado):
+					var pos := Vector3(pared.x + 0.5, 1.15, pared.y + 0.5) + Vector3(n.x, 0, n.y) * g - Vector3(lado.x, 0, lado.y) * 0.28
+					return [pos, atan2(n.x, n.y)]
+	# Si no, en cualquier pared del cuarto
+	for c in cuarto:
+		for m in direcciones:
+			var pared: Vector2i = c + m
+			if _letra(pared.x, pared.y) == "#":
+				var pos := Vector3(pared.x + 0.5, 1.15, pared.y + 0.5) - Vector3(m.x, 0, m.y) * g
+				return [pos, atan2(-m.x, -m.y)]
+	return []
+
+
+## Desde arriba se esconde el tejado de la casa en la que estás y el de la que te tapa.
+func _actualizar_techos() -> void:
+	var j := Vector2i(floori(jugador.global_position.x), floori(jugador.global_position.z))
+	for techo in get_tree().get_nodes_in_group("techos"):
+		var esconder := false
+		if not primera_persona:
+			for dz in range(0, 5):
+				for dx in range(-2, 3):
+					if techo.cubre(j + Vector2i(dx, dz)):
+						esconder = true
+		techo.poner_visto(not esconder)
+
+
+## Lluvia: gotas que caen alrededor del jugador y se paran en tejados y suelo.
+func _crear_lluvia() -> void:
+	lluvia = GPUParticles3D.new()
+	lluvia.amount = 2400 if Ajustes.calidad_alta else 900
+	lluvia.lifetime = 1.0
+	lluvia.visibility_aabb = AABB(Vector3(-22, -16, -22), Vector3(44, 20, 44))
+	lluvia.local_coords = false
+	# Las gotas las mueve un pequeño programa (sombreador) que las borra al llegar al suelo
+	# o si están encima de un tejado: así nunca llueve dentro de casa.
+	var sombreador := Shader.new()
+	sombreador.code = """
+shader_type particles;
+uniform sampler2D techos : filter_nearest;  // blanco = casilla con tejado
+uniform vec2 tam_mapa;
+uniform vec3 caja = vec3(18.0, 0.5, 18.0);
+
+float azar(uint n) {
+	n = (n << 13u) ^ n;
+	n = n * (n * n * 15731u + 789221u) + 1376312589u;
+	return float(n & 0x7fffffffu) / float(0x7fffffff);
+}
+
+bool bajo_techo(vec3 p) {
+	vec2 c = floor(p.xz);
+	if (c.x < 0.0 || c.y < 0.0 || c.x >= tam_mapa.x || c.y >= tam_mapa.y) return false;
+	return texture(techos, (c + 0.5) / tam_mapa).r > 0.5;
+}
+
+void start() {
+	if (RESTART_POSITION) {
+		uint s = INDEX * 7919u + NUMBER * 104729u + RANDOM_SEED;
+		vec3 desvio = (vec3(azar(s), azar(s + 1u), azar(s + 2u)) * 2.0 - 1.0) * caja;
+		TRANSFORM = mat4(1.0);
+		TRANSFORM[3].xyz = EMISSION_TRANSFORM[3].xyz + desvio;
+	}
+	if (RESTART_VELOCITY) {
+		uint s = INDEX * 31u + NUMBER * 7u + RANDOM_SEED;
+		VELOCITY = vec3(1.2, -16.0 - azar(s) * 4.0, 0.6);
+	}
+}
+
+void process() {
+	VELOCITY.y -= 9.8 * DELTA;
+	vec3 p = TRANSFORM[3].xyz;
+	if (p.y < 0.0 || bajo_techo(p)) {
+		ACTIVE = false;
+	}
+}
+"""
+	var proceso := ShaderMaterial.new()
+	proceso.shader = sombreador
+	var mascara := Image.create(maxi(tamano_mapa.x, 1), maxi(tamano_mapa.y, 1), false, Image.FORMAT_R8)
+	for techo in get_tree().get_nodes_in_group("techos"):
+		for c in techo.casillas:
+			if c.x >= 0 and c.y >= 0 and c.x < tamano_mapa.x and c.y < tamano_mapa.y:
+				mascara.set_pixel(c.x, c.y, Color(1, 1, 1))
+	proceso.set_shader_parameter("techos", ImageTexture.create_from_image(mascara))
+	proceso.set_shader_parameter("tam_mapa", Vector2(tamano_mapa))
+	lluvia.process_material = proceso
+	var gota := QuadMesh.new()
+	gota.size = Vector2(0.018, 0.5)
+	var agua := StandardMaterial3D.new()
+	agua.albedo_color = Color(0.75, 0.8, 0.9, 0.35)
+	agua.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	agua.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	agua.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	# Las gotas que pasan muy cerca de la cámara se desvanecen (si no, se ven enormes)
+	agua.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	agua.distance_fade_min_distance = 1.5
+	agua.distance_fade_max_distance = 4.0
+	gota.material = agua
+	mat_lluvia = agua
+	lluvia.draw_pass_1 = gota
+	lluvia.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lluvia.emitting = false
+	add_child(lluvia)
+
+
+func _al_cambiar_clima(nombre: String) -> void:
+	var textos := {
+		"despejado": "Se despeja el cielo",
+		"nublado": "Se está nublando",
+		"niebla": "Se levanta una niebla espesa...",
+		"lluvia": "Empieza a llover (la lluvia tapa tus ruidos)",
+		"tormenta": "Se acerca una tormenta",
+		"acida": "¡LLUVIA ÁCIDA! Ponte a cubierto: quema la piel y da radiación",
+	}
+	mostrar_mensaje(textos.get(nombre, ""), 3.0)
+	if nombre == "acida":
+		hud.rotulo("LLUVIA ÁCIDA", "Busca un techo, métete en el coche o baja al búnker.", 3.0, false)
+
+
+## Una frase distinta cada mañana, para que se note el paso del tiempo.
+func _frase_del_dia() -> String:
+	var frases := [
+		"Otra noche más. Sigues aquí.",
+		"Anoche se oyeron disparos a lo lejos. Alguien más resiste.",
+		"El silencio de las mañanas da más miedo que la noche.",
+		"Hoy toca reforzar la casa.",
+		"La radio habló de un campamento al norte...",
+		"Cada día quedan menos latas en las casas.",
+		"Si alguien te ve, que sea un amigo.",
+	]
+	return frases[(reloj.dia - 2) % frases.size()]
+
+
+func _al_cambiar_fase(fase: String) -> void:
+	match fase:
+		"Amanecer":
+			hud.rotulo("Día %d desde que el mundo se fue a la mierda" % reloj.dia, _frase_del_dia(), 3.5)
+			# Guardado automático cada amanecer
+			if guardar_partida() == "":
+				mostrar_mensaje("Amanece... (partida guardada)", 3.0)
+			else:
+				mostrar_mensaje("Amanece...", 3.0)
+		"Día": mostrar_mensaje("Ya es de día", 2.5)
+		"Atardecer": mostrar_mensaje("Empieza a anochecer...", 3.0)
+		"Noche": _lanzar_horda()
+
+
+# ---------------------------------------------------------------- cada fotograma
+
+func _process(delta: float) -> void:
+	_actualizar_dia_y_noche()
+	_actualizar_radiacion(delta)
+	if Input.is_action_pressed("acercar"):
+		zoom = clampf(zoom - 0.9 * delta, ZOOM_MIN, ZOOM_MAX)
+	if Input.is_action_pressed("alejar"):
+		zoom = clampf(zoom + 0.9 * delta, ZOOM_MIN, ZOOM_MAX)
+	_colocar_camara(delta)
+	espera_paredes -= delta
+	if espera_paredes <= 0.0:
+		espera_paredes = 0.05
+		_bajar_paredes_que_tapan(0.05)
+
+	if supervivencia.esta_muerto:
+		if Input.is_action_just_pressed("reiniciar") and hud.pantalla_final_visible():
+			get_tree().reload_current_scene()
+		return
+
+	# Hablando con alguien (PS-02): la ventana de conversación lleva las teclas
+	if not get_tree().get_nodes_in_group("dialogo_abierto").is_empty():
+		hud.borrar_aviso()
+		return
+
+	if Input.is_action_just_pressed("inventario") and coche_actual == null:
+		if construccion.activo:
+			construccion.salir()
+		if ventana_inventario.abierta:
+			ventana_inventario.alternar()
+			jugador.puede_moverse = true
+		else:
+			abrir_inventario()
+	if ventana_inventario.abierta:
+		hud.borrar_aviso()
+		return
+
+	if coche_actual:
+		jugador.global_position = coche_actual.global_position
+		hud.poner_aviso("E: bajar del coche    ·    W / S: acelerar y frenar    ·    A / D: girar    ·    V: vista", delta)
+		if Input.is_action_just_pressed("vista"):
+			cambiar_vista()
+		if Input.is_action_just_pressed("interactuar"):
+			bajar_del_coche()
+		return
+	if bici_actual:
+		_en_bici(delta)
+		return
+	# La primera vez que llegas a la fábrica, su viñeta de cómic
+	if fabrica and not "fabrica" in vinetas_vistas and fabrica.en_el_patio(jugador.global_position):
+		mostrar_vineta("fabrica")
+	_descubrir_lugares()
+
+	if Input.is_action_just_pressed("vista"):
+		cambiar_vista()
+	if Input.is_action_just_pressed("movil"):
+		movil.alternar()
+	espera_disparo -= delta
+	if ARMA_DE_PRUEBAS and Input.is_action_just_pressed("pistola") and not construccion.activo:  # al construir, R1 cambia de pieza
+		alternar_pistola()
+	if Input.is_action_just_pressed("linterna"):
+		alternar_linterna()
+	if Input.is_action_just_pressed("pala"):
+		alternar_pala()
+	if lleva_pala and mochila.cantidad("Pala") < 1:
+		lleva_pala = false  # la has tirado o la has dejado en un baúl
+		jugador.lleva_pala = false
+	if ARMA_DE_PRUEBAS and Input.is_action_just_pressed("disparar") and espera_disparo <= 0.0 and not construccion.activo:
+		if lleva_pistola:
+			disparar()
+		else:
+			alternar_pistola()  # la primera vez la saca
+	if Input.is_action_just_pressed("fabricar"):
+		if construccion.activo:
+			construccion.salir()
+		abrir_inventario()
+		ventana_inventario.elegir_receta(0)
+		return
+
+	if Input.is_action_just_pressed("construir"):
+		if construccion.activo:
+			construccion.salir()
+		else:
+			construccion.entrar()
+	if Input.is_action_just_pressed("construir_libre"):
+		construccion.alternar_libre()
+	if construccion.activo:
+		hud.poner_aviso("", delta)
+		construccion.actualizar(delta)
+		return
+
+	if talando:
+		_seguir_tarea(delta)
+		hud.poner_aviso("", delta)
+		return
+	# Lo más cercano que se pueda usar con E
+	cosa_cercana = null
+	var mejor := DISTANCIA_USO
+	for cosa in get_tree().get_nodes_in_group("interactuables"):
+		if cosa.is_queued_for_deletion() or absf(cosa.global_position.y - jugador.global_position.y) > 3.0:
+			continue
+		var d := Vector2(cosa.global_position.x - jugador.global_position.x, cosa.global_position.z - jugador.global_position.z).length()
+		if d < mejor:
+			mejor = d
+			cosa_cercana = cosa
+	var aviso := ""
+	var arbol_campo := Vector3.INF
+	if cosa_cercana == null and mundo_grande:
+		arbol_campo = mundo_grande.arbol_cerca(jugador.global_position, 1.5)
+	if cosa_cercana:
+		aviso = "E: " + cosa_cercana.texto_accion()
+	elif arbol_campo != Vector3.INF:
+		aviso = "E: talar árbol (tardas 5 s y haces ruido · te da 5 madera)"
+	elif jugador.valla_cerca:
+		aviso = "Espacio: saltar valla"
+	hud.poner_aviso(aviso, delta)
+	if Input.is_action_just_pressed("interactuar") and cosa_cercana:
+		cosa_cercana.usar(self)
+	elif Input.is_action_just_pressed("interactuar") and arbol_campo != Vector3.INF:
+		_talar_arbol_del_campo(arbol_campo)
+	if Input.is_action_just_pressed("reparar") and cosa_cercana and cosa_cercana.is_in_group("vehiculos"):
+		arreglar_coche(cosa_cercana)
+
+
+func _unhandled_input(evento: InputEvent) -> void:
+	# Rueda del ratón: acercar o alejar la cámara
+	if evento is InputEventMouseButton and evento.pressed:
+		if evento.button_index == MOUSE_BUTTON_WHEEL_UP:
+			zoom = clampf(zoom - 0.08, ZOOM_MIN, ZOOM_MAX)
+		elif evento.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			zoom = clampf(zoom + 0.08, ZOOM_MIN, ZOOM_MAX)
+
+
+## Los brazos del personaje delante de la cámara en primera persona (con su reloj).
+func _crear_brazos_fp() -> void:
+	# Antebrazos y manos hechos en Blender (assets/personaje/brazos_fp.glb): codo doblado,
+	# dedos de verdad y dos posturas de mano (agarrando y puño cerrado).
+	brazos_fp = Node3D.new()
+	camara.add_child(brazos_fp)
+	brazos_fp.visible = false
+	var modelo: Node = load("res://assets/personaje/brazos_fp.glb").instantiate()
+	var mallas := {}
+	for n in modelo.find_children("*", "MeshInstance3D", true, false):
+		var malla: Mesh = n.mesh.duplicate()
+		for s in malla.get_surface_count():
+			var m := malla.surface_get_material(s)
+			if m is StandardMaterial3D:
+				m = m.duplicate()
+				if m.resource_name == "Piel":
+					m.vertex_color_use_as_albedo = true
+					m.vertex_color_is_srgb = false
+				malla.surface_set_material(s, m)
+		mallas[str(n.name)] = malla
+	modelo.free()
+	# Luz propia de los brazos: la luz del personaje está tan cerca que los quemaría
+	luz_brazos = OmniLight3D.new()
+	luz_brazos.position = Vector3(0.0, 0.35, 0.15)
+	luz_brazos.omni_range = 1.5
+	luz_brazos.light_color = Color(1.0, 0.85, 0.65)
+	luz_brazos.light_cull_mask = CAPA_BRAZOS_FP
+	luz_brazos.light_specular = 0.2
+	brazos_fp.add_child(luz_brazos)
+	for lado in [-1, 1]:
+		var brazo := Node3D.new()
+		brazos_fp.add_child(brazo)
+		var piezas := {}
+		for nombre in ["ManoAgarre", "ManoPuno", "Manga"]:
+			var mi := MeshInstance3D.new()
+			var malla_lado: String = nombre + "Izq" if lado < 0 and mallas.has(nombre + "Izq") else nombre
+			mi.mesh = mallas.get(malla_lado)  # la izquierda es el espejo (hecho en Blender)
+			mi.rotation.y = PI / 2  # en el modelo el brazo va hacia +X; aquí hacia delante (-Z)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.layers = CAPA_BRAZOS_FP
+			brazo.add_child(mi)
+			piezas[nombre] = mi
+		piezas["ManoPuno"].visible = false
+		piezas["Manga"].visible = false  # la manga queda pegada a la cámara: mejor no verla
+		if lado < 0:
+			brazo_izq_fp = brazo
+			# Reloj en la muñeca izquierda
+			var negro := Atrezo.color(Color(0.07, 0.07, 0.07), 0.5)
+			var reloj_m := Node3D.new()
+			reloj_m.position = Vector3(0, 0, -0.225)
+			brazo.add_child(reloj_m)
+			var correa := Atrezo.cilindro(reloj_m, 0.036, 0.036, 0.022, Vector3.ZERO, negro, Vector3(PI / 2, 0, 0))
+			correa.scale = Vector3(1.25, 1, 0.82)
+			var esfera := Atrezo.caja(reloj_m, Vector3(0.034, 0.012, 0.036), Vector3(0, 0.03, 0), Atrezo.color(Color(0.12, 0.16, 0.14), 0.2))
+			for pieza in [correa, esfera]:
+				pieza.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				pieza.layers = CAPA_BRAZOS_FP
+		else:
+			brazo_der_fp = brazo
+			puno_der_fp = piezas["ManoPuno"]
+			agarre_der_fp = piezas["ManoAgarre"]
+			pistola_fp = _crear_pistola_fp()
+			brazos_fp.add_child(pistola_fp)
+	linterna_fp = _crear_linterna_fp()
+	brazos_fp.add_child(linterna_fp)
+	movil_fp = _crear_movil_fp()
+	brazos_fp.add_child(movil_fp)
+	_crear_poses_fp()
+	_crear_foco()
+
+
+## Pistola de primera persona: empuñadura vertical en el origen, cañón hacia delante (-Z).
+func _crear_pistola_fp() -> Node3D:
+	var p := Node3D.new()
+	var pavonado := Atrezo.color(Color(0.07, 0.07, 0.08), 0.35, 0.4)
+	var gris := Atrezo.color(Color(0.2, 0.2, 0.22), 0.45, 0.3)
+	var piezas := [
+		Atrezo.caja(p, Vector3(0.03, 0.115, 0.036), Vector3(0, 0, 0.005), gris, Vector3(-0.25, 0, 0)),  # empuñadura
+		Atrezo.caja(p, Vector3(0.032, 0.034, 0.2), Vector3(0, 0.07, -0.055), pavonado),  # corredera
+		Atrezo.caja(p, Vector3(0.008, 0.01, 0.012), Vector3(0, 0.092, -0.145), pavonado),  # mira
+		Atrezo.caja(p, Vector3(0.018, 0.024, 0.05), Vector3(0, 0.04, -0.045), gris),  # guardamonte
+	]
+	for pieza in piezas:
+		pieza.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pieza.layers = CAPA_BRAZOS_FP
+	boca_fp = Node3D.new()
+	boca_fp.position = Vector3(0, 0.07, -0.16)
+	p.add_child(boca_fp)
+	return p
+
+
+## Al volante: las dos manos agarran el aro a las "diez y diez" y giran con él.
+func _brazos_en_volante() -> void:
+	brazos_fp.visible = not supervivencia.esta_muerto
+	brazos_fp.position = Vector3.ZERO
+	brazos_fp.rotation = Vector3.ZERO
+	puno_der_fp.visible = false
+	agarre_der_fp.visible = true
+	for p in [pose_pistola, pose_linterna, pose_movil, pose_pala]:
+		if p:
+			p.visible = false
+	pistola_fp.visible = false
+	linterna_fp.visible = false
+	brazo_der_fp.visible = true
+	brazo_izq_fp.visible = true
+	var volante: Node3D = coche_actual.volante
+	var a_camara: Transform3D = camara.global_transform.affine_inverse() * volante.global_transform
+	for lado in [-1, 1]:
+		var en_aro: Vector3 = a_camara * Vector3(lado * 0.14, 0, -0.07)  # el aro, a las diez y diez
+		var hombro := Vector3(lado * 0.2, -0.42, 0.05)
+		var brazo: Node3D = brazo_der_fp if lado > 0 else brazo_izq_fp
+		_poner_brazo(brazo, en_aro, en_aro - hombro, lado * GIRO_MANO_VOLANTE)
+	luz_brazos.light_energy = 0.1 + jugador.factor_luz * 0.2
+
+
+const GIRO_MANO_VOLANTE := 1.1
+
+
+# ---------------------------------------------------------------- la fábrica, la bici y la intro
+
+## La fábrica está al oeste del barrio, junto a la carretera, en medio del bosque.
+func _crear_fabrica() -> void:
+	var Fabrica = load("res://scripts/3d/fabrica_3d.gd")
+	var cz: float = mundo_grande.carreteras_x[0] if not mundo_grande.carreteras_x.is_empty() else tamano_mapa.y + 8.5
+	fabrica = Node3D.new()
+	fabrica.set_script(Fabrica)
+	fabrica.position = Vector3(-110.0 - Fabrica.ANCHO / 2.0, 0, cz - 4.5 - Fabrica.PATIO)
+	add_child(fabrica)
+	fabrica.construir(self)
+	mundo_grande.reservar(fabrica.zona())
+
+
+## Lugares del campo (scripts/3d/lugar_3d.gd): la gasolinera del norte, junto a la carretera
+## que va hacia el norte, una granja en una zona de cultivos al este y el pueblo de Villaespina,
+## a más de un kilómetro por la carretera del este.
+func _crear_lugares() -> void:
+	var mg: Node3D = mundo_grande
+	var cx: float = mg.carreteras_z[0] if not mg.carreteras_z.is_empty() else tamano_mapa.x + 30.5
+	var g := _nuevo_lugar("gasolinera", Vector3(cx + mg.ANCHO_CARRETERA / 2.0 + 17.5, 0, mg.centro.z - 620.0), -PI / 2.0)
+	mg.reservar(g.zona())
+	# La granja: el primer sitio de cultivos (o pradera) que haya hacia el sureste
+	var sitio: Vector3 = mg.centro + Vector3(520, 0, 380)
+	var encontrado := false
+	for r in range(0, 900, 40):
+		for a in 12:
+			var p: Vector3 = mg.centro + Vector3(520, 0, 380) + Vector3(cos(a * TAU / 12.0), 0, sin(a * TAU / 12.0)) * r
+			if not encontrado and mg.bioma(p.x, p.z) in ["campo", "pradera"] and mg.bioma(p.x + 25, p.z + 25) in ["campo", "pradera"] and mg.bioma(p.x - 25, p.z - 25) in ["campo", "pradera"] and not mg.en_carretera(p.x, p.z, 30.0):
+				sitio = p
+				encontrado = true
+	var granja := _nuevo_lugar("granja", sitio, 0.0)
+	mg.reservar(granja.zona())
+	# El pueblo (Villaespina): lejos, a los dos lados de la carretera que va hacia el este
+	# (o hacia el oeste si al este hay un lago). Busca un sitio sin agua ni cruces.
+	var cz: float = mg.carreteras_x[0]
+	var sitio_pueblo := Vector3.INF
+	for d in range(1400, 3200, 100):
+		for sentido in [1.0, -1.0]:
+			var px: float = mg.centro.x + d * sentido
+			if sitio_pueblo != Vector3.INF or absf(px - mg.centro.x) > mg.MEDIO_MUNDO - 150.0:
+				continue
+			var vale := true
+			for cruce in mg.carreteras_z:
+				if absf(px - cruce) < 70.0:
+					vale = false
+			for ox in range(-60, 61, 15):
+				for oz in range(-30, 31, 10):
+					if mg.bioma(px + ox, cz + oz) == "lago":
+						vale = false
+			if vale:
+				sitio_pueblo = Vector3(px, 0, cz)
+	if sitio_pueblo == Vector3.INF:
+		sitio_pueblo = Vector3(mg.centro.x + 1400.0, 0, cz)
+	var pueblo := _nuevo_lugar("pueblo", sitio_pueblo, 0.0)
+	mg.reservar(pueblo.zona())
+
+
+## Las tres zonas radiactivas (scripts/3d/zona_radiactiva.gd): el vertedero detrás de la fábrica,
+## la cisterna volcada junto a la carretera del sur y el cráter en el bosque del noroeste.
+func _crear_zonas_radiactivas() -> void:
+	var mg: Node3D = mundo_grande
+	var sitios := {}
+	if fabrica:
+		sitios["vertedero"] = fabrica.to_global(Vector3(0, 0, -fabrica.FONDO - 32.0))
+	# La cisterna: en el arcén de la carretera que va hacia el sur, a 1,5-2,5 km
+	var x: float = mg.carreteras_z[0] if not mg.carreteras_z.is_empty() else mg.centro.x + 40.0
+	for d in range(1500, 2600, 100):
+		var p := Vector3(x + mg.ANCHO_CARRETERA / 2.0 + 9.0, 0, mg.centro.z + d)
+		if not sitios.has("cisterna") and mg.bioma(p.x, p.z) != "lago" and mg.bioma(p.x + 15, p.z) != "lago" and not mg._reservado(p.x, p.z, 30.0):
+			sitios["cisterna"] = p
+	# El cráter: en el bosque (o donde se pueda) hacia el noroeste
+	for r in range(0, 900, 50):
+		for a in 10:
+			var p: Vector3 = mg.centro + Vector3(-900, 0, -700) + Vector3(cos(a * TAU / 10.0), 0, sin(a * TAU / 10.0)) * r
+			if not sitios.has("crater") and mg.bioma(p.x, p.z) != "lago" and mg.bioma(p.x + 20, p.z + 20) != "lago" and mg.bioma(p.x - 20, p.z - 20) != "lago" \
+					and not mg.en_carretera(p.x, p.z, 40.0) and not mg._reservado(p.x, p.z, 40.0):
+				sitios["crater"] = p
+	for tipo in sitios:
+		var z := Node3D.new()
+		z.set_script(load("res://scripts/3d/zona_radiactiva.gd"))
+		z.position = sitios[tipo]
+		add_child(z)
+		z.construir(self, tipo)
+		mg.reservar(z.zona())
+
+
+## Pastillas antirradiación en la gasolinera y la granja, y en el centro de cada zona radiactiva.
+func _poner_cosas_radiacion() -> void:
+	for lugar in get_tree().get_nodes_in_group("lugares"):
+		if lugar.tipo == "gasolinera":
+			_crear_objeto("r", lugar.to_global(Vector3(-4.5, 0.05, -8.0)), 2)
+		elif lugar.tipo == "granja":
+			_crear_objeto("r", lugar.to_global(Vector3(-7.0, 0.05, -5.0)), 1)
+	for z in get_tree().get_nodes_in_group("zonas_radiactivas"):
+		z.poner_objetos()
+
+
+## ¿Estás a cubierto de la lluvia? (bajo techo, en el coche, en el búnker, en la fábrica...)
+func a_cubierto() -> bool:
+	if jugador.suelo_y < -1.0 or coche_actual:
+		return true
+	var p := jugador.global_position
+	var c := Vector2i(floori(p.x), floori(p.z))
+	for techo in get_tree().get_nodes_in_group("techos"):
+		if techo.cubre(c):
+			return true
+	var obra := construccion_en(c)
+	if obra and obra.pieza == "techo":
+		return true
+	if fabrica and fabrica.dentro(p):
+		return true
+	for lugar in get_tree().get_nodes_in_group("lugares"):
+		if lugar.has_method("a_cubierto") and lugar.a_cubierto(p):
+			return true
+	return false
+
+
+## Radiación: la lluvia ácida (si no estás a cubierto), las zonas radiactivas y los monstruos.
+## "nivel_radiacion" es lo que marca el medidor ahora; supervivencia.radiacion, la dosis que llevas.
+var nivel_radiacion := 0.0
+var _espera_rad := 0.0
+var _expuesto_acido := false
+
+
+func _actualizar_radiacion(delta: float) -> void:
+	if supervivencia.esta_muerto:
+		nivel_radiacion = 0.0
+		hud.geiger.actualizar(0.0, supervivencia.radiacion, false)
+		return
+	var p := jugador.global_position
+	var nivel := 0.0
+	var acido: float = clima.valor("acido")
+	_expuesto_acido = acido > 0.25 and not a_cubierto()
+	if _expuesto_acido:
+		nivel += 0.7 * acido
+		supervivencia.salud = maxf(0.0, supervivencia.salud - 0.3 * acido * delta)  # la lluvia quema
+		if supervivencia.salud <= 0.0:
+			supervivencia.sumar("salud", 0.0)  # (avisa de la muerte)
+	for z in get_tree().get_nodes_in_group("zonas_radiactivas"):
+		nivel += z.nivel_en(p)
+	for e in get_tree().get_nodes_in_group("radiactivos"):
+		var d: float = e.global_position.distance_to(p)
+		if d < 7.0:
+			nivel += 0.5 * (1.0 - d / 7.0)
+	if coche_actual:
+		nivel *= 0.5  # la chapa del coche protege algo
+	nivel_radiacion = nivel
+	supervivencia.radiacion = clampf(supervivencia.radiacion + nivel * delta, 0.0, supervivencia.MAXIMO)
+	_espera_rad -= delta
+	if _espera_rad <= 0.0:
+		_espera_rad = 0.5
+		supervivencia.cambiado.emit()
+	hud.geiger.actualizar(nivel, supervivencia.radiacion, _expuesto_acido)
+
+
+func _nuevo_lugar(tipo: String, pos: Vector3, giro: float) -> Node3D:
+	var l := Node3D.new()
+	l.set_script(load("res://scripts/3d/lugar_3d.gd"))
+	l.position = pos
+	l.rotation.y = giro
+	add_child(l)
+	l.construir(self, tipo)
+	return l
+
+
+## La primera vez que llegas a un lugar, su nombre en grande (y queda marcado en el mapa).
+func _descubrir_lugares() -> void:
+	for z in get_tree().get_nodes_in_group("zonas_radiactivas"):
+		var clave_z: String = "zona_" + z.tipo
+		if not clave_z in vinetas_vistas and z.cerca(jugador.global_position):
+			vinetas_vistas.append(clave_z)
+			hud.rotulo(z.nombre(), z.DATOS[z.tipo]["frase"], 3.5, false)
+	for lugar in get_tree().get_nodes_in_group("lugares"):
+		var clave: String = "lugar_" + lugar.tipo
+		if not clave in vinetas_vistas and lugar.cerca(jugador.global_position):
+			vinetas_vistas.append(clave)
+			hud.rotulo(lugar.nombre(), lugar.DATOS[lugar.tipo]["frase"], 3.5, false)
+
+
+## Una persona viva por el campo (la llama el mundo grande). Usa los datos de la lista.
+func crear_superviviente_campo(pos: Vector3, rnd: RandomNumberGenerator) -> Node3D:
+	var datos = load("res://datos/supervivientes.gd")
+	var usados := []
+	for s in get_tree().get_nodes_in_group("supervivientes"):
+		usados.append(s.nombre)
+	var libres := []
+	for persona in datos.LISTA:
+		if not persona["nombre"] in usados:
+			libres.append(persona)
+	if libres.is_empty():
+		return null
+	var persona: Dictionary = libres[rnd.randi() % libres.size()]
+	var s := CharacterBody3D.new()
+	s.set_script(load("res://scripts/3d/superviviente_3d.gd"))
+	s.position = pos
+	s.mundo = self
+	s.jugador = jugador
+	s.nombre = persona["nombre"]
+	s.ropa = persona["ropa"]
+	s.pantalon = persona["pantalon"]
+	s.sin_gafas = not persona["gafas"]
+	s.frases = persona["frases"]
+	add_child(s)
+	return s
+
+
+## Partida nueva con intro: llegas en bici eléctrica por un sendero del bosque hasta la fábrica.
+func _empezar_intro() -> void:
+	intro_activa = true
+	var g: Vector3 = fabrica.entrada()
+	var cz: float = g.z + 2.5
+	var puntos := PackedVector2Array([Vector2(g.x - 390, cz - 30), Vector2(g.x - 300, cz - 44), Vector2(g.x - 215, cz - 30),
+		Vector2(g.x - 140, cz - 36), Vector2(g.x - 75, cz - 14), Vector2(g.x - 40, cz - 1), Vector2(g.x, cz - 1)])
+	mundo_grande.poner_camino(puntos)
+	bici = CharacterBody3D.new()
+	bici.set_script(load("res://scripts/3d/bici_3d.gd"))
+	add_child(bici)
+	bici.global_position = Vector3(puntos[0].x, 0, puntos[0].y)
+	bici.rotation.y = atan2(-(puntos[1].x - puntos[0].x), -(puntos[1].y - puntos[0].y))
+	bici.bateria = 100.0
+	jugador.global_position = bici.global_position
+	subir_a_bici(bici)
+	reloj.minutos = 19 * 60  # atardecer, como en el cómic
+	_colocar_camara(10.0)  # la cámara salta a la bici (no viene volando desde el barrio)
+	mostrar_mensaje("W: pedalear  ·  A/D: girar  ·  S: frenar  ·  V: primera persona.  Sigue el sendero.", 6.0)
+
+
+func subir_a_bici(b: Node3D) -> void:
+	bici_actual = b
+	b.conducido = true
+	b.remove_from_group("interactuables")
+	jugador.puede_moverse = false
+	jugador.set_physics_process(false)
+	jugador.collision_layer = 0
+	jugador.collision_mask = 0
+	jugador.velocity = Vector3.ZERO
+	jugador.polvo.emitting = false
+	if b.bateria <= 0.0:
+		mostrar_mensaje("La bici no tiene batería: así no anda", 2.0)
+
+
+func bajar_de_bici() -> void:
+	var b := bici_actual
+	var lado: Vector3 = b.global_transform.basis.x
+	var sitio: Vector3 = b.global_position + lado * 0.9
+	if not _hay_sitio(sitio):
+		sitio = b.global_position - lado * 0.9
+	b.conducido = false
+	b.velocidad = 0.0
+	b.add_to_group("interactuables")
+	bici_actual = null
+	jugador.global_position = Vector3(sitio.x, 0, sitio.z)
+	jugador.puede_moverse = true
+	jugador.set_physics_process(true)
+	jugador.collision_layer = 1
+	jugador.collision_mask = jugador.MASCARA
+	jugador.modelo.rotation.z = 0.0
+
+
+## Cada fotograma montado en la bici: el muñeco va sentado y pedaleando; E para bajarse.
+func _en_bici(delta: float) -> void:
+	var b := bici_actual
+	jugador.global_position = b.global_position
+	jugador.mirando = b.rotation.y
+	jugador.modelo.rotation.y = b.rotation.y
+	jugador.modelo.rotation.z = b.rotation.z
+	jugador.postura_bici(delta, b.fase_pedal)
+	b.factor_luz = jugador.factor_luz
+	var texto := "E: bajar de la bici  ·  W: pedalear  ·  S: frenar  ·  A/D: girar  ·  Batería: %d%%" % roundi(b.bateria)
+	if b.bateria <= 0.0:
+		texto = "Sin batería. E: bajar de la bici"
+	hud.poner_aviso(texto, delta)
+	if Input.is_action_just_pressed("vista"):
+		cambiar_vista()
+	# Intro: al llegar a la fábrica, la batería se agota del todo
+	if intro_activa and fabrica and not _llegada and b.global_position.distance_to(fabrica.entrada()) < 24.0:
+		_llegada = true
+		b.bateria = 0.0
+		mostrar_mensaje("La batería de la bici se ha agotado... justo delante de una fábrica.", 3.0)
+	if b.bateria <= 0.0 and not _sin_bateria_avisado and not _llegada:
+		_sin_bateria_avisado = true
+		mostrar_mensaje("Se ha acabado la batería. Bájate (E) y sigue a pie.", 3.0)
+	if _llegada and intro_activa and absf(b.velocidad) < 0.3:
+		intro_activa = false
+		bajar_de_bici()
+		mostrar_vineta("fabrica")
+		return
+	if Input.is_action_just_pressed("interactuar"):
+		bajar_de_bici()
+
+
+## Viñeta de cómic la primera vez que descubres un sitio (ver datos/vinetas.gd).
+func mostrar_vineta(clave: String) -> void:
+	if clave in vinetas_vistas:
+		return
+	vinetas_vistas.append(clave)
+	var v := CanvasLayer.new()
+	v.set_script(load("res://scripts/vineta.gd"))
+	add_child(v)
+	v.abrir(clave)
+	if clave == "fabrica" and tutorial_paso < 0:
+		v.terminada.connect(func(): empezar_tutorial(0))
+
+
+func empezar_tutorial(desde: int) -> void:
+	if tutorial:
+		tutorial.queue_free()
+	tutorial = CanvasLayer.new()
+	tutorial.set_script(load("res://scripts/tutorial.gd"))
+	add_child(tutorial)
+	tutorial.empezar(self, desde)
+	tutorial_paso = desde
+	tutorial.terminado.connect(func(): tutorial_paso = 99)
+
+
+## Primera persona en la bici: los ojos sobre el manillar y las manos en los puños.
+func _camara_bici() -> void:
+	var b := bici_actual
+	var t: Transform3D = b.global_transform
+	camara.global_position = t * b.ojos
+	camara.look_at(camara.global_position + t.basis * Vector3(-b.giro_manillar * 0.3, -0.5, -1.0))
+	camara.fov = FOV_PRIMERA_PERSONA
+	brazos_fp.visible = not supervivencia.esta_muerto
+	brazos_fp.position = Vector3.ZERO
+	brazos_fp.rotation = Vector3.ZERO
+	puno_der_fp.visible = false
+	agarre_der_fp.visible = true
+	for p in [pose_pistola, pose_linterna, pose_movil, pose_pala]:
+		if p:
+			p.visible = false
+	pistola_fp.visible = false
+	linterna_fp.visible = false
+	movil_fp.visible = false
+	brazo_der_fp.visible = true
+	brazo_izq_fp.visible = true
+	var a_camara: Transform3D = camara.global_transform.affine_inverse() * b.manillar.global_transform
+	for lado in [-1, 1]:
+		var puno: Vector3 = a_camara * Vector3(lado * 0.3, 0.14, 0.06)
+		var hombro := Vector3(lado * 0.22, -0.45, 0.1)
+		var brazo: Node3D = brazo_der_fp if lado > 0 else brazo_izq_fp
+		_poner_brazo(brazo, puno, puno - hombro, lado * 0.25)
+	luz_brazos.light_energy = 0.15 + jugador.factor_luz * 0.4
+
+
+## Coloca un brazo para que la mano (el centro del puño) quede en "mano", con el antebrazo
+## apuntando en "direccion" y la mano girada "giro" radianes sobre el antebrazo.
+func _poner_brazo(brazo: Node3D, mano: Vector3, direccion: Vector3, giro: float) -> void:
+	var dir := direccion.normalized()
+	var base := Basis.looking_at(dir, Vector3.UP)
+	base = Basis(dir, giro) * base
+	brazo.transform = Transform3D(base, mano - base * Vector3(0, -0.03, -0.335))
+
+
+func _mover_brazos_fp() -> void:
+	var delta := get_process_delta_time()
+	var anda := clampf(Vector2(jugador.velocity.x, jugador.velocity.z).length() / 4.0, 0.0, 1.0)
+	var corre := 1.0 if jugador.modo == "correr" else 0.0
+	_tiempo_brazos += delta
+	# Balanceo al andar (en forma de 8), respiración en reposo y retraso al girar
+	var paso: float = jugador.fase_paso
+	var bob := Vector3(sin(paso) * 0.014, -absf(cos(paso)) * 0.018, 0) * anda * (1.0 + corre * 0.8)
+	var respira := Vector3(0, sin(_tiempo_brazos * 1.6) * 0.004, 0) * (1.0 - anda)
+	var giro_vista: float = wrapf(jugador.mirando - _mirando_antes, -PI, PI) / maxf(delta, 0.001)
+	_mirando_antes = jugador.mirando
+	_inercia_brazos = lerpf(_inercia_brazos, clampf(giro_vista * 0.012, -0.05, 0.05), 1.0 - exp(-10.0 * delta))
+	brazos_fp.position = bob + respira + Vector3(_inercia_brazos, 0, 0)
+	brazos_fp.rotation.z = _inercia_brazos * 0.8
+	# Sacar y guardar: las manos suben desde abajo de la pantalla
+	var con_pistola := lleva_pistola
+	var con_linterna := lleva_linterna
+	_sacar_pistola = move_toward(_sacar_pistola, 1.0 if con_pistola else 0.0, delta * 4.0)
+	var con_movil: bool = movil.abierto
+	_sacar_movil = move_toward(_sacar_movil, 1.0 if con_movil else 0.0, delta * 3.5)
+	if _sacar_movil > 0.0:
+		con_linterna = false  # la mano izquierda está ocupada con el móvil (la luz sigue encendida)
+	_sacar_linterna = move_toward(_sacar_linterna, 1.0 if con_linterna else 0.0, delta * 4.0)
+	var baja_d := Vector3(0, -0.35, 0.1) * (1.0 - ease(_sacar_pistola, 0.5))
+	var baja_i := Vector3(0, -0.35, 0.1) * (1.0 - ease(maxf(_sacar_pistola, _sacar_linterna), 0.5))
+	# Golpe (F) o martillazos: el puño derecho sale hacia delante
+	var golpe: float = sin(clampf(1.0 - jugador.tiempo_golpe / 0.3, 0.0, 1.0) * PI) if jugador.tiempo_golpe > 0.0 else 0.0
+	# Disparo: la pistola da un culatazo hacia arriba
+	var retroceso: float = clampf((jugador.tiempo_disparo - 0.38) / 0.12, 0.0, 1.0)
+	var apunta: float = clampf(jugador.tiempo_disparo / 0.15, 0.0, 1.0)
+	_sacar_pala = move_toward(_sacar_pala, 1.0 if lleva_pala else 0.0, delta * 3.5)
+	var pala_en_mano := _sacar_pala > 0.0 and _sacar_movil < 0.5
+	var pistola_en_mano := _sacar_pistola > 0.0 and golpe <= 0.01 and _sacar_movil < 0.5 and not pala_en_mano
+	# Los brazos viejos solo para el puñetazo (con la pala se golpea con la pala)
+	var punetazo := golpe > 0.01 and not pala_en_mano
+	puno_der_fp.visible = punetazo
+	agarre_der_fp.visible = false
+	brazo_der_fp.visible = punetazo
+	brazo_izq_fp.visible = false
+	movil_fp.visible = false
+	pistola_fp.visible = false
+	linterna_fp.visible = false
+	if brazo_der_fp.visible:
+		var mano_d := Vector3(0.19, -0.3, -0.44).lerp(Vector3(0.05, -0.14, -0.66), golpe)
+		_poner_brazo(brazo_der_fp, mano_d, Vector3(-0.3, 0.55, -1).lerp(Vector3(-0.1, 0.15, -1), golpe), lerpf(0.8, 0.3, golpe))
+	# Pistola con las dos manos (si sacas el móvil, la bajas)
+	pose_pistola.visible = pistola_en_mano
+	if pistola_en_mano:
+		var fuera := 1.0 - _sacar_pistola
+		# Al apuntar sube hacia el centro de la pantalla; al disparar, culatazo hacia arriba y atrás
+		var mover := Vector3(0.01, 0.03, -0.11).lerp(Vector3(-0.07, 0.085, -0.07), apunta) + Vector3(0, 0.008, 0.035) * retroceso
+		_poner_pose(pose_pistola, fuera, mover, Vector3(0.12 + 0.22 * retroceso, lerpf(0.12, 0.03, apunta), lerpf(-0.08, 0.0, apunta)))
+	# Pala con las dos manos: al golpear o cavar, la hoja sale hacia delante y abajo
+	if pose_pala:
+		pose_pala.visible = pala_en_mano
+		if pala_en_mano:
+			var mover := Vector3(-0.04, -0.06, -0.2) * golpe + Vector3(0.02, -0.02, 0.02)
+			_poner_pose(pose_pala, 1.0 - _sacar_pala, mover, Vector3(-0.3 - 0.6 * golpe, 0.1 * golpe, 0.15 * golpe))
+	# Linterna en la izquierda (si llevas la pistola o la pala, la izquierda está ocupada: la luz sale de ahí)
+	var linterna_en_mano := _sacar_linterna > 0.0 and not pistola_en_mano and not pala_en_mano and _sacar_movil <= 0.0
+	pose_linterna.visible = linterna_en_mano
+	if linterna_en_mano:
+		_poner_pose(pose_linterna, 1.0 - _sacar_linterna, Vector3(0.02, 0.05, 0.0), Vector3(0.12, 0.08, 0))
+	# Móvil: la izquierda lo sube delante de la cara
+	pose_movil.visible = _sacar_movil > 0.0
+	if pose_movil.visible:
+		_poner_pose(pose_movil, 1.0 - _sacar_movil, Vector3(0.0, 0.01, 0.0))
+	# Luz de los brazos: la misma que da el personaje (de noche) y algo de día
+	luz_brazos.light_energy = 0.15 + jugador.factor_luz * 0.55 + (0.35 if lleva_linterna else 0.0)
+
+
+func _crear_poses_fp() -> void:
+	var escena: PackedScene = load("res://assets/personaje/manos_fp.glb")
+	if escena == null:
+		return
+	var raiz: Node3D = escena.instantiate()
+	brazos_fp.add_child(raiz)
+	for n in raiz.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		mi.layers = CAPA_BRAZOS_FP
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for s in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(s) as BaseMaterial3D
+			if m and m.resource_name == "Piel":
+				m.vertex_color_use_as_albedo = true
+				m.vertex_color_is_srgb = false
+			elif m and m.resource_name == "CristalLinterna":
+				m.emission_enabled = true
+				m.emission = Color(1, 0.95, 0.8)
+				m.emission_energy_multiplier = 3.0
+	pose_pistola = raiz.find_child("Pose_Pistola", true, false)
+	pose_linterna = raiz.find_child("Pose_Linterna", true, false)
+	pose_movil = raiz.find_child("Pose_Movil", true, false)
+	pose_pala = raiz.find_child("Pose_Pala", true, false)
+	for p in [pose_pistola, pose_linterna, pose_movil, pose_pala]:
+		_base_poses[p] = p.transform
+		p.visible = false
+	boca_fp = raiz.find_child("Ancla_Boca", true, false)
+	foco_fp = raiz.find_child("Ancla_Foco", true, false)
+	# La pantalla del móvil (el mismo dibujo del móvil de siempre) pegada a la cara del móvil 3D
+	var ancla: Node3D = raiz.find_child("Ancla_Movil", true, false)
+	var cara := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.047, 0.099)
+	cara.mesh = quad
+	cara.position = Vector3(0, 0, 0.0012)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = movil.pantalla_3d.get_texture()
+	cara.material_override = mat
+	cara.layers = CAPA_BRAZOS_FP
+	ancla.add_child(cara)
+
+
+## Coloca una pose: "fuera" 0..1 (1 = guardada, abajo y girada), más un desplazamiento y un giro.
+func _poner_pose(pose: Node3D, fuera: float, mover := Vector3.ZERO, girar := Vector3.ZERO) -> void:
+	var base: Transform3D = _base_poses[pose]
+	var e := ease(fuera, 1.8)
+	var giro := Basis.from_euler(girar + Vector3(-0.9 * e, 0, 0.25 * e))
+	pose.transform = Transform3D(giro * base.basis, base.origin + mover + Vector3(0.03 * e, -0.32 * e, 0.08 * e))
+
+
+## Linterna de mano: un tubo negro con el cristal que brilla cuando está encendida.
+func _crear_linterna_fp() -> Node3D:
+	var l := Node3D.new()
+	var goma := Atrezo.color(Color(0.06, 0.06, 0.065), 0.6)
+	var aluminio := Atrezo.color(Color(0.25, 0.25, 0.27), 0.35, 0.7)
+	var piezas := [
+		Atrezo.cilindro(l, 0.016, 0.016, 0.15, Vector3(0, 0, -0.03), goma, Vector3(PI / 2, 0, 0)),
+		Atrezo.cilindro(l, 0.024, 0.017, 0.05, Vector3(0, 0, -0.125), aluminio, Vector3(PI / 2, 0, 0)),
+	]
+	cristal_linterna = StandardMaterial3D.new()
+	cristal_linterna.albedo_color = Color(1, 0.97, 0.85)
+	cristal_linterna.emission_enabled = true
+	cristal_linterna.emission = Color(1, 0.95, 0.8)
+	cristal_linterna.emission_energy_multiplier = 4.0
+	piezas.append(Atrezo.cilindro(l, 0.021, 0.021, 0.004, Vector3(0, 0, -0.151), cristal_linterna, Vector3(PI / 2, 0, 0)))
+	for pieza in piezas:
+		pieza.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pieza.layers = CAPA_BRAZOS_FP
+	return l
+
+
+## Móvil 3D de la mano: carcasa gris, botones y la pantalla que dibuja el móvil de verdad (scripts/movil.gd).
+func _crear_movil_fp() -> Node3D:
+	var m := Node3D.new()
+	var carcasa := Atrezo.color(Color(0.2, 0.24, 0.3), 0.45, 0.2)
+	var piezas := [Atrezo.caja(m, Vector3(0.05, 0.105, 0.016), Vector3(0, 0, -0.008), carcasa)]
+	var cara := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.0475, 0.1)
+	cara.mesh = quad
+	cara.position = Vector3(0, 0, 0.0005)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED  # se lee bien aunque sea de noche
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = movil.pantalla_3d.get_texture()
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	cara.material_override = mat
+	m.add_child(cara)
+	piezas.append(cara)
+	for pieza in piezas:
+		pieza.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pieza.layers = CAPA_BRAZOS_FP
+	m.visible = false
+	return m
+
+
+## El foco de la linterna (tecla L): en primera persona sale de la linterna de la mano;
+## desde arriba, de la mano del personaje hacia donde mira.
+func _crear_foco() -> void:
+	foco = SpotLight3D.new()
+	foco.spot_range = 20.0
+	foco.spot_angle = 24.0
+	foco.spot_angle_attenuation = 0.8
+	foco.light_energy = 5.0
+	foco.light_color = Color(1.0, 0.95, 0.85)
+	foco.shadow_enabled = true
+	foco.light_cull_mask = 0xFFFFF & ~CAPA_BRAZOS_FP
+	foco.visible = false
+	add_child(foco)
+
+
+func _mover_foco() -> void:
+	foco.visible = lleva_linterna and coche_actual == null and not supervivencia.esta_muerto
+	if not foco.visible:
+		return
+	if primera_persona and pose_linterna and (pose_linterna.visible or pose_pistola.visible):
+		# La luz sale de la linterna (o de la pistola) y apunta adonde miras
+		var desde: Vector3 = (foco_fp if pose_linterna.visible else boca_fp).global_position
+		foco.global_position = desde
+		foco.look_at(camara.global_position - camara.global_basis.z * 12.0)
+	else:
+		var delante := Vector3(-sin(jugador.mirando), 0, -cos(jugador.mirando))
+		var desde := jugador.global_position + Vector3(0, 1.25, 0) + delante * 0.4
+		foco.global_position = desde
+		foco.look_at(desde + delante + Vector3(0, -0.18, 0))
+
+
+func alternar_pistola() -> void:
+	lleva_pistola = not lleva_pistola
+	jugador.lleva_pistola = lleva_pistola
+	if lleva_pistola and lleva_pala:
+		lleva_pala = false  # no se pueden llevar las dos: guardas la pala
+		jugador.lleva_pala = false
+	mostrar_mensaje("Sacas la pistola (K: disparar)" if lleva_pistola else "Guardas la pistola", 1.5)
+
+
+## Tecla 2: sacar o guardar la pala (si la llevas en la mochila).
+## Con la pala en la mano golpeas más fuerte y más lejos (F), y es con lo que se cava.
+func alternar_pala() -> void:
+	if not lleva_pala and mochila.cantidad("Pala") < 1:
+		mostrar_mensaje("No tienes pala (se hace en la mesa de trabajo: 2 madera + 2 chatarra)", 2.0)
+		return
+	lleva_pala = not lleva_pala
+	jugador.lleva_pala = lleva_pala
+	if lleva_pala and lleva_pistola:
+		lleva_pistola = false
+		jugador.lleva_pistola = false
+	mostrar_mensaje("Sacas la pala (F: golpear · B: cavar en el búnker)" if lleva_pala else "Guardas la pala", 1.5)
+
+
+## Saca la pala sin mensajes (al ponerte a cavar).
+func sacar_pala() -> void:
+	if not lleva_pala and mochila.cantidad("Pala") >= 1:
+		alternar_pala()
+
+
+func alternar_linterna() -> void:
+	lleva_linterna = not lleva_linterna
+	mostrar_mensaje("Enciendes la linterna" if lleva_linterna else "Apagas la linterna", 1.2)
+
+
+## Cambia entre la vista de arriba y la de primera persona (tecla V).
+func cambiar_vista() -> void:
+	primera_persona = not primera_persona
+	jugador.primera_persona = primera_persona
+	jugador.modelo.visible = not primera_persona  # en primera persona no te ves a ti mismo
+	camara.fov = FOV_PRIMERA_PERSONA if primera_persona else FOV_ARRIBA
+	atributos_camara.dof_blur_far_enabled = Ajustes.calidad_alta and not primera_persona
+	if primera_persona and coche_actual:
+		mostrar_mensaje("Al volante  ·  W: acelerar  ·  S: frenar  ·  A/D: girar  ·  V: volver", 4.0)
+	elif primera_persona:
+		mostrar_mensaje("Primera persona  ·  W/S: andar  ·  A/D: girar  ·  V: volver", 4.0)
+	else:
+		mostrar_mensaje("Vista de arriba   ·   V: primera persona", 2.0)
+	_colocar_camara(1.0)
+
+
+func _colocar_camara(delta: float) -> void:
+	if construccion and construccion.libre:
+		# Modo libre de construcción: cámara desde arriba que manejas con WASD y la rueda
+		if mundo_grande:
+			mundo_grande.vista_de_arriba(true)
+		brazos_fp.visible = false
+		movil.poner_en_3d(false)
+		jugador.modelo.visible = true
+		camara.fov = FOV_ARRIBA
+		construccion.modo_libre.colocar_camara(camara, delta)
+		return
+	if mundo_grande:
+		mundo_grande.vista_de_arriba(not primera_persona)
+	if primera_persona and bici_actual:
+		movil.poner_en_3d(false)
+		_camara_bici()
+		return
+	if primera_persona and coche_actual:
+		# Sentado al volante: la cámara va pegada al coche, con un leve temblor del motor
+		var t := coche_actual.global_transform
+		var temblor := sin(Time.get_ticks_msec() * 0.06) * 0.0015 * (0.4 + absf(coche_actual.velocidad) / 6.0)
+		camara.global_position = t * (coche_actual.ojos + Vector3(0, temblor, 0))
+		# Mira un poco hacia donde giras, como hace la gente al conducir
+		var mira := t.basis * Vector3(-coche_actual.giro_volante * 0.25, -0.1, -1.0)
+		camara.look_at(camara.global_position + mira)
+		camara.fov = FOV_COCHE
+		movil.poner_en_3d(false)
+		_brazos_en_volante()
+		return
+	if primera_persona and coche_actual == null:
+		# Ojos del personaje, con un leve balanceo al andar
+		var j := jugador.global_position
+		var delante := Vector3(-sin(jugador.mirando), 0, -cos(jugador.mirando))
+		var balanceo: float = sin(jugador.fase_paso * 2.0) * 0.035 * clampf(Vector2(jugador.velocity.x, jugador.velocity.z).length() / 4.0, 0.0, 1.0)
+		var altura: float = ALTURA_OJOS + balanceo + jugador.modelo.position.y
+		if jugador.modo == "agachado":
+			altura -= 0.45
+		camara.global_position = j + Vector3(0, altura, 0) + delante * 0.15
+		camara.look_at(camara.global_position + delante + Vector3(0, -0.12, 0))
+		camara.fov = FOV_PRIMERA_PERSONA
+		if jugador.modelo.visible:
+			jugador.modelo.visible = false
+		brazos_fp.visible = not supervivencia.esta_muerto
+		movil.poner_en_3d(true)
+		_mover_brazos_fp()
+		return
+	brazos_fp.visible = false
+	movil.poner_en_3d(false)
+	if not jugador.modelo.visible and not primera_persona and jugador.vehiculo == null:
+		jugador.modelo.visible = true
+	camara.fov = FOV_PRIMERA_PERSONA if primera_persona and coche_actual == null else FOV_ARRIBA
+	zoom_coche = lerpf(zoom_coche, 1.3 if coche_actual else 1.0, 1.0 - exp(-2.0 * delta))
+	var lejos := zoom * zoom_coche
+	if jugador.suelo_y < -1.0:
+		lejos = minf(lejos, 0.95)  # en el búnker la cámara se queda bajo tierra (si no, taparía el suelo de arriba)
+	var objetivo := jugador.global_position + CAMARA_DESPLAZAMIENTO * lejos
+	camara.global_position = camara.global_position.lerp(objetivo, 1.0 - exp(-CAMARA_SUAVIDAD * delta))
+	camara.look_at(camara.global_position - CAMARA_DESPLAZAMIENTO * lejos + Vector3(0, 0.6, 0))
+
+
+## Las paredes que quedan entre la cámara y el jugador se bajan para poder verlo.
+func _bajar_paredes_que_tapan(delta: float) -> void:
+	_actualizar_techos()
+	var j := jugador.global_position
+	for p in paredes:
+		var raiz: Node3D = p[0]
+		var tapa: bool = p[2] > j.z + 0.3 and p[2] < j.z + 4.5 and absf(p[1] - j.x) < 3.0 + (p[2] - j.z) * 0.4
+		var objetivo := ALTO_PARED_BAJADA / ALTO_PARED if tapa and not primera_persona else 1.0
+		var nuevo := lerpf(raiz.scale.y, objetivo, 1.0 - exp(-12.0 * delta))
+		if absf(nuevo - raiz.scale.y) > 0.001:
+			raiz.scale.y = nuevo
+
+
+func _actualizar_dia_y_noche() -> void:
+	var dia: float = reloj.luz_del_dia()  # 0 = noche, 1 = día
+	var tono := sin(dia * PI)  # fuerte al amanecer y al anochecer
+	entorno.ambient_light_color = AMBIENTE_NOCHE.lerp(AMBIENTE_DIA, dia)
+	entorno.ambient_light_energy = lerpf(0.25, 0.45, dia) + clima.destello * 1.6  # relámpagos
+	entorno.background_color = FONDO_NOCHE.lerp(FONDO_DIA, dia)
+	entorno.fog_light_color = NIEBLA_NOCHE.lerp(NIEBLA_DIA, dia).lerp(Color(0.7, 0.45, 0.3), tono * 0.5)
+	entorno.fog_density = lerpf(0.022, 0.004, dia)
+	if primera_persona:
+		entorno.fog_density = lerpf(0.06, 0.022, dia)  # bruma: así no se ve el final del mapa
+	# Clima: más bruma, niebla pegada al suelo, menos sol con nubes o lluvia
+	var luz_clima: float = clima.valor("luz")
+	var bruma: float = clima.valor("bruma")
+	entorno.fog_density += bruma * (1.6 if primera_persona else 1.0)
+	# Dentro de casa (en primera persona) casi no hay bruma: se ve la habitación limpia
+	var bajo_techo := 0.0
+	if primera_persona and not coche_actual:
+		var j := Vector2i(floori(jugador.global_position.x), floori(jugador.global_position.z))
+		for techo in get_tree().get_nodes_in_group("techos"):
+			if techo.cubre(j):
+				bajo_techo = 1.0
+	_dentro_de_casa = lerpf(_dentro_de_casa, bajo_techo, 1.0 - exp(-4.0 * get_process_delta_time()))
+	entorno.fog_density *= lerpf(1.0, 0.25, _dentro_de_casa)
+	entorno.fog_height = 0.8
+	entorno.fog_height_density = clima.valor("bruma_suelo")
+	# Niebla con volumen: casi nada con sol, más de noche y con lluvia o niebla
+	entorno.volumetric_fog_density = (0.004 + (1.0 - dia) * 0.012 + bruma * 1.2) * lerpf(1.0, 0.35, _dentro_de_casa)
+	entorno.volumetric_fog_albedo = NIEBLA_NOCHE.lerp(NIEBLA_DIA, dia).lightened(0.3)
+	var gris := Color(0.4, 0.42, 0.45).lerp(Color(0.05, 0.06, 0.08), 1.0 - dia)
+	entorno.fog_light_color = entorno.fog_light_color.lerp(gris, clampf(bruma * 30.0 + (1.0 - luz_clima) * 0.6, 0.0, 0.85))
+	entorno.ambient_light_color = entorno.ambient_light_color.lerp(Color(0.5, 0.53, 0.58) * lerpf(0.3, 1.0, dia), (1.0 - luz_clima) * 0.6)
+	entorno.background_color = entorno.background_color.lerp(gris, (1.0 - luz_clima) * 0.7).lightened(clima.destello * 0.5)
+	# El sol sale por el este (6:00), sube hasta las 13:00 y se pone por el oeste (20:00).
+	# Cuanto más bajo está, más largas y doradas son las sombras.
+	var hora: float = reloj.hora()
+	var recorrido := clampf((hora - 6.0) / 14.0, 0.0, 1.0)  # 0 = sale, 1 = se pone
+	var elevacion := sin(recorrido * PI) * 62.0 + 6.0
+	sol.rotation_degrees = Vector3(-elevacion, 90.0 - recorrido * 180.0, 0)
+	sol.light_color = SOL_ATARDECER.lerp(SOL_DIA, clampf((elevacion - 6.0) / 30.0, 0.0, 1.0))
+	sol.light_energy = lerpf(0.0, 1.6, dia) * luz_clima
+	sol.visible = dia > 0.01
+	luna.light_energy = lerpf(0.14, 0.0, dia)
+	luna.visible = dia < 0.99
+	# Nubes (solo se notan de día) y luciérnagas (solo de noche)
+	if nubes:
+		nubes.modulate.a = clima.valor("nubes") * dia
+		nubes.position.x = jugador.global_position.x + fmod(Time.get_ticks_msec() / 1000.0 * 0.6, TAM_NUBES / 2.0) - TAM_NUBES / 4.0
+		nubes.position.z = jugador.global_position.z + fmod(Time.get_ticks_msec() / 1000.0 * 0.25, TAM_NUBES / 2.0) - TAM_NUBES / 4.0
+	var luz_cuarto: Node3D = luz_de_casilla.get(Vector2i(floori(jugador.global_position.x), floori(jugador.global_position.z)))
+	jugador_iluminado = dia < 0.5 and (luz_cuarto != null and luz_cuarto.encendida or lleva_linterna)
+	_mover_foco()
+	var cantidad_lluvia: float = clima.valor("lluvia")
+	luciernagas.emitting = dia < 0.2 and cantidad_lluvia < 0.3
+	lluvia.emitting = cantidad_lluvia > 0.03
+	lluvia.amount_ratio = cantidad_lluvia
+	# Lluvia ácida: gotas verdes y gruesas, y el aire con un tinte verdoso
+	var acido: float = clima.valor("acido")
+	if mat_lluvia:
+		mat_lluvia.albedo_color = Color(0.75, 0.8, 0.9, 0.35).lerp(Color(0.55, 1.0, 0.3, 0.6), acido)
+	if acido > 0.01:
+		entorno.fog_light_color = entorno.fog_light_color.lerp(Color(0.45, 0.6, 0.25), acido * 0.7)
+		entorno.ambient_light_color = entorno.ambient_light_color.lerp(Color(0.6, 0.85, 0.45), acido * 0.5)
+		entorno.background_color = entorno.background_color.lerp(Color(0.3, 0.38, 0.2), acido * 0.6)
+	lluvia.global_position = jugador.global_position + Vector3(0, 12, 0)
+	# Con el cielo muy oscuro (tormenta) la linterna también se enciende un poco
+	jugador.factor_luz = 1.0 - dia * clampf(luz_clima * 1.6, 0.0, 1.0)
+	for coche in get_tree().get_nodes_in_group("vehiculos"):
+		coche.factor_luz = 1.0 - dia
+	for farola in get_tree().get_nodes_in_group("farolas"):
+		farola.light_energy = 5.0 * (1.0 - dia)
+		var bombilla: StandardMaterial3D = farola.get_meta("bombilla")
+		bombilla.emission_energy_multiplier = 3.0 * (1.0 - dia)
+	hud.actualizar_reloj(reloj, clima, lleva_pistola, lleva_linterna)
+	# Bajo tierra (en el búnker): ni sol ni luna, casi sin luz ambiente, sin niebla ni lluvia
+	if jugador.suelo_y < -1.0:
+		sol.visible = false
+		luna.visible = false
+		entorno.ambient_light_energy = 0.12
+		entorno.ambient_light_color = Color(0.5, 0.45, 0.4)
+		entorno.background_color = Color(0.02, 0.018, 0.015)
+		entorno.fog_light_color = Color(0.02, 0.018, 0.015)  # el fondo se ve negro, no del color del cielo
+		entorno.volumetric_fog_albedo = Color(0.3, 0.25, 0.2)
+		entorno.fog_density = 0.002
+		entorno.fog_height_density = 0.0
+		entorno.volumetric_fog_density = 0.01
+		lluvia.emitting = false
+		luciernagas.emitting = false
+
+
+# ---------------------------------------------------------------- acciones (las usan puertas, objetos y muebles)
+
+func subir_al_coche(coche: Node3D) -> void:
+	coche_actual = coche
+	coche.conducido = true
+	coche.remove_from_group("interactuables")
+	jugador.vehiculo = coche
+	jugador.visible = false
+	jugador.puede_moverse = false
+	jugador.set_physics_process(false)
+	jugador.collision_layer = 0
+	jugador.collision_mask = 0
+	jugador.velocity = Vector3.ZERO
+	jugador.polvo.emitting = false
+	if coche.puede_arrancar():
+		mostrar_mensaje("Arrancas el coche" + ("  (rueda pinchada: va muy despacio)" if coche.averia == "rueda" else ""), 1.8)
+	else:
+		mostrar_mensaje("No arranca: %s. Bájate (E) y arréglalo con R" % ("el motor está destrozado" if coche.averia == "motor" else "la batería está muerta"), 3.0)
+
+
+func bajar_del_coche() -> void:
+	var coche := coche_actual
+	# Busca un sitio libre al lado del coche: izquierda, derecha, detrás o delante
+	var lados := [Vector3(-1.4, 0, 0), Vector3(1.4, 0, 0), Vector3(0, 0, 2.6), Vector3(0, 0, -2.6)]
+	var sitio := Vector3.INF
+	for lado in lados:
+		var pos: Vector3 = coche.global_transform * lado
+		pos.y = 0
+		if _hay_sitio(pos):
+			sitio = pos
+			break
+	if sitio == Vector3.INF:
+		mostrar_mensaje("No hay sitio para bajar aquí", 1.5)
+		return
+	coche.conducido = false
+	coche.add_to_group("interactuables")
+	coche_actual = null
+	jugador.vehiculo = null
+	jugador.global_position = sitio
+	jugador.visible = true
+	jugador.puede_moverse = true
+	jugador.set_physics_process(true)
+	jugador.collision_layer = 1
+	jugador.collision_mask = jugador.MASCARA
+
+
+func _hay_sitio(pos: Vector3) -> bool:
+	var forma := PhysicsShapeQueryParameters3D.new()
+	var capsula := CapsuleShape3D.new()
+	capsula.radius = 0.3
+	capsula.height = 1.6
+	forma.shape = capsula
+	forma.transform = Transform3D(Basis(), pos + Vector3(0, 0.82, 0))
+	forma.exclude = [jugador.get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(forma, 1).is_empty()
+
+
+func mostrar_mensaje(texto: String, segundos := 1.5) -> void:
+	hud.mostrar_mensaje(texto, segundos)
+
+
+func recoger(tipo: String, cantidad: int) -> int:
+	var metidos: int = mochila.anadir(tipo, cantidad)
+	if metidos < cantidad:
+		mostrar_mensaje(mochila.motivo_lleno(tipo), 2.0)
+	return metidos
+
+
+func soltar_en_suelo(tipo: String, cantidad: int) -> void:
+	if cantidad <= 0:
+		return
+	var pos := jugador.global_position + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.3, 0.3))
+	_crear_objeto(tipo, pos, cantidad)
+
+
+func _tirar_al_suelo(nombre: String) -> void:
+	if mochila.quitar(nombre, 1) > 0:
+		soltar_en_suelo(mochila.tipo_de(nombre), 1)
+		ventana_inventario.mostrar_nota("Has tirado: " + nombre)
+
+
+func consumir(nombre: String) -> void:
+	if mochila.cantidad(nombre) <= 0 or supervivencia.esta_muerto:
+		return
+	var datos: Dictionary = mochila.datos_de(nombre)
+	if not datos.has("consumir"):
+		return
+	var hace_falta := false
+	for barra in datos["consumir"]:
+		var cuanto: float = datos["consumir"][barra]
+		if (cuanto > 0.0 and supervivencia.get(barra) < supervivencia.MAXIMO - 1.0) or (cuanto < 0.0 and supervivencia.get(barra) > 1.0):
+			hace_falta = true
+	if not hace_falta:
+		ventana_inventario.mostrar_nota("Ahora no te hace falta")
+		return
+	for barra in datos["consumir"]:
+		supervivencia.sumar(barra, datos["consumir"][barra])
+	mochila.quitar(nombre, 1)
+	ventana_inventario.mostrar_nota("%s: %s" % [datos.get("verbo", "Usar"), nombre])
+
+
+## Dispara el arma de pruebas: el infectado más cercano que esté delante cae de un tiro.
+func disparar() -> void:
+	espera_disparo = 0.35
+	Mando.vibrar(0.2, 0.6, 0.12)
+	jugador.tiempo_disparo = 0.5
+	var delante := Vector3(-sin(jugador.mirando), 0, -cos(jugador.mirando))
+	var boca: Vector3 = jugador.boca_del_arma()
+	if primera_persona and coche_actual == null and boca_fp:
+		boca = boca_fp.global_position
+	var objetivo: Node3D = null
+	var mejor := ALCANCE_DISPARO
+	for e in get_tree().get_nodes_in_group("enemigos"):
+		var hacia: Vector3 = e.global_position - jugador.global_position
+		hacia.y = 0
+		var d := hacia.length()
+		if d > mejor or d < 0.1:
+			continue
+		if rad_to_deg(delante.angle_to(hacia.normalized())) > 14.0:
+			continue
+		# ¿Hay una pared en medio?
+		var rayo := PhysicsRayQueryParameters3D.create(jugador.global_position + Vector3(0, 1.2, 0), e.global_position + Vector3(0, 1.2, 0))
+		rayo.exclude = [jugador.get_rid(), e.get_rid()]
+		rayo.collision_mask = 1
+		if not get_world_3d().direct_space_state.intersect_ray(rayo).is_empty():
+			continue
+		mejor = d
+		objetivo = e
+	var fin := boca + delante * ALCANCE_DISPARO
+	if objetivo:
+		fin = objetivo.global_position + Vector3(0, 1.2, 0)
+		objetivo.recibir_golpe(999.0, jugador.global_position)
+	_fogonazo(boca, fin)
+
+
+func _fogonazo(desde: Vector3, hasta: Vector3) -> void:
+	var luz := OmniLight3D.new()
+	luz.light_color = Color(1.0, 0.8, 0.45)
+	luz.light_energy = 6.0
+	luz.omni_range = 5.0
+	luz.position = desde
+	add_child(luz)
+	var estela := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = 0.008
+	c.bottom_radius = 0.008
+	c.height = desde.distance_to(hasta)
+	estela.mesh = c
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(1.0, 0.9, 0.6, 0.8)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	estela.material_override = m
+	estela.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(estela)
+	estela.global_position = (desde + hasta) / 2.0
+	var eje := (hasta - desde).normalized()
+	if absf(eje.dot(Vector3.UP)) < 0.99:
+		estela.global_basis = Basis(eje.cross(Vector3.UP).normalized(), eje, eje.cross(Vector3.UP).normalized().cross(eje)).orthonormalized()
+	var t := create_tween().set_parallel(true)
+	t.tween_property(luz, "light_energy", 0.0, 0.08)
+	t.tween_property(m, "albedo_color:a", 0.0, 0.12)
+	t.chain().tween_callback(luz.queue_free)
+	t.tween_callback(estela.queue_free)
+
+
+## Abre el inventario (Tab, o E en una mesa de trabajo).
+func abrir_inventario(desde_la_mesa := false) -> void:
+	if ventana_inventario.abierta:
+		return
+	ventana_inventario.cerca_de_mesa = cerca_de_mesa()
+	ventana_inventario.lleva_pistola = lleva_pistola
+	ventana_inventario.alternar()
+	if desde_la_mesa:
+		ventana_inventario.elegir_receta_de_mesa()
+	jugador.puede_moverse = false
+
+
+## ¿Hay una mesa de trabajo a menos de 2 metros?
+func cerca_de_mesa() -> bool:
+	for p in get_tree().get_nodes_in_group("construcciones"):
+		if p.pieza == "mesa" and p.global_position.distance_to(jugador.global_position) < 2.0:
+			return true
+	return false
+
+
+## Fabrica una receta de datos/recetas.gd: gasta los ingredientes y te da el resultado.
+func fabricar(indice: int) -> void:
+	if supervivencia.esta_muerto:
+		return
+	var receta: Dictionary = DatosRecetas.RECETAS[indice]
+	var nombre: String = OBJETOS[receta["resultado"]]["nombre"]
+	if ventana_inventario.falta_mesa(indice):
+		ventana_inventario.mostrar_nota("Para fabricar %s hay que estar junto a una mesa de trabajo" % nombre.to_lower())
+		return
+	if not ventana_inventario.faltan_para(indice).is_empty():
+		ventana_inventario.mostrar_nota("Te faltan cosas para fabricar: " + nombre)
+		return
+	for tipo in receta["ingredientes"]:
+		mochila.quitar(OBJETOS[tipo]["nombre"], receta["ingredientes"][tipo])
+	var cantidad: int = receta["cantidad"]
+	var metidos := mochila.anadir(receta["resultado"], cantidad) as int
+	if metidos < cantidad:
+		soltar_en_suelo(receta["resultado"], cantidad - metidos)
+		ventana_inventario.mostrar_nota("Has fabricado: %s (no cabe en la mochila: lo dejas en el suelo)" % nombre)
+	else:
+		ventana_inventario.mostrar_nota("Has fabricado: %s%s" % [nombre, " x%d" % cantidad if cantidad > 1 else ""])
+
+
+func _al_morir() -> void:
+	if Partida.BORRAR_AL_MORIR:
+		Partida.borrar()
+	jugador.morir()
+	if ventana_inventario.abierta:
+		ventana_inventario.alternar()
+	if construccion.activo:
+		construccion.salir()
+	if primera_persona:
+		cambiar_vista()  # para ver caer al personaje
+	hud.borrar_aviso()
+	# Tiempo sobrevivido: días completos y horas
+	var horas_totales := int(((reloj.dia - 1) * 1440.0 + reloj.minutos - reloj.hora_inicio * 60.0) / 60.0)
+	await get_tree().create_timer(1.2).timeout
+	hud.mostrar_pantalla_final(floori(horas_totales / 24.0), horas_totales % 24)

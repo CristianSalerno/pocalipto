@@ -1,0 +1,18 @@
+# Créditos y licencias de Pocalipto
+
+Regla: anotar autor, enlace y licencia **el mismo día** que se añade algo de fuera.
+Licencias aceptadas: CC0, MIT, Apache 2.0, OFL y CC BY (dando crédito). Nunca "solo uso no comercial", origen dudoso ni código GPL dentro del juego.
+
+| Qué | Autor | Enlace | Licencia | Fecha | Dónde está |
+|---|---|---|---|---|---|
+| Motor Godot 4.7.2 | Godot Engine contributors | https://godotengine.org | MIT | 10/12/2026 | (el motor) |
+| Física Jolt (incluida en Godot) | Jorrit Rouwe y colaboradores | https://github.com/jrouwe/JoltPhysics | MIT | 11/12/2026 | Ajuste del proyecto |
+| Fuente Chakra Petch (Bold, SemiBold, Regular) | The Chakra Petch Project Authors | https://github.com/google/fonts/tree/main/ofl/chakrapetch | SIL Open Font License 1.1 | 11/12/2026 | `assets/fuentes/` (licencia en `OFL.txt`) |
+| Fuente Bangers (letra de cómic) | The Bangers Project Authors | https://github.com/googlefonts/bangers | SIL Open Font License 1.1 | 12/12/2026 | `assets/fuentes/Bangers.ttf` (licencia en `Bangers_OFL.txt`) |
+| Mano 3D con esqueleto ("generic-hand") | Amazon (WebXR Input Profiles) | https://github.com/immersive-web/webxr-input-profiles | MIT | 12/12/2026 | Base de `assets/personaje/manos_fp.glb` (original y licencia en `_referencias/blender/`) |
+
+## Hecho para el juego (propio)
+- Todo el código (`scripts/`), los modelos 3D hechos con formas (`scripts/3d/atrezo.gd`, personajes) y las texturas de `assets/texturas/`, `assets/tiles/`, `assets/objetos/`, `assets/decoracion/` y `assets/personaje/`: generados por código para Pocalipto (con ayuda de Claude).
+- Steam pide declarar el contenido hecho con ayuda de IA: aquí entra el código, las texturas y los modelos generados por código.
+- Viñeta de cómic de la fábrica (`assets/vinetas/fabrica.png`): la trajo Conie (original en `_referencias/vineta_fabrica_original.png`). Para el juego se tradujeron los bocadillos al español y se quitó el logo y el personaje de la camiseta (son de una marca registrada); en su lugar va el dibujo de la camiseta del juego. Script: `_referencias/editar_vineta.py`.
+- Interfaz (HUD) de `assets/hud/`: barra de metal, iconos, papel del mapa y aro del minimapa. Generados por Conie con ChatGPT (imágenes hechas con IA; OpenAI permite usarlas). Originales en `_referencias/hud_chatgpt/`. Hay que declararlo como contenido hecho con IA en Steam.
