@@ -1968,6 +1968,10 @@ func _unhandled_input(evento: InputEvent) -> void:
 
 ## Mallas ligeras para la piel. Los gestos y la colocación se siguen leyendo
 ## de los modelos originales; solo se sustituye la geometría por nombre.
+const GUIDO_TINTA_FP = preload("res://scripts/3d/guido_tinta_fp.gd")
+const POS_LINTERNA_FIJA := Vector3(0.045, 0.12, 0)
+const GIRO_LINTERNA_FIJA := Vector3(0.12, 0.08, 0)
+const POS_MOVIL_FIJO := Vector3(0, 0.035, 0)
 const MANOS_CARICATURA := "res://assets/personaje/manos_caricatura.glb"
 var mallas_manos_caricatura := {}
 
@@ -2517,11 +2521,13 @@ func _mover_brazos_fp() -> void:
 	var linterna_en_mano := _sacar_linterna > 0.0 and not pistola_en_mano and not pala_en_mano and _sacar_movil <= 0.0
 	pose_linterna.visible = linterna_en_mano
 	if linterna_en_mano:
-		_poner_pose(pose_linterna, 1.0 - _sacar_linterna, Vector3(0.02, 0.05, 0.0), Vector3(0.12, 0.08, 0))
+		_poner_pose(pose_linterna, 1.0 - _sacar_linterna, POS_LINTERNA_FIJA, GIRO_LINTERNA_FIJA)
+		_fijar_a_camara(pose_linterna)
 	# Móvil: la izquierda lo sube delante de la cara
 	pose_movil.visible = _sacar_movil > 0.0
 	if pose_movil.visible:
-		_poner_pose(pose_movil, 1.0 - _sacar_movil, Vector3(0.0, 0.01, 0.0))
+		_poner_pose(pose_movil, 1.0 - _sacar_movil, POS_MOVIL_FIJO)
+		_fijar_a_camara(pose_movil)
 	# Luz de los brazos: la misma que da el personaje (de noche) y algo de día
 	luz_brazos.light_energy = 0.15 + jugador.factor_luz * 0.55 + (0.35 if lleva_linterna else 0.0)
 
@@ -2553,6 +2559,13 @@ func _crear_poses_fp() -> void:
 	for p in [pose_pistola, pose_linterna, pose_movil, pose_pala]:
 		_base_poses[p] = p.transform
 		p.visible = false
+	# Fijar calcomanías y ropa en la postura de uso, no durante la transición.
+	_poner_pose(pose_linterna, 0.0, POS_LINTERNA_FIJA, GIRO_LINTERNA_FIJA)
+	GUIDO_TINTA_FP.aplicar(pose_linterna, camara, CAPA_BRAZOS_FP, false)
+	pose_linterna.transform = _base_poses[pose_linterna]
+	_poner_pose(pose_movil, 0.0, POS_MOVIL_FIJO)
+	GUIDO_TINTA_FP.aplicar(pose_movil, camara, CAPA_BRAZOS_FP, true)
+	pose_movil.transform = _base_poses[pose_movil]
 	boca_fp = raiz.find_child("Ancla_Boca", true, false)
 	foco_fp = raiz.find_child("Ancla_Foco", true, false)
 	# La pantalla del móvil (el mismo dibujo del móvil de siempre) pegada a la cara del móvil 3D
@@ -2569,6 +2582,15 @@ func _crear_poses_fp() -> void:
 	cara.material_override = mat
 	cara.layers = CAPA_BRAZOS_FP
 	ancla.add_child(cara)
+
+
+## Las poses de linterna y móvil acompañan a la cámara sin balanceo.
+## El resto de los brazos sigue animándose y no se modifica el gesto de sacar/guardar.
+func _fijar_a_camara(pose: Node3D) -> void:
+	var padre := pose.get_parent_node_3d()
+	var base := brazos_fp.global_transform.affine_inverse() * padre.global_transform
+	var actual := camara.global_transform.affine_inverse() * padre.global_transform
+	pose.transform = actual.affine_inverse() * base * pose.transform
 
 
 ## Coloca una pose: "fuera" 0..1 (1 = guardada, abajo y girada), más un desplazamiento y un giro.
