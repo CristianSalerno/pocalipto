@@ -1966,6 +1966,22 @@ func _unhandled_input(evento: InputEvent) -> void:
 			zoom = clampf(zoom + 0.08, ZOOM_MIN, ZOOM_MAX)
 
 
+## Mallas ligeras para la piel. Los gestos y la colocación se siguen leyendo
+## de los modelos originales; solo se sustituye la geometría por nombre.
+const MANOS_CARICATURA := "res://assets/personaje/manos_caricatura.glb"
+var mallas_manos_caricatura := {}
+
+
+func _cargar_mallas_manos_caricatura() -> void:
+	var recurso := load(MANOS_CARICATURA) as PackedScene
+	if recurso == null:
+		return
+	var modelo := recurso.instantiate()
+	for nodo in modelo.find_children("*", "MeshInstance3D", true, false):
+		mallas_manos_caricatura[str(nodo.name)] = nodo.mesh
+	modelo.free()
+
+
 ## Los brazos del personaje delante de la cámara en primera persona (con su reloj).
 func _crear_brazos_fp() -> void:
 	# Antebrazos y manos hechos en Blender (assets/personaje/brazos_fp.glb): codo doblado,
@@ -1973,10 +1989,11 @@ func _crear_brazos_fp() -> void:
 	brazos_fp = Node3D.new()
 	camara.add_child(brazos_fp)
 	brazos_fp.visible = false
+	_cargar_mallas_manos_caricatura()
 	var modelo: Node = load("res://assets/personaje/brazos_fp.glb").instantiate()
 	var mallas := {}
 	for n in modelo.find_children("*", "MeshInstance3D", true, false):
-		var malla: Mesh = n.mesh.duplicate()
+		var malla: Mesh = mallas_manos_caricatura.get(str(n.name), n.mesh.duplicate())
 		for s in malla.get_surface_count():
 			var m := malla.surface_get_material(s)
 			if m is StandardMaterial3D:
@@ -2517,6 +2534,7 @@ func _crear_poses_fp() -> void:
 	brazos_fp.add_child(raiz)
 	for n in raiz.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
+		mi.mesh = mallas_manos_caricatura.get(str(mi.name), mi.mesh)
 		mi.layers = CAPA_BRAZOS_FP
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for s in mi.mesh.get_surface_count():
