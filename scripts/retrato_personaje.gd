@@ -4,7 +4,7 @@ extends VBoxContainer
 ## Las heridas se ven en el cuerpo: manchas de sangre que crecen cuanto menos salud tienes,
 ## y si vas muy mal, una venda en el brazo y el muñeco encorvado.
 
-const MODELO := "res://assets/personaje/personaje.glb"
+const GUIDO_CARICATURA = preload("res://scripts/3d/guido_caricatura.gd")
 const SANGRE := """
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_back;
@@ -16,7 +16,10 @@ float ruido(vec3 p) {
 	return mix(mix(mix(azar(i), azar(i + vec3(1,0,0)), f.x), mix(azar(i + vec3(0,1,0)), azar(i + vec3(1,1,0)), f.x), f.y),
 		mix(mix(azar(i + vec3(0,0,1)), azar(i + vec3(1,0,1)), f.x), mix(azar(i + vec3(0,1,1)), azar(i + vec3(1,1,1)), f.x), f.y), f.z);
 }
-void vertex() { pos = VERTEX; }
+void vertex() {
+	vec3 escala = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
+	pos = VERTEX * escala;
+}
 void fragment() {
 	float n = ruido(pos * 13.0) * 0.6 + ruido(pos * 31.0) * 0.4;
 	float umbral = 1.0 - dano * 0.42;
@@ -31,6 +34,8 @@ var supervivencia: Node
 var visor: SubViewport
 var pivote: Node3D
 var cuerpo: Node3D
+var _cuerpo_pecho: Node3D
+var _tiempo_respiracion := 0.0
 var venda: MeshInstance3D
 var pistola_retrato: Node3D
 var material_sangre: ShaderMaterial
@@ -91,9 +96,9 @@ func _montar_escena() -> void:
 	visor.add_child(contraluz)
 	var camara := Camera3D.new()
 	camara.fov = 26.0
-	camara.position = Vector3(0, 0.95, 4.9)
+	camara.position = Vector3(0, 1.1, 5.2)
 	visor.add_child(camara)
-	camara.look_at(Vector3(0, 0.86, 0))
+	camara.look_at(Vector3(0, 1.025, 0))
 	# Suelo: un círculo oscuro debajo de los pies
 	var suelo := MeshInstance3D.new()
 	var disco := CylinderMesh.new()
@@ -107,85 +112,58 @@ func _montar_escena() -> void:
 	visor.add_child(suelo)
 	pivote = Node3D.new()
 	visor.add_child(pivote)
-	if not ResourceLoader.exists(MODELO):
-		return
-	cuerpo = load(MODELO).instantiate()
+	cuerpo = Node3D.new()
+	cuerpo.name = "GuidoCaricatura"
+	cuerpo.rotation.y = PI # el retrato empieza con la cara hacia la cámara
 	pivote.add_child(cuerpo)
+	var rig := GUIDO_CARICATURA.new().construir(cuerpo)
+	_cuerpo_pecho = rig.pecho
 	material_sangre = ShaderMaterial.new()
 	material_sangre.shader = Shader.new()
 	material_sangre.shader.code = SANGRE
 	for n in cuerpo.find_children("*", "MeshInstance3D", true, false):
-		var mi := n as MeshInstance3D
-		var nombre := str(mi.name)
-		for i in mi.mesh.get_surface_count():
-			var m := mi.mesh.surface_get_material(i) as BaseMaterial3D
-			if m and m.resource_name in ["Piel", "Camiseta", "Pantalon"]:
-				m = m.duplicate()
-				m.vertex_color_use_as_albedo = true
-				m.vertex_color_is_srgb = false
-				mi.set_surface_override_material(i, m)
-			elif m and m.resource_name == "DibujoCamiseta":
-				m = m.duplicate()
-				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-				mi.set_surface_override_material(i, m)
-			elif m and m.resource_name == "Cristal":
-				m = m.duplicate()
-				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-				m.albedo_color.a = 0.15
-				mi.set_surface_override_material(i, m)
-		if nombre in ["Piel", "Camiseta", "Pantalon", "Brazo", "BrazoL", "BrazoR"] or nombre.begins_with("Piel") or nombre.begins_with("Camiseta") or nombre.begins_with("Pantalon"):
-			mi.material_overlay = material_sangre
-	var reproductores := cuerpo.find_children("*", "AnimationPlayer", true, false)
-	if not reproductores.is_empty():
-		var anim: AnimationPlayer = reproductores[0]
-		anim.get_animation("Quieto").loop_mode = Animation.LOOP_LINEAR
-		anim.play("Quieto")
-	# Venda en el antebrazo izquierdo (solo si vas mal de salud)
-	var esqueletos := cuerpo.find_children("*", "Skeleton3D", true, false)
-	if not esqueletos.is_empty():
-		var esqueleto: Skeleton3D = esqueletos[0]
-		var enganche := BoneAttachment3D.new()
-		enganche.bone_name = "Antebrazo.L"
-		esqueleto.add_child(enganche)
-		venda = MeshInstance3D.new()
-		var tubo := CylinderMesh.new()
-		tubo.top_radius = 0.052
-		tubo.bottom_radius = 0.058
-		tubo.height = 0.1
-		venda.mesh = tubo
-		var tela := StandardMaterial3D.new()
-		tela.albedo_color = Color(0.9, 0.88, 0.82)
-		tela.roughness = 0.95
-		venda.material_override = tela
-		venda.position = Vector3(0, 0.12, 0)
-		enganche.add_child(venda)
-		var mancha := MeshInstance3D.new()
-		var esfera := SphereMesh.new()
-		esfera.radius = 0.02
-		esfera.height = 0.03
-		mancha.mesh = esfera
-		var roja := StandardMaterial3D.new()
-		roja.albedo_color = Color(0.5, 0.04, 0.03)
-		mancha.material_override = roja
-		mancha.position = Vector3(0.05, 0.01, 0)
-		venda.add_child(mancha)
-		var enganche_mano := BoneAttachment3D.new()
-		enganche_mano.bone_name = "Mano.R"
-		esqueleto.add_child(enganche_mano)
-		pistola_retrato = Node3D.new()
-		pistola_retrato.position = Vector3(0.0, 0.09, 0.03)
-		pistola_retrato.rotation = Vector3(PI / 2, 0, 0)
-		enganche_mano.add_child(pistola_retrato)
-		var negro := StandardMaterial3D.new()
-		negro.albedo_color = Color(0.07, 0.07, 0.08)
-		for p in [[Vector3(0.035, 0.05, 0.2), Vector3(0, 0.03, -0.06)], [Vector3(0.03, 0.12, 0.05), Vector3(0, -0.035, 0.01)]]:
-			var mi := MeshInstance3D.new()
-			var b := BoxMesh.new()
-			b.size = p[0]
-			mi.mesh = b
-			mi.material_override = negro
-			mi.position = p[1]
-			pistola_retrato.add_child(mi)
+		if n.has_meta(&"heridas_guido"):
+			n.material_overlay = material_sangre
+	# Venda anclada al antebrazo izquierdo (solo cuando queda poca salud).
+	venda = MeshInstance3D.new()
+	var tubo := CylinderMesh.new()
+	tubo.top_radius = 0.085
+	tubo.bottom_radius = 0.087
+	tubo.height = 0.1
+	tubo.radial_segments = 10
+	venda.mesh = tubo
+	var tela := StandardMaterial3D.new()
+	tela.albedo_color = Color(0.9, 0.88, 0.82)
+	tela.roughness = 0.95
+	venda.material_override = tela
+	venda.position = Vector3(0, -0.145, 0)
+	rig.codo_izq.add_child(venda)
+	venda.visible = false
+	var mancha := MeshInstance3D.new()
+	var esfera := SphereMesh.new()
+	esfera.radius = 0.02
+	esfera.height = 0.03
+	mancha.mesh = esfera
+	var roja := StandardMaterial3D.new()
+	roja.albedo_color = Color(0.5, 0.04, 0.03)
+	mancha.material_override = roja
+	mancha.position = Vector3(0.072, 0.01, -0.025)
+	venda.add_child(mancha)
+	pistola_retrato = Node3D.new()
+	pistola_retrato.position = Vector3(0.0, 0.09, 0.03)
+	pistola_retrato.rotation = Vector3(PI / 2, 0, 0)
+	rig.mano_der.add_child(pistola_retrato)
+	pistola_retrato.visible = false
+	var negro := StandardMaterial3D.new()
+	negro.albedo_color = Color(0.07, 0.07, 0.08)
+	for p in [[Vector3(0.035, 0.05, 0.2), Vector3(0, 0.03, -0.06)], [Vector3(0.03, 0.12, 0.05), Vector3(0, -0.035, 0.01)]]:
+		var mi := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = p[0]
+		mi.mesh = b
+		mi.material_override = negro
+		mi.position = p[1]
+		pistola_retrato.add_child(mi)
 
 
 ## Al abrir el inventario: pone las heridas y los textos según cómo estás.
@@ -227,3 +205,5 @@ func _fila(clave: String, titulo: String, valor: float, textos: Array, color: Co
 func _process(delta: float) -> void:
 	if pivote and visor.render_target_update_mode == SubViewport.UPDATE_ALWAYS:
 		pivote.rotation.y += delta * 0.6
+		_tiempo_respiracion += delta
+		_cuerpo_pecho.scale.y = 1.0 + sin(_tiempo_respiracion * 2.2) * 0.013

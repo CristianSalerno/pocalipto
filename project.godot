@@ -10,7 +10,9 @@ config_version=5
 
 [application]
 
-config/name="Pocalipto"
+config/name="Pocalipto - Caricatura"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Pocalipto-Caricatura"
 run/main_scene="res://escenas/menu_principal.tscn"
 config/features=PackedStringArray("4.7")
 
