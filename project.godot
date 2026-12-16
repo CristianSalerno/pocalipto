@@ -17,6 +17,7 @@ config/features=PackedStringArray("4.7")
 [autoload]
 
 Ajustes="*res://scripts/ajustes.gd"
+Musica="*res://scripts/audio/musica.gd"
 
 [display]
 

@@ -70,7 +70,7 @@ func _crear_franja() -> void:
 	var fila_i := HBoxContainer.new()
 	fila_i.add_theme_constant_override("separation", 8)
 	placa_izq.add_child(fila_i)
-	fila_i.add_child(_icono_textura("res://assets/hud/icono_mochila.png", 30))
+	fila_i.add_child(_icono_textura("res://assets/hud/tinta/mochila.svg", 30))
 	etiqueta_mochila.reparent(fila_i)
 	etiqueta_mochila.position = Vector2.ZERO
 	etiqueta_mochila.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -80,8 +80,8 @@ func _crear_franja() -> void:
 	var fila_d := HBoxContainer.new()
 	fila_d.add_theme_constant_override("separation", 12)
 	placa_der.add_child(fila_d)
-	icono_pistola = _icono_textura("res://assets/hud/icono_pistola.png", 32)
-	icono_linterna = _icono_textura("res://assets/hud/icono_linterna.png", 32)
+	icono_pistola = _icono_textura("res://assets/hud/tinta/pistola.svg", 32)
+	icono_linterna = _icono_textura("res://assets/hud/tinta/linterna.svg", 32)
 	fila_d.add_child(icono_pistola)
 	fila_d.add_child(icono_linterna)
 	var pista := _etiqueta(12)
@@ -122,6 +122,7 @@ func _placa() -> PanelContainer:
 func _icono_textura(ruta: String, lado: float) -> TextureRect:
 	var t := TextureRect.new()
 	t.texture = load(ruta)
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	t.custom_minimum_size = Vector2(lado, lado)
