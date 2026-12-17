@@ -1,4 +1,4 @@
-fextends RefCounted
+extends RefCounted
 ## DATOS DE LAS PIEZAS QUE SE PUEDEN CONSTRUIR (tecla B)
 ## Para añadir una nueva, copia un bloque, cambia la clave y los datos,
 ## y añade su dibujo en scripts/3d/construccion_3d.gd (función "dibujar").

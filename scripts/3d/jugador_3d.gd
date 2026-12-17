@@ -8,8 +8,8 @@ extends CharacterBody3D
 ##   - Rodar (Espacio): voltereta rápida para esquivar, gasta energía.
 ##   - Saltar vallas (Espacio junto a una valla, mirando hacia ella).
 ##   - Golpear (F): puñetazo a lo que tengas delante.
-## El muñeco está hecho con piezas sencillas (cajas, cápsulas y esferas) y se anima
-## moviendo piernas y brazos. Es provisional: más adelante se puede cambiar por un modelo.
+## El modelo experimental usa piezas articuladas sencillas que se animan con
+## las mismas posturas de movimiento que el jugador original.
 
 const VELOCIDAD_ANDAR := 4.4  # metros por segundo
 const VELOCIDAD_CORRER := 7.2
@@ -87,6 +87,7 @@ var hombro_izq: Node3D
 var hombro_der: Node3D
 var codo_izq: Node3D
 var codo_der: Node3D
+const GUIDO_CARICATURA = preload("res://scripts/3d/guido_caricatura.gd")
 const CAPA_PERSONAJE := 2  # capa de dibujo del muñeco (para que su linterna no le haga sombra)
 var linterna: OmniLight3D
 var relleno: OmniLight3D  # luz suave para que el muñeco no se vea negro de noche
@@ -108,7 +109,6 @@ func _ready() -> void:
 	forma.position.y = 0.8
 	add_child(forma)
 	_construir_muneco()
-	_cargar_modelo()
 	_crear_linterna()
 	_crear_polvo()
 
@@ -453,7 +453,6 @@ func _postura_rodar(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	_copiar_pose()
 	if pistola:
 		pistola.visible = lleva_pistola
 	if pala:
@@ -475,117 +474,8 @@ func _material(color: Color, rugosidad := 0.85) -> StandardMaterial3D:
 	return m
 
 
-## Añade una pieza al muñeco. Se dibuja en su propia capa para que su linterna
-## no le haga sombra (el sol sí).
-func _pieza(malla: Mesh, color: Color, pos: Vector3, padre: Node3D, escala := Vector3.ONE, rugosidad := 0.85) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = malla
-	mi.material_override = _material(color, rugosidad)
-	mi.position = pos
-	mi.scale = escala
-	mi.layers = CAPA_PERSONAJE
-	padre.add_child(mi)
-	return mi
-
-
-func _capsula(radio: float, alto: float) -> CapsuleMesh:
-	var m := CapsuleMesh.new()
-	m.radius = radio
-	m.height = alto
-	m.radial_segments = 16
-	m.rings = 6
-	return m
-
-
-func _esfera(radio: float) -> SphereMesh:
-	var m := SphereMesh.new()
-	m.radius = radio
-	m.height = radio * 2.0
-	m.radial_segments = 16
-	m.rings = 10
-	return m
-
-
-func _cilindro(arriba: float, abajo: float, alto: float) -> CylinderMesh:
-	var m := CylinderMesh.new()
-	m.top_radius = arriba
-	m.bottom_radius = abajo
-	m.height = alto
-	m.radial_segments = 16
-	return m
-
-
-func _caja(tam: Vector3) -> BoxMesh:
-	var b := BoxMesh.new()
-	b.size = tam
-	return b
-
-
-func _articulacion(pos: Vector3, padre: Node3D) -> Node3D:
-	var n := Node3D.new()
-	n.position = pos
-	padre.add_child(n)
-	return n
-
-
-# ---------------------------------------------------------------- modelo de Blender
-## El personaje se ve con el modelo hecho en Blender (assets/personaje/personaje.glb), que tiene
-## esqueleto. Las animaciones siguen siendo las de este script: se calculan sobre un "muñeco guía"
-## invisible (cadera, muslos, rodillas, brazos...) y cada fotograma se copian a los huesos del modelo.
-## Así andar, correr, agacharse, rodar, saltar, golpear y morir funcionan igual que antes.
-const MODELO := "res://assets/personaje/personaje.glb"
-var esqueleto: Skeleton3D = null
-var huesos := []  # [índice del hueso, articulación guía]
-var hueso_caderas := -1
-
-
-func _cargar_modelo() -> void:
-	if not ResourceLoader.exists(MODELO):
-		return  # sin modelo se ve el muñeco hecho con formas
-	var escena: PackedScene = load(MODELO)
-	var pj := escena.instantiate() as Node3D
-	pj.rotation.y = PI  # el modelo mira hacia +Z y el juego hacia -Z
-	modelo.add_child(pj)
-	for n in pj.find_children("*", "Skeleton3D", true, false):
-		esqueleto = n
-	if esqueleto == null:
-		pj.queue_free()
-		return
-	# Esconder el muñeco de formas (sus articulaciones siguen moviéndose como guía)
-	for n in modelo.find_children("*", "GeometryInstance3D", true, false):
-		if not pj.is_ancestor_of(n):
-			n.visible = false
-	for n in pj.find_children("*", "MeshInstance3D", true, false):
-		n.layers = CAPA_PERSONAJE
-		n.extra_cull_margin = 1.0
-		for i in n.mesh.get_surface_count():
-			var m := n.mesh.surface_get_material(i) as BaseMaterial3D
-			if m and m.resource_name in ["Piel", "Camiseta", "Pantalon"]:
-				m.vertex_color_use_as_albedo = true  # el color (barba, manchas, suciedad) va pintado en los vértices
-				m.vertex_color_is_srgb = false
-			if m and m.resource_name == "DibujoCamiseta":
-				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-			elif m and m.resource_name == "Cristal":
-				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-				m.albedo_color.a = 0.15
-	var pares := {"Caderas": cadera, "Columna": tronco, "Pecho": pecho, "Cabeza": cabeza,
-		"Muslo.L": muslo_izq, "Pierna.L": rodilla_izq, "Muslo.R": muslo_der, "Pierna.R": rodilla_der,
-		"Brazo.L": hombro_izq, "Antebrazo.L": codo_izq, "Brazo.R": hombro_der, "Antebrazo.R": codo_der}
-	# En el orden del esqueleto (los padres antes que los hijos)
-	for i in esqueleto.get_bone_count():
-		var nombre := esqueleto.get_bone_name(i)
-		if pares.has(nombre):
-			huesos.append([i, pares[nombre]])
-	hueso_caderas = esqueleto.find_bone("Caderas")
-	_poner_pistola()
-	_poner_pala()
-
-
-## Pistola en la mano derecha (pegada al hueso de la mano, así se mueve con ella).
-func _poner_pistola() -> void:
-	var enganche := BoneAttachment3D.new()
-	enganche.bone_name = "Mano.R"
-	esqueleto.add_child(enganche)
+## Pieza visual en la mano derecha: se mueve con el mismo brazo articulado.
+func _poner_pistola(enganche: Node3D) -> void:
 	pistola = Node3D.new()
 	enganche.add_child(pistola)
 	# El hueso de la mano apunta hacia abajo (eje Y): la pistola sale de la palma hacia delante
@@ -607,10 +497,7 @@ func _poner_pistola() -> void:
 
 
 ## La pala en la mano derecha, agarrada cerca del mango: cuelga junto a la pierna con la hoja casi en el suelo.
-func _poner_pala() -> void:
-	var enganche := BoneAttachment3D.new()
-	enganche.bone_name = "Mano.R"
-	esqueleto.add_child(enganche)
+func _poner_pala(enganche: Node3D) -> void:
 	pala = Node3D.new()
 	pala.visible = false
 	enganche.add_child(pala)
@@ -670,176 +557,26 @@ func boca_del_arma() -> Vector3:
 	return global_position + delante * 0.95 + derecha * 0.18 + Vector3(0, 1.4, 0)
 
 
-## Copia la postura del muñeco guía a los huesos del modelo.
-func _copiar_pose() -> void:
-	if esqueleto == null:
-		return
-	var giro := Basis(Vector3.UP, PI)  # pasar del espacio del muñeco guía (mira a -Z) al del modelo (+Z)
-	var base_inv := modelo.global_basis.orthonormalized().inverse()
-	esqueleto.reset_bone_poses()
-	for par in huesos:
-		var i: int = par[0]
-		var guia: Node3D = par[1]
-		# Giro de la articulación guía respecto al muñeco, llevado al espacio del esqueleto
-		var r := giro * (base_inv * guia.global_basis.orthonormalized()) * giro.inverse()
-		var reposo := esqueleto.get_bone_global_rest(i)
-		var padre := esqueleto.get_bone_parent(i)
-		var global_padre := esqueleto.get_bone_global_pose(padre) if padre >= 0 else Transform3D()
-		var global_reposo_padre := esqueleto.get_bone_global_rest(padre) if padre >= 0 else Transform3D()
-		# Dónde queda la cabeza del hueso: la arrastra el padre
-		var origen := global_padre * (global_reposo_padre.affine_inverse() * reposo.origin)
-		var deseado := Transform3D(r * reposo.basis, origen)
-		if i == hueso_caderas:
-			var d := cadera.position - Vector3(0, 0.95, 0)
-			deseado.origin += giro * d
-		var local := global_padre.affine_inverse() * deseado
-		esqueleto.set_bone_pose_rotation(i, local.basis.get_rotation_quaternion())
-		esqueleto.set_bone_pose_position(i, local.origin)
-
-
-## El personaje (según el diseño de Conie): grandote, con gafas, pelo rizado y bigote,
-## camiseta blanca sucia con un dibujo, pantalón corto negro de bolsillos con rayas,
-## calcetines blancos, zapatillas, reloj y una mochila militar verde.
+## Construye y conecta las mismas articulaciones que usan las posturas de movimiento.
 func _construir_muneco() -> void:
-	var camiseta := Color(0.86, 0.84, 0.79)
-	var camiseta_sucia := Color(0.7, 0.67, 0.6)
-	var pantalon := Color(0.1, 0.1, 0.11)
-	var raya := Color(0.85, 0.85, 0.85)
-	var piel := Color(0.88, 0.7, 0.58)
-	var pelo := Color(0.12, 0.09, 0.07)
-	var calcetin := Color(0.9, 0.9, 0.88)
-	var zapatilla := Color(0.32, 0.33, 0.35)
-	var suela := Color(0.85, 0.84, 0.8)
-	var mochila := Color(0.29, 0.31, 0.19)
-	var correa := Color(0.12, 0.12, 0.11)
-	var montura := Color(0.05, 0.05, 0.05)
-	var sangre := Color(0.42, 0.08, 0.06)
-
 	modelo = Node3D.new()
+	modelo.name = "GuidoCaricatura"
 	add_child(modelo)
-	cadera = _articulacion(Vector3(0, 0.95, 0), modelo)
-
-	# --- Piernas (el muñeco mira hacia -Z)
-	for lado in [-1, 1]:
-		var muslo := _articulacion(Vector3(lado * 0.12, 0, 0), cadera)
-		_pieza(_capsula(0.11, 0.48), pantalon, Vector3(0, -0.2, 0), muslo)  # pantalón corto
-		_pieza(_cilindro(0.112, 0.118, 0.05), pantalon, Vector3(0, -0.39, 0), muslo)  # bajo del pantalón
-		for i in 2:  # dos rayas blancas por fuera
-			_pieza(_caja(Vector3(0.012, 0.36, 0.02)), raya, Vector3(lado * 0.113, -0.22, -0.02 + i * 0.03), muslo)
-		_pieza(_caja(Vector3(0.03, 0.12, 0.1)), pantalon.lightened(0.08), Vector3(lado * 0.11, -0.25, 0.03), muslo)  # bolsillo
-		var rodilla := _articulacion(Vector3(0, -0.45, 0), muslo)
-		_pieza(_capsula(0.07, 0.42), piel, Vector3(0, -0.19, 0), rodilla)  # pantorrilla
-		_pieza(_cilindro(0.068, 0.066, 0.12), calcetin, Vector3(0, -0.36, 0), rodilla)  # calcetín
-		# Zapatilla
-		_pieza(_caja(Vector3(0.13, 0.09, 0.26)), zapatilla, Vector3(0, -0.45, -0.05), rodilla)
-		_pieza(_caja(Vector3(0.14, 0.035, 0.27)), suela, Vector3(0, -0.5, -0.05), rodilla)
-		_pieza(_caja(Vector3(0.02, 0.05, 0.12)), suela, Vector3(lado * 0.066, -0.45, -0.06), rodilla)  # raya de la zapatilla
-		if lado < 0:
-			muslo_izq = muslo
-			rodilla_izq = rodilla
-		else:
-			muslo_der = muslo
-			rodilla_der = rodilla
-
-	# --- Tronco: barriga grande
-	tronco = _articulacion(Vector3(0, 0.02, 0), cadera)
-	_pieza(_cilindro(0.215, 0.215, 0.08), pantalon, Vector3(0, 0.0, 0), tronco)  # cintura del pantalón
-	_pieza(_esfera(0.21), camiseta, Vector3(0, 0.14, 0), tronco, Vector3(1.22, 0.95, 1.08))
-	_pieza(_esfera(0.17), camiseta, Vector3(0, 0.12, -0.08), tronco, Vector3(1.05, 0.95, 1.0))  # barriga
-	_pieza(_esfera(0.1), piel, Vector3(0, 0.035, -0.15), tronco, Vector3(1.5, 0.35, 0.8))  # se asoma la tripa
-	pecho = _articulacion(Vector3(0, 0.22, 0), tronco)
-	_pieza(_capsula(0.21, 0.5), camiseta, Vector3(0, 0.12, 0), pecho, Vector3(1.28, 1, 0.98))
-	# Dibujo de la camiseta (un mando de consola con cara) y manchas
-	var dibujo := MeshInstance3D.new()
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.27, 0.27)
-	dibujo.mesh = quad
-	var mat_dibujo := StandardMaterial3D.new()
-	mat_dibujo.albedo_texture = load("res://assets/personaje/camiseta.png")
-	mat_dibujo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat_dibujo.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	mat_dibujo.roughness = 0.9
-	dibujo.material_override = mat_dibujo
-	dibujo.position = Vector3(0, 0.2, -0.24)
-	dibujo.rotation.y = PI
-	dibujo.layers = CAPA_PERSONAJE
-	tronco.add_child(dibujo)
-	for m in [[Vector3(-0.13, -0.08, -0.2), 0.03], [Vector3(0.1, 0.2, -0.19), 0.02], [Vector3(0.16, -0.12, -0.17), 0.025]]:
-		_pieza(_esfera(m[1]), sangre, m[0], pecho, Vector3(1, 1, 0.3))
-	_pieza(_esfera(0.06), camiseta_sucia, Vector3(-0.05, -0.14, -0.19), pecho, Vector3(1.6, 0.8, 0.3))
-	# Cuello de la camiseta y cuello
-	_pieza(_cilindro(0.085, 0.1, 0.05), camiseta_sucia, Vector3(0, 0.37, 0), pecho)
-	_pieza(_cilindro(0.075, 0.085, 0.09), piel, Vector3(0, 0.41, 0), pecho)
-
-	# --- Cabeza: cara redonda, papada, gafas, bigote y pelo rizado
-	cabeza = _articulacion(Vector3(0, 0.47, 0), pecho)
-	_pieza(_esfera(0.12), piel, Vector3(0, 0.1, 0), cabeza, Vector3(1.05, 1.06, 1.0))
-	_pieza(_esfera(0.08), piel, Vector3(0, 0.0, -0.05), cabeza, Vector3(1.3, 0.6, 0.9))  # papada
-	_pieza(_esfera(0.022), piel.darkened(0.06), Vector3(0, 0.085, -0.122), cabeza, Vector3(1, 0.9, 1))  # nariz
-	_pieza(_caja(Vector3(0.07, 0.016, 0.02)), pelo, Vector3(0, 0.055, -0.115), cabeza)  # bigote
-	for lado in [-1, 1]:
-		_pieza(_esfera(0.012), Color(0.08, 0.07, 0.06), Vector3(lado * 0.042, 0.11, -0.108), cabeza, Vector3.ONE, 0.3)  # ojos
-		_pieza(_esfera(0.026), piel, Vector3(lado * 0.122, 0.09, 0), cabeza, Vector3(0.5, 1, 0.8))  # orejas
-		# Gafas de pasta negra: cada cristal es un marco de 4 palos
-		var cx: float = lado * 0.045
-		var z := -0.123
-		_pieza(_caja(Vector3(0.06, 0.008, 0.008)), montura, Vector3(cx, 0.133, z), cabeza)
-		_pieza(_caja(Vector3(0.06, 0.008, 0.008)), montura, Vector3(cx, 0.09, z), cabeza)
-		_pieza(_caja(Vector3(0.008, 0.05, 0.008)), montura, Vector3(cx - 0.03, 0.111, z), cabeza)
-		_pieza(_caja(Vector3(0.008, 0.05, 0.008)), montura, Vector3(cx + 0.03, 0.111, z), cabeza)
-		_pieza(_caja(Vector3(0.006, 0.006, 0.12)), montura, Vector3(lado * 0.118, 0.125, -0.06), cabeza)  # patillas
-	_pieza(_caja(Vector3(0.02, 0.006, 0.008)), montura, Vector3(0, 0.125, -0.124), cabeza)  # puente
-	# Pelo rizado: muchas bolitas oscuras arriba, detrás y a los lados
-	var rizos := RandomNumberGenerator.new()
-	rizos.seed = 7
-	_pieza(_esfera(0.122), pelo, Vector3(0, 0.15, 0.015), cabeza, Vector3(1.04, 0.72, 1.02))
-	for i in 26:
-		var ang := rizos.randf() * TAU
-		var alto := rizos.randf_range(0.12, 0.24)
-		var radio := 0.12 * sqrt(maxf(0.0, 1.0 - pow((alto - 0.1) / 0.14, 2.0))) + 0.01
-		var pos := Vector3(cos(ang) * radio, alto, sin(ang) * radio * 0.95 + 0.015)
-		if pos.z < -0.06 and alto < 0.19:
-			continue  # la frente queda despejada
-		_pieza(_esfera(rizos.randf_range(0.032, 0.045)), pelo.lightened(rizos.randf_range(0.0, 0.1)), pos, cabeza)
-
-	# --- Brazos: mangas cortas, brazos al aire y reloj en la muñeca izquierda
-	for lado in [-1, 1]:
-		var hombro := _articulacion(Vector3(lado * 0.27, 0.3, 0), pecho)
-		_pieza(_esfera(0.075), camiseta, Vector3(0, -0.01, 0), hombro)
-		_pieza(_cilindro(0.088, 0.094, 0.15), camiseta, Vector3(0, -0.07, 0), hombro)  # manga corta
-		_pieza(_capsula(0.076, 0.32), piel, Vector3(0, -0.15, 0), hombro)
-		var codo := _articulacion(Vector3(0, -0.29, 0), hombro)
-		_pieza(_capsula(0.067, 0.3), piel, Vector3(0, -0.12, 0), codo)
-		_pieza(_esfera(0.055), piel, Vector3(0, -0.3, -0.01), codo, Vector3(0.85, 1.1, 0.9))  # mano
-		if lado < 0:
-			_pieza(_cilindro(0.07, 0.07, 0.035), Color(0.08, 0.08, 0.08), Vector3(0, -0.23, 0), codo)  # reloj
-			_pieza(_caja(Vector3(0.04, 0.012, 0.045)), Color(0.15, 0.17, 0.16), Vector3(0, -0.23, -0.066), codo, Vector3.ONE, 0.3)
-			hombro_izq = hombro
-			codo_izq = codo
-		else:
-			hombro_der = hombro
-			codo_der = codo
-
-	# --- Mochila militar verde (a la espalda, +Z)
-	_pieza(_caja(Vector3(0.42, 0.5, 0.2)), mochila, Vector3(0, 0.1, 0.3), pecho)
-	_pieza(_esfera(0.21), mochila, Vector3(0, 0.33, 0.3), pecho, Vector3(1.0, 0.35, 0.48))  # parte de arriba redonda
-	_pieza(_caja(Vector3(0.3, 0.2, 0.07)), mochila.darkened(0.12), Vector3(0, -0.03, 0.42), pecho)  # bolsillo delantero
-	for lado in [-1, 1]:
-		_pieza(_caja(Vector3(0.07, 0.24, 0.14)), mochila.darkened(0.08), Vector3(lado * 0.24, 0.02, 0.3), pecho)  # bolsillos laterales
-		_pieza(_caja(Vector3(0.045, 0.46, 0.025)), correa, Vector3(lado * 0.12, 0.13, -0.205), pecho)  # correas por delante
-	_pieza(_caja(Vector3(0.24, 0.025, 0.02)), correa, Vector3(0, 0.25, -0.2), pecho)  # correa del pecho
-	# Parche "GAMER SURVIVOR"
-	_pieza(_caja(Vector3(0.16, 0.06, 0.01)), Color(0.15, 0.15, 0.13), Vector3(0, 0.18, 0.405), pecho)
-	var parche := Label3D.new()
-	parche.text = "GAMER\nSURVIVOR"
-	parche.font_size = 32
-	parche.pixel_size = 0.0011
-	parche.modulate = Color(0.85, 0.82, 0.7)
-	parche.outline_size = 0
-	parche.position = Vector3(0, 0.18, 0.412)
-	parche.layers = CAPA_PERSONAJE
-	pecho.add_child(parche)
-	_pieza(_esfera(0.025), Color(0.95, 0.78, 0.2), Vector3(0.1, 0.06, 0.46), pecho, Vector3(1, 1, 0.3))  # parche amarillo
+	var rig := GUIDO_CARICATURA.new().construir(modelo, CAPA_PERSONAJE)
+	cadera = rig.cadera
+	tronco = rig.tronco
+	pecho = rig.pecho
+	cabeza = rig.cabeza
+	muslo_izq = rig.muslo_izq
+	muslo_der = rig.muslo_der
+	rodilla_izq = rig.rodilla_izq
+	rodilla_der = rig.rodilla_der
+	hombro_izq = rig.hombro_izq
+	hombro_der = rig.hombro_der
+	codo_izq = rig.codo_izq
+	codo_der = rig.codo_der
+	_poner_pistola(rig.mano_der)
+	_poner_pala(rig.mano_der)
 
 
 func _crear_linterna() -> void:

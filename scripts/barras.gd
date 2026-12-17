@@ -8,10 +8,10 @@ const IMAGEN := preload("res://assets/hud/barra.png")
 const TAM_IMAGEN := Vector2(2149, 253)
 const BARRAS := [
 	# [variable, icono, color, hexágono (x0, x1), barra (x0, x1)]
-	["salud", "res://assets/hud/icono_salud.png", Color(0.9, 0.22, 0.2), Vector2(100, 188), Vector2(196, 552)],
-	["hambre", "res://assets/hud/icono_hambre.png", Color(0.95, 0.6, 0.18), Vector2(600, 688), Vector2(696, 1050)],
-	["sed", "res://assets/hud/icono_sed.png", Color(0.3, 0.65, 1.0), Vector2(1102, 1189), Vector2(1197, 1552)],
-	["energia", "res://assets/hud/icono_energia.png", Color(0.98, 0.85, 0.28), Vector2(1593, 1682), Vector2(1690, 2041)],
+	["salud", "res://assets/hud/tinta/salud.svg", Color(0.9, 0.22, 0.2), Vector2(100, 188), Vector2(196, 552)],
+	["hambre", "res://assets/hud/tinta/hambre.svg", Color(0.95, 0.6, 0.18), Vector2(600, 688), Vector2(696, 1050)],
+	["sed", "res://assets/hud/tinta/sed.svg", Color(0.3, 0.65, 1.0), Vector2(1102, 1189), Vector2(1197, 1552)],
+	["energia", "res://assets/hud/tinta/energia.svg", Color(0.98, 0.85, 0.28), Vector2(1593, 1682), Vector2(1690, 2041)],
 ]
 const ALTO_HUECO := Vector2(116, 171)  # y de arriba y de abajo del relleno
 
@@ -48,6 +48,7 @@ func _ready() -> void:
 		icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icono.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		fondo.add_child(icono)
 		var numero := Label.new()
 		numero.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -83,7 +84,7 @@ func _colocar() -> void:
 		brillo.position = Vector2.ZERO
 		brillo.size = Vector2(relleno.size.x, alto * 0.3)
 		var icono: TextureRect = p[3]
-		var lado := (hex.y - hex.x) * escala * 0.62
+		var lado := (hex.y - hex.x) * escala * 0.73
 		icono.size = Vector2(lado, lado)
 		icono.position = Vector2((hex.x + hex.y) / 2.0 * escala - lado / 2.0, (ALTO_HUECO.x + ALTO_HUECO.y) / 2.0 * escala - lado / 2.0)
 		var numero: Label = p[2]
