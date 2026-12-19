@@ -18,6 +18,7 @@ const DANO_POR_VELOCIDAD := 9.0  # daño al atropellar = velocidad × esto
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
 const Coches = preload("res://datos/coches.gd")
 const EfectosFisica = preload("res://scripts/3d/efectos_fisica.gd")
+const SuavizadoVisual = preload("res://scripts/3d/suavizado_visual.gd")
 
 var modelo := "berlina"  # lo pone el mundo antes de añadirlo (ver datos/coches.gd)
 var semilla := 1  # para el color y los detalles
@@ -90,6 +91,7 @@ var _snd_viento: AudioStreamPlayer3D
 
 
 func _ready() -> void:
+	SuavizadoVisual.poner(self)  # sin tirones en pantallas de 120 Hz
 	add_to_group("interactuables")
 	add_to_group("vehiculos")
 	datos = Coches.MODELOS.get(modelo, Coches.MODELOS["berlina"])

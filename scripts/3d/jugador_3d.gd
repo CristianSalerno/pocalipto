@@ -92,6 +92,7 @@ var hombro_der: Node3D
 var codo_izq: Node3D
 var codo_der: Node3D
 const EfectosFisica = preload("res://scripts/3d/efectos_fisica.gd")
+const SuavizadoVisual = preload("res://scripts/3d/suavizado_visual.gd")
 const GUIDO_CARICATURA = preload("res://scripts/3d/guido_caricatura.gd")
 const CAPA_PERSONAJE := 2  # capa de dibujo del muñeco (para que su linterna no le haga sombra)
 var linterna: OmniLight3D
@@ -104,6 +105,7 @@ const MASCARA := 1 | 4 | 16
 
 
 func _ready() -> void:
+	SuavizadoVisual.poner(self)  # sin tirones en pantallas de 120 Hz
 	add_to_group("jugador")
 	collision_mask = MASCARA
 	var forma := CollisionShape3D.new()

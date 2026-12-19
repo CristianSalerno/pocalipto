@@ -12,6 +12,7 @@ const SEMILLA_FIJA := 0
 const MAPA_FIJO = preload("res://datos/mapa.gd").MAPA
 const Generador = preload("res://scripts/3d/generador_mapa.gd")
 const Partida = preload("res://scripts/partida.gd")
+const SuavizadoVisual = preload("res://scripts/3d/suavizado_visual.gd")
 const Mando = preload("res://scripts/mando.gd")
 var datos_cargados := {}  # partida guardada que se está cargando (vacío = partida nueva)
 var MAPA: Array = []
@@ -2442,7 +2443,7 @@ func empezar_tutorial(desde: int) -> void:
 ## Primera persona en la bici: los ojos sobre el manillar y las manos en los puños.
 func _camara_bici() -> void:
 	var b := bici_actual
-	var t: Transform3D = b.global_transform
+	var t: Transform3D = _visual(b, b.global_transform)
 	if Fisica.on("bici"):
 		# Física nueva: la cabeza acompaña la inclinación (a medias, para no marear) y sube
 		# y baja un poquito con cada pedalada
@@ -2467,7 +2468,7 @@ func _camara_bici() -> void:
 	movil_fp.visible = false
 	brazo_der_fp.visible = true
 	brazo_izq_fp.visible = true
-	var a_camara: Transform3D = camara.global_transform.affine_inverse() * b.manillar.global_transform
+	var a_camara: Transform3D = camara.global_transform.affine_inverse() * _visual(b, b.manillar.global_transform)
 	for lado in [-1, 1]:
 		var puno: Vector3 = a_camara * Vector3(lado * 0.3, 0.14, 0.06)
 		var hombro := Vector3(lado * 0.22, -0.45, 0.1)
@@ -2754,6 +2755,13 @@ func cambiar_vista() -> void:
 	_colocar_camara(1.0)
 
 
+## Un transform "de verdad" llevado a donde se DIBUJA ese cuerpo (ver suavizado_visual.gd).
+## La cámara tiene que seguir al dibujo, no al cuerpo de la física, o volvería el tirón.
+func _visual(cuerpo: Node, t: Transform3D) -> Transform3D:
+	var s := SuavizadoVisual.de(cuerpo)
+	return s.a_visual(t) if s else t
+
+
 func _colocar_camara(delta: float) -> void:
 	if construccion and construccion.libre:
 		# Modo libre de construcción: cámara desde arriba que manejas con WASD y la rueda
@@ -2773,7 +2781,7 @@ func _colocar_camara(delta: float) -> void:
 		return
 	if primera_persona and coche_actual:
 		# Sentado al volante: la cámara va pegada al coche, con un leve temblor del motor
-		var t: Transform3D = coche_actual.transform_camara()  # con física nueva sigue a la carrocería (cabeceo y balanceo)
+		var t: Transform3D = _visual(coche_actual, coche_actual.transform_camara())  # con física nueva sigue a la carrocería (cabeceo y balanceo)
 		var temblor := sin(Time.get_ticks_msec() * 0.06) * 0.0015 * (0.4 + absf(coche_actual.velocidad) / 6.0)
 		camara.global_position = t * (coche_actual.ojos + Vector3(0, temblor, 0))
 		# Mira un poco hacia donde giras, como hace la gente al conducir
@@ -2785,7 +2793,7 @@ func _colocar_camara(delta: float) -> void:
 		return
 	if primera_persona and coche_actual == null:
 		# Ojos del personaje, con un leve balanceo al andar
-		var j := jugador.global_position
+		var j := _visual(jugador, jugador.global_transform).origin
 		var delante := Vector3(-sin(jugador.mirando), 0, -cos(jugador.mirando))
 		var balanceo: float = sin(jugador.fase_paso * 2.0) * 0.035 * clampf(Vector2(jugador.velocity.x, jugador.velocity.z).length() / 4.0, 0.0, 1.0)
 		var altura: float = ALTURA_OJOS + balanceo + jugador.modelo.position.y
@@ -2809,7 +2817,7 @@ func _colocar_camara(delta: float) -> void:
 	var lejos := zoom * zoom_coche
 	if jugador.suelo_y < -1.0:
 		lejos = minf(lejos, 0.95)  # en el búnker la cámara se queda bajo tierra (si no, taparía el suelo de arriba)
-	var objetivo := jugador.global_position + CAMARA_DESPLAZAMIENTO * lejos
+	var objetivo := _visual(jugador, jugador.global_transform).origin + CAMARA_DESPLAZAMIENTO * lejos
 	var suavidad := CAMARA_SUAVIDAD
 	if Fisica.on("camara") and (coche_actual or bici_actual):
 		# Física nueva: la cámara mira un poco por delante de hacia dónde vas y va algo más

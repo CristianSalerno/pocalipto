@@ -10,6 +10,8 @@ extends Node
 ##   - "camara":   la cámara tiembla con los golpes, se abre con la velocidad y se nota el impacto.
 ##   - "sonido":   motor, neumáticos, viento, golpes, bici y pasos.
 ##   - "efectos":  chispas, polvo y marcas de frenada en el suelo.
+##   - "suavizado": en pantallas de 120 Hz, el personaje y los vehículos se dibujan entre dos pasos
+##                  de física (si no, avanzan a tirones y parece que vibran).
 
 signal cambiada(clave: String, valor: bool)
 
@@ -21,11 +23,12 @@ const NOMBRES := {
 	"camara": "Cámara: temblor, velocidad e impactos",
 	"sonido": "Sonidos de motor, ruedas, golpes y pasos",
 	"efectos": "Chispas, polvo y marcas de frenada",
+	"suavizado": "Suavizado del movimiento (quita la vibración a 120 Hz)",
 }
 
 var activas := {
 	"auto": true, "bici": true, "jugador": true, "objetos": true,
-	"camara": true, "sonido": true, "efectos": true,
+	"camara": true, "sonido": true, "efectos": true, "suavizado": true,
 }
 
 

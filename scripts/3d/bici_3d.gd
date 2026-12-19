@@ -13,6 +13,7 @@ const METROS_POR_PORCIENTO := 4.0  # con 100 % de batería haces 400 m
 
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
 const EfectosFisica = preload("res://scripts/3d/efectos_fisica.gd")
+const SuavizadoVisual = preload("res://scripts/3d/suavizado_visual.gd")
 
 # ---- Física nueva (ver Fisica.on("bici"))
 const BATALLA := 1.13  # distancia entre ruedas (m)
@@ -53,6 +54,7 @@ var sin_bateria_avisado := false
 
 
 func _ready() -> void:
+	SuavizadoVisual.poner(self)  # sin tirones en pantallas de 120 Hz
 	add_to_group("interactuables")
 	add_to_group("bicis")
 	collision_layer = 1
