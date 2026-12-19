@@ -36,7 +36,7 @@ func _ready() -> void:
 	fondo.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(fondo)
 
-	var partes := Estilo.panel_centrado("OPCIONES")
+	var partes := Estilo.panel_centrado("OPTIONS")
 	add_child(partes[0])
 	var columna: VBoxContainer = partes[1]
 
@@ -47,7 +47,7 @@ func _ready() -> void:
 	columna.add_child(rejilla)
 
 	# Volumen
-	var nombre_volumen := Estilo.etiqueta("Volumen", 20)
+	var nombre_volumen := Estilo.etiqueta("Volume", 20)
 	rejilla.add_child(nombre_volumen)
 	deslizador_volumen = _deslizador(0, 100, 5)
 	deslizador_volumen.value = roundf(Ajustes.volumen * 100.0)
@@ -57,7 +57,7 @@ func _ready() -> void:
 	rejilla.add_child(texto_volumen)
 
 	# Pantalla completa
-	var nombre_pantalla := Estilo.etiqueta("Pantalla completa", 20)
+	var nombre_pantalla := Estilo.etiqueta("Fullscreen", 20)
 	rejilla.add_child(nombre_pantalla)
 	casilla_pantalla = CheckButton.new()
 	casilla_pantalla.button_pressed = Ajustes.pantalla_completa
@@ -74,7 +74,7 @@ func _ready() -> void:
 	rejilla.add_child(Control.new())
 
 	# Resolución del 3D (de izquierda a derecha: de menos a más; a la derecha del todo, la nativa)
-	var nombre_resolucion := Estilo.etiqueta("Resolución", 20)
+	var nombre_resolucion := Estilo.etiqueta("Resolution", 20)
 	rejilla.add_child(nombre_resolucion)
 	deslizador_resolucion = _deslizador(0, Ajustes.RESOLUCIONES.size() - 1, 1)
 	deslizador_resolucion.value = Ajustes.RESOLUCIONES.size() - 1 - Ajustes.resolucion
@@ -83,14 +83,14 @@ func _ready() -> void:
 	rejilla.add_child(texto_resolucion)
 
 	# Contador de fps
-	var nombre_fps := Estilo.etiqueta("Mostrar FPS (F3)", 20)
+	var nombre_fps := Estilo.etiqueta("Show FPS (F3)", 20)
 	rejilla.add_child(nombre_fps)
 	casilla_fps = _casilla(Ajustes.mostrar_fps)
 	rejilla.add_child(casilla_fps)
 	rejilla.add_child(Control.new())
 
 	# Hora de inicio
-	var nombre_hora := Estilo.etiqueta("Hora de inicio", 20)
+	var nombre_hora := Estilo.etiqueta("Start time", 20)
 	rejilla.add_child(nombre_hora)
 	deslizador_hora = _deslizador(0, 23, 1)
 	deslizador_hora.value = Ajustes.hora_inicio
@@ -99,14 +99,14 @@ func _ready() -> void:
 	rejilla.add_child(texto_hora)
 
 	# Calidad gráfica
-	var nombre_calidad := Estilo.etiqueta("Calidad gráfica", 20)
+	var nombre_calidad := Estilo.etiqueta("Graphics quality", 20)
 	rejilla.add_child(nombre_calidad)
 	casilla_calidad = _casilla(Ajustes.calidad_alta)
 	rejilla.add_child(casilla_calidad)
 	rejilla.add_child(Control.new())
 
 	# Duración del día
-	var nombre_dia := Estilo.etiqueta("Duración del día", 20)
+	var nombre_dia := Estilo.etiqueta("Day length", 20)
 	rejilla.add_child(nombre_dia)
 	deslizador_dia = _deslizador(0, 2, 1)
 	deslizador_dia.value = Ajustes.duracion_dia
@@ -115,18 +115,18 @@ func _ready() -> void:
 	rejilla.add_child(texto_dia)
 
 	# Mapa
-	var nombre_mapa := Estilo.etiqueta("Mapa", 20)
+	var nombre_mapa := Estilo.etiqueta("Map", 20)
 	rejilla.add_child(nombre_mapa)
 	casilla_mapa = _casilla(Ajustes.mapa_aleatorio)
 	rejilla.add_child(casilla_mapa)
 	rejilla.add_child(Control.new())
 
-	var nota := Estilo.etiqueta("La hora, la calidad, la duración del día y el mapa se usan al empezar una partida nueva.", 15, Estilo.COLOR_TEXTO_APAGADO)
+	var nota := Estilo.etiqueta("Start time, quality, day length and map apply when you start a new game.", 15, Estilo.COLOR_TEXTO_APAGADO)
 	columna.add_child(nota)
-	var ayuda := Estilo.etiqueta("Flechas / WASD: elegir y cambiar    ·    Intro: marcar    ·    Esc: volver", 15, Estilo.COLOR_TEXTO_APAGADO)
+	var ayuda := Estilo.etiqueta("Arrows / WASD: select and change    ·    Enter: toggle    ·    Esc: back", 15, Estilo.COLOR_TEXTO_APAGADO)
 	columna.add_child(ayuda)
 
-	boton_volver = Estilo.boton("Volver", 200)
+	boton_volver = Estilo.boton("Back", 200)
 	boton_volver.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var fila := CenterContainer.new()
 	fila.add_child(boton_volver)
@@ -192,7 +192,7 @@ func _marcar_al_elegir(control: Control, nombre: Label) -> void:
 	control.mouse_entered.connect(control.grab_focus)
 
 
-## Casilla Sí/No con el mismo aspecto que la de "Pantalla completa".
+## Casilla Sí/No con el mismo aspecto que la de "Fullscreen".
 func _casilla(activa: bool) -> CheckButton:
 	var c := CheckButton.new()
 	c.button_pressed = activa
@@ -220,21 +220,21 @@ func _deslizador(minimo: float, maximo: float, paso: float) -> HSlider:
 
 func _escribir_textos() -> void:
 	texto_volumen.text = "%d %%" % int(deslizador_volumen.value)
-	casilla_pantalla.text = "Sí" if casilla_pantalla.button_pressed else "No"
+	casilla_pantalla.text = "Yes" if casilla_pantalla.button_pressed else "No"
 	texto_resolucion.text = Ajustes.RESOLUCIONES[Ajustes.resolucion][0]
-	casilla_fps.text = "Sí" if casilla_fps.button_pressed else "No"
+	casilla_fps.text = "Yes" if casilla_fps.button_pressed else "No"
 	var h := int(deslizador_hora.value)
-	var fase := "noche"
+	var fase := "night"
 	if h >= 5 and h < 8:
-		fase = "amanecer"
+		fase = "dawn"
 	elif h >= 8 and h < 18:
-		fase = "día"
+		fase = "day"
 	elif h >= 18 and h < 21:
-		fase = "atardecer"
+		fase = "dusk"
 	texto_hora.text = "%02d:00 (%s)" % [h, fase]
-	casilla_calidad.text = "Alta" if casilla_calidad.button_pressed else "Baja (ordenadores más lentos)"
+	casilla_calidad.text = "High" if casilla_calidad.button_pressed else "Low (slower computers)"
 	texto_dia.text = Ajustes.DURACIONES[int(deslizador_dia.value)]
-	casilla_mapa.text = "Nuevo en cada partida" if casilla_mapa.button_pressed else "Siempre el mismo"
+	casilla_mapa.text = "New every game" if casilla_mapa.button_pressed else "Always the same"
 
 
 func _al_cambiar_volumen(valor: float) -> void:

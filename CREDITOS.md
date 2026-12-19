@@ -9,6 +9,10 @@ Licencias aceptadas: CC0, MIT, Apache 2.0, OFL y CC BY (dando crédito). Nunca "
 | Física Jolt (incluida en Godot) | Jorrit Rouwe y colaboradores | https://github.com/jrouwe/JoltPhysics | MIT | 11/12/2026 | Ajuste del proyecto |
 | Fuente Chakra Petch (Bold, SemiBold, Regular) | The Chakra Petch Project Authors | https://github.com/google/fonts/tree/main/ofl/chakrapetch | SIL Open Font License 1.1 | 11/12/2026 | `assets/fuentes/` (licencia en `OFL.txt`) |
 | Fuente Bangers (letra de cómic) | The Bangers Project Authors | https://github.com/googlefonts/bangers | SIL Open Font License 1.1 | 12/12/2026 | `assets/fuentes/Bangers.ttf` (licencia en `Bangers_OFL.txt`) |
+| Fuente Bungee (logo POCALIPTO) | The Bungee Project Authors (David Jonathan Ross) | https://fonts.google.com/specimen/Bungee (paquete npm @fontsource/bungee) | SIL Open Font License 1.1 | 18/12/2026 | `assets/fuentes/Bungee-Regular.ttf` (licencia en `OFL_bungee.txt`) |
+| Fuente Russo One (menús) | Jovanny Lemonad | https://fonts.google.com/specimen/Russo+One (paquete npm @fontsource/russo-one) | SIL Open Font License 1.1 | 18/12/2026 | `assets/fuentes/RussoOne-Regular.ttf` (licencia en `OFL_russo-one.txt`) |
+| Fuente VT323 (HUD e inventario) | The VT323 Project Authors (Peter Hull) | https://fonts.google.com/specimen/VT323 (paquete npm @fontsource/vt323) | SIL Open Font License 1.1 | 18/12/2026 | `assets/fuentes/VT323-Regular.ttf` (licencia en `OFL_vt323.txt`) |
+| Fuente Press Start 2P (pantalla de carga) | CodeMan38 | https://fonts.google.com/specimen/Press+Start+2P (paquete npm @fontsource/press-start-2p) | SIL Open Font License 1.1 | 18/12/2026 | `assets/fuentes/PressStart2P-Regular.ttf` (licencia en `OFL_press-start-2p.txt`) |
 | Mano 3D con esqueleto ("generic-hand") | Amazon (WebXR Input Profiles) | https://github.com/immersive-web/webxr-input-profiles | MIT | 12/12/2026 | Base de `assets/personaje/manos_fp.glb` (original y licencia en `_referencias/blender/`) |
 
 ## Hecho para el juego (propio)

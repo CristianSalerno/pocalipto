@@ -12,9 +12,9 @@ extends Node3D
 
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
 const DATOS := {
-	"gasolinera": {"nombre": "LA GASOLINERA DEL NORTE", "frase": "Aquí decían que había gente. Ya no queda nadie... ¿o sí?", "radio": 22.0},
-	"granja": {"nombre": "LA GRANJA DE LOS OLMOS", "frase": "Una granja abandonada. Con suerte, queda algo en el granero.", "radio": 26.0},
-	"pueblo": {"nombre": "VILLAESPINA", "frase": "Un pueblo entero, vacío. Las casas siguen cerradas... ¿quién habrá dentro?", "radio": 40.0},
+	"gasolinera": {"nombre": "THE NORTH GAS STATION", "frase": "They said there were people here. Nobody's left... or are they?", "radio": 22.0},
+	"granja": {"nombre": "ELM TREE FARM", "frase": "An abandoned farm. With luck, there's something left in the barn.", "radio": 26.0},
+	"pueblo": {"nombre": "THORNVILLE", "frase": "A whole village, empty. The houses are still locked... who could be inside?", "radio": 40.0},
 }
 
 ## CASAS DEL PUEBLO: [x (metros a lo largo de la carretera), lado (-1 norte, 1 sur), ancho, fondo, clase]
@@ -29,7 +29,7 @@ const CASAS_PUEBLO := [
 	[20.0, 1, 9.0, 8.0, "casa"],
 ]
 const FRENTE_PUEBLO := 7.0  # metros desde el centro de la carretera hasta la fachada
-const ALTO_CASA := 1.8  # igual que las paredes del barrio
+const ALTO_CASA := 3.0  # igual que las paredes del barrio
 const GROSOR := 0.24
 
 var tipo := "gasolinera"
@@ -126,7 +126,7 @@ func _gasolinera() -> void:
 	Atrezo.caja(techo_tienda, Vector3(14.4, 0.25, 9.4), tienda + Vector3(0, 3.7, 0), gris)
 	Atrezo.caja(self, Vector3(14, 0.05, 9), tienda + Vector3(0, 0.03, 0), Atrezo.mat("acera", Color(0.8, 0.8, 0.78), 0.5, true))
 	var letras := Label3D.new()
-	letras.text = "GASOLINERA · 24 H"
+	letras.text = "GAS STATION · 24 H"
 	letras.font = load("res://assets/fuentes/Bangers.ttf")
 	letras.font_size = 96
 	letras.pixel_size = 0.008
@@ -316,7 +316,7 @@ func _pueblo() -> void:
 		placa.rotation.z = 0.05 * lado  # un poco torcido
 		for cara in [-1.0, 1.0]:
 			var letras := Label3D.new()
-			letras.text = "VILLAESPINA"
+			letras.text = "THORNVILLE"
 			letras.font = load("res://assets/fuentes/Bangers.ttf")
 			letras.font_size = 64
 			letras.pixel_size = 0.005
@@ -361,13 +361,13 @@ func _casa_pueblo(i: int, d: Array) -> void:
 	# Paredes (huecos: [centro, ancho, desde abajo, hasta arriba])
 	var huecos_frente := [[puerta_x, 1.0, 0.0, alto_puerta]]
 	if clase == "tienda":
-		huecos_frente.append([ancho / 4.0, 3.2, 0.5, 1.55])  # escaparate
+		huecos_frente.append([ancho / 4.0, 3.2, 0.6, 2.2])  # escaparate
 	else:
-		huecos_frente.append([ancho / 4.0, 1.1, 0.8, 1.5])
+		huecos_frente.append([ancho / 4.0, 1.1, 0.95, 2.2])
 	_muro(casa, true, z1, x0 - g / 2.0, x1 + g / 2.0, huecos_frente, fuera, dentro, -1.0)
-	_muro(casa, true, z0, x0 - g / 2.0, x1 + g / 2.0, [[-ancho / 4.0, 1.1, 0.8, 1.5], [ancho / 4.0, 1.1, 0.8, 1.5]], fuera, dentro, 1.0)
-	_muro(casa, false, x0, z0 + g / 2.0, z1 - g / 2.0, [[0.0, 1.1, 0.8, 1.5]], fuera, dentro, 1.0)
-	_muro(casa, false, x1, z0 + g / 2.0, z1 - g / 2.0, [[0.0, 1.1, 0.8, 1.5]], fuera, dentro, -1.0)
+	_muro(casa, true, z0, x0 - g / 2.0, x1 + g / 2.0, [[-ancho / 4.0, 1.1, 0.95, 2.2], [ancho / 4.0, 1.1, 0.95, 2.2]], fuera, dentro, 1.0)
+	_muro(casa, false, x0, z0 + g / 2.0, z1 - g / 2.0, [[0.0, 1.1, 0.95, 2.2]], fuera, dentro, 1.0)
+	_muro(casa, false, x1, z0 + g / 2.0, z1 - g / 2.0, [[0.0, 1.1, 0.95, 2.2]], fuera, dentro, -1.0)
 	# Tabique entre el salón y el dormitorio (con un hueco para pasar)
 	var tabique := x1 - 4.2
 	if clase == "grande":
@@ -432,7 +432,7 @@ func _casa_pueblo(i: int, d: Array) -> void:
 			_mueble(casa, "A", Vector3(x1 - 1.0, 0, z0 + g / 2.0 + 0.26), 0.0)
 			Atrezo.cajas(casa, Vector3(x0 + 0.8, 0, z1 - 1.0), semilla)
 			var rotulo := Label3D.new()
-			rotulo.text = "ULTRAMARINOS"
+			rotulo.text = "GROCERIES"
 			rotulo.font = load("res://assets/fuentes/Bangers.ttf")
 			rotulo.font_size = 96
 			rotulo.pixel_size = 0.006

@@ -11,30 +11,30 @@ const RECETAS := [
 	{
 		"resultado": "v", "cantidad": 1,
 		"ingredientes": {"t": 2},
-		"descripcion": "Cura 25 de salud.",
+		"descripcion": "Heals 25 health.",
 	},
 	{
 		"resultado": "c", "cantidad": 5,
 		"ingredientes": {"h": 1},
-		"descripcion": "Enderezas trozos de metal y sacas clavos.",
+		"descripcion": "Straighten bits of metal into nails.",
 		"mesa": true,
 	},
 	{
 		"resultado": "k", "cantidad": 1,
 		"ingredientes": {"v": 2, "t": 1},
-		"descripcion": "Cura 60 de salud.",
+		"descripcion": "Heals 60 health.",
 		"mesa": true,
 	},
 	{
 		"resultado": "p", "cantidad": 1,
 		"ingredientes": {"m": 2, "h": 2},
-		"descripcion": "Para cavar: hace falta para el búnker.",
+		"descripcion": "For digging: needed for the bunker.",
 		"mesa": true,
 	},
 	{
 		"resultado": "b", "cantidad": 6,
 		"ingredientes": {"e": 1, "a": 1},
-		"descripcion": "Mezclas un saco de cemento con agua y lo echas en moldes: 6 bloques de hormigón.",
+		"descripcion": "Mix a bag of cement with water and pour it into moulds: 6 concrete blocks.",
 		"mesa": true,
 	},
 ]

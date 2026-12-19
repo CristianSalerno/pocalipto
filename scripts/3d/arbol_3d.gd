@@ -18,7 +18,7 @@ func _ready() -> void:
 
 
 func texto_accion() -> String:
-	return "talar árbol (tardas %d s y haces ruido · te da %d madera)" % [int(SEGUNDOS), MADERA]
+	return "chop tree (takes %d s and makes noise · gives %d wood)" % [int(SEGUNDOS), MADERA]
 
 
 func usar(principal) -> void:

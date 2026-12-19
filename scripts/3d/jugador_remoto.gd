@@ -1,0 +1,121 @@
+extends CharacterBody3D
+## OTRO JUGADOR en una partida online (scripts/red.gd): su personaje tal como lo creó,
+## con su nombre encima. No piensa: se mueve hacia donde su dueño dice que está
+## (15 veces por segundo) y anda, corre, se agacha o cae según lo que hace.
+## En el ordenador del anfitrión, los infectados también le ven, le oyen y van a por él.
+
+const Datos = preload("res://datos/personaje.gd")
+const Guido = preload("res://scripts/3d/guido_caricatura.gd")
+
+var peer := 0
+var nombre := "Player"
+var eleccion := {}
+# Lo que manda su dueño
+var modo := "parado"
+var factor_luz := 0.0
+var ruido := 0.0
+var muerto := false
+var _destino := Vector3.ZERO
+var _mirando := 0.0
+var _rapidez := 0.0
+var _agachado := 0.0
+var _fase := 0.0
+var modelo: Node3D
+var rig := {}
+var linterna: OmniLight3D
+var etiqueta: Label3D
+
+
+func _ready() -> void:
+	add_to_group("jugadores_remotos")
+	collision_layer = 0  # no choca con nada (su dueño ya se encarga)
+	collision_mask = 0
+	var forma := CollisionShape3D.new()
+	var capsula := CapsuleShape3D.new()
+	capsula.radius = 0.3
+	capsula.height = 1.7
+	forma.shape = capsula
+	forma.position.y = 0.85
+	add_child(forma)
+	modelo = Node3D.new()
+	add_child(modelo)
+	rig = Guido.new().construir(modelo, 2, Datos.aspecto(eleccion))
+	etiqueta = Label3D.new()
+	etiqueta.text = nombre
+	etiqueta.position.y = 2.45
+	etiqueta.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	etiqueta.font_size = 42
+	etiqueta.outline_size = 12
+	etiqueta.pixel_size = 0.004
+	etiqueta.modulate = Color(0.6, 0.9, 1.0)
+	etiqueta.no_depth_test = true
+	add_child(etiqueta)
+	linterna = OmniLight3D.new()
+	linterna.position = Vector3(0, 1.9, 0)
+	linterna.omni_range = 7.0
+	linterna.light_color = Color(1.0, 0.82, 0.55)
+	linterna.light_energy = 2.5
+	linterna.visible = false
+	add_child(linterna)
+
+
+func colocar_ya() -> void:
+	_destino = global_position
+
+
+## Datos que llegan por la red: [posición, mirando, modo, rapidez, luz, ruido, muerto, linterna, alto]
+func recibir(d: Array) -> void:
+	_destino = d[0]
+	_mirando = d[1]
+	modo = d[2]
+	_rapidez = d[3]
+	factor_luz = d[4]
+	ruido = d[5]
+	var estaba := muerto
+	muerto = d[6]
+	linterna.visible = d[7]
+	if muerto and not estaba:
+		var t := create_tween().set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		t.tween_property(modelo, "rotation:x", PI / 2.0, 0.8)
+		t.parallel().tween_property(modelo, "position:y", 0.25, 0.8)
+		etiqueta.text = nombre + " (down)"
+	elif estaba and not muerto:
+		modelo.rotation.x = 0.0
+		modelo.position.y = 0.0
+		etiqueta.text = nombre
+
+
+## Lo usan los infectados (como con el jugador de verdad).
+func nivel_ruido() -> float:
+	return ruido
+
+
+func _physics_process(delta: float) -> void:
+	# Se acerca suavemente a donde está de verdad (si está muy lejos, salta)
+	if global_position.distance_to(_destino) > 6.0:
+		global_position = _destino
+	else:
+		global_position = global_position.lerp(_destino, 1.0 - exp(-14.0 * delta))
+	modelo.rotation.y = lerp_angle(modelo.rotation.y, _mirando, 1.0 - exp(-14.0 * delta))
+	if muerto:
+		return
+	_animar(delta)
+
+
+## Andar, correr y agacharse (igual que los supervivientes).
+func _animar(delta: float) -> void:
+	var corre := _rapidez > 5.0
+	_fase += delta * _rapidez * (1.9 if corre else 2.6)
+	var paso := clampf(_rapidez / 3.0, 0.0, 1.0) * (1.3 if corre else 1.0)
+	var vaiven := sin(_fase) * 0.55 * paso
+	_agachado = move_toward(_agachado, 1.0 if modo == "agachado" else 0.0, delta * 4.0)
+	rig["muslo_izq"].rotation.x = vaiven + _agachado * 1.1
+	rig["muslo_der"].rotation.x = -vaiven + _agachado * 1.1
+	rig["rodilla_izq"].rotation.x = -maxf(0.0, -sin(_fase)) * 0.8 * paso - _agachado * 1.7
+	rig["rodilla_der"].rotation.x = -maxf(0.0, sin(_fase)) * 0.8 * paso - _agachado * 1.7
+	rig["cadera"].position.y = 0.95 - _agachado * 0.32 + absf(cos(_fase)) * 0.03 * paso
+	rig["tronco"].rotation.x = (-0.18 if corre else 0.0) - _agachado * 0.35
+	rig["hombro_izq"].rotation.x = -vaiven * 0.8
+	rig["hombro_der"].rotation.x = vaiven * 0.8
+	rig["codo_izq"].rotation.x = 0.25 + (0.6 if corre else 0.15) * paso
+	rig["codo_der"].rotation.x = 0.25 + (0.6 if corre else 0.15) * paso

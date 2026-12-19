@@ -69,7 +69,7 @@ func _ready() -> void:
 	add_child(estados)
 	for clave in ["salud", "hambre", "sed", "energia"]:
 		var l := Label.new()
-		l.add_theme_font_size_override("font_size", 14)
+		l.add_theme_font_size_override("font_size", 19)
 		estados.add_child(l)
 		_filas[clave] = l
 
@@ -116,7 +116,7 @@ func _montar_escena() -> void:
 	cuerpo.name = "GuidoCaricatura"
 	cuerpo.rotation.y = PI # el retrato empieza con la cara hacia la cámara
 	pivote.add_child(cuerpo)
-	var rig := GUIDO_CARICATURA.new().construir(cuerpo)
+	var rig := GUIDO_CARICATURA.new().construir(cuerpo, 1, load("res://datos/personaje.gd").aspecto(Ajustes.personaje))
 	_cuerpo_pecho = rig.pecho
 	material_sangre = ShaderMaterial.new()
 	material_sangre.shader = Shader.new()
@@ -181,10 +181,10 @@ func mostrar(abierta: bool, lleva_pistola := false) -> void:
 		pistola_retrato.visible = lleva_pistola
 	if cuerpo:
 		cuerpo.rotation.x = 0.12 if salud < 25.0 or supervivencia.energia < 15.0 else 0.0  # encorvado
-	_fila("salud", "♥ Salud", salud, ["Sin un rasguño", "Unos rasguños", "Herido", "Herido grave", "A punto de morir"], Color(0.95, 0.35, 0.3))
-	_fila("hambre", "▣ Hambre", supervivencia.hambre, ["Lleno", "Bien", "Con hambre", "Hambriento", "Muerto de hambre"], Color(0.95, 0.65, 0.3))
-	_fila("sed", "● Sed", supervivencia.sed, ["Bien hidratado", "Bien", "Con sed", "Mucha sed", "Deshidratado"], Color(0.4, 0.7, 1.0))
-	_fila("energia", "ϟ Energía", supervivencia.energia, ["Descansado", "Bien", "Cansado", "Agotado", "Sin fuerzas"], Color(0.95, 0.85, 0.35))
+	_fila("salud", "♥ Health", salud, ["Not a scratch", "A few scratches", "Hurt", "Badly hurt", "About to die"], Color(0.95, 0.35, 0.3))
+	_fila("hambre", "▣ Hunger", supervivencia.hambre, ["Full", "Fine", "Peckish", "Hungry", "Starving"], Color(0.95, 0.65, 0.3))
+	_fila("sed", "● Thirst", supervivencia.sed, ["Well hydrated", "Fine", "Thirsty", "Very thirsty", "Dehydrated"], Color(0.4, 0.7, 1.0))
+	_fila("energia", "ϟ Energy", supervivencia.energia, ["Rested", "Fine", "Tired", "Exhausted", "Drained"], Color(0.95, 0.85, 0.35))
 
 
 func _fila(clave: String, titulo: String, valor: float, textos: Array, color: Color) -> void:

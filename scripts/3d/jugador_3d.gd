@@ -57,6 +57,7 @@ var agotado := false
 var modo := "parado"  # "parado", "andar", "correr", "agachado" o "rodar"
 var factor_luz := 1.0  # 1 = linterna entera (noche), 0 = apagada (día)
 var mirando := 0.0  # ángulo hacia el que mira (en radianes)
+var raton_fp := false  # primera persona con el ratón atrapado (lo pone scripts/raton_fp.gd): A / D andan de lado
 
 var espera_golpe := 0.0
 var tiempo_golpe := 0.0  # > 0 mientras dura la animación del puñetazo
@@ -122,10 +123,18 @@ func _physics_process(delta: float) -> void:
 	# En el mapa, "arriba" es -Z y "derecha" es +X
 	var direccion := Vector3(entrada.x, 0, entrada.y)
 	if primera_persona and not muerto and tiempo_saltando <= 0.0 and tiempo_rodando <= 0.0:
-		# A / D giran; W / S van hacia delante o hacia atrás según hacia dónde miras
-		mirando -= entrada.x * GIRO_PRIMERA_PERSONA * delta
-		modelo.rotation.y = mirando
-		direccion = Vector3(-sin(mirando), 0, -cos(mirando)) * -entrada.y
+		var delante := Vector3(-sin(mirando), 0, -cos(mirando))
+		if raton_fp:
+			# Con el ratón se mira; W / S hacia delante y atrás, A / D de lado
+			var derecha := Vector3(-delante.z, 0, delante.x)
+			direccion = delante * -entrada.y + derecha * entrada.x
+			if direccion.length() > 1.0:
+				direccion = direccion.normalized()
+		else:
+			# Sin ratón (mando): A / D giran; W / S van hacia delante o hacia atrás
+			mirando -= entrada.x * GIRO_PRIMERA_PERSONA * delta
+			modelo.rotation.y = mirando
+			direccion = Vector3(-sin(mirando), 0, -cos(mirando)) * -entrada.y
 
 	if muerto:
 		return
@@ -562,7 +571,8 @@ func _construir_muneco() -> void:
 	modelo = Node3D.new()
 	modelo.name = "GuidoCaricatura"
 	add_child(modelo)
-	var rig := GUIDO_CARICATURA.new().construir(modelo, CAPA_PERSONAJE)
+	# Con el aspecto que eligió quien juega (datos/personaje.gd; si no ha elegido nada, Guido)
+	var rig := GUIDO_CARICATURA.new().construir(modelo, CAPA_PERSONAJE, load("res://datos/personaje.gd").aspecto(Ajustes.personaje))
 	cadera = rig.cadera
 	tronco = rig.tronco
 	pecho = rig.pecho

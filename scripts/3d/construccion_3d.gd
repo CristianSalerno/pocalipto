@@ -2,14 +2,28 @@ extends StaticBody3D
 ## Una pieza construida por el jugador (valla, muro...), que ocupa una casilla.
 ## Los datos de cada pieza están en datos/construcciones.gd.
 ## "a_lo_largo_x" = true si va de izquierda a derecha; false si va de arriba abajo.
+## "esquina" (solo vallas y muros): -1 = recta; 0..3 = en forma de L, para cerrar las esquinas
+##   (0 = hacia el norte y el este, 1 = este y sur, 2 = sur y oeste, 3 = oeste y norte).
 ## Los infectados la golpean (recibir_dano) hasta romperla; se repara en el modo construcción.
 
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
 const DatosConstrucciones = preload("res://datos/construcciones.gd")
+const DatosObjetos = preload("res://datos/objetos.gd")
+
+## HUERTO (P4-01): números fáciles de cambiar
+const DIAS_COSECHA := 3  # días regados que hacen falta para cosechar
+const DIAS_SECA := 3  # días seguidos sin regar y las plantas se secan (se pierden las semillas)
+const COSECHA := [3, 5]  # verduras que da (mínimo y máximo)
+const SEMILLAS_VUELTA := [1, 2]  # semillas que recuperas al cosechar
+const LLUVIA_RIEGA := 0.3  # con esta cantidad de lluvia (de 0 a 1), el huerto se riega solo
 
 var pieza := ""
 var casilla := Vector2i.ZERO
 var a_lo_largo_x := true
+var esquina := -1
+
+## Hacia dónde salen los dos brazos de cada esquina (norte = -Z, este = +X)
+const BRAZOS := [[Vector2i(0, -1), Vector2i(1, 0)], [Vector2i(1, 0), Vector2i(0, 1)], [Vector2i(0, 1), Vector2i(-1, 0)], [Vector2i(-1, 0), Vector2i(0, -1)]]
 var salud := 0.0
 var salud_max := 0.0
 var roto := false
@@ -24,16 +38,55 @@ var fuego: OmniLight3D  # solo la hoguera
 var foco: OmniLight3D  # solo la lámpara de obra
 var cristal_foco: StandardMaterial3D
 var _espera_pinchos := 0.0
+# Huerto (P4-01)
+var plantado := false
+var crecimiento := 0  # días que ha crecido (regado)
+var regado := false  # regado hoy
+var dias_sin_agua := 0
+var cultivo: Node3D  # las plantas y la tierra mojada (se vuelve a dibujar al cambiar)
+var _espera_lluvia := 0.0
 var _tiempo := 0.0
 
 
-func configurar(p_pieza: String, p_casilla: Vector2i, p_a_lo_largo_x: bool, p_nivel := 0.0) -> void:
+func configurar(p_pieza: String, p_casilla: Vector2i, p_a_lo_largo_x: bool, p_nivel := 0.0, p_esquina := -1) -> void:
 	pieza = p_pieza
 	casilla = p_casilla
 	a_lo_largo_x = p_a_lo_largo_x
 	nivel = p_nivel
+	esquina = p_esquina if DatosConstrucciones.PIEZAS[pieza].get("esquina", false) else -1
 	position = Vector3(casilla.x + 0.5, nivel, casilla.y + 0.5)
-	rotation.y = 0.0 if a_lo_largo_x else PI / 2.0
+	rotation.y = 0.0 if a_lo_largo_x or esquina >= 0 else PI / 2.0
+
+
+## ¿Esta pieza tiene un lado (brazo) que llega al borde de la casilla en esa dirección?
+## Sirve para saber con qué se une una pared nueva.
+func llega_a(d: Vector2i) -> bool:
+	if DatosConstrucciones.PIEZAS[pieza].get("macizo", false):
+		return true  # ocupa la casilla entera
+	if esquina >= 0:
+		return d in BRAZOS[esquina]
+	return (d.y == 0) == a_lo_largo_x
+
+
+## Dibuja la pieza: recta, o en L (dos medias piezas que se juntan en el centro de la casilla).
+static func dibujar_forma(padre: Node3D, p_pieza: String, p_esquina: int, material: Material = null, semilla := 0, en_ventana := false) -> void:
+	var datos: Dictionary = DatosConstrucciones.PIEZAS[p_pieza]
+	if datos.has("alto_dibujo"):  # más alto que el dibujo: se estira hacia arriba
+		var estirar := Node3D.new()
+		estirar.name = "Estirado"
+		padre.add_child(estirar)
+		estirar.scale.y = float(datos["alto"]) / float(datos["alto_dibujo"])
+		padre = estirar
+	if p_esquina < 0:
+		dibujar(padre, p_pieza, material, semilla, en_ventana)
+		return
+	for d in BRAZOS[p_esquina]:
+		var brazo := Node3D.new()
+		padre.add_child(brazo)
+		brazo.position = Vector3(d.x, 0, d.y) * 0.25
+		brazo.rotation.y = 0.0 if d.y == 0 else PI / 2.0
+		brazo.scale = Vector3(0.56, 1, 1)  # media pieza (un poco más, para que no quede rendija en el centro)
+		dibujar(brazo, p_pieza, material, semilla + d.x * 7 + d.y * 3, en_ventana)
 
 
 func _ready() -> void:
@@ -49,7 +102,7 @@ func _ready() -> void:
 	dibujo = Node3D.new()
 	add_child(dibujo)
 	var en_ventana: bool = mundo != null and mundo.ventana_en(casilla) != null
-	dibujar(dibujo, pieza, null, casilla.x * 31 + casilla.y * 17, en_ventana)
+	dibujar_forma(dibujo, pieza, esquina, null, casilla.x * 31 + casilla.y * 17, en_ventana)
 	barra = Node3D.new()
 	barra.set_script(load("res://scripts/3d/barra_vida_3d.gd"))
 	add_child(barra)
@@ -61,10 +114,24 @@ func _ready() -> void:
 	forma.shape = caja
 	forma.position.y = alto / 2.0
 	add_child(forma)
+	if esquina >= 0:  # en L: dos cajas de media casilla
+		caja.size.x = 0.57
+		var d0: Vector2i = BRAZOS[esquina][0]
+		forma.position = Vector3(d0.x, 0, d0.y) * 0.22 + Vector3(0, alto / 2.0, 0)
+		forma.rotation.y = 0.0 if d0.y == 0 else PI / 2.0
+		var otra := CollisionShape3D.new()
+		otra.shape = caja
+		var d1: Vector2i = BRAZOS[esquina][1]
+		otra.position = Vector3(d1.x, 0, d1.y) * 0.22 + Vector3(0, alto / 2.0, 0)
+		otra.rotation.y = 0.0 if d1.y == 0 else PI / 2.0
+		add_child(otra)
 	if datos.get("sin_choque", false):
 		collision_layer = 0  # se pisa (suelo, pinchos, trampilla)
 	if es_puerta():
-		hoja = dibujo.get_node_or_null("Hoja")
+		hoja = dibujo.find_child("Hoja", true, false)
+	if pieza == "huerto":
+		add_to_group("huertos")
+		_dibujar_cultivo()
 	if pieza == "lampara":
 		foco = OmniLight3D.new()
 		foco.position = Vector3(0, 1.62, -0.12)
@@ -153,6 +220,9 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if pieza == "huerto":
+		_mirar_lluvia(delta)
+		return
 	if pieza != "pinchos" or roto:
 		return
 	_espera_pinchos -= delta
@@ -172,9 +242,19 @@ func _physics_process(delta: float) -> void:
 
 func texto_accion() -> String:
 	if es_puerta():
-		return "cerrar la puerta" if abierta else "abrir la puerta"
+		return "close the door" if abierta else "open the door"
 	if pieza == "lampara":
-		return "encender la lámpara" if abierta else "apagar la lámpara"
+		return "turn on the lamp" if abierta else "turn off the lamp"
+	if pieza == "almacen" and mundo:
+		return "open the storage (%d items inside)" % mundo.almacen_total()
+	if pieza == "huerto":
+		if not plantado:
+			return "plant seeds (you have %d)" % _tengo("s")
+		if listo():
+			return "harvest the vegetables"
+		if not regado:
+			return "water the plants (uses 1 water)"
+		return "look at the patch (watered today · day %d of %d)" % [crecimiento + 1, DIAS_COSECHA]
 	return DatosConstrucciones.PIEZAS[pieza].get("accion", "")
 
 
@@ -186,13 +266,162 @@ func usar(principal) -> void:
 			abierta = not abierta
 			forma.disabled = abierta
 			principal.actualizar_paso(casilla)
+			Red.puerta_cambiada(casilla, nivel, abierta, true)  # (online)
 		"lampara":
 			abierta = not abierta
 			_poner_lampara()
 		"cama":
 			principal.dormir()
+		"almacen":
+			principal.abrir_almacen(self)
 		"escotilla":
 			principal.bunker.bajar(self)
+		"huerto":
+			_usar_huerto(principal)
+
+
+# ---------------------------------------------------------------- huerto (P4-01)
+
+func listo() -> bool:
+	return plantado and crecimiento >= DIAS_COSECHA
+
+
+## Cuántos objetos de ese tipo llevas en la mochila.
+func _tengo(tipo: String) -> int:
+	if mundo == null:
+		return 0
+	return mundo.mochila.cantidad(DatosObjetos.OBJETOS[tipo]["nombre"])
+
+
+## E en el huerto: plantar, regar o cosechar, según cómo esté.
+func _usar_huerto(principal) -> void:
+	if not plantado:
+		if _tengo("s") < 1:
+			principal.mostrar_mensaje("You need seeds (search wardrobes and drawers, or the farm)", 3.0)
+			return
+		principal.mochila.quitar(DatosObjetos.OBJETOS["s"]["nombre"], 1)
+		plantado = true
+		crecimiento = 0
+		dias_sin_agua = 0
+		regado = _llueve_encima()
+		principal.mostrar_mensaje("You planted seeds. Water them every day (rain waters them too): %d days to harvest" % DIAS_COSECHA, 3.5)
+	elif listo():
+		var verduras := randi_range(COSECHA[0], COSECHA[1])
+		var semillas := randi_range(SEMILLAS_VUELTA[0], SEMILLAS_VUELTA[1])
+		principal.soltar_en_suelo("g", verduras - principal.recoger("g", verduras))
+		principal.soltar_en_suelo("s", semillas - principal.recoger("s", semillas))
+		plantado = false
+		crecimiento = 0
+		regado = false
+		dias_sin_agua = 0
+		principal.mostrar_mensaje("Harvest! +%d vegetables, +%d seeds" % [verduras, semillas], 3.0)
+	elif not regado:
+		var agua: String = DatosObjetos.OBJETOS["a"]["nombre"]
+		if principal.mochila.cantidad(agua) < 1:
+			principal.mostrar_mensaje("You need water to water the plants (or wait for the rain)", 3.0)
+			return
+		principal.mochila.quitar(agua, 1)
+		regado = true
+		dias_sin_agua = 0
+		principal.mostrar_mensaje("You watered the plants. They grow tonight (day %d of %d)" % [crecimiento + 1, DIAS_COSECHA], 3.0)
+	else:
+		principal.mostrar_mensaje("Already watered today. Come back tomorrow (day %d of %d)" % [crecimiento + 1, DIAS_COSECHA], 2.5)
+	_dibujar_cultivo()
+
+
+## Se llama a medianoche. Devuelve "creció", "listo", "seco" o "" (nada).
+func pasar_dia() -> String:
+	if not plantado or listo():
+		return ""
+	var que := ""
+	if regado:
+		crecimiento += 1
+		dias_sin_agua = 0
+		que = "listo" if listo() else "creció"
+	else:
+		dias_sin_agua += 1
+		if dias_sin_agua >= DIAS_SECA:
+			plantado = false
+			crecimiento = 0
+			dias_sin_agua = 0
+			que = "seco"
+	regado = false
+	_dibujar_cultivo()
+	return que
+
+
+## ¿Está lloviendo sobre el huerto? (fuera y sin techo encima)
+func _llueve_encima() -> bool:
+	if mundo == null or mundo.clima == null or nivel < -1.0:
+		return false
+	return mundo.clima.valor("lluvia") >= LLUVIA_RIEGA and not mundo._techado(casilla)
+
+
+## Si llueve, el huerto se riega solo (se mira cada 2 segundos).
+func _mirar_lluvia(delta: float) -> void:
+	_espera_lluvia -= delta
+	if _espera_lluvia > 0.0:
+		return
+	_espera_lluvia = 2.0
+	if plantado and not regado and not listo() and _llueve_encima():
+		regado = true
+		dias_sin_agua = 0
+		_dibujar_cultivo()
+
+
+func cultivo_guardar() -> Dictionary:
+	if pieza != "huerto" or not plantado:
+		return {}
+	return {"crecimiento": crecimiento, "regado": regado, "sin_agua": dias_sin_agua}
+
+
+func cultivo_cargar(d: Dictionary) -> void:
+	plantado = true
+	crecimiento = int(d.get("crecimiento", 0))
+	regado = bool(d.get("regado", false))
+	dias_sin_agua = int(d.get("sin_agua", 0))
+	_dibujar_cultivo()
+
+
+## Dibuja la tierra mojada y las plantas según lo que han crecido:
+## brotes → matas pequeñas → matas grandes → con tomates rojos (lista para cosechar).
+## Si llevan días sin agua, se ven más amarillas.
+func _dibujar_cultivo() -> void:
+	if dibujo == null:
+		return
+	if cultivo:
+		cultivo.queue_free()
+	cultivo = Node3D.new()
+	cultivo.name = "Cultivo"
+	dibujo.add_child(cultivo)
+	if regado:  # tierra oscura y brillante
+		var mojada := Atrezo.color(Color(0.16, 0.11, 0.07), 0.35)
+		Atrezo.caja(cultivo, Vector3(0.84, 0.01, 0.84), Vector3(0, 0.185, 0), mojada)
+	if not plantado:
+		return
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = casilla.x * 13 + casilla.y * 7
+	var verde := Atrezo.color(Color(0.3, 0.6, 0.2).lerp(Color(0.62, 0.55, 0.22), clampf(dias_sin_agua / float(DIAS_SECA), 0.0, 1.0)), 0.8)
+	var tallo := Atrezo.color(Color(0.25, 0.45, 0.15), 0.8)
+	var rojo := Atrezo.color(Color(0.85, 0.15, 0.1), 0.35)
+	var tamano: float = [0.35, 0.6, 0.85, 1.0][mini(crecimiento, 3)]
+	for fila in [-0.2, 0.2]:
+		for col in [-0.27, 0.0, 0.27]:
+			var mata := Node3D.new()
+			mata.position = Vector3(col + rnd.randf_range(-0.03, 0.03), 0.2, fila + rnd.randf_range(-0.03, 0.03))
+			mata.rotation.y = rnd.randf() * TAU
+			mata.scale = Vector3.ONE * tamano * rnd.randf_range(0.85, 1.1)
+			cultivo.add_child(mata)
+			Atrezo.cilindro(mata, 0.012, 0.018, 0.3, Vector3(0, 0.15, 0), tallo, Vector3.ZERO, 5)
+			for k in 4:  # hojas
+				var a := k * TAU / 4.0 + 0.4
+				var h := Atrezo.esfera(mata, 0.07, Vector3(cos(a) * 0.08, 0.12 + k * 0.05, sin(a) * 0.08), verde, Vector3(1.4, 0.35, 0.8))
+				h.rotation.y = -a
+			Atrezo.esfera(mata, 0.06, Vector3(0, 0.32, 0), verde, Vector3(1, 0.7, 1))
+			if listo():  # tomates
+				for k in 3:
+					var a := k * TAU / 3.0 + rnd.randf()
+					Atrezo.esfera(mata, 0.045, Vector3(cos(a) * 0.07, 0.15 + rnd.randf() * 0.12, sin(a) * 0.07), rojo)
 
 
 func _actualizar_barra() -> void:
@@ -449,6 +678,28 @@ static func dibujar(padre: Node3D, p_pieza: String, material: Material = null, s
 			Atrezo.caja(padre, Vector3(0.96, 0.1, 0.82), Vector3(0, 0.38, 0), tela)
 			Atrezo.caja(padre, Vector3(0.55, 0.06, 0.84), Vector3(0.18, 0.45, 0), manta, Vector3(0, 0, 0.05))
 			Atrezo.caja(padre, Vector3(0.22, 0.1, 0.5), Vector3(-0.36, 0.47, 0), tela)
+		"almacen":
+			# Arcón grande de tablas con flejes de hierro, tapa con asas y unos sacos encima (PS-05)
+			for i in 4:
+				Atrezo.caja(padre, Vector3(0.96, 0.17, 0.7), Vector3(0, 0.09 + i * 0.165, 0), _tabla(rnd, material, i % 2 == 0))
+			Atrezo.caja(padre, Vector3(1.0, 0.08, 0.74), Vector3(0, 0.72, 0), oscura)  # tapa
+			for x in [-0.36, 0.36]:
+				Atrezo.caja(padre, Vector3(0.05, 0.78, 0.76), Vector3(x, 0.38, 0), hierro)  # flejes
+				Atrezo.cilindro(padre, 0.015, 0.015, 0.14, Vector3(x, 0.5, 0.39), metal, Vector3(0, 0, PI / 2), 6)  # asas
+			Atrezo.caja(padre, Vector3(0.1, 0.12, 0.03), Vector3(0, 0.62, 0.38), hierro)  # cierre
+			var saco: Material = material if material else Atrezo.mat("tela", Color(0.72, 0.62, 0.45), 1.0)
+			Atrezo.esfera(padre, 0.17, Vector3(-0.2, 0.84, 0.0), saco, Vector3(1.3, 0.7, 1.0))
+			Atrezo.caja(padre, Vector3(0.22, 0.14, 0.18), Vector3(0.22, 0.83, 0.05), oscura, Vector3(0, 0.3, 0))  # cajita
+		"huerto":
+			# Bancal: marco de tablas bajas lleno de tierra con surcos (las plantas van aparte: _dibujar_cultivo)
+			for z in [-0.46, 0.46]:
+				Atrezo.caja(padre, Vector3(1.0, 0.2, 0.07), Vector3(0, 0.1, z), _tabla(rnd, material, false))
+			for x in [-0.46, 0.46]:
+				Atrezo.caja(padre, Vector3(0.07, 0.2, 0.86), Vector3(x, 0.1, 0), _tabla(rnd, material, false))
+			var tierra: Material = material if material else Atrezo.color(Color(0.3, 0.21, 0.13), 0.95)
+			Atrezo.caja(padre, Vector3(0.86, 0.17, 0.86), Vector3(0, 0.09, 0), tierra)
+			for z in [-0.2, 0.2]:  # surcos
+				Atrezo.cilindro(padre, 0.045, 0.045, 0.8, Vector3(0, 0.18, z), tierra, Vector3(0, 0, PI / 2), 6)
 		"escotilla":
 			# Marco de tablas y trampilla de chapa con asa
 			for z in [-0.48, 0.48]:

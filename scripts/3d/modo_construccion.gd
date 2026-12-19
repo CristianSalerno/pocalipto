@@ -1,9 +1,15 @@
 extends Node3D
 ## MODO CONSTRUCCIÓN (tecla B)
-## Se construye en la casilla que hay justo delante del personaje, hacia donde mira.
+## Se construye en la casilla que señalas con el ratón (hasta ALCANCE metros de ti); con el mando,
+## o si no usas el ratón, en la casilla que hay justo delante del personaje. En primera persona,
+## donde miras.
 ## Se ve una cuadrícula en el suelo y la pieza en transparente:
 ## verde si se puede poner ahí, roja si no (y abajo se explica por qué).
 ## Teclas: E o Intro = colocar · R = girar · Q = cambiar de pieza · B = salir.
+## Las paredes (vallas, muros, chapa) se colocan solas en la buena dirección: si a los lados
+## hay otras paredes, se unen con ellas, y si hay una a un lado y otra delante o detrás,
+## se pone en forma de L para cerrar la esquina. Con R se elige a mano:
+## automática → recta ─ → recta │ → esquinas └ ┌ ┐ ┘ → automática...
 ## Sobre una pieza tuya: E = desmontarla (recuperas materiales) · R = repararla si está dañada.
 ## Sobre un mueble de casa (armario, cama, sofá...): E = desmontarlo para sacar materiales.
 ## Tardas unos segundos, haces ruido (los infectados lo oyen) y si te mueves, paras.
@@ -23,7 +29,12 @@ var activo := false
 var libre := false  # modo libre (tecla O): desde arriba con el ratón, ver scripts/3d/modo_libre.gd
 var modo_libre: Node3D
 var indice_pieza := 0
-var girada := false  # R: la pieza gira 90 grados
+var giro := 0  # R: 0 = automático; paredes: 1 = recta ─, 2 = recta │, 3..6 = esquinas · otras piezas: 1 = girada
+const ALCANCE := 4.5  # metros hasta donde llega el ratón (o la mirada en primera persona)
+const NOMBRES_GIRO := ["automatic", "straight ─", "straight │", "corner └", "corner ┌", "corner ┐", "corner ┘"]
+var _x := true  # cómo quedaría la pieza (lo calcula _actualizar)
+var _esquina := -1
+var _usa_raton := false  # true desde que mueves el ratón; false si usas el mando
 var casilla := Vector2i.ZERO  # donde se pondría la pieza
 var problema := ""  # "" si se puede construir, o el motivo por el que no
 var pieza_debajo: Node3D = null  # pieza tuya en la casilla (para desmontarla)
@@ -115,7 +126,7 @@ func datos_pieza() -> Dictionary:
 func entrar() -> void:
 	activo = true
 	visible = true
-	girada = false
+	giro = 0
 	_actualizar()
 
 
@@ -158,8 +169,10 @@ func actualizar(delta: float) -> void:
 	if Input.is_action_just_pressed("construir_girar"):
 		if pieza_debajo:
 			reparar(pieza_debajo)
+		elif datos_pieza().get("esquina", false):
+			giro = (giro + 1) % NOMBRES_GIRO.size()
 		else:
-			girada = not girada
+			giro = (giro + 1) % 2
 	_actualizar()
 	if Input.is_action_just_pressed("interactuar") or Input.is_action_just_pressed("construir_colocar"):
 		if pieza_debajo:
@@ -181,15 +194,20 @@ func _actualizar() -> void:
 	var angulo: float = mundo.jugador.mirando
 	var cuarto := posmod(roundi(angulo / (PI / 2.0)), 4)
 	var dir: Vector2i = [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 0)][cuarto]
-	casilla = Vector2i(floori(j.x), floori(j.z)) + dir
-	# La pieza se pone atravesada delante de ti; con R se gira.
-	# Las barricadas siguen la puerta.
-	var a_lo_largo_x := (dir.y != 0) != girada
 	var y: float = mundo.jugador.suelo_y
+	casilla = Vector2i(floori(j.x), floori(j.z)) + dir
+	var apuntada := _casilla_apuntada(y)
+	if apuntada != Vector2i(-99999, -99999):
+		casilla = apuntada
+		var hacia := Vector2(casilla.x + 0.5 - j.x, casilla.y + 0.5 - j.z)
+		if hacia.length() > 0.3:  # la pieza se pone "atravesada" según desde dónde la miras
+			dir = Vector2i(signi(roundi(hacia.x)), 0) if absf(hacia.x) > absf(hacia.y) else Vector2i(0, signi(roundi(hacia.y)))
 	var abajo := bajo_tierra()
+	_calcular_forma(dir, y)
 	var hueco: Node3D = null if abajo else _hueco_en(casilla)
 	if hueco and datos_pieza().get("solo_en_puertas", false):
-		a_lo_largo_x = hueco.horizontal
+		_x = hueco.horizontal
+		_esquina = -1
 
 	pieza_debajo = null
 	for p in get_tree().get_nodes_in_group("construcciones"):
@@ -213,42 +231,132 @@ func _actualizar() -> void:
 	mat_cuadricula.set_shader_parameter("color_linea", Color(1, 1, 1, 1) if problema == "" else Color(1, 0.6, 0.5, 1))
 
 	var en_ventana := not abajo and mundo.ventana_en(casilla) != null
-	var clave := pieza_actual() + ("_ventana" if en_ventana else "")
+	var clave := pieza_actual() + ("_ventana" if en_ventana else "") + "_%d" % _esquina
 	if pieza_dibujada != clave:
 		for hijo in fantasma.get_children():
 			hijo.queue_free()
-		Construccion.dibujar(fantasma, pieza_actual(), mat_fantasma, 0, en_ventana)
+		Construccion.dibujar_forma(fantasma, pieza_actual(), _esquina, mat_fantasma, 0, en_ventana)
 		pieza_dibujada = clave
 	fantasma.visible = pieza_debajo == null and mueble_debajo == null and coche_debajo == null
 	fantasma.global_position = centro
-	fantasma.rotation.y = 0.0 if a_lo_largo_x else PI / 2.0
+	fantasma.rotation.y = 0.0 if _x or _esquina >= 0 else PI / 2.0
 	mat_fantasma.albedo_color = COLOR_BIEN if problema == "" else COLOR_MAL
 
 	mundo.hud.poner_construccion(_texto_panel())
 
 
+## La casilla que señalas: con el ratón (vista de arriba) o con la mirada (primera persona).
+## Devuelve (-99999, -99999) si no señalas nada cerca (entonces vale la de delante de ti).
+func _casilla_apuntada(y: float) -> Vector2i:
+	var nada := Vector2i(-99999, -99999)
+	var cam: Camera3D = mundo.camara
+	if cam == null or mundo.get("coche_actual") != null:
+		return nada
+	var desde: Vector3
+	var rayo: Vector3
+	if mundo.primera_persona:
+		desde = cam.global_position
+		rayo = -cam.global_basis.z
+	elif _usa_raton:
+		var raton := get_viewport().get_mouse_position()
+		if not get_viewport().get_visible_rect().has_point(raton):
+			return nada
+		desde = cam.project_ray_origin(raton)
+		rayo = cam.project_ray_normal(raton)
+	else:
+		return nada
+	if rayo.y > -0.02:
+		return nada  # mira al cielo
+	var punto := desde + rayo * ((y - desde.y) / rayo.y)
+	var j: Vector3 = mundo.jugador.global_position
+	if Vector2(punto.x - j.x, punto.z - j.z).length() > ALCANCE:
+		return nada
+	return Vector2i(floori(punto.x), floori(punto.z))
+
+
+## Cómo queda la pieza (recta en X, recta en Z o esquina) según R y las paredes de al lado.
+func _calcular_forma(dir: Vector2i, y: float) -> void:
+	_esquina = -1
+	var atravesada := dir.y != 0  # por defecto, de lado a lado delante de ti
+	if not datos_pieza().get("esquina", false):
+		_x = atravesada != (giro == 1)
+		return
+	match giro:
+		1:
+			_x = true
+			return
+		2:
+			_x = false
+			return
+		3, 4, 5, 6:
+			_esquina = [0, 1, 2, 3][giro - 3]  # └ ┌ ┐ ┘ = norte-este, este-sur, sur-oeste, oeste-norte
+			_x = true
+			return
+	# Automático: mira qué paredes de al lado llegan hasta esta casilla
+	var une := []
+	for d in [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]:
+		var c: Vector2i = casilla + d
+		var vecina: Node3D = mundo.construccion_en(c, y)
+		if vecina and _es_pared(vecina) and vecina.llega_a(-d):
+			une.append(d)
+		elif y > -1.0 and mundo.rejilla.is_in_boundsv(c) and mundo._letra(c.x, c.y) in "#O":
+			une.append(d)  # la pared de una casa
+	var en_x := une.filter(func(d): return d.y == 0)
+	var en_z := une.filter(func(d): return d.x == 0)
+	if en_x.size() == 1 and en_z.size() == 1:
+		for k in Construccion.BRAZOS.size():
+			if en_x[0] in Construccion.BRAZOS[k] and en_z[0] in Construccion.BRAZOS[k]:
+				_esquina = k
+		_x = true
+	elif not en_x.is_empty() and en_z.is_empty():
+		_x = true
+	elif not en_z.is_empty() and en_x.is_empty():
+		_x = false
+	else:
+		_x = atravesada
+
+
+func _es_pared(p: Node3D) -> bool:
+	return DatosConstrucciones.PIEZAS[p.pieza].get("esquina", false) or p.pieza in ["puerta", "hormigon", "puerta_blindada"]
+
+
+func _input(evento: InputEvent) -> void:
+	if evento is InputEventMouseMotion and evento.relative.length() > 1.5:
+		_usa_raton = true
+	elif evento is InputEventJoypadMotion and absf(evento.axis_value) > 0.5:
+		_usa_raton = false
+	elif evento is InputEventJoypadButton:
+		_usa_raton = false
+
+
 func _texto_panel() -> String:
 	var datos := datos_pieza()
-	var linea1 := "CONSTRUIR: %s  (%s)" % [datos["nombre"], _texto_coste(datos["coste"])]
+	var linea1 := "BUILD: %s  (%s)" % [datos["nombre"], _texto_coste(datos["coste"])]
 	if datos["coste"].is_empty():
-		linea1 = "CONSTRUIR: %s" % datos["nombre"]
+		linea1 = "BUILD: %s" % datos["nombre"]
 	if datos.has("herramienta"):
-		linea1 += "  ·  hace falta %s" % String(DatosObjetos.OBJETOS[datos["herramienta"]]["nombre"]).to_lower()
+		linea1 += "  ·  needs %s" % String(DatosObjetos.OBJETOS[datos["herramienta"]]["nombre"]).to_lower()
 	if bajo_tierra():
-		linea1 = "BÚNKER · " + linea1
+		linea1 = "BUNKER · " + linea1
 	var linea2: String = datos["descripcion"]
 	if pieza_debajo:
 		var suya: Dictionary = DatosConstrucciones.PIEZAS[pieza_debajo.pieza]
-		linea2 = "E: desmontar %s (recuperas %s)" % [suya["nombre"].to_lower(), _texto_coste(_devolucion(pieza_debajo), false)]
+		linea2 = "E: dismantle %s (you get back %s)" % [suya["nombre"].to_lower(), _texto_coste(_devolucion(pieza_debajo), false)]
+		if pieza_debajo.has_meta("refugio"):
+			linea2 += "  ·  It belongs to %s: stealing!" % pieza_debajo.get_meta("refugio").dueno_nombre
 		if pieza_debajo.danada():
-			linea2 = "Vida: %d / %d   ·   R: reparar (%s)   ·   %s" % [ceili(pieza_debajo.salud), int(pieza_debajo.salud_max), _texto_coste(suya["reparar"]), linea2]
+			linea2 = "Health: %d / %d   ·   R: repair (%s)   ·   %s" % [ceili(pieza_debajo.salud), int(pieza_debajo.salud_max), _texto_coste(suya["reparar"]), linea2]
 	elif coche_debajo:
 		linea2 = _texto_coche(coche_debajo)
 	elif mueble_debajo:
 		linea2 = _texto_mueble(mueble_debajo)
 	elif problema != "":
 		linea2 = problema
-	var linea3 := "E / Intro: colocar   ·   R: girar   ·   Q: otra pieza   ·   O: modo libre (desde arriba)   ·   B: salir"
+	var forma := ""
+	if datos.get("esquina", false):
+		forma = " (%s)" % NOMBRES_GIRO[giro]
+	var donde := "mouse: where   ·   " if _usa_raton and not mundo.primera_persona else ""
+	var linea3 := donde + "E / Enter: place   ·   R: rotate%s   ·   Q: next piece   ·   O: free mode   ·   B: exit" % forma
 	return linea1 + "\n" + linea2 + "\n" + linea3
 
 
@@ -257,15 +365,15 @@ func _texto_panel() -> String:
 func _texto_coche(coche: Node3D) -> String:
 	var nivel: int = coche.blindaje
 	if nivel >= DatosConstrucciones.BLINDAJE.size():
-		return "Coche blindado del todo. Listo para la carretera."
+		return "Car fully armoured. Ready for the road."
 	var b: Dictionary = DatosConstrucciones.BLINDAJE[nivel]
-	return "E: blindar el coche con %s (%s) · %s" % [b["nombre"], _texto_coste(b["coste"]), b["descripcion"]]
+	return "E: armour the car with %s (%s) · %s" % [b["nombre"], _texto_coste(b["coste"]), b["descripcion"]]
 
 
 func _blindar(coche: Node3D) -> void:
 	var nivel: int = coche.blindaje
 	if nivel >= DatosConstrucciones.BLINDAJE.size():
-		mundo.mostrar_mensaje("Ya no se puede blindar más", 1.5)
+		mundo.mostrar_mensaje("It can't be armoured any further", 1.5)
 		return
 	var coste: Dictionary = DatosConstrucciones.BLINDAJE[nivel]["coste"]
 	var falta := []
@@ -274,13 +382,13 @@ func _blindar(coche: Node3D) -> void:
 		if mundo.mochila.cantidad(nombre) < coste[tipo]:
 			falta.append("%d %s" % [coste[tipo] - mundo.mochila.cantidad(nombre), nombre.to_lower()])
 	if not falta.is_empty():
-		mundo.mostrar_mensaje("Para blindarlo te falta: " + ", ".join(falta), 2.0)
+		mundo.mostrar_mensaje("To armour it you need: " + ", ".join(falta), 2.0)
 		return
 	for tipo in coste:
 		mundo.mochila.quitar(DatosObjetos.OBJETOS[tipo]["nombre"], coste[tipo])
 	coche.blindar(nivel + 1)
 	Construccion3D.astillas(mundo, coche.global_position + Vector3(0, 0.8, 0))
-	mundo.mostrar_mensaje("Coche blindado: " + DatosConstrucciones.BLINDAJE[nivel]["nombre"], 2.0)
+	mundo.mostrar_mensaje("Car armoured: " + DatosConstrucciones.BLINDAJE[nivel]["nombre"], 2.0)
 
 
 # ---------------------------------------------------------------- desmontar muebles de la casa
@@ -288,14 +396,14 @@ func _blindar(coche: Node3D) -> void:
 func _texto_mueble(mueble: Node3D) -> String:
 	var datos: Dictionary = DatosMuebles.DESMONTAR[mueble.get_meta("letra")]
 	if mueble.get("registrado") == false:
-		return "%s: regístralo antes de desmontarlo (sal con B y pulsa E junto a él)" % datos["nombre"]
-	return "E: desmontar %s (tardas %d s y haces ruido · te da %s)" % [
+		return "%s: search it before dismantling it (exit with B and press E next to it)" % datos["nombre"]
+	return "E: dismantle %s (takes %d s and makes noise · gives %s)" % [
 		String(datos["nombre"]).to_lower(), int(datos["segundos"]), _texto_coste(datos["da"], false)]
 
 
 func _empezar_a_desmontar(mueble: Node3D) -> void:
 	if mueble.get("registrado") == false:
-		mundo.mostrar_mensaje("Regístralo antes de desmontarlo", 1.5)
+		mundo.mostrar_mensaje("Search it before dismantling it", 1.5)
 		return
 	desmontando = mueble
 	progreso = 0.0
@@ -306,7 +414,7 @@ func _seguir_desmontando(delta: float) -> void:
 	var datos: Dictionary = DatosMuebles.DESMONTAR[desmontando.get_meta("letra")]
 	var plano := Vector2(mundo.jugador.velocity.x, mundo.jugador.velocity.z)
 	if plano.length() > 0.5 or not is_instance_valid(desmontando):
-		_parar_de_desmontar("Has dejado de desmontar")
+		_parar_de_desmontar("You stopped dismantling")
 		return
 	progreso += delta
 	espera_martillazo -= delta
@@ -318,9 +426,9 @@ func _seguir_desmontando(delta: float) -> void:
 		Construccion3D.astillas(mundo, p)
 	var total: float = datos["segundos"]
 	var lineas := [
-		"DESMONTANDO: %s" % datos["nombre"],
+		"DISMANTLING: %s" % datos["nombre"],
 		_barra_texto(progreso / total) + "  %d%%" % int(100.0 * progreso / total),
-		"Muévete para parar",
+		"Move to stop",
 	]
 	mundo.hud.poner_construccion("\n".join(lineas))
 	if progreso >= total:
@@ -349,7 +457,7 @@ func _texto_coste(coste: Dictionary, con_lo_que_tienes := true) -> String:
 		var nombre: String = DatosObjetos.OBJETOS[tipo]["nombre"]
 		var texto := "%d %s" % [coste[tipo], nombre.to_lower()]
 		if con_lo_que_tienes:
-			texto += ", tienes %d" % mundo.mochila.cantidad(nombre)
+			texto += ", you have %d" % mundo.mochila.cantidad(nombre)
 		partes.append(texto)
 	return " · ".join(partes)
 
@@ -360,35 +468,35 @@ func _motivo_no_se_puede() -> String:
 	if datos.has("herramienta"):
 		var herramienta: String = DatosObjetos.OBJETOS[datos["herramienta"]]["nombre"]
 		if mundo.mochila.cantidad(herramienta) < 1:
-			return "Necesitas una %s (se hace en la mesa de trabajo)" % herramienta.to_lower()
+			return "You need a %s (craft it at the workbench)" % herramienta.to_lower()
 	if bajo_tierra():
 		return _motivo_bajo_tierra()
 	if datos.get("donde", "") == "bunker":
-		return "Eso solo se puede hacer bajo tierra, en el búnker"
+		return "That can only be done underground, in the bunker"
 	# Se puede construir en todo el mundo (no solo en el barrio), menos en el agua y en el límite
 	var en_barrio: bool = mundo.rejilla.is_in_boundsv(casilla)
 	var mg: Node = mundo.mundo_grande
 	if not en_barrio:
 		if mg == null:
-			return "Ahí no se puede construir: es el borde del mapa"
+			return "You can't build there: it's the edge of the map"
 		if absf(casilla.x + 0.5 - mg.centro.x) > mg.MEDIO_MUNDO - 3.0 or absf(casilla.y + 0.5 - mg.centro.z) > mg.MEDIO_MUNDO - 3.0:
-			return "Ahí no se puede construir: es el borde del mundo"
+			return "You can't build there: it's the edge of the world"
 		if mg.bioma(casilla.x + 0.5, casilla.y + 0.5) == "lago":
-			return "Ahí no se puede construir: es agua"
+			return "You can't build there: it's water"
 	var puerta: Node3D = mundo.puerta_en(casilla)
 	var ventana: Node3D = mundo.ventana_en(casilla)
 	if datos_pieza().get("solo_en_puertas", false):
 		if puerta == null and ventana == null:
-			return "La barricada va en una puerta o una ventana: ponte delante de una"
+			return "Barricades go on a door or a window: stand in front of one"
 		if puerta and puerta.abierta and not puerta.rota:  # en el hueco de una puerta rota sí se puede
-			return "Cierra la puerta para poder atrancarla"
+			return "Close the door to barricade it"
 		return _motivo_faltan_materiales()
 	if (puerta or ventana) and pieza_actual() == "escotilla":
-		return "La entrada del búnker no puede ir en una puerta"
+		return "The bunker entrance can't go on a door"
 	if puerta or ventana:
-		return "En puertas y ventanas solo se puede poner una barricada (Q para elegirla)"
+		return "Only a barricade can go on doors and windows (Q to select it)"
 	if mundo._letra(casilla.x, casilla.y) in NO_SE_CONSTRUYE or (en_barrio and mundo.rejilla.is_point_solid(casilla)):
-		return "Ahí no se puede construir: ya hay algo"
+		return "You can't build there: something's already there"
 	# ¿Hay alguien o algo encima? (tú, un infectado, un coche, un mueble...)
 	var forma := PhysicsShapeQueryParameters3D.new()
 	var caja := BoxShape3D.new()
@@ -396,17 +504,17 @@ func _motivo_no_se_puede() -> String:
 	forma.shape = caja
 	forma.transform = Transform3D(Basis(), Vector3(casilla.x + 0.5, 0.7, casilla.y + 0.5))
 	if not mundo.get_world_3d().direct_space_state.intersect_shape(forma, 1).is_empty():
-		return "Ahí no se puede construir: hay algo en medio"
+		return "You can't build there: something's in the way"
 	for cosa in get_tree().get_nodes_in_group("interactuables"):
 		var p: Vector3 = cosa.global_position
 		if floori(p.x) == casilla.x and floori(p.z) == casilla.y and absf(p.y) < 3.0:
-			return "Ahí no se puede construir: hay algo en el suelo"
+			return "You can't build there: there's something on the ground"
 	if pieza_actual() == "escotilla":
 		# Debajo no puede haber otro búnker justo pegado (la escalera iría en medio de una sala)
 		for dy in range(-1, 2):
 			for dx in range(-1, 2):
 				if mundo.bunker.esta_excavada(casilla + Vector2i(dx, dy)) and mundo.construccion_en(casilla + Vector2i(dx, dy), mundo.bunker.PROFUNDIDAD) != null:
-					return "Justo debajo hay algo construido en tu búnker"
+					return "There's something built right below, in your bunker"
 	return _motivo_faltan_materiales()
 
 
@@ -418,24 +526,24 @@ func _motivo_bajo_tierra() -> String:
 		return motivo if motivo != "" else _motivo_faltan_materiales()
 	if pieza_actual() == "revestir":
 		if not bunker.esta_excavada(casilla):
-			return "Ahí hay tierra: primero cávalo"
+			return "That's solid earth: dig it first"
 		if bunker.esta_revestida(casilla):
-			return "Esta casilla ya es de hormigón"
+			return "This tile is already concrete"
 		return _motivo_faltan_materiales()
 	if not bunker.esta_excavada(casilla):
-		return "Ahí hay tierra: primero cávalo (Q hasta «Cavar»)"
+		return "That's solid earth: dig it first (Q until «Dig»)"
 	if datos_pieza().get("donde", "") == "fuera":
-		return "Eso no se puede poner bajo tierra"
+		return "That can't go underground"
 	for e in bunker.entradas:
 		if is_instance_valid(e) and e.casilla == casilla:
-			return "Ahí está la escalera"
+			return "The ladder is there"
 	var forma := PhysicsShapeQueryParameters3D.new()
 	var caja := BoxShape3D.new()
 	caja.size = Vector3(0.9, 1.0, 0.9)
 	forma.shape = caja
 	forma.transform = Transform3D(Basis(), Vector3(casilla.x + 0.5, bunker.PROFUNDIDAD + 0.7, casilla.y + 0.5))
 	if not mundo.get_world_3d().direct_space_state.intersect_shape(forma, 1).is_empty():
-		return "Ahí no se puede construir: hay algo en medio"
+		return "You can't build there: something's in the way"
 	return _motivo_faltan_materiales()
 
 
@@ -448,7 +556,7 @@ func _motivo_faltan_materiales() -> String:
 		if tengo < coste[tipo]:
 			falta.append("%d %s" % [coste[tipo] - tengo, nombre.to_lower()])
 	if not falta.is_empty():
-		return "Te falta: " + ", ".join(falta)
+		return "You need: " + ", ".join(falta)
 	return ""
 
 
@@ -457,24 +565,29 @@ func colocar() -> void:
 	var pieza := pieza_actual()
 	var donde := casilla
 	var nivel: float = mundo.jugador.suelo_y
-	var a_lo_largo_x := is_equal_approx(fantasma.rotation.y, 0.0)
+	var a_lo_largo_x := _x
+	var esquina := _esquina
+	if Red.activa() and pieza in ["escotilla", "cavar", "revestir"]:
+		mundo.mostrar_mensaje("The bunker doesn't work in online games yet", 2.0)
+		return
 	var hacer := func() -> void:
 		var coste: Dictionary = datos["coste"]
 		for tipo in coste:
 			if mundo.mochila.cantidad(DatosObjetos.OBJETOS[tipo]["nombre"]) < coste[tipo]:
-				mundo.mostrar_mensaje("Te faltan materiales", 1.5)
+				mundo.mostrar_mensaje("You're missing materials", 1.5)
 				return
 		for tipo in coste:
 			mundo.mochila.quitar(DatosObjetos.OBJETOS[tipo]["nombre"], coste[tipo])
 		if pieza == "cavar":
 			mundo.bunker.cavar(donde)
-			mundo.mostrar_mensaje("Has cavado un metro más de búnker", 1.2)
+			mundo.mostrar_mensaje("You dug one more metre of bunker", 1.2)
 		elif pieza == "revestir":
 			mundo.bunker.revestir_varias([donde])
-			mundo.mostrar_mensaje("Casilla revestida de hormigón", 1.2)
+			mundo.mostrar_mensaje("Tile lined with concrete", 1.2)
 		else:
-			mundo.crear_construccion(pieza, donde, a_lo_largo_x, 0.0, nivel)
-			mundo.mostrar_mensaje("Has construido: " + String(datos["nombre"]).to_lower(), 1.2)
+			mundo.avisar_techo = true
+			mundo.crear_construccion(pieza, donde, a_lo_largo_x, 0.0, nivel, esquina)
+			mundo.mostrar_mensaje("You built: " + String(datos["nombre"]).to_lower(), 1.2)
 		if datos.has("segundos") and not activo:
 			entrar()  # vuelves al modo construcción para seguir cavando
 		elif activo:
@@ -486,7 +599,7 @@ func colocar() -> void:
 		# Lleva un rato: se hace como talar (barra de progreso, ruido, si te mueves paras)
 		var marca: Node3D = mundo.bunker.marca
 		marca.global_position = Vector3(donde.x + 0.5, nivel, donde.y + 0.5)
-		var titulo := "CAVANDO" if pieza == "cavar" else "CONSTRUYENDO: " + String(datos["nombre"]).to_upper()
+		var titulo := "DIGGING" if pieza == "cavar" else "BUILDING: " + String(datos["nombre"]).to_upper()
 		mundo.empezar_tarea(marca, titulo, float(datos["segundos"]), hacer)
 	else:
 		hacer.call()
@@ -505,17 +618,17 @@ func _devolucion(p: Node3D) -> Dictionary:
 func reparar(p: Node3D) -> void:
 	var datos: Dictionary = DatosConstrucciones.PIEZAS[p.pieza]
 	if not p.danada():
-		mundo.mostrar_mensaje("No le hace falta: está entera", 1.2)
+		mundo.mostrar_mensaje("It doesn't need it: it's intact", 1.2)
 		return
 	var coste: Dictionary = datos["reparar"]
 	for tipo in coste:
 		if mundo.mochila.cantidad(DatosObjetos.OBJETOS[tipo]["nombre"]) < coste[tipo]:
-			mundo.mostrar_mensaje("Para repararla necesitas " + _texto_coste(coste, false), 1.8)
+			mundo.mostrar_mensaje("To repair it you need " + _texto_coste(coste, false), 1.8)
 			return
 	for tipo in coste:
 		mundo.mochila.quitar(DatosObjetos.OBJETOS[tipo]["nombre"], coste[tipo])
 	p.reparar()
-	mundo.mostrar_mensaje("Has reparado: " + datos["nombre"].to_lower(), 1.2)
+	mundo.mostrar_mensaje("You repaired: " + datos["nombre"].to_lower(), 1.2)
 
 
 ## Quita una pieza y devuelve sus materiales (si no caben, caen al suelo).
@@ -527,4 +640,6 @@ func desmontar(p: Node3D) -> void:
 		if metidos < coste[tipo]:
 			mundo.soltar_en_suelo(tipo, coste[tipo] - metidos)
 	mundo.quitar_construccion(p)
-	mundo.mostrar_mensaje("Has desmontado: " + datos["nombre"].to_lower(), 1.2)
+	mundo.mostrar_mensaje("You dismantled: " + datos["nombre"].to_lower(), 1.2)
+	if p.has_meta("refugio") and is_instance_valid(p.get_meta("refugio")):
+		p.get_meta("refugio").pieza_quitada(p)  # P3-51: era del refugio de alguien (es robar)

@@ -36,7 +36,7 @@ Capturas antes/después (se ve igual): `_capturas_rendimiento/`.
 - **Herramientas para medir** (`tools/rendimiento/`): `medir.gd` mide fps en una escena fija (noche/día), `medir_todo.sh` mide varias, `comparar.sh` compara dos copias del juego alternando las pruebas. Abren la ventana sin quitar el foco (`godot_quieto.sh`).
 
 **Cómo probarlo**
-- Opciones → Resolución: mueve el deslizador y mira el contador (F3).
+- Options → Resolution (el juego ahora está en inglés): mueve el deslizador y mira el contador (F3).
 - En la partida: F2 → baja hasta "Rendimiento" y prende/apaga cada mejora con E mirando los fps.
 - Medir: `tools/rendimiento/medir_todo.sh /tmp/medidas ajustes`
 
@@ -44,6 +44,293 @@ Capturas antes/después (se ve igual): `_capturas_rendimiento/`.
 - ¿Os parece bien FHD como resolución de fábrica? En un portátil Windows flojo quizá convenga 1600×900; en un PC potente se puede subir a QHD.
 - La luz rebotada (SSIL) se ha quitado por defecto. Si se echa de menos, se puede volver a poner en F2 y medir.
 - El trabajo de luces de la rama `experimento/iluminacion-noche` quedó guardado en esa rama (commit "WIP") sin mezclar aquí: cuando se junte, conviene volver a medir, porque añade niebla en los conos de luz.
+
+---
+
+## 2026-12-19 · P3-61 La cámara ya no gira con el volante
+- **Qué pasaba:** al conducir en primera persona, al girar el volante (A / D) la mirada también se iba hacia ese lado, como si giraras la cabeza.
+- **Qué cambió:** la mirada queda fija al frente del coche. Al pulsar A o D solo giran el volante y las manos; la vista solo cambia cuando el coche de verdad gira al avanzar. Lo mismo en la bici: gira el manillar, no la mirada.
+- Archivo: `scripts/3d/mundo_3d.gd` (`_colocar_camara` y `_camara_bici`).
+- Instalables de Mac, Windows y Linux rehechos con este cambio.
+- **Cómo probarlo:** subir a un coche (E), pulsar V y girar con A / D estando parado: la vista no se mueve.
+
+---
+
+## 2026-12-19 · P3-60 Ver fuera al conducir en primera persona
+- **Qué pasaba:** al conducir en primera persona (tecla V dentro del coche) el parabrisas era casi negro: era el mismo cristal oscuro que se ve desde fuera, y no se veía la calle.
+- **Qué cambió:** al ponerte al volante en primera persona, los cristales se vuelven casi transparentes, con un tinte muy leve. Si el coche está muy golpeado, se ven algo rajados pero se sigue viendo fuera. Desde fuera y en la vista de arriba los cristales siguen oscuros como antes.
+- Los faros alumbran más lejos (26 metros en vez de 16) y un poco más abiertos, para ver la carretera de noche.
+- Archivos: `scripts/3d/vehiculo_3d.gd` (`vista_interior()`) y `scripts/3d/mundo_3d.gd` (la llama al subir, bajar y cambiar de vista).
+- **Cómo probarlo:** subir a un coche (E), pulsar V y conducir. Probar también de noche.
+- **Probado:** Godot 4.7.2 con capturas de día y de noche desde el asiento. La prueba de la pala sigue bien.
+
+---
+
+## 2026-12-19 · P3-58 Jugar online con un código (fase 1)
+- **Qué cambió:** en el menú principal hay un botón nuevo, **Play online**. Una persona elige **Host a new game** (o **Host my saved game**), crea su personaje y entra. Arriba aparece el código para pasar a los demás (por ejemplo `60N00-J4R38`); también sale en el menú de pausa (Esc).
+- Las otras personas (hasta 4) pulsan **Play online**, escriben el código, pulsan **Join**, crean su personaje y entran en el mismo barrio.
+- Todos ven a los demás con el personaje que crearon y su nombre encima. Comparten los mismos infectados (los golpes de cualquiera cuentan), la misma hora, el mismo tiempo (lluvia, niebla...), lo que se construye o se quita, las puertas, los objetos del suelo y los muebles ya registrados. Cada uno tiene su propia mochila.
+- En online no se acaba la partida al caer: te levantas a los 8 segundos con media vida. La pausa no para el juego (los demás siguen). Solo quien monta la partida puede guardar, dormir y acelerar el tiempo.
+- **Todavía no en online (fase 2, P3-59):** supervivientes, grupos rivales, refugios, búnker, coches y bici, almacén compartido y huerto (se puede construir pero lo plantado no se comparte).
+- **Importante:** funciona en la **misma red** (mismo Wi-Fi o router). Por internet solo si quien monta abre el puerto **24680** (UDP) en su router. La primera vez el Mac o Windows puede preguntar si dejas que Pocalipto reciba conexiones: hay que decir que sí. Todos deben tener el mismo instalable.
+- Archivos nuevos: `scripts/red.gd` (la conexión, autoload `Red`), `scripts/3d/jugador_remoto.gd` (los otros jugadores) y `scripts/menus/ventana_online.gd` (la ventana). Se tocaron el mundo, los infectados, objetos, muebles, puertas, construcción, reloj, pausa y menú.
+- Juntado con el huerto (P4-01) de la otra sesión sin pisar nada.
+- **Cómo probarlo:** abrir el juego en dos ordenadores de la misma casa. En uno, Play online → Host a new game. En el otro, Play online → escribir el código → Join.
+- **Probado:** Godot 4.7.2, dos copias del juego a la vez en el mismo ordenador: el invitado entra en el mismo mapa, ve al anfitrión moverse, recibe los golpes de un infectado, mata un infectado del anfitrión, y los dos ven el muro y la valla que construye el otro. También probé caer y levantarse, el código y la ventana con un código mal escrito. Las pruebas de siempre (continuar partida, pala, ratón) siguen bien.
+
+---
+
+## 2026-12-19 · P4-01 Huerto: plantar, regar y cosechar
+- **Qué cambió:** hay una pieza nueva para construir, el **huerto** ("Vegetable patch"): un bancal de tablas lleno de tierra.
+  - **Construirlo:** tecla **B**, cambia de pieza con **Q** hasta "Vegetable patch" y ponlo fuera (no dentro del búnker). Cuesta **2 madera y 4 clavos** y hace falta llevar la **pala** (se cava 3 segundos).
+  - **Plantar:** **E** en el huerto con **semillas** ("Seeds", objeto nuevo) en la mochila. Gasta 1 sobre.
+  - **Regar:** **E** otra vez: gasta **1 agua**. Si **llueve** y el huerto no tiene techo encima, se riega solo. La tierra mojada se ve más oscura.
+  - **Crecer:** cada medianoche, si se regó ese día, crece un día. Con **3 días regados** salen tomates rojos y aparece el aviso "Your vegetables are ready to harvest!". Dormir en la cama también cuenta.
+  - **Cosechar:** **E** cuando tiene tomates: te da **3 a 5 verduras** ("Vegetables", objeto nuevo: se comen en el inventario y quitan hambre y un poco de sed) y te devuelve **1 o 2 sobres de semillas**, para volver a plantar.
+  - **Si se olvida regar:** las plantas se ponen amarillas y, con **3 días seguidos sin agua**, se secan y se pierden.
+  - Lo que hay plantado se **guarda** con la partida.
+- **Dónde salen semillas:** en armarios y cajoneras (a veces), **6 sobres en la casa de la granja** (también en partidas de antes) y los supervivientes las tienen para **intercambiar**. Las verduras también se pueden regalar o cambiar.
+- **Arreglo de paso:** al dormir en la cama no se avisaba de que empezaba un día nuevo (por eso el huerto no habría crecido); ahora sí.
+- **Para cambiar números:** al principio de `scripts/3d/construccion_3d.gd` (`DIAS_COSECHA`, `DIAS_SECA`, `COSECHA`, `SEMILLAS_VUELTA`, `LLUVIA_RIEGA`). El coste está en `datos/construcciones.gd` ("huerto") y lo que quitan las verduras en `datos/objetos.gd` ("g").
+- **Archivos:** cambiados `scripts/3d/construccion_3d.gd` (dibujo y lógica del huerto), `scripts/3d/mundo_3d.gd` (medianoche, guardar, semillas de la granja, dormir), `datos/objetos.gd`, `datos/construcciones.gd`, `datos/muebles.gd`, `scripts/3d/conversacion.gd`. Iconos nuevos: `assets/objetos/semillas.png` y `verduras.png` (hechos por nosotros, pixel art).
+- **Cómo probarlo rápido:**
+  1. ▶ y pulsa **F2** (menú de depuración) → materiales infinitos / todos los objetos (así tienes pala, semillas y agua).
+  2. Sal a la calle, **B**, **Q** hasta "Vegetable patch", ponlo y espera a que cave.
+  3. **E** para plantar, **E** para regar.
+  4. Mantén **T** (tiempo rápido) hasta pasar la medianoche y riega otra vez cada día (o duerme en una cama de campaña). Al tercer día, **E** para cosechar.
+- **Probado:** Godot 4.7.2; prueba automática: sin semillas no planta, planta, riega gastando agua, crece a medianoche y al dormir, se cosecha, se seca sin agua, la lluvia lo riega, y se guarda en la partida. Captura de 4 huertos en las 4 fases (brotes → matas → matas grandes → con tomates) y del inventario con los iconos nuevos.
+- **Dudas para Conie:**
+  - ¿Te parecen bien **3 días** para cosechar, o lo prefieres más lento (más realista) o más rápido?
+  - Ahora todo da "verduras" (tomates). Si quieres, más adelante puede haber **varios cultivos** (patatas, zanahorias, maíz...) con semillas distintas y días distintos.
+  - ¿Quieres que los **aliados** que vigilan la base rieguen y cosechen el huerto (y guarden las verduras en el almacén)?
+
+---
+
+## 2026-12-18 · P3-57 Crear tu personaje
+- **Qué cambió:** al pulsar **New game** sale la pantalla **"Create your survivor"** antes de empezar. A la izquierda se ve tu personaje en 3D dando vueltas (se puede girar arrastrando con el ratón); a la derecha eliges:
+  - **Name** (nombre), **Body** (hombre o mujer), **Build** (delgado, normal o fuerte), **Height** (bajo, normal o alto).
+  - **Skin tone** (7 tonos), **Hairstyle** (rizos, corto, rapado, calvo, melena, coleta, moño), **Hair colour** (9 colores).
+  - **Facial hair** (nada, bigote, barba, perilla; con cuerpo de mujer se desactiva), **Glasses** (gafas sí/no).
+  - **Shirt** (9 colores), **Shirt print** (el dibujo de la camiseta sí/no), **Shorts** (7) y **Shoes** (6).
+  - Botones **Back**, **Randomize** (todo al azar) y **Start**.
+- Empieza con Guido tal cual, y recuerda lo último que elegiste para la siguiente partida.
+- Tu personaje sale igual en el juego, en el retrato del inventario (que ahora se llama "LOLA'S BACKPACK", con tu nombre) y en **primera persona**: las manos y brazos tienen tu color de piel y la camiseta de tirantes tu color de camiseta. Si eres alto o bajo, la cámara de primera persona sube o baja un poco.
+- Se guarda en la partida: al continuar, tu personaje sigue igual. Las partidas de antes siguen con Guido.
+- **Controles:** W/S cambia de fila, A/D cambia la opción, R al azar, Intro empieza, Esc vuelve. Con el ratón, clic en ◀ ▶ o en los colores. Con el mando: cruceta o stick, ✕ empezar, □ al azar, ○ volver.
+- **Para añadir colores u opciones:** `datos/personaje.gd` (listas de colores en #rrggbb y las opciones de cada fila).
+- **Archivos:** nuevos `scripts/menus/crear_personaje.gd` y `datos/personaje.gd`; cambiados `guido_caricatura.gd` (complexión y altura), `jugador_3d.gd`, `retrato_personaje.gd`, `ventana_inventario.gd`, `mundo_3d.gd` (guardar, cámara, brazos en primera persona), `guido_tinta_fp.gd`, `ajustes.gd`, `menu_principal.gd`.
+- **Instalables:** rehechos (Mac, Windows y Linux).
+- **Probado:** Godot 4.7.2; prueba automática desde el menú: se abre la pantalla, se crea una mujer alta y fuerte con coleta roja, piel oscura y camiseta azul, se empieza la partida y sale igual en el juego. Capturas de la pantalla de creación, del personaje en el barrio y de los brazos en primera persona. Pruebas de continuar partida, pala y ratón sin errores.
+
+---
+
+## 2026-12-18 · Tráiler del juego (vídeo)
+- **Qué hay:** `_promo/Pocalipto_trailer.mp4`, un tráiler horizontal (1280×720, 42 s) con imágenes reales del juego grabadas en Godot y la música del menú ("Amanece el óxido").
+- **Escenas:** título → explorar el barrio al atardecer con infectados detrás → Marta te saluda con la mano → conversación e intercambio (retrato y barra de confianza) → pelea con una aliada contra un monstruo radiactivo → robar el baúl de Elena (¡LADRÓN!) → construir un recinto y que salga el techo solo → primera persona dentro de una casa → la noche en la calle con linterna y la horda → cartel final.
+- Los títulos de cada escena van en inglés con la fuente de los menús (Russo One); el logo, en Bungee.
+- **Cómo se hizo:** un guion de prueba (fuera del proyecto) mueve al personaje y monta cada escena; Godot graba los fotogramas y FFmpeg los junta con los títulos y la música.
+
+---
+
+## 2026-12-18 · Instalable para Linux
+- **Qué cambió:** en `_instalables/` está ahora también **`Pocalipto-Linux.tar.gz`** (Linux de 64 bits, x86_64), con un LEEME con los pasos. El juego va dentro de un solo archivo, `Pocalipto.x86_64`.
+- En `export_presets.cfg` he añadido el preset **"Linux"** (junto a macOS y Windows), por si quieres exportarlo tú desde Godot (Proyecto → Exportar).
+- **Probado:** como el ordenador donde pruebo es Linux, he abierto el juego exportado de verdad: arranca y enseña el menú principal sin errores.
+
+---
+
+## 2026-12-18 · P3-56 Juego en inglés, tipografías, zombis nuevos y personajes más vivos
+- **Todo el juego en inglés:** HUD, inventario, mapa, menús, opciones, mensajes, conversaciones, radio, móvil, tutorial, carteles, objetos y piezas. Los **comentarios del código siguen en castellano** (para ti). Por dentro, las fases del día y el clima siguen llamándose "Noche", "Lluvia"... y solo se traducen al enseñarlos.
+  - Las **partidas guardadas** de antes siguen valiendo: los objetos de la mochila se pasan solos a sus nombres nuevos ("Madera" → "Wood"...).
+- **Tipografías** (Google Fonts, licencia OFL, apuntadas en CREDITOS.md):
+  - Logo POCALIPTO: **Bungee** · Menús (principal, pausa, opciones): **Russo One** · HUD, inventario, conversaciones y almacén: **VT323** (es la fuente por defecto, en `assets/tema.tres`) · Pantalla de carga ("LOADING..."): **Press Start 2P**.
+  - Como VT323 es más fina, los textos del HUD son un poco más grandes.
+  - No hay pantalla de selección de personaje todavía: cuando la haya, usará Russo One.
+- **Zombis con la misma forma que los personajes:** ahora se hacen con el mismo muñeco que Guido (`guido_caricatura.gd`): hombres y mujeres, con peinados distintos, piel verdosa, ojos que brillan sin pupila, boca abierta y manchas de sangre. El monstruo radiactivo es igual pero más grande, con bultos verdes y ojos verdes.
+- **Conversaciones con más cosas que hacer:**
+  - **"Let's trade."**: intercambio. Cada persona tiene unas cosas para cambiar (nuevas cada día) y te pide algo tuyo a cambio. Cuanto más se fía de ti, mejor precio. Clavos, madera y trapos se cambian en lotes.
+  - **"Here, take this."**: regalar comida, agua, vendas, botiquín o pastillas. Sube la confianza (menos si regalas mucho el mismo día) y las vendas y el botiquín le curan.
+  - **"Could you spare something?"**: si se fía mucho de ti (60), te da algo una vez al día.
+  - Con un aliado: **"Build defenses around here."** (se queda vigilando y se pone a arreglar y poner pinchos) y también regalar e intercambiar. Se mantiene **"How's the base?"** (de la otra sesión, PS-05).
+- **Personajes más vivos:** te miran (giran la cabeza hacia ti), te saludan con la mano cuando llegas (según cuánto se fían), cruzan los brazos si están enfadados o no se fían, mueven las manos y asienten mientras hablan, dan saltitos de alegría cuando les ayudas y levantan las manos si les amenazas. Lo que dicen sale también en un **bocadillo encima de la cabeza**.
+- **Ventana de conversación más clara:** su **retrato** (la cara en 3D), el nombre, una **barra de confianza** (roja si no se fía, verde si confía) con el número, su carácter y salud, cuánta confianza falta para que se venga contigo, y respuestas numeradas (1-9).
+- **Arreglo:** si te pillan robando dentro de un refugio cerrado, el dueño ya no se queda atascado al otro lado de la pared: te pega igual.
+- **Unido con PS-05:** otra sesión había añadido el almacén de la base mientras yo trabajaba; he juntado los dos cambios (sin perder nada) y he traducido también sus textos.
+- **Archivos:** nuevos `assets/tema.tres` y 4 fuentes en `assets/fuentes/`; muchos scripts cambiados (textos). Los más importantes: `conversacion.gd`, `ventana_dialogo.gd`, `superviviente_3d.gd`, `enemigo_3d.gd`, `estilo_menu.gd`, `menu_principal.gd`, `mochila.gd`.
+- **Instalables:** rehechos en `_instalables/`.
+- **Probado:** Godot 4.7.2; pruebas automáticas de la conversación (intercambio, regalos, favor, aliarse, construir), refugio, búnker, modo libre, pala y continuar partida. Capturas del menú, el HUD, la ventana de conversación y los zombis.
+- **Nota:** la primera vez que abras el proyecto en Godot puede salir un aviso rojo de `tema.tres` (las fuentes nuevas aún no estaban importadas). Desaparece al momento; si no, cierra y vuelve a abrir Godot.
+
+---
+
+## 2026-12-18 · PS-05 La base como centro: almacén, camas y defensas
+- **Qué cambió:** la base (el sitio donde dejas a un aliado con "Quédate aquí vigilando") ahora funciona como su casa.
+  - **Caja de almacén (pieza nueva, B):** un arcón de tablas con flejes de hierro. Cuesta 6 madera, 6 clavos y 1 chatarra. Con **E** se abre la ventana del almacén: a la izquierda tu mochila y a la derecha lo que hay guardado.
+  - **El almacén es compartido:** todas tus cajas de almacén abren lo mismo (si pones dos, no duplican nada). Si los infectados rompen la caja, lo de dentro no se pierde: vuelve a salir cuando pongas otra.
+  - **Los aliados lo usan:** cada mañana, un aliado que vigila la base coge **1 lata y 1 agua** del almacén. Si no hay, pasa hambre: se fía menos de ti y se queda más débil. Además deja lo que ha encontrado rebuscando (madera, clavos, trapos, chatarra y, a veces, una lata o agua). Al abrir el almacén ves las últimas novedades ("Marta ha guardado: 2 madera...").
+  - **Camas:** de noche, el aliado se acuesta en una cama de campaña libre de la base (cada uno la suya) y se cura. Si llegan infectados, se levanta de un salto ("¡Arriba! ¡Infectados!") y pelea. Sin cama libre, pasa la noche de guardia.
+  - **Defensas:** al anochecer, antes de acostarse, cierra las puertas de tablas o blindadas de la base y enciende las lámparas de obra (una vez por noche; si tú las cambias, no insiste). De día sigue arreglando lo roto y poniendo pinchos (eso ya lo hacía).
+  - **Conversación:** con un aliado que vigila hay una respuesta nueva, **"¿Cómo va la base?"**: te dice cuánta comida y agua queda, si tiene cama y cómo están las defensas.
+  - El plano "Búnker grande" (modo libre) trae ahora dos cajas de almacén en la sala del almacén.
+  - Se guarda en la partida: lo que hay en el almacén, las novedades y el día en que cada aliado comió por última vez.
+- **Archivos:** nuevo `scripts/ventana_almacen.gd`; cambiados `superviviente_3d.gd` (rutina de la mañana, camas, puertas y lámparas), `mundo_3d.gd` (almacén compartido y guardar/cargar), `construccion_3d.gd` (dibujo del arcón y E), `conversacion.gd`, `datos/construcciones.gd`, `datos/planos.gd`.
+- **Para cambiar cosas fáciles:** en `superviviente_3d.gd`, `RADIO_BASE` (los metros alrededor del sitio que vigila que cuentan como "base") y `APORTES` (lo que traen y cuánto).
+- **Cómo probarlo:**
+  1. ▶, habla con alguien (E) hasta que se venga contigo y dile **"Quédate aquí vigilando"**.
+  2. Cerca de él, pulsa **B**, cambia de pieza con **Q** hasta "Caja de almacén" y ponla. Pon también una "Cama de campaña" (F2 → materiales infinitos si te faltan).
+  3. **E** en la caja: **W/S** eligen, **A/D** cambian entre mochila y almacén, **E** pasa uno, **R** pasa todos, **Esc** cierra. Con el mando: cruceta, ✕ uno, □ todos, ○ cerrar. Con el ratón: clic pasa uno, clic derecho todos.
+  4. Pulsa **T** (tiempo rápido) hasta la noche: verás cómo cierra la puerta, enciende la lámpara y se acuesta. A la mañana siguiente, abre el almacén y mira las novedades.
+- **Instalables:** no los he rehecho esta vez (los de `_instalables/` son de la tarea anterior).
+- **Probado:** Godot 4.7.2 sin errores nuevos. Prueba automática: guardar y sacar del almacén, el aliado desayuna y deja cosas, sin comida se fía menos, al anochecer cierra la puerta y enciende la lámpara, se acuesta en la cama, se levanta al llegar un infectado, y guardar/cargar mantiene el almacén y el aliado. Capturas de la ventana del almacén y del aliado durmiendo junto al arcón.
+- **Dudas para Conie:**
+  - ¿Quieres que cada caja de almacén tenga lo suyo (por ejemplo, una en la base y otra en el búnker) en vez de ser un almacén compartido?
+  - ¿Te parece bien 1 lata y 1 agua al día por aliado, o lo quieres más fácil o más difícil?
+  - La cama de campaña es corta para lo grandes que son los personajes: el aliado duerme con las rodillas dobladas. Si quieres, hago una cama más larga.
+  - La copia que usé para probar está en `_a_borrar/copia_prueba_ps05.tgz` (se puede borrar).
+
+## 2026-12-18 · P3-55 Techo automático al cerrar un recinto
+- **Qué cambió:** cuando cierras un recinto con paredes (muros de tablas, muros de chapa, puertas, hormigón; también apoyándote en la pared de una casa), aparece solo un techo encima.
+  - **De tablones** si la mayoría de las paredes son de madera; **de chapa** si son de chapa (o hormigón). Por dentro tiene vigas.
+  - Sale un aviso: "¡Recinto cerrado! Se ha puesto un techo de...".
+  - Si quitas una pared (o la rompen los infectados), el recinto se abre y el techo desaparece. Si la vuelves a poner, vuelve.
+  - Funciona como los tejados de las casas: desde arriba se esconde cuando entras, y dentro estás a cubierto de la lluvia ácida.
+  - Las vallas no cuentan (son bajas). Recintos de más de 20 × 20 casillas no se techan.
+  - Los refugios de Elena y Paco ahora tienen esquinas; cuando los terminan, les sale el techo.
+- **Muros y puertas más altos:** muro de tablas, muro de chapa y puerta de tablas pasan a medir 2,6 m (antes 1,8–2 m, más bajos que los personajes). El techo va a esa altura.
+- **Cómo sabe si está cerrado:** cada pared es una línea por el centro de su casilla (recta o en L). Divide el suelo en cuadraditos de medio metro y "rellena" desde dentro; si no se escapa, está cerrado. No se guarda: al cargar la partida se vuelve a calcular con las paredes.
+- **Archivos:** nuevo `scripts/3d/techo_obra.gd`; cambiados `mundo_3d.gd` (avisar_techos, máscara de la lluvia), `construccion_3d.gd` (estirar el dibujo con `alto_dibujo`), `datos/construcciones.gd`, `modo_construccion.gd`, `modo_libre.gd`, `refugio_3d.gd`.
+- **Instalables:** rehechos.
+- **Probado:** Godot 4.7.2; prueba automática: techo de madera al cerrar un recinto de muros, de chapa en otro de chapa, a cubierto dentro, desaparece al quitar una pared, el refugio terminado se techa, guardar sin errores. Capturas desde arriba y en primera persona. Pruebas de búnker, modo libre y continuar partida sin errores.
+
+---
+
+## 2026-12-18 · P3-54 Construir paredes juntas y esquinas en L
+- **El problema:** en el modo construcción normal (B), la pieza iba siempre en la casilla de delante del personaje. Para poner una pared al lado de otra había que girarse y moverse justo una casilla, y al andar de lado el personaje se giraba. Además, las paredes iban en el centro de la casilla, así que dos paredes en ángulo nunca se tocaban: no se podía cerrar una esquina.
+- **Qué cambió:**
+  - **Apuntar con el ratón:** en la vista de arriba, la pieza va en la casilla que señalas con el ratón, hasta 4,5 m de ti. En primera persona, donde miras. Con el mando (o sin tocar el ratón) sigue siendo la casilla de delante.
+  - **Paredes que se unen solas:** si al lado ya hay una pared, la nueva se pone en su misma dirección. Si hay una a un lado y otra delante o detrás, se pone **en forma de L** y cierra la esquina. También se une a las paredes de las casas.
+  - **Girar con R:** vallas, muros de tablas y muros de chapa tienen 7 formas: automática → recta ─ → recta │ → esquinas └ ┌ ┐ ┘. El panel de abajo dice cuál está elegida. Las demás piezas giran como antes.
+  - Las esquinas se guardan en la partida (y las partidas antiguas se cargan bien).
+- **Archivos:** `modo_construccion.gd`, `construccion_3d.gd` (variable `esquina` y `dibujar_forma`), `mundo_3d.gd` (`crear_construccion` y guardar/cargar), `datos/construcciones.gd` (`"esquina": true` en valla, muro y chapa; se puede poner en otras piezas de pared).
+- **Instalables:** rehechos con este cambio.
+- **Probado:** Godot 4.7.2; prueba automática de las 7 formas y de que se unen solas (esquina automática al tener una pared a un lado y otra detrás); captura de un recinto cerrado con muros, chapa, puerta y vallas en L; pruebas de búnker, modo libre y pala sin errores.
+
+---
+
+## 2026-12-17 · P3-53 Casas a escala: techos altos y puertas más grandes
+- **El problema:** los personajes estilo Guido miden unos 2,1 m (por la cabeza grande), pero las casas eran de antes: paredes y techo a 1,8 m y puertas de 1,68 m. Por eso parecían gigantes. Además, en primera persona la cámara iba a 1,45 m, más baja que los ojos de Guido (1,79 m), y los demás se veían enormes.
+- **Qué cambió:**
+  - Paredes y techos de las casas: de 1,8 m a **3 m** (también las casas del pueblo, la granja y la gasolinera).
+  - Puertas: de 1,68 m a **2,4 m** (con un trozo de pared encima hasta el techo).
+  - Ventanas: más altas (de 0,95 m a 2,3 m).
+  - Las lámparas cuelgan del techo nuevo y alumbran un poco más lejos.
+  - En primera persona la cámara va a **1,75 m**, a la altura de los ojos.
+- **Archivos:** `mundo_3d.gd` (`ALTO_PARED`, `ALTURA_OJOS`), `puerta_3d.gd`, `techo_3d.gd`, `ventana_3d.gd`, `lugar_3d.gd` (`ALTO_CASA`), `luz_habitacion.gd`. Si quieres los techos aún más altos, cambia `ALTO_PARED` en `mundo_3d.gd` y `ALTO` en `techo_3d.gd` y `ventana_3d.gd` (los tres iguales) y `ALTO_CASA` en `lugar_3d.gd`.
+- **Instalables:** rehechos con este cambio en `_instalables/`.
+- **Probado:** Godot 4.7.2; capturas en primera persona dentro de casa (Marta junto a una puerta) y desde arriba; pruebas de continuar partida y de mirar con el ratón sin errores.
+
+---
+
+## 2026-12-17 · P3-52 HUD minimalista e instalables para compartir
+- **Qué cambió (HUD):** fuera la barra de metal oxidado y los marcos naranjas. Ahora todo es sencillo: cápsulas oscuras medio transparentes, sin bordes.
+  - Abajo: salud, hambre, sed y energía en una fila, cada una con su icono pequeño, una línea fina de color y el número. Si una baja del 20 % parpadea en rojo.
+  - La mochila (izquierda) y lo que llevas en las manos (derecha) en cápsulas iguales, con iconos más pequeños.
+  - Minimapa: sin el aro de brújula; un círculo con un aro fino blanco y una "N" arriba. Algo más pequeño (160 px).
+  - Reloj y medidor de radiación: mismo estilo (el medidor solo saca borde verde cuando hay peligro).
+  - Mapa (J): panel oscuro en vez del papel viejo, colores apagados, nombres en blanco y tu flecha blanca.
+- **Archivos:** `scripts/barras.gd` (reescrito, ya no usa `assets/hud/barra.png`), `hud.gd`, `minimapa.gd`, `geiger.gd`, `ventana_mapa.gd`. Las imágenes viejas (`barra.png`, `minimapa_marco.png`, `mapa_papel.jpg`) siguen en su sitio por si quieres volver atrás.
+- **Instalables:** en la carpeta `_instalables/` están `Pocalipto-Mac.zip` (Mac con chip Apple o Intel) y `Pocalipto-Windows.zip` (Windows 64 bits), cada uno con un LEEME con los pasos. No están firmados, así que la primera vez hay que darle permiso (lo explica el LEEME). `_instalables/` está en `.gitignore` (pesan demasiado para GitHub).
+- Para exportar tú misma: en `project.godot` activé "Import ETC2 ASTC" (hace falta para Mac con chip Apple) y en `export_presets.cfg` añadí el preset de Windows. En Godot: Proyecto → Exportar.
+- **Probado:** Godot 4.7.2; capturas del HUD nuevo y del mapa revisadas; las dos exportaciones arrancan el juego sin errores.
+
+---
+
+## 2026-12-17 · P3-51 Supervivientes con su propio refugio (y se les puede robar)
+- **Qué cambió:**
+  - **Personas como Guido:** los supervivientes ya no usan el muñeco antiguo; se hacen con el mismo estilo caricatura que Guido. Las **mujeres tienen cuerpo de mujer** (más estrechas, pecho, labios, pestañas, pendientes) y los **hombres de hombre** (bigote, barba o perilla). Cada uno tiene su peinado: Marta coleta, Tomás calvo con barba, Lucía melena, Ruiz rapado con perilla.
+  - **Dos personas nuevas con refugio propio en el campo:** **Elena** (carpintera, desconfiada; caseta de tablas) y **Paco** (amable; caseta de chapa). Están lejos del barrio (400–850 m), en sitios distintos cada partida.
+  - **Ellos construyen:** el refugio empieza a medio hacer. De día, cada hora y cuarto (del juego), el dueño va hasta el sitio, da martillazos y pone la pieza siguiente (paredes, puerta, cama, mesa, hoguera, vallas o pinchos) hasta terminarlo.
+  - **Robar:** dentro hay un **baúl** con provisiones (latas, agua, vendas, clavos...); cada mañana mete algo nuevo. **E: robar del baúl.** Si el dueño está cerca y te ve (16 m; dormido, solo si estás pegado), grita "¡LADRÓN!", se enfada, se fía mucho menos de ti y te persigue dándote golpes un rato. Si no te ve, al volver se da cuenta y se fía un poco menos. Desmontar sus paredes con B también cuenta como robar (el panel lo avisa).
+  - **Los aliados construyen:** si un aliado está vigilando (orden "vigila aquí"), cada poco arregla lo que esté roto cerca y pone hasta 4 trampas de pinchos al día alrededor. No gasta tus materiales.
+  - Al llegar a un refugio sale el rótulo "EL REFUGIO DE ELENA"; desde entonces aparece en el minimapa (cuadradito verde) y en el mapa (J).
+  - Se guarda en la partida: lo construido, el baúl y si el dueño está enfadado contigo.
+- **Archivos:** nuevos `scripts/3d/refugio_3d.gd` y `scripts/3d/baul_refugio.gd`; cambiados `superviviente_3d.gd`, `guido_caricatura.gd`, `datos/supervivientes.gd`, `mundo_3d.gd`, `modo_construccion.gd`, `minimapa.gd`, `ventana_mapa.gd`, `menu_depuracion.gd`.
+- **Para cambiar cosas fáciles:** en `refugio_3d.gd`, `MINUTOS_POR_PIEZA` (lo rápido que construyen), `VE_A` (a cuántos metros te pillan robando), `PLANOS` (cómo es cada caseta) y `PROVISIONES` (lo que guardan). Para añadir más gente con refugio, copia una persona en `datos/supervivientes.gd` con `"refugio": true`.
+- **Cómo probarlo:** ▶, F2 (depuración) → "Ir a: refugio de Elena". Espera a que aparezca, entra por la puerta y pulsa E en el baúl delante de ella.
+- **Probado:** Godot 4.7.2 sin errores. Pruebas automáticas: se crean los 2 refugios, aparece la dueña, construye una pieza, robar delante de ella la enfada y te persigue, robar sin que te vea baja su confianza al volver, desmontar una pared cuenta como robo, y guardar/cargar mantiene todo. Capturas revisadas de las casetas y de las personas.
+
+---
+
+## 17/12/2026 — P3-50 La viñeta de la fábrica, entera y en inglés · trackpad en primera persona
+
+Pedido por Conie: "cuando llego a la fábrica muestra las viñetas una a una y en castellano; tiene que mostrar todas a la vez estilo cómic y en inglés", y "¿el trackpad del Mac funciona?".
+- **Viñeta de la fábrica:** ahora sale la página entera de golpe, como un cómic de verdad. Las viñetas van apareciendo muy seguido con un pequeño salto y se quedan todas a la vista. E / Intro: seguir (o se cierra sola a los 11 s). Esc: saltar.
+- **En inglés:** los bocadillos son los originales ("FINALLY... A SHELTER! THANK GOD!" y "WHAT THE HELL IS GOING ON?!"). Se mantienen los cambios de antes: sin el logo ni el personaje de la camiseta, y con el dibujo del juego estampado. Script para rehacerla: _referencias/editar_vineta_en.py.
+- **Trackpad del Mac en primera persona:** mover un dedo mira igual que el ratón. Ahora además deslizar con dos dedos también mira, y ya no hace falta que la ventana del juego tenga el foco para atrapar el ratón (fallaba al jugar dentro del editor de Godot).
+
+Probado: la viñeta (todas las viñetas a la vez, el juego en pausa mientras), el menú y la partida.
+- Corrección (avisado por Conie: "le falta una viñeta al final"): la última viñeta tardaba 1,4 s en salir y, si pulsabas E antes, la página se cerraba sin verla. Ahora salen todas en menos de 1 s, y si pulsas E antes de tiempo primero aparecen todas de golpe; con el segundo E se cierra.
+
+---
+
+## 17/12/2026 — P3-49 Mirar libre con el ratón en primera persona
+
+Pedido por Conie: "en primera persona poder mirar arriba y abajo con el ratón, libre".
+- En primera persona, a pie, el ratón mueve la mirada: a los lados (gira al personaje) y arriba y abajo (hasta 80°). Las manos, la linterna y lo que lleves siguen a la mirada.
+- El ratón queda atrapado en la ventana y no se ve. Se suelta solo al abrir cualquier ventana o menú (Esc/pausa, inventario, mapa, conversación, viñeta, depuración, modo obra), en la bici o el coche, al morir o al volver a la vista de arriba.
+- Con el ratón, W / S andan hacia delante y atrás y A / D andan de lado (antes giraban). Sin ratón atrapado (por ejemplo con el mando) A / D siguen girando como antes.
+- Nuevo: scripts/raton_fp.gd (sensibilidad y ángulo máximo arriba del todo, fáciles de cambiar).
+
+Probado: mirar arriba y abajo, andar de lado, que se suelte con el inventario abierto, y las pruebas de antes (pala, modo obra, menú).
+
+---
+
+## 17/12/2026 — PS-04 Grupos rivales con territorio, que asaltan tu base
+
+Hay dos bandas de supervivientes que se han quedado con un trozo del mapa (los datos están en `datos/grupos_rivales.gd`, fácil de cambiar o de añadir más):
+- **Los Cuervos**, a 1 km al **norte** del barrio (Ruiz ya lo decía: "Los Cuervos se están quedando con las calles del norte"). Ropa negra, pañuelo rojo y bate. Son 9.
+- **Los Carroñeros**, a 1,3 km al **sureste**. Chaqueta verde oliva, pañuelo amarillo y barra de hierro. Son 7.
+
+**Su territorio** (un círculo de unos 70 m)
+- En el centro, su **campamento**: hoguera (se ve de noche), tres tiendas de campaña, empalizada de estacas con huecos para pasar, estandarte con su bandera, barriles, neumáticos, cajas y un cartel de "NO PASAR".
+- **Dos cajas con su botín** (E: registrar): comida, agua, vendas, clavos, a veces un botiquín.
+- **Banderas de su color** marcan el borde del territorio.
+- La primera vez que entras sale el rótulo "TERRITORIO DE LOS CUERVOS" y queda marcado en el **mapa (J)** con un círculo de su color, y en el **minimapa** se ve el borde.
+
+**Cómo se portan**
+1. Al entrar te sale un aviso abajo: "Entras en el territorio de...".
+2. Los guardias (salen 3 o 4 cuando te acercas) te miran con un **"!" amarillo** y te gritan que te vayas.
+3. Tienes **7 segundos** para salir. Si te quedas (o si le pegas a uno), **todo el grupo va a por ti** ("!" rojo). La segunda vez que te pillan tienen menos paciencia.
+4. Si te alejas bastante, se calman y vuelven al campamento.
+- Son más rápidos que un infectado y ven de más lejos. Aguantan 110 (Cuervos) o 100 (Carroñeros) y pegan 11 o 9.
+- Al morir **sueltan lo que llevan** (latas, clavos, chatarra, vendas...).
+- Tus aliados no atacan a los guardias que solo vigilan, pero sí te defienden cuando el grupo va a por ti.
+- En el minimapa los rivales salen en **naranja** (los infectados, en rojo).
+
+**Asaltos a tu base**
+- Desde el **día 3** (Cuervos, cada 3 días) y el **día 5** (Carroñeros, cada 4 días), **de día** y a una hora al azar, mandan a 3 o más a por tu casa. Sale un rótulo: "¡LOS CUERVOS ATACAN TU BASE! Vienen 3 desde el norte".
+- Entran por el lado del barrio que da a su campamento y van hacia tu casa **rompiendo barricadas, puertas y ventanas**, como la horda. Pelean contigo y con tus aliados (si tienes uno vigilando, te avisa: "¡Nos atacan los cuervos!").
+- Si llegan y pasan un rato sin que nadie les plante cara, se retiran.
+
+**Acabar con un grupo:** cada miembro que matas (guardias o asaltantes) es uno menos. Cuando quedan 3 o menos te avisa. Si los matas a todos sale "HAS ACABADO CON LOS CUERVOS": las banderas se caen, la hoguera se apaga y ya no vuelven a atacarte.
+
+Se guarda en la partida: cuántos quedan de cada grupo, cuándo fue el último asalto y si los has derrotado.
+
+**Cómo probarlo:**
+1. Partida nueva. Pulsa **F2** (o º) para el menú de depuración.
+2. "**Ir a: territorio de Los Cuervos**" te deja justo en el borde. Camina hacia el campamento (WASD): verás el aviso, los "!" amarillos y, si no te vas, te atacarán. F para pegar, K para disparar.
+3. "**Que Los Cuervos asalten tu base**": vuelve a casa ("Ir a: tu casa") y espera unos segundos a que lleguen.
+4. J para ver el territorio en el mapa.
+
+Probado en Godot 4.7.2 (en una copia): el juego carga sin errores nuevos; los guardias avisan y luego atacan; al matarlos sueltan cosas y baja el número; se calman al irte; el asalto llega a la casa; se retiran si nadie pelea; guardar y cargar; y derrotar a un grupo entero. Fotos del campamento de día y de noche y de los guardias de cerca.
+
+**Arreglo:** el archivo `datos/construcciones.gd` empezaba con una letra de más ("fextends") y el juego no arrancaba. Mientras yo trabajaba vi que ya lo habías corregido tú en tu último cambio (el de Guido), así que no he tocado nada ahí. Mis cambios los he puesto encima de tu versión nueva, sin pisar lo tuyo.
+
+**Dudas para Conie:**
+- Los nombres (**Los Cuervos** y **Los Carroñeros**) y dónde están (norte y sureste) los he elegido yo. ¿Te gustan o prefieres otros?
+- De momento los asaltantes no **roban** nada (no hay todavía un almacén en la base; eso es la siguiente tarea, PS-05). Cuando esté, ¿quieres que se lleven cosas del almacén si no los paras?
+- ¿Quieres que se pueda **hablar** con ellos (pagar un "peaje" con comida para pasar, o hacer las paces)? Ahora solo avisan y atacan.
+- Los rivales y los infectados se ignoran entre sí. ¿Quieres que se peleen?
 
 ---
 

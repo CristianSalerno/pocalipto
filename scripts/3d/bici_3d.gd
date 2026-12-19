@@ -43,7 +43,7 @@ func _ready() -> void:
 
 
 func texto_accion() -> String:
-	return "subir a la bici (batería %d%%)" % roundi(bateria) if bateria > 0.5 else "subir a la bici (sin batería: no anda)"
+	return "get on the bike (battery %d%%)" % roundi(bateria) if bateria > 0.5 else "get on the bike (no battery: it won't go)"
 
 
 func usar(principal) -> void:

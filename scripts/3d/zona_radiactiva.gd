@@ -9,9 +9,9 @@ extends Node3D
 
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
 const DATOS := {
-	"vertedero": {"nombre": "VERTEDERO RADIACTIVO", "frase": "Bidones con el trébol amarillo. El medidor no para de chasquear...", "monstruos": 2},
-	"cisterna": {"nombre": "LA CISTERNA VOLCADA", "frase": "El camión perdió su carga hace tiempo. Lo que salió sigue brillando.", "monstruos": 3},
-	"crater": {"nombre": "EL CRÁTER", "frase": "Aquí cayó algo. Nada ha vuelto a crecer.", "monstruos": 3},
+	"vertedero": {"nombre": "RADIOACTIVE DUMP", "frase": "Barrels with the yellow trefoil. The meter won't stop clicking...", "monstruos": 2},
+	"cisterna": {"nombre": "THE OVERTURNED TANKER", "frase": "The truck lost its load a long time ago. What spilled out is still glowing.", "monstruos": 3},
+	"crater": {"nombre": "THE CRATER", "frase": "Something fell here. Nothing has grown since.", "monstruos": 3},
 }
 const RADIO := 30.0  # metros hasta donde llega la radiación
 const RADIO_VISIBLE := 20.0  # zona quemada que se ve
@@ -226,7 +226,7 @@ func _cartel(p: Vector3) -> void:
 	var atras := Atrezo.caja(self, Vector3(0.78, 0.78, 0.03), p + Vector3(0, 1.45, 0.025), madera)
 	atras.rotation.z = 0.0
 	var letras := Label3D.new()
-	letras.text = "PELIGRO\nRADIACTIVO"
+	letras.text = "DANGER\nRADIOACTIVE"
 	letras.font_size = 48
 	letras.pixel_size = 0.004
 	letras.modulate = Color(0.95, 0.85, 0.2)

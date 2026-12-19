@@ -112,20 +112,20 @@ func herramienta() -> String:
 
 func _nombre_herramienta(h: String) -> String:
 	if h == "habitacion":
-		return "Habitación de hormigón"
+		return "Concrete room"
 	if h.begins_with("plano:"):
-		return "Plano: " + String(DatosPlanos.PLANOS[int(h.substr(6))]["nombre"])
+		return "Blueprint: " + String(DatosPlanos.PLANOS[int(h.substr(6))]["nombre"])
 	return DatosConstrucciones.PIEZAS[h]["nombre"]
 
 
 func _descripcion_herramienta(h: String) -> String:
 	if h == "habitacion":
 		if bajo_tierra():
-			return "Arrastra un rectángulo: se cava y queda todo de hormigón (suelo, techo y paredes)."
-		return "Arrastra un rectángulo: paredes de hormigón alrededor y suelo dentro (luego pon una puerta)."
+			return "Drag a rectangle: it gets dug out and lined with concrete (floor, ceiling and walls)."
+		return "Drag a rectangle: concrete walls around and a floor inside (then add a door)."
 	if h.begins_with("plano:"):
 		var p: Dictionary = DatosPlanos.PLANOS[int(h.substr(6))]
-		var donde := " (Tiene que tocar lo ya cavado.)" if bajo_tierra() else " (Clic donde va la trampilla.)"
+		var donde := " (It must touch what's already dug.)" if bajo_tierra() else " (Click where the hatch goes.)"
 		return String(p["descripcion"]) + donde
 	return DatosConstrucciones.PIEZAS[h]["descripcion"]
 
@@ -194,7 +194,7 @@ func actualizar(delta: float) -> void:
 	if borrar and not _borrar_antes and not plan.is_empty():
 		plan.clear()
 		_plan_cambiado = true
-		mundo.mostrar_mensaje("Proyecto borrado", 1.2)
+		mundo.mostrar_mensaje("Project cleared", 1.2)
 	_borrar_antes = borrar
 	# Ratón
 	var izq := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
@@ -317,11 +317,11 @@ func _problema_plano(items: Array) -> String:
 				for d in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 					if mundo.bunker.esta_excavada(c + d) or plan.has("%d,%d,%d,cavar" % [c.x + d.x, c.y + d.y, int(it["nivel"])]):
 						return ""
-		return "Tiene que tocar algo ya cavado del búnker" if hay_cavar else ""
+		return "It must touch an already dug part of the bunker" if hay_cavar else ""
 	for it in items:
 		if it["tipo"] == "escotilla":
 			var m := motivo(it)
-			return "" if m == "" else "La entrada del plano no se puede poner ahí: " + m.to_lower()
+			return "" if m == "" else "The blueprint entrance can't go there: " + m.to_lower()
 	return ""
 
 
@@ -353,24 +353,24 @@ func motivo(it: Dictionary) -> String:
 	if tipo == "revestir":
 		if bunker.esta_revestida(c):
 			return "ya"
-		return "" if cavada else "Primero hay que cavar ahí"
+		return "" if cavada else "You need to dig there first"
 	if abajo:
 		if datos.get("donde", "") == "fuera":
-			return "Eso no va bajo tierra"
+			return "That doesn't go underground"
 		if not cavada:
-			return "Ahí hay tierra: cávalo antes"
+			return "That's solid earth: dig it first"
 		for e in bunker.entradas:
 			if is_instance_valid(e) and e.casilla == c:
-				return "Ahí está la escalera"
+				return "The ladder is there"
 	else:
 		if datos.get("donde", "") == "bunker":
-			return "Eso solo va en el búnker"
+			return "That only goes in the bunker"
 		var m := _motivo_superficie(c, tipo)
 		if m != "":
 			return m
 	var hay: Node3D = mundo.construccion_en(c, nivel)
 	if hay:
-		return "ya" if hay.pieza == tipo else "Ahí ya hay " + String(DatosConstrucciones.PIEZAS[hay.pieza]["nombre"]).to_lower()
+		return "ya" if hay.pieza == tipo else "There's already " + String(DatosConstrucciones.PIEZAS[hay.pieza]["nombre"]).to_lower()
 	return ""
 
 
@@ -379,19 +379,19 @@ func _motivo_superficie(c: Vector2i, tipo: String) -> String:
 	var mg: Node = mundo.mundo_grande
 	if not en_barrio:
 		if mg == null:
-			return "Es el borde del mapa"
+			return "It's the edge of the map"
 		if absf(c.x + 0.5 - mg.centro.x) > mg.MEDIO_MUNDO - 3.0 or absf(c.y + 0.5 - mg.centro.z) > mg.MEDIO_MUNDO - 3.0:
-			return "Es el borde del mundo"
+			return "It's the edge of the world"
 		if mg.bioma(c.x + 0.5, c.y + 0.5) == "lago":
-			return "Es agua"
+			return "It's water"
 	if mundo.puerta_en(c) or mundo.ventana_en(c):
-		return "Ahí hay una puerta o una ventana"
+		return "There's a door or a window there"
 	if mundo._letra(c.x, c.y) in NO_SE_CONSTRUYE or (en_barrio and mundo.rejilla.is_point_solid(c) and mundo.construccion_en(c) == null):
-		return "Ahí ya hay algo"
+		return "Something's already there"
 	if tipo == "escotilla":
 		for e in mundo.bunker.entradas:
 			if is_instance_valid(e) and absi(e.casilla.x - c.x) <= 2 and absi(e.casilla.y - c.y) <= 2:
-				return "Demasiado cerca de otra entrada"
+				return "Too close to another entrance"
 	return ""
 
 
@@ -468,7 +468,7 @@ func _dibujar_item(padre: Node3D, it: Dictionary, material: StandardMaterial3D) 
 	if mismo_piso and tipo != "cavar" and tipo != "revestir":
 		n.position = Vector3(c.x + 0.5, nivel_vista(), c.y + 0.5)
 		n.rotation.y = 0.0 if it["x"] else PI / 2.0
-		Construccion.dibujar(n, tipo, material, 0)
+		Construccion.dibujar_forma(n, tipo, -1, material, 0)
 		return
 	var losa := MeshInstance3D.new()
 	var plano := PlaneMesh.new()
@@ -551,8 +551,8 @@ func faltan() -> Array:
 		var tengo: int = mundo.mochila.cantidad(nombre)
 		if tengo < total[letra]:
 			falta.append("%d %s" % [total[letra] - tengo, nombre.to_lower()])
-	if _hace_falta_pala() and mundo.mochila.cantidad("Pala") < 1:
-		falta.append("una pala")
+	if _hace_falta_pala() and mundo.mochila.cantidad("Shovel") < 1:
+		falta.append("a shovel")
 	return falta
 
 
@@ -565,16 +565,16 @@ func _texto_coste(coste: Dictionary) -> String:
 
 func _texto_panel() -> String:
 	var h := herramienta()
-	var donde := "BÚNKER" if bajo_tierra() else "SUPERFICIE"
-	var lineas := ["MODO LIBRE (%s) · %s" % [donde, _nombre_herramienta(h)], _descripcion_herramienta(h)]
+	var donde := "BUNKER" if bajo_tierra() else "SURFACE"
+	var lineas := ["FREE MODE (%s) · %s" % [donde, _nombre_herramienta(h)], _descripcion_herramienta(h)]
 	if plan.is_empty():
-		lineas.append("Proyecto vacío: haz clic (o arrastra) para añadir cosas.")
+		lineas.append("Empty project: click (or drag) to add things.")
 	else:
-		lineas.append("Proyecto: %d cosas · tardarás %s · cuesta %s" % [plan.size(), _texto_horas(minutos_total() / 60.0), _texto_coste(coste_total())])
+		lineas.append("Project: %d items · takes %s · costs %s" % [plan.size(), _texto_horas(minutos_total() / 60.0), _texto_coste(coste_total())])
 		var falta := faltan()
-		lineas.append(("Te falta: " + ", ".join(falta)) if not falta.is_empty() else "¡Tienes todo! Pulsa Intro para construirlo.")
-	lineas.append("Clic: añadir · Arrastrar: fila o habitación · Clic dcho.: quitar · Q / E: herramienta · R: girar")
-	lineas.append("Intro: construir todo · Retroceso: borrar el proyecto · WASD: mover · Rueda: zoom · O: salir")
+		lineas.append(("You need: " + ", ".join(falta)) if not falta.is_empty() else "You have everything! Press Enter to build it.")
+	lineas.append("Click: add · Drag: row or room · Right click: remove · Q / E: tool · R: rotate")
+	lineas.append("Enter: build everything · Backspace: clear project · WASD: move · Wheel: zoom · O: exit")
 	return "\n".join(lineas)
 
 
@@ -588,11 +588,11 @@ func _texto_horas(horas: float) -> String:
 
 func construir_todo() -> void:
 	if plan.is_empty():
-		mundo.mostrar_mensaje("El proyecto está vacío", 1.2)
+		mundo.mostrar_mensaje("The project is empty", 1.2)
 		return
 	var falta := faltan()
 	if not falta.is_empty():
-		mundo.mostrar_mensaje("Para construirlo todo te falta: " + ", ".join(falta), 2.5)
+		mundo.mostrar_mensaje("To build it all you need: " + ", ".join(falta), 2.5)
 		return
 	var coste := coste_total()
 	for letra in coste:
@@ -655,6 +655,7 @@ func construir_todo() -> void:
 			_devolver(devolver, tipo)
 			no_puestas += 1
 			continue
+		mundo.avisar_techo = true
 		mundo.crear_construccion(tipo, c, it["x"], 0.0, nivel)
 		hechas += 1
 		minutos += MINUTOS.get(tipo, MINUTOS_PIEZA)
@@ -667,9 +668,9 @@ func construir_todo() -> void:
 	# Construirlo lleva su tiempo (el reloj avanza: hambre, sed y quizá se hace de noche)
 	mundo.reloj.avanzar(minutos)
 	mundo.supervivencia.sumar("energia", -minf(60.0, minutos / 6.0))
-	var texto := "¡Obra terminada! %d cosas en %s" % [hechas, _texto_horas(minutos / 60.0)]
+	var texto := "Construction finished! %d items in %s" % [hechas, _texto_horas(minutos / 60.0)]
 	if no_puestas > 0:
-		texto += " (%d no se pudieron poner: te devuelvo sus materiales)" % no_puestas
+		texto += " (%d couldn't be placed: their materials were returned)" % no_puestas
 	mundo.mostrar_mensaje(texto, 4.0)
 	Construccion.astillas(mundo, mundo.jugador.global_position + Vector3(0, 1.0, 0))
 

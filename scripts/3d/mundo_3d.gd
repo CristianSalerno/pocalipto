@@ -39,17 +39,19 @@ var OBJETOS: Dictionary = DatosObjetos.OBJETOS
 var MUEBLES: Dictionary = DatosMuebles.MUEBLES
 var MUEBLES_DESMONTAR: Dictionary = DatosMuebles.DESMONTAR
 const Construccion = preload("res://scripts/3d/construccion_3d.gd")
+const TechoObra = preload("res://scripts/3d/techo_obra.gd")
+const Mochila = preload("res://scripts/mochila.gd")
 
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
 const DatosConstrucciones = preload("res://datos/construcciones.gd")
 const DatosRecetas = preload("res://datos/recetas.gd")
 
-const ALTO_PARED := 1.8  # metros
+const ALTO_PARED := 3.0  # metros (techos altos: los personajes miden unos 2,1 m con la cabeza grande)
 const GROSOR_PARED := 0.24  # las paredes son finas, como las de verdad
 const CARA_PARED := 0.88  # distancia del centro de una casilla a la cara de la pared vecina
 ## Letras del mapa que son "dentro de la casa" (llevan suelo de madera)
 const INTERIOR := ".DBSEWRZmclaAJ"
-const ALTO_PARED_BAJADA := 0.35  # altura de las paredes que tapan al jugador
+const ALTO_PARED_BAJADA := 0.45  # altura de las paredes que tapan al jugador
 const DISTANCIA_USO := 1.3  # metros a los que se puede usar algo con E
 
 ## Cámara: dónde se coloca respecto al jugador (arriba y hacia atrás)
@@ -85,6 +87,8 @@ var entorno: Environment
 var atributos_camara: CameraAttributesPractical  # desenfoque de lo lejano (solo en la vista de arriba)
 var _dentro_de_casa := 0.0  # 0 = fuera, 1 = bajo un techo (para quitar bruma)
 var primera_persona := false  # tecla V: vista desde los ojos del personaje
+var mirada_vertical := -0.12  # primera persona: hacia arriba (+) o hacia abajo (-), en radianes (ratón)
+var raton_fp: Node  # atrapa el ratón en primera persona (scripts/raton_fp.gd)
 ## ARMA DE PRUEBAS (pedida por Conie para probar el juego): con K se dispara hacia donde miras
 ## y el infectado que esté delante (hasta 20 m) cae de un tiro. Balas infinitas.
 ## Ponlo en false para quitarla. Las armas de verdad llegarán con la tarea P4-04.
@@ -108,6 +112,10 @@ var lleva_linterna := false  # tecla L
 var _sacar_pistola := 0.0  # 0 = guardada, 1 = en la mano (para la animación de sacarla)
 var _sacar_pala := 0.0
 var lleva_pala := false  # tecla 2
+## ALMACÉN DE LA BASE (PS-05): lo que hay guardado en las cajas de almacén (letra del objeto -> cuántos).
+## Es uno solo y compartido: todas tus cajas de almacén abren lo mismo, y tus aliados guardan y comen de aquí.
+var almacen := {}
+var notas_almacen := []  # lo último que han dejado o cogido tus aliados (se ve al abrir el almacén)
 var pose_pala: Node3D
 var _sacar_linterna := 0.0
 var _sacar_movil := 0.0
@@ -126,7 +134,7 @@ const CAPA_BRAZOS_FP := 1 << 18  # capa visual 19: solo los brazos de primera pe
 const FOV_ARRIBA := 40.0
 const FOV_PRIMERA_PERSONA := 72.0
 const FOV_COCHE := 76.0  # sentado al volante se ve un poco más abierto
-const ALTURA_OJOS := 1.45
+const ALTURA_OJOS := 1.75  # a la altura de los ojos de Guido (así los demás no parecen gigantes)
 var sol: DirectionalLight3D
 var luna: DirectionalLight3D
 var nubes: Decal  # sombras de nubes que pasan por el suelo
@@ -197,6 +205,7 @@ func _ready() -> void:
 	reloj.tiempo_pasado.connect(clima.avanzar)
 	clima.cambiado.connect(_al_cambiar_clima)
 	reloj.cambio_de_fase.connect(_al_cambiar_fase)
+	reloj.nuevo_dia.connect(_al_nuevo_dia)
 	supervivencia.muerto.connect(_al_morir)
 	mochila = Node.new()
 	mochila.set_script(load("res://scripts/mochila.gd"))
@@ -204,6 +213,8 @@ func _ready() -> void:
 	inventario = mochila.contenido
 
 	_elegir_mapa()
+	if Red.activa():
+		seed(semilla_mapa)  # (online) que el azar al construir el mundo sea igual en todos los ordenadores
 	_crear_materiales()
 	_construir_mapa()
 	# Alrededor del barrio, el mundo grande (bosques, campos, lagos, carreteras...)
@@ -215,6 +226,8 @@ func _ready() -> void:
 		_crear_fabrica()
 		_crear_lugares()
 		_crear_zonas_radiactivas()
+		_crear_territorios()
+		_crear_refugios()
 	_crear_techos()
 	_crear_luces()
 	_colocar_radio()
@@ -273,18 +286,26 @@ func _ready() -> void:
 			farola.shadow_enabled = false  # calidad baja: menos sombras
 
 	# Partida nueva: infectados en la fábrica y, si toca, la intro en bici
-	var con_intro: bool = datos_cargados.is_empty() and fabrica != null and Ajustes.intro
+	var con_intro: bool = datos_cargados.is_empty() and fabrica != null and Ajustes.intro and not Red.activa()
 	if datos_cargados.is_empty() and fabrica:
 		fabrica.crear_infectados()
 		for lugar in get_tree().get_nodes_in_group("lugares"):
 			lugar.poner_objetos()
 		_poner_cemento()
 		_poner_cosas_radiacion()
+		_poner_semillas()
 	else:
 		if not datos_cargados.get("cemento_puesto", false):
 			_poner_cemento()  # partida de antes de que hubiera cemento: se pone ahora
 		if not datos_cargados.get("radiacion_puesta", false):
 			_poner_cosas_radiacion()  # partida de antes de la radiación
+		if not datos_cargados.get("semillas_puestas", false):
+			_poner_semillas()  # partida de antes del huerto
+	# Ratón en primera persona: mirar libre (scripts/raton_fp.gd)
+	raton_fp = Node.new()
+	raton_fp.set_script(load("res://scripts/raton_fp.gd"))
+	raton_fp.mundo = self
+	add_child(raton_fp)
 	# Menú de depuración (F2): materiales infinitos, inmortal y teletransporte
 	hud.minimapa.mundo = self
 	depuracion = CanvasLayer.new()
@@ -299,24 +320,42 @@ func _ready() -> void:
 	if con_intro:
 		_empezar_intro()
 	# Rótulo de entrada
-	if con_intro:
-		hud.rotulo("Hoy es el día 1 desde que el mundo se fue a la mierda.",
-			"A la bici le queda poca batería. Tienes que encontrar un refugio.", 4.5, true)
+	if Red.es_cliente():
+		var anfitrion: String = Red.jugadores.get(1, {}).get("nombre", "the host")
+		hud.rotulo("You joined %s's game" % anfitrion, "Day %d. Stick together." % Red.bienvenida.get("dia", 1), 3.5, false)
+	elif Red.es_anfitrion():
+		hud.rotulo("Online game ready", "Give your friends this code: " + Red.codigo, 6.0, false)
+	elif con_intro:
+		hud.rotulo("Today is day 1 since the world went to hell.",
+			"The bike's battery is almost dead. You need to find shelter.", 4.5, true)
 	elif datos_cargados.is_empty():
-		hud.rotulo("Hoy es el día 1 desde que el mundo se fue a la mierda.",
-			"La radio de casa todavía funciona. Quizá no estás solo.", 4.5, true)
+		hud.rotulo("Today is day 1 since the world went to hell.",
+			"The radio at home still works. Maybe you're not alone.", 4.5, true)
 	else:
-		hud.rotulo("Día %d desde que el mundo se fue a la mierda." % reloj.dia, "Sigues vivo.", 3.0, true)
+		hud.rotulo("Day %d since the world went to hell." % reloj.dia, "You're still alive.", 3.0, true)
 
 	# Menú de pausa (Esc). Ver scripts/menus/menu_pausa.gd
 	var pausa := CanvasLayer.new()
 	pausa.set_script(load("res://scripts/menus/menu_pausa.gd"))
 	pausa.mundo = self
 	add_child(pausa)
+	if Red.activa():
+		randomize()
+		Red.mundo_listo(self)  # (online) ver scripts/red.gd
 
 
 func _elegir_mapa() -> void:
 	MAPA_ALEATORIO = Ajustes.mapa_aleatorio
+	if Red.es_cliente():  # (online) el mismo barrio que el anfitrión
+		Ajustes.cargar_partida = false
+		MAPA_ALEATORIO = Red.bienvenida["mapa_aleatorio"]
+		semilla_mapa = Red.bienvenida["semilla"]
+		MAPA = Generador.generar(semilla_mapa) if MAPA_ALEATORIO else MAPA_FIJO
+		var ancho_c := 0
+		for fila in MAPA:
+			ancho_c = max(ancho_c, fila.length())
+		centro_mapa = Vector3(ancho_c / 2.0, 0, MAPA.size() / 2.0)
+		return
 	if Ajustes.cargar_partida:
 		Ajustes.cargar_partida = false
 		datos_cargados = Partida.cargar()
@@ -639,12 +678,14 @@ func ruta(desde: Vector3, hasta: Vector3, romper := false) -> PackedVector3Array
 
 ## Guarda la partida. Devuelve "" si ha ido bien, o el motivo por el que no se pudo.
 func guardar_partida() -> String:
+	if Red.es_cliente():
+		return "In an online game only the host saves"
 	if supervivencia.esta_muerto:
-		return "No se puede guardar: has muerto"
+		return "Can't save: you're dead"
 	if coche_actual:
-		return "Bájate del coche para guardar"
+		return "Get out of the car to save"
 	if bici_actual:
-		return "Bájate de la bici para guardar"
+		return "Get off the bike to save"
 	var d := {}
 	d["mapa_aleatorio"] = MAPA_ALEATORIO
 	d["semilla"] = semilla_mapa
@@ -675,8 +716,8 @@ func guardar_partida() -> String:
 	d["objetos"] = objetos
 	var enemigos := []
 	for e in get_tree().get_nodes_in_group("enemigos"):
-		if e.has_meta("del_campo") or e.has_meta("de_zona"):
-			continue  # los del campo y los de las zonas radiactivas salen solos otra vez
+		if e.has_meta("del_campo") or e.has_meta("de_zona") or e.is_in_group("rivales"):
+			continue  # los del campo, los de las zonas radiactivas y los rivales salen solos otra vez
 		enemigos.append([e.global_position, e.salud, "horda" if e.estado == "horda" or (e.estado == "romper" and e.estado_antes == "horda") else "deambular", e.origen, e.radiactivo])
 	d["enemigos"] = enemigos
 	var coches := []
@@ -685,13 +726,14 @@ func guardar_partida() -> String:
 	d["coches"] = coches
 	var construidas := []
 	for p in get_tree().get_nodes_in_group("construcciones"):
-		if not p.is_queued_for_deletion():
-			construidas.append([p.pieza, p.casilla, p.a_lo_largo_x, p.salud, p.nivel, p.abierta])
+		if not p.is_queued_for_deletion() and not p.has_meta("refugio"):  # (las de los refugios van aparte)
+			construidas.append([p.pieza, p.casilla, p.a_lo_largo_x, p.salud, p.nivel, p.abierta, p.esquina, p.cultivo_guardar()])
 	d["construcciones"] = construidas
 	d["bunker"] = bunker.excavadas.keys()
 	d["bunker_hormigon"] = bunker.revestidas.keys()
 	d["cemento_puesto"] = true
 	d["radiacion_puesta"] = true
+	d["semillas_puestas"] = true
 	var salud_puertas := {}  # solo las golpeadas o rotas
 	for puerta in get_tree().get_nodes_in_group("puertas"):
 		if puerta.salud < puerta.VIDA:
@@ -705,6 +747,7 @@ func guardar_partida() -> String:
 	d["muebles_desmontados"] = muebles_desmontados.duplicate()
 	d["arboles_talados"] = arboles_talados.duplicate()
 	d["vinetas_vistas"] = vinetas_vistas.duplicate()
+	d["personaje"] = Ajustes.personaje.duplicate()  # cómo es tu personaje
 	d["tutorial_paso"] = tutorial.paso if tutorial and tutorial.activo else tutorial_paso
 	if bici:
 		d["bici"] = [bici.global_position, bici.rotation.y, bici.bateria]
@@ -725,7 +768,17 @@ func guardar_partida() -> String:
 		if s.aliado:
 			aliados.append(s.datos_aliado())
 	d["aliados"] = aliados
-	return "" if Partida.guardar(d) else "No se pudo guardar la partida"
+	d["almacen"] = almacen.duplicate()  # PS-05
+	d["notas_almacen"] = notas_almacen.duplicate()
+	var grupos := {}  # PS-04: cuántos quedan de cada grupo rival y cuándo atacaron
+	for t in get_tree().get_nodes_in_group("territorios"):
+		grupos[t.id] = t.datos_guardar()
+	d["grupos_rivales"] = grupos
+	var refugios := {}  # P3-51: refugios de supervivientes
+	for r in get_tree().get_nodes_in_group("refugios"):
+		refugios[r.dueno_nombre] = r.datos_guardar()
+	d["refugios"] = refugios
+	return "" if Partida.guardar(d) else "The game could not be saved"
 
 
 ## Pone el mundo como estaba en la partida guardada (después de construirlo).
@@ -739,7 +792,7 @@ func _aplicar_partida(d: Dictionary) -> void:
 		supervivencia.set(barra, d.get(barra, 0.0))
 	supervivencia.cambiado.emit()
 	mochila.contenido.clear()
-	mochila.contenido.merge(d["mochila"])
+	mochila.contenido.merge(Mochila.nombres_nuevos(d["mochila"]))
 	mochila.cambiada.emit()
 	refugio = d["refugio"]
 	jugador.global_position = d["jugador_pos"]
@@ -768,6 +821,16 @@ func _aplicar_partida(d: Dictionary) -> void:
 		e.origen = datos_e[3]
 		if datos_e[2] == "horda":
 			e.ir_al_refugio.call_deferred(refugio)
+	var refugios: Dictionary = d.get("refugios", {})  # P3-51
+	for r in get_tree().get_nodes_in_group("refugios"):
+		if refugios.has(r.dueno_nombre):
+			r.cargar(refugios[r.dueno_nombre])
+	var grupos: Dictionary = d.get("grupos_rivales", {})  # PS-04
+	for t in get_tree().get_nodes_in_group("territorios"):
+		if grupos.has(t.id):
+			t.cargar(grupos[t.id])
+	almacen = d.get("almacen", {}).duplicate()  # PS-05
+	notas_almacen = d.get("notas_almacen", []).duplicate()
 	for datos_aliado in d.get("aliados", []):  # PS-03
 		load("res://scripts/3d/superviviente_3d.gd").poner_aliado(self, datos_aliado)
 	if mundo_grande:
@@ -863,12 +926,14 @@ func _aplicar_partida(d: Dictionary) -> void:
 				puerta.barra.poner.call_deferred(puerta.salud / puerta.VIDA, puerta.global_position + Vector3(0, puerta.ALTO + 0.4, 0))
 	bunker.cargar(d.get("bunker", []), d.get("bunker_hormigon", []))
 	for c in d.get("construcciones", []):
-		var p := crear_construccion(c[0], c[1], c[2], c[3] if c.size() > 3 else 0.0, c[4] if c.size() > 4 else 0.0)
+		var p := crear_construccion(c[0], c[1], c[2], c[3] if c.size() > 3 else 0.0, c[4] if c.size() > 4 else 0.0, c[6] if c.size() > 6 else -1)
 		if c.size() > 5 and c[5]:
 			p.usar(self)  # puerta que estaba abierta
+		if c.size() > 7 and not c[7].is_empty():
+			p.cultivo_cargar(c[7])  # lo plantado en el huerto
 	jugador.suelo_y = jugador.global_position.y if jugador.global_position.y < -1.0 else 0.0
 	_colocar_camara(1.0)
-	mostrar_mensaje("Partida cargada", 2.0)
+	mostrar_mensaje("Game loaded", 2.0)
 
 
 ## Al caer la noche aparece una horda por los bordes del mapa y va hacia el refugio.
@@ -901,16 +966,16 @@ func _lanzar_horda() -> void:
 		enemigo.ir_al_refugio(refugio)
 		puestos += 1
 	if puestos > 0:
-		mostrar_mensaje("Es de noche. ¡Se acerca una horda de %d infectados a tu refugio!" % puestos, 4.5)
+		mostrar_mensaje("Night has fallen. A horde of %d infected is coming for your shelter!" % puestos, 4.5)
 	else:
-		mostrar_mensaje("Es de noche. Ten cuidado.", 3.0)
+		mostrar_mensaje("Night has fallen. Be careful.", 3.0)
 
 
 ## Pone una pieza construida (valla, muro...) en una casilla. Los infectados ya no pasan por ahí.
-func crear_construccion(pieza: String, casilla: Vector2i, a_lo_largo_x: bool, salud := 0.0, nivel := 0.0) -> Node3D:
+func crear_construccion(pieza: String, casilla: Vector2i, a_lo_largo_x: bool, salud := 0.0, nivel := 0.0, esquina := -1) -> Node3D:
 	var p := StaticBody3D.new()
 	p.set_script(load("res://scripts/3d/construccion_3d.gd"))
-	p.configurar(pieza, casilla, a_lo_largo_x, nivel)
+	p.configurar(pieza, casilla, a_lo_largo_x, nivel, esquina)
 	p.salud = salud  # 0 = nueva
 	p.mundo = self
 	add_child(p)
@@ -921,7 +986,53 @@ func crear_construccion(pieza: String, casilla: Vector2i, a_lo_largo_x: bool, sa
 		_actualizar_casilla(casilla)
 	if pieza == "escotilla":
 		bunker.preparar_entrada(p)
+	if nivel > -1.0 and TechoObra.es_barrera(p):
+		avisar_techos(casilla)
+	Red.construccion_creada(pieza, casilla, a_lo_largo_x, salud, nivel, esquina)
 	return p
+
+
+## Techos automáticos (P3-55): al poner o quitar una pared, se mira (una vez por fotograma)
+## si se ha cerrado o abierto algún recinto. Ver scripts/3d/techo_obra.gd.
+var _techos_pendientes := {}
+var avisar_techo := false  # true si lo último lo has construido tú (para avisarte del techo nuevo)
+
+
+func avisar_techos(casilla: Vector2i) -> void:
+	if _techos_pendientes.is_empty():
+		_revisar_techos.call_deferred()
+	_techos_pendientes[casilla] = true
+
+
+func _revisar_techos() -> void:
+	var cambiadas := _techos_pendientes.keys()
+	_techos_pendientes.clear()
+	if cambiadas.is_empty():
+		return
+	TechoObra.revisar(self, cambiadas)
+	avisar_techo = false
+	_mascara_lluvia()
+
+
+## Se acaba de poner un techo sobre lo que has construido.
+func techo_nuevo(techo: Node3D) -> void:
+	if techo.casillas.is_empty() or jugador == null or not avisar_techo:
+		return
+	var c: Vector2i = techo.casillas.keys()[0]
+	if Vector2(c.x - jugador.global_position.x, c.y - jugador.global_position.z).length() < 30.0:
+		mostrar_mensaje("Enclosure closed! A %s roof has been added" % ("corrugated iron" if techo.tipo == "chapa" else "wooden plank"), 2.5)
+
+
+## Las gotas de lluvia no caen donde hay tejado (dentro del barrio).
+func _mascara_lluvia() -> void:
+	if lluvia == null or not (lluvia.process_material is ShaderMaterial):
+		return
+	var mascara := Image.create(maxi(tamano_mapa.x, 1), maxi(tamano_mapa.y, 1), false, Image.FORMAT_R8)
+	for techo in get_tree().get_nodes_in_group("techos"):
+		for c in techo.casillas:
+			if c.x >= 0 and c.y >= 0 and c.x < tamano_mapa.x and c.y < tamano_mapa.y:
+				mascara.set_pixel(c.x, c.y, Color(1, 1, 1))
+	(lluvia.process_material as ShaderMaterial).set_shader_parameter("techos", ImageTexture.create_from_image(mascara))
 
 
 ## Una puerta tuya se ha abierto o cerrado: los infectados ya pueden (o no) pasar por ahí.
@@ -931,13 +1042,16 @@ func actualizar_paso(casilla: Vector2i) -> void:
 
 ## Dormir en la cama de campaña: de noche y sin infectados cerca, pasas a las 7:00.
 func dormir() -> void:
+	if Red.es_cliente():
+		mostrar_mensaje("In an online game only the host can sleep", 2.0)
+		return
 	for e in get_tree().get_nodes_in_group("enemigos"):
 		if e.global_position.distance_to(jugador.global_position) < 18.0 and absf(e.global_position.y - jugador.global_position.y) < 3.0:
-			mostrar_mensaje("No puedes dormir: hay infectados cerca", 2.0)
+			mostrar_mensaje("You can't sleep: there are infected nearby", 2.0)
 			return
 	var hora: float = reloj.hora()
 	if hora > 7.0 and hora < 19.0:
-		mostrar_mensaje("Ahora no tienes sueño (solo se duerme de noche)", 2.0)
+		mostrar_mensaje("You're not sleepy (you can only sleep at night)", 2.0)
 		return
 	var hasta := 7.0 * 60.0
 	var faltan: float = (hasta - reloj.minutos) if reloj.minutos < hasta else (24.0 * 60.0 - reloj.minutos + hasta)
@@ -945,15 +1059,77 @@ func dormir() -> void:
 	if reloj.minutos >= 24.0 * 60.0:
 		reloj.minutos -= 24.0 * 60.0
 		reloj.dia += 1
+		reloj.nuevo_dia.emit(reloj.dia)  # (P4-01: así el huerto crece aunque duermas)
 	supervivencia.sumar("energia", 100.0)
 	supervivencia.sumar("hambre", -15.0)
 	supervivencia.sumar("sed", -20.0)
-	hud.rotulo("Has dormido", "Día %d · 07:00" % reloj.dia, 2.5, true)
+	hud.rotulo("You slept", "Day %d · 07:00" % reloj.dia, 2.5, true)
+
+
+# ---------------------------------------------------------------- almacén de la base (PS-05)
+
+## E en una caja de almacén: abre la ventana para guardar y sacar cosas (scripts/ventana_almacen.gd).
+func abrir_almacen(caja: Node3D) -> void:
+	if ventana_inventario.abierta:
+		return
+	var ventana: CanvasLayer = load("res://scripts/ventana_almacen.gd").new()
+	add_child(ventana)
+	ventana.abrir(self, caja)
+
+
+## La caja de almacén más cercana a "pos" (a menos de "radio" metros y a la misma altura), o null.
+func almacen_cerca(pos: Vector3, radio: float) -> Node3D:
+	var mejor: Node3D = null
+	var dist := radio
+	for p in get_tree().get_nodes_in_group("construcciones"):
+		if p.pieza != "almacen" or p.is_queued_for_deletion() or p.has_meta("refugio") or absf(p.global_position.y - pos.y) > 3.0:
+			continue
+		var d := Vector2(p.global_position.x - pos.x, p.global_position.z - pos.z).length()
+		if d < dist:
+			dist = d
+			mejor = p
+	return mejor
+
+
+func almacen_cuantos(tipo: String) -> int:
+	return almacen.get(tipo, 0)
+
+
+func almacen_total() -> int:
+	var total := 0
+	for tipo in almacen:
+		total += almacen[tipo]
+	return total
+
+
+func almacen_meter(tipo: String, cuantos: int) -> void:
+	if cuantos > 0:
+		almacen[tipo] = almacen_cuantos(tipo) + cuantos
+
+
+## Saca hasta "cuantos" (devuelve cuántos ha sacado de verdad).
+func almacen_sacar(tipo: String, cuantos: int) -> int:
+	var n := mini(cuantos, almacen_cuantos(tipo))
+	if n > 0:
+		almacen[tipo] -= n
+		if almacen[tipo] <= 0:
+			almacen.erase(tipo)
+	return n
+
+
+## Apunta lo que ha hecho un aliado con el almacén (se guardan las 5 últimas).
+func almacen_nota(texto: String) -> void:
+	notas_almacen.push_front("Day %d · %s" % [reloj.dia, texto])
+	if notas_almacen.size() > 5:
+		notas_almacen.resize(5)
 
 
 func quitar_construccion(p: Node3D) -> void:
+	Red.construccion_quitada(p.pieza, p.casilla, p.nivel)
 	p.remove_from_group("construcciones")
 	p.queue_free()
+	if p.nivel > -1.0 and TechoObra.es_barrera(p):
+		avisar_techos(p.casilla)
 	if p.nivel > -1.0:
 		var puerta := puerta_en(p.casilla)
 		if puerta:
@@ -969,7 +1145,7 @@ func construccion_rota(p: Node3D) -> void:
 	_crear_objeto("m", p.global_position + Vector3(randf_range(-0.2, 0.2), 0, 0.3))
 	quitar_construccion(p)
 	if p.global_position.distance_to(jugador.global_position) < 30.0:
-		mostrar_mensaje("¡Los infectados han roto tu %s!" % nombre.to_lower(), 2.5)
+		mostrar_mensaje("The infected broke your %s!" % nombre.to_lower(), 2.5)
 
 
 ## La pieza construida que hay en esa casilla, o null.
@@ -1007,6 +1183,8 @@ func puerta_en(casilla: Vector2i) -> Node3D:
 
 ## Otras personas vivas (Fase 3B): salen fuera, lejos de ti, y pasean buscando comida.
 func _crear_supervivientes() -> void:
+	if Red.activa():
+		return  # (online, fase 1) todavía sin supervivientes
 	var datos = load("res://datos/supervivientes.gd")
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = semilla_mapa + 77
@@ -1274,7 +1452,7 @@ func _crear_arbol(dibujo: Node3D, casilla: Vector2i) -> void:
 
 
 func empezar_a_talar(arbol: Node3D) -> void:
-	empezar_tarea(arbol, "TALANDO ÁRBOL", arbol.SEGUNDOS, _acabar_tala.bind(arbol))
+	empezar_tarea(arbol, "CHOPPING TREE", arbol.SEGUNDOS, _acabar_tala.bind(arbol))
 
 
 ## Los árboles del mundo grande no son nodos sueltos: se pone una marca donde está el árbol.
@@ -1283,13 +1461,13 @@ func _talar_arbol_del_campo(q: Vector3) -> void:
 		_marca_arbol = Node3D.new()
 		add_child(_marca_arbol)
 	_marca_arbol.global_position = q
-	empezar_tarea(_marca_arbol, "TALANDO ÁRBOL", 5.0, func():
+	empezar_tarea(_marca_arbol, "CHOPPING TREE", 5.0, func():
 		mundo_grande.talar(q)
 		var metidos: int = mochila.anadir("m", 5)
 		if metidos < 5:
 			soltar_en_suelo("m", 5 - metidos)
 		Construccion.astillas(self, q + Vector3(0, 1.0, 0))
-		mostrar_mensaje("¡Árbol talado!  (+5 madera)", 2.5))
+		mostrar_mensaje("Tree chopped!  (+5 wood)", 2.5))
 
 
 func _acabar_tala(arbol: Node3D) -> void:
@@ -1301,7 +1479,7 @@ func _acabar_tala(arbol: Node3D) -> void:
 	var metidos: int = mochila.anadir("m", cuantos)
 	if metidos < cuantos:
 		soltar_en_suelo("m", cuantos - metidos)
-	mostrar_mensaje("¡Árbol talado!  (+%d madera)" % cuantos, 2.5)
+	mostrar_mensaje("Tree chopped!  (+%d wood)" % cuantos, 2.5)
 
 
 ## Tareas que llevan un rato (talar, arreglar un coche...): das golpes cada 0,6 s, haces ruido
@@ -1318,7 +1496,7 @@ func _seguir_tarea(delta: float) -> void:
 	if not is_instance_valid(objetivo) or Vector2(jugador.velocity.x, jugador.velocity.z).length() > 0.5 or jugador.global_position.distance_to(objetivo.global_position) > 3.2:
 		talando = null
 		hud.poner_construccion("")
-		mostrar_mensaje("Lo has dejado a medias", 1.2)
+		mostrar_mensaje("You stopped halfway", 1.2)
 		return
 	progreso_tala += delta
 	espera_hachazo -= delta
@@ -1330,7 +1508,7 @@ func _seguir_tarea(delta: float) -> void:
 		Construccion.astillas(self, jugador.global_position + Vector3(0, 0.9, 0) + hacia.normalized() * 0.7)
 	var total: float = tarea["segundos"]
 	var llenos := int(clampf(progreso_tala / total, 0.0, 1.0) * 20.0)
-	hud.poner_construccion(String(tarea["titulo"]) + "\n[" + "|".repeat(llenos) + ".".repeat(20 - llenos) + "]  %d%%\nMuévete para parar" % int(100.0 * progreso_tala / total))
+	hud.poner_construccion(String(tarea["titulo"]) + "\n[" + "|".repeat(llenos) + ".".repeat(20 - llenos) + "]  %d%%\nMove to stop" % int(100.0 * progreso_tala / total))
 	if progreso_tala >= total:
 		talando = null
 		hud.poner_construccion("")
@@ -1344,12 +1522,12 @@ func arreglar_coche(coche: Node3D) -> void:
 	var titulo := ""
 	if coche.averia != "":
 		arreglo = Coches.AVERIAS[coche.averia]
-		titulo = "ARREGLANDO: " + String(arreglo["texto"]).to_upper()
+		titulo = "REPAIRING: " + String(arreglo["texto"]).to_upper()
 	elif coche.salud < coche.vida_max - 1.0:
 		arreglo = Coches.ARREGLO_CHAPA
-		titulo = "ARREGLANDO LA CHAPA"
+		titulo = "REPAIRING THE BODYWORK"
 	else:
-		mostrar_mensaje("Este coche está bien", 1.2)
+		mostrar_mensaje("This car is fine", 1.2)
 		return
 	var falta := []
 	for tipo in arreglo["coste"]:
@@ -1357,17 +1535,17 @@ func arreglar_coche(coche: Node3D) -> void:
 		if mochila.cantidad(nombre) < arreglo["coste"][tipo]:
 			falta.append("%d %s" % [arreglo["coste"][tipo] - mochila.cantidad(nombre), nombre.to_lower()])
 	if not falta.is_empty():
-		mostrar_mensaje("Para arreglarlo te falta: " + ", ".join(falta), 2.0)
+		mostrar_mensaje("To fix it you need: " + ", ".join(falta), 2.0)
 		return
 	empezar_tarea(coche, titulo, arreglo["segundos"], func():
 		for tipo in arreglo["coste"]:
 			mochila.quitar(OBJETOS[tipo]["nombre"], arreglo["coste"][tipo])
 		if coche.averia != "":
 			coche.arreglar_averia()
-			mostrar_mensaje("¡Arreglado! Ya arranca", 2.0)
+			mostrar_mensaje("Fixed! It starts now", 2.0)
 		else:
 			coche.arreglar_chapa()
-			mostrar_mensaje("Chapa arreglada: como nuevo", 2.0))
+			mostrar_mensaje("Bodywork fixed: good as new", 2.0))
 
 
 ## Un coche aparcado se ha ido: sus casillas vuelven a ser de paso.
@@ -1409,7 +1587,7 @@ func desmontar_mueble(nodo: Node3D) -> void:
 		partes.append("+%d %s" % [cuantos, String(OBJETOS[tipo]["nombre"]).to_lower()])
 	Construccion.astillas(self, nodo.global_position + Vector3(0, 0.6, 0))
 	quitar_mueble(nodo)
-	mostrar_mensaje("Has desmontado: %s  (%s)" % [String(datos["nombre"]).to_lower(), ", ".join(partes)], 2.5)
+	mostrar_mensaje("You dismantled: %s  (%s)" % [String(datos["nombre"]).to_lower(), ", ".join(partes)], 2.5)
 
 
 func _crear_objeto(tipo: String, pos: Vector3, cantidad := 1) -> void:
@@ -1417,6 +1595,7 @@ func _crear_objeto(tipo: String, pos: Vector3, cantidad := 1) -> void:
 	objeto.set_script(load("res://scripts/3d/objeto_3d.gd"))
 	objeto.configurar(tipo, OBJETOS[tipo], pos, cantidad)
 	add_child(objeto)
+	Red.objeto_cambiado(tipo, objeto.global_position, cantidad)
 
 
 func _crear_ambiente() -> void:
@@ -1677,7 +1856,7 @@ func _crear_luces() -> void:
 					mejor = c
 			var lampara := Vector3(mejor.x + 0.5, 0, mejor.y + 0.5)
 			var tam := maximo - minimo + Vector2i.ONE
-			var alcance := maxf(tam.x, tam.y) * 0.8 + 1.5
+			var alcance := maxf(tam.x, tam.y) * 0.8 + 2.7  # (la bombilla cuelga de un techo de 3 m)
 			# El interruptor: en la pared de al lado de una puerta del cuarto
 			var sitio := _sitio_interruptor(cuarto)
 			if sitio.is_empty():
@@ -1808,28 +1987,28 @@ void process() {
 
 func _al_cambiar_clima(nombre: String) -> void:
 	var textos := {
-		"despejado": "Se despeja el cielo",
-		"nublado": "Se está nublando",
-		"niebla": "Se levanta una niebla espesa...",
-		"lluvia": "Empieza a llover (la lluvia tapa tus ruidos)",
-		"tormenta": "Se acerca una tormenta",
-		"acida": "¡LLUVIA ÁCIDA! Ponte a cubierto: quema la piel y da radiación",
+		"despejado": "The sky is clearing",
+		"nublado": "It's clouding over",
+		"niebla": "A thick fog is rising...",
+		"lluvia": "It's starting to rain (the rain covers your noise)",
+		"tormenta": "A storm is coming",
+		"acida": "ACID RAIN! Take cover: it burns your skin and gives you radiation",
 	}
 	mostrar_mensaje(textos.get(nombre, ""), 3.0)
 	if nombre == "acida":
-		hud.rotulo("LLUVIA ÁCIDA", "Busca un techo, métete en el coche o baja al búnker.", 3.0, false)
+		hud.rotulo("ACID RAIN", "Find a roof, get in the car or go down to the bunker.", 3.0, false)
 
 
 ## Una frase distinta cada mañana, para que se note el paso del tiempo.
 func _frase_del_dia() -> String:
 	var frases := [
-		"Otra noche más. Sigues aquí.",
-		"Anoche se oyeron disparos a lo lejos. Alguien más resiste.",
-		"El silencio de las mañanas da más miedo que la noche.",
-		"Hoy toca reforzar la casa.",
-		"La radio habló de un campamento al norte...",
-		"Cada día quedan menos latas en las casas.",
-		"Si alguien te ve, que sea un amigo.",
+		"Another night. You're still here.",
+		"Gunshots in the distance last night. Someone else is holding out.",
+		"The morning silence is scarier than the night.",
+		"Today: reinforce the house.",
+		"The radio mentioned a camp up north...",
+		"Every day there are fewer cans left in the houses.",
+		"If someone sees you, let it be a friend.",
 	]
 	return frases[(reloj.dia - 2) % frases.size()]
 
@@ -1837,14 +2016,14 @@ func _frase_del_dia() -> String:
 func _al_cambiar_fase(fase: String) -> void:
 	match fase:
 		"Amanecer":
-			hud.rotulo("Día %d desde que el mundo se fue a la mierda" % reloj.dia, _frase_del_dia(), 3.5)
+			hud.rotulo("Day %d since the world went to hell" % reloj.dia, _frase_del_dia(), 3.5)
 			# Guardado automático cada amanecer
 			if guardar_partida() == "":
-				mostrar_mensaje("Amanece... (partida guardada)", 3.0)
+				mostrar_mensaje("Dawn... (game saved)", 3.0)
 			else:
-				mostrar_mensaje("Amanece...", 3.0)
-		"Día": mostrar_mensaje("Ya es de día", 2.5)
-		"Atardecer": mostrar_mensaje("Empieza a anochecer...", 3.0)
+				mostrar_mensaje("Dawn...", 3.0)
+		"Día": mostrar_mensaje("It's daytime", 2.5)
+		"Atardecer": mostrar_mensaje("Night is falling...", 3.0)
 		"Noche": _lanzar_horda()
 
 
@@ -1887,7 +2066,7 @@ func _process(delta: float) -> void:
 
 	if coche_actual:
 		jugador.global_position = coche_actual.global_position
-		hud.poner_aviso("E: bajar del coche    ·    W / S: acelerar y frenar    ·    A / D: girar    ·    V: vista", delta)
+		hud.poner_aviso("E: get out    ·    W / S: accelerate and brake    ·    A / D: steer    ·    V: view", delta)
 		if Input.is_action_just_pressed("vista"):
 			cambiar_vista()
 		if Input.is_action_just_pressed("interactuar"):
@@ -1912,7 +2091,7 @@ func _process(delta: float) -> void:
 		alternar_linterna()
 	if Input.is_action_just_pressed("pala"):
 		alternar_pala()
-	if lleva_pala and mochila.cantidad("Pala") < 1:
+	if lleva_pala and mochila.cantidad("Shovel") < 1:
 		lleva_pala = false  # la has tirado o la has dejado en un baúl
 		jugador.lleva_pala = false
 	if ARMA_DE_PRUEBAS and Input.is_action_just_pressed("disparar") and espera_disparo <= 0.0 and not construccion.activo:
@@ -1960,9 +2139,9 @@ func _process(delta: float) -> void:
 	if cosa_cercana:
 		aviso = "E: " + cosa_cercana.texto_accion()
 	elif arbol_campo != Vector3.INF:
-		aviso = "E: talar árbol (tardas 5 s y haces ruido · te da 5 madera)"
+		aviso = "E: chop tree (takes 5 s and makes noise · gives 5 wood)"
 	elif jugador.valla_cerca:
-		aviso = "Espacio: saltar valla"
+		aviso = "Space: jump fence"
 	hud.poner_aviso(aviso, delta)
 	if Input.is_action_just_pressed("interactuar") and cosa_cercana:
 		cosa_cercana.usar(self)
@@ -2001,8 +2180,33 @@ func _cargar_mallas_manos_caricatura() -> void:
 	modelo.free()
 
 
+## Pone el color de piel elegido en los brazos y manos de primera persona (pintados para la piel
+## de Guido: se multiplican por la diferencia entre los dos colores).
+func _tenir_piel_fp(piel: Color, camiseta: Color) -> void:
+	var base := Color("#dba178")
+	var tinte := Color(piel.r / base.r, piel.g / base.g, piel.b / base.b)
+	for mi in camara.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		for s in mi.mesh.get_surface_count():
+			var m: Material = mi.get_active_material(s)
+			if not (m is StandardMaterial3D):
+				continue
+			var nueva: StandardMaterial3D = m.duplicate()
+			match m.resource_name:
+				"PielCaricatura": nueva.albedo_color = piel  # manos de la caricatura: color liso
+				"Piel": nueva.albedo_color = nueva.albedo_color * tinte  # pintadas a mano: se tiñen
+				"Camiseta": nueva.albedo_color = camiseta  # la manga
+				_: continue
+			mi.set_surface_override_material(s, nueva)
+
+
 ## Los brazos del personaje delante de la cámara en primera persona (con su reloj).
 func _crear_brazos_fp() -> void:
+	# Camiseta de tirantes del color elegido (la piel se tiñe en _tenir_piel_fp)
+	var aspecto: Dictionary = load("res://datos/personaje.gd").aspecto(Ajustes.personaje)
+	GUIDO_TINTA_FP.poner_color_ropa(aspecto.get("camiseta", Color("#e0d1b3")))
+	_tenir_piel_fp.call_deferred(aspecto.get("piel", Color("#dba178")), aspecto.get("camiseta", Color("#e0d1b3")))
 	# Antebrazos y manos hechos en Blender (assets/personaje/brazos_fp.glb): codo doblado,
 	# dedos de verdad y dos posturas de mano (agarrando y puño cerrado).
 	brazos_fp = Node3D.new()
@@ -2207,6 +2411,128 @@ func _crear_zonas_radiactivas() -> void:
 		mg.reservar(z.zona())
 
 
+## Territorios de los grupos rivales (PS-04, ver datos/grupos_rivales.gd y scripts/3d/territorio_3d.gd).
+## Cada campamento va hacia su rumbo, a su distancia, en un sitio sin agua ni carretera.
+func _crear_territorios() -> void:
+	if Red.activa():
+		return  # (online, fase 1) todavía sin grupos rivales
+	var mg: Node3D = mundo_grande
+	for grupo in load("res://datos/grupos_rivales.gd").LISTA:
+		var rumbo: Vector2 = grupo["rumbo"].normalized()
+		var ideal: Vector3 = mg.centro + Vector3(rumbo.x, 0, rumbo.y) * grupo["distancia"]
+		var sitio := Vector3.INF
+		for r in range(0, 900, 40):
+			for a in 12:
+				var p := ideal + Vector3(cos(a * TAU / 12.0), 0, sin(a * TAU / 12.0)) * r
+				if sitio != Vector3.INF or absf(p.x - mg.centro.x) > mg.MEDIO_MUNDO - 200.0 or absf(p.z - mg.centro.z) > mg.MEDIO_MUNDO - 200.0:
+					continue
+				var vale: bool = not mg.en_carretera(p.x, p.z, 30.0) and not mg._reservado(p.x, p.z, 60.0)
+				for o in [Vector2(0, 0), Vector2(20, 0), Vector2(-20, 0), Vector2(0, 20), Vector2(0, -20), Vector2(14, 14), Vector2(-14, -14), Vector2(14, -14), Vector2(-14, 14)]:
+					if mg.bioma(p.x + o.x, p.z + o.y) == "lago":
+						vale = false
+				if vale:
+					sitio = p
+		if sitio == Vector3.INF:
+			continue
+		var t := Node3D.new()
+		t.set_script(load("res://scripts/3d/territorio_3d.gd"))
+		t.position = sitio
+		add_child(t)
+		t.construir(self, grupo)
+		mg.reservar(t.zona())
+
+
+## Refugios de supervivientes (P3-51): los que tienen "refugio": true en datos/supervivientes.gd
+## viven en el campo, en una caseta que van construyendo ellos mismos (scripts/3d/refugio_3d.gd).
+func _crear_refugios() -> void:
+	if Red.activa():
+		return  # (online, fase 1) todavía sin refugios
+	var mg: Node3D = mundo_grande
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = semilla_mapa + 515
+	var estilos := ["tablas", "chapa"]
+	var n := 0
+	for persona in load("res://datos/supervivientes.gd").LISTA:
+		if not persona.get("refugio", false):
+			continue
+		var sitio := Vector3.INF
+		for intento in 300:
+			var a := rnd.randf() * TAU
+			var p: Vector3 = mg.centro + Vector3(cos(a), 0, sin(a)) * rnd.randf_range(380.0, 850.0)
+			p = Vector3(floorf(p.x) + 0.5, 0, floorf(p.z) + 0.5)
+			if absf(p.x - mg.centro.x) > mg.MEDIO_MUNDO - 150.0 or absf(p.z - mg.centro.z) > mg.MEDIO_MUNDO - 150.0:
+				continue
+			if mg.en_carretera(p.x, p.z, 20.0) or mg._reservado(p.x, p.z, 30.0):
+				continue
+			var vale := true
+			for o in [Vector2(0, 0), Vector2(10, 0), Vector2(-10, 0), Vector2(0, 10), Vector2(0, -10)]:
+				if mg.bioma(p.x + o.x, p.z + o.y) == "lago":
+					vale = false
+			if vale:
+				sitio = p
+				break
+		if sitio == Vector3.INF:
+			continue
+		var r := Node3D.new()
+		r.set_script(load("res://scripts/3d/refugio_3d.gd"))
+		r.position = sitio
+		add_child(r)
+		r.construir(self, persona["nombre"], estilos[n % estilos.size()], rnd)
+		mg.reservar(r.zona())
+		r.levantar()
+		n += 1
+
+
+## Una persona de un grupo rival (PS-04): guardia de su campamento o asaltante de tu base.
+func crear_rival(pos: Vector3, territorio: Node3D, asaltante: bool) -> CharacterBody3D:
+	var r := CharacterBody3D.new()
+	r.set_script(load("res://scripts/3d/rival_3d.gd"))
+	r.position = pos
+	r.mundo = self
+	r.jugador = jugador
+	r.territorio = territorio
+	r.datos_grupo = territorio.datos
+	r.asaltante = asaltante
+	add_child(r)
+	return r
+
+
+## Asalto a tu base (PS-04): los rivales entran por el lado del barrio que da a su campamento
+## y van hacia tu casa rompiendo lo que haya en medio (como la horda). Devuelve los que han salido.
+func poner_asaltantes(territorio: Node3D, cuantos: int) -> Array:
+	var hacia: Vector3 = territorio.global_position - Vector3(tamano_mapa.x / 2.0, 0, tamano_mapa.y / 2.0)
+	var borde := 0  # 0 = norte, 1 = sur, 2 = oeste, 3 = este
+	if absf(hacia.x) > absf(hacia.z):
+		borde = 3 if hacia.x > 0.0 else 2
+	else:
+		borde = 1 if hacia.z > 0.0 else 0
+	var puestos := []
+	var junto := -1  # salen juntos, en un tramo del borde
+	for intento in 400:
+		if puestos.size() >= cuantos:
+			break
+		var a_lo_largo := tamano_mapa.x if borde < 2 else tamano_mapa.y
+		if junto < 0 or intento % 60 == 59:
+			junto = randi_range(4, a_lo_largo - 5)
+		var k := clampi(junto + randi_range(-5, 5), 1, a_lo_largo - 2)
+		var hondo := randi_range(1, 3)
+		var casilla: Vector2i
+		match borde:
+			0: casilla = Vector2i(k, hondo)
+			1: casilla = Vector2i(k, tamano_mapa.y - 1 - hondo)
+			2: casilla = Vector2i(hondo, k)
+			_: casilla = Vector2i(tamano_mapa.x - 1 - hondo, k)
+		if rejilla.is_point_solid(casilla) or _letra(casilla.x, casilla.y) != " ":
+			continue
+		var pos := Vector3(casilla.x + 0.5, 0, casilla.y + 0.5)
+		if pos.distance_to(jugador.global_position) < 14.0:
+			continue
+		var r := crear_rival(pos, territorio, true)
+		r.ir_al_refugio.call_deferred(refugio)
+		puestos.append(r)
+	return puestos
+
+
 ## Pastillas antirradiación en la gasolinera y la granja, y en el centro de cada zona radiactiva.
 func _poner_cosas_radiacion() -> void:
 	for lugar in get_tree().get_nodes_in_group("lugares"):
@@ -2216,6 +2542,27 @@ func _poner_cosas_radiacion() -> void:
 			_crear_objeto("r", lugar.to_global(Vector3(-7.0, 0.05, -5.0)), 1)
 	for z in get_tree().get_nodes_in_group("zonas_radiactivas"):
 		z.poner_objetos()
+
+
+## P4-01: sobres de semillas en la casa de la granja (una vez por partida).
+func _poner_semillas() -> void:
+	for lugar in get_tree().get_nodes_in_group("lugares"):
+		if lugar.tipo == "granja":
+			_crear_objeto("s", lugar.to_global(Vector3(-10.5, 0.05, -4.5)), 6)
+
+
+## A medianoche, los huertos crecen (si se regaron) o se van secando (P4-01).
+func _al_nuevo_dia(_numero: int) -> void:
+	var secos := 0
+	var listos := 0
+	for p in get_tree().get_nodes_in_group("huertos"):
+		match p.pasar_dia():
+			"seco": secos += 1
+			"listo": listos += 1
+	if secos > 0:
+		mostrar_mensaje("A vegetable patch dried out: nobody watered it for %d days" % Construccion.DIAS_SECA, 4.0)
+	elif listos > 0:
+		mostrar_mensaje("Your vegetables are ready to harvest!", 3.5)
 
 
 ## ¿Estás a cubierto de la lluvia? (bajo techo, en el coche, en el búnker, en la fábrica...)
@@ -2293,6 +2640,16 @@ func _descubrir_lugares() -> void:
 		if not clave_z in vinetas_vistas and z.cerca(jugador.global_position):
 			vinetas_vistas.append(clave_z)
 			hud.rotulo(z.nombre(), z.DATOS[z.tipo]["frase"], 3.5, false)
+	for t in get_tree().get_nodes_in_group("territorios"):
+		var clave_t: String = "territorio_" + t.id
+		if not clave_t in vinetas_vistas and t.cerca(jugador.global_position):
+			vinetas_vistas.append(clave_t)
+			hud.rotulo("TERRITORY OF " + t.nombre().to_upper(), t.datos["frase"], 3.5, false)
+	for r in get_tree().get_nodes_in_group("refugios"):  # P3-51
+		var clave_r: String = "refugio_" + r.dueno_nombre
+		if not clave_r in vinetas_vistas and r.cerca(jugador.global_position):
+			vinetas_vistas.append(clave_r)
+			hud.rotulo(r.nombre(), "Someone lives here. They have a chest... and they don't like thieves.", 3.5, false)
 	for lugar in get_tree().get_nodes_in_group("lugares"):
 		var clave: String = "lugar_" + lugar.tipo
 		if not clave in vinetas_vistas and lugar.cerca(jugador.global_position):
@@ -2302,13 +2659,15 @@ func _descubrir_lugares() -> void:
 
 ## Una persona viva por el campo (la llama el mundo grande). Usa los datos de la lista.
 func crear_superviviente_campo(pos: Vector3, rnd: RandomNumberGenerator) -> Node3D:
+	if Red.activa():
+		return null
 	var datos = load("res://datos/supervivientes.gd")
 	var usados := []
 	for s in get_tree().get_nodes_in_group("supervivientes"):
 		usados.append(s.nombre)
 	var libres := []
 	for persona in datos.LISTA:
-		if not persona["nombre"] in usados:
+		if not persona["nombre"] in usados and not persona.get("refugio", false):  # (los del refugio viven allí)
 			libres.append(persona)
 	if libres.is_empty():
 		return null
@@ -2345,10 +2704,13 @@ func _empezar_intro() -> void:
 	subir_a_bici(bici)
 	reloj.minutos = 19 * 60  # atardecer, como en el cómic
 	_colocar_camara(10.0)  # la cámara salta a la bici (no viene volando desde el barrio)
-	mostrar_mensaje("W: pedalear  ·  A/D: girar  ·  S: frenar  ·  V: primera persona.  Sigue el sendero.", 6.0)
+	mostrar_mensaje("W: pedal  ·  A/D: steer  ·  S: brake  ·  V: first person.  Follow the trail.", 6.0)
 
 
 func subir_a_bici(b: Node3D) -> void:
+	if Red.activa():
+		mostrar_mensaje("Vehicles don't work in online games yet", 2.0)
+		return
 	bici_actual = b
 	b.conducido = true
 	b.remove_from_group("interactuables")
@@ -2359,7 +2721,7 @@ func subir_a_bici(b: Node3D) -> void:
 	jugador.velocity = Vector3.ZERO
 	jugador.polvo.emitting = false
 	if b.bateria <= 0.0:
-		mostrar_mensaje("La bici no tiene batería: así no anda", 2.0)
+		mostrar_mensaje("The bike's battery is dead: it won't go", 2.0)
 
 
 func bajar_de_bici() -> void:
@@ -2389,9 +2751,9 @@ func _en_bici(delta: float) -> void:
 	jugador.modelo.rotation.z = b.rotation.z
 	jugador.postura_bici(delta, b.fase_pedal)
 	b.factor_luz = jugador.factor_luz
-	var texto := "E: bajar de la bici  ·  W: pedalear  ·  S: frenar  ·  A/D: girar  ·  Batería: %d%%" % roundi(b.bateria)
+	var texto := "E: get off  ·  W: pedal  ·  S: brake  ·  A/D: steer  ·  Battery: %d%%" % roundi(b.bateria)
 	if b.bateria <= 0.0:
-		texto = "Sin batería. E: bajar de la bici"
+		texto = "No battery. E: get off the bike"
 	hud.poner_aviso(texto, delta)
 	if Input.is_action_just_pressed("vista"):
 		cambiar_vista()
@@ -2399,10 +2761,10 @@ func _en_bici(delta: float) -> void:
 	if intro_activa and fabrica and not _llegada and b.global_position.distance_to(fabrica.entrada()) < 24.0:
 		_llegada = true
 		b.bateria = 0.0
-		mostrar_mensaje("La batería de la bici se ha agotado... justo delante de una fábrica.", 3.0)
+		mostrar_mensaje("The bike's battery has died... right in front of a factory.", 3.0)
 	if b.bateria <= 0.0 and not _sin_bateria_avisado and not _llegada:
 		_sin_bateria_avisado = true
-		mostrar_mensaje("Se ha acabado la batería. Bájate (E) y sigue a pie.", 3.0)
+		mostrar_mensaje("The battery's dead. Get off (E) and continue on foot.", 3.0)
 	if _llegada and intro_activa and absf(b.velocidad) < 0.3:
 		intro_activa = false
 		bajar_de_bici()
@@ -2419,6 +2781,7 @@ func mostrar_vineta(clave: String) -> void:
 	vinetas_vistas.append(clave)
 	var v := CanvasLayer.new()
 	v.set_script(load("res://scripts/vineta.gd"))
+	v.add_to_group("vinetas")  # (mientras está abierta se suelta el ratón)
 	add_child(v)
 	v.abrir(clave)
 	if clave == "fabrica" and tutorial_paso < 0:
@@ -2441,7 +2804,7 @@ func _camara_bici() -> void:
 	var b := bici_actual
 	var t: Transform3D = b.global_transform
 	camara.global_position = t * b.ojos
-	camara.look_at(camara.global_position + t.basis * Vector3(-b.giro_manillar * 0.3, -0.5, -1.0))
+	camara.look_at(camara.global_position + t.basis * Vector3(0.0, -0.5, -1.0))  # al frente: el manillar gira, la mirada no
 	camara.fov = FOV_PRIMERA_PERSONA
 	brazos_fp.visible = not supervivencia.esta_muerto
 	brazos_fp.position = Vector3.ZERO
@@ -2699,32 +3062,32 @@ func alternar_pistola() -> void:
 	if lleva_pistola and lleva_pala:
 		lleva_pala = false  # no se pueden llevar las dos: guardas la pala
 		jugador.lleva_pala = false
-	mostrar_mensaje("Sacas la pistola (K: disparar)" if lleva_pistola else "Guardas la pistola", 1.5)
+	mostrar_mensaje("You draw the pistol (K: shoot)" if lleva_pistola else "You put the pistol away", 1.5)
 
 
 ## Tecla 2: sacar o guardar la pala (si la llevas en la mochila).
 ## Con la pala en la mano golpeas más fuerte y más lejos (F), y es con lo que se cava.
 func alternar_pala() -> void:
-	if not lleva_pala and mochila.cantidad("Pala") < 1:
-		mostrar_mensaje("No tienes pala (se hace en la mesa de trabajo: 2 madera + 2 chatarra)", 2.0)
+	if not lleva_pala and mochila.cantidad("Shovel") < 1:
+		mostrar_mensaje("You have no shovel (craft it at the workbench: 2 wood + 2 scrap)", 2.0)
 		return
 	lleva_pala = not lleva_pala
 	jugador.lleva_pala = lleva_pala
 	if lleva_pala and lleva_pistola:
 		lleva_pistola = false
 		jugador.lleva_pistola = false
-	mostrar_mensaje("Sacas la pala (F: golpear · B: cavar en el búnker)" if lleva_pala else "Guardas la pala", 1.5)
+	mostrar_mensaje("You take out the shovel (F: hit · B: dig in the bunker)" if lleva_pala else "You put the shovel away", 1.5)
 
 
 ## Saca la pala sin mensajes (al ponerte a cavar).
 func sacar_pala() -> void:
-	if not lleva_pala and mochila.cantidad("Pala") >= 1:
+	if not lleva_pala and mochila.cantidad("Shovel") >= 1:
 		alternar_pala()
 
 
 func alternar_linterna() -> void:
 	lleva_linterna = not lleva_linterna
-	mostrar_mensaje("Enciendes la linterna" if lleva_linterna else "Apagas la linterna", 1.2)
+	mostrar_mensaje("You turn on the flashlight" if lleva_linterna else "You turn off the flashlight", 1.2)
 
 
 ## Cambia entre la vista de arriba y la de primera persona (tecla V).
@@ -2735,11 +3098,13 @@ func cambiar_vista() -> void:
 	camara.fov = FOV_PRIMERA_PERSONA if primera_persona else FOV_ARRIBA
 	atributos_camara.dof_blur_far_enabled = Ajustes.calidad_alta and not primera_persona
 	if primera_persona and coche_actual:
-		mostrar_mensaje("Al volante  ·  W: acelerar  ·  S: frenar  ·  A/D: girar  ·  V: volver", 4.0)
+		mostrar_mensaje("Driving  ·  W: accelerate  ·  S: brake  ·  A/D: steer  ·  V: back", 4.0)
 	elif primera_persona:
-		mostrar_mensaje("Primera persona  ·  W/S: andar  ·  A/D: girar  ·  V: volver", 4.0)
+		mostrar_mensaje("First person  ·  Mouse: look  ·  WASD: walk  ·  V: back", 4.0)
 	else:
-		mostrar_mensaje("Vista de arriba   ·   V: primera persona", 2.0)
+		mostrar_mensaje("Top view   ·   V: first person", 2.0)
+	if coche_actual:
+		coche_actual.vista_interior(primera_persona)
 	_colocar_camara(1.0)
 
 
@@ -2765,8 +3130,8 @@ func _colocar_camara(delta: float) -> void:
 		var t := coche_actual.global_transform
 		var temblor := sin(Time.get_ticks_msec() * 0.06) * 0.0015 * (0.4 + absf(coche_actual.velocidad) / 6.0)
 		camara.global_position = t * (coche_actual.ojos + Vector3(0, temblor, 0))
-		# Mira un poco hacia donde giras, como hace la gente al conducir
-		var mira := t.basis * Vector3(-coche_actual.giro_volante * 0.25, -0.1, -1.0)
+		# Mirada fija al frente del coche: al girar el volante solo giran el volante y las manos
+		var mira := t.basis * Vector3(0.0, -0.1, -1.0)
 		camara.look_at(camara.global_position + mira)
 		camara.fov = FOV_COCHE
 		movil.poner_en_3d(false)
@@ -2777,11 +3142,13 @@ func _colocar_camara(delta: float) -> void:
 		var j := jugador.global_position
 		var delante := Vector3(-sin(jugador.mirando), 0, -cos(jugador.mirando))
 		var balanceo: float = sin(jugador.fase_paso * 2.0) * 0.035 * clampf(Vector2(jugador.velocity.x, jugador.velocity.z).length() / 4.0, 0.0, 1.0)
-		var altura: float = ALTURA_OJOS + balanceo + jugador.modelo.position.y
+		var altura: float = ALTURA_OJOS * float(Ajustes.personaje.get("altura", 1.0)) + balanceo + jugador.modelo.position.y
 		if jugador.modo == "agachado":
 			altura -= 0.45
 		camara.global_position = j + Vector3(0, altura, 0) + delante * 0.15
-		camara.look_at(camara.global_position + delante + Vector3(0, -0.12, 0))
+		# Hacia donde miras: el giro del personaje y la inclinación del ratón (arriba / abajo)
+		var mira := delante * cos(mirada_vertical) + Vector3(0, sin(mirada_vertical), 0)
+		camara.look_at(camara.global_position + mira)
 		camara.fov = FOV_PRIMERA_PERSONA
 		if jugador.modelo.visible:
 			jugador.modelo.visible = false
@@ -2913,8 +3280,12 @@ func _actualizar_dia_y_noche() -> void:
 # ---------------------------------------------------------------- acciones (las usan puertas, objetos y muebles)
 
 func subir_al_coche(coche: Node3D) -> void:
+	if Red.activa():
+		mostrar_mensaje("Vehicles don't work in online games yet", 2.0)
+		return
 	coche_actual = coche
 	coche.conducido = true
+	coche.vista_interior(primera_persona)
 	coche.remove_from_group("interactuables")
 	jugador.vehiculo = coche
 	jugador.visible = false
@@ -2925,9 +3296,9 @@ func subir_al_coche(coche: Node3D) -> void:
 	jugador.velocity = Vector3.ZERO
 	jugador.polvo.emitting = false
 	if coche.puede_arrancar():
-		mostrar_mensaje("Arrancas el coche" + ("  (rueda pinchada: va muy despacio)" if coche.averia == "rueda" else ""), 1.8)
+		mostrar_mensaje("You start the car" + ("  (flat tyre: it's very slow)" if coche.averia == "rueda" else ""), 1.8)
 	else:
-		mostrar_mensaje("No arranca: %s. Bájate (E) y arréglalo con R" % ("el motor está destrozado" if coche.averia == "motor" else "la batería está muerta"), 3.0)
+		mostrar_mensaje("It won't start: %s. Get out (E) and fix it with R" % ("the engine is wrecked" if coche.averia == "motor" else "the battery is dead"), 3.0)
 
 
 func bajar_del_coche() -> void:
@@ -2942,9 +3313,10 @@ func bajar_del_coche() -> void:
 			sitio = pos
 			break
 	if sitio == Vector3.INF:
-		mostrar_mensaje("No hay sitio para bajar aquí", 1.5)
+		mostrar_mensaje("There's no room to get out here", 1.5)
 		return
 	coche.conducido = false
+	coche.vista_interior(false)
 	coche.add_to_group("interactuables")
 	coche_actual = null
 	jugador.vehiculo = null
@@ -2988,7 +3360,7 @@ func soltar_en_suelo(tipo: String, cantidad: int) -> void:
 func _tirar_al_suelo(nombre: String) -> void:
 	if mochila.quitar(nombre, 1) > 0:
 		soltar_en_suelo(mochila.tipo_de(nombre), 1)
-		ventana_inventario.mostrar_nota("Has tirado: " + nombre)
+		ventana_inventario.mostrar_nota("You dropped: " + nombre)
 
 
 func consumir(nombre: String) -> void:
@@ -3003,12 +3375,12 @@ func consumir(nombre: String) -> void:
 		if (cuanto > 0.0 and supervivencia.get(barra) < supervivencia.MAXIMO - 1.0) or (cuanto < 0.0 and supervivencia.get(barra) > 1.0):
 			hace_falta = true
 	if not hace_falta:
-		ventana_inventario.mostrar_nota("Ahora no te hace falta")
+		ventana_inventario.mostrar_nota("You don't need that right now")
 		return
 	for barra in datos["consumir"]:
 		supervivencia.sumar(barra, datos["consumir"][barra])
 	mochila.quitar(nombre, 1)
-	ventana_inventario.mostrar_nota("%s: %s" % [datos.get("verbo", "Usar"), nombre])
+	ventana_inventario.mostrar_nota("%s: %s" % [datos.get("verbo", "Use"), nombre])
 
 
 ## Dispara el arma de pruebas: el infectado más cercano que esté delante cae de un tiro.
@@ -3103,10 +3475,10 @@ func fabricar(indice: int) -> void:
 	var receta: Dictionary = DatosRecetas.RECETAS[indice]
 	var nombre: String = OBJETOS[receta["resultado"]]["nombre"]
 	if ventana_inventario.falta_mesa(indice):
-		ventana_inventario.mostrar_nota("Para fabricar %s hay que estar junto a una mesa de trabajo" % nombre.to_lower())
+		ventana_inventario.mostrar_nota("To craft %s you need to be next to a workbench" % nombre.to_lower())
 		return
 	if not ventana_inventario.faltan_para(indice).is_empty():
-		ventana_inventario.mostrar_nota("Te faltan cosas para fabricar: " + nombre)
+		ventana_inventario.mostrar_nota("You're missing things to craft: " + nombre)
 		return
 	for tipo in receta["ingredientes"]:
 		mochila.quitar(OBJETOS[tipo]["nombre"], receta["ingredientes"][tipo])
@@ -3114,12 +3486,15 @@ func fabricar(indice: int) -> void:
 	var metidos := mochila.anadir(receta["resultado"], cantidad) as int
 	if metidos < cantidad:
 		soltar_en_suelo(receta["resultado"], cantidad - metidos)
-		ventana_inventario.mostrar_nota("Has fabricado: %s (no cabe en la mochila: lo dejas en el suelo)" % nombre)
+		ventana_inventario.mostrar_nota("You crafted: %s (it doesn't fit in your backpack: you leave it on the ground)" % nombre)
 	else:
-		ventana_inventario.mostrar_nota("Has fabricado: %s%s" % [nombre, " x%d" % cantidad if cantidad > 1 else ""])
+		ventana_inventario.mostrar_nota("You crafted: %s%s" % [nombre, " x%d" % cantidad if cantidad > 1 else ""])
 
 
 func _al_morir() -> void:
+	if Red.activa():
+		_caer_online()
+		return
 	if Partida.BORRAR_AL_MORIR:
 		Partida.borrar()
 	jugador.morir()
@@ -3134,3 +3509,29 @@ func _al_morir() -> void:
 	var horas_totales := int(((reloj.dia - 1) * 1440.0 + reloj.minutos - reloj.hora_inicio * 60.0) / 60.0)
 	await get_tree().create_timer(1.2).timeout
 	hud.mostrar_pantalla_final(floori(horas_totales / 24.0), horas_totales % 24)
+
+
+## (online) Al caer no se acaba la partida: los demás siguen y tú te levantas a los 8 segundos.
+func _caer_online() -> void:
+	jugador.morir()
+	if ventana_inventario.abierta:
+		ventana_inventario.alternar()
+	if construccion.activo:
+		construccion.salir()
+	if primera_persona:
+		cambiar_vista()
+	hud.borrar_aviso()
+	hud.rotulo("YOU'RE DOWN", "You'll get back up in 8 seconds...", 5.0, false)
+	await get_tree().create_timer(8.0).timeout
+	if not is_inside_tree():
+		return
+	supervivencia.esta_muerto = false
+	supervivencia.salud = 50.0
+	supervivencia.hambre = maxf(supervivencia.hambre, 30.0)
+	supervivencia.sed = maxf(supervivencia.sed, 30.0)
+	supervivencia.cambiado.emit()
+	jugador.muerto = false
+	jugador.puede_moverse = true
+	jugador.modelo.rotation.x = 0.0
+	jugador.modelo.position.y = 0.0
+	mostrar_mensaje("You got back up. Be careful!", 3.0)

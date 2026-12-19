@@ -102,6 +102,19 @@ Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobreviv
 - [x] P3-46 Construcciones mejores, cemento y hormigón, modo libre desde arriba (tecla O) y planos de búnker que se construyen de golpe (pedido por Conie)
 - [x] P3-47 Lluvia ácida, radiación con medidor Geiger, zonas radiactivas y monstruos radiactivos (pedido por Conie)
 - [x] P3-48 Vídeo promo v3, mejor que el anterior, con lo nuevo (pedido por Conie)
+- [x] P3-49 Mirar libre con el ratón en primera persona (arriba, abajo y a los lados) (pedido por Conie)
+- [x] P3-50 Viñeta de la fábrica entera y en inglés; trackpad del Mac en primera persona (pedido por Conie)
+- [x] P3-51 Supervivientes como Guido (mujeres y hombres), refugios propios que construyen ellos, robarles, y aliados que construyen (pedido por Conie)
+- [x] P3-52 HUD minimalista (barra de abajo, minimapa, reloj, mapa J) e instalables para Mac y Windows (pedido por Conie)
+- [x] P3-53 Casas a escala de los personajes: techos altos, puertas y ventanas más altas, cámara a la altura de los ojos (pedido por Conie)
+- [x] P3-54 Construir paredes más fácil: apuntar con el ratón, paredes que se unen solas, esquinas en L y girar con R (pedido por Conie)
+- [x] P3-55 Techo automático al cerrar un recinto (de tablones o de chapa según las paredes) (pedido por Conie)
+- [x] P3-56 Juego en inglés, tipografías nuevas, zombis con la forma de los personajes y más trato con los personajes (intercambio, regalos, gestos, ventana con retrato) (pedido por Conie)
+- [x] P3-57 Crear tu personaje al empezar: nombre, cuerpo, complexión, altura, piel, peinado, pelo, barba, gafas y ropa (pedido por Conie)
+- [x] P3-58 Jugar online (fase 1): una persona monta la partida y pasa un código a hasta 4 más, en la misma red (pedido por Conie)
+- [ ] P3-59 Online fase 2: supervivientes, grupos rivales, refugios, búnker, vehículos, almacén y huerto compartidos
+- [x] P3-60 Conducir en primera persona: el parabrisas no dejaba ver fuera (pedido por Conie)
+- [x] P3-61 Al girar el volante la cámara no debe girar (pedido por Conie)
 - [x] P3-39 Vídeo promo en inglés y con imágenes nuevas (sin la viñeta de cómic) (pedido por Conie)
 - [x] P3-37 Un pueblo en el campo con varias casas en las que se pueda entrar (como el barrio, pero lejos)
 
@@ -109,11 +122,11 @@ Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobreviv
 - [x] PS-01 Supervivientes por el mapa (personas vivas, no infectados) que deambulan y buscan comida
 - [x] PS-02 Hablar con ellos (E): conversación sencilla con opciones
 - [x] PS-03 Aliarse: un aliado te sigue, te ayuda a pelear y vigila la base
-- [ ] PS-04 Grupos rivales que reclaman zonas del mapa (territorio) y pueden atacar tu base
-- [ ] PS-05 La base como centro: almacén compartido, camas y defensas que los aliados usan
+- [x] PS-04 Grupos rivales que reclaman zonas del mapa (territorio) y pueden atacar tu base
+- [x] PS-05 La base como centro: almacén compartido, camas y defensas que los aliados usan
 
 ## Fase 4 · Comida y armas
-- [ ] P4-01 Huerto: plantar semillas, regar y cosechar tras varios días
+- [x] P4-01 Huerto: plantar semillas, regar y cosechar tras varios días
 - [ ] P4-02 Recoger agua de lluvia y hervirla
 - [ ] P4-03 Armas cuerpo a cuerpo con durabilidad (tubo, bate, hacha)
 - [ ] P4-04 Armas de fuego con munición escasa y ruido que atrae enemigos

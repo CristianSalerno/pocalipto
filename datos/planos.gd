@@ -5,15 +5,15 @@ extends RefCounted
 ##   .  suelo (se cava y se reviste de hormigón)
 ##   #  pared de hormigón
 ##   P  puerta blindada
-##   C  cama          M  mesa de trabajo          L  lámpara de obra
+##   C  cama          M  mesa de trabajo          L  lámpara de obra          A  caja de almacén
 ##   E  la entrada: arriba una trampilla y abajo la escalera (deja libres las 8 casillas de alrededor)
 ##   (espacio)  nada: tierra
 ## Las paredes de fuera no hace falta dibujarlas: al revestir, la tierra de alrededor queda de hormigón.
 
 const PLANOS := [
 	{
-		"nombre": "Refugio pequeño",
-		"descripcion": "Una sala de 7 × 5 m con dos camas, mesa de trabajo y dos lámparas.",
+		"nombre": "Small shelter",
+		"descripcion": "A 7 × 5 m room with two beds, a workbench and two lamps.",
 		"mapa": [
 			".......",
 			".C...M.",
@@ -23,8 +23,8 @@ const PLANOS := [
 		],
 	},
 	{
-		"nombre": "Búnker mediano",
-		"descripcion": "Dormitorio y sala de trabajo separados por una puerta blindada.",
+		"nombre": "Medium bunker",
+		"descripcion": "Bedroom and workshop separated by an armoured door.",
 		"mapa": [
 			".......#.......",
 			".C.C...#..M..L.",
@@ -34,11 +34,11 @@ const PLANOS := [
 		],
 	},
 	{
-		"nombre": "Búnker grande",
-		"descripcion": "Pasillo con la entrada y tres salas: dormitorio, taller y almacén.",
+		"nombre": "Large bunker",
+		"descripcion": "Corridor with the entrance and three rooms: bedroom, workshop and storeroom.",
 		"mapa": [
 			".......#.......#.......",
-			".C.C.C.#.M...M.#.L...L.",
+			".C.C.C.#.M...M.#.A.A.L.",
 			".......#.......#.......",
 			".L.....#...L...#.......",
 			"###P#######P#######P###",
@@ -50,4 +50,4 @@ const PLANOS := [
 ]
 
 ## Qué pieza va en cada letra (las que no salen aquí son solo suelo)
-const PIEZA := {"#": "hormigon", "P": "puerta_blindada", "C": "cama", "M": "mesa", "L": "lampara"}
+const PIEZA := {"#": "hormigon", "P": "puerta_blindada", "C": "cama", "M": "mesa", "L": "lampara", "A": "almacen"}

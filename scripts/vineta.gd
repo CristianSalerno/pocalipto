@@ -1,22 +1,24 @@
 extends CanvasLayer
-## Muestra una página de cómic viñeta a viñeta (como si la leyeras) y al final la página entera.
-## El juego se para mientras tanto. E, Intro o Espacio: siguiente viñeta · Esc: saltar.
+## Muestra una página de cómic entera, con todas las viñetas a la vez (van apareciendo muy seguido).
+## El juego se para mientras tanto. E, Intro o Espacio: seguir · Esc: saltar.
 ## Al terminar emite "terminada".
 
 signal terminada
 
 const Vinetas = preload("res://datos/vinetas.gd")
-const SEGUNDOS_POR_VINETA := 3.2
+const SEGUNDOS_PAGINA := 11.0  # lo que se queda en pantalla si no pulsas nada
 
 var datos: Dictionary
 var textura: Texture2D
-var paso := -1  # -1 = aún no; 0..n-1 = cada viñeta; n = la página entera
+var paso := -1  # -1 = aún no; 0 = la página a la vista
 var tiempo := 0.0
 var fondo: ColorRect
 var marco: Panel
 var dibujo: TextureRect
 var pista: Label
 var _antes_pausado := false
+var _vinetas: Array[TextureRect] = []
+var _todas_a_la_vista := 0.0  # segundos hasta que ha salido la última viñeta
 
 
 func abrir(clave: String) -> void:
@@ -25,7 +27,7 @@ func abrir(clave: String) -> void:
 	layer = 50
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_antes_pausado = get_tree().paused
-	get_tree().paused = true
+	get_tree().paused = not Red.activa()
 	fondo = ColorRect.new()
 	fondo.color = Color(0.03, 0.03, 0.035, 0.0)
 	fondo.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -43,8 +45,8 @@ func abrir(clave: String) -> void:
 	dibujo.stretch_mode = TextureRect.STRETCH_SCALE
 	marco.add_child(dibujo)
 	pista = Label.new()
-	pista.text = "E / Intro: seguir    ·    Esc: saltar"
-	pista.add_theme_font_size_override("font_size", 15)
+	pista.text = "E / Enter: continue    ·    Esc: skip"
+	pista.add_theme_font_size_override("font_size", 20)
 	pista.modulate = Color(1, 1, 1, 0.6)
 	pista.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	pista.offset_top = -40
@@ -59,41 +61,55 @@ func abrir(clave: String) -> void:
 func _siguiente() -> void:
 	paso += 1
 	tiempo = 0.0
-	var paneles: Array = datos["paneles"]
-	if paso > paneles.size():
+	if paso > 0:
 		_cerrar()
 		return
-	var region: Rect2 = Rect2(Vector2.ZERO, textura.get_size()) if paso == paneles.size() else paneles[paso]
-	var atlas := AtlasTexture.new()
-	atlas.atlas = textura
-	atlas.region = region
-	dibujo.texture = atlas
-	# Tamaño en pantalla: lo más grande que quepa, dejando margen
+	# La página entera de golpe (como un cómic de verdad): lo más grande que quepa en pantalla
+	var region := Rect2(Vector2.ZERO, textura.get_size())
 	var pantalla := get_viewport().get_visible_rect().size
-	var cabe := minf((pantalla.x - 120) / region.size.x, (pantalla.y - 120) / region.size.y)
+	var cabe := minf((pantalla.x - 80) / region.size.x, (pantalla.y - 110) / region.size.y)
 	var tam := region.size * cabe
-	var pos := (pantalla - tam) / 2.0
+	var pos := (pantalla - tam) / 2.0 - Vector2(0, 14)
 	var borde := 8.0
 	marco.position = pos - Vector2(borde, borde)
 	marco.size = tam + Vector2(borde, borde) * 2.0
-	dibujo.position = Vector2(borde, borde)
-	dibujo.size = tam
-	# Entra con un pequeño zoom y aparece
 	marco.pivot_offset = marco.size / 2.0
-	marco.scale = Vector2(0.94, 0.94)
+	marco.scale = Vector2(0.96, 0.96)
 	marco.modulate.a = 0.0
+	dibujo.visible = false  # en su lugar, cada viñeta por separado (para que vayan apareciendo)
 	var t := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	t.tween_property(marco, "scale", Vector2.ONE, 0.45)
+	t.tween_property(marco, "scale", Vector2.ONE, 0.4)
 	t.tween_property(marco, "modulate:a", 1.0, 0.3)
+	# Las viñetas aparecen una detrás de otra, muy seguido, con un pequeño "pop"
+	var paneles: Array = datos["paneles"]
+	for k in paneles.size():
+		var r: Rect2 = paneles[k]
+		var atlas := AtlasTexture.new()
+		atlas.atlas = textura
+		atlas.region = r
+		var v := TextureRect.new()
+		v.texture = atlas
+		v.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		v.stretch_mode = TextureRect.STRETCH_SCALE
+		v.position = Vector2(borde, borde) + r.position * cabe
+		v.size = r.size * cabe
+		v.pivot_offset = v.size / 2.0
+		v.modulate.a = 0.0
+		v.scale = Vector2(0.9, 0.9)
+		marco.add_child(v)
+		_vinetas.append(v)
+		var tv := create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tv.tween_property(v, "modulate:a", 1.0, 0.2).set_delay(0.2 + k * 0.16)
+		tv.tween_property(v, "scale", Vector2.ONE, 0.3).set_delay(0.2 + k * 0.16)
+	_todas_a_la_vista = 0.2 + (paneles.size() - 1) * 0.16 + 0.3
 
 
 func _process(delta: float) -> void:
 	if datos.is_empty():
 		return
 	tiempo += delta
-	var ultima: bool = paso == datos["paneles"].size()
-	# Se pasa sola (la página entera espera un poco más)
-	if tiempo > (SEGUNDOS_POR_VINETA * 1.8 if ultima else SEGUNDOS_POR_VINETA):
+	# Se cierra sola al rato (o antes con E / Intro)
+	if tiempo > SEGUNDOS_PAGINA:
 		_siguiente()
 
 
@@ -103,16 +119,27 @@ func _input(evento: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if evento.button_index == JOY_BUTTON_B:
 			_cerrar()
-		elif evento.button_index == JOY_BUTTON_A and tiempo > 0.25:
-			_siguiente()
+		elif evento.button_index == JOY_BUTTON_A:
+			_seguir()
 		return
 	if not evento is InputEventKey or not evento.pressed or evento.echo:
 		return
 	get_viewport().set_input_as_handled()
 	if evento.keycode == KEY_ESCAPE:
 		_cerrar()
-	elif evento.keycode in [KEY_E, KEY_ENTER, KEY_SPACE, KEY_KP_ENTER] and tiempo > 0.25:
-		_siguiente()
+	elif evento.keycode in [KEY_E, KEY_ENTER, KEY_SPACE, KEY_KP_ENTER]:
+		_seguir()
+
+
+## E / Intro: si todavía no han salido todas las viñetas, salen ya todas; si ya están, se cierra.
+func _seguir() -> void:
+	if tiempo < _todas_a_la_vista:
+		for v in _vinetas:
+			v.modulate.a = 1.0
+			v.scale = Vector2.ONE
+		tiempo = _todas_a_la_vista
+		return
+	_siguiente()
 
 
 func _cerrar() -> void:

@@ -14,7 +14,7 @@ const ORDEN := ["berlina", "compacto", "todoterreno", "pickup", "furgoneta", "el
 
 const MODELOS := {
 	"berlina": {
-		"nombre": "Berlina de 1984", "largo": 4.4, "ancho": 1.7, "ancho_cristal": 0.9, "suelo": 0.3,
+		"nombre": "1984 Saloon", "largo": 4.4, "ancho": 1.7, "ancho_cristal": 0.9, "suelo": 0.3,
 		"perfil": [Vector2(-2.2, 0.3), Vector2(-2.24, 0.62), Vector2(-2.16, 0.79), Vector2(-0.95, 0.86),
 			Vector2(1.3, 0.86), Vector2(2.18, 0.83), Vector2(2.23, 0.6), Vector2(2.2, 0.3)],
 		"cristales": [Vector2(-0.95, 0.86), Vector2(-0.3, 1.38), Vector2(0.88, 1.38), Vector2(1.3, 0.86)],
@@ -23,7 +23,7 @@ const MODELOS := {
 		"cromo": true,
 	},
 	"compacto": {
-		"nombre": "Compacto de 1993", "largo": 3.8, "ancho": 1.64, "ancho_cristal": 0.9, "suelo": 0.3,
+		"nombre": "1993 Hatchback", "largo": 3.8, "ancho": 1.64, "ancho_cristal": 0.9, "suelo": 0.3,
 		"perfil": [Vector2(-1.9, 0.3), Vector2(-1.93, 0.6), Vector2(-1.84, 0.77), Vector2(-0.95, 0.87),
 			Vector2(1.72, 0.9), Vector2(1.9, 0.76), Vector2(1.9, 0.3)],
 		"cristales": [Vector2(-0.95, 0.87), Vector2(-0.22, 1.42), Vector2(1.5, 1.42), Vector2(1.78, 0.9)],
@@ -32,7 +32,7 @@ const MODELOS := {
 		"cromo": false,
 	},
 	"todoterreno": {
-		"nombre": "Todoterreno de 2004", "largo": 4.6, "ancho": 1.86, "ancho_cristal": 0.92, "suelo": 0.45,
+		"nombre": "2004 SUV", "largo": 4.6, "ancho": 1.86, "ancho_cristal": 0.92, "suelo": 0.45,
 		"perfil": [Vector2(-2.3, 0.45), Vector2(-2.33, 0.86), Vector2(-2.2, 1.03), Vector2(-1.0, 1.09),
 			Vector2(2.25, 1.11), Vector2(2.31, 0.9), Vector2(2.3, 0.45)],
 		"cristales": [Vector2(-1.0, 1.09), Vector2(-0.48, 1.72), Vector2(2.18, 1.74), Vector2(2.25, 1.11)],
@@ -41,7 +41,7 @@ const MODELOS := {
 		"cromo": false, "rueda_atras": true,
 	},
 	"pickup": {
-		"nombre": "Pickup de 2012", "largo": 5.2, "ancho": 1.9, "ancho_cristal": 0.92, "suelo": 0.48,
+		"nombre": "2012 Pickup", "largo": 5.2, "ancho": 1.9, "ancho_cristal": 0.92, "suelo": 0.48,
 		"perfil": [Vector2(-2.6, 0.48), Vector2(-2.63, 0.9), Vector2(-2.5, 1.06), Vector2(-1.15, 1.13),
 			Vector2(2.58, 1.16), Vector2(2.62, 0.92), Vector2(2.6, 0.48)],
 		"cristales": [Vector2(-1.15, 1.13), Vector2(-0.62, 1.8), Vector2(0.42, 1.82), Vector2(0.55, 1.13)],
@@ -50,7 +50,7 @@ const MODELOS := {
 		"cromo": true, "caja_abierta": true,
 	},
 	"furgoneta": {
-		"nombre": "Furgoneta de 2018", "largo": 4.9, "ancho": 1.95, "ancho_cristal": 0.97, "suelo": 0.36,
+		"nombre": "2018 Van", "largo": 4.9, "ancho": 1.95, "ancho_cristal": 0.97, "suelo": 0.36,
 		"perfil": [Vector2(-2.45, 0.36), Vector2(-2.48, 0.76), Vector2(-2.3, 0.99), Vector2(-1.75, 1.12),
 			Vector2(2.42, 1.15), Vector2(2.46, 0.9), Vector2(2.45, 0.36)],
 		"cristales": [Vector2(-1.75, 1.12), Vector2(-1.05, 1.96), Vector2(2.4, 1.98), Vector2(2.42, 1.15)],
@@ -60,7 +60,7 @@ const MODELOS := {
 		"cromo": false,
 	},
 	"electrico": {
-		"nombre": "Eléctrico de 2026", "largo": 4.5, "ancho": 1.9, "ancho_cristal": 0.88, "suelo": 0.36,
+		"nombre": "2026 Electric car", "largo": 4.5, "ancho": 1.9, "ancho_cristal": 0.88, "suelo": 0.36,
 		"perfil": [Vector2(-2.25, 0.36), Vector2(-2.29, 0.62), Vector2(-2.15, 0.8), Vector2(-1.1, 0.93),
 			Vector2(1.6, 0.96), Vector2(2.22, 0.86), Vector2(2.27, 0.6), Vector2(2.25, 0.36)],
 		"cristales": [Vector2(-1.1, 0.93), Vector2(-0.55, 1.36), Vector2(-0.1, 1.54), Vector2(0.9, 1.52), Vector2(1.6, 0.96)],
@@ -73,9 +73,9 @@ const MODELOS := {
 ## Averías que puede tener un coche abandonado: qué le pasa y qué hace falta para arreglarlo.
 ## (h = chatarra, t = trapo, c = clavos · segundos que tardas)
 const AVERIAS := {
-	"rueda": {"texto": "rueda pinchada", "coste": {"h": 1, "t": 2}, "segundos": 5.0},
-	"bateria": {"texto": "batería muerta", "coste": {"h": 2, "t": 1}, "segundos": 6.0},
-	"motor": {"texto": "motor roto", "coste": {"h": 3, "c": 4}, "segundos": 9.0},
+	"rueda": {"texto": "flat tyre", "coste": {"h": 1, "t": 2}, "segundos": 5.0},
+	"bateria": {"texto": "dead battery", "coste": {"h": 2, "t": 1}, "segundos": 6.0},
+	"motor": {"texto": "broken engine", "coste": {"h": 3, "c": 4}, "segundos": 9.0},
 }
 ## Arreglar la chapa (golpes, cristales, humo): deja el coche como nuevo.
 const ARREGLO_CHAPA := {"coste": {"h": 2, "c": 3}, "segundos": 7.0}

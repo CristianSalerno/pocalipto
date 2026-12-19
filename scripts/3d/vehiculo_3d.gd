@@ -50,6 +50,7 @@ var chapa: MeshInstance3D  # la carrocería (se abolla)
 var techo: MeshInstance3D
 var cristales: MeshInstance3D
 var mat_cristal: StandardMaterial3D
+var desde_dentro := false  # conduces en primera persona: los cristales casi transparentes para ver fuera
 var humo: GPUParticles3D
 var rueda_pinchada: Node3D = null
 var _mallas_limpias := {}  # copia de la chapa sin golpes (para arreglarla)
@@ -85,12 +86,12 @@ func _techo_y() -> float:
 
 
 func texto_accion() -> String:
-	var t := "subir al " + String(datos["nombre"]).to_lower()
+	var t := "get in the " + String(datos["nombre"]).to_lower()
 	if averia != "":
 		var av: Dictionary = Coches.AVERIAS[averia]
-		t += "  ·  AVERIADO: %s (R: arreglar con %s)" % [av["texto"], _texto_coste(av["coste"])]
+		t += "  ·  BROKEN: %s (R: fix with %s)" % [av["texto"], _texto_coste(av["coste"])]
 	elif salud < vida_max - 1.0:
-		t += "  ·  R: arreglar la chapa (%s)" % _texto_coste(Coches.ARREGLO_CHAPA["coste"])
+		t += "  ·  R: fix the bodywork (%s)" % _texto_coste(Coches.ARREGLO_CHAPA["coste"])
 	return t
 
 
@@ -230,10 +231,17 @@ func _actualizar_estado() -> void:
 	if mat_cristal == null:
 		return
 	var f := salud / vida_max
-	if f < 0.55:
+	if desde_dentro:
+		# Desde el asiento: se ve la calle a través del cristal (solo un leve tinte y reflejo)
+		mat_cristal.albedo_color = Color(0.8, 0.83, 0.85, 0.3) if f < 0.55 else Color(0.75, 0.85, 0.92, 0.08)
+		mat_cristal.metallic = 0.0
+		mat_cristal.roughness = 0.1
+	elif f < 0.55:
+		mat_cristal.metallic = 0.4
 		mat_cristal.albedo_color = Color(0.5, 0.55, 0.58, 0.8)  # rajados: blanquecinos
 		mat_cristal.roughness = 0.7
 	else:
+		mat_cristal.metallic = 0.4
 		mat_cristal.albedo_color = Color(0.1, 0.13, 0.16, 0.92)
 		mat_cristal.roughness = 0.08
 	cristales.visible = f >= 0.25  # muy golpeado: los cristales han reventado
@@ -455,8 +463,8 @@ func _construir() -> void:
 			Atrezo.caja(cuerpo, Vector3(0.24, 0.12, 0.04), Vector3(x, y_faros + 0.04, largo / 2.0 + 0.01), rojo)
 		var faro := SpotLight3D.new()
 		faro.position = Vector3(x, y_faros, frente - 0.1)
-		faro.spot_range = 16.0
-		faro.spot_angle = 28.0
+		faro.spot_range = 26.0  # que de noche se vea la carretera de lejos
+		faro.spot_angle = 32.0
 		faro.light_energy = 6.0
 		faro.light_color = Color(1, 0.95, 0.85)
 		faro.rotation.x = -0.12
@@ -695,3 +703,11 @@ func _construir_interior() -> void:
 	luz_cabina.light_specular = 0.1
 	luz_cabina.visible = false
 	interior.add_child(luz_cabina)
+
+
+## Al conducir en primera persona los cristales se vuelven casi transparentes (desde fuera, oscuros).
+func vista_interior(si: bool) -> void:
+	if desde_dentro == si:
+		return
+	desde_dentro = si
+	_actualizar_estado()

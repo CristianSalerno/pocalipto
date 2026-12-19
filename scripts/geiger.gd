@@ -25,7 +25,7 @@ var _fuente: Font
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	custom_minimum_size = Vector2(222, 62)
-	_fuente = load("res://assets/fuentes/ChakraPetch-SemiBold.ttf")
+	_fuente = load("res://assets/fuentes/VT323-Regular.ttf")
 	# Sonido: se generan los chasquidos al momento (ruido muy corto)
 	var gen := AudioStreamGenerator.new()
 	gen.mix_rate = 22050.0
@@ -79,14 +79,12 @@ func _sonar() -> void:
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	var fondo := StyleBoxFlat.new()
-	fondo.bg_color = Color(0.07, 0.07, 0.07, 0.88)
+	fondo.bg_color = Color(0.05, 0.05, 0.06, 0.42)  # sencillo, como el resto del HUD
 	var peligro := dosis > 75.0 or nivel > 1.0
-	var borde := Color(0.78, 0.38, 0.12, 0.9)
-	if acido or peligro:
-		borde = Color(0.5, 1.0, 0.25, 0.6 + 0.4 * absf(sin(_tiempo * 5.0)))
-	fondo.border_color = borde
-	fondo.border_width_top = 2
-	fondo.set_corner_radius_all(4)
+	if acido or peligro:  # solo con peligro sale un borde verde que parpadea
+		fondo.border_color = Color(0.5, 1.0, 0.25, 0.6 + 0.4 * absf(sin(_tiempo * 5.0)))
+		fondo.set_border_width_all(2)
+	fondo.set_corner_radius_all(14)
 	draw_style_box(fondo, r)
 	# Trébol
 	var c := Vector2(24, 24)
@@ -117,13 +115,13 @@ func _draw() -> void:
 	draw_line(centro, centro + Vector2(cos(ang), sin(ang)) * (radio - 4), Color(1, 0.95, 0.85), 2.0, true)
 	draw_circle(centro, 3.0, Color(0.9, 0.9, 0.9))
 	if _fuente:
-		draw_string(_fuente, Vector2(52, 60), "%.1f mSv/h" % (nivel * 40.0), HORIZONTAL_ALIGNMENT_CENTER, 80, 11, Color(0.85, 0.88, 0.9))
+		draw_string(_fuente, Vector2(52, 60), "%.1f mSv/h" % (nivel * 40.0), HORIZONTAL_ALIGNMENT_CENTER, 80, 15, Color(0.85, 0.88, 0.9))
 	# Dosis acumulada
 	var x0 := 132.0
 	if _fuente:
-		var titulo := "¡LLUVIA ÁCIDA!" if acido and fmod(_tiempo, 1.0) < 0.6 else "RADIACIÓN"
-		draw_string(_fuente, Vector2(x0, 18), titulo, HORIZONTAL_ALIGNMENT_LEFT, 84, 11, Color(0.5, 1.0, 0.3) if acido else Color(0.85, 0.65, 0.35))
-		draw_string(_fuente, Vector2(x0, 38), "%d %%" % roundi(dosis), HORIZONTAL_ALIGNMENT_LEFT, 84, 18, Color(1, 1, 1))
+		var titulo := "ACID RAIN!" if acido and fmod(_tiempo, 1.0) < 0.6 else "RADIATION"
+		draw_string(_fuente, Vector2(x0, 18), titulo, HORIZONTAL_ALIGNMENT_LEFT, 84, 15, Color(0.5, 1.0, 0.3) if acido else Color(0.85, 0.65, 0.35))
+		draw_string(_fuente, Vector2(x0, 38), "%d %%" % roundi(dosis), HORIZONTAL_ALIGNMENT_LEFT, 84, 24, Color(1, 1, 1))
 	var barra := Rect2(x0, 44, 78, 8)
 	draw_rect(barra, Color(0.15, 0.15, 0.15))
 	var col := Color(0.35, 0.8, 0.3) if dosis < 40.0 else (Color(0.95, 0.75, 0.2) if dosis < 75.0 else Color(0.95, 0.25, 0.15))

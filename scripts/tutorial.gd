@@ -6,25 +6,25 @@ extends CanvasLayer
 signal terminado
 
 const PASOS := [
-	{"titulo": "¡CORRE!", "texto": "La fábrica está llena de infectados. Mantén Shift y muévete con WASD para alejarte.", "tipo": "lejos_fabrica"},
-	{"titulo": "BUSCA UN REFUGIO", "texto": "Sigue la carretera hacia el este (la flecha). Allí hay un barrio con casas.", "tipo": "barrio"},
-	{"titulo": "ENTRA EN UNA CASA", "texto": "Acércate a una puerta y pulsa E para abrirla.", "tipo": "puerta"},
-	{"titulo": "REGISTRA LOS MUEBLES", "texto": "Junto a un armario o una cajonera, pulsa E: dentro puede haber comida, agua o materiales.", "tipo": "registrar"},
-	{"titulo": "TU MOCHILA", "texto": "Pulsa Tab para abrir la mochila. Ahí comes, bebes, te curas y fabricas cosas (E).", "tipo": "mochila"},
-	{"titulo": "CUIDA DE TI", "texto": "Mira las barras de abajo: si el hambre o la sed llegan a 0, empiezas a perder salud.", "tipo": "esperar", "segundos": 8.0},
-	{"titulo": "LA NOCHE ES PELIGROSA", "texto": "De noche llegan hordas. Pulsa B para construir y tapa puertas y ventanas con barricadas.", "tipo": "construir"},
-	{"titulo": "¡A SOBREVIVIR!", "texto": "V: primera persona · J: mapa · 1: pistola · L: linterna · M: móvil · H: teclas. ¡Suerte!", "tipo": "esperar", "segundos": 9.0},
+	{"titulo": "RUN!", "texto": "The factory is full of infected. Hold Shift and move with WASD to get away.", "tipo": "lejos_fabrica"},
+	{"titulo": "FIND SHELTER", "texto": "Follow the road east (the arrow). There's a neighbourhood with houses there.", "tipo": "barrio"},
+	{"titulo": "GET INTO A HOUSE", "texto": "Go up to a door and press E to open it.", "tipo": "puerta"},
+	{"titulo": "SEARCH THE FURNITURE", "texto": "Next to a wardrobe or a chest of drawers, press E: there may be food, water or materials inside.", "tipo": "registrar"},
+	{"titulo": "YOUR BACKPACK", "texto": "Press Tab to open your backpack. That's where you eat, drink, heal and craft things (E).", "tipo": "mochila"},
+	{"titulo": "LOOK AFTER YOURSELF", "texto": "Watch the bars at the bottom: if hunger or thirst reach 0, you start losing health.", "tipo": "esperar", "segundos": 8.0},
+	{"titulo": "THE NIGHT IS DANGEROUS", "texto": "Hordes come at night. Press B to build and block doors and windows with barricades.", "tipo": "construir"},
+	{"titulo": "SURVIVE!", "texto": "V: first person · J: map · 1: pistol · L: flashlight · M: phone · H: keys. Good luck!", "tipo": "esperar", "segundos": 9.0},
 ]
 ## Los mismos textos para quien juega con el mando de PS5
 const TEXTOS_MANDO := [
-	"La fábrica está llena de infectados. Mantén L2 y mueve el stick izquierdo para alejarte.",
-	"Sigue la carretera hacia el este (la flecha). Allí hay un barrio con casas.",
-	"Acércate a una puerta y pulsa ✕ para abrirla.",
-	"Junto a un armario o una cajonera, pulsa ✕: dentro puede haber comida, agua o materiales.",
-	"Pulsa △ para abrir la mochila. Ahí comes, bebes, te curas y fabricas cosas (✕).",
-	"Mira las barras de abajo: si el hambre o la sed llegan a 0, empiezas a perder salud.",
-	"De noche llegan hordas. Pulsa ← en la cruceta para construir y tapa puertas y ventanas con barricadas.",
-	"R3: primera persona · Panel táctil: mapa · R1: pistola · ↑: linterna · ↓: móvil · Create: botones. ¡Suerte!",
+	"The factory is full of infected. Hold L2 and move the left stick to get away.",
+	"Follow the road east (the arrow). There's a neighbourhood with houses there.",
+	"Go up to a door and press ✕ to open it.",
+	"Next to a wardrobe or a chest of drawers, press ✕: there may be food, water or materials inside.",
+	"Press △ to open your backpack. That's where you eat, drink, heal and craft things (✕).",
+	"Watch the bars at the bottom: if hunger or thirst reach 0, you start losing health.",
+	"Hordes come at night. Press ← on the D-pad to build and block doors and windows with barricades.",
+	"R3: first person · Touchpad: map · R1: pistol · ↑: flashlight · ↓: phone · Create: buttons. Good luck!",
 ]
 var _tiempo_saltar := 0.0  # con el mando: mantener Create para saltar el tutorial
 
@@ -50,7 +50,7 @@ func empezar(p_mundo: Node, desde := 0) -> void:
 
 
 func _crear_panel() -> void:
-	var fuente: Font = load("res://assets/fuentes/Bangers.ttf")
+	var fuente: Font = load("res://assets/fuentes/VT323-Regular.ttf")
 	panel = PanelContainer.new()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	panel.offset_left = -300
@@ -75,18 +75,18 @@ func _crear_panel() -> void:
 	columna.add_child(arriba)
 	lbl_titulo = Label.new()
 	lbl_titulo.add_theme_font_override("font", fuente)
-	lbl_titulo.add_theme_font_size_override("font_size", 28)
+	lbl_titulo.add_theme_font_size_override("font_size", 38)
 	lbl_titulo.add_theme_color_override("font_color", Color(0.7, 0.12, 0.08))
 	lbl_titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	arriba.add_child(lbl_titulo)
 	lbl_paso = Label.new()
-	lbl_paso.add_theme_font_size_override("font_size", 12)
+	lbl_paso.add_theme_font_size_override("font_size", 16)
 	lbl_paso.add_theme_color_override("font_color", Color(0.35, 0.32, 0.28))
 	arriba.add_child(lbl_paso)
 	lbl_texto = Label.new()
 	lbl_texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lbl_texto.custom_minimum_size = Vector2(570, 0)
-	lbl_texto.add_theme_font_size_override("font_size", 17)
+	lbl_texto.add_theme_font_size_override("font_size", 23)
 	lbl_texto.add_theme_color_override("font_color", Color(0.1, 0.09, 0.08))
 	columna.add_child(lbl_texto)
 	flecha = Control.new()
@@ -122,7 +122,7 @@ func _poner_textos() -> void:
 		return
 	var mando: bool = Ajustes.usando_mando
 	lbl_texto.text = TEXTOS_MANDO[paso] if mando else PASOS[paso]["texto"]
-	lbl_paso.text = "TUTORIAL %d/%d  ·  %s: saltar" % [paso + 1, PASOS.size(), "mantén Create" if mando else "F1"]
+	lbl_paso.text = "TUTORIAL %d/%d  ·  %s: skip" % [paso + 1, PASOS.size(), "hold Create" if mando else "F1"]
 
 
 func _siguiente() -> void:
@@ -130,7 +130,7 @@ func _siguiente() -> void:
 	if paso >= PASOS.size():
 		activo = false
 		terminado.emit()
-		mundo.mostrar_mensaje("Tutorial terminado. Pulsa H si olvidas alguna tecla.", 3.0)
+		mundo.mostrar_mensaje("Tutorial finished. Press H if you forget a key.", 3.0)
 	_mostrar()
 
 

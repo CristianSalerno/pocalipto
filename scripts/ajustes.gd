@@ -18,7 +18,7 @@ var pantalla_completa := false
 ## Sin esto, en un monitor 5K (o un Mac Retina) el juego dibujaba hasta 7 veces más píxeles que en FHD.
 var resolucion := 2
 const RESOLUCIONES := [
-	["Nativa (la del monitor)", 0],
+	["Native (monitor)", 0],
 	["2560×1440 (QHD)", 1440],
 	["1920×1080 (FHD)", 1080],
 	["1600×900", 900],
@@ -36,13 +36,13 @@ var ahorro := {
 	"luna_2": true,  # sombra de la luna en 2 trozos en vez de 4
 }
 const NOMBRES_AHORRO := {
-	"general": "Ahorro de rendimiento (todas)",
-	"msaa_2x": "Bordes MSAA 2x (en vez de 4x)",
-	"sin_ssil": "Sin luz rebotada (SSIL)",
-	"luces_lejos": "Luces y sombras lejanas apagadas",
-	"plano_lejano": "No dibujar lo tapado por la niebla",
-	"oclusion": "No dibujar lo tapado por tejados",
-	"luna_2": "Sombra de la luna en 2 trozos",
+	"general": "Performance savings (all)",
+	"msaa_2x": "MSAA 2x edges (instead of 4x)",
+	"sin_ssil": "No bounced light (SSIL)",
+	"luces_lejos": "Far lights and shadows off",
+	"plano_lejano": "Skip what the fog hides",
+	"oclusion": "Skip what roofs hide",
+	"luna_2": "Moon shadow in 2 splits",
 }
 
 
@@ -63,12 +63,15 @@ var calidad_alta := true
 var intro := OS.get_environment("POCALIPTO_SIN_INTRO") == ""
 ## Duración de un día entero: 0 = corto (8 min), 1 = normal (12 min), 2 = largo (24 min)
 var duracion_dia := 1
-const DURACIONES := ["Corto (8 min)", "Normal (12 min)", "Largo (24 min)"]
+const DURACIONES := ["Short (8 min)", "Normal (12 min)", "Long (24 min)"]
 const MINUTOS_POR_SEGUNDO := [3.0, 2.0, 1.0]  # minutos de juego por cada segundo real
 ## true = un barrio nuevo en cada partida; false = siempre el mapa fijo de datos/mapa.gd
 var mapa_aleatorio := true
 ## Lo pone el menú principal al pulsar "Continuar partida" (no se guarda en el archivo)
 var cargar_partida := false
+## El personaje que has creado (nombre, cuerpo, piel, pelo, ropa...): ver datos/personaje.gd.
+## Lo pone la pantalla de crear personaje; se guarda aquí y en la partida guardada.
+var personaje := {}
 ## true si lo último que se ha tocado es el mando (los avisos enseñan sus botones)
 var usando_mando := false
 
@@ -214,6 +217,7 @@ func guardar() -> void:
 	cfg.set_value("pantalla", "mostrar_fps", mostrar_fps)
 	cfg.set_value("partida", "duracion_dia", duracion_dia)
 	cfg.set_value("partida", "mapa_aleatorio", mapa_aleatorio)
+	cfg.set_value("partida", "personaje", personaje)
 	cfg.save(ARCHIVO)
 
 
@@ -229,6 +233,7 @@ func cargar() -> void:
 	mostrar_fps = cfg.get_value("pantalla", "mostrar_fps", mostrar_fps)
 	duracion_dia = clampi(cfg.get_value("partida", "duracion_dia", duracion_dia), 0, 2)
 	mapa_aleatorio = cfg.get_value("partida", "mapa_aleatorio", mapa_aleatorio)
+	personaje = cfg.get_value("partida", "personaje", {})
 
 
 ## Minutos de juego que pasan por cada segundo real (según la duración del día elegida).
@@ -241,4 +246,4 @@ func _al_conectar_mando(_id: int, conectado: bool) -> void:
 	usando_mando = conectado
 	var escena := get_tree().current_scene
 	if escena and escena.has_method("mostrar_mensaje"):
-		escena.mostrar_mensaje("Mando conectado  ·  Create: ver los botones" if conectado else "Mando desconectado", 3.0)
+		escena.mostrar_mensaje("Controller connected  ·  Create: show buttons" if conectado else "Controller disconnected", 3.0)
