@@ -14,6 +14,9 @@ extends Node
 ##                  de física (si no, avanzan a tirones y parece que vibran).
 ##   - "subir_bajar": subir y bajar del coche y la bici con animación; en marcha frena antes de
 ##                  bajar, y con E dos veces te tiras rodando (ver scripts/3d/subir_bajar.gd).
+##   - "ciclista": en la bici, el cuerpo entero acompaña: brazos con el manillar, tronco que se
+##                  balancea al pedalear y se mete en la curva, cabeza que mira hacia donde doblas,
+##                  y un pie al suelo al pararse (ver postura_bici en scripts/3d/jugador_3d.gd).
 
 signal cambiada(clave: String, valor: bool)
 
@@ -27,11 +30,13 @@ const NOMBRES := {
 	"efectos": "Sparks, dust and skid marks",
 	"suavizado": "Smooth motion (removes the 120 Hz judder)",
 	"subir_bajar": "Animated get in/out (brakes first; E twice: bail out)",
+	"ciclista": "Rider body: steers, sways and leans on the bike",
 }
 
 var activas := {
 	"auto": true, "bici": true, "jugador": true, "objetos": true,
 	"camara": true, "sonido": true, "efectos": true, "suavizado": true, "subir_bajar": true,
+	"ciclista": true,
 }
 
 

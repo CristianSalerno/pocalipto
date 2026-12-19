@@ -9,6 +9,32 @@ Las entradas nuevas van arriba.
 - **Qué cambió:** `corte_camara.gd` (shader de la silueta) ahora mira dónde está lo que tapa: si está dentro de un cilindro alrededor de Guido (0,6 m a pie, 1,3 m en bici o coche), es él mismo y no se dibuja. `mundo_3d.gd` le pasa la posición y el ancho cada fotograma.
 - **Cómo probarlo:** andar en bici y a pie; Guido ya no debería verse "transparente". Detrás de un árbol, el contorno sigue apareciendo. Se apaga en F2 → "Guido's silhouette".
 
+## 19/12/2026 — P3-68 Ciclista vivo: el cuerpo se mueve al manejar y doblar la bici
+
+Pablo: "la bicicleta está muy bien, pero el cuerpo no se mueve cuando manejo o doblo".
+
+**Qué pasaba:** medido montado en la bici, solo se movían las piernas (pedaleo). El tronco, los brazos y la cabeza estaban clavados siempre en la misma postura: al doblar, el muñeco entero se inclinaba con la bici como una estatua.
+
+**Qué hay ahora** (`postura_bici` en `scripts/3d/jugador_3d.gd`):
+- **Brazos con el manillar:** al doblar a la izquierda, el puño izquierdo viene hacia el cuerpo (codo más doblado) y el brazo derecho se estira; al revés a la derecha. Al pedalear fuerte tiran del manillar a tirones.
+- **Tronco:** se echa más sobre el manillar cuanto más rápido vas; se balancea de lado a lado con cada pedalada (mucho más sin batería, cuando pedaleas tú solo); en la curva se mete un poco más que la bici y gira hacia donde doblas; al frenar se echa atrás.
+- **Cabeza:** mira hacia donde doblas y se queda más derecha que el cuerpo (los ojos buscan el horizonte).
+- **Cadera:** sube y baja un poco con cada pedalada. Tras un golpe, el cuerpo se tambalea con la bici.
+- **Parado:** pone el pie izquierdo en el suelo y se endereza.
+- Las piernas ya no van con retraso respecto a los pedales.
+- Interruptor nuevo en F9: "Rider body". Apagado, queda la postura de antes para comparar.
+
+**Cómo probarlo**
+- F9 → "Bike: put one next to you", E para subir. W para pedalear, A/D para doblar, S para frenar, y suelta todo para que se pare y ponga el pie.
+- Prueba F9 → "Bike: empty the battery" y pedalea: se balancea mucho más.
+- Capturas: `tools/pruebas_fisica/godot_quieto.sh --path . -s res://tools/pruebas_fisica/captura_ciclista.gd` (salen en `_capturas_fisica/ciclista_*.png`). Medición sin ventana: `tools/pruebas_fisica/medir_cuerpo_bici.gd`.
+
+**Dudas para Conie / Pablo**
+- ¿El balanceo al pedalear sin batería es demasiado? Se puede bajar (el número `0.07` de `tronco_z` en `postura_bici`).
+- El pie al suelo es el izquierdo, y sin "cinemática inversa": puede quedar un poco en el aire según el terreno. Decime si se nota.
+
+---
+
 ## 19/12/2026 — P3-67 Física nueva, segunda vuelta: temblor, sonidos reales, subir y bajar (rama `experimento/fisicas`)
 
 Pablo probó la física nueva y pidió: "el personaje va vibrando todo el tiempo", "los sonidos son malos (busca cómo lo hace Freedom Fleet)", "contra un árbol suena a caño metálico", "al bajarme de la bici frena de golpe", "animaciones de entrar y salir del auto y la bici", "distinto con batería y pedaleando solo", "falta sonido de choques y derrapes". El motor del coche le gustó: no se tocó.

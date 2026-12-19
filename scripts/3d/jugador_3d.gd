@@ -65,6 +65,8 @@ var espera_golpe := 0.0
 var tiempo_golpe := 0.0  # > 0 mientras dura la animación del puñetazo
 var muerto := false
 var vehiculo: Node = null  # el coche en el que va montado (o null)
+var _bici_esfuerzo := 0.0  # 0..1: cuánto empuja el cuerpo al pedalear (postura_bici)
+var _bici_parado := 0.0  # 0..1: pie al suelo con la bici parada (postura_bici)
 var tiempo_saltando := 0.0  # > 0 mientras salta una valla
 var salto_desde := Vector3.ZERO
 var salto_hasta := Vector3.ZERO
@@ -446,6 +448,7 @@ func _animar(delta: float, rapidez: float) -> void:
 	var s := sin(fase_paso)
 	var c := cos(fase_paso)
 	var paso := 0.55 if not corriendo else 0.75  # cuánto se abren las piernas
+	cadera.position.x = lerpf(cadera.position.x, 0.0, k)  # (la bici la mueve al poner el pie)
 
 	if agachado:
 		# En cuclillas: cadera baja, rodillas dobladas, tronco hacia delante
@@ -484,10 +487,86 @@ func _animar(delta: float, rapidez: float) -> void:
 	pecho.scale = Vector3(1.0, 1.0 + sin(tiempo_respiracion * 2.2) * 0.015 * (1.0 - minf(amplitud, 1.0)), 1.0)
 
 
-## Montado en la bici: sentado, inclinado hacia el manillar y pedaleando (lo llama el mundo).
-func postura_bici(delta: float, fase: float) -> void:
+## Montado en la bici (lo llama el mundo cada fotograma con la bici en la que va).
+## Con "ciclista" apagado (F9) queda la postura de antes: solo pedalean las piernas.
+func postura_bici(delta: float, bici: Node) -> void:
+	if not Fisica.on("ciclista"):
+		_postura_bici_vieja(delta, bici.fase_pedal)
+		return
+	var k := 1.0 - exp(-10.0 * delta)
+	var fase: float = bici.fase_pedal
+	var rapidez := absf(float(bici.velocidad))
+	var rel := clampf(rapidez / float(bici.VELOCIDAD_MAX), 0.0, 1.0)
+	var pedalea: bool = Input.is_action_pressed("mover_arriba") and rapidez > 0.2 and not bici.freno_forzado
+	var frena: bool = bici.freno_forzado or (Input.is_action_pressed("mover_abajo") and rapidez > 0.5)
+	var sin_bateria: bool = bici.bateria <= 0.0
+	# Esfuerzo: cuánto "empuja" el cuerpo (sin batería pedaleas tú solo y se nota mucho más)
+	var esfuerzo_obj := (0.5 if not sin_bateria else 1.0) if pedalea else 0.0
+	_bici_esfuerzo = lerpf(_bici_esfuerzo, esfuerzo_obj, 1.0 - exp(-5.0 * delta))
+	var e := _bici_esfuerzo
+	# Manillar: de -1 a 1 (a mucha velocidad el ángulo es chico, pero los brazos se tienen que notar)
+	var max_ang := deg_to_rad(lerpf(30.0, 9.0, rel))
+	var man := clampf(float(bici.giro_manillar) / max_ang, -1.0, 1.0)
+	var lean: float = bici.rotation.z  # + = la bici se inclina a la izquierda
+	var tambaleo: float = bici._tambaleo if "_tambaleo" in bici else 0.0
+	var t := Time.get_ticks_msec() * 0.001
+	var s := sin(fase)
+	var c := cos(fase)
+
+	# Parado: pie izquierdo al suelo, el derecho en el pedal, tronco más derecho
+	_bici_parado = lerpf(_bici_parado, 1.0 if rapidez < 0.35 and not pedalea else 0.0, 1.0 - exp(-6.0 * delta))
+	var p := _bici_parado
+
+	# Cadera: sube y baja un poco con cada pedalada (dos por vuelta) y se va al lado del pie apoyado
+	cadera.position.y = lerpf(cadera.position.y, 1.02 + absf(c) * 0.025 * e - p * 0.04, k)
+	cadera.position.x = lerpf(cadera.position.x, -p * 0.05, k)
+
+	# Piernas: van pegadas a los pedales (sin retraso). Parado, la izquierda baja al suelo.
+	var muslo_i := 1.05 + s * 0.42
+	var rodilla_i := -1.25 - c * 0.45
+	muslo_i = lerpf(muslo_i, 0.35, p)
+	rodilla_i = lerpf(rodilla_i, -0.15, p)
+	_girar(muslo_izq, muslo_i, delta * 3.0, 0.0, -0.18 * p)
+	_girar(rodilla_izq, rodilla_i, delta * 3.0)
+	_girar(muslo_der, 1.05 - s * 0.42, delta * 3.0)
+	_girar(rodilla_der, -1.25 + c * 0.45, delta * 3.0)
+
+	# Tronco:
+	#  - echado hacia el manillar; más cuanto más rápido y cuanto más esfuerzo; atrás al frenar
+	#  - se balancea de lado a lado con las pedaladas (hacia la pierna que empuja)
+	#  - en las curvas se mete un poco más que la bici (el ciclista lleva el peso hacia dentro)
+	#  - gira hacia donde dobla
+	var tronco_x := -0.42 - rel * 0.14 - e * 0.1 + (0.16 if frena else 0.0)
+	tronco_x = lerpf(tronco_x, -0.22, p)
+	var tronco_z := s * 0.07 * e + lean * 0.35 + man * 0.05 + sin(t * 18.0) * 0.1 * tambaleo
+	var tronco_y := man * 0.16 - s * 0.05 * e
+	_girar(tronco, tronco_x, delta * 0.6, tronco_y, tronco_z)
+
+	# Cabeza: mira hacia donde dobla, y se mantiene más derecha que el cuerpo (los ojos buscan
+	# el horizonte): deshace parte de la inclinación de la bici y del balanceo del tronco
+	var cabeza_x := 0.3 + rel * 0.08 + e * 0.06 - (0.12 if frena else 0.0)
+	cabeza_x = lerpf(cabeza_x, 0.12, p)
+	_girar(cabeza, cabeza_x, delta * 0.6, man * 0.35, -lean * 0.55 - tronco_z * 0.7)
+
+	# Brazos siguiendo el manillar: al doblar a la izquierda, el puño izquierdo viene hacia el
+	# cuerpo (codo más doblado) y el derecho se va hacia delante (brazo más estirado).
+	# Al pedalear fuerte tiran del manillar a tirones; al frenar se estiran (sujetan el cuerpo).
+	var tiron := s * 0.06 * e
+	var hombro_base := 1.15 + rel * 0.08 + (0.08 if frena else 0.0)
+	var codo_base := 0.35 - (0.2 if frena else 0.0) + e * 0.12
+	_girar(hombro_izq, hombro_base - man * 0.22 + tiron, delta, 0.0, -0.18)
+	_girar(hombro_der, hombro_base + man * 0.22 - tiron, delta, 0.0, 0.18)
+	_girar(codo_izq, maxf(0.05, codo_base + man * 0.4), delta)
+	_girar(codo_der, maxf(0.05, codo_base - man * 0.4), delta)
+	# Respira más fuerte cuando se esfuerza
+	pecho.scale = Vector3(1.0, 1.0 + sin(t * (2.2 + e * 2.5)) * (0.012 + e * 0.02), 1.0)
+
+
+## La postura de antes (interruptor "ciclista" apagado).
+func _postura_bici_vieja(delta: float, fase: float) -> void:
 	var k := 1.0 - exp(-14.0 * delta)
 	cadera.position.y = lerpf(cadera.position.y, 1.02, k)
+	cadera.position.x = lerpf(cadera.position.x, 0.0, k)
 	var s := sin(fase)
 	_girar(muslo_izq, 1.05 + s * 0.42, delta)
 	_girar(muslo_der, 1.05 - s * 0.42, delta)

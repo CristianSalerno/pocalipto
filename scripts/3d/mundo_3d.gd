@@ -2810,7 +2810,7 @@ func _en_bici(delta: float) -> void:
 	jugador.modelo.rotation.y = b.rotation.y
 	jugador.modelo.rotation.z = b.rotation.z
 	jugador.modelo.rotation.x = b.rotation.x
-	jugador.postura_bici(delta, b.fase_pedal)
+	jugador.postura_bici(delta, b)
 	b.factor_luz = jugador.factor_luz
 	var texto := "E: get off  ·  W: pedal  ·  S: brake  ·  A/D: steer  ·  Battery: %d%%" % roundi(b.bateria)
 	if b.bateria <= 0.0:
