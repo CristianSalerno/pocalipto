@@ -4,6 +4,33 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 19/12/2026 — Mundo vivo, lote 8: sonido estéreo y fauna (rama `claude/mundo-vivo-sonido-479f87`)
+
+Pablo: que el lugar se sienta vivo y con tensión a través del sonido, en estéreo de verdad (una mosca que pasa de un oído al otro, pájaros, grillos...).
+
+**Qué cambió**
+- **Oídos en Guido**: antes se oía desde la cámara (alta y lejos en la vista de arriba). Ahora los oídos están en la cabeza de Guido mirando hacia donde mira la cámara: lo que está a su izquierda en pantalla suena por el oído izquierdo. Se separó más la izquierda de la derecha (Godot la trae a medias).
+- **Autoload `SonidoVivo`** (`scripts/audio/sonido_vivo.gd`): interruptores, 6 buses de sonido (Ambiente, Bichos, Zombis, Pasos, Cuerpo, Tension), el banco de sonidos (`assets/audio/mundo/`) y los emisores con posición: cada sonido varía un poco de tono y volumen, y si hay una pared en medio se oye apagado.
+- **Fauna** (`scripts/audio/fauna.gd`): pájaros que cantan en árboles alrededor y **salen volando si te acercas** (desde más lejos si corres o vas en vehículo, casi nada si vas agachado); cuervos (más en el secarral), lechuza de noche, un perro muy lejos al atardecer y de noche; coros de grillos (noche), chicharras (mediodía de calor) y ranas (noche cerca de un lago o con lluvia): si te acercas a uno, se calla un rato; enjambre de moscas en los infectados muertos.
+- **Mosquito y mosca alrededor de la cabeza**: llegan, dan vueltas de un oído al otro (sin ritmo fijo, a veces cambian de sentido) y se van. Mosca de día (a veces se posa y se calla), mosquito al atardecer, de noche o cerca del agua.
+- **Ambiente por zona** (`scripts/audio/ambiente_vivo.gd`): fondos estéreo que se mezclan según bioma (mira cinco puntos alrededor para pasar suave de una zona a otra), hora y clima: viento (sigue las ráfagas del viento global), campo, bosque, noche, barrio vacío, lluvia, tormenta e interior. Dentro de una casa lo de fuera se oye apagado.
+- **Eco por lugar**: rebote corto dentro de casa, seco entre las casas del barrio, cola larga en el bosque y casi nada en campo abierto.
+- **Los bichos se callan con peligro**: con infectados en alerta cerca (investigando o persiguiendo), en ~2 s se callan pájaros, grillos y fondos de naturaleza; tardan ~10 s en volver a fiarse. A veces los pájaros salen volando: es un aviso.
+- Sonidos: 43 grabaciones CC0 de Freesound (lista con autor y enlace en `assets/audio/mundo/CREDITOS_SONIDO_VIVO.md`) + 2 fondos sintetizados (interior y barrio). Mono los que suenan en un punto, estéreo los fondos; WAV si duran ≤ 1,5 s, OGG si son más largos. Pesan 4,5 MB.
+- Herramientas (`tools/mundo_vivo/sonido/`): `bajar.py` (busca y baja de Freesound solo CC0), `armar.py` (recorta, pasa a mono, normaliza, cruza las puntas de los bucles y guarda; anota créditos), `sintesis.py` y `escuchar.gd` (corre la partida sin ventana en un sitio y hora, dice qué suena y graba lo que sale por los altavoces).
+
+**Cómo probarlo**
+- Con auriculares. F2 → "LIVING SOUND" enciende y apaga todo; debajo, un interruptor por mejora. F2 → "Test: a mosquito around your head now" y cerrar el menú.
+- F2 → "Go to: the nearest forest" de día (pájaros: acercate corriendo para que salgan volando) y de noche (grillos, lechuza). Cerca de un lago de noche: ranas.
+- Muestras para escuchar sin jugar (fuera de git): `_muestras_sonido/l8_mosquito_bosque_noche.ogg`, `l8_bosque_manana.ogg`, `l8_barrio_noche_lluvia.ogg`.
+- Sin ventana: `godot --headless --path . -s res://tools/mundo_vivo/sonido/escuchar.gd -- bosque 21 15 _muestras_sonido/prueba.wav mosquito` (pruebas: mosquito, mosca, lluvia, tormenta, peligro).
+
+**Dudas / pendiente**
+- La bajada de Freesound se cortó a mitad (la paró Pablo). Quedaron bajados bichos, pájaros e infectados; los de suspenso se bajaron pero sin índice (no hay autor ni enlace), así que **no se usan**. Cuerpo, pasos y ambientes nuevos no se bajaron: para el lote 9 se usa lo que ya había en la biblioteca y síntesis. Si se quiere completar: `python3 tools/mundo_vivo/sonido/bajar.py vivo_suspenso vivo_cuerpo vivo_pasos vivo_ambiente`.
+- `armar.py` necesita `soundfile` para escribir OGG (`pip install --user soundfile`): el ffmpeg de Homebrew no trae libvorbis.
+- No se pudo escuchar (sin altavoces en la sesión): los volúmenes están puestos midiendo, pueden necesitar ajuste de oído. El fondo de bosque es un bucle de 24 s: si se nota la repetición, se alarga.
+- Los animales todavía no se ven (eso es del lote 10).
+
 ## 19/12/2026 — Mundo vivo, lote 1: relieve, suelo y carreteras (rama `experimento/mundo-vivo`)
 
 Pablo: "se ve como un plano hecho en 5 minutos... sin deformación de terreno". Plan completo en `MUNDO_VIVO.md` (10 lotes).

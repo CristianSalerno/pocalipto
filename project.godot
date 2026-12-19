@@ -23,6 +23,7 @@ Musica="*res://scripts/audio/musica.gd"
 Red="*res://scripts/red.gd"
 Fisica="*res://scripts/fisica.gd"
 MundoVivo="*res://scripts/mundo_vivo.gd"
+SonidoVivo="*res://scripts/audio/sonido_vivo.gd"
 
 [display]
 

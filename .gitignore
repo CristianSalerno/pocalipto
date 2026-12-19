@@ -11,3 +11,6 @@ _promo/
 /_capturas_fisica/*.png
 # Capturas del mundo (se regeneran con tools/mundo_vivo/captura.gd); se guarda solo la comparación
 /_capturas_mundo/*.png
+
+# Muestras de sonido para escuchar (las graba tools/mundo_vivo/sonido/escuchar.gd)
+_muestras_sonido/
