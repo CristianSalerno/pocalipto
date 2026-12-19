@@ -190,6 +190,7 @@ var efectos: Node3D = null  # efectos de la física nueva (ver scripts/3d/efecto
 var coche_actual: Node3D = null  # el coche que conduces (o null)
 var zoom_coche := 1.0  # al conducir la cámara se aleja un poco
 var paredes := []  # [MeshInstance3D, posición x, posición z] para bajarlas si tapan
+var luces_terror: Node  # luces que fallan, cálidas, porches y charcos con luna (ver luces_terror.gd)
 var luz_de_casilla := {}  # casilla de una habitación -> su luz (ver scripts/3d/luz_habitacion.gd)
 var jugador_iluminado := false  # de noche en una habitación con la luz encendida (te ven más)
 var radio: Node3D  # la radio de la casa (ver scripts/3d/radio_3d.gd)
@@ -274,6 +275,11 @@ func _ready() -> void:
 		_crear_refugios()
 	_crear_techos()
 	_crear_luces()
+	luces_terror = Node.new()
+	luces_terror.set_script(load("res://scripts/3d/luces_terror.gd"))
+	luces_terror.name = "LucesTerror"
+	add_child(luces_terror)
+	luces_terror.preparar(self)
 	_colocar_radio()
 	_crear_ambiente()
 	_crear_lluvia()
@@ -3520,7 +3526,7 @@ func _actualizar_dia_y_noche() -> void:
 	entorno.fog_height_density = clima.valor("bruma_suelo")
 	# Niebla con volumen: casi nada con sol, más de noche y con lluvia o niebla
 	if nuevas:
-		entorno.volumetric_fog_density = (lerpf(N_NIEBLA_VOL_NOCHE_FP if primera_persona else N_NIEBLA_VOL_NOCHE * ajuste_camara, N_NIEBLA_VOL_DIA, dia) + bruma * 1.2) * lerpf(1.0, 0.35, _dentro_de_casa)
+		entorno.volumetric_fog_density = (lerpf(N_NIEBLA_VOL_NOCHE_FP if primera_persona else N_NIEBLA_VOL_NOCHE * ajuste_camara, N_NIEBLA_VOL_DIA, dia) + bruma * 1.2) * lerpf(1.0, luces_terror.bruma_dentro(), _dentro_de_casa)
 		entorno.volumetric_fog_albedo = N_NIEBLA_VOL_COLOR.lerp(NIEBLA_DIA.lightened(0.3), dia)
 	else:
 		entorno.volumetric_fog_density = (0.004 + (1.0 - dia) * 0.012 + bruma * 1.2) * lerpf(1.0, 0.35, _dentro_de_casa)
@@ -3585,7 +3591,12 @@ func _actualizar_dia_y_noche() -> void:
 		coche.factor_luz = 1.0 - dia
 	var t := Time.get_ticks_msec() / 1000.0
 	for farola in get_tree().get_nodes_in_group("farolas"):
-		var encendida := (1.0 - dia) * (_parpadeo_farola(farola, t) if nuevas else 1.0)
+		var parpadeo := 1.0
+		if luces_terror.nueva and luces_terror.con_fallos:
+			parpadeo = luces_terror.factor_farola(farola, t)  # rotas, muriéndose, tiemblan...
+		elif nuevas:
+			parpadeo = _parpadeo_farola(farola, t)
+		var encendida := (1.0 - dia) * parpadeo
 		farola.light_energy = (N_FAROLA_ENERGIA if nuevas else 5.0) * encendida
 		farola.visible = dia < 0.995  # de día, apagada del todo: ni luz ni sombra que calcular
 		var bombilla: StandardMaterial3D = farola.get_meta("bombilla")

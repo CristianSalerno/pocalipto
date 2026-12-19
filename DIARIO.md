@@ -4,6 +4,33 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 2026-12-19 — P3-74 Luces de terror, estilo Silent Hill (rama `experimento/luces-terror`, carpeta `pocalipto-terror`)
+
+Pablo pidió: luces rotas, ambiente de película de terror, que fallen, más cálidas, con volumen, que den clímax, que haya más, y que la luna esté presente reflejada en algún lado. Después aclaró: "están prendidas y cada tanto se apagan un instante, no al revés; alguna puede estar muy rota".
+
+**Qué cambió** (todo nuevo en `scripts/3d/luces_terror.gd` y `scripts/3d/charco_luna.gdshader`)
+- **Fallos:** cada farola, lámpara de cuarto y lámpara de porche tiene su "salud", siempre la misma para cada luz. Unas van bien (solo un zumbido casi invisible). Otras se apagan 70 milisegundos cada 5-6 segundos. Otras se apagan cada 1-2 segundos y a ratos tienen rachas de varios apagones seguidos. Una de cada diez está **muy rota**: apagada, con un chispazo cada 9-17 segundos. Si tocas el interruptor de una lámpara muy rota, la palanca se mueve pero la bombilla solo chispea.
+- **Clímax:** con un infectado a menos de 18 m, las luces que hay a tu alrededor (hasta 22 m) se apagan a cada momento. Cuanto más cerca está el infectado, más fallan.
+- **Cálidas:** farolas de sodio más naranjas y bombillas de casa más amarillas.
+- **Más luces:** una lámpara sobre la puerta de fuera en 6 de cada 10 casas (solo de noche), y al empezar una partida nueva 4 de cada 10 cuartos ya tienen la luz encendida.
+- **Volumen:** los conos de las farolas y las bombillas se ven mucho más en la bruma, también dentro de las casas (dentro queda más bruma que antes).
+- **Luna en los charcos:** charcos en la calzada, la acera y la tierra. De noche brillan con un reflejo azulado de luna. Además, el disco de la luna aparece en los charcos que pasan cerca de Guido, como en las películas (con lluvia, el agua tiembla y el reflejo se rompe). Se activaron los reflejos de pantalla (SSR) para el agua, solo con calidad alta.
+- Cambios pequeños en `mundo_3d.gd` (crea las luces de terror y usa su parpadeo en las farolas), en `luz_habitacion.gd` (bombilla rota, brillo) y en `menu_depuracion.gd` (interruptores).
+
+**Cómo probarlo** (carpeta `pocalipto-terror`)
+- Juega de noche (F2 → "Skip 3 hours" hasta que sea de noche) y pasea por la calle y dentro de las casas.
+- F2 → "HORROR LIGHTS": se prende y se apaga todo; debajo hay un interruptor por cada mejora.
+- F2 → "Spawn an infected near you": aparece un infectado a 9 m. Mira cómo empiezan a fallar las luces al acercarse.
+- Capturas: `tools/capturas_luz/capturar.gd` tiene las situaciones nuevas `charco_luna` y `porche`. Con un tercer argumento `viejo`, se sacan sin las luces de terror.
+
+**Dudas para Conie / Pablo**
+- ¿Cuántas luces muy rotas? Ahora es 1 de cada 10 farolas y algo más en las casas. Se cambia en `_tipo(...)` dentro de `luces_terror.gd`.
+- Los charcos están siempre, llueva o no. ¿Preferís que solo aparezcan después de llover?
+- No hay sonido de zumbido ni de chispazo. Quedaría muy bien un zumbido eléctrico cerca de las luces que fallan (habría que buscar un sonido CC0).
+- Rendimiento: las lámparas de porche no tienen sombras, para no cargar el juego. No se midieron los FPS con calma: en las capturas varían mucho de una vez a otra.
+
+---
+
 ## 19/12/2026 — P3-73 Iluminación de noche al estilo Silent Hill (rama `experimento/iluminacion-noche`)
 
 Pedido por Pablo: noche más real y de terror, con luces que se vean en la bruma. Se probó una primera versión (más clara, al estilo Freedom Fleet) y Pablo la vio "monton": no se sentía de noche y la linterna hacía una mancha blanca. Esta es la segunda propuesta.

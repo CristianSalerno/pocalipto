@@ -11,11 +11,12 @@ extends SceneTree
 
 const HORAS := {
 	"calle_noche": 23, "linterna_fp": 23, "coche_faros": 23, "casa_lampara": 23,
-	"campo_luna": 1, "noche_niebla": 23, "atardecer": 20, "dia": 13,
+	"campo_luna": 1, "noche_niebla": 23, "atardecer": 20, "dia": 13, "charco_luna": 23, "porche": 23,
 }
 const FOTOGRAMA_CAPTURA := 120  # deja que se asienten la niebla volumétrica y las sombras
 
 var situacion := "calle_noche"
+var sin_terror := false  # 3er argumento "viejo": sin las luces de terror (para comparar)
 var salida := "captura.png"
 var n := 0
 var mundo: Node = null
@@ -28,6 +29,7 @@ func _initialize() -> void:
 		situacion = args[0]
 	if args.size() >= 2:
 		salida = args[1]
+	sin_terror = args.size() >= 3 and args[2] == "viejo"
 	# Ventana que no toma el teclado ni el ratón, en la esquina de abajo a la derecha
 	root.set_flag(Window.FLAG_NO_FOCUS, true)
 	var pantalla := DisplayServer.window_get_current_screen()
@@ -86,8 +88,21 @@ func _preparar() -> void:
 		m.vinetas_vistas.append("zona_" + x)
 	for l in ["gasolinera", "granja", "pueblo"]:
 		m.vinetas_vistas.append("lugar_" + l)
+	if sin_terror and m.get("luces_terror"):
+		m.luces_terror.nueva = false
+		m.luces_terror.aplicar()
 	var farola := _farola_cerca(j.global_position)
 	match situacion:
+		"charco_luna":
+			var charco := _cerca(m.luces_terror.charcos.get_children(), j.global_position)
+			j.global_position = charco.global_position + Vector3(0.8, -charco.global_position.y, 2.2)
+			j.mirando = PI
+			m.zoom = 0.85
+		"porche":
+			var p := _cerca(m.luces_terror.porches, j.global_position)
+			var fuera: Vector3 = p.global_basis.z
+			j.global_position = p.global_position + fuera * 2.5 + Vector3(0.8, -p.global_position.y, 0.6)
+			m.zoom = 0.85
 		"calle_noche", "atardecer", "dia", "noche_niebla":
 			j.global_position = farola.global_position + Vector3(1.6, -farola.global_position.y, 1.2)
 			j.mirando = PI * 0.75
@@ -159,4 +174,12 @@ func _luz_de_casa(desde: Vector3) -> Node3D:
 			continue
 		if mejor == null or l.global_position.distance_to(desde) < mejor.global_position.distance_to(desde):
 			mejor = l
+	return mejor
+
+
+func _cerca(lista: Array, desde: Vector3) -> Node3D:
+	var mejor: Node3D = null
+	for x in lista:
+		if mejor == null or x.global_position.distance_to(desde) < mejor.global_position.distance_to(desde):
+			mejor = x
 	return mejor

@@ -100,6 +100,18 @@ func _rehacer() -> void:
 			["    · Frame infected that attack you: " + _si(mundo.camara_arriba.con_combate), func(): _alternar_camara("con_combate", "Combat framing")],
 			["    · Smooth move when pressing V: " + _si(mundo.camara_arriba.con_transicion), func(): _alternar_camara("con_transicion", "Smooth move on V")],
 		]
+	var lt = mundo.luces_terror
+	opciones.append(["HORROR LIGHTS (Silent Hill): " + _si(lt.nueva), func(): _alternar_luces("nueva", "Horror lights")])
+	if lt.nueva:
+		opciones += [
+			["    · Broken and flickering lights: " + _si(lt.con_fallos), func(): _alternar_luces("con_fallos", "Broken and flickering")],
+			["    · Warmer light colours: " + _si(lt.con_calidas), func(): _alternar_luces("con_calidas", "Warmer colours")],
+			["    · More lights (porch lamps, rooms left on): " + _si(lt.con_mas_luces), func(): _alternar_luces("con_mas_luces", "More lights")],
+			["    · Light beams in the fog: " + _si(lt.con_volumen), func(): _alternar_luces("con_volumen", "Light beams")],
+			["    · Moon reflected in puddles: " + _si(lt.con_charcos), func(): _alternar_luces("con_charcos", "Moon in puddles")],
+			["    · Lights fail when infected are near: " + _si(lt.con_tension), func(): _alternar_luces("con_tension", "Fail near infected")],
+			["    · Spawn an infected near you (test it)", _poner_infectado],
+		]
 	opciones += [
 		["Skip 3 hours", func(): mundo.reloj.minutos += 180.0; _aviso("It's now " + mundo.reloj.texto())],
 		["Go to: your house (the neighbourhood)", func(): teletransportar(mundo.refugio, "your house")],
@@ -236,6 +248,14 @@ func _alternar_camara(propiedad: String, nombre: String) -> void:
 	_aviso(nombre + ": " + ("on" if c.get(propiedad) else "off"))
 
 
+## Enciende o apaga una mejora de las luces de terror (ver scripts/3d/luces_terror.gd).
+func _alternar_luces(propiedad: String, nombre: String) -> void:
+	var lt = mundo.luces_terror
+	lt.set(propiedad, not lt.get(propiedad))
+	lt.aplicar()
+	_aviso(nombre + ": " + ("on" if lt.get(propiedad) else "off"))
+
+
 func _probar_temblor() -> void:
 	alternar()  # se cierra el menú para verlo
 	mundo.camara_arriba.sacudir(0.7)
@@ -363,3 +383,11 @@ func _ir_a_coche() -> void:
 		return
 	teletransportar(mejor.global_position + mejor.global_basis.x * 1.6, "a car")
 	mundo.subir_al_coche(mejor)
+
+
+## Pone un infectado a 9 m, para ver cómo fallan las luces al acercarse (luces de terror).
+func _poner_infectado() -> void:
+	var yo: Vector3 = mundo.jugador.global_position
+	mundo.crear_enemigo(yo + Vector3(9.0, 0.0, 0.0))
+	alternar()  # se cierra el menú para verlo
+	_aviso("An infected is coming: watch the lights")

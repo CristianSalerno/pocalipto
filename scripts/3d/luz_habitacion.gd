@@ -16,6 +16,10 @@ var encendida := false
 var palanca: MeshInstance3D
 var bombilla: StandardMaterial3D
 var luz: OmniLight3D
+# Luces de terror (ver luces_terror.gd)
+var rota := false  # la bombilla está fundida: solo suelta chispazos
+var tocada := false  # el jugador ya usó el interruptor
+var encendida_al_empezar := false  # la partida empezó con esta luz encendida
 
 
 func configurar(p_casillas: Dictionary, p_clave: Vector2i, posicion: Vector3, giro: float, p_pos_lampara: Vector3, p_alcance: float, p_sombras: bool) -> void:
@@ -65,6 +69,7 @@ func texto_accion() -> String:
 
 
 func usar(_principal) -> void:
+	tocada = true
 	alternar()
 
 
@@ -78,3 +83,12 @@ func _aplicar() -> void:
 	bombilla.emission_enabled = encendida
 	bombilla.emission_energy_multiplier = 4.0 if encendida else 0.0
 	palanca.rotation.x = -0.4 if encendida else 0.4  # la palanca sube o baja
+
+
+## Brillo de la bombilla en este momento (lo pone luces_terror.gd: parpadeos y fallos).
+## 1 = normal, 0 = apagada.
+func brillo(f: float) -> void:
+	if not encendida:
+		return
+	luz.light_energy = 1.5 * f
+	bombilla.emission_energy_multiplier = 4.0 * f
