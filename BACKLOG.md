@@ -106,6 +106,7 @@ Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobreviv
 - [x] P3-50 Cámara fase 2: ocultar con estilo lo que tapa al jugador (círculo transparente con tramado en árboles, tejados que se desvanecen, silueta de Guido a través de lo que lo tapa)
 - [x] P3-51 Cámara fase 3: contexto (acercar dentro de casa, encuadrar a los infectados en combate, viaje suave al pulsar V)
 - [ ] P3-52 Cámara: círculo transparente también en paredes, coches y edificios grandes (hoy solo árboles, arbustos y rocas) y transición al entrar/salir del búnker
+- [x] P3-53 Iluminación de noche al estilo Silent Hill: noche oscura que termina en negro, bruma a parches que reacciona a las luces, linterna con sombras duras, halo de Guido sutil (pedido por Pablo, rama `experimento/iluminacion-noche`)
 - [x] P3-39 Vídeo promo en inglés y con imágenes nuevas (sin la viñeta de cómic) (pedido por Conie)
 - [x] P3-37 Un pueblo en el campo con varias casas en las que se pueda entrar (como el barrio, pero lejos)
 

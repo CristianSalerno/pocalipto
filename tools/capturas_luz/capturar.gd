@@ -61,6 +61,13 @@ func _guardar() -> void:
 	DirAccess.make_dir_recursive_absolute(salida.get_base_dir())
 	imagen.save_png(salida)
 	print("captura guardada: ", salida)
+	var m = current_scene
+	if m and m.get("camara") and m.get("jugador"):
+		print("captura guardada (distancia de cámara: %.1f m)" % m.camara.global_position.distance_to(m.jugador.global_position))
+		if OS.get_environment("CAPTURA_DEBUG") != "":
+			print("foco: visible=%s energia=%.1f pos=%s dir=%s lleva=%s" % [m.foco.visible, m.foco.light_energy, m.foco.global_position, -m.foco.global_basis.z, m.lleva_linterna])
+			if m.bruma_parches:
+				print("bruma: visible=%s pos=%s dens=%s" % [m.bruma_parches.visible, m.bruma_parches.global_position, m.bruma_parches.material_bruma.get_shader_parameter("densidad")])
 	quit()
 
 
@@ -120,6 +127,12 @@ func _cada_fotograma() -> void:
 		m.tutorial.visible = false
 	for x in get_nodes_in_group("enemigos"):
 		x.queue_free()
+	var prueba := OS.get_environment("CAPTURA_FOCO")  # solo para depurar la linterna
+	if prueba == "sin_sombra":
+		m.foco.shadow_enabled = false
+	elif prueba == "fuerte":
+		m.foco.light_energy = 80.0
+		m.foco.spot_attenuation = 0.0
 
 
 func _farola_cerca(desde: Vector3) -> Node3D:
