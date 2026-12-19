@@ -93,6 +93,8 @@ func _rehacer() -> void:
 			opciones.append(["Ir a: el " + bio + " más cercano", func(): _ir_a_bioma(bio)])
 		opciones.append(["Ir a: un sitio al azar (lejos)", _ir_al_azar])
 	opciones.append(["Ir a: un coche (subir directamente)", _ir_a_coche])
+	opciones.append(["Bici: poner una al lado (batería llena)", _poner_bici])
+	opciones.append(["Bici: vaciar la batería (pedalear solo)", _vaciar_bici])
 	for h in lista.get_children():
 		lista.remove_child(h)
 		h.queue_free()
@@ -254,6 +256,35 @@ func _ir_al_azar() -> void:
 		if mg.bioma(p.x, p.z) != "lago":
 			teletransportar(p, "un sitio al azar")
 			return
+
+
+func _vaciar_bici() -> void:
+	var b = mundo.bici_actual if mundo.bici_actual else mundo.bici
+	if b:
+		b.bateria = 0.0
+		_aviso("Bici sin batería: ahora pedaleas tú solo")
+
+
+## Para probar la bici fuera de la historia: aparece al lado del jugador, de pie y con batería.
+func _poner_bici() -> void:
+	var b = mundo.bici
+	if b == null or not is_instance_valid(b):
+		b = CharacterBody3D.new()
+		b.set_script(load("res://scripts/3d/bici_3d.gd"))
+		mundo.add_child(b)
+		mundo.bici = b
+	if mundo.bici_actual:
+		mundo.bajar_de_bici()
+	var j: Node3D = mundo.jugador
+	var delante := Vector3(-sin(j.mirando), 0, -cos(j.mirando))
+	b.global_position = j.global_position + delante * 1.5
+	b.rotation = Vector3(0, j.mirando + PI / 2.0, 0)
+	b.vel = Vector3.ZERO
+	b.velocidad = 0.0
+	b.bateria = 100.0
+	if b.has_method("levantar"):
+		b.levantar()
+	_aviso("Bici al lado: acércate y pulsa E")
 
 
 func _ir_a_coche() -> void:

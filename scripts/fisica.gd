@@ -12,6 +12,8 @@ extends Node
 ##   - "efectos":  chispas, polvo y marcas de frenada en el suelo.
 ##   - "suavizado": en pantallas de 120 Hz, el personaje y los vehículos se dibujan entre dos pasos
 ##                  de física (si no, avanzan a tirones y parece que vibran).
+##   - "subir_bajar": subir y bajar del coche y la bici con animación; en marcha frena antes de
+##                  bajar, y con E dos veces te tiras rodando (ver scripts/3d/subir_bajar.gd).
 
 signal cambiada(clave: String, valor: bool)
 
@@ -24,11 +26,12 @@ const NOMBRES := {
 	"sonido": "Sonidos de motor, ruedas, golpes y pasos",
 	"efectos": "Chispas, polvo y marcas de frenada",
 	"suavizado": "Suavizado del movimiento (quita la vibración a 120 Hz)",
+	"subir_bajar": "Subir y bajar con animación (frena antes; E dos veces: tirarse)",
 }
 
 var activas := {
 	"auto": true, "bici": true, "jugador": true, "objetos": true,
-	"camara": true, "sonido": true, "efectos": true, "suavizado": true,
+	"camara": true, "sonido": true, "efectos": true, "suavizado": true, "subir_bajar": true,
 }
 
 

@@ -4,6 +4,42 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 19/12/2026 — P3-50 Física nueva, segunda vuelta: temblor, sonidos reales, subir y bajar (rama `experimento/fisicas`)
+
+Pablo probó la física nueva y pidió: "el personaje va vibrando todo el tiempo", "los sonidos son malos (busca cómo lo hace Freedom Fleet)", "contra un árbol suena a caño metálico", "al bajarme de la bici frena de golpe", "animaciones de entrar y salir del auto y la bici", "distinto con batería y pedaleando solo", "falta sonido de choques y derrapes". El motor del coche le gustó: no se tocó.
+
+**1. El personaje vibraba (y no era la física nueva)**
+- Medido: la pantalla del Mac dibuja 120 cuadros por segundo y la física del juego va a 60. El personaje avanzaba 12 cm en un cuadro y 0 en el siguiente, mientras la cámara se movía pareja: eso es la vibración. Pasaba igual con la física vieja.
+- Arreglo (`scripts/3d/suavizado_visual.gd`): entre dos pasos de física, el muñeco, el coche y la bici se DIBUJAN en el punto intermedio (la física de choques no cambia). La cámara sigue al dibujo. Medido después: 3,7 cm en cada cuadro, todos iguales.
+- Interruptor nuevo en F9: "Suavizado del movimiento".
+
+**2. Sonidos reales (como Freedom Fleet)**
+- Freedom Fleet baja grabaciones reales de Freesound con licencia CC0 (dominio público). Mismo método aquí: `tools/sonidos_fisica/bajar_freesound.py` las baja y `tools/sonidos_fisica/sonidos_reales.py` las recorta (golpes en su parte más fuerte, bucles en la parte más pareja y sin costura).
+- 36 sonidos nuevos: cadena, rueda libre (tic-tic), ruedas y motor eléctrico de la bici, frenazo, caídas de la bici; choques del coche de leve a fuerte, roce de chapa contra la pared, derrape, ruedas; puertas del coche; golpe de madera y hojas del árbol; golpe contra pared, contra personas; caídas del cuerpo y ropa al rodar; pasos con botas sobre piedra.
+- Cada choque suena según CONTRA QUÉ pegas: árbol = madera sorda + hojas (sin metal, y sin chispas); pared = golpe seco + la chapa según lo fuerte; persona = golpe de cuerpo; otro coche = chapa.
+- Bici con batería: zumba el motor y la cadena casi no se oye. Sin batería (pedaleas tú solo): la cadena suena fuerte y a tirones con cada pedalada. Al soltar los pedales: tic-tic de la rueda libre. Al clavar el freno: derrape de goma.
+- Créditos: `assets/audio/sfx/CREDITOS_SONIDOS_FISICA.md` (y una línea en `CREDITOS.md`).
+
+**3. Subir y bajar con animación** (`scripts/3d/subir_bajar.gd`, interruptor "Subir y bajar" en F9)
+- Subir al coche: vas a la puerta del conductor, se abre, te sientas (el coche se hunde hacia tu lado) y se cierra.
+- Subir a la bici: te acercas, la levantas si estaba tirada, pasas la pierna con un saltito y la bici se mece.
+- Bajar en marcha (E): primero frena solo, firme pero sin clavarlo (de 59 km/h a parado en 1,75 s; la bici de 26 km/h en 1,25 s), y después te bajas (sales agachado del coche y te pones de pie; de la bici, le pones la pata).
+- E otra vez mientras frena (si va a más de 11 km/h): te TIRAS en marcha, sales rodando por el suelo (1 o 2 vueltas según la velocidad) y duele un poco si ibas a más de 22 km/h. El coche sigue solo hasta pararse; la bici cae de lado y se arrastra.
+
+**Cómo probarlo** (carpeta `pocalipto-fisicas`)
+- Anda y corre: ya no debería vibrar. F9 → "Suavizado" apagado para ver la diferencia.
+- Sube a un coche (E), acelera (W), E para bajar (frena y baja), y otra vez: W y E E rápido (te tiras).
+- Choca contra un árbol y contra una pared: suenan distinto.
+- Bici: F9 → "Bici: poner una al lado" (aparece delante, con batería). Pedalea; luego F9 → "Bici: vaciar la batería" y pedalea solo para oír la diferencia.
+- Pruebas automáticas: `POCALIPTO_SIN_INTRO=1 godot --headless --path . -s res://tools/pruebas_fisica/prueba_subir_bajar.gd` y `prueba_temblor_pantalla.gd` (con ventana, `godot_quieto.sh`).
+
+**Dudas para Conie / Pablo**
+- ¿E dos veces para tirarse en marcha está bien, o preferís otra tecla (por ejemplo, mantener E)?
+- Tirarse a más de 22 km/h quita un poco de salud: ¿se queda?
+- Los sonidos los elegí por puntuación de Freesound y análisis, pero no los escuché: decime cuál no te gusta y lo cambio (están todos en la lista de `sonidos_reales.py`).
+
+---
+
 ## 19/12/2026 — P3-49 Física nueva: coches, bici, jugador, objetos y "sensación" (rama `experimento/fisicas`)
 
 Pedido por Pablo: "todo se siente muy lineal, con colisiones muy malas... que las cosas tengan más inercia y que todo tenga feedback de sonido y visual, más sutil".

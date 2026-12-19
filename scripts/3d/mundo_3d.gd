@@ -144,6 +144,7 @@ var tamano_mapa := Vector2i.ZERO
 var noches_con_horda := 0
 var construccion: Node3D  # modo construcción (tecla B), ver scripts/3d/modo_construccion.gd
 var _adelanto_camara := Vector3.ZERO  # física nueva: la cámara mira por delante del vehículo
+var subir_bajar: Node  # animaciones de subir y bajar del coche y la bici
 var efectos: Node3D = null  # efectos de la física nueva (ver scripts/3d/efectos_fisica.gd)
 var coche_actual: Node3D = null  # el coche que conduces (o null)
 var zoom_coche := 1.0  # al conducir la cámara se aleja un poco
@@ -301,6 +302,10 @@ func _ready() -> void:
 	efectos = Node3D.new()
 	efectos.set_script(load("res://scripts/3d/efectos_fisica.gd"))
 	add_child(efectos)
+	subir_bajar = Node.new()
+	subir_bajar.name = "SubirBajar"
+	subir_bajar.set_script(load("res://scripts/3d/subir_bajar.gd"))
+	add_child(subir_bajar)
 	depuracion = CanvasLayer.new()
 	depuracion.set_script(load("res://scripts/menu_depuracion.gd"))
 	depuracion.mundo = self
@@ -1885,6 +1890,10 @@ func _process(delta: float) -> void:
 	if ventana_inventario.abierta:
 		hud.borrar_aviso()
 		return
+	# Subiendo o bajando de un vehículo (animación): las teclas esperan
+	if subir_bajar.ocupado and subir_bajar._frenando == null:
+		hud.borrar_aviso()
+		return
 
 	if coche_actual:
 		jugador.global_position = coche_actual.global_position
@@ -1892,7 +1901,7 @@ func _process(delta: float) -> void:
 		if Input.is_action_just_pressed("vista"):
 			cambiar_vista()
 		if Input.is_action_just_pressed("interactuar"):
-			bajar_del_coche()
+			subir_bajar.pedir_bajar(coche_actual)
 		return
 	if bici_actual:
 		_en_bici(delta)
@@ -2350,6 +2359,8 @@ func _empezar_intro() -> void:
 
 
 func subir_a_bici(b: Node3D) -> void:
+	if b.has_method("levantar"):
+		b.levantar()  # si estaba tirada en el suelo
 	bici_actual = b
 	b.conducido = true
 	b.remove_from_group("interactuables")
@@ -2413,7 +2424,7 @@ func _en_bici(delta: float) -> void:
 		mostrar_vineta("fabrica")
 		return
 	if Input.is_action_just_pressed("interactuar"):
-		bajar_de_bici()
+		subir_bajar.pedir_bajar(b)
 
 
 ## Viñeta de cómic la primera vez que descubres un sitio (ver datos/vinetas.gd).

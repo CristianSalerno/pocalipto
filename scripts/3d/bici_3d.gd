@@ -38,6 +38,12 @@ var _snd_ruedas: AudioStreamPlayer3D
 var _snd_viento: AudioStreamPlayer3D
 var _snd_derrape: AudioStreamPlayer3D
 var _frenaba := false
+## Lo pone subir_bajar.gd: la bici frena sola para que te bajes.
+var freno_forzado := false
+## 0: de pie · 1 o -1: tirada en el suelo hacia un lado (si te tiras en marcha)
+var tumbada := 0.0
+var _caida_vel := 0.0
+var _sono_caida := false
 
 var conducido := false
 var velocidad := 0.0
@@ -80,7 +86,7 @@ func texto_accion() -> String:
 
 
 func usar(principal) -> void:
-	principal.subir_a_bici(self)
+	principal.subir_bajar.subir_a_bici(self)
 
 
 func _physics_process(delta: float) -> void:
@@ -104,6 +110,8 @@ func _fisica_vieja(delta: float) -> void:
 	if conducido:
 		acelerar = Input.get_axis("mover_abajo", "mover_arriba")
 		girar = Input.get_axis("mover_derecha", "mover_izquierda")
+	if freno_forzado:
+		acelerar = -1.0 if velocidad > 0.3 else 0.0
 	if bateria <= 0.0:
 		acelerar = minf(acelerar, 0.0)  # sin batería solo frenas
 	if acelerar > 0.0:
@@ -148,6 +156,9 @@ func _fisica_nueva(delta: float) -> void:
 	if conducido:
 		acelerar = Input.get_axis("mover_abajo", "mover_arriba")
 		girar = Input.get_axis("mover_derecha", "mover_izquierda")
+	if freno_forzado:  # frenando para bajarse (subir_bajar.gd): firme pero sin clavarlo
+		acelerar = -0.6 if velocidad > 0.3 else 0.0
+		girar *= 0.5
 	if bateria <= 0.0:
 		acelerar = minf(acelerar, 0.0) if acelerar < 0.0 else acelerar * 0.35  # sin batería: solo piernas
 	var adelante := -global_transform.basis.z
@@ -169,6 +180,8 @@ func _fisica_nueva(delta: float) -> void:
 	var resistencia := 0.18 + 0.006 * v_lon * v_lon  # rueda gorda + aire
 	if not conducido:
 		resistencia += 4.0
+	if tumbada != 0.0:
+		resistencia += 5.0  # tirada, se arrastra por el suelo
 	var signo := signf(v_lon)
 	v_lon += a_lon * delta
 	v_lon -= signf(v_lon) * minf(resistencia * delta, absf(v_lon))
@@ -287,7 +300,39 @@ func _choques_nuevos(previa: Vector3) -> void:
 
 
 ## Inclinación en las curvas (la física de verdad), cabeceo al frenar y tambaleo tras un golpe.
+## Se cae de lado (cuando te tiras en marcha). lado: 1 izquierda, -1 derecha.
+func tumbar(lado: float) -> void:
+	tumbada = signf(lado) if lado != 0.0 else 1.0
+	_caida_vel = 0.5
+	_sono_caida = false
+
+
+## La levantas del suelo (al subirte otra vez).
+func levantar() -> void:
+	if tumbada == 0.0:
+		return
+	tumbada = 0.0
+	inclinacion = Vector2(rotation.z, 0.0)
+	var tw := create_tween().set_trans(Tween.TRANS_SINE)
+	tw.tween_property(self, "rotation:z", 0.0, 0.4)
+	tw.tween_callback(func(): inclinacion = Vector2.ZERO)
+
+
 func _postura(delta: float, a_lon: float) -> void:
+	if tumbada != 0.0:
+		# Cae como un palo: cada vez más rápido, hasta tocar el suelo (y ahí suena)
+		var tope := 1.38
+		if absf(rotation.z) < tope:
+			_caida_vel += 9.0 * delta
+			rotation.z = clampf(rotation.z + tumbada * _caida_vel * delta, -tope, tope)
+		elif not _sono_caida:
+			_sono_caida = true
+			var ef := EfectosFisica.de(self)
+			if ef:
+				ef.sonar_uno("bici_cae", 2, global_position, clampf(0.5 + absf(velocidad) / 8.0, 0.5, 1.0))
+				ef.polvo(global_position, 0.6)
+		rotation.x = 0.0
+		return
 	# El ángulo que equilibra la curva. rotation.z positivo = inclinada a la izquierda
 	# (girar a la izquierda da giro_vel positivo), así que se inclina HACIA DENTRO de la curva.
 	# Al 70 % del ángulo físico (el 100 % queda exagerado visto desde fuera) y como mucho 24°.

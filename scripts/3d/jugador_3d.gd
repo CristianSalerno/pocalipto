@@ -93,6 +93,9 @@ var codo_izq: Node3D
 var codo_der: Node3D
 const EfectosFisica = preload("res://scripts/3d/efectos_fisica.gd")
 const SuavizadoVisual = preload("res://scripts/3d/suavizado_visual.gd")
+var _duracion_rodar := DURACION_RODAR  # (más largas al tirarte de un vehículo)
+var _vel_rodar := VELOCIDAD_RODAR
+var _vueltas_rodar := 1.0
 const GUIDO_CARICATURA = preload("res://scripts/3d/guido_caricatura.gd")
 const CAPA_PERSONAJE := 2  # capa de dibujo del muñeco (para que su linterna no le haga sombra)
 var linterna: OmniLight3D
@@ -231,6 +234,9 @@ func _empezar_a_rodar(direccion: Vector3) -> void:
 	else:
 		direccion_rodar = Vector3(-sin(mirando), 0, -cos(mirando))
 	tiempo_rodando = DURACION_RODAR
+	_duracion_rodar = DURACION_RODAR
+	_vel_rodar = VELOCIDAD_RODAR
+	_vueltas_rodar = 1.0
 	if supervivencia:
 		supervivencia.gastar_energia(ENERGIA_RODAR)
 	modo = "rodar"
@@ -239,18 +245,39 @@ func _empezar_a_rodar(direccion: Vector3) -> void:
 	mirando = modelo.rotation.y
 
 
+## Tirarse de un vehículo en marcha (subir_bajar.gd): sales despedido y das vueltas por el
+## suelo, más largas cuanto más rápido ibas. No gasta energía (no es una voltereta a propósito).
+func caer_rodando(direccion: Vector3, rapidez: float) -> void:
+	direccion_rodar = Vector3(direccion.x, 0, direccion.z).normalized()
+	_duracion_rodar = clampf(0.45 + rapidez * 0.05, 0.5, 0.95)
+	_vel_rodar = maxf(rapidez, 4.0)
+	_vueltas_rodar = 2.0 if rapidez > 6.0 else 1.0
+	tiempo_rodando = _duracion_rodar
+	espera_rodar = 0.0
+	modo = "rodar"
+	polvo.emitting = true
+	modelo.position.y = 0.0
+	modelo.rotation.y = atan2(-direccion_rodar.x, -direccion_rodar.z)
+	mirando = modelo.rotation.y
+	puede_moverse = true
+	set_physics_process(true)
+
+
 func _seguir_rodando(delta: float) -> void:
 	tiempo_rodando -= delta
-	var avance := 1.0 - tiempo_rodando / DURACION_RODAR
-	velocity = direccion_rodar * VELOCIDAD_RODAR * (1.0 - avance * 0.6)
+	var avance := 1.0 - tiempo_rodando / _duracion_rodar
+	velocity = direccion_rodar * _vel_rodar * (1.0 - avance * 0.6)
 	move_and_slide()
 	global_position.y = suelo_y
 	# Voltereta: el muñeco se hace una bola y da una vuelta hacia delante
 	_postura_rodar(delta)
-	cadera.rotation.x = -TAU * avance
+	cadera.rotation.x = -TAU * avance * _vueltas_rodar
 	cadera.position.y = 0.5
 	if tiempo_rodando <= 0.0:
 		tiempo_rodando = 0.0
+		_duracion_rodar = DURACION_RODAR
+		_vel_rodar = VELOCIDAD_RODAR
+		_vueltas_rodar = 1.0
 		espera_rodar = ESPERA_RODAR
 		cadera.rotation.x = 0.0
 		velocity = direccion_rodar * VELOCIDAD_ANDAR

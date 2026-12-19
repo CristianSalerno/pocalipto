@@ -89,6 +89,8 @@ var _snd_ruedas: AudioStreamPlayer3D
 var _snd_derrape: AudioStreamPlayer3D
 var _snd_viento: AudioStreamPlayer3D
 var _snd_roce: AudioStreamPlayer3D
+## Lo pone subir_bajar.gd: el coche frena solo para que el conductor se baje.
+var freno_forzado := false
 var _rozando_ahora := false  # rozando una pared de lado en este paso (suena la chapa)
 var _roce_madera := false  # lo que roza es un árbol
 
@@ -142,7 +144,7 @@ func _texto_coste(coste: Dictionary) -> String:
 
 
 func usar(principal) -> void:
-	principal.subir_al_coche(self)
+	principal.subir_bajar.subir_al_coche(self)
 
 
 ## ¿Se puede conducir? (con la rueda pinchada sí, pero muy despacio)
@@ -174,6 +176,8 @@ func _fisica_vieja(delta: float) -> void:
 		girar = Input.get_axis("mover_derecha", "mover_izquierda")
 		if not puede_arrancar():
 			acelerar = 0.0
+		if freno_forzado:
+			acelerar = -signf(velocidad) if absf(velocidad) > 0.3 else 0.0
 	var tope := VELOCIDAD_MAX * (0.3 if averia == "rueda" else 1.0) * (0.6 if salud < vida_max * 0.2 else 1.0)
 
 	if acelerar > 0.0:
@@ -369,6 +373,9 @@ func _fisica_nueva(delta: float) -> void:
 		freno_mano = Input.is_action_pressed("rodar")
 		if not puede_arrancar():
 			acelerar = minf(acelerar, 0.0) if absf(velocidad) > 0.5 else 0.0
+		if freno_forzado:  # frenando para bajarse (subir_bajar.gd): firme pero sin clavarlo
+			acelerar = -signf(velocidad) * 0.55 if absf(velocidad) > 0.3 else 0.0
+			freno_mano = false
 	var tope := VELOCIDAD_MAX * (0.3 if averia == "rueda" else 1.0) * (0.6 if salud < vida_max * 0.2 else 1.0)
 	var adelante := -global_transform.basis.z
 	var derecha := global_transform.basis.x
