@@ -3,7 +3,7 @@ extends SceneTree
 ## unos segundos, dice qué está sonando y GRABA lo que sale por los altavoces a un WAV (estéreo).
 ##   godot --headless --path . -s res://tools/mundo_vivo/sonido/escuchar.gd -- SITIO HORA SEGUNDOS ARCHIVO [PRUEBA]
 ##   SITIO: bosque, pradera, campo, secarral, lago, barrio ·  HORA: 0 a 23 · ARCHIVO: ruta del .wav
-##   PRUEBA (opcional): mosquito, mosca, lluvia, tormenta, peligro (a los 4 s trae un infectado alerta a 10 m)
+##   PRUEBA (opcional): mosquito, mosca, lluvia, tormenta, peligro (a los 4 s trae un infectado alerta a 10 m), susto (a los 2 s, un susto falso)
 ## Ejemplo: ... -- bosque 13 20 _muestras_sonido/bosque.wav mosquito
 ## No roba el foco ni el ratón: no abre ventana.
 
@@ -53,6 +53,8 @@ func _escuchar() -> void:
 	while t < segundos:
 		await _esperar(1.0)
 		t += 1.0
+		if prueba == "susto" and int(t) == 2:
+			sv.parte("Tension").probar_susto()
 		if prueba == "peligro" and int(t) == 4:
 			_traer_infectado()
 		if int(t) % 5 == 0:
@@ -87,6 +89,9 @@ func _contar(sv: Node) -> void:
 	for p in sv.parte("Ambiente").get_children():
 		if p is AudioStreamPlayer and p.playing:
 			fondos.append("%s %.0fdB" % [p.stream.resource_name, p.volume_db])
+	var dt = sv.parte("Tension")
+	if dt:
+		fondos.append("TENSION %s peligro %.2f" % [dt.fase, dt.peligro])
 	var yo: Vector3 = mundo.jugador.global_position
 	print("[%s %.1fh luz %.2f calma %.2f] lugar=%s fondos=%s sueltos=%s" % [
 		str(Vector2i(int(yo.x), int(yo.z))), sv.hora(), sv.luz(), sv.calma, sv.lugar(yo), fondos, sonando])

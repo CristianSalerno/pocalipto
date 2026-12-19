@@ -127,6 +127,13 @@ SINTETIZADOS: dict = {
     **{f"suspenso/ramita_{i + 1}": (lambda sr, i=i: sintesis.ramita(sr, i)) for i in range(4)},
     **{f"suspenso/botella_{i + 1}": (lambda sr, i=i: sintesis.botella(sr, i)) for i in range(3)},
     "cuerpo/latido": sintesis.latido,
+    # LOTE 10: capas de tensión (estéreo, alrededor)
+    "tension/fondo": sintesis.fondo,
+    "tension/inquietud": sintesis.inquietud,
+    "tension/pulso": sintesis.pulso,
+    "tension/persecucion": sintesis.persecucion,
+    "tension/subida": sintesis.subida,
+    "tension/alivio": sintesis.alivio,
 }
 
 

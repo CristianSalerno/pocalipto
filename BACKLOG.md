@@ -163,4 +163,4 @@ Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobreviv
 - [ ] MV-07 Luz, aire e imagen
 - [x] MV-08 Sonido estéreo y fauna
 - [x] MV-09 Zombis, suspenso y cuerpo de Guido
-- [ ] MV-10 Director de tensión y cierre
+- [~] MV-10 Director de tensión y cierre (sonido hecho; faltan animales visibles, ajustes de calidad y optimización final)

@@ -4,7 +4,7 @@ extends Node
 ##   - Jadeo: al pararse después de correr un buen rato.
 ##   - Latidos: con miedo o con poca salud; más rápidos y fuertes cuanto peor.
 ##   - Alivio: un resoplido cuando el peligro pasa después de un buen susto.
-## El miedo lo da SonidoVivo (o el director de tensión del lote 10, si está: SonidoVivo.miedo).
+## El miedo lo da el director de tensión (SonidoVivo.miedo); si está apagado, se calcula aquí más simple.
 
 var esfuerzo := 0.0  # 0 a 1: sube corriendo, baja parado
 var miedo := 0.0  # 0 a 1 (suavizado)
@@ -46,7 +46,7 @@ func _process(delta: float) -> void:
 	var corriendo: bool = modo == "correr" and not sv.mundo.get("coche_actual") and not sv.mundo.get("bici_actual")
 	esfuerzo = clampf(esfuerzo + delta * (0.07 if corriendo else -0.05), 0.0, 1.0)
 	var cansancio: float = 1.0 - smoothstep(10.0, 35.0, vida.energia) if vida else 0.0
-	var objetivo_miedo: float = sv.get("miedo") if sv.get("miedo") != null else maxf(sv.persecucion, (1.0 - sv.calma) * 0.6)
+	var objetivo_miedo: float = sv.miedo if sv.miedo >= 0.0 else maxf(sv.persecucion, (1.0 - sv.calma) * 0.6)
 	miedo = move_toward(miedo, objetivo_miedo, delta * (0.8 if objetivo_miedo > miedo else 0.12))
 	_susto_maximo = maxf(_susto_maximo, miedo)
 	# Respiración

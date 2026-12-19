@@ -125,6 +125,12 @@ Los de Freesound son todos CC0 (dominio público: no hace falta nombrar a nadie 
 | suspenso/vidrio_1.wav | Breaking a glass bottle | dasebr | https://freesound.org/people/dasebr/sounds/212698/ | CC0 |
 | suspenso/vidrio_2.wav | Hard Glass Break 1 | ElevatorFan2020 | https://freesound.org/people/ElevatorFan2020/sounds/861042/ | CC0 |
 | suspenso/vidrio_3.wav | Hard Glass Break 2 | ElevatorFan2020 | https://freesound.org/people/ElevatorFan2020/sounds/861043/ | CC0 |
+| tension/alivio.ogg | síntesis (tools/mundo_vivo/sonido/sintesis.py) | Pocalipto | - | propio |
+| tension/fondo.ogg | síntesis (tools/mundo_vivo/sonido/sintesis.py) | Pocalipto | - | propio |
+| tension/inquietud.ogg | síntesis (tools/mundo_vivo/sonido/sintesis.py) | Pocalipto | - | propio |
+| tension/persecucion.ogg | síntesis (tools/mundo_vivo/sonido/sintesis.py) | Pocalipto | - | propio |
+| tension/pulso.ogg | síntesis (tools/mundo_vivo/sonido/sintesis.py) | Pocalipto | - | propio |
+| tension/subida.ogg | síntesis (tools/mundo_vivo/sonido/sintesis.py) | Pocalipto | - | propio |
 | zombi/alerta_1.ogg | Creture Curiosity ? Sniff  11/14.mp3 | Jeffreys2 | https://freesound.org/people/Jeffreys2/sounds/264068/ | CC0 |
 | zombi/alerta_2.ogg | Zombie gargles 3 | Breviceps | https://freesound.org/people/Breviceps/sounds/445992/ | CC0 |
 | zombi/alerta_3.ogg | Burp Monster Zombie groan moan | EricsSoundschmiede | https://freesound.org/people/EricsSoundschmiede/sounds/463721/ | CC0 |

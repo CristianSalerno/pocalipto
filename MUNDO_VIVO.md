@@ -47,4 +47,4 @@ Los lotes 8, 9 y 10 (sonido) no tocan los mismos archivos que los 2 a 7 (imagen)
 | 2–7 | pendiente | (los hace otra sesión en paralelo) |
 | 8 | hecho | oídos en Guido, 6 buses, fauna (pájaros que se espantan, cuervos, lechuza, perro, grillos, chicharras, ranas, enjambres), mosquito y mosca de oído a oído, ambiente por zona/hora/clima, eco por lugar y filtro de pared, bichos que se callan con peligro. Código en `scripts/audio/`, sonidos en `assets/audio/mundo/`, herramientas en `tools/mundo_vivo/sonido/` |
 | 9 | hecho | voces del infectado por estado con tono propio y pasos arrastrados, ruiditos de suspenso a la espalda según el lugar (y gotera con lluvia dentro de casa), respiración, jadeo, latidos y alivio de Guido, pasos según el suelo |
-| 10 | pendiente | |
+| 10 | sonido hecho | director de tensión (fondo, inquietud, pulso, persecución), silencios, sustos falsos, alivio y prioridad (con peligro bajan ambiente, bichos, ruiditos y música). Falta lo de imagen: animales visibles, ajustes de calidad y optimización final |

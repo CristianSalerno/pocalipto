@@ -4,6 +4,25 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 19/12/2026 — Mundo vivo, lote 10 (sonido): director de tensión (rama `claude/mundo-vivo-sonido-479f87`)
+
+Idea conversada con Pablo: la tensión constante cansa si todo suena tenso siempre; funciona una base inquietante permanente con silencios, sustos falsos y alivio.
+
+**Qué cambió**
+- **Director de tensión** (`scripts/audio/director_tension.gd`): mide el peligro (infectados persiguiendo o en alerta cerca, el más cercano, la noche, la salud baja) y mezcla cuatro capas hechas por síntesis (`tools/mundo_vivo/sonido/sintesis.py`): fondo inquietante permanente, inquietud, pulso y persecución.
+- **Silencios** (cada 1–3 min de calma, el fondo se va 10–25 s), **sustos falsos** (cada 1,5–4 min de calma, el doble de noche: sube la tensión, a veces un ruidito a la espalda, y no pasa nada) y **alivio** (al escapar: acorde suave, la naturaleza vuelve antes, Guido resopla).
+- **Prioridad**: con peligro bajan el ambiente, los bichos, los ruiditos y la música de siempre (que ahora va por su propio bus "Musica").
+- El cuerpo de Guido (respiración, latidos) usa el miedo del director.
+
+**Cómo probarlo**
+- F2 → "LIVING SOUND" → "Tension director" y "Danger lowers ambience...". F2 → "Test: a false scare now" y cerrar el menú.
+- Muestras: `_muestras_sonido/l10_susto_falso_barrio.ogg`, `l10_persecucion.ogg`. Resúmenes de cada lote en `_muestras_sonido/lote_8.md`, `lote_9.md` y `lote_10.md`.
+
+**Dudas / pendiente**
+- Sin sliders nuevos en Opciones: el volumen general alcanza por ahora (los buses ya están separados si hace falta).
+- Lo de imagen del lote 10 (animales visibles, ajustes de calidad, optimización final) no es de esta sesión.
+- Todo medido sin escuchar: puede necesitar ajuste de volúmenes de oído.
+
 ## 19/12/2026 — Mundo vivo, lote 9: infectados, suspenso, cuerpo de Guido y pasos (rama `claude/mundo-vivo-sonido-479f87`)
 
 **Qué cambió**

@@ -20,12 +20,13 @@ signal cambiada(clave: String, valor: bool)
 
 const CARPETA := "res://assets/audio/mundo/"
 const ESCENA_MUNDO := "res://escenas/mundo_3d.tscn"
-const BUSES := ["Ambiente", "Bichos", "Zombis", "Pasos", "Suspenso", "Cuerpo", "Tension"]
+const BUSES := ["Ambiente", "Bichos", "Zombis", "Pasos", "Suspenso", "Cuerpo", "Tension", "Musica"]
 const BUSES_CON_ECO := ["Bichos", "Zombis", "Pasos", "Suspenso"]
 const PANEO := 1.6  # cuánto se separa izquierda y derecha (Godot trae 1 × 0,5: se oía casi en el medio)
 const VOCES := 28  # reproductores para sonidos sueltos (se reciclan)
 const PARTES := {"Ambiente": "res://scripts/audio/ambiente_vivo.gd", "Fauna": "res://scripts/audio/fauna.gd",
-		"Suspenso": "res://scripts/audio/suspenso.gd", "Cuerpo": "res://scripts/audio/cuerpo_guido.gd"}
+		"Suspenso": "res://scripts/audio/suspenso.gd", "Cuerpo": "res://scripts/audio/cuerpo_guido.gd",
+		"Tension": "res://scripts/audio/director_tension.gd"}
 const VOZ_INFECTADO := preload("res://scripts/audio/voz_infectado.gd")
 const ESTADOS_ALERTA := ["investigar", "perseguir", "atacar", "romper", "horda"]
 
@@ -40,10 +41,13 @@ const NOMBRES := {
 	"suspenso": "Suspense noises (twig, leaves, can, bottle, glass, door, sheet metal, wood, drip, radio)",
 	"cuerpo": "Guido's body: breathing, panting, heartbeat",
 	"pasos_suelo": "Footsteps by ground (grass, dirt, gravel, sand, stone, wood, mud, water)",
+	"tension": "Tension director: layers, silences, false scares, relief",
+	"prioridad": "Danger lowers ambience, animals, small noises and music",
 }
 
 var activas := {"oidos": true, "fauna": true, "mosquitos": true, "ambiente": true, "eco": true, "fauna_calla": true,
-		"voces_zombi": true, "suspenso": true, "cuerpo": true, "pasos_suelo": true}
+		"voces_zombi": true, "suspenso": true, "cuerpo": true, "pasos_suelo": true,
+		"tension": true, "prioridad": true}
 
 ## 1 = tranquilo; baja a 0 cuando hay infectados en alerta cerca (lo calcula _medir_peligro)
 var calma := 1.0
@@ -53,6 +57,8 @@ var alerta_cerca := 0.0
 var distancia_infectado := INF
 ## Cuánto te están persiguiendo (0 a 1): infectados persiguiendo o atacando cerca
 var persecucion := 0.0
+## Miedo de 0 a 1 que da el director de tensión (-1 si está apagado): lo usa el cuerpo de Guido
+var miedo := -1.0
 ## Dónde está Guido ahora ("bosque", "barrio", "interior"...): se mide 5 veces por segundo
 var lugar_guido := "pradera"
 
@@ -70,6 +76,10 @@ var _espera_peligro := 0.0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_crear_buses()
+	# La música va por su propio bus, así el director de tensión la puede bajar con peligro
+	for c in get_node("/root/Musica").get_children():
+		if c is AudioStreamPlayer:
+			c.bus = &"Musica"
 	if OS.get_environment("POCALIPTO_MUNDO_VIEJO") != "":
 		poner_todas(false)
 	oidos = AudioListener3D.new()
