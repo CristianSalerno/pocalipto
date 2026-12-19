@@ -84,7 +84,7 @@ func _ready() -> void:
 		queue_free()
 		return
 	add_to_group("enemigos")
-	collision_mask = 1 | 16  # paredes y cristales (los alféizares rotos los trepa)
+	collision_mask = 1 | 16 | 64  # paredes, cristales (los alféizares rotos los trepa) y la orilla del agua
 	origen = global_position
 	objetivo = origen
 	mirando = randf() * TAU

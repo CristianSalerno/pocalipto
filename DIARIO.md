@@ -4,7 +4,7 @@ Las entradas nuevas van arriba.
 
 ---
 
-## 19/12/2026 — P3-68 Climas nuevos, tormentas con rayos, lluvia con luces, todo mojado y brillo (rama `experimento/climas`)
+## 19/12/2026 — P3-72 Climas nuevos, tormentas con rayos, lluvia con luces, todo mojado y brillo (rama `experimento/climas`)
 
 Pablo pidió: "lluvia, tormenta, idealmente con rayos casi siempre, días con niebla y días más tranquilos; clima dinámico; una vidriera para ir cambiando los climas"; mirar lo que logró en Freedom Fleet (cielo, rayos, sonidos). Después, sobre la marcha: "lluvia espesa, que se note con las luces; todo mojado; el personaje medio brilloso; las luces de la bici iluminan las gotas" y "nunca tan oscuro que no se vea nada: un ajuste de brillo en Options y al empezar".
 
@@ -50,10 +50,62 @@ Pablo pidió: "lluvia, tormenta, idealmente con rayos casi siempre, días con ni
 - Charcos de verdad en el suelo (no solo brillo) quedan para otra tanda.
 - El piso de luz de noche está en `PISO_AMBIENTE` (0,2). Si con brillo 100 % todavía se ve muy oscuro, se sube ahí.
 
+## 19/12/2026 — P3-71 Agua con profundidad: la fuente de la plaza y los lagos
+
+Pablo: "quiero que el agua tenga diferente profundidad, puede ser una fuente de una plaza. Se puede entrar hasta cierta profundidad; la desventaja es que luego vas mojado (puede humedecer el inventario), pero te salva de los zombies: los zombies no pueden entrar". Y: "quiero el agua se vea lo más AAA posible".
+
+**Qué hay ahora:**
+- **Fuente en la plaza** (`scripts/3d/fuente_3d.gd`): cada barrio aleatorio tiene una plaza junto a la calle (al norte) con una fuente redonda de 9 × 9 m ('Q' el centro, 'q' lo que ocupa, en `generador_mapa.gd`). Borde de piedra, dos escalinatas para entrar, fondo que baja hacia el centro (0,6 m junto al borde, 1,2 m junto al pedestal), pedestal con dos platos, cortinas de agua que caen, chorro arriba, hojas secas flotando y sonido.
+- **Lagos con orilla** (`mundo_grande.gd`): antes eran un muro. Ahora el fondo baja desde la orilla (arena → barro con algas) hasta 3,5 m. La orilla poco honda se puede pisar; lo hondo no (choque).
+- **Reglas** (`scripts/3d/agua.gd` y `scripts/3d/jugador_agua.gd`):
+  - Te puedes meter hasta 1,25 m (el pecho). El muñeco se hunde de verdad y vas más lento; con más de 0,45 m no puedes correr ni rodar.
+  - **Los infectados no entran** (choque invisible en una capa nueva, la 7, que solo para a infectados, supervivientes y vehículos). Si te alejas ~1 m del borde no te alcanzan.
+  - Chapotear hace ruido: dentro del agua te oyen más (+0,8); empapado, un poco más al andar.
+  - **Mojado** (nueva barra invisible `supervivencia.mojado`, de 0 a 1; se ve abajo a la derecha: gota azul "Wet 40%" / "Soaked 90%"): la ropa se ve oscura hasta donde llegó el agua y gotea. La energía se recupera más despacio. **De noche, empapado y sin techo pasas frío** (pierdes salud poco a poco). Se seca solo: en 1,5 h de día, mucho más lento de noche, rápido bajo techo. La lluvia también moja.
+  - **Mochila:** si el agua te llega a 0,95 m (en la fuente, cerca del pedestal), avisa y luego se moja: vendas → trapos, botiquín → venda, cemento y pastillas se pierden (campo `al_mojarse` en `datos/objetos.gd`; fácil de cambiar).
+- **Cómo se ve** (`shaders/agua.gdshader`): refracción (el fondo se tuerce), color según lo honda que es, cáusticas (manchas de luz en el fondo de día), espuma donde el agua toca algo (orilla, piernas, paredes), ondas que se abren al pisar y donde cae el agua, estela alrededor del jugador, brillos del sol y del cielo, y olas pequeñas en los lagos. Salpicaduras con gotas al entrar y al andar.
+- **Sonidos** hechos por nosotros (sin grabaciones de fuera): `tools/sonidos_agua/sintetizar.py` → `agua_chapoteo_1..4`, `agua_chapuzon_1..2`, `agua_fuente`.
+- **Interruptor** en el menú de desarrollo (F9/F2): "Water: wade in, depth, getting wet". Apagado, el agua es un muro como antes. La tecla U también lo apaga.
+
+**Cómo probarlo:** empieza partida nueva con mapa aleatorio y busca la plaza al norte de la calle (en el minimapa se ve el círculo azul). Entra por una escalinata, deja que te persiga un infectado y quédate en el medio. Mete vendas en la mochila y acércate al pedestal. Sal y mira la gota azul abajo a la derecha. En el campo, busca un lago (azul en el mapa, tecla J) y métete por la orilla.
+Prueba automática: `godot --headless --path . -s res://tools/pruebas_agua/prueba_agua.gd` (22 comprobaciones, todas bien). Capturas: `tools/pruebas_agua/captura_agua.gd` (salen en `_capturas_agua/`).
+
+**Dudas para Conie / Pablo:**
+- El mapa fijo (`datos/mapa.gd`) no tiene plaza: no lo toqué porque es de Conie. Si queréis fuente ahí, basta con poner una 'Q' con 'q' alrededor (9 × 9).
+- Los jugadores online (los demás) no se ven hundidos en el agua en tu pantalla; ellos sí lo ven en la suya. Se puede añadir.
+- ¿Qué cosas más deberían estropearse con el agua? Ahora: vendas, botiquín, cemento y pastillas. Las semillas y la comida en lata aguantan.
+- Los sonidos están hechos por síntesis; si se quieren grabaciones reales (Freesound CC0, como los de la física), hay que bajarlas.
+
 ## 2026-12-19 — Arreglo: la silueta de Guido se veía a través de él mismo
 - **Qué pasaba:** la silueta (para ver a Guido detrás de árboles) se dibujaba también cuando lo que lo tapaba era su propia cabeza, sus brazos o la bici. Parecía que la cámara lo atravesaba.
 - **Qué cambió:** `corte_camara.gd` (shader de la silueta) ahora mira dónde está lo que tapa: si está dentro de un cilindro alrededor de Guido (0,6 m a pie, 1,3 m en bici o coche), es él mismo y no se dibuja. `mundo_3d.gd` le pasa la posición y el ancho cada fotograma.
 - **Cómo probarlo:** andar en bici y a pie; Guido ya no debería verse "transparente". Detrás de un árbol, el contorno sigue apareciendo. Se apaga en F2 → "Guido's silhouette".
+
+## 19/12/2026 — P3-68 Ciclista vivo: el cuerpo se mueve al manejar y doblar la bici
+
+Pablo: "la bicicleta está muy bien, pero el cuerpo no se mueve cuando manejo o doblo".
+
+**Qué pasaba:** medido montado en la bici, solo se movían las piernas (pedaleo). El tronco, los brazos y la cabeza estaban clavados siempre en la misma postura: al doblar, el muñeco entero se inclinaba con la bici como una estatua.
+
+**Qué hay ahora** (`postura_bici` en `scripts/3d/jugador_3d.gd`):
+- **Brazos con el manillar:** al doblar a la izquierda, el puño izquierdo viene hacia el cuerpo (codo más doblado) y el brazo derecho se estira; al revés a la derecha. Al pedalear fuerte tiran del manillar a tirones.
+- **Tronco:** se echa más sobre el manillar cuanto más rápido vas; se balancea de lado a lado con cada pedalada (mucho más sin batería, cuando pedaleas tú solo); en la curva se mete un poco más que la bici y gira hacia donde doblas; al frenar se echa atrás.
+- **Cabeza:** mira hacia donde doblas y se queda más derecha que el cuerpo (los ojos buscan el horizonte).
+- **Cadera:** sube y baja un poco con cada pedalada. Tras un golpe, el cuerpo se tambalea con la bici.
+- **Parado:** pone el pie izquierdo en el suelo y se endereza.
+- Las piernas ya no van con retraso respecto a los pedales.
+- Interruptor nuevo en F9: "Rider body". Apagado, queda la postura de antes para comparar.
+
+**Cómo probarlo**
+- F9 → "Bike: put one next to you", E para subir. W para pedalear, A/D para doblar, S para frenar, y suelta todo para que se pare y ponga el pie.
+- Prueba F9 → "Bike: empty the battery" y pedalea: se balancea mucho más.
+- Capturas: `tools/pruebas_fisica/godot_quieto.sh --path . -s res://tools/pruebas_fisica/captura_ciclista.gd` (salen en `_capturas_fisica/ciclista_*.png`). Medición sin ventana: `tools/pruebas_fisica/medir_cuerpo_bici.gd`.
+
+**Dudas para Conie / Pablo**
+- ¿El balanceo al pedalear sin batería es demasiado? Se puede bajar (el número `0.07` de `tronco_z` en `postura_bici`).
+- El pie al suelo es el izquierdo, y sin "cinemática inversa": puede quedar un poco en el aire según el terreno. Decime si se nota.
+
+---
 
 ## 19/12/2026 — P3-67 Física nueva, segunda vuelta: temblor, sonidos reales, subir y bajar (rama `experimento/fisicas`)
 

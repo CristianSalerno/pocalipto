@@ -123,7 +123,10 @@ Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobreviv
 - [x] P3-37 Un pueblo en el campo con varias casas en las que se pueda entrar (como el barrio, pero lejos)
 - [x] P3-66 Física nueva (rama experimento/fisicas): coche con agarre, derrapes, peso y choques que rebotan; bici que se inclina; jugador con inercia; barriles y neumáticos que se empujan; temblor de cámara, chispas, marcas de frenada y sonidos. Se compara con la vieja con U y mejora por mejora en el menú de desarrollo (F9) (pedido por Pablo)
 - [x] P3-67 Física nueva, segunda vuelta (rama experimento/fisicas): sin vibración a 120 Hz, sonidos reales CC0 (bici, choques por material, derrapes, puertas, pasos), subir y bajar con animación, frenar antes de bajar y tirarse en marcha rodando (pedido por Pablo)
-- [x] P3-68 Climas nuevos (rama experimento/climas): niebla espesa, llovizna, relámpagos secos; tormentas con rayos que se ven, fogonazo, sombras del rayo y truenos con retraso; lluvia espesa torcida por el viento que brilla con las luces; todo mojado (suelo, coches, Guido); vitrina del clima (F7); de noche siempre se ve algo y brillo calibrable al empezar y en Options (pedido por Pablo)
+- [x] P3-72 Climas nuevos (rama experimento/climas): niebla espesa, llovizna, relámpagos secos; tormentas con rayos que se ven, fogonazo, sombras del rayo y truenos con retraso; lluvia espesa torcida por el viento que brilla con las luces; todo mojado (suelo, coches, Guido); vitrina del clima (F7); de noche siempre se ve algo y brillo calibrable al empezar y en Options (pedido por Pablo)
+- [x] P3-68 Ciclista vivo: en la bici, los brazos siguen el manillar, el tronco se balancea al pedalear y se mete en las curvas, la cabeza mira hacia donde doblas, se echa atrás al frenar y pone un pie al suelo al pararse. Interruptor "Rider body" en F9 (pedido por Pablo)
+
+- [x] P3-71 Agua con profundidad: fuente en la plaza del barrio y lagos con orilla; puedes meterte hasta el pecho, los infectados no entran, sales mojado (frío de noche, ruido) y en lo hondo se moja la mochila; agua con refracción, cáusticas, espuma, ondas y salpicaduras (pedido por Pablo, 19/12)
 
 ## Fase 3B · Otros supervivientes y territorio (pedido por Conie)
 - [x] PS-01 Supervivientes por el mapa (personas vivas, no infectados) que deambulan y buscan comida

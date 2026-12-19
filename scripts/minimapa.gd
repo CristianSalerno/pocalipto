@@ -122,6 +122,11 @@ func _color(x: float, z: float, mg: Node) -> Color:
 			return Color(0.3, 0.3, 0.32)
 		if c in "_,P":
 			return Color(0.55, 0.5, 0.42)
+		if c in "qQ":  # la fuente de la plaza: agua dentro del círculo, piedra alrededor
+			var agua: Node = mundo.get("agua")
+			if agua and agua.profundidad(Vector3(x, 0, z)) > 0.0:
+				return Color(0.2, 0.36, 0.48)
+			return Color(0.55, 0.5, 0.42)
 		return Color(0.34, 0.4, 0.24)
 	if mg == null:
 		return Color(0.34, 0.4, 0.24)

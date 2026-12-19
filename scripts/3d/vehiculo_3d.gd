@@ -101,6 +101,7 @@ func _ready() -> void:
 	SuavizadoVisual.poner(self)  # sin tirones en pantallas de 120 Hz
 	add_to_group("interactuables")
 	add_to_group("vehiculos")
+	collision_mask |= 64  # la orilla del agua: los coches no se meten en fuentes ni lagos
 	datos = Coches.MODELOS.get(modelo, Coches.MODELOS["berlina"])
 	VELOCIDAD_MAX = datos["velocidad"]
 	ACELERACION = datos["aceleracion"]

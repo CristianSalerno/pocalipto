@@ -26,6 +26,11 @@ var sed := MAXIMO  # 100 = nada de sed, 0 = deshidratado
 var energia := MAXIMO  # se gasta corriendo y se recupera sola (en tiempo real)
 var esta_muerto := false
 var radiacion := 0.0  # 0 = nada, 100 = dosis mortal
+## MOJADO (de 0 a 1): sube al meterte en el agua o con la lluvia, y baja al secarte.
+## Mojado, la energía se recupera más despacio; de noche y sin techo, pasas frío
+## (lo lleva scripts/3d/jugador_agua.gd).
+var mojado := 0.0
+var altura_mojado := 0.0  # hasta dónde te llegó el agua (metros desde los pies)
 
 const RADIACION_BAJA_POR_HORA := 1.5  # lo que se va sola
 const RADIACION_DANO_POR_HORA := 12.0  # salud por hora con la radiación al 100 % (desde 40 % va subiendo)
@@ -80,6 +85,7 @@ func recuperar_energia(segundos: float) -> void:
 	var ritmo := ENERGIA_RECUPERACION
 	if hambre < 25.0 or sed < 25.0 or radiacion > 75.0:
 		ritmo /= 2.0
+	ritmo *= 1.0 - 0.35 * mojado  # la ropa empapada pesa y da frío
 	energia = min(MAXIMO, energia + ritmo * segundos)
 	cambiado.emit()
 
