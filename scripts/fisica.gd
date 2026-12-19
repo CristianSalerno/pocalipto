@@ -21,9 +21,8 @@ extends Node
 ##                  punto, y al rodearte se reparten a tu alrededor (ver _apartarse en enemigo_3d.gd).
 ##   - "zombis_andar": andar de infectado: corta las esquinas del camino en curva, gira poco a poco,
 ##                  se tambalea de lado y cada uno lleva su ritmo, con tirones a cada paso.
-##   - "agua":     (rama experimento/agua) el agua tiene profundidad: puedes meterte hasta el pecho,
-##                  los infectados no entran, y sales mojado (ver scripts/3d/agua.gd). Apagado:
-##                  el agua es un muro, como antes.
+##   - "sigilo_*": sigilo y escondites (ver scripts/3d/sigilo.gd): medidor de sospecha, cobertura con
+##                  tres rayos, luz y oscuridad, arbustos y quedarse quieto, aviso en cadena y el ojo.
 
 signal cambiada(clave: String, valor: bool)
 
@@ -38,13 +37,22 @@ const NOMBRES := {
 	"suavizado": "Smooth motion (removes the 120 Hz judder)",
 	"subir_bajar": "Animated get in/out (brakes first; E twice: bail out)",
 	"ciclista": "Rider body: steers, sways and leans on the bike",
-	"agua": "Water: wade in, depth, getting wet (zombies stay out)",
+	"zombis_grupo": "Infected keep apart (no piling up)",
+	"zombis_andar": "Infected walk: curves, sway and own pace",
+	"sigilo_sospecha": "Stealth: infected notice you little by little (? then !)",
+	"sigilo_cobertura": "Stealth: cover (trunks, cars, low walls hide part of you)",
+	"sigilo_luz": "Stealth: light and dark (flashlight, lamps, night)",
+	"sigilo_escondites": "Stealth: bushes and standing still hide you",
+	"sigilo_cadena": "Stealth: growl warns others, max 5 chasing, search",
+	"sigilo_ojo": "Stealth: eye on screen (how visible you are)",
 }
 
 var activas := {
 	"auto": true, "bici": true, "jugador": true, "objetos": true,
 	"camara": true, "sonido": true, "efectos": true, "suavizado": true, "subir_bajar": true,
-	"ciclista": true, "agua": true,
+	"ciclista": true, "zombis_grupo": true, "zombis_andar": true,
+	"sigilo_sospecha": true, "sigilo_cobertura": true, "sigilo_luz": true, "sigilo_escondites": true,
+	"sigilo_cadena": true, "sigilo_ojo": true,
 }
 
 

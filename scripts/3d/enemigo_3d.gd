@@ -7,10 +7,18 @@ extends CharacterBody3D
 ##   - "perseguir": te ha visto y va a por ti (le sale un "!" encima).
 ##   - "atacar": está pegado a ti y te golpea.
 ##   - "horda": de noche, va en grupo hacia tu refugio (la casa donde empezaste).
+##   - "sospechar": ha visto algo raro; se para y mira hacia allí (le sale un "?" que se va llenando).
+##   - "acechar": ya te ha visto, pero te persiguen demasiados a la vez: te ronda de lejos
+##     hasta que haya hueco (ver MAXIMO_PERSIGUIENDO en scripts/3d/sigilo.gd).
 ##   - "romper": golpea una puerta cerrada, una valla, un muro o una barricada que le corta el paso.
 ##     Solo lo hace si te persigue o va en horda (paseando no rompe nada).
 ##     En el barrio lo sabe por su camino; fuera del barrio, porque se choca con ello de frente.
 ## Te VE si estás delante de él, a la distancia de visión y sin paredes en medio.
+## SIGILO (interruptor "sigilo_sospecha", ver scripts/3d/sigilo.gd): no te descubre de golpe. Tiene un
+## medidor de SOSPECHA (0 a 100) que se llena mientras te ve, más deprisa cuanto más cerca estés, más
+## de frente, más iluminado y menos tapado. A 30 se para a mirar ("?"), a 60 se acerca a ver y a 100
+## te persigue ("!") y GRUÑE: los infectados de alrededor van a mirar, cada uno a su ritmo, y se suman
+## si te ven. Si te pierde, busca un rato por donde te vio y se rinde.
 ## Te OYE según el ruido que hagas: correr se oye de lejos, andar menos y agachado casi nada.
 ## No sabe abrir puertas ni saltar vallas: las echa abajo a golpes.
 ##
@@ -57,6 +65,18 @@ var pausa := 0.0  # se queda quieto un rato al llegar a un sitio
 var fase_paso := 0.0
 var mirando := 0.0
 var obstaculo: Node3D = null  # lo que está rompiendo
+# Sigilo (scripts/3d/sigilo.gd)
+const SIGILO := preload("res://scripts/3d/sigilo.gd")
+const ALCANCE_SIGILO := 15.0  # metros a los que te ve si se te ve del todo (visibilidad 1)
+var sospecha := 0.0  # 0..100: lo que lleva de descubrirte
+var _fuerza_vista := 0.0  # 0..1: lo bien que te ve ahora mismo (0 = nada)
+var _espera_sentidos := 0.0  # mira cada poco, no en cada fotograma
+var _sin_ver := 0.0  # segundos sin ver nada (para que la sospecha baje)
+var _visto_en := Vector3.ZERO  # dónde vio algo por última vez
+var buscar_quedan := 0  # al perderte: sitios que mira alrededor antes de rendirse
+var _grunido_en := -1.0  # cuenta atrás para reaccionar a un gruñido que oyó
+var _grunido_donde := Vector3.ZERO
+var _espera_hueco := 0.0  # (acechando) cada cuánto pregunta si ya puede perseguirte
 # Andar de infectado (interruptor "zombis_andar")
 var rumbo := Vector3.ZERO  # hacia dónde camina de verdad: gira poco a poco hacia donde quiere ir
 var ritmo := 1.0  # cada uno anda un poco más rápido o más lento que los demás
@@ -128,7 +148,8 @@ func _physics_process(delta: float) -> void:
 			return
 	espera_golpe = max(0.0, espera_golpe - delta)
 	espera_ruta -= delta
-	var ve := _ve_al_jugador()
+	var ve := _percibir(delta) if Fisica.on("sigilo_sospecha") else _ve_al_jugador()
+	_reaccionar_grunido(delta)
 	var distancia := _plano(global_position).distance_to(_plano(jugador.global_position))
 
 	# --- Rompiendo algo: sigue hasta romperlo (salvo que te tenga al alcance)
@@ -152,16 +173,24 @@ func _physics_process(delta: float) -> void:
 
 	# --- Decidir el estado
 	if ve and not _objetivo_muerto():
-		if estado != "perseguir" and estado != "atacar":
-			estado = "perseguir"
-			_ir_a(jugador.global_position, true)
-		estado = "atacar" if distancia < DISTANCIA_GOLPE else "perseguir"
+		if not estado in ["perseguir", "atacar", "acechar"]:
+			_empezar_persecucion()
+		elif estado == "acechar":
+			_espera_hueco -= delta
+			if _espera_hueco <= 0.0:
+				_espera_hueco = 0.5
+				if SIGILO.de(mundo).pedir_persecucion(self):
+					estado = "perseguir"
+					_ir_a(jugador.global_position, true)
+		if estado != "acechar":
+			estado = "atacar" if distancia < DISTANCIA_GOLPE else "perseguir"
 		tiempo_sin_ver = 0.0
-	elif estado == "perseguir" or estado == "atacar":
+	elif estado in ["perseguir", "atacar", "acechar"]:
 		tiempo_sin_ver += delta
-		estado = "perseguir"
+		if estado == "atacar":
+			estado = "perseguir"
 		if tiempo_sin_ver > OLVIDA_TRAS:
-			estado = "investigar"  # va al último sitio donde te vio
+			_perder_rastro()
 	else:
 		_escuchar()
 
@@ -179,10 +208,43 @@ func _physics_process(delta: float) -> void:
 					_ir_a(al_azar, true)
 		"investigar":
 			velocidad = VELOCIDAD_INVESTIGAR
-			if _llego():
-				estado = "deambular"
+			if _llego() and not Fisica.on("sigilo_sospecha"):
+				estado = "deambular"  # como antes: llega y vuelve a pasear
 				origen = global_position
 				pausa = 2.5
+			elif _llego():
+				velocidad = 0.0
+				pausa -= delta
+				_mirar_hacia(Vector3(-sin(mirando + sin(pausa * 2.0) * 0.6), 0, -cos(mirando + sin(pausa * 2.0) * 0.6)), delta, 2.0)
+				if pausa <= 0.0:
+					if buscar_quedan > 0:
+						# Te perdió: mira en otro sitio cerca de donde te vio
+						buscar_quedan -= 1
+						pausa = randf_range(1.0, 2.2)
+						_ir_a(_visto_en + Vector3(randf_range(-4, 4), 0, randf_range(-4, 4)), true)
+					else:
+						estado = "deambular"
+						origen = global_position
+						pausa = 2.5
+		"sospechar":
+			# Ha visto algo: se queda quieto mirando hacia allí mientras se decide
+			velocidad = 0.0
+			_mirar_hacia(_visto_en - global_position, delta, 4.0)
+			if sospecha < 15.0:
+				estado = "deambular"
+				pausa = 1.0
+		"acechar":
+			# Te ronda a unos 5 m hasta que haya hueco para perseguirte
+			velocidad = VELOCIDAD_INVESTIGAR
+			var lejos := _plano(global_position - jugador.global_position)
+			if lejos.length() < 0.1:
+				lejos = Vector2.RIGHT
+			var punto := lejos.normalized().rotated(0.5) * 5.5
+			if espera_ruta <= 0.0:
+				_ir_a(jugador.global_position + Vector3(punto.x, 0, punto.y), false)
+			if lejos.length() < 4.0:
+				velocidad = VELOCIDAD_PASEO
+			_mirar_hacia(jugador.global_position - global_position, delta, 3.0)
 		"horda":
 			velocidad = VELOCIDAD_INVESTIGAR
 			if espera_ruta <= 0.0 and ruta.is_empty() and _plano(global_position).distance_to(_plano(objetivo)) > 2.0:
@@ -287,6 +349,153 @@ func _ve_al_jugador() -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(rayo).is_empty()
 
 
+## SIGILO: mira (cada 0,15 s) cuánto te ve y llena o vacía el medidor de sospecha.
+## Devuelve true cuando ya te ha descubierto (o, si ya te perseguía, mientras te sigue viendo).
+func _percibir(delta: float) -> bool:
+	_espera_sentidos -= delta
+	if _espera_sentidos <= 0.0:
+		_espera_sentidos = 0.15
+		_fuerza_vista = _fuerza_de_vista()
+		if _fuerza_vista > 0.0:
+			_visto_en = jugador.global_position
+	if estado in ["perseguir", "atacar", "acechar"]:
+		return _fuerza_vista > 0.06  # ya te tiene fichado: te sigue mientras quede algo de ti a la vista
+	if _fuerza_vista > 0.0:
+		sospecha = minf(100.0, sospecha + _fuerza_vista * 110.0 * delta)
+		_sin_ver = 0.0
+	else:
+		_sin_ver += delta
+		if _sin_ver > 1.5:
+			sospecha = maxf(0.0, sospecha - 14.0 * delta)
+	if sospecha >= 100.0:
+		return true
+	if _fuerza_vista > 0.0 and estado in ["deambular", "sospechar", "investigar"]:
+		if sospecha > 60.0:
+			if estado != "investigar" or espera_ruta <= 0.0:
+				estado = "investigar"
+				buscar_quedan = 0
+				_ir_a(_visto_en, false)
+		elif sospecha > 30.0 and estado == "deambular":
+			estado = "sospechar"
+	return false
+
+
+## Lo bien que te ve ahora: 0 = nada; 1 = de frente, cerca, iluminado y sin nada en medio.
+func _fuerza_de_vista() -> float:
+	if _objetivo_muerto() or absf(jugador.global_position.y - global_position.y) > 3.0:
+		return 0.0
+	var hacia := jugador.global_position - global_position
+	var distancia := _plano(hacia).length()
+	var sigilo: Node = SIGILO.de(mundo)
+	var alcance: float = (ALCANCE_SIGILO if Fisica.on("sigilo_luz") else _alcance_viejo()) * sigilo.visibilidad_de(jugador)
+	alcance = maxf(alcance, 1.3)
+	if distancia > alcance:
+		return 0.0
+	var de_reojo := 1.0
+	if distancia > 1.6:  # muy cerca te nota aunque esté de espaldas
+		var delante := Vector3(-sin(mirando), 0, -cos(mirando))
+		var angulo := rad_to_deg(delante.angle_to(Vector3(hacia.x, 0, hacia.z).normalized()))
+		if angulo > 100.0:
+			return 0.0
+		if angulo > ANGULO_VISION / 2.0:
+			de_reojo = 0.35  # por el rabillo del ojo: tarda más en darse cuenta
+	var a_la_vista := _parte_visible()
+	if a_la_vista <= 0.0:
+		return 0.0
+	var fuerza := (0.2 + 0.8 * (1.0 - distancia / alcance)) * de_reojo * a_la_vista
+	if distancia < 1.6:
+		fuerza = maxf(fuerza, 0.7 * a_la_vista)
+	return fuerza
+
+
+## El alcance de la vista de antes (sin el interruptor "sigilo_luz"): de día 11 m, de noche 6.
+func _alcance_viejo() -> float:
+	var dia: float = mundo.reloj.luz_del_dia()
+	var alcance := lerpf(VISION_NOCHE, VISION_DIA, dia)
+	if dia < 0.5 and jugador.get("factor_luz") != null and jugador.factor_luz > 0.5:
+		alcance = maxf(alcance, 8.0)
+	if mundo.get("jugador_iluminado"):
+		alcance = maxf(alcance, VISION_DIA * 0.85)
+	return alcance
+
+
+## Cuánto de tu cuerpo ve (0 a 1). Con el interruptor "sigilo_cobertura" tira tres rayos (cabeza,
+## pecho y piernas): detrás de un muro bajo o de un coche, agachado, no te ve; de pie, solo la cabeza.
+func _parte_visible() -> float:
+	var alturas := [1.2]
+	if Fisica.on("sigilo_cobertura"):
+		alturas = [0.95, 0.6, 0.25] if jugador.get("modo") == "agachado" else [1.6, 1.15, 0.35]
+	var espacio := get_world_3d().direct_space_state
+	var ojos := global_position + Vector3(0, 1.5, 0)
+	var vistos := 0.0
+	for h in alturas:
+		var rayo := PhysicsRayQueryParameters3D.create(ojos, jugador.global_position + Vector3(0, h, 0))
+		rayo.exclude = [get_rid(), jugador.get_rid()]
+		rayo.collision_mask = 1  # a través del cristal de una ventana sí te ve
+		var choque := espacio.intersect_ray(rayo)
+		if choque.is_empty():
+			vistos += 1.0
+		elif choque.collider is Node and (choque.collider as Node).is_in_group("enemigos"):
+			vistos += 0.6  # otro infectado en medio tapa un poco
+	return vistos / alturas.size()
+
+
+## Te acaba de descubrir: gruñe para avisar a los de alrededor y va a por ti
+## (o te acecha de lejos si ya te persiguen demasiados).
+func _empezar_persecucion() -> void:
+	sospecha = 100.0
+	var sigilo: Node = SIGILO.de(mundo)
+	sigilo.grunir(self, jugador.global_position)
+	_sacudir_aviso()
+	if sigilo.pedir_persecucion(self):
+		estado = "perseguir"
+		_ir_a(jugador.global_position, true)
+	else:
+		estado = "acechar"
+		_espera_hueco = 0.5
+
+
+## Te ha perdido de vista hace rato: va a donde te vio por última vez y busca un poco.
+func _perder_rastro() -> void:
+	estado = "investigar"  # va al último sitio donde te vio
+	SIGILO.de(mundo).dejar_persecucion(self)
+	if Fisica.on("sigilo_sospecha"):
+		sospecha = 55.0  # sigue con la mosca detrás de la oreja: si te vuelve a ver, te descubre antes
+		buscar_quedan = 3 if Fisica.on("sigilo_cadena") else 0
+		pausa = 1.5
+
+
+## Otro infectado ha gruñido cerca ("¡lo vi!"): tras un momento, va a mirar allí.
+func oir_grunido(donde: Vector3, retraso: float) -> void:
+	if _grunido_en < 0.0:
+		_grunido_en = retraso
+		_grunido_donde = donde
+
+
+func _reaccionar_grunido(delta: float) -> void:
+	if _grunido_en < 0.0:
+		return
+	_grunido_en -= delta
+	if _grunido_en >= 0.0:
+		return
+	_grunido_en = -1.0
+	if estado in ["deambular", "sospechar", "investigar"]:
+		estado = "investigar"
+		sospecha = maxf(sospecha, 45.0)
+		_visto_en = _grunido_donde
+		buscar_quedan = 1
+		pausa = 1.0
+		_ir_a(_grunido_donde + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-1.5, 1.5)), true)
+
+
+## El "!" da un saltito al descubrirte.
+func _sacudir_aviso() -> void:
+	if aviso == null:
+		return
+	aviso.scale = Vector3.ONE * 1.8
+	create_tween().tween_property(aviso, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
 ## Si el jugador hace ruido cerca, va a ver qué ha sido.
 ## La horda: ir hacia el refugio del jugador.
 func ir_al_refugio(refugio: Vector3) -> void:
@@ -306,6 +515,8 @@ func _escuchar() -> void:
 	if distancia < ruido * OIDO_POR_RUIDO * (1.0 - 0.35 * lluvia):
 		if estado != "investigar" or espera_ruta <= 0.0:
 			estado = "investigar"
+			sospecha = maxf(sospecha, 35.0)
+			_visto_en = jugador.global_position
 			_ir_a(jugador.global_position, false)
 
 
@@ -521,6 +732,7 @@ func recibir_golpe(dano: float, desde: Vector3) -> void:
 	if estado != "atacar":
 		estado = "perseguir"
 		tiempo_sin_ver = 0.0
+		sospecha = 100.0
 	if salud <= 0.0:
 		morir()
 
@@ -566,9 +778,18 @@ func _actualizar_aviso() -> void:
 			aviso.text = "!"
 			aviso.modulate = Color(1, 0.25, 0.2)
 			aviso.visible = true
+		"acechar":
+			aviso.text = "!"
+			aviso.modulate = Color(1, 0.6, 0.25, 0.6)
+			aviso.visible = true
 		"investigar":
 			aviso.text = "?"
 			aviso.modulate = Color(1, 0.85, 0.3)
+			aviso.visible = true
+		"sospechar":
+			# Un "?" que se va encendiendo a medida que se convence
+			aviso.text = "?"
+			aviso.modulate = Color(1, 0.85, 0.3, clampf(0.25 + sospecha / 80.0, 0.25, 1.0))
 			aviso.visible = true
 		_:
 			aviso.visible = false
@@ -589,7 +810,7 @@ func _animar(delta: float) -> void:
 	cabeza.rotation.z = 0.35 + sin(Time.get_ticks_msec() / 700.0) * 0.08
 	# Brazos estirados hacia delante cuando te busca; caídos cuando pasea
 	if espera_golpe < ESPERA_GOLPE - 0.5:
-		var alto_brazos := 1.35 if estado in ["perseguir", "atacar", "investigar", "horda", "romper"] else 0.25
+		var alto_brazos := 1.35 if estado in ["perseguir", "atacar", "investigar", "horda", "romper", "acechar"] else 0.25
 		for i in hombros.size():
 			hombros[i].rotation.x = lerpf(hombros[i].rotation.x, alto_brazos + sin(fase_paso + i) * 0.1, k)
 
