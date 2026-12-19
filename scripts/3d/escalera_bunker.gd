@@ -30,7 +30,7 @@ func _process(_delta: float) -> void:
 
 
 func texto_accion() -> String:
-	return "subir a la superficie"
+	return "go up to the surface"
 
 
 func usar(_principal) -> void:

@@ -7,11 +7,11 @@ extends CanvasLayer
 const VERDE := Color(0.62, 0.72, 0.52)  # luz de la pantalla
 const TINTA := Color(0.1, 0.14, 0.08)  # letras de la pantalla
 const MENSAJES := [
-	["Desconocido", "Hay alguien vivo? Si lees esto estamos en el super del barrio. Traed agua"],
-	["Vecino 3ºB", "No abras la puerta a nadie. NI A NADIE. Ya no son ellos"],
-	["Sin nombre", "Campamento en la gasolinera del norte. Hay comida. Ven de dia"],
-	["Desconocido", "los de las motos se llevan todo. cuidado con las luces de noche"],
-	["Mamá", "Te quiero. Escóndete y no salgas de noche"],
+	["Unknown", "anyone alive? if u read this we're at the corner shop. bring water"],
+	["Neighbour 3B", "Don't open the door to anyone. ANYONE. They're not themselves anymore"],
+	["No name", "Camp at the north gas station. There's food. Come by day"],
+	["Unknown", "the bikers take everything. careful with lights at night"],
+	["Mum", "I love you. Hide and don't go out at night"],
 ]
 
 var reloj: Node  # los pone el mundo
@@ -162,8 +162,8 @@ func bateria() -> int:
 func _actualizar() -> void:
 	var total := int(reloj.minutos)
 	lbl_hora.text = "%02d:%02d" % [total / 60, total % 60]
-	lbl_dia.text = "Día %d · %s" % [reloj.dia, clima.nombre() if clima else ""]
-	lbl_estado.text = "Sin red"
+	lbl_dia.text = "Day %d · %s" % [reloj.dia, load("res://scripts/hud.gd").CLIMAS_EN.get(clima.nombre(), clima.nombre()) if clima else ""]
+	lbl_estado.text = "No signal"
 	lbl_bateria.text = "%d%%" % bateria()
 	var m: Array = MENSAJES[mensaje % MENSAJES.size()]
 	lbl_mensaje.text = "✉ %d/%d %s: %s" % [mensaje % MENSAJES.size() + 1, MENSAJES.size(), m[0], m[1]]

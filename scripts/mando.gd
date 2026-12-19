@@ -62,7 +62,7 @@ const EJES := [
 ## ande solo si el stick no vuelve del todo al centro).
 const ZONA_MUERTA := 0.22
 
-const AYUDA := "Options: pausa  ·  Stick izq.: mover  ·  L2: correr  ·  L1: agacharse  ·  ○: rodar/saltar  ·  □: golpear  ·  ✕: usar  ·  △: inventario  ·  ← cruceta: construir (R1 pieza · R2 girar)  ·  → cruceta: fabricar  ·  R3: vista  ·  ↓ cruceta: móvil  ·  R1: pistola  ·  R2: disparar  ·  ↑ cruceta: linterna  ·  Panel táctil: mapa  ·  Stick der.: zoom  ·  L3: arreglar coche  ·  Create: esta ayuda"
+const AYUDA := "Options: pause  ·  Left stick: move  ·  L2: run  ·  L1: crouch  ·  ○: roll/jump  ·  □: hit  ·  ✕: use  ·  △: inventory  ·  ← D-pad: build (R1 piece · R2 rotate)  ·  → D-pad: craft  ·  R3: view  ·  ↓ D-pad: phone  ·  R1: pistol  ·  R2: shoot  ·  ↑ D-pad: flashlight  ·  Touchpad: map  ·  Right stick: zoom  ·  L3: fix car  ·  Create: this help"
 
 
 ## Añade los botones del mando a las acciones del juego (las teclas se quedan como estaban).
@@ -110,15 +110,15 @@ static func es_del_mando(evento: InputEvent) -> bool:
 ## Cambia las teclas de un aviso por los botones del mando ("E: recoger" → "✕: recoger").
 static func traducir(texto: String) -> String:
 	return _cambiar(texto, [
-		["E / Intro", "✕"], ["E", "✕"], ["Espacio", "○"], ["W / S", "Stick"], ["A / D", "Stick"],
-		["V", "R3"], ["R", "L3"], ["K", "R2"], ["1", "R1"], ["Tab", "△"], ["B", "← cruceta"], ["G", "→ cruceta"],
-		["J", "Panel táctil"], ["M", "↓ cruceta"], ["L", "↑ cruceta"], ["H", "Create"], ["Shift", "L2"], ["Esc", "Options"],
+		["E / Enter", "✕"], ["E", "✕"], ["Space", "○"], ["W / S", "Stick"], ["A / D", "Stick"],
+		["V", "R3"], ["R", "L3"], ["K", "R2"], ["1", "R1"], ["Tab", "△"], ["B", "← D-pad"], ["G", "→ D-pad"],
+		["J", "Touchpad"], ["M", "↓ D-pad"], ["L", "↑ D-pad"], ["H", "Create"], ["Shift", "L2"], ["Esc", "Options"],
 	])
 
 
 ## Lo mismo para el panel del modo construcción (ahí R gira o repara y Q cambia de pieza).
 static func traducir_construccion(texto: String) -> String:
-	return _cambiar(texto, [["E / Intro", "✕"], ["E", "✕"], ["R", "R2"], ["Q", "R1"], ["B", "← cruceta"]])
+	return _cambiar(texto, [["E / Enter", "✕"], ["E", "✕"], ["R", "R2"], ["Q", "R1"], ["B", "← D-pad"]])
 
 
 ## Cambia "X: " por "Y: " solo cuando X es una tecla suelta (no el final de otra palabra).

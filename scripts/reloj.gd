@@ -35,7 +35,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	acelerado = Input.is_action_pressed("acelerar_tiempo")
+	acelerado = Input.is_action_pressed("acelerar_tiempo") and not Red.es_cliente()  # (online: solo el anfitrión)
 	var velocidad := minutos_por_segundo * (ACELERACION_PRUEBA if acelerado else 1.0)
 	avanzar(delta * velocidad)
 
@@ -88,4 +88,5 @@ func luz_del_dia() -> float:
 ## Texto para la pantalla: "Día 1 · 19:05"
 func texto() -> String:
 	var total := int(minutos)
-	return "Día %d · %02d:%02d  ·  %s" % [dia, floori(total / 60.0), total % 60, fase()]
+	var fases := {"Amanecer": "Dawn", "Día": "Day", "Atardecer": "Dusk", "Noche": "Night"}  # (en pantalla, en inglés)
+	return "Day %d · %02d:%02d  ·  %s" % [dia, floori(total / 60.0), total % 60, fases.get(fase(), fase())]

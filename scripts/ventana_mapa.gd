@@ -1,5 +1,5 @@
 extends CanvasLayer
-## MAPA (tecla J): el terreno alrededor de ti visto desde arriba, como un mapa de papel.
+## MAPA (tecla J): el terreno alrededor de ti visto desde arriba, en un panel oscuro sencillo.
 ## Colores: verde oscuro bosque, verde claro pradera, amarillo cultivos, marrón secarral,
 ## azul lagos, gris carreteras. Se ven el barrio, la fábrica y los lugares que ya has
 ## descubierto. Tú eres la flecha roja. Z / X: acercar y alejar. J o Esc: cerrar.
@@ -30,19 +30,12 @@ func _ready() -> void:
 	add_child(fondo)
 	papel = Panel.new()
 	var estilo := StyleBoxFlat.new()
-	estilo.bg_color = Color(0.86, 0.8, 0.66)
-	estilo.border_color = Color(0.35, 0.27, 0.18)
-	estilo.set_border_width_all(4)
-	estilo.set_corner_radius_all(6)
-	estilo.shadow_color = Color(0, 0, 0, 0.5)
-	estilo.shadow_size = 16
+	estilo.bg_color = Color(0.07, 0.07, 0.08, 0.94)
+	estilo.set_corner_radius_all(18)
 	papel.add_theme_stylebox_override("panel", estilo)
 	add_child(papel)
-	# El papel viejo (assets/hud/mapa_papel.jpg) por debajo de todo
-	estilo.bg_color = Color(0, 0, 0, 0)
-	estilo.set_border_width_all(0)
-	hoja = TextureRect.new()
-	hoja.texture = load("res://assets/hud/mapa_papel.jpg")
+	hoja = TextureRect.new()  # (antes era el papel viejo; ahora no se usa)
+	hoja.visible = false
 	hoja.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	hoja.stretch_mode = TextureRect.STRETCH_SCALE
 	hoja.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -50,25 +43,21 @@ func _ready() -> void:
 	dibujo = TextureRect.new()
 	dibujo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	dibujo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	var multiplicar := CanvasItemMaterial.new()
-	multiplicar.blend_mode = CanvasItemMaterial.BLEND_MODE_MUL  # el terreno "pintado" sobre el papel
-	dibujo.material = multiplicar
 	papel.add_child(dibujo)
 	capa = Control.new()
 	capa.clip_contents = true
 	capa.draw.connect(_dibujar_capa)
 	papel.add_child(capa)
 	titulo = Label.new()
-	titulo.add_theme_font_override("font", load("res://assets/fuentes/Bangers.ttf"))
-	titulo.add_theme_font_size_override("font_size", 30)
-	titulo.add_theme_color_override("font_color", Color(0.28, 0.16, 0.08))
+	titulo.add_theme_font_size_override("font_size", 20)
+	titulo.add_theme_color_override("font_color", Color(1, 1, 1, 0.75))
 	papel.add_child(titulo)
 
 
 func alternar() -> void:
 	abierta = not abierta
 	visible = abierta
-	get_tree().paused = abierta  # con el mapa abierto el juego se para
+	get_tree().paused = abierta and not Red.activa()  # (online no se para) con el mapa abierto el juego se para
 	if abierta:
 		_colocar()
 		_redibujar(true)
@@ -81,11 +70,11 @@ func _colocar() -> void:
 	papel.position = (pantalla - papel.size) / 2.0
 	hoja.position = Vector2.ZERO
 	hoja.size = papel.size
-	dibujo.position = Vector2(lado * 0.07, lado * 0.1)
-	dibujo.size = Vector2(lado * 0.86, lado * 0.84)
+	dibujo.position = Vector2(20, 52)
+	dibujo.size = Vector2(lado - 40, lado - 72)
 	capa.position = dibujo.position
 	capa.size = dibujo.size
-	titulo.position = Vector2(lado * 0.07, lado * 0.035)
+	titulo.position = Vector2(24, 16)
 
 
 func _process(_delta: float) -> void:
@@ -112,7 +101,7 @@ func _input(evento: InputEvent) -> void:
 			var rel := local / capa.size - Vector2(0.5, 0.5)
 			var destino := Vector3(_centro_dibujado.x + rel.x * ancho, 0, _centro_dibujado.z + rel.y * ancho)
 			alternar()
-			mundo.depuracion.teletransportar(destino, "el sitio marcado en el mapa")
+			mundo.depuracion.teletransportar(destino, "the spot marked on the map")
 			get_viewport().set_input_as_handled()
 			return
 	if abierta and evento is InputEventKey and evento.pressed and not evento.echo and evento.keycode == KEY_ESCAPE:
@@ -130,8 +119,8 @@ func _redibujar(forzar := false) -> void:
 	_escala_dibujada = escala
 	var mg: Node = mundo.mundo_grande
 	var img := Image.create(PIXELES, PIXELES, false, Image.FORMAT_RGB8)
-	var colores := {"bosque": Color(0.55, 0.68, 0.5), "pradera": Color(0.88, 0.92, 0.78), "campo": Color(1.0, 0.95, 0.7),
-		"secarral": Color(0.95, 0.85, 0.72), "lago": Color(0.55, 0.72, 0.85)}
+	var colores := {"bosque": Color(0.2, 0.3, 0.21), "pradera": Color(0.3, 0.37, 0.26), "campo": Color(0.42, 0.4, 0.27),
+		"secarral": Color(0.4, 0.35, 0.28), "lago": Color(0.19, 0.3, 0.42)}
 	var barrio := Rect2(Vector2.ZERO, Vector2(mundo.tamano_mapa))
 	for py in PIXELES:
 		for px in PIXELES:
@@ -139,16 +128,16 @@ func _redibujar(forzar := false) -> void:
 			var z := j.z + (py / float(PIXELES) - 0.5) * ancho
 			var c: Color
 			if barrio.has_point(Vector2(x, z)):
-				c = Color(0.78, 0.68, 0.62)
+				c = Color(0.36, 0.35, 0.35)
 			elif mg == null:
 				c = colores["pradera"]
 			else:
 				c = colores[mg.bioma(x, z)]
 			if mg and (absf(x - mg.centro.x) > 5000.0 or absf(z - mg.centro.z) > 5000.0):
-				c = Color(0.45, 0.4, 0.35)  # fuera del mundo
+				c = Color(0.1, 0.1, 0.11)  # fuera del mundo
 			img.set_pixel(px, py, c)
 	dibujo.texture = ImageTexture.create_from_image(img)
-	titulo.text = ("MAPA   ·   %s   ·   Z / X: zoom   ·   J: cerrar" + ("   ·   clic: ir" if mundo.depuracion and mundo.depuracion.activo() else "")) % ("%d m" % int(ancho) if ancho < 1000 else "%.1f km" % (ancho / 1000.0))
+	titulo.text = ("Map   ·   %s   ·   Z / X: zoom   ·   J: close" + ("   ·   click: go" if mundo.depuracion and mundo.depuracion.activo() else "")) % ("%d m" % int(ancho) if ancho < 1000 else "%.1f km" % (ancho / 1000.0))
 
 
 ## Pasa de coordenadas del mundo a puntos del mapa.
@@ -162,13 +151,13 @@ func _marca(p: Vector3, texto: String, color: Color, a_la_izquierda := false) ->
 	var m := _a_mapa(p)
 	if not Rect2(Vector2.ZERO, capa.size).has_point(m):
 		return
-	capa.draw_circle(m, 7, Color(0.15, 0.1, 0.05))
-	capa.draw_circle(m, 5, color)
+	capa.draw_circle(m, 6, Color(1, 1, 1, 0.9))
+	capa.draw_circle(m, 4.5, color)
 	var f := capa.get_theme_default_font()
 	if a_la_izquierda:
-		m.x -= f.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 20
-	capa.draw_string(f, m + Vector2(10, 5) + Vector2(1, 1), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 1, 1, 0.7))
-	capa.draw_string(f, m + Vector2(10, 5), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.18, 0.12, 0.08))
+		m.x -= f.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 20
+	capa.draw_string(f, m + Vector2(10, 5) + Vector2(1, 1), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(0, 0, 0, 0.7))
+	capa.draw_string(f, m + Vector2(10, 5), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(1, 1, 1, 0.9))
 
 
 func _dibujar_capa() -> void:
@@ -179,26 +168,40 @@ func _dibujar_capa() -> void:
 	if mg:
 		var lejos := 6000.0
 		for cz in mg.carreteras_x:
-			capa.draw_line(_a_mapa(Vector3(mg.centro.x - lejos, 0, cz)), _a_mapa(Vector3(mg.centro.x + lejos, 0, cz)), Color(0.32, 0.24, 0.18, 0.75), 3.0)
+			capa.draw_line(_a_mapa(Vector3(mg.centro.x - lejos, 0, cz)), _a_mapa(Vector3(mg.centro.x + lejos, 0, cz)), Color(0.75, 0.75, 0.75, 0.55), 2.0)
 		for cx in mg.carreteras_z:
-			capa.draw_line(_a_mapa(Vector3(cx, 0, mg.centro.z - lejos)), _a_mapa(Vector3(cx, 0, mg.centro.z + lejos)), Color(0.32, 0.24, 0.18, 0.75), 3.0)
+			capa.draw_line(_a_mapa(Vector3(cx, 0, mg.centro.z - lejos)), _a_mapa(Vector3(cx, 0, mg.centro.z + lejos)), Color(0.75, 0.75, 0.75, 0.55), 2.0)
 		for i in range(1, mg.camino.size()):
-			capa.draw_line(_a_mapa(Vector3(mg.camino[i - 1].x, 0, mg.camino[i - 1].y)), _a_mapa(Vector3(mg.camino[i].x, 0, mg.camino[i].y)), Color(0.55, 0.38, 0.22), 2.5)
-	_marca(Vector3(mundo.tamano_mapa.x / 2.0, 0, mundo.tamano_mapa.y / 2.0), "Barrio (tu casa)", Color(0.85, 0.75, 0.3))
+			capa.draw_line(_a_mapa(Vector3(mg.camino[i - 1].x, 0, mg.camino[i - 1].y)), _a_mapa(Vector3(mg.camino[i].x, 0, mg.camino[i].y)), Color(0.8, 0.65, 0.45, 0.7), 2.0)
+	_marca(Vector3(mundo.tamano_mapa.x / 2.0, 0, mundo.tamano_mapa.y / 2.0), "Neighbourhood (your house)", Color(0.85, 0.75, 0.3))
 	if mundo.fabrica:
-		_marca(mundo.fabrica.global_position, "Fábrica", Color(0.7, 0.3, 0.2), true)
+		_marca(mundo.fabrica.global_position, "Factory", Color(0.7, 0.3, 0.2), true)
 	for lugar in get_tree().get_nodes_in_group("lugares"):
 		if "lugar_" + lugar.tipo in mundo.vinetas_vistas:
 			_marca(lugar.global_position, lugar.nombre().capitalize(), Color(0.3, 0.55, 0.8))
 		else:
 			_marca(lugar.global_position, "?", Color(0.5, 0.5, 0.5))
+	for t in get_tree().get_nodes_in_group("territorios"):  # PS-04: grupos rivales
+		if not ("territorio_" + t.id) in mundo.vinetas_vistas:
+			continue
+		var centro := _a_mapa(t.global_position)
+		var r := _a_mapa(t.global_position + Vector3(t.radio, 0, 0)).x - centro.x
+		var color: Color = t.datos["panuelo"]
+		if t.derrotado:
+			color = Color(0.45, 0.42, 0.38)
+		capa.draw_circle(centro, maxf(r, 4.0), Color(color, 0.22))
+		capa.draw_arc(centro, maxf(r, 4.0), 0.0, TAU, 48, Color(color, 0.9), 2.0)
+		_marca(t.global_position, "Territory of " + t.nombre() + (" (empty)" if t.derrotado else ""), color)
+	for r in get_tree().get_nodes_in_group("refugios"):  # P3-51
+		if "refugio_" + r.dueno_nombre in mundo.vinetas_vistas:
+			_marca(r.global_position, "Shelter of " + r.dueno_nombre, Color(0.3, 0.6, 0.3))
 	for z in get_tree().get_nodes_in_group("zonas_radiactivas"):
 		if "zona_" + z.tipo in mundo.vinetas_vistas:
-			_marca(z.global_position, z.nombre().capitalize() + " (radiación)", Color(0.35, 0.6, 0.15))
+			_marca(z.global_position, z.nombre().capitalize() + " (radiation)", Color(0.35, 0.6, 0.15))
 	for coche in get_tree().get_nodes_in_group("vehiculos"):
 		var m := _a_mapa(coche.global_position)
 		if Rect2(Vector2.ZERO, capa.size).has_point(m):
-			capa.draw_rect(Rect2(m - Vector2(3, 3), Vector2(6, 6)), Color(0.2, 0.25, 0.4))
+			capa.draw_rect(Rect2(m - Vector2(3, 3), Vector2(6, 6)), Color(0.6, 0.75, 1.0, 0.85))
 	# Tú: flecha roja que apunta adonde miras
 	var c := _a_mapa(mundo.jugador.global_position)
 	var ang: float = -mundo.jugador.mirando
@@ -206,7 +209,7 @@ func _dibujar_capa() -> void:
 	var girada := PackedVector2Array()
 	for p in punta:
 		girada.append(c + p.rotated(ang))
-	capa.draw_colored_polygon(girada, Color(0.85, 0.12, 0.08))
-	capa.draw_polyline(girada + PackedVector2Array([girada[0]]), Color(0.2, 0.05, 0.02), 2.0)
+	capa.draw_colored_polygon(girada, Color(1, 1, 1))
+	capa.draw_polyline(girada + PackedVector2Array([girada[0]]), Color(0, 0, 0, 0.6), 1.5)
 	# Norte
-	capa.draw_string(capa.get_theme_default_font(), Vector2(capa.size.x - 30, 24), "N ↑", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.2, 0.12, 0.06))
+	capa.draw_string(capa.get_theme_default_font(), Vector2(capa.size.x - 30, 24), "N ↑", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, 0.75))

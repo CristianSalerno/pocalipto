@@ -12,9 +12,9 @@ const Atrezo = preload("res://scripts/3d/atrezo.gd")
 const CAPA_SOLO_JUGADOR := 4  # capa 3
 const CAPA_CRISTAL := 16  # capa 5
 const VIDA := 30.0  # el cristal aguanta 3 golpes
-const ALTO_ALFEIZAR := 0.85  # de aquí para abajo, pared
-const ALTO_DINTEL := 1.5  # de aquí para arriba, pared
-const ALTO := 1.8
+const ALTO_ALFEIZAR := 0.95  # de aquí para abajo, pared
+const ALTO_DINTEL := 2.3  # de aquí para arriba, pared
+const ALTO := 3.0
 const GROSOR := 0.24
 
 signal cambiada(ventana)

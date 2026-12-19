@@ -5,7 +5,7 @@ extends StaticBody3D
 
 signal cambiada(puerta)
 
-const ALTO := 1.68  # encima va un dintel de ladrillo hasta lo alto de la pared (1,8 m)
+const ALTO := 2.4  # encima va un dintel de ladrillo hasta lo alto de la pared (3 m)
 const GROSOR := 0.12
 const VELOCIDAD_GIRO := 9.0
 const VIDA := 80.0  # cada golpe de infectado quita 10
@@ -123,22 +123,23 @@ func alternar() -> void:
 	abierta = not abierta
 	forma.set_deferred("disabled", abierta)
 	cambiada.emit(self)
+	Red.puerta_cambiada(casilla, 0.0, abierta, false)  # (online)
 
 
 func texto_accion() -> String:
 	if atrancada:
-		return "puerta atrancada"
-	return "cerrar puerta" if abierta else "abrir puerta"
+		return "barricaded door"
+	return "close door" if abierta else "open door"
 
 
 func usar(principal) -> void:
 	if atrancada:
-		principal.mostrar_mensaje("Está atrancada con tablas. Para quitarlas: B y luego E", 2.5)
+		principal.mostrar_mensaje("It's barricaded with planks. To remove them: B and then E", 2.5)
 		return
 	# No se puede cerrar si el jugador está en medio del hueco
 	var j: Vector3 = principal.jugador.global_position
 	var local := to_local(j)
 	if abierta and absf(local.x) < 0.5 + principal.jugador.RADIO and absf(local.z) < 0.15 + principal.jugador.RADIO:
-		principal.mostrar_mensaje("Apártate de la puerta para cerrarla")
+		principal.mostrar_mensaje("Step away from the door to close it")
 		return
 	alternar()

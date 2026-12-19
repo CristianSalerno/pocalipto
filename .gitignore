@@ -1,2 +1,9 @@
 # Godot editor and import cache
 /.godot/
+
+# Juegos exportados para compartir (muy grandes para GitHub)
+_instalables/
+
+# Papelera para revisar y vídeos de promoción (muy grandes para GitHub)
+_a_borrar/
+_promo/

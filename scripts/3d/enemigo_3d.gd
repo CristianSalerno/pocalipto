@@ -18,6 +18,10 @@ extends CharacterBody3D
 ## con bultos verdes que brillan, aguanta mucho más (260), pega más fuerte (22) y cada golpe te da
 ## radiación. Estar cerca de él también te la sube (el medidor Geiger chasquea). Va algo más lento.
 ## Viven en las zonas radiactivas y a veces salen con la lluvia ácida.
+##
+## ONLINE (scripts/red.gd): en el anfitrión, cada infectado va a por el jugador más cercano
+## (el anfitrión o un invitado). En los invitados los infectados son "muñecos" (remoto = true):
+## no piensan, solo siguen al infectado de verdad del anfitrión; si les golpeas, se lo dice al anfitrión.
 
 const VELOCIDAD_PASEO := 1.1  # metros por segundo
 const VELOCIDAD_INVESTIGAR := 2.0
@@ -51,6 +55,14 @@ var pausa := 0.0  # se queda quieto un rato al llegar a un sitio
 var fase_paso := 0.0
 var mirando := 0.0
 var obstaculo: Node3D = null  # lo que está rompiendo
+# Online
+var remoto := false  # (invitado) muñeco de un infectado del anfitrión
+var red_id := 0
+var semilla_aspecto := 0  # para que se vea igual en todos los ordenadores
+var muriendo := false
+var _destino_red := Vector3.INF
+var _mirando_red := 0.0
+var _espera_objetivo := 0.0
 var estado_antes := ""  # lo que hacía antes de ponerse a romper
 
 var modelo: Node3D
@@ -66,6 +78,11 @@ var forma: CollisionShape3D
 
 
 func _ready() -> void:
+	# En los invitados, los infectados que crea el propio mundo (horda, campo, fábrica...) no existen:
+	# solo los que manda el anfitrión.
+	if Red.es_cliente() and not Red.creando_zombi:
+		queue_free()
+		return
 	add_to_group("enemigos")
 	collision_mask = 1 | 16  # paredes y cristales (los alféizares rotos los trepa)
 	origen = global_position
@@ -77,6 +94,7 @@ func _ready() -> void:
 		velocidad_perseguir = 2.9
 		dano_golpe = 22.0
 	fase_paso = randf() * TAU
+	Red.registrar_zombi(self)
 	forma = CollisionShape3D.new()
 	var capsula := CapsuleShape3D.new()
 	capsula.radius = RADIO
@@ -90,6 +108,16 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if jugador == null or mundo == null:
 		return
+	if remoto:
+		_seguir_red(delta)
+		return
+	if Red.activa():
+		_espera_objetivo -= delta
+		if _espera_objetivo <= 0.0 or not is_instance_valid(jugador):
+			_espera_objetivo = 0.5
+			_elegir_objetivo()
+		if jugador == null:
+			return
 	espera_golpe = max(0.0, espera_golpe - delta)
 	espera_ruta -= delta
 	var ve := _ve_al_jugador()
@@ -99,7 +127,7 @@ func _physics_process(delta: float) -> void:
 	if estado == "romper":
 		var roto: bool = not is_instance_valid(obstaculo) or obstaculo.get("roto") == true or obstaculo.get("rota") == true \
 				or (obstaculo.get("abierta") == true)
-		if ve and distancia < DISTANCIA_GOLPE and not mundo.supervivencia.esta_muerto:
+		if ve and distancia < DISTANCIA_GOLPE and not _objetivo_muerto():
 			estado = "atacar"
 		elif roto:
 			estado = estado_antes
@@ -115,7 +143,7 @@ func _physics_process(delta: float) -> void:
 			return
 
 	# --- Decidir el estado
-	if ve and not mundo.supervivencia.esta_muerto:
+	if ve and not _objetivo_muerto():
 		if estado != "perseguir" and estado != "atacar":
 			estado = "perseguir"
 			_ir_a(jugador.global_position, true)
@@ -169,6 +197,48 @@ func _physics_process(delta: float) -> void:
 	_moverse(velocidad, delta)
 	_buscar_obstaculo_fuera()
 	_trepar(delta)
+	_animar(delta)
+	_actualizar_aviso()
+
+
+# ---------------------------------------------------------------- online
+
+## (anfitrión) Va a por el jugador vivo más cercano (el anfitrión o un invitado).
+func _elegir_objetivo() -> void:
+	var mejor: Node3D = null
+	var dist := INF
+	for j in Red.objetivos():
+		var d := global_position.distance_squared_to(j.global_position)
+		if d < dist:
+			dist = d
+			mejor = j
+	jugador = mejor if mejor else mundo.jugador
+
+
+func _objetivo_muerto() -> bool:
+	if jugador != mundo.jugador:
+		return jugador.get("muerto") == true
+	return mundo.supervivencia.esta_muerto
+
+
+## (invitado) Lo que manda el anfitrión: dónde está, hacia dónde mira y qué hace.
+func objetivo_red(pos: Vector3, mira: float, p_estado: String) -> void:
+	_destino_red = pos
+	_mirando_red = mira
+	estado = p_estado
+
+
+func _seguir_red(delta: float) -> void:
+	if _destino_red == Vector3.INF:
+		return
+	var antes := global_position
+	if global_position.distance_to(_destino_red) > 5.0:
+		global_position = _destino_red
+	else:
+		global_position = global_position.lerp(_destino_red, 1.0 - exp(-12.0 * delta))
+	velocity = (global_position - antes) / maxf(delta, 0.001)
+	mirando = lerp_angle(mirando, _mirando_red, 1.0 - exp(-12.0 * delta))
+	modelo.rotation.y = mirando
 	_animar(delta)
 	_actualizar_aviso()
 
@@ -356,6 +426,9 @@ func _golpear() -> void:
 	t.chain().tween_interval(0.05)
 	for h in hombros:
 		t.chain().tween_property(h, "rotation:x", 1.35, 0.3)
+	if jugador != mundo.jugador and jugador.get("peer") != null:
+		Red.herir(jugador.peer, dano_golpe, global_position, 8.0 if radiactivo else 0.0)  # a un invitado
+		return
 	mundo.jugador_herido(dano_golpe, global_position)
 	if radiactivo and absf(global_position.y - jugador.global_position.y) < 3.0:
 		mundo.supervivencia.sumar("radiacion", 8.0)
@@ -363,6 +436,10 @@ func _golpear() -> void:
 
 ## Para el combate (tarea P2-06): resta salud y lo empuja un poco hacia atrás.
 func recibir_golpe(dano: float, desde: Vector3) -> void:
+	if remoto:
+		_parpadeo_rojo()
+		Red.golpe_a_zombi(red_id, dano, desde)  # quien decide es el anfitrión
+		return
 	salud -= dano
 	_parpadeo_rojo()
 	var empuje := global_position - desde
@@ -391,6 +468,10 @@ func _parpadeo_rojo() -> void:
 
 
 func morir() -> void:
+	if muriendo:
+		return
+	muriendo = true
+	Red.zombi_muerto(red_id)
 	set_physics_process(false)
 	remove_from_group("enemigos")
 	forma.set_deferred("disabled", true)
@@ -473,6 +554,44 @@ func _nodo(pos: Vector3, padre: Node3D) -> Node3D:
 	return n
 
 
+var ojos: Array = []  # los ojos que brillan (el monstruo radiactivo los tiene verdes)
+
+
+## Lo que lo hace infectado: ojos sin pupila que brillan, manchas de sangre, ropa rota y una boca abierta.
+func _zombificar(rnd: RandomNumberGenerator) -> void:
+	var sangre := _material(Color(0.4, 0.04, 0.03))
+	for n in modelo.find_children("*", "MeshInstance3D", true, false):
+		match String(n.name):
+			"Pupila", "BrilloOjo", "Pestanas", "Ceja":
+				n.visible = false
+			"Ojo":
+				var m := StandardMaterial3D.new()
+				m.albedo_color = Color(0.95, 0.92, 0.6)
+				m.emission_enabled = true
+				m.emission = Color(0.9, 0.85, 0.45)
+				m.emission_energy_multiplier = 1.2
+				n.material_override = m
+				ojos.append(n)
+			"Boca", "Labios":
+				n.material_override = _material(Color(0.12, 0.03, 0.03))
+				n.scale.y *= 2.6  # boca abierta
+	# Manchas de sangre en la camiseta y en la cara (encima de las piezas)
+	var pecho := cabeza.get_parent() as Node3D
+	for i in 4:
+		var mancha := MeshInstance3D.new()
+		mancha.mesh = SphereMesh.new()
+		mancha.material_override = sangre
+		mancha.position = Vector3(rnd.randf_range(-0.14, 0.14), rnd.randf_range(-0.05, 0.25), -0.2 if i < 3 else 0.2)
+		mancha.scale = Vector3(rnd.randf_range(0.07, 0.13), rnd.randf_range(0.06, 0.12), 0.03)
+		pecho.add_child(mancha)
+	var boca := MeshInstance3D.new()
+	boca.mesh = SphereMesh.new()
+	boca.material_override = sangre
+	boca.position = Vector3(rnd.randf_range(-0.05, 0.05), 0.05, -0.2)
+	boca.scale = Vector3(0.06, 0.05, 0.02)
+	cabeza.add_child(boca)
+
+
 ## El monstruo radiactivo: más grande y encorvado, con bultos verdes que brillan por todo el cuerpo,
 ## un brazo enorme, ojos verdes, una luz verde alrededor y motas que se le desprenden.
 func _mutar(rnd: RandomNumberGenerator) -> void:
@@ -501,11 +620,10 @@ func _mutar(rnd: RandomNumberGenerator) -> void:
 		s[0].add_child(bulto)
 	# Brazo derecho enorme (deformado)
 	hombros[1].scale = Vector3(1.6, 1.15, 1.6)
-	for ojo in cabeza.get_children():
-		var mi := ojo as MeshInstance3D
-		if mi and mi.material_override and mi.material_override.emission_enabled:
-			mi.material_override.emission = Color(0.4, 1.0, 0.2)
-			mi.material_override.emission_energy_multiplier = 3.0
+	for mi in ojos:
+		mi.material_override.albedo_color = Color(0.5, 1.0, 0.3)
+		mi.material_override.emission = Color(0.4, 1.0, 0.2)
+		mi.material_override.emission_energy_multiplier = 3.0
 	var luz := OmniLight3D.new()
 	luz.position = Vector3(0, 1.3, 0)
 	luz.omni_range = 4.5
@@ -535,49 +653,45 @@ func _mutar(rnd: RandomNumberGenerator) -> void:
 func _construir() -> void:
 	var rnd := RandomNumberGenerator.new()
 	rnd.randomize()
-	var piel := Color(0.55, 0.62, 0.5).darkened(rnd.randf_range(0.0, 0.15))  # piel verdosa
+	if semilla_aspecto != 0:
+		rnd.seed = semilla_aspecto  # (online) igual en todos los ordenadores
+	# El cuerpo se hace como el de Guido y los supervivientes (scripts/3d/guido_caricatura.gd),
+	# con la misma forma, pero con piel verdosa, ropa sucia, sin gafas ni mochila y ojos que brillan.
+	var piel := Color(0.58, 0.66, 0.5).darkened(rnd.randf_range(0.0, 0.18))  # piel verdosa
 	if radiactivo:
 		piel = Color(0.42, 0.55, 0.3)  # piel podrida, más verde
-	var ropa: Color = [Color(0.35, 0.3, 0.45), Color(0.45, 0.35, 0.25), Color(0.5, 0.5, 0.48), Color(0.3, 0.38, 0.45)][rnd.randi() % 4]
-	var pantalon: Color = [Color(0.2, 0.22, 0.28), Color(0.3, 0.27, 0.22)][rnd.randi() % 2]
-	var sangre := Color(0.35, 0.05, 0.04)
-	var pelo := Color(0.15, 0.13, 0.12).lightened(rnd.randf_range(0.0, 0.4))
-
+	var ropa: Color = [Color(0.35, 0.3, 0.45), Color(0.45, 0.35, 0.25), Color(0.5, 0.5, 0.48), Color(0.3, 0.38, 0.45), Color(0.55, 0.22, 0.2)][rnd.randi() % 5]
+	var pantalon: Color = [Color(0.2, 0.22, 0.28), Color(0.3, 0.27, 0.22), Color(0.25, 0.25, 0.25)][rnd.randi() % 3]
+	var mujer := rnd.randf() < 0.45
+	var peinados := ["melena", "coleta", "corto", "moño"] if mujer else ["corto", "rapado", "calvo", "rizos"]
+	var aspecto := {
+		"sexo": "mujer" if mujer else "hombre",
+		"piel": piel,
+		"pelo": Color(0.15, 0.13, 0.12).lightened(rnd.randf_range(0.0, 0.45)),
+		"camiseta": ropa.darkened(0.15),
+		"pantalon": pantalon,
+		"peinado": peinados[rnd.randi() % peinados.size()],
+		"barba": "" if mujer else ["", "barba", "perilla", "bigote"][rnd.randi() % 4],
+		"gafas": false,
+		"mochila": false,
+		"estampa": false,
+		"pendientes": false,
+	}
 	modelo = _nodo(Vector3.ZERO, self)
 	modelo.rotation.y = mirando
-	cadera = _nodo(Vector3(0, 0.93, 0), modelo)
-	for lado in [-1, 1]:
-		var muslo := _nodo(Vector3(lado * 0.1, 0, 0), cadera)
-		_pieza(_capsula(0.08, 0.5), pantalon, Vector3(0, -0.22, 0), muslo)
-		var rodilla := _nodo(Vector3(0, -0.45, 0), muslo)
-		_pieza(_capsula(0.068, 0.46), pantalon if lado < 0 else piel, Vector3(0, -0.21, 0), rodilla)  # una pernera rota
-		_pieza(_capsula(0.07, 0.22), Color(0.15, 0.13, 0.12), Vector3(0, -0.44, -0.04), rodilla, Vector3(1, 0.6, 1.3))
-		muslos.append(muslo)
-		rodillas.append(rodilla)
-	tronco = _nodo(Vector3(0, 0.02, 0), cadera)
-	_pieza(_capsula(0.19, 0.6), ropa, Vector3(0, 0.3, 0), tronco, Vector3(1.1, 1, 0.8))
-	# Manchas de sangre y desgarrones en la ropa
-	for i in 3:
-		_pieza(SphereMesh.new(), sangre, Vector3(rnd.randf_range(-0.12, 0.12), rnd.randf_range(0.15, 0.45), -0.15), tronco, Vector3(0.12, 0.1, 0.04))
-	cabeza = _nodo(Vector3(0, 0.65, 0), tronco)
-	_pieza(SphereMesh.new(), piel, Vector3(0, 0.1, 0), cabeza, Vector3(0.22, 0.26, 0.23))
-	_pieza(SphereMesh.new(), pelo, Vector3(0, 0.17, 0.02), cabeza, Vector3(0.235, 0.16, 0.235))
-	for lado in [-1, 1]:  # ojos blancos sin pupila
-		var ojo := _pieza(SphereMesh.new(), Color(0.95, 0.95, 0.85), Vector3(lado * 0.045, 0.12, -0.1), cabeza, Vector3(0.035, 0.03, 0.03))
-		ojo.material_override.emission_enabled = true
-		ojo.material_override.emission = Color(0.6, 0.65, 0.5)
-		ojo.material_override.emission_energy_multiplier = 0.6
-	_pieza(SphereMesh.new(), sangre, Vector3(0, 0.03, -0.1), cabeza, Vector3(0.08, 0.04, 0.03))  # boca
-	for lado in [-1, 1]:
-		var hombro := _nodo(Vector3(lado * 0.24, 0.5, 0), tronco)
-		_pieza(_capsula(0.058, 0.34), ropa, Vector3(0, -0.15, 0), hombro)
-		var codo := _nodo(Vector3(0, -0.29, 0), hombro)
-		_pieza(_capsula(0.05, 0.3), piel, Vector3(0, -0.13, 0), codo)
-		_pieza(SphereMesh.new(), piel.darkened(0.1), Vector3(0, -0.3, 0), codo, Vector3(0.09, 0.11, 0.07))
-		hombro.rotation.x = 0.25
-		codo.rotation.x = 0.3
-		hombros.append(hombro)
-		codos.append(codo)
+	var rig: Dictionary = load("res://scripts/3d/guido_caricatura.gd").new().construir(modelo, 1, aspecto)
+	cadera = rig["cadera"]
+	tronco = rig["tronco"]
+	cabeza = rig["cabeza"]
+	muslos = [rig["muslo_izq"], rig["muslo_der"]]
+	rodillas = [rig["rodilla_izq"], rig["rodilla_der"]]
+	hombros = [rig["hombro_izq"], rig["hombro_der"]]
+	codos = [rig["codo_izq"], rig["codo_der"]]
+	_zombificar(rnd)
+	hombros[0].rotation.x = 0.25
+	hombros[1].rotation.x = 0.25
+	codos[0].rotation.x = 0.3
+	codos[1].rotation.x = 0.3
 
 	if radiactivo:
 		_mutar(rnd)
@@ -588,6 +702,6 @@ func _construir() -> void:
 	aviso.outline_size = 18
 	aviso.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	aviso.no_depth_test = true
-	aviso.position = Vector3(0, 3.0 if radiactivo else 2.5, 0)
+	aviso.position = Vector3(0, 3.3 if radiactivo else 2.6, 0)
 	aviso.visible = false
 	add_child(aviso)

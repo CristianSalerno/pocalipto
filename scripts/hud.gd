@@ -3,7 +3,7 @@ extends CanvasLayer
 ## Se dibuja encima del juego y no le afecta la oscuridad.
 
 var etiqueta_ayuda: Label
-var pista_teclas: Label  # "H: teclas" (o "Create: botones" con el mando)
+var pista_teclas: Label  # "H: keys" (o "Create: buttons" con el mando)
 var etiqueta_mochila: Label
 var etiqueta_reloj: Label
 var etiqueta_aviso: Label
@@ -18,8 +18,11 @@ var pantalla_final: Control  # "Has sobrevivido N días"
 
 
 const ICONO := preload("res://scripts/hud_icono.gd")
+## Los nombres internos de las fases del día y del clima están en castellano; en pantalla, en inglés.
+const FASES_EN := {"Amanecer": "Dawn", "Día": "Day", "Atardecer": "Dusk", "Noche": "Night"}
+const CLIMAS_EN := {"Despejado": "Clear", "Nublado": "Cloudy", "Niebla": "Fog", "Lluvia": "Rain", "Tormenta": "Storm", "Lluvia ácida": "Acid rain"}
 const Mando = preload("res://scripts/mando.gd")
-const AYUDA := "Esc: pausa  ·  WASD: mover  ·  Shift: correr  ·  Ctrl/C: agacharse  ·  Espacio: rodar/saltar  ·  F: golpear  ·  E: usar  ·  Tab: inventario  ·  B: construir  ·  O: obra (construir desde arriba)  ·  V: vista  ·  G: fabricar  ·  M: móvil  ·  1: pistola  ·  2: pala  ·  K: disparar  ·  L: linterna  ·  J: mapa  ·  Z/X: zoom  ·  T: tiempo rápido  ·  F11: pantalla completa  ·  F2 o º: depuración"
+const AYUDA := "Esc: pause  ·  WASD: move  ·  Shift: run  ·  Ctrl/C: crouch  ·  Space: roll/jump  ·  F: hit  ·  E: use  ·  Tab: inventory  ·  B: build  ·  O: blueprint (build from above)  ·  V: view  ·  G: craft  ·  M: phone  ·  1: pistol  ·  2: shovel  ·  K: shoot  ·  L: flashlight  ·  J: map  ·  Z/X: zoom  ·  T: fast time  ·  F11: fullscreen  ·  F2 or º: debug"
 
 var franja: Control  # lo de abajo (barra, mochila, manos)
 var placa_der: PanelContainer
@@ -48,8 +51,8 @@ func configurar(supervivencia: Node) -> void:
 	geiger = Control.new()
 	geiger.set_script(load("res://scripts/geiger.gd"))
 	geiger.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	geiger.offset_left = -444
-	geiger.offset_right = -222
+	geiger.offset_left = -414
+	geiger.offset_right = -192
 	geiger.offset_top = 104
 	geiger.offset_bottom = 166
 	add_child(geiger)
@@ -70,23 +73,23 @@ func _crear_franja() -> void:
 	var fila_i := HBoxContainer.new()
 	fila_i.add_theme_constant_override("separation", 8)
 	placa_izq.add_child(fila_i)
-	fila_i.add_child(_icono_textura("res://assets/hud/tinta/mochila.svg", 30))
+	fila_i.add_child(_icono_textura("res://assets/hud/tinta/mochila.svg", 20))
 	etiqueta_mochila.reparent(fila_i)
 	etiqueta_mochila.position = Vector2.ZERO
 	etiqueta_mochila.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	etiqueta_mochila.add_theme_font_size_override("font_size", 13)
+	etiqueta_mochila.add_theme_font_size_override("font_size", 18)
 	placa_der = _placa()
 	franja.add_child(placa_der)
 	var fila_d := HBoxContainer.new()
 	fila_d.add_theme_constant_override("separation", 12)
 	placa_der.add_child(fila_d)
-	icono_pistola = _icono_textura("res://assets/hud/tinta/pistola.svg", 32)
-	icono_linterna = _icono_textura("res://assets/hud/tinta/linterna.svg", 32)
+	icono_pistola = _icono_textura("res://assets/hud/tinta/pistola.svg", 22)
+	icono_linterna = _icono_textura("res://assets/hud/tinta/linterna.svg", 22)
 	fila_d.add_child(icono_pistola)
 	fila_d.add_child(icono_linterna)
-	var pista := _etiqueta(12)
+	var pista := _etiqueta(16)
 	pista.reparent(fila_d)
-	pista.text = "H: teclas"
+	pista.text = "H: keys"
 	pista_teclas = pista
 	pista.modulate = Color(1, 1, 1, 0.55)
 	pista.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -95,26 +98,23 @@ func _crear_franja() -> void:
 	minimapa = Control.new()
 	minimapa.set_script(load("res://scripts/minimapa.gd"))
 	minimapa.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	minimapa.position = Vector2(get_viewport().get_visible_rect().size.x - 196 - 14, 8)
+	minimapa.position = Vector2(get_viewport().get_visible_rect().size.x - minimapa.LADO - 16, 16)
 	add_child(minimapa)
 	get_viewport().size_changed.connect(_colocar_franja)
 	_colocar_franja.call_deferred()
 
 
-## Placa oscura con el borde naranja oxidado (como la barra de metal).
+## Placa sencilla: cápsula oscura medio transparente, sin bordes (como la barra de abajo).
 func _placa() -> PanelContainer:
 	var p := PanelContainer.new()
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var e := StyleBoxFlat.new()
-	e.bg_color = Color(0.07, 0.07, 0.07, 0.88)
-	e.border_color = Color(0.78, 0.38, 0.12, 0.9)
-	e.border_width_top = 2
-	e.set_corner_radius_all(4)
-	e.set_content_margin_all(8)
-	e.content_margin_left = 12
-	e.content_margin_right = 12
-	e.shadow_color = Color(0, 0, 0, 0.5)
-	e.shadow_size = 6
+	e.bg_color = Color(0.05, 0.05, 0.06, 0.42)
+	e.set_corner_radius_all(100)
+	e.content_margin_top = 7
+	e.content_margin_bottom = 7
+	e.content_margin_left = 16
+	e.content_margin_right = 16
 	p.add_theme_stylebox_override("panel", e)
 	return p
 
@@ -131,43 +131,39 @@ func _icono_textura(ruta: String, lado: float) -> TextureRect:
 	return t
 
 
-## La barra ocupa el centro de abajo (hasta 960 px de ancho) y las placas van a los lados.
+## La barra ocupa el centro de abajo (hasta 720 px de ancho) y las placas van a los lados.
 func _colocar_franja() -> void:
 	var pantalla := get_viewport().get_visible_rect().size
 	placa_izq_ref.reset_size()
 	placa_der.reset_size()
-	var lados := maxf(placa_izq_ref.size.x, placa_der.size.x) + 24.0
-	var ancho := minf(980.0, pantalla.x - lados * 2.0)
-	var alto := ancho * 253.0 / 2149.0
-	barras.position = Vector2((pantalla.x - ancho) / 2.0, pantalla.y - alto - 4.0)
+	var lados := maxf(placa_izq_ref.size.x, placa_der.size.x) + 32.0
+	var ancho := minf(720.0, pantalla.x - lados * 2.0)
+	var alto := placa_der.size.y
+	barras.position = Vector2((pantalla.x - ancho) / 2.0, pantalla.y - alto - 16.0)
 	barras.size = Vector2(ancho, alto)
-	var izq: Control = placa_izq_ref
-	izq.reset_size()
-	izq.position = Vector2(14, pantalla.y - izq.size.y - 12)
-	placa_der.reset_size()
-	placa_der.position = Vector2(pantalla.x - placa_der.size.x - 14, pantalla.y - placa_der.size.y - 12)
+	placa_izq_ref.position = Vector2(16, pantalla.y - placa_izq_ref.size.y - 16)
+	placa_der.position = Vector2(pantalla.x - placa_der.size.x - 16, pantalla.y - placa_der.size.y - 16)
 	if minimapa:
-		minimapa.position = Vector2(pantalla.x - 196 - 14, 8)
-	franja_alto = alto
+		minimapa.position = Vector2(pantalla.x - minimapa.LADO - 16, 16)
+	franja_alto = alto + 16.0
 
 
 ## Reloj de arriba a la derecha: el día en grande, la hora, el sol o la luna en su arco y el clima.
 func _crear_reloj() -> void:
 	reloj_caja = PanelContainer.new()
 	reloj_caja.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	reloj_caja.offset_left = -444
+	reloj_caja.offset_left = -414
 	reloj_caja.grow_horizontal = Control.GROW_DIRECTION_BEGIN  # si el texto es largo, crece hacia la izquierda
-	reloj_caja.offset_right = -222
-	reloj_caja.offset_top = 14
+	reloj_caja.offset_right = -192
+	reloj_caja.offset_top = 16
 	reloj_caja.offset_bottom = 98
 	reloj_caja.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var fondo := StyleBoxFlat.new()
-	fondo.bg_color = Color(0.04, 0.045, 0.05, 0.72)
-	fondo.border_color = Color(0.78, 0.38, 0.12, 0.9)
-	fondo.border_width_top = 2
-	fondo.set_corner_radius_all(4)
-	fondo.bg_color = Color(0.07, 0.07, 0.07, 0.88)
+	fondo.bg_color = Color(0.05, 0.05, 0.06, 0.42)  # sencillo, como la barra de abajo
+	fondo.set_corner_radius_all(14)
 	fondo.set_content_margin_all(10)
+	fondo.content_margin_left = 14
+	fondo.content_margin_right = 14
 	reloj_caja.add_theme_stylebox_override("panel", fondo)
 	add_child(reloj_caja)
 	var fila := HBoxContainer.new()
@@ -177,17 +173,17 @@ func _crear_reloj() -> void:
 	var dia := VBoxContainer.new()
 	dia.add_theme_constant_override("separation", -4)
 	fila.add_child(dia)
-	var palabra := _etiqueta(11)
+	var palabra := _etiqueta(15)
 	palabra.reparent(dia)
-	palabra.text = "DÍA"
-	palabra.modulate = Color(0.85, 0.65, 0.35)
+	palabra.text = "DAY"
+	palabra.modulate = Color(1, 1, 1, 0.55)
 	palabra.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_dia = _etiqueta(34)
+	lbl_dia = _etiqueta(46)
 	lbl_dia.reparent(dia)
 	lbl_dia.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl_dia.custom_minimum_size.x = 46
 	var raya := ColorRect.new()
-	raya.color = Color(1, 1, 1, 0.15)
+	raya.color = Color(1, 1, 1, 0.12)
 	raya.custom_minimum_size = Vector2(1, 0)
 	fila.add_child(raya)
 	# Hora, arco del día y clima
@@ -197,7 +193,7 @@ func _crear_reloj() -> void:
 	fila.add_child(derecha)
 	var arriba := HBoxContainer.new()
 	derecha.add_child(arriba)
-	lbl_hora = _etiqueta(24)
+	lbl_hora = _etiqueta(32)
 	lbl_hora.reparent(arriba)
 	lbl_hora.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	icono_sol = ICONO.new("sol", Color(1, 0.85, 0.4), 22.0)
@@ -209,10 +205,10 @@ func _crear_reloj() -> void:
 	icono_clima = ICONO.new("nube", Color(0.85, 0.88, 0.92), 18.0)
 	icono_clima.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	abajo.add_child(icono_clima)
-	lbl_clima = _etiqueta(14)
+	lbl_clima = _etiqueta(19)
 	lbl_clima.reparent(abajo)
 	lbl_clima.modulate = Color(0.85, 0.88, 0.92)
-	lbl_rapido = _etiqueta(11)
+	lbl_rapido = _etiqueta(15)
 	lbl_rapido.reparent(derecha)
 	lbl_rapido.modulate = Color(1, 0.8, 0.4)
 	lbl_rapido.text = ""
@@ -227,13 +223,13 @@ func actualizar_reloj(reloj: Node, clima: Node, pistola: bool, linterna: bool) -
 	icono_sol.tipo = "luna" if fase == "Noche" else "sol"
 	icono_sol.color = Color(0.8, 0.85, 1.0) if fase == "Noche" else (Color(1, 0.6, 0.3) if fase in ["Amanecer", "Atardecer"] else Color(1, 0.85, 0.4))
 	var nombre_clima: String = clima.nombre()
-	lbl_clima.text = fase + " · " + nombre_clima
+	lbl_clima.text = FASES_EN.get(fase, fase) + " · " + CLIMAS_EN.get(nombre_clima, nombre_clima)
 	var tipos := {"Despejado": "sol", "Nublado": "nube", "Niebla": "niebla", "Lluvia": "lluvia", "Tormenta": "tormenta", "Lluvia ácida": "lluvia"}
 	icono_clima.tipo = tipos.get(nombre_clima, "nube")
 	icono_clima.color = Color(0.55, 1.0, 0.3) if nombre_clima == "Lluvia ácida" else Color(0.85, 0.88, 0.92)
 	if icono_clima.tipo == "sol" and fase == "Noche":
 		icono_clima.tipo = "luna"
-	lbl_rapido.text = "» tiempo rápido (T)" if reloj.acelerado else ""
+	lbl_rapido.text = "» fast time (T)" if reloj.acelerado else ""
 	icono_pistola.modulate = Color(1, 1, 1, 1.0) if pistola else Color(1, 1, 1, 0.2)
 	icono_linterna.modulate = Color(1, 0.92, 0.6, 1.0) if linterna else Color(1, 1, 1, 0.2)
 	etiqueta_reloj.text = reloj.texto() + "  ·  " + nombre_clima  # (por compatibilidad, escondida)
@@ -251,7 +247,7 @@ func _process(delta: float) -> void:
 		velo_radiacion.color.a = a
 	etiqueta_ayuda.text = Mando.AYUDA if Ajustes.usando_mando else AYUDA
 	if pista_teclas:
-		pista_teclas.text = "Create: botones" if Ajustes.usando_mando else "H: teclas"
+		pista_teclas.text = "Create: buttons" if Ajustes.usando_mando else "H: keys"
 	if Input.is_action_just_pressed("ayuda"):
 		etiqueta_ayuda.visible = not etiqueta_ayuda.visible
 		tiempo_ayuda = 0.0
@@ -277,7 +273,7 @@ func _ready() -> void:
 	velo_dano.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(velo_dano)
 
-	etiqueta_ayuda = _etiqueta(13)
+	etiqueta_ayuda = _etiqueta(18)
 	etiqueta_ayuda.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	etiqueta_ayuda.offset_left = 16
 	etiqueta_ayuda.offset_right = -460  # que no pise el reloj ni el minimapa
@@ -286,12 +282,12 @@ func _ready() -> void:
 	etiqueta_ayuda.text = AYUDA
 	etiqueta_ayuda.modulate = Color(1, 1, 1, 1)
 
-	etiqueta_mochila = _etiqueta(15)
+	etiqueta_mochila = _etiqueta(20)
 
-	etiqueta_reloj = _etiqueta(22)
+	etiqueta_reloj = _etiqueta(30)
 	etiqueta_reloj.visible = false
 
-	etiqueta_aviso = _etiqueta(20)
+	etiqueta_aviso = _etiqueta(27)
 	etiqueta_aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	etiqueta_aviso.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	etiqueta_aviso.offset_left = -360
@@ -301,7 +297,7 @@ func _ready() -> void:
 	etiqueta_aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	etiqueta_aviso.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 
-	panel_construccion = _etiqueta(17)
+	panel_construccion = _etiqueta(23)
 	panel_construccion.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	panel_construccion.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	panel_construccion.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -335,20 +331,20 @@ func mostrar_pantalla_final(dias: int, horas: int) -> void:
 	caja.add_theme_constant_override("separation", 18)
 	pantalla_final.add_child(caja)
 	var titulo := Label.new()
-	titulo.text = "HAS MUERTO"
-	titulo.add_theme_font_size_override("font_size", 64)
+	titulo.text = "YOU DIED"
+	titulo.add_theme_font_size_override("font_size", 86)
 	titulo.add_theme_color_override("font_color", Color(0.85, 0.15, 0.1))
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	caja.add_child(titulo)
 	var resumen := Label.new()
-	var texto_dias := "%d día%s" % [dias, "" if dias == 1 else "s"]
-	resumen.text = "Has sobrevivido %s y %d hora%s" % [texto_dias, horas, "" if horas == 1 else "s"]
-	resumen.add_theme_font_size_override("font_size", 30)
+	var texto_dias := "%d day%s" % [dias, "" if dias == 1 else "s"]
+	resumen.text = "You survived %s and %d hour%s" % [texto_dias, horas, "" if horas == 1 else "s"]
+	resumen.add_theme_font_size_override("font_size", 40)
 	resumen.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	caja.add_child(resumen)
 	var ayuda := Label.new()
-	ayuda.text = "Intro o R: volver a empezar    ·    Esc: menú principal"
-	ayuda.add_theme_font_size_override("font_size", 20)
+	ayuda.text = "Enter or R: start again    ·    Esc: main menu"
+	ayuda.add_theme_font_size_override("font_size", 27)
 	ayuda.add_theme_color_override("font_color", Color(0.75, 0.75, 0.7))
 	ayuda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	caja.add_child(ayuda)
@@ -396,7 +392,11 @@ func borrar_aviso() -> void:
 ## Rótulo grande en el centro (al empezar la partida y cada amanecer).
 ## Con "negro" la pantalla empieza en negro y se aclara poco a poco.
 func rotulo(grande: String, pequeno: String, segundos := 4.0, negro := false) -> void:
+	for viejo in get_tree().get_nodes_in_group("rotulos"):
+		if viejo.get_parent() == self:
+			viejo.queue_free()  # uno nuevo quita al anterior (que no se pisen los textos)
 	var capa := Control.new()
+	capa.add_to_group("rotulos")
 	capa.set_anchors_preset(Control.PRESET_FULL_RECT)
 	capa.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(capa)
@@ -414,12 +414,12 @@ func rotulo(grande: String, pequeno: String, segundos := 4.0, negro := false) ->
 		caja.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 		caja.offset_top = 90
 	capa.add_child(caja)
-	var fuente := load("res://assets/fuentes/ChakraPetch-Bold.ttf")
+	var fuente := load("res://assets/fuentes/VT323-Regular.ttf")
 	var t1 := Label.new()
 	t1.text = grande
 	t1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t1.add_theme_font_override("font", fuente)
-	t1.add_theme_font_size_override("font_size", 40 if negro else 30)
+	t1.add_theme_font_size_override("font_size", 56 if negro else 42)
 	t1.add_theme_color_override("font_color", Color(0.93, 0.86, 0.72))
 	t1.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
 	t1.add_theme_constant_override("shadow_offset_y", 3)
@@ -436,7 +436,7 @@ func rotulo(grande: String, pequeno: String, segundos := 4.0, negro := false) ->
 		t2.add_theme_constant_override("shadow_offset_y", 2)
 		caja.add_child(t2)
 	caja.modulate.a = 0.0
-	var t := create_tween()
+	var t := capa.create_tween()  # (si un rótulo nuevo quita este, su animación se va con él)
 	t.tween_property(caja, "modulate:a", 1.0, 1.0)
 	t.tween_interval(segundos)
 	if negro:
@@ -447,8 +447,8 @@ func rotulo(grande: String, pequeno: String, segundos := 4.0, negro := false) ->
 
 ## Número del mapa (abajo a la derecha), por si quieres repetir uno que te guste.
 func poner_semilla(numero: int) -> void:
-	var e := _etiqueta(13)
-	e.text = "Mapa nº %d" % numero
+	var e := _etiqueta(18)
+	e.text = "Map no. %d" % numero
 	e.modulate = Color(1, 1, 1, 0.6)
 	e.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	e.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -462,4 +462,4 @@ func actualizar_mochila(mochila: Node) -> void:
 	etiqueta_mochila.text = "%d/%d  ·  %.1f/%d kg" % [
 		mochila.huecos_usados(), mochila.HUECOS, mochila.peso_total(), int(mochila.PESO_MAXIMO)]
 	if mochila.infinito:
-		etiqueta_mochila.text = "∞ (depuración)"
+		etiqueta_mochila.text = "∞ (debug)"

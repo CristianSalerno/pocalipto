@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## Menú de pausa: se abre y se cierra con Esc (o P) durante la partida.
-## Mientras está abierto, el juego se para del todo (reloj, enemigos, hambre...).
+## Mientras está abierto, el juego se para del todo (reloj, enemigos, hambre...),
+## menos en las partidas online (los demás siguen jugando): ahí además enseña el código y quién juega.
 ## Botones: Continuar, Opciones, Menú principal y Salir del juego.
 ## Además, Esc también sirve para:
 ##  - cerrar el inventario si está abierto (en vez de pausar),
@@ -14,7 +15,8 @@ var contenido: Control
 var boton_continuar: Button
 var opciones: Control = null
 var abierto := false
-var aviso_guardado: Label  # "Partida guardada" o por qué no se pudo
+var aviso_guardado: Label  # "Game saved" o por qué no se pudo
+var info_online: Label  # (online) el código para pasar y quién está jugando
 
 
 func _ready() -> void:
@@ -30,26 +32,30 @@ func _ready() -> void:
 	oscuro.set_anchors_preset(Control.PRESET_FULL_RECT)
 	contenido.add_child(oscuro)
 
-	var partes := Estilo.panel_centrado("PAUSA")
+	var partes := Estilo.panel_centrado("PAUSED")
 	contenido.add_child(partes[0])
 	var columna: VBoxContainer = partes[1]
-	boton_continuar = _boton(columna, "Continuar", cerrar)
-	_boton(columna, "Guardar partida", _guardar)
-	_boton(columna, "Opciones", _abrir_opciones)
-	_boton(columna, "Menú principal", _ir_al_menu)
-	_boton(columna, "Salir del juego", func(): get_tree().quit())
+	boton_continuar = _boton(columna, "Resume", cerrar)
+	_boton(columna, "Save game", _guardar)
+	_boton(columna, "Options", _abrir_opciones)
+	_boton(columna, "Main menu", _ir_al_menu)
+	_boton(columna, "Quit game", func(): get_tree().quit())
 
 	var teclas := Estilo.etiqueta(
-		"WASD: moverse · Shift: correr · Ctrl: agacharse · Espacio: rodar / saltar\n" +
-		"F: golpear · E: usar · Tab: inventario · Z / X: zoom · T: tiempo rápido\n" +
-		"Mando de PS5: stick izq. mover · L2 correr · L1 agacharse · ○ rodar · □ golpear · ✕ usar · △ inventario · Create: todos los botones",
+		"WASD: move · Shift: run · Ctrl: crouch · Space: roll / jump\n" +
+		"F: hit · E: use · Tab: inventory · Z / X: zoom · T: fast time\n" +
+		"PS5 controller: left stick move · L2 run · L1 crouch · ○ roll · □ hit · ✕ use · △ inventory · Create: all buttons",
 		14, Estilo.COLOR_TEXTO_APAGADO)
 	teclas.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	columna.add_child(teclas)
+	info_online = Estilo.etiqueta("", 18, Color(0.75, 1.0, 0.75))
+	info_online.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info_online.visible = false
+	columna.add_child(info_online)
 	aviso_guardado = Estilo.etiqueta("", 16, Estilo.COLOR_ACENTO.lightened(0.3))
 	aviso_guardado.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	columna.add_child(aviso_guardado)
-	var ayuda := Estilo.etiqueta("Esc: volver al juego", 15, Estilo.COLOR_TEXTO_APAGADO)
+	var ayuda := Estilo.etiqueta("Esc: back to the game", 15, Estilo.COLOR_TEXTO_APAGADO)
 	ayuda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	columna.add_child(ayuda)
 
@@ -63,9 +69,15 @@ func _boton(columna: VBoxContainer, texto: String, accion: Callable) -> Button:
 
 func abrir() -> void:
 	aviso_guardado.text = ""
+	info_online.visible = Red.activa()
+	if Red.activa():
+		var nombres := []
+		for id in Red.jugadores:
+			nombres.append(String(Red.jugadores[id].get("nombre", "?")))
+		info_online.text = "ONLINE GAME · code to share: %s\nPlaying: %s" % [Red.codigo, ", ".join(nombres)]
 	abierto = true
 	contenido.visible = true
-	get_tree().paused = true
+	get_tree().paused = not Red.activa()  # (online no se para)
 	boton_continuar.grab_focus()
 
 
@@ -79,7 +91,7 @@ func cerrar() -> void:
 
 func _guardar() -> void:
 	var problema: String = mundo.guardar_partida()
-	aviso_guardado.text = "Partida guardada" if problema == "" else problema
+	aviso_guardado.text = "Game saved" if problema == "" else problema
 
 
 func _abrir_opciones() -> void:
@@ -97,6 +109,7 @@ func _al_cerrar_opciones() -> void:
 
 func _ir_al_menu() -> void:
 	get_tree().paused = false
+	Red.salir()  # (online) cortar la conexión al volver al menú
 	get_tree().change_scene_to_file(ESCENA_MENU)
 
 

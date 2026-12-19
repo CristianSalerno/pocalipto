@@ -3,10 +3,14 @@ extends RefCounted
 ## colores, botones y paneles. Si quieres cambiar los colores de todos los
 ## menús a la vez, cámbialos aquí.
 
-## Fuente Chakra Petch (Google Fonts, licencia OFL; ver CREDITOS.md)
-const FUENTE_TITULO := preload("res://assets/fuentes/ChakraPetch-Bold.ttf")
-const FUENTE_BOTON := preload("res://assets/fuentes/ChakraPetch-SemiBold.ttf")
-const FUENTE_TEXTO := preload("res://assets/fuentes/ChakraPetch-Regular.ttf")
+## Fuentes (Google Fonts, licencia OFL; ver CREDITOS.md):
+## Russo One para los menús, Bungee para el logo y Press Start 2P para la pantalla de carga.
+## (El HUD y el inventario usan VT323: es la fuente por defecto, en assets/tema.tres.)
+const FUENTE_TITULO := preload("res://assets/fuentes/RussoOne-Regular.ttf")
+const FUENTE_BOTON := preload("res://assets/fuentes/RussoOne-Regular.ttf")
+const FUENTE_TEXTO := preload("res://assets/fuentes/RussoOne-Regular.ttf")
+const FUENTE_LOGO := preload("res://assets/fuentes/Bungee-Regular.ttf")
+const FUENTE_CARGA := preload("res://assets/fuentes/PressStart2P-Regular.ttf")
 
 const COLOR_TEXTO := Color(0.93, 0.87, 0.75)
 const COLOR_TEXTO_APAGADO := Color(0.62, 0.6, 0.55)

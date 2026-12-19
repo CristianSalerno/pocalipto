@@ -5,9 +5,17 @@ extends RefCounted
 ## (x/-z, -y/-z) y no dependen de la resolución de pantalla.
 
 const TATUAJE := preload("res://assets/personaje/tatuaje_mama.svg")
-const ROPA_CLARA := Color("#d5c3a9")
-const ROPA_SOMBRA := Color("#a08b72")
-const COSTURA := Color("#e6d3b6")
+## Color de la camiseta de tirantes (lo cambia el mundo con el color de camiseta que elegiste)
+static var ROPA_CLARA := Color("#d5c3a9")
+static var ROPA_SOMBRA := Color("#a08b72")
+static var COSTURA := Color("#e6d3b6")
+
+
+## Pone el color de la camiseta que se ve en primera persona.
+static func poner_color_ropa(c: Color) -> void:
+	ROPA_CLARA = c.lerp(Color("#d5c3a9"), 0.1)
+	ROPA_SOMBRA = c.darkened(0.25)
+	COSTURA = c.lightened(0.08)
 
 
 static func aplicar(pose: Node3D, camara: Camera3D, capa: int, es_movil: bool) -> void:

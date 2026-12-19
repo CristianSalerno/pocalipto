@@ -6,21 +6,21 @@ extends Node3D
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
 const EMISIONES := [
 	# día 1
-	["«...repetimos: no salgan de sus casas. Los infectados se guían por el ruido y la luz...»",
-	 "«...el ejército ha abandonado el centro de la ciudad. Esta emisora seguirá mientras haya batería...»",
-	 "«...si alguien me oye, somos seis en el polideportivo. Tenemos agua pero no comida...»"],
+	["«...we repeat: do not leave your homes. The infected are drawn to noise and light...»",
+	 "«...the army has abandoned the city centre. This station will keep going while the battery lasts...»",
+	 "«...if anyone can hear me, there are six of us at the sports centre. We have water but no food...»"],
 	# día 2
-	["«...a todos los que siguen ahí fuera: hay un campamento en la gasolinera del norte. Llegad de día...»",
-	 "«...cuidado con un grupo en motos y coches blindados. Se hacen llamar Los Cuervos. Saquean casas...»"],
+	["«...to everyone still out there: there's a camp at the north gas station. Come by day...»",
+	 "«...watch out for a group on bikes and armoured cars. They call themselves the Crows. They loot houses...»"],
 	# día 3
-	["«...el polideportivo ha caído. Si alguien tiene un coche que funcione, que no se acerque...»",
-	 "«...consejo del día: tapiad las ventanas. Por las ventanas entran antes que por las puertas...»"],
+	["«...the sports centre has fallen. If anyone has a working car, stay away...»",
+	 "«...tip of the day: board up your windows. They get in through windows before doors...»"],
 	# día 4
-	["«...aquí la gasolinera. Ya somos veinte. Cambiamos comida por madera y clavos...»",
-	 "«...Los Cuervos han marcado su territorio con pintura roja. No crucéis esas calles...»"],
+	["«...gas station here. There are twenty of us now. We trade food for wood and nails...»",
+	 "«...the Crows have marked their territory with red paint. Don't cross those streets...»"],
 	# día 5 en adelante
-	["«...se oye mucha gente en esta frecuencia. No estáis solos. Aguantad...»",
-	 "«...una mujer pide ayuda desde el barrio de las casas bajas. Dice que tiene medicinas...»"],
+	["«...lots of people on this frequency. You're not alone. Hold on...»",
+	 "«...a woman is asking for help from the low houses district. She says she has medicine...»"],
 ]
 
 var oidas := {}  # "dia_indice" -> true
@@ -54,7 +54,7 @@ func _ready() -> void:
 
 
 func texto_accion() -> String:
-	return "escuchar la radio"
+	return "listen to the radio"
 
 
 func usar(principal) -> void:
@@ -66,4 +66,4 @@ func usar(principal) -> void:
 			oidas[clave] = true
 			principal.mostrar_mensaje("RADIO: " + bloque[i], 8.0)
 			return
-	principal.mostrar_mensaje("RADIO: «...shhhhh... krrrr...» Hoy ya no dicen nada más. Vuelve mañana.", 3.0)
+	principal.mostrar_mensaje("RADIO: «...shhhhh... krrrr...» Nothing more today. Come back tomorrow.", 3.0)

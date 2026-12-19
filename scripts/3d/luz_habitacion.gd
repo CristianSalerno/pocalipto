@@ -42,14 +42,14 @@ func _ready() -> void:
 	add_child(lampara)
 	lampara.global_position = pos_lampara
 	var metal := Atrezo.color(Color(0.25, 0.25, 0.27), 0.5, 0.6)
-	Atrezo.cilindro(lampara, 0.006, 0.006, 0.25, Vector3(0, 1.675, 0), metal, Vector3.ZERO, 6)  # cable
-	Atrezo.cilindro(lampara, 0.05, 0.2, 0.13, Vector3(0, 1.5, 0), metal)  # pantalla
+	Atrezo.cilindro(lampara, 0.006, 0.006, 0.25, Vector3(0, 2.875, 0), metal, Vector3.ZERO, 6)  # cable
+	Atrezo.cilindro(lampara, 0.05, 0.2, 0.13, Vector3(0, 2.7, 0), metal)  # pantalla
 	bombilla = StandardMaterial3D.new()
 	bombilla.albedo_color = Color(0.9, 0.88, 0.8)
 	bombilla.emission = COLOR_LUZ
-	Atrezo.esfera(lampara, 0.05, Vector3(0, 1.43, 0), bombilla)
+	Atrezo.esfera(lampara, 0.05, Vector3(0, 2.63, 0), bombilla)
 	luz = OmniLight3D.new()
-	luz.position = Vector3(0, 1.38, 0)
+	luz.position = Vector3(0, 2.58, 0)
 	luz.light_color = COLOR_LUZ
 	luz.light_energy = 1.5
 	luz.omni_range = alcance
@@ -60,7 +60,7 @@ func _ready() -> void:
 
 
 func texto_accion() -> String:
-	return "apagar la luz" if encendida else "encender la luz"
+	return "turn off the light" if encendida else "turn on the light"
 
 
 func usar(_principal) -> void:

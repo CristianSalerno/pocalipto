@@ -11,7 +11,7 @@ const PESO_MAXIMO := 25.0  # kilos que se pueden llevar
 const DatosObjetos = preload("res://datos/objetos.gd")
 
 var contenido := {}  # nombre del objeto -> cantidad
-var _tipo_por_nombre := {}  # "Madera" -> "m"
+var _tipo_por_nombre := {}  # "Wood" -> "m"
 ## Modo depuración (F2): hay de todo y nada se gasta. La mochila no tiene límite.
 var infinito := false:
 	set(v):
@@ -22,6 +22,21 @@ var infinito := false:
 				contenido[nombre] = maxi(cantidad(nombre), CANTIDAD_INFINITA)
 		cambiada.emit()
 const CANTIDAD_INFINITA := 99
+
+
+## Los nombres de antes (en castellano), para las partidas guardadas antes de pasar el juego a inglés.
+const NOMBRES_VIEJOS := {"Madera": "Wood", "Clavos": "Nails", "Lata de comida": "Can of food", "Agua": "Water",
+	"Trapo": "Rag", "Chatarra": "Scrap", "Venda": "Bandage", "Botiquín": "First aid kit", "Pala": "Shovel",
+	"Cemento": "Cement", "Bloque de hormigón": "Concrete block", "Pastillas antirradiación": "Anti-radiation pills"}
+
+
+## Pasa una mochila guardada con los nombres viejos a los nuevos.
+static func nombres_nuevos(guardada: Dictionary) -> Dictionary:
+	var nueva := {}
+	for nombre in guardada:
+		var n: String = NOMBRES_VIEJOS.get(nombre, nombre)
+		nueva[n] = nueva.get(n, 0) + guardada[nombre]
+	return nueva
 
 
 func _init() -> void:
@@ -83,8 +98,8 @@ func cuanto_cabe(tipo: String) -> int:
 func motivo_lleno(tipo: String) -> String:
 	var peso: float = DatosObjetos.OBJETOS[tipo].get("peso", 0.0)
 	if peso_total() + peso > PESO_MAXIMO + 0.0001:
-		return "Llevas demasiado peso"
-	return "No te queda sitio en la mochila"
+		return "You're carrying too much weight"
+	return "There's no room left in your backpack"
 
 
 ## Mete hasta "cuantos" objetos. Devuelve cuántos ha podido meter.

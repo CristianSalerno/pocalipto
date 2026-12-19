@@ -1,0 +1,277 @@
+extends Node3D
+## REFUGIO DE UN SUPERVIVIENTE: una casita en el campo que su dueño (o dueña) va construyendo
+## él mismo, pieza a pieza, con las mismas piezas que construyes tú (scripts/3d/construccion_3d.gd).
+## Lo crea el mundo (_crear_refugios) para cada persona con "refugio": true en datos/supervivientes.gd.
+##
+## - Al principio está a medio hacer. De día, cuando el dueño está, cada cierto tiempo coge una pieza
+##   que falta, va hasta allí, da martillazos y la pone. Al final queda terminado.
+## - Dentro hay un BAÚL con sus provisiones (latas, agua, vendas, clavos...). Cada mañana mete algo más.
+## - Se le puede ROBAR: E en el baúl. Si el dueño te ve (cerca y despierto), se enfada y va a por ti.
+##   Si no te ve, al volver se da cuenta y se fía menos de ti. Desmontar sus paredes (B) también es robar.
+## - El dueño aparece cuando te acercas y se queda por allí. De noche se mete dentro.
+
+const DISTANCIA_APARECER := 140.0
+const DISTANCIA_QUITAR := 220.0
+const MINUTOS_POR_PIEZA := 75.0  # minutos del juego entre pieza y pieza (si el dueño está)
+const VE_A := 16.0  # metros a los que el dueño te pilla robando
+
+## Cómo es cada refugio: las piezas en orden de construcción [pieza, (x, y) desde el centro, a lo largo de x, (esquina)]
+## Las cuatro esquinas van al final: cuando las pone, la caseta queda cerrada y le sale el techo solo.
+## Una caseta de 5 × 4 con puerta al sur, cama, mesa y una hoguera delante.
+const PLANOS := {
+	"tablas": [
+		["muro", Vector2i(-1, -2), true], ["muro", Vector2i(0, -2), true], ["muro", Vector2i(1, -2), true],
+		["muro", Vector2i(-2, -1), false], ["muro", Vector2i(2, -1), false], ["muro", Vector2i(-2, 0), false], ["muro", Vector2i(2, 0), false],
+		["cama", Vector2i(-1, -1), true], ["hoguera", Vector2i(2, 3), true],
+		["muro", Vector2i(-1, 1), true], ["muro", Vector2i(1, 1), true], ["puerta", Vector2i(0, 1), true],
+		["mesa", Vector2i(1, -1), true], ["valla", Vector2i(-2, 2), true], ["valla", Vector2i(-3, 2), true],
+		["valla", Vector2i(3, 2), true], ["lampara", Vector2i(1, 0), true],
+		["muro", Vector2i(-2, -2), true, 1], ["muro", Vector2i(2, -2), true, 2], ["muro", Vector2i(-2, 1), true, 0], ["muro", Vector2i(2, 1), true, 3],
+	],
+	"chapa": [
+		["chapa", Vector2i(-1, -2), true], ["chapa", Vector2i(0, -2), true], ["chapa", Vector2i(1, -2), true],
+		["chapa", Vector2i(-2, -1), false], ["chapa", Vector2i(2, -1), false], ["chapa", Vector2i(-2, 0), false], ["chapa", Vector2i(2, 0), false],
+		["cama", Vector2i(1, -1), true], ["hoguera", Vector2i(-2, 3), true],
+		["chapa", Vector2i(-1, 1), true], ["chapa", Vector2i(1, 1), true], ["puerta", Vector2i(0, 1), true],
+		["lampara", Vector2i(-1, -1), true], ["pinchos", Vector2i(-1, 4), true], ["pinchos", Vector2i(1, 4), true],
+		["pinchos", Vector2i(3, 3), true],
+		["chapa", Vector2i(-2, -2), true, 1], ["chapa", Vector2i(2, -2), true, 2], ["chapa", Vector2i(-2, 1), true, 0], ["chapa", Vector2i(2, 1), true, 3],
+	],
+}
+const PROVISIONES := ["l", "l", "a", "a", "v", "c", "m", "h", "t", "r"]
+
+var mundo: Node
+var dueno_nombre := ""
+var estilo := "tablas"
+var centro := Vector2i.ZERO
+var hechas := 0  # cuántas piezas del plano están puestas
+var baul := {}  # letra -> cuántos
+var dia_relleno := 0
+var robado_sin_saber := 0  # cosas robadas que el dueño todavía no ha visto
+var dueno: Node3D = null
+var dueno_estado := {}  # confianza, enfadado, ayudado... (se guarda aunque el dueño no esté)
+var muerto := false
+var piezas: Array = []
+var _minutos := 0.0
+var _espera := 0.0
+var _caja: StaticBody3D
+
+
+func construir(p_mundo: Node, nombre: String, p_estilo: String, rnd: RandomNumberGenerator) -> void:
+	mundo = p_mundo
+	dueno_nombre = nombre
+	estilo = p_estilo
+	add_to_group("refugios")
+	centro = Vector2i(floori(global_position.x), floori(global_position.z))
+	hechas = int(PLANOS[estilo].size() * 0.6)  # a medio hacer
+	for i in 6:
+		var letra: String = PROVISIONES[rnd.randi() % PROVISIONES.size()]
+		baul[letra] = baul.get(letra, 0) + rnd.randi_range(1, 3)
+	_poner_baul()
+	mundo.reloj.tiempo_pasado.connect(_paso_el_tiempo)
+
+
+func nombre() -> String:
+	return "THE SHELTER OF " + dueno_nombre.to_upper()
+
+
+func zona() -> Rect2:
+	return Rect2(global_position.x - 9, global_position.z - 9, 18, 18)
+
+
+func cerca(p: Vector3) -> bool:
+	return Vector2(p.x - global_position.x, p.z - global_position.z).length() < 14.0
+
+
+## Pone las piezas que ya están hechas (al crear el mundo o al cargar la partida).
+func levantar() -> void:
+	for p in piezas:
+		if is_instance_valid(p):
+			mundo.quitar_construccion(p)
+	piezas.clear()
+	var plano: Array = PLANOS[estilo]
+	for i in mini(hechas, plano.size()):
+		_poner_pieza(i)
+
+
+func _poner_pieza(i: int) -> void:
+	var d: Array = PLANOS[estilo][i]
+	var c: Vector2i = centro + d[1]
+	if mundo.construccion_en(c) != null:
+		return
+	var p: Node3D = mundo.crear_construccion(d[0], c, d[2], 0.0, 0.0, d[3] if d.size() > 3 else -1)
+	p.set_meta("refugio", self)
+	piezas.append(p)
+
+
+# ---------------------------------------------------------------- el baúl
+
+func _poner_baul() -> void:
+	_caja = StaticBody3D.new()
+	_caja.set_script(load("res://scripts/3d/baul_refugio.gd"))
+	_caja.refugio = self
+	_caja.position = Vector3(0, 0, -1.1)  # dentro, contra la pared del fondo
+	add_child(_caja)
+
+
+func cosas_en_baul() -> int:
+	var total := 0
+	for k in baul:
+		total += baul[k]
+	return total
+
+
+## E en el baúl: te llevas lo que quepa en la mochila. Si el dueño te ve, se enfada.
+func robar() -> void:
+	if cosas_en_baul() == 0:
+		mundo.mostrar_mensaje("The chest is empty", 1.5)
+		return
+	var cogido := []
+	for letra in baul.keys():
+		var metidos: int = mundo.mochila.anadir(letra, baul[letra])
+		if metidos > 0:
+			cogido.append("%d %s" % [metidos, String(load("res://datos/objetos.gd").OBJETOS[letra]["nombre"]).to_lower()])
+			baul[letra] -= metidos
+			robado_sin_saber += metidos
+		if baul[letra] <= 0:
+			baul.erase(letra)
+	if cogido.is_empty():
+		mundo.mostrar_mensaje("Nothing else fits in your backpack", 1.5)
+		return
+	mundo.mostrar_mensaje("You steal from the chest: " + ", ".join(cogido), 3.0)
+	_comprobar_si_te_ven()
+
+
+## Desmontar (B) una pieza de su refugio también es robar.
+func pieza_quitada(p: Node3D) -> void:
+	var i := piezas.find(p)
+	if i >= 0:
+		piezas.remove_at(i)
+		hechas = maxi(0, hechas - 1)
+	robado_sin_saber += 1
+	_comprobar_si_te_ven()
+
+
+func _comprobar_si_te_ven() -> void:
+	if not is_instance_valid(dueno) or dueno.muerto:
+		return
+	var d: float = dueno.global_position.distance_to(mundo.jugador.global_position)
+	var dormido: bool = mundo.reloj.fase() == "Noche" and dueno.estado == "esconderse"
+	if d < (4.0 if dormido else VE_A):
+		robado_sin_saber = 0
+		dueno.pillado_robando()
+		dueno_estado = _leer_dueno()
+
+
+# ---------------------------------------------------------------- el dueño
+
+func _process(delta: float) -> void:
+	_espera -= delta
+	if _espera > 0.0 or mundo == null or mundo.jugador == null or muerto:
+		return
+	_espera = 1.0
+	var d: float = mundo.jugador.global_position.distance_to(global_position)
+	if is_instance_valid(dueno):
+		if dueno.muerto:
+			muerto = true
+			dueno = null
+			return
+		dueno_estado = _leer_dueno()
+		if dueno.aliado:
+			return  # se ha ido contigo: el refugio se queda solo (y su baúl, sin vigilar)
+		if d > DISTANCIA_QUITAR and dueno.furia <= 0.0:
+			dueno.queue_free()
+			dueno = null
+		return
+	if d < DISTANCIA_APARECER and not mundo.get("intro_activa"):
+		_poner_dueno()
+
+
+func _poner_dueno() -> void:
+	for s in get_tree().get_nodes_in_group("supervivientes"):
+		if s.nombre == dueno_nombre:
+			return  # ya anda por ahí (por ejemplo, va contigo)
+	var datos = load("res://datos/supervivientes.gd")
+	for persona in datos.LISTA:
+		if persona["nombre"] != dueno_nombre:
+			continue
+		var s := CharacterBody3D.new()
+		s.set_script(load("res://scripts/3d/superviviente_3d.gd"))
+		s.position = global_position + Vector3(randf_range(-3, 3), 0, randf_range(3.5, 5.5))
+		s.mundo = mundo
+		s.jugador = mundo.jugador
+		s.nombre = persona["nombre"]
+		s.ropa = persona["ropa"]
+		s.pantalon = persona["pantalon"]
+		s.sin_gafas = not persona["gafas"]
+		s.frases = persona["frases"]
+		s.radio_paseo = 5
+		s.refugio = self
+		mundo.add_child(s)
+		s.origen = global_position + Vector3(0, 0, 4.0)  # delante de la puerta
+		for k in dueno_estado:
+			s.set(k, dueno_estado[k])
+		dueno = s
+		# Se da cuenta de lo que le has robado mientras no estaba
+		if robado_sin_saber > 0:
+			robado_sin_saber = 0
+			s.confianza = maxi(-100, s.confianza - 20)
+			s.decir("Someone's been rummaging in my chest... If I catch them...", 3.5)
+		return
+
+
+func _leer_dueno() -> Dictionary:
+	if not is_instance_valid(dueno):
+		return dueno_estado
+	return {"confianza": dueno.confianza, "enfadado": dueno.enfadado, "ayudado": dueno.ayudado}
+
+
+## El tiempo pasa: el dueño construye (si está y es de día) y cada mañana mete algo en el baúl.
+func _paso_el_tiempo(minutos: float) -> void:
+	if muerto:
+		return
+	if mundo.reloj.dia != dia_relleno and mundo.reloj.hora() > 8.0:
+		dia_relleno = mundo.reloj.dia
+		var rnd := RandomNumberGenerator.new()
+		rnd.randomize()
+		for i in 2:
+			var letra: String = PROVISIONES[rnd.randi() % PROVISIONES.size()]
+			baul[letra] = mini(baul.get(letra, 0) + rnd.randi_range(1, 2), 8)
+	if hechas >= PLANOS[estilo].size() or not is_instance_valid(dueno) or dueno.aliado:
+		return
+	if mundo.reloj.fase() == "Noche" or not dueno.trabajo.is_empty():
+		return
+	_minutos += minutos
+	if _minutos < MINUTOS_POR_PIEZA:
+		return
+	_minutos = 0.0
+	var i := hechas
+	var d: Array = PLANOS[estilo][i]
+	var c: Vector2i = centro + d[1]
+	# Se pone a trabajar por fuera de la caseta (las piezas de dentro, desde la puerta)
+	var sitio := Vector3(c.x + 0.5, 0, c.y + 1.5)
+	if absi(d[1].x) <= 2 and d[1].y <= 1:
+		sitio = Vector3(c.x + 0.5, 0, centro.y + 2.7)
+	dueno.encargar_obra(sitio, 6.0, func():
+		if hechas == i:
+			hechas += 1
+			_poner_pieza(i)
+			if hechas >= PLANOS[estilo].size() and is_instance_valid(dueno):
+				dueno.decir("Finally! My shelter is finished.", 3.0))
+
+
+# ---------------------------------------------------------------- guardar
+
+func datos_guardar() -> Dictionary:
+	return {"hechas": hechas, "baul": baul, "dia_relleno": dia_relleno, "robado": robado_sin_saber,
+		"dueno": _leer_dueno(), "muerto": muerto}
+
+
+func cargar(d: Dictionary) -> void:
+	hechas = d.get("hechas", hechas)
+	baul = d.get("baul", baul)
+	dia_relleno = d.get("dia_relleno", 0)
+	robado_sin_saber = d.get("robado", 0)
+	dueno_estado = d.get("dueno", {})
+	muerto = d.get("muerto", false)
+	levantar()

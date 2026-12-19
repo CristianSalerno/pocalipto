@@ -7,7 +7,7 @@ extends Control
 
 const Estilo = preload("res://scripts/menus/estilo_menu.gd")
 const ESCENA_JUEGO := "res://escenas/mundo_3d.tscn"
-const VERSION := "versión 0.1 · prototipo"
+const VERSION := "version 0.1 · prototype"
 
 var fondo: Control
 var columna_botones: VBoxContainer
@@ -19,11 +19,14 @@ var velo: ColorRect  # fundido a negro al empezar la partida
 var tiempo := 0.0
 var estrellas := []  # [posición (0..1), tamaño, fase del parpadeo]
 var empezando := false
+var _esperando: Label = null  # "Connecting to the host..." mientras se entra en una partida online
 
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	get_tree().paused = false
+	if Red.activa():
+		Red.salir()  # al volver al menú se acaba la partida online
 
 	# Estrellas en sitios al azar (siempre los mismos)
 	var azar := RandomNumberGenerator.new()
@@ -53,8 +56,9 @@ func _ready() -> void:
 	titulo.add_theme_constant_override("shadow_offset_x", 4)
 	titulo.add_theme_constant_override("shadow_offset_y", 4)
 	titulo.add_theme_color_override("font_shadow_color", Color(0.45, 0.08, 0.03, 0.9))
+	titulo.add_theme_font_override("font", Estilo.FUENTE_LOGO)  # el logo, en Bungee
 	columna.add_child(titulo)
-	columna.add_child(Estilo.etiqueta("Sobrevive una noche más.", 22, Estilo.COLOR_TEXTO_APAGADO))
+	columna.add_child(Estilo.etiqueta("Survive one more night.", 22, Estilo.COLOR_TEXTO_APAGADO))
 	var hueco := Control.new()
 	hueco.custom_minimum_size.y = 50
 	columna.add_child(hueco)
@@ -66,13 +70,14 @@ func _ready() -> void:
 	# "Continuar partida" solo aparece si hay una partida guardada
 	var Partida = load("res://scripts/partida.gd")
 	if Partida.existe():
-		boton_continuar = _anadir_boton("Continuar partida   (%s)" % Partida.resumen(), _continuar_partida)
-	boton_nueva = _anadir_boton("Nueva partida", _nueva_partida)
-	_anadir_boton("Opciones", _abrir_opciones)
-	_anadir_boton("Créditos", _abrir_creditos)
-	_anadir_boton("Salir", _salir)
+		boton_continuar = _anadir_boton("Continue   (%s)" % Partida.resumen(), _continuar_partida)
+	boton_nueva = _anadir_boton("New game", _nueva_partida)
+	_anadir_boton("Play online", _abrir_online)
+	_anadir_boton("Options", _abrir_opciones)
+	_anadir_boton("Credits", _abrir_creditos)
+	_anadir_boton("Quit", _salir)
 
-	var ayuda := Estilo.etiqueta("Flechas / W S: elegir    ·    Intro / Espacio / E: aceptar", 15, Estilo.COLOR_TEXTO_APAGADO)
+	var ayuda := Estilo.etiqueta("Arrows / W S: select    ·    Enter / Space / E: accept", 15, Estilo.COLOR_TEXTO_APAGADO)
 	ayuda.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	ayuda.offset_left = 90
 	ayuda.offset_top = -46
@@ -114,14 +119,119 @@ func _process(delta: float) -> void:
 
 func _continuar_partida() -> void:
 	Ajustes.cargar_partida = true
-	_nueva_partida("Cargando tu partida...")
+	# El personaje de esa partida (las guardadas antes de poder crearlo: Guido)
+	Ajustes.personaje = load("res://scripts/partida.gd").cargar().get("personaje", {})
+	_empezar_partida("Loading your game...")
 
 
-func _nueva_partida(texto := "Inventando un barrio nuevo...") -> void:
+## "New game": primero se crea el personaje (scripts/menus/crear_personaje.gd).
+func _nueva_partida() -> void:
+	if empezando or ventana != null:
+		return
+	boton_anterior = get_viewport().gui_get_focus_owner()
+	Ajustes.cargar_partida = false
+	_abrir_creador(func(): _empezar_partida())
+
+
+## Abre "Create your survivor" y, al pulsar Start, guarda lo elegido y llama a "despues".
+func _abrir_creador(despues: Callable) -> void:
+	ventana = Control.new()
+	ventana.set_script(load("res://scripts/menus/crear_personaje.gd"))
+	ventana.elegido.connect(func(eleccion: Dictionary):
+		Ajustes.personaje = eleccion
+		Ajustes.guardar()
+		ventana.queue_free()
+		ventana = null
+		despues.call())
+	ventana.cancelado.connect(func():
+		ventana.queue_free()
+		_al_cerrar_ventana())
+	add_child(ventana)
+
+
+# ---------------------------------------------------------------- online (scripts/red.gd)
+
+func _abrir_online(aviso := "") -> void:
+	if empezando or ventana != null:
+		return
+	if boton_anterior == null or not is_instance_valid(boton_anterior):
+		boton_anterior = get_viewport().gui_get_focus_owner()
+	ventana = Control.new()
+	ventana.set_script(load("res://scripts/menus/ventana_online.gd"))
+	ventana.cerrada.connect(_al_cerrar_ventana)
+	ventana.anfitrion.connect(_montar_online)
+	ventana.unirse.connect(_unirse_online)
+	add_child(ventana)
+	if aviso != "":
+		ventana.mostrar_aviso(aviso)
+
+
+## Tú montas la partida: tu personaje (nuevo o el de la guardada), abrir la conexión y a jugar.
+func _montar_online(cargar: bool) -> void:
+	ventana.queue_free()
+	ventana = null
+	var montar := func():
+		var error := Red.crear()
+		if error != "":
+			_abrir_online(error)
+			return
+		_empezar_partida("Loading your game..." if cargar else "Inventing a new neighbourhood...")
+	Ajustes.cargar_partida = cargar
+	if cargar:
+		Ajustes.personaje = load("res://scripts/partida.gd").cargar().get("personaje", {})
+		montar.call()
+	else:
+		_abrir_creador(montar)
+
+
+## Entras en la partida de otro: tu personaje, conectar con el código y esperar a que te deje entrar.
+func _unirse_online(codigo: String) -> void:
+	ventana.queue_free()
+	ventana = null
+	Ajustes.cargar_partida = false
+	_abrir_creador(func():
+		var error := Red.unirse(codigo)
+		if error != "":
+			_abrir_online(error)
+			return
+		_esperando = Estilo.etiqueta("Connecting to the host...", 22)
+		_esperando.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		_esperando.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		add_child(_esperando)
+		empezando = true  # nada de tocar botones mientras tanto
+		Red.conectado.connect(_al_conectar_online, CONNECT_ONE_SHOT)
+		Red.fallo.connect(_al_fallar_online, CONNECT_ONE_SHOT))
+
+
+func _fin_espera() -> void:
+	if Red.conectado.is_connected(_al_conectar_online):
+		Red.conectado.disconnect(_al_conectar_online)
+	if Red.fallo.is_connected(_al_fallar_online):
+		Red.fallo.disconnect(_al_fallar_online)
+	if _esperando:
+		_esperando.queue_free()
+		_esperando = null
+	empezando = false
+
+
+func _al_conectar_online() -> void:
+	_fin_espera()
+	_empezar_partida("Joining the game...")
+
+
+func _al_fallar_online(motivo: String) -> void:
+	_fin_espera()
+	_abrir_online(motivo)
+
+
+func _empezar_partida(texto := "Inventing a new neighbourhood...") -> void:
 	if empezando:
 		return
 	empezando = true
-	var cargando := Estilo.etiqueta(texto, 24)
+	# Pantalla de carga, con la fuente de 8 bits (Press Start 2P)
+	var cargando := Estilo.etiqueta("LOADING...\n\n" + texto, 18)
+	cargando.add_theme_font_override("font", Estilo.FUENTE_CARGA)
+	cargando.add_theme_constant_override("line_spacing", 10)
 	cargando.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	cargando.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	cargando.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -153,22 +263,22 @@ func _abrir_creditos() -> void:
 	oscuro.color = Color(0, 0, 0, 0.5)
 	oscuro.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ventana.add_child(oscuro)
-	var partes := Estilo.panel_centrado("CRÉDITOS")
+	var partes := Estilo.panel_centrado("CREDITS")
 	ventana.add_child(partes[0])
 	var columna: VBoxContainer = partes[1]
 	var lineas := [
-		["Una idea de", 16, true], ["Conie", 24, false], ["", 6, false],
-		["Programación", 16, true], ["Conie y Claude", 22, false], ["", 6, false],
-		["Gráficos y texturas", 16, true], ["Provisionales, hechos para Pocalipto", 20, false], ["", 6, false],
-		["Hecho con", 16, true], ["Godot Engine y física Jolt (licencia MIT)", 20, false], ["", 6, false],
-		["Fuente", 16, true], ["Chakra Petch · The Chakra Petch Project Authors (licencia OFL)", 18, false], ["", 6, false],
-		["Gracias por jugar.", 18, true],
+		["An idea by", 16, true], ["Conie", 24, false], ["", 6, false],
+		["Programming", 16, true], ["Conie and Claude", 22, false], ["", 6, false],
+		["Graphics and textures", 16, true], ["Placeholder, made for Pocalipto", 20, false], ["", 6, false],
+		["Made with", 16, true], ["Godot Engine and Jolt physics (MIT licence)", 20, false], ["", 6, false],
+		["Fonts", 16, true], ["Bungee, Russo One, VT323, Press Start 2P · Google Fonts (OFL licence)", 18, false], ["", 6, false],
+		["Thanks for playing.", 18, true],
 	]
 	for l in lineas:
 		var e := Estilo.etiqueta(l[0], l[1], Estilo.COLOR_TEXTO_APAGADO if l[2] else Estilo.COLOR_TEXTO)
 		e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		columna.add_child(e)
-	var volver := Estilo.boton("Volver", 200)
+	var volver := Estilo.boton("Back", 200)
 	volver.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var fila := CenterContainer.new()
 	fila.add_child(volver)

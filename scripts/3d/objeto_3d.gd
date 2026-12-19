@@ -39,7 +39,7 @@ func _process(delta: float) -> void:
 
 
 func texto_accion() -> String:
-	var texto: String = "recoger " + datos.get("nombre", "?")
+	var texto: String = "pick up " + datos.get("nombre", "?")
 	if cantidad > 1:
 		texto += " x%d" % cantidad
 	return texto
@@ -47,5 +47,6 @@ func texto_accion() -> String:
 
 func usar(principal) -> void:
 	cantidad -= principal.recoger(tipo, cantidad)
+	Red.objeto_cambiado(tipo, global_position, cantidad)  # (online) que los demás lo vean
 	if cantidad <= 0:
 		queue_free()

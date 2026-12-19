@@ -96,10 +96,11 @@ func marcar_registrado() -> void:
 
 
 func texto_accion() -> String:
-	return "registrar " + datos.get("nombre", "mueble").to_lower()
+	return "search " + datos.get("nombre", "mueble").to_lower()
 
 
 func usar(principal) -> void:
+	Red.mueble_registrado(clave())  # (online) ya registrado para todos
 	registrado = true
 	remove_from_group("interactuables")
 	_abrir()
@@ -116,11 +117,11 @@ func usar(principal) -> void:
 			encontrado.append("%s x%d" % [principal.OBJETOS[entrada[0]]["nombre"], cantidad])
 
 	if encontrado.is_empty():
-		principal.mostrar_mensaje("No hay nada útil", 2.0)
+		principal.mostrar_mensaje("Nothing useful", 2.0)
 	elif sobra:
-		principal.mostrar_mensaje("Encontraste: %s (no te cabe todo: lo dejas en el suelo)" % ", ".join(encontrado), 3.0)
+		principal.mostrar_mensaje("You found: %s (not everything fits: you leave it on the ground)" % ", ".join(encontrado), 3.0)
 	else:
-		principal.mostrar_mensaje("Encontraste: " + ", ".join(encontrado), 2.5)
+		principal.mostrar_mensaje("You found: " + ", ".join(encontrado), 2.5)
 
 
 ## Abre las puertas del armario o saca el cajón, con una pequeña animación.

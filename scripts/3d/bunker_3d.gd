@@ -56,19 +56,19 @@ func esta_excavada(c: Vector2i) -> bool:
 ## ¿Se puede cavar ahí? Devuelve "" si sí, o el motivo.
 func motivo_no_cavar(c: Vector2i) -> String:
 	if excavadas.has(c):
-		return "Esto ya está cavado"
+		return "This is already dug"
 	var junto := false
 	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		if excavadas.has(c + d):
 			junto = true
 	if not junto:
-		return "Solo se puede cavar al lado de lo que ya está cavado"
+		return "You can only dig next to what's already dug"
 	var cerca := false
 	for e in entradas:
 		if is_instance_valid(e) and absi(e.casilla.x - c.x) <= MAX_DISTANCIA and absi(e.casilla.y - c.y) <= MAX_DISTANCIA:
 			cerca = true
 	if not cerca:
-		return "Demasiado lejos de la entrada (como mucho %d m)" % MAX_DISTANCIA
+		return "Too far from the entrance (%d m at most)" % MAX_DISTANCIA
 	return ""
 
 
@@ -139,7 +139,7 @@ func bajar(escotilla: Node3D) -> void:
 	j.global_position = Vector3(escotilla.casilla.x + 0.5, PROFUNDIDAD, escotilla.casilla.y + 1.3)
 	j.velocity = Vector3.ZERO
 	mundo._colocar_camara(10.0)
-	mundo.mostrar_mensaje("Bajas al búnker  ·  E en la escalera: subir  ·  B: cavar y construir", 3.0)
+	mundo.mostrar_mensaje("You go down to the bunker  ·  E at the ladder: go up  ·  B: dig and build", 3.0)
 
 
 ## Subir por la escalera de una trampilla.
@@ -155,7 +155,7 @@ func subir(escotilla: Node3D) -> void:
 	j.global_position = sitio
 	j.velocity = Vector3.ZERO
 	mundo._colocar_camara(10.0)
-	mundo.mostrar_mensaje("Sales a la superficie", 1.5)
+	mundo.mostrar_mensaje("You come up to the surface", 1.5)
 
 
 func _process(_delta: float) -> void:

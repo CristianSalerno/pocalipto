@@ -49,4 +49,4 @@ static func resumen() -> String:
 	if d.is_empty():
 		return ""
 	var minutos: int = int(d.get("minutos", 0))
-	return "Día %d · %02d:%02d" % [int(d.get("dia", 1)), floori(minutos / 60.0), minutos % 60]
+	return "Day %d · %02d:%02d" % [int(d.get("dia", 1)), floori(minutos / 60.0), minutos % 60]

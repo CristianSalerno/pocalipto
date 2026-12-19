@@ -9,36 +9,41 @@ extends RefCounted
 ##   peso:   kilos que pesa cada unidad (la mochila aguanta 25 kg)
 ##   pila:   cuántas unidades caben en un mismo hueco de la mochila
 ##   consumir (opcional): qué barras sube al comerlo o beberlo, y cuánto (de 0 a 100)
-##   verbo (opcional):    palabra que se ve en el inventario ("Comer", "Beber"...)
+##   verbo (opcional):    palabra que se ve en el inventario ("Eat", "Drink"...)
 
 const OBJETOS := {
-	"m": {"nombre": "Madera", "color": Color(0.55, 0.35, 0.15), "icono": "res://assets/objetos/madera.png",
+	"m": {"nombre": "Wood", "color": Color(0.55, 0.35, 0.15), "icono": "res://assets/objetos/madera.png",
 		"peso": 1.5, "pila": 10},
-	"c": {"nombre": "Clavos", "color": Color(0.7, 0.7, 0.75), "icono": "res://assets/objetos/clavos.png",
+	"c": {"nombre": "Nails", "color": Color(0.7, 0.7, 0.75), "icono": "res://assets/objetos/clavos.png",
 		"peso": 0.02, "pila": 50},
-	"l": {"nombre": "Lata de comida", "color": Color(0.85, 0.25, 0.2), "icono": "res://assets/objetos/lata.png",
+	"l": {"nombre": "Can of food", "color": Color(0.85, 0.25, 0.2), "icono": "res://assets/objetos/lata.png",
 		"peso": 0.4, "pila": 5,
-		"consumir": {"hambre": 35.0}, "verbo": "Comer"},
-	"a": {"nombre": "Agua", "color": Color(0.3, 0.6, 0.95), "icono": "res://assets/objetos/agua.png",
+		"consumir": {"hambre": 35.0}, "verbo": "Eat"},
+	"a": {"nombre": "Water", "color": Color(0.3, 0.6, 0.95), "icono": "res://assets/objetos/agua.png",
 		"peso": 1.0, "pila": 5,
-		"consumir": {"sed": 40.0}, "verbo": "Beber"},
-	"t": {"nombre": "Trapo", "color": Color(0.85, 0.8, 0.7), "icono": "res://assets/objetos/trapo.png",
+		"consumir": {"sed": 40.0}, "verbo": "Drink"},
+	"t": {"nombre": "Rag", "color": Color(0.85, 0.8, 0.7), "icono": "res://assets/objetos/trapo.png",
 		"peso": 0.1, "pila": 10},
-	"h": {"nombre": "Chatarra", "color": Color(0.55, 0.55, 0.6), "icono": "res://assets/objetos/chatarra.png",
+	"h": {"nombre": "Scrap", "color": Color(0.55, 0.55, 0.6), "icono": "res://assets/objetos/chatarra.png",
 		"peso": 1.0, "pila": 5},
-	"v": {"nombre": "Venda", "color": Color(0.95, 0.95, 0.95), "icono": "res://assets/objetos/venda.png",
+	"v": {"nombre": "Bandage", "color": Color(0.95, 0.95, 0.95), "icono": "res://assets/objetos/venda.png",
 		"peso": 0.05, "pila": 5,
-		"consumir": {"salud": 25.0}, "verbo": "Curarse"},
-	"k": {"nombre": "Botiquín", "color": Color(0.85, 0.2, 0.2), "icono": "res://assets/objetos/botiquin.png",
+		"consumir": {"salud": 25.0}, "verbo": "Heal"},
+	"k": {"nombre": "First aid kit", "color": Color(0.85, 0.2, 0.2), "icono": "res://assets/objetos/botiquin.png",
 		"peso": 0.5, "pila": 3,
-		"consumir": {"salud": 60.0}, "verbo": "Curarse"},
-	"p": {"nombre": "Pala", "color": Color(0.5, 0.45, 0.35), "icono": "res://assets/objetos/pala.png",
+		"consumir": {"salud": 60.0}, "verbo": "Heal"},
+	"p": {"nombre": "Shovel", "color": Color(0.5, 0.45, 0.35), "icono": "res://assets/objetos/pala.png",
 		"peso": 2.0, "pila": 1},
-	"e": {"nombre": "Cemento", "color": Color(0.77, 0.67, 0.5), "icono": "res://assets/objetos/cemento.png",
+	"e": {"nombre": "Cement", "color": Color(0.77, 0.67, 0.5), "icono": "res://assets/objetos/cemento.png",
 		"peso": 2.0, "pila": 10},  # sacos que se encuentran en la fábrica, la gasolinera y la granja
-	"b": {"nombre": "Bloque de hormigón", "color": Color(0.6, 0.6, 0.6), "icono": "res://assets/objetos/bloque.png",
+	"b": {"nombre": "Concrete block", "color": Color(0.6, 0.6, 0.6), "icono": "res://assets/objetos/bloque.png",
 		"peso": 0.08, "pila": 100},  # se hacen en la mesa de trabajo con cemento y agua
-	"r": {"nombre": "Pastillas antirradiación", "color": Color(0.9, 0.78, 0.2), "icono": "res://assets/objetos/pastillas.png",
+	"r": {"nombre": "Anti-radiation pills", "color": Color(0.9, 0.78, 0.2), "icono": "res://assets/objetos/pastillas.png",
 		"peso": 0.05, "pila": 10,
-		"consumir": {"radiacion": -40.0}, "verbo": "Tomar"},  # en la gasolinera, la granja y las zonas contaminadas
+		"consumir": {"radiacion": -40.0}, "verbo": "Take"},  # en la gasolinera, la granja y las zonas contaminadas
+	"s": {"nombre": "Seeds", "color": Color(0.75, 0.62, 0.35), "icono": "res://assets/objetos/semillas.png",
+		"peso": 0.02, "pila": 30},  # P4-01: se plantan en el huerto (en armarios, cajoneras y la granja)
+	"g": {"nombre": "Vegetables", "color": Color(0.85, 0.3, 0.2), "icono": "res://assets/objetos/verduras.png",
+		"peso": 0.3, "pila": 10,
+		"consumir": {"hambre": 20.0, "sed": 5.0}, "verbo": "Eat"},  # P4-01: se cosechan en el huerto
 }

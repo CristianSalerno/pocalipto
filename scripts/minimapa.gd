@@ -1,11 +1,11 @@
 extends Control
 ## MINIMAPA (arriba a la derecha): un círculo con el terreno de alrededor (unos 90 m),
-## dentro del aro oxidado de brújula (assets/hud/minimapa_marco.png). El norte siempre arriba.
+## con un aro fino y una N encima (estilo sencillo). El norte siempre arriba.
 ## Se ven las paredes y calles del barrio, el bosque, los lagos, las carreteras, los coches,
 ## los sitios descubiertos y los infectados que tienes cerca (puntos rojos). Tú eres la flecha.
 ## El dibujo del terreno se hace poco a poco (unas filas por fotograma) para no dar tirones.
 
-const LADO := 196.0  # tamaño en pantalla
+const LADO := 160.0  # tamaño en pantalla
 const METROS := 90.0  # lo que se ve de lado a lado
 const PIXELES := 128  # resolución del terreno pintado (cubre 2 × METROS)
 const VE_INFECTADOS := 45.0  # metros
@@ -46,12 +46,12 @@ void fragment() {
 	if (r > 0.5) discard;
 	vec2 uv = desplaza + d * zoom;
 	vec3 c = texture(TEXTURE, uv).rgb;
-	c *= 1.0 - smoothstep(0.32, 0.5, r) * 0.45;  // más oscuro hacia el borde
-	COLOR = vec4(c, 1.0);
+	c *= 1.0 - smoothstep(0.38, 0.5, r) * 0.25;  // un poco más oscuro hacia el borde
+	COLOR = vec4(c, 0.92);
 }
 """
 	dibujo.material = circulo
-	var radio := LADO * 0.5 * 0.70
+	var radio := LADO * 0.5 - 2.0
 	dibujo.position = Vector2(LADO / 2.0 - radio, LADO / 2.0 - radio)
 	dibujo.size = Vector2(radio, radio) * 2.0
 	add_child(dibujo)
@@ -61,13 +61,15 @@ void fragment() {
 	capa.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	capa.draw.connect(_dibujar_capa)
 	add_child(capa)
-	var marco := TextureRect.new()
-	marco.texture = load("res://assets/hud/minimapa_marco.png")
-	marco.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	marco.stretch_mode = TextureRect.STRETCH_SCALE
-	marco.size = Vector2(LADO, LADO)
-	marco.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(marco)
+	var aro := Control.new()  # aro fino y la N del norte
+	aro.size = Vector2(LADO, LADO)
+	aro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	aro.draw.connect(func():
+		var c := Vector2(LADO, LADO) / 2.0
+		aro.draw_arc(c, LADO / 2.0 - 1.5, 0.0, TAU, 96, Color(1, 1, 1, 0.55), 2.0, true)
+		aro.draw_circle(c + Vector2(0, -LADO / 2.0 + 1.5), 9.0, Color(0.08, 0.08, 0.09, 0.85))
+		aro.draw_string(get_theme_default_font(), c + Vector2(-4.5, -LADO / 2.0 + 6.0), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.9)))
+	add_child(aro)
 
 
 func _process(_delta: float) -> void:
@@ -158,6 +160,28 @@ func _dibujar_capa() -> void:
 		var m := _a_capa(l.global_position)
 		if _dentro(m):
 			capa.draw_circle(m, 4, Color(0.95, 0.8, 0.3))
+	# Territorios de los grupos rivales que ya conoces (PS-04): el borde, en su color
+	for t in get_tree().get_nodes_in_group("territorios"):
+		if t.derrotado or not ("territorio_" + t.id) in mundo.vinetas_vistas:
+			continue
+		var color: Color = t.datos["panuelo"]
+		color.a = 0.85
+		var anterior := Vector2.INF
+		for i in 73:
+			var a := i * TAU / 72.0
+			var m := _a_capa(t.global_position + Vector3(cos(a), 0, sin(a)) * t.radio)
+			if _dentro(m) and anterior != Vector2.INF and _dentro(anterior):
+				capa.draw_line(anterior, m, color, 2.0)
+			anterior = m
+		var centro := _a_capa(t.global_position)
+		if _dentro(centro):
+			capa.draw_circle(centro, 5, Color(0.05, 0.05, 0.05))
+			capa.draw_circle(centro, 4, t.datos["panuelo"])
+	for r in get_tree().get_nodes_in_group("refugios"):  # P3-51: refugios de supervivientes que conoces
+		var m := _a_capa(r.global_position)
+		if _dentro(m) and ("refugio_" + r.dueno_nombre) in mundo.vinetas_vistas:
+			capa.draw_rect(Rect2(m - Vector2(4, 4), Vector2(8, 8)), Color(0.1, 0.07, 0.04))
+			capa.draw_rect(Rect2(m - Vector2(3, 3), Vector2(6, 6)), Color(0.45, 0.85, 0.45))
 	for z in get_tree().get_nodes_in_group("zonas_radiactivas"):
 		var m := _a_capa(z.global_position)
 		if _dentro(m):
@@ -177,7 +201,7 @@ func _dibujar_capa() -> void:
 			var m := _a_capa(e.global_position)
 			if _dentro(m):
 				capa.draw_circle(m, 3.2, Color(0.1, 0, 0))
-				capa.draw_circle(m, 2.4, Color(0.95, 0.2, 0.15))
+				capa.draw_circle(m, 2.4, Color(1.0, 0.6, 0.1) if e.is_in_group("rivales") else Color(0.95, 0.2, 0.15))  # naranja: rivales
 	# Tú: flecha que gira con lo que miras
 	var c := capa.size / 2.0
 	var ang: float = -mundo.jugador.mirando

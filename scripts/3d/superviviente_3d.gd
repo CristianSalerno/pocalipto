@@ -14,9 +14,20 @@ extends CharacterBody3D
 ##   - "vigilar": se queda en un sitio (tu base) y lo defiende. Si tú estás lejos, te avisa.
 ##   - "esperar": vas en coche, en bici o en el búnker; te espera donde está.
 ##   Los infectados que tiene pegados le hacen daño; si está muy herido se aparta, y puede morir.
+## LA BASE (PS-05): un aliado que vigila tu base la usa como su casa:
+##   - Almacén: cada mañana coge 1 lata y 1 agua de la caja de almacén (si no hay, pasa hambre y se
+##     fía menos de ti) y deja lo que ha encontrado por ahí (madera, clavos, trapos...).
+##   - Camas: de noche se acuesta en una cama de campaña libre de la base y se cura. Si vienen
+##     infectados, se levanta a pelear. Sin cama, pasa la noche de guardia.
+##   - Defensas: al anochecer cierra las puertas de la base y enciende las lámparas de obra; de día
+##     arregla lo que esté roto y pone trampas de pinchos alrededor.
 ## La conversación está en scripts/3d/conversacion.gd y sus textos en datos/supervivientes.gd.
 ## Si no es tu aliado, no ataca a nadie y los infectados no van a por él.
-## Usa el mismo modelo que el protagonista, con otra ropa y otra cara.
+## Tiene el mismo estilo de caricatura que el protagonista (scripts/3d/guido_caricatura.gd), con su
+## propia ropa, pelo y cara: si es mujer, es mujer, y si es hombre, es hombre ("aspecto" en
+## datos/supervivientes.gd). Se anima por código (andar, correr, agacharse, golpear).
+## Algunos viven en su propio REFUGIO (scripts/3d/refugio_3d.gd): lo van construyendo ellos
+## mismos y guardan sus provisiones en un baúl... que se les puede robar.
 
 const VELOCIDAD_PASEO := 1.3
 const VELOCIDAD_HUIDA := 4.2
@@ -39,10 +50,13 @@ const ALCANCE_GOLPE := 1.6
 const DANO_MORDISCO := 7.0  # lo que le quita cada golpe de un infectado pegado a él
 const SALUD_HUIR := 25.0  # con menos salud, se aparta de los infectados
 const RECUPERA_POR_SEGUNDO := 1.5  # se cura solo si no hay infectados cerca
+## BASE (PS-05)
+const RADIO_BASE := 20.0  # el almacén, las camas, las puertas y las lámparas que cuentan como "su base"
+const APORTES := [["m", 1, 3], ["c", 2, 5], ["t", 1, 2], ["h", 1, 2], ["m", 1, 2], ["l", 1, 1], ["a", 1, 1]]  # [letra, mínimo, máximo]
 
 var mundo: Node
 var jugador: Node3D
-var nombre := "Superviviente"
+var nombre := "Survivor"
 var ropa := Color(0.5, 0.3, 0.3)
 var pantalon := Color(0.3, 0.3, 0.35)
 var sin_gafas := true
@@ -51,8 +65,8 @@ var frases: Array = []
 var caracter := "amable"  # "amable", "desconfiado" u "hostil"
 var presentacion := "..."
 var pide := "a"  # letra del objeto que necesita (ver datos/objetos.gd)
-var pide_frase := "Me vendría bien un poco de agua."
-var gracias := "Gracias."
+var pide_frase := "I could use some water."
+var gracias := "Thanks."
 var regalo := {}  # lo que te da si le ayudas: {"tipo": letra, "cuantos": n}
 var confianza := 0  # de -100 a 100: cuánto se fía de ti
 var ayudado := false
@@ -80,6 +94,33 @@ var espera_ruta := 0.0
 var frase_siguiente := 0
 var modelo: Node3D
 var animacion: AnimationPlayer
+var aspecto := {}  # sexo, peinado, barba, gafas, colores... (datos/supervivientes.gd)
+var sexo := "hombre"
+var rig := {}  # las articulaciones del muñeco (cadera, muslos, rodillas, hombros, codos...)
+var refugio: Node3D = null  # su refugio, si tiene (scripts/3d/refugio_3d.gd)
+var _fase := 0.0
+var radio_paseo := RADIO_PASEO  # los que tienen refugio no se alejan mucho de él
+var trabajo := {}  # obra que está haciendo: {"pos", "segundos", "al_acabar", "hecho"} (ver encargar_obra)
+var _espera_martillo := 0.0
+var furia := 0.0  # segundos que le quedan persiguiéndote (te ha pillado robando)
+var _espera_obras := 10.0  # aliado vigilando: cada cuánto mira si hay algo que arreglar o construir
+var obras_hoy := 0
+var _dia_obras := -1
+var _golpe := 0.0
+# Más vivos (P3-56): te miran, saludan, gesticulan al hablar, se alegran, se asustan...
+var _saludo := 0.0  # segundos que le quedan saludando con la mano
+var _alegria := 0.0  # segundos que le quedan dando saltitos de alegría
+var _susto := 0.0  # segundos que le quedan con las manos en alto
+var _lejos_antes := true  # estabas lejos (para saludarte cuando llegas)
+var _giro_cabeza := 0.0
+var burbuja: Label3D  # bocadillo con lo que dice, encima de la cabeza
+var _tiempo_burbuja := 0.0
+var cama: Node3D = null  # la cama de la base donde duerme (PS-05)
+var _dia_base := -1  # último día en que comió del almacén y dejó cosas
+var _espera_noche := 3.0  # cada cuánto mira si hay puertas que cerrar o lámparas que encender
+var _avisado_sin_almacen := false
+var _ya_esta_noche := []  # puertas y lámparas que ya ha cerrado o encendido esta noche (solo una vez)
+var _agachado := 0.0
 var etiqueta: Label3D
 
 
@@ -111,49 +152,37 @@ func _ready() -> void:
 	etiqueta.no_depth_test = true
 	etiqueta.visible = false
 	add_child(etiqueta)
+	burbuja = Label3D.new()
+	burbuja.position.y = 2.55
+	burbuja.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	burbuja.font_size = 34
+	burbuja.outline_size = 12
+	burbuja.pixel_size = 0.004
+	burbuja.width = 520
+	burbuja.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	burbuja.modulate = Color(1, 1, 0.92)
+	burbuja.no_depth_test = true
+	burbuja.visible = false
+	add_child(burbuja)
 
 
 func _crear_modelo() -> void:
 	modelo = Node3D.new()
 	add_child(modelo)
-	if not ResourceLoader.exists(MODELO):
-		return
-	var pj: Node3D = load(MODELO).instantiate()
-	pj.rotation.y = PI  # el modelo mira hacia +Z y el juego hacia -Z
-	modelo.add_child(pj)
-	# Otra ropa: cada superviviente tiene sus propios materiales (si no, cambiaría también los tuyos)
-	var cosas_del_protagonista := ["Dibujo", "Montura", "Montura_001", "Puente", "Patilla", "Patilla_001", "Lateral", "Lateral_001", "Esfera"]
-	for n in pj.find_children("*", "MeshInstance3D", true, false):
-		var mi := n as MeshInstance3D
-		mi.layers = 2
-		mi.extra_cull_margin = 1.0
-		if str(mi.name) in cosas_del_protagonista and (sin_gafas or str(mi.name) == "Dibujo"):
-			mi.visible = false
-			continue
-		for i in mi.mesh.get_surface_count():
-			var m := mi.mesh.surface_get_material(i) as BaseMaterial3D
-			if m == null:
-				continue
-			if m.resource_name in ["Piel", "Camiseta", "Pantalon", "PantalonLiso", "Cristal"]:
-				m = m.duplicate()
-				if m.resource_name in ["Piel", "Camiseta", "Pantalon"]:
-					m.vertex_color_use_as_albedo = true
-					m.vertex_color_is_srgb = false
-				if m.resource_name == "Camiseta":
-					m.albedo_color = ropa
-				elif m.resource_name in ["Pantalon", "PantalonLiso"]:
-					m.albedo_color = pantalon
-				elif m.resource_name == "Cristal":
-					m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-					m.albedo_color.a = 0.15
-				mi.set_surface_override_material(i, m)
-	var reproductores := pj.find_children("*", "AnimationPlayer", true, false)
-	if not reproductores.is_empty():
-		animacion = reproductores[0]
-		for nombre_anim in ["Andar", "Correr", "Quieto"]:
-			if animacion.has_animation(nombre_anim):
-				animacion.get_animation(nombre_anim).loop_mode = Animation.LOOP_LINEAR
-		animacion.play("Quieto")
+	rig = load("res://scripts/3d/guido_caricatura.gd").new().construir(modelo, 2, aspecto_completo())
+
+
+## Cómo es (para hacer su muñeco aquí y su retrato en la ventana de conversación).
+func aspecto_completo() -> Dictionary:
+	var asp := aspecto.duplicate()
+	asp["sexo"] = sexo
+	if not asp.has("camiseta"):
+		asp["camiseta"] = ropa
+	if not asp.has("pantalon"):
+		asp["pantalon"] = pantalon
+	if not asp.has("gafas"):
+		asp["gafas"] = not sin_gafas
+	return asp
 
 
 ## Busca sus textos de conversación en datos/supervivientes.gd (por su nombre).
@@ -168,24 +197,29 @@ func _leer_datos() -> void:
 		pide_frase = p.get("pide_frase", pide_frase)
 		gracias = p.get("gracias", gracias)
 		regalo = p.get("regalo", regalo)
+		sexo = p.get("sexo", sexo)
+		aspecto = p.get("aspecto", aspecto)
 	confianza = load("res://scripts/3d/conversacion.gd").CONFIANZA_INICIAL.get(caracter, 0)
 	conversacion = load("res://scripts/3d/conversacion.gd").new(self, mundo)
 
 
 func texto_accion() -> String:
-	return "hablar con " + nombre + (" (va contigo)" if aliado else "")
+	return "talk to " + nombre + (" (with you)" if aliado else "")
 
 
 ## Hablar (E): abre la ventana de conversación con opciones (PS-02).
 func usar(principal) -> void:
 	if enfadado:
-		var frase := "Aléjate de mí." if caracter != "hostil" else "No tengo nada que hablar contigo."
+		var frase := "Stay away from me." if caracter != "hostil" else "I've got nothing to say to you."
 		decir(frase, 2.5)
 		if caracter != "hostil":
 			huir_de_ti()
 		return
 	if estado == "huir":
 		return
+	if estado == "dormir":
+		_levantarse()
+		decir("Huh? What's going on? ...Oh, it's you.", 2.0)
 	estado = "hablando"
 	ruta.clear()
 	var ventana: CanvasLayer = load("res://scripts/ventana_dialogo.gd").new()
@@ -197,6 +231,41 @@ func usar(principal) -> void:
 func decir(frase: String, segundos := 3.0) -> void:
 	if mundo:
 		mundo.mostrar_mensaje(nombre.to_upper() + ": «" + frase + "»", segundos)
+	if burbuja:
+		burbuja.text = frase
+		burbuja.visible = true
+		_tiempo_burbuja = segundos
+
+
+## Le has dado algo o se viene contigo: unos saltitos de alegría.
+func alegrarse() -> void:
+	_alegria = 1.2
+
+
+## Le has amenazado: levanta las manos.
+func asustarse() -> void:
+	_susto = 1.5
+
+
+## Cuando llegas cerca, te saluda (según lo que se fíe de ti).
+func _saludar_si_llegas(cerca_jugador: float) -> void:
+	if cerca_jugador > 9.0:
+		_lejos_antes = true
+		return
+	if not _lejos_antes or cerca_jugador > 6.0 or estado in ["huir", "hablando"]:
+		return
+	_lejos_antes = false
+	if enfadado:
+		decir(["Stay away from me.", "Don't come any closer."][randi() % 2], 2.0)
+		return
+	if confianza >= 40:
+		decir(["Hey! Over here!", "Good to see you!", "Hi there, friend!"][randi() % 3], 2.0)
+		_saludo = 1.6
+	elif confianza >= 0:
+		decir(["Hello...", "Oh. Hi.", "Who's there?"][randi() % 3], 2.0)
+		_saludo = 1.0
+	else:
+		decir(["What do you want?", "Keep your distance."][randi() % 2], 2.0)
 
 
 ## Se acaba la conversación: vuelve a lo suyo (se queda un momento mirándote).
@@ -223,8 +292,16 @@ func _physics_process(delta: float) -> void:
 	espera_ruta -= delta
 	var cerca_jugador := global_position.distance_to(jugador.global_position)
 	etiqueta.visible = cerca_jugador < 7.0
+	_saludar_si_llegas(cerca_jugador)
 	var infectado := _infectado_cerca()
 
+	if furia > 0.0 and not infectado:
+		_perseguir_ladron(delta)
+		return
+	if not trabajo.is_empty() and not infectado and estado not in ["hablando", "mirar", "huir"] and mundo.reloj.fase() != "Noche":
+		_moverse(_seguir_obra(delta), delta)
+		_animar(0.0)
+		return
 	if infectado:
 		if estado != "huir" or espera_ruta <= 0.0:
 			estado = "huir"
@@ -254,7 +331,7 @@ func _physics_process(delta: float) -> void:
 			pausa -= delta
 			if pausa <= 0.0:
 				estado = "pasear"
-				_ir_a(_sitio_libre_cerca(origen, RADIO_PASEO))
+				_ir_a(_sitio_libre_cerca(origen, radio_paseo))
 		"huir":
 			velocidad = VELOCIDAD_HUIDA
 		"mirar":
@@ -275,15 +352,139 @@ func _physics_process(delta: float) -> void:
 	_animar(velocidad)
 
 
+# ---------------------------------------------------------------- obras (construir y arreglar)
+
+## Le manda hacer una obra: va al sitio, da martillazos unos segundos y al acabar llama a "al_acabar".
+func encargar_obra(pos: Vector3, segundos: float, al_acabar: Callable) -> void:
+	trabajo = {"pos": pos, "segundos": segundos, "al_acabar": al_acabar, "hecho": 0.0}
+	_ir_a(pos)
+
+
+func _seguir_obra(delta: float) -> float:
+	var pos: Vector3 = trabajo["pos"]
+	if _plano(global_position).distance_to(_plano(pos)) > 1.4:
+		estado = "a_la_obra"
+		if ruta.is_empty() or espera_ruta <= 0.0:
+			_ir_a(pos)
+			espera_ruta = 2.0
+		return VELOCIDAD_PASEO * 1.6
+	ruta.clear()
+	estado = "construyendo"
+	_mirar_hacia(pos - global_position, delta, 6.0)
+	trabajo["hecho"] += delta
+	_espera_martillo -= delta
+	if _espera_martillo <= 0.0:
+		_espera_martillo = 0.6
+		_animar_golpe()
+		load("res://scripts/3d/construccion_3d.gd").astillas(mundo, pos + Vector3(0, 0.6, 0))
+	if trabajo["hecho"] >= trabajo["segundos"]:
+		var acabar: Callable = trabajo["al_acabar"]
+		trabajo = {}
+		estado = "rebuscar" if not aliado else "vigilar"
+		pausa = 2.0
+		if acabar.is_valid():
+			acabar.call()
+	return 0.0
+
+
+## Aliado que vigila tu base: arregla lo que esté roto y pone trampas de pinchos alrededor
+## (unas pocas al día, con lo que va encontrando: no gasta tus materiales).
+func _buscar_obras_de_aliado() -> void:
+	if not trabajo.is_empty():
+		return
+	if _dia_obras != mundo.reloj.dia:
+		_dia_obras = mundo.reloj.dia
+		obras_hoy = 0
+	# 1) Lo que esté dañado cerca
+	for p in get_tree().get_nodes_in_group("construcciones"):
+		if p.is_queued_for_deletion() or p.has_meta("refugio") or not p.danada():
+			continue
+		if _plano(p.global_position).distance_to(_plano(punto_guardia)) < 16.0 and absf(p.global_position.y - global_position.y) < 3.0:
+			var pieza: Node3D = p
+			encargar_obra(p.global_position + Vector3(0.0, 0, 0.9), 4.0, func():
+				if is_instance_valid(pieza):
+					pieza.reparar()
+					decir("Fixed: " + String(load("res://datos/construcciones.gd").PIEZAS[pieza.pieza]["nombre"]).to_lower() + ".", 2.0))
+			return
+	# 2) Pinchos alrededor (como mucho 4 al día)
+	if obras_hoy >= 4 or global_position.y < -1.0:
+		return
+	for intento in 12:
+		var a := randf() * TAU
+		var c := Vector2i(floori(punto_guardia.x + cos(a) * 6.0), floori(punto_guardia.z + sin(a) * 6.0))
+		var libre: bool = mundo.construccion_en(c) == null and mundo.puerta_en(c) == null and mundo.ventana_en(c) == null
+		if mundo.rejilla.is_in_boundsv(c):
+			libre = libre and mundo.casilla_de_fuera_libre(c)
+		elif mundo.mundo_grande and mundo.mundo_grande.bioma(c.x + 0.5, c.y + 0.5) == "lago":
+			libre = false
+		if libre:
+			obras_hoy += 1
+			var casilla := c
+			encargar_obra(Vector3(c.x + 0.5, 0, c.y + 1.4), 5.0, func():
+				if mundo.construccion_en(casilla) == null:
+					mundo.crear_construccion("pinchos", casilla, true)
+					decir("I've set some spikes around here. Let them come.", 2.5))
+			return
+
+
+# ---------------------------------------------------------------- ladrones
+
+## Te ha pillado robándole: se enfada y va a por ti un rato.
+func pillado_robando() -> void:
+	_levantarse()
+	enfadado = true
+	confianza = maxi(-100, confianza - 60)
+	furia = 20.0
+	trabajo = {}
+	if aliado:
+		dejar_de_ser_aliado()  # se acabó ir juntos
+	decir(["THIEF! That's mine!", "Put that down right now!", "I'm going to smash your face in!"][randi() % 3], 3.0)
+
+
+func _perseguir_ladron(delta: float) -> void:
+	furia -= delta
+	espera_golpe -= delta
+	var d := _plano(global_position).distance_to(_plano(jugador.global_position))
+	var velocidad := 0.0
+	if d > 30.0 or absf(jugador.global_position.y - global_position.y) > 3.0 or mundo.supervivencia.esta_muerto:
+		furia = 0.0
+	elif d > 1.4 and not (atascado > 0.8 and d < 2.6):  # (si una pared no le deja llegar, te pega por encima)
+		if espera_ruta <= 0.0 or ruta.is_empty():
+			_ir_a(jugador.global_position)
+			espera_ruta = 0.4
+		velocidad = VELOCIDAD_HUIDA
+	else:
+		ruta.clear()
+		_mirar_hacia(jugador.global_position - global_position, delta, 10.0)
+		if espera_golpe <= 0.0:
+			espera_golpe = 1.1
+			_animar_golpe()
+			mundo.jugador_herido(8.0, global_position)
+	if furia <= 0.0:
+		estado = "rebuscar"
+		pausa = 2.0
+		decir("...And don't let me see you around here again.", 2.5)
+	atascado = atascado + delta if velocidad > 0.0 and Vector2(velocity.x, velocity.z).length() < 0.4 else 0.0
+	_moverse(velocidad, delta)
+	_animar(velocidad)
+
+
 func _infectado_cerca() -> Node3D:
 	var mejor: Node3D = null
 	var dist := DISTANCIA_PELIGRO
 	for e in get_tree().get_nodes_in_group("enemigos"):
+		if not _es_peligro(e):
+			continue
 		var d := global_position.distance_to(e.global_position)
 		if d < dist:
 			dist = d
 			mejor = e
 	return mejor
+
+
+## Los guardias de un grupo rival que solo vigilan su campamento no son un peligro (PS-04).
+func _es_peligro(e: Node) -> bool:
+	return not e.has_method("es_amenaza") or e.es_amenaza()
 
 
 func _ir_a(destino: Vector3) -> void:
@@ -335,18 +536,101 @@ func _mirar_hacia(direccion: Vector3, delta: float, rapidez: float) -> void:
 	modelo.rotation.y = mirando
 
 
-func _animar(velocidad: float) -> void:
-	if animacion == null:
+## Andar, correr, agacharse (rebuscando o escondido) y golpear, moviendo las articulaciones.
+func _animar(_velocidad: float) -> void:
+	if rig.is_empty():
 		return
+	var delta := get_physics_process_delta_time()
 	var real := Vector2(velocity.x, velocity.z).length()
-	var quiero := "Quieto"
-	if real > 2.5:
-		quiero = "Correr"
-	elif real > 0.3:
-		quiero = "Andar"
-	if animacion.current_animation != quiero:
-		animacion.play(quiero, 0.25)
-	animacion.speed_scale = clampf(real / (3.6 if quiero == "Correr" else 1.3), 0.6, 1.6) if quiero != "Quieto" else 1.0
+	var corre := real > 2.5
+	_fase += delta * (real * (2.6 if corre else 3.4) + 0.0)
+	var paso := clampf(real / 1.4, 0.0, 1.0) * (1.3 if corre else 1.0)
+	var vaiven := sin(_fase) * 0.55 * paso
+	var quiere_agacharse := 1.0 if estado in ["rebuscar", "esconderse", "construyendo"] else 0.0
+	_agachado = move_toward(_agachado, quiere_agacharse, delta * 3.0)
+	# (ángulos positivos: la pierna o el brazo hacia delante; la rodilla dobla hacia atrás en negativo)
+	rig["muslo_izq"].rotation.x = vaiven + _agachado * 1.1
+	rig["muslo_der"].rotation.x = -vaiven + _agachado * 1.1
+	rig["rodilla_izq"].rotation.x = -maxf(0.0, -sin(_fase)) * 0.8 * paso - _agachado * 1.7
+	rig["rodilla_der"].rotation.x = -maxf(0.0, sin(_fase)) * 0.8 * paso - _agachado * 1.7
+	rig["cadera"].position.y = 0.95 - _agachado * 0.32 + absf(cos(_fase)) * 0.03 * paso
+	rig["tronco"].rotation.x = (-0.18 if corre else 0.0) - _agachado * 0.35
+	var brazo := -vaiven * 0.8
+	rig["hombro_izq"].rotation.x = brazo
+	rig["codo_izq"].rotation.x = 0.25 + (0.6 if corre else 0.15) * paso
+	# Golpe (pelear o construir): el brazo derecho baja de arriba a delante
+	if _golpe > 0.0:
+		_golpe = maxf(0.0, _golpe - delta)
+		var f := sin((1.0 - _golpe / 0.35) * PI)
+		rig["hombro_der"].rotation.x = 1.9 * f
+		rig["codo_der"].rotation.x = 0.4 * f
+	else:
+		rig["hombro_der"].rotation.x = -brazo
+		rig["codo_der"].rotation.x = 0.25 + (0.6 if corre else 0.15) * paso
+	# Respirar parado
+	rig["pecho"].scale.y = 1.0 + sin(Time.get_ticks_msec() * 0.003) * 0.012 * (1.0 - paso)
+	_animar_gestos(delta, paso)
+
+
+## Gestos (P3-56): mirarte, saludar con la mano, hablar con las manos, brazos cruzados,
+## saltitos de alegría y manos en alto si le asustas.
+func _animar_gestos(delta: float, paso: float) -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	if _tiempo_burbuja > 0.0:
+		_tiempo_burbuja -= delta
+		if _tiempo_burbuja <= 0.0:
+			burbuja.visible = false
+	# La cabeza se gira hacia ti si estás cerca (sin pasarse: como mucho un poco más de 60°)
+	var objetivo_cabeza := 0.0
+	if jugador and global_position.distance_to(jugador.global_position) < 7.0 and paso < 0.5:
+		var hacia := jugador.global_position - global_position
+		var local := modelo.global_basis.inverse() * hacia
+		objetivo_cabeza = clampf(atan2(-local.x, -local.z), -1.1, 1.1)
+	_giro_cabeza = lerpf(_giro_cabeza, objetivo_cabeza, 1.0 - exp(-6.0 * delta))
+	rig["cabeza"].rotation.y = _giro_cabeza
+	rig["cabeza"].rotation.x = 0.0
+	if aliado or paso > 0.5 or _golpe > 0.0:
+		return
+	# Saludo: el brazo derecho arriba, moviendo la mano
+	if _saludo > 0.0:
+		_saludo -= delta
+		rig["hombro_der"].rotation.x = 2.6
+		rig["hombro_der"].rotation.z = 0.35
+		rig["codo_der"].rotation.x = 0.4 + sin(t * 14.0) * 0.35
+		return
+	rig["hombro_der"].rotation.z = 0.0
+	# Manos en alto (asustado)
+	if _susto > 0.0:
+		_susto -= delta
+		for lado in ["_izq", "_der"]:
+			rig["hombro" + lado].rotation.x = 2.7
+			rig["codo" + lado].rotation.x = 0.6
+		return
+	# Saltitos de alegría
+	if _alegria > 0.0:
+		_alegria -= delta
+		rig["cadera"].position.y = 0.95 + absf(sin(t * 12.0)) * 0.1
+		rig["hombro_izq"].rotation.x = 2.2
+		rig["hombro_der"].rotation.x = 2.2
+		return
+	# Hablando contigo: mueve las manos y asiente de vez en cuando
+	if estado == "hablando":
+		rig["hombro_izq"].rotation.x = 0.5 + sin(t * 2.3) * 0.25
+		rig["codo_izq"].rotation.x = 1.1 + sin(t * 3.1) * 0.3
+		rig["hombro_der"].rotation.x = 0.35 + sin(t * 1.7 + 1.0) * 0.2
+		rig["codo_der"].rotation.x = 0.9 + sin(t * 2.6 + 2.0) * 0.25
+		rig["cabeza"].rotation.x = maxf(0.0, sin(t * 2.0)) * 0.12
+		return
+	# Brazos cruzados: enfadado contigo, o no se fía y estás cerca
+	if jugador and (enfadado or confianza < 0) and global_position.distance_to(jugador.global_position) < 6.0:
+		for lado in ["_izq", "_der"]:
+			rig["hombro" + lado].rotation.x = 0.7
+			rig["codo" + lado].rotation.x = 1.7
+		rig["hombro_izq"].rotation.y = 0.5
+		rig["hombro_der"].rotation.y = -0.5
+		return
+	rig["hombro_izq"].rotation.y = 0.0
+	rig["hombro_der"].rotation.y = 0.0
 
 
 
@@ -362,7 +646,7 @@ func hacerse_aliado() -> void:
 	orden = "seguir"
 	estado = "seguir"
 	ruta.clear()
-	etiqueta.text = nombre + " · contigo"
+	etiqueta.text = nombre + " · with you"
 	etiqueta.modulate = Color(0.6, 0.85, 1.0)
 	# En el campo, el mundo borra a la gente de las parcelas que quedan lejos: a un aliado no
 	if mundo.get("mundo_grande") != null:
@@ -372,6 +656,8 @@ func hacerse_aliado() -> void:
 
 ## Deja de ir contigo y vuelve a buscarse la vida por aquí cerca.
 func dejar_de_ser_aliado() -> void:
+	_levantarse()
+	cama = null
 	aliado = false
 	estado = "rebuscar"
 	pausa = 2.0
@@ -382,6 +668,8 @@ func dejar_de_ser_aliado() -> void:
 
 
 func seguirte() -> void:
+	_levantarse()
+	cama = null
 	orden = "seguir"
 	estado = "seguir"
 	ruta.clear()
@@ -394,6 +682,7 @@ func vigilar_aqui() -> void:
 	estado = "vigilar"
 	pausa = 2.0
 	ruta.clear()
+	_dia_base = mundo.reloj.dia  # la primera vez come y trae cosas mañana
 
 
 func _pensar_aliado(delta: float) -> void:
@@ -414,6 +703,7 @@ func _pensar_aliado(delta: float) -> void:
 		_mirar_hacia(jugador.global_position - global_position, delta, 5.0)
 	elif salud < SALUD_HUIR and peligro:
 		# Muy herido: se aparta de los infectados hasta recuperarse un poco
+		_levantarse()
 		if estado != "huir" or espera_ruta <= 0.0:
 			estado = "huir"
 			var lejos := global_position + (global_position - peligro.global_position).normalized() * 8.0
@@ -425,9 +715,38 @@ func _pensar_aliado(delta: float) -> void:
 		var radio := RADIO_VIGILAR if orden == "vigilar" else RADIO_AYUDA
 		var enemigo := _enemigo_a_por_el(centro, radio)
 		if enemigo:
+			if estado in ["dormir", "a_la_cama"]:
+				_levantarse()
+				decir("Get up! Infected!", 2.5)
 			velocidad = _pelear(enemigo, delta)
 		elif orden == "vigilar":
-			velocidad = _vigilar(delta)
+			if estado == "dormir":
+				_dormir(delta)
+				return  # tumbado en la cama: ni se mueve ni se anima
+			if _dia_base != mundo.reloj.dia and mundo.reloj.fase() in ["Amanecer", "Día"]:
+				_rutina_de_la_manana()
+			var de_noche: bool = mundo.reloj.fase() in ["Anochecer", "Noche"]
+			_espera_obras -= delta
+			_espera_noche -= delta
+			if _espera_noche <= 0.0 and trabajo.is_empty():
+				_espera_noche = 4.0
+				if de_noche:
+					_preparar_la_noche()
+				else:
+					_ya_esta_noche.clear()
+			if _espera_obras <= 0.0 and trabajo.is_empty():
+				_espera_obras = 20.0
+				_buscar_obras_de_aliado()
+			if not trabajo.is_empty():
+				velocidad = _seguir_obra(delta)
+			elif mundo.reloj.fase() == "Noche" and _cama_libre():
+				# Antes de acostarse, deja cerradas las puertas y encendidas las lámparas
+				if _preparar_la_noche():
+					velocidad = _seguir_obra(delta)
+				else:
+					velocidad = _ir_a_la_cama(delta)
+			else:
+				velocidad = _vigilar(delta)
 		else:
 			velocidad = _seguir(dist_jugador, delta)
 	_moverse(velocidad, delta)
@@ -442,8 +761,8 @@ func _enemigo_a_por_el(centro: Vector3, radio: float) -> Node3D:
 	enemigo_objetivo = null
 	var mejor := radio
 	for e in get_tree().get_nodes_in_group("enemigos"):
-		if absf(e.global_position.y - global_position.y) > 3.0:
-			continue  # está en el búnker (o él está arriba)
+		if absf(e.global_position.y - global_position.y) > 3.0 or not _es_peligro(e):
+			continue  # está en el búnker (o él está arriba), o es un rival que solo vigila
 		var d := _plano(e.global_position).distance_to(_plano(centro))
 		if d < mejor and _plano(e.global_position).distance_to(_plano(global_position)) < radio + 8.0:
 			mejor = d
@@ -456,7 +775,10 @@ func _pelear(enemigo: Node3D, delta: float) -> float:
 		estado = "pelear"
 		# Si vigila y tú estás lejos, te avisa
 		if orden == "vigilar" and espera_aviso <= 0.0 and global_position.distance_to(jugador.global_position) > 15.0:
-			decir("¡Vienen infectados! ¡Los estoy conteniendo!", 3.5)
+			if enemigo.is_in_group("rivales"):
+				decir("%s are attacking us! I'm holding on as best I can!" % enemigo.nombre_grupo().to_lower(), 3.5)
+			else:
+				decir("Infected incoming! I'm holding them back!", 3.5)
 			espera_aviso = 40.0
 	var d := _plano(global_position).distance_to(_plano(enemigo.global_position))
 	if d > ALCANCE_GOLPE:
@@ -554,7 +876,7 @@ func _recibir_mordiscos(delta: float) -> void:
 		return
 	var cuantos := 0
 	for e in get_tree().get_nodes_in_group("enemigos"):
-		if absf(e.global_position.y - global_position.y) < 3.0 and _plano(e.global_position).distance_to(_plano(global_position)) < 1.3:
+		if absf(e.global_position.y - global_position.y) < 3.0 and _plano(e.global_position).distance_to(_plano(global_position)) < 1.3 and _es_peligro(e):
 			cuantos += 1
 	if cuantos == 0:
 		return
@@ -572,10 +894,8 @@ func _morir() -> void:
 	remove_from_group("supervivientes")
 	remove_from_group("interactuables")
 	etiqueta.visible = false
-	if animacion:
-		animacion.play("Quieto", 0.2)
 	if mundo:
-		mundo.mostrar_mensaje("%s ha muerto." % nombre, 4.0)
+		mundo.mostrar_mensaje("%s has died." % nombre, 4.0)
 	var t := create_tween()
 	t.tween_property(modelo, "rotation:x", -PI / 2.0, 0.7).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	t.parallel().tween_property(modelo, "position:y", 0.25, 0.7)
@@ -583,9 +903,10 @@ func _morir() -> void:
 	t.tween_callback(queue_free)
 
 
-## Un empujón hacia delante (el golpe).
+## El golpe: el brazo derecho (y un empujón hacia delante).
 func _animar_golpe() -> void:
-	var delante := Vector3(-sin(mirando), 0, -cos(mirando)) * 0.3
+	_golpe = 0.35
+	var delante := Vector3(-sin(mirando), 0, -cos(mirando)) * 0.2
 	var t := create_tween()
 	t.tween_property(modelo, "position", delante, 0.1)
 	t.tween_property(modelo, "position", Vector3.ZERO, 0.25)
@@ -612,7 +933,7 @@ func _plano(v: Vector3) -> Vector2:
 ## Para guardar la partida.
 func datos_aliado() -> Dictionary:
 	return {"nombre": nombre, "pos": global_position, "orden": orden, "guardia": punto_guardia,
-		"salud": salud, "confianza": confianza, "ayudado": ayudado}
+		"salud": salud, "confianza": confianza, "ayudado": ayudado, "dia_base": _dia_base}
 
 
 ## Al cargar la partida: vuelve a poner a un aliado (lo busca por su nombre o lo crea).
@@ -648,3 +969,196 @@ static func poner_aliado(el_mundo: Node, d: Dictionary) -> void:
 		s.orden = "vigilar"
 		s.punto_guardia = d["guardia"]
 		s.estado = "volver"
+		s._dia_base = d.get("dia_base", el_mundo.reloj.dia)
+
+
+# ---------------------------------------------------------------- la base (PS-05)
+
+## Cada mañana, si vigila tu base: come del almacén y deja lo que ha encontrado por ahí.
+func _rutina_de_la_manana() -> void:
+	_dia_base = mundo.reloj.dia
+	var caja: Node3D = mundo.almacen_cerca(punto_guardia, RADIO_BASE)
+	var cerca := _plano(global_position).distance_to(_plano(jugador.global_position)) < 40.0
+	if caja == null:
+		if not _avisado_sin_almacen and cerca:
+			_avisado_sin_almacen = true
+			decir("If you put a storage chest in the base (B), I'll keep whatever I find in it.", 4.0)
+		return
+	# 1) Desayuno: 1 lata y 1 agua
+	var lata: int = mundo.almacen_sacar("l", 1)
+	var agua: int = mundo.almacen_sacar("a", 1)
+	var frase := ""
+	if lata > 0 and agua > 0:
+		salud = 100.0
+		confianza = mini(100, confianza + 2)
+		mundo.almacen_nota("%s had breakfast (1 can and 1 water)" % nombre)
+	else:
+		confianza = maxi(-100, confianza - 5)
+		salud = minf(salud, 70.0)
+		var falta := "food or water" if lata == 0 and agua == 0 else ("food" if lata == 0 else "water")
+		frase = "There's no %s left in the storage. I can't keep watch like this." % falta
+		mundo.almacen_nota("%s found no %s in the storage" % [nombre, falta])
+	# 2) Lo que ha encontrado rebuscando por los alrededores
+	var traido := []
+	for i in randi_range(2, 3):
+		var a: Array = APORTES[randi() % APORTES.size()]
+		var n := randi_range(a[1], a[2])
+		mundo.almacen_meter(a[0], n)
+		traido.append("%d %s" % [n, String(load("res://datos/objetos.gd").OBJETOS[a[0]]["nombre"]).to_lower()])
+	mundo.almacen_nota("%s stored: %s" % [nombre, ", ".join(PackedStringArray(traido))])
+	if cerca:
+		decir(frase if frase != "" else "I left in the storage: %s." % ", ".join(PackedStringArray(traido)), 4.0)
+
+
+## Al anochecer: cierra las puertas de la base que estén abiertas y enciende las lámparas de obra.
+## Devuelve true si ha encontrado algo que hacer.
+func _preparar_la_noche() -> bool:
+	for p in get_tree().get_nodes_in_group("construcciones"):
+		if p.is_queued_for_deletion() or p.has_meta("refugio") or absf(p.global_position.y - global_position.y) > 3.0:
+			continue
+		if _plano(p.global_position).distance_to(_plano(punto_guardia)) > RADIO_BASE:
+			continue
+		var puerta_abierta: bool = p.es_puerta() and p.abierta and _plano(p.global_position).distance_to(_plano(jugador.global_position)) > 4.0
+		var lampara_apagada: bool = p.pieza == "lampara" and p.abierta
+		if not (puerta_abierta or lampara_apagada) or p in _ya_esta_noche:
+			continue
+		_ya_esta_noche.append(p)
+		var pieza: Node3D = p
+		encargar_obra(_junto_a(pieza), 0.8, func():
+			if not is_instance_valid(pieza) or not pieza.abierta:
+				return
+			if pieza.es_puerta():
+				if _plano(pieza.global_position).distance_to(_plano(jugador.global_position)) > 2.0:
+					pieza.usar(mundo)
+					decir("I'm closing the door, night is falling.", 2.0)
+			else:
+				pieza.usar(mundo)
+				decir("I'm turning on the lamp: that way we'll see them coming.", 2.0))
+		return true
+	return false
+
+
+## Un sitio por donde se puede andar al lado de una pieza (para no meterse dentro de la puerta).
+func _junto_a(p: Node3D) -> Vector3:
+	var fuera := (_plano(punto_guardia) - _plano(p.global_position))
+	var lado := Vector3(0, 0, 1) if p.a_lo_largo_x else Vector3(1, 0, 0)
+	if Vector2(lado.x, lado.z).dot(fuera) < 0.0:
+		lado = -lado  # del lado de dentro de la base
+	return Vector3(p.global_position.x, 0, p.global_position.z) + lado * 0.8
+
+
+## ¿Tiene (o encuentra) una cama libre en la base?
+func _cama_libre() -> bool:
+	if is_instance_valid(cama) and not cama.is_queued_for_deletion():
+		return true
+	cama = null
+	var ocupadas := []
+	for otro in get_tree().get_nodes_in_group("supervivientes"):
+		if otro != self and is_instance_valid(otro.cama):
+			ocupadas.append(otro.cama)
+	var mejor := RADIO_BASE
+	for p in get_tree().get_nodes_in_group("construcciones"):
+		if p.pieza != "cama" or p.is_queued_for_deletion() or p.has_meta("refugio") or p in ocupadas:
+			continue
+		if absf(p.global_position.y - global_position.y) > 3.0:
+			continue
+		var d := _plano(p.global_position).distance_to(_plano(punto_guardia))
+		if d < mejor:
+			mejor = d
+			cama = p
+	return cama != null
+
+
+func _ir_a_la_cama(delta: float) -> float:
+	var d := _plano(global_position).distance_to(_plano(cama.global_position))
+	if d > 1.3:
+		if estado != "a_la_cama" or espera_ruta <= 0.0 or ruta.is_empty():
+			estado = "a_la_cama"
+			_ir_a(_junto_a(cama))
+			espera_ruta = 2.0
+		return VELOCIDAD_ANDAR_ALIADO * 0.6
+	_tumbarse()
+	return 0.0
+
+
+## Se acuesta en su cama: boca arriba, con las rodillas dobladas (la cama de campaña es corta).
+func _tumbarse() -> void:
+	estado = "dormir"
+	ruta.clear()
+	velocity = Vector3.ZERO
+	var almohada: Vector3 = cama.global_basis * Vector3(-1, 0, 0)  # la almohada está a la izquierda
+	almohada = Vector3(almohada.x, 0, almohada.z).normalized()
+	mirando = atan2(almohada.x, almohada.z)
+	modelo.rotation = Vector3(PI / 2.0, mirando, 0)
+	modelo.position = Vector3(0, 0.62, 0)
+	global_position = Vector3(cama.global_position.x, cama.global_position.y, cama.global_position.z) - almohada * 1.35
+	if not rig.is_empty():
+		for lado in ["izq", "der"]:
+			rig["muslo_" + lado].rotation.x = 1.3
+			rig["rodilla_" + lado].rotation.x = -2.1
+			rig["hombro_" + lado].rotation.x = 0.15
+			rig["codo_" + lado].rotation.x = 0.9
+		rig["tronco"].rotation.x = 0.0
+		rig["cadera"].position.y = 0.95
+	etiqueta.text = nombre + " · durmiendo"
+
+
+func _dormir(delta: float) -> void:
+	salud = minf(100.0, salud + RECUPERA_POR_SEGUNDO * 3.0 * delta)
+	if not is_instance_valid(cama) or cama.is_queued_for_deletion() or mundo.reloj.fase() != "Noche":
+		_levantarse()
+		return
+	# Respira despacio
+	if not rig.is_empty():
+		rig["pecho"].scale.y = 1.0 + sin(Time.get_ticks_msec() * 0.0015) * 0.03
+
+
+## Se levanta de la cama (si estaba acostado) y se pone de pie al lado.
+func _levantarse() -> void:
+	if estado != "dormir":
+		if estado == "a_la_cama":
+			estado = "vigilar"
+		return
+	estado = "vigilar"
+	pausa = 1.0
+	modelo.rotation = Vector3(0, mirando, 0)
+	modelo.position = Vector3.ZERO
+	if is_instance_valid(cama):
+		global_position = _junto_a(cama)
+	etiqueta.text = nombre + (" · contigo" if aliado else "")
+
+
+## "¿Cómo va la base?" (en la conversación): almacén, cama y defensas.
+func informe_base() -> String:
+	var partes := []
+	if mundo.almacen_cerca(punto_guardia, RADIO_BASE) == null:
+		partes.append("We have no storage. Put a storage chest here (B) and I'll keep what I find; I'll eat from it too.")
+	else:
+		var latas: int = mundo.almacen_cuantos("l")
+		var agua: int = mundo.almacen_cuantos("a")
+		var t := "The storage has %d %s and %d water." % [latas, "can" if latas == 1 else "cans", agua]
+		if latas == 0 or agua == 0:
+			t += " Bring food and water, or I won't have breakfast tomorrow."
+		partes.append(t)
+	if _cama_libre():
+		partes.append("At night I sleep in the camp bed.")
+	else:
+		partes.append("There's no free bed for me: at night I stay on watch without sleeping.")
+	var defensas := 0
+	var rotas := 0
+	for p in get_tree().get_nodes_in_group("construcciones"):
+		if p.has_meta("refugio") or p.is_queued_for_deletion() or not p.bloquea() and p.pieza != "pinchos":
+			continue
+		if p.pieza in ["cama", "mesa", "almacen", "hoguera", "lampara"]:
+			continue
+		if _plano(p.global_position).distance_to(_plano(punto_guardia)) < RADIO_BASE:
+			defensas += 1
+			if p.danada():
+				rotas += 1
+	if defensas == 0:
+		partes.append("And there isn't a single fence. If a horde comes, we're in trouble.")
+	elif rotas > 0:
+		partes.append("There are %d defences; %d are damaged, I'll fix them." % [defensas, rotas])
+	else:
+		partes.append("All %d defences are fine." % defensas)
+	return " ".join(PackedStringArray(partes))

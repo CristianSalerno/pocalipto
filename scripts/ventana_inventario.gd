@@ -69,15 +69,16 @@ func _ready() -> void:
 	dos_lados.add_child(columna)
 
 	var titulo := Label.new()
-	titulo.text = "INVENTARIO"
+	var quien := String(Ajustes.personaje.get("nombre", "")).strip_edges()
+	titulo.text = ("%s'S BACKPACK" % quien.to_upper()) if quien != "" else "INVENTORY"
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	titulo.add_theme_font_size_override("font_size", 24)
+	titulo.add_theme_font_size_override("font_size", 32)
 	titulo.add_theme_color_override("font_color", Color(0.93, 0.85, 0.7))
 	columna.add_child(titulo)
 
 	etiqueta_carga = Label.new()
 	etiqueta_carga.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	etiqueta_carga.add_theme_font_size_override("font_size", 15)
+	etiqueta_carga.add_theme_font_size_override("font_size", 20)
 	etiqueta_carga.add_theme_color_override("font_color", Color(0.75, 0.75, 0.7))
 	columna.add_child(etiqueta_carga)
 
@@ -89,8 +90,8 @@ func _ready() -> void:
 	columna.add_child(rejilla)
 
 	var titulo_recetas := Label.new()
-	titulo_recetas.text = "FABRICAR"
-	titulo_recetas.add_theme_font_size_override("font_size", 18)
+	titulo_recetas.text = "CRAFT"
+	titulo_recetas.add_theme_font_size_override("font_size", 24)
 	titulo_recetas.add_theme_color_override("font_color", Color(0.93, 0.85, 0.7))
 	columna.add_child(titulo_recetas)
 	caja_recetas = VBoxContainer.new()
@@ -99,21 +100,21 @@ func _ready() -> void:
 
 	etiqueta_seleccion = Label.new()
 	etiqueta_seleccion.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	etiqueta_seleccion.add_theme_font_size_override("font_size", 16)
+	etiqueta_seleccion.add_theme_font_size_override("font_size", 22)
 	etiqueta_seleccion.add_theme_color_override("font_color", Color(0.95, 0.9, 0.8))
 	columna.add_child(etiqueta_seleccion)
 
 	nota = Label.new()
 	nota.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nota.add_theme_font_size_override("font_size", 15)
+	nota.add_theme_font_size_override("font_size", 20)
 	nota.add_theme_color_override("font_color", Color(0.95, 0.85, 0.55))
 	columna.add_child(nota)
 
 	var ayuda := Label.new()
 	etiqueta_ayuda_inv = ayuda
-	ayuda.text = "Flechas: elegir    ·    E / Intro: usar o fabricar    ·    Q: tirar uno    ·    Tab / I: cerrar"
+	ayuda.text = "Arrows: select    ·    E / Enter: use or craft    ·    Q: drop one    ·    Tab / I: close"
 	ayuda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ayuda.add_theme_font_size_override("font_size", 14)
+	ayuda.add_theme_font_size_override("font_size", 19)
 	ayuda.add_theme_color_override("font_color", Color(0.6, 0.6, 0.6))
 	columna.add_child(ayuda)
 
@@ -157,10 +158,10 @@ func actualizar() -> void:
 			rejilla.add_child(_crear_hueco("", 0, {}))
 
 	var peso: float = mochila.peso_total()
-	etiqueta_carga.text = "Huecos %d / %d     ·     Peso %.1f / %d kg" % [
+	etiqueta_carga.text = "Slots %d / %d     ·     Weight %.1f / %d kg" % [
 		mochila.huecos_usados(), mochila.HUECOS, peso, int(mochila.PESO_MAXIMO)]
 	if mochila.infinito:
-		etiqueta_carga.text = "DEPURACIÓN: materiales infinitos (no se gasta nada, no hace falta mesa)"
+		etiqueta_carga.text = "DEBUG: infinite materials (nothing is used up, no workbench needed)"
 	# En rojo si vas casi al máximo
 	var lleno: bool = not mochila.infinito and (peso > mochila.PESO_MAXIMO * 0.9 or mochila.huecos_usados() >= mochila.HUECOS)
 	etiqueta_carga.add_theme_color_override("font_color", Color(0.95, 0.45, 0.35) if lleno else Color(0.75, 0.75, 0.7))
@@ -248,13 +249,13 @@ func _marcar_seleccion() -> void:
 		return
 	var nombre := _nombre_seleccionado()
 	if nombre == "":
-		_poner_seleccion("(hueco vacío)")
+		_poner_seleccion("(empty slot)")
 		return
 	var datos: Dictionary = mochila.datos_de(nombre)
 	var texto := "%s x%d" % [nombre, mochila.cantidad(nombre)]
 	if datos.has("consumir"):
 		texto += "   —   E: %s" % String(datos.get("verbo", "usar")).to_lower()
-	texto += "   ·   Q: tirar"
+	texto += "   ·   Q: drop"
 	_poner_seleccion(texto)
 
 
@@ -278,7 +279,7 @@ func _crear_hueco(nombre: String, cantidad: int, datos: Dictionary) -> Control:
 		# El hueco responde al ratón: clic para usar (si se puede), clic derecho para tirar
 		hueco.mouse_filter = Control.MOUSE_FILTER_STOP
 		hueco.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		hueco.tooltip_text = ("Clic: %s\n" % verbo.to_lower() if datos.has("consumir") else "") + "Clic derecho: tirar uno"
+		hueco.tooltip_text = ("Click: %s\n" % verbo.to_lower() if datos.has("consumir") else "") + "Right click: drop one"
 		hueco.gui_input.connect(_al_pulsar_hueco.bind(nombre))
 		hueco.mouse_entered.connect(func(): hueco.modulate = Color(1.25, 1.2, 1.05))
 		hueco.mouse_exited.connect(func(): hueco.modulate = Color.WHITE)
@@ -295,7 +296,7 @@ func _crear_hueco(nombre: String, cantidad: int, datos: Dictionary) -> Control:
 	if lleno:
 		var numero := Label.new()
 		numero.text = "x%d" % cantidad
-		numero.add_theme_font_size_override("font_size", 15)
+		numero.add_theme_font_size_override("font_size", 20)
 		numero.add_theme_color_override("font_shadow_color", Color.BLACK)
 		numero.position = Vector2(TAM_HUECO - 30, TAM_HUECO - 22)
 		hueco.add_child(numero)
@@ -305,7 +306,7 @@ func _crear_hueco(nombre: String, cantidad: int, datos: Dictionary) -> Control:
 	etiqueta.custom_minimum_size = Vector2(TAM_HUECO, 0)
 	etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD
-	etiqueta.add_theme_font_size_override("font_size", 12)
+	etiqueta.add_theme_font_size_override("font_size", 16)
 	etiqueta.add_theme_color_override("font_color", Color(0.85, 0.82, 0.75))
 	caja.add_child(etiqueta)
 	return caja
@@ -356,10 +357,10 @@ func _texto_receta(indice: int) -> String:
 	var nombre: String = DatosObjetos.OBJETOS[receta["resultado"]]["nombre"]
 	var faltan := faltan_para(indice)
 	if falta_mesa(indice):
-		return "%s   —   hay que estar junto a una mesa de trabajo (se construye con B)" % nombre
+		return "%s   —   you need to be next to a workbench (build one with B)" % nombre
 	if faltan.is_empty():
-		return "%s   —   E: fabricar (gastas %s)" % [nombre, _texto_ingredientes(receta["ingredientes"])]
-	return "%s   —   te falta: %s" % [nombre, _texto_ingredientes(faltan)]
+		return "%s   —   E: craft (uses %s)" % [nombre, _texto_ingredientes(receta["ingredientes"])]
+	return "%s   —   you need: %s" % [nombre, _texto_ingredientes(faltan)]
 
 
 func _crear_fila_receta(indice: int) -> Control:
@@ -388,24 +389,24 @@ func _crear_fila_receta(indice: int) -> Control:
 	var nombre := Label.new()
 	nombre.text = datos["nombre"] + ("  x%d" % receta["cantidad"] if receta["cantidad"] > 1 else "")
 	nombre.custom_minimum_size = Vector2(130, 0)
-	nombre.add_theme_font_size_override("font_size", 16)
+	nombre.add_theme_font_size_override("font_size", 22)
 	nombre.add_theme_color_override("font_color", Color(0.95, 0.9, 0.8) if se_puede else Color(0.6, 0.58, 0.55))
 	linea.add_child(nombre)
 	var ingredientes := Label.new()
 	var partes := []
 	for tipo in receta["ingredientes"]:
 		var nombre_ing: String = DatosObjetos.OBJETOS[tipo]["nombre"]
-		partes.append("%d %s (tienes %d)" % [receta["ingredientes"][tipo], nombre_ing.to_lower(), mochila.cantidad(nombre_ing)])
+		partes.append("%d %s (you have %d)" % [receta["ingredientes"][tipo], nombre_ing.to_lower(), mochila.cantidad(nombre_ing)])
 	ingredientes.text = "← " + " + ".join(partes)
 	ingredientes.custom_minimum_size = Vector2(220, 0)
-	ingredientes.add_theme_font_size_override("font_size", 14)
+	ingredientes.add_theme_font_size_override("font_size", 19)
 	ingredientes.add_theme_color_override("font_color", Color(0.55, 0.85, 0.5) if faltan_para(indice).is_empty() else Color(0.85, 0.5, 0.4))
 	linea.add_child(ingredientes)
 	var descripcion := Label.new()
 	descripcion.text = receta.get("descripcion", "")
 	if receta.get("mesa", false):
-		descripcion.text += "  (mesa de trabajo)"
-	descripcion.add_theme_font_size_override("font_size", 13)
+		descripcion.text += "  (workbench)"
+	descripcion.add_theme_font_size_override("font_size", 18)
 	descripcion.add_theme_color_override("font_color", Color(0.6, 0.6, 0.58))
 	linea.add_child(descripcion)
 	recetas_dibujadas.append(fila)
@@ -430,8 +431,8 @@ func _estilo(fondo: Color, borde: Color, grosor: int, margen: int) -> StyleBoxFl
 	return estilo
 
 
-const AYUDA_TECLADO := "Flechas: elegir    ·    E / Intro: usar o fabricar    ·    Q: tirar uno    ·    Tab / I: cerrar"
-const AYUDA_MANDO := "Stick izquierdo: elegir    ·    ✕: usar o fabricar    ·    ○: tirar uno    ·    △: cerrar"
+const AYUDA_TECLADO := "Arrows: select    ·    E / Enter: use or craft    ·    Q: drop one    ·    Tab / I: close"
+const AYUDA_MANDO := "Left stick: select    ·    ✕: use or craft    ·    ○: drop one    ·    △: close"
 
 
 ## El texto de lo elegido, con los botones del mando si juegas con él.

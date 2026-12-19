@@ -40,22 +40,30 @@ func _ready() -> void:
 	columna.add_theme_constant_override("separation", 6)
 	panel.add_child(columna)
 	var titulo := Label.new()
-	titulo.text = "DEPURACIÓN  (F2 o º)"
-	titulo.add_theme_font_size_override("font_size", 24)
+	titulo.text = "DEBUG  (F2 or º)"
+	titulo.add_theme_font_size_override("font_size", 32)
 	titulo.add_theme_color_override("font_color", Color(0.4, 1.0, 0.55))
 	columna.add_child(titulo)
 	lista = VBoxContainer.new()
 	lista.add_theme_constant_override("separation", 2)
 	columna.add_child(lista)
 	nota = Label.new()
-	nota.add_theme_font_size_override("font_size", 14)
+	nota.add_theme_font_size_override("font_size", 19)
 	nota.add_theme_color_override("font_color", Color(1, 0.9, 0.5))
 	columna.add_child(nota)
 	var ayuda := Label.new()
-	ayuda.text = "Flechas: elegir  ·  E / Intro: usar  ·  F2, º o Esc: cerrar\nCon el modo activo, en el mapa (J) un clic te lleva a ese sitio."
-	ayuda.add_theme_font_size_override("font_size", 13)
+	ayuda.text = "Arrows: select  ·  E / Enter: use  ·  F2, º or Esc: close\nWith debug on, clicking on the map (J) takes you to that spot."
+	ayuda.add_theme_font_size_override("font_size", 18)
 	ayuda.add_theme_color_override("font_color", Color(0.6, 0.7, 0.65))
 	columna.add_child(ayuda)
+
+
+func _asalto(t: Node3D) -> void:
+	if t.derrotado or t.efectivos < 1:
+		_aviso(t.nombre() + " no longer exist")
+		return
+	t.lanzar_asalto()
+	_aviso("¡" + t.nombre() + " are coming for your base!")
 
 
 func activo() -> bool:
@@ -64,34 +72,41 @@ func activo() -> bool:
 
 func _rehacer() -> void:
 	opciones = [
-		["Materiales infinitos y todos los objetos: " + ("SÍ" if mundo.mochila.infinito else "no"), _alternar_infinito],
-		["Inmortal (sin daño, hambre, sed ni cansancio): " + ("SÍ" if inmortal else "no"), _alternar_inmortal],
-		["Pasar 3 horas", func(): mundo.reloj.minutos += 180.0; _aviso("Son las " + mundo.reloj.texto())],
-		["Ir a: tu casa (el barrio)", func(): teletransportar(mundo.refugio, "tu casa")],
-		["Que empiece la lluvia ácida", func(): mundo.clima.cambiar_a("acida"); _aviso("Viene la lluvia ácida (tarda un poco en llegar)")],
-		["Quitar la radiación (dosis a 0)", func(): mundo.supervivencia.sumar("radiacion", -100.0); _aviso("Radiación a 0")],
+		["Infinite materials and all items: " + ("YES" if mundo.mochila.infinito else "no"), _alternar_infinito],
+		["Immortal (no damage, hunger, thirst or tiredness): " + ("YES" if inmortal else "no"), _alternar_inmortal],
+		["Skip 3 hours", func(): mundo.reloj.minutos += 180.0; _aviso("It's now " + mundo.reloj.texto())],
+		["Go to: your house (the neighbourhood)", func(): teletransportar(mundo.refugio, "your house")],
+		["Start the acid rain", func(): mundo.clima.cambiar_a("acida"); _aviso("Acid rain is coming (it takes a while to arrive)")],
+		["Remove radiation (dose to 0)", func(): mundo.supervivencia.sumar("radiacion", -100.0); _aviso("Radiation at 0")],
 	]
+	for territorio in get_tree().get_nodes_in_group("territorios"):  # PS-04
+		var t: Node3D = territorio
+		opciones.append(["Go to: territory of " + t.nombre(), func(): teletransportar(t.global_position + (mundo.refugio - t.global_position).normalized() * (t.radio + 6.0), "territory of " + t.nombre())])
+		opciones.append(["Make " + t.nombre() + " raid your base", func(): _asalto(t)])
+	for refugio in get_tree().get_nodes_in_group("refugios"):  # P3-51
+		var r: Node3D = refugio
+		opciones.append(["Go to: shelter of " + r.dueno_nombre, func(): teletransportar(r.global_position + Vector3(0, 0, 9.0), "shelter of " + r.dueno_nombre)])
 	for zona in get_tree().get_nodes_in_group("zonas_radiactivas"):
 		var z: Node3D = zona
-		opciones.append(["Ir a: " + z.nombre().capitalize(), func(): teletransportar(z.global_position + Vector3(0, 0, 34.0), z.nombre().capitalize())])
+		opciones.append(["Go to: " + z.nombre().capitalize(), func(): teletransportar(z.global_position + Vector3(0, 0, 34.0), z.nombre().capitalize())])
 	if mundo.fabrica:
-		opciones.append(["Ir a: la fábrica", func(): teletransportar(mundo.fabrica.entrada(), "la fábrica")])
+		opciones.append(["Go to: the factory", func(): teletransportar(mundo.fabrica.entrada(), "the factory")])
 	for lugar in get_tree().get_nodes_in_group("lugares"):
 		var l: Node3D = lugar
-		opciones.append(["Ir a: " + l.nombre().capitalize(), func(): teletransportar(l.global_position + l.global_basis.z * 14.0, l.nombre().capitalize())])
+		opciones.append(["Go to: " + l.nombre().capitalize(), func(): teletransportar(l.global_position + l.global_basis.z * 14.0, l.nombre().capitalize())])
 	if mundo.mundo_grande:
 		for b in ["bosque", "lago", "campo", "secarral"]:
 			var bio: String = b
-			opciones.append(["Ir a: el " + bio + " más cercano", func(): _ir_a_bioma(bio)])
-		opciones.append(["Ir a: un sitio al azar (lejos)", _ir_al_azar])
-	opciones.append(["Ir a: un coche (subir directamente)", _ir_a_coche])
+			opciones.append(["Go to: the nearest " + {"bosque": "forest", "lago": "lake", "campo": "field", "secarral": "scrubland"}[bio], func(): _ir_a_bioma(bio)])
+		opciones.append(["Go to: a random spot (far)", _ir_al_azar])
+	opciones.append(["Go to: a car (get straight in)", _ir_a_coche])
 	for h in lista.get_children():
 		lista.remove_child(h)
 		h.queue_free()
 	for i in opciones.size():
 		var l := Label.new()
 		l.text = opciones[i][0]
-		l.add_theme_font_size_override("font_size", 17)
+		l.add_theme_font_size_override("font_size", 23)
 		lista.add_child(l)
 	_marcar()
 
@@ -107,7 +122,7 @@ func _marcar() -> void:
 func alternar() -> void:
 	abierto = not abierto
 	visible = abierto
-	get_tree().paused = abierto
+	get_tree().paused = abierto and not Red.activa()
 	if abierto:
 		nota.text = ""
 		_rehacer()
@@ -146,7 +161,7 @@ func _input(evento: InputEvent) -> void:
 
 func _aviso(texto: String) -> void:
 	nota.text = texto
-	mundo.mostrar_mensaje("[DEPURACIÓN] " + texto, 2.5)
+	mundo.mostrar_mensaje("[DEBUG] " + texto, 2.5)
 
 
 func _alternar_infinito() -> void:
@@ -156,12 +171,12 @@ func _alternar_infinito() -> void:
 		for nombre in mundo.mochila.contenido.keys():
 			mundo.mochila.contenido[nombre] = mini(mundo.mochila.contenido[nombre], 5)
 		mundo.mochila.cambiada.emit()
-	_aviso("Materiales infinitos: " + ("activados" if mundo.mochila.infinito else "desactivados"))
+	_aviso("Infinite materials: " + ("activados" if mundo.mochila.infinito else "desactivados"))
 
 
 func _alternar_inmortal() -> void:
 	inmortal = not inmortal
-	_aviso("Inmortal: " + ("sí" if inmortal else "no"))
+	_aviso("Immortal: " + ("yes" if inmortal else "no"))
 
 
 func _process(_delta: float) -> void:
@@ -209,7 +224,7 @@ func teletransportar(destino: Vector3, nombre := "") -> void:
 	mundo._colocar_camara(10.0)
 	if abierto:
 		alternar()
-	_aviso("Te has teletransportado" + (" a " + nombre if nombre != "" else "") + "  (%d, %d)" % [roundi(sitio.x), roundi(sitio.z)])
+	_aviso("Teleported" + (" to " + nombre if nombre != "" else "") + "  (%d, %d)" % [roundi(sitio.x), roundi(sitio.z)])
 
 
 func _ir_a_bioma(tipo: String) -> void:
@@ -226,11 +241,11 @@ func _ir_a_bioma(tipo: String) -> void:
 						orilla = orilla.move_toward(j, 2.0)
 						if mg.bioma(orilla.x, orilla.z) != "lago":
 							break
-					teletransportar(orilla, "la orilla de un lago")
+					teletransportar(orilla, "the shore of a lake")
 				else:
-					teletransportar(p, "el " + tipo)
+					teletransportar(p, "the " + tipo)
 				return
-	_aviso("No he encontrado " + tipo + " cerca")
+	_aviso("Couldn't find " + tipo + " nearby")
 
 
 func _ir_al_azar() -> void:
@@ -238,7 +253,7 @@ func _ir_al_azar() -> void:
 	for i in 30:
 		var p: Vector3 = mg.centro + Vector3(randf_range(-4500, 4500), 0, randf_range(-4500, 4500))
 		if mg.bioma(p.x, p.z) != "lago":
-			teletransportar(p, "un sitio al azar")
+			teletransportar(p, "a random spot")
 			return
 
 
@@ -248,7 +263,7 @@ func _ir_a_coche() -> void:
 		if mejor == null or c.global_position.distance_to(mundo.jugador.global_position) < mejor.global_position.distance_to(mundo.jugador.global_position):
 			mejor = c
 	if mejor == null:
-		_aviso("No hay coches cerca")
+		_aviso("No cars nearby")
 		return
-	teletransportar(mejor.global_position + mejor.global_basis.x * 1.6, "un coche")
+	teletransportar(mejor.global_position + mejor.global_basis.x * 1.6, "a car")
 	mundo.subir_al_coche(mejor)

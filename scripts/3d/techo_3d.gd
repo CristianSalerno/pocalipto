@@ -6,7 +6,7 @@ extends Node3D
 ##   - La lluvia no atraviesa los tejados.
 
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
-const ALTO := 1.8  # a la altura de lo alto de las paredes
+const ALTO := 3.0  # a la altura de lo alto de las paredes (mundo_3d.ALTO_PARED)
 const GROSOR := 0.14
 const CAPA_OCULTA := 1 << 19  # capa 20: la cámara no la dibuja (pero la lluvia sí choca)
 
