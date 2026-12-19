@@ -16,8 +16,9 @@ const RADIO_CORTE := 2.6
 const BORDE_CORTE := 0.45
 ## Lo que tarda un tejado en desvanecerse o aparecer (segundos).
 const TIEMPO_FUNDIDO := 0.25
-## Color de la silueta de Guido a través de las paredes.
-const COLOR_SILUETA := Color(1.0, 0.78, 0.35, 0.6)
+## Color de la silueta de Guido a través de lo que lo tapa: un gris azulado apagado y
+## casi transparente, solo en el borde (antes era dorado y brillaba como rayos X).
+const COLOR_SILUETA := Color(0.62, 0.7, 0.8, 0.3)
 
 ## Material de árboles y piedras (vértices con color) con el círculo transparente.
 ## Sustituye al StandardMaterial3D de antes: mismo color y rugosidad.
@@ -82,7 +83,7 @@ shader_type spatial;
 render_mode unshaded, depth_test_disabled, depth_draw_never, cull_back, blend_mix, shadows_disabled;
 
 uniform sampler2D profundidad : hint_depth_texture, filter_nearest;
-uniform vec4 color : source_color = vec4(1.0, 0.78, 0.35, 0.6);
+uniform vec4 color : source_color = vec4(0.62, 0.7, 0.8, 0.3);
 uniform float activa = 1.0;
 
 void fragment() {
@@ -91,11 +92,11 @@ void fragment() {
 	float escena = -v.z / v.w;  // distancia de lo que se ve en ese píxel
 	float yo = -VERTEX.z;  // distancia de este trozo de Guido
 	// Si lo que se ve está a menos de medio metro, es el propio Guido (o casi): no se dibuja
-	if (activa < 0.5 || escena > yo - 0.5) discard;
-	// Borde más fuerte que el centro (efecto "rayos X")
+	if (activa < 0.5 || escena > yo - 0.6) discard;
+	// Solo el contorno: el centro casi no se ve, así no parece que Guido brille
 	float borde = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	ALBEDO = color.rgb;
-	ALPHA = color.a * mix(0.45, 1.0, borde);
+	ALPHA = color.a * smoothstep(0.35, 0.95, borde);
 }
 """
 
