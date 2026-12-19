@@ -4,6 +4,11 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 2026-12-19 — Arreglo: la silueta de Guido se veía a través de él mismo
+- **Qué pasaba:** la silueta (para ver a Guido detrás de árboles) se dibujaba también cuando lo que lo tapaba era su propia cabeza, sus brazos o la bici. Parecía que la cámara lo atravesaba.
+- **Qué cambió:** `corte_camara.gd` (shader de la silueta) ahora mira dónde está lo que tapa: si está dentro de un cilindro alrededor de Guido (0,6 m a pie, 1,3 m en bici o coche), es él mismo y no se dibuja. `mundo_3d.gd` le pasa la posición y el ancho cada fotograma.
+- **Cómo probarlo:** andar en bici y a pie; Guido ya no debería verse "transparente". Detrás de un árbol, el contorno sigue apareciendo. Se apaga en F2 → "Guido's silhouette".
+
 ## 19/12/2026 — P3-67 Física nueva, segunda vuelta: temblor, sonidos reales, subir y bajar (rama `experimento/fisicas`)
 
 Pablo probó la física nueva y pidió: "el personaje va vibrando todo el tiempo", "los sonidos son malos (busca cómo lo hace Freedom Fleet)", "contra un árbol suena a caño metálico", "al bajarme de la bici frena de golpe", "animaciones de entrar y salir del auto y la bici", "distinto con batería y pedaleando solo", "falta sonido de choques y derrapes". El motor del coche le gustó: no se tocó.

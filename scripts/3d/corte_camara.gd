@@ -85,14 +85,23 @@ render_mode unshaded, depth_test_disabled, depth_draw_never, cull_back, blend_mi
 uniform sampler2D profundidad : hint_depth_texture, filter_nearest;
 uniform vec4 color : source_color = vec4(0.62, 0.7, 0.8, 0.3);
 uniform float activa = 1.0;
+// Dónde está Guido y lo ancho que es (más si va en bici): lo que tape desde DENTRO de
+// ese cilindro es él mismo (su cabeza, sus brazos, la bici) y no cuenta como obstáculo.
+uniform vec3 pos_jugador;
+uniform float radio_propio = 0.6;
 
 void fragment() {
 	float d = texture(profundidad, SCREEN_UV).r;
 	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, d, 1.0);
-	float escena = -v.z / v.w;  // distancia de lo que se ve en ese píxel
+	vec3 vista = v.xyz / v.w;
+	float escena = -vista.z;  // distancia de lo que se ve en ese píxel
 	float yo = -VERTEX.z;  // distancia de este trozo de Guido
 	// Si lo que se ve está a menos de medio metro, es el propio Guido (o casi): no se dibuja
 	if (activa < 0.5 || escena > yo - 0.6) discard;
+	// ¿Lo que tapa está dentro del cilindro de Guido? Entonces se tapa a sí mismo: no se dibuja
+	vec3 tapa = (INV_VIEW_MATRIX * vec4(vista, 1.0)).xyz;
+	vec3 rel = tapa - pos_jugador;
+	if (length(rel.xz) < radio_propio && rel.y > -0.3 && rel.y < 2.3) discard;
 	// Solo el contorno: el centro casi no se ve, así no parece que Guido brille
 	float borde = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	ALBEDO = color.rgb;

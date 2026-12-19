@@ -3253,6 +3253,8 @@ func _colocar_camara(delta: float) -> void:
 		jugador.modo == "correr" and not en_vehiculo, en_vehiculo, delta, delta >= 0.5)
 	_poner_corte(camara_arriba.nueva and camara_arriba.con_corte)
 	mat_silueta.set_shader_parameter("activa", 1.0 if camara_arriba.nueva and camara_arriba.con_silueta and jugador.modelo.visible else 0.0)
+	mat_silueta.set_shader_parameter("pos_jugador", pos_dibujada)
+	mat_silueta.set_shader_parameter("radio_propio", 1.3 if en_vehiculo else 0.6)  # la bici es larga
 
 
 ## ¿Está el jugador bajo un tejado (casa del barrio o nave de la fábrica)?
