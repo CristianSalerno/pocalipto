@@ -9,6 +9,8 @@ extends Node
 ##   - "suelo":   el suelo mezcla pasto, tierra, barro, grava, arena y roca con texturas de verdad.
 ##   - "carreteras": carreteras que siguen el relieve, con cunetas, bordes rotos y baches.
 ##   - "viento":  el viento sopla (mueve lo que tenga hojas); apagado, todo queda quieto.
+##   - "pasto":   pasto 3D en todo el campo, que se mece y se aplasta al pasar (scripts/3d/pasto_vivo.gd).
+##   - "plantas": yuyos, flores, helechos, juncos, hongos y cultivos repartidos por regla (scripts/3d/flora.gd).
 
 signal cambiada(clave: String, valor: bool)
 
@@ -17,9 +19,11 @@ const NOMBRES := {
 	"suelo": "Ground: blended grass, dirt, mud, gravel, sand and rock",
 	"carreteras": "Roads: follow the terrain, ditches, broken edges",
 	"viento": "Wind (moves grass and trees)",
+	"pasto": "3D grass everywhere (sways, flattens when walked on)",
+	"plantas": "Plants: weeds, flowers, ferns, reeds, mushrooms, crops",
 }
 
-var activas := {"relieve": true, "suelo": true, "carreteras": true, "viento": true}
+var activas := {"relieve": true, "suelo": true, "carreteras": true, "viento": true, "pasto": true, "plantas": true}
 
 ## El relieve del campo (scripts/3d/relieve.gd). Lo pone mundo_grande.gd al empezar la partida.
 var relieve: RefCounted = null

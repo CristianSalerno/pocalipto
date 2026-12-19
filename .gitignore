@@ -11,3 +11,4 @@ _promo/
 /_capturas_fisica/*.png
 # Capturas del mundo (se regeneran con tools/mundo_vivo/captura.gd); se guarda solo la comparación
 /_capturas_mundo/*.png
+/_capturas_mundo/*.png.import

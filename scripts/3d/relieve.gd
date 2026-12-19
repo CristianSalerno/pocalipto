@@ -23,6 +23,11 @@ var _sendero := FastNoiseLite.new()
 var _manchas := FastNoiseLite.new()
 var _rejillas := {}  # Vector2i (parcela) -> PackedFloat32Array con las alturas (con un borde de 1)
 var _zona_camino := Rect2()  # por dónde pasa el sendero de la bici (para no buscarlo en todo el mapa)
+## Lo que necesitan el pasto 3D y las plantas de cada parcela (lote 2), sacado al hacer su malla:
+##   imagen: Image de 32 × 32 (un píxel cada PASO metros, flotantes): rojo = altura del suelo,
+##           verde = cuánto pasto (0 a 1), azul = lo seco que está (0 verde, 1 pajizo), alfa = lo alto.
+##   mezcla: PackedFloat32Array con la mezcla de materiales de cada vértice (7 valores, ver mezcla()).
+var datos := {}  # Vector2i -> {"imagen": Image, "mezcla": PackedFloat32Array, "pendiente": PackedFloat32Array}
 
 
 func configurar(p_mg: Node, semilla: int) -> void:
@@ -76,10 +81,12 @@ static func textura_ruido() -> NoiseTexture2D:
 
 func olvidar(c: Vector2i) -> void:
 	_rejillas.erase(c)
+	datos.erase(c)
 
 
 func olvidar_todo() -> void:
 	_rejillas.clear()
+	datos.clear()
 	_zona_camino = Rect2()
 
 
@@ -249,7 +256,7 @@ func mezcla(x: float, z: float) -> PackedFloat32Array:
 	var secarral := smoothstep(-0.16, -0.3, hum) * (1.0 - bosque)
 	var campo := smoothstep(0.18, 0.26, hum) * smoothstep(0.09, 0.02, b)
 	var arena := smoothstep(-0.27, -0.4, b) if lejos > 120.0 else 0.0
-	var seco := smoothstep(0.05, 0.4, manchas - hum * 0.6) * 0.9
+	var seco := smoothstep(0.08, 0.45, manchas - hum * 0.6) * 0.75
 	# Tierra: cultivos, manchones pelados y senderos gastados (líneas que serpentean por el campo)
 	var tierra := maxf(campo * 0.85, smoothstep(0.3, 0.42, -manchas))
 	var s := absf(_sendero.get_noise_2d(x, z))
@@ -267,6 +274,44 @@ func mezcla(x: float, z: float) -> PackedFloat32Array:
 	for cx in mg.carreteras_z:
 		grava = maxf(grava, 1.0 - smoothstep(medio - 0.6, medio + 3.4, absf(x - cx)))
 	return PackedFloat32Array([seco, tierra, bosque, arena, secarral, grava, clampf(hum * 0.5 + 0.5, 0.0, 1.0)])
+
+
+## Cuánto pasto hay en un punto según su mezcla y su pendiente (0 = nada, 1 = pradera tupida).
+static func cuanto_pasto(m: PackedFloat32Array, o: int, pendiente: float) -> float:
+	var suelo_pelado := maxf(maxf(m[o + 1], m[o + 3]), m[o + 5] * 1.3)  # tierra, arena, grava
+	var d := clampf(1.0 - suelo_pelado * 1.25, 0.0, 1.0)
+	d *= 1.0 - 0.7 * m[o + 2]  # en el bosque, poco (allí van helechos)
+	d *= 1.0 - 0.55 * m[o + 4]  # en el secarral, matas sueltas
+	d *= 1.0 - smoothstep(0.06, 0.14, pendiente)  # en la roca de los taludes, nada
+	return d
+
+
+## La imagen de datos del pasto de una parcela (ver "datos" arriba).
+func _imagen_pasto(c: Vector2i, vertices: PackedVector3Array, m: PackedFloat32Array, pendientes: PackedFloat32Array) -> Image:
+	var n := n_lado + 1
+	var img := Image.create_empty(n_lado, n_lado, false, Image.FORMAT_RGBAF)
+	var x0: float = c.x * mg.TAM
+	var z0: float = c.y * mg.TAM
+	for j in n_lado:
+		for i in n_lado:
+			var v := j * n + i
+			var o := v * 7
+			var x := x0 + i * PASO
+			var z := z0 + j * PASO
+			var d := cuanto_pasto(m, o, pendientes[v])
+			var fuera: bool = mg.en_carretera(x, z, 0.6) or mg.barrio.grow(1.0).has_point(Vector2(x, z)) or mg._reservado(x, z, 1.0) or (_zona_camino.has_point(Vector2(x, z)) and mg._en_camino(x, z, 1.6))
+			var b: String = "" if fuera else mg.bioma(x, z)
+			if fuera or b == "lago":
+				d = 0.0
+			var seco := clampf(maxf(m[o], m[o + 4] * 1.2) + m[o + 2] * 0.15, 0.0, 1.0)
+			var alto := clampf(0.3 + m[o + 6] * 0.7 - m[o + 5] * 0.5 - m[o] * 0.2, 0.15, 1.0)
+			# Campo de cultivo: hileras de trigo abandonado (el shader las dibuja si "alto" pasa de 1,5)
+			if b == "campo" and m[o + 1] > 0.6 and pendientes[v] < 0.1:
+				d = 0.92
+				seco = 0.85
+				alto = 2.0 + _manchas.get_noise_2d(x * 3.0, z * 3.0) * 0.4
+			img.set_pixel(i, j, Color(vertices[v].y, d, seco, alto))
+	return img
 
 
 func poner_camino() -> void:
@@ -301,6 +346,12 @@ func malla(c: Vector2i, mezclado: bool) -> ArrayMesh:
 		extra.resize(n * n * 4)
 	else:
 		uvs.resize(n * n)
+	var con_datos := mezclado or MundoVivo.on("pasto") or MundoVivo.on("plantas")
+	var todas := PackedFloat32Array()
+	var pendientes := PackedFloat32Array()
+	if con_datos:
+		todas.resize(n * n * 7)
+		pendientes.resize(n * n)
 	var x0: float = c.x * mg.TAM
 	var z0: float = c.y * mg.TAM
 	for j in n:
@@ -311,8 +362,13 @@ func malla(c: Vector2i, mezclado: bool) -> ArrayMesh:
 			var z := z0 + j * PASO
 			vertices[v] = Vector3(i * PASO, r[k] + mg.SUELO_Y, j * PASO)
 			normales[v] = Vector3(r[k - 1] - r[k + 1], 2.0 * PASO, r[k - lado] - r[k + lado]).normalized()
+			var m := PackedFloat32Array()
+			if con_datos:
+				m = mezcla(x, z)
+				for q in 7:
+					todas[v * 7 + q] = m[q]
+				pendientes[v] = 1.0 - normales[v].y
 			if mezclado:
-				var m := mezcla(x, z)
 				colores[v] = Color(m[0], m[1], m[2], m[3])
 				extra[v * 4] = m[4]
 				extra[v * 4 + 1] = m[5]
@@ -320,6 +376,8 @@ func malla(c: Vector2i, mezclado: bool) -> ArrayMesh:
 			else:
 				colores[v] = mg._color_bioma(mg.bioma(x, z), x, z)
 				uvs[v] = Vector2(x, z) * 0.22
+	if con_datos:
+		datos[c] = {"mezcla": todas, "pendiente": pendientes, "imagen": _imagen_pasto(c, vertices, todas, pendientes)}
 	var indices := PackedInt32Array()
 	indices.resize(n_lado * n_lado * 6)
 	var q := 0

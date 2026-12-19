@@ -175,6 +175,7 @@ const HORDA_MAXIMO := 18
 const ENEMIGOS_MAXIMO := 30  # nunca más de esto a la vez (para que el juego vaya fluido)
 var refugio := Vector3.ZERO
 var tamano_mapa := Vector2i.ZERO
+var sitios_hierba_barrio := []  # casillas del barrio con hierba (Vector2i)
 var noches_con_horda := 0
 var construccion: Node3D  # modo construcción (tecla B), ver scripts/3d/modo_construccion.gd
 var subir_bajar: Node  # animaciones de subir y bajar del coche y la bici
@@ -534,6 +535,7 @@ func _construir_mapa() -> void:
 	var inicio := Vector3(ancho / 2.0, 0, alto - 2)
 	tamano_mapa = Vector2i(ancho, alto)
 	var sitios_hierba := []
+	sitios_hierba_barrio = sitios_hierba  # el pasto nuevo (scripts/3d/pasto_vivo.gd) crece en las mismas casillas
 	var semilla := 0
 	for y in range(-5, alto + 5):
 		for x in range(-5, ancho + 5):
@@ -622,6 +624,7 @@ func _construir_mapa() -> void:
 		var hierba := MultiMeshInstance3D.new()
 		hierba.set_script(load("res://scripts/3d/hierba_3d.gd"))
 		hierba.matas_por_casilla = 5 if Ajustes.calidad_alta else 2
+		hierba.add_to_group("hierba_barrio")
 		add_child(hierba)
 		hierba.configurar(trozos[clave], clave.x * 1000 + clave.y, Vector3(clave.x * 8 + 4, 0, clave.y * 8 + 4), 36.0)
 
@@ -3571,6 +3574,8 @@ func disparar() -> void:
 		rayo.collision_mask = 1
 		if not get_world_3d().direct_space_state.intersect_ray(rayo).is_empty():
 			continue
+		if _loma_en_medio(jugador.global_position + Vector3(0, 1.2, 0), e.global_position + Vector3(0, 1.2, 0)):
+			continue
 		mejor = d
 		objetivo = e
 	var fin := boca + delante * ALCANCE_DISPARO
@@ -3578,6 +3583,18 @@ func disparar() -> void:
 		fin = objetivo.global_position + Vector3(0, 1.2, 0)
 		objetivo.recibir_golpe(999.0, jugador.global_position)
 	_fogonazo(boca, fin)
+
+
+## ¿Tapa una loma la línea entre dos puntos? (el suelo del campo no tiene choques: se mira su altura)
+func _loma_en_medio(a: Vector3, b: Vector3) -> bool:
+	if not MundoVivo.on("relieve"):
+		return false
+	var pasos := int(a.distance_to(b) / 1.5)
+	for i in range(1, pasos):
+		var p := a.lerp(b, float(i) / pasos)
+		if MundoVivo.altura(p) > p.y + 0.15:
+			return true
+	return false
 
 
 func _fogonazo(desde: Vector3, hasta: Vector3) -> void:

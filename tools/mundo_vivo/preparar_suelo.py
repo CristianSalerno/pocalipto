@@ -13,10 +13,11 @@ from PIL import Image
 ORIGEN = Path.home() / "texturas_libres" / "polyhaven"
 SALIDA = Path(__file__).resolve().parents[2] / "assets" / "mundo" / "suelo"
 TAM = 1024
-# (id de Poly Haven, brillo, saturación): los ajustes igualan las capas para que mezclen bien
+# (id de Poly Haven, brillo, saturación[, tinte rgb]): los ajustes igualan las capas para que mezclen bien.
+# El pasto de Poly Haven es otoñal (naranja): el tinte lo lleva a verde de verano (Pablo: "quedó amarillento").
 CAPAS = [
-    ("leafy_grass", 1.0, 1.25),         # 0 pasto
-    ("forrest_ground_01", 1.0, 1.1),    # 1 pasto seco
+    ("leafy_grass", 0.88, 0.95, (0.86, 0.98, 0.68)),  # 0 pasto
+    ("forrest_ground_01", 1.0, 1.1, (0.95, 1.0, 0.85)),  # 1 pasto seco
     ("forest_ground_04", 1.05, 1.0),    # 2 tierra
     ("mud_forest", 1.45, 0.9),          # 3 suelo de bosque
     ("sand_01", 0.95, 1.0),             # 4 arena y barro de orilla
@@ -45,8 +46,10 @@ def guardar(nombre: str, cuadros: list) -> None:
 if __name__ == "__main__":
     SALIDA.mkdir(parents=True, exist_ok=True)
     colores, relieves = [], []
-    for idn, brillo, sat in CAPAS:
+    for idn, brillo, sat, *tinte in CAPAS:
         color = ajustar(cargar(idn, "diff"), brillo, sat)
+        if tinte:
+            color = np.clip(color * np.array(tinte[0], np.float32), 0, 1)
         colores.append(color)
         relieves.append(np.concatenate([cargar(idn, "nor_gl")[:, :, :2], cargar(idn, "rough")[:, :, :1]], axis=2))
     guardar("suelo_color.jpg", colores)

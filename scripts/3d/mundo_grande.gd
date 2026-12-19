@@ -15,6 +15,25 @@ extends Node3D
 
 const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
 const Relieve = preload("res://scripts/3d/relieve.gd")
+const Flora = preload("res://scripts/3d/flora.gd")
+## Plantas bajas (lote 2): nombre -> [modelo, alto en metros, rigidez, hasta dónde se ven]
+const PLANTAS := {
+	"helecho": ["fern_1", 0.85, 1.2, 55.0],
+	"flores_rosas": ["flower_group_1", 0.55, 0.8, 45.0],
+	"flores_amarillas": ["flower_group_2", 0.6, 0.8, 45.0],
+	"flor": ["flower_single_1", 0.5, 0.8, 35.0],
+	"flor_alta": ["flower_single_2", 0.65, 0.8, 35.0],
+	"trebol": ["clover_1", 0.28, 1.0, 30.0],
+	"yuyo": ["plant_8", 0.6, 0.7, 45.0],
+	"paja": ["grass_wispy_1", 0.6, 0.4, 45.0],
+	"paja_alta": ["grass_wispy_2", 0.85, 0.4, 50.0],
+	"junco": ["tall_grass_1", 1.4, 0.5, 60.0],
+	"junco_fino": ["grass_7", 1.0, 0.5, 50.0],
+	"hongo": ["mushroom_1", 0.16, 6.0, 25.0],
+	"hongo_rojo": ["mushroom_3", 0.2, 6.0, 25.0],
+	"matita": ["small_plant_1", 0.25, 2.0, 30.0],
+	"violetas": ["plant_big_2", 0.16, 2.0, 30.0],
+}
 const SUELO_Y := -0.04  # altura del suelo del campo donde es llano
 const TAM := 64.0  # metros de cada parcela
 const RADIO := 4  # parcelas que se ven alrededor (4 → 9 × 9 parcelas, unos 600 m)
@@ -76,6 +95,11 @@ func configurar(p_mundo: Node, p_semilla: int, tam_barrio: Vector2i) -> void:
 	_mallas_de_arboles()
 	_buscar_carreteras(tam_barrio)
 	_crear_bordes()
+	# Pasto 3D en todo el campo (lote 2)
+	var pasto := Node3D.new()
+	pasto.set_script(load("res://scripts/3d/pasto_vivo.gd"))
+	add_child(pasto)
+	pasto.configurar(self)
 
 
 func _materiales() -> void:
@@ -108,7 +132,7 @@ func _materiales() -> void:
 
 ## Al encender o apagar una mejora del mundo (menú F2), el campo se vuelve a crear.
 func _al_cambiar_mejora(clave: String, _valor: bool) -> void:
-	if clave in ["relieve", "suelo", "carreteras"]:
+	if clave in ["relieve", "suelo", "carreteras", "plantas"]:
 		rehacer()
 
 
@@ -402,6 +426,8 @@ func _crear_parcela(c: Vector2i) -> Node3D:
 		nodo.add_child(mmi)
 	for cabana in cosas["cabana"]:
 		_crear_cabana(nodo, _en_el_suelo(cabana[0]) - Vector3(0, 0.15, 0), cabana[1])
+	if MundoVivo.on("plantas") and relieve.datos.has(c):
+		_crear_plantas(nodo, c)
 	_poner_gente(c, origen)
 	# Los coches abandonados se quedan aunque te alejes (por si te llevas uno)
 	for coche in cosas["coche"]:
@@ -410,6 +436,76 @@ func _crear_parcela(c: Vector2i) -> Node3D:
 			var v: Node3D = mundo.crear_coche(coche[0], coche[1], Vector2i(roundi(coche[0].x), roundi(coche[0].z)), true)
 			v.name = clave
 	return nodo
+
+
+## Plantas bajas de una parcela (lote 2). Cada una sale por una regla según lo que hay en ese
+## punto del suelo (bioma, humedad, pendiente, si es orilla o borde de carretera) y siempre igual.
+func _crear_plantas(nodo: Node3D, c: Vector2i) -> void:
+	var d: Dictionary = relieve.datos[c]
+	var m: PackedFloat32Array = d["mezcla"]
+	var pend: PackedFloat32Array = d["pendiente"]
+	var n: int = relieve.n_lado + 1
+	var rnd := _azar_de(c, 77)
+	var sitios := {}
+	var x0 := c.x * TAM
+	var z0 := c.y * TAM
+	for k in 1300:
+		var px := x0 + rnd.randf() * TAM
+		var pz := z0 + rnd.randf() * TAM
+		var i := clampi(roundi((px - x0) / Relieve.PASO), 0, n - 1)
+		var j := clampi(roundi((pz - z0) / Relieve.PASO), 0, n - 1)
+		var o := (j * n + i) * 7
+		if pend[j * n + i] > 0.12 or barrio.grow(2.0).has_point(Vector2(px, pz)) or _reservado(px, pz, 1.0) or en_carretera(px, pz, 0.3):
+			continue
+		var tirada := rnd.randf()
+		var hum := m[o + 6]
+		var tipo := ""
+		if m[o + 3] > 0.25:  # orilla de lago: juncos (no dentro del agua)
+			if bioma(px, pz) != "lago" and tirada < 0.35:
+				tipo = "junco" if rnd.randf() < 0.6 else "junco_fino"
+		elif m[o + 2] > 0.5:  # bosque: helechos, hongos y plantitas de sombra
+			if tirada < 0.3:
+				tipo = "helecho"
+			elif tirada < 0.34:
+				tipo = "hongo" if rnd.randf() < 0.6 else "hongo_rojo"
+			elif tirada < 0.39:
+				tipo = "matita"
+			elif tirada < 0.41:
+				tipo = "violetas"
+		elif m[o + 5] > 0.3:  # borde de carretera: yuyos y paja entre la grava
+			if tirada < 0.12:
+				tipo = "yuyo" if rnd.randf() < 0.5 else "paja"
+		elif m[o + 4] > 0.5:  # secarral: matas de paja sueltas
+			if tirada < 0.07:
+				tipo = "paja" if rnd.randf() < 0.6 else "paja_alta"
+			elif tirada < 0.085:
+				tipo = "yuyo"
+		elif m[o + 1] > 0.6:  # tierra pelada, cultivos y senderos: nada (el trigo lo pone el pasto)
+			pass
+		else:  # pradera: manchones de flores, tréboles, yuyos, y juncos donde es húmedo
+			var manchon := _ruido_detalle.get_noise_2d(px * 0.35, pz * 0.35)
+			if manchon > 0.15 and tirada < 0.4:
+				tipo = ["flores_rosas", "flores_amarillas", "flor", "flor_alta", "trebol", "violetas"][rnd.randi() % 6]
+			elif hum > 0.72 and tirada < 0.06:
+				tipo = "junco_fino"
+			elif tirada < 0.035:
+				tipo = "yuyo"
+			elif tirada < 0.06:
+				tipo = "paja_alta" if m[o] > 0.4 else "trebol"
+			elif tirada < 0.07:
+				tipo = "flor"
+		if tipo == "":
+			continue
+		var esc := rnd.randf_range(0.75, 1.3)
+		var t := Transform3D(Basis(Vector3.UP, rnd.randf() * TAU).scaled(Vector3.ONE * esc), Vector3(px, relieve.pisable(px, pz) + SUELO_Y - 0.02, pz))
+		if not sitios.has(tipo):
+			sitios[tipo] = []
+		sitios[tipo].append(t)
+	for tipo in sitios:
+		var datos: Array = PLANTAS[tipo]
+		var mmi := Flora.copias(Flora.malla(datos[0], datos[1], datos[2]), sitios[tipo], false, datos[3])
+		mmi.name = "Plantas_" + tipo
+		nodo.add_child(mmi)
 
 
 func _crear_suelo(nodo: Node3D, origen: Vector3) -> void:

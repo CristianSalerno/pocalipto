@@ -154,8 +154,8 @@ Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobreviv
 - [x] P6-05 Selector de resolución: lista desplegable en Options que enseña el tamaño real del 3D (pedido por Pablo, 19/12)
 
 ## Mundo vivo (rama `experimento/mundo-vivo`; el detalle de cada lote está en `MUNDO_VIVO.md`)
-- [~] MV-01 Terreno: relieve, suelo mezclado, carreteras y viento (falta medir y optimizar)
-- [ ] MV-02 Pasto y plantas bajas
+- [x] MV-01 Terreno: relieve, suelo mezclado, carreteras y viento
+- [x] MV-02 Pasto y plantas bajas
 - [ ] MV-03 Árboles y arbustos
 - [ ] MV-04 Piedras
 - [ ] MV-05 Agua y orillas (necesita unir `experimento/agua`)

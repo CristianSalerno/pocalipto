@@ -1,0 +1,146 @@
+shader_type spatial;
+// PASTO 3D (lote 2 de MUNDO_VIVO.md). Cada instancia es una mata de briznas. Las matas forman una
+// rejilla fija alrededor de la cámara (scripts/3d/pasto_vivo.gd mueve la rejilla a saltos de una casilla),
+// y cada mata decide AQUÍ, según su sitio en el mundo, si existe, cuánto mide y hacia dónde mira.
+// Así sale siempre igual en el mismo sitio y la CPU casi no trabaja.
+// - datos: textura de 2 m por píxel alrededor del jugador (rojo altura, verde cuánto pasto,
+//   azul seco, alfa alto). La arma pasto_vivo.gd con lo que calculó relieve.gd.
+// - barrio: máscara de 1 m por píxel (1 = hierba) para el barrio, que no tiene relieve.
+// - viento: variables globales de MundoVivo (dirección, fuerza y tiempo del viento).
+// - pisadas: hasta 8 cosas (jugador, vehículos, infectados) que aplastan el pasto al pasar.
+render_mode cull_disabled, specular_schlick_ggx;
+
+global uniform vec2 viento_direccion;
+global uniform float viento_fuerza;
+global uniform float viento_tiempo;
+
+uniform sampler2D datos : filter_linear, repeat_disable;
+uniform vec2 datos_origen;  // esquina del mundo (x, z) del píxel 0
+uniform float datos_tam = 96.0;  // píxeles por lado
+uniform float datos_paso = 2.0;  // metros por píxel
+uniform sampler2D barrio : filter_linear, repeat_disable;
+uniform vec2 barrio_tam = vec2(1.0);  // metros (el barrio empieza en 0, 0)
+uniform bool con_barrio = false;
+
+uniform float paso_rejilla = 0.3;  // metros entre matas
+uniform float radio_dentro = 0.0;  // las matas más cerca que esto no se dibujan (las pone el anillo de dentro)
+uniform float radio_fuera = 14.0;
+uniform float tam_mata = 1.0;  // las matas lejanas son más grandes (hay menos)
+uniform vec3 camara;
+uniform vec4 pisadas[8];  // xyz = dónde, w = radio (0 = nada)
+uniform bool con_pisadas = true;
+
+uniform vec3 color_raiz : source_color = vec3(0.13, 0.16, 0.05);
+uniform vec3 color_verde : source_color = vec3(0.37, 0.46, 0.15);
+uniform vec3 color_tierno : source_color = vec3(0.45, 0.52, 0.17);  // manchas de pasto nuevo, más claro
+uniform vec3 color_seco : source_color = vec3(0.6, 0.53, 0.3);
+uniform vec3 color_trigo : source_color = vec3(0.72, 0.58, 0.28);
+
+varying float v_alto;
+varying vec3 v_color;
+varying float v_brillo;
+
+float azar(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+vec4 leer_datos(vec2 xz) {
+	vec2 uv = (xz - datos_origen) / datos_paso + 0.5;
+	return texture(datos, uv / datos_tam);
+}
+
+void vertex() {
+	vec3 raiz = MODEL_MATRIX[3].xyz;  // sitio de la mata en la rejilla (ya en el mundo)
+	vec2 celda = floor(raiz.xz / paso_rejilla + 0.5);
+	float a1 = azar(celda);
+	float a2 = azar(celda + 17.3);
+	float a3 = azar(celda + 41.9);
+	vec2 sitio = (celda + vec2(a1, a2) - 0.5) * paso_rejilla;  // un poco movida, para que no se vea la rejilla
+
+	vec4 d = leer_datos(sitio);
+	float alto_suelo = d.r;
+	float cuanto = d.g;
+	float seco = d.b;
+	float alto = d.a;
+	if (con_barrio && sitio.x > 0.0 && sitio.y > 0.0 && sitio.x < barrio_tam.x && sitio.y < barrio_tam.y) {
+		cuanto = texture(barrio, sitio / barrio_tam).r;
+		alto_suelo = -0.01;
+		seco = 0.25;
+		alto = 0.3;
+	}
+	// Campo de cultivo (alto > 1,5): trigo abandonado en hileras, alto y dorado
+	float trigo = step(1.5, alto);
+	if (trigo > 0.5) {
+		float fila = abs(fract(sitio.x / 1.15) - 0.5);  // 0,5 = en la hilera
+		cuanto *= step(0.36, fila);
+		alto = 2.1 + (alto - 2.0);
+	}
+	// Más lejos, menos matas (pero más grandes), y en el borde se encogen hasta desaparecer
+	float lejos = length(sitio - camara.xz);
+	float borde = 1.0 - smoothstep(radio_fuera * 0.72, radio_fuera, lejos);
+	float dentro = smoothstep(radio_dentro, radio_dentro + 2.5, lejos);
+	if (radio_dentro <= 0.0) dentro = 1.0;
+	// Mancha: zonas con más y con menos pasto aunque los datos digan lo mismo
+	float mancha = azar(floor(sitio / 3.1)) * 0.35 + 0.65;
+	bool existe = a3 < cuanto * mancha && borde > 0.02 && dentro > 0.02;
+	float escala = existe ? (0.2 + alto * 0.48) * (0.75 + a1 * 0.5) * tam_mata * min(borde, dentro) : 0.0;
+
+	// Girar la mata (en el sitio) y escalarla
+	float giro = a2 * 6.2832;
+	mat2 r = mat2(vec2(cos(giro), sin(giro)), vec2(-sin(giro), cos(giro)));
+	vec3 v = VERTEX;
+	v.xz = r * v.xz;
+	float ancho = mix(0.8, escala, 0.5) * step(0.001, escala);  // escala 0 = la mata no existe (se aplasta a un punto)
+	v *= vec3(ancho, escala, ancho);
+	float h = UV.y;  // 0 en la base de la brizna, 1 en la punta
+
+	// Viento: olas que recorren el campo en la dirección del viento, más un temblor fino
+	vec2 dir = normalize(viento_direccion + vec2(0.0001));
+	float ola = sin(dot(sitio, dir) * 0.32 - viento_tiempo * 2.2) * 0.5 + 0.5;
+	float ola2 = sin(dot(sitio, dir.yx) * 0.9 + viento_tiempo * 4.7 + a1 * 6.0);
+	float empuje = (0.12 + viento_fuerza * (0.35 + ola * 0.85)) * h * h;
+	vec2 doblar = dir * empuje + vec2(ola2, -ola2) * 0.03 * h;
+	// Pisadas: el pasto se aparta y se acuesta alrededor de lo que pasa por encima
+	float aplastado = 0.0;
+	for (int i = 0; i < 8; i++) {
+		if (!con_pisadas || pisadas[i].w <= 0.0) continue;
+		vec2 hacia = sitio - pisadas[i].xz;
+		float dist = length(hacia);
+		float k = 1.0 - smoothstep(pisadas[i].w * 0.4, pisadas[i].w, dist);
+		k *= step(abs(pisadas[i].y - alto_suelo), 1.5);
+		if (k > 0.0) {
+			doblar += normalize(hacia + vec2(0.001)) * k * 0.6 * h;
+			aplastado = max(aplastado, k);
+		}
+	}
+	v.xz += doblar * escala;
+	v.y *= 1.0 - aplastado * 0.65;
+	v.y -= length(doblar) * h * 0.35 * escala;  // al doblarse, la punta baja
+
+	VERTEX = v + vec3(sitio.x - raiz.x, alto_suelo - 0.03 - raiz.y, sitio.y - raiz.z);
+	// Luz como el suelo (casi hacia arriba): así el pasto no se ve rayado
+	vec2 n_xz = r * NORMAL.xz;
+	NORMAL = normalize(mix(vec3(n_xz.x, NORMAL.y, n_xz.y), vec3(0.0, 1.0, 0.0), 0.75));
+
+	float tono = a1 * 0.25 - 0.1;
+	// Manchas grandes de tono (unas más tiernas, otras más secas), para que no sea una alfombra pareja
+	vec2 m = sitio / 9.0;
+	float mancha_tono = mix(mix(azar(floor(m)), azar(floor(m) + vec2(1, 0)), smoothstep(0.0, 1.0, fract(m.x))),
+		mix(azar(floor(m) + vec2(0, 1)), azar(floor(m) + vec2(1, 1)), smoothstep(0.0, 1.0, fract(m.x))), smoothstep(0.0, 1.0, fract(m.y)));
+	vec3 verde = mix(color_verde, color_tierno, mancha_tono);
+	vec3 punta = mix(verde, color_seco, clamp(seco + (a3 - 0.5) * 0.35 + (mancha_tono - 0.5) * 0.25, 0.0, 1.0)) * (1.0 + tono);
+	punta = mix(punta, color_trigo * (1.0 + tono), trigo);
+	v_color = punta;
+	v_alto = h;
+	v_brillo = ola * viento_fuerza * 0.35;  // las olas de viento brillan un poco (se ve el revés de las hojas)
+}
+
+void fragment() {
+	vec3 c = mix(color_raiz, v_color, smoothstep(0.0, 0.85, v_alto));
+	ALBEDO = c * (1.0 + v_brillo);
+	ROUGHNESS = 0.85;
+	SPECULAR = 0.25;
+	BACKLIGHT = c * 0.6;  // la luz atraviesa las briznas a contraluz
+	AO = mix(0.45, 1.0, v_alto);
+	AO_LIGHT_AFFECT = 0.4;
+}

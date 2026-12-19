@@ -43,5 +43,6 @@ Los lotes 8, 9 y 10 (sonido) no tocan los mismos archivos que los 2 a 7 (imagen)
 
 | Lote | Estado | Notas |
 |---|---|---|
-| 1 | en curso | relieve, suelo y carreteras funcionando; falta inclinar vehículos, medir y cerrar |
-| 2–10 | pendiente | |
+| 1 | hecho | relieve, suelo, carreteras, viento; vehículos inclinados; construir y disparar con lomas; pasto del suelo más verde |
+| 2 | hecho | pasto 3D en todo el campo (GPU, 2 anillos), trigo en hileras, flores, helechos, juncos, yuyos, hongos. Medido con los lotes 1 y 2 juntos: −10 % fps en el barrio, −20 % en el campo (justo el tope); el 1 % más lento casi igual. Falta: enredaderas y musgo (van con árboles y piedras), hojas secas sueltas |
+| 3–10 | pendiente | |

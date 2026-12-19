@@ -28,16 +28,19 @@ void vertex() {
 	BINORMAL = cross(NORMAL, t);
 }
 
-void capa(int i, float peso, vec2 uv, vec2 dx, vec2 dy, inout vec3 color, inout vec3 relieve) {
-	if (peso < 0.004) {
+// Suma una capa por encima de lo que ya hay. "queda" es cuánto se ve todavía de lo de debajo:
+// se recorren las capas de ARRIBA hacia abajo y en cuanto lo de encima tapa todo, no se leen más
+// texturas (así en cada punto se leen solo las 2 o 3 capas que se ven).
+void capa(int i, float peso, vec2 uv, vec2 dx, vec2 dy, inout vec3 color, inout vec3 relieve, inout float queda) {
+	float w = peso * queda;
+	if (w < 0.004) {
 		return;
 	}
 	float e = escalas[i];
 	vec3 donde = vec3(uv * e, float(i));
-	vec3 c = textureGrad(capas_color, donde, dx * e, dy * e).rgb;
-	vec3 r = textureGrad(capas_relieve, donde, dx * e, dy * e).rgb;
-	color = mix(color, c, peso);
-	relieve = mix(relieve, r, peso);
+	color += textureGrad(capas_color, donde, dx * e, dy * e).rgb * w;
+	relieve += textureGrad(capas_relieve, donde, dx * e, dy * e).rgb * w;
+	queda *= 1.0 - peso;
 }
 
 float borde(float peso, float n) {
@@ -52,21 +55,23 @@ void fragment() {
 	float n_grande = texture(ruido, uv * 0.0063 + vec2(0.37, 0.11)).r;
 	float n = (n_fino - 0.5) * 0.75;
 
-	float e0 = escalas[0];
-	vec3 color = textureGrad(capas_color, vec3(uv * e0, 0.0), dx * e0, dy * e0).rgb;
-	vec3 relieve = textureGrad(capas_relieve, vec3(uv * e0, 0.0), dx * e0, dy * e0).rgb;
-	capa(1, borde(mezcla_a.r, n), uv, dx, dy, color, relieve);
-	capa(3, borde(mezcla_a.b, n), uv, dx, dy, color, relieve);
-	capa(5, borde(mezcla_b.r, n), uv, dx, dy, color, relieve);
-	capa(4, borde(mezcla_a.a, n), uv, dx, dy, color, relieve);
-	capa(2, borde(mezcla_a.g, n), uv, dx, dy, color, relieve);
-	capa(6, borde(mezcla_b.g, n * 0.6), uv, dx, dy, color, relieve);
+	vec3 color = vec3(0.0);
+	vec3 relieve = vec3(0.0);
+	float queda = 1.0;
 	float pendiente = 1.0 - normalize(normal_mundo).y;
-	capa(7, smoothstep(0.07, 0.15, pendiente + (n_fino - 0.5) * 0.05), uv, dx, dy, color, relieve);
+	// De arriba (roca, grava...) hacia abajo (pasto): el mismo orden de antes, al revés
+	capa(7, smoothstep(0.07, 0.15, pendiente + (n_fino - 0.5) * 0.05), uv, dx, dy, color, relieve, queda);
+	capa(6, borde(mezcla_b.g, n * 0.6), uv, dx, dy, color, relieve, queda);
+	capa(2, borde(mezcla_a.g, n), uv, dx, dy, color, relieve, queda);
+	capa(4, borde(mezcla_a.a, n), uv, dx, dy, color, relieve, queda);
+	capa(5, borde(mezcla_b.r, n), uv, dx, dy, color, relieve, queda);
+	capa(3, borde(mezcla_a.b, n), uv, dx, dy, color, relieve, queda);
+	capa(1, borde(mezcla_a.r, n), uv, dx, dy, color, relieve, queda);
+	capa(0, 1.0, uv, dx, dy, color, relieve, queda);
 
 	// Manchas grandes (zonas más claras y más oscuras) y tinte según la humedad: seco = amarillento
 	color *= mix(0.88, 1.1, n_grande);
-	color *= mix(vec3(1.06, 1.0, 0.86), vec3(0.88, 1.02, 0.86), mezcla_b.b);
+	color *= mix(vec3(1.03, 1.0, 0.88), vec3(0.9, 1.03, 0.88), mezcla_b.b);
 	ALBEDO = color;
 	ROUGHNESS = relieve.b;
 	NORMAL_MAP = vec3(relieve.rg, 1.0);

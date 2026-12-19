@@ -6,17 +6,19 @@ extends SceneTree
 ##   tools/rendimiento/godot_quieto.sh --path . -s res://tools/rendimiento/medir.gd -- SITUACION ESCALA salida.json
 ## o todo de golpe con tools/rendimiento/medir_todo.sh CARPETA
 ##
-## SITUACION: noche (en la calle, al lado de una farola, 23:00) o dia (13:00)
+## SITUACION: noche (en la calle, al lado de una farola, 23:00), dia (13:00) o campo (13:00, en el campo
+##   abierto a unos 300 m del barrio, mirando hacia lomas y árboles: para los lotes de MUNDO_VIVO.md)
 ## ESCALA: tamaño al que se dibuja el 3D respecto a la ventana de prueba (2560×1440 píxeles):
 ##   2.0 = 5120×2880 (lo que pasaba en el monitor 5K a pantalla completa)
 ##   0.75 = 1920×1080 (FHD de verdad)
 ##   "ajustes" = no se toca: decide el juego (Ajustes.resolucion)
 ## QUITAR (opcional): efectos que se apagan para ver cuánto cuestan, separados por comas:
+##   (o una mejora del mundo vivo: pasto, plantas, suelo, relieve...)
 ##   ssao, ssil, msaa, msaa4 (pasar de MSAA 4x a 2x), vol (niebla volumétrica), dof (desenfoque), glow, sombras (de farolas y lámparas), sol
 
 const ANCHO := 2560
 const ALTO := 1440
-const CALENTAR := 3.0  # segundos para que se asienten sombras y niebla antes de medir
+const CALENTAR := 5.0  # segundos para que se asienten sombras y niebla antes de medir
 const MEDIR := 8.0  # segundos de medición
 
 var situacion := "noche"
@@ -60,6 +62,9 @@ func _initialize() -> void:
 	ajustes.pantalla_completa = false
 	ajustes.calidad_alta = true
 	ajustes.hora_inicio = 23 if situacion == "noche" else 13
+	if situacion == "campo":
+		ajustes.mapa_aleatorio = true
+		OS.set_environment("POCALIPTO_SEMILLA", "4242")
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	change_scene_to_file("res://escenas/mundo_3d.tscn")
 
@@ -112,11 +117,33 @@ func _preparar() -> void:
 		m.vinetas_vistas.append("zona_" + x)
 	for l in ["gasolinera", "granja", "pueblo"]:
 		m.vinetas_vistas.append("lugar_" + l)
+	if situacion == "campo":
+		_ir_al_campo()
+		return
 	var farola := _farola_cerca(j.global_position)
 	if farola:
 		j.global_position = farola.global_position + Vector3(1.6, -farola.global_position.y, 1.2)
 		j.mirando = PI * 0.75
 	m.zoom = 0.85
+
+
+## Al campo: el primer punto de pradera o bosque a 300 m del barrio (siempre el mismo con el mapa fijo).
+func _ir_al_campo() -> void:
+	var mg: Node = mundo.mundo_grande
+	if mg == null:
+		return
+	for e in get_nodes_in_group("enemigos"):
+		e.queue_free()
+	var destino: Vector3 = mg.centro + Vector3(300, 0, 0)
+	for a in 36:
+		var p: Vector3 = mg.centro + Vector3(cos(a * TAU / 36.0), 0, sin(a * TAU / 36.0)) * 300.0
+		if mg.bioma(p.x, p.z) in ["pradera", "bosque"] and not mg.en_carretera(p.x, p.z, 10.0):
+			destino = p
+			break
+	mundo.depuracion.inmortal = true
+	mundo.depuracion.teletransportar(destino)
+	mundo.jugador.mirando = PI * 0.25
+	mundo.zoom = 0.85
 
 
 func _quitar_efectos() -> void:
@@ -133,6 +160,10 @@ func _quitar_efectos() -> void:
 	if "sol" in quitar:
 		m.sol.shadow_enabled = false
 		m.luna.shadow_enabled = false
+	var vivo := root.get_node("MundoVivo")
+	for clave in quitar:  # mejoras del mundo vivo (MundoVivo.NOMBRES): pasto, plantas, suelo...
+		if vivo.activas.has(clave) and vivo.on(clave):
+			vivo.poner(clave, false)
 	if "sombras" in quitar:
 		for luz in root.find_children("*", "Light3D", true, false):
 			if not luz is DirectionalLight3D:

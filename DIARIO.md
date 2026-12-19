@@ -4,6 +4,28 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 19/12/2026 — Mundo vivo, lotes 1 (cierre) y 2: pasto 3D, plantas y trigo (rama de la sesión de imagen)
+
+Pablo: "sin pasto 3D, sin viento... un plano hecho en 5 minutos". Plan en `MUNDO_VIVO.md`.
+
+**Qué cambió**
+- **Cierre del lote 1:** el pasto del suelo ya no es naranja (la textura de Poly Haven era otoñal: se tiñe a verde oliva en `tools/mundo_vivo/preparar_suelo.py`). Construir en una loma: las piezas y la pieza fantasma se apoyan en el suelo (antes quedaban enterradas). Disparar: una loma entre tú y el infectado tapa el tiro (el suelo del campo no tiene choques, se mira su altura). El shader del suelo lee solo las capas que se ven (más barato).
+- **Pasto 3D en todo el campo y en el barrio** (`scripts/3d/pasto_vivo.gd`, `shaders/pasto.gdshader`): dos anillos de matas alrededor de Guido (cerca, briznas finas con curva hasta 11 m; lejos, matas más grandes hasta 38 m). Lo dibuja la tarjeta de video: cada mata mira en una textura chica qué hay en su sitio (altura del suelo, cuánto pasto, si está seco, lo alto). Varias alturas y manchas de tono; se mece con el viento global en olas; se aparta y se acuesta alrededor de Guido, los vehículos y la gente. Nada en carreteras, senderos, roca de los taludes ni lagos; poco en bosque y secarral.
+- **Campos de cultivo:** trigo abandonado, alto y dorado, en hileras (lo dibuja el mismo sistema del pasto: con modelos eran millones de triángulos).
+- **Plantas** (`scripts/3d/flora.gd`, `shaders/planta.gdshader`, reparto en `_crear_plantas` de `mundo_grande.gd`): modelos de Quaternius (CC0) con viento. Bosque: helechos, hongos, plantitas de sombra, violetas. Pradera: manchones de flores (rosas, amarillas, sueltas), tréboles, yuyos, paja; juncos donde es húmedo. Orillas de lago: juncos. Borde de carretera: yuyos y paja entre la grava. Secarral: matas de paja.
+- **Herramientas nuevas:** `tools/mundo_vivo/medir_lote.sh` (mide el juego viejo contra el nuevo, alternando), situación "campo" en `tools/rendimiento/medir.gd` (y se puede apagar una mejora: `... campo 0.75 salida.json pasto`), `tools/mundo_vivo/contar.gd` (cuenta lo que hay alrededor), `tools/mundo_vivo/comparar.py` (arma la imagen antes/ahora), `tools/mundo_vivo/bajar_quaternius.py` (baja modelos y escribe sus créditos).
+
+**Rendimiento** (M3 Pro, 1920×1080, mediana de 2 rondas, viejo contra nuevo): barrio de día 121 → 109 fps (−10 %); campo 136 → 110 fps (−20 %). El 1 % de cuadros más lentos casi igual (94 → 93). Todo el costo es el pasto (apagado, el campo da 121 fps); se bajó de 1,3 millones de triángulos a 0,75 con menos briznas y sin calcular pisadas en el anillo lejano.
+
+**Cómo probarlo:** F2 → "LIVING WORLD"; debajo, "3D grass everywhere" y "Plants" por separado. Camina por el pasto (WASD) y mira cómo se aparta; F2 → "Go to: the nearest forest" para ver helechos. Comparación: `_capturas_mundo/comparacion_lotes1y2.jpg`.
+
+**Dudas para Pablo / Conie**
+- En el barrio el pasto quedó un poco pajizo porque el suelo nuevo tiene manchas de tierra debajo. ¿Más verde, o así (abandonado) está bien?
+- ¿El pasto está muy alto o muy tupido mirando en primera persona? Se cambia en `pasto_vivo.gd` (paso entre matas) y `pasto.gdshader` (escala).
+- Para ganar fps se puede achicar el anillo lejano (38 m) o dejar el pasto solo con "calidad alta".
+- Sin hacer de este lote: enredaderas y musgo (van con árboles y piedras, lotes 3 y 4) y hojas secas sueltas (el suelo del bosque ya tiene hojas en la textura).
+- La bruma sepia que tapa todo a lo lejos es del entorno: se revisa en el lote 7.
+
 ## 19/12/2026 — Mundo vivo, lote 1: relieve, suelo y carreteras (rama `experimento/mundo-vivo`)
 
 Pablo: "se ve como un plano hecho en 5 minutos... sin deformación de terreno". Plan completo en `MUNDO_VIVO.md` (10 lotes).
