@@ -80,7 +80,12 @@ func _grabar() -> void:
 	await _foto("5b_marcas_cerca")
 	mundo.zoom = z
 	Input.action_release("mover_izquierda")
+	# Primera persona SIN atrapar el ratón (Pablo usa la compu mientras corre la prueba)
+	if mundo.raton_fp:
+		mundo.raton_fp.set_process(false)
+		mundo.raton_fp.set_process_input(false)
 	mundo.cambiar_vista()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Input.action_press("mover_derecha")
 	await _esperar(0.8)
 	await _foto("6_primera_persona_curva")

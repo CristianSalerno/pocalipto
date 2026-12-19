@@ -101,7 +101,12 @@ func _siguiente() -> void:
 	m.reloj.minutos = float(s[2]) * 60.0
 	var quiere_fp: bool = s[3] == "fp"
 	if quiere_fp != vista_fp:
+		# Primera persona SIN atrapar el ratón (Pablo usa la compu mientras corre la prueba)
+		if m.raton_fp:
+			m.raton_fp.set_process(false)
+			m.raton_fp.set_process_input(false)
 		m.cambiar_vista()
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		vista_fp = quiere_fp
 	if String(s[0]).contains("bici") and not m.bici_actual:
 		var b = m.bici

@@ -1,14 +1,17 @@
 extends Node
 ## LUCES DE TERROR (pedido de Pablo, 19/12/2026): ambiente de película de miedo, tipo Silent Hill.
 ##   - Fallos: cada luz tiene su "salud". Todas están encendidas y algunas se apagan un instante
-##     de vez en cuando (unas pocas veces, otras a menudo y a rachas). Alguna suelta está
-##     MUY ROTA: no alumbra, solo suelta un chispazo de vez en cuando.
+##     de vez en cuando (unas pocas veces, otras a menudo y a rachas). Unas cuantas están
+##     MUY ROTAS (3 de cada 10): no alumbran, solo sueltan un chispazo de vez en cuando.
 ##   - Cálidas: farolas de sodio más anaranjadas, bombillas de casa más amarillas.
 ##   - Más luces: lámparas en la puerta de fuera de muchas casas, y al empezar algunas
 ##     habitaciones ya tienen la luz encendida (como si alguien se hubiera ido corriendo).
 ##   - Con volumen: los conos de luz se ven más en la bruma, también dentro de las casas.
 ##   - Luna en los charcos: charcos en la calle que reflejan la luna (y las farolas).
 ##   - Tensión: con infectados cerca, las luces de alrededor empiezan a fallar todas.
+##   - Zumbido: las luces encendidas cercanas zumban (más las que fallan); al cortarse, el zumbido
+##     calla de golpe con un "tac", y las muy rotas suenan a chispazo. Sonidos hechos por nosotros
+##     con tools/sonidos_luces/hacer_sonidos_luces.py.
 ## Todo se prende y se apaga desde el menú F2 (un interruptor general y uno por mejora).
 ## Con todo apagado, las luces se ven como antes.
 
@@ -28,7 +31,11 @@ const BRUMA_PORCHE := 3.2
 const ENERGIA_PORCHE := 2.2
 const ENERGIA_CASA := 1.5  # (la de luz_habitacion.gd)
 const EMISION_CASA := 4.0
-const DISTANCIA_TENSION := 22.0  # hasta dónde llegan los fallos por tener infectados cerca
+const DISTANCIA_TENSION := 22.0
+# Cuántas luces de cada tipo (de 0 a 1). Pablo: "luces rotas 3 de 10". El resto van bien.
+const ROTAS := 0.3
+const MUEREN := 0.25
+const TIEMBLAN := 0.25  # hasta dónde llegan los fallos por tener infectados cerca
 
 # Interruptores (menú F2)
 var nueva := true
@@ -38,6 +45,7 @@ var con_mas_luces := true
 var con_volumen := true
 var con_charcos := true
 var con_tension := true
+var con_zumbido := true
 
 var mundo: Node3D
 var porches: Array[OmniLight3D] = []
@@ -46,12 +54,28 @@ var mat_charco: ShaderMaterial
 var tension := 0.0  # 0 = tranquilo, 1 = un infectado encima
 var _espera_tension := 0.0
 
+# Sonido
+const ALCANCE_SONIDO := 14.0  # metros: más lejos, las luces no se oyen
+const VOCES_ZUMBIDO := 3
+var _zumbidos: Array[AudioStreamPlayer3D] = []
+var _luz_de_voz: Array = []  # qué luz lleva cada voz de zumbido
+var _efectos: Array[AudioStreamPlayer3D] = []  # clics y chispazos
+var _efecto_siguiente := 0
+var _sonido_clic: AudioStream
+var _sonidos_chispazo: Array[AudioStream] = []
+var _brillo := {}  # luz -> [brillo ahora, tipo, posición] (lo apuntan las luces cada fotograma)
+var _brillo_antes := {}
+var _espera_voces := 0.0
+var _ultimo_efecto := {}  # luz -> cuándo sonó su último clic o chispazo (para no saturar)
+var _ultimo_efecto_total := 0.0
+
 
 ## Se llama después de crear el mapa y las luces de las habitaciones.
 func preparar(p_mundo: Node3D) -> void:
 	mundo = p_mundo
 	_crear_porches()
 	_crear_charcos()
+	_crear_sonidos()
 	# Habitaciones con la luz ya encendida al empezar (no al cargar una partida: ahí manda lo guardado)
 	if not Ajustes.cargar_partida:
 		var vistas := {}
@@ -86,7 +110,7 @@ func aplicar() -> void:
 		luz.luz.light_color = COLOR_CASA if activa("calidas") else luz.COLOR_LUZ
 		luz.bombilla.emission = luz.luz.light_color
 		luz.luz.light_volumetric_fog_energy = BRUMA_CASA if activa("volumen") else 1.0
-		luz.rota = activa("fallos") and _tipo(luz.clave.x * 1.37, luz.clave.y * 0.71, 0.12, 0.25, 0.3) == ROTA
+		luz.rota = activa("fallos") and _tipo(luz.clave.x * 1.37, luz.clave.y * 0.71, ROTAS, MUEREN, TIEMBLAN) == ROTA
 		luz.brillo(1.0)
 		# Encender o apagar las que esta mejora encendió al empezar (si nadie las tocó)
 		if luz.encendida_al_empezar and not luz.tocada:
@@ -110,8 +134,10 @@ func bruma_dentro() -> float:
 ## Brillo de una farola (0 apagada, 1 normal). Si la mejora está apagada, el parpadeo de antes.
 func factor_farola(farola: Node3D, t: float) -> float:
 	var p := farola.global_position
-	var tipo := _tipo(p.x, p.z, 0.1, 0.25, 0.3)
-	return _factor(tipo, _semilla(p.x, p.z), t, _tension_en(p))
+	var tipo := _tipo(p.x, p.z, ROTAS, MUEREN, TIEMBLAN)
+	var f := _factor(tipo, _semilla(p.x, p.z), t, _tension_en(p))
+	_anotar(farola, f if farola.visible else 0.0, tipo, p)
+	return f
 
 
 func _process(delta: float) -> void:
@@ -127,8 +153,9 @@ func _process(delta: float) -> void:
 		var f := 1.0
 		if activa("fallos") or luz.rota:
 			var k: Vector2i = luz.clave
-			var tipo := ROTA if luz.rota else _tipo(k.x * 1.37, k.y * 0.71, 0.12, 0.25, 0.3)
+			var tipo := ROTA if luz.rota else _tipo(k.x * 1.37, k.y * 0.71, ROTAS, MUEREN, TIEMBLAN)
 			f = _factor(tipo, _semilla(float(k.x), float(k.y)), t, _tension_en(luz.pos_lampara))
+			_anotar(luz, f, tipo, luz.pos_lampara + Vector3(0, 2.6, 0))
 		luz.brillo(f)
 	# Lámparas de los porches: solo de noche
 	if activa("mas_luces"):
@@ -141,13 +168,16 @@ func _process(delta: float) -> void:
 				apagada.emission_energy_multiplier = 0.0
 				continue
 			if activa("fallos"):
-				f *= _factor(_tipo(pos.x, pos.z, 0.12, 0.25, 0.3), _semilla(pos.x, pos.z), t, _tension_en(pos))
+				var tipo := _tipo(pos.x, pos.z, ROTAS, MUEREN, TIEMBLAN)
+				f *= _factor(tipo, _semilla(pos.x, pos.z), t, _tension_en(pos))
+				_anotar(p, f, tipo, pos)
 			p.light_energy = ENERGIA_PORCHE * f
 			var b: StandardMaterial3D = p.get_meta("bombilla")
 			b.emission_energy_multiplier = 5.0 * f
 	# Charcos: la luna en el agua
 	if charcos and activa("charcos"):
 		_actualizar_charcos(dia)
+	_actualizar_sonidos(delta)
 
 
 # ---------------------------------------------------------------- fallos de las luces
@@ -356,3 +386,119 @@ func _actualizar_charcos(dia: float) -> void:
 	# De día, el gris del cielo (el color de la niebla lejana) reflejado en el agua
 	var cielo: Color = mundo.entorno.fog_light_color if mundo.entorno else Color.BLACK
 	mat_charco.set_shader_parameter("color_cielo", Color(0, 0, 0) if bajo_tierra else cielo * 0.45 * dia)
+
+
+# ---------------------------------------------------------------- sonido: zumbido, clics y chispazos
+
+func _crear_sonidos() -> void:
+	var bucle: AudioStream = load("res://assets/audio/sfx/luz_zumbido.wav")
+	if bucle is AudioStreamWAV:
+		bucle.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		bucle.loop_begin = 0
+		bucle.loop_end = int(bucle.get_length() * bucle.mix_rate)
+	for i in VOCES_ZUMBIDO:
+		var v := AudioStreamPlayer3D.new()
+		v.stream = bucle
+		v.bus = &"Master"
+		v.unit_size = 2.5
+		v.max_distance = ALCANCE_SONIDO
+		v.volume_db = -80.0
+		v.pitch_scale = 1.0 + (i - 1) * 0.03  # cada voz algo distinta
+		mundo.add_child(v)
+		_zumbidos.append(v)
+		_luz_de_voz.append(null)
+	_sonido_clic = load("res://assets/audio/sfx/luz_clic.wav")
+	for i in 3:
+		_sonidos_chispazo.append(load("res://assets/audio/sfx/luz_chispazo_%d.wav" % (i + 1)))
+	for i in 3:
+		var e := AudioStreamPlayer3D.new()
+		e.bus = &"Master"
+		e.unit_size = 3.0
+		e.max_distance = ALCANCE_SONIDO + 4.0
+		mundo.add_child(e)
+		_efectos.append(e)
+
+
+## Cada luz que falla apunta aquí su brillo de este fotograma (para el sonido).
+func _anotar(luz: Node, brillo: float, tipo: int, pos: Vector3) -> void:
+	_brillo[luz] = [brillo, tipo, pos]
+
+
+func _actualizar_sonidos(delta: float) -> void:
+	if not activa("zumbido") or _zumbidos.is_empty() or mundo.jugador.suelo_y < -1.0:
+		for v in _zumbidos:
+			v.stop()
+		_brillo.clear()
+		_brillo_antes.clear()
+		return
+	var yo: Vector3 = mundo.jugador.global_position
+	# Cada poco: las voces de zumbido van a las luces encendidas más cercanas
+	_espera_voces -= delta
+	if _espera_voces <= 0.0:
+		_espera_voces = 0.3
+		var cerca := []
+		for luz in _brillo:
+			var d: float = (_brillo[luz][2] as Vector3).distance_to(yo)
+			if d < ALCANCE_SONIDO and _brillo[luz][1] != ROTA:
+				cerca.append([d, luz])
+		cerca.sort_custom(func(a, b): return a[0] < b[0])
+		var elegidas := cerca.slice(0, VOCES_ZUMBIDO).map(func(x): return x[1])
+		# Las voces que ya llevan una luz elegida se quedan con ella; las libres toman las nuevas
+		for i in _zumbidos.size():
+			if not (_luz_de_voz[i] in elegidas):
+				_luz_de_voz[i] = null
+		for luz in elegidas:
+			if luz in _luz_de_voz:
+				continue
+			var libre := _luz_de_voz.find(null)
+			if libre >= 0:
+				_luz_de_voz[libre] = luz
+	# Volumen de cada voz: según el brillo de su luz (apagada = silencio de golpe)
+	for i in _zumbidos.size():
+		var v := _zumbidos[i]
+		var luz = _luz_de_voz[i]
+		if luz == null or not is_instance_valid(luz) or not _brillo.has(luz):
+			v.volume_db = -80.0
+			continue
+		var datos: Array = _brillo[luz]
+		v.global_position = datos[2]
+		var b: float = datos[0]
+		v.volume_db = -80.0 if b < 0.05 else (-11.0 if datos[1] != SANA else -20.0)
+		if not v.playing:
+			v.play(randf() * 1.9)
+	# Cortes y chispazos de las luces cercanas
+	for luz in _brillo:
+		var datos: Array = _brillo[luz]
+		var pos: Vector3 = datos[2]
+		if pos.distance_to(yo) > ALCANCE_SONIDO:
+			continue
+		var b: float = datos[0]
+		var antes: float = _brillo_antes.get(luz, b)
+		var ahora := Time.get_ticks_msec() / 1000.0
+		if ahora - _ultimo_efecto_total < 0.6 or ahora - float(_ultimo_efecto.get(luz, -9.0)) < 2.0:
+			continue  # como mucho un sonido cada 0,6 s en total y uno cada 2 s por luz
+		if datos[1] != ROTA and pos.distance_to(yo) > 9.0:
+			continue  # los clics solo se oyen de cerca; los chispazos, más lejos
+		if datos[1] == ROTA:
+			if b > 1.0 and antes <= 1.0:
+				_efecto(_sonidos_chispazo[randi() % _sonidos_chispazo.size()], pos, -4.0)
+				_ultimo_efecto[luz] = ahora
+				_ultimo_efecto_total = ahora
+		elif antes > 0.3 and b < 0.05:
+			_efecto(_sonido_clic, pos, -9.0)
+			_ultimo_efecto[luz] = ahora
+			_ultimo_efecto_total = ahora
+	_brillo_antes = {}
+	for luz in _brillo:
+		_brillo_antes[luz] = _brillo[luz][0]
+	_brillo.clear()
+
+
+func _efecto(sonido: AudioStream, pos: Vector3, volumen: float) -> void:
+	var e := _efectos[_efecto_siguiente]
+	_efecto_siguiente = (_efecto_siguiente + 1) % _efectos.size()
+	e.stream = sonido
+	e.volume_db = volumen
+	e.pitch_scale = randf_range(0.9, 1.1)
+	e.global_position = pos
+	e.play()
