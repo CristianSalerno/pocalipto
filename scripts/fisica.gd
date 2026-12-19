@@ -17,6 +17,13 @@ extends Node
 ##   - "ciclista": en la bici, el cuerpo entero acompaña: brazos con el manillar, tronco que se
 ##                  balancea al pedalear y se mete en la curva, cabeza que mira hacia donde doblas,
 ##                  y un pie al suelo al pararse (ver postura_bici en scripts/3d/jugador_3d.gd).
+##   - "zombis_grupo": los infectados se apartan unos de otros en vez de amontonarse en un mismo
+##                  punto, y al rodearte se reparten a tu alrededor (ver _apartarse en enemigo_3d.gd).
+##   - "zombis_andar": andar de infectado: corta las esquinas del camino en curva, gira poco a poco,
+##                  se tambalea de lado y cada uno lleva su ritmo, con tirones a cada paso.
+##   - "agua":     (rama experimento/agua) el agua tiene profundidad: puedes meterte hasta el pecho,
+##                  los infectados no entran, y sales mojado (ver scripts/3d/agua.gd). Apagado:
+##                  el agua es un muro, como antes.
 
 signal cambiada(clave: String, valor: bool)
 
@@ -31,12 +38,13 @@ const NOMBRES := {
 	"suavizado": "Smooth motion (removes the 120 Hz judder)",
 	"subir_bajar": "Animated get in/out (brakes first; E twice: bail out)",
 	"ciclista": "Rider body: steers, sways and leans on the bike",
+	"agua": "Water: wade in, depth, getting wet (zombies stay out)",
 }
 
 var activas := {
 	"auto": true, "bici": true, "jugador": true, "objetos": true,
 	"camara": true, "sonido": true, "efectos": true, "suavizado": true, "subir_bajar": true,
-	"ciclista": true,
+	"ciclista": true, "agua": true,
 }
 
 

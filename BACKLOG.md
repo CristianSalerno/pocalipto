@@ -124,6 +124,8 @@ Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobreviv
 - [x] P3-66 Física nueva (rama experimento/fisicas): coche con agarre, derrapes, peso y choques que rebotan; bici que se inclina; jugador con inercia; barriles y neumáticos que se empujan; temblor de cámara, chispas, marcas de frenada y sonidos. Se compara con la vieja con U y mejora por mejora en el menú de desarrollo (F9) (pedido por Pablo)
 - [x] P3-67 Física nueva, segunda vuelta (rama experimento/fisicas): sin vibración a 120 Hz, sonidos reales CC0 (bici, choques por material, derrapes, puertas, pasos), subir y bajar con animación, frenar antes de bajar y tirarse en marcha rodando (pedido por Pablo)
 - [x] P3-68 Ciclista vivo: en la bici, los brazos siguen el manillar, el tronco se balancea al pedalear y se mete en las curvas, la cabeza mira hacia donde doblas, se echa atrás al frenar y pone un pie al suelo al pararse. Interruptor "Rider body" en F9 (pedido por Pablo)
+- [x] P3-69 Andar de los infectados: se apartan unos de otros (no se amontonan y al rodearte se reparten alrededor), cortan las esquinas en curva, giran poco a poco, se tambalean y cada uno lleva su ritmo. Interruptores en F9 (pedido por Pablo)
+- [ ] P3-70 Sigilo y escondites: los infectados te van descubriendo poco a poco (medidor de sospecha) y se avisan entre ellos de a uno; esconderse detrás de árboles y cosas, entre arbustos, agachado, quieto y a oscuras (pedido por Pablo; plan en el DIARIO del 19/12)
 
 ## Fase 3B · Otros supervivientes y territorio (pedido por Conie)
 - [x] PS-01 Supervivientes por el mapa (personas vivas, no infectados) que deambulan y buscan comida
