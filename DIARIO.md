@@ -30,6 +30,24 @@ Prueba automática: `godot --headless --path . -s res://tools/pruebas_agua/prueb
 - ¿Qué cosas más deberían estropearse con el agua? Ahora: vendas, botiquín, cemento y pastillas. Las semillas y la comida en lata aguantan.
 - Los sonidos están hechos por síntesis; si se quieren grabaciones reales (Freesound CC0, como los de la física), hay que bajarlas.
 
+## 19/12/2026 — P3-69 Infectados: no se amontonan y no andan como robots
+
+Pablo: "se amontonan, y se mueven robóticos en línea recta". (Antes preguntó si la física Rapier ayudaría: no, porque el movimiento de los infectados es lógica nuestra, no física. Seguimos con Jolt.)
+
+**Qué cambió** (`_moverse` y funciones nuevas en `scripts/3d/enemigo_3d.gd`):
+- **Se apartan unos de otros** (`_apartarse`): si otro infectado está a menos de 1,1 m, se separa. Al rodearte se reparten a tu alrededor en vez de quedarse todos del mismo lado.
+- **Esquinas en curva** (`_punto_adelante`): en vez de ir derecho al centro de la siguiente casilla, apuntan 1,2 m más adelante en su camino.
+- **Giran poco a poco** y **se tambalean** de lado a lado (`_andar_natural`). Cada uno tiene su ritmo (entre 0,86 y 1,1 de la velocidad) y avanza a tirones con cada paso.
+- Interruptores en el menú de desarrollo (F9/F2): "Infected keep apart" y "Infected walk". La tecla U también los apaga junto con el resto de la física nueva.
+
+**Medido** (`tools/pruebas_zombis/prueba_grupo.gd`, 8 infectados que te alcanzan):
+- Antes: al rodearte ocupaban 4 de 8 lados, a 0,60 m uno de otro (pegados).
+- Ahora: ocupan 7,8 de 8 lados, a 0,74 m.
+
+**Cómo probarlo:** camina hacia un grupo de infectados (o espera a la horda de la noche; T acelera el tiempo), déjate perseguir y compáralo apagando los dos interruptores. Captura: `tools/pruebas_fisica/godot_quieto.sh --path . -s res://tools/pruebas_zombis/prueba_grupo.gd -- foto` (sale en `_capturas_fisica/zombis_*.png`).
+
+**Plan para P3-70 (sigilo y escondites), pendiente:** está explicado en el mensaje a Pablo del 19/12. Resumen: un medidor de sospecha por infectado (en vez de verte de golpe), varios rayos al cuerpo para saber si estás medio tapado, una "nota de luz" de dónde estás, zonas de escondite (arbustos, hierba alta), quedarse quieto te esconde más, aviso en cadena entre infectados con gruñidos y un tope de cuántos te persiguen a la vez.
+
 ## 2026-12-19 — Arreglo: la silueta de Guido se veía a través de él mismo
 - **Qué pasaba:** la silueta (para ver a Guido detrás de árboles) se dibujaba también cuando lo que lo tapaba era su propia cabeza, sus brazos o la bici. Parecía que la cámara lo atravesaba.
 - **Qué cambió:** `corte_camara.gd` (shader de la silueta) ahora mira dónde está lo que tapa: si está dentro de un cilindro alrededor de Guido (0,6 m a pie, 1,3 m en bici o coche), es él mismo y no se dibuja. `mundo_3d.gd` le pasa la posición y el ancho cada fotograma.

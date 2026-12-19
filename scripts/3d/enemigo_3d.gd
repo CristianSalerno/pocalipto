@@ -37,6 +37,8 @@ const OLVIDA_TRAS := 6.0  # segundos sin verte antes de rendirse
 const RADIO := 0.3
 const DANO_OBRA := 10.0  # lo que quita cada golpe a una puerta o a lo que construyes
 const ESPERA_GOLPE_OBRA := 1.2
+const RADIO_GRUPO := 1.1  # a menos de esto de otro infectado, se aparta (interruptor "zombis_grupo")
+const MIRA_ADELANTE := 1.2  # metros por delante en su camino a los que apunta (interruptor "zombis_andar")
 
 var mundo: Node  # lo pone el mundo (para pedir rutas y saber la hora)
 var radiactivo := false  # lo pone el mundo antes de añadirlo (ver arriba)
@@ -55,6 +57,10 @@ var pausa := 0.0  # se queda quieto un rato al llegar a un sitio
 var fase_paso := 0.0
 var mirando := 0.0
 var obstaculo: Node3D = null  # lo que está rompiendo
+# Andar de infectado (interruptor "zombis_andar")
+var rumbo := Vector3.ZERO  # hacia dónde camina de verdad: gira poco a poco hacia donde quiere ir
+var ritmo := 1.0  # cada uno anda un poco más rápido o más lento que los demás
+var tambaleo := 0.0  # fase de su vaivén de lado a lado
 # Online
 var remoto := false  # (invitado) muñeco de un infectado del anfitrión
 var red_id := 0
@@ -94,6 +100,8 @@ func _ready() -> void:
 		velocidad_perseguir = 2.9
 		dano_golpe = 22.0
 	fase_paso = randf() * TAU
+	tambaleo = randf() * TAU
+	ritmo = randf_range(0.86, 1.1)
 	Red.registrar_zombi(self)
 	forma = CollisionShape3D.new()
 	var capsula := CapsuleShape3D.new()
@@ -321,21 +329,86 @@ func _llego() -> bool:
 
 
 func _moverse(velocidad: float, delta: float) -> void:
+	var andar := Fisica.on("zombis_andar")
 	var direccion := Vector3.ZERO
-	while not ruta.is_empty() and _plano(global_position).distance_to(_plano(ruta[0])) < 0.35:
+	# Va tachando los puntos del camino por los que ya pasó (andando natural, un poco antes)
+	var ya_paso := 0.6 if andar else 0.35
+	while not ruta.is_empty() and _plano(global_position).distance_to(_plano(ruta[0])) < ya_paso:
 		ruta.remove_at(0)
 	if velocidad > 0.0:
-		var siguiente := ruta[0] if not ruta.is_empty() else objetivo
+		# Antes: iba derecho al siguiente punto (giros en ángulo recto, como un robot).
+		# Ahora: apunta a un punto algo más adelante en el camino, así las esquinas salen en curva.
+		var siguiente := _punto_adelante() if andar else (ruta[0] if not ruta.is_empty() else objetivo)
 		var hacia := siguiente - global_position
 		hacia.y = 0
 		if hacia.length() > 0.2:
 			direccion = hacia.normalized()
+	if andar and direccion != Vector3.ZERO:
+		direccion = _andar_natural(direccion, velocidad, delta)
+		velocidad *= ritmo * (0.86 + 0.24 * absf(sin(fase_paso)))  # un tirón a cada paso
 	var deseada := direccion * velocidad
+	if Fisica.on("zombis_grupo"):
+		deseada += _apartarse()
 	velocity = velocity.move_toward(Vector3(deseada.x, 0, deseada.z), 12.0 * delta)
 	move_and_slide()
 	global_position.y = 0.0
 	if direccion != Vector3.ZERO:
 		_mirar_hacia(direccion, delta, 6.0)
+
+
+## El punto del camino que queda MIRA_ADELANTE metros por delante (o el objetivo si no hay camino).
+func _punto_adelante() -> Vector3:
+	if ruta.is_empty():
+		return objetivo
+	var desde := Vector3(global_position.x, 0, global_position.z)
+	var queda := MIRA_ADELANTE
+	for p in ruta:
+		var tramo := desde.distance_to(p)
+		if tramo >= queda:
+			return desde.lerp(p, queda / tramo)
+		queda -= tramo
+		desde = p
+	return ruta[ruta.size() - 1]
+
+
+## Andar torpe: se tambalea de lado a lado y no puede girar de golpe.
+func _andar_natural(direccion: Vector3, velocidad: float, delta: float) -> Vector3:
+	tambaleo += delta * (1.2 + velocidad * 0.35)
+	var lado := Vector3(-direccion.z, 0, direccion.x)
+	var vaiven := sin(tambaleo) * 0.22 + sin(tambaleo * 0.37 + ritmo * 7.0) * 0.18
+	# Cuando ya te tiene cerca va más derecho a por ti
+	if estado == "perseguir" and _plano(global_position).distance_to(_plano(jugador.global_position)) < 3.0:
+		vaiven *= 0.3
+	var querida := (direccion + lado * vaiven).normalized()
+	if rumbo == Vector3.ZERO:
+		rumbo = querida
+	var a := Vector2(rumbo.x, rumbo.z)
+	var angulo := a.angle_to(Vector2(querida.x, querida.z))
+	var giro := (2.2 if velocidad < 2.5 else 3.6) * delta  # radianes que puede girar en este paso
+	if absf(angulo) > 2.0:
+		giro *= 3.0  # si tiene que dar media vuelta, la da más rápido (si no, se iría lejos)
+	a = a.rotated(clampf(angulo, -giro, giro))
+	rumbo = Vector3(a.x, 0, a.y)
+	return rumbo
+
+
+## Se aparta de los infectados que tiene demasiado cerca: así no se amontonan en un punto
+## y, al rodearte, se reparten a tu alrededor.
+func _apartarse() -> Vector3:
+	var empuje := Vector3.ZERO
+	var yo := _plano(global_position)
+	for otro in get_tree().get_nodes_in_group("enemigos"):
+		if otro == self or absf(otro.global_position.y - global_position.y) > 2.0:
+			continue
+		var d := yo - _plano(otro.global_position)
+		var distancia := d.length()
+		if distancia >= RADIO_GRUPO:
+			continue
+		if distancia < 0.01:  # justo encima: se aparta hacia cualquier lado
+			d = Vector2.from_angle(randf() * TAU)
+			distancia = 0.01
+		empuje += Vector3(d.x, 0, d.y) / distancia * (1.0 - distancia / RADIO_GRUPO)
+	return empuje.limit_length(1.0) * 1.6
 
 
 ## Al pasar por una ventana rota, el muñeco sube como si trepara por el alféizar.
