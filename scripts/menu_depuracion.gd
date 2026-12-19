@@ -1,5 +1,7 @@
 extends CanvasLayer
-## MENÚ DE DEPURACIÓN (F2, o la tecla º / ` de debajo de Esc): herramientas para probar el juego. El juego se para mientras está abierto.
+## MENÚ DE DESARROLLO / DEPURACIÓN (F9, F2, o la tecla º / ` de debajo de Esc): herramientas para probar el juego. El juego se para mientras está abierto.
+##   - FÍSICA NUEVA: cada mejora de física (auto, bici, jugador, objetos, cámara, sonido, efectos)
+##     se enciende y apaga por separado. La tecla U (sin abrir el menú) las cambia todas a la vez.
 ##   - Materiales infinitos: hay 99 de cada cosa en la mochila y nada se gasta
 ##     (construir, fabricar, blindar, arreglar coches, comer...). La mochila no tiene límite.
 ##   - Inmortal: no pierdes salud ni pasas hambre, sed o cansancio.
@@ -41,8 +43,8 @@ func _ready() -> void:
 	columna.add_theme_constant_override("separation", 6)
 	panel.add_child(columna)
 	var titulo := Label.new()
-	titulo.text = "DEBUG  (F2 or º)"
-	titulo.add_theme_font_size_override("font_size", 32)
+	titulo.text = "DEV MENU  (F9, F2 or º)  ·  U: new / old physics"
+	titulo.add_theme_font_size_override("font_size", 28)
 	titulo.add_theme_color_override("font_color", Color(0.4, 1.0, 0.55))
 	columna.add_child(titulo)
 	lista = VBoxContainer.new()
@@ -53,7 +55,7 @@ func _ready() -> void:
 	nota.add_theme_color_override("font_color", Color(1, 0.9, 0.5))
 	columna.add_child(nota)
 	var ayuda := Label.new()
-	ayuda.text = "Arrows: select  ·  E / Enter: use  ·  F2, º or Esc: close\nWith debug on, clicking on the map (J) takes you to that spot."
+	ayuda.text = "Arrows: select  ·  E / Enter: use  ·  F9, F2, º or Esc: close\nWith debug on, clicking on the map (J) takes you to that spot."
 	ayuda.add_theme_font_size_override("font_size", 18)
 	ayuda.add_theme_color_override("font_color", Color(0.6, 0.7, 0.65))
 	columna.add_child(ayuda)
@@ -73,6 +75,12 @@ func activo() -> bool:
 
 func _rehacer() -> void:
 	opciones = [
+		["PHYSICS: all improvements " + ("ON (new)" if Fisica.todas_encendidas() else "· some off") + "  [U]", func(): _aviso("Physics " + ("NEW" if Fisica.alternar_todas() else "OLD (as before)"))],
+	]
+	for clave in Fisica.NOMBRES:
+		var c: String = clave
+		opciones.append(["   · " + Fisica.NOMBRES[c] + ": " + ("YES" if Fisica.on(c) else "no"), func(): Fisica.alternar(c); _aviso(Fisica.NOMBRES[c] + ": " + ("YES" if Fisica.on(c) else "no"))])
+	opciones += [
 		["Infinite materials and all items: " + ("YES" if mundo.mochila.infinito else "no"), _alternar_infinito],
 		["Immortal (no damage, hunger, thirst or tiredness): " + ("YES" if inmortal else "no"), _alternar_inmortal],
 		["New camera (spring, look ahead, shake): " + _si(mundo.camara_arriba.nueva), func(): _alternar_camara("nueva", "New camera")],
@@ -119,6 +127,8 @@ func _rehacer() -> void:
 			opciones.append(["Go to: the nearest " + {"bosque": "forest", "lago": "lake", "campo": "field", "secarral": "scrubland"}[bio], func(): _ir_a_bioma(bio)])
 		opciones.append(["Go to: a random spot (far)", _ir_al_azar])
 	opciones.append(["Go to: a car (get straight in)", _ir_a_coche])
+	opciones.append(["Bike: put one next to you (full battery)", _poner_bici])
+	opciones.append(["Bike: empty the battery (pedal on your own)", _vaciar_bici])
 	# Rendimiento: comparar con y sin cada mejora (F3 enseña los fps)
 	for clave in Ajustes.ahorro:
 		var c: String = clave
@@ -157,8 +167,14 @@ func _input(evento: InputEvent) -> void:
 	if not (evento is InputEventKey and evento.pressed and not evento.echo):
 		return
 	var k: int = evento.keycode
-	# F2 (en el Mac, fn + F2) o la tecla de arriba a la izquierda, debajo de Esc (º / `)
-	var abrir: bool = k == KEY_F2 or evento.physical_keycode == KEY_QUOTELEFT or k == KEY_QUOTELEFT or evento.unicode in [186, 96, 170]
+	# U: física nueva / vieja (todas las mejoras a la vez), en cualquier momento
+	if k == KEY_U and not abierto and not mundo.ventana_inventario.abierta:
+		get_viewport().set_input_as_handled()
+		var nueva := Fisica.alternar_todas()
+		mundo.mostrar_mensaje("PHYSICS " + ("NEW" if nueva else "OLD (as before)") + "   ·   F9: choose each improvement", 2.5)
+		return
+	# F9, F2 (en el Mac, fn + F2) o la tecla de arriba a la izquierda, debajo de Esc (º / `)
+	var abrir: bool = k == KEY_F9 or k == KEY_F2 or evento.physical_keycode == KEY_QUOTELEFT or k == KEY_QUOTELEFT or evento.unicode in [186, 96, 170]
 	if abrir:
 		get_viewport().set_input_as_handled()
 		if mundo.ventana_inventario.abierta or (mundo.ventana_mapa and mundo.ventana_mapa.abierta):
@@ -305,6 +321,35 @@ func _ir_al_azar() -> void:
 		if mg.bioma(p.x, p.z) != "lago":
 			teletransportar(p, "a random spot")
 			return
+
+
+func _vaciar_bici() -> void:
+	var b = mundo.bici_actual if mundo.bici_actual else mundo.bici
+	if b:
+		b.bateria = 0.0
+		_aviso("Bike battery empty: now you pedal on your own")
+
+
+## Para probar la bici fuera de la historia: aparece al lado del jugador, de pie y con batería.
+func _poner_bici() -> void:
+	var b = mundo.bici
+	if b == null or not is_instance_valid(b):
+		b = CharacterBody3D.new()
+		b.set_script(load("res://scripts/3d/bici_3d.gd"))
+		mundo.add_child(b)
+		mundo.bici = b
+	if mundo.bici_actual:
+		mundo.bajar_de_bici()
+	var j: Node3D = mundo.jugador
+	var delante := Vector3(-sin(j.mirando), 0, -cos(j.mirando))
+	b.global_position = j.global_position + delante * 1.5
+	b.rotation = Vector3(0, j.mirando + PI / 2.0, 0)
+	b.vel = Vector3.ZERO
+	b.velocidad = 0.0
+	b.bateria = 100.0
+	if b.has_method("levantar"):
+		b.levantar()
+	_aviso("Bike next to you: walk up and press E")
 
 
 func _ir_a_coche() -> void:

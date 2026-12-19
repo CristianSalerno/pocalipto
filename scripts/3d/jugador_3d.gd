@@ -72,6 +72,10 @@ var valla_cerca := false  # hay una valla justo delante (para el aviso en pantal
 var tiempo_rodando := 0.0
 var espera_rodar := 0.0
 var direccion_rodar := Vector3.FORWARD
+var _inclinacion := Vector4.ZERO  # física nueva: (adelante, de lado, sus velocidades) del cuerpo
+var _plano_antes := Vector3.ZERO
+var _paso_contado := 0
+var _espera_polvo_giro := 0.0
 var fase_paso := 0.0  # avanza al caminar, para mover piernas y brazos
 var tiempo := 0.0
 var tiempo_respiracion := 0.0
@@ -90,6 +94,11 @@ var hombro_izq: Node3D
 var hombro_der: Node3D
 var codo_izq: Node3D
 var codo_der: Node3D
+const EfectosFisica = preload("res://scripts/3d/efectos_fisica.gd")
+const SuavizadoVisual = preload("res://scripts/3d/suavizado_visual.gd")
+var _duracion_rodar := DURACION_RODAR  # (más largas al tirarte de un vehículo)
+var _vel_rodar := VELOCIDAD_RODAR
+var _vueltas_rodar := 1.0
 const GUIDO_CARICATURA = preload("res://scripts/3d/guido_caricatura.gd")
 const EstiloLuces = preload("res://scripts/3d/estilo_luces.gd")
 const CAPA_PERSONAJE := 2  # capa de dibujo del muñeco (para que su linterna no le haga sombra)
@@ -103,6 +112,7 @@ const MASCARA := 1 | 4 | 16
 
 
 func _ready() -> void:
+	SuavizadoVisual.poner(self)  # sin tirones en pantallas de 120 Hz
 	add_to_group("jugador")
 	collision_mask = MASCARA
 	var forma := CollisionShape3D.new()
@@ -172,10 +182,17 @@ func _physics_process(delta: float) -> void:
 
 	var objetivo := direccion * vel
 	var plano := Vector3(velocity.x, 0, velocity.z)
-	plano = plano.move_toward(objetivo, (ACELERACION if direccion != Vector3.ZERO else FRENADO) * delta)
+	if Fisica.on("jugador"):
+		plano = _mover_con_peso(plano, objetivo, corre, delta)
+	else:
+		plano = plano.move_toward(objetivo, (ACELERACION if direccion != Vector3.ZERO else FRENADO) * delta)
 	velocity = Vector3(plano.x, 0, plano.z)
+	var previa := velocity
 	move_and_slide()
 	global_position.y = suelo_y  # siempre pegado al suelo (bajo tierra, al del búnker)
+	if Fisica.on("objetos"):
+		_empujar_objetos(objetivo)
+	_inclinar_cuerpo(plano, delta)
 
 	if supervivencia:
 		if corre and plano.length() > VELOCIDAD_ANDAR:
@@ -211,7 +228,11 @@ func _mirar_hacia(direccion: Vector3, delta: float) -> void:
 	if direccion == Vector3.ZERO:
 		return  # parado: sigue mirando hacia donde iba
 	var angulo := atan2(-direccion.x, -direccion.z)  # el muñeco mira hacia -Z cuando el ángulo es 0
-	mirando = lerp_angle(mirando, angulo, 1.0 - exp(-GIRO * delta))
+	var giro := GIRO
+	if Fisica.on("jugador"):
+		# Con peso: corriendo cuesta más cambiar de dirección (el cuerpo lleva inercia)
+		giro = lerpf(16.0, 7.5, clampf(Vector2(velocity.x, velocity.z).length() / VELOCIDAD_CORRER, 0.0, 1.0))
+	mirando = lerp_angle(mirando, angulo, 1.0 - exp(-giro * delta))
 	modelo.rotation.y = mirando
 
 
@@ -225,6 +246,9 @@ func _empezar_a_rodar(direccion: Vector3) -> void:
 	else:
 		direccion_rodar = Vector3(-sin(mirando), 0, -cos(mirando))
 	tiempo_rodando = DURACION_RODAR
+	_duracion_rodar = DURACION_RODAR
+	_vel_rodar = VELOCIDAD_RODAR
+	_vueltas_rodar = 1.0
 	if supervivencia:
 		supervivencia.gastar_energia(ENERGIA_RODAR)
 	modo = "rodar"
@@ -233,18 +257,39 @@ func _empezar_a_rodar(direccion: Vector3) -> void:
 	mirando = modelo.rotation.y
 
 
+## Tirarse de un vehículo en marcha (subir_bajar.gd): sales despedido y das vueltas por el
+## suelo, más largas cuanto más rápido ibas. No gasta energía (no es una voltereta a propósito).
+func caer_rodando(direccion: Vector3, rapidez: float) -> void:
+	direccion_rodar = Vector3(direccion.x, 0, direccion.z).normalized()
+	_duracion_rodar = clampf(0.45 + rapidez * 0.05, 0.5, 0.95)
+	_vel_rodar = maxf(rapidez, 4.0)
+	_vueltas_rodar = 2.0 if rapidez > 6.0 else 1.0
+	tiempo_rodando = _duracion_rodar
+	espera_rodar = 0.0
+	modo = "rodar"
+	polvo.emitting = true
+	modelo.position.y = 0.0
+	modelo.rotation.y = atan2(-direccion_rodar.x, -direccion_rodar.z)
+	mirando = modelo.rotation.y
+	puede_moverse = true
+	set_physics_process(true)
+
+
 func _seguir_rodando(delta: float) -> void:
 	tiempo_rodando -= delta
-	var avance := 1.0 - tiempo_rodando / DURACION_RODAR
-	velocity = direccion_rodar * VELOCIDAD_RODAR * (1.0 - avance * 0.6)
+	var avance := 1.0 - tiempo_rodando / _duracion_rodar
+	velocity = direccion_rodar * _vel_rodar * (1.0 - avance * 0.6)
 	move_and_slide()
 	global_position.y = suelo_y
 	# Voltereta: el muñeco se hace una bola y da una vuelta hacia delante
 	_postura_rodar(delta)
-	cadera.rotation.x = -TAU * avance
+	cadera.rotation.x = -TAU * avance * _vueltas_rodar
 	cadera.position.y = 0.5
 	if tiempo_rodando <= 0.0:
 		tiempo_rodando = 0.0
+		_duracion_rodar = DURACION_RODAR
+		_vel_rodar = VELOCIDAD_RODAR
+		_vueltas_rodar = 1.0
 		espera_rodar = ESPERA_RODAR
 		cadera.rotation.x = 0.0
 		velocity = direccion_rodar * VELOCIDAD_ANDAR
@@ -397,6 +442,7 @@ func _animar(delta: float, rapidez: float) -> void:
 		amplitud = 0.0
 	# Al andar, la fase avanza según lo que se recorre
 	fase_paso += rapidez * delta * (2.2 if not corriendo else 1.9)
+	_sonar_pasos()
 	var s := sin(fase_paso)
 	var c := cos(fase_paso)
 	var paso := 0.55 if not corriendo else 0.75  # cuánto se abren las piernas
@@ -649,3 +695,93 @@ func _crear_polvo() -> void:
 	rampa.set_color(1, Color(0.62, 0.56, 0.46, 0.0))
 	polvo.color_ramp = rampa
 	add_child(polvo)
+
+
+# ---------------------------------------------------------------- física nueva del jugador
+## Movimiento con peso: en vez de llegar a la velocidad en línea recta (y casi al instante),
+## se acerca con una curva suave ("media vida": cada X segundos recorre la mitad de lo que
+## le falta; técnica de Rory Driscoll). Arrancar a correr cuesta un poco más que andar, frenar
+## es algo más rápido, y dar la vuelta en seco "planta los pies" (y levanta polvo).
+func _mover_con_peso(plano: Vector3, objetivo: Vector3, corre: bool, delta: float) -> Vector3:
+	var media_vida := 0.1  # s: arrancar andando
+	if objetivo == Vector3.ZERO:
+		media_vida = 0.075  # frenar
+	elif corre:
+		media_vida = 0.16  # coger carrerilla
+	var cambio_brusco := plano.length() > 3.0 and objetivo != Vector3.ZERO and plano.normalized().dot(objetivo.normalized()) < -0.2
+	if cambio_brusco:
+		media_vida = 0.13
+		_espera_polvo_giro -= delta
+		if _espera_polvo_giro <= 0.0:
+			_espera_polvo_giro = 0.35
+			var ef := EfectosFisica.de(self)
+			if ef:
+				ef.polvo(global_position + Vector3(0, 0.05, 0), 0.4)
+	var k := 1.0 - exp(-0.693 / media_vida * delta)
+	var nuevo := plano.lerp(objetivo, k)
+	return nuevo.move_toward(objetivo, 0.4 * delta)  # que acabe de llegar del todo
+
+
+## El cuerpo se inclina hacia delante al arrancar, hacia atrás al frenar y hacia dentro en las
+## curvas (con un muelle, así se pasa un poquito y vuelve).
+func _inclinar_cuerpo(plano: Vector3, delta: float) -> void:
+	var a := (plano - _plano_antes) / maxf(delta, 0.001)
+	_plano_antes = plano
+	var obj_x := 0.0
+	var obj_z := 0.0
+	if Fisica.on("jugador") and modo != "agachado":
+		var adelante := Vector3(-sin(mirando), 0, -cos(mirando))
+		var izquierda := Vector3(-cos(mirando), 0, sin(mirando))
+		obj_x = clampf(-a.dot(adelante) * 0.012, -0.14, 0.12)
+		obj_z = clampf(a.dot(izquierda) * 0.008, -0.1, 0.1)
+		if modo == "correr":
+			obj_x -= 0.05  # corriendo, el cuerpo va algo echado hacia delante
+	var k := 140.0
+	var c := 2.0 * sqrt(k) * 0.55
+	_inclinacion.z += (k * (obj_x - _inclinacion.x) - c * _inclinacion.z) * delta
+	_inclinacion.x += _inclinacion.z * delta
+	_inclinacion.w += (k * (obj_z - _inclinacion.y) - c * _inclinacion.w) * delta
+	_inclinacion.y += _inclinacion.w * delta
+	if vehiculo == null:
+		modelo.rotation.x = _inclinacion.x
+		modelo.rotation.z = _inclinacion.y
+
+
+## El jugador empuja barriles y neumáticos al andar contra ellos: intenta que el objeto
+## vaya a algo menos que su paso (más despacio cuanto más pesa).
+func _empujar_objetos(querida: Vector3) -> void:
+	for i in get_slide_collision_count():
+		var choque := get_slide_collision(i)
+		var r := choque.get_collider() as RigidBody3D
+		if r == null:
+			continue
+		var n := choque.get_normal()
+		n.y = 0.0
+		n = n.normalized()
+		var contra := maxf(-querida.dot(n), 0.0)
+		if contra < 0.2:
+			continue
+		r.freeze = false
+		r.sleeping = false
+		var objetivo := contra * clampf(60.0 / r.mass, 0.3, 0.9)  # un barril de 30 kg: al 90 % de tu paso
+		var falta := objetivo - r.linear_velocity.dot(-n)
+		if falta > 0.0:
+			r.apply_impulse(-n * falta * r.mass * 0.5, choque.get_position() - r.global_position + Vector3.UP * 0.1)
+
+
+## Pasos que suenan (más fuerte corriendo, casi nada agachado). Va con la fase de las piernas.
+func _sonar_pasos() -> void:
+	var cuenta := floori(fase_paso / PI)
+	if cuenta == _paso_contado:
+		return
+	_paso_contado = cuenta
+	if modo == "parado" or not visible:
+		return
+	var ef := EfectosFisica.de(self)
+	if ef == null:
+		return
+	var volumen := 0.3
+	match modo:
+		"correr": volumen = 0.55
+		"agachado": volumen = 0.1
+	ef.sonar("paso_%d" % (randi() % 4 + 1), global_position, volumen, 1.0 if modo != "correr" else 1.08)

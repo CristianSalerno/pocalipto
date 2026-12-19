@@ -421,10 +421,31 @@ static func farola(padre: Node3D, pos: Vector3, giro: float) -> void:
 	choque_cilindro(r, 0.12, 3.4)
 
 
+## Raíz que es un objeto con física (ver objeto_empujable.gd): empieza quieto y se suelta al golpearlo.
+static func raiz_empujable(padre: Node3D, pos: Vector3, giro_y: float, masa: float, sonido: String) -> RigidBody3D:
+	var r := RigidBody3D.new()
+	r.set_script(load("res://scripts/3d/objeto_empujable.gd"))
+	r.position = pos
+	r.rotation.y = giro_y
+	r.mass = masa
+	r.set("sonido_golpe", sonido)
+	padre.add_child(r)
+	return r
+
+
+## Forma de choque puesta directamente en el objeto con física (no un cuerpo aparte).
+static func forma_en(r: Node3D, forma_choque: Shape3D, centro: Vector3, giro := Vector3.ZERO) -> void:
+	var f := CollisionShape3D.new()
+	f.shape = forma_choque
+	f.position = centro
+	f.rotation = giro
+	r.add_child(f)
+
+
 static func barril(padre: Node3D, pos: Vector3, semilla: int) -> void:
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = semilla
-	var r := raiz(padre, pos, rnd.randf_range(0, TAU))
+	var r := raiz_empujable(padre, pos, rnd.randf_range(0, TAU), 30.0, "barril")
 	var tono: Color = [Color(0.45, 0.2, 0.12), Color(0.2, 0.3, 0.35), Color(0.4, 0.38, 0.15)][semilla % 3]
 	var chapa := color(tono, 0.55, 0.4)
 	if rnd.randf() < 0.3:
@@ -432,17 +453,23 @@ static func barril(padre: Node3D, pos: Vector3, semilla: int) -> void:
 		var b := cilindro(r, 0.3, 0.3, 0.88, Vector3(0, 0.3, 0), chapa, Vector3(0, 0, PI / 2))
 		for x in [-0.3, 0.3]:
 			cilindro(b, 0.31, 0.31, 0.04, Vector3(0, x, 0), color(tono.darkened(0.3), 0.5, 0.5))
-		choque_caja(r, Vector3(0.88, 0.6, 0.6), Vector3(0, 0.3, 0))
+		var tumbado := CylinderShape3D.new()
+		tumbado.radius = 0.3
+		tumbado.height = 0.88
+		forma_en(r, tumbado, Vector3(0, 0.3, 0), Vector3(0, 0, PI / 2))
 	else:
 		cilindro(r, 0.3, 0.3, 0.88, Vector3(0, 0.44, 0), chapa)
 		for y in [0.2, 0.68]:
 			cilindro(r, 0.31, 0.31, 0.04, Vector3(0, y, 0), color(tono.darkened(0.3), 0.5, 0.5))
 		cilindro(r, 0.27, 0.27, 0.01, Vector3(0, 0.885, 0), color(tono.darkened(0.5), 0.6, 0.4))
-		choque_cilindro(r, 0.3, 0.88)
+		var de_pie := CylinderShape3D.new()
+		de_pie.radius = 0.3
+		de_pie.height = 0.88
+		forma_en(r, de_pie, Vector3(0, 0.44, 0))
 
 
 static func neumaticos(padre: Node3D, pos: Vector3, semilla: int) -> void:
-	var r := raiz(padre, pos, semilla * 0.7)
+	var r := raiz_empujable(padre, pos, semilla * 0.7, 27.0, "neumatico_golpe")
 	var goma := color(Color(0.07, 0.07, 0.07), 0.9)
 	for i in 3:
 		var t := MeshInstance3D.new()
@@ -454,7 +481,10 @@ static func neumaticos(padre: Node3D, pos: Vector3, semilla: int) -> void:
 		t.position = Vector3(randf_range(-0.04, 0.04), 0.09 + i * 0.18, randf_range(-0.04, 0.04))
 		t.scale = Vector3(1, 1.0, 1)
 		r.add_child(t)
-	choque_cilindro(r, 0.36, 0.55)
+	var monton := CylinderShape3D.new()
+	monton.radius = 0.36
+	monton.height = 0.55
+	forma_en(r, monton, Vector3(0, 0.275, 0))
 
 
 ## Contenedor de basura con bolsas alrededor.

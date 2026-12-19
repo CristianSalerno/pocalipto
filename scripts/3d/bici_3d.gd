@@ -13,6 +13,38 @@ const METROS_POR_PORCIENTO := 4.0  # con 100 % de batería haces 400 m
 
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
 const EstiloLuces = preload("res://scripts/3d/estilo_luces.gd")
+const EfectosFisica = preload("res://scripts/3d/efectos_fisica.gd")
+const SuavizadoVisual = preload("res://scripts/3d/suavizado_visual.gd")
+
+# ---- Física nueva (ver Fisica.on("bici"))
+const BATALLA := 1.13  # distancia entre ruedas (m)
+const AGARRE := 11.0  # ruedas gordas: agarran bastante
+const G := 9.8
+var vel := Vector3.ZERO  # velocidad real en el mundo
+var giro_vel := 0.0
+var angulo_ruedas := 0.0
+var inclinacion := Vector2.ZERO  # (ángulo, velocidad) de la inclinación lateral (muelle)
+var cabeceo := Vector2.ZERO
+var deslizamiento := 0.0
+var _girar_antes := 0.0
+var _contra := 0.0  # contramanillar: al empezar a girar, la bici se va un instante al otro lado
+var _tambaleo := 0.0  # tras un golpe, la bici se tambalea un poco
+var _usaba_vieja := true
+var _espera_golpe := 0.0
+var _vlon_antes := 0.0
+var _snd_rueda_libre: AudioStreamPlayer3D
+var _snd_cadena: AudioStreamPlayer3D
+var _snd_motor: AudioStreamPlayer3D
+var _snd_ruedas: AudioStreamPlayer3D
+var _snd_viento: AudioStreamPlayer3D
+var _snd_derrape: AudioStreamPlayer3D
+var _frenaba := false
+## Lo pone subir_bajar.gd: la bici frena sola para que te bajes.
+var freno_forzado := false
+## 0: de pie · 1 o -1: tirada en el suelo hacia un lado (si te tiras en marcha)
+var tumbada := 0.0
+var _caida_vel := 0.0
+var _sono_caida := false
 
 var conducido := false
 var velocidad := 0.0
@@ -30,6 +62,7 @@ var sin_bateria_avisado := false
 
 
 func _ready() -> void:
+	SuavizadoVisual.poner(self)  # sin tirones en pantallas de 120 Hz
 	add_to_group("interactuables")
 	add_to_group("bicis")
 	collision_layer = 1
@@ -41,6 +74,12 @@ func _ready() -> void:
 	forma.position.y = 0.6
 	add_child(forma)
 	_construir()
+	_snd_rueda_libre = EfectosFisica.crear_bucle(self, "rueda_libre", 15.0)
+	_snd_cadena = EfectosFisica.crear_bucle(self, "cadena", 12.0)
+	_snd_motor = EfectosFisica.crear_bucle(self, "motor_ebike", 12.0)
+	_snd_ruedas = EfectosFisica.crear_bucle(self, "rodadura_bici", 15.0)
+	_snd_viento = EfectosFisica.crear_bucle(self, "viento", 8.0)
+	_snd_derrape = EfectosFisica.crear_bucle(self, "derrape", 25.0)
 
 
 func texto_accion() -> String:
@@ -48,15 +87,32 @@ func texto_accion() -> String:
 
 
 func usar(principal) -> void:
-	principal.subir_a_bici(self)
+	principal.subir_bajar.subir_a_bici(self)
 
 
 func _physics_process(delta: float) -> void:
+	_espera_golpe -= delta
+	if Fisica.on("bici"):
+		_fisica_nueva(delta)
+		return
+	if not _usaba_vieja:
+		_usaba_vieja = true
+		velocidad = vel.dot(-global_transform.basis.z)
+		motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
+		rotation.x = 0.0
+	_fisica_vieja(delta)
+	_sonidos(delta, 0.0)
+
+
+## FÍSICA VIEJA (la de antes, para comparar con U).
+func _fisica_vieja(delta: float) -> void:
 	var acelerar := 0.0
 	var girar := 0.0
 	if conducido:
 		acelerar = Input.get_axis("mover_abajo", "mover_arriba")
 		girar = Input.get_axis("mover_derecha", "mover_izquierda")
+	if freno_forzado:
+		acelerar = -1.0 if velocidad > 0.3 else 0.0
 	if bateria <= 0.0:
 		acelerar = minf(acelerar, 0.0)  # sin batería solo frenas
 	if acelerar > 0.0:
@@ -81,6 +137,260 @@ func _physics_process(delta: float) -> void:
 	if conducido and velocidad > 0.1:
 		bateria = maxf(0.0, bateria - velocidad * delta / METROS_POR_PORCIENTO)
 	_animar(delta)
+
+
+## FÍSICA NUEVA de la bici:
+##  - Mismo "modelo de bicicleta" que el coche: giro = v · tan(manillar) / distancia entre ruedas.
+##  - Inclinación de verdad: la que equilibra la curva, ángulo = atan(v · giro / g),
+##    con un muelle (se pasa un poquito) y un contramanillar al empezar a girar.
+##  - Las pedaladas empujan a golpes (dos por vuelta de bielas) con ayuda del motor.
+##  - Inercia: rueda sola cuesta abajo... y en llano se para poco a poco.
+##  - Roces: contra una pared de lado se desliza; de frente rebota y se tambalea.
+func _fisica_nueva(delta: float) -> void:
+	if _usaba_vieja:
+		_usaba_vieja = false
+		vel = -global_transform.basis.z * velocidad
+		motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+		wall_min_slide_angle = 0.0
+	var acelerar := 0.0
+	var girar := 0.0
+	if conducido:
+		acelerar = Input.get_axis("mover_abajo", "mover_arriba")
+		girar = Input.get_axis("mover_derecha", "mover_izquierda")
+	if freno_forzado:  # frenando para bajarse (subir_bajar.gd): firme pero sin clavarlo
+		acelerar = -0.6 if velocidad > 0.3 else 0.0
+		girar *= 0.5
+	if bateria <= 0.0:
+		acelerar = minf(acelerar, 0.0) if acelerar < 0.0 else acelerar * 0.35  # sin batería: solo piernas
+	var adelante := -global_transform.basis.z
+	var derecha := global_transform.basis.x
+	var v_lon := vel.dot(adelante)
+	var v_lat := vel.dot(derecha)
+	var rapidez := absf(v_lon)
+	# Pedaladas: dos empujones por vuelta de bielas
+	var a_lon := 0.0
+	if acelerar > 0.0:
+		var x := clampf(v_lon / VELOCIDAD_MAX, 0.0, 1.1)
+		var empujon := 0.75 + 0.5 * absf(sin(fase_pedal))
+		a_lon += ACELERACION * 1.25 * acelerar * empujon * clampf(1.0 - x * x, 0.0, 1.0)
+	elif acelerar < 0.0:
+		if v_lon > 0.3:
+			a_lon -= FRENADA * -acelerar
+		else:
+			a_lon -= 1.2 * -acelerar * clampf(1.0 + v_lon / 1.5, 0.0, 1.0)  # empujar hacia atrás con los pies
+	var resistencia := 0.18 + 0.006 * v_lon * v_lon  # rueda gorda + aire
+	if not conducido:
+		resistencia += 4.0
+	if tumbada != 0.0:
+		resistencia += 5.0  # tirada, se arrastra por el suelo
+	var signo := signf(v_lon)
+	v_lon += a_lon * delta
+	v_lon -= signf(v_lon) * minf(resistencia * delta, absf(v_lon))
+	if acelerar < 0.0 and signo > 0.0 and v_lon < 0.0:
+		v_lon = 0.0
+	v_lon = clampf(v_lon, -1.5, VELOCIDAD_MAX + 0.5)
+	# Manillar: más giro despacio, menos deprisa
+	var max_angulo := deg_to_rad(lerpf(30.0, 9.0, clampf(rapidez / VELOCIDAD_MAX, 0.0, 1.0)))
+	angulo_ruedas = move_toward(angulo_ruedas, girar * max_angulo, 3.2 * delta)
+	if girar != 0.0 and _girar_antes == 0.0 and rapidez > 2.0:
+		_contra = -signf(girar) * 0.05  # contramanillar
+	_girar_antes = girar
+	_contra = move_toward(_contra, 0.0, 0.5 * delta)
+	var giro_obj := v_lon * tan(angulo_ruedas) / BATALLA
+	var a_lat_max := 7.5
+	if absf(v_lon * giro_obj) > a_lat_max and rapidez > 0.1:
+		giro_obj = signf(giro_obj) * a_lat_max / rapidez
+	giro_vel = lerpf(giro_vel, giro_obj, 1.0 - exp(-9.0 * delta))
+	rotation.y += giro_vel * delta
+	giro_manillar = angulo_ruedas  # se ve en el manillar y en la cámara
+	# Agarre lateral
+	var en_mundo := adelante * v_lon + derecha * v_lat
+	adelante = -global_transform.basis.z
+	derecha = global_transform.basis.x
+	v_lon = en_mundo.dot(adelante)
+	v_lat = en_mundo.dot(derecha) * exp(-AGARRE * delta)
+	vel = adelante * v_lon + derecha * v_lat
+	vel.y = 0.0
+	if not conducido and vel.length() < 0.03:
+		vel = Vector3.ZERO
+		velocidad = 0.0
+		_postura(delta, 0.0)
+		_animar_nueva(delta)
+		_sonidos(delta, 0.0)
+		return
+	var previa := vel
+	velocity = vel
+	move_and_slide()
+	global_position.y = 0.0
+	_choques_nuevos(previa)
+	velocidad = vel.dot(-global_transform.basis.z)
+	deslizamiento = smoothstep(0.8, 3.0, absf(v_lat))
+	if deslizamiento > 0.2:
+		var ef := EfectosFisica.de(self)
+		if ef:
+			ef.marcar(get_instance_id() * 8, global_position + global_transform.basis.z * 0.55, derecha, 0.12, deslizamiento * 0.7)
+	# La batería se gasta con lo que avanzas (y más si el motor empuja)
+	if conducido and velocidad > 0.1:
+		bateria = maxf(0.0, bateria - velocidad * delta / METROS_POR_PORCIENTO * (1.0 if acelerar > 0.0 else 0.4))
+	var a_lon_real := (velocidad - _vlon_antes) / maxf(delta, 0.001)
+	_vlon_antes = velocidad
+	_postura(delta, a_lon_real)
+	_animar_nueva(delta)
+	_sonidos(delta, acelerar)
+	if conducido:
+		var ef2 := EfectosFisica.de(self)
+		if ef2:
+			ef2.pedir_fov(clampf((rapidez - 2.0) / 7.0, 0.0, 1.0) * 6.0)
+
+
+func _choques_nuevos(previa: Vector3) -> void:
+	var ef := EfectosFisica.de(self)
+	var hecho := false
+	for i in get_slide_collision_count():
+		var choque := get_slide_collision(i)
+		var otro := choque.get_collider()
+		var n := choque.get_normal()
+		n.y = 0.0
+		if n.length() < 0.01:
+			continue
+		n = n.normalized()
+		var vn := previa.dot(n)
+		var punto := choque.get_position()
+		if otro and otro.is_in_group("enemigos"):
+			var imp := maxf(-vn, 0.0)
+			if imp > 2.5 and _espera_golpe <= 0.0:
+				_espera_golpe = 0.4
+				otro.recibir_golpe(imp * 3.0, global_position)
+				otro.velocity += previa * 0.4
+				_tambaleo = 1.0
+				if ef:
+					ef.choque_vehiculo("bici", "cuerpo", imp, punto)
+					ef.sacudir(clampf(imp / 15.0, 0.1, 0.4))
+			# Un infectado pesa casi como tú con la bici: te frena bastante
+			vel = previa - n * minf(vn, 0.0) * 0.75
+			continue
+		if otro is RigidBody3D and Fisica.on("objetos"):
+			var r: RigidBody3D = otro
+			var golpe := maxf(-vn, 0.0)
+			r.freeze = false
+			r.sleeping = false
+			r.apply_impulse(-n * golpe * r.mass * 0.9, punto - r.global_position + Vector3.UP * 0.2)
+			if r.has_method("al_golpe"):
+				r.al_golpe(golpe * 0.6, punto)
+			vel = previa - n * minf(vn, 0.0) * r.mass / (r.mass + 100.0) * 1.5
+			continue
+		if hecho:
+			continue
+		hecho = true
+		if vn < -1.0:
+			# De frente: rebota un poco y se tambalea
+			var impacto := -vn
+			vel = (previa - n * vn) * 0.75 - n * vn * 0.2
+			giro_vel += (punto - global_position).cross(n * impacto).y * 0.5
+			_tambaleo = clampf(impacto / 5.0, 0.3, 1.0)
+			if ef and _espera_golpe <= 0.0:
+				_espera_golpe = 0.3
+				ef.choque_vehiculo("bici", EfectosFisica.material_de(otro), impacto, punto)
+				ef.sacudir(clampf(impacto / 10.0, 0.1, 0.6))
+				if impacto > 5.0:
+					ef.pausa_impacto(0.04)
+		else:
+			# Rozando de lado: sigue deslizando (pierde un poco)
+			vel = previa - n * minf(vn, 0.0)
+			vel *= 0.985
+
+
+## Inclinación en las curvas (la física de verdad), cabeceo al frenar y tambaleo tras un golpe.
+## Se cae de lado (cuando te tiras en marcha). lado: 1 izquierda, -1 derecha.
+func tumbar(lado: float) -> void:
+	tumbada = signf(lado) if lado != 0.0 else 1.0
+	_caida_vel = 0.5
+	_sono_caida = false
+
+
+## La levantas del suelo (al subirte otra vez).
+func levantar() -> void:
+	if tumbada == 0.0:
+		return
+	tumbada = 0.0
+	inclinacion = Vector2(rotation.z, 0.0)
+	var tw := create_tween().set_trans(Tween.TRANS_SINE)
+	tw.tween_property(self, "rotation:z", 0.0, 0.4)
+	tw.tween_callback(func(): inclinacion = Vector2.ZERO)
+
+
+func _postura(delta: float, a_lon: float) -> void:
+	if tumbada != 0.0:
+		# Cae como un palo: cada vez más rápido, hasta tocar el suelo (y ahí suena)
+		var tope := 1.38
+		if absf(rotation.z) < tope:
+			_caida_vel += 9.0 * delta
+			rotation.z = clampf(rotation.z + tumbada * _caida_vel * delta, -tope, tope)
+		elif not _sono_caida:
+			_sono_caida = true
+			var ef := EfectosFisica.de(self)
+			if ef:
+				ef.sonar_uno("bici_cae", 2, global_position, clampf(0.5 + absf(velocidad) / 8.0, 0.5, 1.0))
+				ef.polvo(global_position, 0.6)
+		rotation.x = 0.0
+		return
+	# El ángulo que equilibra la curva. rotation.z positivo = inclinada a la izquierda
+	# (girar a la izquierda da giro_vel positivo), así que se inclina HACIA DENTRO de la curva.
+	# Al 70 % del ángulo físico (el 100 % queda exagerado visto desde fuera) y como mucho 24°.
+	var lean_obj := atan(velocidad * giro_vel / G) * 0.7
+	lean_obj = clampf(lean_obj, -0.42, 0.42) + _contra
+	if absf(velocidad) < 1.2 and conducido:
+		lean_obj += sin(Time.get_ticks_msec() * 0.0021) * 0.035 * (1.2 - absf(velocidad))  # despacio cuesta equilibrar
+	_tambaleo = move_toward(_tambaleo, 0.0, 1.6 * delta)
+	lean_obj += sin(Time.get_ticks_msec() * 0.018) * 0.12 * _tambaleo
+	var k := 150.0
+	var c := 2.0 * sqrt(k) * 0.6
+	inclinacion.y += (k * (lean_obj - inclinacion.x) - c * inclinacion.y) * delta
+	inclinacion.x += inclinacion.y * delta
+	var cab_obj := clampf(a_lon * 0.006, -0.05, 0.03)
+	cabeceo.y += (k * (cab_obj - cabeceo.x) - c * cabeceo.y) * delta
+	cabeceo.x += cabeceo.y * delta
+	rotation.z = inclinacion.x
+	rotation.x = cabeceo.x
+
+
+func _animar_nueva(delta: float) -> void:
+	for r in ruedas:
+		r.rotate_object_local(Vector3.UP, velocidad * delta / 0.36)
+	manillar.rotation.y = giro_manillar + _contra * 2.0
+	if conducido and velocidad > 0.2 and Input.is_action_pressed("mover_arriba"):
+		fase_pedal += velocidad * delta * 1.6 + delta * 1.5
+	bielas.rotation.x = -fase_pedal
+	var encendido := conducido and factor_luz > 0.1 and bateria > 0.0
+	faro.visible = encendido
+	luz_faro.emission_energy_multiplier = 3.0 if encendido else 0.0
+
+
+## Rueda libre (tic-tic cuando no pedaleas), cadena, motor, ruedas, viento y derrape.
+func _sonidos(delta: float, acelerar: float) -> void:
+	if _snd_rueda_libre == null:
+		return
+	var rapidez := absf(velocidad)
+	var pedalea := acelerar > 0.0 and conducido
+	var con_motor := pedalea and bateria > 0.0
+	# Rueda libre: el tic-tic al dejar de pedalear (más rápido cuanto más rápido vas)
+	EfectosFisica.ajustar_bucle(_snd_rueda_libre, (0.0 if pedalea else clampf(rapidez / 3.0, 0.0, 1.0) * 0.4), 0.55 + rapidez / 8.0, delta)
+	# Con batería: el motor eléctrico zumba y la cadena casi no se oye (el motor hace la fuerza).
+	# Sin batería (pedaleas tú solo): la cadena suena fuerte, más lenta y a tirones con cada pedalada.
+	var tiron := 0.7 + 0.3 * absf(sin(fase_pedal))
+	var vol_cadena := (0.12 if con_motor else 0.38 * tiron) if pedalea else 0.0
+	EfectosFisica.ajustar_bucle(_snd_cadena, vol_cadena, (0.95 if con_motor else 0.8) + rapidez / 14.0, delta)
+	EfectosFisica.ajustar_bucle(_snd_motor, (0.22 + 0.2 * acelerar if con_motor else 0.0), 0.75 + rapidez / VELOCIDAD_MAX * 0.6, delta)
+	EfectosFisica.ajustar_bucle(_snd_ruedas, clampf(rapidez / 7.0, 0.0, 1.0) * 0.5, 0.85 + rapidez / 18.0, delta)
+	# Frenazo: al clavar el freno yendo rápido, un derrape de goma sobre la grava
+	var frena := conducido and acelerar < -0.5 and rapidez > 3.0
+	if frena and not _frenaba and Fisica.on("sonido"):
+		var ef := EfectosFisica.de(self)
+		if ef:
+			ef.sonar("bici_frenazo", global_position, clampf(rapidez / 7.0, 0.3, 0.9))
+	_frenaba = frena
+	EfectosFisica.ajustar_bucle(_snd_viento, clampf((rapidez - 4.0) / 5.0, 0.0, 1.0) * 0.35 if conducido else 0.0, 0.9 + rapidez / 20.0, delta)
+	EfectosFisica.ajustar_bucle(_snd_derrape, deslizamiento * 0.3 if Fisica.on("bici") else 0.0, 1.35, delta)
 
 
 func nivel_ruido() -> float:

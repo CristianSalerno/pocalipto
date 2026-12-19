@@ -4,6 +4,87 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 19/12/2026 — P3-67 Física nueva, segunda vuelta: temblor, sonidos reales, subir y bajar (rama `experimento/fisicas`)
+
+Pablo probó la física nueva y pidió: "el personaje va vibrando todo el tiempo", "los sonidos son malos (busca cómo lo hace Freedom Fleet)", "contra un árbol suena a caño metálico", "al bajarme de la bici frena de golpe", "animaciones de entrar y salir del auto y la bici", "distinto con batería y pedaleando solo", "falta sonido de choques y derrapes". El motor del coche le gustó: no se tocó.
+
+**1. El personaje vibraba (y no era la física nueva)**
+- Medido: la pantalla del Mac dibuja 120 cuadros por segundo y la física del juego va a 60. El personaje avanzaba 12 cm en un cuadro y 0 en el siguiente, mientras la cámara se movía pareja: eso es la vibración. Pasaba igual con la física vieja.
+- Arreglo (`scripts/3d/suavizado_visual.gd`): entre dos pasos de física, el muñeco, el coche y la bici se DIBUJAN en el punto intermedio (la física de choques no cambia). La cámara sigue al dibujo. Medido después: 3,7 cm en cada cuadro, todos iguales.
+- Interruptor nuevo en F9: "Suavizado del movimiento".
+
+**2. Sonidos reales (como Freedom Fleet)**
+- Freedom Fleet baja grabaciones reales de Freesound con licencia CC0 (dominio público). Mismo método aquí: `tools/sonidos_fisica/bajar_freesound.py` las baja y `tools/sonidos_fisica/sonidos_reales.py` las recorta (golpes en su parte más fuerte, bucles en la parte más pareja y sin costura).
+- 36 sonidos nuevos: cadena, rueda libre (tic-tic), ruedas y motor eléctrico de la bici, frenazo, caídas de la bici; choques del coche de leve a fuerte, roce de chapa contra la pared, derrape, ruedas; puertas del coche; golpe de madera y hojas del árbol; golpe contra pared, contra personas; caídas del cuerpo y ropa al rodar; pasos con botas sobre piedra.
+- Cada choque suena según CONTRA QUÉ pegas: árbol = madera sorda + hojas (sin metal, y sin chispas); pared = golpe seco + la chapa según lo fuerte; persona = golpe de cuerpo; otro coche = chapa.
+- Bici con batería: zumba el motor y la cadena casi no se oye. Sin batería (pedaleas tú solo): la cadena suena fuerte y a tirones con cada pedalada. Al soltar los pedales: tic-tic de la rueda libre. Al clavar el freno: derrape de goma.
+- Créditos: `assets/audio/sfx/CREDITOS_SONIDOS_FISICA.md` (y una línea en `CREDITOS.md`).
+
+**3. Subir y bajar con animación** (`scripts/3d/subir_bajar.gd`, interruptor "Subir y bajar" en F9)
+- Subir al coche: vas a la puerta del conductor, se abre, te sientas (el coche se hunde hacia tu lado) y se cierra.
+- Subir a la bici: te acercas, la levantas si estaba tirada, pasas la pierna con un saltito y la bici se mece.
+- Bajar en marcha (E): primero frena solo, firme pero sin clavarlo (de 59 km/h a parado en 1,75 s; la bici de 26 km/h en 1,25 s), y después te bajas (sales agachado del coche y te pones de pie; de la bici, le pones la pata).
+- E otra vez mientras frena (si va a más de 11 km/h): te TIRAS en marcha, sales rodando por el suelo (1 o 2 vueltas según la velocidad) y duele un poco si ibas a más de 22 km/h. El coche sigue solo hasta pararse; la bici cae de lado y se arrastra.
+
+**Cómo probarlo** (carpeta `pocalipto-fisicas`)
+- Anda y corre: ya no debería vibrar. F9 → "Suavizado" apagado para ver la diferencia.
+- Sube a un coche (E), acelera (W), E para bajar (frena y baja), y otra vez: W y E E rápido (te tiras).
+- Choca contra un árbol y contra una pared: suenan distinto.
+- Bici: F9 → "Bici: poner una al lado" (aparece delante, con batería). Pedalea; luego F9 → "Bici: vaciar la batería" y pedalea solo para oír la diferencia.
+- Pruebas automáticas: `POCALIPTO_SIN_INTRO=1 godot --headless --path . -s res://tools/pruebas_fisica/prueba_subir_bajar.gd` y `prueba_temblor_pantalla.gd` (con ventana, `godot_quieto.sh`).
+
+**Dudas para Conie / Pablo**
+- ¿E dos veces para tirarse en marcha está bien, o preferís otra tecla (por ejemplo, mantener E)?
+- Tirarse a más de 22 km/h quita un poco de salud: ¿se queda?
+- Los sonidos los elegí por puntuación de Freesound y análisis, pero no los escuché: decime cuál no te gusta y lo cambio (están todos en la lista de `sonidos_reales.py`).
+
+---
+
+## 19/12/2026 — P3-66 Física nueva: coches, bici, jugador, objetos y "sensación" (rama `experimento/fisicas`)
+
+Pedido por Pablo: "todo se siente muy lineal, con colisiones muy malas... que las cosas tengan más inercia y que todo tenga feedback de sonido y visual, más sutil".
+
+**Cómo era antes (y sigue disponible con U para comparar)**
+- El coche y la bici iban "sobre raíles": una sola velocidad siempre hacia el morro, así que nunca derrapaban ni se iban de lado. Giraban igual de rápido a 15 km/h que a 50.
+- Aceleración y frenada en línea recta; la altura clavada a 0; sin suspensión.
+- Al tocar cualquier cosa la velocidad se multiplicaba por 0,4 (y varias veces en el mismo fotograma): rozar una pared en ángulo te dejaba clavado.
+- Nada del mundo se movía. No había ningún efecto de sonido (solo música y el Geiger).
+- La bici se inclinaba HACIA FUERA de la curva (el signo estaba al revés).
+
+**Qué hay ahora** (basado en técnicas públicas: ArcadeCarPhysics de Sergey Makeev, "Car Physics for Games" de Marco Monster, la receta de coche de KidsCanCode, el amortiguado de Rory Driscoll y el temblor por "trauma" de Squirrel Eiserloh)
+- **Coche:** la velocidad se separa en "adelante" y "de lado", y las ruedas matan lo de lado con un agarre. Con **Espacio (freno de mano)** el agarre baja y el culo se suelta: derrapas. Tras un frenazo fuerte agarra algo menos un momento. Gira con el "modelo de bicicleta" (más despacio cuanto más rápido vas, y si te pasas de curva, subvira). Motor con curva de fuerza y 4 marchas (se nota un tirón al cambiar), rozamiento del aire y de rodadura: al soltar el acelerador sigue rodando. La carrocería cabecea al acelerar y frenar y se balancea en las curvas con un muelle (se pasa un poco y vuelve). En primera persona la cámara va con la carrocería.
+- **Choques del coche:** rebota un poco según el ángulo, se desliza a lo largo de la pared, el golpe de lado lo hace girar, y el daño depende solo de la velocidad CONTRA la pared (rozar ya no destroza el coche). Contra otro coche, se empujan según lo que pesa cada uno. Los infectados salen despedidos y casi no te frenan.
+- **Bici:** el mismo modelo de giro. Se inclina hacia dentro de la curva con el ángulo de verdad (al 70 %, para que no quede exagerado), con un pequeño contramanillar al empezar a girar. Pedaladas a empujones, rueda por inercia y se tambalea tras un golpe. En primera persona la cabeza acompaña la inclinación (a medias) y sube y baja con cada pedalada.
+- **Jugador:** tarda un poco en arrancar (0,4 s hasta su velocidad) y en frenar (0,2 s), en vez de ser instantáneo. Corriendo cuesta más cambiar de dirección. El cuerpo se inclina al arrancar, frenar y girar. Al dar la vuelta en seco levanta polvo.
+- **Objetos que se empujan:** barriles y montones de neumáticos se mueven, ruedan y se vuelcan con el coche, la bici o empujándolos andando. Si apagas la mejora se vuelven a quedar quietos.
+- **Cámara:** tiembla con los golpes (más cuanto más fuerte), hay una micro-pausa de centésimas en los choques gordos, se abre un poco con la velocidad y en el coche y la bici mira algo por delante de hacia dónde vas.
+- **Efectos:** chispas al chocar o rozar con la chapa, polvo al derrapar y marcas de frenada en el suelo que se borran solas en 40 s.
+- **Sonidos (todos nuevos, sintetizados por nosotros con numpy, sin grabaciones de nadie):** motor de gasolina que sube de tono con las revoluciones y las marchas (y silbido en el eléctrico), ruido de ruedas, chirrido al derrapar, viento a toda velocidad, golpes de chapa, golpe seco contra infectados, barril, neumáticos, rueda libre y cadena de la bici, y pasos (más fuertes corriendo, casi nada agachado). Se regeneran con `python3 tools/sonidos_fisica/generar.py`.
+
+**Cómo probarlo**
+- **U:** cambia entre física NUEVA y VIEJA (todas las mejoras a la vez). Sale un aviso en pantalla.
+- **F9** (o F2, º): menú de desarrollo, con una línea por mejora (auto, bici, jugador, objetos, cámara, sonido, efectos) para encenderlas y apagarlas por separado. En el mismo menú, "Ir a: un coche".
+- En el coche: W/S, A/D y **Espacio = freno de mano** (derrape). Choca contra una pared de frente y luego rozándola en ángulo, con U encendido y apagado.
+- Prueba automática (sin ventana, imprime los números de las dos físicas):
+  `POCALIPTO_SIN_INTRO=1 godot --headless --path . -s res://tools/pruebas_fisica/prueba_coche.gd`
+- Capturas: `tools/pruebas_fisica/godot_quieto.sh --path . -s res://tools/pruebas_fisica/captura.gd` (se guardan en `_capturas_fisica/`).
+
+**Números medidos (prueba automática, Compacto de 1993)**
+- Rozar una pared a 62° a 43 km/h: antes el coche se quedaba clavado (0,3 km/h); ahora sigue deslizando a ~19 km/h y se endereza junto a la pared.
+- Freno de mano en curva: hasta 5,6 m/s de deslizamiento lateral (antes, 0: era imposible derrapar).
+- Choque de frente a 45 km/h: rebota hacia atrás ~6 km/h (antes se paraba en seco).
+- Soltar el acelerador: de 45 a 32 km/h en 2 s (rueda por inercia).
+- Bici en curva a 28 km/h: se inclina ~24° hacia dentro (antes 9° hacia fuera).
+- Jugador: 95 % de su velocidad en 0,4 s (antes 0,1 s).
+
+**Dudas para Conie / Pablo**
+- ¿El freno de mano en Espacio está bien, o preferís otra tecla? (Espacio dentro del coche no hacía nada).
+- ¿El coche derrapa lo justo o queréis más (o menos)? Se ajusta con `AGARRE` y `AGARRE_DERRAPE` en `scripts/3d/vehiculo_3d.gd`.
+- La física nueva está ENCENDIDA por defecto en esta rama. Si os gusta, al pasarla a `main` se puede quitar la vieja.
+- Las marcas de frenada flotan 6 cm sobre el suelo (para quedar por encima de las aceras; el suelo no tiene choque para medir su altura). Desde la cámara del juego no se nota.
+
+---
+
 ## 19/12/2026 — P3-63 y P3-64 Cámara fases 2 y 3: ocultar con estilo y cámara según el contexto
 
 Seguimos con la cámara (pedido por Pablo, a continuación de P3-62). Todo se puede apagar y encender en el menú de depuración (F2 o º), debajo de "Cámara nueva".
