@@ -26,6 +26,21 @@ Pablo pidió subir mucho la calidad de Guido: "bien gordo, nerd, perdedor, incó
 
 ---
 
+## 2026-12-19 — Luces de terror: 3 de cada 10 muy rotas, y zumbido con chispazos
+
+Pablo: "luces rotas 3 de 10" y "sí al zumbido".
+- **Muy rotas:** ahora son 3 de cada 10 farolas, porches y lámparas de casa (constantes `ROTAS`, `MUEREN`, `TIEMBLAN` al principio de `luces_terror.gd`).
+- **Sonido** (hecho por nosotros, sin grabaciones de fuera: `tools/sonidos_luces/hacer_sonidos_luces.py` → `assets/audio/sfx/luz_*.wav`):
+  - Zumbido eléctrico en bucle en las 3 luces encendidas más cercanas (hasta 14 m). Las que fallan zumban más fuerte que las sanas. Cuando la luz se corta un instante, el zumbido calla de golpe.
+  - "Tac" seco cuando una luz cercana (hasta 9 m) se corta, y chispazo cuando una muy rota echa chispas.
+  - Límite para que no sature: como mucho un clic o chispazo cada 0,6 s en total y uno cada 2 s por luz. Medido junto a un grupo de farolas: unos 22 en 20 segundos.
+  - Interruptor en F2: "Buzz, clicks and sparks".
+- **Pruebas sin atrapar el ratón:** `tools/clima/capturar_climas.gd` y `tools/pruebas_fisica/captura.gd` ya no atrapan el ratón al pasar a primera persona (igual que `tools/capturas_luz/capturar.gd`).
+- **Cómo probarlo:** de noche, camina por la calle cerca de las farolas: zumban, se cortan con un "tac" y alguna rota chispea. F2 → "Spawn an infected near you" y escucha cómo se vuelve un concierto de cortes.
+- **Duda:** si los clics molestan, se bajan en `_actualizar_sonidos()` (los números 0.6 y 2.0).
+
+---
+
 ## 2026-12-19 — Arreglo: farolas apagadas de día con tormenta, y charcos de día
 
 - **Qué pasaba:** las farolas (y las lámparas de porche) solo miraban la hora, así que con una tormenta a las 9 de la mañana estaba todo oscuro y ninguna se prendía. Y de día los charcos se veían como manchas negras.

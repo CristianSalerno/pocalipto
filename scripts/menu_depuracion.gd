@@ -111,6 +111,7 @@ func _rehacer() -> void:
 			["    · Light beams in the fog: " + _si(lt.con_volumen), func(): _alternar_luces("con_volumen", "Light beams")],
 			["    · Moon reflected in puddles: " + _si(lt.con_charcos), func(): _alternar_luces("con_charcos", "Moon in puddles")],
 			["    · Lights fail when infected are near: " + _si(lt.con_tension), func(): _alternar_luces("con_tension", "Fail near infected")],
+			["    · Buzz, clicks and sparks: " + _si(lt.con_zumbido), func(): _alternar_luces("con_zumbido", "Buzz and sparks")],
 			["    · Spawn an infected near you (test it)", _poner_infectado],
 		]
 	opciones += [
