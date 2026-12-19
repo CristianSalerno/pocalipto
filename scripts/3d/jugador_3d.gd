@@ -65,6 +65,8 @@ var espera_golpe := 0.0
 var tiempo_golpe := 0.0  # > 0 mientras dura la animación del puñetazo
 var muerto := false
 var vehiculo: Node = null  # el coche en el que va montado (o null)
+var en_agua := 0.0  # metros de agua donde estás (lo pone jugador_agua.gd; 0 = en seco)
+var agua_comp: Node  # scripts/3d/jugador_agua.gd: meterse en el agua y mojarse
 var _bici_esfuerzo := 0.0  # 0..1: cuánto empuja el cuerpo al pedalear (postura_bici)
 var _bici_parado := 0.0  # 0..1: pie al suelo con la bici parada (postura_bici)
 var tiempo_saltando := 0.0  # > 0 mientras salta una valla
@@ -97,6 +99,7 @@ var hombro_der: Node3D
 var codo_izq: Node3D
 var codo_der: Node3D
 const EfectosFisica = preload("res://scripts/3d/efectos_fisica.gd")
+const Agua = preload("res://scripts/3d/agua.gd")
 const SuavizadoVisual = preload("res://scripts/3d/suavizado_visual.gd")
 var _duracion_rodar := DURACION_RODAR  # (más largas al tirarte de un vehículo)
 var _vel_rodar := VELOCIDAD_RODAR
@@ -127,6 +130,10 @@ func _ready() -> void:
 	_construir_muneco()
 	_crear_linterna()
 	_crear_polvo()
+	agua_comp = Node.new()
+	agua_comp.name = "Agua"
+	agua_comp.set_script(load("res://scripts/3d/jugador_agua.gd"))
+	add_child(agua_comp)
 
 
 # ---------------------------------------------------------------- movimiento
@@ -174,13 +181,15 @@ func _physics_process(delta: float) -> void:
 
 	var agachado := puede_moverse and Input.is_action_pressed("agacharse")
 	var quiere_correr := Input.is_action_pressed("correr") and direccion != Vector3.ZERO and not agachado
-	var corre := quiere_correr and not agotado and _energia() > 0.0
+	var corre := quiere_correr and not agotado and _energia() > 0.0 and en_agua < Agua.PROFUNDIDAD_SIN_CORRER
 
 	var vel := VELOCIDAD_ANDAR
 	if agachado:
 		vel = VELOCIDAD_AGACHADO
 	elif corre:
 		vel = VELOCIDAD_CORRER
+	if en_agua > 0.0:  # el agua frena: con agua al pecho vas a menos de la mitad
+		vel *= lerpf(0.85, 0.4, clampf(en_agua / Agua.PROFUNDIDAD_MAX, 0.0, 1.0))
 
 	var objetivo := direccion * vel
 	var plano := Vector3(velocity.x, 0, velocity.z)
@@ -222,7 +231,7 @@ func _physics_process(delta: float) -> void:
 		_animar_golpe(delta)
 	if tiempo_disparo > 0.0:
 		_animar_disparo(delta)
-	polvo.emitting = modo == "correr"
+	polvo.emitting = modo == "correr" and en_agua <= 0.0
 
 
 ## El personaje se gira solo hacia donde camina (no hace falta el ratón).
@@ -239,7 +248,7 @@ func _mirar_hacia(direccion: Vector3, delta: float) -> void:
 
 
 func _empezar_a_rodar(direccion: Vector3) -> void:
-	if tiempo_rodando > 0.0 or espera_rodar > 0.0:
+	if tiempo_rodando > 0.0 or espera_rodar > 0.0 or en_agua >= Agua.PROFUNDIDAD_SIN_CORRER:
 		return
 	if supervivencia and supervivencia.energia < ENERGIA_RODAR:
 		return
@@ -413,6 +422,12 @@ func morir() -> void:
 func nivel_ruido() -> float:
 	if vehiculo:
 		return vehiculo.nivel_ruido()
+	if agua_comp:
+		return _ruido_base() + agua_comp.ruido_extra()
+	return _ruido_base()
+
+
+func _ruido_base() -> float:
 	if tiempo_golpe > 0.0:
 		return 1.2
 	match modo:
@@ -855,6 +870,9 @@ func _sonar_pasos() -> void:
 		return
 	_paso_contado = cuenta
 	if modo == "parado" or not visible:
+		return
+	if en_agua > 0.02 and agua_comp:
+		agua_comp.paso_en_agua()  # chapoteo en vez de paso
 		return
 	var ef := EfectosFisica.de(self)
 	if ef == null:

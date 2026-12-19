@@ -66,7 +66,7 @@ func _ready() -> void:
 	add_to_group("interactuables")
 	add_to_group("bicis")
 	collision_layer = 1
-	collision_mask = 1 | 16
+	collision_mask = 1 | 16 | 64  # (64: la orilla del agua)
 	var forma := CollisionShape3D.new()
 	var caja := BoxShape3D.new()
 	caja.size = Vector3(0.55, 1.1, 1.8)

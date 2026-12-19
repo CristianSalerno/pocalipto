@@ -10,6 +10,8 @@ extends RefCounted
 ##   pila:   cuántas unidades caben en un mismo hueco de la mochila
 ##   consumir (opcional): qué barras sube al comerlo o beberlo, y cuánto (de 0 a 100)
 ##   verbo (opcional):    palabra que se ve en el inventario ("Eat", "Drink"...)
+##   al_mojarse (opcional): si el agua llega a la mochila (al meterte hondo en una fuente o un
+##                          lago), se convierte en el objeto de esa letra, o se pierde si es "".
 
 const OBJETOS := {
 	"m": {"nombre": "Wood", "color": Color(0.55, 0.35, 0.15), "icono": "res://assets/objetos/madera.png",
@@ -28,19 +30,19 @@ const OBJETOS := {
 		"peso": 1.0, "pila": 5},
 	"v": {"nombre": "Bandage", "color": Color(0.95, 0.95, 0.95), "icono": "res://assets/objetos/venda.png",
 		"peso": 0.05, "pila": 5,
-		"consumir": {"salud": 25.0}, "verbo": "Heal"},
+		"consumir": {"salud": 25.0}, "verbo": "Heal", "al_mojarse": "t"},  # una venda mojada es un trapo
 	"k": {"nombre": "First aid kit", "color": Color(0.85, 0.2, 0.2), "icono": "res://assets/objetos/botiquin.png",
 		"peso": 0.5, "pila": 3,
-		"consumir": {"salud": 60.0}, "verbo": "Heal"},
+		"consumir": {"salud": 60.0}, "verbo": "Heal", "al_mojarse": "v"},  # solo se salva una venda
 	"p": {"nombre": "Shovel", "color": Color(0.5, 0.45, 0.35), "icono": "res://assets/objetos/pala.png",
 		"peso": 2.0, "pila": 1},
 	"e": {"nombre": "Cement", "color": Color(0.77, 0.67, 0.5), "icono": "res://assets/objetos/cemento.png",
-		"peso": 2.0, "pila": 10},  # sacos que se encuentran en la fábrica, la gasolinera y la granja
+		"peso": 2.0, "pila": 10, "al_mojarse": ""},  # (mojado se endurece) sacos que se encuentran en la fábrica, la gasolinera y la granja
 	"b": {"nombre": "Concrete block", "color": Color(0.6, 0.6, 0.6), "icono": "res://assets/objetos/bloque.png",
 		"peso": 0.08, "pila": 100},  # se hacen en la mesa de trabajo con cemento y agua
 	"r": {"nombre": "Anti-radiation pills", "color": Color(0.9, 0.78, 0.2), "icono": "res://assets/objetos/pastillas.png",
 		"peso": 0.05, "pila": 10,
-		"consumir": {"radiacion": -40.0}, "verbo": "Take"},  # en la gasolinera, la granja y las zonas contaminadas
+		"consumir": {"radiacion": -40.0}, "verbo": "Take", "al_mojarse": ""},  # (se deshacen)  # en la gasolinera, la granja y las zonas contaminadas
 	"s": {"nombre": "Seeds", "color": Color(0.75, 0.62, 0.35), "icono": "res://assets/objetos/semillas.png",
 		"peso": 0.02, "pila": 30},  # P4-01: se plantan en el huerto (en armarios, cajoneras y la granja)
 	"g": {"nombre": "Vegetables", "color": Color(0.85, 0.3, 0.2), "icono": "res://assets/objetos/verduras.png",

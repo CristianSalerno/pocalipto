@@ -8,12 +8,14 @@ extends Node3D
 ##   - pradera: hierba, algún árbol suelto, arbustos y rocas
 ##   - campo de cultivo: hileras amarillas, sin árboles
 ##   - secarral: tierra seca, árboles muertos y rocas
-##   - lago: agua (no se puede entrar)
+##   - lago: agua. En la orilla es poco honda y se puede entrar (los infectados no); hacia el
+##     centro baja hasta 3,5 m y ya no se pasa (ver scripts/3d/agua.gd).
 ## Además hay carreteras que salen del barrio (las del mapa) y siguen kilómetros, con coches
 ## abandonados y cabañas en ruinas por el camino.
 ## Los árboles del bosque también se pueden talar (E).
 
 const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
+const Agua = preload("res://scripts/3d/agua.gd")
 const TAM := 64.0  # metros de cada parcela
 const RADIO := 4  # parcelas que se ven alrededor (4 → 9 × 9 parcelas, unos 600 m)
 const RADIO_FISICA := 1  # parcelas con choques (árboles, agua, cabañas)
@@ -67,6 +69,12 @@ func configurar(p_mundo: Node, p_semilla: int, tam_barrio: Vector2i) -> void:
 	_mallas_de_arboles()
 	_buscar_carreteras(tam_barrio)
 	_crear_bordes()
+	# Al encender o apagar el agua nueva, se rehacen los choques de las parcelas cercanas
+	Fisica.cambiada.connect(func(clave, _v):
+		if clave == "agua":
+			for c in con_fisica.keys():
+				con_fisica[c].queue_free()
+				con_fisica[c] = _crear_fisica(c))
 
 
 func _materiales() -> void:
@@ -171,6 +179,33 @@ func bioma(x: float, z: float) -> String:
 	return "pradera"
 
 
+# ---------------------------------------------------------------- lagos (profundidad)
+
+const LAGO_HONDO := 3.5  # metros en el centro de un lago
+const LAGO_ORILLA := 0.08  # cuánto ruido hace falta para llegar a lo más hondo (más = orilla más larga)
+const LAGO_AGUA_Y := -0.1  # altura del agua de los lagos (algo por debajo del suelo seco)
+const SUELO_Y := -0.04  # altura del suelo del campo
+
+
+## Profundidad del fondo del lago (0 fuera del lago). Sube suave hacia la orilla.
+func hondura_lago(x: float, z: float) -> float:
+	if Vector2(x - centro.x, z - centro.z).length() <= 120.0:
+		return 0.0
+	var falta := -0.42 - _ruido_bioma.get_noise_2d(x, z)
+	if falta <= 0.0:
+		return 0.0
+	return LAGO_HONDO * smoothstep(0.0, LAGO_ORILLA, falta)
+
+
+## Para agua.gd: Vector2(profundidad del agua, altura del fondo). Sin agua: (0, 0).
+func agua_en(x: float, z: float) -> Vector2:
+	var fondo := SUELO_Y - hondura_lago(x, z)
+	var hondo := LAGO_AGUA_Y - fondo
+	if hondo <= 0.0:
+		return Vector2.ZERO
+	return Vector2(hondo, fondo)
+
+
 func _color_bioma(nombre: String, x: float, z: float) -> Color:
 	var d := _ruido_detalle.get_noise_2d(x, z) * 0.08
 	match nombre:
@@ -179,7 +214,9 @@ func _color_bioma(nombre: String, x: float, z: float) -> Color:
 			var hilera := 0.06 if fmod(absf(x), 3.0) < 1.2 else 0.0  # surcos
 			return Color(1.15 + d - hilera, 1.0 + d - hilera, 0.55 + d)
 		"secarral": return Color(1.05 + d, 0.88 + d, 0.7 + d)
-		"lago": return Color(0.9, 0.82, 0.62)  # orilla de arena
+		"lago":  # orilla de arena que se vuelve barro oscuro con algas al ir hondo
+			var h := hondura_lago(x, z)
+			return Color(0.9, 0.82, 0.62).lerp(Color(0.42, 0.44, 0.3), smoothstep(0.05, 1.2, h)).lerp(Color(0.2, 0.24, 0.17), smoothstep(1.2, 3.0, h))
 	if _ruido_bioma.get_noise_2d(x, z) < -0.36 and Vector2(x - centro.x, z - centro.z).length() > 120.0:
 		return Color(1.05 + d, 0.95 + d, 0.72 + d)  # cerca del lago: arena y barro
 	return Color(1.0 + d, 1.0 + d, 0.92 + d)
@@ -359,10 +396,25 @@ func _crear_parcela(c: Vector2i) -> Node3D:
 func _crear_suelo(nodo: Node3D, origen: Vector3) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := 16
+	var con_lago := _hay_lago(origen)
+	var n := 32 if con_lago else 16  # con lago, más detalle para que se vea la orilla bajar
 	var paso := TAM / n
+	# Debajo de las fuentes del barrio no hay suelo (se vería tapando el fondo del estanque)
+	var huecos: Array[Rect2] = []
+	var agua: Node = mundo.get("agua") if mundo else null
+	if agua:
+		for f in agua.fuentes:
+			huecos.append(Rect2(f.global_position.x - 4.6, f.global_position.z - 4.6, 9.2, 9.2))
 	for j in n:
 		for i in n:
+			if not huecos.is_empty():
+				var celda := Rect2(origen.x + i * paso, origen.z + j * paso, paso, paso)
+				var tapa := false
+				for h in huecos:
+					if celda.intersects(h):
+						tapa = true
+				if tapa:
+					continue
 			var esquinas := [Vector2(i, j), Vector2(i + 1, j), Vector2(i, j + 1), Vector2(i + 1, j), Vector2(i + 1, j + 1), Vector2(i, j + 1)]
 			for e in esquinas:
 				var x: float = origen.x + e.x * paso
@@ -370,8 +422,10 @@ func _crear_suelo(nodo: Node3D, origen: Vector3) -> void:
 				st.set_color(_color_bioma(bioma(x, z), x, z))
 				st.set_normal(Vector3.UP)
 				st.set_uv(Vector2(x, z) * 0.22)
-				st.add_vertex(Vector3(x, -0.04, z))
+				st.add_vertex(Vector3(x, SUELO_Y - (hondura_lago(x, z) if con_lago else 0.0), z))
 	st.index()
+	if con_lago:
+		st.generate_normals()  # la orilla en cuesta recibe la luz de lado
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = _mat_suelo
@@ -379,17 +433,63 @@ func _crear_suelo(nodo: Node3D, origen: Vector3) -> void:
 	nodo.add_child(mi)
 
 
-func _celdas_de_agua(origen: Vector3) -> Array:
+## ¿Hay algo de lago en esta parcela? (mira una rejilla gruesa, con margen)
+func _hay_lago(origen: Vector3) -> bool:
+	for j in range(-1, 10):
+		for i in range(-1, 10):
+			if hondura_lago(origen.x + i * TAM / 8.0, origen.z + j * TAM / 8.0) > 0.0:
+				return true
+	return false
+
+
+## Casillas de 2 × 2 m con agua: Rect2 de cada una. "hondas": solo las que no se pueden pisar.
+func _celdas_de_agua(origen: Vector3, hondas := false) -> Array:
 	var celdas := []
-	var n := 16
+	if not _hay_lago(origen):
+		return celdas
+	var n := 32
 	var paso := TAM / n
 	for j in n:
 		for i in n:
-			var x := origen.x + (i + 0.5) * paso
-			var z := origen.z + (j + 0.5) * paso
-			if bioma(x, z) == "lago":
-				celdas.append(Rect2(origen.x + i * paso, origen.z + j * paso, paso, paso))
+			var x0 := origen.x + i * paso
+			var z0 := origen.z + j * paso
+			if hondas:
+				if agua_en(x0 + paso / 2.0, z0 + paso / 2.0).x > Agua.PROFUNDIDAD_MAX:
+					celdas.append(Rect2(x0, z0, paso, paso))
+				continue
+			# El agua se dibuja una casilla más allá de la orilla (el suelo seco la tapa allí)
+			var alguna := false
+			for e in [Vector2(-paso, -paso), Vector2(paso * 2, -paso), Vector2(-paso, paso * 2), Vector2(paso * 2, paso * 2), Vector2(paso / 2.0, paso / 2.0), Vector2(-paso, paso / 2.0), Vector2(paso * 2, paso / 2.0), Vector2(paso / 2.0, -paso), Vector2(paso / 2.0, paso * 2)]:
+				if hondura_lago(x0 + e.x, z0 + e.y) > 0.0:
+					alguna = true
+					break
+			if alguna:
+				celdas.append(Rect2(x0, z0, paso, paso))
 	return celdas
+
+
+## Junta las casillas seguidas de una misma fila en una sola caja (menos choques).
+func _juntar_filas(celdas: Array) -> Array:
+	var filas := {}
+	for r in celdas:
+		var clave := roundi(r.position.y * 10)
+		if not filas.has(clave):
+			filas[clave] = []
+		filas[clave].append(r)
+	var juntas := []
+	for clave in filas:
+		var lista: Array = filas[clave]
+		lista.sort_custom(func(a, b): return a.position.x < b.position.x)
+		var actual: Rect2 = lista[0]
+		for k in range(1, lista.size()):
+			var r: Rect2 = lista[k]
+			if absf(r.position.x - actual.end.x) < 0.01:
+				actual = actual.merge(r)
+			else:
+				juntas.append(actual)
+				actual = r
+		juntas.append(actual)
+	return juntas
 
 
 func _crear_agua(nodo: Node3D, origen: Vector3, _c: Vector2i) -> void:
@@ -399,7 +499,7 @@ func _crear_agua(nodo: Node3D, origen: Vector3, _c: Vector2i) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for r in celdas:
-		var a := Vector3(r.position.x, 0.03, r.position.y)
+		var a := Vector3(r.position.x, LAGO_AGUA_Y, r.position.y)
 		var b := a + Vector3(r.size.x, 0, 0)
 		var d := a + Vector3(0, 0, r.size.y)
 		var e := a + Vector3(r.size.x, 0, r.size.y)
@@ -410,6 +510,16 @@ func _crear_agua(nodo: Node3D, origen: Vector3, _c: Vector2i) -> void:
 	mi.mesh = st.commit()
 	mi.material_override = _mat_agua
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var agua: Node = mundo.get("agua") if mundo else null
+	if agua:
+		# El agua nueva (shaders/agua.gdshader): un lago turbio, verde y con olas pequeñas
+		mi.material_override = agua.material
+		mi.set_instance_shader_parameter("color_claro", Color(0.34, 0.45, 0.32))
+		mi.set_instance_shader_parameter("color_hondo", Color(0.03, 0.075, 0.06))
+		mi.set_instance_shader_parameter("absorcion", 1.5)
+		mi.set_instance_shader_parameter("olas", 0.025)
+		mi.set_instance_shader_parameter("espuma", 0.75)
+		mi.set_instance_shader_parameter("ancho_espuma", 0.06)
 	nodo.add_child(mi)
 
 
@@ -506,15 +616,47 @@ func _crear_fisica(c: Vector2i) -> Node3D:
 			forma.shape = caja
 			forma.transform = base * Transform3D(Basis(), pared[1])
 			cuerpo.add_child(forma)
-	# El agua: no se puede entrar
-	for r in _celdas_de_agua(Vector3(c.x * TAM, 0, c.y * TAM)):
-		var forma := CollisionShape3D.new()
-		var caja := BoxShape3D.new()
-		caja.size = Vector3(r.size.x, 2, r.size.y)
-		forma.shape = caja
-		forma.position = Vector3(r.get_center().x, 1, r.get_center().y)
-		cuerpo.add_child(forma)
+	# El agua. Con el agua nueva: lo hondo no lo pasa nadie, y la orilla solo frena a los
+	# infectados (y a los vehículos). Con la de antes, todo el lago es un muro.
+	var origen := Vector3(c.x * TAM, 0, c.y * TAM)
+	var nueva := Fisica.on("agua")
+	var orilla := StaticBody3D.new()
+	orilla.collision_layer = Agua.CAPA_ORILLA
+	cuerpo.add_child(orilla)
+	for r in _juntar_filas(_celdas_de_agua(origen, nueva)):
+		cuerpo.add_child(_caja_agua(r))
+	if nueva:
+		for r in _juntar_filas(_mojadas(origen)):
+			orilla.add_child(_caja_agua(r))
 	return cuerpo
+
+
+func _caja_agua(r: Rect2) -> CollisionShape3D:
+	var forma := CollisionShape3D.new()
+	var caja := BoxShape3D.new()
+	caja.size = Vector3(r.size.x, 2, r.size.y)
+	forma.shape = caja
+	forma.position = Vector3(r.get_center().x, 1, r.get_center().y)
+	return forma
+
+
+## Casillas con algo de agua donde se pisa (para que los infectados no entren).
+func _mojadas(origen: Vector3) -> Array:
+	var celdas := []
+	if not _hay_lago(origen):
+		return celdas
+	var n := 32
+	var paso := TAM / n
+	for j in n:
+		for i in n:
+			var x := origen.x + (i + 0.5) * paso
+			var z := origen.z + (j + 0.5) * paso
+			var hondo := agua_en(x, z).x
+			# (también la casilla justo antes del agua, para que no metan los pies)
+			if hondo > 0.0 or agua_en(x + paso * 0.5, z).x > 0.0 or agua_en(x - paso * 0.5, z).x > 0.0 \
+					or agua_en(x, z + paso * 0.5).x > 0.0 or agua_en(x, z - paso * 0.5).x > 0.0:
+				celdas.append(Rect2(origen.x + i * paso, origen.z + j * paso, paso, paso))
+	return celdas
 
 
 ## El árbol del campo más cercano a un punto (para talarlo), o Vector3.INF.

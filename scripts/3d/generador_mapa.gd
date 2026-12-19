@@ -10,6 +10,7 @@ extends RefCounted
 ##   4. Amuebla cada habitación según su tipo: dormitorio, salón, cocina o trastero.
 ##   5. Pone jardín con valla, camino de tierra, decoración, objetos e infectados.
 ##   6. Abre ventanas (letra "O") en las paredes de fuera de las casas.
+##   7. Deja una plaza junto a la calle con una fuente en medio ('Q' el centro, 'q' lo que ocupa).
 
 const ANCHO := 72
 const ALTO := 48
@@ -20,6 +21,8 @@ var ocupado := {}  # casillas reservadas por muebles grandes (Vector2i -> true)
 var casas := []  # Rect2i de cada casa (paredes incluidas)
 var habitaciones := []  # [Rect2i del suelo, índice de casa]
 var inicio := Vector2i(-1, -1)
+var plaza := Rect2i()  # la plaza de la fuente (al norte de la calle)
+const LADO_PLAZA := 13
 
 
 ## Crea un mapa nuevo. Con la misma semilla sale siempre el mismo mapa.
@@ -38,6 +41,9 @@ func _generar(semilla: int) -> Array:
 
 	var fila_calle := rnd.randi_range(20, 25)
 	_calle(fila_calle)
+	var px := rnd.randi_range(8, ANCHO - LADO_PLAZA - 8)
+	plaza = Rect2i(px, fila_calle - 1 - LADO_PLAZA, LADO_PLAZA, LADO_PLAZA)
+	_plaza()
 	_casas_en_franja(2, fila_calle - 3, true)  # al norte de la calle, puerta abajo
 	_casas_en_franja(fila_calle + 5, ALTO - 3, false)  # al sur de la calle, puerta arriba
 	_ventanas()
@@ -110,6 +116,27 @@ func _coches(f: int) -> void:
 				break
 
 
+# ---------------------------------------------------------------- plaza
+
+## Plaza con suelo de acera, una fuente de 9 × 9 casillas en medio, farolas y dos árboles.
+func _plaza() -> void:
+	var r := plaza
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			_poner(x, y, "_")
+	var centro := Vector2i(r.position.x + LADO_PLAZA / 2, r.position.y + LADO_PLAZA / 2)
+	for y in range(centro.y - 4, centro.y + 5):
+		for x in range(centro.x - 4, centro.x + 5):
+			_poner(x, y, "q")
+	_poner(centro.x, centro.y, "Q")
+	_poner(r.position.x, r.end.y - 1, "V")
+	_poner(r.end.x - 1, r.end.y - 1, "V")
+	_poner(r.position.x, r.position.y, "T")
+	_poner(r.end.x - 1, r.position.y, "T")
+	if rnd.randf() < 0.6:
+		_poner(r.end.x - 1, r.position.y + 2, "G")
+
+
 # ---------------------------------------------------------------- casas
 
 ## Coloca casas de oeste a este dentro de la franja de filas [y0, y1].
@@ -120,6 +147,10 @@ func _casas_en_franja(y0: int, y1: int, puerta_abajo: bool) -> void:
 		var alto := mini(rnd.randi_range(9, 13), y1 - y0 - 3)
 		if alto < 8 or x + ancho + 3 >= ANCHO:
 			break
+		# La plaza de la fuente está en el lado norte: las casas la saltan
+		if puerta_abajo and plaza.size.x > 0 and x + ancho + 2 > plaza.position.x and x < plaza.end.x + 2:
+			x = plaza.end.x + rnd.randi_range(3, 5)
+			continue
 		# Pegada a la calle, con un jardín delante de 2-4 casillas
 		var jardin := rnd.randi_range(2, 4)
 		var y := (y1 - jardin - alto + 1) if puerta_abajo else (y0 + jardin)

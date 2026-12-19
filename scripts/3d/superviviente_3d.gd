@@ -128,7 +128,7 @@ func _ready() -> void:
 	add_to_group("supervivientes")
 	add_to_group("interactuables")
 	collision_layer = 0  # no estorba a nadie (ni tapa la vista a los infectados)
-	collision_mask = 1 | 16
+	collision_mask = 1 | 16 | 64  # (64: la orilla del agua, no se meten)
 	origen = global_position
 	objetivo = origen
 	_leer_datos()

@@ -39,10 +39,14 @@ var icono_sol: Control
 var arco_dia: Control  # el sol/luna que recorre el arco según la hora
 var icono_pistola: TextureRect
 var icono_linterna: TextureRect
+var _superviv: Node
+var caja_mojado: HBoxContainer  # gota azul + "Wet 60%" (al salir del agua o con lluvia)
+var lbl_mojado: Label
 var tiempo_ayuda := 15.0  # al empezar, la ayuda de teclas se ve un rato (luego con H)
 
 
 func configurar(supervivencia: Node) -> void:
+	_superviv = supervivencia
 	barras = Control.new()
 	barras.set_script(load("res://scripts/barras.gd"))
 	barras.configurar(supervivencia)
@@ -87,6 +91,19 @@ func _crear_franja() -> void:
 	icono_linterna = _icono_textura("res://assets/hud/tinta/linterna.svg", 22)
 	fila_d.add_child(icono_pistola)
 	fila_d.add_child(icono_linterna)
+	caja_mojado = HBoxContainer.new()
+	caja_mojado.add_theme_constant_override("separation", 4)
+	caja_mojado.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var gota := _icono_textura("res://assets/hud/tinta/sed.svg", 20)
+	gota.modulate = Color(0.45, 0.75, 1.0)
+	caja_mojado.add_child(gota)
+	lbl_mojado = _etiqueta(16)
+	lbl_mojado.reparent(caja_mojado)
+	lbl_mojado.position = Vector2.ZERO
+	lbl_mojado.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lbl_mojado.add_theme_color_override("font_color", Color(0.7, 0.88, 1.0))
+	caja_mojado.visible = false
+	fila_d.add_child(caja_mojado)
 	var pista := _etiqueta(16)
 	pista.reparent(fila_d)
 	pista.text = "H: keys"
@@ -236,6 +253,15 @@ func actualizar_reloj(reloj: Node, clima: Node, pistola: bool, linterna: bool) -
 
 
 func _process(delta: float) -> void:
+	# Mojado: gota azul con el porcentaje (se ve mientras estés algo mojado)
+	if caja_mojado and _superviv:
+		var m: float = _superviv.get("mojado") if _superviv.get("mojado") != null else 0.0
+		var ver := m > 0.03
+		if ver != caja_mojado.visible:
+			caja_mojado.visible = ver
+			_colocar_franja.call_deferred()
+		if ver:
+			lbl_mojado.text = ("Soaked " if m > 0.6 else "Wet ") + "%d%%" % roundi(m * 100.0)
 	# Velo verde: parpadea si la lluvia ácida te quema, y late si llevas mucha radiación
 	_tiempo_rad += delta
 	if velo_radiacion and geiger:

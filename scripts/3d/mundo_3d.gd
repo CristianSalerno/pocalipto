@@ -20,6 +20,7 @@ var MAPA: Array = []
 ## Si es true, alrededor del barrio hay un mundo de 10 × 10 km (scripts/3d/mundo_grande.gd)
 const MUNDO_GRANDE := true
 var mundo_grande: Node3D
+var agua: Node3D  # el agua (fuentes y lagos): scripts/3d/agua.gd
 var _marca_arbol: Node3D  # marca invisible del árbol del campo que estás talando
 var fabrica: Node3D  # la fábrica del bosque (scripts/3d/fabrica_3d.gd)
 var bici: Node3D  # la bici eléctrica de la intro
@@ -205,7 +206,7 @@ const PESO_OBRA := 10.0  # una valla, muro o barricada, como andar 10
 ## Ponlo en false si prefieres que las puertas cerradas les paren siempre.
 const LOS_INFECTADOS_ROMPEN_PUERTAS := true
 ## Letras del mapa que los enemigos no pueden atravesar (paredes, vallas, muebles grandes...)
-const BLOQUEA_ENEMIGOS := "#FTrGNUVXABSEWJ"
+const BLOQUEA_ENEMIGOS := "#FTrGNUVXABSEWJqQ"  # (qQ: la fuente de la plaza)
 var espera_paredes := 0.0
 
 var mat_suelo: StandardMaterial3D
@@ -245,6 +246,11 @@ func _ready() -> void:
 	if Red.activa():
 		seed(semilla_mapa)  # (online) que el azar al construir el mundo sea igual en todos los ordenadores
 	_crear_materiales()
+	agua = Node3D.new()
+	agua.name = "Agua"
+	agua.set_script(load("res://scripts/3d/agua.gd"))
+	agua.mundo = self
+	add_child(agua)
 	_construir_mapa()
 	# Alrededor del barrio, el mundo grande (bosques, campos, lagos, carreteras...)
 	if MUNDO_GRANDE:
@@ -252,6 +258,7 @@ func _ready() -> void:
 		mundo_grande.set_script(load("res://scripts/3d/mundo_grande.gd"))
 		add_child(mundo_grande)
 		mundo_grande.configurar(self, semilla_mapa, tamano_mapa)
+		agua.mundo_grande = mundo_grande
 		_crear_fabrica()
 		_crear_lugares()
 		_crear_zonas_radiactivas()
@@ -514,9 +521,32 @@ func _construir_mapa() -> void:
 
 	# Suelo exterior: un plano grande con textura de hierba seca
 	var margen := 14
-	var suelo := _plano(Atrezo.mat("hierba", Color.WHITE, 0.22, true), Vector3(ancho / 2.0, -0.01, alto / 2.0),
-		Vector2(ancho + margen * 2, alto + margen * 2))
-	suelo.name = "Hierba"
+	# (con un hueco debajo de cada fuente, para que se vea el fondo del estanque)
+	var huecos: Array[Rect2] = []
+	for y in alto:
+		for x in ancho:
+			if _letra(x, y) == "Q":
+				huecos.append(Rect2(x - 4, y - 4, 9, 9))
+	var trozos_suelo: Array[Rect2] = [Rect2(-margen, -margen, ancho + margen * 2, alto + margen * 2)]
+	for h in huecos:
+		var nuevos: Array[Rect2] = []
+		for r in trozos_suelo:
+			if not r.intersects(h):
+				nuevos.append(r)
+				continue
+			var i := r.intersection(h)
+			if i.position.y > r.position.y:
+				nuevos.append(Rect2(r.position.x, r.position.y, r.size.x, i.position.y - r.position.y))
+			if i.end.y < r.end.y:
+				nuevos.append(Rect2(r.position.x, i.end.y, r.size.x, r.end.y - i.end.y))
+			if i.position.x > r.position.x:
+				nuevos.append(Rect2(r.position.x, i.position.y, i.position.x - r.position.x, i.size.y))
+			if i.end.x < r.end.x:
+				nuevos.append(Rect2(i.end.x, i.position.y, r.end.x - i.end.x, i.size.y))
+		trozos_suelo = nuevos
+	for r in trozos_suelo:
+		var suelo := _plano(Atrezo.mat("hierba", Color.WHITE, 0.22, true), Vector3(r.get_center().x, -0.01, r.get_center().y), r.size)
+		suelo.name = "Hierba"
 
 	# Límites invisibles para no salir del mapa (con el mundo grande, el límite está a 5 km)
 	for r in ([] if MUNDO_GRANDE else [Rect2(-1, -1, ancho + 2, 1), Rect2(-1, alto, ancho + 2, 1), Rect2(-1, 0, 1, alto), Rect2(ancho, 0, 1, alto)]):
@@ -570,6 +600,12 @@ func _construir_mapa() -> void:
 				"F":
 					var vecinas := [_letra(x, y - 1) == "F", _letra(x, y + 1) == "F", _letra(x + 1, y) == "F", _letra(x - 1, y) == "F"]
 					Atrezo.valla(self, centro, vecinas, semilla)
+				"Q":  # fuente de la plaza (ocupa 9 × 9 casillas, las 'q')
+					var fuente := Node3D.new()
+					fuente.set_script(load("res://scripts/3d/fuente_3d.gd"))
+					fuente.configurar(agua, mat_acera)
+					fuente.position = centro
+					add_child(fuente)
 				"V":
 					Atrezo.farola(self, centro, 0.0 if y < alto / 2.0 else PI)
 				"G":
@@ -741,7 +777,7 @@ func guardar_partida() -> String:
 	d["minutos"] = reloj.minutos
 	d["hora_inicio"] = reloj.hora_inicio
 	d["noches_con_horda"] = noches_con_horda
-	for barra in ["salud", "hambre", "sed", "energia", "radiacion"]:
+	for barra in ["salud", "hambre", "sed", "energia", "radiacion", "mojado", "altura_mojado"]:
 		d[barra] = supervivencia.get(barra)
 	d["mochila"] = mochila.contenido.duplicate()
 	d["jugador_pos"] = jugador.global_position
@@ -836,7 +872,7 @@ func _aplicar_partida(d: Dictionary) -> void:
 	reloj.minutos = d["minutos"]
 	reloj.fase_actual = reloj.fase()
 	noches_con_horda = d["noches_con_horda"]
-	for barra in ["salud", "hambre", "sed", "energia", "radiacion"]:
+	for barra in ["salud", "hambre", "sed", "energia", "radiacion", "mojado", "altura_mojado"]:
 		supervivencia.set(barra, d.get(barra, 0.0))
 	supervivencia.cambiado.emit()
 	mochila.contenido.clear()

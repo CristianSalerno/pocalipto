@@ -49,6 +49,11 @@ func datos_de(nombre: String) -> Dictionary:
 	return DatosObjetos.OBJETOS.get(_tipo_por_nombre.get(nombre, ""), {})
 
 
+## Datos de un objeto a partir de su letra ("m", "v"...).
+func datos_de_tipo(tipo: String) -> Dictionary:
+	return DatosObjetos.OBJETOS.get(tipo, {})
+
+
 func tipo_de(nombre: String) -> String:
 	return _tipo_por_nombre.get(nombre, "")
 
