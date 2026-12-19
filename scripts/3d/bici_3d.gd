@@ -37,6 +37,7 @@ var _snd_motor: AudioStreamPlayer3D
 var _snd_ruedas: AudioStreamPlayer3D
 var _snd_viento: AudioStreamPlayer3D
 var _snd_derrape: AudioStreamPlayer3D
+var _frenaba := false
 
 var conducido := false
 var velocidad := 0.0
@@ -68,8 +69,8 @@ func _ready() -> void:
 	_construir()
 	_snd_rueda_libre = EfectosFisica.crear_bucle(self, "rueda_libre", 15.0)
 	_snd_cadena = EfectosFisica.crear_bucle(self, "cadena", 12.0)
-	_snd_motor = EfectosFisica.crear_bucle(self, "motor_electrico", 12.0)
-	_snd_ruedas = EfectosFisica.crear_bucle(self, "rodadura", 15.0)
+	_snd_motor = EfectosFisica.crear_bucle(self, "motor_ebike", 12.0)
+	_snd_ruedas = EfectosFisica.crear_bucle(self, "rodadura_bici", 15.0)
 	_snd_viento = EfectosFisica.crear_bucle(self, "viento", 8.0)
 	_snd_derrape = EfectosFisica.crear_bucle(self, "derrape", 25.0)
 
@@ -249,7 +250,7 @@ func _choques_nuevos(previa: Vector3) -> void:
 				otro.velocity += previa * 0.4
 				_tambaleo = 1.0
 				if ef:
-					ef.sonar("golpe_seco", punto, clampf(imp / 7.0, 0.3, 1.0), 1.1)
+					ef.choque_vehiculo("bici", "cuerpo", imp, punto)
 					ef.sacudir(clampf(imp / 15.0, 0.1, 0.4))
 			# Un infectado pesa casi como tú con la bici: te frena bastante
 			vel = previa - n * minf(vn, 0.0) * 0.75
@@ -275,7 +276,7 @@ func _choques_nuevos(previa: Vector3) -> void:
 			_tambaleo = clampf(impacto / 5.0, 0.3, 1.0)
 			if ef and _espera_golpe <= 0.0:
 				_espera_golpe = 0.3
-				ef.sonar("golpe_metal_%d" % (randi() % 3 + 1), punto, clampf(impacto / 9.0, 0.1, 0.7), 1.5)
+				ef.choque_vehiculo("bici", EfectosFisica.material_de(otro), impacto, punto)
 				ef.sacudir(clampf(impacto / 10.0, 0.1, 0.6))
 				if impacto > 5.0:
 					ef.pausa_impacto(0.04)
@@ -325,10 +326,23 @@ func _sonidos(delta: float, acelerar: float) -> void:
 		return
 	var rapidez := absf(velocidad)
 	var pedalea := acelerar > 0.0 and conducido
-	EfectosFisica.ajustar_bucle(_snd_rueda_libre, (0.0 if pedalea else clampf(rapidez / 3.0, 0.0, 1.0) * 0.35), 0.5 + rapidez / 6.0, delta)
-	EfectosFisica.ajustar_bucle(_snd_cadena, (0.25 if pedalea else 0.0), 0.8 + rapidez / 12.0, delta)
-	EfectosFisica.ajustar_bucle(_snd_motor, (0.12 + 0.12 * acelerar if pedalea and bateria > 0.0 else 0.0), 0.9 + rapidez / VELOCIDAD_MAX * 1.1, delta)
-	EfectosFisica.ajustar_bucle(_snd_ruedas, clampf(rapidez / 8.0, 0.0, 1.0) * 0.3, 1.1 + rapidez / 15.0, delta)
+	var con_motor := pedalea and bateria > 0.0
+	# Rueda libre: el tic-tic al dejar de pedalear (más rápido cuanto más rápido vas)
+	EfectosFisica.ajustar_bucle(_snd_rueda_libre, (0.0 if pedalea else clampf(rapidez / 3.0, 0.0, 1.0) * 0.4), 0.55 + rapidez / 8.0, delta)
+	# Con batería: el motor eléctrico zumba y la cadena casi no se oye (el motor hace la fuerza).
+	# Sin batería (pedaleas tú solo): la cadena suena fuerte, más lenta y a tirones con cada pedalada.
+	var tiron := 0.7 + 0.3 * absf(sin(fase_pedal))
+	var vol_cadena := (0.12 if con_motor else 0.38 * tiron) if pedalea else 0.0
+	EfectosFisica.ajustar_bucle(_snd_cadena, vol_cadena, (0.95 if con_motor else 0.8) + rapidez / 14.0, delta)
+	EfectosFisica.ajustar_bucle(_snd_motor, (0.22 + 0.2 * acelerar if con_motor else 0.0), 0.75 + rapidez / VELOCIDAD_MAX * 0.6, delta)
+	EfectosFisica.ajustar_bucle(_snd_ruedas, clampf(rapidez / 7.0, 0.0, 1.0) * 0.5, 0.85 + rapidez / 18.0, delta)
+	# Frenazo: al clavar el freno yendo rápido, un derrape de goma sobre la grava
+	var frena := conducido and acelerar < -0.5 and rapidez > 3.0
+	if frena and not _frenaba and Fisica.on("sonido"):
+		var ef := EfectosFisica.de(self)
+		if ef:
+			ef.sonar("bici_frenazo", global_position, clampf(rapidez / 7.0, 0.3, 0.9))
+	_frenaba = frena
 	EfectosFisica.ajustar_bucle(_snd_viento, clampf((rapidez - 4.0) / 5.0, 0.0, 1.0) * 0.35 if conducido else 0.0, 0.9 + rapidez / 20.0, delta)
 	EfectosFisica.ajustar_bucle(_snd_derrape, deslizamiento * 0.3 if Fisica.on("bici") else 0.0, 1.35, delta)
 

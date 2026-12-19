@@ -20,7 +20,13 @@ SALIDA = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "audio", 
 rnd = np.random.default_rng(7)
 
 
+# (19/12/2026) Estos ahora son GRABACIONES REALES (tools/sonidos_fisica/sonidos_reales.py): no se pisan.
+REALES = {"rodadura", "derrape", "rueda_libre", "cadena", "paso_1", "paso_2", "paso_3", "paso_4"}
+
+
 def guardar(nombre, x, pico=0.85):
+    if nombre in REALES:
+        return
     x = np.asarray(x, dtype=np.float64)
     x = x - np.mean(x)
     m = np.max(np.abs(x)) or 1.0

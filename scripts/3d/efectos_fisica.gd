@@ -144,6 +144,62 @@ func sonar(nombre: String, punto: Vector3, volumen := 1.0, tono := 1.0) -> void:
 	voz.play()
 
 
+## Uno de varios sonidos parecidos al azar ("arbol_golpe" → arbol_golpe_1, _2...), para que no
+## suene siempre igual.
+func sonar_uno(base: String, cuantos: int, punto: Vector3, volumen := 1.0, tono := 1.0) -> void:
+	sonar("%s_%d" % [base, randi() % cuantos + 1], punto, volumen, tono)
+
+
+## ¿Contra qué se ha chocado? Mira el objeto y sus padres: "arbol", "auto", "bici", "cuerpo",
+## "objeto" (barriles, neumáticos) o "pared" (todo lo demás: paredes, vallas, ruinas).
+static func material_de(otro: Object) -> String:
+	var n := otro as Node
+	for i in 5:
+		if n == null:
+			break
+		if n.is_in_group("arboles"):
+			return "arbol"
+		if n.is_in_group("vehiculos"):
+			return "auto"
+		if n.is_in_group("bicis"):
+			return "bici"
+		if n.is_in_group("enemigos") or n.is_in_group("jugador"):
+			return "cuerpo"
+		if n is RigidBody3D:
+			return "objeto"
+		n = n.get_parent()
+	return "pared"
+
+
+## El sonido de un choque de un vehículo ("auto" o "bici") contra algo, según lo fuerte (m/s
+## contra el obstáculo) y el material. Cada golpe mezcla dos capas: el obstáculo y el vehículo.
+##   árbol: golpe sordo de madera y hojas que se sacuden (nada de metal)
+##   pared: golpe seco del muro + la chapa (o el cuadro de la bici) según lo fuerte
+func choque_vehiculo(quien: String, material: String, impacto: float, punto: Vector3) -> void:
+	var f := clampf(impacto / 12.0, 0.0, 1.0)  # 0: un toque · 1: un golpe muy fuerte
+	match material:
+		"arbol":
+			sonar_uno("arbol_golpe", 3, punto, 0.35 + 0.65 * f, 0.9 - f * 0.15)
+			sonar("arbol_hojas", punto + Vector3.UP * 2.0, 0.25 + 0.6 * f)
+		"cuerpo":
+			sonar("cuerpo_golpe", punto, 0.4 + 0.6 * f)
+		"pared":
+			sonar_uno("pared_golpe", 2, punto, 0.3 + 0.6 * f, 0.85)
+		"objeto":
+			pass  # el barril o los neumáticos ya suenan solos (objeto_empujable.gd)
+	if material == "arbol" or material == "pared" or material == "auto":
+		var capa := 0.45 if material == "arbol" else 1.0  # contra un árbol manda la madera
+		if quien == "auto":
+			if impacto < 4.0:
+				sonar_uno("choque_auto_leve", 2, punto, (0.35 + impacto * 0.1) * capa)
+			elif impacto < 9.0:
+				sonar_uno("choque_auto_medio", 2, punto, (0.55 + (impacto - 4.0) * 0.06) * capa)
+			else:
+				sonar_uno("choque_auto_fuerte", 2, punto, 0.9 * capa)
+		elif impacto > 2.0:
+			sonar_uno("bici_choque", 2, punto, (0.25 + 0.6 * f) * capa, 1.05)
+
+
 ## Un bucle (motor, ruedas, viento...) pegado a un nodo. Empieza en silencio.
 static func crear_bucle(padre: Node3D, nombre: String, alcance := 40.0) -> AudioStreamPlayer3D:
 	var ruta := CARPETA_SFX + nombre + ".wav"

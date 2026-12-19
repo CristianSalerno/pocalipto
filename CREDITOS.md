@@ -10,6 +10,7 @@ Licencias aceptadas: CC0, MIT, Apache 2.0, OFL y CC BY (dando crédito). Nunca "
 | Fuente Chakra Petch (Bold, SemiBold, Regular) | The Chakra Petch Project Authors | https://github.com/google/fonts/tree/main/ofl/chakrapetch | SIL Open Font License 1.1 | 11/12/2026 | `assets/fuentes/` (licencia en `OFL.txt`) |
 | Fuente Bangers (letra de cómic) | The Bangers Project Authors | https://github.com/googlefonts/bangers | SIL Open Font License 1.1 | 12/12/2026 | `assets/fuentes/Bangers.ttf` (licencia en `Bangers_OFL.txt`) |
 | Mano 3D con esqueleto ("generic-hand") | Amazon (WebXR Input Profiles) | https://github.com/immersive-web/webxr-input-profiles | MIT | 12/12/2026 | Base de `assets/personaje/manos_fp.glb` (original y licencia en `_referencias/blender/`) |
+| Sonidos de la física: bici (cadena, rueda libre, motor eléctrico, frenazo, caídas), choques de coche, puertas, árbol, pared, caídas del cuerpo y pasos (36 grabaciones) | Varios autores de Freesound (la lista completa, con autor y enlace de cada uno, está en `assets/audio/sfx/CREDITOS_SONIDOS_FISICA.md`) | https://freesound.org | CC0 | 19/12/2026 | `assets/audio/sfx/` (los arma `tools/sonidos_fisica/sonidos_reales.py`) |
 
 ## Hecho para el juego (propio)
 - Todo el código (`scripts/`), los modelos 3D hechos con formas (`scripts/3d/atrezo.gd`, personajes) y las texturas de `assets/texturas/`, `assets/tiles/`, `assets/objetos/`, `assets/decoracion/` y `assets/personaje/`: generados por código para Pocalipto (con ayuda de Claude).

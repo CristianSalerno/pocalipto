@@ -88,6 +88,9 @@ var _snd_motor: AudioStreamPlayer3D
 var _snd_ruedas: AudioStreamPlayer3D
 var _snd_derrape: AudioStreamPlayer3D
 var _snd_viento: AudioStreamPlayer3D
+var _snd_roce: AudioStreamPlayer3D
+var _rozando_ahora := false  # rozando una pared de lado en este paso (suena la chapa)
+var _roce_madera := false  # lo que roza es un árbol
 
 
 func _ready() -> void:
@@ -329,6 +332,7 @@ func _preparar_fisica_nueva() -> void:
 	_snd_ruedas = EfectosFisica.crear_bucle(self, "rodadura", 30.0)
 	_snd_derrape = EfectosFisica.crear_bucle(self, "derrape", 45.0)
 	_snd_viento = EfectosFisica.crear_bucle(self, "viento", 10.0)
+	_snd_roce = EfectosFisica.crear_bucle(self, "roce_metal", 30.0)
 
 
 ## Lo llama otro coche al empujarlo (impulso = cambio de velocidad en m/s).
@@ -532,7 +536,7 @@ func _choques_nuevos(previa: Vector3, delta: float) -> void:
 					_espera_golpe = 0.3
 					recibir_dano(imp * (0.3 if blindaje >= 1 else 0.7), punto)
 					if ef:
-						ef.sonar("golpe_seco", punto, clampf(imp / 10.0, 0.3, 1.2), 0.9)
+						ef.choque_vehiculo("auto", "cuerpo", imp, punto)
 						ef.sacudir(clampf(imp / 30.0, 0.08, 0.35))
 						if imp > 7.0:
 							ef.pausa_impacto(0.045)
@@ -581,25 +585,27 @@ func _choques_nuevos(previa: Vector3, delta: float) -> void:
 				_espera_golpe = 0.4
 				recibir_dano((impacto - 2.0) * (1.8 if blindaje >= 1 else 3.5), punto)  # solo cuenta la velocidad CONTRA la pared
 			if ef:
-				ef.sonar("golpe_metal_%d" % (randi() % 3 + 1), punto, clampf(impacto / 10.0, 0.15, 1.3), clampf(1.15 - impacto * 0.02, 0.8, 1.15))
+				var material := EfectosFisica.material_de(otro)
+				ef.choque_vehiculo("auto", material, impacto, punto)
 				ef.sacudir(clampf(impacto / 13.0, 0.06, 0.85))
-				if impacto > 3.5 or tangente.length() > 4.0:
+				if material != "arbol" and (impacto > 3.5 or tangente.length() > 4.0):
 					ef.chispas(punto + Vector3.UP * 0.4, n, clampf(impacto / 8.0, 0.2, 1.0))
 				if impacto > 8.0:
 					ef.pausa_impacto(0.03 + clampf((impacto - 8.0) * 0.01, 0.0, 0.07))
 		else:
 			rozando = true
+			_roce_madera = EfectosFisica.material_de(otro) == "arbol"
 	# Rozando una pared de lado: se frena poco a poco y salen chispas
+	_rozando_ahora = rozando and not pared_hecha
 	if rozando and not pared_hecha:
 		vel *= 1.0 - 0.9 * delta
 		_espera_chispa -= delta
 		if ef and vel.length() > 3.0 and _espera_chispa <= 0.0 and get_slide_collision_count() > 0:
 			_espera_chispa = 0.07
 			var c := get_slide_collision(0)
-			ef.chispas(c.get_position() + Vector3.UP * 0.4, c.get_normal(), 0.25)
+			if not _roce_madera:
+				ef.chispas(c.get_position() + Vector3.UP * 0.4, c.get_normal(), 0.25)
 			ef.sacudir(0.04)
-			if randf() < 0.3:
-				ef.sonar("golpe_metal_%d" % (randi() % 3 + 1), c.get_position(), 0.12, 1.4)
 
 
 ## Cabeceo (al acelerar y frenar) y balanceo (en las curvas) con un muelle amortiguado:
@@ -670,6 +676,9 @@ func _sonidos(delta: float, acelerar: float) -> void:
 	var chirrido := deslizamiento if Fisica.on("auto") else 0.0
 	EfectosFisica.ajustar_bucle(_snd_derrape, chirrido * 0.55, 0.9 + chirrido * 0.15 + rapidez * 0.005, delta)
 	EfectosFisica.ajustar_bucle(_snd_viento, clampf((rapidez - 7.0) / 10.0, 0.0, 1.0) * 0.4 if conducido else 0.0, 0.8 + rapidez / 40.0, delta)
+	# Chapa que roza la pared (no contra un árbol: ahí solo la madera del choque)
+	var roce := clampf(rapidez / 8.0, 0.0, 1.0) * 0.6 if _rozando_ahora and not _roce_madera and Fisica.on("auto") else 0.0
+	EfectosFisica.ajustar_bucle(_snd_roce, roce, 0.85 + rapidez / 30.0, delta)
 
 
 func _animar(delta: float) -> void:
