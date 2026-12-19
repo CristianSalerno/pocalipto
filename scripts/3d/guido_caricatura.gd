@@ -9,6 +9,9 @@ extends RefCounted
 ##   colores: piel, pelo, camiseta, pantalon, zapato · mochila: true/false · estampa: true/false
 ##   complexion: "delgado", "normal" o "fuerte" (más estrecho o más ancho de cuerpo, brazos y piernas)
 ##   altura: 0.94 (bajo), 1.0 o 1.06 (alto): escala todo el muñeco
+##   hd: true = el Guido nuevo de alta calidad (scripts/3d/guido_hd.gd) cuando sirve para este aspecto
+
+const GuidoHD := preload("res://scripts/3d/guido_hd.gd")
 
 const PIEL := Color("#dba178")
 const OREJA := Color("#bf8163")
@@ -94,6 +97,9 @@ func construir(raiz: Node3D, capa := 1, aspecto := {}) -> Dictionary:
 	var altura: float = aspecto.get("altura", 1.0)
 	if not is_equal_approx(altura, 1.0):
 		raiz.scale *= altura
+	# Guido nuevo (modelo de alta calidad) si está encendido y sabe hacer este aspecto
+	if GuidoHD.sirve(aspecto):
+		GuidoHD.poner(raiz, rig, aspecto, capa)
 	return rig
 
 

@@ -74,4 +74,5 @@ static func aspecto(eleccion: Dictionary) -> Dictionary:
 			a[clave] = v
 	if a.get("sexo", "hombre") == "mujer":
 		a["barba"] = ""
+	a["hd"] = Ajustes.guido_hd  # el Guido nuevo (alta calidad), si está encendido
 	return a

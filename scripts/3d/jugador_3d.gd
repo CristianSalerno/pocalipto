@@ -714,6 +714,18 @@ func boca_del_arma() -> Vector3:
 	return global_position + delante * 0.95 + derecha * 0.18 + Vector3(0, 1.4, 0)
 
 
+## Rehace el muñeco (al prender o apagar el Guido nuevo en el menú F2), mirando hacia el mismo lado.
+func rehacer_muneco() -> void:
+	var antes := modelo
+	var donde := antes.transform
+	var se_ve := antes.visible
+	remove_child(antes)
+	antes.queue_free()
+	_construir_muneco()
+	modelo.transform = donde
+	modelo.visible = se_ve
+
+
 ## Construye y conecta las mismas articulaciones que usan las posturas de movimiento.
 func _construir_muneco() -> void:
 	modelo = Node3D.new()

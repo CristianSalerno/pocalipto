@@ -4,6 +4,28 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 2026-12-19 — P3-75 Guido nuevo de alta calidad (rama `experimento/guido-hd`)
+
+Pablo pidió subir mucho la calidad de Guido: "bien gordo, nerd, perdedor, incómodo de ver", fiel a la hoja de personaje, con manos muy cuidadas (también se ven en primera persona) y respetando la ventana de "Crear personaje".
+
+**Qué cambió**
+- **Modelo nuevo** (`assets/personaje/guido_hd/guido_hd.glb`, 58 mil triángulos): hecho en Blender por código en 3 rondas de comparación con la hoja. Lleva panza (no hombros anchos), cara con mejillas, nariz, ojos y cejas, gafas finas, bigote en techito, pelo rizado, manos de verdad (basadas en la mano WebXR, ya en CREDITOS), remera con el dibujo del dado, short cargo con bolsillos, mochila con colchoneta, pins y tiras que pasan por debajo del brazo, medias y zapatillas de trekking, y suciedad pintada. Los scripts para rehacerlo están en `_referencias/blender/guido_hd/` (`exportar_juego.py` lo pasa al juego).
+- **Cómo se mueve:** tiene huesos con los mismos nombres que las articulaciones del muñeco (Cadera, Tronco, Pecho, Cabeza, Muslo, Rodilla, Hombro y Codo). `scripts/3d/guido_hd.gd` copia cada fotograma la postura de esas articulaciones a los huesos. Así valen todas las animaciones (caminar, correr, rodar, bici, coche, apuntar, pala) sin tocarlas. La pistola y la pala van en la mano nueva.
+- **Crear personaje:** respeta los colores (piel, pelo, camiseta, short, zapatillas), las gafas, el bigote o nada, la estampa, la mochila, la complexión y la altura. Si eliges **mujer**, otro **peinado**, **barba** o **perilla**, se usa el muñeco de caricatura de antes, porque el modelo nuevo todavía no tiene esas variantes.
+- Lo usan el jugador, la vista previa de "Crear personaje" y el retrato del inventario. Los supervivientes y los zombis siguen con el muñeco de antes.
+- Cambios pequeños: `guido_caricatura.gd` (al final de `construir`), `datos/personaje.gd` (`hd`), `ajustes.gd` (`guido_hd`), `jugador_3d.gd` (`rehacer_muneco()`) y `menu_depuracion.gd` (interruptor).
+
+**Cómo probarlo**
+- Jugar normal: Guido ya es el nuevo. **F2** → "Guido: new 3D model": lo prende y apaga para comparar con el de antes. También `POCALIPTO_GUIDO_VIEJO=1` al abrir el juego.
+- Vitrina: `godot --path . -s res://tools/guido_hd/vitrina.gd -- caminando` (flechas para girar y acercar, Esc para salir). Sin argumentos saca fotos en `_capturas_guido_hd/`.
+
+**Dudas para Conie**
+- ¿Hacemos variantes del modelo nuevo para mujer y para los otros peinados y barbas, o el muñeco de antes alcanza para esas opciones por ahora?
+- ¿Los supervivientes y los zombis también deberían pasar a este estilo? Pesa más: hoy es solo el jugador.
+- Pendiente honesto: la cara sigue un poco rígida (mejillas y papada), la cabeza un poco chica y las zapatillas algo bajas.
+
+---
+
 ## 2026-12-19 — Arreglo: farolas apagadas de día con tormenta, y charcos de día
 
 - **Qué pasaba:** las farolas (y las lámparas de porche) solo miraban la hora, así que con una tormenta a las 9 de la mañana estaba todo oscuro y ninguna se prendía. Y de día los charcos se veían como manchas negras.

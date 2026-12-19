@@ -10,3 +10,5 @@ _promo/
 # Capturas de las pruebas de física (se regeneran con tools/pruebas_fisica/captura.gd)
 /_capturas_fisica/*.png
 /_capturas_agua/
+# Fotos de la vitrina del Guido nuevo (se regeneran con tools/guido_hd/vitrina.gd)
+/_capturas_guido_hd/

@@ -84,6 +84,7 @@ func _rehacer() -> void:
 		["Infinite materials and all items: " + ("YES" if mundo.mochila.infinito else "no"), _alternar_infinito],
 		["Immortal (no damage, hunger, thirst or tiredness): " + ("YES" if inmortal else "no"), _alternar_inmortal],
 		["New camera (spring, look ahead, shake): " + _si(mundo.camara_arriba.nueva), func(): _alternar_camara("nueva", "New camera")],
+		["Guido: new 3D model (high quality): " + _si(Ajustes.guido_hd), _alternar_guido_hd],
 	]
 	if mundo.camara_arriba.nueva:
 		opciones += [
@@ -246,6 +247,14 @@ func _alternar_camara(propiedad: String, nombre: String) -> void:
 	var c = mundo.camara_arriba
 	c.set(propiedad, not c.get(propiedad))
 	_aviso(nombre + ": " + ("on" if c.get(propiedad) else "off"))
+
+
+## Guido nuevo (alta calidad, scripts/3d/guido_hd.gd) o el muñeco de caricatura de antes.
+func _alternar_guido_hd() -> void:
+	Ajustes.guido_hd = not Ajustes.guido_hd
+	mundo.jugador.rehacer_muneco()
+	load("res://scripts/3d/corte_camara.gd").poner_silueta(mundo.jugador.modelo, mundo.mat_silueta)
+	_aviso("Guido: " + ("NEW 3D model" if Ajustes.guido_hd else "OLD (as before)"))
 
 
 ## Enciende o apaga una mejora de las luces de terror (ver scripts/3d/luces_terror.gd).

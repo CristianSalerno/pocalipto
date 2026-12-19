@@ -69,6 +69,9 @@ var calidad_alta := true
 ## Luces nuevas (noche más real, conos de luz en la bruma). Siempre activadas; las de antes solo
 ## se usan para sacar capturas de comparación (POCALIPTO_LUCES_VIEJAS=1, ver tools/capturas_luz/).
 var luces_nuevas := OS.get_environment("POCALIPTO_LUCES_VIEJAS") == ""
+## Guido nuevo de alta calidad (rondas de fidelidad, 19/12/2026). Se apaga en el menú F2 o con
+## POCALIPTO_GUIDO_VIEJO=1 para comparar con el muñeco de caricatura de antes.
+var guido_hd := OS.get_environment("POCALIPTO_GUIDO_VIEJO") == ""
 ## Partida nueva con la intro en bici y el tutorial (las pruebas automáticas la quitan)
 var intro := OS.get_environment("POCALIPTO_SIN_INTRO") == ""
 ## Duración de un día entero: 0 = corto (8 min), 1 = normal (12 min), 2 = largo (24 min)
