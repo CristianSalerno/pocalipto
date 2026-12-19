@@ -71,12 +71,62 @@ RECETAS: dict = {
     "ambiente/noche": ("naturaleza/715682", ("bucle", 24.0, 0.1, 2.0), {"estereo": True}),
     "ambiente/lluvia": ("naturaleza/387063", ("bucle", 24.0, 0.12, 2.0), {"estereo": True}),
     "ambiente/tormenta": ("tormenta?heavy rain#0", ("bucle", 24.0, 0.13, 2.0), {"estereo": True}),
+    # ------------------------------------------------------------------ LOTE 9: voces del infectado por estado
+    **{f"zombi/quieto_{i + 1}": (f"vivo_zombi/{n}", ("entero", 3.0, 0.8), {"agudos": 70.0})
+       for i, n in enumerate([426409, 491821, 754441, 445983, 445991, 784769])},
+    **{f"zombi/deambula_{i + 1}": (f"vivo_zombi/{n}", ("entero", 3.5, 0.8), {"agudos": 70.0})
+       for i, n in enumerate([196720, 196719, 196718, 445993, 445994, 797708, 417820, 417825, 417824, 754439, 754440, 594010])},
+    **{f"zombi/alerta_{i + 1}": (f"vivo_zombi/{n}", ("entero", 3.5, 0.8), {"agudos": 70.0})
+       for i, n in enumerate([264068, 445992, 463721, 676477, 594008, 594009])},
+    **{f"zombi/te_vio_{i + 1}": (f"vivo_zombi/{n}", ("entero", 3.5, 0.8), {"agudos": 70.0})
+       for i, n in enumerate([435651, 179345, 678437, 703317, 416052, 555415])},
+    **{f"zombi/persigue_{i + 1}": (f"vivo_zombi/{n}", ("entero", 3.5, 0.8), {"agudos": 70.0})
+       for i, n in enumerate([565788, 204820, 804460, 204821, 555417, 555416, 133974, 323819])},
+    **{f"zombi/ataca_{i + 1}": (f"vivo_zombi/{n}", ("entero", 3.5, 0.8), {"agudos": 70.0})
+       for i, n in enumerate([452321, 452325, 452324, 452320, 452319, 452318])},
+    **{f"zombi/come_{i + 1}": (f"vivo_zombi/{n}", ("entero", 5.0, 0.8), {"agudos": 70.0})
+       for i, n in enumerate([448089, 338266, 236331, 339191, 255162, 155973])},
+    **{f"zombi/herido_{i + 1}": (f"vivo_zombi/{n}", ("entero", 3.5, 0.8), {"agudos": 70.0})
+       for i, n in enumerate([555425, 555423, 555421, 555419, 555420, 555422, 555424, 555426, 115884])},
+    **{f"zombi/muere_{i + 1}": (f"vivo_zombi/{n}", ("entero", 3.5, 0.8), {"agudos": 70.0})
+       for i, n in enumerate([555411, 555412, 151710, 163440, 163446, 169058, 445986])},
+    # ------------------------------------------------------------------ LOTE 9: ruiditos de suspenso
+    **{f"suspenso/hojas_{i + 1}": (f, ("entero", 1.5, 0.7), {}) for i, f in enumerate(
+        ["extra?dry grass rustle#0", "extra?dry grass rustle#1", "extra?straw#0", "extra?straw#1"])},
+    **{f"suspenso/lata_{i + 1}": (f"metal?metal clink#{i}", ("entero", 1.5, 0.7), {}) for i in range(3)},
+    **{f"suspenso/vidrio_{i + 1}": (f"objetos?glass bottle break#{i}", ("entero", 2.0, 0.7), {}) for i in range(3)},
+    **{f"suspenso/puerta_{i + 1}": (f"puerta?door creak open slowly#{i}", ("entero", 3.0, 0.7), {}) for i in range(3)},
+    **{f"suspenso/chapa_{i + 1}": (f, ("entero", 3.0, 0.7), {}) for i, f in enumerate(
+        ["restos?metal gate creak#0", "restos?metal gate creak#1", "susurros?metal groan#0"])},
+    **{f"suspenso/madera_{i + 1}": (f, ("entero", 2.0, 0.7), {}) for i, f in enumerate(
+        ["madera?old wood creak#0", "madera?old wood creak#1", "madera?old wood creak#2", "madera?wood plank creak#0"])},
+    "suspenso/gotera": ("susurros?water drip cave#0", ("golpes", 5, 0.5, 0.6), {"agudos": 200.0}),
+    **{f"suspenso/radio_{i + 1}": (f, ("entero", 3.5, 0.5), {"agudos": 300.0, "bajos": 5000.0}) for i, f in enumerate(
+        ["estatica?radio static#0", "estatica?radio static#1", "susurros?shortwave radio#0"])},
+    # ------------------------------------------------------------------ LOTE 9: cuerpo de Guido
+    "cuerpo/respiracion": ("vivo_zombi/653104", ("bucle", 5.0, 0.2, 0.3), {"agudos": 120.0}),
+    "cuerpo/jadeo_1": ("vivo_zombi/396048", ("entero", 3.0, 0.7), {"agudos": 120.0}),
+    "cuerpo/jadeo_2": ("respiracion?inhale deep breath#0", ("entero", 2.5, 0.7), {"agudos": 120.0}),
+    **{f"cuerpo/alivio_{i + 1}": (f"respiracion?exhale relief#{i}", ("entero", 2.5, 0.7), {"agudos": 120.0}) for i in range(3)},
+    # ------------------------------------------------------------------ LOTE 9: pasos según el suelo (6 pisadas de cada)
+    "pasos/pasto": ("pasos?footsteps grass#0", ("golpes", 6, 0.4, 0.7), {}),
+    "pasos/grava": ("pasos?footsteps gravel#0", ("golpes", 6, 0.4, 0.7), {}),
+    "pasos/arena": ("pasos?footsteps sand#0", ("golpes", 6, 0.4, 0.7), {}),
+    "pasos/tierra": ("pasos?footsteps sand#1", ("golpes", 6, 0.4, 0.7), {"bajos": 3000.0}),
+    "pasos/piedra": ("pasos?footsteps stone#0", ("golpes", 6, 0.35, 0.7), {}),
+    "pasos/madera": ("pasos?footsteps wood#0", ("golpes", 6, 0.4, 0.7), {}),
+    "pasos/agua": ("pasos?footstep water shallow#0", ("golpes", 6, 0.5, 0.7), {}),
+    "pasos/barro": ("pasos?footstep water shallow#1", ("golpes", 6, 0.45, 0.7), {"bajos": 1400.0}),
 }
+
 
 # Lo que no está bajado se sintetiza (ver sintesis.py): nombre → función
 SINTETIZADOS: dict = {
     "ambiente/interior": sintesis.interior,
     "ambiente/barrio": sintesis.barrio,
+    **{f"suspenso/ramita_{i + 1}": (lambda sr, i=i: sintesis.ramita(sr, i)) for i in range(4)},
+    **{f"suspenso/botella_{i + 1}": (lambda sr, i=i: sintesis.botella(sr, i)) for i in range(3)},
+    "cuerpo/latido": sintesis.latido,
 }
 
 

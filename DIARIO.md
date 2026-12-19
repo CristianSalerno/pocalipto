@@ -4,6 +4,24 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 19/12/2026 — Mundo vivo, lote 9: infectados, suspenso, cuerpo de Guido y pasos (rama `claude/mundo-vivo-sonido-479f87`)
+
+**Qué cambió**
+- **Voz de cada infectado** (`scripts/audio/voz_infectado.gd`, se la cuelga `SonidoVivo` a cada uno): suena según lo que hace — quieto (respira y gruñe bajito), deambula (gemidos), alerta (olfatea), te vio (grito, una vez), persigue (gruñidos seguidos), ataca (con cada zarpazo), come (3 de cada 10, cuando se paran), herido (con cada golpe) y muere. Entre 6 y 12 variantes de cada uno. Cada infectado tiene su tono de voz (el radiactivo, más grave). Detrás de una pared se oye apagado. Un sonido importante (grito, muerte) no lo corta uno menor. Sus pasos arrastrados se oyen a menos de 12 m.
+- **Ruiditos de suspenso** (`scripts/audio/suspenso.gd`): cada 25–70 s (el doble de seguido de noche), a 8–22 m y a la espalda: ramita y hojas en el campo y el bosque; lata, botella, vidrio, puerta, chapa y madera en el barrio; madera y puerta dentro de casa; muy de vez en cuando una radio con estática. Dentro de casa con lluvia, una gotera que no para. No suenan si te están persiguiendo.
+- **Cuerpo de Guido** (`scripts/audio/cuerpo_guido.gd`): respiración agitada (corriendo, cansado o con miedo), jadeo al pararse después de correr, latidos con miedo o poca salud (de 70 a 140 por minuto) y un resoplido de alivio cuando pasa un buen susto.
+- **Pasos según el suelo**: pasto, tierra, grava, arena, piedra (carretera, barrio, búnker), madera (bajo techo), barro (con lluvia) y agua (orilla del lago). `jugador_3d.gd` los usa en vez de los pasos de antes si el interruptor está encendido.
+- Sonidos nuevos: 60 grabaciones CC0 de infectados, suspenso, respiración y pasos + síntesis de ramita, botella y latido.
+
+**Cómo probarlo**
+- F2 → "LIVING SOUND" → interruptores "Infected voices", "Suspense noises", "Guido's body", "Footsteps by ground". F2 → "Test: a suspense noise behind you now".
+- Acercarse a un infectado de noche (se oyen los pasos antes de verlo), dejar que te vea (grito, latidos, respiración) y escaparse (alivio).
+- Muestra: `_muestras_sonido/l9_infectado_bosque_noche.ogg`. Sin ventana: `escuchar.gd -- bosque 22 18 archivo.wav peligro`.
+
+**Dudas / pendiente**
+- Los infectados no tienen un estado "comer" de verdad: algunos mastican cuando se paran a descansar. Si más adelante comen cadáveres, se engancha ahí.
+- Los ruiditos de suspenso usan grabaciones viejas de la biblioteca (madera, puertas, metal, vidrio, estática) y síntesis; los de la bajada nueva quedaron sin autor anotado y no se usan.
+
 ## 19/12/2026 — Mundo vivo, lote 8: sonido estéreo y fauna (rama `claude/mundo-vivo-sonido-479f87`)
 
 Pablo: que el lugar se sienta vivo y con tensión a través del sonido, en estéreo de verdad (una mosca que pasa de un oído al otro, pájaros, grillos...).

@@ -71,3 +71,51 @@ def barrio(sr: int):
         return rumor * ola + viento + silbido
     y = _estereo(sr, largo, 20, canal)
     return _normal(_cerrar_bucle(y, sr), 0.08), True
+
+
+# ---------------------------------------------------------------------------------------------- ruiditos y cuerpo
+
+def ramita(sr: int, semilla: int):
+    """Una ramita que se quiebra bajo un pie: dos o tres chasquidos secos muy seguidos y un crujido corto."""
+    rng = np.random.default_rng(100 + semilla)
+    y = np.zeros(int(0.35 * sr))
+    t0 = 0.01
+    for k in range(rng.integers(2, 4)):
+        n = int(rng.uniform(0.006, 0.02) * sr)
+        golpe = _ruido(n, semilla * 10 + k) * np.exp(-np.linspace(0, 9, n))
+        golpe = _filtro(golpe, sr, "band", [rng.uniform(900, 1600), rng.uniform(4000, 7000)])
+        a = int(t0 * sr)
+        y[a:a + n] += golpe * rng.uniform(0.5, 1.0)
+        t0 += rng.uniform(0.015, 0.06)
+    cola = _filtro(_ruido(len(y), semilla + 77), sr, "band", [600, 3000]) * np.exp(-np.linspace(0, 14, len(y))) * 0.15
+    y += cola
+    return y / np.abs(y).max() * 0.8, False
+
+
+def botella(sr: int, semilla: int):
+    """Una botella que alguien toca o patea: tintineo de vidrio y, a veces, cómo rueda un poco."""
+    rng = np.random.default_rng(200 + semilla)
+    largo = 1.4
+    t = np.arange(int(largo * sr)) / sr
+    y = np.zeros(len(t))
+    base = rng.uniform(1700, 2600)
+    golpes = [0.0] + ([0.18, 0.33] if semilla != 1 else [0.12])
+    for k, t0 in enumerate(golpes):
+        tt = np.clip(t - t0, 0, None)
+        env = np.exp(-tt * rng.uniform(9, 16)) * (t >= t0)
+        for parcial, peso in ((1.0, 1.0), (2.76, 0.5), (5.4, 0.25)):
+            y += np.sin(2 * np.pi * base * parcial * tt) * env * peso * (0.6 ** k)
+    rodar = _filtro(_ruido(len(t), semilla + 9), sr, "band", [2000, 6000]) * 0.04 * np.exp(-t * 2) * (t > 0.3)
+    y += rodar
+    return y / np.abs(y).max() * 0.7, False
+
+
+def latido(sr: int):
+    """Un latido (pum-pum) grave y sordo. El juego lo repite más rápido o más lento según el susto."""
+    t = np.arange(int(0.6 * sr)) / sr
+    y = np.zeros(len(t))
+    for t0, f, fuerza in ((0.0, 55.0, 1.0), (0.2, 48.0, 0.7)):
+        tt = np.clip(t - t0, 0, None)
+        env = (1 - np.exp(-tt * 300)) * np.exp(-tt * 18) * (t >= t0)
+        y += np.sin(2 * np.pi * f * tt * (1 + 0.3 * np.exp(-tt * 30))) * env * fuerza
+    return y / np.abs(y).max() * 0.9, False

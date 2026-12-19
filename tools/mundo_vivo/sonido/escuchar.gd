@@ -71,12 +71,18 @@ func _escuchar() -> void:
 
 func _contar(sv: Node) -> void:
 	var sonando := {}
-	for p in sv.raiz.find_children("*", "AudioStreamPlayer3D", true, false):
+	var reproductores: Array = sv.raiz.find_children("*", "AudioStreamPlayer3D", true, false)
+	for z in get_nodes_in_group("enemigos"):
+		reproductores += z.find_children("*", "AudioStreamPlayer3D", true, false)
+	for p in reproductores:
 		if p.playing and p.stream:
 			var n: String = p.stream.resource_path.get_file().get_basename()
 			if n == "":
 				n = p.stream.resource_name
 			sonando[n] = sonando.get(n, 0) + 1
+	for p in sv.parte("Cuerpo").get_children():
+		if p is AudioStreamPlayer and p.playing:
+			sonando["cuerpo:" + str(p.stream.resource_name if p.stream.resource_name != "" else p.stream.resource_path.get_file())] = 1
 	var fondos := []
 	for p in sv.parte("Ambiente").get_children():
 		if p is AudioStreamPlayer and p.playing:

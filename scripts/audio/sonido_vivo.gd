@@ -20,11 +20,13 @@ signal cambiada(clave: String, valor: bool)
 
 const CARPETA := "res://assets/audio/mundo/"
 const ESCENA_MUNDO := "res://escenas/mundo_3d.tscn"
-const BUSES := ["Ambiente", "Bichos", "Zombis", "Pasos", "Cuerpo", "Tension"]
-const BUSES_CON_ECO := ["Bichos", "Zombis", "Pasos"]
+const BUSES := ["Ambiente", "Bichos", "Zombis", "Pasos", "Suspenso", "Cuerpo", "Tension"]
+const BUSES_CON_ECO := ["Bichos", "Zombis", "Pasos", "Suspenso"]
 const PANEO := 1.6  # cuánto se separa izquierda y derecha (Godot trae 1 × 0,5: se oía casi en el medio)
 const VOCES := 28  # reproductores para sonidos sueltos (se reciclan)
-const PARTES := {"Ambiente": "res://scripts/audio/ambiente_vivo.gd", "Fauna": "res://scripts/audio/fauna.gd"}
+const PARTES := {"Ambiente": "res://scripts/audio/ambiente_vivo.gd", "Fauna": "res://scripts/audio/fauna.gd",
+		"Suspenso": "res://scripts/audio/suspenso.gd", "Cuerpo": "res://scripts/audio/cuerpo_guido.gd"}
+const VOZ_INFECTADO := preload("res://scripts/audio/voz_infectado.gd")
 const ESTADOS_ALERTA := ["investigar", "perseguir", "atacar", "romper", "horda"]
 
 const NOMBRES := {
@@ -34,9 +36,14 @@ const NOMBRES := {
 	"ambiente": "Ambience by zone, hour and weather (forest, field, night, rain, wind, indoors)",
 	"eco": "Echo by place and muffled sound behind walls",
 	"fauna_calla": "Animals go quiet when infected are alert nearby",
+	"voces_zombi": "Infected voices by state (idle, wander, alert, spotted you, chase, attack, eat, hurt, die)",
+	"suspenso": "Suspense noises (twig, leaves, can, bottle, glass, door, sheet metal, wood, drip, radio)",
+	"cuerpo": "Guido's body: breathing, panting, heartbeat",
+	"pasos_suelo": "Footsteps by ground (grass, dirt, gravel, sand, stone, wood, mud, water)",
 }
 
-var activas := {"oidos": true, "fauna": true, "mosquitos": true, "ambiente": true, "eco": true, "fauna_calla": true}
+var activas := {"oidos": true, "fauna": true, "mosquitos": true, "ambiente": true, "eco": true, "fauna_calla": true,
+		"voces_zombi": true, "suspenso": true, "cuerpo": true, "pasos_suelo": true}
 
 ## 1 = tranquilo; baja a 0 cuando hay infectados en alerta cerca (lo calcula _medir_peligro)
 var calma := 1.0
@@ -44,6 +51,8 @@ var calma := 1.0
 var alerta_cerca := 0.0
 ## El infectado vivo más cercano y su distancia (para el director de tensión)
 var distancia_infectado := INF
+## Cuánto te están persiguiendo (0 a 1): infectados persiguiendo o atacando cerca
+var persecucion := 0.0
 ## Dónde está Guido ahora ("bosque", "barrio", "interior"...): se mide 5 veces por segundo
 var lugar_guido := "pradera"
 
@@ -190,13 +199,23 @@ func base_oidos() -> Basis:
 func _medir_peligro() -> void:
 	var yo := cabeza()
 	var suma := 0.0
+	var caza := 0.0
 	var mas_cerca := INF
 	for z in get_tree().get_nodes_in_group("enemigos"):
+		if not z.has_node("VozInfectado"):  # cada infectado lleva su voz (aunque esté apagada)
+			var voz := Node3D.new()
+			voz.name = "VozInfectado"
+			voz.set_script(VOZ_INFECTADO)
+			z.add_child(voz)
 		var d: float = (z.global_position - yo).length()
 		mas_cerca = minf(mas_cerca, d)
-		if d < 35.0 and z.get("estado") in ESTADOS_ALERTA:
+		var estado = z.get("estado")
+		if d < 35.0 and estado in ESTADOS_ALERTA:
 			suma += 1.0 - smoothstep(8.0, 35.0, d)
+		if estado in ["perseguir", "atacar", "romper"]:
+			caza = maxf(caza, 1.0 - smoothstep(3.0, 25.0, d))
 	alerta_cerca = clampf(suma, 0.0, 1.0)
+	persecucion = caza
 	distancia_infectado = mas_cerca
 
 
@@ -391,3 +410,44 @@ func hora() -> float:
 ## Cuánta lluvia hay (0 a 1).
 func lluvia() -> float:
 	return mundo.clima.valor("lluvia") if mundo != null and mundo.get("clima") != null else 0.0
+
+
+# ---------------------------------------------------------------------------------------------- pasos
+
+## Qué se pisa en un punto: "pasto", "tierra", "grava", "arena", "piedra", "madera", "barro" o "agua".
+func suelo(p: Vector3) -> String:
+	if mundo == null:
+		return "piedra"
+	if p.y < -1.0:
+		return "piedra"  # el búnker
+	if bajo_techo(p):
+		return "madera"
+	var mg: Node = mundo.get("mundo_grande")
+	if mg == null:
+		return "piedra"
+	if mg.en_carretera(p.x, p.z, 0.3):
+		return "piedra"
+	var lluvia_ahora := lluvia()
+	if mg.barrio.has_point(Vector2(p.x, p.z)):
+		return "piedra" if mg.en_carretera(p.x, p.z, 2.5) else ("barro" if lluvia_ahora > 0.5 else "pasto")
+	if mg.bioma(p.x, p.z) == "lago" and MundoVivo.altura(p) < 0.15:
+		return "agua"
+	if MundoVivo.relieve == null or not MundoVivo.relieve.has_method("mezcla"):
+		return "pasto"
+	# [pasto seco, tierra, bosque, arena, secarral, grava, humedad]
+	var m: PackedFloat32Array = MundoVivo.relieve.mezcla(p.x, p.z)
+	var mejor := "pasto"
+	var cuanto := 0.45
+	for par in [[1, "tierra"], [3, "arena"], [4, "tierra"], [5, "grava"], [2, "tierra"]]:
+		if m[par[0]] > cuanto:
+			cuanto = m[par[0]]
+			mejor = par[1]
+	if lluvia_ahora > 0.4 and mejor in ["tierra", "pasto"] and (m[6] > 0.5 or lluvia_ahora > 0.8):
+		return "barro"
+	return mejor
+
+
+## Un paso en un punto, con el sonido del suelo que se pisa. volumen 0..1 (como el de antes).
+func paso(p: Vector3, volumen: float, tono := 1.0, bus := &"Pasos") -> void:
+	var tipo := suelo(p)
+	emitir("pasos/" + tipo, p + Vector3(0, 0.05, 0), bus, linear_to_db(clampf(volumen * 1.7, 0.01, 1.5)), tono, 20.0)

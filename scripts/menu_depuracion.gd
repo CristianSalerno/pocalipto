@@ -92,6 +92,7 @@ func _rehacer() -> void:
 		opciones.append(["   · " + SonidoVivo.NOMBRES[c] + ": " + ("YES" if SonidoVivo.on(c) else "no"), func(): SonidoVivo.alternar(c); _aviso(SonidoVivo.NOMBRES[c] + ": " + ("YES" if SonidoVivo.on(c) else "no"))])
 	opciones.append(["   ▷ Test: a mosquito around your head now (close the menu to hear it)", func(): _probar_sonido("mosquito")])
 	opciones.append(["   ▷ Test: a fly around your head now", func(): _probar_sonido("mosca")])
+	opciones.append(["   ▷ Test: a suspense noise behind you now", func(): _probar_sonido("suspenso")])
 	opciones += [
 		["Infinite materials and all items: " + ("YES" if mundo.mochila.infinito else "no"), _alternar_infinito],
 		["Immortal (no damage, hunger, thirst or tiredness): " + ("YES" if inmortal else "no"), _alternar_inmortal],
@@ -218,6 +219,7 @@ func _probar_sonido(que: String) -> void:
 	if fauna == null:
 		return
 	match que:
+		"suspenso": SonidoVivo.parte("Suspenso").pedir(3.0)
 		"mosquito": fauna.probar_zumbido(false)
 		"mosca": fauna.probar_zumbido(true)
 	_aviso("Sound test: " + que + " (close the menu)")
