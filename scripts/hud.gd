@@ -19,7 +19,7 @@ var pantalla_final: Control  # "Has sobrevivido N días"
 
 const ICONO := preload("res://scripts/hud_icono.gd")
 const Mando = preload("res://scripts/mando.gd")
-const AYUDA := "Esc: pausa  ·  WASD: mover  ·  Shift: correr  ·  Ctrl/C: agacharse  ·  Espacio: rodar/saltar  ·  F: golpear  ·  E: usar  ·  Tab: inventario  ·  B: construir  ·  O: obra (construir desde arriba)  ·  V: vista  ·  G: fabricar  ·  M: móvil  ·  1: pistola  ·  2: pala  ·  K: disparar  ·  L: linterna  ·  J: mapa  ·  Z/X: zoom  ·  T: tiempo rápido  ·  F11: pantalla completa  ·  F2 o º: depuración"
+const AYUDA := "Esc: pausa  ·  WASD: mover  ·  Shift: correr  ·  Ctrl/C: agacharse  ·  Espacio: rodar/saltar  ·  F: golpear  ·  E: usar  ·  Tab: inventario  ·  B: construir  ·  O: obra (construir desde arriba)  ·  V: vista  ·  G: fabricar  ·  M: móvil  ·  1: pistola  ·  2: pala  ·  K: disparar  ·  L: linterna  ·  J: mapa  ·  Z/X: zoom  ·  T: tiempo rápido  ·  F11: pantalla completa  ·  F9 (o F2, º): menú de desarrollo  ·  U: física nueva / vieja"
 
 var franja: Control  # lo de abajo (barra, mochila, manos)
 var placa_der: PanelContainer

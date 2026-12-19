@@ -17,6 +17,7 @@ const DANO_POR_VELOCIDAD := 9.0  # daño al atropellar = velocidad × esto
 
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
 const Coches = preload("res://datos/coches.gd")
+const EfectosFisica = preload("res://scripts/3d/efectos_fisica.gd")
 
 var modelo := "berlina"  # lo pone el mundo antes de añadirlo (ver datos/coches.gd)
 var semilla := 1  # para el color y los detalles
@@ -55,6 +56,38 @@ var rueda_pinchada: Node3D = null
 var _mallas_limpias := {}  # copia de la chapa sin golpes (para arreglarla)
 var _espera_golpe := 0.0
 
+# ---- Física nueva (ver Fisica.on("auto")): el coche tiene inercia de verdad
+const MASA_BASE := 900.0  # kg; cada modelo suma según lo que aguanta (los grandes pesan más)
+const AGARRE := 9.0  # lo rápido que las ruedas matan el deslizamiento de lado (1/s)
+const AGARRE_DERRAPE := 1.3  # con freno de mano: el culo se va
+const ACEL_LATERAL_MAX := 9.5  # m/s²: más allá, el coche "subvira" (no gira más aunque gires el volante)
+const RESTITUCION := 0.15  # cuánto rebota contra una pared (0 = nada, 1 = pelota)
+const MARCHAS := [0.0, 0.24, 0.46, 0.7, 1.05]  # límites de cada marcha (fracción de la velocidad máxima)
+var vel := Vector3.ZERO  # velocidad real en el mundo (adelante + de lado)
+var giro_vel := 0.0  # velocidad de giro (rad/s): el coche no gira de golpe
+var angulo_ruedas := 0.0  # ángulo real de las ruedas de delante (rad)
+var masa := 1300.0
+var batalla := 2.6  # distancia entre ejes (m)
+var deslizamiento := 0.0  # 0..1: cuánto patinan las ruedas (sonido, humo, marcas)
+var rpm := 0.0  # 0..1 dentro de la marcha
+var marcha := 1
+var _cambio := 0.0  # segundos que quedan del cambio de marcha (el motor "corta")
+var _resbala := 0.0  # 0..1: tras freno de mano o frenazo, las ruedas agarran menos un rato
+var _presion_freno := 0.0
+var _vlon_antes := 0.0
+var _acel_lon := 0.0
+var _cab := Vector2.ZERO  # cabeceo de la carrocería: (ángulo, velocidad)
+var _bal := Vector2.ZERO  # balanceo de la carrocería: (ángulo, velocidad)
+var _ladeo_averia := 0.0
+var _ejes_traseros: Array[Node3D] = []
+var _usaba_vieja := true
+var _espera_chispa := 0.0
+var _espera_polvo := 0.0
+var _snd_motor: AudioStreamPlayer3D
+var _snd_ruedas: AudioStreamPlayer3D
+var _snd_derrape: AudioStreamPlayer3D
+var _snd_viento: AudioStreamPlayer3D
+
 
 func _ready() -> void:
 	add_to_group("interactuables")
@@ -74,6 +107,7 @@ func _ready() -> void:
 	forma.position.y = datos["suelo"] * 0.5 + alto / 2.0
 	add_child(forma)
 	_construir()
+	_preparar_fisica_nueva()
 	_actualizar_estado()
 
 
@@ -112,9 +146,24 @@ func puede_arrancar() -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	_espera_golpe -= delta
+	if Fisica.on("auto"):
+		_fisica_nueva(delta)
+		return
+	if not _usaba_vieja:
+		_usaba_vieja = true
+		velocidad = vel.dot(-global_transform.basis.z)
+		motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
+		cuerpo.rotation = Vector3(0, 0, _ladeo_averia)
+		cuerpo.position.y = 0.0
+	_fisica_vieja(delta)
+	_sonidos(delta, 0.0)
+
+
+## FÍSICA VIEJA (la de antes, para comparar con U): el coche va como sobre raíles.
+func _fisica_vieja(delta: float) -> void:
 	var acelerar := 0.0
 	var girar := 0.0
-	_espera_golpe -= delta
 	if conducido:
 		acelerar = Input.get_axis("mover_abajo", "mover_arriba")
 		girar = Input.get_axis("mover_derecha", "mover_izquierda")
@@ -242,7 +291,8 @@ func _actualizar_estado() -> void:
 	proceso.color = Color(0.12, 0.12, 0.12, 0.7) if f < 0.15 or averia == "motor" else Color(0.55, 0.55, 0.55, 0.45)
 	if rueda_pinchada:
 		rueda_pinchada.scale = Vector3(1, 0.78, 1) if averia == "rueda" else Vector3.ONE
-	cuerpo.rotation.z = 0.035 if averia == "rueda" else 0.0
+	_ladeo_averia = 0.035 if averia == "rueda" else 0.0
+	cuerpo.rotation.z = _ladeo_averia
 	if salud <= 0.0 and averia == "":
 		averia = "motor"
 
@@ -259,6 +309,365 @@ func arreglar_chapa() -> void:
 	if _mallas_limpias.has("chapa"):
 		chapa.mesh = _mallas_limpias["chapa"]
 	_actualizar_estado()
+
+
+# ---------------------------------------------------------------- física nueva
+## Prepara lo que necesita la física nueva: peso, distancia entre ejes, sonidos y
+## las ruedas fuera de la carrocería (así la chapa se puede balancear sin mover las ruedas).
+func _preparar_fisica_nueva() -> void:
+	masa = MASA_BASE + vida_max * 3.5
+	batalla = absf(datos["ruedas"][0] - datos["ruedas"][1])
+	for r in ruedas:
+		var eje: Node3D = r.get_parent()
+		eje.reparent(self)
+		if eje.position.z > 0.0:
+			_ejes_traseros.append(eje)
+	var electrico: bool = datos["ruido"] < 0.6
+	_snd_motor = EfectosFisica.crear_bucle(self, "motor_electrico" if electrico else "motor_explosion", 45.0)
+	_snd_ruedas = EfectosFisica.crear_bucle(self, "rodadura", 30.0)
+	_snd_derrape = EfectosFisica.crear_bucle(self, "derrape", 45.0)
+	_snd_viento = EfectosFisica.crear_bucle(self, "viento", 10.0)
+
+
+## Lo llama otro coche al empujarlo (impulso = cambio de velocidad en m/s).
+func recibir_empujon(impulso: Vector3, _punto: Vector3) -> void:
+	vel += Vector3(impulso.x, 0, impulso.z)
+
+
+## Cámara en primera persona: sigue a la carrocería (se nota el cabeceo y el balanceo).
+func transform_camara() -> Transform3D:
+	return cuerpo.global_transform if Fisica.on("auto") else global_transform
+
+
+## FÍSICA NUEVA. Basada en técnicas públicas de coches "arcade con peso":
+##  - Velocidad separada en adelante y de lado; las ruedas matan el deslizamiento lateral
+##    con un agarre que baja con el freno de mano o un frenazo (ArcadeCarPhysics, KidsCanCode).
+##  - Giro con el "modelo de bicicleta": giro = velocidad · tan(ángulo de ruedas) / distancia
+##    entre ejes; el ángulo máximo baja con la velocidad (Marco Monster, Car Physics for Games).
+##  - Motor con curva de fuerza y marchas, rozamiento del aire (crece con v²) y de rodadura.
+##  - Choques: rebote según el ángulo, se desliza a lo largo de la pared, el golpe de lado
+##    hace girar el coche y el daño depende solo de la velocidad CONTRA la pared.
+func _fisica_nueva(delta: float) -> void:
+	if _usaba_vieja:
+		_usaba_vieja = false
+		vel = -global_transform.basis.z * velocidad
+		giro_vel = 0.0
+		motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+		wall_min_slide_angle = 0.0
+	var acelerar := 0.0
+	var girar := 0.0
+	var freno_mano := false
+	if conducido:
+		acelerar = Input.get_axis("mover_abajo", "mover_arriba")
+		girar = Input.get_axis("mover_derecha", "mover_izquierda")
+		freno_mano = Input.is_action_pressed("rodar")
+		if not puede_arrancar():
+			acelerar = minf(acelerar, 0.0) if absf(velocidad) > 0.5 else 0.0
+	var tope := VELOCIDAD_MAX * (0.3 if averia == "rueda" else 1.0) * (0.6 if salud < vida_max * 0.2 else 1.0)
+	var adelante := -global_transform.basis.z
+	var derecha := global_transform.basis.x
+	var v_lon := vel.dot(adelante)
+	var v_lat := vel.dot(derecha)
+	var rapidez := absf(v_lon)
+
+	# --- Motor, frenos y rozamientos (aceleración a lo largo del coche)
+	var a_lon := 0.0
+	var frenando := false
+	if acelerar > 0.0:
+		if v_lon < -0.5:
+			frenando = true
+		else:
+			var x := clampf(v_lon / tope, 0.0, 1.2)
+			var par := (1.15 - 0.45 * x) * clampf(1.0 - pow(x, 6.0), 0.0, 1.0)  # fuerte al salir, se apaga cerca del tope
+			if _cambio > 0.0:
+				par *= 0.2  # cambio de marcha: un instante sin empuje
+			a_lon += ACELERACION * 1.25 * acelerar * par
+	elif acelerar < 0.0:
+		if v_lon > 0.5:
+			frenando = true
+		else:
+			var hacia_atras := clampf(1.0 - (-v_lon) / MARCHA_ATRAS_MAX, 0.0, 1.0)
+			a_lon -= ACELERACION * 0.7 * -acelerar * hacia_atras
+	_presion_freno = move_toward(_presion_freno, 1.0 if frenando else 0.0, (7.0 if frenando else 12.0) * delta)
+	if _presion_freno > 0.0:
+		a_lon -= signf(v_lon) * FRENADA * _presion_freno * absf(acelerar)
+	var resistencia := 0.3 + 0.0065 * v_lon * v_lon  # rodadura + aire
+	if acelerar == 0.0:
+		resistencia += 0.8 * clampf(rapidez / 3.0, 0.0, 1.0)  # freno motor (suave: el coche sigue rodando)
+	if not conducido:
+		resistencia += 6.0  # aparcado: freno de mano puesto
+	if freno_mano:
+		resistencia += 5.0 * clampf(rapidez, 0.0, 1.0)
+	var antes_signo := signf(v_lon)
+	v_lon += a_lon * delta
+	v_lon -= signf(v_lon) * minf(resistencia * delta, absf(v_lon))
+	if frenando and signf(v_lon) != antes_signo:
+		v_lon = 0.0  # el freno para, no te lleva marcha atrás
+	v_lon = clampf(v_lon, -MARCHA_ATRAS_MAX - 0.5, tope + 0.5)
+	if v_lon > tope:
+		v_lon = move_toward(v_lon, tope, 3.0 * delta)
+
+	# --- Dirección: las ruedas giran con su tiempo y menos cuanto más rápido vas
+	var max_angulo := deg_to_rad(lerpf(33.0, 8.0, clampf(rapidez / 26.0, 0.0, 1.0)))
+	var objetivo_ruedas := girar * max_angulo * (1.15 if freno_mano else 1.0)
+	angulo_ruedas = move_toward(angulo_ruedas, objetivo_ruedas, (2.6 if girar != 0.0 else 3.4) * delta)
+	giro_volante = angulo_ruedas  # lo usan las ruedas, el volante y la cámara
+	var giro_objetivo := v_lon * tan(angulo_ruedas) / batalla
+	var acel_lateral_max := ACEL_LATERAL_MAX * (0.55 if averia == "rueda" else 1.0)
+	if absf(v_lon * giro_objetivo) > acel_lateral_max and rapidez > 0.1:
+		giro_objetivo = signf(giro_objetivo) * acel_lateral_max / rapidez  # subviraje: no da más de sí
+	if freno_mano and rapidez > 3.0:
+		giro_objetivo *= 1.3  # el culo se suelta y el coche cierra la curva
+	var respuesta := lerpf(7.0, 2.2, _resbala)  # derrapando cuesta más controlar el giro
+	giro_vel = lerpf(giro_vel, giro_objetivo, 1.0 - exp(-respuesta * delta))
+	rotation.y += giro_vel * delta
+
+	# --- Agarre lateral: el coche ha girado pero la velocidad no; las ruedas la corrigen
+	var en_mundo := adelante * v_lon + derecha * v_lat
+	adelante = -global_transform.basis.z
+	derecha = global_transform.basis.x
+	v_lon = en_mundo.dot(adelante)
+	v_lat = en_mundo.dot(derecha)
+	var resbalar_obj := 0.0
+	if freno_mano and rapidez > 2.0:
+		resbalar_obj = 1.0
+	elif frenando and rapidez > 6.0 and _presion_freno > 0.8:
+		resbalar_obj = 0.3
+	_resbala = move_toward(_resbala, resbalar_obj, (5.0 if resbalar_obj > _resbala else 0.8) * delta)
+	var agarre := lerpf(AGARRE, AGARRE_DERRAPE, _resbala) * lerpf(1.0, 0.8, clampf((rapidez - 12.0) / 8.0, 0.0, 1.0))
+	if not conducido:
+		agarre = AGARRE * 1.5
+	var v_lat_nueva := v_lat * exp(-agarre * delta)
+	v_lon -= signf(v_lon) * minf(absf(v_lat - v_lat_nueva) * 0.18, absf(v_lon))  # al derrapar se pierde velocidad
+	v_lat = v_lat_nueva
+	vel = adelante * v_lon + derecha * v_lat
+	vel.y = 0.0
+
+	# --- Marchas y revoluciones (para el sonido y el tirón del cambio)
+	_cambio -= delta
+	var fr := clampf(absf(v_lon) / VELOCIDAD_MAX, 0.0, 1.05)
+	var nueva := 1
+	for i in range(1, MARCHAS.size() - 1):
+		if fr > MARCHAS[i]:
+			nueva = i + 1
+	if nueva > marcha and acelerar > 0.0 and datos["ruido"] >= 0.6:
+		_cambio = 0.16
+		_cab.y -= 0.35  # el morro cae un poco al cambiar
+	marcha = nueva
+	var bajo: float = MARCHAS[marcha - 1]
+	var alto: float = MARCHAS[marcha]
+	rpm = clampf((fr - bajo) / (alto - bajo), 0.0, 1.0)
+
+	# --- Mover y chocar
+	if not conducido and vel.length() < 0.03 and absf(giro_vel) < 0.01:
+		vel = Vector3.ZERO
+		giro_vel = 0.0
+		velocidad = 0.0
+		deslizamiento = 0.0
+		_animar(delta)
+		_carroceria(delta, 0.0)
+		_sonidos(delta, 0.0)
+		return
+	var previa := vel
+	velocity = vel
+	move_and_slide()
+	global_position.y = 0.0
+	if not celdas_bloqueadas.is_empty() and global_position.distance_to(origen) > 1.5:
+		get_parent().liberar_celdas(celdas_bloqueadas)
+		celdas_bloqueadas = []
+	_choques_nuevos(previa, delta)
+	velocidad = vel.dot(-global_transform.basis.z)
+
+	# --- Cuánto patinan las ruedas: sonido, marcas y polvo
+	var patina := smoothstep(1.4, 5.0, absf(v_lat))
+	if freno_mano and rapidez > 2.0:
+		patina = maxf(patina, 0.75)
+	if _presion_freno > 0.9 and rapidez > 7.0:
+		patina = maxf(patina, 0.45)
+	if acelerar > 0.8 and v_lon < 3.5 and v_lon > 0.2 and ACELERACION >= 6.5:
+		patina = maxf(patina, 0.25)  # sale "quemando rueda"
+	deslizamiento = patina
+	_marcas_y_polvo(delta, patina)
+	# Aceleración real (para el cabeceo): se suaviza un poco
+	_acel_lon = lerpf(_acel_lon, (velocidad - _vlon_antes) / maxf(delta, 0.001), 1.0 - exp(-12.0 * delta))
+	_vlon_antes = velocidad
+	_carroceria(delta, acelerar)
+	_animar(delta)
+	_sonidos(delta, acelerar)
+	if conducido:
+		var ef := EfectosFisica.de(self)
+		if ef:
+			ef.pedir_fov(clampf((rapidez - 3.0) / 15.0, 0.0, 1.0) * 7.0)
+			if patina > 0.6 and rapidez > 6.0:
+				ef.sacudir(0.25 * delta)  # el volante vibra al derrapar
+
+
+func _choques_nuevos(previa: Vector3, delta: float) -> void:
+	var ef := EfectosFisica.de(self)
+	var pared_hecha := false
+	var rozando := false
+	for i in get_slide_collision_count():
+		var choque := get_slide_collision(i)
+		var otro := choque.get_collider()
+		var n := choque.get_normal()
+		n.y = 0.0
+		if n.length() < 0.01:
+			continue
+		n = n.normalized()
+		var vn := previa.dot(n)  # negativa: vamos contra el obstáculo
+		var punto := choque.get_position()
+		if otro and otro.is_in_group("enemigos"):
+			var imp := maxf(-vn, previa.length() * 0.5)
+			if imp > 2.0:
+				var dano := imp * DANO_POR_VELOCIDAD * (2.0 if blindaje >= 2 else 1.0)
+				otro.recibir_golpe(dano, global_position)
+				var lanzar := previa * 0.75 + (-n) * imp * 0.3
+				if blindaje >= 2:
+					var lado: Vector3 = (otro.global_position - global_position).normalized()
+					lanzar += Vector3(lado.x, 0, lado.z) * 6.0
+				otro.velocity += Vector3(lanzar.x, 0, lanzar.z)
+				if _espera_golpe <= 0.0:
+					_espera_golpe = 0.3
+					recibir_dano(imp * (0.3 if blindaje >= 1 else 0.7), punto)
+					if ef:
+						ef.sonar("golpe_seco", punto, clampf(imp / 10.0, 0.3, 1.2), 0.9)
+						ef.sacudir(clampf(imp / 30.0, 0.08, 0.35))
+						if imp > 7.0:
+							ef.pausa_impacto(0.045)
+					_cab.y -= imp * 0.05
+			# Un infectado pesa poco al lado de un coche: casi no te frena
+			vel = previa - n * minf(vn, 0.0) * (0.06 if blindaje >= 1 else 0.14)
+			continue
+		if otro is RigidBody3D and Fisica.on("objetos"):
+			var cuerpo_r: RigidBody3D = otro
+			var reparto := cuerpo_r.mass / (cuerpo_r.mass + masa)
+			var golpe := maxf(-vn, 0.0)
+			cuerpo_r.freeze = false
+			cuerpo_r.sleeping = false
+			var impulso := -n * golpe * cuerpo_r.mass * 1.6 + Vector3.UP * golpe * cuerpo_r.mass * 0.25
+			cuerpo_r.apply_impulse(impulso, punto - cuerpo_r.global_position + Vector3.UP * 0.25)
+			if cuerpo_r.has_method("al_golpe"):
+				cuerpo_r.al_golpe(golpe, punto)
+			vel = previa - n * minf(vn, 0.0) * reparto * 1.6
+			if ef and golpe > 2.0:
+				ef.sacudir(clampf(golpe * reparto * 0.6, 0.03, 0.2))
+			continue
+		if otro and otro.has_method("recibir_empujon") and otro != self:
+			# Otro coche: se reparten el golpe según lo que pesa cada uno
+			var su_masa: float = otro.masa if "masa" in otro else masa
+			var golpe2 := maxf(-vn, 0.0)
+			otro.recibir_empujon(-n * golpe2 * masa / (masa + su_masa) * 1.25, punto)
+			if otro.has_method("recibir_dano") and golpe2 > 3.0:
+				otro.recibir_dano((golpe2 - 2.0) * 3.0, punto)
+		if pared_hecha:
+			continue
+		if vn < -0.6:
+			pared_hecha = true
+			var impacto := -vn
+			var tangente := previa - n * vn
+			var friccion := clampf(0.1 + impacto * 0.025, 0.1, 0.45)
+			vel = tangente * (1.0 - friccion) - n * vn * RESTITUCION
+			# El golpe de lado (lejos del centro) hace girar el coche
+			var r := punto - global_position
+			r.y = 0.0
+			giro_vel += r.cross(n * impacto).y * 0.35 / batalla
+			# Carrocería: el golpe la sacude
+			var local_n := global_transform.basis.inverse() * n
+			_cab.y += local_n.z * impacto * 0.06
+			_bal.y -= local_n.x * impacto * 0.06
+			if impacto > 3.0 and _espera_golpe <= 0.0:
+				_espera_golpe = 0.4
+				recibir_dano((impacto - 2.0) * (1.8 if blindaje >= 1 else 3.5), punto)  # solo cuenta la velocidad CONTRA la pared
+			if ef:
+				ef.sonar("golpe_metal_%d" % (randi() % 3 + 1), punto, clampf(impacto / 10.0, 0.15, 1.3), clampf(1.15 - impacto * 0.02, 0.8, 1.15))
+				ef.sacudir(clampf(impacto / 13.0, 0.06, 0.85))
+				if impacto > 3.5 or tangente.length() > 4.0:
+					ef.chispas(punto + Vector3.UP * 0.4, n, clampf(impacto / 8.0, 0.2, 1.0))
+				if impacto > 8.0:
+					ef.pausa_impacto(0.03 + clampf((impacto - 8.0) * 0.01, 0.0, 0.07))
+		else:
+			rozando = true
+	# Rozando una pared de lado: se frena poco a poco y salen chispas
+	if rozando and not pared_hecha:
+		vel *= 1.0 - 0.9 * delta
+		_espera_chispa -= delta
+		if ef and vel.length() > 3.0 and _espera_chispa <= 0.0 and get_slide_collision_count() > 0:
+			_espera_chispa = 0.07
+			var c := get_slide_collision(0)
+			ef.chispas(c.get_position() + Vector3.UP * 0.4, c.get_normal(), 0.25)
+			ef.sacudir(0.04)
+			if randf() < 0.3:
+				ef.sonar("golpe_metal_%d" % (randi() % 3 + 1), c.get_position(), 0.12, 1.4)
+
+
+## Cabeceo (al acelerar y frenar) y balanceo (en las curvas) con un muelle amortiguado:
+## la carrocería se pasa un poco y vuelve, como en un coche de verdad.
+func _carroceria(delta: float, acelerar: float) -> void:
+	var a_lat := velocidad * giro_vel
+	var cab_obj := clampf(_acel_lon * 0.0075, -0.055, 0.05)
+	var bal_obj := clampf(-a_lat * 0.0065, -0.065, 0.065)
+	if _cambio > 0.0:
+		cab_obj -= 0.012
+	var k := 120.0  # rigidez (≈ 1.75 Hz)
+	var c := 2.0 * sqrt(k) * 0.42  # amortiguación (se pasa un poco)
+	_cab.y += (k * (cab_obj - _cab.x) - c * _cab.y) * delta
+	_cab.x += _cab.y * delta
+	_bal.y += (k * (bal_obj - _bal.x) - c * _bal.y) * delta
+	_bal.x += _bal.y * delta
+	_cab.x = clampf(_cab.x, -0.09, 0.09)
+	_bal.x = clampf(_bal.x, -0.1, 0.1)
+	var bache := 0.0
+	if absf(velocidad) > 0.5:
+		var t := Time.get_ticks_msec() * 0.001
+		bache = (sin(t * 23.0) * 0.5 + sin(t * 37.0 + 1.3) * 0.3) * 0.0035 * clampf(absf(velocidad) / 10.0, 0.0, 1.0)
+	if conducido and puede_arrancar() and acelerar == 0.0 and absf(velocidad) < 0.3:
+		bache += sin(Time.get_ticks_msec() * 0.09) * 0.0012  # ralentí: el motor hace temblar la chapa
+	cuerpo.rotation = Vector3(_cab.x, 0.0, _bal.x + _ladeo_averia)
+	cuerpo.position.y = bache - absf(_cab.x) * 0.25
+
+
+func _marcas_y_polvo(delta: float, patina: float) -> void:
+	if patina < 0.2 or absf(velocidad) < 1.5 and vel.length() < 1.5:
+		return
+	var ef := EfectosFisica.de(self)
+	if ef == null:
+		return
+	var derecha := global_transform.basis.x
+	var i := 0
+	for eje in _ejes_traseros:
+		var p := eje.global_position
+		ef.marcar(get_instance_id() * 8 + i, p, derecha, 0.24, patina)
+		i += 1
+	_espera_polvo -= delta
+	if _espera_polvo <= 0.0 and not _ejes_traseros.is_empty():
+		_espera_polvo = 0.09
+		var eje: Node3D = _ejes_traseros[randi() % _ejes_traseros.size()]
+		ef.polvo(eje.global_position - Vector3(0, 0.2, 0), patina)
+
+
+## Motor (tono según las revoluciones), ruedas, chirrido al derrapar y viento a toda velocidad.
+func _sonidos(delta: float, acelerar: float) -> void:
+	if _snd_motor == null:
+		return
+	var en_marcha := conducido and puede_arrancar()
+	var rapidez := absf(velocidad)
+	var electrico: bool = datos["ruido"] < 0.6
+	var tono := 0.0
+	if electrico:
+		tono = 0.45 + rapidez / VELOCIDAD_MAX * 1.5
+	else:
+		var r := rpm if Fisica.on("auto") else clampf(rapidez / VELOCIDAD_MAX, 0.0, 1.0)
+		tono = 0.62 + r * 0.9 + float(marcha - 1) * 0.07 if rapidez > 0.4 else 0.62
+		if _cambio > 0.0:
+			tono *= 0.93
+	var vol_motor := (0.3 + 0.4 * absf(acelerar) + 0.15 * clampf(rapidez / VELOCIDAD_MAX, 0.0, 1.0)) if en_marcha else 0.0
+	if electrico:
+		vol_motor *= 0.55
+	EfectosFisica.ajustar_bucle(_snd_motor, vol_motor, tono, delta)
+	EfectosFisica.ajustar_bucle(_snd_ruedas, clampf(rapidez / 12.0, 0.0, 1.0) * 0.5, 0.7 + rapidez / 25.0, delta)
+	var chirrido := deslizamiento if Fisica.on("auto") else 0.0
+	EfectosFisica.ajustar_bucle(_snd_derrape, chirrido * 0.55, 0.9 + chirrido * 0.15 + rapidez * 0.005, delta)
+	EfectosFisica.ajustar_bucle(_snd_viento, clampf((rapidez - 7.0) / 10.0, 0.0, 1.0) * 0.4 if conducido else 0.0, 0.8 + rapidez / 40.0, delta)
 
 
 func _animar(delta: float) -> void:

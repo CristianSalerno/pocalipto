@@ -13,9 +13,14 @@ Basado en `stack-para-compartir.md`. Sirve para no investigar dos veces lo mismo
 - **Pruebas sin ventana** (`--headless`) y capturas con `--write-movie` para revisar sin abrir el juego.
 - **Ajustes guardados** con `ConfigFile` en `user://ajustes.cfg` (`scripts/ajustes.gd`).
 
+- **Física de vehículos "arcade con peso"** (rama `experimento/fisicas`): seguimos con `CharacterBody3D` (no `VehicleBody3D`) para no romper infectados, caminos y guardado, pero con velocidad separada adelante/de lado, agarre, modelo de bicicleta para el giro y choques con rebote. Referencias: ArcadeCarPhysics (Sergey Makeev, MIT), "Car Physics for Games" (Marco Monster), KidsCanCode (car steering). Interruptores en el autoload `Fisica` (`scripts/fisica.gd`).
+- **Sensación ("game feel")**: temblor de cámara por trauma² con `FastNoiseLite` (Eiserloh), micro-pausa con `Engine.time_scale`, marcas de frenada con `ImmediateMesh` (`scripts/3d/efectos_fisica.gd`).
+- **Sonidos sintetizados** con numpy + scipy (`tools/sonidos_fisica/generar.py`): bucles de motor, ruedas, derrape, viento, bici y golpes y pasos sueltos. Los bucles se configuran en código (`AudioStreamWAV.loop_mode`).
+- **Objetos con física** (`RigidBody3D` congelados hasta que los golpeas) con un suelo invisible solo para ellos (capa 6).
+
 ## Pendiente (útil más adelante)
 - **`SubViewport`**: modelos 3D girando dentro de la interfaz (por ejemplo, en el inventario).
-- **Sonido**: síntesis con numpy + scipy y grabaciones CC0 (Freesound). Tarea P5-04.
+- **Sonido**: síntesis con numpy + scipy (ya se usa para la física, ver arriba) y grabaciones CC0 (Freesound). Tarea P5-04.
 - **Música adaptativa** con `AudioStreamSynchronized` (capas para día, noche, peligro).
 - **Idiomas** con `TranslationServer` y archivos `.po`.
 - **Precalentar shaders** (dibujar cada material escondido en la primera escena) si aparecen tirones.

@@ -1,5 +1,7 @@
 extends CanvasLayer
-## MENÚ DE DEPURACIÓN (F2, o la tecla º / ` de debajo de Esc): herramientas para probar el juego. El juego se para mientras está abierto.
+## MENÚ DE DESARROLLO / DEPURACIÓN (F9, F2, o la tecla º / ` de debajo de Esc): herramientas para probar el juego. El juego se para mientras está abierto.
+##   - FÍSICA NUEVA: cada mejora de física (auto, bici, jugador, objetos, cámara, sonido, efectos)
+##     se enciende y apaga por separado. La tecla U (sin abrir el menú) las cambia todas a la vez.
 ##   - Materiales infinitos: hay 99 de cada cosa en la mochila y nada se gasta
 ##     (construir, fabricar, blindar, arreglar coches, comer...). La mochila no tiene límite.
 ##   - Inmortal: no pierdes salud ni pasas hambre, sed o cansancio.
@@ -40,7 +42,7 @@ func _ready() -> void:
 	columna.add_theme_constant_override("separation", 6)
 	panel.add_child(columna)
 	var titulo := Label.new()
-	titulo.text = "DEPURACIÓN  (F2 o º)"
+	titulo.text = "DESARROLLO  (F9, F2 o º)  ·  U: física nueva / vieja"
 	titulo.add_theme_font_size_override("font_size", 24)
 	titulo.add_theme_color_override("font_color", Color(0.4, 1.0, 0.55))
 	columna.add_child(titulo)
@@ -52,7 +54,7 @@ func _ready() -> void:
 	nota.add_theme_color_override("font_color", Color(1, 0.9, 0.5))
 	columna.add_child(nota)
 	var ayuda := Label.new()
-	ayuda.text = "Flechas: elegir  ·  E / Intro: usar  ·  F2, º o Esc: cerrar\nCon el modo activo, en el mapa (J) un clic te lleva a ese sitio."
+	ayuda.text = "Flechas: elegir  ·  E / Intro: usar  ·  F9, F2, º o Esc: cerrar\nCon el modo activo, en el mapa (J) un clic te lleva a ese sitio."
 	ayuda.add_theme_font_size_override("font_size", 13)
 	ayuda.add_theme_color_override("font_color", Color(0.6, 0.7, 0.65))
 	columna.add_child(ayuda)
@@ -64,6 +66,12 @@ func activo() -> bool:
 
 func _rehacer() -> void:
 	opciones = [
+		["FÍSICA: todas las mejoras " + ("ENCENDIDAS (nueva)" if Fisica.todas_encendidas() else "· algunas apagadas") + "  [U]", func(): _aviso("Física " + ("NUEVA" if Fisica.alternar_todas() else "VIEJA (como antes)"))],
+	]
+	for clave in Fisica.NOMBRES:
+		var c: String = clave
+		opciones.append(["   · " + Fisica.NOMBRES[c] + ": " + ("SÍ" if Fisica.on(c) else "no"), func(): Fisica.alternar(c); _aviso(Fisica.NOMBRES[c] + ": " + ("SÍ" if Fisica.on(c) else "no"))])
+	opciones += [
 		["Materiales infinitos y todos los objetos: " + ("SÍ" if mundo.mochila.infinito else "no"), _alternar_infinito],
 		["Inmortal (sin daño, hambre, sed ni cansancio): " + ("SÍ" if inmortal else "no"), _alternar_inmortal],
 		["Pasar 3 horas", func(): mundo.reloj.minutos += 180.0; _aviso("Son las " + mundo.reloj.texto())],
@@ -117,8 +125,14 @@ func _input(evento: InputEvent) -> void:
 	if not (evento is InputEventKey and evento.pressed and not evento.echo):
 		return
 	var k: int = evento.keycode
-	# F2 (en el Mac, fn + F2) o la tecla de arriba a la izquierda, debajo de Esc (º / `)
-	var abrir: bool = k == KEY_F2 or evento.physical_keycode == KEY_QUOTELEFT or k == KEY_QUOTELEFT or evento.unicode in [186, 96, 170]
+	# U: física nueva / vieja (todas las mejoras a la vez), en cualquier momento
+	if k == KEY_U and not abierto and not mundo.ventana_inventario.abierta:
+		get_viewport().set_input_as_handled()
+		var nueva := Fisica.alternar_todas()
+		mundo.mostrar_mensaje("FÍSICA " + ("NUEVA" if nueva else "VIEJA (como antes)") + "   ·   F9: elegir mejora por mejora", 2.5)
+		return
+	# F9, F2 (en el Mac, fn + F2) o la tecla de arriba a la izquierda, debajo de Esc (º / `)
+	var abrir: bool = k == KEY_F9 or k == KEY_F2 or evento.physical_keycode == KEY_QUOTELEFT or k == KEY_QUOTELEFT or evento.unicode in [186, 96, 170]
 	if abrir:
 		get_viewport().set_input_as_handled()
 		if mundo.ventana_inventario.abierta or (mundo.ventana_mapa and mundo.ventana_mapa.abierta):

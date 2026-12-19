@@ -20,6 +20,7 @@ config/features=PackedStringArray("4.7")
 
 Ajustes="*res://scripts/ajustes.gd"
 Musica="*res://scripts/audio/musica.gd"
+Fisica="*res://scripts/fisica.gd"
 
 [display]
 

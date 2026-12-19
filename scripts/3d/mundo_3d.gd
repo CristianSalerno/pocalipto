@@ -142,6 +142,8 @@ var refugio := Vector3.ZERO
 var tamano_mapa := Vector2i.ZERO
 var noches_con_horda := 0
 var construccion: Node3D  # modo construcción (tecla B), ver scripts/3d/modo_construccion.gd
+var _adelanto_camara := Vector3.ZERO  # física nueva: la cámara mira por delante del vehículo
+var efectos: Node3D = null  # efectos de la física nueva (ver scripts/3d/efectos_fisica.gd)
 var coche_actual: Node3D = null  # el coche que conduces (o null)
 var zoom_coche := 1.0  # al conducir la cámara se aleja un poco
 var paredes := []  # [MeshInstance3D, posición x, posición z] para bajarlas si tapan
@@ -287,6 +289,17 @@ func _ready() -> void:
 			_poner_cosas_radiacion()  # partida de antes de la radiación
 	# Menú de depuración (F2): materiales infinitos, inmortal y teletransporte
 	hud.minimapa.mundo = self
+	# Física nueva: temblor de cámara, chispas, marcas de frenada y sonidos (ver efectos_fisica.gd)
+	var suelo_objetos := StaticBody3D.new()  # suelo invisible solo para barriles y neumáticos (capa 6)
+	suelo_objetos.collision_layer = 32
+	suelo_objetos.collision_mask = 0
+	var plano_suelo := CollisionShape3D.new()
+	plano_suelo.shape = WorldBoundaryShape3D.new()
+	suelo_objetos.add_child(plano_suelo)
+	add_child(suelo_objetos)
+	efectos = Node3D.new()
+	efectos.set_script(load("res://scripts/3d/efectos_fisica.gd"))
+	add_child(efectos)
 	depuracion = CanvasLayer.new()
 	depuracion.set_script(load("res://scripts/menu_depuracion.gd"))
 	depuracion.mundo = self
@@ -1843,6 +1856,8 @@ func _process(delta: float) -> void:
 	if Input.is_action_pressed("alejar"):
 		zoom = clampf(zoom + 0.9 * delta, ZOOM_MIN, ZOOM_MAX)
 	_colocar_camara(delta)
+	if efectos:
+		efectos.aplicar_a_camara(camara, delta)
 	espera_paredes -= delta
 	if espera_paredes <= 0.0:
 		espera_paredes = 0.05
@@ -2355,6 +2370,7 @@ func bajar_de_bici() -> void:
 		sitio = b.global_position - lado * 0.9
 	b.conducido = false
 	b.velocidad = 0.0
+	b.vel = Vector3.ZERO
 	b.add_to_group("interactuables")
 	bici_actual = null
 	jugador.global_position = Vector3(sitio.x, 0, sitio.z)
@@ -2363,6 +2379,7 @@ func bajar_de_bici() -> void:
 	jugador.collision_layer = 1
 	jugador.collision_mask = jugador.MASCARA
 	jugador.modelo.rotation.z = 0.0
+	jugador.modelo.rotation.x = 0.0
 
 
 ## Cada fotograma montado en la bici: el muñeco va sentado y pedaleando; E para bajarse.
@@ -2372,6 +2389,7 @@ func _en_bici(delta: float) -> void:
 	jugador.mirando = b.rotation.y
 	jugador.modelo.rotation.y = b.rotation.y
 	jugador.modelo.rotation.z = b.rotation.z
+	jugador.modelo.rotation.x = b.rotation.x
 	jugador.postura_bici(delta, b.fase_pedal)
 	b.factor_luz = jugador.factor_luz
 	var texto := "E: bajar de la bici  ·  W: pedalear  ·  S: frenar  ·  A/D: girar  ·  Batería: %d%%" % roundi(b.bateria)
@@ -2425,8 +2443,16 @@ func empezar_tutorial(desde: int) -> void:
 func _camara_bici() -> void:
 	var b := bici_actual
 	var t: Transform3D = b.global_transform
-	camara.global_position = t * b.ojos
-	camara.look_at(camara.global_position + t.basis * Vector3(-b.giro_manillar * 0.3, -0.5, -1.0))
+	if Fisica.on("bici"):
+		# Física nueva: la cabeza acompaña la inclinación (a medias, para no marear) y sube
+		# y baja un poquito con cada pedalada
+		var vaiven: float = sin(b.fase_pedal * 2.0) * 0.012 * clampf(absf(b.velocidad) / 3.0, 0.0, 1.0)
+		camara.global_position = t * (b.ojos + Vector3(0, vaiven, 0))
+		var arriba: Vector3 = Vector3.UP.slerp(t.basis.y, 0.45)
+		camara.look_at(camara.global_position + t.basis * Vector3(-b.giro_manillar * 0.3, -0.5, -1.0), arriba)
+	else:
+		camara.global_position = t * b.ojos
+		camara.look_at(camara.global_position + t.basis * Vector3(-b.giro_manillar * 0.3, -0.5, -1.0))
 	camara.fov = FOV_PRIMERA_PERSONA
 	brazos_fp.visible = not supervivencia.esta_muerto
 	brazos_fp.position = Vector3.ZERO
@@ -2747,7 +2773,7 @@ func _colocar_camara(delta: float) -> void:
 		return
 	if primera_persona and coche_actual:
 		# Sentado al volante: la cámara va pegada al coche, con un leve temblor del motor
-		var t := coche_actual.global_transform
+		var t: Transform3D = coche_actual.transform_camara()  # con física nueva sigue a la carrocería (cabeceo y balanceo)
 		var temblor := sin(Time.get_ticks_msec() * 0.06) * 0.0015 * (0.4 + absf(coche_actual.velocidad) / 6.0)
 		camara.global_position = t * (coche_actual.ojos + Vector3(0, temblor, 0))
 		# Mira un poco hacia donde giras, como hace la gente al conducir
@@ -2784,7 +2810,18 @@ func _colocar_camara(delta: float) -> void:
 	if jugador.suelo_y < -1.0:
 		lejos = minf(lejos, 0.95)  # en el búnker la cámara se queda bajo tierra (si no, taparía el suelo de arriba)
 	var objetivo := jugador.global_position + CAMARA_DESPLAZAMIENTO * lejos
-	camara.global_position = camara.global_position.lerp(objetivo, 1.0 - exp(-CAMARA_SUAVIDAD * delta))
+	var suavidad := CAMARA_SUAVIDAD
+	if Fisica.on("camara") and (coche_actual or bici_actual):
+		# Física nueva: la cámara mira un poco por delante de hacia dónde vas y va algo más
+		# "colgada" (se nota el peso y la velocidad). Se aleja un poco cuanto más rápido.
+		var v: Vector3 = (coche_actual if coche_actual else bici_actual).vel
+		_adelanto_camara = _adelanto_camara.lerp(Vector3(v.x, 0, v.z) * 0.32, 1.0 - exp(-2.5 * delta))
+		objetivo += _adelanto_camara + CAMARA_DESPLAZAMIENTO * lejos * clampf(v.length() / 40.0, 0.0, 0.25)
+		suavidad = CAMARA_SUAVIDAD * 0.75
+	else:
+		_adelanto_camara = _adelanto_camara.lerp(Vector3.ZERO, 1.0 - exp(-3.0 * delta))
+		objetivo += _adelanto_camara
+	camara.global_position = camara.global_position.lerp(objetivo, 1.0 - exp(-suavidad * delta))
 	camara.look_at(camara.global_position - CAMARA_DESPLAZAMIENTO * lejos + Vector3(0, 0.6, 0))
 
 
