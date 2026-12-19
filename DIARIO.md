@@ -4,6 +4,52 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 19/12/2026 — P3-63 y P3-64 Cámara fases 2 y 3: ocultar con estilo y cámara según el contexto
+
+Seguimos con la cámara (pedido por Pablo, a continuación de P3-62). Todo se puede apagar y encender en el menú de depuración (F2 o º), debajo de "Cámara nueva".
+
+**Fase 2 · Ocultar con estilo** (`scripts/3d/corte_camara.gd`)
+- **Círculo transparente:** los árboles, arbustos y rocas que quedan entre la cámara y Guido se deshacen en puntitos (tramado) en un círculo a su alrededor. Lo de fuera del círculo se ve entero. Antes, en el bosque, Guido desaparecía debajo de las copas.
+- **Tejados que se desvanecen:** al entrar en una casa (barrio, pueblo, tienda, fábrica) el tejado se vuelve transparente en un cuarto de segundo, en vez de desaparecer de golpe. Al salir, aparece igual.
+- **Silueta:** si algo tapa a Guido (un coche, una pared alta, un edificio), se ve su silueta dorada a través.
+
+**Fase 3 · Cámara según el contexto** (`scripts/3d/camara_3d.gd`)
+- **Dentro de casa** la cámara se acerca (al 80 %): se ven mejor los muebles.
+- **Con infectados persiguiéndote** (a menos de 10 m) se aleja hasta un 20 % y se desplaza un poco hacia ellos para que entren en pantalla.
+- **Al pulsar V** la cámara viaja en casi medio segundo de arriba a los ojos de Guido (y al revés), en vez de cortar.
+- Todo cambia despacio (0,7 s) para que no se note el salto.
+
+**Cómo probarlo:** entra en el bosque (F2 → "Ir a: el bosque más cercano") y camina entre los árboles. Entra y sal de tu casa. Deja que te persiga un infectado. Pulsa V varias veces. En F2 apaga cada cosa para comparar.
+
+**Dudas para Conie:**
+- ¿El color de la silueta (dorado) gusta? Está en `COLOR_SILUETA` en `corte_camara.gd`. El tamaño del círculo, en `RADIO_CORTE`.
+- Las paredes de las casas siguen bajándose como antes (no usan el círculo). Lo dejé así porque funciona bien; el círculo para paredes, coches y edificios grandes queda en P3-65.
+- Al entrar o salir del búnker la cámara sigue cortando de golpe (si viajara, atravesaría el suelo). También en P3-65.
+
+---
+
+## 19/12/2026 — P3-62 Cámara de arriba más natural (fase 1)
+
+Pedido por Pablo: "la cámara hoy está durísima con el personaje; que se sienta más un juego AAA".
+
+**El problema:** la cámara se pegaba al jugador con una mezcla simple y siempre se quedaba *detrás*: corriendo, el jugador iba 1,3 m por delante del centro, así que se veía más lo que dejabas atrás que lo que venía. Además copiaba cada pasito y cada frenazo.
+
+**Lo nuevo** (todo en `scripts/3d/camara_3d.gd`, con los números arriba para afinarlos a mano):
+- **Mirar adelante:** la cámara se adelanta hacia donde vas: ~1,6 m andando, ~2,6 m corriendo, hasta 6 m en coche o bici. Parado, mira un poquito hacia donde mira Guido.
+- **Muelle:** arranca y frena con suavidad (como SmoothDamp), sin tirones. Al parar se asienta en ~1 s.
+- **Zona muerta:** los pasitos de menos de 35 cm no mueven la cámara.
+- **Temblor:** recibir un golpe, disparar o dar un puñetazo que acierta la sacuden un momento (más cuanto más fuerte). En primera persona solo se ladea un poco (moverla marea).
+- **Al correr** se aleja un 7 %, y el zoom de la rueda entra suave.
+- Lo de primera persona, coche, bici y modo libre sigue igual.
+
+**Menú de depuración (F2 o º):** "Cámara nueva: SÍ/no" para comparar con la de antes, y debajo un interruptor por cada mejora (zona muerta, mirar adelante, muelle, temblor, alejar al correr) y "Probar el temblor".
+
+**Cómo probarlo:** sal a la carretera y corre con Shift + WASD: la cámara se adelanta. Abre F2 y apaga "Cámara nueva" para notar la diferencia. Deja que te pegue un infectado o dispara con K para ver el temblor.
+
+**Dudas para Conie:**
+- ¿Gusta la cantidad de adelanto y de temblor? Se cambian en las constantes de `camara_3d.gd` (`TIEMPO_ADELANTO`, `TEMBLOR_METROS`, `TEMBLOR_GRADOS`).
+- Los juegos grandes dejan apagar el temblor en las opciones (hay gente a la que marea). ¿Lo ponemos en el menú de opciones?
+- Siguientes fases en el BACKLOG: P3-63 (ocultar con estilo lo que tapa) y P3-64 (cámara según el contexto).
 ## 19/12/2026 — P6-05 Selector de resolución (lista desplegable)
 
 Pedido por Pablo: "quiero una selección de resolución en las settings… fijate que ande y no tome la del Mac".

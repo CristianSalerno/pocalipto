@@ -17,6 +17,7 @@ const DANO_POR_VELOCIDAD := 9.0  # daño al atropellar = velocidad × esto
 
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
 const Coches = preload("res://datos/coches.gd")
+const EstiloLuces = preload("res://scripts/3d/estilo_luces.gd")
 
 var modelo := "berlina"  # lo pone el mundo antes de añadirlo (ver datos/coches.gd)
 var semilla := 1  # para el color y los detalles
@@ -469,6 +470,7 @@ func _construir() -> void:
 		faro.light_color = Color(1, 0.95, 0.85)
 		faro.rotation.x = -0.12
 		faro.visible = false
+		EstiloLuces.faro_coche(faro)  # alcance, fuerza y bruma según "luces nuevas"
 		Atrezo.luz_cercana(faro, 50.0, 25.0)
 		cuerpo.add_child(faro)
 		faros.append(faro)

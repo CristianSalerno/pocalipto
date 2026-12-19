@@ -1,0 +1,149 @@
+extends SceneTree
+## CAPTURAS DE ILUMINACIÓN: abre la partida en una situación fija (hora, sitio, vista)
+## y guarda una captura en PNG. Sirve para comparar la luz "antes" y "después" de un cambio.
+##
+## Uso (con ventana, porque hace falta dibujar de verdad):
+##   godot --path . --fixed-fps 30 -s res://tools/capturas_luz/capturar.gd -- SITUACION salida.png
+## o todas de golpe con tools/capturas_luz/capturar_todas.sh CARPETA
+##
+## Situaciones: calle_noche, linterna_fp, coche_faros, casa_lampara, campo_luna,
+##              noche_niebla, atardecer, dia
+
+const HORAS := {
+	"calle_noche": 23, "linterna_fp": 23, "coche_faros": 23, "casa_lampara": 23,
+	"campo_luna": 1, "noche_niebla": 23, "atardecer": 20, "dia": 13,
+}
+const FOTOGRAMA_CAPTURA := 120  # deja que se asienten la niebla volumétrica y las sombras
+
+var situacion := "calle_noche"
+var salida := "captura.png"
+var n := 0
+var mundo: Node = null
+var hecho := false
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() >= 1:
+		situacion = args[0]
+	if args.size() >= 2:
+		salida = args[1]
+	# Ventana que no toma el teclado ni el ratón, en la esquina de abajo a la derecha
+	root.set_flag(Window.FLAG_NO_FOCUS, true)
+	var pantalla := DisplayServer.window_get_current_screen()
+	var zona := DisplayServer.screen_get_usable_rect(pantalla)
+	root.position = zona.position + zona.size - root.size
+	var ajustes = root.get_node("Ajustes")
+	ajustes.mapa_aleatorio = false
+	ajustes.intro = false
+	ajustes.calidad_alta = true
+	ajustes.hora_inicio = HORAS.get(situacion, 23)
+	change_scene_to_file("res://escenas/mundo_3d.tscn")
+
+
+func _process(_delta: float) -> bool:
+	n += 1
+	mundo = current_scene
+	if mundo == null or mundo.get("jugador") == null:
+		return false
+	if n == 2:
+		_preparar()
+	if n > 2:
+		_cada_fotograma()
+	if n == FOTOGRAMA_CAPTURA and not hecho:
+		hecho = true
+		RenderingServer.frame_post_draw.connect(_guardar, CONNECT_ONE_SHOT)
+	return false
+
+
+func _guardar() -> void:
+	var imagen := root.get_texture().get_image()
+	DirAccess.make_dir_recursive_absolute(salida.get_base_dir())
+	imagen.save_png(salida)
+	print("captura guardada: ", salida)
+	quit()
+
+
+func _preparar() -> void:
+	var m = mundo
+	var j = m.jugador
+	m.reloj.minutos_por_segundo = 0.0  # el tiempo quieto
+	m.reloj.minutos = (19.75 if situacion == "atardecer" else float(HORAS.get(situacion, 23))) * 60.0
+	m.clima.poner("niebla" if situacion == "noche_niebla" else "despejado", 300)
+	for grupo in ["supervivientes", "enemigos"]:
+		for x in get_nodes_in_group(grupo):
+			x.queue_free()
+	# Que no salgan viñetas ni rótulos
+	m.vinetas_vistas.append("fabrica")
+	for x in ["vertedero", "cisterna", "crater"]:
+		m.vinetas_vistas.append("zona_" + x)
+	for l in ["gasolinera", "granja", "pueblo"]:
+		m.vinetas_vistas.append("lugar_" + l)
+	var farola := _farola_cerca(j.global_position)
+	match situacion:
+		"calle_noche", "atardecer", "dia", "noche_niebla":
+			j.global_position = farola.global_position + Vector3(1.6, -farola.global_position.y, 1.2)
+			j.mirando = PI * 0.75
+			m.zoom = 0.85
+		"linterna_fp":
+			j.global_position = farola.global_position + Vector3(6.0, -farola.global_position.y, 1.5)
+			j.mirando = PI / 2.0  # mirando hacia el oeste, por la calle
+			j.modelo.rotation.y = j.mirando
+			m.lleva_linterna = true
+			m.cambiar_vista()
+		"coche_faros":
+			var coche := _coche_que_arranca(j.global_position)
+			if coche:
+				m.subir_al_coche(coche)
+		"casa_lampara":
+			var luz := _luz_de_casa(j.global_position)
+			if luz:
+				var dentro: Vector2i = luz.casillas.keys()[0]
+				j.global_position = Vector3(dentro.x + 0.5, 0, dentro.y + 0.5)
+				var hacia: Vector3 = luz.pos_lampara - j.global_position
+				j.mirando = atan2(-hacia.x, -hacia.z)
+				j.modelo.rotation.y = j.mirando
+				if not luz.encendida:
+					luz.alternar()
+				m.cambiar_vista()
+		"campo_luna":
+			j.global_position += Vector3(0, 0, -70)
+			m.zoom = 1.0
+			if m.mundo_grande:
+				m.mundo_grande.crear_todo_ya()
+
+
+func _cada_fotograma() -> void:
+	var m = mundo
+	m.hud.visible = false
+	if m.get("tutorial") and m.tutorial:
+		m.tutorial.visible = false
+	for x in get_nodes_in_group("enemigos"):
+		x.queue_free()
+
+
+func _farola_cerca(desde: Vector3) -> Node3D:
+	var mejor: Node3D = null
+	for f in get_nodes_in_group("farolas"):
+		if mejor == null or f.global_position.distance_to(desde) < mejor.global_position.distance_to(desde):
+			mejor = f
+	return mejor
+
+
+func _coche_que_arranca(desde: Vector3) -> Node3D:
+	var mejor: Node3D = null
+	for c in get_nodes_in_group("vehiculos"):
+		if c.has_method("puede_arrancar") and c.puede_arrancar():
+			if mejor == null or c.global_position.distance_to(desde) < mejor.global_position.distance_to(desde):
+				mejor = c
+	return mejor
+
+
+func _luz_de_casa(desde: Vector3) -> Node3D:
+	var mejor: Node3D = null
+	for l in get_nodes_in_group("luces"):
+		if l.get("casillas") == null or l.casillas.size() < 4:
+			continue
+		if mejor == null or l.global_position.distance_to(desde) < mejor.global_position.distance_to(desde):
+			mejor = l
+	return mejor

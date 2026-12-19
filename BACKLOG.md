@@ -115,6 +115,10 @@ Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobreviv
 - [ ] P3-59 Online fase 2: supervivientes, grupos rivales, refugios, búnker, vehículos, almacén y huerto compartidos
 - [x] P3-60 Conducir en primera persona: el parabrisas no dejaba ver fuera (pedido por Conie)
 - [x] P3-61 Al girar el volante la cámara no debe girar (pedido por Conie)
+- [x] P3-62 Cámara de arriba más natural, fase 1: muelle, zona muerta, mirar adelante, temblor con golpes, alejar al correr; interruptores en el menú de depuración (pedido por Pablo)
+- [x] P3-63 Cámara fase 2: ocultar con estilo lo que tapa al jugador (círculo transparente con tramado en árboles, tejados que se desvanecen, silueta de Guido a través de lo que lo tapa)
+- [x] P3-64 Cámara fase 3: contexto (acercar dentro de casa, encuadrar a los infectados en combate, viaje suave al pulsar V)
+- [ ] P3-65 Cámara: círculo transparente también en paredes, coches y edificios grandes (hoy solo árboles, arbustos y rocas) y transición al entrar/salir del búnker
 - [x] P3-39 Vídeo promo en inglés y con imágenes nuevas (sin la viñeta de cómic) (pedido por Conie)
 - [x] P3-37 Un pueblo en el campo con varias casas en las que se pueda entrar (como el barrio, pero lejos)
 

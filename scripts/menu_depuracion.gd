@@ -75,6 +75,24 @@ func _rehacer() -> void:
 	opciones = [
 		["Infinite materials and all items: " + ("YES" if mundo.mochila.infinito else "no"), _alternar_infinito],
 		["Immortal (no damage, hunger, thirst or tiredness): " + ("YES" if inmortal else "no"), _alternar_inmortal],
+		["New camera (spring, look ahead, shake): " + _si(mundo.camara_arriba.nueva), func(): _alternar_camara("nueva", "New camera")],
+	]
+	if mundo.camara_arriba.nueva:
+		opciones += [
+			["    · Dead zone (small steps don't move it): " + _si(mundo.camara_arriba.con_zona_muerta), func(): _alternar_camara("con_zona_muerta", "Dead zone")],
+			["    · Look ahead (see where you're going): " + _si(mundo.camara_arriba.con_adelanto), func(): _alternar_camara("con_adelanto", "Look ahead")],
+			["    · Spring (smooth start and stop): " + _si(mundo.camara_arriba.con_muelle), func(): _alternar_camara("con_muelle", "Spring")],
+			["    · Shake on hits and shots: " + _si(mundo.camara_arriba.con_temblor), func(): _alternar_camara("con_temblor", "Shake")],
+			["    · Test the shake (big hit)", func(): _probar_temblor()],
+			["    · Pull back when running, smooth zoom: " + _si(mundo.camara_arriba.con_alejar), func(): _alternar_camara("con_alejar", "Pull back when running")],
+			["    · See-through circle on trees in the way: " + _si(mundo.camara_arriba.con_corte), func(): _alternar_camara("con_corte", "See-through circle")],
+			["    · Roofs fade out: " + _si(mundo.camara_arriba.con_fundido), func(): _alternar_camara("con_fundido", "Roofs fade out")],
+			["    · Guido's silhouette through walls: " + _si(mundo.camara_arriba.con_silueta), func(): _alternar_camara("con_silueta", "Silhouette")],
+			["    · Move closer indoors: " + _si(mundo.camara_arriba.con_casa), func(): _alternar_camara("con_casa", "Move closer indoors")],
+			["    · Frame infected that attack you: " + _si(mundo.camara_arriba.con_combate), func(): _alternar_camara("con_combate", "Combat framing")],
+			["    · Smooth move when pressing V: " + _si(mundo.camara_arriba.con_transicion), func(): _alternar_camara("con_transicion", "Smooth move on V")],
+		]
+	opciones += [
 		["Skip 3 hours", func(): mundo.reloj.minutos += 180.0; _aviso("It's now " + mundo.reloj.texto())],
 		["Go to: your house (the neighbourhood)", func(): teletransportar(mundo.refugio, "your house")],
 		["Start the acid rain", func(): mundo.clima.cambiar_a("acida"); _aviso("Acid rain is coming (it takes a while to arrive)")],
@@ -106,6 +124,7 @@ func _rehacer() -> void:
 		var c: String = clave
 		var sangria := "" if c == "general" else "      "
 		opciones.append([sangria + "Performance · " + Ajustes.NOMBRES_AHORRO[c] + ": " + ("ON" if Ajustes.ahorro[c] else "off"), func(): _alternar_ahorro(c)])
+	seleccion = clampi(seleccion, 0, opciones.size() - 1)  # la lista cambia de largo con la cámara
 	for h in lista.get_children():
 		lista.remove_child(h)
 		h.queue_free()
@@ -187,6 +206,22 @@ func _alternar_ahorro(cual: String) -> void:
 		Ajustes.mostrar_fps = true  # para ver la diferencia
 		Ajustes.aplicar()
 	_aviso(Ajustes.NOMBRES_AHORRO[cual] + ": " + ("on" if Ajustes.ahorro[cual] else "off") + "  (F3: FPS counter)")
+
+
+func _si(valor: bool) -> String:
+	return "YES" if valor else "no"
+
+
+## Enciende o apaga una mejora de la cámara (ver scripts/3d/camara_3d.gd).
+func _alternar_camara(propiedad: String, nombre: String) -> void:
+	var c = mundo.camara_arriba
+	c.set(propiedad, not c.get(propiedad))
+	_aviso(nombre + ": " + ("on" if c.get(propiedad) else "off"))
+
+
+func _probar_temblor() -> void:
+	alternar()  # se cierra el menú para verlo
+	mundo.camara_arriba.sacudir(0.7)
 
 
 func _alternar_inmortal() -> void:

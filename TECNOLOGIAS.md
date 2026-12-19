@@ -26,3 +26,4 @@ Basado en `stack-para-compartir.md`. Sirve para no investigar dos veces lo mismo
 - **Poly Haven / ambientCG / Freesound / itch.io (KayKit)**: el entorno de Claude no puede descargar de esas webs. Se pueden permitir en Ajustes → Capacidades de Claude si se quieren usar.
 - **Phantom Camera**: la cámara actual (sigue al jugador, zoom, se aleja al conducir) es sencilla y basta.
 - **Animación por textura (VAT)**: solo hace falta con cientos de enemigos a la vez.
+- **Spatial Gardener** (plugin de dreadpon, MIT, revisado el 19/12/2026): pinta plantas a mano en el editor. No encaja: nuestro mundo se genera solo por parcelas y ya usa `MultiMeshInstance3D`. Además está parado desde marzo de 2025 (Godot 4.4) y tiene fallos abiertos desde Godot 4.5 (datos que se corrompen al recargar). Solo volver a mirarlo si hacemos zonas decoradas a mano, y probarlo antes en una copia aparte.
