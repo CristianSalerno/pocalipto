@@ -63,6 +63,7 @@ func _guardar() -> void:
 	DirAccess.make_dir_recursive_absolute(salida.get_base_dir())
 	imagen.save_png(salida)
 	print("captura guardada: ", salida)
+	print("ratón atrapado: ", Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
 	var m = current_scene
 	if m and m.get("camara") and m.get("jugador"):
 		print("captura guardada (distancia de cámara: %.1f m)" % m.camara.global_position.distance_to(m.jugador.global_position))
@@ -112,7 +113,7 @@ func _preparar() -> void:
 			j.mirando = PI / 2.0  # mirando hacia el oeste, por la calle
 			j.modelo.rotation.y = j.mirando
 			m.lleva_linterna = true
-			m.cambiar_vista()
+			_primera_persona_sin_raton(m)
 		"coche_faros":
 			var coche := _coche_que_arranca(j.global_position)
 			if coche:
@@ -127,7 +128,7 @@ func _preparar() -> void:
 				j.modelo.rotation.y = j.mirando
 				if not luz.encendida:
 					luz.alternar()
-				m.cambiar_vista()
+				_primera_persona_sin_raton(m)
 		"campo_luna":
 			j.global_position += Vector3(0, 0, -70)
 			m.zoom = 1.0
@@ -183,3 +184,14 @@ func _cerca(lista: Array, desde: Vector3) -> Node3D:
 		if mejor == null or x.global_position.distance_to(desde) < mejor.global_position.distance_to(desde):
 			mejor = x
 	return mejor
+
+
+## Primera persona SIN atrapar el ratón (Pablo usa la compu mientras corren las capturas):
+## se apaga el nodo que lo atrapa (scripts/raton_fp.gd) antes de cambiar de vista.
+func _primera_persona_sin_raton(m) -> void:
+	if m.raton_fp:
+		m.raton_fp.set_process(false)
+		m.raton_fp.set_process_input(false)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	m.cambiar_vista()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
