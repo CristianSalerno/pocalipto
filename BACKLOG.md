@@ -123,6 +123,7 @@ Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobreviv
 - [x] P3-37 Un pueblo en el campo con varias casas en las que se pueda entrar (como el barrio, pero lejos)
 - [x] P3-66 Física nueva (rama experimento/fisicas): coche con agarre, derrapes, peso y choques que rebotan; bici que se inclina; jugador con inercia; barriles y neumáticos que se empujan; temblor de cámara, chispas, marcas de frenada y sonidos. Se compara con la vieja con U y mejora por mejora en el menú de desarrollo (F9) (pedido por Pablo)
 - [x] P3-67 Física nueva, segunda vuelta (rama experimento/fisicas): sin vibración a 120 Hz, sonidos reales CC0 (bici, choques por material, derrapes, puertas, pasos), subir y bajar con animación, frenar antes de bajar y tirarse en marcha rodando (pedido por Pablo)
+- [x] P3-68 Luces de terror (rama experimento/luces-terror): luces encendidas que se apagan un instante, alguna muy rota con chispazos, colores más cálidos, lámparas en los porches y cuartos que ya empiezan con la luz encendida, haces en la bruma, la luna reflejada en charcos y luces que fallan con infectados cerca. Interruptores en F2 (pedido por Pablo)
 
 ## Fase 3B · Otros supervivientes y territorio (pedido por Conie)
 - [x] PS-01 Supervivientes por el mapa (personas vivas, no infectados) que deambulan y buscan comida

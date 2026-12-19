@@ -1,0 +1,354 @@
+extends Node
+## LUCES DE TERROR (pedido de Pablo, 19/12/2026): ambiente de película de miedo, tipo Silent Hill.
+##   - Fallos: cada luz tiene su "salud". Todas están encendidas y algunas se apagan un instante
+##     de vez en cuando (unas pocas veces, otras a menudo y a rachas). Alguna suelta está
+##     MUY ROTA: no alumbra, solo suelta un chispazo de vez en cuando.
+##   - Cálidas: farolas de sodio más anaranjadas, bombillas de casa más amarillas.
+##   - Más luces: lámparas en la puerta de fuera de muchas casas, y al empezar algunas
+##     habitaciones ya tienen la luz encendida (como si alguien se hubiera ido corriendo).
+##   - Con volumen: los conos de luz se ven más en la bruma, también dentro de las casas.
+##   - Luna en los charcos: charcos en la calle que reflejan la luna (y las farolas).
+##   - Tensión: con infectados cerca, las luces de alrededor empiezan a fallar todas.
+## Todo se prende y se apaga desde el menú F2 (un interruptor general y uno por mejora).
+## Con todo apagado, las luces se ven como antes.
+
+const Atrezo = preload("res://scripts/3d/atrezo.gd")
+const EstiloLuces = preload("res://scripts/3d/estilo_luces.gd")
+
+enum { SANA, TIEMBLA, MUERE, ROTA }
+
+# Colores cálidos
+const COLOR_FAROLA := Color(1.0, 0.56, 0.24)  # sodio, naranja
+const COLOR_CASA := Color(1.0, 0.66, 0.36)  # bombilla vieja de filamento
+const COLOR_PORCHE := Color(1.0, 0.6, 0.3)
+# Cuánto se ve cada luz en la bruma (con volumen)
+const BRUMA_FAROLA := 4.5
+const BRUMA_CASA := 2.6
+const BRUMA_PORCHE := 3.2
+const ENERGIA_PORCHE := 2.2
+const ENERGIA_CASA := 1.5  # (la de luz_habitacion.gd)
+const EMISION_CASA := 4.0
+const DISTANCIA_TENSION := 22.0  # hasta dónde llegan los fallos por tener infectados cerca
+
+# Interruptores (menú F2)
+var nueva := true
+var con_fallos := true
+var con_calidas := true
+var con_mas_luces := true
+var con_volumen := true
+var con_charcos := true
+var con_tension := true
+
+var mundo: Node3D
+var porches: Array[OmniLight3D] = []
+var charcos: Node3D
+var mat_charco: ShaderMaterial
+var tension := 0.0  # 0 = tranquilo, 1 = un infectado encima
+var _espera_tension := 0.0
+
+
+## Se llama después de crear el mapa y las luces de las habitaciones.
+func preparar(p_mundo: Node3D) -> void:
+	mundo = p_mundo
+	_crear_porches()
+	_crear_charcos()
+	# Habitaciones con la luz ya encendida al empezar (no al cargar una partida: ahí manda lo guardado)
+	if not Ajustes.cargar_partida:
+		var vistas := {}
+		for luz in mundo.luz_de_casilla.values():
+			if vistas.has(luz):
+				continue
+			vistas[luz] = true
+			if _azar(float(luz.clave.x), float(luz.clave.y) + 0.5) < 0.4:
+				luz.encendida_al_empezar = true
+				if activa("mas_luces"):
+					luz.encendida = true
+					luz._aplicar()
+	aplicar.call_deferred()  # al final: el ambiente (entorno) se crea después de las luces
+
+
+func activa(cual: String) -> bool:
+	return nueva and get("con_" + cual)
+
+
+## Vuelve a poner colores, bruma y visibilidad según los interruptores (al cambiar uno en F2).
+func aplicar() -> void:
+	for f in get_tree().get_nodes_in_group("farolas"):
+		EstiloLuces.farola(f)
+		if activa("calidas"):
+			f.light_color = COLOR_FAROLA
+			var b: StandardMaterial3D = f.get_meta("bombilla")
+			b.emission = COLOR_FAROLA.lightened(0.15)
+		if activa("volumen"):
+			f.light_volumetric_fog_energy = BRUMA_FAROLA
+			f.spot_angle = 56.0  # cono algo más ancho: se ve más la campana de luz en la niebla
+	for luz in mundo.luz_de_casilla.values():
+		luz.luz.light_color = COLOR_CASA if activa("calidas") else luz.COLOR_LUZ
+		luz.bombilla.emission = luz.luz.light_color
+		luz.luz.light_volumetric_fog_energy = BRUMA_CASA if activa("volumen") else 1.0
+		luz.rota = activa("fallos") and _tipo(luz.clave.x * 1.37, luz.clave.y * 0.71, 0.12, 0.25, 0.3) == ROTA
+		luz.brillo(1.0)
+		# Encender o apagar las que esta mejora encendió al empezar (si nadie las tocó)
+		if luz.encendida_al_empezar and not luz.tocada:
+			luz.encendida = activa("mas_luces")
+			luz._aplicar()
+	for p in porches:
+		p.get_parent().visible = activa("mas_luces")
+		p.light_color = COLOR_PORCHE if activa("calidas") else Color(1.0, 0.82, 0.6)
+		p.light_volumetric_fog_energy = BRUMA_PORCHE if activa("volumen") else 1.0
+	if charcos:
+		charcos.visible = activa("charcos")
+	# Reflejos de pantalla: los charcos (lo único muy liso) reflejan lo que tienen alrededor
+	if mundo.entorno == null:
+		return
+	mundo.entorno.ssr_enabled = activa("charcos") and Ajustes.calidad_alta
+	mundo.entorno.ssr_max_steps = 48
+	mundo.entorno.ssr_fade_in = 0.1
+	mundo.entorno.ssr_fade_out = 2.0
+
+
+## Cuánto se deja de bruma con volumen dentro de casa con volumen (en mundo_3d.gd): con la mejora de
+## volumen queda más, para que se vea el halo de la bombilla en el cuarto.
+func bruma_dentro() -> float:
+	return 0.6 if activa("volumen") else 0.35
+
+
+## Brillo de una farola (0 apagada, 1 normal). Si la mejora está apagada, el parpadeo de antes.
+func factor_farola(farola: Node3D, t: float) -> float:
+	var p := farola.global_position
+	var tipo := _tipo(p.x, p.z, 0.1, 0.25, 0.3)
+	return _factor(tipo, _semilla(p.x, p.z), t, _tension_en(p))
+
+
+func _process(delta: float) -> void:
+	if mundo == null or mundo.reloj == null:
+		return
+	var dia: float = mundo.reloj.luz_del_dia()
+	var t := Time.get_ticks_msec() / 1000.0
+	_actualizar_tension(delta)
+	# Lámparas de las habitaciones
+	for luz in mundo.luz_de_casilla.values():
+		if not luz.encendida:
+			continue
+		var f := 1.0
+		if activa("fallos") or luz.rota:
+			var k: Vector2i = luz.clave
+			var tipo := ROTA if luz.rota else _tipo(k.x * 1.37, k.y * 0.71, 0.12, 0.25, 0.3)
+			f = _factor(tipo, _semilla(float(k.x), float(k.y)), t, _tension_en(luz.pos_lampara))
+		luz.brillo(f)
+	# Lámparas de los porches: solo de noche
+	if activa("mas_luces"):
+		for p in porches:
+			var visible_ahora := dia < 0.97
+			p.visible = visible_ahora
+			if not visible_ahora:
+				continue
+			var pos := p.global_position
+			var f := (1.0 - dia)
+			if activa("fallos"):
+				f *= _factor(_tipo(pos.x, pos.z, 0.12, 0.25, 0.3), _semilla(pos.x, pos.z), t, _tension_en(pos))
+			p.light_energy = ENERGIA_PORCHE * f
+			var b: StandardMaterial3D = p.get_meta("bombilla")
+			b.emission_energy_multiplier = 5.0 * f
+	# Charcos: la luna en el agua
+	if charcos and charcos.visible:
+		_actualizar_charcos(dia)
+
+
+# ---------------------------------------------------------------- fallos de las luces
+
+## Qué le pasa a cada luz: lo decide su sitio (siempre igual para la misma luz).
+## rotas, mueren y tiemblan son las partes (de 0 a 1) de cada tipo; el resto van bien.
+func _tipo(x: float, z: float, rotas: float, mueren: float, tiemblan: float) -> int:
+	var a := _azar(x * 0.913, z * 1.171)
+	if a < rotas:
+		return ROTA
+	if a < rotas + mueren:
+		return MUERE
+	if a < rotas + mueren + tiemblan:
+		return TIEMBLA
+	return SANA
+
+
+func _semilla(x: float, z: float) -> float:
+	return _azar(x * 3.1, z * 2.3) * 100.0
+
+
+## Número "al azar" entre 0 y 1, pero siempre el mismo para los mismos a y b.
+static func _azar(a: float, b: float) -> float:
+	return fposmod(sin(a * 12.9898 + b * 78.233) * 43758.5453, 1.0)
+
+
+## Brillo de una luz en este momento según su tipo (0 = apagada, 1 = normal, algo más = chispazo).
+## Como pidió Pablo: las luces están ENCENDIDAS y de vez en cuando se apagan un instante
+## (unas décimas de segundo), no al revés. Solo las rotas pasan casi todo el rato apagadas.
+func _factor(tipo: int, semilla: float, t: float, tension_aqui: float) -> float:
+	if not activa("fallos"):
+		return 1.0
+	var fase := semilla * 0.37
+	var f := 1.0 - 0.02 * sin(t * 31.0 + fase)  # el zumbido de la corriente
+	var tramo := floorf(t / 0.07)  # trozos de 70 milisegundos: lo que dura un apagón corto
+	match tipo:
+		TIEMBLA:
+			# Un apagón cortito cada 5-6 segundos
+			if _azar(tramo, semilla) < 0.013:
+				f = 0.0
+		MUERE:
+			# Un apagón cortito cada 1-2 s, y a ratos (medio segundo) una racha de varios seguidos
+			var racha := _azar(floorf(t / 0.5), semilla + 2.0) < 0.12
+			if _azar(tramo, semilla) < (0.45 if racha else 0.04):
+				f = 0.0 if _azar(tramo, semilla + 5.0) < 0.7 else 0.35
+		ROTA:
+			# Muy rota: apagada. Cada 9-17 s suelta un chispazo (dos o tres destellos muy cortos)
+			var periodo := 9.0 + fmod(semilla * 0.7, 8.0)
+			var c := fposmod(t + fase * 10.0, periodo)
+			f = 0.0
+			if c < 0.35 and _azar(floorf(t * 30.0), semilla) < 0.35:
+				f = 1.3
+	# Tensión: con un infectado cerca, hasta las luces buenas se apagan a cada momento
+	if tension_aqui > 0.01 and tipo != ROTA:
+		var corto := floorf(t / 0.06)
+		if _azar(corto, semilla + 3.1) < tension_aqui * 0.35:
+			f = 0.0
+	return f
+
+
+## Tensión en un sitio: la del jugador, menos cuanto más lejos esté la luz de él.
+func _tension_en(pos: Vector3) -> float:
+	if not activa("tension") or tension <= 0.0:
+		return 0.0
+	var d := pos.distance_to(mundo.jugador.global_position)
+	return tension * clampf(1.0 - d / DISTANCIA_TENSION, 0.0, 1.0)
+
+
+## Mira cada poco lo cerca que está el infectado más cercano.
+func _actualizar_tension(delta: float) -> void:
+	_espera_tension -= delta
+	if _espera_tension > 0.0:
+		return
+	_espera_tension = 0.2
+	var cerca := 999.0
+	var yo: Vector3 = mundo.jugador.global_position
+	for e in get_tree().get_nodes_in_group("enemigos"):
+		cerca = minf(cerca, (e as Node3D).global_position.distance_to(yo))
+	# 4 m o menos: tensión máxima; a 18 m o más: nada
+	var objetivo := clampf(1.0 - (cerca - 4.0) / 14.0, 0.0, 1.0)
+	tension = lerpf(tension, objetivo, 0.35)
+
+
+# ---------------------------------------------------------------- más luces: lámparas de porche
+
+## Una lámpara encima de la puerta de fuera de algunas casas (no de todas).
+func _crear_porches() -> void:
+	var direcciones := [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0)]
+	for y in mundo.MAPA.size():
+		var fila: String = mundo.MAPA[y]
+		for x in fila.length():
+			if fila[x] != "D":
+				continue
+			for d in direcciones:
+				var fuera: String = mundo._letra(x + d.x, y + d.y)
+				var dentro: String = mundo._letra(x - d.x, y - d.y)
+				if fuera in mundo.INTERIOR or fuera == "#" or not (dentro in mundo.INTERIOR):
+					continue
+				if _azar(x * 2.17, y * 3.31) < 0.62:  # 6 de cada 10 puertas de fuera
+					_crear_porche(Vector3(x + 0.5, 0, y + 0.5), Vector3(d.x, 0, d.y))
+				break
+
+
+func _crear_porche(centro_puerta: Vector3, fuera: Vector3) -> void:
+	var r := Node3D.new()
+	mundo.add_child(r)
+	r.position = centro_puerta + fuera * (mundo.GROSOR_PARED / 2.0)
+	r.rotation.y = atan2(fuera.x, fuera.z)  # +Z de la lámpara mira hacia fuera
+	var metal := Atrezo.color(Color(0.14, 0.13, 0.12), 0.6, 0.5)
+	Atrezo.caja(r, Vector3(0.12, 0.18, 0.03), Vector3(0, 2.68, 0.015), metal)  # placa en la pared
+	Atrezo.caja(r, Vector3(0.03, 0.03, 0.14), Vector3(0, 2.72, 0.08), metal)  # brazo
+	Atrezo.cilindro(r, 0.07, 0.05, 0.05, Vector3(0, 2.74, 0.15), metal)  # sombrerete
+	var bombilla := StandardMaterial3D.new()
+	bombilla.albedo_color = Color(0.9, 0.85, 0.7)
+	bombilla.emission_enabled = true
+	bombilla.emission = COLOR_PORCHE
+	Atrezo.esfera(r, 0.045, Vector3(0, 2.67, 0.15), bombilla)
+	var luz := OmniLight3D.new()
+	luz.position = Vector3(0, 2.6, 0.22)
+	luz.light_color = COLOR_PORCHE
+	luz.light_energy = ENERGIA_PORCHE
+	luz.omni_range = 5.0
+	luz.omni_attenuation = 1.3
+	luz.shadow_enabled = false  # (rendimiento: hay muchas)
+	luz.set_meta("bombilla", bombilla)
+	Atrezo.luz_cercana(luz, 35.0, 0.0)
+	r.add_child(luz)
+	porches.append(luz)
+
+
+# ---------------------------------------------------------------- la luna en los charcos
+
+func _crear_charcos() -> void:
+	mat_charco = ShaderMaterial.new()
+	mat_charco.shader = load("res://scripts/3d/charco_luna.gdshader")
+	var ruido := NoiseTexture2D.new()
+	ruido.seamless = true
+	ruido.width = 256
+	ruido.height = 256
+	var n := FastNoiseLite.new()
+	n.frequency = 0.02
+	ruido.noise = n
+	mat_charco.set_shader_parameter("ruido", ruido)
+	charcos = Node3D.new()
+	charcos.name = "Charcos"
+	mundo.add_child(charcos)
+	var plano := PlaneMesh.new()
+	plano.size = Vector2.ONE
+	for y in mundo.MAPA.size():
+		var fila: String = mundo.MAPA[y]
+		for x in fila.length():
+			var c := fila[x]
+			var prob := 0.0
+			var alto := 0.0
+			match c:
+				"=":
+					prob = 0.09
+					alto = 0.006
+				"_":
+					prob = 0.035
+					alto = 0.064
+				",":
+					prob = 0.05
+					alto = 0.008
+			if prob == 0.0 or _azar(x * 0.77, y * 1.91) >= prob:
+				continue
+			var m := MeshInstance3D.new()
+			m.mesh = plano
+			m.material_override = mat_charco
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var a := _azar(x * 5.3, y * 0.37)
+			var b := _azar(x * 0.11, y * 7.7)
+			var tam := Vector3(lerpf(0.9, 1.9, a), 1.0, lerpf(0.7, 1.4, b))
+			if c == "_":
+				tam *= 0.6
+			m.scale = tam
+			m.rotation.y = a * TAU
+			m.position = Vector3(x + 0.5 + (b - 0.5) * 0.4, alto, y + 0.5 + (a - 0.5) * 0.4)
+			charcos.add_child(m)
+
+
+## Hacia dónde ponemos la luna en el agua. Desde la cámara de arriba la luna de verdad casi nunca
+## se vería reflejada (habría que mirar hacia ella), así que se pone donde el reflejo cae delante
+## de la cámara, un poco movida hacia el lado de la luna: el disco aparece en los charcos que
+## pasan por el centro de la pantalla, como en las películas.
+func _actualizar_charcos(dia: float) -> void:
+	var cam: Camera3D = mundo.camara
+	if cam == null:
+		return
+	var adelante := -cam.global_basis.z
+	var rebote := Vector3(adelante.x, -adelante.y, adelante.z).normalized()  # la mirada rebotada en el agua
+	var real: Vector3 = mundo.luna.global_basis.z  # hacia la luna
+	var lado := Vector3(real.x, 0.0, real.z)
+	var dir := (rebote + lado.normalized() * 0.12 + Vector3(0, 0.1, 0)).normalized() if lado.length() > 0.01 else rebote
+	mat_charco.set_shader_parameter("dir_luna", dir)
+	var nubes := clampf(mundo.clima.valor("luz") * 1.4, 0.0, 1.0)
+	var bajo_tierra: bool = mundo.jugador.suelo_y < -1.0
+	mat_charco.set_shader_parameter("fuerza_luna", 0.0 if bajo_tierra else (1.0 - dia) * lerpf(0.25, 1.0, nubes))
+	mat_charco.set_shader_parameter("lluvia", mundo.clima.valor("lluvia"))
