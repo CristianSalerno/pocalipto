@@ -4,6 +4,26 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 19/12/2026 — P3-73 Iluminación de noche al estilo Silent Hill (rama `experimento/iluminacion-noche`)
+
+Pedido por Pablo: noche más real y de terror, con luces que se vean en la bruma. Se probó una primera versión (más clara, al estilo Freedom Fleet) y Pablo la vio "monton": no se sentía de noche y la linterna hacía una mancha blanca. Esta es la segunda propuesta.
+
+**Qué cambió** (todo en `scripts/3d/estilo_luces.gd`, `scripts/3d/bruma_3d.gd` y los valores `N_…` de `scripts/3d/mundo_3d.gd`)
+- **Noche oscura:** muy poca luz ambiente y niebla casi negra. Cerca de Guido se adivinan las formas, lo lejano termina en negro. Se mantienen los colores algo apagados de noche.
+- **Bruma a parches** (`bruma_3d.gd`): una caja de niebla que va con Guido, pegada al suelo, con manchas espesas y huecos limpios que se mueven despacio con el viento. No brilla sola: solo se ve donde le da una luz (linterna, farolas, faros).
+- **Linterna:** haz estrecho y fuerte con sombras duras y un anillo (como una linterna de verdad). Ilumina lo que apuntas; fuera del haz, oscuridad. Se arregló que en primera persona el cuerpo de Guido le tapaba la luz.
+- **Halo de Guido:** mucho más pequeño y suave, solo para ver dónde pisas.
+- **Farolas:** charco de luz anaranjado con borde marcado y sombras duras; algunas parpadean.
+- **Luna:** azulada, sombras marcadas, casi no ilumina la bruma (así no aparece una pared blanca al fondo).
+- **Menos brillo (glow):** solo las bombillas hacen halo.
+- Vista desde arriba: la niebla se ajusta a la distancia de la cámara para no tapar a Guido.
+
+**Cómo probarlo:** jugar de noche (F2 → "Pasar 3 horas" hasta que oscurezca), encender la linterna con L y pasar a primera persona con V. Las capturas de antes/después están en `_capturas_luz/comparativa_todas.png` (se sacan con `tools/capturas_luz/capturar_todas.sh`; las de antes con `POCALIPTO_LUCES_VIEJAS=1`).
+
+**Dudas para Conie:** ¿te gusta la noche así de cerrada? Si se ve demasiado poco, los números a tocar son `N_AMBIENTE_NOCHE_ENERGIA` y `N_LUNA_ENERGIA` en `mundo_3d.gd`. La bruma a parches solo está con calidad alta.
+
+---
+
 ## 19/12/2026 — P3-72 Climas nuevos, tormentas con rayos, lluvia con luces, todo mojado y brillo (rama `experimento/climas`)
 
 Pablo pidió: "lluvia, tormenta, idealmente con rayos casi siempre, días con niebla y días más tranquilos; clima dinámico; una vidriera para ir cambiando los climas"; mirar lo que logró en Freedom Fleet (cielo, rayos, sonidos). Después, sobre la marcha: "lluvia espesa, que se note con las luces; todo mojado; el personaje medio brilloso; las luces de la bici iluminan las gotas" y "nunca tan oscuro que no se vea nada: un ajuste de brillo en Options y al empezar".

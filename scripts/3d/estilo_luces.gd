@@ -23,8 +23,8 @@ static func farola(l: SpotLight3D) -> void:
 		l.spot_angle = 50.0
 		l.spot_angle_attenuation = 1.4  # charco de luz con el borde marcado: fuera, oscuridad
 		l.light_color = Color(1.0, 0.68, 0.38)  # vapor de sodio, anaranjada
-		l.light_volumetric_fog_energy = 2.2  # se ve el cono de luz en la bruma
-		l.light_size = 0.05
+		l.light_volumetric_fog_energy = 1.4  # se ve el cono de luz donde hay bruma
+		l.light_size = 0.0  # sombras duras
 	else:
 		l.spot_range = 7.0
 		l.spot_angle = 55.0
@@ -65,12 +65,12 @@ static func linterna(l: SpotLight3D) -> void:
 		# Haz estrecho y fuerte: alumbra lo que apuntas y nada más. Fuera del haz, oscuridad.
 		l.spot_angle = 21.0
 		l.spot_range = 22.0
-		l.spot_attenuation = 1.3  # se apaga con la distancia: no llega al horizonte
+		l.spot_attenuation = 1.0  # se apaga con la distancia: no llega al horizonte
 		l.spot_angle_attenuation = 0.9
-		l.light_energy = 11.0
-		l.light_volumetric_fog_energy = 5.0  # el haz se ve en la bruma
+		l.light_energy = 18.0
+		l.light_volumetric_fog_energy = 0.4  # el haz se ve donde hay bruma, sin hacer una bola de brillo
 		l.light_size = 0.0  # sombras duras
-		l.shadow_blur = 0.3
+		l.shadow_blur = 0.15
 		l.shadow_bias = 0.03
 		l.shadow_normal_bias = 0.6
 		l.light_projector = _textura_haz()  # centro caliente y un anillo, como una linterna de verdad
@@ -108,19 +108,19 @@ static func _textura_haz() -> Texture2D:
 ## El halo de luz alrededor del personaje y su luz de relleno. Con luces nuevas es sutil:
 ## un poco de luz a tus pies para que veas dónde pisas, no una lámpara.
 static func halo_jugador(halo: OmniLight3D, relleno: OmniLight3D) -> void:
-	halo.omni_range = 3.2 if nuevas() else 7.0
+	halo.omni_range = 5.5 if nuevas() else 7.0
 	halo.omni_attenuation = 1.8 if nuevas() else 1.2
 	halo.light_volumetric_fog_energy = 0.0 if nuevas() else 1.0  # sin bola de bruma brillante alrededor
-	halo.set_meta("energia", 0.9 if nuevas() else 3.2)
+	halo.set_meta("energia", 1.5 if nuevas() else 3.2)
 	relleno.light_volumetric_fog_energy = 0.0 if nuevas() else 1.0
 	relleno.set_meta("energia", 0.3 if nuevas() else 0.7)
 
 
 ## La luna: con luces nuevas, sombras suaves y no del todo negras, y algo de luz en la niebla.
 static func luna(l: DirectionalLight3D) -> void:
-	l.shadow_opacity = 0.85 if nuevas() else 1.0
-	l.shadow_blur = 1.5 if nuevas() else 1.0
-	l.light_angular_distance = 0.6 if nuevas() else 0.0
+	l.shadow_opacity = 1.0
+	l.shadow_blur = 0.5 if nuevas() else 1.0  # sombras marcadas
+	l.light_angular_distance = 0.2 if nuevas() else 0.0
 	# Casi no alumbra la bruma: si no, toda la niebla brilla y se ve una pared blanca al fondo
 	l.light_volumetric_fog_energy = 0.04 if nuevas() else 1.0
 
@@ -135,7 +135,13 @@ static func entorno(e: Environment) -> void:
 		e.volumetric_fog_anisotropy = 0.45
 		e.volumetric_fog_detail_spread = 1.2  # más detalle cerca de la cámara (haces nítidos)
 		e.volumetric_fog_temporal_reprojection_amount = 0.85
-		e.volumetric_fog_sky_affect = 0.0
+		# Poco brillo alrededor de las luces: solo lo muy fuerte (bombillas) hace halo. La linterna
+		# ilumina lo que toca en vez de hacer una mancha de brillo.
+		e.glow_intensity = 0.3
+		e.glow_hdr_threshold = 1.6
+		e.glow_bloom = 0.0
+		# La bruma también tapa el cielo: así no queda una raya recta en el horizonte
+		e.volumetric_fog_sky_affect = 1.0
 	else:
 		e.volumetric_fog_length = 40.0
 		e.volumetric_fog_ambient_inject = 0.15

@@ -14,6 +14,7 @@ const Generador = preload("res://scripts/3d/generador_mapa.gd")
 const Partida = preload("res://scripts/partida.gd")
 const SuavizadoVisual = preload("res://scripts/3d/suavizado_visual.gd")
 const Mando = preload("res://scripts/mando.gd")
+const Bruma3D = preload("res://scripts/3d/bruma_3d.gd")
 const EstiloLuces = preload("res://scripts/3d/estilo_luces.gd")
 var datos_cargados := {}  # partida guardada que se está cargando (vacío = partida nueva)
 var MAPA: Array = []
@@ -79,22 +80,25 @@ const LUNA := Color(0.5, 0.6, 0.9)
 # niebla del color de la noche que se traga el fondo, una bruma con volumen que solo se ve
 # donde le da una luz, y los colores algo apagados (de noche el ojo casi no ve color).
 const N_AMBIENTE_NOCHE := Color(0.2, 0.25, 0.44)
-const N_AMBIENTE_NOCHE_ENERGIA := 0.11
+const N_AMBIENTE_NOCHE_ENERGIA := 0.2
 const N_FONDO_NOCHE := Color(0.005, 0.007, 0.013)
 const N_NIEBLA_NOCHE := Color(0.005, 0.007, 0.013)  # casi negra: a lo lejos todo termina en oscuridad
 const N_NIEBLA_DENSIDAD_NOCHE := 0.03  # vista desde arriba (antes 0.022; la cámara está lejos)
+const N_DISTANCIA_CAMARA_REF := 16.0  # vista desde arriba: la niebla está pensada para la cámara a esta distancia
 const N_NIEBLA_DENSIDAD_NOCHE_FP := 0.085  # en primera persona: a unos 25 m ya no se ve nada
 const N_LUNA := Color(0.55, 0.66, 1.0)
-const N_LUNA_ENERGIA := 0.13
+const N_LUNA_ENERGIA := 0.28
 const N_SATURACION_NOCHE := 0.65
 # Niebla con volumen: lo que hace que se vean los conos de luz de farolas, faros y linterna
-const N_NIEBLA_VOL_NOCHE := 0.03  # densidad de noche, vista desde arriba
-const N_NIEBLA_VOL_NOCHE_FP := 0.06  # en primera persona, más espesa (Silent Hill)
+const N_NIEBLA_VOL_NOCHE := 0.008  # bruma de fondo, pareja y muy fina (vista desde arriba)
+const N_NIEBLA_VOL_NOCHE_FP := 0.012  # en primera persona
+const N_BRUMA_PARCHES := 0.13  # lo espesa que es la bruma a parches de noche (ver bruma_3d.gd)
 const N_NIEBLA_VOL_DIA := 0.003
 const N_NIEBLA_VOL_COLOR := Color(0.7, 0.72, 0.76)  # gris claro: refleja bien la luz que le llega
 const N_FAROLA_ENERGIA := 8.0  # (antes 5)
 
 var jugador: CharacterBody3D
+var bruma_parches: FogVolume  # bruma a parches que va con Guido (solo luces nuevas, calidad alta)
 var camara: Camera3D
 var camara_arriba := Camara3D.new()  # cómo se mueve la cámara de arriba (ver camara_3d.gd)
 var _transicion := 1.0  # viaje de la cámara al pulsar V: 0 = empieza, 1 = ha llegado
@@ -1721,6 +1725,9 @@ func _crear_ambiente() -> void:
 	entorno.volumetric_fog_density = 0.0
 	entorno.volumetric_fog_gi_inject = 0.0
 	EstiloLuces.entorno(entorno)  # largo, brillo y forma de la niebla según "luces nuevas"
+	if Ajustes.luces_nuevas and Ajustes.calidad_alta:
+		bruma_parches = Bruma3D.new()
+		add_child(bruma_parches)
 	# Un poco más de contraste y un pelín menos de saturación: aspecto más apagado y real
 	entorno.adjustment_enabled = true
 	entorno.adjustment_contrast = 1.06
@@ -3263,6 +3270,8 @@ func _crear_foco() -> void:
 	foco.light_color = Color(1.0, 0.95, 0.85)
 	foco.shadow_enabled = true
 	foco.light_cull_mask = 0xFFFFF & ~CAPA_BRAZOS_FP
+	# Ni la mano, ni la linterna, ni el cuerpo de Guido (capa 2) tapan su propia luz
+	foco.shadow_caster_mask = 0xFFFFF & ~CAPA_BRAZOS_FP & ~(1 << 1)
 	foco.visible = false
 	add_child(foco)
 
@@ -3486,6 +3495,12 @@ func _actualizar_dia_y_noche() -> void:
 	entorno.background_color = (N_FONDO_NOCHE if nuevas else FONDO_NOCHE).lerp(FONDO_DIA, dia)
 	entorno.fog_light_color = niebla_noche.lerp(NIEBLA_DIA, dia).lerp(Color(0.7, 0.45, 0.3), tono * 0.5)
 	entorno.fog_density = lerpf(N_NIEBLA_DENSIDAD_NOCHE if nuevas else 0.022, 0.004, dia)
+	# Vista desde arriba: si la cámara se aleja, la niebla se aclara en proporción, para que la
+	# bruma entre la cámara y Guido no lo tape todo (lo que importa es lo que rodea a Guido)
+	var ajuste_camara := 1.0
+	if nuevas and not primera_persona:
+		ajuste_camara = clampf(N_DISTANCIA_CAMARA_REF / maxf(camara.global_position.distance_to(jugador.global_position), 1.0), 0.25, 1.5)
+		entorno.fog_density *= ajuste_camara
 	if primera_persona:
 		entorno.fog_density = lerpf(N_NIEBLA_DENSIDAD_NOCHE_FP if nuevas else 0.06, 0.022, dia)  # bruma: así no se ve el final del mapa
 	# Clima: más bruma, niebla pegada al suelo, menos sol con nubes o lluvia
@@ -3505,11 +3520,15 @@ func _actualizar_dia_y_noche() -> void:
 	entorno.fog_height_density = clima.valor("bruma_suelo")
 	# Niebla con volumen: casi nada con sol, más de noche y con lluvia o niebla
 	if nuevas:
-		entorno.volumetric_fog_density = (lerpf(N_NIEBLA_VOL_NOCHE_FP if primera_persona else N_NIEBLA_VOL_NOCHE, N_NIEBLA_VOL_DIA, dia) + bruma * 1.2) * lerpf(1.0, 0.35, _dentro_de_casa)
+		entorno.volumetric_fog_density = (lerpf(N_NIEBLA_VOL_NOCHE_FP if primera_persona else N_NIEBLA_VOL_NOCHE * ajuste_camara, N_NIEBLA_VOL_DIA, dia) + bruma * 1.2) * lerpf(1.0, 0.35, _dentro_de_casa)
 		entorno.volumetric_fog_albedo = N_NIEBLA_VOL_COLOR.lerp(NIEBLA_DIA.lightened(0.3), dia)
 	else:
 		entorno.volumetric_fog_density = (0.004 + (1.0 - dia) * 0.012 + bruma * 1.2) * lerpf(1.0, 0.35, _dentro_de_casa)
 		entorno.volumetric_fog_albedo = NIEBLA_NOCHE.lerp(NIEBLA_DIA, dia).lightened(0.3)
+	if bruma_parches:
+		# Más de noche, algo con lluvia o niebla, casi nada de día y dentro de casa
+		var espesor := (N_BRUMA_PARCHES * (1.0 - dia) + bruma * 2.0) * lerpf(1.0, 0.15, _dentro_de_casa)
+		bruma_parches.poner(jugador.global_position, espesor)
 	var gris := Color(0.4, 0.42, 0.45).lerp(Color(0.05, 0.06, 0.08), 1.0 - dia)
 	entorno.fog_light_color = entorno.fog_light_color.lerp(gris, clampf(bruma * 30.0 + (1.0 - luz_clima) * 0.6, 0.0, 0.85))
 	entorno.ambient_light_color = entorno.ambient_light_color.lerp(Color(0.5, 0.53, 0.58) * lerpf(0.3, 1.0, dia), (1.0 - luz_clima) * 0.6)
@@ -3576,6 +3595,8 @@ func _actualizar_dia_y_noche() -> void:
 	if jugador.suelo_y < -1.0:
 		sol.visible = false
 		luna.visible = false
+		if bruma_parches:
+			bruma_parches.visible = false
 		entorno.ambient_light_energy = 0.12
 		entorno.ambient_light_color = Color(0.5, 0.45, 0.4)
 		entorno.background_color = Color(0.02, 0.018, 0.015)
