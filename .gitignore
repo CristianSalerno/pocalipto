@@ -12,3 +12,4 @@ _promo/
 # Capturas del mundo (se regeneran con tools/mundo_vivo/captura.gd); se guarda solo la comparación
 /_capturas_mundo/*.png
 /_capturas_mundo/*.png.import
+!/_capturas_mundo/vitrina_*.png

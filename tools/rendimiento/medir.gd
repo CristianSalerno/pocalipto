@@ -6,7 +6,7 @@ extends SceneTree
 ##   tools/rendimiento/godot_quieto.sh --path . -s res://tools/rendimiento/medir.gd -- SITUACION ESCALA salida.json
 ## o todo de golpe con tools/rendimiento/medir_todo.sh CARPETA
 ##
-## SITUACION: noche (en la calle, al lado de una farola, 23:00), dia (13:00) o campo (13:00, en el campo
+## SITUACION: noche (en la calle, al lado de una farola, 23:00), dia (13:00) campo o bosque (13:00, en el campo
 ##   abierto a unos 300 m del barrio, mirando hacia lomas y árboles: para los lotes de MUNDO_VIVO.md)
 ## ESCALA: tamaño al que se dibuja el 3D respecto a la ventana de prueba (2560×1440 píxeles):
 ##   2.0 = 5120×2880 (lo que pasaba en el monitor 5K a pantalla completa)
@@ -62,7 +62,7 @@ func _initialize() -> void:
 	ajustes.pantalla_completa = false
 	ajustes.calidad_alta = true
 	ajustes.hora_inicio = 23 if situacion == "noche" else 13
-	if situacion == "campo":
+	if situacion in ["campo", "bosque"]:
 		ajustes.mapa_aleatorio = true
 		OS.set_environment("POCALIPTO_SEMILLA", "4242")
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
@@ -117,8 +117,8 @@ func _preparar() -> void:
 		m.vinetas_vistas.append("zona_" + x)
 	for l in ["gasolinera", "granja", "pueblo"]:
 		m.vinetas_vistas.append("lugar_" + l)
-	if situacion == "campo":
-		_ir_al_campo()
+	if situacion in ["campo", "bosque"]:
+		_ir_al_campo(["pradera", "bosque"] if situacion == "campo" else ["bosque"])
 		return
 	var farola := _farola_cerca(j.global_position)
 	if farola:
@@ -128,7 +128,7 @@ func _preparar() -> void:
 
 
 ## Al campo: el primer punto de pradera o bosque a 300 m del barrio (siempre el mismo con el mapa fijo).
-func _ir_al_campo() -> void:
+func _ir_al_campo(biomas: Array) -> void:
 	var mg: Node = mundo.mundo_grande
 	if mg == null:
 		return
@@ -137,7 +137,7 @@ func _ir_al_campo() -> void:
 	var destino: Vector3 = mg.centro + Vector3(300, 0, 0)
 	for a in 36:
 		var p: Vector3 = mg.centro + Vector3(cos(a * TAU / 36.0), 0, sin(a * TAU / 36.0)) * 300.0
-		if mg.bioma(p.x, p.z) in ["pradera", "bosque"] and not mg.en_carretera(p.x, p.z, 10.0):
+		if mg.bioma(p.x, p.z) in biomas and not mg.en_carretera(p.x, p.z, 10.0):
 			destino = p
 			break
 	mundo.depuracion.inmortal = true

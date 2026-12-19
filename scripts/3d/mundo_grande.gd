@@ -16,6 +16,18 @@ extends Node3D
 const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
 const Relieve = preload("res://scripts/3d/relieve.gd")
 const Flora = preload("res://scripts/3d/flora.gd")
+## Árboles y arbustos (lote 3): tipo -> variantes [modelo, alto en metros, cuántas veces sale (peso)].
+## Cerca se dibuja el modelo; lejos (y para la sombra) el árbol simple hecho con formas de antes.
+const ARBOLES := {
+	"pino": [["pine_4", 8.5, 0.45], ["pine_1", 7.5, 0.3], ["pine_5", 7.8, 0.25]],
+	"arbol": [["tree_4", 8.0, 0.35], ["tree_3", 8.5, 0.25], ["birch_tree_1", 6.5, 0.3], ["autumn_tree_1", 6.0, 0.1]],
+	"sauce": [["willow_1", 6.5, 1.0]],
+	"muerto": [["dead_tree_3", 7.0, 0.45], ["birch_tree_dead_1", 6.0, 0.3], ["dead_tree_6", 3.8, 0.25]],
+	"arbusto": [["bush_6", 1.2, 0.55], ["bush_1", 1.4, 0.12], ["bush_with_berries_1", 1.1, 0.33]],
+	"joven": [["pine_4", 2.6, 0.6], ["birch_tree_1", 2.4, 0.4]],
+	"caido": [["wood_log_1", 0.6, 0.6], ["wood_log_with_moss_1", 0.55, 0.4]],
+}
+const CERCA_ARBOLES := 100.0  # hasta aquí (centro de la parcela) se ven los modelos; más lejos, los simples
 ## Plantas bajas (lote 2): nombre -> [modelo, alto en metros, rigidez, hasta dónde se ven]
 const PLANTAS := {
 	"helecho": ["fern_1", 0.85, 1.2, 55.0],
@@ -59,6 +71,7 @@ var _tramos_camino: Array[MeshInstance3D] = []
 var _ruido_bioma := FastNoiseLite.new()
 var _ruido_humedad := FastNoiseLite.new()
 var _ruido_detalle := FastNoiseLite.new()
+var _ruido_claros := FastNoiseLite.new()  # claros del bosque (lote 3)
 var _ultima := Vector2i(999999, 999999)
 var _pendientes: Array[Vector2i] = []
 var _mallas := {}
@@ -87,6 +100,8 @@ func configurar(p_mundo: Node, p_semilla: int, tam_barrio: Vector2i) -> void:
 	_ruido_humedad.frequency = 0.0016
 	_ruido_detalle.seed = semilla + 23
 	_ruido_detalle.frequency = 0.05
+	_ruido_claros.seed = semilla + 31
+	_ruido_claros.frequency = 0.018
 	relieve = Relieve.new()
 	relieve.configurar(self, semilla)
 	MundoVivo.relieve = relieve
@@ -100,6 +115,11 @@ func configurar(p_mundo: Node, p_semilla: int, tam_barrio: Vector2i) -> void:
 	pasto.set_script(load("res://scripts/3d/pasto_vivo.gd"))
 	add_child(pasto)
 	pasto.configurar(self)
+	# Hojas que caen en el bosque (lote 3)
+	var hojas := GPUParticles3D.new()
+	hojas.set_script(load("res://scripts/3d/hojas_caen.gd"))
+	add_child(hojas)
+	hojas.configurar(self)
 
 
 func _materiales() -> void:
@@ -132,7 +152,7 @@ func _materiales() -> void:
 
 ## Al encender o apagar una mejora del mundo (menú F2), el campo se vuelve a crear.
 func _al_cambiar_mejora(clave: String, _valor: bool) -> void:
-	if clave in ["relieve", "suelo", "carreteras", "plantas"]:
+	if clave in ["relieve", "suelo", "carreteras", "plantas", "arboles"]:
 		rehacer()
 
 
@@ -345,7 +365,8 @@ func _cosas_de(c: Vector2i) -> Dictionary:
 	if _cache.size() > 400:
 		_cache.clear()
 	var rnd := _azar_de(c)
-	var cosas := {"pino": [], "arbol": [], "muerto": [], "arbusto": [], "roca": [], "cabana": [], "coche": []}
+	var cosas := {"pino": [], "arbol": [], "muerto": [], "arbusto": [], "roca": [], "cabana": [], "coche": [], "sauce": [], "joven": [], "caido": [], "tocon": []}
+	var nuevos: bool = MundoVivo.on("arboles")
 	var origen := Vector2(c.x * TAM, c.y * TAM)
 	var paso := 3.2
 	var y := 0.0
@@ -357,29 +378,56 @@ func _cosas_de(c: Vector2i) -> Dictionary:
 			x += paso
 			if barrio.grow(6.0).has_point(Vector2(px, pz)) or en_carretera(px, pz, 2.5) or _reservado(px, pz) or _en_camino(px, pz, 2.6):
 				continue
-			if arboles_talados.has("%d,%d" % [roundi(px * 10), roundi(pz * 10)]):
-				continue
 			var b := bioma(px, pz)
 			var tirada := rnd.randf()
+			var giro := float(absi(hash(Vector2i(roundi(px * 10), roundi(pz * 10)))) % 6283) / 1000.0  # sale del sitio: no cambia el azar de lo demás
 			var punto := Vector3(px, 0, pz)
+			if arboles_talados.has("%d,%d" % [roundi(px * 10), roundi(pz * 10)]):
+				if nuevos:
+					cosas["tocon"].append([punto, giro])  # donde talaste queda el tocón
+				continue
+			# Claros del bosque: manchas sin árboles (con algún arbusto y algún tronco caído)
+			var claro := nuevos and b == "bosque" and _ruido_claros.get_noise_2d(px, pz) > 0.3
 			match b:
 				"bosque":
-					if tirada < 0.42:
+					if claro:
+						if tirada < 0.03:
+							cosas["arbusto"].append(punto)
+						elif tirada < 0.04:
+							cosas["caido"].append([punto, giro])
+					elif tirada < 0.42:
 						cosas["pino" if rnd.randf() < 0.65 else "arbol"].append(punto)
 					elif tirada < 0.5:
 						cosas["arbusto"].append(punto)
+					elif nuevos and tirada < 0.54:
+						cosas["joven"].append(punto)
+					elif nuevos and tirada < 0.555:
+						cosas["caido"].append([punto, giro])
+					elif nuevos and tirada < 0.565:
+						cosas["tocon"].append([punto, giro])
+					elif nuevos and tirada < 0.57:
+						cosas["muerto"].append(punto)
 				"pradera":
 					if tirada < 0.025:
-						cosas["arbol"].append(punto)
+						# Cerca de los lagos, sauces
+						cosas["sauce" if nuevos and _ruido_bioma.get_noise_2d(px, pz) < -0.32 else "arbol"].append(punto)
 					elif tirada < 0.07:
 						cosas["arbusto"].append(punto)
 					elif tirada < 0.08:
 						cosas["roca"].append(punto)
+					elif nuevos and tirada < 0.083:
+						cosas["tocon"].append([punto, giro])
+					elif nuevos and tirada < 0.085:
+						cosas["caido"].append([punto, giro])
 				"secarral":
 					if tirada < 0.02:
 						cosas["muerto"].append(punto)
 					elif tirada < 0.04:
 						cosas["roca"].append(punto)
+					elif nuevos and tirada < 0.048:
+						cosas["tocon"].append([punto, giro])
+					elif nuevos and tirada < 0.052:
+						cosas["caido"].append([punto, giro])
 				"campo":
 					pass
 		y += paso
@@ -407,9 +455,11 @@ func _crear_parcela(c: Vector2i) -> Node3D:
 	_crear_carreteras(nodo, origen)
 	var cosas := _cosas_de(c)
 	var rnd := _azar_de(c, 5)
+	if MundoVivo.on("arboles"):
+		_crear_arboles(nodo, c, cosas)
 	for tipo in ["pino", "arbol", "muerto", "arbusto", "roca"]:
 		var lista: Array = cosas[tipo]
-		if lista.is_empty():
+		if lista.is_empty() or (MundoVivo.on("arboles") and tipo != "roca"):
 			continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -436,6 +486,100 @@ func _crear_parcela(c: Vector2i) -> Node3D:
 			var v: Node3D = mundo.crear_coche(coche[0], coche[1], Vector2i(roundi(coche[0].x), roundi(coche[0].z)), true)
 			v.name = clave
 	return nodo
+
+
+## Árboles de una parcela con los modelos nuevos (lote 3). Cada árbol: una variante de su especie
+## (siempre la misma en el mismo sitio), tamaño de 0,8 a 1,3 y giro al azar. Niveles de detalle:
+##   - parcelas a menos de CERCA_ARBOLES: el modelo (sin sombra) + el árbol simple solo para la sombra
+##   - más lejos: el árbol simple de antes (con sombra), que gasta muy poco
+func _crear_arboles(nodo: Node3D, c: Vector2i, cosas: Dictionary) -> void:
+	var rnd := _azar_de(c, 5)
+	var lejos := TAM * (RADIO + 0.5)
+	for tipo in ["pino", "arbol", "sauce", "muerto", "arbusto", "joven", "caido", "tocon"]:
+		var lista: Array = cosas[tipo]
+		if lista.is_empty():
+			continue
+		var por_variante := {}
+		var simples := []
+		for item in lista:
+			var p: Vector3 = item[0] if item is Array else item
+			var giro: float = item[1] if item is Array else rnd.randf_range(0, TAU)
+			var esc := rnd.randf_range(0.8, 1.3)
+			var t := Transform3D(Basis(Vector3.UP, giro).scaled(Vector3.ONE * esc), _en_el_suelo(p) - Vector3(0, 0.06, 0))
+			if tipo in ["pino", "arbol", "muerto", "sauce"]:
+				simples.append(t)
+			if tipo == "tocon":
+				t.origin.y -= 0.1
+				por_variante["tocon"] = por_variante.get("tocon", []) + [t]
+				continue
+			if tipo == "caido":
+				t.origin.y -= 0.1  # el modelo ya está tumbado: un poco hundido en el suelo
+			var v := _variante(tipo, p)
+			por_variante[v] = por_variante.get(v, []) + [t]
+		for v in por_variante:
+			var malla: Mesh
+			if typeof(v) == TYPE_STRING:
+				malla = _malla_tocon()
+			else:
+				var datos: Array = ARBOLES[tipo][v]
+				var rigidez := 6.0 if tipo in ["pino", "arbol", "sauce", "muerto"] else (3.0 if tipo != "caido" else 50.0)
+				malla = Flora.malla(datos[0], datos[1], rigidez, 0.35)
+			var cerca := CERCA_ARBOLES if tipo in ["pino", "arbol", "sauce", "muerto", "arbusto"] else 70.0
+			var mmi := Flora.copias(malla, por_variante[v], false, cerca)
+			mmi.name = "Arbol_%s_%s" % [tipo, str(v)]
+			mmi.visibility_range_end_margin = 10.0
+			nodo.add_child(mmi)
+		if simples.is_empty():
+			continue
+		# Árbol simple: lejos se ve; cerca solo hace la sombra (el modelo no la hace: es caro)
+		var tipo_simple: String = "arbol" if tipo == "sauce" else tipo
+		var sombra := Flora.copias(_mallas[tipo_simple], simples, true, CERCA_ARBOLES)
+		sombra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		sombra.visibility_range_end_margin = 10.0
+		nodo.add_child(sombra)
+		var lejano := Flora.copias(_mallas[tipo_simple], simples, true, lejos)
+		lejano.visibility_range_begin = CERCA_ARBOLES
+		lejano.visibility_range_begin_margin = 10.0
+		lejano.visibility_range_end_margin = 0.0
+		lejano.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+		nodo.add_child(lejano)
+
+
+## Qué variante de su especie es el árbol de este sitio (sale por los pesos de ARBOLES).
+func _variante(tipo: String, p: Vector3) -> int:
+	var lista: Array = ARBOLES[tipo]
+	var r := float(absi(hash(Vector3i(roundi(p.x * 10), roundi(p.z * 10), semilla))) % 10000) / 10000.0
+	for i in lista.size():
+		r -= lista[i][2]
+		if r <= 0.0:
+			return i
+	return lista.size() - 1
+
+
+## Tocón: tronco cortado de 40 cm con la madera clara arriba (lo que queda al talar).
+var _tocon: Mesh
+func _malla_tocon() -> Mesh:
+	if _tocon:
+		return _tocon
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tronco := CylinderMesh.new()
+	tronco.top_radius = 0.24
+	tronco.bottom_radius = 0.32
+	tronco.height = 0.45
+	tronco.radial_segments = 9
+	tronco.cap_top = false
+	_pieza(st, tronco, Transform3D(Basis(), Vector3(0, 0.22, 0)), Color(0.3, 0.23, 0.17), 0.08)
+	var corte := CylinderMesh.new()
+	corte.top_radius = 0.23
+	corte.bottom_radius = 0.23
+	corte.height = 0.02
+	corte.radial_segments = 9
+	_pieza(st, corte, Transform3D(Basis(Vector3.RIGHT, 0.12), Vector3(0, 0.44, 0)), Color(0.72, 0.58, 0.4))
+	st.generate_normals()
+	_tocon = st.commit()
+	_tocon.surface_set_material(0, _material_color())
+	return _tocon
 
 
 ## Plantas bajas de una parcela (lote 2). Cada una sale por una regla según lo que hay en ese
@@ -697,7 +841,7 @@ func _crear_fisica(c: Vector2i) -> Node3D:
 	var cuerpo := StaticBody3D.new()
 	add_child(cuerpo)
 	var cosas := _cosas_de(c)
-	for tipo in ["pino", "arbol", "muerto"]:
+	for tipo in ["pino", "arbol", "muerto", "sauce"]:
 		for p in cosas[tipo]:
 			var forma := CollisionShape3D.new()
 			var cil := CylinderShape3D.new()
@@ -706,6 +850,14 @@ func _crear_fisica(c: Vector2i) -> Node3D:
 			forma.shape = cil
 			forma.position = _en_el_suelo(p) + Vector3(0, 1.5, 0)
 			cuerpo.add_child(forma)
+	# Troncos caídos: se pueden saltar pero no atravesar
+	for caido in cosas["caido"]:
+		var forma := CollisionShape3D.new()
+		var caja := BoxShape3D.new()
+		caja.size = Vector3(1.2, 0.5, 1.2)  # solo el medio (la punta del tronco se puede pisar)
+		forma.shape = caja
+		forma.transform = Transform3D(Basis(Vector3.UP, caido[1]), _en_el_suelo(caido[0]) + Vector3(0, 0.25, 0))
+		cuerpo.add_child(forma)
 	for cabana in cosas["cabana"]:
 		var base := Transform3D(Basis(Vector3.UP, cabana[1]), _en_el_suelo(cabana[0]) - Vector3(0, 0.15, 0))
 		for pared in [[Vector3(5, 2.4, 0.2), Vector3(0, 1.2, -2)], [Vector3(0.2, 2.4, 4), Vector3(-2.5, 1.2, 0)], [Vector3(0.2, 1.3, 4), Vector3(2.5, 0.65, 0)], [Vector3(2.2, 2.4, 0.2), Vector3(-1.4, 1.2, 2)]]:
@@ -734,7 +886,7 @@ func arbol_cerca(p: Vector3, distancia: float) -> Vector3:
 	for dz in range(-1, 2):
 		for dx in range(-1, 2):
 			var cosas := _cosas_de(c + Vector2i(dx, dz))
-			for tipo in ["pino", "arbol", "muerto"]:
+			for tipo in ["pino", "arbol", "muerto", "sauce"]:
 				for q in cosas[tipo]:
 					var d := Vector2(q.x - p.x, q.z - p.z).length()
 					if d < d_mejor:
@@ -791,14 +943,14 @@ func vista_de_arriba(si: bool) -> void:
 	if si == _arriba:
 		return
 	_arriba = si
-	for m in _materiales_arbol:
+	for m in _materiales_arbol + Flora.materiales:
 		m.set_shader_parameter("desvanecer_cerca", si)
 
 
 ## Círculo transparente (ver corte_camara.gd): lo que quede entre la cámara y el
 ## jugador se deshace en puntitos alrededor de él. radio = 0 lo apaga.
 func poner_corte(pos_camara: Vector3, pos_jugador: Vector3, radio: float) -> void:
-	for m in _materiales_arbol:
+	for m in _materiales_arbol + Flora.materiales:
 		m.set_shader_parameter("pos_camara", pos_camara)
 		m.set_shader_parameter("pos_jugador", pos_jugador)
 		m.set_shader_parameter("radio", radio)

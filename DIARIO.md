@@ -4,6 +4,14 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 19/12/2026 — Mundo vivo, lote 3: árboles y arbustos
+
+**Qué cambió:** especies de verdad (modelos de Quaternius, CC0) con variantes: pinos, árboles de hoja, abedules, uno otoñal, sauces junto a los lagos, árboles muertos y partidos, jóvenes, troncos caídos y tocones (también donde talas). Bosque con claros. Las copas se mueven con el viento y en el bosque caen hojas. Cerca se ve el modelo y lejos el árbol simple de antes (que también hace las sombras: es lo barato). Reglas de aparición, cifras y dudas en `_capturas_mundo/lote_3.md`.
+**Herramienta nueva:** `tools/mundo_vivo/vitrina.gd` (pone en fila todo lo nuevo de un lote y saca la foto `_capturas_mundo/vitrina_<lote>.png`); situación "bosque" en `tools/rendimiento/medir.gd`.
+**Cómo probarlo:** F2 → "Go to: the nearest forest"; F2 → "Trees" y "Falling leaves" para comparar con lo de antes. Talar: E junto a un árbol del campo (queda el tocón).
+**Rendimiento:** −3 % en el bosque por este lote.
+**Dudas:** ver `_capturas_mundo/lote_3.md`.
+
 ## 19/12/2026 — Mundo vivo, lotes 1 (cierre) y 2: pasto 3D, plantas y trigo (rama de la sesión de imagen)
 
 Pablo: "sin pasto 3D, sin viento... un plano hecho en 5 minutos". Plan en `MUNDO_VIVO.md`.
