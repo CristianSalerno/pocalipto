@@ -144,3 +144,4 @@ Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobreviv
 - [!] P6-02 Cuenta de Steamworks y página de "Próximamente" (necesita a Conie)
 - [ ] P6-03 Demo jugable para Steam Next Fest
 - [x] P6-04 Rendimiento: resolución de verdad (FHD de fábrica, aunque el monitor sea 5K o Retina), contador de fps (F3) y mejoras para pasar de 60 fps (pedido por Pablo, 19/12)
+- [x] P6-05 Selector de resolución: lista desplegable en Options que enseña el tamaño real del 3D (pedido por Pablo, 19/12)

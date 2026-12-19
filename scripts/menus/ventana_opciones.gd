@@ -16,7 +16,7 @@ const Estilo = preload("res://scripts/menus/estilo_menu.gd")
 var deslizador_volumen: HSlider
 var texto_volumen: Label
 var casilla_pantalla: CheckButton
-var deslizador_resolucion: HSlider
+var lista_resolucion: OptionButton
 var texto_resolucion: Label
 var casilla_fps: CheckButton
 var deslizador_hora: HSlider
@@ -73,13 +73,13 @@ func _ready() -> void:
 	rejilla.add_child(casilla_pantalla)
 	rejilla.add_child(Control.new())
 
-	# Resolución del 3D (de izquierda a derecha: de menos a más; a la derecha del todo, la nativa)
+	# Resolución del 3D: lista desplegable (Intro o clic la abre; izquierda/derecha cambian sin abrirla).
+	# A la derecha se ve a qué tamaño se está dibujando de verdad, en píxeles reales.
 	var nombre_resolucion := Estilo.etiqueta("Resolution", 20)
 	rejilla.add_child(nombre_resolucion)
-	deslizador_resolucion = _deslizador(0, Ajustes.RESOLUCIONES.size() - 1, 1)
-	deslizador_resolucion.value = Ajustes.RESOLUCIONES.size() - 1 - Ajustes.resolucion
-	rejilla.add_child(deslizador_resolucion)
-	texto_resolucion = Estilo.etiqueta("", 20)
+	lista_resolucion = _lista_resolucion()
+	rejilla.add_child(lista_resolucion)
+	texto_resolucion = Estilo.etiqueta("", 16, Estilo.COLOR_TEXTO_APAGADO)
 	rejilla.add_child(texto_resolucion)
 
 	# Contador de fps
@@ -135,11 +135,7 @@ func _ready() -> void:
 	deslizador_volumen.value_changed.connect(_al_cambiar_volumen)
 	casilla_pantalla.toggled.connect(_al_cambiar_pantalla)
 	deslizador_hora.value_changed.connect(_al_cambiar_hora)
-	deslizador_resolucion.value_changed.connect(func(valor: float):
-		Ajustes.resolucion = Ajustes.RESOLUCIONES.size() - 1 - int(valor)
-		Ajustes.aplicar()
-		Ajustes.guardar()
-		_escribir_textos())
+	lista_resolucion.item_selected.connect(_al_elegir_resolucion)
 	casilla_fps.toggled.connect(func(activa: bool):
 		Ajustes.mostrar_fps = activa
 		Ajustes.aplicar()
@@ -161,7 +157,7 @@ func _ready() -> void:
 	# La opción elegida con el teclado se marca con un ▶ y en naranja
 	_marcar_al_elegir(deslizador_volumen, nombre_volumen)
 	_marcar_al_elegir(casilla_pantalla, nombre_pantalla)
-	_marcar_al_elegir(deslizador_resolucion, nombre_resolucion)
+	_marcar_al_elegir(lista_resolucion, nombre_resolucion)
 	_marcar_al_elegir(casilla_fps, nombre_fps)
 	_marcar_al_elegir(deslizador_hora, nombre_hora)
 	_marcar_al_elegir(casilla_calidad, nombre_calidad)
@@ -170,7 +166,7 @@ func _ready() -> void:
 	_escribir_textos()
 	# Orden fijo de arriba a abajo (y vuelta al principio), para que las flechas
 	# no salten nunca a un botón que haya detrás de la ventana
-	var orden: Array[Control] = [deslizador_volumen, casilla_pantalla, deslizador_resolucion, casilla_fps, deslizador_hora,
+	var orden: Array[Control] = [deslizador_volumen, casilla_pantalla, lista_resolucion, casilla_fps, deslizador_hora,
 		casilla_calidad, deslizador_dia, casilla_mapa, boton_volver]
 	for i in orden.size():
 		var actual := orden[i]
@@ -207,6 +203,58 @@ func _casilla(activa: bool) -> CheckButton:
 	return c
 
 
+## Lista desplegable con las resoluciones, con el mismo aspecto que el resto del menú.
+func _lista_resolucion() -> OptionButton:
+	var l := OptionButton.new()
+	for r in Ajustes.RESOLUCIONES:
+		l.add_item(r[0])
+	l.select(Ajustes.resolucion)
+	l.custom_minimum_size = Vector2(260, 0)
+	l.add_theme_font_size_override("font_size", 20)
+	l.add_theme_font_override("font", Estilo.FUENTE_BOTON)
+	for nombre in ["font_color", "font_pressed_color"]:
+		l.add_theme_color_override(nombre, Estilo.COLOR_TEXTO)
+	for nombre in ["font_focus_color", "font_hover_color", "font_hover_pressed_color"]:
+		l.add_theme_color_override(nombre, Color.WHITE)
+	var normal := Estilo.caja(Color(0.12, 0.11, 0.1), Estilo.COLOR_BORDE, 1, 10, 4)
+	l.add_theme_stylebox_override("normal", normal)
+	l.add_theme_stylebox_override("hover", normal)
+	l.add_theme_stylebox_override("pressed", normal)
+	l.add_theme_stylebox_override("focus", Estilo.caja(Color(0, 0, 0, 0), Estilo.COLOR_ACENTO, 2, 4, 2))
+	var menu := l.get_popup()
+	menu.add_theme_font_override("font", Estilo.FUENTE_BOTON)
+	menu.add_theme_font_size_override("font_size", 20)
+	menu.add_theme_color_override("font_color", Estilo.COLOR_TEXTO)
+	menu.add_theme_stylebox_override("panel", Estilo.caja(Estilo.COLOR_PANEL, Estilo.COLOR_BORDE, 2, 8, 6))
+	# Con el menú cerrado, izquierda/derecha (o A/D) cambian de resolución, como en el resto de opciones
+	l.gui_input.connect(func(evento: InputEvent):
+		var paso := 0
+		if evento.is_action_pressed("ui_left"):
+			paso = -1
+		elif evento.is_action_pressed("ui_right"):
+			paso = 1
+		if paso != 0:
+			l.accept_event()
+			var nuevo := clampi(l.selected + paso, 0, l.item_count - 1)
+			if nuevo != l.selected:
+				l.select(nuevo)
+				_al_elegir_resolucion(nuevo))
+	return l
+
+
+## El tamaño real cambia un momento después (al pasar a pantalla completa, por ejemplo): se va actualizando.
+func _process(_delta: float) -> void:
+	var tam := Ajustes.tamano_3d()
+	texto_resolucion.text = "now %d×%d" % [tam.x, tam.y]
+
+
+func _al_elegir_resolucion(indice: int) -> void:
+	Ajustes.resolucion = indice
+	Ajustes.aplicar()
+	Ajustes.guardar()
+	_escribir_textos()
+
+
 func _deslizador(minimo: float, maximo: float, paso: float) -> HSlider:
 	var d := HSlider.new()
 	d.min_value = minimo
@@ -221,7 +269,8 @@ func _deslizador(minimo: float, maximo: float, paso: float) -> HSlider:
 func _escribir_textos() -> void:
 	texto_volumen.text = "%d %%" % int(deslizador_volumen.value)
 	casilla_pantalla.text = "Yes" if casilla_pantalla.button_pressed else "No"
-	texto_resolucion.text = Ajustes.RESOLUCIONES[Ajustes.resolucion][0]
+	var tam := Ajustes.tamano_3d()
+	texto_resolucion.text = "now %d×%d" % [tam.x, tam.y]
 	casilla_fps.text = "Yes" if casilla_fps.button_pressed else "No"
 	var h := int(deslizador_hora.value)
 	var fase := "night"

@@ -4,6 +4,19 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 19/12/2026 — P6-05 Selector de resolución (lista desplegable)
+
+Pedido por Pablo: "quiero una selección de resolución en las settings… fijate que ande y no tome la del Mac".
+
+- **Options → Resolution** ahora es una **lista desplegable**: Native (monitor), 3840×2160 (4K), 2560×1440 (QHD), **1920×1080 (FHD, de fábrica)**, 1600×900, 1366×768 y 1280×720. Se abre con Intro o con un clic; con izquierda/derecha (o A/D) se cambia sin abrirla.
+- A su derecha se ve **"now 1920×1080"**: el tamaño al que se está dibujando el 3D de verdad, en píxeles reales (no los "puntos" del Mac).
+- Se guarda por su altura (así, si un día se añaden más resoluciones, no se descoloca lo guardado).
+- **Comprobado** con `tools/rendimiento/probar_resolucion.gd`, que pasa por todas en ventana y en pantalla completa. En la pantalla del portátil (Retina, 3024×1898 en pantalla completa) con FHD el 3D se dibuja a 1721×1080: 1080 líneas de verdad; es más estrecho porque esa pantalla no es 16:9. En un monitor 16:9 (como el 5K) sale 1920×1080 exacto. Si eliges una más grande que la pantalla (4K en el portátil), se usa la de la pantalla.
+
+**Cómo probarlo:** Options → Resolution, y F3 en la partida para ver fps y tamaño.
+
+---
+
 ## 19/12/2026 — P6-04 Rendimiento: resolución de verdad y 60 fps (rama `rendimiento`)
 
 Pedido por Pablo: "el juego me anda muy mal, posiblemente tome la resolución de mi monitor… así ponga FHD, sea realmente FHD… llegar a 60 fps".

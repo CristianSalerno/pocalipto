@@ -12,16 +12,18 @@ const Mando = preload("res://scripts/mando.gd")
 ## Volumen general, de 0.0 (silencio) a 1.0 (máximo).
 var volumen := 0.8
 var pantalla_completa := false
-## Resolución a la que se dibuja el mundo 3D (índice de RESOLUCIONES). El menú y los textos
+## Resolución a la que se dibuja el mundo 3D (índice de RESOLUCIONES; se guarda por su altura). El menú y los textos
 ## se dibujan siempre a la resolución del monitor (son baratos y así se ven nítidos), pero el 3D,
 ## que es lo caro, se dibuja a esta altura y luego se amplía (con FSR, que lo deja nítido).
 ## Sin esto, en un monitor 5K (o un Mac Retina) el juego dibujaba hasta 7 veces más píxeles que en FHD.
-var resolucion := 2
+var resolucion := 3
 const RESOLUCIONES := [
 	["Native (monitor)", 0],
+	["3840×2160 (4K)", 2160],
 	["2560×1440 (QHD)", 1440],
 	["1920×1080 (FHD)", 1080],
 	["1600×900", 900],
+	["1366×768", 768],
 	["1280×720 (HD)", 720],
 ]
 ## MEJORAS DE RENDIMIENTO (19/12/2026). Se pueden apagar desde el menú de depuración (F2)
@@ -150,6 +152,12 @@ func aplicar() -> void:
 	_ajustar_3d()
 
 
+## Tamaño real (en píxeles de verdad, no los "puntos" del Mac) al que se está dibujando el 3D ahora.
+func tamano_3d() -> Vector2i:
+	var raiz := get_tree().root
+	return Vector2i((Vector2(raiz.size) * raiz.scaling_3d_scale).round())
+
+
 ## Altura en píxeles a la que se dibuja el 3D (0 = la de la ventana).
 func alto_3d() -> int:
 	return RESOLUCIONES[resolucion][1]
@@ -202,8 +210,7 @@ func _crear_contador_fps() -> void:
 
 func _process(_delta: float) -> void:
 	if _texto_fps.visible:
-		var raiz := get_tree().root
-		var tam_3d := Vector2(raiz.size) * raiz.scaling_3d_scale
+		var tam_3d := tamano_3d()
 		_texto_fps.text = "%d fps  ·  3D %d×%d" % [Engine.get_frames_per_second(), tam_3d.x, tam_3d.y]
 
 
@@ -213,7 +220,7 @@ func guardar() -> void:
 	cfg.set_value("pantalla", "pantalla_completa", pantalla_completa)
 	cfg.set_value("partida", "hora_inicio", hora_inicio)
 	cfg.set_value("pantalla", "calidad_alta", calidad_alta)
-	cfg.set_value("pantalla", "resolucion", resolucion)
+	cfg.set_value("pantalla", "alto_3d", alto_3d())
 	cfg.set_value("pantalla", "mostrar_fps", mostrar_fps)
 	cfg.set_value("partida", "duracion_dia", duracion_dia)
 	cfg.set_value("partida", "mapa_aleatorio", mapa_aleatorio)
@@ -229,7 +236,10 @@ func cargar() -> void:
 	pantalla_completa = cfg.get_value("pantalla", "pantalla_completa", pantalla_completa)
 	hora_inicio = clampi(cfg.get_value("partida", "hora_inicio", hora_inicio), 0, 23)
 	calidad_alta = cfg.get_value("pantalla", "calidad_alta", calidad_alta)
-	resolucion = clampi(cfg.get_value("pantalla", "resolucion", resolucion), 0, RESOLUCIONES.size() - 1)
+	var alto_guardado: int = cfg.get_value("pantalla", "alto_3d", alto_3d())
+	for i in RESOLUCIONES.size():
+		if RESOLUCIONES[i][1] == alto_guardado:
+			resolucion = i
 	mostrar_fps = cfg.get_value("pantalla", "mostrar_fps", mostrar_fps)
 	duracion_dia = clampi(cfg.get_value("partida", "duracion_dia", duracion_dia), 0, 2)
 	mapa_aleatorio = cfg.get_value("partida", "mapa_aleatorio", mapa_aleatorio)
