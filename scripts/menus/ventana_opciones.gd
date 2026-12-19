@@ -14,6 +14,8 @@ signal cerrada
 const Estilo = preload("res://scripts/menus/estilo_menu.gd")
 
 var deslizador_volumen: HSlider
+var deslizador_brillo: HSlider
+var texto_brillo: Label
 var texto_volumen: Label
 var casilla_pantalla: CheckButton
 var lista_resolucion: OptionButton
@@ -55,6 +57,15 @@ func _ready() -> void:
 	texto_volumen = Estilo.etiqueta("", 20)
 	texto_volumen.custom_minimum_size.x = 150
 	rejilla.add_child(texto_volumen)
+
+	# Brillo (lo mismo que se calibra al empezar: scripts/menus/ventana_brillo.gd)
+	var nombre_brillo := Estilo.etiqueta("Brightness", 20)
+	rejilla.add_child(nombre_brillo)
+	deslizador_brillo = _deslizador(60, 180, 5)
+	deslizador_brillo.value = roundf(Ajustes.brillo * 100.0)
+	rejilla.add_child(deslizador_brillo)
+	texto_brillo = Estilo.etiqueta("", 20)
+	rejilla.add_child(texto_brillo)
 
 	# Pantalla completa
 	var nombre_pantalla := Estilo.etiqueta("Fullscreen", 20)
@@ -133,6 +144,11 @@ func _ready() -> void:
 	columna.add_child(fila)
 
 	deslizador_volumen.value_changed.connect(_al_cambiar_volumen)
+	deslizador_brillo.value_changed.connect(func(valor: float):
+		Ajustes.brillo = valor / 100.0
+		Ajustes.brillo_calibrado = true
+		Ajustes.guardar()
+		_escribir_textos())
 	casilla_pantalla.toggled.connect(_al_cambiar_pantalla)
 	deslizador_hora.value_changed.connect(_al_cambiar_hora)
 	lista_resolucion.item_selected.connect(_al_elegir_resolucion)
@@ -156,6 +172,7 @@ func _ready() -> void:
 	boton_volver.pressed.connect(cerrar)
 	# La opción elegida con el teclado se marca con un ▶ y en naranja
 	_marcar_al_elegir(deslizador_volumen, nombre_volumen)
+	_marcar_al_elegir(deslizador_brillo, nombre_brillo)
 	_marcar_al_elegir(casilla_pantalla, nombre_pantalla)
 	_marcar_al_elegir(lista_resolucion, nombre_resolucion)
 	_marcar_al_elegir(casilla_fps, nombre_fps)
@@ -166,7 +183,7 @@ func _ready() -> void:
 	_escribir_textos()
 	# Orden fijo de arriba a abajo (y vuelta al principio), para que las flechas
 	# no salten nunca a un botón que haya detrás de la ventana
-	var orden: Array[Control] = [deslizador_volumen, casilla_pantalla, lista_resolucion, casilla_fps, deslizador_hora,
+	var orden: Array[Control] = [deslizador_volumen, deslizador_brillo, casilla_pantalla, lista_resolucion, casilla_fps, deslizador_hora,
 		casilla_calidad, deslizador_dia, casilla_mapa, boton_volver]
 	for i in orden.size():
 		var actual := orden[i]
@@ -268,6 +285,7 @@ func _deslizador(minimo: float, maximo: float, paso: float) -> HSlider:
 
 func _escribir_textos() -> void:
 	texto_volumen.text = "%d %%" % int(deslizador_volumen.value)
+	texto_brillo.text = "%d %%  (night: dark, never black)" % int(deslizador_brillo.value)
 	casilla_pantalla.text = "Yes" if casilla_pantalla.button_pressed else "No"
 	var tam := Ajustes.tamano_3d()
 	texto_resolucion.text = "now %d×%d" % [tam.x, tam.y]

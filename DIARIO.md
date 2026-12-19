@@ -4,6 +4,52 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 19/12/2026 — P3-72 Climas nuevos, tormentas con rayos, lluvia con luces, todo mojado y brillo (rama `experimento/climas`)
+
+Pablo pidió: "lluvia, tormenta, idealmente con rayos casi siempre, días con niebla y días más tranquilos; clima dinámico; una vidriera para ir cambiando los climas"; mirar lo que logró en Freedom Fleet (cielo, rayos, sonidos). Después, sobre la marcha: "lluvia espesa, que se note con las luces; todo mojado; el personaje medio brilloso; las luces de la bici iluminan las gotas" y "nunca tan oscuro que no se vea nada: un ajuste de brillo en Options y al empezar".
+
+**1. Nueve climas que se encadenan como de verdad** (`scripts/clima.gd`)
+- Despejado, nublado, niebla, **niebla espesa**, **llovizna**, lluvia, tormenta, **relámpagos** (rayos sin lluvia, a lo lejos) y lluvia ácida.
+- No se sortean sueltos: siguen un "frente" (tabla `FRENTES`): después de nublado suele llover, la lluvia se pone fuerte y se larga la tormenta, la tormenta despeja. La niebla sale el doble de noche y de madrugada. A la larga: ~40 % tranquilo, ~15 % niebla, ~45 % mojado. Cada clima tiene su viento, sus rayos y su duración.
+- Las tormentas tienen rayos SIEMPRE; la lluvia normal, algún rayo lejano de vez en cuando.
+
+**2. Tormenta de verdad** (`scripts/3d/tormenta_3d.gd` y `scripts/3d/rayo_3d.gd`, ideas y sonidos de Freedom Fleet)
+- Rayos dibujados en el cielo (canal quebrado con ramas, 2 o 3 destellos, la nube que se ilumina por dentro). Casi siempre lejos, a veces a media distancia, a veces encima. Caen más hacia donde mira la cámara. Los lejanos se ven aunque la niebla tape el horizonte.
+- Fogonazo: la pantalla destella, el ambiente se aclara y una luz desde el rayo hace sombras de un instante.
+- Trueno con retraso según la distancia (velocidad del sonido), del lado del rayo: seco de cerca, retumbe a media distancia, rumor lejos.
+- Rayo muy cerca: tiembla la cámara, chispas y una quemadura negra en el suelo que se borra sola.
+- Sonido de lluvia (bajo techo, en el coche: la lluvia golpeando el techo), viento de fondo y ráfagas que aúllan. 13 grabaciones CC0 (ver `assets/audio/clima/CREDITOS_SONIDOS_CLIMA.md`).
+
+**3. Lluvia espesa que brilla con las luces** (en `mundo_3d.gd`)
+- Casi el triple de gotas. Las gotas suman luz: en lo oscuro casi no se ven y donde les da una luz (faro de la bici o del coche, farola, linterna, rayo) brillan, sobre todo a contraluz. El cono del faro se llena de rayas.
+- El viento tuerce la lluvia (mucho en tormenta) y las gotas se dibujan inclinadas.
+- Salpicaduras en el suelo (no dentro de las casas), que solo se notan con luz.
+
+**4. Todo mojado** (`scripts/3d/mojado_3d.gd`)
+- Con lluvia, el suelo, el asfalto, las aceras, ladrillos, tejados, coches y bici se oscurecen y brillan (se mojan en ~25 s de lluvia fuerte, se secan en ~2,5 min). Reflejos en el suelo con calidad alta.
+- Guido y los supervivientes brillan "en algunas partes": cada pieza (ropa, pelo, piel) se moja distinto.
+- Dentro de las casas (yeso, madera, muebles) no se moja.
+
+**5. De noche siempre se ve algo + brillo**
+- "Piso de luz" (`_piso_de_luz` en `mundo_3d.gd`): la luz ambiente y la niebla nunca bajan de un mínimo (gris azulado de luna). Noche cerrada, tormenta, niebla o búnker: poco, con esfuerzo, pero se ve.
+- Brillo (`Ajustes.brillo`, 60 % a 180 %): sube o baja ese mínimo y la exposición. La primera vez que se pulsa New game sale "BRIGHTNESS" (`scripts/menus/ventana_brillo.gd`): tres figuras sobre negro, se ajusta hasta que la de la izquierda apenas se vea. También en Options → Brightness (en el menú de pausa, al instante).
+
+- **Visión mínima** (pedido después): donde la imagen quedaba negra del todo, un retoque de pantalla aclara SOLO lo casi negro (estira las sombras y les da un velo azulado muy leve). Lo que ya se ve no cambia. Sube con el brillo. En `_crear_vision_minima` de `mundo_3d.gd`.
+- **Gotas:** sin luz casi no se ven; solo se encienden bajo una luz (farola, faros, linterna, rayo).
+
+**6. Vitrina del clima (F7)** (`scripts/vitrina_clima.gd`, también desde F2)
+- El juego no se para. Teclas 1-9: cada clima (de golpe o poco a poco). [ ]: una hora menos/más, y botones Dawn, Noon, Dusk, Night, 3 AM. Congelar el tiempo. P: clima quieto. R: rayo al azar, N: rayo encima; botones de rayo cerca/medio/horizonte. H: esconder el panel.
+- Interruptores de cada efecto para comparar: rayos visibles, sombras del rayo, fogonazo, truenos, sonidos, salpicaduras, viento en la lluvia, luces en la lluvia, mojado, reflejos. Volumen de la tormenta.
+
+**Cómo probarlo:** F7 en la partida → 7 (tormenta) → Night → N para un rayo encima. Subirse a la bici de noche con lluvia (F2 → "Bike: put one next to you"). Options → Brightness. Para ver la pantalla de brillo otra vez: borrar `brillo_calibrado` de `user://ajustes.cfg` o moverlo en Options.
+**Capturas:** `_capturas_clima/v2/` (todos los climas) y `_capturas_clima/v3/` (noches con el piso de luz). Se sacan con `tools/clima/capturar_climas.gd` (instrucciones dentro).
+
+**Dudas para Conie / Pablo:**
+- "Rayos casi siempre": lo entendí como "las tormentas siempre con rayos". Si querés que llueva más seguido, se cambian los números de `FRENTES` en `scripts/clima.gd`.
+- El cielo en primera persona sigue siendo un color liso: las nubes de Freedom Fleet (cúmulos, capas, luna) se pueden traer en otra tanda.
+- Charcos de verdad en el suelo (no solo brillo) quedan para otra tanda.
+- El piso de luz de noche está en `PISO_AMBIENTE` (0,2). Si con brillo 100 % todavía se ve muy oscuro, se sube ahí.
+
 ## 19/12/2026 — P3-71 Agua con profundidad: la fuente de la plaza y los lagos
 
 Pablo: "quiero que el agua tenga diferente profundidad, puede ser una fuente de una plaza. Se puede entrar hasta cierta profundidad; la desventaja es que luego vas mojado (puede humedecer el inventario), pero te salva de los zombies: los zombies no pueden entrar". Y: "quiero el agua se vea lo más AAA posible".
