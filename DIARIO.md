@@ -122,6 +122,50 @@ Prueba automática: `godot --headless --path . -s res://tools/pruebas_agua/prueb
 - Los jugadores online (los demás) no se ven hundidos en el agua en tu pantalla; ellos sí lo ven en la suya. Se puede añadir.
 - ¿Qué cosas más deberían estropearse con el agua? Ahora: vendas, botiquín, cemento y pastillas. Las semillas y la comida en lata aguantan.
 - Los sonidos están hechos por síntesis; si se quieren grabaciones reales (Freesound CC0, como los de la física), hay que bajarlas.
+## 19/12/2026 — P3-70 Sigilo y escondites (rama experimento/sigilo)
+
+Pablo: "los zombies no pueden activarse todos a la vez, tienen que ir descubriéndote y sumándose. Si me escondo, tiene que haber mecánicas de escondite: detrás de árboles, detrás de cosas, agachado, ser sigiloso, quedarse quieto un rato en algún lado muy oscuro".
+
+**Cómo funciona ahora** (nuevo `scripts/3d/sigilo.gd`, y `_percibir` y compañía en `scripts/3d/enemigo_3d.gd`):
+- **Te descubren poco a poco.** Cada infectado tiene un medidor de sospecha (0 a 100). Mientras te ve, se llena: más rápido si estás cerca, de frente a él, iluminado y sin nada que te tape. A 30 se para a mirarte con un "?" que se va encendiendo; a 60 se acerca a ver; a 100 pone "!" y te persigue. Si te escondes antes, el medidor baja y se vuelve a pasear.
+- **Cobertura:** mira a tu cabeza, a tu pecho y a tus piernas (tres rayos). Detrás de un tronco, un coche, un muro bajo o la bici, te ve solo en parte y tarda más. Agachado detrás de algo bajo, no te ve.
+- **Luz y oscuridad:** de noche, sin linterna, casi no se te ve. La linterna encendida, una farola o la luz de la habitación te delatan. En el búnker, oscuridad total. La lluvia también ayuda.
+- **Arbustos y quedarse quieto:** dentro de un arbusto se te ve mucho menos (agachado, casi nada). Quieto unos 3 segundos te confundes con lo que hay (agachado, todavía más).
+- **Se van sumando:** el que te descubre gruñe. Los que están a menos de 9 m van a mirar a ese sitio, cada uno con su tiempo de reacción (entre medio segundo y un segundo y medio, más si está lejos). Solo te persiguen si te ven allí, y entonces gruñen ellos también.
+- **Máximo 5 persiguiendo a la vez.** Los demás te acechan a unos 5 m (un "!" naranja y transparente) hasta que queda hueco.
+- **Si los pierdes:** van a donde te vieron por última vez, buscan en tres sitios cercanos y se rinden. Durante un rato quedan desconfiados: si te vuelven a ver, te descubren antes.
+- **Ojo en pantalla** (abajo a la izquierda): cerrado y gris = HIDDEN, medio abierto y amarillo = HALF-HIDDEN, abierto = VISIBLE, rojo = SEEN (alguien te persigue).
+- Un golpe tuyo siempre los pone a perseguirte. La horda nocturna sigue yendo al refugio como antes.
+- Interruptores en F9: "Stealth: …" (sospecha, cobertura, luz, arbustos y quieto, cadena, ojo). Con "Stealth: infected notice you little by little" apagado, ven como antes (de golpe).
+- Los arbustos del barrio quedan en el grupo "arbustos" (`atrezo.gd`); los del campo se leen de `mundo_grande.gd`, sin cambiarlo.
+
+**Medido** (`tools/pruebas_zombis/prueba_sigilo.gd`, sitio despejado, el infectado mirándote):
+
+| Situación | "?" | "!" (te persigue) |
+|---|---|---|
+| Día, de pie y quieto, a 8 m | 0,7 s | 2,1 s |
+| Lo mismo SIN sigilo (como antes) | — | al instante |
+| Día, agachado y quieto, a 6 m | no te ve | no te ve |
+| Día, agachado, a 4 m | 0,9 s | 2,5 s |
+| Día, de pie, a 8 m, de reojo | 1,8 s | 3,3 s |
+| Noche sin linterna, de pie, a 6 m | no te ve | no te ve |
+| Noche con linterna, a 10 m | 0,9 s | 2,4 s |
+| Agachado en un arbusto, a 4 m | no te ve | no te ve |
+| De pie en un arbusto, a 6 m | 0,9 s | 2,9 s |
+
+- **En cadena** (un vigía te ve y hay 8 más de espaldas a 10–16 m): a los 2 s te persigue 1; a los 4,5 s, 3; a los 5,5 s, 5; desde los 6 s, uno más te acecha de lejos y el resto va a mirar.
+- **Perderlo** (de noche y agachado, alejarte 20 m): te persigue 6 s, busca unos 14 s y vuelve a pasear.
+- El juego arranca y corre sin errores, con intro y sin ella.
+- Capturas: `_capturas_fisica/sigilo_arbusto.png` y `sigilo_cadena.png`.
+
+**Cómo probarlo:** de día, acércate a un infectado agachado (Ctrl/C) y mira el ojo de abajo a la izquierda. Métete en un arbusto, o detrás de un tronco o un coche, y quédate quieto. De noche, apaga la linterna (L) y vuelve a probar. Para comparar con lo de antes: F9 → "Stealth: infected notice you little by little" → no. Prueba sin ventana: `godot --headless --path . -s res://tools/pruebas_zombis/prueba_sigilo.gd`.
+
+**Dudas para Pablo/Conie:**
+- ¿5 persiguiendo a la vez está bien? Es `MAXIMO_PERSIGUIENDO` en `sigilo.gd`.
+- De noche sin linterna, de pie a 6 m, no te ven. ¿Te parece demasiado fácil? Se ajusta con `lerpf(0.4, 1.0, luz)` en `sigilo.gd`.
+- El gruñido todavía no tiene sonido (hay que buscar uno con licencia libre, CC0).
+- Dentro de las casas de día no cuenta como "oscuro"; se podría añadir.
+- Faltan escondites "de entrar": armarios, debajo de un coche...
 
 ## 19/12/2026 — P3-69 Infectados: no se amontonan y no andan como robots
 
@@ -139,7 +183,7 @@ Pablo: "se amontonan, y se mueven robóticos en línea recta". (Antes preguntó 
 
 **Cómo probarlo:** camina hacia un grupo de infectados (o espera a la horda de la noche; T acelera el tiempo), déjate perseguir y compáralo apagando los dos interruptores. Captura: `tools/pruebas_fisica/godot_quieto.sh --path . -s res://tools/pruebas_zombis/prueba_grupo.gd -- foto` (sale en `_capturas_fisica/zombis_*.png`).
 
-**Plan para P3-70 (sigilo y escondites), pendiente:** está explicado en el mensaje a Pablo del 19/12. Resumen: un medidor de sospecha por infectado (en vez de verte de golpe), varios rayos al cuerpo para saber si estás medio tapado, una "nota de luz" de dónde estás, zonas de escondite (arbustos, hierba alta), quedarse quieto te esconde más, aviso en cadena entre infectados con gruñidos y un tope de cuántos te persiguen a la vez.
+**Sigilo:** ver la entrada de P3-70, justo encima.
 
 ## 2026-12-19 — Arreglo: la silueta de Guido se veía a través de él mismo
 - **Qué pasaba:** la silueta (para ver a Guido detrás de árboles) se dibujaba también cuando lo que lo tapaba era su propia cabeza, sus brazos o la bici. Parecía que la cámara lo atravesaba.

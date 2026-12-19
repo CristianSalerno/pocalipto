@@ -13,6 +13,7 @@ var foto := false
 func _initialize() -> void:
 	foto = "foto" in OS.get_cmdline_user_args()
 	root.get_node("Ajustes").hora_inicio = 13
+	root.get_node("Ajustes").intro = false  # sin la llegada en bici
 	change_scene_to_file("res://escenas/mundo_3d.tscn")
 	_probar.call_deferred()
 
@@ -29,6 +30,10 @@ func _probar() -> void:
 	mundo.reloj.minutos = 13 * 60.0
 	for e in get_nodes_in_group("enemigos"):
 		e.queue_free()
+	await _esperar(0.5)
+	root.get_node("Fisica").poner("sigilo_sospecha", false)  # aquí solo se mide el andar
+	root.get_node("Fisica").poner("sigilo_cadena", false)
+	mundo.jugador.global_position += Vector3(0, 0, 9)  # en la calle, sin la casa en medio
 	await _esperar(0.5)
 	for nuevo in [false, true]:
 		root.get_node("Fisica").poner("zombis_grupo", nuevo)
