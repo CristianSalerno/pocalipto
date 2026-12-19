@@ -411,6 +411,8 @@ func _elegir_mapa() -> void:
 			MAPA_ALEATORIO = datos_cargados["mapa_aleatorio"]
 	if MAPA_ALEATORIO:
 		semilla_mapa = SEMILLA_FIJA if SEMILLA_FIJA != 0 else randi() % 1000000
+		if OS.get_environment("POCALIPTO_SEMILLA") != "":  # para las pruebas y capturas: siempre el mismo mapa
+			semilla_mapa = int(OS.get_environment("POCALIPTO_SEMILLA"))
 		if not datos_cargados.is_empty():
 			semilla_mapa = datos_cargados["semilla"]
 		MAPA = Generador.generar(semilla_mapa)

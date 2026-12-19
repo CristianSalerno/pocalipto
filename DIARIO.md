@@ -4,6 +4,25 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 19/12/2026 — Mundo vivo, lote 1: relieve, suelo y carreteras (rama `experimento/mundo-vivo`)
+
+Pablo: "se ve como un plano hecho en 5 minutos... sin deformación de terreno". Plan completo en `MUNDO_VIVO.md` (10 lotes).
+
+**Qué cambió**
+- **Relieve** (`scripts/3d/relieve.gd`): el campo tiene lomas de hasta unos 10 m, ondulación y taludes. El barrio, la fábrica, los demás lugares y los lagos siguen llanos. Jugador, infectados, supervivientes, coche y bici van pegados al suelo, y los vehículos se inclinan con la pendiente.
+- **Suelo** (`shaders/suelo.gdshader`): mezcla 8 texturas de Poly Haven (pasto, pasto seco, tierra, bosque, arena, secarral, grava y roca) según bioma, humedad y pendiente, con senderos de tierra que serpentean.
+- **Carreteras** (`shaders/carretera.gdshader`): siguen el relieve, con cunetas, bordes rotos, parches y rayas gastadas.
+- **Viento global** (autoload `MundoVivo`): dirección, fuerza y ráfagas listas para que las usen pasto y árboles (lote 2 y 3).
+- El juego suelta el ratón si su ventana no está adelante (`scripts/raton_fp.gd`).
+
+**Cómo probarlo:** F2 → "LIVING WORLD" enciende y apaga todo; debajo, un interruptor por mejora. F2 → "Go to: the nearest forest / scrubland" para ver el relieve. Comparación en `_capturas_mundo/comparacion_lote1.jpg`.
+
+**Pendiente del lote 1 / dudas**
+- No se midió el rendimiento todavía (falta la ronda de optimización).
+- El pasto quedó amarillento: se ajusta en el lote 2 junto con el pasto 3D.
+- Construir en una loma: las piezas se ponen a altura 0 (quedan enterradas). Disparar a un infectado que está más alto o más bajo: sin revisar.
+- Los lagos siguen con esquinas cuadradas hasta unir la rama `experimento/agua` (lote 5).
+
 ## 2026-12-19 — Arreglo: la silueta de Guido se veía a través de él mismo
 - **Qué pasaba:** la silueta (para ver a Guido detrás de árboles) se dibujaba también cuando lo que lo tapaba era su propia cabeza, sus brazos o la bici. Parecía que la cámara lo atravesaba.
 - **Qué cambió:** `corte_camara.gd` (shader de la silueta) ahora mira dónde está lo que tapa: si está dentro de un cilindro alrededor de Guido (0,6 m a pie, 1,3 m en bici o coche), es él mismo y no se dibuja. `mundo_3d.gd` le pasa la posición y el ancho cada fotograma.

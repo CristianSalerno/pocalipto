@@ -80,6 +80,11 @@ func _rehacer() -> void:
 	for clave in Fisica.NOMBRES:
 		var c: String = clave
 		opciones.append(["   · " + Fisica.NOMBRES[c] + ": " + ("YES" if Fisica.on(c) else "no"), func(): Fisica.alternar(c); _aviso(Fisica.NOMBRES[c] + ": " + ("YES" if Fisica.on(c) else "no"))])
+	# Mundo vivo (rama experimento/mundo-vivo): relieve, suelo, carreteras, viento...
+	opciones.append(["LIVING WORLD: all improvements " + ("ON (new)" if MundoVivo.todas_encendidas() else "· some off"), func(): _aviso("Living world " + ("NEW" if MundoVivo.alternar_todas() else "OLD"))])
+	for clave in MundoVivo.NOMBRES:
+		var c: String = clave
+		opciones.append(["   · " + MundoVivo.NOMBRES[c] + ": " + ("YES" if MundoVivo.on(c) else "no"), func(): MundoVivo.alternar(c); _aviso(MundoVivo.NOMBRES[c] + ": " + ("YES" if MundoVivo.on(c) else "no"))])
 	opciones += [
 		["Infinite materials and all items: " + ("YES" if mundo.mochila.infinito else "no"), _alternar_infinito],
 		["Immortal (no damage, hunger, thirst or tiredness): " + ("YES" if inmortal else "no"), _alternar_inmortal],

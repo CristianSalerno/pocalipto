@@ -1,0 +1,349 @@
+extends RefCounted
+## RELIEVE DEL CAMPO: dice qué altura tiene el suelo en cada punto (lomas, bajadas, taludes,
+## cunetas) y de qué está hecho (pasto, tierra, barro, grava, arena, roca).
+## Sale siempre igual para el mismo número de mapa. Lo usa mundo_grande.gd para crear el suelo
+## de cada parcela, y el autoload MundoVivo para que todo vaya pegado al suelo.
+##
+## Dónde es llano (altura 0): el barrio, la fábrica y los demás lugares reservados, y los lagos.
+## Las carreteras suben y bajan con suavidad, y el suelo de al lado se acomoda a ellas.
+## La altura nunca baja de -0,5 m (el juego usa "y < -1" para saber si estás en el búnker).
+
+const PASO := 2.0  # metros entre vértices del suelo
+const ALTO_LOMAS := 10.0  # metros de la loma más alta
+const Suelo = preload("res://shaders/suelo.gdshader")
+
+var mg: Node  # mundo_grande.gd
+var n_lado := 32  # cuadros por lado de una parcela (TAM / PASO)
+var material: ShaderMaterial
+var _lomas := FastNoiseLite.new()
+var _medio := FastNoiseLite.new()
+var _fino := FastNoiseLite.new()
+var _talud := FastNoiseLite.new()
+var _sendero := FastNoiseLite.new()
+var _manchas := FastNoiseLite.new()
+var _rejillas := {}  # Vector2i (parcela) -> PackedFloat32Array con las alturas (con un borde de 1)
+var _zona_camino := Rect2()  # por dónde pasa el sendero de la bici (para no buscarlo en todo el mapa)
+
+
+func configurar(p_mg: Node, semilla: int) -> void:
+	mg = p_mg
+	n_lado = roundi(mg.TAM / PASO)
+	_lomas.seed = semilla + 101
+	_lomas.frequency = 0.0036
+	_lomas.fractal_octaves = 3
+	_medio.seed = semilla + 102
+	_medio.frequency = 0.017
+	_medio.fractal_octaves = 2
+	_fino.seed = semilla + 103
+	_fino.frequency = 0.085
+	_fino.fractal_type = FastNoiseLite.FRACTAL_NONE
+	_talud.seed = semilla + 104
+	_talud.frequency = 0.0055
+	_talud.fractal_octaves = 2
+	_sendero.seed = semilla + 105
+	_sendero.frequency = 0.0042
+	_sendero.fractal_octaves = 2
+	_manchas.seed = semilla + 106
+	_manchas.frequency = 0.011
+	_manchas.fractal_octaves = 3
+	_crear_material()
+
+
+func _crear_material() -> void:
+	material = ShaderMaterial.new()
+	material.shader = Suelo
+	material.set_shader_parameter("capas_color", load("res://assets/mundo/suelo/suelo_color.jpg"))
+	material.set_shader_parameter("capas_relieve", load("res://assets/mundo/suelo/suelo_relieve.jpg"))
+	material.set_shader_parameter("ruido", textura_ruido())
+	# Cuántas veces se repite cada textura por metro (pasto, pasto seco, tierra, bosque, arena, secarral, grava, roca)
+	material.set_shader_parameter("escalas", PackedFloat32Array([0.42, 0.36, 0.4, 0.38, 0.45, 0.3, 0.36, 0.22]))
+
+
+## Ruido que se repite sin costura: rompe los bordes entre capas y da manchas grandes de color.
+static func textura_ruido() -> NoiseTexture2D:
+	var r := FastNoiseLite.new()
+	r.seed = 7
+	r.frequency = 0.012
+	r.fractal_octaves = 4
+	var t := NoiseTexture2D.new()
+	t.width = 256
+	t.height = 256
+	t.seamless = true
+	t.generate_mipmaps = true
+	t.noise = r
+	return t
+
+
+func olvidar(c: Vector2i) -> void:
+	_rejillas.erase(c)
+
+
+func olvidar_todo() -> void:
+	_rejillas.clear()
+	_zona_camino = Rect2()
+
+
+# ---------------------------------------------------------------- altura
+
+## Altura exacta del relieve en un punto (lenta: varias capas de ruido). Para pisar, usa pisable().
+func altura(x: float, z: float) -> float:
+	if not MundoVivo.on("relieve"):
+		return 0.0
+	var k := _cuanto_relieve(x, z)
+	if k <= 0.0:
+		return 0.0
+	var h := _campo(x, z)
+	# Carreteras: el suelo se acomoda a la altura de la carretera y deja una cuneta al lado
+	var medio: float = mg.ANCHO_CARRETERA * 0.5
+	var peso := 0.0
+	var suma := 0.0
+	var suma_h := 0.0
+	var cuneta := 0.0
+	var encima := false
+	for cz in mg.carreteras_x:
+		var d := absf(z - cz)
+		if d < medio + 10.0:
+			var w := 1.0 - smoothstep(medio + 1.2, medio + 10.0, d)
+			suma += w
+			suma_h += w * _lomas_en(x, cz) * 0.55
+			peso = maxf(peso, w)
+			cuneta = maxf(cuneta, _bulto(d - (medio + 2.6)))
+			encima = encima or d < medio + 1.0
+	for cx in mg.carreteras_z:
+		var d := absf(x - cx)
+		if d < medio + 10.0:
+			var w := 1.0 - smoothstep(medio + 1.2, medio + 10.0, d)
+			suma += w
+			suma_h += w * _lomas_en(cx, z) * 0.55
+			peso = maxf(peso, w)
+			cuneta = maxf(cuneta, _bulto(d - (medio + 2.6)))
+			encima = encima or d < medio + 1.0
+	if peso > 0.0:
+		h = lerpf(h, suma_h / suma, peso)
+		if not encima:
+			h -= cuneta * 0.32
+	return h * k
+
+
+func _bulto(t: float) -> float:
+	var v := 1.0 - (t / 1.4) * (t / 1.4)
+	return v * v if v > 0.0 else 0.0
+
+
+func _lomas_en(x: float, z: float) -> float:
+	var v := clampf((_lomas.get_noise_2d(x, z) + 0.5) / 1.0, 0.0, 1.0)
+	return pow(v, 1.7) * ALTO_LOMAS
+
+
+## El campo sin carreteras: lomas grandes + ondulación + micro-relieve + taludes (escalones de tierra).
+func _campo(x: float, z: float) -> float:
+	var h := _lomas_en(x, z)
+	h += (_medio.get_noise_2d(x, z) * 0.5 + 0.5) * 0.9
+	h += _fino.get_noise_2d(x, z) * 0.06
+	var t := _talud.get_noise_2d(x, z)
+	h += smoothstep(0.15, 0.2, t) * 2.3 + smoothstep(0.36, 0.41, t) * 2.0
+	return h
+
+
+## De 0 (llano: barrio, lugares, lagos) a 1 (relieve completo).
+func _cuanto_relieve(x: float, z: float) -> float:
+	var k := smoothstep(0.0, 85.0, _distancia(mg.barrio.grow(4.0), x, z))
+	if k <= 0.0:
+		return 0.0
+	for r in mg.reservas:
+		var d := _distancia(r.grow(5.0), x, z)
+		if d < 45.0:
+			k *= smoothstep(0.0, 45.0, d)
+			if k <= 0.0:
+				return 0.0
+	# Lagos: el agua está a la altura 0, así que alrededor el suelo baja hasta ahí
+	var lejos := Vector2(x - mg.centro.x, z - mg.centro.z).length()
+	if lejos > 95.0:
+		var b: float = mg._ruido_bioma.get_noise_2d(x, z)
+		k *= lerpf(1.0, smoothstep(-0.42, -0.2, b), smoothstep(95.0, 125.0, lejos))
+	return k
+
+
+func _distancia(r: Rect2, x: float, z: float) -> float:
+	var dx := maxf(maxf(r.position.x - x, x - r.end.x), 0.0)
+	var dz := maxf(maxf(r.position.y - z, z - r.end.y), 0.0)
+	return sqrt(dx * dx + dz * dz)
+
+
+## Alturas de una parcela en una rejilla de PASO metros (con un borde de un cuadro de más, para
+## calcular hacia dónde mira el suelo en los bordes). Se guarda para no calcularla dos veces.
+func rejilla(c: Vector2i) -> PackedFloat32Array:
+	if _rejillas.has(c):
+		return _rejillas[c]
+	if _rejillas.size() > 160:
+		_rejillas.clear()
+	var lado := n_lado + 3
+	var r := PackedFloat32Array()
+	r.resize(lado * lado)
+	var x0: float = c.x * mg.TAM - PASO
+	var z0: float = c.y * mg.TAM - PASO
+	for j in lado:
+		for i in lado:
+			r[j * lado + i] = altura(x0 + i * PASO, z0 + j * PASO)
+	_rejillas[c] = r
+	return r
+
+
+## Altura del suelo TAL COMO SE DIBUJA (triángulos de PASO metros): lo que hay que usar para pisar.
+func pisable(x: float, z: float) -> float:
+	if not MundoVivo.on("relieve"):
+		return 0.0
+	var tam: float = mg.TAM
+	var c := Vector2i(floori(x / tam), floori(z / tam))
+	var u := (x - c.x * tam) / PASO
+	var v := (z - c.y * tam) / PASO
+	var i := mini(floori(u), n_lado - 1)
+	var j := mini(floori(v), n_lado - 1)
+	var fx := u - i
+	var fz := v - j
+	var a: float
+	var b: float
+	var d: float
+	var e: float
+	if _rejillas.has(c):
+		var r: PackedFloat32Array = _rejillas[c]
+		var lado := n_lado + 3
+		var k := (j + 1) * lado + i + 1
+		a = r[k]
+		b = r[k + 1]
+		d = r[k + lado]
+		e = r[k + lado + 1]
+	else:
+		var x0 := c.x * tam + i * PASO
+		var z0 := c.y * tam + j * PASO
+		a = altura(x0, z0)
+		b = altura(x0 + PASO, z0)
+		d = altura(x0, z0 + PASO)
+		e = altura(x0 + PASO, z0 + PASO)
+	if fx + fz <= 1.0:
+		return a + (b - a) * fx + (d - a) * fz
+	return e + (d - e) * (1.0 - fx) + (b - e) * (1.0 - fz)
+
+
+## Hacia dónde mira el suelo (para inclinar coches y bicis, y para saber si es empinado).
+func normal(x: float, z: float, paso := 1.2) -> Vector3:
+	if not MundoVivo.on("relieve"):
+		return Vector3.UP
+	return Vector3(pisable(x - paso, z) - pisable(x + paso, z), 2.0 * paso, pisable(x, z - paso) - pisable(x, z + paso)).normalized()
+
+
+# ---------------------------------------------------------------- de qué está hecho el suelo
+
+## Cuánto hay de cada material en un punto: [pasto seco, tierra, bosque, arena, secarral, grava, humedad].
+## El pasto verde es lo que queda. La roca la pone el shader donde el suelo es empinado.
+func mezcla(x: float, z: float) -> PackedFloat32Array:
+	var b: float = mg._ruido_bioma.get_noise_2d(x, z)
+	var hum: float = mg._ruido_humedad.get_noise_2d(x, z)
+	var lejos := Vector2(x - mg.centro.x, z - mg.centro.z).length()
+	if lejos < 70.0:
+		b *= lejos / 70.0
+	var manchas := _manchas.get_noise_2d(x, z)
+	var bosque := smoothstep(0.1, 0.22, b)
+	for r in mg.bosques:
+		bosque = maxf(bosque, 1.0 - smoothstep(0.0, 8.0, _distancia(r.grow(-8.0), x, z)))
+	var secarral := smoothstep(-0.16, -0.3, hum) * (1.0 - bosque)
+	var campo := smoothstep(0.18, 0.26, hum) * smoothstep(0.09, 0.02, b)
+	var arena := smoothstep(-0.27, -0.4, b) if lejos > 120.0 else 0.0
+	var seco := smoothstep(0.05, 0.4, manchas - hum * 0.6) * 0.9
+	# Tierra: cultivos, manchones pelados y senderos gastados (líneas que serpentean por el campo)
+	var tierra := maxf(campo * 0.85, smoothstep(0.3, 0.42, -manchas))
+	var s := absf(_sendero.get_noise_2d(x, z))
+	if s < 0.03 and _manchas.get_noise_2d(x * 0.3 + 900.0, z * 0.3) > -0.1:
+		tierra = maxf(tierra, smoothstep(0.024, 0.008, s))
+	if _zona_camino.has_point(Vector2(x, z)) and mg._en_camino(x, z, 2.4):
+		tierra = 1.0
+	if mg.barrio.has_point(Vector2(x, z)):
+		tierra = maxf(tierra, smoothstep(0.05, 0.35, _medio.get_noise_2d(x * 2.0, z * 2.0)))
+	# Grava al borde de las carreteras
+	var grava := 0.0
+	var medio: float = mg.ANCHO_CARRETERA * 0.5
+	for cz in mg.carreteras_x:
+		grava = maxf(grava, 1.0 - smoothstep(medio - 0.6, medio + 3.4, absf(z - cz)))
+	for cx in mg.carreteras_z:
+		grava = maxf(grava, 1.0 - smoothstep(medio - 0.6, medio + 3.4, absf(x - cx)))
+	return PackedFloat32Array([seco, tierra, bosque, arena, secarral, grava, clampf(hum * 0.5 + 0.5, 0.0, 1.0)])
+
+
+func poner_camino() -> void:
+	_zona_camino = Rect2()
+	if mg.camino.size() < 2:
+		return
+	var minimo := Vector2(INF, INF)
+	var maximo := -minimo
+	for p in mg.camino:
+		minimo = minimo.min(p)
+		maximo = maximo.max(p)
+	_zona_camino = Rect2(minimo, maximo - minimo).grow(4.0)
+
+
+# ---------------------------------------------------------------- malla del suelo
+
+## La malla del suelo de una parcela. Con "mezclado" lleva en cada vértice cuánto hay de cada
+## material (para shaders/suelo.gdshader); sin él, el color del bioma (para el material de antes).
+func malla(c: Vector2i, mezclado: bool) -> ArrayMesh:
+	var r := rejilla(c)
+	var lado := n_lado + 3
+	var n := n_lado + 1
+	var vertices := PackedVector3Array()
+	var normales := PackedVector3Array()
+	var colores := PackedColorArray()
+	var extra := PackedFloat32Array()
+	var uvs := PackedVector2Array()
+	vertices.resize(n * n)
+	normales.resize(n * n)
+	colores.resize(n * n)
+	if mezclado:
+		extra.resize(n * n * 4)
+	else:
+		uvs.resize(n * n)
+	var x0: float = c.x * mg.TAM
+	var z0: float = c.y * mg.TAM
+	for j in n:
+		for i in n:
+			var k := (j + 1) * lado + i + 1
+			var v := j * n + i
+			var x := x0 + i * PASO
+			var z := z0 + j * PASO
+			vertices[v] = Vector3(i * PASO, r[k] + mg.SUELO_Y, j * PASO)
+			normales[v] = Vector3(r[k - 1] - r[k + 1], 2.0 * PASO, r[k - lado] - r[k + lado]).normalized()
+			if mezclado:
+				var m := mezcla(x, z)
+				colores[v] = Color(m[0], m[1], m[2], m[3])
+				extra[v * 4] = m[4]
+				extra[v * 4 + 1] = m[5]
+				extra[v * 4 + 2] = m[6]
+			else:
+				colores[v] = mg._color_bioma(mg.bioma(x, z), x, z)
+				uvs[v] = Vector2(x, z) * 0.22
+	var indices := PackedInt32Array()
+	indices.resize(n_lado * n_lado * 6)
+	var q := 0
+	for j in n_lado:
+		for i in n_lado:
+			var a := j * n + i
+			indices[q] = a
+			indices[q + 1] = a + 1
+			indices[q + 2] = a + n
+			indices[q + 3] = a + 1
+			indices[q + 4] = a + n + 1
+			indices[q + 5] = a + n
+			q += 6
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normales
+	arrays[Mesh.ARRAY_COLOR] = colores
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var m := ArrayMesh.new()
+	if mezclado:
+		arrays[Mesh.ARRAY_CUSTOM0] = extra
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	else:
+		arrays[Mesh.ARRAY_TEX_UV] = uvs
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return m

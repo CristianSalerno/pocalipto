@@ -14,6 +14,8 @@ extends Node3D
 ## Los árboles del bosque también se pueden talar (E).
 
 const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
+const Relieve = preload("res://scripts/3d/relieve.gd")
+const SUELO_Y := -0.04  # altura del suelo del campo donde es llano
 const TAM := 64.0  # metros de cada parcela
 const RADIO := 4  # parcelas que se ven alrededor (4 → 9 × 9 parcelas, unos 600 m)
 const RADIO_FISICA := 1  # parcelas con choques (árboles, agua, cabañas)
@@ -34,6 +36,7 @@ var arboles_talados := {}  # "x,z" -> true (para que no vuelvan a salir)
 var reservas: Array[Rect2] = []  # zonas sin árboles (la fábrica...)
 var bosques: Array[Rect2] = []  # zonas que siempre son bosque (el camino de la bici)
 var camino: PackedVector2Array = []  # sendero de tierra (x, z) por el bosque
+var _tramos_camino: Array[MeshInstance3D] = []
 var _ruido_bioma := FastNoiseLite.new()
 var _ruido_humedad := FastNoiseLite.new()
 var _ruido_detalle := FastNoiseLite.new()
@@ -49,6 +52,8 @@ var _mat_asfalto: Material
 var _mat_raya: StandardMaterial3D
 var _mat_madera: Material
 var _mat_teja: Material
+var relieve: RefCounted  # lomas, taludes y de qué está hecho el suelo (scripts/3d/relieve.gd)
+var _mat_carretera: ShaderMaterial
 
 
 func configurar(p_mundo: Node, p_semilla: int, tam_barrio: Vector2i) -> void:
@@ -63,6 +68,10 @@ func configurar(p_mundo: Node, p_semilla: int, tam_barrio: Vector2i) -> void:
 	_ruido_humedad.frequency = 0.0016
 	_ruido_detalle.seed = semilla + 23
 	_ruido_detalle.frequency = 0.05
+	relieve = Relieve.new()
+	relieve.configurar(self, semilla)
+	MundoVivo.relieve = relieve
+	MundoVivo.cambiada.connect(_al_cambiar_mejora)
 	_materiales()
 	_mallas_de_arboles()
 	_buscar_carreteras(tam_barrio)
@@ -88,6 +97,52 @@ func _materiales() -> void:
 	_mat_raya.albedo_color = Color(0.85, 0.75, 0.4)
 	_mat_madera = Atrezo.color(Color(0.36, 0.27, 0.19), 0.95)
 	_mat_teja = Atrezo.color(Color(0.25, 0.2, 0.18), 0.9)
+	_mat_carretera = ShaderMaterial.new()
+	_mat_carretera.shader = load("res://shaders/carretera.gdshader")
+	_mat_carretera.set_shader_parameter("color", load("res://assets/mundo/suelo/asfalto_color.jpg"))
+	_mat_carretera.set_shader_parameter("relieve", load("res://assets/mundo/suelo/asfalto_relieve.jpg"))
+	_mat_carretera.set_shader_parameter("ruido", Relieve.textura_ruido())
+	_mat_carretera.set_shader_parameter("medio", ANCHO_CARRETERA / 2.0)
+	_ver_suelo_del_barrio()
+
+
+## Al encender o apagar una mejora del mundo (menú F2), el campo se vuelve a crear.
+func _al_cambiar_mejora(clave: String, _valor: bool) -> void:
+	if clave in ["relieve", "suelo", "carreteras"]:
+		rehacer()
+
+
+func rehacer() -> void:
+	relieve.olvidar_todo()
+	relieve.poner_camino()
+	for c in parcelas.keys():
+		parcelas[c].queue_free()
+		_quitar_gente(c)
+	parcelas.clear()
+	for c in con_fisica.keys():
+		con_fisica[c].queue_free()
+	con_fisica.clear()
+	_cache.clear()
+	_ultima = Vector2i(999999, 999999)
+	for tramo in _tramos_camino:
+		tramo.visible = not MundoVivo.on("suelo")
+	_ver_suelo_del_barrio()
+
+
+## Con el suelo nuevo, el plano de hierba del barrio sobra (el campo ya pasa por debajo).
+func _ver_suelo_del_barrio() -> void:
+	var plano: Node3D = mundo.get_node_or_null("Hierba")
+	if plano:
+		plano.visible = not MundoVivo.on("suelo")
+
+
+## Altura del suelo en un punto (0 si el relieve está apagado).
+func altura(x: float, z: float) -> float:
+	return relieve.pisable(x, z)
+
+
+func _en_el_suelo(p: Vector3) -> Vector3:
+	return Vector3(p.x, relieve.pisable(p.x, p.z), p.z)
 
 
 ## Las carreteras del barrio que llegan al borde siguen por el campo.
@@ -219,6 +274,7 @@ func _process(_delta: float) -> void:
 			if absi(c.x - aqui.x) > RADIO + 1 or absi(c.y - aqui.y) > RADIO + 1:
 				parcelas[c].queue_free()
 				parcelas.erase(c)
+				relieve.olvidar(c)
 				_quitar_gente(c)
 		for c in con_fisica.keys():
 			if absi(c.x - aqui.x) > RADIO_FISICA or absi(c.y - aqui.y) > RADIO_FISICA:
@@ -337,7 +393,7 @@ func _crear_parcela(c: Vector2i) -> Node3D:
 		mm.instance_count = lista.size()
 		for i in lista.size():
 			var esc := rnd.randf_range(0.8, 1.3)
-			var t := Transform3D(Basis(Vector3.UP, rnd.randf_range(0, TAU)).scaled(Vector3.ONE * esc), lista[i])
+			var t := Transform3D(Basis(Vector3.UP, rnd.randf_range(0, TAU)).scaled(Vector3.ONE * esc), _en_el_suelo(lista[i]) - Vector3(0, 0.06, 0))
 			mm.set_instance_transform(i, t)
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
@@ -345,7 +401,7 @@ func _crear_parcela(c: Vector2i) -> Node3D:
 		mmi.visibility_range_end = TAM * (RADIO + 0.5)
 		nodo.add_child(mmi)
 	for cabana in cosas["cabana"]:
-		_crear_cabana(nodo, cabana[0], cabana[1])
+		_crear_cabana(nodo, _en_el_suelo(cabana[0]) - Vector3(0, 0.15, 0), cabana[1])
 	_poner_gente(c, origen)
 	# Los coches abandonados se quedan aunque te alejes (por si te llevas uno)
 	for coche in cosas["coche"]:
@@ -357,6 +413,15 @@ func _crear_parcela(c: Vector2i) -> Node3D:
 
 
 func _crear_suelo(nodo: Node3D, origen: Vector3) -> void:
+	if MundoVivo.on("relieve") or MundoVivo.on("suelo"):
+		var mezclado := MundoVivo.on("suelo")
+		var suelo := MeshInstance3D.new()
+		suelo.mesh = relieve.malla(Vector2i(roundi(origen.x / TAM), roundi(origen.z / TAM)), mezclado)
+		suelo.material_override = relieve.material if mezclado else _mat_suelo
+		suelo.position = origen
+		suelo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		nodo.add_child(suelo)
+		return
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := 16
@@ -445,6 +510,9 @@ func _tramo(nodo: Node3D, r: Rect2, este_oeste: bool) -> void:
 	for t in trozos:
 		if t.size.x <= 0.01 or t.size.y <= 0.01:
 			continue
+		if MundoVivo.on("carreteras"):
+			_tramo_nuevo(nodo, t, este_oeste)
+			continue
 		var mi := MeshInstance3D.new()
 		var plano := PlaneMesh.new()
 		plano.size = t.size
@@ -466,6 +534,51 @@ func _tramo(nodo: Node3D, r: Rect2, este_oeste: bool) -> void:
 			raya.position = Vector3(t.position.x + k + 1.5, 0.01, t.get_center().y) if este_oeste else Vector3(t.get_center().x, 0.01, t.position.y + k + 1.5)
 			nodo.add_child(raya)
 			k += 7.0
+
+
+## Un trozo de carretera que sigue el relieve: una tira de 2 m de largo por tramo, con cinco
+## vértices a lo ancho. Las rayas, los baches y el borde roto los dibuja shaders/carretera.gdshader.
+func _tramo_nuevo(nodo: Node3D, r: Rect2, este_oeste: bool) -> void:
+	var largo: float = r.size.x if este_oeste else r.size.y
+	var medio := ANCHO_CARRETERA / 2.0
+	var eje: float = r.get_center().y if este_oeste else r.get_center().x
+	var desde: float = r.position.x if este_oeste else r.position.y
+	var pasos := maxi(1, ceili(largo / Relieve.PASO))
+	var a_lo_ancho: Array[float] = [-medio, -medio * 0.5, 0.0, medio * 0.5, medio]
+	var vertices := PackedVector3Array()
+	var normales := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var indices := PackedInt32Array()
+	for k in pasos + 1:
+		var l := minf(k * Relieve.PASO, largo)
+		for a in a_lo_ancho:
+			var x: float = desde + l if este_oeste else eje + a
+			var z: float = eje + a if este_oeste else desde + l
+			vertices.append(Vector3(x, relieve.pisable(x, z) + SUELO_Y + 0.045, z))
+			normales.append(relieve.normal(x, z, 1.0))
+			uvs.append(Vector2(a, desde + l))
+	var ancho := a_lo_ancho.size()
+	for k in pasos:
+		for j in ancho - 1:
+			var v := k * ancho + j
+			# El orden de los vértices cambia según hacia dónde va la tira, para que mire hacia arriba
+			if este_oeste:
+				indices.append_array([v, v + ancho, v + 1, v + 1, v + ancho, v + ancho + 1])
+			else:
+				indices.append_array([v, v + 1, v + ancho, v + 1, v + ancho + 1, v + ancho])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normales
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var malla := ArrayMesh.new()
+	malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mi := MeshInstance3D.new()
+	mi.mesh = malla
+	mi.material_override = _mat_carretera
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	nodo.add_child(mi)
 
 
 ## Cabaña en ruinas: cuatro paredes de tablas (una a medias) y un tejado hundido.
@@ -495,10 +608,10 @@ func _crear_fisica(c: Vector2i) -> Node3D:
 			cil.radius = 0.3
 			cil.height = 3.0
 			forma.shape = cil
-			forma.position = p + Vector3(0, 1.5, 0)
+			forma.position = _en_el_suelo(p) + Vector3(0, 1.5, 0)
 			cuerpo.add_child(forma)
 	for cabana in cosas["cabana"]:
-		var base := Transform3D(Basis(Vector3.UP, cabana[1]), cabana[0])
+		var base := Transform3D(Basis(Vector3.UP, cabana[1]), _en_el_suelo(cabana[0]) - Vector3(0, 0.15, 0))
 		for pared in [[Vector3(5, 2.4, 0.2), Vector3(0, 1.2, -2)], [Vector3(0.2, 2.4, 4), Vector3(-2.5, 1.2, 0)], [Vector3(0.2, 1.3, 4), Vector3(2.5, 0.65, 0)], [Vector3(2.2, 2.4, 0.2), Vector3(-1.4, 1.2, 2)]]:
 			var forma := CollisionShape3D.new()
 			var caja := BoxShape3D.new()
@@ -753,9 +866,13 @@ func poner_camino(puntos: PackedVector2Array) -> void:
 		tramo.position = Vector3((a.x + b.x) / 2.0, -0.01 + i * 0.0005, (a.y + b.y) / 2.0)
 		tramo.rotation.y = atan2(b.x - a.x, b.y - a.y)
 		tramo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		tramo.visible = not MundoVivo.on("suelo")  # con el suelo nuevo, el sendero va pintado en el suelo
 		add_child(tramo)
+		_tramos_camino.append(tramo)
 	bosques.append(Rect2(minimo, maximo - minimo).grow(45.0))
 	_cache.clear()
+	relieve.olvidar_todo()
+	relieve.poner_camino()
 	for c in parcelas.keys():
 		parcelas[c].queue_free()
 	parcelas.clear()

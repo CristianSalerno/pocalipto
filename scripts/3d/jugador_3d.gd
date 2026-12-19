@@ -49,6 +49,11 @@ var primera_persona := false
 var tiempo_disparo := 0.0  # > 0 mientras apunta y dispara (arma de pruebas)
 var pistola: Node3D = null  # el arma en la mano derecha
 var suelo_y := 0.0  # altura del suelo que pisas: 0 arriba; negativo en el búnker
+
+
+## Altura a la que van los pies: en el búnker, su suelo; arriba, el relieve del campo.
+func _altura_suelo() -> float:
+	return suelo_y if suelo_y < -1.0 else suelo_y + MundoVivo.altura(global_position)
 var lleva_pistola := false  # la pone el mundo (tecla 1): si no, la pistola no se ve
 var lleva_pala := false  # la pone el mundo (tecla 2): la pala en la mano (golpea más fuerte y cava)
 var pala: Node3D = null
@@ -191,7 +196,7 @@ func _physics_process(delta: float) -> void:
 	velocity = Vector3(plano.x, 0, plano.z)
 	var previa := velocity
 	move_and_slide()
-	global_position.y = suelo_y  # siempre pegado al suelo (bajo tierra, al del búnker)
+	global_position.y = _altura_suelo()  # siempre pegado al suelo (bajo tierra, al del búnker)
 	if Fisica.on("objetos"):
 		_empujar_objetos(objetivo)
 	_inclinar_cuerpo(plano, delta)
@@ -282,7 +287,7 @@ func _seguir_rodando(delta: float) -> void:
 	var avance := 1.0 - tiempo_rodando / _duracion_rodar
 	velocity = direccion_rodar * _vel_rodar * (1.0 - avance * 0.6)
 	move_and_slide()
-	global_position.y = suelo_y
+	global_position.y = _altura_suelo()
 	# Voltereta: el muñeco se hace una bola y da una vuelta hacia delante
 	_postura_rodar(delta)
 	cadera.rotation.x = -TAU * avance * _vueltas_rodar

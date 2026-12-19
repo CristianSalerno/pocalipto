@@ -152,3 +152,15 @@ Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobreviv
 - [ ] P6-03 Demo jugable para Steam Next Fest
 - [x] P6-04 Rendimiento: resolución de verdad (FHD de fábrica, aunque el monitor sea 5K o Retina), contador de fps (F3) y mejoras para pasar de 60 fps (pedido por Pablo, 19/12)
 - [x] P6-05 Selector de resolución: lista desplegable en Options que enseña el tamaño real del 3D (pedido por Pablo, 19/12)
+
+## Mundo vivo (rama `experimento/mundo-vivo`; el detalle de cada lote está en `MUNDO_VIVO.md`)
+- [~] MV-01 Terreno: relieve, suelo mezclado, carreteras y viento (falta medir y optimizar)
+- [ ] MV-02 Pasto y plantas bajas
+- [ ] MV-03 Árboles y arbustos
+- [ ] MV-04 Piedras
+- [ ] MV-05 Agua y orillas (necesita unir `experimento/agua`)
+- [ ] MV-06 Ambientación postapocalíptica
+- [ ] MV-07 Luz, aire e imagen
+- [ ] MV-08 Sonido estéreo y fauna
+- [ ] MV-09 Zombis, suspenso y cuerpo de Guido
+- [ ] MV-10 Director de tensión y cierre

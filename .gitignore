@@ -9,3 +9,5 @@ _a_borrar/
 _promo/
 # Capturas de las pruebas de física (se regeneran con tools/pruebas_fisica/captura.gd)
 /_capturas_fisica/*.png
+# Capturas del mundo (se regeneran con tools/mundo_vivo/captura.gd); se guarda solo la comparación
+/_capturas_mundo/*.png
