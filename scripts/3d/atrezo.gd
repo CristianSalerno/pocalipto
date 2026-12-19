@@ -548,6 +548,7 @@ static func arbusto(padre: Node3D, pos: Vector3, semilla: int) -> void:
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = semilla
 	var r := raiz(padre, pos, rnd.randf_range(0, TAU))
+	r.add_to_group("arbustos")  # para esconderse dentro (scripts/3d/sigilo.gd)
 	var tonos := [Color(0.2, 0.27, 0.12), Color(0.27, 0.32, 0.14), Color(0.33, 0.3, 0.15)]
 	for k in 6:
 		var radio := rnd.randf_range(0.22, 0.34)
