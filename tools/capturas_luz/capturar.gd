@@ -11,7 +11,7 @@ extends SceneTree
 
 const HORAS := {
 	"calle_noche": 23, "linterna_fp": 23, "coche_faros": 23, "casa_lampara": 23,
-	"campo_luna": 1, "noche_niebla": 23, "atardecer": 20, "dia": 13, "charco_luna": 23, "porche": 23,
+	"campo_luna": 1, "noche_niebla": 23, "atardecer": 20, "dia": 13, "charco_luna": 23, "porche": 23, "tormenta_dia": 9,
 }
 const FOTOGRAMA_CAPTURA := 120  # deja que se asienten la niebla volumétrica y las sombras
 
@@ -78,7 +78,7 @@ func _preparar() -> void:
 	var j = m.jugador
 	m.reloj.minutos_por_segundo = 0.0  # el tiempo quieto
 	m.reloj.minutos = (19.75 if situacion == "atardecer" else float(HORAS.get(situacion, 23))) * 60.0
-	m.clima.poner("niebla" if situacion == "noche_niebla" else "despejado", 300)
+	m.clima.poner("tormenta" if situacion == "tormenta_dia" else ("niebla" if situacion == "noche_niebla" else "despejado"), 300)
 	for grupo in ["supervivientes", "enemigos"]:
 		for x in get_nodes_in_group(grupo):
 			x.queue_free()
@@ -103,7 +103,7 @@ func _preparar() -> void:
 			var fuera: Vector3 = p.global_basis.z
 			j.global_position = p.global_position + fuera * 2.5 + Vector3(0.8, -p.global_position.y, 0.6)
 			m.zoom = 0.85
-		"calle_noche", "atardecer", "dia", "noche_niebla":
+		"calle_noche", "atardecer", "dia", "noche_niebla", "tormenta_dia":
 			j.global_position = farola.global_position + Vector3(1.6, -farola.global_position.y, 1.2)
 			j.mirando = PI * 0.75
 			m.zoom = 0.85
