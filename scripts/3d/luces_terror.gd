@@ -98,13 +98,7 @@ func aplicar() -> void:
 		p.light_volumetric_fog_energy = BRUMA_PORCHE if activa("volumen") else 1.0
 	if charcos:
 		charcos.visible = activa("charcos")
-	# Reflejos de pantalla: los charcos (lo único muy liso) reflejan lo que tienen alrededor
-	if mundo.entorno == null:
-		return
-	mundo.entorno.ssr_enabled = activa("charcos") and Ajustes.calidad_alta
-	mundo.entorno.ssr_max_steps = 48
-	mundo.entorno.ssr_fade_in = 0.1
-	mundo.entorno.ssr_fade_out = 2.0
+	# (Los reflejos de pantalla, SSR, los maneja el suelo mojado: scripts/3d/mojado_3d.gd)
 
 
 ## Cuánto se deja de bruma con volumen dentro de casa con volumen (en mundo_3d.gd): con la mejora de
@@ -139,19 +133,20 @@ func _process(delta: float) -> void:
 	# Lámparas de los porches: solo de noche
 	if activa("mas_luces"):
 		for p in porches:
-			var visible_ahora := dia < 0.97
-			p.visible = visible_ahora
-			if not visible_ahora:
-				continue
 			var pos := p.global_position
-			var f := (1.0 - dia)
+			var f: float = mundo.luz_calle_encendida(pos, dia)  # de noche, o de día con el cielo oscuro
+			p.visible = f > 0.03
+			if not p.visible:
+				var apagada: StandardMaterial3D = p.get_meta("bombilla")
+				apagada.emission_energy_multiplier = 0.0
+				continue
 			if activa("fallos"):
 				f *= _factor(_tipo(pos.x, pos.z, 0.12, 0.25, 0.3), _semilla(pos.x, pos.z), t, _tension_en(pos))
 			p.light_energy = ENERGIA_PORCHE * f
 			var b: StandardMaterial3D = p.get_meta("bombilla")
 			b.emission_energy_multiplier = 5.0 * f
 	# Charcos: la luna en el agua
-	if charcos and charcos.visible:
+	if charcos and activa("charcos"):
 		_actualizar_charcos(dia)
 
 
@@ -352,3 +347,12 @@ func _actualizar_charcos(dia: float) -> void:
 	var bajo_tierra: bool = mundo.jugador.suelo_y < -1.0
 	mat_charco.set_shader_parameter("fuerza_luna", 0.0 if bajo_tierra else (1.0 - dia) * lerpf(0.25, 1.0, nubes))
 	mat_charco.set_shader_parameter("lluvia", mundo.clima.valor("lluvia"))
+	# Tamaño: de noche, enteros (para la luna); de día, según lo mojado que esté el suelo:
+	# con sol se van secando y encogiendo hasta desaparecer
+	var mojado: float = mundo.mojado.mojado if mundo.mojado else 0.0
+	var tamano := clampf(maxf(1.0 - dia * 1.4, mojado * 1.5), 0.0, 1.0)
+	mat_charco.set_shader_parameter("tamano", tamano)
+	charcos.visible = tamano > 0.05
+	# De día, el gris del cielo (el color de la niebla lejana) reflejado en el agua
+	var cielo: Color = mundo.entorno.fog_light_color if mundo.entorno else Color.BLACK
+	mat_charco.set_shader_parameter("color_cielo", Color(0, 0, 0) if bajo_tierra else cielo * 0.45 * dia)

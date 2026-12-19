@@ -10,6 +10,8 @@ uniform vec3 dir_luna = vec3(0.0, 0.8, -0.6);  // hacia dónde está la luna (en
 uniform vec3 color_luna : source_color = vec3(0.62, 0.72, 1.0);
 uniform float fuerza_luna = 1.0;  // 0 de día, 1 de noche despejada
 uniform float lluvia = 0.0;
+uniform float tamano = 1.0;  // 1 entero, 0 seco (desaparece)
+uniform vec3 color_cielo : source_color = vec3(0.0);  // de día: el cielo que se refleja en el agua
 uniform sampler2D ruido : repeat_enable, filter_linear;
 
 varying vec3 pos_mundo;
@@ -22,6 +24,7 @@ void fragment() {
 	// Forma del charco: distancia al centro + ruido -> borde irregular
 	vec2 c = UV * 2.0 - 1.0;
 	float borde = length(c) + (texture(ruido, pos_mundo.xz * 0.25).r - 0.5) * 0.6;
+	borde /= max(tamano, 0.01);  // al secarse, el charco se encoge hacia el centro
 	if (borde > 0.86) {
 		discard;
 	}
@@ -48,6 +51,9 @@ void fragment() {
 	float disco = smoothstep(0.9993, 0.99958, d);  // el disco (unos 2 grados)
 	// El agua refleja un poco el cielo de noche: así se distingue el charco del asfalto
 	float cielo = 0.03 + 0.05 * pow(1.0 - max(dot(v, n_mundo), 0.0), 3.0);
+	// De día el agua refleja el cielo (más hacia los lados, como el agua de verdad)
+	float fresnel = pow(1.0 - max(dot(v, n_mundo), 0.0), 2.0);
+	vec3 cielo_dia = color_cielo * (0.55 + 0.45 * fresnel) * hondo;
 	float orilla = smoothstep(0.55, 0.8, borde) * (1.0 - smoothstep(0.8, 0.86, borde));
-	EMISSION = color_luna * ((cielo + halo + disco * 2.2) * hondo + orilla * 0.05) * fuerza_luna;
+	EMISSION = color_luna * ((cielo + halo + disco * 2.2) * hondo + orilla * 0.05) * fuerza_luna + cielo_dia;
 }

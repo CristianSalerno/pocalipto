@@ -3596,9 +3596,9 @@ func _actualizar_dia_y_noche() -> void:
 			parpadeo = luces_terror.factor_farola(farola, t)  # rotas, muriéndose, tiemblan...
 		elif nuevas:
 			parpadeo = _parpadeo_farola(farola, t)
-		var encendida := (1.0 - dia) * parpadeo
+		var encendida := luz_calle_encendida(farola.global_position, dia) * parpadeo
 		farola.light_energy = (N_FAROLA_ENERGIA if nuevas else 5.0) * encendida
-		farola.visible = dia < 0.995  # de día, apagada del todo: ni luz ni sombra que calcular
+		farola.visible = encendida > 0.002  # apagada del todo: ni luz ni sombra que calcular
 		var bombilla: StandardMaterial3D = farola.get_meta("bombilla")
 		bombilla.emission_energy_multiplier = (5.0 if nuevas else 3.0) * encendida
 	hud.actualizar_reloj(reloj, clima, lleva_pistola, lleva_linterna)
@@ -3623,6 +3623,17 @@ func _actualizar_dia_y_noche() -> void:
 	# lo que hay más lejos se vería del color de la niebla igualmente, así que no se nota.
 	if Ajustes.con_ahorro("plano_lejano"):
 		camara.far = clampf(4.0 / maxf(entorno.fog_density, 0.0001), 80.0, 1000.0)
+
+
+## FOTOCÉLULA de las luces de la calle (farolas y lámparas de porche): de 0 (apagada) a 1.
+## De noche se prenden todas. De día también, si el cielo está oscuro (tormenta, lluvia, niebla
+## espesa); cada una tiene su sensibilidad, así no se prenden todas a la vez: con nublado
+## alguna suelta, con lluvia casi todas, con tormenta todas.
+func luz_calle_encendida(pos: Vector3, dia: float) -> float:
+	var oscuro_clima := clampf((0.62 - clima.valor("luz")) / 0.3, 0.0, 1.0)
+	var sensibilidad := 0.1 + 0.6 * fposmod(sin(pos.x * 12.9898 + pos.z * 78.233) * 43758.5453, 1.0)
+	var por_clima := 0.85 if oscuro_clima > sensibilidad else 0.0
+	return maxf(1.0 - dia, por_clima)
 
 
 ## Las farolas viejas: una de cada cinco parpadea (zumbido de tubo que falla) y a veces se apaga un momento.

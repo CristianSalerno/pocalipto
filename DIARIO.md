@@ -4,6 +4,17 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 2026-12-19 — Arreglo: farolas apagadas de día con tormenta, y charcos de día
+
+- **Qué pasaba:** las farolas (y las lámparas de porche) solo miraban la hora, así que con una tormenta a las 9 de la mañana estaba todo oscuro y ninguna se prendía. Y de día los charcos se veían como manchas negras.
+- **Qué cambió:**
+  - Las luces de la calle ahora tienen "fotocélula" (`luz_calle_encendida()` en `mundo_3d.gd`): se prenden de noche y también de día si el cielo está oscuro. Cada una tiene su sensibilidad: con nublado se prende alguna suelta, con niebla espesa o lluvia la mayoría, con tormenta todas (medido: 13 de 15 a las 9:00; de las otras dos, una es "muy rota" y la otra estaba en un apagón de un instante).
+  - Los charcos de día reflejan el gris del cielo y dependen del suelo mojado del clima: con sol no hay; cuando llueve aparecen y crecen, y al salir el sol se encogen hasta secarse. De noche están siempre, por la luna.
+  - Los reflejos de pantalla (SSR) los maneja solo el suelo mojado del clima (`mojado_3d.gd`). Antes las luces de terror también los tocaban y se pisaban.
+- **Cómo probarlo:** F7 (vitrina del clima) → "7 · Storm" y "Noon": las farolas se prenden. Con "1 · Clear", los charcos se van secando. Captura nueva: `tormenta_dia` en `tools/capturas_luz/capturar.gd`.
+
+---
+
 ## 2026-12-19 — P3-74 Luces de terror, estilo Silent Hill (rama `experimento/luces-terror`, carpeta `pocalipto-terror`)
 
 Pablo pidió: luces rotas, ambiente de película de terror, que fallen, más cálidas, con volumen, que den clímax, que haya más, y que la luna esté presente reflejada en algún lado. Después aclaró: "están prendidas y cada tanto se apagan un instante, no al revés; alguna puede estar muy rota".
