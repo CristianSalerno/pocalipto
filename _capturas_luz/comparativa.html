@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pocalipto · Iluminación antes / después</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #0d0f14; color: #e8e4da; font: 15px/1.5 -apple-system, system-ui, sans-serif; }
+  header { padding: 28px 32px 8px; max-width: 1320px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: .5px; }
+  header p { margin: 4px 0; color: #a9a49a; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 32px; max-width: 1320px; margin: 0 auto; position: sticky; top: 0; background: #0d0f14ee; z-index: 2; }
+  nav a { color: #e8e4da; text-decoration: none; padding: 4px 10px; border: 1px solid #333846; border-radius: 6px; font-size: 13px; }
+  nav a:hover { border-color: #d0742c; }
+  section { max-width: 1320px; margin: 0 auto 40px; padding: 0 32px; }
+  h2 { font-size: 18px; margin: 28px 0 4px; }
+  .nota { color: #a9a49a; margin: 0 0 10px; }
+  .comp { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px; background: #000; cursor: ew-resize; user-select: none; }
+  .comp img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  .comp .despues { clip-path: inset(0 0 0 50%); }
+  .comp .linea { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: #fff; box-shadow: 0 0 6px #000; pointer-events: none; }
+  .comp .etq { position: absolute; top: 10px; padding: 2px 8px; background: #000a; border-radius: 4px; font-size: 12px; pointer-events: none; }
+  .comp .etq.a { left: 10px; } .comp .etq.d { right: 10px; }
+  .lado { display: none; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .lado img { width: 100%; border-radius: 6px; }
+  body.ver-lado .comp { display: none; } body.ver-lado .lado { display: grid; }
+  button { background: #1c2029; color: #e8e4da; border: 1px solid #333846; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Iluminación: antes / después</h1>
+  <p>Rama <code>experimento/iluminacion-noche</code>. Arrastrá la línea sobre cada imagen: a la izquierda está <b>antes</b> (main) y a la derecha <b>después</b>.</p>
+  <p>Las capturas se sacan con <code>tools/capturas_luz/capturar_todas.sh</code>, siempre con la misma hora, el mismo sitio y la misma cámara.</p>
+  <p><button onclick="document.body.classList.toggle('ver-lado')">Cambiar a lado a lado / deslizador</button></p>
+</header>
+<nav id="nav"></nav>
+<div id="lista"></div>
+<script>
+const SITUACIONES = [
+  ["calle_noche", "Calle de noche con farolas (23:00, vista de arriba)", "Las farolas dejan un charco de luz anaranjado en el suelo y se ve el cono en la bruma. Lo que queda lejos de las luces se ve oscuro y azulado, pero se distingue."],
+  ["linterna_fp", "Linterna en primera persona (23:00)", "El haz de la linterna se ve en el aire, las farolas del fondo marcan su cono y el cielo no es negro puro: las siluetas se recortan."],
+  ["coche_faros", "Coche con los faros encendidos (23:00)", "Los faros llegan más lejos, hacen sombra y se ven los dos haces en la bruma."],
+  ["casa_lampara", "Dentro de casa con la lámpara encendida (23:00, primera persona)", "Por dentro casi no cambia: la bruma se reduce bajo techo para que la habitación se vea limpia."],
+  ["campo_luna", "Campo abierto solo con luz de luna (01:00)", "Sin ninguna luz artificial: oscuro y sin color, pero se ve el terreno y las formas."],
+  ["noche_niebla", "Noche con niebla (23:00)", "Con niebla, los conos de las farolas se ven muy marcados."],
+  ["atardecer", "Atardecer (19:45)", "Control: debería verse casi igual que antes."],
+  ["dia", "Día (13:00)", "Control: tiene que verse igual que antes."],
+];
+const nav = document.getElementById("nav"), lista = document.getElementById("lista");
+for (const [id, titulo, nota] of SITUACIONES) {
+  nav.insertAdjacentHTML("beforeend", `<a href="#${id}">${titulo.split(" (")[0]}</a>`);
+  lista.insertAdjacentHTML("beforeend", `
+  <section id="${id}">
+    <h2>${titulo}</h2><p class="nota">${nota}</p>
+    <div class="comp">
+      <img src="antes/${id}.png" alt="antes"><img class="despues" src="despues/${id}.png" alt="después">
+      <div class="linea"></div><span class="etq a">ANTES</span><span class="etq d">DESPUÉS</span>
+    </div>
+    <div class="lado"><img src="antes/${id}.png" alt="antes"><img src="despues/${id}.png" alt="después"></div>
+  </section>`);
+}
+for (const c of document.querySelectorAll(".comp")) {
+  const mover = e => {
+    const r = c.getBoundingClientRect();
+    const x = Math.min(Math.max(((e.touches ? e.touches[0].clientX : e.clientX) - r.left) / r.width, 0), 1) * 100;
+    c.querySelector(".despues").style.clipPath = `inset(0 0 0 ${x}%)`;
+    c.querySelector(".linea").style.left = x + "%";
+  };
+  c.addEventListener("mousemove", mover);
+  c.addEventListener("touchmove", mover, { passive: true });
+}
+</script>
+</body>
+</html>

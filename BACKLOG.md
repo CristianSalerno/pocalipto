@@ -102,6 +102,9 @@ Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobreviv
 - [x] P3-46 Construcciones mejores, cemento y hormigón, modo libre desde arriba (tecla O) y planos de búnker que se construyen de golpe (pedido por Conie)
 - [x] P3-47 Lluvia ácida, radiación con medidor Geiger, zonas radiactivas y monstruos radiactivos (pedido por Conie)
 - [x] P3-48 Vídeo promo v3, mejor que el anterior, con lo nuevo (pedido por Conie)
+- [x] P3-49 Cámara de arriba más natural, fase 1: muelle, zona muerta, mirar adelante, temblor con golpes, alejar al correr; interruptores en el menú de depuración (pedido por Pablo)
+- [ ] P3-50 Cámara fase 2: ocultar con estilo lo que tapa al jugador (círculo transparente con tramado, techos y paredes que se desvanecen, silueta a través de paredes)
+- [ ] P3-51 Cámara fase 3: contexto (acercar dentro de casa, encuadrar a los infectados en combate, transición suave al pulsar V y en el búnker)
 - [x] P3-39 Vídeo promo en inglés y con imágenes nuevas (sin la viñeta de cómic) (pedido por Conie)
 - [x] P3-37 Un pueblo en el campo con varias casas en las que se pueda entrar (como el barrio, pero lejos)
 

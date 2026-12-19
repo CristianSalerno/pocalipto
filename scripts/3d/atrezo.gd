@@ -371,6 +371,9 @@ static func valla(padre: Node3D, pos: Vector3, conectar: Array, semilla: int) ->
 		cuerpo.add_to_group("valla")  # el jugador puede saltarla
 
 
+const EstiloLuces = preload("res://scripts/3d/estilo_luces.gd")
+
+
 ## Farola con luz que se enciende de noche (grupo "farolas").
 static func farola(padre: Node3D, pos: Vector3, giro: float) -> void:
 	var r := raiz(padre, pos, giro)
@@ -398,6 +401,7 @@ static func farola(padre: Node3D, pos: Vector3, giro: float) -> void:
 	luz.light_color = Color(1.0, 0.78, 0.5)
 	luz.light_energy = 0.0
 	luz.shadow_enabled = true
+	EstiloLuces.farola(luz)  # alcance, color y bruma según "luces nuevas" (ver estilo_luces.gd)
 	luz.add_to_group("farolas")
 	luz.set_meta("bombilla", brillo)
 	r.add_child(luz)

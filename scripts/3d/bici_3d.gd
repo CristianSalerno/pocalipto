@@ -12,6 +12,7 @@ const GIRO := 2.4
 const METROS_POR_PORCIENTO := 4.0  # con 100 % de batería haces 400 m
 
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
+const EstiloLuces = preload("res://scripts/3d/estilo_luces.gd")
 
 var conducido := false
 var velocidad := 0.0
@@ -197,6 +198,7 @@ func _construir() -> void:
 	faro.light_energy = 3.5
 	faro.rotation.x = -0.15
 	faro.visible = false
+	EstiloLuces.faro_bici(faro)
 	direccion.add_child(faro)
 	# Guardabarros
 	for p in [trasera, delantera]:

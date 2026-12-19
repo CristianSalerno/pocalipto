@@ -11,6 +11,8 @@ extends CharacterBody3D
 ## El modelo experimental usa piezas articuladas sencillas que se animan con
 ## las mismas posturas de movimiento que el jugador original.
 
+signal golpe_acertado  # un puñetazo o un palazo ha dado a alguien (la cámara se sacude)
+
 const VELOCIDAD_ANDAR := 4.4  # metros por segundo
 const VELOCIDAD_CORRER := 7.2
 const VELOCIDAD_AGACHADO := 2.2
@@ -88,6 +90,7 @@ var hombro_der: Node3D
 var codo_izq: Node3D
 var codo_der: Node3D
 const GUIDO_CARICATURA = preload("res://scripts/3d/guido_caricatura.gd")
+const EstiloLuces = preload("res://scripts/3d/estilo_luces.gd")
 const CAPA_PERSONAJE := 2  # capa de dibujo del muñeco (para que su linterna no le haga sombra)
 var linterna: OmniLight3D
 var relleno: OmniLight3D  # luz suave para que el muñeco no se vea negro de noche
@@ -312,6 +315,7 @@ func _golpear() -> void:
 		supervivencia.gastar_energia(ENERGIA_GOLPE)
 	var delante := Vector3(-sin(mirando), 0, -cos(mirando))
 	var alcance := ALCANCE_PALA if lleva_pala else ALCANCE_GOLPE
+	var acertado := false
 	for enemigo in get_tree().get_nodes_in_group("enemigos"):
 		var hacia: Vector3 = enemigo.global_position - global_position
 		if absf(hacia.y) > 3.0:
@@ -322,6 +326,9 @@ func _golpear() -> void:
 		if rad_to_deg(delante.angle_to(hacia.normalized())) > ANGULO_GOLPE / 2.0 and hacia.length() > 0.5:
 			continue
 		enemigo.recibir_golpe(DANO_PALA if lleva_pala else DANO_GOLPE, global_position)
+		acertado = true
+	if acertado:
+		golpe_acertado.emit()
 
 
 func _animar_golpe(delta: float) -> void:
@@ -598,6 +605,7 @@ func _crear_linterna() -> void:
 	relleno.light_specular = 0.0
 	relleno.light_cull_mask = 0xFFFFF & ~(1 << 18)
 	add_child(relleno)
+	EstiloLuces.halo_jugador(linterna, relleno)
 
 
 func _crear_polvo() -> void:

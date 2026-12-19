@@ -4,6 +4,31 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 19/12/2026 — P3-49 Cámara de arriba más natural (fase 1)
+
+Pedido por Pablo: "la cámara hoy está durísima con el personaje; que se sienta más un juego AAA".
+
+**El problema:** la cámara se pegaba al jugador con una mezcla simple y siempre se quedaba *detrás*: corriendo, el jugador iba 1,3 m por delante del centro, así que se veía más lo que dejabas atrás que lo que venía. Además copiaba cada pasito y cada frenazo.
+
+**Lo nuevo** (todo en `scripts/3d/camara_3d.gd`, con los números arriba para afinarlos a mano):
+- **Mirar adelante:** la cámara se adelanta hacia donde vas: ~1,6 m andando, ~2,6 m corriendo, hasta 6 m en coche o bici. Parado, mira un poquito hacia donde mira Guido.
+- **Muelle:** arranca y frena con suavidad (como SmoothDamp), sin tirones. Al parar se asienta en ~1 s.
+- **Zona muerta:** los pasitos de menos de 35 cm no mueven la cámara.
+- **Temblor:** recibir un golpe, disparar o dar un puñetazo que acierta la sacuden un momento (más cuanto más fuerte). En primera persona solo se ladea un poco (moverla marea).
+- **Al correr** se aleja un 7 %, y el zoom de la rueda entra suave.
+- Lo de primera persona, coche, bici y modo libre sigue igual.
+
+**Menú de depuración (F2 o º):** "Cámara nueva: SÍ/no" para comparar con la de antes, y debajo un interruptor por cada mejora (zona muerta, mirar adelante, muelle, temblor, alejar al correr) y "Probar el temblor".
+
+**Cómo probarlo:** sal a la carretera y corre con Shift + WASD: la cámara se adelanta. Abre F2 y apaga "Cámara nueva" para notar la diferencia. Deja que te pegue un infectado o dispara con K para ver el temblor.
+
+**Dudas para Conie:**
+- ¿Gusta la cantidad de adelanto y de temblor? Se cambian en las constantes de `camara_3d.gd` (`TIEMPO_ADELANTO`, `TEMBLOR_METROS`, `TEMBLOR_GRADOS`).
+- Los juegos grandes dejan apagar el temblor en las opciones (hay gente a la que marea). ¿Lo ponemos en el menú de opciones?
+- Siguientes fases en el BACKLOG: P3-50 (ocultar con estilo lo que tapa) y P3-51 (cámara según el contexto).
+
+---
+
 ## 15/12/2026 — P3-47 Lluvia ácida, radiación con medidor Geiger y monstruos radiactivos · P3-48 Vídeo promo v3
 
 Pedido por Conie: "lluvias ácidas y radiación, un medidor del mismo y monstruos radiactivos, luego un vídeo promocional mejor que el anterior".
