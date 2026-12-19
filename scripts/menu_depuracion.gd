@@ -66,6 +66,24 @@ func _rehacer() -> void:
 	opciones = [
 		["Materiales infinitos y todos los objetos: " + ("SÍ" if mundo.mochila.infinito else "no"), _alternar_infinito],
 		["Inmortal (sin daño, hambre, sed ni cansancio): " + ("SÍ" if inmortal else "no"), _alternar_inmortal],
+		["Cámara nueva (muelle, mirar adelante, temblor): " + _si(mundo.camara_arriba.nueva), func(): _alternar_camara("nueva", "Cámara nueva")],
+	]
+	if mundo.camara_arriba.nueva:
+		opciones += [
+			["    · Zona muerta (no tiembla con pasitos): " + _si(mundo.camara_arriba.con_zona_muerta), func(): _alternar_camara("con_zona_muerta", "Zona muerta")],
+			["    · Mirar adelante (ves hacia dónde vas): " + _si(mundo.camara_arriba.con_adelanto), func(): _alternar_camara("con_adelanto", "Mirar adelante")],
+			["    · Muelle (arranca y frena suave): " + _si(mundo.camara_arriba.con_muelle), func(): _alternar_camara("con_muelle", "Muelle")],
+			["    · Temblor con golpes y disparos: " + _si(mundo.camara_arriba.con_temblor), func(): _alternar_camara("con_temblor", "Temblor")],
+			["    · Probar el temblor (golpe fuerte)", func(): _probar_temblor()],
+			["    · Alejar al correr y zoom suave: " + _si(mundo.camara_arriba.con_alejar), func(): _alternar_camara("con_alejar", "Alejar al correr")],
+			["    · Círculo transparente en árboles que tapan: " + _si(mundo.camara_arriba.con_corte), func(): _alternar_camara("con_corte", "Círculo transparente")],
+			["    · Tejados que se desvanecen: " + _si(mundo.camara_arriba.con_fundido), func(): _alternar_camara("con_fundido", "Tejados que se desvanecen")],
+			["    · Silueta de Guido a través de paredes: " + _si(mundo.camara_arriba.con_silueta), func(): _alternar_camara("con_silueta", "Silueta")],
+			["    · Acercar dentro de casa: " + _si(mundo.camara_arriba.con_casa), func(): _alternar_camara("con_casa", "Acercar dentro de casa")],
+			["    · Encuadrar a los infectados que te atacan: " + _si(mundo.camara_arriba.con_combate), func(): _alternar_camara("con_combate", "Encuadre de combate")],
+			["    · Viaje suave al pulsar V: " + _si(mundo.camara_arriba.con_transicion), func(): _alternar_camara("con_transicion", "Viaje suave al pulsar V")],
+		]
+	opciones += [
 		["Pasar 3 horas", func(): mundo.reloj.minutos += 180.0; _aviso("Son las " + mundo.reloj.texto())],
 		["Ir a: tu casa (el barrio)", func(): teletransportar(mundo.refugio, "tu casa")],
 		["Que empiece la lluvia ácida", func(): mundo.clima.cambiar_a("acida"); _aviso("Viene la lluvia ácida (tarda un poco en llegar)")],
@@ -85,6 +103,7 @@ func _rehacer() -> void:
 			opciones.append(["Ir a: el " + bio + " más cercano", func(): _ir_a_bioma(bio)])
 		opciones.append(["Ir a: un sitio al azar (lejos)", _ir_al_azar])
 	opciones.append(["Ir a: un coche (subir directamente)", _ir_a_coche])
+	seleccion = clampi(seleccion, 0, opciones.size() - 1)  # la lista cambia de largo con la cámara
 	for h in lista.get_children():
 		lista.remove_child(h)
 		h.queue_free()
@@ -157,6 +176,22 @@ func _alternar_infinito() -> void:
 			mundo.mochila.contenido[nombre] = mini(mundo.mochila.contenido[nombre], 5)
 		mundo.mochila.cambiada.emit()
 	_aviso("Materiales infinitos: " + ("activados" if mundo.mochila.infinito else "desactivados"))
+
+
+func _si(valor: bool) -> String:
+	return "SÍ" if valor else "no"
+
+
+## Enciende o apaga una mejora de la cámara (ver scripts/3d/camara_3d.gd).
+func _alternar_camara(propiedad: String, nombre: String) -> void:
+	var c = mundo.camara_arriba
+	c.set(propiedad, not c.get(propiedad))
+	_aviso(nombre + ": " + ("activada" if c.get(propiedad) else "desactivada"))
+
+
+func _probar_temblor() -> void:
+	alternar()  # se cierra el menú para verlo
+	mundo.camara_arriba.sacudir(0.7)
 
 
 func _alternar_inmortal() -> void:

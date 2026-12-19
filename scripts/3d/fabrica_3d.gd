@@ -6,6 +6,7 @@ extends Node3D
 ##
 ## Medidas (en metros), con el centro de la fachada en el origen y la fachada mirando al sur (+Z):
 
+const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
 const ANCHO := 36.0
 const FONDO := 22.0
 const ALTO := 8.0
@@ -337,7 +338,7 @@ func crear_infectados() -> void:
 		mundo.crear_enemigo(p)
 
 
-func _process(_delta: float) -> void:
-	# Desde arriba, si estás dentro, el tejado se esconde para ver la nave
+func _process(delta: float) -> void:
+	# Desde arriba, si estás dentro, el tejado se desvanece para ver la nave
 	if mundo and mundo.jugador and tejado:
-		tejado.visible = mundo.primera_persona or not dentro(mundo.jugador.global_position)
+		CorteCamara.fundir(tejado, mundo.primera_persona or not dentro(mundo.jugador.global_position), delta, mundo.camara_arriba.nueva and mundo.camara_arriba.con_fundido)

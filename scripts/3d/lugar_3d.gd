@@ -10,6 +10,7 @@ extends Node3D
 ##     plaza con fuente, farolas e infectados.
 ## La primera vez que llegas sale un rótulo con su nombre (se guarda en la partida).
 
+const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
 const DATOS := {
 	"gasolinera": {"nombre": "LA GASOLINERA DEL NORTE", "frase": "Aquí decían que había gente. Ya no queda nadie... ¿o sí?", "radio": 22.0},
@@ -262,7 +263,7 @@ func a_cubierto(p: Vector3) -> bool:
 	return absf(l.x + 9.0) < 5.0 and absf(l.z + 6.0) < 4.0
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if mundo and mundo.jugador and (techo_tienda or not casas.is_empty()):
 		var l := to_local(mundo.jugador.global_position)
 		var dentro := false
@@ -271,13 +272,13 @@ func _process(_delta: float) -> void:
 			for c in casas:
 				var lc: Vector3 = c[0].to_local(mundo.jugador.global_position)
 				var en_casa: bool = absf(lc.x) < c[1] / 2.0 and absf(lc.z) < c[2] / 2.0
-				c[3].visible = mundo.primera_persona or not en_casa
+				CorteCamara.fundir(c[3], mundo.primera_persona or not en_casa, delta, mundo.camara_arriba.nueva and mundo.camara_arriba.con_fundido)
 			return
 		if tipo == "gasolinera":
 			dentro = absf(l.x) < 7.0 and l.z > -11.0 and l.z < -2.0
 		else:
 			dentro = absf(l.x + 9.0) < 5.0 and absf(l.z + 6.0) < 4.0
-		techo_tienda.visible = mundo.primera_persona or not dentro
+		CorteCamara.fundir(techo_tienda, mundo.primera_persona or not dentro, delta, mundo.camara_arriba.nueva and mundo.camara_arriba.con_fundido)
 
 
 # ---------------------------------------------------------------- el pueblo (Villaespina)

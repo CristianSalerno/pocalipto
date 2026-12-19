@@ -13,6 +13,7 @@ extends Node3D
 ## abandonados y cabañas en ruinas por el camino.
 ## Los árboles del bosque también se pueden talar (E).
 
+const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
 const TAM := 64.0  # metros de cada parcela
 const RADIO := 4  # parcelas que se ven alrededor (4 → 9 × 9 parcelas, unos 600 m)
 const RADIO_FISICA := 1  # parcelas con choques (árboles, agua, cabañas)
@@ -40,7 +41,7 @@ var _ultima := Vector2i(999999, 999999)
 var _pendientes: Array[Vector2i] = []
 var _mallas := {}
 var _arriba := false
-var _materiales_arbol: Array[StandardMaterial3D] = []
+var _materiales_arbol: Array[ShaderMaterial] = []  # árboles, arbustos y rocas (con el círculo transparente)
 var _cache := {}  # lo que hay en cada parcela (para no calcularlo dos veces)
 var _mat_suelo: StandardMaterial3D
 var _mat_agua: StandardMaterial3D
@@ -575,24 +576,30 @@ func _pieza(st: SurfaceTool, malla: Mesh, t: Transform3D, color: Color, abollado
 	st.append_from(temporal, 0, t)
 
 
-## Desde arriba, las copas de los árboles que quedan entre la cámara y tú se vuelven
+## Desde arriba, las copas de los árboles muy cerca de la cámara se vuelven
 ## transparentes (si no, en el bosque no te verías). En primera persona, no.
 func vista_de_arriba(si: bool) -> void:
 	if si == _arriba:
 		return
 	_arriba = si
 	for m in _materiales_arbol:
-		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER if si else BaseMaterial3D.DISTANCE_FADE_DISABLED
+		m.set_shader_parameter("desvanecer_cerca", si)
 
 
-func _material_color(rugosidad := 0.9) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.distance_fade_min_distance = 6.0
-	m.distance_fade_max_distance = 11.0
+## Círculo transparente (ver corte_camara.gd): lo que quede entre la cámara y el
+## jugador se deshace en puntitos alrededor de él. radio = 0 lo apaga.
+func poner_corte(pos_camara: Vector3, pos_jugador: Vector3, radio: float) -> void:
+	for m in _materiales_arbol:
+		m.set_shader_parameter("pos_camara", pos_camara)
+		m.set_shader_parameter("pos_jugador", pos_jugador)
+		m.set_shader_parameter("radio", radio)
+
+
+## Material de color por vértice (los colores están escritos "a ojo", en sRGB).
+func _material_color(rugosidad := 0.9) -> ShaderMaterial:
+	var m := CorteCamara.material_arbol(rugosidad)
+	m.set_shader_parameter("desvanecer_cerca", _arriba)
 	_materiales_arbol.append(m)
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true  # los colores de arriba están escritos "a ojo" (sRGB)
-	m.roughness = rugosidad
 	return m
 
 

@@ -1,0 +1,153 @@
+extends RefCounted
+## OCULTAR CON ESTILO lo que tapa al jugador desde la cámara de arriba (fase 2 de la cámara).
+##
+##   1. Círculo transparente: los árboles, arbustos y rocas que quedan entre la cámara y
+##      el jugador se "deshacen" en puntitos (tramado) en un círculo alrededor de él,
+##      como en Diablo o Divinity. Lo de fuera del círculo se sigue viendo entero.
+##   2. Fundido: los tejados ya no desaparecen de golpe; se vuelven transparentes en
+##      un cuarto de segundo (y aparecen igual).
+##   3. Silueta: si algo tapa a Guido, se ve su silueta de color a través.
+##
+## Los interruptores están en camara_3d.gd (con_corte, con_fundido, con_silueta) y en el menú F2.
+
+## Radio del círculo a la altura del jugador (metros).
+const RADIO_CORTE := 2.6
+## Suavidad del borde del círculo (0 = borde duro, 1 = todo degradado).
+const BORDE_CORTE := 0.45
+## Lo que tarda un tejado en desvanecerse o aparecer (segundos).
+const TIEMPO_FUNDIDO := 0.25
+## Color de la silueta de Guido a través de las paredes.
+const COLOR_SILUETA := Color(1.0, 0.78, 0.35, 0.6)
+
+## Material de árboles y piedras (vértices con color) con el círculo transparente.
+## Sustituye al StandardMaterial3D de antes: mismo color y rugosidad.
+const CODIGO_ARBOL := """
+shader_type spatial;
+render_mode cull_back;
+
+uniform float rugosidad = 0.9;
+// Círculo transparente: dónde está la cámara y dónde el jugador (los pone el mundo cada fotograma)
+uniform vec3 pos_camara;
+uniform vec3 pos_jugador;
+uniform float radio = 0.0;  // 0 = apagado
+uniform float borde = 0.45;
+// Lo de antes: lo que está muy cerca de la cámara se desvanece (copas altas)
+uniform bool desvanecer_cerca = false;
+
+varying vec3 pos_mundo;
+
+// Umbral de tramado 4x4 (Bayer): cada píxel se borra a partir de un valor distinto,
+// así lo "medio transparente" son puntitos y no hace falta dibujar con transparencia.
+float umbral(vec2 p) {
+	int x = int(mod(p.x, 4.0));
+	int y = int(mod(p.y, 4.0));
+	int i = x + y * 4;
+	float m[16] = float[](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+	return (m[i] + 0.5) / 16.0;
+}
+
+void vertex() {
+	// Los colores están escritos en sRGB (a ojo): se pasan a lineal como hacía el material de antes
+	COLOR.rgb = mix(pow((COLOR.rgb + vec3(0.055)) * (1.0 / 1.055), vec3(2.4)), COLOR.rgb * (1.0 / 12.92), lessThan(COLOR.rgb, vec3(0.04045)));
+	pos_mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	ROUGHNESS = rugosidad;
+	float u = umbral(FRAGCOORD.xy);
+	if (desvanecer_cerca) {
+		float lejos = smoothstep(6.0, 11.0, distance(pos_mundo, pos_camara));
+		if (lejos < u) discard;
+	}
+	if (radio > 0.0) {
+		// Recta de la cámara al pecho del jugador: ¿está este píxel cerca de ella y por delante?
+		vec3 objetivo = pos_jugador + vec3(0.0, 0.9, 0.0);
+		vec3 d = objetivo - pos_camara;
+		float t = dot(pos_mundo - pos_camara, d) / dot(d, d);  // 0 = cámara, 1 = jugador
+		if (t > 0.0 && t < 0.97) {
+			float dist = length(pos_mundo - (pos_camara + d * t));
+			float r = radio * t;  // el círculo se ve igual de grande en pantalla
+			float dentro = 1.0 - smoothstep(r * (1.0 - borde), r, dist);
+			dentro *= smoothstep(0.97, 0.85, t);  // pegado al jugador no se corta
+			if (dentro > u) discard;
+		}
+	}
+}
+"""
+
+## Silueta: se dibuja encima de Guido solo donde algo lo tapa (compara con la profundidad).
+const CODIGO_SILUETA := """
+shader_type spatial;
+render_mode unshaded, depth_test_disabled, depth_draw_never, cull_back, blend_mix, shadows_disabled;
+
+uniform sampler2D profundidad : hint_depth_texture, filter_nearest;
+uniform vec4 color : source_color = vec4(1.0, 0.78, 0.35, 0.6);
+uniform float activa = 1.0;
+
+void fragment() {
+	float d = texture(profundidad, SCREEN_UV).r;
+	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, d, 1.0);
+	float escena = -v.z / v.w;  // distancia de lo que se ve en ese píxel
+	float yo = -VERTEX.z;  // distancia de este trozo de Guido
+	// Si lo que se ve está a menos de medio metro, es el propio Guido (o casi): no se dibuja
+	if (activa < 0.5 || escena > yo - 0.5) discard;
+	// Borde más fuerte que el centro (efecto "rayos X")
+	float borde = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	ALBEDO = color.rgb;
+	ALPHA = color.a * mix(0.45, 1.0, borde);
+}
+"""
+
+static var _shader_arbol: Shader
+static var _shader_silueta: Shader
+
+
+static func material_arbol(rugosidad: float) -> ShaderMaterial:
+	if _shader_arbol == null:
+		_shader_arbol = Shader.new()
+		_shader_arbol.code = CODIGO_ARBOL
+	var m := ShaderMaterial.new()
+	m.shader = _shader_arbol
+	m.set_shader_parameter("rugosidad", rugosidad)
+	m.set_shader_parameter("borde", BORDE_CORTE)
+	return m
+
+
+static func material_silueta() -> ShaderMaterial:
+	if _shader_silueta == null:
+		_shader_silueta = Shader.new()
+		_shader_silueta.code = CODIGO_SILUETA
+	var m := ShaderMaterial.new()
+	m.shader = _shader_silueta
+	m.set_shader_parameter("color", COLOR_SILUETA)
+	m.render_priority = 10
+	return m
+
+
+## Pone la silueta a todas las piezas del modelo (se dibuja por encima, solo si algo lo tapa).
+static func poner_silueta(modelo: Node, mat: ShaderMaterial) -> void:
+	for mi in modelo.find_children("*", "GeometryInstance3D", true, false):
+		var g: GeometryInstance3D = mi
+		if g.material_overlay == null:
+			g.material_overlay = mat
+
+
+## Desvanece (o hace aparecer) un nodo y todo lo que lleva dentro, en vez de
+## esconderlo de golpe. Llamar cada fotograma con lo que se quiere.
+## `suave` = false lo hace de golpe (como antes).
+static func fundir(nodo: Node3D, querer_visible: bool, delta: float, suave := true) -> void:
+	var actual: float = nodo.get_meta("fundido", 0.0)  # 0 = se ve, 1 = escondido
+	var objetivo := 0.0 if querer_visible else 1.0
+	if not suave:
+		actual = objetivo
+	else:
+		actual = move_toward(actual, objetivo, delta / TIEMPO_FUNDIDO)
+	if is_equal_approx(actual, nodo.get_meta("fundido", -1.0)):
+		return
+	nodo.set_meta("fundido", actual)
+	nodo.visible = actual < 1.0
+	# Suave al principio y al final
+	var t := actual * actual * (3.0 - 2.0 * actual)
+	for g in nodo.find_children("*", "GeometryInstance3D", true, false):
+		g.transparency = t

@@ -43,6 +43,7 @@ const Construccion = preload("res://scripts/3d/construccion_3d.gd")
 
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
 const Camara3D = preload("res://scripts/3d/camara_3d.gd")
+const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
 const DatosConstrucciones = preload("res://datos/construcciones.gd")
 const DatosRecetas = preload("res://datos/recetas.gd")
 
@@ -69,26 +70,33 @@ const NIEBLA_DIA := Color(0.68, 0.6, 0.5)
 const SOL_DIA := Color(1.0, 0.88, 0.72)
 const SOL_ATARDECER := Color(1.0, 0.55, 0.3)
 const LUNA := Color(0.5, 0.6, 0.9)
-# Luces nuevas (ver scripts/3d/estilo_luces.gd), idea sacada de Freedom Fleet:
-# el ambiente de noche es un azul apagado con un "suelo" de luz para que algo se vea siempre,
-# el cielo no es negro (se recortan las siluetas), la luna ilumina más y azulada,
-# y los colores se apagan (de noche el ojo casi no ve color).
+# Luces nuevas (ver scripts/3d/estilo_luces.gd), noche de terror al estilo Silent Hill:
+# muy poca luz ambiente (azul apagado: se adivinan las formas cerca, lo lejano es negro),
+# niebla del color de la noche que se traga el fondo, una bruma con volumen que solo se ve
+# donde le da una luz, y los colores algo apagados (de noche el ojo casi no ve color).
 const N_AMBIENTE_NOCHE := Color(0.2, 0.25, 0.44)
-const N_AMBIENTE_NOCHE_ENERGIA := 0.34
-const N_FONDO_NOCHE := Color(0.022, 0.032, 0.065)
-const N_NIEBLA_NOCHE := Color(0.035, 0.05, 0.1)
+const N_AMBIENTE_NOCHE_ENERGIA := 0.11
+const N_FONDO_NOCHE := Color(0.005, 0.007, 0.013)
+const N_NIEBLA_NOCHE := Color(0.005, 0.007, 0.013)  # casi negra: a lo lejos todo termina en oscuridad
+const N_NIEBLA_DENSIDAD_NOCHE := 0.03  # vista desde arriba (antes 0.022; la cámara está lejos)
+const N_NIEBLA_DENSIDAD_NOCHE_FP := 0.085  # en primera persona: a unos 25 m ya no se ve nada
 const N_LUNA := Color(0.55, 0.66, 1.0)
-const N_LUNA_ENERGIA := 0.32
-const N_SATURACION_NOCHE := 0.6
+const N_LUNA_ENERGIA := 0.13
+const N_SATURACION_NOCHE := 0.65
 # Niebla con volumen: lo que hace que se vean los conos de luz de farolas, faros y linterna
-const N_NIEBLA_VOL_NOCHE := 0.03  # densidad de noche con el cielo despejado
+const N_NIEBLA_VOL_NOCHE := 0.03  # densidad de noche, vista desde arriba
+const N_NIEBLA_VOL_NOCHE_FP := 0.06  # en primera persona, más espesa (Silent Hill)
 const N_NIEBLA_VOL_DIA := 0.003
-const N_NIEBLA_VOL_COLOR := Color(0.62, 0.66, 0.74)  # gris azulado claro: refleja bien la luz que le llega
-const N_FAROLA_ENERGIA := 11.0  # (antes 5)
+const N_NIEBLA_VOL_COLOR := Color(0.7, 0.72, 0.76)  # gris claro: refleja bien la luz que le llega
+const N_FAROLA_ENERGIA := 8.0  # (antes 5)
 
 var jugador: CharacterBody3D
 var camara: Camera3D
 var camara_arriba := Camara3D.new()  # cómo se mueve la cámara de arriba (ver camara_3d.gd)
+var _transicion := 1.0  # viaje de la cámara al pulsar V: 0 = empieza, 1 = ha llegado
+var _transicion_desde: Transform3D
+var _transicion_fov := 40.0
+var mat_silueta: ShaderMaterial  # silueta de Guido a través de lo que lo tapa (ver corte_camara.gd)
 var zoom := 1.0
 var reloj: Node
 var clima: Node  # el tiempo que hace (ver scripts/clima.gd)
@@ -244,6 +252,8 @@ func _ready() -> void:
 	camara.cull_mask &= ~(1 << 19)  # capa 20: tejados escondidos
 	add_child(camara)
 	jugador.camara = camara
+	mat_silueta = CorteCamara.material_silueta()
+	CorteCamara.poner_silueta(jugador.modelo, mat_silueta)
 	if jugador.has_signal("golpe_acertado"):
 		jugador.golpe_acertado.connect(func(): camara_arriba.sacudir(0.18))
 	# Móvil (tecla M)
@@ -1731,7 +1741,7 @@ func _actualizar_techos() -> void:
 				for dx in range(-2, 3):
 					if techo.cubre(j + Vector2i(dx, dz)):
 						esconder = true
-		techo.poner_visto(not esconder)
+		techo.poner_visto(not esconder, camara_arriba.nueva and camara_arriba.con_fundido)
 
 
 ## Lluvia: gotas que caen alrededor del jugador y se paran en tejados y suelo.
@@ -1864,6 +1874,7 @@ func _process(delta: float) -> void:
 	if Input.is_action_pressed("alejar"):
 		zoom = clampf(zoom + 0.9 * delta, ZOOM_MIN, ZOOM_MAX)
 	_colocar_camara(delta)
+	_seguir_transicion(delta)
 	espera_paredes -= delta
 	if espera_paredes <= 0.0:
 		espera_paredes = 0.05
@@ -2732,6 +2743,7 @@ func alternar_linterna() -> void:
 
 ## Cambia entre la vista de arriba y la de primera persona (tecla V).
 func cambiar_vista() -> void:
+	_empezar_transicion()
 	primera_persona = not primera_persona
 	jugador.primera_persona = primera_persona
 	jugador.modelo.visible = not primera_persona  # en primera persona no te ves a ti mismo
@@ -2744,9 +2756,14 @@ func cambiar_vista() -> void:
 	else:
 		mostrar_mensaje("Vista de arriba   ·   V: primera persona", 2.0)
 	_colocar_camara(1.0)
+	_seguir_transicion(0.0)  # que este fotograma no se vea ya la vista nueva
 
 
 func _colocar_camara(delta: float) -> void:
+	# El círculo transparente y la silueta solo van en la vista de arriba normal (se encienden abajo)
+	_poner_corte(false)
+	if mat_silueta:
+		mat_silueta.set_shader_parameter("activa", 0.0)
 	if construccion and construccion.libre:
 		# Modo libre de construcción: cámara desde arriba que manejas con WASD y la rueda
 		if mundo_grande:
@@ -2803,9 +2820,55 @@ func _colocar_camara(delta: float) -> void:
 	if jugador.suelo_y < -1.0:
 		lejos = minf(lejos, 0.95)  # en el búnker la cámara se queda bajo tierra (si no, taparía el suelo de arriba)
 	var en_vehiculo: bool = coche_actual != null or bici_actual != null or jugador.vehiculo != null
+	camara_arriba.contexto(jugador.global_position, _en_casa_desde_arriba(), _enemigos_que_atacan())
 	# delta grande (1 o 10) = "ponla ya en su sitio" (al empezar, al cambiar de vista, en el búnker)
 	camara_arriba.colocar(camara, jugador.global_position, jugador.mirando, lejos,
 		jugador.modo == "correr" and not en_vehiculo, en_vehiculo, delta, delta >= 0.5)
+	_poner_corte(camara_arriba.nueva and camara_arriba.con_corte)
+	mat_silueta.set_shader_parameter("activa", 1.0 if camara_arriba.nueva and camara_arriba.con_silueta and jugador.modelo.visible else 0.0)
+
+
+## ¿Está el jugador bajo un tejado (casa del barrio o nave de la fábrica)?
+func _en_casa_desde_arriba() -> bool:
+	var j := Vector2i(floori(jugador.global_position.x), floori(jugador.global_position.z))
+	for techo in get_tree().get_nodes_in_group("techos"):
+		if techo.cubre(j):
+			return true
+	return fabrica != null and fabrica.dentro(jugador.global_position)
+
+
+## Posiciones de los infectados que te persiguen o atacan (para que la cámara los encuadre).
+func _enemigos_que_atacan() -> Array:
+	var lista := []
+	for e in get_tree().get_nodes_in_group("enemigos"):
+		if e.salud > 0.0 and e.estado in ["perseguir", "atacar", "horda"]:
+			if absf(e.global_position.y - jugador.global_position.y) < 3.0:  # no los del otro piso
+				lista.append(e.global_position)
+	return lista
+
+
+## Viaje suave de la cámara al pulsar V (fase 3): sale de donde estaba y llega a la vista nueva.
+func _empezar_transicion() -> void:
+	if not (camara_arriba.nueva and camara_arriba.con_transicion):
+		return
+	_transicion_desde = camara.global_transform
+	_transicion_fov = camara.fov
+	_transicion = 0.0
+
+
+func _seguir_transicion(delta: float) -> void:
+	if _transicion >= 1.0:
+		return
+	_transicion = minf(_transicion + delta / camara_arriba.TIEMPO_TRANSICION, 1.0)
+	var k := _transicion * _transicion * (3.0 - 2.0 * _transicion)
+	camara.global_transform = _transicion_desde.interpolate_with(camara.global_transform, k)
+	camara.fov = lerpf(_transicion_fov, camara.fov, k)
+
+
+## Círculo transparente en árboles y rocas (fase 2 de la cámara, ver corte_camara.gd).
+func _poner_corte(si: bool) -> void:
+	if mundo_grande:
+		mundo_grande.poner_corte(camara.global_position, jugador.global_position, CorteCamara.RADIO_CORTE if si else 0.0)
 
 
 ## Las paredes que quedan entre la cámara y el jugador se bajan para poder verlo.
@@ -2832,9 +2895,9 @@ func _actualizar_dia_y_noche() -> void:
 	entorno.adjustment_saturation = lerpf(N_SATURACION_NOCHE if nuevas else 0.92, 0.92, dia)
 	entorno.background_color = (N_FONDO_NOCHE if nuevas else FONDO_NOCHE).lerp(FONDO_DIA, dia)
 	entorno.fog_light_color = niebla_noche.lerp(NIEBLA_DIA, dia).lerp(Color(0.7, 0.45, 0.3), tono * 0.5)
-	entorno.fog_density = lerpf(0.022, 0.004, dia)
+	entorno.fog_density = lerpf(N_NIEBLA_DENSIDAD_NOCHE if nuevas else 0.022, 0.004, dia)
 	if primera_persona:
-		entorno.fog_density = lerpf(0.06, 0.022, dia)  # bruma: así no se ve el final del mapa
+		entorno.fog_density = lerpf(N_NIEBLA_DENSIDAD_NOCHE_FP if nuevas else 0.06, 0.022, dia)  # bruma: así no se ve el final del mapa
 	# Clima: más bruma, niebla pegada al suelo, menos sol con nubes o lluvia
 	var luz_clima: float = clima.valor("luz")
 	var bruma: float = clima.valor("bruma")
@@ -2852,7 +2915,7 @@ func _actualizar_dia_y_noche() -> void:
 	entorno.fog_height_density = clima.valor("bruma_suelo")
 	# Niebla con volumen: casi nada con sol, más de noche y con lluvia o niebla
 	if nuevas:
-		entorno.volumetric_fog_density = (lerpf(N_NIEBLA_VOL_NOCHE, N_NIEBLA_VOL_DIA, dia) + bruma * 1.2) * lerpf(1.0, 0.35, _dentro_de_casa)
+		entorno.volumetric_fog_density = (lerpf(N_NIEBLA_VOL_NOCHE_FP if primera_persona else N_NIEBLA_VOL_NOCHE, N_NIEBLA_VOL_DIA, dia) + bruma * 1.2) * lerpf(1.0, 0.35, _dentro_de_casa)
 		entorno.volumetric_fog_albedo = N_NIEBLA_VOL_COLOR.lerp(NIEBLA_DIA.lightened(0.3), dia)
 	else:
 		entorno.volumetric_fog_density = (0.004 + (1.0 - dia) * 0.012 + bruma * 1.2) * lerpf(1.0, 0.35, _dentro_de_casa)
@@ -2907,7 +2970,7 @@ func _actualizar_dia_y_noche() -> void:
 		var encendida := (1.0 - dia) * (_parpadeo_farola(farola, t) if nuevas else 1.0)
 		farola.light_energy = (N_FAROLA_ENERGIA if nuevas else 5.0) * encendida
 		var bombilla: StandardMaterial3D = farola.get_meta("bombilla")
-		bombilla.emission_energy_multiplier = (6.0 if nuevas else 3.0) * encendida
+		bombilla.emission_energy_multiplier = (5.0 if nuevas else 3.0) * encendida
 	hud.actualizar_reloj(reloj, clima, lleva_pistola, lleva_linterna)
 	# Bajo tierra (en el búnker): ni sol ni luna, casi sin luz ambiente, sin niebla ni lluvia
 	if jugador.suelo_y < -1.0:

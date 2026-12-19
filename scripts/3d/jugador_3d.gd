@@ -466,9 +466,10 @@ func _process(delta: float) -> void:
 		pala.visible = lleva_pala
 	tiempo += delta
 	# Parpadeo suave de la linterna
-	linterna.light_energy = (LUZ_ENERGIA + sin(tiempo * 7.0) * 0.08 + sin(tiempo * 13.0) * 0.05) * factor_luz
+	var energia: float = linterna.get_meta("energia", LUZ_ENERGIA)  # la pone estilo_luces.gd
+	linterna.light_energy = energia * (1.0 + sin(tiempo * 7.0) * 0.025 + sin(tiempo * 13.0) * 0.015) * factor_luz
 	linterna.visible = factor_luz > 0.01
-	relleno.light_energy = 0.7 * factor_luz
+	relleno.light_energy = relleno.get_meta("energia", 0.7) * factor_luz
 	relleno.visible = linterna.visible
 
 

@@ -46,6 +46,15 @@ const TRAUMA_BAJA_POR_SEGUNDO := 1.2
 const TEMBLOR_METROS := 0.45  # cuánto se desplaza la cámara como máximo
 const TEMBLOR_GRADOS := 3.0  # cuánto se ladea como máximo
 const TEMBLOR_RAPIDEZ := 22.0  # lo rápido que vibra
+## Contexto (fase 3)
+const ACERCAR_EN_CASA := 0.8  # dentro de casa, la cámara al 80 % de distancia
+const DISTANCIA_COMBATE := 10.0  # metros a los que un infectado que te persigue cuenta
+const ALEJAR_COMBATE := 1.2  # como mucho se aleja un 20 % para que entren en pantalla
+const PESO_ENEMIGOS := 0.35  # cuánto se desplaza el centro hacia los infectados
+const DESPLAZAMIENTO_COMBATE := 2.5  # metros como mucho
+const TIEMPO_CONTEXTO := 0.7  # lo que tarda en adaptarse (lento: que no se note el cambio)
+const TIEMPO_TRANSICION := 0.45  # el viaje al pulsar V
+
 ## Si el jugador aparece de golpe lejos (teletransporte, subir a la bici...), la cámara salta.
 const SALTO_TELETRANSPORTE := 6.0
 
@@ -57,6 +66,14 @@ var con_adelanto := true
 var con_muelle := true  # false = sigue con la mezcla simple de antes (sin inercia)
 var con_temblor := true
 var con_alejar := true  # alejar al correr y zoom suave
+# Fase 2 (ocultar con estilo, ver corte_camara.gd)
+var con_corte := true  # círculo transparente en árboles, arbustos y rocas que tapan
+var con_fundido := true  # los tejados se desvanecen en vez de desaparecer de golpe
+var con_silueta := true  # silueta de Guido a través de lo que lo tapa
+# Fase 3 (contexto)
+var con_casa := true  # dentro de una casa se acerca un poco
+var con_combate := true  # con infectados cerca se aleja y los encuadra
+var con_transicion := true  # al pulsar V viaja de una vista a otra en vez de cortar
 
 var foco := Vector3.ZERO  # el punto que sigue la cámara (con la zona muerta aplicada)
 var foco_suave := Vector3.ZERO  # el mismo punto, pasado por el muelle
@@ -68,6 +85,10 @@ var _velocidad := Vector3.ZERO  # velocidad medida del jugador (vale también pa
 var distancia := 1.0
 var _vel_distancia := 0.0
 var trauma := 0.0
+var _ctx_distancia := 1.0  # factor de distancia por el contexto (suavizado)
+var _ctx_foco := Vector3.ZERO  # desplazamiento por el contexto (suavizado)
+var _quiere_distancia := 1.0
+var _quiere_foco := Vector3.ZERO
 var _ruido := FastNoiseLite.new()
 var _tiempo := 0.0
 var _iniciada := false
@@ -84,6 +105,30 @@ func sacudir(cuanto: float) -> void:
 	trauma = clampf(trauma + cuanto, 0.0, 1.0)
 
 
+## Le dice a la cámara qué pasa alrededor (lo llama el mundo cada fotograma, antes de colocar).
+## `enemigos`: posiciones de los infectados que te persiguen o atacan.
+func contexto(jugador: Vector3, en_casa: bool, enemigos: Array) -> void:
+	_quiere_distancia = 1.0
+	_quiere_foco = Vector3.ZERO
+	if en_casa and con_casa:
+		_quiere_distancia *= ACERCAR_EN_CASA
+	if con_combate and not enemigos.is_empty():
+		var suma := Vector3.ZERO
+		var lejos := 0.0
+		var cuantos := 0
+		for e in enemigos:
+			var hacia: Vector3 = e - jugador
+			hacia.y = 0.0
+			if hacia.length() > DISTANCIA_COMBATE:
+				continue
+			suma += hacia
+			lejos = maxf(lejos, hacia.length())
+			cuantos += 1
+		if cuantos > 0:
+			_quiere_foco = (suma / cuantos * PESO_ENEMIGOS).limit_length(DESPLAZAMIENTO_COMBATE)
+			_quiere_distancia *= lerpf(1.0, ALEJAR_COMBATE, clampf(lejos / DISTANCIA_COMBATE + 0.25 * (cuantos - 1), 0.0, 1.0))
+
+
 ## Pone la cámara directamente en su sitio, sin muelle (al empezar o tras un teletransporte).
 func saltar(objetivo: Vector3, mirando: float) -> void:
 	foco = objetivo
@@ -94,6 +139,8 @@ func saltar(objetivo: Vector3, mirando: float) -> void:
 	_velocidad = Vector3.ZERO
 	_antes = objetivo
 	_vel_distancia = 0.0
+	_ctx_distancia = _quiere_distancia
+	_ctx_foco = _quiere_foco
 	_iniciada = true
 
 
@@ -125,6 +172,11 @@ func colocar(camara: Camera3D, jugador: Vector3, mirando: float, zoom: float,
 		_poner(camara)
 		return
 
+	# Contexto (casa, combate): cambia despacio
+	var k := 1.0 - exp(-delta * 3.0 / TIEMPO_CONTEXTO)
+	_ctx_distancia = lerpf(_ctx_distancia, _quiere_distancia, k)
+	_ctx_foco = _ctx_foco.lerp(_quiere_foco, k)
+
 	# 1. Zona muerta: el foco solo se mueve cuando te sales del círculo
 	var plano := Vector3(jugador.x - foco.x, 0.0, jugador.z - foco.z)
 	var zona := ZONA_MUERTA if con_zona_muerta else 0.0
@@ -150,19 +202,19 @@ func colocar(camara: Camera3D, jugador: Vector3, mirando: float, zoom: float,
 	# si no, la cámara se quedaría atrás justo cuando más rápido vas.
 	if con_muelle:
 		var compensa := (_velocidad * TIEMPO_SEGUIR).limit_length(maximo)
-		foco_suave = _muelle(foco_suave, foco + adelanto + compensa, TIEMPO_SEGUIR, delta, "_vel_foco")
+		foco_suave = _muelle(foco_suave, foco + adelanto + compensa + _ctx_foco, TIEMPO_SEGUIR, delta, "_vel_foco")
 	else:
-		foco_suave = foco_suave.lerp(foco + adelanto, 1.0 - exp(-6.0 * delta))
+		foco_suave = foco_suave.lerp(foco + adelanto + _ctx_foco, 1.0 - exp(-6.0 * delta))
 		_vel_foco = Vector3.ZERO
 
 	# 5. Distancia: zoom de la rueda + un poco más lejos corriendo
 	if con_alejar:
-		var dist_querida := zoom * (ALEJAR_CORRIENDO if corriendo else 1.0)
+		var dist_querida := zoom * _ctx_distancia * (ALEJAR_CORRIENDO if corriendo else 1.0)
 		var r := _muelle_num(distancia, dist_querida, _vel_distancia, TIEMPO_ZOOM, delta)
 		distancia = r.x
 		_vel_distancia = r.y
 	else:
-		distancia = zoom
+		distancia = zoom * _ctx_distancia
 		_vel_distancia = 0.0
 
 	_poner(camara)

@@ -29,6 +29,7 @@ func configurar(p_casillas: Dictionary, p_interior: Dictionary, p_mat_arriba: Ma
 
 func _ready() -> void:
 	add_to_group("techos")
+	set_process(false)
 	var arriba := SurfaceTool.new()
 	arriba.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var abajo := SurfaceTool.new()
@@ -70,14 +71,38 @@ func _ready() -> void:
 
 ## Esconde o enseña el tejado. Escondido no se dibuja ni hace sombra,
 ## pero la lluvia sigue parándose en él (así no llueve dentro de casa).
-func poner_visto(si: bool) -> void:
-	if si == visto:
+## `suave` = true se desvanece en un cuarto de segundo (fase 2 de la cámara);
+## false lo esconde de golpe, como antes.
+func poner_visto(si: bool, suave := false) -> void:
+	if si == visto and is_equal_approx(_fundido, 0.0 if si else 1.0):
 		return
 	visto = si
+	if suave:
+		set_process(true)  # lo anima _process
+	else:
+		_aplicar(0.0 if si else 1.0)
+
+
+var _fundido := 0.0  # 0 = se ve entero, 1 = escondido
+const TIEMPO_FUNDIDO := 0.25
+
+
+func _process(delta: float) -> void:
+	var objetivo := 0.0 if visto else 1.0
+	_aplicar(move_toward(_fundido, objetivo, delta / TIEMPO_FUNDIDO))
+	if is_equal_approx(_fundido, objetivo):
+		set_process(false)
+
+
+func _aplicar(f: float) -> void:
+	_fundido = f
+	var escondido := f >= 1.0
+	var t := f * f * (3.0 - 2.0 * f)  # suave al principio y al final
 	for s in sombras:
 		var mi: MeshInstance3D = s[0]
-		mi.layers = 1 if si else CAPA_OCULTA
-		mi.cast_shadow = s[1] if si else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.layers = CAPA_OCULTA if escondido else 1
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if escondido else s[1]
+		mi.transparency = 0.0 if escondido else t
 
 
 func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, normal: Vector3) -> void:

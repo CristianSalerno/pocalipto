@@ -4,6 +4,30 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 19/12/2026 — P3-50 y P3-51 Cámara fases 2 y 3: ocultar con estilo y cámara según el contexto
+
+Seguimos con la cámara (pedido por Pablo, a continuación de P3-49). Todo se puede apagar y encender en el menú de depuración (F2 o º), debajo de "Cámara nueva".
+
+**Fase 2 · Ocultar con estilo** (`scripts/3d/corte_camara.gd`)
+- **Círculo transparente:** los árboles, arbustos y rocas que quedan entre la cámara y Guido se deshacen en puntitos (tramado) en un círculo a su alrededor. Lo de fuera del círculo se ve entero. Antes, en el bosque, Guido desaparecía debajo de las copas.
+- **Tejados que se desvanecen:** al entrar en una casa (barrio, pueblo, tienda, fábrica) el tejado se vuelve transparente en un cuarto de segundo, en vez de desaparecer de golpe. Al salir, aparece igual.
+- **Silueta:** si algo tapa a Guido (un coche, una pared alta, un edificio), se ve su silueta dorada a través.
+
+**Fase 3 · Cámara según el contexto** (`scripts/3d/camara_3d.gd`)
+- **Dentro de casa** la cámara se acerca (al 80 %): se ven mejor los muebles.
+- **Con infectados persiguiéndote** (a menos de 10 m) se aleja hasta un 20 % y se desplaza un poco hacia ellos para que entren en pantalla.
+- **Al pulsar V** la cámara viaja en casi medio segundo de arriba a los ojos de Guido (y al revés), en vez de cortar.
+- Todo cambia despacio (0,7 s) para que no se note el salto.
+
+**Cómo probarlo:** entra en el bosque (F2 → "Ir a: el bosque más cercano") y camina entre los árboles. Entra y sal de tu casa. Deja que te persiga un infectado. Pulsa V varias veces. En F2 apaga cada cosa para comparar.
+
+**Dudas para Conie:**
+- ¿El color de la silueta (dorado) gusta? Está en `COLOR_SILUETA` en `corte_camara.gd`. El tamaño del círculo, en `RADIO_CORTE`.
+- Las paredes de las casas siguen bajándose como antes (no usan el círculo). Lo dejé así porque funciona bien; el círculo para paredes, coches y edificios grandes queda en P3-52.
+- Al entrar o salir del búnker la cámara sigue cortando de golpe (si viajara, atravesaría el suelo). También en P3-52.
+
+---
+
 ## 19/12/2026 — P3-49 Cámara de arriba más natural (fase 1)
 
 Pedido por Pablo: "la cámara hoy está durísima con el personaje; que se sienta más un juego AAA".
