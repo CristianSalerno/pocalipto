@@ -9,6 +9,11 @@ extends Node
 const ARCHIVO := "user://ajustes.cfg"
 const Mando = preload("res://scripts/mando.gd")
 
+## BRILLO (de 0.6 a 1.8; 1 = como está pensado). Sube o baja la exposición y la luz mínima de la noche:
+## bien calibrado, de noche siempre se ve poco, pero se ve. Se calibra la primera vez que se juega
+## (scripts/menus/ventana_brillo.gd) y se cambia en Options.
+var brillo := 1.0
+var brillo_calibrado := false
 ## Volumen general, de 0.0 (silencio) a 1.0 (máximo).
 var volumen := 0.8
 var pantalla_completa := false
@@ -228,6 +233,8 @@ func guardar() -> void:
 	cfg.set_value("partida", "duracion_dia", duracion_dia)
 	cfg.set_value("partida", "mapa_aleatorio", mapa_aleatorio)
 	cfg.set_value("partida", "personaje", personaje)
+	cfg.set_value("pantalla", "brillo", brillo)
+	cfg.set_value("pantalla", "brillo_calibrado", brillo_calibrado)
 	cfg.save(ARCHIVO)
 
 
@@ -247,6 +254,8 @@ func cargar() -> void:
 	duracion_dia = clampi(cfg.get_value("partida", "duracion_dia", duracion_dia), 0, 2)
 	mapa_aleatorio = cfg.get_value("partida", "mapa_aleatorio", mapa_aleatorio)
 	personaje = cfg.get_value("partida", "personaje", {})
+	brillo = clampf(cfg.get_value("pantalla", "brillo", brillo), 0.6, 1.8)
+	brillo_calibrado = cfg.get_value("pantalla", "brillo_calibrado", brillo_calibrado)
 
 
 ## Minutos de juego que pasan por cada segundo real (según la duración del día elegida).

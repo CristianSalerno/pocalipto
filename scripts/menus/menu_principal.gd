@@ -130,6 +130,15 @@ func _nueva_partida() -> void:
 		return
 	boton_anterior = get_viewport().gui_get_focus_owner()
 	Ajustes.cargar_partida = false
+	# La primera vez: calibrar el brillo (de noche siempre se tiene que ver algo), y después el personaje
+	if not Ajustes.brillo_calibrado:
+		ventana = Control.new()
+		ventana.set_script(load("res://scripts/menus/ventana_brillo.gd"))
+		ventana.listo.connect(func():
+			ventana = null
+			_abrir_creador(func(): _empezar_partida()))
+		add_child(ventana)
+		return
 	_abrir_creador(func(): _empezar_partida())
 
 

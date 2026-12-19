@@ -103,6 +103,7 @@ func _rehacer() -> void:
 	opciones += [
 		["Skip 3 hours", func(): mundo.reloj.minutos += 180.0; _aviso("It's now " + mundo.reloj.texto())],
 		["Go to: your house (the neighbourhood)", func(): teletransportar(mundo.refugio, "your house")],
+		["WEATHER SHOWCASE (F7): try every weather, lightning and time of day", func(): alternar(); mundo.vitrina_clima.alternar()],
 		["Start the acid rain", func(): mundo.clima.cambiar_a("acida"); _aviso("Acid rain is coming (it takes a while to arrive)")],
 		["Remove radiation (dose to 0)", func(): mundo.supervivencia.sumar("radiacion", -100.0); _aviso("Radiation at 0")],
 	]

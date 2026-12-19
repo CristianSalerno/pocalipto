@@ -20,9 +20,9 @@ var pantalla_final: Control  # "Has sobrevivido N días"
 const ICONO := preload("res://scripts/hud_icono.gd")
 ## Los nombres internos de las fases del día y del clima están en castellano; en pantalla, en inglés.
 const FASES_EN := {"Amanecer": "Dawn", "Día": "Day", "Atardecer": "Dusk", "Noche": "Night"}
-const CLIMAS_EN := {"Despejado": "Clear", "Nublado": "Cloudy", "Niebla": "Fog", "Lluvia": "Rain", "Tormenta": "Storm", "Lluvia ácida": "Acid rain"}
+const CLIMAS_EN := {"Despejado": "Clear", "Nublado": "Cloudy", "Niebla": "Fog", "Niebla espesa": "Thick fog", "Llovizna": "Drizzle", "Lluvia": "Rain", "Tormenta": "Storm", "Relámpagos": "Lightning", "Lluvia ácida": "Acid rain"}
 const Mando = preload("res://scripts/mando.gd")
-const AYUDA := "Esc: pause  ·  WASD: move  ·  Shift: run  ·  Ctrl/C: crouch  ·  Space: roll/jump  ·  F: hit  ·  E: use  ·  Tab: inventory  ·  B: build  ·  O: blueprint (build from above)  ·  V: view  ·  G: craft  ·  M: phone  ·  1: pistol  ·  2: shovel  ·  K: shoot  ·  L: flashlight  ·  J: map  ·  Z/X: zoom  ·  T: fast time  ·  F11: fullscreen  ·  F9 (or F2, º): dev menu  ·  U: new / old physics"
+const AYUDA := "Esc: pause  ·  WASD: move  ·  Shift: run  ·  Ctrl/C: crouch  ·  Space: roll/jump  ·  F: hit  ·  E: use  ·  Tab: inventory  ·  B: build  ·  O: blueprint (build from above)  ·  V: view  ·  G: craft  ·  M: phone  ·  1: pistol  ·  2: shovel  ·  K: shoot  ·  L: flashlight  ·  J: map  ·  Z/X: zoom  ·  T: fast time  ·  F11: fullscreen  ·  F7: weather showcase  ·  F9 (or F2, º): dev menu  ·  U: new / old physics"
 
 var franja: Control  # lo de abajo (barra, mochila, manos)
 var placa_der: PanelContainer
@@ -224,7 +224,7 @@ func actualizar_reloj(reloj: Node, clima: Node, pistola: bool, linterna: bool) -
 	icono_sol.color = Color(0.8, 0.85, 1.0) if fase == "Noche" else (Color(1, 0.6, 0.3) if fase in ["Amanecer", "Atardecer"] else Color(1, 0.85, 0.4))
 	var nombre_clima: String = clima.nombre()
 	lbl_clima.text = FASES_EN.get(fase, fase) + " · " + CLIMAS_EN.get(nombre_clima, nombre_clima)
-	var tipos := {"Despejado": "sol", "Nublado": "nube", "Niebla": "niebla", "Lluvia": "lluvia", "Tormenta": "tormenta", "Lluvia ácida": "lluvia"}
+	var tipos := {"Despejado": "sol", "Nublado": "nube", "Niebla": "niebla", "Niebla espesa": "niebla", "Llovizna": "lluvia", "Lluvia": "lluvia", "Tormenta": "tormenta", "Relámpagos": "tormenta", "Lluvia ácida": "lluvia"}
 	icono_clima.tipo = tipos.get(nombre_clima, "nube")
 	icono_clima.color = Color(0.55, 1.0, 0.3) if nombre_clima == "Lluvia ácida" else Color(0.85, 0.88, 0.92)
 	if icono_clima.tipo == "sol" and fase == "Noche":

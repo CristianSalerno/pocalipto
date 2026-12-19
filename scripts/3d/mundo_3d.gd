@@ -103,8 +103,11 @@ var mat_silueta: ShaderMaterial  # silueta de Guido a través de lo que lo tapa 
 var zoom := 1.0
 var reloj: Node
 var clima: Node  # el tiempo que hace (ver scripts/clima.gd)
+var tormenta: Node3D  # rayos, truenos, sonido de lluvia y viento (ver scripts/3d/tormenta_3d.gd)
+var mojado: Node  # el mundo y la gente se mojan con la lluvia (ver scripts/3d/mojado_3d.gd)
+var vitrina_clima: CanvasLayer  # F7: probar los climas (ver scripts/vitrina_clima.gd)
 var lluvia: GPUParticles3D
-var mat_lluvia: StandardMaterial3D  # se vuelve verde con la lluvia ácida
+var mat_lluvia: ShaderMaterial  # se vuelve verde con la lluvia ácida
 var supervivencia: Node
 var mochila: Node
 var inventario := {}
@@ -230,6 +233,7 @@ func _ready() -> void:
 	reloj.tiempo_pasado.connect(supervivencia.avanzar)
 	clima = Node.new()
 	clima.set_script(load("res://scripts/clima.gd"))
+	clima.reloj = reloj
 	add_child(clima)
 	reloj.tiempo_pasado.connect(clima.avanzar)
 	clima.cambiado.connect(_al_cambiar_clima)
@@ -262,12 +266,22 @@ func _ready() -> void:
 	_colocar_radio()
 	_crear_ambiente()
 	_crear_lluvia()
+	tormenta = Node3D.new()
+	tormenta.set_script(load("res://scripts/3d/tormenta_3d.gd"))
+	tormenta.mundo = self
+	tormenta.clima = clima
+	add_child(tormenta)
+	mojado = Node.new()
+	mojado.set_script(load("res://scripts/3d/mojado_3d.gd"))
+	mojado.mundo = self
+	add_child(mojado)
 
 	camara = Camera3D.new()
 	camara.fov = 40.0
 	camara.cull_mask &= ~(1 << 19)  # capa 20: tejados escondidos
 	add_child(camara)
 	jugador.camara = camara
+	_crear_vision_minima()
 	mat_silueta = CorteCamara.material_silueta()
 	CorteCamara.poner_silueta(jugador.modelo, mat_silueta)
 	if jugador.has_signal("golpe_acertado"):
@@ -360,6 +374,10 @@ func _ready() -> void:
 	depuracion.set_script(load("res://scripts/menu_depuracion.gd"))
 	depuracion.mundo = self
 	add_child(depuracion)
+	vitrina_clima = CanvasLayer.new()
+	vitrina_clima.set_script(load("res://scripts/vitrina_clima.gd"))
+	vitrina_clima.mundo = self
+	add_child(vitrina_clima)
 	# Mapa (tecla J)
 	ventana_mapa = CanvasLayer.new()
 	ventana_mapa.set_script(load("res://scripts/ventana_mapa.gd"))
@@ -1959,7 +1977,7 @@ func _actualizar_techos() -> void:
 ## Lluvia: gotas que caen alrededor del jugador y se paran en tejados y suelo.
 func _crear_lluvia() -> void:
 	lluvia = GPUParticles3D.new()
-	lluvia.amount = 2400 if Ajustes.calidad_alta else 900
+	lluvia.amount = 7000 if Ajustes.calidad_alta else 2600  # (espesa: con las luces se nota mucho)
 	lluvia.lifetime = 1.0
 	lluvia.visibility_aabb = AABB(Vector3(-22, -16, -22), Vector3(44, 20, 44))
 	lluvia.local_coords = false
@@ -1971,6 +1989,7 @@ shader_type particles;
 uniform sampler2D techos : filter_nearest;  // blanco = casilla con tejado
 uniform vec2 tam_mapa;
 uniform vec3 caja = vec3(18.0, 0.5, 18.0);
+uniform vec3 viento = vec3(1.2, 0.0, 0.6);  // lo que tuerce las gotas (lo pone el mundo según el clima)
 
 float azar(uint n) {
 	n = (n << 13u) ^ n;
@@ -1989,16 +2008,22 @@ void start() {
 		uint s = INDEX * 7919u + NUMBER * 104729u + RANDOM_SEED;
 		vec3 desvio = (vec3(azar(s), azar(s + 1u), azar(s + 2u)) * 2.0 - 1.0) * caja;
 		TRANSFORM = mat4(1.0);
-		TRANSFORM[3].xyz = EMISSION_TRANSFORM[3].xyz + desvio;
+		TRANSFORM[3].xyz = EMISSION_TRANSFORM[3].xyz + desvio - viento * 0.7;  // (sale de donde sopla: cubre lo que se ve)
 	}
 	if (RESTART_VELOCITY) {
 		uint s = INDEX * 31u + NUMBER * 7u + RANDOM_SEED;
-		VELOCITY = vec3(1.2, -16.0 - azar(s) * 4.0, 0.6);
+		VELOCITY = vec3(viento.x, -16.0 - azar(s) * 4.0, viento.z);
 	}
 }
 
 void process() {
 	VELOCITY.y -= 9.8 * DELTA;
+	// La gota se pone en la dirección en que cae (con viento, torcida)
+	vec3 eje = normalize(VELOCITY);
+	vec3 otro = normalize(cross(eje, vec3(1.0, 0.0, 0.0)));
+	TRANSFORM[0].xyz = cross(eje, otro);
+	TRANSFORM[1].xyz = eje;
+	TRANSFORM[2].xyz = otro;
 	vec3 p = TRANSFORM[3].xyz;
 	if (p.y < 0.0 || bajo_techo(p)) {
 		ACTIVE = false;
@@ -2016,16 +2041,44 @@ void process() {
 	proceso.set_shader_parameter("tam_mapa", Vector2(tamano_mapa))
 	lluvia.process_material = proceso
 	var gota := QuadMesh.new()
-	gota.size = Vector2(0.018, 0.5)
-	var agua := StandardMaterial3D.new()
-	agua.albedo_color = Color(0.75, 0.8, 0.9, 0.35)
-	agua.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	agua.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	agua.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	# Las gotas que pasan muy cerca de la cámara se desvanecen (si no, se ven enormes)
-	agua.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
-	agua.distance_fade_min_distance = 1.5
-	agua.distance_fade_max_distance = 4.0
+	gota.size = Vector2(0.02, 0.55)
+	# La gota: una raya que mira a la cámara pero sigue la dirección en que cae (con viento, torcida).
+	# Las que pasan muy cerca de la cámara se desvanecen (si no, se ven enormes).
+	var sombreador_gota := Shader.new()
+	sombreador_gota.code = """
+shader_type spatial;
+// Las gotas SUMAN luz (blend_add): en la oscuridad casi no se ven, y donde les da una luz
+// (faro de la bici o del coche, farola, linterna, rayo) brillan mucho, sobre todo a contraluz.
+render_mode blend_add, cull_disabled, shadows_disabled, depth_draw_never, ambient_light_disabled, specular_disabled;
+uniform vec4 color : source_color = vec4(0.75, 0.8, 0.9, 0.35);
+uniform float base = 0.15;  // lo que se ven sin luces (el mundo lo sube de día)
+uniform float con_luces = 1.0;  // cuánto las encienden las luces (0 = como antes)
+varying float cerca;
+void vertex() {
+	vec3 centro = MODEL_MATRIX[3].xyz;
+	vec3 eje = normalize(MODEL_MATRIX[1].xyz);
+	vec3 a_cam = normalize(CAMERA_POSITION_WORLD - centro);
+	vec3 lado = cross(eje, a_cam);
+	lado = length(lado) > 0.001 ? normalize(lado) : vec3(1.0, 0.0, 0.0);
+	vec3 p = centro + lado * VERTEX.x + eje * VERTEX.y;
+	cerca = smoothstep(1.2, 3.5, distance(CAMERA_POSITION_WORLD, p));
+	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(p, 1.0);
+}
+void fragment() {
+	ALBEDO = color.rgb;
+	EMISSION = color.rgb * base;
+	ALPHA = color.a * cerca * (1.0 - abs(UV.y - 0.5) * 1.4);
+}
+void light() {
+	// El sol y la luna casi no (si no, de día todo blanco); las luces cercanas, mucho.
+	float k = LIGHT_IS_DIRECTIONAL ? 0.02 : 6.0;
+	// A contraluz (la luz detrás de la gota, hacia la cámara) brilla más: el cono del faro se llena de rayas
+	float contraluz = pow(max(dot(LIGHT, -VIEW), 0.0), 3.0);
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * k * (0.5 + 2.5 * contraluz) * SPECULAR_AMOUNT * con_luces / PI;
+}
+"""
+	var agua := ShaderMaterial.new()
+	agua.shader = sombreador_gota
 	gota.material = agua
 	mat_lluvia = agua
 	lluvia.draw_pass_1 = gota
@@ -2034,13 +2087,85 @@ void process() {
 	add_child(lluvia)
 
 
+## PISO DE LUZ (pedido por Pablo, 19/12): por oscura que sea la noche, la tormenta, la niebla o el búnker,
+## SIEMPRE se ve algo: poco y con esfuerzo, pero se ve. El ambiente y la niebla nunca bajan de un mínimo
+## (un gris azulado de luna). El brillo de Options (Ajustes.brillo, que se calibra al empezar)
+## sube o baja ese mínimo y la exposición de todo.
+const PISO_AMBIENTE := 0.2  # luminancia mínima de la luz ambiente (con brillo 100 %)
+const PISO_NIEBLA := 0.03  # y del color de la niebla y del fondo (lo lejano se lee como silueta)
+const COLOR_PISO := Color(0.5, 0.56, 0.72)  # gris azulado de luna
+
+
+## VISIÓN MÍNIMA (pedido por Pablo, 19/12): donde la imagen queda NEGRA del todo (rincones sin ninguna luz,
+## sombras profundas, lo lejano en la oscuridad), un retoque de pantalla aclara SOLO lo casi negro: lo
+## estira un poco (aparecen las formas) y le da un velo azulado muy leve. Lo que ya se ve no cambia.
+## Va pegado a la cámara (un cuadro que tapa la pantalla) y sube o baja con el brillo de Options.
+var mat_vision_minima: ShaderMaterial
+
+
+func _crear_vision_minima() -> void:
+	var sombreador := Shader.new()
+	sombreador.code = """
+shader_type spatial;
+render_mode unshaded, depth_draw_never, depth_test_disabled, cull_disabled, fog_disabled, shadows_disabled;
+uniform sampler2D pantalla : hint_screen_texture, filter_linear;
+uniform float piso = 0.004;     // lo mínimo que se ve lo más negro (luz lineal, antes del tono final)
+uniform float umbral = 0.02;    // por debajo de esto se considera "casi negro"
+uniform float ganancia = 3.0;   // cuánto se estiran las sombras más negras
+uniform vec3 tinte : source_color = vec3(0.55, 0.62, 0.8);
+void vertex() {
+	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
+}
+void fragment() {
+	vec3 c = texture(pantalla, SCREEN_UV).rgb;
+	float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+	float negro = 1.0 - smoothstep(0.0, umbral, lum);  // 1 en lo negro, 0 en lo que ya se ve
+	ALBEDO = c * mix(1.0, ganancia, negro) + tinte * piso * negro;
+}
+"""
+	mat_vision_minima = ShaderMaterial.new()
+	mat_vision_minima.shader = sombreador
+	mat_vision_minima.render_priority = -100  # (antes que la lluvia y el resto de lo transparente)
+	var cuadro := QuadMesh.new()
+	cuadro.size = Vector2(2, 2)
+	var mi := MeshInstance3D.new()
+	mi.mesh = cuadro
+	mi.material_override = mat_vision_minima
+	mi.extra_cull_margin = 16384.0
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.layers = 0xFFFFF
+	camara.add_child(mi)
+
+
+func _piso_de_luz() -> void:
+	if mat_vision_minima:
+		mat_vision_minima.set_shader_parameter("piso", 0.004 * Ajustes.brillo * Ajustes.brillo)
+		mat_vision_minima.set_shader_parameter("ganancia", 3.0 * Ajustes.brillo)
+	var b: float = Ajustes.brillo
+	entorno.tonemap_exposure = 1.15 * b
+	var piso := PISO_AMBIENTE * b
+	var ambiente := entorno.ambient_light_color.get_luminance() * entorno.ambient_light_energy
+	if ambiente < piso:
+		entorno.ambient_light_color = entorno.ambient_light_color.lerp(COLOR_PISO, 0.6)
+		entorno.ambient_light_energy = piso / maxf(entorno.ambient_light_color.get_luminance(), 0.05)
+	var piso_niebla := PISO_NIEBLA * b
+	for propiedad in ["fog_light_color", "background_color"]:
+		var c: Color = entorno.get(propiedad)
+		var lum := c.get_luminance()
+		if lum < piso_niebla:
+			entorno.set(propiedad, c.lerp(COLOR_PISO * (piso_niebla / COLOR_PISO.get_luminance()), 1.0 - lum / piso_niebla))
+
+
 func _al_cambiar_clima(nombre: String) -> void:
 	var textos := {
 		"despejado": "The sky is clearing",
 		"nublado": "It's clouding over",
-		"niebla": "A thick fog is rising...",
+		"niebla": "A fog is rising...",
+		"niebla_densa": "A thick fog is rolling in. You can barely see your hands.",
+		"llovizna": "It's drizzling",
 		"lluvia": "It's starting to rain (the rain covers your noise)",
 		"tormenta": "A storm is coming",
+		"relampagos": "Lightning on the horizon...",
 		"acida": "ACID RAIN! Take cover: it burns your skin and gives you radiation",
 	}
 	mostrar_mensaje(textos.get(nombre, ""), 3.0)
@@ -3330,7 +3455,7 @@ func _actualizar_dia_y_noche() -> void:
 	# Clima: más bruma, niebla pegada al suelo, menos sol con nubes o lluvia
 	var luz_clima: float = clima.valor("luz")
 	var bruma: float = clima.valor("bruma")
-	entorno.fog_density += bruma * (1.6 if primera_persona else 1.0)
+	entorno.fog_density += bruma * (1.3 if primera_persona else 1.0)
 	# Dentro de casa (en primera persona) casi no hay bruma: se ve la habitación limpia
 	var bajo_techo := 0.0
 	if primera_persona and not coche_actual:
@@ -3352,7 +3477,7 @@ func _actualizar_dia_y_noche() -> void:
 	var gris := Color(0.4, 0.42, 0.45).lerp(Color(0.05, 0.06, 0.08), 1.0 - dia)
 	entorno.fog_light_color = entorno.fog_light_color.lerp(gris, clampf(bruma * 30.0 + (1.0 - luz_clima) * 0.6, 0.0, 0.85))
 	entorno.ambient_light_color = entorno.ambient_light_color.lerp(Color(0.5, 0.53, 0.58) * lerpf(0.3, 1.0, dia), (1.0 - luz_clima) * 0.6)
-	entorno.background_color = entorno.background_color.lerp(gris, (1.0 - luz_clima) * 0.7).lightened(clima.destello * 0.5)
+	entorno.background_color = entorno.background_color.lerp(gris, (1.0 - luz_clima) * 0.7).lightened(clima.destello * 0.25)
 	# El sol sale por el este (6:00), sube hasta las 13:00 y se pone por el oeste (20:00).
 	# Cuanto más bajo está, más largas y doradas son las sombras.
 	var hora: float = reloj.hora()
@@ -3381,10 +3506,19 @@ func _actualizar_dia_y_noche() -> void:
 	luciernagas.emitting = dia < 0.2 and cantidad_lluvia < 0.3
 	lluvia.emitting = cantidad_lluvia > 0.03
 	lluvia.amount_ratio = cantidad_lluvia
+	if lluvia.process_material is ShaderMaterial:
+		# El viento tuerce la lluvia (de la tormenta, mucho), y su dirección gira despacio
+		var fuerza_viento: float = clima.valor("viento") if tormenta == null or tormenta.activo.lluvia_viento else 0.15
+		var giro := Time.get_ticks_msec() / 1000.0 * 0.01
+		var soplo := Vector3(cos(giro) * 1.0 + 0.3, 0.0, sin(giro) * 0.6 + 0.4).normalized() * lerpf(0.8, 9.0, fuerza_viento)
+		(lluvia.process_material as ShaderMaterial).set_shader_parameter("viento", soplo)
 	# Lluvia ácida: gotas verdes y gruesas, y el aire con un tinte verdoso
 	var acido: float = clima.valor("acido")
 	if mat_lluvia:
-		mat_lluvia.albedo_color = Color(0.75, 0.8, 0.9, 0.35).lerp(Color(0.55, 1.0, 0.3, 0.6), acido)
+		mat_lluvia.set_shader_parameter("color", Color(0.75, 0.8, 0.9, 0.45).lerp(Color(0.55, 1.0, 0.3, 0.6), acido))
+		# Sin luces cerca: de día se ve la lluvia gris; de noche casi solo donde hay luz
+		mat_lluvia.set_shader_parameter("base", lerpf(0.004, 0.06, dia) + clima.destello * 1.0)
+		mat_lluvia.set_shader_parameter("con_luces", 1.0 if tormenta == null or tormenta.activo.lluvia_luces else 0.0)
 	if acido > 0.01:
 		entorno.fog_light_color = entorno.fog_light_color.lerp(Color(0.45, 0.6, 0.25), acido * 0.7)
 		entorno.ambient_light_color = entorno.ambient_light_color.lerp(Color(0.6, 0.85, 0.45), acido * 0.5)
@@ -3416,6 +3550,7 @@ func _actualizar_dia_y_noche() -> void:
 		entorno.volumetric_fog_density = 0.01
 		lluvia.emitting = false
 		luciernagas.emitting = false
+	_piso_de_luz()
 	# RENDIMIENTO: la cámara no dibuja más allá de donde la niebla ya lo tapa casi todo (98 %):
 	# lo que hay más lejos se vería del color de la niebla igualmente, así que no se nota.
 	if Ajustes.con_ahorro("plano_lejano"):
