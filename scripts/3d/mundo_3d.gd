@@ -1445,7 +1445,7 @@ func _crear_ambiente() -> void:
 	entorno.adjustment_contrast = 1.06
 	entorno.adjustment_saturation = 0.92
 	# Bordes suaves (antialiasing)
-	get_viewport().msaa_3d = Viewport.MSAA_4X if Ajustes.calidad_alta else Viewport.MSAA_2X
+	get_viewport().msaa_3d = Viewport.MSAA_4X if Ajustes.calidad_alta else Viewport.MSAA_2X  # (lo cambia aplicar_rendimiento)
 	get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if not Ajustes.calidad_alta else Viewport.SCREEN_SPACE_AA_DISABLED
 	var mundo := WorldEnvironment.new()
 	mundo.environment = entorno
@@ -1471,6 +1471,21 @@ func _crear_ambiente() -> void:
 	add_child(luna)
 	_crear_nubes()
 	_crear_luciernagas()
+	aplicar_rendimiento()
+
+
+## Pone o quita las mejoras de rendimiento (ver Ajustes.ahorro). Se llama al empezar y desde F2.
+func aplicar_rendimiento() -> void:
+	var vp := get_viewport()
+	if Ajustes.calidad_alta:
+		vp.msaa_3d = Viewport.MSAA_2X if Ajustes.con_ahorro("msaa_2x") else Viewport.MSAA_4X
+		entorno.ssil_enabled = not Ajustes.con_ahorro("sin_ssil")
+	vp.use_occlusion_culling = Ajustes.con_ahorro("oclusion")
+	luna.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if Ajustes.con_ahorro("luna_2") else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	for luz in get_tree().get_nodes_in_group("luces_cercanas"):
+		luz.distance_fade_enabled = Ajustes.con_ahorro("luces_lejos")
+	if camara and not Ajustes.con_ahorro("plano_lejano"):
+		camara.far = 4000.0
 
 
 ## Sombras de nubes: una textura de ruido proyectada desde arriba que se mueve con el viento.
@@ -2871,6 +2886,7 @@ func _actualizar_dia_y_noche() -> void:
 		coche.factor_luz = 1.0 - dia
 	for farola in get_tree().get_nodes_in_group("farolas"):
 		farola.light_energy = 5.0 * (1.0 - dia)
+		farola.visible = dia < 0.995  # de día, apagada del todo: ni luz ni sombra que calcular
 		var bombilla: StandardMaterial3D = farola.get_meta("bombilla")
 		bombilla.emission_energy_multiplier = 3.0 * (1.0 - dia)
 	hud.actualizar_reloj(reloj, clima, lleva_pistola, lleva_linterna)
@@ -2888,6 +2904,10 @@ func _actualizar_dia_y_noche() -> void:
 		entorno.volumetric_fog_density = 0.01
 		lluvia.emitting = false
 		luciernagas.emitting = false
+	# RENDIMIENTO: la cámara no dibuja más allá de donde la niebla ya lo tapa casi todo (98 %):
+	# lo que hay más lejos se vería del color de la niebla igualmente, así que no se nota.
+	if Ajustes.con_ahorro("plano_lejano"):
+		camara.far = clampf(4.0 / maxf(entorno.fog_density, 0.0001), 80.0, 1000.0)
 
 
 # ---------------------------------------------------------------- acciones (las usan puertas, objetos y muebles)

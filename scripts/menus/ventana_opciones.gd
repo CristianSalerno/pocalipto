@@ -2,6 +2,7 @@ extends Control
 ## Ventana de opciones (se usa desde el menú principal y desde el menú de pausa).
 ## - Volumen general
 ## - Pantalla completa
+## - Resolución del 3D (FHD de fábrica) y contador de fps
 ## - Hora a la que empieza la partida (se nota en la próxima partida nueva)
 ## - Calidad gráfica, duración del día y tipo de mapa (también en la próxima partida)
 ## Con el teclado: flechas arriba/abajo (o W/S) para elegir, izquierda/derecha
@@ -15,6 +16,9 @@ const Estilo = preload("res://scripts/menus/estilo_menu.gd")
 var deslizador_volumen: HSlider
 var texto_volumen: Label
 var casilla_pantalla: CheckButton
+var deslizador_resolucion: HSlider
+var texto_resolucion: Label
+var casilla_fps: CheckButton
 var deslizador_hora: HSlider
 var texto_hora: Label
 var casilla_calidad: CheckButton
@@ -69,6 +73,22 @@ func _ready() -> void:
 	rejilla.add_child(casilla_pantalla)
 	rejilla.add_child(Control.new())
 
+	# Resolución del 3D (de izquierda a derecha: de menos a más; a la derecha del todo, la nativa)
+	var nombre_resolucion := Estilo.etiqueta("Resolución", 20)
+	rejilla.add_child(nombre_resolucion)
+	deslizador_resolucion = _deslizador(0, Ajustes.RESOLUCIONES.size() - 1, 1)
+	deslizador_resolucion.value = Ajustes.RESOLUCIONES.size() - 1 - Ajustes.resolucion
+	rejilla.add_child(deslizador_resolucion)
+	texto_resolucion = Estilo.etiqueta("", 20)
+	rejilla.add_child(texto_resolucion)
+
+	# Contador de fps
+	var nombre_fps := Estilo.etiqueta("Mostrar FPS (F3)", 20)
+	rejilla.add_child(nombre_fps)
+	casilla_fps = _casilla(Ajustes.mostrar_fps)
+	rejilla.add_child(casilla_fps)
+	rejilla.add_child(Control.new())
+
 	# Hora de inicio
 	var nombre_hora := Estilo.etiqueta("Hora de inicio", 20)
 	rejilla.add_child(nombre_hora)
@@ -115,6 +135,16 @@ func _ready() -> void:
 	deslizador_volumen.value_changed.connect(_al_cambiar_volumen)
 	casilla_pantalla.toggled.connect(_al_cambiar_pantalla)
 	deslizador_hora.value_changed.connect(_al_cambiar_hora)
+	deslizador_resolucion.value_changed.connect(func(valor: float):
+		Ajustes.resolucion = Ajustes.RESOLUCIONES.size() - 1 - int(valor)
+		Ajustes.aplicar()
+		Ajustes.guardar()
+		_escribir_textos())
+	casilla_fps.toggled.connect(func(activa: bool):
+		Ajustes.mostrar_fps = activa
+		Ajustes.aplicar()
+		Ajustes.guardar()
+		_escribir_textos())
 	casilla_calidad.toggled.connect(func(activa: bool):
 		Ajustes.calidad_alta = activa
 		Ajustes.guardar()
@@ -131,6 +161,8 @@ func _ready() -> void:
 	# La opción elegida con el teclado se marca con un ▶ y en naranja
 	_marcar_al_elegir(deslizador_volumen, nombre_volumen)
 	_marcar_al_elegir(casilla_pantalla, nombre_pantalla)
+	_marcar_al_elegir(deslizador_resolucion, nombre_resolucion)
+	_marcar_al_elegir(casilla_fps, nombre_fps)
 	_marcar_al_elegir(deslizador_hora, nombre_hora)
 	_marcar_al_elegir(casilla_calidad, nombre_calidad)
 	_marcar_al_elegir(deslizador_dia, nombre_dia)
@@ -138,7 +170,7 @@ func _ready() -> void:
 	_escribir_textos()
 	# Orden fijo de arriba a abajo (y vuelta al principio), para que las flechas
 	# no salten nunca a un botón que haya detrás de la ventana
-	var orden: Array[Control] = [deslizador_volumen, casilla_pantalla, deslizador_hora,
+	var orden: Array[Control] = [deslizador_volumen, casilla_pantalla, deslizador_resolucion, casilla_fps, deslizador_hora,
 		casilla_calidad, deslizador_dia, casilla_mapa, boton_volver]
 	for i in orden.size():
 		var actual := orden[i]
@@ -189,6 +221,8 @@ func _deslizador(minimo: float, maximo: float, paso: float) -> HSlider:
 func _escribir_textos() -> void:
 	texto_volumen.text = "%d %%" % int(deslizador_volumen.value)
 	casilla_pantalla.text = "Sí" if casilla_pantalla.button_pressed else "No"
+	texto_resolucion.text = Ajustes.RESOLUCIONES[Ajustes.resolucion][0]
+	casilla_fps.text = "Sí" if casilla_fps.button_pressed else "No"
 	var h := int(deslizador_hora.value)
 	var fase := "noche"
 	if h >= 5 and h < 8:

@@ -4,6 +4,49 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 19/12/2026 — P6-04 Rendimiento: resolución de verdad y 60 fps (rama `rendimiento`)
+
+Pedido por Pablo: "el juego me anda muy mal, posiblemente tome la resolución de mi monitor… así ponga FHD, sea realmente FHD… llegar a 60 fps".
+
+**El problema:** no había ajuste de resolución. En un monitor 5K a pantalla completa el juego dibujaba el 3D a **5120×2880** (14,7 millones de píxeles por cuadro, 7 veces FHD). En un Mac con pantalla Retina pasa algo parecido.
+
+**Antes y después** (Mac M3 Pro, misma escena, pruebas alternadas antes/después para que el ruido de la máquina afecte igual; mediana de 2-3 rondas):
+
+| Situación | Antes (5K, lo que pasaba) | Después (FHD de fábrica) |
+|---|---|---|
+| Noche, calle con farola | 14 fps (peor 1 %: 13) | **106 fps** (peor 1 %: 80) |
+| Día | 15 fps (peor 1 %: 14) | **116 fps** (peor 1 %: 89) |
+
+Por partes, a FHD (solo las mejoras, sin contar la resolución): noche 84 → 106 fps, día 91 → 115 fps. Y si se elige "Nativa" en un 5K: 11-14 → 18-20 fps (sigue sin dar para jugar a 5K nativo: para eso está FHD/QHD).
+
+Capturas antes/después (se ve igual): `_capturas_rendimiento/`.
+
+**Qué cambió**
+- **Opciones → Resolución** (nueva): Nativa, 2560×1440, **1920×1080 (de fábrica)**, 1600×900, 1280×720. El mundo 3D se dibuja a esa altura de verdad y se amplía con **FSR** (queda nítido); el menú y los textos siguen a la resolución del monitor (son baratos). Funciona igual en ventana y en pantalla completa, y se recalcula si cambias el tamaño de la ventana. Está en `scripts/ajustes.gd`.
+- **Contador de fps:** Opciones → "Mostrar FPS", o **F3** en cualquier momento. Enseña también a qué resolución se está dibujando el 3D.
+- La ventana ya no se abre diminuta en pantallas Retina: ocupa ~80 % de la pantalla.
+- **Mejoras de rendimiento** (todas se pueden apagar en **F2**, sección "Rendimiento", para comparar):
+  - Suavizado de bordes MSAA 2x en vez de 4x (+18 fps a FHD de noche; casi no se nota con FSR).
+  - Sin luz rebotada (SSIL): poco visible y de lo más caro. Las sombras suaves de las esquinas (SSAO) siguen.
+  - Farolas, lámparas, hogueras y faros: su sombra se apaga a ~22 m de la cámara y la luz a ~40 m (se desvanecen suave).
+  - Las farolas de día quedan apagadas del todo (antes seguían calculando sombras con la luz a cero).
+  - La cámara no dibuja lo que la niebla ya tapa (el plano lejano sigue a la densidad de la niebla).
+  - Los tejados "tapan" (oclusión): lo que está dentro de una casa con el tejado puesto no se dibuja.
+  - Sombra de la luna en 2 trozos en vez de 4.
+- **Herramientas para medir** (`tools/rendimiento/`): `medir.gd` mide fps en una escena fija (noche/día), `medir_todo.sh` mide varias, `comparar.sh` compara dos copias del juego alternando las pruebas. Abren la ventana sin quitar el foco (`godot_quieto.sh`).
+
+**Cómo probarlo**
+- Opciones → Resolución: mueve el deslizador y mira el contador (F3).
+- En la partida: F2 → baja hasta "Rendimiento" y prende/apaga cada mejora con E mirando los fps.
+- Medir: `tools/rendimiento/medir_todo.sh /tmp/medidas ajustes`
+
+**Dudas para Conie / Pablo**
+- ¿Os parece bien FHD como resolución de fábrica? En un portátil Windows flojo quizá convenga 1600×900; en un PC potente se puede subir a QHD.
+- La luz rebotada (SSIL) se ha quitado por defecto. Si se echa de menos, se puede volver a poner en F2 y medir.
+- El trabajo de luces de la rama `experimento/iluminacion-noche` quedó guardado en esa rama (commit "WIP") sin mezclar aquí: cuando se junte, conviene volver a medir, porque añade niebla en los conos de luz.
+
+---
+
 ## 15/12/2026 — P3-47 Lluvia ácida, radiación con medidor Geiger y monstruos radiactivos · P3-48 Vídeo promo v3
 
 Pedido por Conie: "lluvias ácidas y radiación, un medidor del mismo y monstruos radiactivos, luego un vídeo promocional mejor que el anterior".

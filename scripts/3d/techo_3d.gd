@@ -17,6 +17,9 @@ var mat_abajo: Material
 var semilla := 0
 var visto := true  # false = escondido desde arriba
 var sombras := []  # [MeshInstance3D, sombra original]
+## RENDIMIENTO: cajas "tapadoras" (oclusores) del tamaño del tejado. Godot no dibuja lo que queda
+## completamente detrás de ellas (los muebles de dentro de las casas, vistos desde arriba).
+var oclusores: Array[OccluderInstance3D] = []
 
 
 func configurar(p_casillas: Dictionary, p_interior: Dictionary, p_mat_arriba: Material, p_mat_abajo: Material, p_semilla: int) -> void:
@@ -66,6 +69,15 @@ func _ready() -> void:
 	_detalles()
 	for mi in find_children("*", "MeshInstance3D", true, false):
 		sombras.append([mi, mi.cast_shadow])
+	for r in rectangulos():
+		var rect: Rect2i = r
+		var caja := BoxOccluder3D.new()
+		caja.size = Vector3(rect.size.x, GROSOR, rect.size.y)
+		var oc := OccluderInstance3D.new()
+		oc.occluder = caja
+		oc.position = Vector3(rect.position.x + rect.size.x / 2.0, ALTO + GROSOR / 2.0, rect.position.y + rect.size.y / 2.0)
+		add_child(oc)
+		oclusores.append(oc)
 
 
 ## Esconde o enseña el tejado. Escondido no se dibuja ni hace sombra,
@@ -74,6 +86,8 @@ func poner_visto(si: bool) -> void:
 	if si == visto:
 		return
 	visto = si
+	for oc in oclusores:
+		oc.visible = si  # tejado escondido: deja de tapar (se ve el interior)
 	for s in sombras:
 		var mi: MeshInstance3D = s[0]
 		mi.layers = 1 if si else CAPA_OCULTA

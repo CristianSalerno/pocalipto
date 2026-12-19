@@ -151,6 +151,18 @@ static func esfera(padre: Node3D, radio: float, pos: Vector3, material: Material
 
 
 ## Nodo vacío colocado en el mundo, que hace de "raíz" de una pieza.
+## RENDIMIENTO: la luz se apaga suavemente cuando la cámara está lejos (a partir de `hasta` metros)
+## y su sombra antes (a partir de `sombra_hasta`). Una luz con sombra obliga a dibujar otra vez lo
+## que tiene alrededor, así que las sombras de luces lejanas (que casi no se ven) son muy caras.
+static func luz_cercana(luz: Light3D, hasta := 40.0, sombra_hasta := 22.0) -> void:
+	luz.distance_fade_enabled = true
+	luz.distance_fade_begin = hasta
+	luz.distance_fade_length = 8.0
+	luz.distance_fade_shadow = sombra_hasta
+	luz.distance_fade_enabled = Ajustes.con_ahorro("luces_lejos")
+	luz.add_to_group("luces_cercanas")  # para poder apagar esta mejora desde F2
+
+
 static func raiz(padre: Node3D, pos: Vector3, giro_y := 0.0) -> Node3D:
 	var n := Node3D.new()
 	n.position = pos
@@ -398,6 +410,7 @@ static func farola(padre: Node3D, pos: Vector3, giro: float) -> void:
 	luz.light_color = Color(1.0, 0.78, 0.5)
 	luz.light_energy = 0.0
 	luz.shadow_enabled = true
+	luz_cercana(luz)
 	luz.add_to_group("farolas")
 	luz.set_meta("bombilla", brillo)
 	r.add_child(luz)

@@ -12,6 +12,48 @@ const Mando = preload("res://scripts/mando.gd")
 ## Volumen general, de 0.0 (silencio) a 1.0 (máximo).
 var volumen := 0.8
 var pantalla_completa := false
+## Resolución a la que se dibuja el mundo 3D (índice de RESOLUCIONES). El menú y los textos
+## se dibujan siempre a la resolución del monitor (son baratos y así se ven nítidos), pero el 3D,
+## que es lo caro, se dibuja a esta altura y luego se amplía (con FSR, que lo deja nítido).
+## Sin esto, en un monitor 5K (o un Mac Retina) el juego dibujaba hasta 7 veces más píxeles que en FHD.
+var resolucion := 2
+const RESOLUCIONES := [
+	["Nativa (la del monitor)", 0],
+	["2560×1440 (QHD)", 1440],
+	["1920×1080 (FHD)", 1080],
+	["1600×900", 900],
+	["1280×720 (HD)", 720],
+]
+## MEJORAS DE RENDIMIENTO (19/12/2026). Se pueden apagar desde el menú de depuración (F2)
+## para comparar con cómo era antes. "general" apaga todas a la vez. No se guardan.
+var ahorro := {
+	"general": true,
+	"msaa_2x": true,  # suavizado de bordes MSAA 2x en vez de 4x (casi igual, mucho más barato)
+	"sin_ssil": true,  # sin luz rebotada (SSIL): poco visible y de lo más caro
+	"luces_lejos": true,  # las luces (y antes sus sombras) se apagan lejos de la cámara
+	"plano_lejano": true,  # no se dibuja lo que la niebla ya tapa
+	"oclusion": true,  # no se dibuja lo que tapan los tejados
+	"luna_2": true,  # sombra de la luna en 2 trozos en vez de 4
+}
+const NOMBRES_AHORRO := {
+	"general": "Ahorro de rendimiento (todas)",
+	"msaa_2x": "Bordes MSAA 2x (en vez de 4x)",
+	"sin_ssil": "Sin luz rebotada (SSIL)",
+	"luces_lejos": "Luces y sombras lejanas apagadas",
+	"plano_lejano": "No dibujar lo tapado por la niebla",
+	"oclusion": "No dibujar lo tapado por tejados",
+	"luna_2": "Sombra de la luna en 2 trozos",
+}
+
+
+## ¿Está activa esta mejora de rendimiento?
+func con_ahorro(cual: String) -> bool:
+	return ahorro["general"] and ahorro[cual]
+
+
+## Contador de fotogramas por segundo en la esquina (también con F3)
+var mostrar_fps := false
+var _texto_fps: Label
 ## Hora a la que empieza cada partida nueva (16 = las 16:00).
 var hora_inicio := 16
 ## Calidad alta: sombras suaves en esquinas, desenfoque de lejos, más hierba y sombras de farolas.
@@ -38,7 +80,11 @@ func _ready() -> void:
 	Input.joy_connection_changed.connect(_al_conectar_mando)
 	usando_mando = not Input.get_connected_joypads().is_empty()
 	cargar()
+	_crear_contador_fps()
+	get_tree().root.size_changed.connect(_ajustar_3d)
 	aplicar()
+	if not pantalla_completa:
+		_ventana_a_buen_tamano.call_deferred()
 
 
 ## Pantalla completa en cualquier momento: F11, Alt+Intro o Cmd+Ctrl+F (la de los Mac).
@@ -52,6 +98,11 @@ func _input(evento: InputEvent) -> void:
 	var tecla: InputEventKey = evento
 	var mac := tecla.keycode == KEY_F and tecla.meta_pressed and tecla.ctrl_pressed
 	var alt_intro := tecla.keycode == KEY_ENTER and tecla.alt_pressed
+	if tecla.keycode == KEY_F3:
+		mostrar_fps = not mostrar_fps
+		aplicar()
+		guardar()
+		return
 	if tecla.keycode == KEY_F11 or mac or alt_intro:
 		pantalla_completa = not pantalla_completa
 		aplicar()
@@ -84,11 +135,73 @@ func _teclas_de_menu() -> void:
 func aplicar() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volumen, 0.0001)))
 	AudioServer.set_bus_mute(0, volumen <= 0.001)
+	_texto_fps.visible = mostrar_fps
+	_ajustar_3d()
 	if DisplayServer.get_name() == "headless":
 		return  # sin ventana (pruebas automáticas)
 	var modo := DisplayServer.WINDOW_MODE_FULLSCREEN if pantalla_completa else DisplayServer.WINDOW_MODE_WINDOWED
 	if DisplayServer.window_get_mode() != modo:
 		DisplayServer.window_set_mode(modo)
+		if modo == DisplayServer.WINDOW_MODE_WINDOWED:
+			_ventana_a_buen_tamano.call_deferred()
+	_ajustar_3d()
+
+
+## Altura en píxeles a la que se dibuja el 3D (0 = la de la ventana).
+func alto_3d() -> int:
+	return RESOLUCIONES[resolucion][1]
+
+
+## Dibuja el mundo 3D a la resolución elegida, sea cual sea el tamaño real de la ventana
+## (en un monitor 5K a pantalla completa la ventana mide 5120×2880 píxeles: con FHD, el 3D
+## se dibuja a 1920×1080 y se amplía). Se llama otra vez cada vez que la ventana cambia de tamaño.
+func _ajustar_3d() -> void:
+	var raiz := get_tree().root
+	var alto_ventana := raiz.size.y
+	var escala := 1.0
+	if alto_3d() > 0 and alto_ventana > 0:
+		escala = clampf(float(alto_3d()) / alto_ventana, 0.25, 1.0)
+	raiz.scaling_3d_scale = escala
+	# FSR 1: amplía sin que se vea borroso. Si no hay que ampliar, el normal (no gasta nada).
+	raiz.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if escala < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+
+
+## En ventana: que ocupe más o menos el 80 % de la pantalla (16:9), centrada.
+## (Godot la abre con 1280×720 píxeles, que en una pantalla Retina se ve diminuta.)
+func _ventana_a_buen_tamano() -> void:
+	if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+		return
+	var pantalla := DisplayServer.window_get_current_screen()
+	var zona := DisplayServer.screen_get_usable_rect(pantalla)
+	var alto := int(minf(zona.size.y * 0.8, zona.size.x * 0.8 * 9.0 / 16.0))
+	var tam := Vector2i(int(alto * 16.0 / 9.0), alto)
+	var inicial := Vector2i(ProjectSettings.get_setting("display/window/size/viewport_width"), ProjectSettings.get_setting("display/window/size/viewport_height"))
+	if DisplayServer.window_get_size() != inicial or DisplayServer.get_name() == "headless":
+		return  # ya tiene otro tamaño (lo ha cambiado quien juega): no se toca
+	DisplayServer.window_set_size(tam)
+	DisplayServer.window_set_position(zona.position + (zona.size - tam) / 2)
+
+
+func _crear_contador_fps() -> void:
+	var capa := CanvasLayer.new()
+	capa.layer = 128  # por encima de todo
+	add_child(capa)
+	_texto_fps = Label.new()
+	_texto_fps.position = Vector2(8, 4)
+	_texto_fps.add_theme_font_size_override("font_size", 16)
+	_texto_fps.add_theme_color_override("font_color", Color(1, 1, 0.6))
+	_texto_fps.add_theme_color_override("font_outline_color", Color.BLACK)
+	_texto_fps.add_theme_constant_override("outline_size", 4)
+	_texto_fps.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_texto_fps.visible = false
+	capa.add_child(_texto_fps)
+
+
+func _process(_delta: float) -> void:
+	if _texto_fps.visible:
+		var raiz := get_tree().root
+		var tam_3d := Vector2(raiz.size) * raiz.scaling_3d_scale
+		_texto_fps.text = "%d fps  ·  3D %d×%d" % [Engine.get_frames_per_second(), tam_3d.x, tam_3d.y]
 
 
 func guardar() -> void:
@@ -97,6 +210,8 @@ func guardar() -> void:
 	cfg.set_value("pantalla", "pantalla_completa", pantalla_completa)
 	cfg.set_value("partida", "hora_inicio", hora_inicio)
 	cfg.set_value("pantalla", "calidad_alta", calidad_alta)
+	cfg.set_value("pantalla", "resolucion", resolucion)
+	cfg.set_value("pantalla", "mostrar_fps", mostrar_fps)
 	cfg.set_value("partida", "duracion_dia", duracion_dia)
 	cfg.set_value("partida", "mapa_aleatorio", mapa_aleatorio)
 	cfg.save(ARCHIVO)
@@ -110,6 +225,8 @@ func cargar() -> void:
 	pantalla_completa = cfg.get_value("pantalla", "pantalla_completa", pantalla_completa)
 	hora_inicio = clampi(cfg.get_value("partida", "hora_inicio", hora_inicio), 0, 23)
 	calidad_alta = cfg.get_value("pantalla", "calidad_alta", calidad_alta)
+	resolucion = clampi(cfg.get_value("pantalla", "resolucion", resolucion), 0, RESOLUCIONES.size() - 1)
+	mostrar_fps = cfg.get_value("pantalla", "mostrar_fps", mostrar_fps)
 	duracion_dia = clampi(cfg.get_value("partida", "duracion_dia", duracion_dia), 0, 2)
 	mapa_aleatorio = cfg.get_value("partida", "mapa_aleatorio", mapa_aleatorio)
 

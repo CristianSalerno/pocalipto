@@ -461,6 +461,7 @@ func _construir() -> void:
 		faro.light_color = Color(1, 0.95, 0.85)
 		faro.rotation.x = -0.12
 		faro.visible = false
+		Atrezo.luz_cercana(faro, 50.0, 25.0)
 		cuerpo.add_child(faro)
 		faros.append(faro)
 	if datos.get("caja_abierta", false):  # pickup: lona sobre la caja de carga

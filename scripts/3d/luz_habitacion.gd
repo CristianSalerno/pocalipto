@@ -55,6 +55,7 @@ func _ready() -> void:
 	luz.omni_range = alcance
 	luz.omni_attenuation = 1.1
 	luz.shadow_enabled = con_sombras
+	Atrezo.luz_cercana(luz, 35.0, 18.0)
 	lampara.add_child(luz)
 	_aplicar()
 

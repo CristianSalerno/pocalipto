@@ -72,6 +72,7 @@ func _ready() -> void:
 		foco.light_color = Color(1.0, 0.93, 0.8)
 		foco.light_energy = 2.0
 		foco.shadow_enabled = true
+		Atrezo.luz_cercana(foco)
 		add_child(foco)
 		var cristal := dibujo.find_child("CristalFoco", true, false) as MeshInstance3D
 		if cristal:
@@ -85,6 +86,7 @@ func _ready() -> void:
 		fuego.light_color = Color(1.0, 0.6, 0.25)
 		fuego.light_energy = 2.2
 		fuego.shadow_enabled = true
+		Atrezo.luz_cercana(fuego)
 		add_child(fuego)
 		var llamas := CPUParticles3D.new()
 		llamas.amount = 26

@@ -4,6 +4,7 @@ extends CanvasLayer
 ##     (construir, fabricar, blindar, arreglar coches, comer...). La mochila no tiene límite.
 ##   - Inmortal: no pierdes salud ni pasas hambre, sed o cansancio.
 ##   - Teletransporte a los sitios del mapa (y en el mapa J, con el modo activado, un clic te lleva ahí).
+##   - Rendimiento: prender y apagar cada mejora de rendimiento para comparar (con F3 se ven los fps).
 ## Flechas / W-S: elegir · E o Intro: usar · F2 o Esc: cerrar.
 
 var mundo: Node
@@ -85,6 +86,11 @@ func _rehacer() -> void:
 			opciones.append(["Ir a: el " + bio + " más cercano", func(): _ir_a_bioma(bio)])
 		opciones.append(["Ir a: un sitio al azar (lejos)", _ir_al_azar])
 	opciones.append(["Ir a: un coche (subir directamente)", _ir_a_coche])
+	# Rendimiento: comparar con y sin cada mejora (F3 enseña los fps)
+	for clave in Ajustes.ahorro:
+		var c: String = clave
+		var sangria := "" if c == "general" else "      "
+		opciones.append([sangria + "Rendimiento · " + Ajustes.NOMBRES_AHORRO[c] + ": " + ("SÍ" if Ajustes.ahorro[c] else "no"), func(): _alternar_ahorro(c)])
 	for h in lista.get_children():
 		lista.remove_child(h)
 		h.queue_free()
@@ -157,6 +163,15 @@ func _alternar_infinito() -> void:
 			mundo.mochila.contenido[nombre] = mini(mundo.mochila.contenido[nombre], 5)
 		mundo.mochila.cambiada.emit()
 	_aviso("Materiales infinitos: " + ("activados" if mundo.mochila.infinito else "desactivados"))
+
+
+func _alternar_ahorro(cual: String) -> void:
+	Ajustes.ahorro[cual] = not Ajustes.ahorro[cual]
+	mundo.aplicar_rendimiento()
+	if not Ajustes.mostrar_fps:
+		Ajustes.mostrar_fps = true  # para ver la diferencia
+		Ajustes.aplicar()
+	_aviso(Ajustes.NOMBRES_AHORRO[cual] + ": " + ("sí" if Ajustes.ahorro[cual] else "no") + "  (F3: contador de fps)")
 
 
 func _alternar_inmortal() -> void:
