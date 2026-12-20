@@ -152,3 +152,16 @@ Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobreviv
 - [ ] P6-03 Demo jugable para Steam Next Fest
 - [x] P6-04 Rendimiento: resolución de verdad (FHD de fábrica, aunque el monitor sea 5K o Retina), contador de fps (F3) y mejoras para pasar de 60 fps (pedido por Pablo, 19/12)
 - [x] P6-05 Selector de resolución: lista desplegable en Options que enseña el tamaño real del 3D (pedido por Pablo, 19/12)
+
+## Fase 7 · Rendimiento: 80 fps siempre y cero congelamientos (pedido por Pablo, 19/12)
+El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RENDIMIENTO.md`. Se hace en la rama `experimento/rendimiento-80`.
+- [ ] R-00 Medir bien antes de tocar: todos los casos, 3 pasadas, pantalla completa real, modo "primera vez" y contador de tirones en F3
+- [ ] R-01 Cola de trabajo con presupuesto: todo lo que se crea o se borra en la partida se reparte en varios fotogramas
+- [ ] R-02 Precalentar sombreadores en la pantalla de carga (los congelamientos de "la primera vez que aparece algo")
+- [ ] R-03 Campo que se crea sin que se note: parcelas en hilos aparte, reutilizadas y pedidas con antelación
+- [ ] R-04 Personajes baratos: formas y materiales compartidos, de 69 piezas a ~11, versión simple de lejos y reserva de infectados
+- [ ] R-05 Barrio fundido: paredes, suelos y muebles fijos en pocas mallas grandes por zona
+- [ ] R-06 Luces y efectos con presupuesto: tope de sombras a la vez y niveles Baja / Media / Alta
+- [ ] R-07 Menos trabajo por fotograma: listas guardadas, comprobaciones 5-10 veces por segundo, infectados lejanos "dormidos"
+- [ ] R-08 Pantalla completa de verdad (5K y portátil) e interpolación de físicas
+- [ ] R-09 Que no se vuelva a estropear: prueba automática que falla si baja de la meta, y tabla final antes/después

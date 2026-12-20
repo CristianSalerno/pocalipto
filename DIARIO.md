@@ -4,6 +4,23 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 19/12/2026 — Plan de rendimiento "80 fps y cero congelamientos" (solo medido y planeado)
+
+Pedido por Pablo: pasar de 80 fps en todos los casos (pantalla completa, FHD) y quitar los congelamientos de cuando aparecen cosas nuevas. Hoy solo se midió y se escribió el plan; **no se cambió nada del juego**. El trabajo queda para la noche, en la rama `experimento/rendimiento-80` (carpeta `pocalipto-rendimiento`).
+
+- **Plan completo:** `PLAN_RENDIMIENTO.md` (medidas, diagnóstico, meta y 10 historias R-00 a R-09, también en `BACKLOG.md`, Fase 7).
+- **Herramientas nuevas** en `tools/rendimiento/`: `medir_recorrido.gd` (mueve al jugador a velocidad de coche y cuenta los tirones) y `censo.gd` (cuenta de qué está hecho el mundo y cuánto tarda crear cada cosa). Medidas de hoy en `_capturas_rendimiento/base_19dic/`.
+- **Lo más importante que salió:** los congelamientos gordos son sombreadores preparándose la primera vez que algo aparece (el mismo recorrido pasa de 6 tirones a 73 con la caché vacía); hay un tirón fijo cada 64 m en el campo; el barrio son 14.047 piezas sueltas y cada infectado 69.
+
+**Cómo probarlo:** `tools/rendimiento/godot_quieto.sh --disable-vsync --path . -s res://tools/rendimiento/medir_recorrido.gd -- este noche /tmp/medida.json`
+
+**Dudas para Conie / Pablo**
+- Las medidas de hoy tienen ruido: había otras sesiones corriendo Godot a la vez. La primera historia de la noche es repetirlas con la máquina sola.
+- La meta la puse en "el peor 1 % por encima de 80 fps" (no solo la media) y "ningún fotograma de más de 25 ms". Si queréis otra, se cambia en el plan.
+- R-05 (fundir el barrio) es la que más riesgo tiene de romper construir, romper y guardar. Va tarde en el orden a propósito.
+
+---
+
 ## 2026-12-19 — Arreglo: la silueta de Guido se veía a través de él mismo
 - **Qué pasaba:** la silueta (para ver a Guido detrás de árboles) se dibujaba también cuando lo que lo tapaba era su propia cabeza, sus brazos o la bici. Parecía que la cámara lo atravesaba.
 - **Qué cambió:** `corte_camara.gd` (shader de la silueta) ahora mira dónde está lo que tapa: si está dentro de un cilindro alrededor de Guido (0,6 m a pie, 1,3 m en bici o coche), es él mismo y no se dibuja. `mundo_3d.gd` le pasa la posición y el ancho cada fotograma.

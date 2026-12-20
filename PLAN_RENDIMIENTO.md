@@ -1,0 +1,140 @@
+# Plan de rendimiento · "80 fps siempre y cero congelamientos"
+
+Pedido por Pablo (19/12/2026): pasar de **80 fps en todos los casos**, a pantalla completa y FHD, y
+acabar con los **congelamientos cuando aparecen cosas nuevas**. Cuanto más rápido, mejor.
+
+- **Dónde se trabaja:** carpeta `/Users/malborosinr/Projects/Games/pocalipto-rendimiento`, rama `experimento/rendimiento-80` (sale de `main`). La carpeta principal no se toca: ahí hay otra sesión con el experimento del agua a medias.
+- **Estado:** solo está medido y planeado. **No se ha cambiado nada del juego.**
+
+---
+
+## 1. Qué medí hoy (punto de partida)
+
+Mac M3 Pro, ventana 2560×1440, 3D a FHD (1920×1080), todo en calidad alta. Recorrido: el jugador va
+recto a 22 m/s (como en coche) durante 40 s. Un "tirón" es un fotograma de más de 25 ms (se nota);
+un "congelamiento", de más de 50 ms.
+
+| Caso | fps medio | peor 1 % | fotograma más lento | tirones | congelamientos |
+|---|---|---|---|---|---|
+| Campo hacia el norte, día | 121 | 81 | 78 ms | 2 | 1 |
+| Campo hacia el este, noche | 112 | 73 | 49 ms | 6 | 0 |
+| Campo hacia el sur, noche | 111 | 76 | 28 ms | 3 | 0 |
+| Campo hacia el oeste, noche | 119 | 67 | 64 ms | 7 | 1 |
+| **Dentro del barrio, noche** | **97** | **52** | **79 ms** | **9** | **4** |
+| **Campo este, noche, PRIMERA VEZ** (caché de sombreadores vacía) | **87** | **27** | **117 ms** | **73** | **15** |
+
+Ojo con estos números: mientras medía había otras sesiones de Claude corriendo Godot (capturas de
+clima y de luces), así que tienen ruido. Una pasada de "este, día" dio 119 fps y 2 tirones, y otra
+igual dio 102 fps y 69 tirones solo por eso. **La primera historia de la noche es volver a medir
+con la máquina sola.** (Y un aviso para Pablo: si juegas mientras otra sesión corre Godot, vas a
+notar tirones que no son del juego.)
+
+**De qué está hecho el mundo al empezar** (`tools/rendimiento/censo.gd`):
+
+| Qué | Cuánto | Por qué importa |
+|---|---|---|
+| Nodos en total | 22.544 | Cada uno cuesta un poco en cada fotograma |
+| Piezas que se dibujan sueltas (MeshInstance3D) | 14.047 | Cada pieza es una orden aparte a la tarjeta gráfica |
+| Formas (mallas) distintas | 6.131 | Si fueran pocas, Godot las dibujaría en grupo |
+| Materiales distintos | 1.903 | Igual: materiales repetidos = dibujo en grupo |
+| Órdenes de dibujo por fotograma en el barrio | 2.710 | En el campo son ~250-400 |
+| Luces con sombra | 51 (de 62) | Cada sombra vuelve a dibujar lo que tiene cerca |
+| Cuerpos y formas de choque | 1.251 y 2.878 | Casi una por casilla de pared |
+| Infectados al empezar | 63 | Cada uno son 88 nodos y **69 piezas dibujadas**, con formas y materiales propios |
+
+**Cuánto tarda crear cada cosa** (ya en caliente): infectado 1,6 ms · coche 4,6 ms · parcela de campo 2,5 ms · choques de una parcela 1,6 ms.
+
+## 2. Lo que encontré (diagnóstico)
+
+1. **Los congelamientos gordos son sombreadores compilándose.** La primera vez que algo aparece en pantalla (un infectado, un coche con faros, lluvia, agua, un fogonazo...), la tarjeta gráfica tiene que "preparar" su material y el juego se para. Prueba: el mismo recorrido pasa de 6 tirones a **73**, con 15 congelamientos de hasta 117 ms, solo por tener la caché vacía. Es lo que vive cualquier jugador la primera vez (y cada vez que se actualiza el juego o el driver).
+2. **Tirón fijo cada 64 metros en el campo.** Al cruzar de parcela, en UN solo fotograma se borran hasta 9 parcelas, se crean los choques de 3 y se crean 2 parcelas nuevas con sus infectados (`mundo_grande.gd`, `_process`). Da 27-35 ms cada vez. El reparto que hay ("2 parcelas por fotograma") no mira el reloj ni incluye los borrados ni los choques.
+3. **Apariciones en bloque.** La horda crea todos sus infectados en el mismo fotograma (`_lanzar_horda`), igual que la gente de una parcela, los coches abandonados y los asaltantes. 30 infectados × 1,6 ms = 50 ms de golpe, sin contar que luego hay que dibujarlos por primera vez.
+4. **El barrio se dibuja pieza a pieza.** Cada casilla de pared son 4-10 piezas sueltas más un cuerpo de choque propio (`_crear_pared`); muebles, vallas y farolas igual. Por eso en el barrio hay 2.710 órdenes de dibujo y el peor 1 % cae a 52 fps.
+5. **Los personajes son carísimos.** Cada infectado, superviviente o rival construye su propia esfera y su propio cubo y sus propios materiales (`guido_caricatura.gd`), así que Godot no puede agruparlos: 63 infectados = unas 4.300 piezas sueltas, que además entran en las sombras.
+6. **51 luces con sombra.** Las farolas y lámparas ya se apagan con la distancia, pero no hay un tope de cuántas sombras hay a la vez, y cada personaje que se mueve cerca obliga a rehacerlas.
+7. **Trabajo repetido en cada fotograma.** El código busca "todos los nodos del grupo X" 110 veces repartidas por los scripts, muchas en cada fotograma (lo más cercano para usar con E, lugares por descubrir, techos...). Cada infectado decide y mira si te ve 60 veces por segundo aunque esté a 200 m.
+8. **Pantalla completa de verdad sin medir.** En el monitor 5K el 3D va a FHD pero luego se amplía (FSR) a 5120×2880 y el HUD se dibuja a 5K. Las medidas de hoy son en ventana; falta la medida real a pantalla completa en los dos monitores.
+
+## 3. Meta (cómo sabremos que está hecho)
+
+En el M3 Pro, **pantalla completa, FHD, calidad alta**, en el monitor 5K y en el del portátil:
+
+- **fps:** el **peor 1 %** por encima de 80 en todos los casos de la lista (no solo la media).
+- **Tirones:** **cero** fotogramas de más de 25 ms en los recorridos, también con la caché de sombreadores vacía. (Deseable: ninguno de más de 16 ms.)
+- **Se ve igual:** capturas antes/después de las mismas escenas, sin diferencias que se noten.
+- Cada mejora con su **interruptor en F2 → Rendimiento**, para comparar en el juego.
+
+**Casos a medir** (3 pasadas cada uno, se toma la mediana; antes de medir, comprobar que no hay otro Godot abierto):
+quieto en el barrio de día y de noche · vuelta por el barrio de noche · campo a 22 m/s hacia los 4 lados · bosque denso · horda de noche (el máximo de infectados) · lluvia y tormenta · en coche de noche con faros, en tercera y en primera persona · vista desde arriba con el zoom al máximo · pueblo, gasolinera y granja · todo lo anterior con la caché vacía.
+
+## 4. Las historias (en este orden)
+
+Cada una: se implementa → se mide antes y después → capturas para ver que se ve igual → se anota en `DIARIO.md` y `BACKLOG.md` → commit en la rama. Si una no mejora o rompe algo, se deja apagada con su interruptor y se anota por qué.
+
+### R-00 · Medir bien antes de tocar
+- Completar `tools/rendimiento/`: `medir_recorrido.gd` (ya hecho: recorre y cuenta tirones) y `censo.gd` (ya hecho) con los casos que faltan (horda, lluvia, coche con faros, zoom máximo, primera persona, lugares) y un modo **pantalla completa real**.
+- Modo "primera vez": un `override.cfg` temporal que cambia la carpeta de datos del juego, así la caché de sombreadores empieza vacía sin borrar la de Pablo.
+- `medir_todo.sh` que pase todos los casos 3 veces y saque una tabla. Guardar la tabla base en `_capturas_rendimiento/`.
+- Ampliar F3: además de los fps, el fotograma más lento de los últimos segundos y un contador de tirones (para que Pablo lo vea jugando).
+- **Hecho cuando:** hay una tabla base fiable de todos los casos, medida con la máquina sola.
+
+### R-01 · Cola de trabajo con presupuesto (la solución "universal" a los tirones)
+- Un único sitio (autoload `Reparto`) por donde pasa **todo lo que se crea o se borra** durante la partida: parcelas, choques, infectados, coches, supervivientes, asaltantes, objetos. Cada fotograma hace trabajo hasta gastar un tope de tiempo (por ejemplo 2 ms) y deja el resto para el siguiente; lo más cercano al jugador va primero.
+- Pasar por la cola: `_crear_parcela`, `_crear_fisica`, los borrados de parcelas, `_poner_gente`, `_lanzar_horda`, `poner_asaltantes`, los coches abandonados.
+- **Hecho cuando:** en el recorrido de campo y al lanzar la horda no hay ningún fotograma de más de 25 ms (en caliente).
+
+### R-02 · Precalentar sombreadores en la pantalla de carga
+- Durante la carga (con la pantalla de "cargando" delante), poner delante de la cámara una muestra de **cada cosa que puede aparecer**: infectado normal y radiactivo (con su luz y sus motas), superviviente, rival, cada modelo de coche con faros y humo, bici, lluvia y rayos, agua, hierba, luciérnagas, fogonazo, sangre y parpadeo rojo, cada lugar, las piezas de construcción, luces omni y foco con y sin sombra. Unos fotogramas y se quitan.
+- Dejar de crear materiales nuevos en mitad de la partida (por ejemplo `_parpadeo_rojo` crea uno en cada golpe): materiales compartidos creados al cargar.
+- Revisar los ajustes de Godot 4.7 para compilar en segundo plano y que los instalables lleven la caché.
+- **Hecho cuando:** el recorrido con la caché vacía da los mismos tirones que en caliente.
+
+### R-03 · Campo que se crea sin que se note
+- Preparar los datos de cada parcela (suelo, posiciones de árboles, ruido) en **hilos aparte** y solo engancharla al mundo en el hilo principal.
+- **Reutilizar** parcelas en vez de borrar y crear (se recolocan).
+- Choques del campo: una sola forma compuesta por parcela, o solo los árboles cercanos al jugador.
+- Pedir las parcelas con antelación según la velocidad y la dirección (más lejos si vas en coche).
+- **Hecho cuando:** crear una parcela cuesta menos de 0,5 ms en el hilo principal y el recorrido a 30 m/s no tiene tirones.
+
+### R-04 · Personajes baratos
+- Una sola esfera y un solo cubo compartidos por **todos** los personajes, y el color por instancia en vez de un material por color: Godot los agrupa solo.
+- Fundir las piezas que no se mueven entre sí (cabeza con cara y pelo, torso, cada tramo de brazo y pierna): de 69 piezas a unas 11 por personaje.
+- Versión simple para lejos (más de ~25 m) y sin sombra a partir de cierta distancia.
+- Reserva de infectados ya construidos (se reutilizan al morir o al alejarse).
+- **Hecho cuando:** un infectado son como mucho 15 piezas, crear uno cuesta menos de 0,3 ms y la horda no baja de 80 fps.
+
+### R-05 · Barrio fundido
+- Juntar lo que no se mueve (paredes, suelos, zócalos, aceras, muebles fijos, vallas) en **pocas mallas grandes por zona** (trozos de ~16 m) y por material. Lo que cambia (puertas, ventanas, lo que se rompe o se desmonta, las paredes que bajan cuando tapan) sigue suelto o se resuelve por trozo.
+- Un cuerpo de choque por trozo en vez de uno por casilla.
+- **Hecho cuando:** en el barrio hay menos de 800 órdenes de dibujo y el peor 1 % pasa de 80 fps. Ojo: es la historia con más riesgo de romper cosas (construir, romper, guardar partida); probar todo eso.
+
+### R-06 · Luces y efectos con presupuesto
+- Tope de sombras a la vez: solo las 4-6 luces más cercanas tienen sombra; las demás, luz sin sombra.
+- Que las sombras de farolas y lámparas no se rehagan por personajes lejanos.
+- Medir uno por uno (con `QUITAR=` en `medir.gd`) niebla con volumen, SSAO, brillo, desenfoque y suavizado, y dejar tres niveles claros (Baja / Media / Alta) en Opciones, con "Alta" cumpliendo la meta.
+- **Hecho cuando:** de noche en el barrio, el coste de la tarjeta gráfica baja y se ve igual en las capturas.
+
+### R-07 · Menos trabajo por fotograma
+- Sacar el perfil de qué scripts gastan más y atacar los primeros.
+- Listas guardadas en vez de buscar grupos cada fotograma; "lo más cercano para usar con E" y "lugares por descubrir" 5-10 veces por segundo.
+- Infectados y supervivientes lejanos: piensan 5 veces por segundo y no se animan si no se ven.
+- **Hecho cuando:** el tiempo de scripts por fotograma baja a la mitad en el barrio con 60 infectados.
+
+### R-08 · Pantalla completa de verdad y suavidad
+- Medir y afinar a pantalla completa en el 5K y en el portátil: coste de ampliar a 5K, HUD a 5K, sincronía vertical.
+- Activar la interpolación de físicas (el juego calcula 60 veces por segundo; sin ella, a 80-120 fps el movimiento va a saltitos aunque los fps sean altos).
+- **Hecho cuando:** la meta del punto 3 se cumple a pantalla completa en los dos monitores.
+
+### R-09 · Que no se vuelva a estropear
+- `tools/rendimiento/comprobar.sh`: pasa los casos y **falla** si alguno baja de la meta. Anotarlo en `CLAUDE.md` como paso obligado antes de dar por buena una tarea que añada cosas al mundo.
+- Tabla final antes/después en `DIARIO.md`, con cómo probarlo y las dudas para Conie y Pablo.
+
+## 5. Reglas para la sesión de la noche
+
+- Trabajar **solo** en `/Users/malborosinr/Projects/Games/pocalipto-rendimiento` (rama `experimento/rendimiento-80`). No tocar la carpeta principal ni las otras ramas. Commits locales por historia; **sin push y sin mezclar a `main`**: eso lo decide Pablo al probar.
+- Sin pausas ni preguntas: las dudas van a `DIARIO.md`. Todo el código y los comentarios en español.
+- **Nunca robar el foco ni el ratón** (pedido de Pablo, 19/12): ventanas con `FLAG_NO_FOCUS`, y jamás atrapar el cursor. La primera persona lo atrapa (`scripts/raton_fp.gd`): para medirla, colocar la cámara a mano sin llamar a `mundo.cambiar_vista()` ni usar `MOUSE_MODE_CAPTURED`. La pantalla completa real se mide solo en la pantalla del portátil y sin foco; lo que se pueda, con `--headless`.
+- Pruebas con ventana siempre con `tools/rendimiento/godot_quieto.sh` (no roba el foco) y cerrando lo que se abre. Antes de medir, `pgrep -x godot` debe dar 0.
+- No romper nada: después de cada historia, el juego arranca sin errores, y se prueba construir, romper, guardar y cargar, subir al coche y la bici, la horda y el online básico.
+- Cada mejora con su interruptor en F2 → Rendimiento.
+- Al terminar: tabla antes/después, qué quedó hecho, qué no y por qué, y cómo probarlo.
