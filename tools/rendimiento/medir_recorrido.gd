@@ -16,7 +16,7 @@ extends SceneTree
 ##   pueblo / gasolinera / granja: vuelta alrededor de ese lugar · bosque: recto por el bosque más cercano
 ## HORA: dia (13:00) o noche (23:00)
 ## Variables de entorno: VELOCIDAD (m/s, 22 de fábrica = coche rápido), SEGUNDOS (40), CLIMA (despejado),
-##   PANTALLA=completa (ventana sin bordes que llena la pantalla, sin robar el foco: cuesta lo mismo
+##   PANTALLA_COMPLETA=1 (ventana sin bordes que llena la pantalla, sin robar el foco: cuesta lo mismo
 ##   que la pantalla completa de macOS sin cambiar de escritorio)
 ##
 ## Lo que apunta:
@@ -75,7 +75,7 @@ func _initialize() -> void:
 	root.set_flag(Window.FLAG_NO_FOCUS, true)
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	var pantalla := DisplayServer.window_get_current_screen()
-	if OS.get_environment("PANTALLA") == "completa":
+	if OS.get_environment("PANTALLA_COMPLETA") != "":
 		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
 		DisplayServer.window_set_size(DisplayServer.screen_get_size(pantalla))
 		DisplayServer.window_set_position(DisplayServer.screen_get_position(pantalla))
@@ -316,7 +316,7 @@ func _guardar() -> void:
 	peores.sort_custom(func(a, b): return a["ms"] > b["ms"])
 	var datos := {
 		"ruta": ruta,
-		"pantalla": OS.get_environment("PANTALLA"),
+		"pantalla_completa": OS.get_environment("PANTALLA_COMPLETA") != "",
 		"apagadas": OS.get_environment("APAGAR"),
 		"quitado": OS.get_environment("QUITAR"),
 		"hora": hora,

@@ -83,6 +83,11 @@ func _crear_muestras() -> void:
 			c.abollar_al_azar()
 		for f in c.get("faros"):
 			f.visible = true
+	# Astillas (al romper puertas, vallas y muebles)
+	load("res://scripts/3d/construccion_3d.gd").astillas(mundo, Vector3(0, -50, 0))
+	for n in mundo.get_children():
+		if n is CPUParticles3D and n.global_position.y < -40.0:
+			_muestras.append(n)
 	# Efectos de la física nueva (chispas, polvo...) si saben enseñarse
 	if mundo.efectos and mundo.efectos.has_method("muestras_para_precalentar"):
 		for n in mundo.efectos.muestras_para_precalentar():
