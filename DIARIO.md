@@ -60,6 +60,70 @@ Hay una comparación final de antes contra ahora y el resumen en `_capturas_mund
 
 ---
 
+## 2026-12-20 — Dos bicis (eléctrica y clásica), bicis abandonadas, colores y batería con icono
+
+Pablo pidió dos modelos, bicis tiradas por el mapa, colores distintos y una batería que dure de verdad.
+
+**Qué cambió**
+- **Dos modelos hechos en Blender por código** (`_referencias/blender/bici/bici.py`, que exporta `assets/vehiculos/bici_hd/bici_ebike.glb` y `bici_clasica.glb`):
+  - **Eléctrica (ebike):** moderna y limpia. Batería metida dentro del tubo inferior (con cerradura, enchufe y 4 leds), motor en el pedalier, pantallita y mando en el manillar, frenos de disco, ruedas gordas con tacos y horquilla con suspensión. La partida empieza con esta.
+  - **Clásica:** bici común de acero sin motor. Cuadro fino, frenos de llanta, parrilla atrás con luz roja, pata de cabra y ruedas finas.
+  - Unos 22.600 y 20.400 triángulos. Siguen siendo piezas separadas: el manillar gira, las bielas con sus dos pedales, las ruedas.
+- **Bicis abandonadas por el mapa**, igual que los autos. En el barrio están apoyadas contra paredes y alambrados (alguna tirada en el suelo). En el campo aparecen tiradas al costado de la ruta o apoyadas en la pared de atrás de algunas cabañas. Puede salir cualquiera de los dos tipos (45% eléctricas) y te podés subir a todas (E). Siempre salen en el mismo lugar para la misma semilla de mapa.
+- **Colores:** cada bici tiene un color de cuadro distinto, sacado de una paleta creíble (azul marino, rojo, verde oliva, gris, crema, etc.) con una pequeña variación. También tiene su propio nivel de desgaste: la del principio está casi nueva y las abandonadas, más gastadas.
+- **Batería:**
+  - Llena dura **unos 21 minutos pedaleando**. Solo se gasta mientras pedaleás con el motor.
+  - La ebike del principio arranca con **1/3** (unos 7 minutos).
+  - Las ebikes abandonadas tienen entre 34% y 62%; nunca están vacías.
+  - Sin batería la ebike va **mucho más lenta** (unos 14 km/h, pedaleando a pierna y con menos aceleración). La clásica siempre va a esa velocidad.
+- **Icono de batería** arriba, al lado del ojo del sigilo (`scripts/icono_bateria.gd`). Es una pila dibujada que se vacía y cambia de verde a amarillo y a rojo, con el número al lado. Parpadea por debajo del 10% y sale tachada en 0. Solo se ve si vas en una ebike. Reemplaza el texto "Battery: 31%".
+- **Se guarda en la partida:** tipo, color, desgaste y batería de tu bici y de cada bici abandonada, más dónde quedó y si está apoyada o tirada.
+- **Interruptor F2** "Bike: new 3D model (high quality)": sigue cambiando todas las bicis entre el modelo nuevo y el viejo.
+
+**Decisión sobre la intro (la batería se corta al llegar a la fábrica)**
+La dejé como estaba: al llegar a la fábrica la batería se pone en 0 a propósito, porque es el chiste del cómic de Conie (P3-34). El sendero dura más o menos 1 minuto, o sea que con 7 minutos solo se gastaría un 5%. El corte sigue teniendo sentido como momento de historia, no por cálculo.
+
+**Cómo probarlo**
+- Empezar partida: la ebike nueva tiene el icono de batería arriba. Caminá por el barrio y vas a ver bicis apoyadas en las paredes y alambrados. Subite a una clásica (E) y notá que va más lenta.
+- Fotos:
+  - `_capturas_bici/vieja_ebike_clasica_*.jpg`: la vieja, la ebike y la clásica lado a lado.
+  - `_capturas_bici/dos_modelos/`: cada bici sola y algunas abandonadas.
+- Herramientas:
+  - `tools/pruebas_bici/capturar_sola.gd -- CARPETA [nueva|clasica|vieja] [hora]`
+  - `tools/pruebas_bici/capturar_abandonadas.gd`
+  - `tools/pruebas_bici/probar_abandonadas.gd` (lanzar con `--fixed-fps 30`): prueba de guardar, cargar, velocidad y gasto de batería. **Ojo: pisa la partida guardada**; hacé una copia antes.
+
+**Dudas para Conie**
+- ¿Querés que la ebike del principio conserve su batería al llegar a la fábrica en vez de quedar en 0?
+- ¿Hay demasiadas o muy pocas bicis abandonadas? Hoy salen unas 13 a 19 en el barrio. Se ajusta en `_poner_bicis_barrio` de `mundo_3d.gd` (probabilidad 0.035).
+- La ebike casi nueva ya muestra alguna manchita de óxido. ¿Te gusta o la querés impecable?
+
+---
+
+## 2026-12-20 — Bici eléctrica nueva de alta calidad
+
+Pablo: la bici "es un desastre, tiene elementos flotando sin tocar otros objetos, parece una bicicleta hecha por un niño". Ahora es una e-bike de montaña barata de verdad, gastada por el apocalipsis.
+
+**Qué cambió**
+- **Modelo nuevo hecho en Blender por código** (`_referencias/blender/bici/bici.py` → `assets/vehiculos/bici_hd/bici_hd.glb`). Proporciones reales: ruedas 27,5" con cubierta de 3,5" con tacos y flancos color canela, llanta, 32 radios cruzados, buje; cuadro con tubo de dirección inclinado 70°, tubo inferior gordo con la batería encima (cerradura y 4 leds de carga), tubo superior, tubo del sillín, vainas y tirantes que llegan a las punteras del eje trasero; motor central en el pedalier; plato con dientes, cadena que da la vuelta por el piñón y el cambio trasero; horquilla con suspensión que llega al eje; potencia, manillar elevado con puños, manetas, timbre, mando y pantallita; latiguillos de freno, discos y pinzas; guardabarros con sus varillas; faro sujeto a la potencia; piloto rojo atrás; sillín sobre su tija con carriles; pata de cabra recogida. Nada flota: cada pieza toca a la de al lado. Unos 22.600 triángulos (Godot hace versiones más livianas para cuando se ve de lejos).
+- **El manillar gira sobre el eje inclinado de la dirección**, como una bici de verdad (antes giraba sobre un eje vertical).
+- **Los pedales se quedan planos** al girar las bielas.
+- **Materiales con desgaste** (`scripts/3d/bici_desgaste.gdshader`): pintura oliva rayada que deja ver el metal, algo de óxido, mugre y polvo abajo; nada negro puro (de noche se distingue). También **se moja con la lluvia** (`mojado_3d.gd` ya sabe mojar este material).
+- La física no cambió nada (misma forma de choque, velocidades, pedaleo). La pose de Guido sigue cayendo en su sitio: cada bici dice dónde tiene los puños (`puno_manillar`) y los pedales (`pedal_biela`), y `jugador_3d.gd` y los brazos en primera persona (`mundo_3d.gd`) los leen de ahí. Las medidas de la bici nueva están en `scripts/3d/bici_hd_datos.gd` (las escribe el script de Blender).
+- **Comparar con la vieja:** menú de desarrollo F2 → "Bike: new 3D model (high quality)" (cambia todas las bicis al momento). También `POCALIPTO_BICI_VIEJA=1`.
+
+**Cómo probarlo**
+- Subirse a una bici (E), pedalear (W), girar (A/D). F2 → "Bike: new 3D model" para ver la vieja y la nueva.
+- Fotos de la bici sola: `tools/capturas_luz/godot_quieto.sh --path . --fixed-fps 30 -s res://tools/pruebas_bici/capturar_sola.gd -- CARPETA nueva 13` (`vieja` para la de antes; hora `22` = de noche con el faro).
+- Prueba sin ventana del cambio vieja/nueva con alguien montado: `godot --headless --path . -s res://tools/pruebas_bici/probar_cambio.gd`.
+- Volver a generar el modelo: `/Applications/Blender.app/Contents/MacOS/Blender -b --python _referencias/blender/bici/bici.py -- .`
+- Fotos antes/después: `_capturas_bici/antes_despues_*.jpg` (y sueltas en `_capturas_bici/antes/` y `despues/`).
+
+**Dudas para Conie**
+- ¿Cuánto óxido querés? Ahora tiene poco (rayones y desconchones sobre todo). Se ajusta en `MATERIALES` de `scripts/3d/bici_hd.gd` ("oxido", "rayones").
+- ¿Guardabarros sí o no? Le dan aire de bici urbana; sin ellos se ve más de montaña.
+
+---
 
 ## 2026-12-20 — Cámara: lo que se oculta queda como un fantasma (10% visible)
 

@@ -538,7 +538,7 @@ func _vigilar_caches() -> void:
 ## Lo mismo, sin tocar la caché (se puede llamar desde un hilo aparte).
 func _calcular_cosas(c: Vector2i, talados: Dictionary) -> Dictionary:
 	var rnd := _azar_de(c)
-	var cosas := {"pino": [], "arbol": [], "muerto": [], "arbusto": [], "roca": [], "cabana": [], "coche": [], "sauce": [], "joven": [], "caido": [], "tocon": []}
+	var cosas := {"pino": [], "arbol": [], "muerto": [], "arbusto": [], "roca": [], "cabana": [], "coche": [], "sauce": [], "joven": [], "caido": [], "tocon": [], "bici": []}
 	var nuevos: bool = MundoVivo.on("arboles")
 	var origen := Vector2(c.x * TAM, c.y * TAM)
 	var paso := 3.2
@@ -614,6 +614,23 @@ func _calcular_cosas(c: Vector2i, talados: Dictionary) -> Dictionary:
 			var cx := origen.x + rnd.randf_range(8, TAM - 8)
 			if not barrio.grow(12).has_point(Vector2(cx, cz)) and not _reservado(cx, cz, 6.0):
 				cosas["coche"].append([Vector3(cx, 0, cz + (ANCHO_CARRETERA / 2.0 - 1.2) * (1 if rnd.randf() < 0.5 else -1)), -PI / 2.0 + rnd.randf_range(-0.25, 0.25)])
+	# Bicis abandonadas: tiradas en el arcén, o apoyadas contra la pared de atrás de una cabaña.
+	# Cada una: [posición, giro, apoyada (ángulo), tirada (lado)]
+	for cz in carreteras_x:
+		if cz >= origen.y and cz < origen.y + TAM and rnd.randf() < 0.12:
+			var bx := origen.x + rnd.randf_range(6, TAM - 6)
+			var bz := cz + (ANCHO_CARRETERA / 2.0 + 0.9) * (1 if rnd.randf() < 0.5 else -1)
+			if not barrio.grow(12).has_point(Vector2(bx, bz)) and not _reservado(bx, bz, 4.0) and bioma(bx, bz) != "lago":
+				cosas["bici"].append([Vector3(bx, 0, bz), rnd.randf_range(0, TAU), 0.0, 1.0 if rnd.randf() < 0.5 else -1.0])
+	for cabana in cosas["cabana"]:
+		if rnd.randf() < 0.5:
+			var giro_c: float = cabana[1]
+			var base := Basis(Vector3.UP, giro_c)
+			var pos: Vector3 = cabana[0] + base * Vector3(rnd.randf_range(-1.4, 1.4), 0, -2.0 - 0.075 - 0.3)
+			var giro := giro_c + (PI / 2.0 if rnd.randf() < 0.5 else -PI / 2.0)
+			var izquierda := Basis(Vector3.UP, giro) * Vector3(-1, 0, 0)
+			var hacia := base * Vector3(0, 0, 1)  # hacia la pared
+			cosas["bici"].append([pos, giro, 0.3 * signf(izquierda.dot(hacia)), 0.0])
 	return cosas
 
 
@@ -795,6 +812,12 @@ func _armar_parcela(c: Vector2i, d: Dictionary) -> Node3D:
 			Reparto.encargar(_coche_abandonado.bind(coche[0], coche[1]), Reparto.por_distancia(Reparto.NORMAL, coche[0], mundo.jugador))
 		else:
 			_coche_abandonado(coche[0], coche[1])
+	# Las bicis abandonadas, igual: se quedan aunque te alejes
+	for b in cosas.get("bici", []):
+		if Reparto.activo():
+			Reparto.encargar(_bici_abandonada.bind(b), Reparto.por_distancia(Reparto.NORMAL, b[0], mundo.jugador))
+		else:
+			_bici_abandonada(b)
 	return nodo
 
 
@@ -831,6 +854,18 @@ func _etapa_parcela(nodo: Node3D, c: Vector2i, d: Dictionary, etapa: int, mirar 
 					var mmi := _copias(Flora.malla(datos[0], datos[1], datos[2]), d["plantas"][tipo], false, datos[3])
 					mmi.name = "Plantas_" + tipo
 					nodo.add_child(mmi)
+
+
+## b = [posición, giro, apoyada (ángulo), tirada (lado)]
+func _bici_abandonada(b: Array) -> void:
+	var clave := "bici_%d_%d" % [roundi(b[0].x), roundi(b[0].z)]
+	if mundo.has_node(clave) or not mundo.has_method("crear_bici"):
+		return
+	var bici: Node3D = mundo.crear_bici(_en_el_suelo(b[0]), b[1], clave)  # (a la altura del relieve)
+	if b[3] != 0.0:
+		bici.tirar_quieta(b[3])
+	elif b[2] != 0.0:
+		bici.apoyar(b[2])
 
 
 func _coche_abandonado(pos: Vector3, giro: float) -> void:
