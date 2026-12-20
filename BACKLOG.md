@@ -173,3 +173,14 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [ ] R-07 Menos trabajo por fotograma: listas guardadas, comprobaciones 5-10 veces por segundo, infectados lejanos "dormidos"
 - [ ] R-08 Pantalla completa de verdad (5K y portátil) e interpolación de físicas
 - [ ] R-09 Que no se vuelva a estropear: prueba automática que falla si baja de la meta, y tabla final antes/después
+## Mundo vivo (rama `experimento/mundo-vivo`; el detalle de cada lote está en `MUNDO_VIVO.md`)
+- [x] MV-01 Terreno: relieve, suelo mezclado, carreteras y viento
+- [x] MV-02 Pasto y plantas bajas
+- [x] MV-03 Árboles y arbustos
+- [x] MV-04 Piedras
+- [x] MV-05 Agua y orillas: orillas hechas; falta unir `experimento/agua` (espuma, profundidad, arroyos)
+- [x] MV-06 Ambientación postapocalíptica
+- [x] MV-07 Luz, aire e imagen
+- [x] MV-08 Sonido estéreo y fauna
+- [x] MV-09 Zombis, suspenso y cuerpo de Guido
+- [~] MV-10 Director de tensión y cierre (sonido hecho; faltan animales visibles, ajustes de calidad y optimización final)

@@ -200,7 +200,8 @@ func _fisica_vieja(delta: float) -> void:
 	velocity.y = 0.0
 	var antes := velocidad
 	move_and_slide()
-	global_position.y = 0.0
+	global_position.y = MundoVivo.altura(global_position)
+	MundoVivo.inclinar(self, delta)
 	if not celdas_bloqueadas.is_empty() and global_position.distance_to(origen) > 1.5:
 		get_parent().liberar_celdas(celdas_bloqueadas)  # ya no está aparcado ahí
 		celdas_bloqueadas = []
@@ -494,7 +495,8 @@ func _fisica_nueva(delta: float) -> void:
 	var previa := vel
 	velocity = vel
 	move_and_slide()
-	global_position.y = 0.0
+	global_position.y = MundoVivo.altura(global_position)
+	MundoVivo.inclinar(self, delta)
 	if not celdas_bloqueadas.is_empty() and global_position.distance_to(origen) > 1.5:
 		get_parent().liberar_celdas(celdas_bloqueadas)
 		celdas_bloqueadas = []

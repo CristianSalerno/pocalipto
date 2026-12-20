@@ -174,6 +174,7 @@ const ALTURA_OJOS := 1.75  # a la altura de los ojos de Guido (así los demás n
 var sol: DirectionalLight3D
 var luna: DirectionalLight3D
 var nubes: Decal  # sombras de nubes que pasan por el suelo
+var aire: Node3D  # cielo, rayos de sol, polvo, humo lejano y acabado de color (lote 7, ver aire.gd)
 var luciernagas: CPUParticles3D
 const TAM_NUBES := 160.0
 var cosa_cercana: Node3D = null
@@ -187,6 +188,7 @@ const ENEMIGOS_MAXIMO := 30  # nunca más de esto a la vez (para que el juego va
 var tope_enemigos := ENEMIGOS_MAXIMO  # las mediciones de rendimiento lo suben para sacar la horda entera
 var refugio := Vector3.ZERO
 var tamano_mapa := Vector2i.ZERO
+var sitios_hierba_barrio := []  # casillas del barrio con hierba (Vector2i)
 var noches_con_horda := 0
 var construccion: Node3D  # modo construcción (tecla B), ver scripts/3d/modo_construccion.gd
 var subir_bajar: Node  # animaciones de subir y bajar del coche y la bici
@@ -477,6 +479,8 @@ func _elegir_mapa() -> void:
 			MAPA_ALEATORIO = datos_cargados["mapa_aleatorio"]
 	if MAPA_ALEATORIO:
 		semilla_mapa = SEMILLA_FIJA if SEMILLA_FIJA != 0 else randi() % 1000000
+		if OS.get_environment("POCALIPTO_SEMILLA") != "":  # para las pruebas y capturas: siempre el mismo mapa
+			semilla_mapa = int(OS.get_environment("POCALIPTO_SEMILLA"))
 		if not datos_cargados.is_empty():
 			semilla_mapa = datos_cargados["semilla"]
 		MAPA = Generador.generar(semilla_mapa)
@@ -621,6 +625,7 @@ func _construir_mapa() -> void:
 	var inicio := Vector3(ancho / 2.0, 0, alto - 2)
 	tamano_mapa = Vector2i(ancho, alto)
 	var sitios_hierba := []
+	sitios_hierba_barrio = sitios_hierba  # el pasto nuevo (scripts/3d/pasto_vivo.gd) crece en las mismas casillas
 	var semilla := 0
 	for y in range(-5, alto + 5):
 		for x in range(-5, ancho + 5):
@@ -715,6 +720,7 @@ func _construir_mapa() -> void:
 		var hierba := MultiMeshInstance3D.new()
 		hierba.set_script(load("res://scripts/3d/hierba_3d.gd"))
 		hierba.matas_por_casilla = 5 if Ajustes.calidad_alta else 2
+		hierba.add_to_group("hierba_barrio")
 		add_child(hierba)
 		hierba.configurar(trozos[clave], clave.x * 1000 + clave.y, Vector3(clave.x * 8 + 4, 0, clave.y * 8 + 4), 36.0)
 
@@ -1805,6 +1811,9 @@ func _crear_ambiente() -> void:
 	add_child(luna)
 	_crear_nubes()
 	_crear_luciernagas()
+	aire = load("res://scripts/3d/aire.gd").new()
+	aire.configurar(self)
+	add_child(aire)
 	aplicar_rendimiento()
 
 
@@ -3682,6 +3691,8 @@ func _actualizar_dia_y_noche() -> void:
 		lluvia.emitting = false
 		luciernagas.emitting = false
 	_piso_de_luz()
+	if aire:
+		aire.aplicar(dia, luz_clima, bruma)
 	# RENDIMIENTO: la cámara no dibuja más allá de donde la niebla ya lo tapa casi todo (98 %):
 	# lo que hay más lejos se vería del color de la niebla igualmente, así que no se nota.
 	if Ajustes.con_ahorro("plano_lejano"):
@@ -3846,6 +3857,8 @@ func disparar() -> void:
 		rayo.collision_mask = 1
 		if not get_world_3d().direct_space_state.intersect_ray(rayo).is_empty():
 			continue
+		if _loma_en_medio(jugador.global_position + Vector3(0, 1.2, 0), e.global_position + Vector3(0, 1.2, 0)):
+			continue
 		mejor = d
 		objetivo = e
 	var fin := boca + delante * ALCANCE_DISPARO
@@ -3853,6 +3866,18 @@ func disparar() -> void:
 		fin = objetivo.global_position + Vector3(0, 1.2, 0)
 		objetivo.recibir_golpe(999.0, jugador.global_position)
 	_fogonazo(boca, fin)
+
+
+## ¿Tapa una loma la línea entre dos puntos? (el suelo del campo no tiene choques: se mira su altura)
+func _loma_en_medio(a: Vector3, b: Vector3) -> bool:
+	if not MundoVivo.on("relieve"):
+		return false
+	var pasos := int(a.distance_to(b) / 1.5)
+	for i in range(1, pasos):
+		var p := a.lerp(b, float(i) / pasos)
+		if MundoVivo.altura(p) > p.y + 0.15:
+			return true
+	return false
 
 
 func _fogonazo(desde: Vector3, hasta: Vector3) -> void:
