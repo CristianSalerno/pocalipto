@@ -4,6 +4,46 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 2026-12-20 — Dos bicis (eléctrica y clásica), bicis abandonadas, colores y batería con icono
+
+Pablo pidió dos modelos, bicis tiradas por el mapa, colores distintos y una batería que dure de verdad.
+
+**Qué cambió**
+- **Dos modelos hechos en Blender por código** (`_referencias/blender/bici/bici.py`, que exporta `assets/vehiculos/bici_hd/bici_ebike.glb` y `bici_clasica.glb`):
+  - **Eléctrica (ebike):** moderna y limpia. Batería metida dentro del tubo inferior (con cerradura, enchufe y 4 leds), motor en el pedalier, pantallita y mando en el manillar, frenos de disco, ruedas gordas con tacos y horquilla con suspensión. La partida empieza con esta.
+  - **Clásica:** bici común de acero sin motor. Cuadro fino, frenos de llanta, parrilla atrás con luz roja, pata de cabra y ruedas finas.
+  - Unos 22.600 y 20.400 triángulos. Siguen siendo piezas separadas: el manillar gira, las bielas con sus dos pedales, las ruedas.
+- **Bicis abandonadas por el mapa**, igual que los autos. En el barrio están apoyadas contra paredes y alambrados (alguna tirada en el suelo). En el campo aparecen tiradas al costado de la ruta o apoyadas en la pared de atrás de algunas cabañas. Puede salir cualquiera de los dos tipos (45% eléctricas) y te podés subir a todas (E). Siempre salen en el mismo lugar para la misma semilla de mapa.
+- **Colores:** cada bici tiene un color de cuadro distinto, sacado de una paleta creíble (azul marino, rojo, verde oliva, gris, crema, etc.) con una pequeña variación. También tiene su propio nivel de desgaste: la del principio está casi nueva y las abandonadas, más gastadas.
+- **Batería:**
+  - Llena dura **unos 21 minutos pedaleando**. Solo se gasta mientras pedaleás con el motor.
+  - La ebike del principio arranca con **1/3** (unos 7 minutos).
+  - Las ebikes abandonadas tienen entre 34% y 62%; nunca están vacías.
+  - Sin batería la ebike va **mucho más lenta** (unos 14 km/h, pedaleando a pierna y con menos aceleración). La clásica siempre va a esa velocidad.
+- **Icono de batería** arriba, al lado del ojo del sigilo (`scripts/icono_bateria.gd`). Es una pila dibujada que se vacía y cambia de verde a amarillo y a rojo, con el número al lado. Parpadea por debajo del 10% y sale tachada en 0. Solo se ve si vas en una ebike. Reemplaza el texto "Battery: 31%".
+- **Se guarda en la partida:** tipo, color, desgaste y batería de tu bici y de cada bici abandonada, más dónde quedó y si está apoyada o tirada.
+- **Interruptor F2** "Bike: new 3D model (high quality)": sigue cambiando todas las bicis entre el modelo nuevo y el viejo.
+
+**Decisión sobre la intro (la batería se corta al llegar a la fábrica)**
+La dejé como estaba: al llegar a la fábrica la batería se pone en 0 a propósito, porque es el chiste del cómic de Conie (P3-34). El sendero dura más o menos 1 minuto, o sea que con 7 minutos solo se gastaría un 5%. El corte sigue teniendo sentido como momento de historia, no por cálculo.
+
+**Cómo probarlo**
+- Empezar partida: la ebike nueva tiene el icono de batería arriba. Caminá por el barrio y vas a ver bicis apoyadas en las paredes y alambrados. Subite a una clásica (E) y notá que va más lenta.
+- Fotos:
+  - `_capturas_bici/vieja_ebike_clasica_*.jpg`: la vieja, la ebike y la clásica lado a lado.
+  - `_capturas_bici/dos_modelos/`: cada bici sola y algunas abandonadas.
+- Herramientas:
+  - `tools/pruebas_bici/capturar_sola.gd -- CARPETA [nueva|clasica|vieja] [hora]`
+  - `tools/pruebas_bici/capturar_abandonadas.gd`
+  - `tools/pruebas_bici/probar_abandonadas.gd`: prueba de guardar, cargar, velocidad y gasto de batería. **Ojo: pisa la partida guardada**; hacé una copia antes.
+
+**Dudas para Conie**
+- ¿Querés que la ebike del principio conserve su batería al llegar a la fábrica en vez de quedar en 0?
+- ¿Hay demasiadas o muy pocas bicis abandonadas? Hoy salen unas 13 a 19 en el barrio. Se ajusta en `_poner_bicis_barrio` de `mundo_3d.gd` (probabilidad 0.035).
+- La ebike casi nueva ya muestra alguna manchita de óxido. ¿Te gusta o la querés impecable?
+
+---
+
 ## 2026-12-20 — Bici eléctrica nueva de alta calidad
 
 Pablo: la bici "es un desastre, tiene elementos flotando sin tocar otros objetos, parece una bicicleta hecha por un niño". Ahora es una e-bike de montaña barata de verdad, gastada por el apocalipsis.

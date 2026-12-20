@@ -2,6 +2,7 @@ extends SceneTree
 ## Fotos de cerca de la bici SOLA (sin nadie encima), desde 5 ángulos.
 ##   tools/capturas_luz/godot_quieto.sh --path . --fixed-fps 30 -s res://tools/pruebas_bici/capturar_sola.gd -- CARPETA [nueva|vieja] [hora]
 ## Ejemplo: ... -- _capturas_bici/despues nueva 13     (hora 22 = de noche)
+## nueva = eléctrica nueva, clasica = bici clásica nueva, vieja = la de cajas y tubos de antes
 
 var carpeta := "/tmp/bici_sola"
 var version := "nueva"
@@ -28,7 +29,7 @@ func _initialize() -> void:
 	ajustes.intro = false
 	ajustes.hora_inicio = hora
 	if "bici_hd" in ajustes:
-		ajustes.bici_hd = version == "nueva"
+		ajustes.bici_hd = version != "vieja"
 	change_scene_to_file("res://escenas/mundo_3d.tscn")
 
 
@@ -44,6 +45,12 @@ func _process(_delta: float) -> bool:
 			capa.visible = false  # sin HUD ni carteles
 		bici = CharacterBody3D.new()
 		bici.set_script(load("res://scripts/3d/bici_3d.gd"))
+		if version == "clasica":
+			bici.tipo = "clasica"
+			bici.color_cuadro = Color(0.55, 0.12, 0.1)
+		else:
+			bici.color_cuadro = Color(0.14, 0.2, 0.36)
+		bici.desgaste = 0.12  # nueva, como la del principio
 		mundo.add_child(bici)
 		bici.global_position = _sitio_libre(mundo.jugador.global_position)
 		bici.set_physics_process(false)

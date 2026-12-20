@@ -1,6 +1,11 @@
 # BICI ELÉCTRICA NUEVA (20/12/2026): se arma entera por código y se exporta para el juego.
 #   /Applications/Blender.app/Contents/MacOS/Blender -b --python _referencias/blender/bici/bici.py -- <repo del juego>
-# Guarda assets/vehiculos/bici_hd/bici_hd.glb y scripts/3d/bici_hd_datos.gd (medidas que usa el juego).
+# Hace DOS bicis con las mismas medidas (así la pose del ciclista vale para las dos):
+#   "ebike"   eléctrica moderna: batería metida en el tubo inferior, motor en el pedalier, pantallita,
+#             frenos de disco, horquilla con suspensión y ruedas gordas (3,5").
+#   "clasica" bici normal sin motor: cuadro de tubos finos de acero, horquilla rígida, frenos de pinza
+#             en la llanta, ruedas finas de paseo y parrilla atrás.
+# Guarda assets/vehiculos/bici_hd/bici_ebike.glb, bici_clasica.glb y scripts/3d/bici_hd_datos.gd.
 #
 # Proporciones de una e-bike de montaña barata (rueda 27,5" con cubierta de 3"): distancia entre ejes 1,13 m,
 # pedalier a 0,33 m del suelo, dirección inclinada 70°, tubo del sillín inclinado 73°, horquilla con
@@ -29,9 +34,15 @@ REPO = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else os.getcwd()
 EJE_TRAS = Vector((0, 0.36, 0.55))
 EJE_DEL = Vector((0, 0.36, -0.58))
 PEDALIER = Vector((0, 0.33, 0.0))
-R_RUEDA = 0.36           # radio con la cubierta
-R_LLANTA = 0.282         # radio exterior de la llanta
-ANCHO_CUB = 0.088        # cubierta de 3,5"
+R_RUEDA = 0.36           # radio con la cubierta (igual en las dos)
+MODELO = "ebike"         # lo cambia main(): "ebike" o "clasica"
+R_LLANTA = 0.282         # radio exterior de la llanta (ebike; la clásica la tiene más grande)
+ANCHO_CUB = 0.088        # cubierta de 3,5" (ebike; la clásica 1,75")
+ANCHO_GUARDA = 0.053     # medio ancho del guardabarros
+
+
+def EBIKE():
+    return MODELO == "ebike"
 ANG_DIR = math.radians(20.0)   # dirección: 20° respecto a la vertical (70° respecto al suelo)
 AVANCE_HORQ = 0.045      # la horquilla adelanta el eje 4,5 cm respecto al eje de dirección
 ANG_SILLIN = math.radians(73.0)
@@ -293,7 +304,7 @@ def rueda(nombre, eje_pos, trasera):
     # Cubierta: perfil redondeado, con banda de rodadura oscura y flancos color canela (más visible de noche)
     w = ANCHO_CUB / 2
     r0 = R_LLANTA - 0.006
-    alto_taco = 0.0045
+    alto_taco = 0.0045 if EBIKE() else 0.0022
 
     def sup(a):
         """Punto del perfil de la cubierta (radio, x) para a entre -pi/2 (flanco izq.) y pi/2 (flanco der.)."""
@@ -309,6 +320,8 @@ def rueda(nombre, eje_pos, trasera):
         radial = Vector((0, math.cos(ang), math.sin(ang)))
         tang = Vector((0, -math.sin(ang), math.cos(ang)))
         filas = [(-0.85, 0.0075, 0.011), (0.85, 0.0075, 0.011)] if i % 2 == 0 else [(-0.3, 0.008, 0.009), (0.3, 0.008, 0.009)]
+        if not EBIKE():  # cubierta de paseo: dibujo bajito y fino
+            filas = [(-0.5, 0.004, 0.012), (0.5, 0.004, 0.012)] if i % 2 == 0 else [(0.0, 0.004, 0.012)]
         for (a, hx, ht) in filas:
             rr, xx = sup(a)
             r2, x2 = sup(a + 0.01)
@@ -327,6 +340,8 @@ def rueda(nombre, eje_pos, trasera):
     perfil_ll = [(R_LLANTA - 0.03, -0.018), (R_LLANTA - 0.002, -0.022), (R_LLANTA, -0.02), (R_LLANTA - 0.012, -0.012),
                  (R_LLANTA - 0.012, 0.012), (R_LLANTA, 0.02), (R_LLANTA - 0.002, 0.022), (R_LLANTA - 0.03, 0.018),
                  (R_LLANTA - 0.03, -0.018)]
+    if not EBIKE():
+        perfil_ll = [(r, x * 0.6) for (r, x) in perfil_ll]
     revolucion(pz, c, X, perfil_ll, "metal", seg=48)
     # Buje (y en la trasera, el piñón)
     perfil_buje = [(0.008, -0.07), (0.016, -0.07), (0.016, -0.045), (0.034, -0.04), (0.034, -0.034), (0.017, -0.03),
@@ -346,15 +361,20 @@ def rueda(nombre, eje_pos, trasera):
     ang = 0.3
     rv = Vector((0, math.cos(ang), math.sin(ang)))
     tubo(pz, c + rv * (R_LLANTA - 0.03), c + rv * (R_LLANTA - 0.055), 0.004, "metal", seg=6)
+    if not EBIKE():
+        # la clásica frena en la llanta: una franja de frenado brillante a cada lado
+        for sx in (-1, 1):
+            revolucion(pz, c, X, [(R_LLANTA - 0.012, sx * 0.0225), (R_LLANTA - 0.002, sx * 0.0225)], "disco", seg=48)
     # Disco de freno a la izquierda (con agujeros simulados por la forma de estrella)
     xd = -0.052 if not trasera else -0.058
-    revolucion(pz, c + X * xd, X, [(0.062, -0.001), (0.08, -0.001), (0.08, 0.001), (0.062, 0.001), (0.062, -0.001)],
+    if EBIKE():
+        revolucion(pz, c + X * xd, X, [(0.062, -0.001), (0.08, -0.001), (0.08, 0.001), (0.062, 0.001), (0.062, -0.001)],
                "disco", seg=40)
-    for i in range(5):  # araña del disco hasta el buje
-        a1 = 2 * math.pi * i / 5
-        d1 = Vector((0, math.cos(a1), math.sin(a1)))
-        caja(pz, c + X * xd + d1 * 0.042, (X, d1, X.cross(d1)), (0.0015, 0.022, 0.006), "disco")
-    disco(pz, c + X * xd, X, 0.024, 0.004, "metal_osc", seg=12, r_int=0.012)
+        for i in range(5):  # araña del disco hasta el buje
+            a1 = 2 * math.pi * i / 5
+            d1 = Vector((0, math.cos(a1), math.sin(a1)))
+            caja(pz, c + X * xd + d1 * 0.042, (X, d1, X.cross(d1)), (0.0015, 0.022, 0.006), "disco")
+        disco(pz, c + X * xd, X, 0.024, 0.004, "metal_osc", seg=12, r_int=0.012)
     if trasera:
         # Piñones (cassette) a la derecha: 6 coronas escalonadas en una sola pieza
         prof = [(0.016, 0.04)]
@@ -378,8 +398,10 @@ def cuadro():
     tubo(pz, H(0.415), H(0.645), 0.025, "pintura", seg=16)
     tubo(pz, H(0.405), H(0.42), 0.029, "metal_osc", seg=16)
     tubo(pz, H(0.64), H(0.655), 0.028, "metal_osc", seg=16)
-    # Carcasa del motor central (alrededor del pedalier)
     cm = PEDALIER + Vector((0, -0.012, -0.03))
+    if not EBIKE():
+        return cuadro_clasica(pz)
+    # Carcasa del motor central (alrededor del pedalier)
     perfil_m = [(0.0, -0.055), (0.06, -0.055), (0.072, -0.048), (0.075, -0.035), (0.075, 0.035), (0.072, 0.048),
                 (0.06, 0.055), (0.0, 0.055)]
     revolucion(pz, cm, (1, 0, 0), perfil_m, "metal_osc", seg=28)
@@ -400,7 +422,8 @@ def cuadro():
     arriba_di = Vector((1, 0, 0)).cross(eje_di).normalized()      # perpendicular al tubo, hacia arriba
     if arriba_di.y < 0:
         arriba_di = -arriba_di
-    tubo(pz, di_a, di_b + eje_di * 0.01, 0.036, "pintura", seg=18, ovalo=(1.0, 0.8), giro_ref=arriba_di)
+    # tubo gordo y ovalado: la batería va METIDA dentro (se ve la tapa por debajo)
+    tubo(pz, di_a, di_b + eje_di * 0.01, 0.045, "pintura", seg=20, ovalo=(1.0, 0.86), giro_ref=arriba_di)
     # Tubo superior (algo curvo, baja hacia el sillín)
     ts_a = H(0.6)
     ts_b = ST(0.47)
@@ -441,29 +464,29 @@ def cuadro():
     # Puente entre las vainas
     p_pv = PEDALIER + Vector((0, 0.005, 0.2))
     tubo(pz, p_pv + Vector((-0.045, 0, 0)), p_pv + Vector((0.045, 0, 0)), 0.008, "pintura", seg=8)
-    # Batería encima del tubo inferior (con su cerradura, su asa y los leds de carga)
+    # Batería integrada: la tapa de plástico asoma por debajo del tubo, con su cerradura en el costado,
+    # el enchufe de carga con tapita y 4 leds de carga encima del tubo, cerca del pedalier
     largo = (di_b - di_a).length
     lado_b = Vector((1, 0, 0))
     secs = []
-    t0, t1 = 0.14, 0.86
+    t0, t1 = 0.16, 0.84
     for i in range(9):
         t = t0 + (t1 - t0) * i / 8
-        ext = 1.0 if 0 < i < 8 else 0.85
-        centro = di_a + eje_di * (largo * t) + arriba_di * (0.036 * 0.8 + 0.031)
-        secs.append(superelipse(centro, lado_b, arriba_di, 0.036 * ext, 0.034 * ext, n=3.2, seg=16))
+        ext = 1.0 if 0 < i < 8 else 0.8
+        centro = di_a + eje_di * (largo * t) - arriba_di * 0.024
+        secs.append(superelipse(centro, lado_b, arriba_di, 0.036 * ext, 0.024 * ext, n=3.0, seg=16))
     loft(pz, secs, "plastico")
-    # franja oliva arriba (la tapa de la batería va pintada como el cuadro)
-    secs2 = []
-    for i in range(5):
-        t = t0 + 0.04 + (t1 - t0 - 0.08) * i / 4
-        centro = di_a + eje_di * (largo * t) + arriba_di * (0.036 * 0.8 + 0.031 + 0.031)
-        secs2.append(superelipse(centro, lado_b, arriba_di, 0.028, 0.008, n=3.0, seg=12))
-    loft(pz, secs2, "pintura")
-    p_cerr = di_a + eje_di * (largo * 0.22) + arriba_di * 0.06 + lado_b * 0.036
-    disco(pz, p_cerr, (1, 0, 0), 0.009, 0.006, "metal", seg=10)
+    # costura entre el tubo y la batería (una línea fina más oscura a cada lado)
+    for sx in (-1, 1):
+        tubo(pz, di_a + eje_di * (largo * (t0 + 0.02)) + lado_b * sx * 0.0425 - arriba_di * 0.012,
+             di_a + eje_di * (largo * (t1 - 0.02)) + lado_b * sx * 0.0425 - arriba_di * 0.012, 0.0022, "metal_osc", seg=5)
+    p_cerr = di_a + eje_di * (largo * 0.26) + lado_b * 0.046 - arriba_di * 0.01
+    disco(pz, p_cerr, (1, 0, 0), 0.008, 0.005, "metal", seg=10)
+    p_carga = di_a + eje_di * (largo * 0.7) + lado_b * 0.045
+    disco(pz, p_carga, (1, 0, 0), 0.011, 0.006, "goma", seg=12)
     for i in range(4):
-        p_led = di_a + eje_di * (largo * (0.28 + i * 0.03)) + arriba_di * (0.036 * 0.8 + 0.031 + 0.0335)
-        caja(pz, p_led, (lado_b, arriba_di, eje_di), (0.006, 0.002, 0.004), "led")
+        p_led = di_a + eje_di * (largo * (0.2 + i * 0.028)) + arriba_di * (0.045 * 0.86 + 0.001)
+        caja(pz, p_led, (lado_b, arriba_di, eje_di), (0.005, 0.0018, 0.0035), "led")
     # Motor: cable que sale del motor y se mete en el tubo inferior
     barrido(pz, bezier(cm + Vector((0.03, 0.05, -0.05)), cm + Vector((0.05, 0.09, -0.1)), di_a + eje_di * 0.09 + Vector((0.03, 0, 0)), 6),
             0.0045, "plastico", seg=6)
@@ -487,40 +510,13 @@ def cuadro():
     tubo(pz, pa, pb, 0.008, "metal_osc", seg=8)
     caja(pz, pb, (Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))), (0.012, 0.004, 0.02), "metal_osc")
     disco(pz, pa, (1, 0, 0), 0.014, 0.012, "metal_osc", seg=10)
-    # Cambio trasero (desviador) colgando de la puntera derecha, con sus dos roldanas
-    pd = punt[1] + Vector((0.012, -0.012, 0.008))
-    caja(pz, pd + Vector((0.01, -0.02, -0.01)), (Vector((1, 0, 0)), Vector((0, 0.9, 0.4)), Vector((0, -0.4, 0.9))),
-         (0.008, 0.026, 0.011), "metal_osc", bisel=0.004)
-    jockey1 = EJE_TRAS + Vector((0.06, -0.075, 0.012))
-    jockey2 = EJE_TRAS + Vector((0.06, -0.135, -0.03))
-    for j in (jockey1, jockey2):
-        disco(pz, j, (1, 0, 0), 0.016, 0.006, "metal_osc", seg=12)
-    for s in (-1, 1):
-        caja(pz, (jockey1 + jockey2) / 2 + Vector((0.06 * 0 + s * 0.006, 0, 0)),
-             (Vector((1, 0, 0)), (jockey1 - jockey2).normalized(), Vector((1, 0, 0)).cross((jockey1 - jockey2).normalized())),
-             (0.0012, 0.045, 0.014), "metal")
-    # Cadena: arriba del plato al piñón; abajo del plato al cambio, vuelta por las roldanas al piñón
-    xc = 0.072
-    r_plato, r_pin = 0.088, 0.048
-    def arco(c, r, a0, a1, n):
-        return [c + Vector((xc, r * math.cos(a0 + (a1 - a0) * i / n), r * math.sin(a0 + (a1 - a0) * i / n))) - Vector((c.x, 0, 0))
-                for i in range(n + 1)]
-    # ángulos medidos desde +Y hacia +Z
-    def P(c, r, a):
-        return Vector((xc, c.y + r * math.cos(a), c.z + r * math.sin(a)))
-    cadena = []
-    cadena += [P(EJE_TRAS, r_pin, a) for a in [math.radians(x) for x in range(-5, 100, 15)]]       # piñón (por detrás)
-    cadena += [P(jockey1, 0.018, a) for a in [math.radians(x) for x in range(0, 200, 40)]]
-    cadena += [P(jockey2, 0.018, a) for a in [math.radians(x) for x in range(20, -170, -40)]]
-    cadena += [P(PEDALIER, r_plato, a) for a in [math.radians(x) for x in range(175, 360, 12)]]   # plato (por delante)
-    cadena.append(cadena[0])
-    barrido(pz, cadena, 0.0042, "cadena", seg=4, tapas=False, ovalo=(0.8, 1.3), giro_ref=Vector((1, 0, 0)))
+    transmision(pz, punt)
     # Portaluz trasero... (el piloto va en el guardabarros: ver guardabarros_tras)
     guardabarros(pz, EJE_TRAS, -50, 118, atras=True)
     # Soportes del guardabarros trasero: varillas desde el borde hasta las punteras
     for s in (-1, 1):
         a = math.radians(98)
-        borde = EJE_TRAS + Vector((s * 0.05, 0.384 * math.cos(a), 0.384 * math.sin(a)))
+        borde = EJE_TRAS + Vector((s * (ANCHO_GUARDA - 0.003), 0.384 * math.cos(a), 0.384 * math.sin(a)))
         tubo(pz, borde, punt[s] + Vector((s * 0.008, 0.012, 0.012)), 0.0032, "metal", seg=6)
     # Piloto trasero (rojo) en la cola del guardabarros
     a = math.radians(102)
@@ -532,11 +528,116 @@ def cuadro():
     return pz
 
 
+def cuadro_clasica(pz):
+    """Cuadro de la bici clásica: rombo de tubos finos de acero, caja del pedalier normal, parrilla atrás."""
+    X = Vector((1, 0, 0))
+    # Caja del pedalier y eje
+    tubo(pz, PEDALIER + Vector((-0.036, 0, 0)), PEDALIER + Vector((0.036, 0, 0)), 0.021, "pintura", seg=14)
+    tubo(pz, PEDALIER + Vector((-0.095, 0, 0)), PEDALIER + Vector((0.095, 0, 0)), 0.011, "metal_osc", seg=10)
+    # Tubo inferior, superior (recto, casi horizontal) y del sillín
+    tubo(pz, PEDALIER + Vector((0, 0.006, -0.012)), H(0.47), 0.0185, "pintura", seg=14)
+    tubo(pz, H(0.6), ST(0.5), 0.0165, "pintura", seg=14)
+    tubo(pz, PEDALIER + D_SILLIN * 0.01, ST(0.52), 0.0165, "pintura", seg=14)
+    # Racores: los manguitos de las uniones (más gordos, como en las bicis de acero de antes)
+    for a, b in ((H(0.44), H(0.5)), (H(0.57), H(0.63)), (ST(0.47), ST(0.53))):
+        tubo(pz, a, b, 0.0255 if a.z < -0.2 else 0.0195, "pintura", seg=14)
+    tubo(pz, ST(0.505), ST(0.53), 0.02, "metal", seg=12)  # abrazadera del sillín
+    tubo(pz, ST(0.5), ST(0.605), 0.0125, "metal", seg=12)  # tija
+    # Vainas y tirantes
+    punt = {}
+    for s in (-1, 1):
+        p_eje = EJE_TRAS + Vector((s * 0.065, 0, 0))
+        punt[s] = p_eje
+        va = PEDALIER + Vector((s * 0.02, 0.0, 0.015))
+        vm = (va + p_eje) / 2 + Vector((s * 0.025, 0, 0))
+        barrido(pz, bezier(va, vm, p_eje + Vector((0, -0.004, -0.02)), 8), 0.0105, "pintura", seg=10)
+        ta = ST(0.49) + Vector((s * 0.01, 0, 0.012))
+        tm = (ta + p_eje) / 2 + Vector((s * 0.028, 0, 0))
+        barrido(pz, bezier(ta, tm, p_eje + Vector((0, 0.018, -0.012)), 8), 0.0085, "pintura", seg=10)
+        caja(pz, p_eje + Vector((0, 0.006, -0.008)), (X, Vector((0, 1, 0)), Vector((0, 0, 1))), (0.004, 0.026, 0.026), "pintura", bisel=0.005)
+    d_t = (ST(0.49) - EJE_TRAS).normalized()
+    p_puente = EJE_TRAS + d_t * 0.43
+    tubo(pz, p_puente + Vector((-0.04, 0, 0)), p_puente + Vector((0.04, 0, 0)), 0.007, "pintura", seg=8)
+    p_pv = PEDALIER + Vector((0, 0.003, 0.18))
+    tubo(pz, p_pv + Vector((-0.038, 0, 0)), p_pv + Vector((0.038, 0, 0)), 0.007, "pintura", seg=8)
+    # Freno trasero de pinza: cuelga del puente de los tirantes y abraza la llanta
+    rad = (p_puente - EJE_TRAS).normalized()
+    tg = X.cross(rad).normalized()
+    cuerpo = p_puente - rad * 0.012
+    caja(pz, cuerpo, (X, rad, tg), (0.03, 0.008, 0.008), "metal", bisel=0.003)
+    for sx in (-1, 1):
+        brazo = [cuerpo + X * sx * 0.028, EJE_TRAS + rad * (R_LLANTA + 0.03) + X * sx * 0.03, EJE_TRAS + rad * (R_LLANTA - 0.006) + X * sx * 0.026]
+        barrido(pz, brazo, 0.0045, "metal", seg=6)
+        caja(pz, EJE_TRAS + rad * (R_LLANTA - 0.006) + X * sx * 0.022, (X, rad, tg), (0.003, 0.006, 0.016), "goma")
+    # Cable del freno trasero por encima del tubo superior
+    barrido(pz, bezier(H(0.6) + Vector((0.0, 0.03, 0.02)), (H(0.6) + ST(0.5)) / 2 + Vector((0, 0.03, 0)), ST(0.5) + Vector((0.0, 0.025, 0.015)), 8), 0.0028, "plastico", seg=5)
+    barrido(pz, bezier(ST(0.5) + Vector((0.0, 0.025, 0.015)), ST(0.5) + Vector((0.0, 0.03, 0.12)), cuerpo + Vector((0, 0.02, 0)), 6), 0.0028, "plastico", seg=5)
+    # Cable del cambio por la vaina derecha
+    pts = bezier(PEDALIER + Vector((0.03, 0.018, 0.04)), (PEDALIER + punt[1]) / 2 + Vector((0.03, 0.018, 0)), punt[1] + Vector((0.01, 0.03, -0.05)), 8)
+    barrido(pz, pts, 0.0028, "plastico", seg=5)
+    # Pata de cabra
+    pa = PEDALIER + Vector((-0.035, -0.008, 0.06))
+    pb = pa + Vector((-0.035, 0.02, 0.24))
+    tubo(pz, pa, pb, 0.007, "metal", seg=8)
+    caja(pz, pb, (X, Vector((0, 1, 0)), Vector((0, 0, 1))), (0.011, 0.004, 0.018), "metal")
+    disco(pz, pa, (1, 0, 0), 0.013, 0.01, "metal", seg=10)
+    transmision(pz, punt)
+    guardabarros(pz, EJE_TRAS, -50, 118, atras=True)
+    for s in (-1, 1):
+        a = math.radians(98)
+        borde = EJE_TRAS + Vector((s * (ANCHO_GUARDA - 0.003), 0.384 * math.cos(a), 0.384 * math.sin(a)))
+        tubo(pz, borde, punt[s] + Vector((s * 0.008, 0.012, 0.012)), 0.003, "metal", seg=6)
+    tubo(pz, p_puente, EJE_TRAS + rad * 0.386, 0.005, "metal", seg=8)
+    # Parrilla: plataforma encima del guardabarros, patas a las punteras y tirantes a los tirantes del cuadro
+    yp = 0.795
+    z0, z1 = 0.37, 0.71
+    for sx in (-1, 1):
+        tubo(pz, Vector((sx * 0.06, yp, z0)), Vector((sx * 0.06, yp, z1)), 0.005, "metal", seg=8)
+        barrido(pz, bezier(punt[sx] + Vector((sx * 0.01, 0.02, 0.01)), Vector((sx * 0.07, 0.6, 0.66)), Vector((sx * 0.06, yp, z1)), 6), 0.0045, "metal", seg=6)
+        sujeta = ST(0.49) + (punt[sx] - ST(0.49)) * 0.3 + Vector((sx * 0.02, 0, 0))
+        tubo(pz, Vector((sx * 0.06, yp, z0)), sujeta, 0.0035, "metal", seg=6)
+    for z in (z0, (z0 + z1) / 2, z1):
+        tubo(pz, Vector((-0.06, yp, z)), Vector((0.06, yp, z)), 0.0045, "metal", seg=8)
+    tubo(pz, Vector((0, yp, z0)), Vector((0, yp, z1)), 0.004, "metal", seg=6)
+    # Piloto trasero en la parrilla y catadióptrico
+    caja(pz, Vector((0, yp - 0.01, z1 + 0.012)), (X, Vector((0, 1, 0)), Vector((0, 0, 1))), (0.032, 0.014, 0.008), "plastico", bisel=0.003)
+    caja(pz, Vector((0, yp - 0.01, z1 + 0.019)), (X, Vector((0, 1, 0)), Vector((0, 0, 1))), (0.028, 0.011, 0.002), "piloto")
+    return pz
+
+
+def transmision(pz, punt):
+    """Cambio trasero con sus roldanas y la cadena (igual en las dos bicis)."""
+    pd = punt[1] + Vector((0.012, -0.012, 0.008))
+    caja(pz, pd + Vector((0.01, -0.02, -0.01)), (Vector((1, 0, 0)), Vector((0, 0.9, 0.4)), Vector((0, -0.4, 0.9))),
+         (0.008, 0.026, 0.011), "metal_osc", bisel=0.004)
+    jockey1 = EJE_TRAS + Vector((0.06, -0.075, 0.012))
+    jockey2 = EJE_TRAS + Vector((0.06, -0.135, -0.03))
+    for j in (jockey1, jockey2):
+        disco(pz, j, (1, 0, 0), 0.016, 0.006, "metal_osc", seg=12)
+    for s in (-1, 1):
+        caja(pz, (jockey1 + jockey2) / 2 + Vector((s * 0.006, 0, 0)),
+             (Vector((1, 0, 0)), (jockey1 - jockey2).normalized(), Vector((1, 0, 0)).cross((jockey1 - jockey2).normalized())),
+             (0.0012, 0.045, 0.014), "metal")
+    xc = 0.072
+    r_plato, r_pin = 0.088, 0.048
+
+    def P(c, r, a):
+        return Vector((xc, c.y + r * math.cos(a), c.z + r * math.sin(a)))
+    cadena = []
+    cadena += [P(EJE_TRAS, r_pin, a) for a in [math.radians(x) for x in range(-5, 100, 15)]]
+    cadena += [P(jockey1, 0.018, a) for a in [math.radians(x) for x in range(0, 200, 40)]]
+    cadena += [P(jockey2, 0.018, a) for a in [math.radians(x) for x in range(20, -170, -40)]]
+    cadena += [P(PEDALIER, r_plato, a) for a in [math.radians(x) for x in range(175, 360, 12)]]
+    cadena.append(cadena[0])
+    barrido(pz, cadena, 0.0042, "cadena", seg=4, tapas=False, ovalo=(0.8, 1.3), giro_ref=Vector((1, 0, 0)))
+
+
+
 def guardabarros(pz, c, desde, hasta, atras):
     """Guardabarros en arco con sección en U. Ángulos en grados desde arriba hacia atrás (atras=True)
     o hacia delante."""
     r = 0.384
-    ancho = 0.053
+    ancho = ANCHO_GUARDA
     sign = 1 if atras else -1
     secs = []
     n = 22
@@ -562,26 +663,48 @@ def direccion():
     # Tubo de la horquilla dentro del de dirección + arandelas encima
     tubo(pz, H(0.40), H(0.66), 0.0165, "metal_osc", seg=12)
     tubo(pz, H(0.655), H(0.672), 0.019, "metal_osc", seg=12)
-    # Corona: une el tubo de la horquilla con las dos barras
-    centro_cor = (H(0.395) + PATA(0.395, 0)) / 2
-    caja(pz, centro_cor, (X, D_DIR, N_DIR), (0.098, 0.018, 0.04), "metal_osc", bisel=0.012)
-    for s in (-1, 1):
-        # barras (finas, brillantes) y botellas (gruesas, abajo, pintadas)
-        tubo(pz, PATA(0.41, s * 0.075), PATA(0.17, s * 0.075), 0.0165, "metal", seg=12)
-        tubo(pz, PATA(0.235, s * 0.075), PATA(-0.012, s * 0.075), 0.0215, "metal_osc", seg=12, r2=0.017)
-        disco(pz, PATA(0.235, s * 0.075), D_DIR, 0.0235, 0.012, "plastico", seg=12)   # retén de goma
-        # puntera de la horquilla con el eje
-        caja(pz, PATA(-0.005, s * 0.078), (X, D_DIR, N_DIR), (0.006, 0.02, 0.016), "metal_osc", bisel=0.005)
-    # arco de la horquilla por detrás, une las dos botellas (por encima de la rueda, de lado a lado)
-    a1, a2 = PATA(0.215, -0.075), PATA(0.215, 0.075)
-    medio = PATA(0.43, 0) - N_DIR * 0.055
-    barrido(pz, bezier(a1 - N_DIR * 0.012, medio, a2 - N_DIR * 0.012, 10), 0.011, "metal_osc", seg=10)
-    # Pinza del freno delantero (en la botella izquierda, por detrás)
-    d_cal = (D_DIR * 0.45 - N_DIR * 0.9).normalized()
-    p_cal = EJE_DEL + d_cal * 0.08 + Vector((-0.06, 0, 0))
-    tg = X.cross(d_cal).normalized()
-    caja(pz, p_cal, (X, d_cal, tg), (0.014, 0.014, 0.026), "metal_osc", bisel=0.005)
-    tubo(pz, p_cal + Vector((-0.008, 0, 0)), PATA(0.07, -0.075), 0.007, "metal_osc", seg=8)
+    if EBIKE():
+        # Corona: une el tubo de la horquilla con las dos barras
+        centro_cor = (H(0.395) + PATA(0.395, 0)) / 2
+        caja(pz, centro_cor, (X, D_DIR, N_DIR), (0.098, 0.018, 0.04), "metal_osc", bisel=0.012)
+        for s in (-1, 1):
+            # barras (finas, brillantes) y botellas (gruesas, abajo, pintadas)
+            tubo(pz, PATA(0.41, s * 0.075), PATA(0.17, s * 0.075), 0.0165, "metal", seg=12)
+            tubo(pz, PATA(0.235, s * 0.075), PATA(-0.012, s * 0.075), 0.0215, "metal_osc", seg=12, r2=0.017)
+            disco(pz, PATA(0.235, s * 0.075), D_DIR, 0.0235, 0.012, "plastico", seg=12)   # retén de goma
+            # puntera de la horquilla con el eje
+            caja(pz, PATA(-0.005, s * 0.078), (X, D_DIR, N_DIR), (0.006, 0.02, 0.016), "metal_osc", bisel=0.005)
+        # arco de la horquilla por detrás, une las dos botellas (por encima de la rueda, de lado a lado)
+        a1, a2 = PATA(0.215, -0.075), PATA(0.215, 0.075)
+        medio = PATA(0.43, 0) - N_DIR * 0.055
+        barrido(pz, bezier(a1 - N_DIR * 0.012, medio, a2 - N_DIR * 0.012, 10), 0.011, "metal_osc", seg=10)
+        # Pinza del freno delantero (en la botella izquierda, por detrás)
+        d_cal = (D_DIR * 0.45 - N_DIR * 0.9).normalized()
+        p_cal = EJE_DEL + d_cal * 0.08 + Vector((-0.06, 0, 0))
+        tg = X.cross(d_cal).normalized()
+        caja(pz, p_cal, (X, d_cal, tg), (0.014, 0.014, 0.026), "metal_osc", bisel=0.005)
+        tubo(pz, p_cal + Vector((-0.008, 0, 0)), PATA(0.07, -0.075), 0.007, "metal_osc", seg=8)
+    else:
+        # Horquilla rígida de acero: corona chica y dos patas que se curvan hacia delante hasta el eje
+        centro_cor = H(0.39)
+        caja(pz, centro_cor, (X, D_DIR, N_DIR), (0.05, 0.012, 0.02), "pintura", bisel=0.008)
+        for sx in (-1, 1):
+            arriba = H(0.385) + X * sx * 0.042
+            medio = H(0.18) + X * sx * 0.046 + N_DIR * 0.012
+            abajo = EJE_DEL + X * sx * 0.048 + D_DIR * 0.006
+            barrido(pz, bezier(arriba, medio, abajo, 10), [0.0135, 0.013, 0.0125, 0.012, 0.0115, 0.011, 0.0105, 0.01, 0.0095, 0.009, 0.0085],
+                    "pintura", seg=10)
+            caja(pz, EJE_DEL + X * sx * 0.05, (X, D_DIR, N_DIR), (0.004, 0.016, 0.013), "pintura", bisel=0.004)
+        # Freno de pinza delantero: cuelga de la corona por delante y abraza la llanta
+        frente = centro_cor + N_DIR * 0.028
+        caja(pz, frente, (X, D_DIR, N_DIR), (0.03, 0.008, 0.008), "metal", bisel=0.003)
+        rad = (frente - EJE_DEL).normalized()
+        tg = X.cross(rad).normalized()
+        for sx in (-1, 1):
+            brazo = [frente + X * sx * 0.028, EJE_DEL + rad * (R_LLANTA + 0.03) + X * sx * 0.03, EJE_DEL + rad * (R_LLANTA - 0.006) + X * sx * 0.026]
+            barrido(pz, brazo, 0.0045, "metal", seg=6)
+            caja(pz, EJE_DEL + rad * (R_LLANTA - 0.006) + X * sx * 0.022, (X, rad, tg), (0.003, 0.006, 0.016), "goma")
+        p_cal = frente + D_DIR * 0.02
     # Potencia: abrazadera al tubo, cuerpo y abrazadera del manillar
     tubo(pz, LOCAL_MAN(Vector((0, -0.03, 0))), LOCAL_MAN(Vector((0, 0.012, 0))), 0.021, "metal_osc", seg=14)
     p_abr = LOCAL_MAN(Vector((0, 0.035, -0.09)))
@@ -620,7 +743,11 @@ def direccion():
         palanca = [p_abr_f + Vector((0, 0.006, -0.04)), cpuno + Vector((0, 0.0, -0.045)) - e * 0.01, cpuno + Vector((0, -0.006, -0.04)) + e * 0.045]
         barrido(pz, palanca, [0.0065, 0.0055, 0.005], "metal", seg=6)
         # latiguillo de freno: de la maneta baja delante del tubo de dirección
-        if s < 0:
+        if s < 0 and not EBIKE():
+            # freno delantero de la clásica: baja en curva hasta la pinza de la corona
+            pts_c = bezier3(p_abr_f + Vector((0, 0.02, -0.03)), p_abr_f + Vector((0.02, 0.0, -0.16)),
+                            H(0.6) + N_DIR * 0.12 + Vector((-0.03, 0, 0)), p_cal + D_DIR * 0.01, 12)
+        elif s < 0:
             # freno delantero: baja en curva por delante del tubo y sigue la pata izquierda hasta la pinza
             pts_c = bezier3(p_abr_f + Vector((0, 0.02, -0.03)), p_abr_f + Vector((0.02, 0.0, -0.16)),
                             PATA(0.55, -0.1) + N_DIR * 0.03, PATA(0.4, -0.094) - N_DIR * 0.004, 12)
@@ -632,19 +759,10 @@ def direccion():
                             H(0.62) + N_DIR * 0.08 + Vector((0.05, 0, 0)), H(0.56) + Vector((0.026, 0, 0)), 12)
         barrido(pz, pts_c, 0.0032, "plastico", seg=5)
         # cable del cambio (derecha) y del acelerador (izquierda), más cortos
-    # timbre a la derecha, mando del motor y pantalla a la izquierda
+    # timbre a la derecha, mando del motor y pantalla a la izquierda (solo la eléctrica)
     disco(pz, Vector((0.12, puno_w.y + 0.012, puno_w.z - 0.012)), (0, 1, 0), 0.019, 0.016, "metal", seg=14)
-    caja(pz, Vector((-0.16, puno_w.y + 0.006, puno_w.z - 0.004)), (X, Vector((0, 1, 0)), Vector((0, 0, 1))), (0.016, 0.014, 0.018),
-         "plastico", bisel=0.005)
-    for i in range(2):
-        caja(pz, Vector((-0.16 + (i - 0.5) * 0.012, puno_w.y + 0.021, puno_w.z - 0.004)), (X, Vector((0, 1, 0)), Vector((0, 0, 1))),
-             (0.004, 0.002, 0.005), "metal")
-    # pantalla: sobre la potencia, inclinada hacia el ciclista
-    p_pant = p_abr + Vector((-0.045, 0.03, 0.0))
-    inc = Vector((0, 0.8, 0.6)).normalized()
-    caja(pz, p_pant, (X, inc, Vector((0, -0.6, 0.8))), (0.03, 0.008, 0.022), "plastico", bisel=0.005)
-    caja(pz, p_pant + inc * 0.0075, (X, inc, Vector((0, -0.6, 0.8))), (0.022, 0.002, 0.015), "pantalla")
-    tubo(pz, p_pant - inc * 0.005, p_abr + Vector((-0.045, 0, 0)), 0.006, "plastico", seg=6)
+    if EBIKE():
+        mandos_ebike(pz, puno_w, p_abr)
     # Faro: soporte desde la abrazadera de la potencia hacia delante y abajo
     p_faro = LOCAL_MAN(FARO_LOCAL)
     tubo(pz, p_abr + Vector((0, -0.016, -0.006)), p_faro + Vector((0, 0.022, 0.012)), 0.005, "metal_osc", seg=6)
@@ -659,8 +777,8 @@ def direccion():
     guardabarros(pz, EJE_DEL, -38, 80, atras=False)
     for s in (-1, 1):
         a = math.radians(55)
-        borde = EJE_DEL + Vector((s * 0.05, 0.384 * math.cos(a), -0.384 * math.sin(a)))
-        tubo(pz, borde, PATA(0.0, s * 0.084) + Vector((0, 0.005, -0.01)), 0.0032, "metal", seg=6)
+        borde = EJE_DEL + Vector((s * (ANCHO_GUARDA - 0.003), 0.384 * math.cos(a), -0.384 * math.sin(a)))
+        tubo(pz, borde, EJE_DEL + Vector((s * (0.084 if EBIKE() else 0.056), 0.005, -0.01)), 0.0032, "metal", seg=6)
     # el guardabarros va atornillado debajo de la corona
     top = EJE_DEL + Vector((0, 0.384, 0))
     tubo(pz, top + Vector((0, 0.006, 0)), centro_cor - D_DIR * 0.012, 0.006, "metal_osc", seg=8)
@@ -669,6 +787,22 @@ def direccion():
     tubo(pz, p, p + Vector((-0.006, 0.0, 0.0)), 0.011, "metal", seg=8)
     tubo(pz, p + Vector((-0.004, 0, 0)), p + Vector((-0.006, -0.01, 0.055)), 0.004, "metal", seg=6)
     return pz
+
+
+def mandos_ebike(pz, puno_w, p_abr):
+    """Mando del motor (izquierda) y pantallita sobre la potencia."""
+    X = Vector((1, 0, 0))
+    caja(pz, Vector((-0.16, puno_w.y + 0.006, puno_w.z - 0.004)), (X, Vector((0, 1, 0)), Vector((0, 0, 1))), (0.016, 0.014, 0.018),
+         "plastico", bisel=0.005)
+    for i in range(2):
+        caja(pz, Vector((-0.16 + (i - 0.5) * 0.012, puno_w.y + 0.021, puno_w.z - 0.004)), (X, Vector((0, 1, 0)), Vector((0, 0, 1))),
+             (0.004, 0.002, 0.005), "metal")
+    # pantalla: sobre la potencia, inclinada hacia el ciclista
+    p_pant = p_abr + Vector((-0.045, 0.03, 0.0))
+    inc = Vector((0, 0.8, 0.6)).normalized()
+    caja(pz, p_pant, (X, inc, Vector((0, -0.6, 0.8))), (0.03, 0.008, 0.022), "plastico", bisel=0.005)
+    caja(pz, p_pant + inc * 0.0075, (X, inc, Vector((0, -0.6, 0.8))), (0.022, 0.002, 0.015), "pantalla")
+    tubo(pz, p_pant - inc * 0.005, p_abr + Vector((-0.045, 0, 0)), 0.006, "plastico", seg=6)
 
 
 # ================================================================== BIELAS Y PEDALES
@@ -830,7 +964,12 @@ def construir_objeto(pz, mats):
     return ob
 
 
-def main():
+def armar(modelo):
+    """Arma y exporta un modelo. Devuelve los triángulos."""
+    global MODELO, R_LLANTA, ANCHO_CUB, ANCHO_GUARDA
+    MODELO = modelo
+    R_LLANTA, ANCHO_CUB, ANCHO_GUARDA = (0.282, 0.088, 0.053) if modelo == "ebike" else (0.305, 0.046, 0.034)
+    PIEZAS.clear()
     limpiar()
     mats = crear_materiales()
     rueda("rueda_tras", EJE_TRAS, True)
@@ -844,13 +983,19 @@ def main():
         ob = construir_objeto(pz, mats)
         tri = sum(len(p.vertices) - 2 for p in ob.data.polygons)
         total += tri
-        print("pieza %-11s %6d triángulos" % (pz.nombre, tri))
-    print("TOTAL %d triángulos" % total)
+        print("%s: pieza %-11s %6d triángulos" % (modelo, pz.nombre, tri))
+    print("%s: TOTAL %d triángulos" % (modelo, total))
     destino = os.path.join(REPO, "assets", "vehiculos", "bici_hd")
     os.makedirs(destino, exist_ok=True)
-    glb = os.path.join(destino, "bici_hd.glb")
+    glb = os.path.join(destino, "bici_%s.glb" % modelo)
     bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", use_selection=False, export_apply=True,
                               export_yup=True, export_materials="EXPORT")
+    print("guardado", glb)
+    return total
+
+
+def main():
+    total = max(armar("ebike"), armar("clasica"))
     # Medidas para el juego
     def g(v):
         return "Vector3(%.4f, %.4f, %.4f)" % (v.x, v.y, v.z)
@@ -872,12 +1017,12 @@ def main():
         "## Pedal derecho en coordenadas de su biela (el izquierdo: x negativa)",
         "const PEDAL := " + g(Vector((PEDAL_X, -LARGO_BIELA, 0))),
         "const SILLIN := " + g(SILLIN),
+        "## Triángulos del modelo más pesado de los dos",
         "const TRIANGULOS := %d" % total,
         "",
     ]
     with open(os.path.join(REPO, "scripts", "3d", "bici_hd_datos.gd"), "w") as f:
         f.write("\n".join(datos))
-    print("guardado", glb)
 
 
 main()

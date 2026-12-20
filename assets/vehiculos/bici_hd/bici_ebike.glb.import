@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://6edwpfdhx20a"
-path="res://.godot/imported/bici_hd.glb-9751d9789d558b7a817c82e3e05623d4.scn"
+uid="uid://bjbb5m85fmgkx"
+path="res://.godot/imported/bici_ebike.glb-a5e49c5d8e52f3be757aa5ec4dbc68cc.scn"
 
 [deps]
 
-source_file="res://assets/vehiculos/bici_hd/bici_hd.glb"
-dest_files=["res://.godot/imported/bici_hd.glb-9751d9789d558b7a817c82e3e05623d4.scn"]
+source_file="res://assets/vehiculos/bici_hd/bici_ebike.glb"
+dest_files=["res://.godot/imported/bici_ebike.glb-a5e49c5d8e52f3be757aa5ec4dbc68cc.scn"]
 
 [params]
 

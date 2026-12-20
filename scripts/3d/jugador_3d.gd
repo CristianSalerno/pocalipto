@@ -516,7 +516,7 @@ func postura_bici(delta: float, bici: Node) -> void:
 	var rel := clampf(rapidez / float(bici.VELOCIDAD_MAX), 0.0, 1.0)
 	var pedalea: bool = Input.is_action_pressed("mover_arriba") and rapidez > 0.2 and not bici.freno_forzado
 	var frena: bool = bici.freno_forzado or (Input.is_action_pressed("mover_abajo") and rapidez > 0.5)
-	var sin_bateria: bool = bici.bateria <= 0.0
+	var sin_bateria: bool = not bici.tiene_motor() if bici.has_method("tiene_motor") else bici.bateria <= 0.0
 	# Esfuerzo: cuánto "empuja" el cuerpo (sin batería pedaleas tú solo y se nota mucho más)
 	var esfuerzo_obj := (0.5 if not sin_bateria else 1.0) if pedalea else 0.0
 	_bici_esfuerzo = lerpf(_bici_esfuerzo, esfuerzo_obj, 1.0 - exp(-5.0 * delta))

@@ -15,4 +15,5 @@ const FARO := Vector3(0.0000, -0.0050, -0.1500)
 ## Pedal derecho en coordenadas de su biela (el izquierdo: x negativa)
 const PEDAL := Vector3(0.1600, -0.1700, 0.0000)
 const SILLIN := Vector3(0.0000, 0.9750, 0.2150)
+## Triángulos del modelo más pesado de los dos
 const TRIANGULOS := 22644

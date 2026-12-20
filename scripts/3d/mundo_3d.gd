@@ -321,6 +321,10 @@ func _ready() -> void:
 	if MAPA_ALEATORIO:
 		hud.poner_semilla(semilla_mapa)
 	mochila.cambiada.connect(func(): hud.actualizar_mochila(mochila))
+	var icono_bateria := Control.new()  # batería de la bici eléctrica (solo cuando vas en una)
+	icono_bateria.set_script(load("res://scripts/icono_bateria.gd"))
+	icono_bateria.mundo = self
+	hud.add_child(icono_bateria)
 
 	ventana_inventario = CanvasLayer.new()
 	ventana_inventario.set_script(load("res://scripts/ventana_inventario.gd"))
@@ -699,6 +703,7 @@ func _construir_mapa() -> void:
 		var abandonado := crear_coche(datos_coche[0], datos_coche[1], datos_coche[2], true)
 		for dx in range(-2, 3):
 			abandonado.celdas_bloqueadas.append(datos_coche[2] + Vector2i(dx, 0))
+	_poner_bicis_barrio(ancho, alto)
 	# Enemigos ('I' en el mapa)
 	for y in alto:
 		for x in ancho:
@@ -836,6 +841,11 @@ func guardar_partida() -> String:
 	for coche in get_tree().get_nodes_in_group("vehiculos"):
 		coches.append([coche.global_position, coche.rotation.y, coche.blindaje, coche.modelo, coche.salud, coche.averia, str(coche.name)])
 	d["coches"] = coches
+	var bicis := []  # las abandonadas (la de la intro va aparte, en "bici")
+	for b in get_tree().get_nodes_in_group("bicis"):
+		if b != bici and not b.is_queued_for_deletion():
+			bicis.append([str(b.name), b.global_position, b.rotation, b.tipo, b.color_cuadro.to_html(), b.bateria, b.desgaste, b.apoyada, b.tumbada])
+	d["bicis"] = bicis
 	var construidas := []
 	for p in get_tree().get_nodes_in_group("construcciones"):
 		if not p.is_queued_for_deletion() and not p.has_meta("refugio"):  # (las de los refugios van aparte)
@@ -862,7 +872,7 @@ func guardar_partida() -> String:
 	d["personaje"] = Ajustes.personaje.duplicate()  # cómo es tu personaje
 	d["tutorial_paso"] = tutorial.paso if tutorial and tutorial.activo else tutorial_paso
 	if bici:
-		d["bici"] = [bici.global_position, bici.rotation.y, bici.bateria]
+		d["bici"] = [bici.global_position, bici.rotation.y, bici.bateria, bici.tipo, bici.color_cuadro.to_html(), bici.desgaste]
 		d["camino"] = mundo_grande.camino if mundo_grande else PackedVector2Array()
 	if mundo_grande:
 		d["arboles_campo"] = mundo_grande.arboles_talados.keys()
@@ -1008,10 +1018,31 @@ func _aplicar_partida(d: Dictionary) -> void:
 			mundo_grande.poner_camino(d["camino"])
 		bici = CharacterBody3D.new()
 		bici.set_script(load("res://scripts/3d/bici_3d.gd"))
+		if d["bici"].size() > 5:
+			bici.tipo = d["bici"][3]
+			bici.color_cuadro = Color.html(d["bici"][4])
+			bici.desgaste = d["bici"][5]
 		add_child(bici)
 		bici.global_position = d["bici"][0]
 		bici.rotation.y = d["bici"][1]
 		bici.bateria = d["bici"][2]
+	for g in d.get("bicis", []):
+		var b: Node3D = get_node_or_null(String(g[0]))
+		if b == null:
+			b = crear_bici(g[1], g[2].y, String(g[0]))
+		b.tipo = g[3]
+		b.color_cuadro = Color.html(g[4])
+		b.desgaste = g[6]
+		b.rehacer_modelo()
+		b.global_position = g[1]
+		b.rotation = Vector3(0, g[2].y, 0)
+		b.bateria = g[5]
+		b.tumbada = 0.0
+		b.apoyada = 0.0
+		if g[8] != 0.0:
+			b.tirar_quieta(g[8])
+		elif g[7] != 0.0:
+			b.apoyar(g[7])
 	for casilla in d.get("arboles_talados", []):
 		for arbol in get_tree().get_nodes_in_group("arboles"):
 			if arbol.casilla == casilla and not arbol.talado:
@@ -1687,6 +1718,77 @@ func crear_coche(pos: Vector3, giro: float, casilla: Vector2i, abandonado: bool)
 	if abandonado:
 		coche.abollar_al_azar()
 	return coche
+
+
+## Una bici abandonada (como los coches): tipo, color, desgaste y batería salen de su nombre y de la
+## semilla del mapa, así cada partida tiene las suyas pero siempre las mismas en el mismo sitio.
+## Las eléctricas tienen entre un tercio y algo más de batería (nunca descargadas); las clásicas, ninguna.
+func crear_bici(pos: Vector3, giro: float, clave: String) -> Node3D:
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = hash(clave) ^ (semilla_mapa * 7919)
+	var b := CharacterBody3D.new()
+	b.set_script(load("res://scripts/3d/bici_3d.gd"))
+	b.name = clave
+	b.tipo = "ebike" if rnd.randf() < 0.45 else "clasica"
+	b.color_cuadro = b.color_al_azar(rnd)
+	b.desgaste = rnd.randf_range(0.5, 1.0)
+	b.bateria = rnd.randf_range(34.0, 62.0) if b.tipo == "ebike" else 0.0
+	b.fase_pedal = rnd.randf_range(0.0, TAU)
+	b.position = pos
+	b.rotation.y = giro
+	add_child(b)
+	return b
+
+
+## Bicis abandonadas en el barrio: apoyadas contra paredes y vallas (por fuera) o tiradas en el suelo.
+func _poner_bicis_barrio(ancho: int, alto: int) -> void:
+	var puestas: Array[Vector2] = []
+	var libre := func(c: String) -> bool: return c in [" ", ",", "_"]
+	for y in alto:
+		for x in ancho:
+			if not libre.call(_letra(x, y)):
+				continue
+			var rnd := RandomNumberGenerator.new()
+			rnd.seed = semilla_mapa * 31 + x * 977 + y * 131
+			var tirada := rnd.randf()
+			if tirada > 0.035:
+				continue
+			var cerca := false
+			for p in puestas:
+				if p.distance_to(Vector2(x, y)) < 9.0:
+					cerca = true
+			if cerca:
+				continue
+			# ¿Hay una pared o valla al lado, y sigue a lo largo del largo de la bici?
+			var hecho := false
+			for dir in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0)]:
+				if hecho:
+					break
+				var w := _letra(x + dir.x, y + dir.y)
+				if not w in ["#", "F"]:
+					continue
+				var t := Vector2i(-dir.y, dir.x)  # a lo largo de la pared
+				if not (_letra(x + t.x + dir.x, y + t.y + dir.y) in ["#", "F"] and _letra(x - t.x + dir.x, y - t.y + dir.y) in ["#", "F"]):
+					continue
+				if not (libre.call(_letra(x + t.x, y + t.y)) and libre.call(_letra(x - t.x, y - t.y))):
+					continue
+				var medio := GROSOR_PARED / 2.0 if w == "#" else 0.06
+				var centro_pared := Vector3(x + dir.x + 0.5, 0, y + dir.y + 0.5)
+				var hacia := Vector3(dir.x, 0, dir.y)
+				var pos := centro_pared - hacia * (medio + 0.3) + Vector3(t.x, 0, t.y) * rnd.randf_range(-0.25, 0.25)
+				var sentido := 1.0 if rnd.randf() < 0.5 else -1.0
+				var giro := atan2(-t.x * sentido, -t.y * sentido)
+				var b := crear_bici(pos, giro, "bici_%d_%d" % [x, y])
+				var izquierda := Vector3(-cos(giro), 0, sin(giro))
+				b.apoyar(0.3 * signf(izquierda.dot(hacia)))
+				hecho = true
+			if not hecho and tirada < 0.006:
+				# tirada en el suelo, en medio del camino o del jardín
+				var b := crear_bici(Vector3(x + 0.5, 0, y + 0.5), rnd.randf_range(0.0, TAU), "bici_%d_%d" % [x, y])
+				b.tirar_quieta(1.0 if rnd.randf() < 0.5 else -1.0)
+				hecho = true
+			if hecho:
+				puestas.append(Vector2(x, y))
 
 
 func desmontar_mueble(nodo: Node3D) -> void:
@@ -2926,10 +3028,16 @@ func _empezar_intro() -> void:
 	mundo_grande.poner_camino(puntos)
 	bici = CharacterBody3D.new()
 	bici.set_script(load("res://scripts/3d/bici_3d.gd"))
+	# La eléctrica con la que empiezas: casi nueva, con un tercio de batería (unos 7 minutos pedaleando)
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = semilla_mapa * 613 + 7
+	bici.tipo = "ebike"
+	bici.color_cuadro = bici.color_al_azar(rnd)
+	bici.desgaste = 0.12
 	add_child(bici)
 	bici.global_position = Vector3(puntos[0].x, 0, puntos[0].y)
 	bici.rotation.y = atan2(-(puntos[1].x - puntos[0].x), -(puntos[1].y - puntos[0].y))
-	bici.bateria = 100.0
+	bici.bateria = 100.0 / 3.0
 	jugador.global_position = bici.global_position
 	subir_a_bici(bici)
 	reloj.minutos = 19 * 60  # atardecer, como en el cómic
@@ -2952,8 +3060,8 @@ func subir_a_bici(b: Node3D) -> void:
 	jugador.collision_mask = 0
 	jugador.velocity = Vector3.ZERO
 	jugador.polvo.emitting = false
-	if b.bateria <= 0.0:
-		mostrar_mensaje("The bike's battery is dead: it won't go", 2.0)
+	if b.tipo == "ebike" and b.bateria <= 0.0:
+		mostrar_mensaje("The bike's battery is dead: you'll have to pedal on your own (slow)", 2.5)
 
 
 func bajar_de_bici() -> void:
@@ -2986,9 +3094,9 @@ func _en_bici(delta: float) -> void:
 	jugador.modelo.rotation.x = b.rotation.x
 	jugador.postura_bici(delta, b)
 	b.factor_luz = jugador.factor_luz
-	var texto := "E: get off  ·  W: pedal  ·  S: brake  ·  A/D: steer  ·  Battery: %d%%" % roundi(b.bateria)
-	if b.bateria <= 0.0:
-		texto = "No battery. E: get off the bike"
+	var texto := "E: get off  ·  W: pedal  ·  S: brake  ·  A/D: steer"  # (la batería: iconito arriba)
+	if b.tipo == "ebike" and b.bateria <= 0.0:
+		texto = "No battery: pedalling on your own (slow).  E: get off"
 	hud.poner_aviso(texto, delta)
 	if Input.is_action_just_pressed("vista"):
 		cambiar_vista()
@@ -2997,9 +3105,9 @@ func _en_bici(delta: float) -> void:
 		_llegada = true
 		b.bateria = 0.0
 		mostrar_mensaje("The bike's battery has died... right in front of a factory.", 3.0)
-	if b.bateria <= 0.0 and not _sin_bateria_avisado and not _llegada:
+	if b.tipo == "ebike" and b.bateria <= 0.0 and not _sin_bateria_avisado and not _llegada:
 		_sin_bateria_avisado = true
-		mostrar_mensaje("The battery's dead. Get off (E) and continue on foot.", 3.0)
+		mostrar_mensaje("The battery's dead: from now on it's all leg power (slow and heavy).", 3.0)
 	if _llegada and intro_activa and absf(b.velocidad) < 0.3:
 		intro_activa = false
 		bajar_de_bici()

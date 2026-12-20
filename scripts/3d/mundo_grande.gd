@@ -302,7 +302,7 @@ func _cosas_de(c: Vector2i) -> Dictionary:
 	if _cache.size() > 400:
 		_cache.clear()
 	var rnd := _azar_de(c)
-	var cosas := {"pino": [], "arbol": [], "muerto": [], "arbusto": [], "roca": [], "cabana": [], "coche": []}
+	var cosas := {"pino": [], "arbol": [], "muerto": [], "arbusto": [], "roca": [], "cabana": [], "coche": [], "bici": []}
 	var origen := Vector2(c.x * TAM, c.y * TAM)
 	var paso := 3.2
 	var y := 0.0
@@ -350,6 +350,23 @@ func _cosas_de(c: Vector2i) -> Dictionary:
 			var cx := origen.x + rnd.randf_range(8, TAM - 8)
 			if not barrio.grow(12).has_point(Vector2(cx, cz)) and not _reservado(cx, cz, 6.0):
 				cosas["coche"].append([Vector3(cx, 0, cz + (ANCHO_CARRETERA / 2.0 - 1.2) * (1 if rnd.randf() < 0.5 else -1)), -PI / 2.0 + rnd.randf_range(-0.25, 0.25)])
+	# Bicis abandonadas: tiradas en el arcén, o apoyadas contra la pared de atrás de una cabaña.
+	# Cada una: [posición, giro, apoyada (ángulo), tirada (lado)]
+	for cz in carreteras_x:
+		if cz >= origen.y and cz < origen.y + TAM and rnd.randf() < 0.12:
+			var bx := origen.x + rnd.randf_range(6, TAM - 6)
+			var bz := cz + (ANCHO_CARRETERA / 2.0 + 0.9) * (1 if rnd.randf() < 0.5 else -1)
+			if not barrio.grow(12).has_point(Vector2(bx, bz)) and not _reservado(bx, bz, 4.0) and bioma(bx, bz) != "lago":
+				cosas["bici"].append([Vector3(bx, 0, bz), rnd.randf_range(0, TAU), 0.0, 1.0 if rnd.randf() < 0.5 else -1.0])
+	for cabana in cosas["cabana"]:
+		if rnd.randf() < 0.5:
+			var giro_c: float = cabana[1]
+			var base := Basis(Vector3.UP, giro_c)
+			var pos: Vector3 = cabana[0] + base * Vector3(rnd.randf_range(-1.4, 1.4), 0, -2.0 - 0.075 - 0.3)
+			var giro := giro_c + (PI / 2.0 if rnd.randf() < 0.5 else -PI / 2.0)
+			var izquierda := Basis(Vector3.UP, giro) * Vector3(-1, 0, 0)
+			var hacia := base * Vector3(0, 0, 1)  # hacia la pared
+			cosas["bici"].append([pos, giro, 0.3 * signf(izquierda.dot(hacia)), 0.0])
 	_cache[c] = cosas
 	return cosas
 
@@ -390,6 +407,15 @@ func _crear_parcela(c: Vector2i) -> Node3D:
 		if not mundo.has_node(clave):
 			var v: Node3D = mundo.crear_coche(coche[0], coche[1], Vector2i(roundi(coche[0].x), roundi(coche[0].z)), true)
 			v.name = clave
+	# Las bicis abandonadas, igual: se quedan aunque te alejes
+	for b in cosas.get("bici", []):
+		var clave_b := "bici_%d_%d" % [roundi(b[0].x), roundi(b[0].z)]
+		if not mundo.has_node(clave_b) and mundo.has_method("crear_bici"):
+			var bici: Node3D = mundo.crear_bici(b[0], b[1], clave_b)
+			if b[3] != 0.0:
+				bici.tirar_quieta(b[3])
+			elif b[2] != 0.0:
+				bici.apoyar(b[2])
 	return nodo
 
 
