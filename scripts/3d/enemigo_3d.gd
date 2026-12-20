@@ -571,6 +571,12 @@ var ojos: Array = []  # los ojos que brillan (el monstruo radiactivo los tiene v
 ## Lo que lo hace infectado: ojos sin pupila que brillan, manchas de sangre, ropa rota y una boca abierta.
 func _zombificar(rnd: RandomNumberGenerator) -> void:
 	var sangre := _material(Color(0.4, 0.04, 0.03))
+	var barato: bool = Ajustes.con_ahorro("personajes")
+	if barato:
+		# Con los personajes baratos, las manchas salen de unas pocas "plantillas" (siguen siendo
+		# al azar, pero así muchos infectados comparten la misma malla fundida)
+		rnd = RandomNumberGenerator.new()
+		rnd.seed = 1000 + (semilla_aspecto if semilla_aspecto != 0 else randi()) % 8
 	for n in modelo.find_children("*", "MeshInstance3D", true, false):
 		match String(n.name):
 			"Pupila", "BrilloOjo", "Pestanas", "Ceja":
@@ -590,17 +596,26 @@ func _zombificar(rnd: RandomNumberGenerator) -> void:
 	var pecho := cabeza.get_parent() as Node3D
 	for i in 4:
 		var mancha := MeshInstance3D.new()
-		mancha.mesh = SphereMesh.new()
+		mancha.mesh = _esfera_sangre() if barato else SphereMesh.new()
 		mancha.material_override = sangre
 		mancha.position = Vector3(rnd.randf_range(-0.14, 0.14), rnd.randf_range(-0.05, 0.25), -0.2 if i < 3 else 0.2)
 		mancha.scale = Vector3(rnd.randf_range(0.07, 0.13), rnd.randf_range(0.06, 0.12), 0.03)
 		pecho.add_child(mancha)
 	var boca := MeshInstance3D.new()
-	boca.mesh = SphereMesh.new()
+	boca.mesh = _esfera_sangre() if barato else SphereMesh.new()
 	boca.material_override = sangre
 	boca.position = Vector3(rnd.randf_range(-0.05, 0.05), 0.05, -0.2)
 	boca.scale = Vector3(0.06, 0.05, 0.02)
 	cabeza.add_child(boca)
+
+
+static var _sangre_comun: SphereMesh = null
+
+
+static func _esfera_sangre() -> SphereMesh:
+	if _sangre_comun == null:
+		_sangre_comun = SphereMesh.new()
+	return _sangre_comun
 
 
 ## El monstruo radiactivo: más grande y encorvado, con bultos verdes que brillan por todo el cuerpo,
@@ -706,6 +721,9 @@ func _construir() -> void:
 
 	if radiactivo:
 		_mutar(rnd)
+	# R-04: de unas 70 piezas sueltas a unas 11 (ver fundir_personaje.gd)
+	if Ajustes.con_ahorro("personajes"):
+		load("res://scripts/3d/fundir_personaje.gd").fundir(modelo, rig.values())
 
 	aviso = Label3D.new()
 	aviso.text = "!"

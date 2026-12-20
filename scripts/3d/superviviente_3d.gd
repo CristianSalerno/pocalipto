@@ -170,6 +170,8 @@ func _crear_modelo() -> void:
 	modelo = Node3D.new()
 	add_child(modelo)
 	rig = load("res://scripts/3d/guido_caricatura.gd").new().construir(modelo, 2, aspecto_completo())
+	if Ajustes.con_ahorro("personajes"):
+		load("res://scripts/3d/fundir_personaje.gd").fundir(modelo, rig.values())  # R-04: piezas fundidas
 
 
 ## Cómo es (para hacer su muñeco aquí y su retrato en la ventana de conversación).
