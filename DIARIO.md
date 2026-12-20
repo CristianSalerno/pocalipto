@@ -36,6 +36,7 @@ Los fotogramas más lentos que quedan no coinciden con crear parcelas: es lo que
 **Dudas para Pablo / Conie**
 - El mundo vivo cuesta unos 20 fps de media (106 → 85 en esta compu). Si hace falta llegar a la meta de 80 fps "siempre", lo que más pesa es el pasto 3D y las plantas: se pueden bajar de densidad o alcance, o dejarlos para "Alta" cuando se haga R-06 (niveles de calidad).
 - Antes de unir, los lagos del mundo vivo tenían 0,6 m de hondo como mucho; ahora tienen los 3,5 m del agua nueva. ¿Bien así?
+- El cielo: los colores de la luz por hora del "cielo de día" de main (`cielo_dia.gd`: amanecer azulado, atardecer naranja, niebla que va y viene) y el cielo dibujado del mundo vivo (`aire.gd`: sol, nubes, estrellas, menos bruma) se suman: el cielo del mundo vivo toma su horizonte del color de la niebla de main. Se probó a las 19:30 y queda bien; si se ve demasiado, F2 tiene "cielo" y "aire" (mundo vivo) y el "cielo nuevo" de main por separado.
 - Está todo lo que la sesión del mundo vivo guardó hasta su "cierre" (entrada de abajo). Su duda "falta unir `experimento/agua`" queda resuelta con esta unión: los lagos usan el agua nueva.
 
 ---
