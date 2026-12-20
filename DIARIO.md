@@ -4,6 +4,25 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 2026-12-20 — Guido en la bici con manos en el manillar, y ojo del sigilo chiquito
+
+Pablo: con el Guido nuevo la bici casi no se veía, las manos no estaban en el manillar (brazos abiertos al aire) y "no entra en la bici". Y el ojo del sigilo ("HALF-HIDDEN") ocupaba demasiado.
+
+**Qué cambió**
+- **Pose en la bici** (`jugador_3d.gd`, `postura_bici`): en vez de ángulos puestos a ojo, ahora se calcula hombro y codo para que cada mano llegue justo al puño del manillar, y muslo y rodilla para que cada pie vaya pegado a su pedal ("cinemática inversa", función `_ik_miembro`). Vale para cualquier tamaño de Guido y sigue al manillar al girar. Los codos salen hacia fuera: pose de gordito incómodo, no de ciclista. Parado, el pie izquierdo baja al suelo al lado de la bici. Además se sienta más atrás, encima del sillín (`SILLIN_ATRAS`).
+- **Bici:** las ruedas y piezas negras pasan a gris muy oscuro, para que se distingan de noche.
+- **Ojo del sigilo** (`scripts/ojo_sigilo.gd`): ahora es un iconito de 36 px arriba en el centro, sin texto.
+- Herramienta de fotos: `tools/pruebas_bici/capturar.gd` (fotos en `_capturas_bici/`).
+
+**Cómo probarlo**
+- Subirse a una bici (E), pedalear (W), girar (A/D), frenar hasta parar. Con F9 → "ciclista" apagado queda la postura vieja.
+- Fotos: `tools/capturas_luz/godot_quieto.sh --path . --fixed-fps 30 -s res://tools/pruebas_bici/capturar.gd -- CARPETA pedalea` (o `parado`).
+
+**Dudas para Conie**
+- ¿El ojo arriba en el centro está bien, o lo preferís en otra esquina?
+
+---
+
 ## 2026-12-19 — P3-75 Guido nuevo de alta calidad (rama `experimento/guido-hd`)
 
 Pablo pidió subir mucho la calidad de Guido: "bien gordo, nerd, perdedor, incómodo de ver", fiel a la hoja de personaje, con manos muy cuidadas (también se ven en primera persona) y respetando la ventana de "Crear personaje".

@@ -452,7 +452,7 @@ func _rueda(padre: Node3D, pos: Vector3, negro: Material, gris: Material) -> Nod
 
 func _construir() -> void:
 	var oliva := Atrezo.color(Color(0.33, 0.33, 0.17), 0.45, 0.4)
-	var negro := Atrezo.color(Color(0.05, 0.05, 0.05), 0.85)
+	var negro := Atrezo.color(Color(0.13, 0.13, 0.12), 0.8)  # gris muy oscuro: negro puro no se veía de noche
 	var gris := Atrezo.color(Color(0.35, 0.35, 0.36), 0.4, 0.7)
 	var cuerpo := Node3D.new()
 	add_child(cuerpo)

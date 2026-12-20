@@ -98,6 +98,7 @@ var hombro_izq: Node3D
 var hombro_der: Node3D
 var codo_izq: Node3D
 var codo_der: Node3D
+var _mano_der: Node3D  # punto donde agarra la mano derecha (sirve también, en espejo, para la izquierda)
 const EfectosFisica = preload("res://scripts/3d/efectos_fisica.gd")
 const Agua = preload("res://scripts/3d/agua.gd")
 const SuavizadoVisual = preload("res://scripts/3d/suavizado_visual.gd")
@@ -464,6 +465,7 @@ func _animar(delta: float, rapidez: float) -> void:
 	var c := cos(fase_paso)
 	var paso := 0.55 if not corriendo else 0.75  # cuánto se abren las piernas
 	cadera.position.x = lerpf(cadera.position.x, 0.0, k)  # (la bici la mueve al poner el pie)
+	cadera.position.z = lerpf(cadera.position.z, 0.0, k)  # (en la bici va sentado más atrás, en el sillín)
 
 	if agachado:
 		# En cuclillas: cadera baja, rodillas dobladas, tronco hacia delante
@@ -535,16 +537,9 @@ func postura_bici(delta: float, bici: Node) -> void:
 	# Cadera: sube y baja un poco con cada pedalada (dos por vuelta) y se va al lado del pie apoyado
 	cadera.position.y = lerpf(cadera.position.y, 1.02 + absf(c) * 0.025 * e - p * 0.04, k)
 	cadera.position.x = lerpf(cadera.position.x, -p * 0.05, k)
+	cadera.position.z = lerpf(cadera.position.z, SILLIN_ATRAS, k)  # el culo encima del sillín, no del pedalier
 
-	# Piernas: van pegadas a los pedales (sin retraso). Parado, la izquierda baja al suelo.
-	var muslo_i := 1.05 + s * 0.42
-	var rodilla_i := -1.25 - c * 0.45
-	muslo_i = lerpf(muslo_i, 0.35, p)
-	rodilla_i = lerpf(rodilla_i, -0.15, p)
-	_girar(muslo_izq, muslo_i, delta * 3.0, 0.0, -0.18 * p)
-	_girar(rodilla_izq, rodilla_i, delta * 3.0)
-	_girar(muslo_der, 1.05 - s * 0.42, delta * 3.0)
-	_girar(rodilla_der, -1.25 + c * 0.45, delta * 3.0)
+	# (Piernas y brazos: al final, pegados a pedales y manillar)
 
 	# Tronco:
 	#  - echado hacia el manillar; más cuanto más rápido y cuanto más esfuerzo; atrás al frenar
@@ -566,15 +561,77 @@ func postura_bici(delta: float, bici: Node) -> void:
 	# Brazos siguiendo el manillar: al doblar a la izquierda, el puño izquierdo viene hacia el
 	# cuerpo (codo más doblado) y el derecho se va hacia delante (brazo más estirado).
 	# Al pedalear fuerte tiran del manillar a tirones; al frenar se estiran (sujetan el cuerpo).
-	var tiron := s * 0.06 * e
-	var hombro_base := 1.15 + rel * 0.08 + (0.08 if frena else 0.0)
-	var codo_base := 0.35 - (0.2 if frena else 0.0) + e * 0.12
-	_girar(hombro_izq, hombro_base - man * 0.22 + tiron, delta, 0.0, -0.18)
-	_girar(hombro_der, hombro_base + man * 0.22 - tiron, delta, 0.0, 0.18)
-	_girar(codo_izq, maxf(0.05, codo_base + man * 0.4), delta)
-	_girar(codo_der, maxf(0.05, codo_base - man * 0.4), delta)
+	# Las manos van agarradas a los puños del manillar de verdad (se calcula el ángulo de hombro y codo
+	# para llegar justo ahí): siguen al manillar al girar. Codos abiertos hacia fuera: pose de gordito
+	# incómodo, no de ciclista. Las piernas, igual: cada pie pegado a su pedal.
+	var manillar: Node3D = bici.manillar
+	var tiron := Vector3(0, 0, -s * 0.02 * e)  # tirones al pedalear fuerte
+	var kb := 1.0 - exp(-25.0 * delta)
+	_ik_miembro(hombro_izq, codo_izq, _mano_local(-1.0), manillar.global_transform * (PUNO_MANILLAR * Vector3(-1, 1, 1) + tiron), Vector3(-1.0, -0.35, 0.45), 1.0, kb)
+	_ik_miembro(hombro_der, codo_der, _mano_local(1.0), manillar.global_transform * (PUNO_MANILLAR + tiron), Vector3(1.0, -0.35, 0.45), 1.0, kb)
+	var bielas: Node3D = bici.bielas
+	var pie := Vector3(0, -rodilla_izq.position.length() * PIERNA_BAJA, -0.04)
+	var pedal_i: Vector3 = (bielas.get_child(0) as Node3D).global_transform * Vector3(-0.16, -0.17, 0) + Vector3.UP * 0.03
+	var pedal_d: Vector3 = (bielas.get_child(1) as Node3D).global_transform * Vector3(0.16, -0.17, 0) + Vector3.UP * 0.03
+	# Parado: el pie izquierdo baja al suelo, al lado de la bici
+	var suelo_i: Vector3 = bici.global_transform * Vector3(-0.32, 0.03, 0.02)
+	var kp := 1.0 - exp(-40.0 * delta)
+	_ik_miembro(muslo_izq, rodilla_izq, pie, pedal_i.lerp(suelo_i, p), Vector3(-0.3, 0.25, -1.0), -1.0, kp)
+	_ik_miembro(muslo_der, rodilla_der, Vector3(-pie.x, pie.y, pie.z), pedal_d, Vector3(0.3, 0.25, -1.0), -1.0, kp)
 	# Respira más fuerte cuando se esfuerza
 	pecho.scale = Vector3(1.0, 1.0 + sin(t * (2.2 + e * 2.5)) * (0.012 + e * 0.02), 1.0)
+
+
+## Dónde están los puños del manillar (coordenadas del manillar de bici_3d.gd, lado derecho).
+const PUNO_MANILLAR := Vector3(0.3, 0.14, 0.06)
+## Cuánto más atrás que el pedalier se sienta (el sillín está a 0.22 m detrás).
+const SILLIN_ATRAS := 0.14
+## Largo de la pantorrilla (rodilla → planta del pie) respecto al muslo.
+const PIERNA_BAJA := 0.85
+
+
+## Punto de la mano en las coordenadas del codo (lado: 1 derecha, -1 izquierda, en espejo).
+func _mano_local(lado: float) -> Vector3:
+	var m := _mano_der.position if _mano_der else Vector3(0, -0.245, -0.01)
+	return Vector3(m.x * lado, m.y, m.z)
+
+
+## Brazo o pierna de dos piezas que tiene que llegar a un punto (cinemática inversa):
+## raiz = hombro o muslo, medio = codo o rodilla, punta = la mano o el pie en coordenadas de "medio".
+## polo: hacia dónde apunta el codo/rodilla (coordenadas del padre de la raíz).
+## signo: 1 si la articulación del medio se dobla hacia delante (codo), -1 hacia atrás (rodilla).
+func _ik_miembro(raiz: Node3D, medio: Node3D, punta: Vector3, objetivo: Vector3, polo: Vector3, signo: float, k: float) -> void:
+	var padre := raiz.get_parent() as Node3D
+	var obj := padre.global_transform.affine_inverse() * objetivo
+	var u := medio.position * raiz.scale
+	var f := punta * medio.scale
+	var v := obj - raiz.position
+	var d := v.length()
+	# Cuánto doblar el medio para que la distancia raíz → punta sea justo d (búsqueda por mitades)
+	var lo := 0.05
+	var hi := 2.6
+	var largo := func(a: float) -> float: return (u + Basis(Vector3.RIGHT, signo * a) * f).length()
+	var ang := lo
+	if d <= largo.call(hi):
+		ang = hi
+	elif d < largo.call(lo):
+		for i in 18:
+			ang = (lo + hi) * 0.5
+			if largo.call(ang) > d:
+				lo = ang
+			else:
+				hi = ang
+	var w: Vector3 = u + Basis(Vector3.RIGHT, signo * ang) * f
+	# Giro de la raíz: lleva "w" hacia el objetivo y el codo/rodilla hacia el polo
+	var a1 := w.normalized()
+	var b1 := (u - a1 * u.dot(a1)).normalized()
+	var a2 := v.normalized()
+	var b2 := (polo - a2 * polo.dot(a2)).normalized()
+	var origen := Basis(a1, b1, a1.cross(b1))
+	var destino := Basis(a2, b2, a2.cross(b2))
+	var q := (destino * origen.transposed()).get_rotation_quaternion()
+	raiz.quaternion = raiz.quaternion.slerp(q, k)
+	medio.rotation = Vector3(lerp_angle(medio.rotation.x, signo * ang, k), lerp_angle(medio.rotation.y, 0.0, k), lerp_angle(medio.rotation.z, 0.0, k))
 
 
 ## La postura de antes (interruptor "ciclista" apagado).
@@ -745,6 +802,7 @@ func _construir_muneco() -> void:
 	hombro_der = rig.hombro_der
 	codo_izq = rig.codo_izq
 	codo_der = rig.codo_der
+	_mano_der = rig.mano_der
 	_poner_pistola(rig.mano_der)
 	_poner_pala(rig.mano_der)
 
