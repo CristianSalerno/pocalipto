@@ -1,0 +1,21 @@
+{
+  "clima": "despejado",
+  "congelados_50ms": 0,
+  "fotogramas": 4980,
+  "fps": 124.5,
+  "fps_01_peor": 56.3,
+  "fps_1_peor": 84.6,
+  "hora": "dia",
+  "llamadas_dibujo": 243,
+  "ms_en_tirones": 0.0,
+  "ms_gpu": 0.0,
+  "ms_peor_fotograma": 21.5,
+  "objetos": 1172,
+  "pantalla": "",
+  "peores_15": [],
+  "primitivas": 455471,
+  "ruta": "norte",
+  "segundos": 40.0,
+  "tirones_25ms": 0,
+  "velocidad": 22.0
+}

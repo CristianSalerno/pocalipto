@@ -1,0 +1,21 @@
+{
+  "clima": "tormenta",
+  "congelados_50ms": 0,
+  "fotogramas": 4812,
+  "fps": 120.3,
+  "fps_01_peor": 51.2,
+  "fps_1_peor": 78.4,
+  "hora": "noche",
+  "llamadas_dibujo": 295,
+  "ms_en_tirones": 0.0,
+  "ms_gpu": 0.0,
+  "ms_peor_fotograma": 23.3,
+  "objetos": 1097,
+  "pantalla": "",
+  "peores_15": [],
+  "primitivas": 337240,
+  "ruta": "este",
+  "segundos": 40.0,
+  "tirones_25ms": 0,
+  "velocidad": 22.0
+}

@@ -1,0 +1,32 @@
+{
+  "clima": "despejado",
+  "congelados_50ms": 1,
+  "fotogramas": 4594,
+  "fps": 114.0,
+  "fps_01_peor": 65.8,
+  "fps_1_peor": 78.4,
+  "hora": "noche",
+  "llamadas_dibujo": 470,
+  "ms_en_tirones": 310.0,
+  "ms_gpu": 0.0,
+  "ms_peor_fotograma": 310.1,
+  "objetos": 1518,
+  "pantalla": "",
+  "peores_15": [
+    {
+      "enemigos": 0,
+      "fisicas": 0,
+      "ms": 310.1,
+      "nodos": 0,
+      "parcelas": 0,
+      "t": 0.02,
+      "x": 12.0,
+      "z": 20.0
+    }
+  ],
+  "primitivas": 422481,
+  "ruta": "gasolinera",
+  "segundos": 40.0,
+  "tirones_25ms": 1,
+  "velocidad": 22.0
+}

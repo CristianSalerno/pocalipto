@@ -1,0 +1,21 @@
+{
+  "clima": "despejado",
+  "congelados_50ms": 0,
+  "fotogramas": 4712,
+  "fps": 117.8,
+  "fps_01_peor": 74.4,
+  "fps_1_peor": 80.6,
+  "hora": "noche",
+  "llamadas_dibujo": 429,
+  "ms_en_tirones": 0.0,
+  "ms_gpu": 0.0,
+  "ms_peor_fotograma": 18.6,
+  "objetos": 1417,
+  "pantalla": "",
+  "peores_15": [],
+  "primitivas": 371205,
+  "ruta": "gasolinera",
+  "segundos": 40.0,
+  "tirones_25ms": 0,
+  "velocidad": 22.0
+}
