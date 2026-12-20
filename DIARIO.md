@@ -12,11 +12,11 @@ Pablo: "las animaciones no coinciden con lo que se desplaza corriendo o caminand
 
 **Qué cambió**
 - Nuevo `scripts/3d/zancada.gd`: mide la pierna del muñeco (muslo y pantorrilla; vale para el Guido nuevo, el de caricatura, cualquier altura y complexión) y calcula dónde va cada pie: apoyado, se mueve hacia atrás exactamente lo que avanza el cuerpo (visto desde fuera, quieto); en el aire, vuelve adelante levantándose. El ciclo avanza con los **metros recorridos**, no con el tiempo. Con la posición del pie saca los ángulos de muslo y rodilla (cinemática inversa) y baja la cadera lo justo para llegar al suelo (el vaivén del cuerpo sale solo). Corrige la inclinación del cuerpo al arrancar/frenar y la complexión fuerte/delgado del muñeco viejo.
-- **Velocidades nuevas** (`jugador_3d.gd`): andar **2,5 m/s** (antes 4,4), correr **5,0 m/s** (antes 7,2), agachado **1,0 m/s** (antes 2,2). Ritmo: unos 3,4 pasos por segundo andando, 3,9 corriendo, 2,9 agachado.
+- **Velocidades nuevas** (`jugador_3d.gd`): andar **2,5 m/s** (antes 4,4), correr **5,0 m/s** (antes 7,2), agachado **1,0 m/s** (antes 2,2). Ritmo: unos 3,4 pasos por segundo andando, 3,9 corriendo, 2 agachado.
 - **Agachado (Ctrl o C)**: piernas en cuclillas que pisan, tronco inclinado y la cabeza mirando al frente; hace la mitad de ruido que antes moviéndose (nivel 0,1: te oyen a medio metro). En el sigilo ya contaba (se te ve un 45 % menos, y quieto o en un arbusto mucho menos); eso no cambió.
 - Lo mismo para **supervivientes**, el **otro jugador online** y los **infectados** (pasos cortos de zombi). Los infectados en línea recta casi no patinan (~5 cm por metro; antes 60–100); lo poco que queda es al girar y tambalearse.
 - Interruptor **"pasos"** en el menú de desarrollo (F9) y con la U: apagado = velocidades y piernas de antes, para comparar. La bici, rodar, saltar vallas y demás posturas no se tocaron.
-- Prueba: `tools/pruebas_pasos/capturar.gd` mide cuánto patina el pie apoyado y saca fotos de costado.
+- Prueba: `tools/pruebas_pasos/capturar.gd` mide cuánto patina el pie apoyado y saca fotos de costado. Comparación antes/después: `_capturas_pasos/antes_despues.mp4` (video lado a lado, andar, correr y agachado) y `_capturas_pasos/secuencia.jpg` (filas: antes y después de cada forma).
 
 **Resultados medidos (Guido nuevo)**: andar 0,5 cm por paso (antes ~120) y pie a 0 cm del suelo (antes 4); correr 3 cm (antes ~180) y 1 cm (antes 11); agachado 0 cm (antes ~140).
 

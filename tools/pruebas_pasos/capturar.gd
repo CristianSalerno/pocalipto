@@ -138,10 +138,10 @@ func _sitio_libre(desde: Vector3) -> Vector3:
 			var p := desde + Vector3(cos(a), 0, sin(a)) * r
 			var q := PhysicsShapeQueryParameters3D.new()
 			var caja := BoxShape3D.new()
-			caja.size = Vector3(16, 2.6, 3)  # pasillo libre de 16 m hacia la derecha
+			caja.size = Vector3(16, 2.6, 7)  # pasillo libre de 16 m hacia la derecha (y hasta la cámara)
 			q.shape = caja
 			q.collision_mask = 0xFFFFFFFF
-			q.transform = Transform3D(Basis(), p + Vector3(7, 1.5, 0))
+			q.transform = Transform3D(Basis(), p + Vector3(7, 1.5, 2.2))
 			q.exclude = [mundo.jugador.get_rid()]
 			if mundo.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
 				return p
