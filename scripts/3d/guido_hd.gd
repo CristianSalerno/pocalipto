@@ -8,7 +8,7 @@ extends Node3D
 ## Así todas las posturas (caminar, correr, rodar, bici, coche, apuntar, pala...) valen sin tocarlas.
 ##
 ## Qué respeta de "Crear personaje": colores (piel, pelo, camiseta, short, zapatillas), gafas, bigote o
-## nada, estampa, mochila, complexión y altura. Si eliges algo que el modelo nuevo todavía no tiene
+## nada, estampa, mochila, complexión (formas "Delgado" y "Fuerte" del modelo) y altura. Si eliges algo que el modelo nuevo todavía no tiene
 ## (cuerpo de mujer, otro peinado, barba o perilla), se usa el muñeco de caricatura de antes.
 ## Se prende y apaga en el menú de desarrollo (F2): "Guido: new 3D model".
 
@@ -63,6 +63,9 @@ static func poner(raiz: Node3D, rig: Dictionary, aspecto: Dictionary, capa: int)
 	var nodos := {}
 	for h in claves:
 		nodos[h] = rig[claves[h]]
+	# La complexión la hacen las formas del modelo (panza, cara, brazos, piernas), no la escala del muñeco
+	for h in ["Tronco", "Cabeza", "MusloIzq", "MusloDer"]:
+		(nodos[h] as Node3D).scale = Vector3.ONE
 	for h in claves:
 		var padre: String = D.PADRES[h]
 		var en_padre: Vector3 = D.ARTICULACIONES[h] - (D.ARTICULACIONES[padre] if padre != "" else Vector3.ZERO)
@@ -119,6 +122,7 @@ func _vestir(modelo: Node3D, aspecto: Dictionary, capa: int) -> void:
 		if String(mi.name) in CON_HERIDAS:
 			mi.set_meta(&"heridas_guido", true)
 		mi.mesh = mi.mesh.duplicate()   # copia propia: cada Guido con sus colores
+		_complexion(mi, String(aspecto.get("complexion", "normal")))
 		for i in mi.mesh.get_surface_count():
 			var original := mi.mesh.surface_get_material(i)
 			if not original is StandardMaterial3D:
@@ -141,6 +145,16 @@ func _vestir(modelo: Node3D, aspecto: Dictionary, capa: int) -> void:
 				var t := Color(elegido.r / maxf(base.r, 0.01), elegido.g / maxf(base.g, 0.01), elegido.b / maxf(base.b, 0.01))
 				mat.albedo_color = Color(mat.albedo_color.r * t.r, mat.albedo_color.g * t.g, mat.albedo_color.b * t.b, mat.albedo_color.a)
 			mi.mesh.surface_set_material(i, mat)
+
+
+## Complexión: el modelo trae dos formas, "Delgado" (menos panza, cara y brazos más finos) y "Fuerte"
+## (brazos y pecho más grandes, menos panza). "normal" es el Guido de la hoja, sin forma.
+func _complexion(mi: MeshInstance3D, tipo: String) -> void:
+	for forma in ["Delgado", "Fuerte"]:
+		var i := mi.find_blend_shape_by_name(forma)
+		if i >= 0:
+			var quiero: bool = (tipo == "delgado" and forma == "Delgado") or (tipo == "fuerte" and forma == "Fuerte")
+			mi.set_blend_shape_value(i, 1.0 if quiero else 0.0)
 
 
 func _process(_delta: float) -> void:
