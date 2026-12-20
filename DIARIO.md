@@ -4,6 +4,26 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 20/12/2026 — Mundo vivo: cierre (unión con el sonido y optimización final)
+
+**Qué cambió:**
+- la rama de sonido (lotes 8 a 10) está unida a la de imagen
+- las texturas de los modelos bajaron de 56 a 21 MB y van comprimidas para la placa de video
+- las rocas tienen textura de piedra
+- los postes de luz se dibujan hasta 200 m
+
+Hay una comparación final de antes contra ahora y el resumen en `_capturas_mundo/cierre.md`.
+
+**Cómo probarlo:** jugar normal. En F2 se prende y apaga cada mejora; con `POCALIPTO_MUNDO_VIEJO=1` se abre el juego de antes.
+
+**Rendimiento:** el campo abierto queda entre un 16 y un 20 % más lento (sobre todo por el pasto 3D); el barrio, igual. La medición no fue limpia porque otras sesiones usaban la máquina.
+
+**Dudas para Conie:**
+- ¿Bajamos el alcance del pasto para recuperar fps en el campo?
+- Falta unir `experimento/agua`.
+
+---
+
 ## 20/12/2026 — Mundo vivo, lote 7: luz, aire e imagen
 
 **Qué cambió:**

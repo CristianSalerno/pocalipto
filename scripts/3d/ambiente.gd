@@ -387,7 +387,7 @@ func crear(nodo: Node3D, c: Vector2i) -> void:
 		mmi.name = "Ambiente_" + nombre
 		nodo.add_child(mmi)
 	if not d["postes"].is_empty():
-		var mmi := Flora.copias(malla_poste(), d["postes"], true, 260.0)
+		var mmi := Flora.copias(malla_poste(), d["postes"], true, 200.0)  # como los cables: más lejos la bruma ya los tapa
 		mmi.name = "Ambiente_postes"
 		nodo.add_child(mmi)
 	if not d["cables"].is_empty():
