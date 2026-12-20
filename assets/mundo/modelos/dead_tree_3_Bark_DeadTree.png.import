@@ -3,22 +3,24 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bueqo4q23lanc"
-path="res://.godot/imported/dead_tree_3_Bark_DeadTree.png-7fbf83afef992c2f7726ad253ef8e57e.ctex"
+path.s3tc="res://.godot/imported/dead_tree_3_Bark_DeadTree.png-7fbf83afef992c2f7726ad253ef8e57e.s3tc.ctex"
+path.etc2="res://.godot/imported/dead_tree_3_Bark_DeadTree.png-7fbf83afef992c2f7726ad253ef8e57e.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "eae9b5ef1194b73f5278668bc17df5a3"
+"md5": "4c57a34c1e54f59fe9d34933f5e5de56"
 }
 
 [deps]
 
 source_file="res://assets/mundo/modelos/dead_tree_3_Bark_DeadTree.png"
-dest_files=["res://.godot/imported/dead_tree_3_Bark_DeadTree.png-7fbf83afef992c2f7726ad253ef8e57e.ctex"]
+dest_files=["res://.godot/imported/dead_tree_3_Bark_DeadTree.png-7fbf83afef992c2f7726ad253ef8e57e.s3tc.ctex", "res://.godot/imported/dead_tree_3_Bark_DeadTree.png-7fbf83afef992c2f7726ad253ef8e57e.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

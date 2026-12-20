@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://5o2uasp1lknd"
-path="res://.godot/imported/dead_tree_6_Atlas.png-6b94ade7e0a3f0c1401b0d965c94b432.ctex"
+path.s3tc="res://.godot/imported/dead_tree_6_Atlas.png-6b94ade7e0a3f0c1401b0d965c94b432.s3tc.ctex"
+path.etc2="res://.godot/imported/dead_tree_6_Atlas.png-6b94ade7e0a3f0c1401b0d965c94b432.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "3795851c85c1d7fbaf0b3b63054ec153"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/mundo/modelos/dead_tree_6_Atlas.png"
-dest_files=["res://.godot/imported/dead_tree_6_Atlas.png-6b94ade7e0a3f0c1401b0d965c94b432.ctex"]
+dest_files=["res://.godot/imported/dead_tree_6_Atlas.png-6b94ade7e0a3f0c1401b0d965c94b432.s3tc.ctex", "res://.godot/imported/dead_tree_6_Atlas.png-6b94ade7e0a3f0c1401b0d965c94b432.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

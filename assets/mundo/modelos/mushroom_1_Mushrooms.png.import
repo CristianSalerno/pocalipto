@@ -3,22 +3,24 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bgcgvor3rdc60"
-path="res://.godot/imported/mushroom_1_Mushrooms.png-7ebe09f8acb9cf0c9e923ede7e2a8f50.ctex"
+path.s3tc="res://.godot/imported/mushroom_1_Mushrooms.png-7ebe09f8acb9cf0c9e923ede7e2a8f50.s3tc.ctex"
+path.etc2="res://.godot/imported/mushroom_1_Mushrooms.png-7ebe09f8acb9cf0c9e923ede7e2a8f50.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "d2079a54b51cd57c0753889213d00e7d"
+"md5": "c2b6ae172f70f5a9d1ddf8fa3fc09d5c"
 }
 
 [deps]
 
 source_file="res://assets/mundo/modelos/mushroom_1_Mushrooms.png"
-dest_files=["res://.godot/imported/mushroom_1_Mushrooms.png-7ebe09f8acb9cf0c9e923ede7e2a8f50.ctex"]
+dest_files=["res://.godot/imported/mushroom_1_Mushrooms.png-7ebe09f8acb9cf0c9e923ede7e2a8f50.s3tc.ctex", "res://.godot/imported/mushroom_1_Mushrooms.png-7ebe09f8acb9cf0c9e923ede7e2a8f50.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

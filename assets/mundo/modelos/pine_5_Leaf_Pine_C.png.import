@@ -3,22 +3,24 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://malj887f8kvk"
-path="res://.godot/imported/pine_5_Leaf_Pine_C.png-480c1f22da0065c93826bda605f80830.ctex"
+path.s3tc="res://.godot/imported/pine_5_Leaf_Pine_C.png-480c1f22da0065c93826bda605f80830.s3tc.ctex"
+path.etc2="res://.godot/imported/pine_5_Leaf_Pine_C.png-480c1f22da0065c93826bda605f80830.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "2dc84516713931d3885b21d987929d52"
+"md5": "6bde1aab41abe9623010e577fbcfb572"
 }
 
 [deps]
 
 source_file="res://assets/mundo/modelos/pine_5_Leaf_Pine_C.png"
-dest_files=["res://.godot/imported/pine_5_Leaf_Pine_C.png-480c1f22da0065c93826bda605f80830.ctex"]
+dest_files=["res://.godot/imported/pine_5_Leaf_Pine_C.png-480c1f22da0065c93826bda605f80830.s3tc.ctex", "res://.godot/imported/pine_5_Leaf_Pine_C.png-480c1f22da0065c93826bda605f80830.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

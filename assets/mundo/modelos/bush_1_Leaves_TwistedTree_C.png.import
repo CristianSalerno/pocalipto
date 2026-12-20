@@ -3,22 +3,24 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dko3b8fq661cd"
-path="res://.godot/imported/bush_1_Leaves_TwistedTree_C.png-f556959a1ff10e2b6c1116f0f5b8c11d.ctex"
+path.s3tc="res://.godot/imported/bush_1_Leaves_TwistedTree_C.png-f556959a1ff10e2b6c1116f0f5b8c11d.s3tc.ctex"
+path.etc2="res://.godot/imported/bush_1_Leaves_TwistedTree_C.png-f556959a1ff10e2b6c1116f0f5b8c11d.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "56e7eae60b621b7def876fe012ae9b9b"
+"md5": "893a665f5492b03370a7bc45d6b820fc"
 }
 
 [deps]
 
 source_file="res://assets/mundo/modelos/bush_1_Leaves_TwistedTree_C.png"
-dest_files=["res://.godot/imported/bush_1_Leaves_TwistedTree_C.png-f556959a1ff10e2b6c1116f0f5b8c11d.ctex"]
+dest_files=["res://.godot/imported/bush_1_Leaves_TwistedTree_C.png-f556959a1ff10e2b6c1116f0f5b8c11d.s3tc.ctex", "res://.godot/imported/bush_1_Leaves_TwistedTree_C.png-f556959a1ff10e2b6c1116f0f5b8c11d.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

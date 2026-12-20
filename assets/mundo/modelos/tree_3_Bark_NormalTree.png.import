@@ -3,22 +3,24 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b2mpjs31h3vue"
-path="res://.godot/imported/tree_3_Bark_NormalTree.png-079294ca4c17f9d4520bb3150c42002c.ctex"
+path.s3tc="res://.godot/imported/tree_3_Bark_NormalTree.png-079294ca4c17f9d4520bb3150c42002c.s3tc.ctex"
+path.etc2="res://.godot/imported/tree_3_Bark_NormalTree.png-079294ca4c17f9d4520bb3150c42002c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "949bc03b138bfd71cc8da40076381612"
+"md5": "f9043ee9879a4bc1e564336e04739d03"
 }
 
 [deps]
 
 source_file="res://assets/mundo/modelos/tree_3_Bark_NormalTree.png"
-dest_files=["res://.godot/imported/tree_3_Bark_NormalTree.png-079294ca4c17f9d4520bb3150c42002c.ctex"]
+dest_files=["res://.godot/imported/tree_3_Bark_NormalTree.png-079294ca4c17f9d4520bb3150c42002c.s3tc.ctex", "res://.godot/imported/tree_3_Bark_NormalTree.png-079294ca4c17f9d4520bb3150c42002c.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

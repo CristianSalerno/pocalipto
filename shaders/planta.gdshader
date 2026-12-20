@@ -24,6 +24,10 @@ uniform vec3 pos_jugador;
 uniform float radio = 0.0;
 uniform float borde = 0.45;
 uniform bool desvanecer_cerca = false;
+// Rocas (ronda final de MUNDO_VIVO.md): textura de piedra pegada al mundo desde los tres lados
+// (triplanar), así no hace falta que el modelo tenga coordenadas de textura buenas.
+uniform sampler2D piedra : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool con_piedra = false;
 
 varying vec3 pos_mundo;
 
@@ -59,6 +63,16 @@ void fragment() {
 	if (recorte > 0.0 && c.a < recorte) discard;
 	ALBEDO = c.rgb * COLOR.rgb;
 	ROUGHNESS = rugosidad;
+	if (con_piedra) {
+		vec3 n = abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+		n = pow(n, vec3(4.0));
+		n /= n.x + n.y + n.z;
+		vec3 p = pos_mundo * 0.45;
+		vec3 t = texture(piedra, p.zy).rgb * n.x + texture(piedra, p.xz).rgb * n.y + texture(piedra, p.xy).rgb * n.z;
+		float g = dot(t, vec3(0.3, 0.59, 0.11));
+		ALBEDO *= mix(vec3(g), t, 0.2) * 2.6;  // la foto es de roca rojiza: casi gris
+		ROUGHNESS = mix(0.75, 1.0, g);
+	}
 	BACKLIGHT = c.rgb * traslucidez;
 	float u = umbral(FRAGCOORD.xy);
 	if (desvanecer_cerca) {
