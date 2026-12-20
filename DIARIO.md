@@ -36,9 +36,30 @@ Los fotogramas más lentos que quedan no coinciden con crear parcelas: es lo que
 **Dudas para Pablo / Conie**
 - El mundo vivo cuesta unos 20 fps de media (106 → 85 en esta compu). Si hace falta llegar a la meta de 80 fps "siempre", lo que más pesa es el pasto 3D y las plantas: se pueden bajar de densidad o alcance, o dejarlos para "Alta" cuando se haga R-06 (niveles de calidad).
 - Antes de unir, los lagos del mundo vivo tenían 0,6 m de hondo como mucho; ahora tienen los 3,5 m del agua nueva. ¿Bien así?
-- La sesión del mundo vivo seguía trabajando (MV-10) al unir: está todo lo que tenía guardado hasta "Final optimization".
+- Está todo lo que la sesión del mundo vivo guardó hasta su "cierre" (entrada de abajo). Su duda "falta unir `experimento/agua`" queda resuelta con esta unión: los lagos usan el agua nueva.
 
 ---
+
+## 20/12/2026 — Mundo vivo: cierre (unión con el sonido y optimización final)
+
+**Qué cambió:**
+- la rama de sonido (lotes 8 a 10) está unida a la de imagen
+- las texturas de los modelos bajaron de 56 a 21 MB y van comprimidas para la placa de video
+- las rocas tienen textura de piedra
+- los postes de luz se dibujan hasta 200 m
+
+Hay una comparación final de antes contra ahora y el resumen en `_capturas_mundo/cierre.md`.
+
+**Cómo probarlo:** jugar normal. En F2 se prende y apaga cada mejora; con `POCALIPTO_MUNDO_VIEJO=1` se abre el juego de antes.
+
+**Rendimiento:** el campo abierto queda entre un 16 y un 20 % más lento (sobre todo por el pasto 3D); el barrio, igual. La medición no fue limpia porque otras sesiones usaban la máquina.
+
+**Dudas para Conie:**
+- ¿Bajamos el alcance del pasto para recuperar fps en el campo?
+- Falta unir `experimento/agua`.
+
+---
+
 
 ## 2026-12-20 — Cámara: lo que se oculta queda como un fantasma (10% visible)
 
