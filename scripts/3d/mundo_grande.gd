@@ -323,9 +323,7 @@ func _dentro_del_mundo(c: Vector2i) -> bool:
 ## Crea todo ya (sin esperar a los fotogramas): para las pruebas y al empezar.
 func crear_todo_ya() -> void:
 	_process(0.0)
-	for c in _tareas.keys():
-		WorkerThreadPool.wait_for_task_completion(_tareas[c])
-	_recoger_calculos()
+	_recoger_calculos(true)  # espera a todos los cálculos (cada uno se espera UNA sola vez)
 	Reparto.terminar_todo()
 	while not _pendientes.is_empty():
 		var c: Vector2i = _pendientes.pop_front()
@@ -658,11 +656,13 @@ func _trozos_carretera(r: Rect2, este_oeste: bool, asfalto: Array, rayas: Packed
 
 
 ## Mira qué cálculos han terminado y encarga engancharlos (lo más cercano primero).
-func _recoger_calculos() -> void:
+## Con esperar = true espera también a los que no han terminado.
+## (Ojo: una tarea ya esperada deja de existir para Godot; preguntar por ella da "Invalid Task ID".)
+func _recoger_calculos(esperar := false) -> void:
 	if _tareas.is_empty():
 		return
 	for c in _tareas.keys():
-		if not WorkerThreadPool.is_task_completed(_tareas[c]):
+		if not esperar and not WorkerThreadPool.is_task_completed(_tareas[c]):
 			continue
 		WorkerThreadPool.wait_for_task_completion(_tareas[c])
 		_tareas.erase(c)
