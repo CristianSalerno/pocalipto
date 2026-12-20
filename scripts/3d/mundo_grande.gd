@@ -453,7 +453,45 @@ func materiales_para_precalentar() -> Array:
 	var lista: Array = [_mat_suelo, _mat_agua, _mat_asfalto, _mat_raya, _mat_madera, _mat_teja, _mat_carretera]
 	if relieve and relieve.material:
 		lista.append(relieve.material)
-	return lista + _materiales_arbol
+	return lista + _precargar_modelos() + _materiales_arbol
+
+
+## Carga ya (en la pantalla de carga) todos los modelos que pueden salir en el campo, en vez de
+## la primera vez que aparece cada uno (cargar un modelo eran 50-130 ms de congelamiento).
+## Devuelve sus materiales, para precalentarlos también.
+func _precargar_modelos() -> Array:
+	var mallas: Array[Mesh] = []
+	if MundoVivo.on("arboles"):
+		for tipo in ARBOLES:
+			var rigidez := 6.0 if tipo in ["pino", "arbol", "sauce", "muerto"] else (3.0 if tipo != "caido" else 50.0)
+			for d in ARBOLES[tipo]:
+				mallas.append(Flora.malla(d[0], d[1], rigidez, 0.35))
+		mallas.append(_malla_tocon())
+	if MundoVivo.on("piedras"):
+		for tipo in PIEDRAS:
+			for d in PIEDRAS[tipo]:
+				mallas.append(_piedra_gris(Flora.malla(d[0], d[1], 999.0, 0.0), tipo != "escombro"))
+		mallas.append(_malla_monton())
+	if MundoVivo.on("plantas"):
+		for nombre in PLANTAS:
+			var d: Array = PLANTAS[nombre]
+			mallas.append(Flora.malla(d[0], d[1], d[2]))
+	if MundoVivo.on("orillas"):
+		for nombre in ORILLA:
+			var d: Array = ORILLA[nombre]
+			mallas.append(Flora.malla(d[0], d[1], 999.0, 0.0))
+		mallas.append(_malla_charco())
+	if MundoVivo.on("ambiente") and ambiente:
+		for nombre in ambiente.MODELOS:
+			var m: Array = ambiente.MODELOS[nombre]
+			mallas.append(ambiente._tenir(Flora.malla(m[0], m[1], 999.0, 0.0), m[2]))
+	var mats := []
+	for malla in mallas:
+		for s in malla.get_surface_count():
+			var mat := malla.surface_get_material(s)
+			if mat and not mat in mats:
+				mats.append(mat)
+	return mats
 
 
 func _dentro_del_mundo(c: Vector2i) -> bool:
@@ -738,37 +776,18 @@ func _armar_parcela(c: Vector2i, d: Dictionary) -> Node3D:
 		_poner_malla(nodo, d["rayas"], _mat_raya)
 	for arrays in d.get("tramos", []):
 		_poner_malla(nodo, arrays, _mat_carretera)
-	# Árboles
-	if d.has("arboles"):
-		_poner_arboles(nodo, d["arboles"])
-	for tipo in d["simples"]:
-		var buf: PackedFloat32Array = d["simples"][tipo]
-		var mmi := _copias(_mallas[tipo], buf, tipo != "arbusto", TAM * (RADIO + 0.5))
-		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
-		nodo.add_child(mmi)
-	# Piedras
+	# Lo que ya está calculado queda a mano para los choques (que pueden salir antes)
 	if d.has("piedras"):
 		_cache_piedras[c] = d["piedras"]
-		_crear_piedras(nodo, c)
-	# Cabañas
-	for cabana in cosas["cabana"]:
-		var donde := _en_el_suelo(cabana[0]) - Vector3(0, 0.15, 0)
-		var h := absi(hash(Vector2i(roundi(cabana[0].x), roundi(cabana[0].z))))
-		if MundoVivo.on("ambiente") and h % 2 == 0:
-			ambiente.casa(nodo, donde, cabana[1], h)  # la mitad son casas de material dañadas
-		else:
-			_crear_cabana(nodo, donde, cabana[1])
-	# Ambientación postapocalíptica
 	if d.has("ambiente"):
 		ambiente.guardar(c, d["ambiente"])
-		ambiente.crear(nodo, c)
-	# Plantas bajas
-	if d.has("plantas"):
-		for tipo in d["plantas"]:
-			var datos: Array = PLANTAS[tipo]
-			var mmi := _copias(Flora.malla(datos[0], datos[1], datos[2]), d["plantas"][tipo], false, datos[3])
-			mmi.name = "Plantas_" + tipo
-			nodo.add_child(mmi)
+	# El resto (árboles, piedras, cabañas, ambientación, plantas: decenas de nodos) se engancha
+	# en varios trozos, cada uno en su fotograma: de golpe era un tirón de 30-130 ms.
+	for etapa in 4:
+		if Reparto.activo():
+			Reparto.encargar(_etapa_parcela.bind(nodo, c, d, etapa), Reparto.NORMAL + (c - _ultima).length_squared() * 0.01)
+		else:
+			_etapa_parcela(nodo, c, d, etapa, false)
 	_poner_gente(c, origen)
 	# Los coches abandonados se quedan aunque te alejes (por si te llevas uno)
 	for coche in cosas["coche"]:
@@ -777,6 +796,41 @@ func _armar_parcela(c: Vector2i, d: Dictionary) -> Node3D:
 		else:
 			_coche_abandonado(coche[0], coche[1])
 	return nodo
+
+
+func _etapa_parcela(nodo: Node3D, c: Vector2i, d: Dictionary, etapa: int, mirar := true) -> void:
+	if mirar and (not is_instance_valid(nodo) or parcelas.get(c) != nodo):
+		return  # la parcela ya se borró (te alejaste) o se rehízo
+	var cosas: Dictionary = d["cosas"]
+	match etapa:
+		0:  # árboles
+			if d.has("arboles"):
+				_poner_arboles(nodo, d["arboles"])
+			for tipo in d["simples"]:
+				var buf: PackedFloat32Array = d["simples"][tipo]
+				var mmi := _copias(_mallas[tipo], buf, tipo != "arbusto", TAM * (RADIO + 0.5))
+				mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+				nodo.add_child(mmi)
+		1:  # piedras y cabañas
+			if d.has("piedras"):
+				_crear_piedras(nodo, c)
+			for cabana in cosas["cabana"]:
+				var donde := _en_el_suelo(cabana[0]) - Vector3(0, 0.15, 0)
+				var h := absi(hash(Vector2i(roundi(cabana[0].x), roundi(cabana[0].z))))
+				if MundoVivo.on("ambiente") and h % 2 == 0:
+					ambiente.casa(nodo, donde, cabana[1], h)  # la mitad son casas de material dañadas
+				else:
+					_crear_cabana(nodo, donde, cabana[1])
+		2:  # ambientación postapocalíptica
+			if d.has("ambiente"):
+				ambiente.crear(nodo, c)
+		3:  # plantas bajas
+			if d.has("plantas"):
+				for tipo in d["plantas"]:
+					var datos: Array = PLANTAS[tipo]
+					var mmi := _copias(Flora.malla(datos[0], datos[1], datos[2]), d["plantas"][tipo], false, datos[3])
+					mmi.name = "Plantas_" + tipo
+					nodo.add_child(mmi)
 
 
 func _coche_abandonado(pos: Vector3, giro: float) -> void:

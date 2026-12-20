@@ -4,6 +4,42 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 2026-12-20 — Mundo vivo unido a main, con el campo calculado en hilos
+
+Pablo pidió que todas las ramas queden en main. Faltaba el **mundo vivo** (`claude/mundo-vivo-imagen-90aa86`: lotes de imagen y sonido, con `experimento/mundo-vivo` y `claude/mundo-vivo-sonido-479f87` dentro), que chocaba con el rendimiento (R-03: el campo se calcula en otro núcleo del procesador).
+
+**Qué cambió**
+- `scripts/3d/mundo_grande.gd`: cada parcela del campo se hace en dos pasos. `_calcular_parcela()` hace **todas** las cuentas del mundo vivo (relieve, suelo mezclado, árboles con modelos, piedras, plantas, ambientación, orillas, carreteras que siguen el relieve) sin tocar nodos, así va en otro hilo. `_armar_parcela()` solo engancha lo calculado, y en 4 trozos repartidos en fotogramas (árboles · piedras y cabañas · ambientación · plantas), porque de golpe eran tirones de 30-130 ms.
+- Los modelos (árboles, piedras, plantas, basura de la orilla, ambientación) se cargan en la pantalla de "LOADING" (`_precargar_modelos`), no la primera vez que aparecen.
+- **Lagos**: se juntaron las dos versiones. Manda el agua nueva de main (en la orilla se entra caminando, los infectados no; en el centro hay 3,5 m y no se pasa), dibujada encima del relieve del mundo vivo (con su lomito de orilla, nenúfares, basura flotando y charcos). `relieve.gd` hace bajar el fondo hasta 3,5 m.
+- Debajo de las fuentes del barrio no se pone suelo del relieve (tapaba el estanque).
+- Los árboles talados siguen sin volver (y queda el tocón). Si talas mientras una parcela se calcula en otro hilo, se vuelve a calcular.
+- `relieve.gd` (candado para los hilos, `calcular_malla`) y `ambiente.gd` (`calcular` / `guardar`) se adaptaron para poder ir en otro hilo.
+- `shaders/planta.gdshader`: los árboles y plantas nuevos también quedan al 10% "fantasma" cuando la cámara los atraviesa (como en main).
+- Arreglo de un error que también estaba en main: al esperar los hilos al empezar, se preguntaba por tareas ya terminadas ("Invalid Task ID").
+- `tools/rendimiento/censo.gd`: mide aparte "calcular" y "enganchar" una parcela.
+
+**Medidas** (recorrido hacia el este a 22 m/s, de día, 35 s, 3 pasadas alternando; otras sesiones usaban la compu a la vez)
+| | fps medio | peor 1 % | peor fotograma | tirones > 25 ms |
+|---|---|---|---|---|
+| main (sin mundo vivo) | 106 | 51-77 | 18-75 ms | 0-3 |
+| unido, antes de repartir el enganche | 85 | 43 | 42-130 ms | 25-27 |
+| unido, final | 85 | 45-47 | 40-78 ms | 9-21 |
+
+Los fotogramas más lentos que quedan no coinciden con crear parcelas: es lo que cuesta dibujar el mundo vivo (≈ +50 % de triángulos: pasto 3D, plantas, modelos).
+
+**Cómo probarlo**
+- Jugar y salir al campo: hierba 3D, árboles con modelos, piedras, plantas, lagos con orilla. F2 tiene los interruptores del mundo vivo (si se apaga uno, el campo se rehace).
+- Meterse en un lago: en la orilla se camina mojado; más adentro ya no se pasa.
+- `godot --headless --path . -s res://tools/rendimiento/humo.gd` (prueba rápida) y `tools/rendimiento/godot_quieto.sh --disable-vsync --path . -s res://tools/rendimiento/medir_recorrido.gd -- este dia salida.json`.
+
+**Dudas para Pablo / Conie**
+- El mundo vivo cuesta unos 20 fps de media (106 → 85 en esta compu). Si hace falta llegar a la meta de 80 fps "siempre", lo que más pesa es el pasto 3D y las plantas: se pueden bajar de densidad o alcance, o dejarlos para "Alta" cuando se haga R-06 (niveles de calidad).
+- Antes de unir, los lagos del mundo vivo tenían 0,6 m de hondo como mucho; ahora tienen los 3,5 m del agua nueva. ¿Bien así?
+- La sesión del mundo vivo seguía trabajando (MV-10) al unir: está todo lo que tenía guardado hasta "Final optimization".
+
+---
+
 ## 2026-12-20 — Cámara: lo que se oculta queda como un fantasma (10% visible)
 
 Pablo: cuando la cámara atraviesa algo, el efecto de ocultar queda bien, pero tiene que dejar ver el objeto un poquito (casi 90% invisible), para entender que ahí había algo (árbol, casa...).
