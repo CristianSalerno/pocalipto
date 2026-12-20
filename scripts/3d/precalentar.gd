@@ -138,6 +138,9 @@ func _montar_vitrina() -> void:
 		var col := i % columnas
 		_vitrina.add_child(p)
 		p.position = Vector3((col - columnas / 2.0 + 0.5) * celda, (fila - columnas / 2.0 + 0.5) * celda, 0)
+	for p in _vitrina.find_children("*", "GeometryInstance3D", true, false):
+		if p is GPUParticles3D or p is CPUParticles3D:
+			p.emitting = true
 	# Luces con sombra (omni y foco) para que se preparen también las sombras de todo
 	var omni := OmniLight3D.new()
 	omni.shadow_enabled = true
@@ -203,8 +206,7 @@ func _copia_de(n: Node, vistos: Dictionary) -> Node3D:
 			h.free()
 		c.transform = Transform3D()
 		if c is GPUParticles3D or c is CPUParticles3D:
-			c.emitting = true
-			c.one_shot = false
+			c.one_shot = false  # (se encienden ya dentro de la vitrina, ver _montar_vitrina)
 		return c
 	return null
 
