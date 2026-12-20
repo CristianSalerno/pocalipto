@@ -1,0 +1,226 @@
+extends Node3D
+## PASTO 3D EN TODO EL CAMPO (lote 2 de MUNDO_VIVO.md), interruptor "pasto" en F2.
+##
+## Cómo funciona (pensado para gastar poco):
+##   - Dos "anillos" de matas alrededor del jugador: uno cercano y tupido (briznas finas con curva)
+##     y otro lejano con menos matas pero más grandes. Cada anillo es UN solo MultiMesh con la
+##     misma rejilla de siempre: aquí solo se mueve a saltos para que siga al jugador.
+##   - Lo demás (si en ese sitio hay pasto, cuánto mide, si está seco, cómo lo mueve el viento,
+##     si alguien lo pisa) lo decide la tarjeta de video en shaders/pasto.gdshader.
+##   - El shader sabe qué hay en cada sitio por una textura chica (96 × 96 píxeles, 2 m cada uno)
+##     que se arma con los datos de las 3 × 3 parcelas de alrededor (scripts/3d/relieve.gd).
+##   - En el barrio (que no tiene relieve) usa una máscara con las casillas de hierba del mapa,
+##     y esconde la hierba vieja (scripts/3d/hierba_3d.gd).
+
+const SHADER := preload("res://shaders/pasto.gdshader")
+const LADO := 96  # píxeles de la textura de datos (3 parcelas de 32)
+
+var mg: Node  # mundo_grande.gd
+var _anillos: Array[MultiMeshInstance3D] = []
+var _material_cerca: ShaderMaterial
+var _material_lejos: ShaderMaterial
+var _imagen: Image
+var _textura: ImageTexture
+var _parcela := Vector2i(999999, 999999)
+var _con_datos := -1  # cuántas de las 9 parcelas tenían datos la última vez (para rehacer al llegar más)
+var _pisadas := PackedVector4Array()
+
+
+func configurar(p_mg: Node) -> void:
+	mg = p_mg
+	name = "PastoVivo"
+	_imagen = Image.create_empty(LADO, LADO, false, Image.FORMAT_RGBAF)
+	_textura = ImageTexture.create_from_image(_imagen)
+	var alta: bool = Ajustes.calidad_alta
+	# Anillo cercano: matas de 6 briznas con curva cada 25 cm, hasta 11 m (unos 160.000 triángulos)
+	_material_cerca = _material(0.25 if alta else 0.32, 0.0, 11.0, 1.0)
+	_anillos.append(_anillo(_mata(6, 2, 0.12, 99), _material_cerca, 0.25 if alta else 0.32, 11.0))
+	# Anillo lejano: matas de 4 briznas rectas cada 60 cm, de 9 a 38 m (unos 150.000 triángulos)
+	_material_lejos = _material(0.6 if alta else 0.75, 9.0, 38.0 if alta else 30.0, 1.5)
+	_material_lejos.set_shader_parameter("con_pisadas", false)  # tan lejos nadie pisa lo que se ve
+	_anillos.append(_anillo(_mata(4, 1, 0.16, 7), _material_lejos, 0.6 if alta else 0.75, 38.0 if alta else 30.0))
+	_pisadas.resize(8)
+	_poner_barrio()
+	MundoVivo.cambiada.connect(func(clave: String, _v: bool): if clave == "pasto": _ver())
+	_ver()
+
+
+func _material(paso: float, dentro: float, fuera: float, tam: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = SHADER
+	m.set_shader_parameter("datos", _textura)
+	m.set_shader_parameter("datos_tam", float(LADO))
+	m.set_shader_parameter("datos_paso", mg.relieve.PASO)
+	m.set_shader_parameter("paso_rejilla", paso)
+	m.set_shader_parameter("radio_dentro", dentro)
+	m.set_shader_parameter("radio_fuera", fuera)
+	m.set_shader_parameter("tam_mata", tam)
+	return m
+
+
+## Una rejilla cuadrada de matas de lado 2 × radio (las de las esquinas las descarta el shader).
+func _anillo(malla: Mesh, material: ShaderMaterial, paso: float, radio: float) -> MultiMeshInstance3D:
+	var n := ceili(radio * 2.0 / paso) + 1
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = malla
+	var sitios: Array[Vector3] = []
+	for j in n:
+		for i in n:
+			var p := Vector3((i - n / 2) * paso, 0.0, (j - n / 2) * paso)
+			if Vector2(p.x, p.z).length() <= radio + paso:
+				sitios.append(p)
+	mm.instance_count = sitios.size()
+	var buffer := PackedFloat32Array()
+	buffer.resize(sitios.size() * 12)
+	for k in sitios.size():
+		var o := k * 12
+		buffer[o] = 1.0
+		buffer[o + 3] = sitios[k].x
+		buffer[o + 5] = 1.0
+		buffer[o + 10] = 1.0
+		buffer[o + 11] = sitios[k].z
+	mm.buffer = buffer
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = material
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Caja grande: las matas suben y bajan con el relieve dentro del shader
+	mmi.custom_aabb = AABB(Vector3(-radio - 2.0, -2.0, -radio - 2.0), Vector3(radio * 2.0 + 4.0, 18.0, radio * 2.0 + 4.0))
+	mmi.set_meta("paso", paso)
+	add_child(mmi)
+	return mmi
+
+
+## Una mata: "briznas" hojas finas en abanico, de 1 m de alto (el shader las achica).
+## "tramos" = cuántos trozos tiene cada brizna (más = curva más suave, más triángulos).
+func _mata(briznas: int, tramos: int, abierta: float, semilla: int) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = semilla
+	for b in briznas:
+		var ang := b * TAU / briznas + rnd.randf_range(-0.5, 0.5)
+		var hacia := Vector3(cos(ang), 0, sin(ang))
+		var lado := Vector3(-hacia.z, 0, hacia.x)
+		var base := hacia * rnd.randf_range(0.0, abierta)
+		var alto := rnd.randf_range(0.55, 1.0)
+		var curva := rnd.randf_range(0.12, 0.35)
+		var ancho := rnd.randf_range(0.013, 0.022) * (2.2 if tramos == 1 else 1.0)
+		var anterior: Array[Vector3] = []
+		for t in tramos + 1:
+			var h := float(t) / (tramos + 1)
+			var p := base + hacia * curva * h * h + Vector3(0, alto * h, 0)
+			var w := ancho * (1.0 - h * 0.8)
+			var par: Array[Vector3] = [p - lado * w, p + lado * w]
+			if t > 0:
+				_quad(st, anterior, par, float(t - 1) / (tramos + 1), h, hacia)
+			anterior = par
+		var punta := base + hacia * curva + Vector3(0, alto, 0)
+		var h0 := float(tramos) / (tramos + 1)
+		var n := (lado.cross(Vector3.UP) * -1.0).normalized()
+		st.set_normal(n)
+		st.set_uv(Vector2(0, h0))
+		st.add_vertex(anterior[0])
+		st.set_uv(Vector2(1, h0))
+		st.add_vertex(anterior[1])
+		st.set_uv(Vector2(0.5, 1.0))
+		st.add_vertex(punta)
+	return st.commit()
+
+
+func _quad(st: SurfaceTool, a: Array[Vector3], b: Array[Vector3], ha: float, hb: float, hacia: Vector3) -> void:
+	var n := (hacia + Vector3(0, 0.3, 0)).normalized()
+	for v in [[a[0], ha, 0.0], [a[1], ha, 1.0], [b[0], hb, 0.0], [a[1], ha, 1.0], [b[1], hb, 1.0], [b[0], hb, 0.0]]:
+		st.set_normal(n)
+		st.set_uv(Vector2(v[2], v[1]))
+		st.add_vertex(v[0])
+
+
+## La máscara del barrio: 1 donde el mapa tiene hierba (las mismas casillas que la hierba vieja).
+func _poner_barrio() -> void:
+	var sitios: Array = mg.mundo.get("sitios_hierba_barrio") if mg.mundo.get("sitios_hierba_barrio") != null else []
+	var tam: Vector2i = mg.mundo.tamano_mapa
+	if sitios.is_empty() or tam.x <= 0:
+		return
+	var img := Image.create_empty(tam.x, tam.y, false, Image.FORMAT_L8)
+	for s in sitios:
+		if s.x >= 0 and s.y >= 0 and s.x < tam.x and s.y < tam.y:
+			img.set_pixel(s.x, s.y, Color(1, 1, 1))
+	var tex := ImageTexture.create_from_image(img)
+	for m in [_material_cerca, _material_lejos]:
+		m.set_shader_parameter("barrio", tex)
+		m.set_shader_parameter("barrio_tam", Vector2(tam))
+		m.set_shader_parameter("con_barrio", true)
+
+
+func _ver() -> void:
+	var si := MundoVivo.on("pasto")
+	visible = si
+	set_process(si)
+	for h in get_tree().get_nodes_in_group("hierba_barrio"):
+		h.visible = not si
+	if si:
+		_con_datos = -1
+
+
+func _process(_delta: float) -> void:
+	var jugador: Node3D = mg.mundo.jugador
+	if jugador == null:
+		return
+	var p := jugador.global_position
+	if p.y < -1.0:  # en el búnker
+		visible = false
+		return
+	visible = true
+	var aqui := Vector2i(floori(p.x / mg.TAM), floori(p.z / mg.TAM))
+	var cuantas := 0
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			if mg.relieve.datos.has(aqui + Vector2i(dx, dz)):
+				cuantas += 1
+	if aqui != _parcela or cuantas != _con_datos:
+		_parcela = aqui
+		_con_datos = cuantas
+		_armar_datos()
+	for a in _anillos:
+		var paso: float = a.get_meta("paso")
+		a.global_position = Vector3(roundf(p.x / paso) * paso, 0.0, roundf(p.z / paso) * paso)
+	_buscar_pisadas(p)
+	for m in [_material_cerca, _material_lejos]:
+		m.set_shader_parameter("camara", p)
+		m.set_shader_parameter("pisadas", _pisadas)
+
+
+## Junta los datos de las 3 × 3 parcelas de alrededor en la textura del shader.
+func _armar_datos() -> void:
+	_imagen.fill(Color(0, 0, 0, 0))
+	var lado: int = mg.relieve.n_lado
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var c := _parcela + Vector2i(dx, dz)
+			if mg.relieve.datos.has(c):
+				_imagen.blit_rect(mg.relieve.datos[c]["imagen"], Rect2i(0, 0, lado, lado), Vector2i((dx + 1) * lado, (dz + 1) * lado))
+	_textura.update(_imagen)
+	var origen := Vector2((_parcela.x - 1) * mg.TAM, (_parcela.y - 1) * mg.TAM)
+	for m in [_material_cerca, _material_lejos]:
+		m.set_shader_parameter("datos_origen", origen)
+
+
+## Quién aplasta el pasto: el jugador, los vehículos y la gente cercana (hasta 8).
+func _buscar_pisadas(p: Vector3) -> void:
+	_pisadas.fill(Vector4.ZERO)
+	var lista := [[0.0, Vector4(p.x, p.y, p.z, 0.6)]]
+	for v in get_tree().get_nodes_in_group("vehiculos"):
+		var d: float = v.global_position.distance_to(p)
+		if d < 25.0:
+			lista.append([d, Vector4(v.global_position.x, v.global_position.y, v.global_position.z, 1.7)])
+	for grupo in ["enemigos", "supervivientes"]:
+		for e in get_tree().get_nodes_in_group(grupo):
+			var d: float = e.global_position.distance_to(p)
+			if d < 20.0:
+				lista.append([d, Vector4(e.global_position.x, e.global_position.y, e.global_position.z, 0.55)])
+	if lista.size() > 8:
+		lista.sort_custom(func(a, b): return a[0] < b[0])
+	for i in mini(8, lista.size()):
+		_pisadas[i] = lista[i][1]

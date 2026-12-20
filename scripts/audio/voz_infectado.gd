@@ -1,0 +1,136 @@
+extends Node3D
+## VOZ DE UN INFECTADO (sonido vivo, lote 9). SonidoVivo se la cuelga a cada infectado (grupo "enemigos").
+## Mira lo que hace su infectado (estado, salud, golpes) y suena según eso, siempre desde su cabeza:
+##   quieto (respira y gruñe bajito) · deambula (gemidos) · alerta (olfatea, gruñido de duda)
+##   te vio (grito, una vez) · persigue (gruñidos rabiosos seguidos) · ataca (con cada zarpazo)
+##   come (algunos, cuando se paran: masticar y desgarrar) · herido (con cada golpe) · muere (una vez)
+## Cada infectado tiene su propio tono de voz (más grave o más agudo), y el radiactivo es más grave.
+## Detrás de una pared se oye apagado. Sus pasos arrastrados se oyen de cerca, según el suelo.
+
+# Cada cuánto vuelve a sonar según lo que hace: [mínimo, máximo] en segundos
+const CADA := {"quieto": [6.0, 14.0], "deambula": [4.0, 11.0], "alerta": [2.5, 6.0], "persigue": [1.4, 3.2],
+		"come": [1.5, 3.5]}
+# Qué tan importante es cada sonido (uno no corta a otro más importante)
+const PRIORIDAD := {"quieto": 0, "deambula": 0, "come": 0, "alerta": 1, "persigue": 2, "ataca": 3, "herido": 4,
+		"te_vio": 5, "muere": 6}
+const LEJOS := 45.0  # más lejos no se molesta en sonar
+
+var infectado: Node3D
+var tono := 1.0
+var comilon := false  # algunos, cuando se paran, se ponen a comer
+var _voz: AudioStreamPlayer3D
+var _prioridad_actual := -1
+var _espera := 0.0
+var _estado_antes := ""
+var _salud_antes := 100.0
+var _golpe_antes := 0.0
+var _muerto := false
+var _ultimo_grito := -100.0
+var _paso_contado := 0
+var _espera_pared := 0.0
+var _base_db := 0.0
+var _t := 0.0
+
+
+func _ready() -> void:
+	infectado = get_parent()
+	var semilla: int = infectado.get("semilla_aspecto") if infectado.get("semilla_aspecto") else infectado.get_instance_id()
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = hash(semilla)
+	tono = rnd.randf_range(0.82, 1.15)
+	if infectado.get("radiactivo"):
+		tono *= 0.8
+	comilon = rnd.randf() < 0.3
+	position = Vector3(0, 1.55, 0)
+	_voz = SonidoVivo.crear_emisor(self, &"Zombis", 25.0)
+	_voz.finished.connect(func(): _prioridad_actual = -1)
+	_espera = rnd.randf_range(1.0, 8.0)  # que no arranquen todos a la vez
+	_salud_antes = infectado.get("salud")
+
+
+func _process(delta: float) -> void:
+	var sv := SonidoVivo
+	if sv.raiz == null or get_tree().paused:
+		return
+	_t += delta
+	var activo := sv.on("voces_zombi")
+	var lejos: bool = global_position.distance_to(sv.cabeza()) > LEJOS
+	# Muere: una vez, y nada más
+	if infectado.get("muriendo"):
+		if not _muerto:
+			_muerto = true
+			if activo and not lejos:
+				_sonar("muere", 3.0)
+		return
+	var estado: String = infectado.get("estado")
+	var salud: float = infectado.get("salud")
+	var golpe: float = infectado.get("espera_golpe")
+	if activo and not lejos:
+		if estado in ["perseguir", "atacar"] and not _estado_antes in ["perseguir", "atacar", "romper", ""] and _t - _ultimo_grito > 8.0:
+			_ultimo_grito = _t
+			_sonar("te_vio", 5.0, 40.0)
+		elif salud < _salud_antes - 0.5:
+			_sonar("herido", 2.0)
+		elif golpe > _golpe_antes + 0.5 and estado in ["atacar", "romper"]:
+			_sonar("ataca", 2.0)
+	_salud_antes = salud
+	_golpe_antes = golpe
+	_estado_antes = estado
+	# Lo de siempre, cada tanto según lo que hace
+	_espera -= delta
+	if _espera <= 0.0:
+		var que := _que_dice(estado)
+		var rango: Array = CADA.get(que, [5.0, 10.0])
+		_espera = randf_range(rango[0], rango[1])
+		if activo and not lejos:
+			_sonar(que, 0.0 if que != "persigue" else 2.0)
+	# Detrás de una pared, apagado (se revisa mientras suena, porque se mueve)
+	if _voz.playing:
+		_espera_pared -= delta
+		if _espera_pared <= 0.0:
+			_espera_pared = 0.3
+			sv.tapar_si_pared(_voz, _base_db)
+	_pasos(activo and not lejos)
+
+
+func _que_dice(estado: String) -> String:
+	match estado:
+		"perseguir", "atacar", "romper", "horda":
+			return "persigue"
+		"investigar":
+			return "alerta"
+	if infectado.get("pausa") > 0.0:
+		return "come" if comilon else "quieto"
+	return "deambula"
+
+
+func _sonar(que: String, volumen_db: float, alcance := 25.0) -> void:
+	var p: int = PRIORIDAD.get(que, 0)
+	if _voz.playing and p < _prioridad_actual:
+		return
+	var s := SonidoVivo.uno("zombi/" + que)
+	if s == null:
+		return
+	_prioridad_actual = p
+	_base_db = volumen_db + randf_range(-2.0, 1.0) - (4.0 if que in ["quieto", "come"] else 0.0)
+	_voz.stream = s
+	_voz.unit_size = alcance / 8.0
+	_voz.max_distance = alcance * 1.5
+	_voz.pitch_scale = tono * randf_range(0.95, 1.05)
+	SonidoVivo.tapar_si_pared(_voz, _base_db)
+	_espera_pared = 0.3
+	_voz.play()
+
+
+## Pasos arrastrados, solo de cerca (12 m): se oyen venir antes de verlos.
+func _pasos(activo: bool) -> void:
+	var cuenta := floori(float(infectado.get("fase_paso")) / PI)
+	if cuenta == _paso_contado:
+		return
+	_paso_contado = cuenta
+	if not activo or not SonidoVivo.on("pasos_suelo"):
+		return
+	if infectado.global_position.distance_to(SonidoVivo.cabeza()) > 12.0:
+		return
+	var rapido: bool = infectado.get("estado") in ["perseguir", "atacar", "horda"]
+	SonidoVivo.paso(infectado.global_position, 0.35 if rapido else 0.2, 0.85, &"Zombis")

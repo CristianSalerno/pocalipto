@@ -13,9 +13,13 @@ extends CharacterBody3D
 
 signal golpe_acertado  # un puñetazo o un palazo ha dado a alguien (la cámara se sacude)
 
-const VELOCIDAD_ANDAR := 4.4  # metros por segundo
+const VELOCIDAD_ANDAR := 4.4  # metros por segundo (las de antes: con "pasos" apagado en F9)
 const VELOCIDAD_CORRER := 7.2
 const VELOCIDAD_AGACHADO := 2.2
+## Velocidades con "pasos" encendido (F9): más lentas, y los pies pisan sin patinar (scripts/3d/zancada.gd)
+const VELOCIDAD_ANDAR_NUEVA := 2.5
+const VELOCIDAD_CORRER_NUEVA := 5.0
+const VELOCIDAD_AGACHADO_NUEVA := 1.0
 const ACELERACION := 34.0
 const FRENADO := 46.0
 const ENERGIA_POR_SEGUNDO := 22.0
@@ -49,6 +53,11 @@ var primera_persona := false
 var tiempo_disparo := 0.0  # > 0 mientras apunta y dispara (arma de pruebas)
 var pistola: Node3D = null  # el arma en la mano derecha
 var suelo_y := 0.0  # altura del suelo que pisas: 0 arriba; negativo en el búnker
+
+
+## Altura a la que van los pies: en el búnker, su suelo; arriba, el relieve del campo.
+func _altura_suelo() -> float:
+	return suelo_y if suelo_y < -1.0 else suelo_y + MundoVivo.altura(global_position)
 var lleva_pistola := false  # la pone el mundo (tecla 1): si no, la pistola no se ve
 var lleva_pala := false  # la pone el mundo (tecla 2): la pala en la mano (golpea más fuerte y cava)
 var pala: Node3D = null
@@ -98,6 +107,7 @@ var hombro_izq: Node3D
 var hombro_der: Node3D
 var codo_izq: Node3D
 var codo_der: Node3D
+var _mano_der: Node3D  # punto donde agarra la mano derecha (sirve también, en espejo, para la izquierda)
 const EfectosFisica = preload("res://scripts/3d/efectos_fisica.gd")
 const Agua = preload("res://scripts/3d/agua.gd")
 const SuavizadoVisual = preload("res://scripts/3d/suavizado_visual.gd")
@@ -105,6 +115,8 @@ var _duracion_rodar := DURACION_RODAR  # (más largas al tirarte de un vehículo
 var _vel_rodar := VELOCIDAD_RODAR
 var _vueltas_rodar := 1.0
 const GUIDO_CARICATURA = preload("res://scripts/3d/guido_caricatura.gd")
+const Zancada = preload("res://scripts/3d/zancada.gd")
+var zancada := Zancada.new()  # piernas que pisan sin patinar (interruptor "pasos" en F9)
 const EstiloLuces = preload("res://scripts/3d/estilo_luces.gd")
 const CAPA_PERSONAJE := 2  # capa de dibujo del muñeco (para que su linterna no le haga sombra)
 var linterna: OmniLight3D
@@ -183,11 +195,11 @@ func _physics_process(delta: float) -> void:
 	var quiere_correr := Input.is_action_pressed("correr") and direccion != Vector3.ZERO and not agachado
 	var corre := quiere_correr and not agotado and _energia() > 0.0 and en_agua < Agua.PROFUNDIDAD_SIN_CORRER
 
-	var vel := VELOCIDAD_ANDAR
+	var vel := vel_andar()
 	if agachado:
-		vel = VELOCIDAD_AGACHADO
+		vel = vel_agachado()
 	elif corre:
-		vel = VELOCIDAD_CORRER
+		vel = vel_correr()
 	if en_agua > 0.0:  # el agua frena: con agua al pecho vas a menos de la mitad
 		vel *= lerpf(0.85, 0.4, clampf(en_agua / Agua.PROFUNDIDAD_MAX, 0.0, 1.0))
 
@@ -200,13 +212,13 @@ func _physics_process(delta: float) -> void:
 	velocity = Vector3(plano.x, 0, plano.z)
 	var previa := velocity
 	move_and_slide()
-	global_position.y = suelo_y  # siempre pegado al suelo (bajo tierra, al del búnker)
+	global_position.y = _altura_suelo()  # siempre pegado al suelo (bajo tierra, al del búnker)
 	if Fisica.on("objetos"):
 		_empujar_objetos(objetivo)
 	_inclinar_cuerpo(plano, delta)
 
 	if supervivencia:
-		if corre and plano.length() > VELOCIDAD_ANDAR:
+		if corre and plano.length() > vel_andar():
 			supervivencia.gastar_energia(ENERGIA_POR_SEGUNDO * delta)
 			if _energia() <= 0.0:
 				agotado = true
@@ -291,7 +303,7 @@ func _seguir_rodando(delta: float) -> void:
 	var avance := 1.0 - tiempo_rodando / _duracion_rodar
 	velocity = direccion_rodar * _vel_rodar * (1.0 - avance * 0.6)
 	move_and_slide()
-	global_position.y = suelo_y
+	global_position.y = _altura_suelo()
 	# Voltereta: el muñeco se hace una bola y da una vuelta hacia delante
 	_postura_rodar(delta)
 	cadera.rotation.x = -TAU * avance * _vueltas_rodar
@@ -303,7 +315,7 @@ func _seguir_rodando(delta: float) -> void:
 		_vueltas_rodar = 1.0
 		espera_rodar = ESPERA_RODAR
 		cadera.rotation.x = 0.0
-		velocity = direccion_rodar * VELOCIDAD_ANDAR
+		velocity = direccion_rodar * vel_andar()
 		modo = "andar"
 
 
@@ -418,6 +430,19 @@ func morir() -> void:
 	t.parallel().tween_property(modelo, "position:y", 0.25, 0.8)
 
 
+## Velocidad de andar, correr y agachado (las nuevas, más lentas, o las de antes según "pasos" en F9).
+func vel_andar() -> float:
+	return VELOCIDAD_ANDAR_NUEVA if Fisica.on("pasos") else VELOCIDAD_ANDAR
+
+
+func vel_correr() -> float:
+	return VELOCIDAD_CORRER_NUEVA if Fisica.on("pasos") else VELOCIDAD_CORRER
+
+
+func vel_agachado() -> float:
+	return VELOCIDAD_AGACHADO_NUEVA if Fisica.on("pasos") else VELOCIDAD_AGACHADO
+
+
 ## Cuánto ruido hace: 0 = nada, 1 = andar, 2 = correr.
 func nivel_ruido() -> float:
 	if vehiculo:
@@ -434,7 +459,11 @@ func _ruido_base() -> float:
 		"correr": return 2.0
 		"rodar": return 1.5
 		"andar": return 1.0
-		"agachado": return 0.2 if Vector3(velocity.x, 0, velocity.z).length() > 0.3 else 0.0
+		"agachado":
+			# Agachado casi no se oye (con "pasos", al ir tan despacio, todavía menos: oyen a medio metro)
+			if Vector3(velocity.x, 0, velocity.z).length() <= 0.3:
+				return 0.0
+			return 0.1 if Fisica.on("pasos") else 0.2
 	return 0.0
 
 
@@ -451,6 +480,9 @@ func _girar(pieza: Node3D, x: float, delta: float, y := 0.0, z := 0.0) -> void:
 
 
 func _animar(delta: float, rapidez: float) -> void:
+	if Fisica.on("pasos"):
+		_animar_pisando(delta, rapidez)
+		return
 	var k := 1.0 - exp(-14.0 * delta)
 	var agachado := modo == "agachado"
 	var corriendo := modo == "correr"
@@ -464,6 +496,7 @@ func _animar(delta: float, rapidez: float) -> void:
 	var c := cos(fase_paso)
 	var paso := 0.55 if not corriendo else 0.75  # cuánto se abren las piernas
 	cadera.position.x = lerpf(cadera.position.x, 0.0, k)  # (la bici la mueve al poner el pie)
+	cadera.position.z = lerpf(cadera.position.z, 0.0, k)  # (en la bici va sentado más atrás, en el sillín)
 
 	if agachado:
 		# En cuclillas: cadera baja, rodillas dobladas, tronco hacia delante
@@ -502,6 +535,53 @@ func _animar(delta: float, rapidez: float) -> void:
 	pecho.scale = Vector3(1.0, 1.0 + sin(tiempo_respiracion * 2.2) * 0.015 * (1.0 - minf(amplitud, 1.0)), 1.0)
 
 
+## Andar, correr y agacharse con las piernas de scripts/3d/zancada.gd: el pie apoyado se queda
+## quieto en el suelo (el ciclo de pasos avanza con los metros recorridos, no con el tiempo).
+## Brazos, tronco y cabeza se mueven a juego con las piernas, como antes.
+func _animar_pisando(delta: float, rapidez: float) -> void:
+	var agachado := modo == "agachado"
+	var corriendo := modo == "correr"
+	# Cuánto ha avanzado hacia donde mira (de lado o hacia atrás también cuenta)
+	var real := get_real_velocity()
+	real.y = 0.0
+	var delante := -modelo.global_basis.z
+	delante.y = 0.0
+	delante = delante.normalized()
+	var hacia_delante := real.dot(delante)
+	var de_lado := absf(real.dot(Vector3(-delante.z, 0, delante.x)))
+	var avance := (hacia_delante if absf(hacia_delante) >= de_lado else real.length()) * delta
+	var rapidez_real := real.length()
+	var forma := modo if modo in ["andar", "correr", "agachado"] else "parado"  # (agachado y quieto: en cuclillas, pies juntos)
+	var normal := vel_agachado() if agachado else (vel_correr() if corriendo else vel_andar())
+	var s := zancada.animar(delta, avance, rapidez_real, rapidez_real / normal, forma, modelo)
+	fase_paso = TAU * zancada.ciclo  # (cámara en primera persona y pasos que suenan)
+	_sonar_pasos()
+	var amplitud := zancada.amplitud * clampf(rapidez / vel_andar(), 0.0, 1.3)
+	cadera.position.x = lerpf(cadera.position.x, 0.0, 1.0 - exp(-14.0 * delta))
+	cadera.position.z = lerpf(cadera.position.z, 0.0, 1.0 - exp(-14.0 * delta))
+	if agachado:
+		var mov := zancada.amplitud
+		_girar(tronco, -0.5, delta, s * 0.1)
+		_girar(hombro_izq, 0.5 - s * 0.3 * mov, delta)
+		_girar(hombro_der, 0.5 + s * 0.3 * mov, delta)
+		_girar(codo_izq, 0.9, delta)
+		_girar(codo_der, 0.9, delta)
+		_girar(cabeza, 0.35, delta)  # mira al frente aunque vaya inclinado
+		return
+	# Brazos: al revés que las piernas; al correr los codos van más doblados
+	var brazo := (0.4 if not corriendo else 0.75) * minf(amplitud, 1.2)
+	_girar(hombro_izq, -s * brazo, delta, 0.0, -0.08)
+	_girar(hombro_der, s * brazo, delta, 0.0, 0.08)
+	var codo := 0.25 + (0.35 if not corriendo else 1.1) * minf(amplitud, 1.0)
+	_girar(codo_izq, codo, delta)
+	_girar(codo_der, codo, delta)
+	# Tronco: se inclina al correr y gira un poco con cada paso
+	_girar(tronco, (-0.05 if not corriendo else -0.22) * minf(amplitud, 1.0), delta, s * 0.12)
+	_girar(cabeza, 0.0, delta, -s * 0.08)
+	tiempo_respiracion += delta
+	pecho.scale = Vector3(1.0, 1.0 + sin(tiempo_respiracion * 2.2) * 0.015 * (1.0 - zancada.amplitud), 1.0)
+
+
 ## Montado en la bici (lo llama el mundo cada fotograma con la bici en la que va).
 ## Con "ciclista" apagado (F9) queda la postura de antes: solo pedalean las piernas.
 func postura_bici(delta: float, bici: Node) -> void:
@@ -514,7 +594,7 @@ func postura_bici(delta: float, bici: Node) -> void:
 	var rel := clampf(rapidez / float(bici.VELOCIDAD_MAX), 0.0, 1.0)
 	var pedalea: bool = Input.is_action_pressed("mover_arriba") and rapidez > 0.2 and not bici.freno_forzado
 	var frena: bool = bici.freno_forzado or (Input.is_action_pressed("mover_abajo") and rapidez > 0.5)
-	var sin_bateria: bool = bici.bateria <= 0.0
+	var sin_bateria: bool = not bici.tiene_motor() if bici.has_method("tiene_motor") else bici.bateria <= 0.0
 	# Esfuerzo: cuánto "empuja" el cuerpo (sin batería pedaleas tú solo y se nota mucho más)
 	var esfuerzo_obj := (0.5 if not sin_bateria else 1.0) if pedalea else 0.0
 	_bici_esfuerzo = lerpf(_bici_esfuerzo, esfuerzo_obj, 1.0 - exp(-5.0 * delta))
@@ -535,16 +615,9 @@ func postura_bici(delta: float, bici: Node) -> void:
 	# Cadera: sube y baja un poco con cada pedalada (dos por vuelta) y se va al lado del pie apoyado
 	cadera.position.y = lerpf(cadera.position.y, 1.02 + absf(c) * 0.025 * e - p * 0.04, k)
 	cadera.position.x = lerpf(cadera.position.x, -p * 0.05, k)
+	cadera.position.z = lerpf(cadera.position.z, SILLIN_ATRAS, k)  # el culo encima del sillín, no del pedalier
 
-	# Piernas: van pegadas a los pedales (sin retraso). Parado, la izquierda baja al suelo.
-	var muslo_i := 1.05 + s * 0.42
-	var rodilla_i := -1.25 - c * 0.45
-	muslo_i = lerpf(muslo_i, 0.35, p)
-	rodilla_i = lerpf(rodilla_i, -0.15, p)
-	_girar(muslo_izq, muslo_i, delta * 3.0, 0.0, -0.18 * p)
-	_girar(rodilla_izq, rodilla_i, delta * 3.0)
-	_girar(muslo_der, 1.05 - s * 0.42, delta * 3.0)
-	_girar(rodilla_der, -1.25 + c * 0.45, delta * 3.0)
+	# (Piernas y brazos: al final, pegados a pedales y manillar)
 
 	# Tronco:
 	#  - echado hacia el manillar; más cuanto más rápido y cuanto más esfuerzo; atrás al frenar
@@ -566,15 +639,80 @@ func postura_bici(delta: float, bici: Node) -> void:
 	# Brazos siguiendo el manillar: al doblar a la izquierda, el puño izquierdo viene hacia el
 	# cuerpo (codo más doblado) y el derecho se va hacia delante (brazo más estirado).
 	# Al pedalear fuerte tiran del manillar a tirones; al frenar se estiran (sujetan el cuerpo).
-	var tiron := s * 0.06 * e
-	var hombro_base := 1.15 + rel * 0.08 + (0.08 if frena else 0.0)
-	var codo_base := 0.35 - (0.2 if frena else 0.0) + e * 0.12
-	_girar(hombro_izq, hombro_base - man * 0.22 + tiron, delta, 0.0, -0.18)
-	_girar(hombro_der, hombro_base + man * 0.22 - tiron, delta, 0.0, 0.18)
-	_girar(codo_izq, maxf(0.05, codo_base + man * 0.4), delta)
-	_girar(codo_der, maxf(0.05, codo_base - man * 0.4), delta)
+	# Las manos van agarradas a los puños del manillar de verdad (se calcula el ángulo de hombro y codo
+	# para llegar justo ahí): siguen al manillar al girar. Codos abiertos hacia fuera: pose de gordito
+	# incómodo, no de ciclista. Las piernas, igual: cada pie pegado a su pedal.
+	var manillar: Node3D = bici.manillar
+	var tiron := Vector3(0, 0, -s * 0.02 * e)  # tirones al pedalear fuerte
+	var kb := 1.0 - exp(-25.0 * delta)
+	var puno: Vector3 = bici.get("puno_manillar") if bici.get("puno_manillar") != null else PUNO_MANILLAR
+	_ik_miembro(hombro_izq, codo_izq, _mano_local(-1.0), manillar.global_transform * (puno * Vector3(-1, 1, 1) + tiron), Vector3(-1.0, -0.35, 0.45), 1.0, kb)
+	_ik_miembro(hombro_der, codo_der, _mano_local(1.0), manillar.global_transform * (puno + tiron), Vector3(1.0, -0.35, 0.45), 1.0, kb)
+	var bielas: Node3D = bici.bielas
+	var pie := Vector3(0, -rodilla_izq.position.length() * PIERNA_BAJA, -0.04)
+	var pedal: Vector3 = bici.get("pedal_biela") if bici.get("pedal_biela") != null else Vector3(0.16, -0.17, 0)
+	var pedal_i: Vector3 = (bielas.get_child(0) as Node3D).global_transform * (pedal * Vector3(-1, 1, 1)) + Vector3.UP * 0.03
+	var pedal_d: Vector3 = (bielas.get_child(1) as Node3D).global_transform * pedal + Vector3.UP * 0.03
+	# Parado: el pie izquierdo baja al suelo, al lado de la bici
+	var suelo_i: Vector3 = bici.global_transform * Vector3(-0.32, 0.03, 0.02)
+	var kp := 1.0 - exp(-40.0 * delta)
+	_ik_miembro(muslo_izq, rodilla_izq, pie, pedal_i.lerp(suelo_i, p), Vector3(-0.3, 0.25, -1.0), -1.0, kp)
+	_ik_miembro(muslo_der, rodilla_der, Vector3(-pie.x, pie.y, pie.z), pedal_d, Vector3(0.3, 0.25, -1.0), -1.0, kp)
 	# Respira más fuerte cuando se esfuerza
 	pecho.scale = Vector3(1.0, 1.0 + sin(t * (2.2 + e * 2.5)) * (0.012 + e * 0.02), 1.0)
+
+
+## Dónde están los puños del manillar (coordenadas del manillar de bici_3d.gd, lado derecho).
+## Es el de la bici de antes; cada bici dice el suyo en "puno_manillar" (la nueva tiene otro manillar).
+const PUNO_MANILLAR := Vector3(0.3, 0.14, 0.06)
+## Cuánto más atrás que el pedalier se sienta (el sillín está a 0.22 m detrás).
+const SILLIN_ATRAS := 0.14
+## Largo de la pantorrilla (rodilla → planta del pie) respecto al muslo.
+const PIERNA_BAJA := 0.85
+
+
+## Punto de la mano en las coordenadas del codo (lado: 1 derecha, -1 izquierda, en espejo).
+func _mano_local(lado: float) -> Vector3:
+	var m := _mano_der.position if _mano_der else Vector3(0, -0.245, -0.01)
+	return Vector3(m.x * lado, m.y, m.z)
+
+
+## Brazo o pierna de dos piezas que tiene que llegar a un punto (cinemática inversa):
+## raiz = hombro o muslo, medio = codo o rodilla, punta = la mano o el pie en coordenadas de "medio".
+## polo: hacia dónde apunta el codo/rodilla (coordenadas del padre de la raíz).
+## signo: 1 si la articulación del medio se dobla hacia delante (codo), -1 hacia atrás (rodilla).
+func _ik_miembro(raiz: Node3D, medio: Node3D, punta: Vector3, objetivo: Vector3, polo: Vector3, signo: float, k: float) -> void:
+	var padre := raiz.get_parent() as Node3D
+	var obj := padre.global_transform.affine_inverse() * objetivo
+	var u := medio.position * raiz.scale
+	var f := punta * medio.scale
+	var v := obj - raiz.position
+	var d := v.length()
+	# Cuánto doblar el medio para que la distancia raíz → punta sea justo d (búsqueda por mitades)
+	var lo := 0.05
+	var hi := 2.6
+	var largo := func(a: float) -> float: return (u + Basis(Vector3.RIGHT, signo * a) * f).length()
+	var ang := lo
+	if d <= largo.call(hi):
+		ang = hi
+	elif d < largo.call(lo):
+		for i in 18:
+			ang = (lo + hi) * 0.5
+			if largo.call(ang) > d:
+				lo = ang
+			else:
+				hi = ang
+	var w: Vector3 = u + Basis(Vector3.RIGHT, signo * ang) * f
+	# Giro de la raíz: lleva "w" hacia el objetivo y el codo/rodilla hacia el polo
+	var a1 := w.normalized()
+	var b1 := (u - a1 * u.dot(a1)).normalized()
+	var a2 := v.normalized()
+	var b2 := (polo - a2 * polo.dot(a2)).normalized()
+	var origen := Basis(a1, b1, a1.cross(b1))
+	var destino := Basis(a2, b2, a2.cross(b2))
+	var q := (destino * origen.transposed()).get_rotation_quaternion()
+	raiz.quaternion = raiz.quaternion.slerp(q, k)
+	medio.rotation = Vector3(lerp_angle(medio.rotation.x, signo * ang, k), lerp_angle(medio.rotation.y, 0.0, k), lerp_angle(medio.rotation.z, 0.0, k))
 
 
 ## La postura de antes (interruptor "ciclista" apagado).
@@ -745,6 +883,8 @@ func _construir_muneco() -> void:
 	hombro_der = rig.hombro_der
 	codo_izq = rig.codo_izq
 	codo_der = rig.codo_der
+	_mano_der = rig.mano_der
+	zancada.medir(rig)
 	_poner_pistola(rig.mano_der)
 	_poner_pala(rig.mano_der)
 
@@ -893,4 +1033,7 @@ func _sonar_pasos() -> void:
 	match modo:
 		"correr": volumen = 0.55
 		"agachado": volumen = 0.1
+	if SonidoVivo.on("pasos_suelo") and SonidoVivo.raiz != null:  # sonido vivo: según el suelo que pisa
+		SonidoVivo.paso(global_position, volumen, 1.0 if modo != "correr" else 1.08)
+		return
 	ef.sonar("paso_%d" % (randi() % 4 + 1), global_position, volumen, 1.0 if modo != "correr" else 1.08)

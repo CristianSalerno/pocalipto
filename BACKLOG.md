@@ -127,6 +127,8 @@ Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobreviv
 - [x] P3-73 Iluminación de noche al estilo Silent Hill: noche oscura que termina en negro, bruma a parches que reacciona a las luces, linterna con sombras duras, halo de Guido sutil (pedido por Pablo, rama `experimento/iluminacion-noche`)
 - [x] P3-75 Guido nuevo de alta calidad (rama experimento/guido-hd): modelo hecho en Blender por código en 3 rondas de fidelidad con la hoja de personaje (panza, cara, pelo rizado, bigote, manos cuidadas, remera con estampa, short cargo, mochila con colchoneta y pins, zapatillas de trekking, suciedad); se anima con las mismas articulaciones de siempre y respeta "Crear personaje". Interruptor en F2 (pedido por Pablo)
 - [x] P3-76 Complexión del Guido nuevo con formas de verdad: "delgado" (menos panza, cara, brazos y piernas más finos) y "fuerte" (brazos y pecho grandes, menos panza), en vez de solo ensanchar (pedido por Pablo)
+- [x] P3-77 Caminos de tierra que se funden con el pasto: borde irregular con ruido, manchas de pasto y tierra derramada, rodadas con pasto en el medio en el sendero de la bici, ancho que cambia y trazado que serpentea; curvas y cruces continuos (sin rectángulos que se pisan). Interruptor en F2 (pedido por Pablo)
+- [x] P3-78 Pasos que pisan de verdad (sin patinar ni flotar) y andar, correr y agacharse más lentos; también supervivientes, el otro jugador e infectados. Interruptor "pasos" en F9 (pedido por Pablo)
 - [x] P3-74 Luces de terror (rama experimento/luces-terror): luces encendidas que se apagan un instante, alguna muy rota con chispazos, colores más cálidos, lámparas en los porches y cuartos que ya empiezan con la luz encendida, haces en la bruma, la luna reflejada en charcos y luces que fallan con infectados cerca. Interruptores en F2 (pedido por Pablo)
 - [x] P3-68 Ciclista vivo: en la bici, los brazos siguen el manillar, el tronco se balancea al pedalear y se mete en las curvas, la cabeza mira hacia donde doblas, se echa atrás al frenar y pone un pie al suelo al pararse. Interruptor "Rider body" en F9 (pedido por Pablo)
 - [x] P3-69 Andar de los infectados: se apartan unos de otros (no se amontonan y al rodearte se reparten alrededor), cortan las esquinas en curva, giran poco a poco, se tambalean y cada uno lleva su ritmo. Interruptores en F9 (pedido por Pablo)
@@ -160,3 +162,27 @@ Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobreviv
 - [ ] P6-03 Demo jugable para Steam Next Fest
 - [x] P6-04 Rendimiento: resolución de verdad (FHD de fábrica, aunque el monitor sea 5K o Retina), contador de fps (F3) y mejoras para pasar de 60 fps (pedido por Pablo, 19/12)
 - [x] P6-05 Selector de resolución: lista desplegable en Options que enseña el tamaño real del 3D (pedido por Pablo, 19/12)
+
+## Fase 7 · Rendimiento: 80 fps siempre y cero congelamientos (pedido por Pablo, 19/12)
+El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RENDIMIENTO.md`. Se hace en la rama `experimento/rendimiento-80`.
+- [x] R-00 Medir bien antes de tocar: todos los casos, 3 pasadas, pantalla completa real, modo "primera vez" y contador de tirones en F3
+- [x] R-01 Cola de trabajo con presupuesto: todo lo que se crea o se borra en la partida se reparte en varios fotogramas
+- [x] R-02 Precalentar sombreadores en la pantalla de carga (los congelamientos de "la primera vez que aparece algo")
+- [x] R-03 Campo que se crea sin que se note: parcelas en hilos aparte, reutilizadas y pedidas con antelación
+- [x] R-04 Personajes baratos: formas y materiales compartidos, de 69 piezas a ~11, versión simple de lejos y reserva de infectados
+- [x] R-05 Barrio fundido: paredes, suelos y muebles fijos en pocas mallas grandes por zona
+- [x] R-06 Luces y efectos con presupuesto: tope de sombras a la vez y niveles Baja / Media / Alta
+- [x] R-07 Menos trabajo por fotograma: listas guardadas, comprobaciones 5-10 veces por segundo, infectados lejanos "dormidos"
+- [!] R-08 Pantalla completa de verdad (5K y portátil) e interpolación de físicas
+- [x] R-09 Que no se vuelva a estropear: prueba automática que falla si baja de la meta, y tabla final antes/después
+## Mundo vivo (rama `experimento/mundo-vivo`; el detalle de cada lote está en `MUNDO_VIVO.md`)
+- [x] MV-01 Terreno: relieve, suelo mezclado, carreteras y viento
+- [x] MV-02 Pasto y plantas bajas
+- [x] MV-03 Árboles y arbustos
+- [x] MV-04 Piedras
+- [x] MV-05 Agua y orillas: orillas hechas; falta unir `experimento/agua` (espuma, profundidad, arroyos)
+- [x] MV-06 Ambientación postapocalíptica
+- [x] MV-07 Luz, aire e imagen
+- [x] MV-08 Sonido estéreo y fauna
+- [x] MV-09 Zombis, suspenso y cuerpo de Guido
+- [x] MV-10 Director de tensión y cierre (sonido, unión de ramas y optimización final hechos; ver `_capturas_mundo/cierre.md`. Faltan animales visibles)

@@ -24,6 +24,9 @@ extends Node
 ##   - "agua":     (rama experimento/agua) el agua tiene profundidad: puedes meterte hasta el pecho,
 ##                  los infectados no entran, y sales mojado (ver scripts/3d/agua.gd). Apagado:
 ##                  el agua es un muro, como antes.
+##   - "pasos":    andar, correr y agacharse más lentos, y los pies pisan de verdad: el pie apoyado se
+##                  queda quieto en el suelo (ver scripts/3d/zancada.gd). Apagado: velocidades y piernas
+##                  de antes (flotaba un poco). También vale para supervivientes, el otro jugador e infectados.
 ##   - "sigilo_*": sigilo y escondites (ver scripts/3d/sigilo.gd): medidor de sospecha, cobertura con
 ##                  tres rayos, luz y oscuridad, arbustos y quedarse quieto, aviso en cadena y el ojo.
 
@@ -43,20 +46,22 @@ const NOMBRES := {
 	"agua": "Water: wade in, depth, getting wet (zombies stay out)",
 	"zombis_grupo": "Infected keep apart (no piling up)",
 	"zombis_andar": "Infected walk: curves, sway and own pace",
+	"pasos": "Footsteps: slower walk/run/crouch, feet don't slide",
 	"sigilo_sospecha": "Stealth: infected notice you little by little (? then !)",
 	"sigilo_cobertura": "Stealth: cover (trunks, cars, low walls hide part of you)",
 	"sigilo_luz": "Stealth: light and dark (flashlight, lamps, night)",
 	"sigilo_escondites": "Stealth: bushes and standing still hide you",
 	"sigilo_cadena": "Stealth: growl warns others, max 5 chasing, search",
 	"sigilo_ojo": "Stealth: eye on screen (how visible you are)",
+	"camara_fantasma": "Camera: hidden things stay 10% visible (ghost)",
 }
 
 var activas := {
 	"auto": true, "bici": true, "jugador": true, "objetos": true,
 	"camara": true, "sonido": true, "efectos": true, "suavizado": true, "subir_bajar": true,
-	"ciclista": true, "agua": true, "zombis_grupo": true, "zombis_andar": true,
+	"ciclista": true, "agua": true, "zombis_grupo": true, "zombis_andar": true, "pasos": true,
 	"sigilo_sospecha": true, "sigilo_cobertura": true, "sigilo_luz": true, "sigilo_escondites": true,
-	"sigilo_cadena": true, "sigilo_ojo": true,
+	"sigilo_cadena": true, "sigilo_ojo": true, "camara_fantasma": true,
 }
 
 

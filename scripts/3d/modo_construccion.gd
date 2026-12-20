@@ -225,7 +225,9 @@ func _actualizar() -> void:
 	problema = "" if pieza_debajo or mueble_debajo or coche_debajo else _motivo_no_se_puede()
 
 	var centro := Vector3(casilla.x + 0.5, y, casilla.y + 0.5)
-	cuadricula.global_position = Vector3(centro.x, y + 0.03, centro.z)
+	if not abajo:
+		centro.y += MundoVivo.altura(centro)  # en una loma, la pieza fantasma va sobre el suelo
+	cuadricula.global_position = Vector3(centro.x, centro.y + 0.03, centro.z)
 	mat_cuadricula.set_shader_parameter("centro", Vector2(centro.x, centro.z))
 	mat_cuadricula.set_shader_parameter("casilla", Vector2(casilla))
 	mat_cuadricula.set_shader_parameter("color_linea", Color(1, 1, 1, 1) if problema == "" else Color(1, 0.6, 0.5, 1))
@@ -599,6 +601,8 @@ func colocar() -> void:
 		# Lleva un rato: se hace como talar (barra de progreso, ruido, si te mueves paras)
 		var marca: Node3D = mundo.bunker.marca
 		marca.global_position = Vector3(donde.x + 0.5, nivel, donde.y + 0.5)
+		if nivel > -1.0:
+			marca.global_position.y += MundoVivo.altura(marca.global_position)
 		var titulo := "DIGGING" if pieza == "cavar" else "BUILDING: " + String(datos["nombre"]).to_upper()
 		mundo.empezar_tarea(marca, titulo, float(datos["segundos"]), hacer)
 	else:

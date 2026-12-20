@@ -4,6 +4,240 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 2026-12-20 — P3-78 Pasos que pisan de verdad y velocidades más lentas
+
+Pablo: "las animaciones no coinciden con lo que se desplaza corriendo o caminando, es como que flotara". Pidió además caminar y correr más lento, y un andar agachado en sigilo mucho más lento.
+
+**Por qué flotaba**: las piernas se movían con un vaivén fijo (2,2 vueltas por metro) que no tenía nada que ver con el largo de la pierna: el cuerpo avanzaba más que los pies (patinaban hacia atrás ~1 m por paso), y como la cadera no bajaba al abrir las piernas, el pie "apoyado" quedaba en el aire (4 cm andando, 11 cm corriendo).
+
+**Qué cambió**
+- Nuevo `scripts/3d/zancada.gd`: mide la pierna del muñeco (muslo y pantorrilla; vale para el Guido nuevo, el de caricatura, cualquier altura y complexión) y calcula dónde va cada pie: apoyado, se mueve hacia atrás exactamente lo que avanza el cuerpo (visto desde fuera, quieto); en el aire, vuelve adelante levantándose. El ciclo avanza con los **metros recorridos**, no con el tiempo. Con la posición del pie saca los ángulos de muslo y rodilla (cinemática inversa) y baja la cadera lo justo para llegar al suelo (el vaivén del cuerpo sale solo). Corrige la inclinación del cuerpo al arrancar/frenar y la complexión fuerte/delgado del muñeco viejo.
+- **Velocidades nuevas** (`jugador_3d.gd`): andar **2,5 m/s** (antes 4,4), correr **5,0 m/s** (antes 7,2), agachado **1,0 m/s** (antes 2,2). Ritmo: unos 3,4 pasos por segundo andando, 3,9 corriendo, 2 agachado.
+- **Agachado (Ctrl o C)**: piernas en cuclillas que pisan, tronco inclinado y la cabeza mirando al frente; hace la mitad de ruido que antes moviéndose (nivel 0,1: te oyen a medio metro). En el sigilo ya contaba (se te ve un 45 % menos, y quieto o en un arbusto mucho menos); eso no cambió.
+- Lo mismo para **supervivientes**, el **otro jugador online** y los **infectados** (pasos cortos de zombi). Los infectados en línea recta casi no patinan (~5 cm por metro; antes 60–100); lo poco que queda es al girar y tambalearse.
+- Interruptor **"pasos"** en el menú de desarrollo (F9) y con la U: apagado = velocidades y piernas de antes, para comparar. La bici, rodar, saltar vallas y demás posturas no se tocaron.
+- Prueba: `tools/pruebas_pasos/capturar.gd` mide cuánto patina el pie apoyado y saca fotos de costado. Comparación antes/después: `_capturas_pasos/antes_despues.mp4` (video lado a lado, andar, correr y agachado) y `_capturas_pasos/secuencia.jpg` (filas: antes y después de cada forma).
+
+**Resultados medidos (Guido nuevo)**: andar 0,5 cm por paso (antes ~120) y pie a 0 cm del suelo (antes 4); correr 3 cm (antes ~180) y 1 cm (antes 11); agachado 0 cm (antes ~140).
+
+**Cómo probarlo**
+- Andar con WASD, correr con Shift, agacharse con Ctrl o C. F9 → "Footsteps: slower walk/run/crouch, feet don't slide" para comparar con lo viejo.
+- Números: `godot --headless --path . --fixed-fps 60 -s res://tools/pruebas_pasos/capturar.gd -- /tmp/pasos andar nuevo hd 1.0 sinfotos` (cambiar `andar` por `correr` o `agachado`, `nuevo` por `viejo`).
+
+**Dudas para Conie**
+- Ahora los infectados que persiguen (3,3 m/s) son **más rápidos que tú andando** (2,5): para escapar hay que correr (gasta energía). Antes se escapaba andando. ¿Lo dejamos así (más tensión) o bajamos a los infectados?
+- Los supervivientes aliados siguen con sus velocidades (3,8 andando, 6,6 corriendo); pisan bien igual, pero si se quiere que vayan a tu paso hay que bajarlos.
+- ¿El ritmo de pasos andando (3,4 por segundo) se ve muy apurado? Se puede alargar el paso (`FORMAS` en `zancada.gd`) a cambio de que el cuerpo suba y baje más.
+
+---
+
+## 20/12/2026 — Fase 7 Rendimiento: R-00 a R-07 y R-09 hechas (rama `experimento/rendimiento-80`)
+- **Qué cambió:** cola de trabajo `Reparto` (lo que aparece en mitad de la partida se reparte en varios fotogramas), sombreadores precalentados en la pantalla de carga, campo calculado en hilos, infectados de 13 piezas (antes ~70), barrio fundido en mallas grandes, tope de 8 luces con sombra, niebla y SSAO más baratos, infectados lejanos "dormidos". Cada mejora tiene su interruptor en F2 → Rendimiento.
+- **Resultado medido** (barrio, campo y horda, de noche): ya no hay tirones de más de 25 ms (el fotograma más lento pasó de 22–40 ms a 17–24 ms). Los fps medios no cambian (115–120; horda 95). El peor 1 % pasa la meta de 80 en barrio (81) y campo (85); **la horda no** (76): ahí frena la tarjeta gráfica.
+- **Cómo probarlo:** F3 muestra fps y tirones; F2 → Rendimiento para prender y apagar cada mejora. `tools/rendimiento/comprobar.sh` falla si algún caso baja de la meta (regla 8 de `CLAUDE.md`).
+- **Sin hacer / dudas para Conie y Pablo:**
+  - R-08 queda `[!]`: la pantalla completa real y el monitor 5K no se midieron para no robar la pantalla. Hace falta que alguien lo mida con la máquina libre.
+  - La tabla final de los 17 casos no se completó (otras sesiones abrían Godot mientras se medía). Estado y detalle en `PLAN_RENDIMIENTO.md`, sección 6.
+  - Faltan: niveles Baja / Media / Alta en Opciones, versión simple de los infectados de lejos y reserva de infectados, reutilizar parcelas.
+  - La "primera vez que aparece algo" no se puede reproducir en este Mac (macOS guarda su propia caché), así que el precalentado queda sin prueba; conviene probarlo en Windows.
+## 2026-12-20 — P3-77 Caminos de tierra que se funden con el pasto (rama `claude/caminos-tierra-5504b6`)
+
+Pablo mandó una captura del sendero de la bici: losas de tierra con los bordes rectos y, en las curvas, rectángulos que se pisaban en dientes de sierra. Pidió bordes que se mezclen con el pasto, cruces limpios y caminos que no sean 100 % rectos.
+
+**Cómo son de verdad (y cómo lo hacen los juegos)**
+- Un camino rural de tierra casi nunca tiene borde: el pasto se va comiendo la tierra a manchas, la tierra se derrama hacia fuera y hay una franja de pasto pisado. Si pasan vehículos, quedan **dos rodadas** más hundidas y oscuras con **pasto en el medio**. El ancho cambia y el trazado se tuerce un poco.
+- Los juegos no lo hacen con losas: pintan el camino encima del suelo con una **máscara** (o "mapa de distancias") y mezclan dos texturas con ruido. Eso es lo que hicimos.
+
+**Qué cambió**
+- `scripts/3d/caminos_tierra.gd` (nuevo): calcula la distancia de cada punto a la línea central del camino y la guarda en una textura pequeña. Con eso hace UNA capa por camino. Como es una distancia, las curvas y los cruces salen continuos solos.
+- `shaders/camino_tierra.gdshader` (nuevo): pinta la tierra encima del pasto con borde irregular (ruido grande y pequeño), manchas de pasto que se meten, grumos de tierra derramada, pasto pisado, ancho que cambia y trazado que serpentea. En el sendero de la bici, además, dos rodadas oscuras con pasto en el medio.
+- Sendero de la bici (`mundo_grande.gd`, `poner_camino`): la línea se redondea en las esquinas (curva que pasa por los mismos puntos). También se arregló que al cargar partida se volvía a dibujar el sendero encima del anterior.
+- Caminitos de casillas `,` del barrio (`mundo_3d.gd`): una sola capa para todos, que llega hasta la acera y la puerta (se mete por debajo de ellas).
+- **Física, bici, coches: no cambia nada.** Es solo dibujo, sin choques. Los árboles se siguen apartando del camino como antes.
+- **Rendimiento:** calcular el sendero tarda unos 27 ms una sola vez (al empezar la intro o al cargar), y el barrio 1 ms (`tools/caminos/medir_tiempo.gd`). Al dibujar es una capa por camino (antes eran 6 losas en el sendero y una por casilla en el barrio).
+- Interruptor **F2 → "Dirt paths: new style"**: cambia al momento entre el estilo nuevo y las losas de antes. También `POCALIPTO_CAMINOS_VIEJOS=1` al abrir el juego.
+
+**Con el mundo vivo** (suelo con lomas y texturas mezcladas, que entró en main el mismo día):
+- La capa del sendero es una malla que sigue las lomas del suelo (4 cm por encima), y usa la misma textura de tierra que el suelo nuevo.
+- Con el estilo nuevo, el suelo ya no pinta su propia franja de tierra debajo del sendero (`relieve.gd`, `mezcla`). Con el estilo viejo, el sendero vuelve a ser el que pinta el suelo (o las losas, si el suelo nuevo está apagado). Cambiar en F2 rehace el suelo del campo (tarda un momento).
+- De paso: los errores "Invalid Task ID" al crear todo el campo de golpe ya no salen.
+
+**Cómo probarlo**
+- Partida nueva con intro: vas en bici por el sendero; mira las curvas (W pedalear, A/D girar).
+- En el barrio: el caminito de la puerta de casa a la acera, justo donde empiezas.
+- **F2** → "Dirt paths" para comparar con el estilo viejo.
+- Capturas viejo/nuevo (sin tomar foco ni ratón): `tools/caminos/capturar_todas.sh _capturas_caminos` (recto, borde de cerca, curva y caminito del barrio; `SITUACIONES=alto` para verlo desde arriba; añadir `alternar` prueba el interruptor en marcha).
+
+**Dudas para Conie**
+- ¿Las rodadas con pasto en el medio también para los caminitos de casa? Hoy solo las tiene el sendero (un caminito de puerta lo pisa gente, no coches).
+- Si se quiere más o menos "serpenteo" o ancho, son los números `SENDERO` y `VEREDA` al principio de `caminos_tierra.gd`.
+- Pendiente: los caminos de los pueblos y granjas del campo (si se les pone tierra) podrían usar lo mismo con `CaminosTierra.crear`.
+## 2026-12-20 — Mundo vivo unido a main, con el campo calculado en hilos
+
+Pablo pidió que todas las ramas queden en main. Faltaba el **mundo vivo** (`claude/mundo-vivo-imagen-90aa86`: lotes de imagen y sonido, con `experimento/mundo-vivo` y `claude/mundo-vivo-sonido-479f87` dentro), que chocaba con el rendimiento (R-03: el campo se calcula en otro núcleo del procesador).
+
+**Qué cambió**
+- `scripts/3d/mundo_grande.gd`: cada parcela del campo se hace en dos pasos. `_calcular_parcela()` hace **todas** las cuentas del mundo vivo (relieve, suelo mezclado, árboles con modelos, piedras, plantas, ambientación, orillas, carreteras que siguen el relieve) sin tocar nodos, así va en otro hilo. `_armar_parcela()` solo engancha lo calculado, y en 4 trozos repartidos en fotogramas (árboles · piedras y cabañas · ambientación · plantas), porque de golpe eran tirones de 30-130 ms.
+- Los modelos (árboles, piedras, plantas, basura de la orilla, ambientación) se cargan en la pantalla de "LOADING" (`_precargar_modelos`), no la primera vez que aparecen.
+- **Lagos**: se juntaron las dos versiones. Manda el agua nueva de main (en la orilla se entra caminando, los infectados no; en el centro hay 3,5 m y no se pasa), dibujada encima del relieve del mundo vivo (con su lomito de orilla, nenúfares, basura flotando y charcos). `relieve.gd` hace bajar el fondo hasta 3,5 m.
+- Debajo de las fuentes del barrio no se pone suelo del relieve (tapaba el estanque).
+- Los árboles talados siguen sin volver (y queda el tocón). Si talas mientras una parcela se calcula en otro hilo, se vuelve a calcular.
+- `relieve.gd` (candado para los hilos, `calcular_malla`) y `ambiente.gd` (`calcular` / `guardar`) se adaptaron para poder ir en otro hilo.
+- `shaders/planta.gdshader`: los árboles y plantas nuevos también quedan al 10% "fantasma" cuando la cámara los atraviesa (como en main).
+- Arreglo de un error que también estaba en main: al esperar los hilos al empezar, se preguntaba por tareas ya terminadas ("Invalid Task ID").
+- `tools/rendimiento/censo.gd`: mide aparte "calcular" y "enganchar" una parcela.
+
+**Medidas** (recorrido hacia el este a 22 m/s, de día, 35 s, 3 pasadas alternando; otras sesiones usaban la compu a la vez)
+| | fps medio | peor 1 % | peor fotograma | tirones > 25 ms |
+|---|---|---|---|---|
+| main (sin mundo vivo) | 106 | 51-77 | 18-75 ms | 0-3 |
+| unido, antes de repartir el enganche | 85 | 43 | 42-130 ms | 25-27 |
+| unido, final | 85 | 45-47 | 40-78 ms | 9-21 |
+
+Los fotogramas más lentos que quedan no coinciden con crear parcelas: es lo que cuesta dibujar el mundo vivo (≈ +50 % de triángulos: pasto 3D, plantas, modelos).
+
+**Cómo probarlo**
+- Jugar y salir al campo: hierba 3D, árboles con modelos, piedras, plantas, lagos con orilla. F2 tiene los interruptores del mundo vivo (si se apaga uno, el campo se rehace).
+- Meterse en un lago: en la orilla se camina mojado; más adentro ya no se pasa.
+- `godot --headless --path . -s res://tools/rendimiento/humo.gd` (prueba rápida) y `tools/rendimiento/godot_quieto.sh --disable-vsync --path . -s res://tools/rendimiento/medir_recorrido.gd -- este dia salida.json`.
+
+**Dudas para Pablo / Conie**
+- El mundo vivo cuesta unos 20 fps de media (106 → 85 en esta compu). Si hace falta llegar a la meta de 80 fps "siempre", lo que más pesa es el pasto 3D y las plantas: se pueden bajar de densidad o alcance, o dejarlos para "Alta" cuando se haga R-06 (niveles de calidad).
+- Antes de unir, los lagos del mundo vivo tenían 0,6 m de hondo como mucho; ahora tienen los 3,5 m del agua nueva. ¿Bien así?
+- El cielo: los colores de la luz por hora del "cielo de día" de main (`cielo_dia.gd`: amanecer azulado, atardecer naranja, niebla que va y viene) y el cielo dibujado del mundo vivo (`aire.gd`: sol, nubes, estrellas, menos bruma) se suman: el cielo del mundo vivo toma su horizonte del color de la niebla de main. Se probó a las 19:30 y queda bien; si se ve demasiado, F2 tiene "cielo" y "aire" (mundo vivo) y el "cielo nuevo" de main por separado.
+- Está todo lo que la sesión del mundo vivo guardó hasta su "cierre" (entrada de abajo). Su duda "falta unir `experimento/agua`" queda resuelta con esta unión: los lagos usan el agua nueva.
+
+---
+
+## 20/12/2026 — Mundo vivo: cierre (unión con el sonido y optimización final)
+
+**Qué cambió:**
+- la rama de sonido (lotes 8 a 10) está unida a la de imagen
+- las texturas de los modelos bajaron de 56 a 21 MB y van comprimidas para la placa de video
+- las rocas tienen textura de piedra
+- los postes de luz se dibujan hasta 200 m
+
+Hay una comparación final de antes contra ahora y el resumen en `_capturas_mundo/cierre.md`.
+
+**Cómo probarlo:** jugar normal. En F2 se prende y apaga cada mejora; con `POCALIPTO_MUNDO_VIEJO=1` se abre el juego de antes.
+
+**Rendimiento:** el campo abierto queda entre un 16 y un 20 % más lento (sobre todo por el pasto 3D); el barrio, igual. La medición no fue limpia porque otras sesiones usaban la máquina.
+
+**Dudas para Conie:**
+- ¿Bajamos el alcance del pasto para recuperar fps en el campo?
+- Falta unir `experimento/agua`.
+
+---
+
+## 2026-12-20 — Luz del día: amanecer azulado, atardecer naranja y niebla de día clara que va y viene
+
+Pablo mandó una captura a las 08:13 con niebla: todo marrón oscuro, casi de noche. Pidió: de día ver bien aunque haya niebla; la niebla que vaya y venga (y que en lo más espeso se vea algo más); amanecer azulado y atardecer naranja.
+
+**Por qué se veía marrón:** la niebla "con volumen" estaba configurada para la noche de terror: no recibe luz del cielo, solo la de farolas y linternas. De día eso la volvía una pared oscura que se comía la luz. Encima, su color se mezclaba con un gris oscuro y con un tinte marrón al amanecer y al atardecer.
+
+**Qué cambió** (interruptor nuevo en **F2 → "New sky"**; apagado = exactamente lo de antes; también `POCALIPTO_CIELO_VIEJO=1`)
+- `scripts/3d/cielo_dia.gd` (nuevo): tabla de colores por hora, como hacen los juegos con ciclo de día: color del sol, luz del cielo (ambiente) y color de la niebla. Explica cómo es en la realidad:
+  - **Amanecer:** luz del sol rosada y suave, cielo y sombras azul-lavanda, sombras largas de borde suave.
+  - **Mediodía:** sol casi blanco, bruma lejana gris-azulada clara.
+  - **Atardecer:** sol naranja y bajo, cielo y bruma naranja-rosados; después un rato morado (crepúsculo).
+- **Niebla de día clara:** el cielo ilumina la niebla por dentro (`volumetric_fog_ambient_inject` sube con el día). Con niebla o nublado llega menos sol pero hay más luz de cielo, como un día gris de verdad. Con lluvia y tormenta sigue oscuro.
+- **La niebla va y viene:** de día se espesa y se abre sola, en uno o dos minutos reales (tres olas lentas que nunca se repiten igual). Lo más espeso es un 15 % menos que la niebla de antes, y lo más abierto, un 30 %. De noche la niebla sigue igual que antes, espesa y quieta.
+- **Amanecer y atardecer con más luz:** antes a las 6:30 todavía parecía de noche. Ahora la luz se ve antes y dura más, pero solo en lo que se ve: farolas, sigilo, linterna y luciérnagas siguen con el reloj de siempre.
+- `tools/capturas_luz/capturar.gd`: situaciones nuevas `amanecer`, `manana_niebla`, `dia_niebla`, `dia_niebla_espesa`. Ahora deja el clima quieto, `CAPTURA_RESPIRO=0.3…0.85` fija la niebla que va y viene, imprime los fps medios y esconde el inventario si se abre.
+- **Capturas:** `_capturas_luz/cielo_comparativa.jpg` (antes y después) y `_capturas_luz/cielo_niebla_va_y_viene.jpg` (niebla abierta y en lo más espeso).
+
+**Rendimiento:** no cuesta nada nuevo: mismas luces, misma niebla, solo otros números. Con la niebla más abierta la cámara dibuja un poco más lejos (unos 110 m en vez de 87 m), pero muchísimo menos que un día despejado (1000 m), que sigue siendo el caso más pesado. Las medidas de fps salieron muy variables porque otras sesiones usaban la compu a la vez.
+
+**Cómo probarlo:** F2 → "Skip 3 hours" hasta las 6:00 y mira el amanecer; F7 (vitrina del clima) → niebla a mediodía y quédate quieto un minuto para ver cómo se espesa y se abre; a las 19:30 el atardecer. F2 → "New sky" para comparar con lo de antes.
+
+**Dudas para Conie**
+- ¿La niebla va y viene a buen ritmo (1–2 minutos) o la queremos más lenta? Se cambia en `cielo_dia.gd` (`ola_niebla`, los números 140, 233 y 61).
+- La niebla de día quedó blanco-gris y lechosa. Si la quieres más sucia o más amarilla (más "apocalipsis"), se cambia en la columna de niebla de `TRAMOS`.
+
+---
+
+## 2026-12-20 — Dos bicis (eléctrica y clásica), bicis abandonadas, colores y batería con icono
+
+Pablo pidió dos modelos, bicis tiradas por el mapa, colores distintos y una batería que dure de verdad.
+
+**Qué cambió**
+- **Dos modelos hechos en Blender por código** (`_referencias/blender/bici/bici.py`, que exporta `assets/vehiculos/bici_hd/bici_ebike.glb` y `bici_clasica.glb`):
+  - **Eléctrica (ebike):** moderna y limpia. Batería metida dentro del tubo inferior (con cerradura, enchufe y 4 leds), motor en el pedalier, pantallita y mando en el manillar, frenos de disco, ruedas gordas con tacos y horquilla con suspensión. La partida empieza con esta.
+  - **Clásica:** bici común de acero sin motor. Cuadro fino, frenos de llanta, parrilla atrás con luz roja, pata de cabra y ruedas finas.
+  - Unos 22.600 y 20.400 triángulos. Siguen siendo piezas separadas: el manillar gira, las bielas con sus dos pedales, las ruedas.
+- **Bicis abandonadas por el mapa**, igual que los autos. En el barrio están apoyadas contra paredes y alambrados (alguna tirada en el suelo). En el campo aparecen tiradas al costado de la ruta o apoyadas en la pared de atrás de algunas cabañas. Puede salir cualquiera de los dos tipos (45% eléctricas) y te podés subir a todas (E). Siempre salen en el mismo lugar para la misma semilla de mapa.
+- **Colores:** cada bici tiene un color de cuadro distinto, sacado de una paleta creíble (azul marino, rojo, verde oliva, gris, crema, etc.) con una pequeña variación. También tiene su propio nivel de desgaste: la del principio está casi nueva y las abandonadas, más gastadas.
+- **Batería:**
+  - Llena dura **unos 21 minutos pedaleando**. Solo se gasta mientras pedaleás con el motor.
+  - La ebike del principio arranca con **1/3** (unos 7 minutos).
+  - Las ebikes abandonadas tienen entre 34% y 62%; nunca están vacías.
+  - Sin batería la ebike va **mucho más lenta** (unos 14 km/h, pedaleando a pierna y con menos aceleración). La clásica siempre va a esa velocidad.
+- **Icono de batería** arriba, al lado del ojo del sigilo (`scripts/icono_bateria.gd`). Es una pila dibujada que se vacía y cambia de verde a amarillo y a rojo, con el número al lado. Parpadea por debajo del 10% y sale tachada en 0. Solo se ve si vas en una ebike. Reemplaza el texto "Battery: 31%".
+- **Se guarda en la partida:** tipo, color, desgaste y batería de tu bici y de cada bici abandonada, más dónde quedó y si está apoyada o tirada.
+- **Interruptor F2** "Bike: new 3D model (high quality)": sigue cambiando todas las bicis entre el modelo nuevo y el viejo.
+
+**Decisión sobre la intro (la batería se corta al llegar a la fábrica)**
+La dejé como estaba: al llegar a la fábrica la batería se pone en 0 a propósito, porque es el chiste del cómic de Conie (P3-34). El sendero dura más o menos 1 minuto, o sea que con 7 minutos solo se gastaría un 5%. El corte sigue teniendo sentido como momento de historia, no por cálculo.
+
+**Cómo probarlo**
+- Empezar partida: la ebike nueva tiene el icono de batería arriba. Caminá por el barrio y vas a ver bicis apoyadas en las paredes y alambrados. Subite a una clásica (E) y notá que va más lenta.
+- Fotos:
+  - `_capturas_bici/vieja_ebike_clasica_*.jpg`: la vieja, la ebike y la clásica lado a lado.
+  - `_capturas_bici/dos_modelos/`: cada bici sola y algunas abandonadas.
+- Herramientas:
+  - `tools/pruebas_bici/capturar_sola.gd -- CARPETA [nueva|clasica|vieja] [hora]`
+  - `tools/pruebas_bici/capturar_abandonadas.gd`
+  - `tools/pruebas_bici/probar_abandonadas.gd` (lanzar con `--fixed-fps 30`): prueba de guardar, cargar, velocidad y gasto de batería. **Ojo: pisa la partida guardada**; hacé una copia antes.
+
+**Dudas para Conie**
+- ¿Querés que la ebike del principio conserve su batería al llegar a la fábrica en vez de quedar en 0?
+- ¿Hay demasiadas o muy pocas bicis abandonadas? Hoy salen unas 13 a 19 en el barrio. Se ajusta en `_poner_bicis_barrio` de `mundo_3d.gd` (probabilidad 0.035).
+- La ebike casi nueva ya muestra alguna manchita de óxido. ¿Te gusta o la querés impecable?
+
+---
+
+## 2026-12-20 — Bici eléctrica nueva de alta calidad
+
+Pablo: la bici "es un desastre, tiene elementos flotando sin tocar otros objetos, parece una bicicleta hecha por un niño". Ahora es una e-bike de montaña barata de verdad, gastada por el apocalipsis.
+
+**Qué cambió**
+- **Modelo nuevo hecho en Blender por código** (`_referencias/blender/bici/bici.py` → `assets/vehiculos/bici_hd/bici_hd.glb`). Proporciones reales: ruedas 27,5" con cubierta de 3,5" con tacos y flancos color canela, llanta, 32 radios cruzados, buje; cuadro con tubo de dirección inclinado 70°, tubo inferior gordo con la batería encima (cerradura y 4 leds de carga), tubo superior, tubo del sillín, vainas y tirantes que llegan a las punteras del eje trasero; motor central en el pedalier; plato con dientes, cadena que da la vuelta por el piñón y el cambio trasero; horquilla con suspensión que llega al eje; potencia, manillar elevado con puños, manetas, timbre, mando y pantallita; latiguillos de freno, discos y pinzas; guardabarros con sus varillas; faro sujeto a la potencia; piloto rojo atrás; sillín sobre su tija con carriles; pata de cabra recogida. Nada flota: cada pieza toca a la de al lado. Unos 22.600 triángulos (Godot hace versiones más livianas para cuando se ve de lejos).
+- **El manillar gira sobre el eje inclinado de la dirección**, como una bici de verdad (antes giraba sobre un eje vertical).
+- **Los pedales se quedan planos** al girar las bielas.
+- **Materiales con desgaste** (`scripts/3d/bici_desgaste.gdshader`): pintura oliva rayada que deja ver el metal, algo de óxido, mugre y polvo abajo; nada negro puro (de noche se distingue). También **se moja con la lluvia** (`mojado_3d.gd` ya sabe mojar este material).
+- La física no cambió nada (misma forma de choque, velocidades, pedaleo). La pose de Guido sigue cayendo en su sitio: cada bici dice dónde tiene los puños (`puno_manillar`) y los pedales (`pedal_biela`), y `jugador_3d.gd` y los brazos en primera persona (`mundo_3d.gd`) los leen de ahí. Las medidas de la bici nueva están en `scripts/3d/bici_hd_datos.gd` (las escribe el script de Blender).
+- **Comparar con la vieja:** menú de desarrollo F2 → "Bike: new 3D model (high quality)" (cambia todas las bicis al momento). También `POCALIPTO_BICI_VIEJA=1`.
+
+**Cómo probarlo**
+- Subirse a una bici (E), pedalear (W), girar (A/D). F2 → "Bike: new 3D model" para ver la vieja y la nueva.
+- Fotos de la bici sola: `tools/capturas_luz/godot_quieto.sh --path . --fixed-fps 30 -s res://tools/pruebas_bici/capturar_sola.gd -- CARPETA nueva 13` (`vieja` para la de antes; hora `22` = de noche con el faro).
+- Prueba sin ventana del cambio vieja/nueva con alguien montado: `godot --headless --path . -s res://tools/pruebas_bici/probar_cambio.gd`.
+- Volver a generar el modelo: `/Applications/Blender.app/Contents/MacOS/Blender -b --python _referencias/blender/bici/bici.py -- .`
+- Fotos antes/después: `_capturas_bici/antes_despues_*.jpg` (y sueltas en `_capturas_bici/antes/` y `despues/`).
+
+**Dudas para Conie**
+- ¿Cuánto óxido querés? Ahora tiene poco (rayones y desconchones sobre todo). Se ajusta en `MATERIALES` de `scripts/3d/bici_hd.gd` ("oxido", "rayones").
+- ¿Guardabarros sí o no? Le dan aire de bici urbana; sin ellos se ve más de montaña.
+
+---
+
+## 2026-12-20 — Cámara: lo que se oculta queda como un fantasma (10% visible)
+
+Pablo: cuando la cámara atraviesa algo, el efecto de ocultar queda bien, pero tiene que dejar ver el objeto un poquito (casi 90% invisible), para entender que ahí había algo (árbol, casa...).
+
+**Qué cambió**
+- `corte_camara.gd`: constante `FANTASMA = 0.1`. El círculo de puntitos en árboles, arbustos y rocas, y lo que se desvanece cerca de la cámara, ahora dejan un 10% de puntitos. Los tejados que se funden (`fundir`) quedan al 10% en vez de desaparecer, y sin sombra.
+- Tejados de casas (`techo_3d.gd`) y de lo construido (`techo_obra.gd`): igual, quedan al 10% y sin sombra.
+- Interruptor nuevo en F9: "Camera: hidden things stay 10% visible (ghost)" (`camara_fantasma`).
+- `tools/capturas_luz/capturar.gd`: situación nueva `casa_dia` (dentro de una casa a mediodía).
+
+**Cómo probarlo**
+- Entrar en una casa y pasar por detrás de árboles: el tejado y los árboles se ven apenas, como un fantasma.
+
+**Sin probar a fondo:** cargó y corrió sin errores, pero la captura automática no sirvió para mirar el efecto (la cámara quedó dentro de una pared). Lo revisa Pablo.
+
+---
+
 ## 2026-12-20 — P3-76 Complexión del Guido nuevo: flaco y fuerte con forma propia
 
 Pablo: en "Crear personaje" la complexión solo afinaba o engordaba el muñeco; "slim no puede tener una mega panza". Pasó una imagen de un Guido intermedio (menos panza y cara más marcada) como guía para "delgado".
@@ -23,6 +257,24 @@ Pablo: en "Crear personaje" la complexión solo afinaba o engordaba el muñeco; 
 - ¿Hace falta una cuarta complexión (por ejemplo "muy flaco" o "gordo extremo")? Hoy son tres, como en el menú.
 - "Fuerte" quedó como más brazo y pecho con algo de panza; si se quiere un musculoso marcado hay que esculpirlo aparte.
 
+---
+
+## 2026-12-20 — Guido en la bici con manos en el manillar, y ojo del sigilo chiquito
+
+Pablo: con el Guido nuevo la bici casi no se veía, las manos no estaban en el manillar (brazos abiertos al aire) y "no entra en la bici". Y el ojo del sigilo ("HALF-HIDDEN") ocupaba demasiado.
+
+**Qué cambió**
+- **Pose en la bici** (`jugador_3d.gd`, `postura_bici`): en vez de ángulos puestos a ojo, ahora se calcula hombro y codo para que cada mano llegue justo al puño del manillar, y muslo y rodilla para que cada pie vaya pegado a su pedal ("cinemática inversa", función `_ik_miembro`). Vale para cualquier tamaño de Guido y sigue al manillar al girar. Los codos salen hacia fuera: pose de gordito incómodo, no de ciclista. Parado, el pie izquierdo baja al suelo al lado de la bici. Además se sienta más atrás, encima del sillín (`SILLIN_ATRAS`).
+- **Bici:** las ruedas y piezas negras pasan a gris muy oscuro, para que se distingan de noche.
+- **Ojo del sigilo** (`scripts/ojo_sigilo.gd`): ahora es un iconito de 36 px arriba en el centro, sin texto.
+- Herramienta de fotos: `tools/pruebas_bici/capturar.gd` (fotos en `_capturas_bici/`).
+
+**Cómo probarlo**
+- Subirse a una bici (E), pedalear (W), girar (A/D), frenar hasta parar. Con F9 → "ciclista" apagado queda la postura vieja.
+- Fotos: `tools/capturas_luz/godot_quieto.sh --path . --fixed-fps 30 -s res://tools/pruebas_bici/capturar.gd -- CARPETA pedalea` (o `parado`).
+
+**Dudas para Conie**
+- ¿El ojo arriba en el centro está bien, o lo preferís en otra esquina?
 ---
 
 ## 2026-12-19 — P3-75 Guido nuevo de alta calidad (rama `experimento/guido-hd`)
@@ -253,6 +505,250 @@ Pablo: "se amontonan, y se mueven robóticos en línea recta". (Antes preguntó 
 **Cómo probarlo:** camina hacia un grupo de infectados (o espera a la horda de la noche; T acelera el tiempo), déjate perseguir y compáralo apagando los dos interruptores. Captura: `tools/pruebas_fisica/godot_quieto.sh --path . -s res://tools/pruebas_zombis/prueba_grupo.gd -- foto` (sale en `_capturas_fisica/zombis_*.png`).
 
 **Sigilo:** ver la entrada de P3-70, justo encima.
+## 20/12/2026 — Rendimiento "80 fps siempre y cero tirones": resultado de la noche (R-00 a R-09)
+
+Rama `experimento/rendimiento-80` (carpeta `pocalipto-rendimiento`), un commit por historia, **sin mezclar a main**: lo decide Pablo al probar. Plan y detalle en `PLAN_RENDIMIENTO.md` (sección "Estado").
+
+**Cómo probarlo:** abrir la carpeta `pocalipto-rendimiento` en Godot y jugar. **F3** enseña los fps, el fotograma más lento de los últimos 5 s y cuántos tirones (fotogramas de más de 25 ms) van. **F2 → "Performance · ..."** prende y apaga cada mejora para comparar (las que dicen "next game"/"new ones" cuentan para la próxima partida o para lo que se cree a partir de ahí).
+
+### Tabla final: antes (main) → después (rama, todo prendido)
+
+Comparación **intercalada** (una medida de main, una de la rama, y así), porque esta noche había otras sesiones abriendo Godot todo el rato: el ruido les toca a las dos por igual. Ventana 2560×1440, 3D a FHD, calidad alta, 3 pasadas de 20 s (mediana). "Peor 1 %" en fps; la meta es más de 80 y cero tirones.
+
+| Caso | fps medio | peor 1 % | fotograma más lento (ms) | tirones >25 ms | congelamientos >50 ms | órdenes de dibujo |
+|---|---|---|---|---|---|---|
+| Vuelta por el barrio, noche | 115 → 115 | 79 → 79 | 20 → 16 | 0 → 0 | 0 → 0 | 600 → 444 |
+| Campo al este, noche | 116 → 117 | 77 → **82** | 25 → 16 | 0 → 0 | 0 → 0 | 377 → 317 |
+| Campo al sur, noche | 112 → 117 | 77 → **86** | 24 → 14 | 0 → 0 | 0 → 0 | 284 → 257 |
+| En coche con faros, noche | 115 → 118 | 77 → **84** | 26 → 16 | 1 → 0 | 0 → 0 | 403 → 340 |
+| A pie en primera persona, noche | 118 → 119 | 83 → **91** | 29 → 12 | 2 → 0 | 0 → 0 | 326 → 281 |
+| Gasolinera, noche | 113 → 114 | 76 → 78 | 17 → 15 | 0 → 0 | 0 → 0 | 579 → 466 |
+| Zoom máximo, día | 113 → 114 | 75 → **82** | 17 → 17 | 0 → 0 | 0 → 0 | 809 → 603 |
+| Horda máxima, noche | 97 → 94 | 69 → 72 | 61 → 27 | 1 → 1 | 1 → 0 | 1776 → 1301 |
+| Horda, tras el arreglo de las astillas (solo después) | 101 | **82** | 24 | **0** | 0 | 1498 |
+
+**A pantalla completa en el portátil** (3024×1964, 3D a FHD; ventana sin bordes que llena la pantalla, sin robar el foco), 3 pasadas:
+
+| Caso | fps medio | peor 1 % | más lento (ms) | tirones | congelamientos |
+|---|---|---|---|---|---|
+| Barrio, noche | 116 → 117 | 82 → **90** | 16 → 13 | 0 → 0 | 0 → 0 |
+| Campo al este, noche | 118 → 119 | 88 → **93** | 24 → 15 | 0 → 0 | 0 → 0 |
+| Horda máxima, noche | 105 → 105 | 77 → **81** | 56 → 23 | 1 → **0** | 1 → **0** |
+
+Y con la máquina casi sola (05:40), en ventana, la rama sola: barrio 84, campo 91, horda 82, ningún tirón. Todo en `_capturas_rendimiento/final_20dic/tablas.md`.
+
+**Resumen:** la meta (peor 1 % > 80 y cero tirones) se cumple a pantalla completa en el portátil en los tres casos medidos, y en ventana en 6 de 8 (+ la horda después del arreglo); se quedan justo debajo la vuelta por el barrio en ventana (79) y la gasolinera (78). Los fps medios casi no cambian (115-120): lo que mejora es que **ya no hay fotogramas lentos**. Los 17 casos completos no se pudieron repetir con la máquina sola (ver dudas).
+
+### Qué hace cada historia (y cuánto ayudó)
+Medido prendiendo las mejoras de a una (estado 0 = todas apagadas … 7 = todas), barrio de noche / campo hacia el este de noche / horda; "peor 1 %" en fps y tirones. Tablas completas en `_capturas_rendimiento/historias_20dic/`.
+
+| Estado | barrio | este | horda |
+|---|---|---|---|
+| 0 · todo apagado | 76 · 0 tirones | 76 · 1 | 75 · 1 |
+| 1 · + R-01 cola de trabajo | 76 · 1 | 75 · 0 | 67 · 0 |
+| 2 · + R-02 precalentar | 72 · 0 | 75 · 0 | 70 · 0 |
+| 3 · + R-03 campo en hilos | 74 · 0 | 74 · 0 | 67 · 0 |
+| 4 · + R-04 personajes baratos | 76 · 0 | **82** · 0 | 72 · 0 |
+| 5 · + R-05 barrio fundido | 75 · 0 | 81 · 0 | 73 · 1 |
+| 6 · + R-06 tope de sombras | 75 · 0 | 78 · 0 | 71 · 1 |
+| 7 · + R-07 menos trabajo | **81** · 0 | **85** · 0 | 76 · 0 |
+| + R-06 niebla 48 y SSAO bajo | | | **~81** (1 pasada) |
+
+(Entre pasadas iguales el "peor 1 %" se mueve ±3 fps: las diferencias pequeñas entre estados son ruido.)
+
+- **R-00 · Medir bien.** `tools/rendimiento/medir_casos.sh` pasa 17 casos (quieto día/noche, vuelta por el barrio, campo a 22 m/s a los 4 lados, bosque, horda máxima, tormenta, coche con faros en 3.ª y 1.ª persona, a pie en 1.ª persona, zoom máximo, pueblo, gasolinera y granja) 3 veces y saca la tabla (`tabla.py`). "Primera vez" con `FRIO=1` (otra carpeta de datos, la de verdad no se toca). `APAGAR=...` apaga mejoras y `QUITAR=...` efectos para ver cuánto cuesta cada cosa. `fotos_iguales.gd` + `comparar_fotos.py` para comprobar que se ve igual (misma semilla, sin HUD). `humo.gd` y `funciones.gd`: pruebas sin ventana. F3 cuenta tirones. Tabla base con la máquina sola: `_capturas_rendimiento/base_20dic/`.
+- **R-01 · Cola de trabajo** (`scripts/reparto.gd`, autoload `Reparto`): lo que se crea o se borra en la partida (parcelas, choques, coches abandonados, infectados del campo, la horda) se reparte con un tope de 2 ms por fotograma, lo cercano primero. Los tirones de los recorridos pasan de 1-3 a **0**.
+- **R-02 · Precalentar sombreadores** (`scripts/3d/precalentar.gd`): tras la pantalla de carga sale un "LOADING..." negro un momento (unos 2-3 s más que antes; la primera vez de todas, más) mientras se dibuja delante de la cámara una muestra pequeñita de cada material del mundo, más infectado normal y radiactivo, cada modelo de coche con faros, la lluvia, las chispas, las astillas... El parpadeo rojo de los golpes y las astillas de romper puertas ya no crean un material nuevo cada vez (eso daba el último tirón de la horda).
+- **R-03 · Campo en hilos aparte** (`mundo_grande.gd`): el suelo, el agua, las carreteras y el sitio de cada árbol se calculan en otros núcleos del procesador; en el principal solo se enganchan. Todas las rayas de la carretera de una parcela son una sola pieza. Una forma de choque para todos los troncos.
+- **R-04 · Personajes baratos** (`scripts/3d/fundir_personaje.gd`): cada infectado y superviviente pasa de ~70 piezas a **13** (una por articulación, con un material compartido que pinta cada trozo de su color). Se ven igual (comparado con fotos).
+- **R-05 · Barrio fundido** (`scripts/3d/fundir_barrio.gd`): ~2.300 piezas que no se mueven (suelos, aceras, asfalto, vallas, farolas, barriles...) se juntan en ~135 mallas por trozo de 16 m. Las paredes juntan sus piezas entre sí y siguen bajando cuando tapan; los muebles desmontables también. Lo que tiene comportamiento (puertas, ventanas, muebles que se registran, árboles, lo construido, techos, coches) no se toca.
+- **R-06 · Luces y efectos con presupuesto:** como mucho 8 sombras de luces a la vez (las que más se ven, con la misma calidad que antes); niebla con volumen en rejilla de 48 en vez de 64 y SSAO en calidad baja (fotos iguales). Se midió cuánto cuesta cada efecto en la horda: `_capturas_rendimiento/historias_20dic/efectos_horda.md`.
+- **R-07 · Menos trabajo por fotograma:** los infectados que pasean a más de 45 m piensan 5 veces por segundo; "lo más cercano para usar con E" se busca 10 veces por segundo (y siempre al pulsar E).
+- **R-08 · Pantalla completa:** medido a pantalla completa en el portátil (tabla de arriba: cumple la meta). Ojo: la variable `PANTALLA` de las herramientas chocaba con la del lanzador; ahora es `PANTALLA_COMPLETA=1`. El monitor 5K **no** se midió (es la pantalla de Pablo y una ventana encima le molestaría) ni se activó la interpolación de físicas del motor (ver dudas). Queda `[!]` por eso.
+- **R-09 · Que no se vuelva a estropear:** `tools/rendimiento/comprobar.sh` pasa 7 casos exigentes y falla si alguno baja de la meta. Anotado en `CLAUDE.md` (regla 8).
+
+**Probado que sigue andando** (`tools/rendimiento/funciones.gd`, sin ventana): desmontar un mueble, construir y romper una valla, subir y bajar del coche, que la pared que tapa baje, la horda, guardar y cargar (el mueble sigue desmontado). La bici no se probó en automático (sin la intro no hay bici al empezar); el online tampoco (no se puede abrir una partida en red sin otra persona): el aspecto de los infectados sigue saliendo de `semilla_aspecto`, igual en todos los ordenadores (las manchas de sangre salen de 8 plantillas elegidas con esa semilla).
+
+**Dudas para Pablo / Conie**
+- **Esta noche otra sesión (Claude Fable, a las 05:16) hizo un commit en esta rama con mis cambios de documentación a medias y la subió a GitHub (`origin/experimento/rendimiento-80`).** Esta sesión no hizo push ni tocó main. Los commits que vinieron después (astillas, herramientas, este diario) están solo en local.
+- **Los 17 casos no se repitieron todos con la máquina sola:** desde las 03:00 había varias sesiones abriendo Godot sin parar (capturas de "mundo vivo", de la bici, de pasos y luces) y las medidas salían sucias. Por eso la tabla final es intercalada (antes/después alternados) y con 8 casos. Para la tabla entera: `FRIO=1 tools/rendimiento/medir_casos.sh CARPETA` con el ordenador libre (~90 min), o `tools/rendimiento/comprobar.sh` (8 min).
+- **La "primera vez" ya no se puede reproducir del todo:** macOS guarda su propia copia de los sombreadores ya preparados (fuera de la carpeta del juego), así que aunque se vacíe la caché del juego, el Mac ya los tiene. Por eso en la tabla la "primera vez" sale casi igual que la normal, también sin precalentar. Para un jugador nuevo (u otro Mac, o Windows) el precalentado sí cuenta. Si quieres medirlo de verdad, habría que probar en otro ordenador.
+- **"proceso ms" en las tablas** es un monitor de Godot que no separa scripts de lo demás (sale más que el propio fotograma): sirve solo para comparar, no como tiempo de scripts.
+- **La horda (y poco más) depende de la tarjeta gráfica:** a media resolución va al doble. Si en otros ordenadores va justa, lo que más da es bajar la resolución del 3D (Opciones) o quitar la niebla con volumen o el MSAA. Los tres niveles Baja / Media / Alta del plan **no se hicieron**: hoy "Calidad alta" sí/no sigue igual.
+- **Interpolación de físicas:** no se activó la del motor. El juego ya tiene su propio suavizado para Guido, el coche y la bici (`suavizado_visual.gd`, F9); prender la del motor encima lo duplicaría. Los infectados se mueven a 60 por segundo sin suavizar: se podría añadir, pero cuesta procesador.
+- **La horda casi nunca sale en una partida normal:** solo sale si hay menos de 30 infectados en total, y el campo ya tiene unos 60 al empezar. No lo toqué (no es de rendimiento), pero puede que sea un fallo.
+- Hay una ventana de Godot abierta desde hace horas por otra sesión (`pocalipto-guido-hd`, la vitrina "caminando"): no la cerré (no es mía); gasta un poco.
+
+---
+
+## 19/12/2026 — Plan de rendimiento "80 fps y cero congelamientos" (solo medido y planeado)
+
+Pedido por Pablo: pasar de 80 fps en todos los casos (pantalla completa, FHD) y quitar los congelamientos de cuando aparecen cosas nuevas. Hoy solo se midió y se escribió el plan; **no se cambió nada del juego**. El trabajo queda para la noche, en la rama `experimento/rendimiento-80` (carpeta `pocalipto-rendimiento`).
+
+- **Plan completo:** `PLAN_RENDIMIENTO.md` (medidas, diagnóstico, meta y 10 historias R-00 a R-09, también en `BACKLOG.md`, Fase 7).
+- **Herramientas nuevas** en `tools/rendimiento/`: `medir_recorrido.gd` (mueve al jugador a velocidad de coche y cuenta los tirones) y `censo.gd` (cuenta de qué está hecho el mundo y cuánto tarda crear cada cosa). Medidas de hoy en `_capturas_rendimiento/base_19dic/`.
+- **Lo más importante que salió:** los congelamientos gordos son sombreadores preparándose la primera vez que algo aparece (el mismo recorrido pasa de 6 tirones a 73 con la caché vacía); hay un tirón fijo cada 64 m en el campo; el barrio son 14.047 piezas sueltas y cada infectado 69.
+
+**Cómo probarlo:** `tools/rendimiento/godot_quieto.sh --disable-vsync --path . -s res://tools/rendimiento/medir_recorrido.gd -- este noche /tmp/medida.json`
+
+**Dudas para Conie / Pablo**
+- Las medidas de hoy tienen ruido: había otras sesiones corriendo Godot a la vez. La primera historia de la noche es repetirlas con la máquina sola.
+- La meta la puse en "el peor 1 % por encima de 80 fps" (no solo la media) y "ningún fotograma de más de 25 ms". Si queréis otra, se cambia en el plan.
+- R-05 (fundir el barrio) es la que más riesgo tiene de romper construir, romper y guardar. Va tarde en el orden a propósito.
+
+---
+## 20/12/2026 — Mundo vivo, lote 7: luz, aire e imagen
+
+**Qué cambió:**
+- un cielo de verdad (degradé, sol, nubes que pasan, estrellas) en lugar del fondo sepia
+- de día, la mitad de bruma y más gris que marrón: se ve mucho más lejos
+- rayos de sol en el bosque y niebla baja por la mañana
+- polvo flotando a pleno sol y columnas de humo a lo lejos
+- telas al viento (banderas rotas en postes, lonas en barricadas, trapos en cercas, tendederos en los campamentos)
+- curva de color y viñeta
+
+Código en `scripts/3d/aire.gd` y en tres shaders nuevos (cielo, tela y viñeta). Las reglas están en `_capturas_mundo/lote_7.md`.
+
+**Cómo probarlo:** salir al campo de día y mirar con V (primera persona). En F2 están "Sky", "Air", "Cloth in the wind" y "Final look" para comparar. La niebla de la mañana se ve de 5:00 a 10:00.
+
+**Rendimiento:** no se pudo medir bien porque otras sesiones usaban Godot a la vez; se mide en el cierre.
+
+**Dudas:** los rayos de sol se notan poco; el humo lejano es decorado (no sale de algo que se quema).
+
+---
+
+## 19/12/2026 — Mundo vivo, lote 6: ambientación postapocalíptica
+
+**Qué cambió:** las carreteras ahora tienen postes de luz con cables (algunos torcidos o caídos), farolas y contenedores cerca del barrio, un cartel grande de pueblo, autos oxidados en la cuneta, cercas rotas, carteles torcidos, basura y manchas de aceite. Hay escenas que cuentan algo: un choque, una barricada y campamentos abandonados. La mitad de las cabañas en ruinas ahora son casas de material dañadas. Código nuevo en `scripts/3d/ambiente.gd`; reglas y cifras en `_capturas_mundo/lote_6.md`.
+**Cómo probarlo:** salir del barrio por cualquier carretera; F2 → "Post-apocalyptic dressing" para comparar.
+**Rendimiento:** sin costo medible.
+**Dudas:** faltan los grafitis (no hay texturas CC0 que sirvan).
+
+## 19/12/2026 — Mundo vivo, lote 5: orillas
+
+**Qué cambió:** las orillas de los lagos ya no son cuadraditos: el suelo baja hacia el agua y hace un lomito en el borde, así se ve una curva. Hay barro mojado oscuro junto al agua, nenúfares, basura flotando (bidones, bolsas, neumáticos) y charcos. No toqué `experimento/agua`. Reglas y lo que falta en `_capturas_mundo/lote_5.md`.
+**Cómo probarlo:** F2 → "Go to: the nearest lake"; F2 → "Lake shores" para comparar.
+**Rendimiento:** sin costo medible.
+**Dudas:** unir `experimento/agua` es una tarea aparte (cambia el suelo de antes y choca con el relieve).
+
+## 19/12/2026 — Mundo vivo, lote 4: piedras
+
+**Qué cambió:** rocas de verdad (Quaternius, CC0, pasadas a gris) en tres tamaños, casi siempre en grupos y medio enterradas: afloramientos en los taludes, rocas con musgo en el bosque, cantos en las orillas, grava en los bordes de las carreteras y los senderos, escombros y montones de tierra junto a cabañas en ruinas, coches y el borde del barrio. Las grandes chocan y hacen sombra. Reglas y cifras en `_capturas_mundo/lote_4.md`.
+**Cómo probarlo:** F2 → "Rocks" para prender y apagar; ir al secarral o a una loma (F2 → "Go to").
+**Rendimiento:** sin costo medible en el campo.
+**Dudas:** ver `_capturas_mundo/lote_4.md`.
+
+## 19/12/2026 — Mundo vivo, lote 3: árboles y arbustos
+
+**Qué cambió:** especies de verdad (modelos de Quaternius, CC0) con variantes: pinos, árboles de hoja, abedules, uno otoñal, sauces junto a los lagos, árboles muertos y partidos, jóvenes, troncos caídos y tocones (también donde talas). Bosque con claros. Las copas se mueven con el viento y en el bosque caen hojas. Cerca se ve el modelo y lejos el árbol simple de antes (que también hace las sombras: es lo barato). Reglas de aparición, cifras y dudas en `_capturas_mundo/lote_3.md`.
+**Herramienta nueva:** `tools/mundo_vivo/vitrina.gd` (pone en fila todo lo nuevo de un lote y saca la foto `_capturas_mundo/vitrina_<lote>.png`); situación "bosque" en `tools/rendimiento/medir.gd`.
+**Cómo probarlo:** F2 → "Go to: the nearest forest"; F2 → "Trees" y "Falling leaves" para comparar con lo de antes. Talar: E junto a un árbol del campo (queda el tocón).
+**Rendimiento:** −3 % en el bosque por este lote.
+**Dudas:** ver `_capturas_mundo/lote_3.md`.
+
+## 19/12/2026 — Mundo vivo, lotes 1 (cierre) y 2: pasto 3D, plantas y trigo (rama de la sesión de imagen)
+
+Pablo: "sin pasto 3D, sin viento... un plano hecho en 5 minutos". Plan en `MUNDO_VIVO.md`.
+
+**Qué cambió**
+- **Cierre del lote 1:** el pasto del suelo ya no es naranja (la textura de Poly Haven era otoñal: se tiñe a verde oliva en `tools/mundo_vivo/preparar_suelo.py`). Construir en una loma: las piezas y la pieza fantasma se apoyan en el suelo (antes quedaban enterradas). Disparar: una loma entre tú y el infectado tapa el tiro (el suelo del campo no tiene choques, se mira su altura). El shader del suelo lee solo las capas que se ven (más barato).
+- **Pasto 3D en todo el campo y en el barrio** (`scripts/3d/pasto_vivo.gd`, `shaders/pasto.gdshader`): dos anillos de matas alrededor de Guido (cerca, briznas finas con curva hasta 11 m; lejos, matas más grandes hasta 38 m). Lo dibuja la tarjeta de video: cada mata mira en una textura chica qué hay en su sitio (altura del suelo, cuánto pasto, si está seco, lo alto). Varias alturas y manchas de tono; se mece con el viento global en olas; se aparta y se acuesta alrededor de Guido, los vehículos y la gente. Nada en carreteras, senderos, roca de los taludes ni lagos; poco en bosque y secarral.
+- **Campos de cultivo:** trigo abandonado, alto y dorado, en hileras (lo dibuja el mismo sistema del pasto: con modelos eran millones de triángulos).
+- **Plantas** (`scripts/3d/flora.gd`, `shaders/planta.gdshader`, reparto en `_crear_plantas` de `mundo_grande.gd`): modelos de Quaternius (CC0) con viento. Bosque: helechos, hongos, plantitas de sombra, violetas. Pradera: manchones de flores (rosas, amarillas, sueltas), tréboles, yuyos, paja; juncos donde es húmedo. Orillas de lago: juncos. Borde de carretera: yuyos y paja entre la grava. Secarral: matas de paja.
+- **Herramientas nuevas:** `tools/mundo_vivo/medir_lote.sh` (mide el juego viejo contra el nuevo, alternando), situación "campo" en `tools/rendimiento/medir.gd` (y se puede apagar una mejora: `... campo 0.75 salida.json pasto`), `tools/mundo_vivo/contar.gd` (cuenta lo que hay alrededor), `tools/mundo_vivo/comparar.py` (arma la imagen antes/ahora), `tools/mundo_vivo/bajar_quaternius.py` (baja modelos y escribe sus créditos).
+
+**Rendimiento** (M3 Pro, 1920×1080, mediana de 2 rondas, viejo contra nuevo): barrio de día 121 → 109 fps (−10 %); campo 136 → 110 fps (−20 %). El 1 % de cuadros más lentos casi igual (94 → 93). Todo el costo es el pasto (apagado, el campo da 121 fps); se bajó de 1,3 millones de triángulos a 0,75 con menos briznas y sin calcular pisadas en el anillo lejano.
+
+**Cómo probarlo:** F2 → "LIVING WORLD"; debajo, "3D grass everywhere" y "Plants" por separado. Camina por el pasto (WASD) y mira cómo se aparta; F2 → "Go to: the nearest forest" para ver helechos. Comparación: `_capturas_mundo/comparacion_lotes1y2.jpg`.
+
+**Dudas para Pablo / Conie**
+- En el barrio el pasto quedó un poco pajizo porque el suelo nuevo tiene manchas de tierra debajo. ¿Más verde, o así (abandonado) está bien?
+- ¿El pasto está muy alto o muy tupido mirando en primera persona? Se cambia en `pasto_vivo.gd` (paso entre matas) y `pasto.gdshader` (escala).
+- Para ganar fps se puede achicar el anillo lejano (38 m) o dejar el pasto solo con "calidad alta".
+- Sin hacer de este lote: enredaderas y musgo (van con árboles y piedras, lotes 3 y 4) y hojas secas sueltas (el suelo del bosque ya tiene hojas en la textura).
+- La bruma sepia que tapa todo a lo lejos es del entorno: se revisa en el lote 7.
+## 19/12/2026 — Mundo vivo, lote 10 (sonido): director de tensión (rama `claude/mundo-vivo-sonido-479f87`)
+
+Idea conversada con Pablo: la tensión constante cansa si todo suena tenso siempre; funciona una base inquietante permanente con silencios, sustos falsos y alivio.
+
+**Qué cambió**
+- **Director de tensión** (`scripts/audio/director_tension.gd`): mide el peligro (infectados persiguiendo o en alerta cerca, el más cercano, la noche, la salud baja) y mezcla cuatro capas hechas por síntesis (`tools/mundo_vivo/sonido/sintesis.py`): fondo inquietante permanente, inquietud, pulso y persecución.
+- **Silencios** (cada 1–3 min de calma, el fondo se va 10–25 s), **sustos falsos** (cada 1,5–4 min de calma, el doble de noche: sube la tensión, a veces un ruidito a la espalda, y no pasa nada) y **alivio** (al escapar: acorde suave, la naturaleza vuelve antes, Guido resopla).
+- **Prioridad**: con peligro bajan el ambiente, los bichos, los ruiditos y la música de siempre (que ahora va por su propio bus "Musica").
+- El cuerpo de Guido (respiración, latidos) usa el miedo del director.
+
+**Cómo probarlo**
+- F2 → "LIVING SOUND" → "Tension director" y "Danger lowers ambience...". F2 → "Test: a false scare now" y cerrar el menú.
+- Muestras: `_muestras_sonido/l10_susto_falso_barrio.ogg`, `l10_persecucion.ogg`. Resúmenes de cada lote en `_muestras_sonido/lote_8.md`, `lote_9.md` y `lote_10.md`.
+
+**Dudas / pendiente**
+- Sin sliders nuevos en Opciones: el volumen general alcanza por ahora (los buses ya están separados si hace falta).
+- Lo de imagen del lote 10 (animales visibles, ajustes de calidad, optimización final) no es de esta sesión.
+- Todo medido sin escuchar: puede necesitar ajuste de volúmenes de oído.
+
+## 19/12/2026 — Mundo vivo, lote 9: infectados, suspenso, cuerpo de Guido y pasos (rama `claude/mundo-vivo-sonido-479f87`)
+
+**Qué cambió**
+- **Voz de cada infectado** (`scripts/audio/voz_infectado.gd`, se la cuelga `SonidoVivo` a cada uno): suena según lo que hace — quieto (respira y gruñe bajito), deambula (gemidos), alerta (olfatea), te vio (grito, una vez), persigue (gruñidos seguidos), ataca (con cada zarpazo), come (3 de cada 10, cuando se paran), herido (con cada golpe) y muere. Entre 6 y 12 variantes de cada uno. Cada infectado tiene su tono de voz (el radiactivo, más grave). Detrás de una pared se oye apagado. Un sonido importante (grito, muerte) no lo corta uno menor. Sus pasos arrastrados se oyen a menos de 12 m.
+- **Ruiditos de suspenso** (`scripts/audio/suspenso.gd`): cada 25–70 s (el doble de seguido de noche), a 8–22 m y a la espalda: ramita y hojas en el campo y el bosque; lata, botella, vidrio, puerta, chapa y madera en el barrio; madera y puerta dentro de casa; muy de vez en cuando una radio con estática. Dentro de casa con lluvia, una gotera que no para. No suenan si te están persiguiendo.
+- **Cuerpo de Guido** (`scripts/audio/cuerpo_guido.gd`): respiración agitada (corriendo, cansado o con miedo), jadeo al pararse después de correr, latidos con miedo o poca salud (de 70 a 140 por minuto) y un resoplido de alivio cuando pasa un buen susto.
+- **Pasos según el suelo**: pasto, tierra, grava, arena, piedra (carretera, barrio, búnker), madera (bajo techo), barro (con lluvia) y agua (orilla del lago). `jugador_3d.gd` los usa en vez de los pasos de antes si el interruptor está encendido.
+- Sonidos nuevos: 60 grabaciones CC0 de infectados, suspenso, respiración y pasos + síntesis de ramita, botella y latido.
+
+**Cómo probarlo**
+- F2 → "LIVING SOUND" → interruptores "Infected voices", "Suspense noises", "Guido's body", "Footsteps by ground". F2 → "Test: a suspense noise behind you now".
+- Acercarse a un infectado de noche (se oyen los pasos antes de verlo), dejar que te vea (grito, latidos, respiración) y escaparse (alivio).
+- Muestra: `_muestras_sonido/l9_infectado_bosque_noche.ogg`. Sin ventana: `escuchar.gd -- bosque 22 18 archivo.wav peligro`.
+
+**Dudas / pendiente**
+- Los infectados no tienen un estado "comer" de verdad: algunos mastican cuando se paran a descansar. Si más adelante comen cadáveres, se engancha ahí.
+- Los ruiditos de suspenso usan grabaciones viejas de la biblioteca (madera, puertas, metal, vidrio, estática) y síntesis; los de la bajada nueva quedaron sin autor anotado y no se usan.
+
+## 19/12/2026 — Mundo vivo, lote 8: sonido estéreo y fauna (rama `claude/mundo-vivo-sonido-479f87`)
+
+Pablo: que el lugar se sienta vivo y con tensión a través del sonido, en estéreo de verdad (una mosca que pasa de un oído al otro, pájaros, grillos...).
+
+**Qué cambió**
+- **Oídos en Guido**: antes se oía desde la cámara (alta y lejos en la vista de arriba). Ahora los oídos están en la cabeza de Guido mirando hacia donde mira la cámara: lo que está a su izquierda en pantalla suena por el oído izquierdo. Se separó más la izquierda de la derecha (Godot la trae a medias).
+- **Autoload `SonidoVivo`** (`scripts/audio/sonido_vivo.gd`): interruptores, 6 buses de sonido (Ambiente, Bichos, Zombis, Pasos, Cuerpo, Tension), el banco de sonidos (`assets/audio/mundo/`) y los emisores con posición: cada sonido varía un poco de tono y volumen, y si hay una pared en medio se oye apagado.
+- **Fauna** (`scripts/audio/fauna.gd`): pájaros que cantan en árboles alrededor y **salen volando si te acercas** (desde más lejos si corres o vas en vehículo, casi nada si vas agachado); cuervos (más en el secarral), lechuza de noche, un perro muy lejos al atardecer y de noche; coros de grillos (noche), chicharras (mediodía de calor) y ranas (noche cerca de un lago o con lluvia): si te acercas a uno, se calla un rato; enjambre de moscas en los infectados muertos.
+- **Mosquito y mosca alrededor de la cabeza**: llegan, dan vueltas de un oído al otro (sin ritmo fijo, a veces cambian de sentido) y se van. Mosca de día (a veces se posa y se calla), mosquito al atardecer, de noche o cerca del agua.
+- **Ambiente por zona** (`scripts/audio/ambiente_vivo.gd`): fondos estéreo que se mezclan según bioma (mira cinco puntos alrededor para pasar suave de una zona a otra), hora y clima: viento (sigue las ráfagas del viento global), campo, bosque, noche, barrio vacío, lluvia, tormenta e interior. Dentro de una casa lo de fuera se oye apagado.
+- **Eco por lugar**: rebote corto dentro de casa, seco entre las casas del barrio, cola larga en el bosque y casi nada en campo abierto.
+- **Los bichos se callan con peligro**: con infectados en alerta cerca (investigando o persiguiendo), en ~2 s se callan pájaros, grillos y fondos de naturaleza; tardan ~10 s en volver a fiarse. A veces los pájaros salen volando: es un aviso.
+- Sonidos: 43 grabaciones CC0 de Freesound (lista con autor y enlace en `assets/audio/mundo/CREDITOS_SONIDO_VIVO.md`) + 2 fondos sintetizados (interior y barrio). Mono los que suenan en un punto, estéreo los fondos; WAV si duran ≤ 1,5 s, OGG si son más largos. Pesan 4,5 MB.
+- Herramientas (`tools/mundo_vivo/sonido/`): `bajar.py` (busca y baja de Freesound solo CC0), `armar.py` (recorta, pasa a mono, normaliza, cruza las puntas de los bucles y guarda; anota créditos), `sintesis.py` y `escuchar.gd` (corre la partida sin ventana en un sitio y hora, dice qué suena y graba lo que sale por los altavoces).
+
+**Cómo probarlo**
+- Con auriculares. F2 → "LIVING SOUND" enciende y apaga todo; debajo, un interruptor por mejora. F2 → "Test: a mosquito around your head now" y cerrar el menú.
+- F2 → "Go to: the nearest forest" de día (pájaros: acercate corriendo para que salgan volando) y de noche (grillos, lechuza). Cerca de un lago de noche: ranas.
+- Muestras para escuchar sin jugar (fuera de git): `_muestras_sonido/l8_mosquito_bosque_noche.ogg`, `l8_bosque_manana.ogg`, `l8_barrio_noche_lluvia.ogg`.
+- Sin ventana: `godot --headless --path . -s res://tools/mundo_vivo/sonido/escuchar.gd -- bosque 21 15 _muestras_sonido/prueba.wav mosquito` (pruebas: mosquito, mosca, lluvia, tormenta, peligro).
+
+**Dudas / pendiente**
+- La bajada de Freesound se cortó a mitad (la paró Pablo). Quedaron bajados bichos, pájaros e infectados; los de suspenso se bajaron pero sin índice (no hay autor ni enlace), así que **no se usan**. Cuerpo, pasos y ambientes nuevos no se bajaron: para el lote 9 se usa lo que ya había en la biblioteca y síntesis. Si se quiere completar: `python3 tools/mundo_vivo/sonido/bajar.py vivo_suspenso vivo_cuerpo vivo_pasos vivo_ambiente`.
+- `armar.py` necesita `soundfile` para escribir OGG (`pip install --user soundfile`): el ffmpeg de Homebrew no trae libvorbis.
+- No se pudo escuchar (sin altavoces en la sesión): los volúmenes están puestos midiendo, pueden necesitar ajuste de oído. El fondo de bosque es un bucle de 24 s: si se nota la repetición, se alarga.
+- Los animales todavía no se ven (eso es del lote 10).
+
+## 19/12/2026 — Mundo vivo, lote 1: relieve, suelo y carreteras (rama `experimento/mundo-vivo`)
+
+Pablo: "se ve como un plano hecho en 5 minutos... sin deformación de terreno". Plan completo en `MUNDO_VIVO.md` (10 lotes).
+
+**Qué cambió**
+- **Relieve** (`scripts/3d/relieve.gd`): el campo tiene lomas de hasta unos 10 m, ondulación y taludes. El barrio, la fábrica, los demás lugares y los lagos siguen llanos. Jugador, infectados, supervivientes, coche y bici van pegados al suelo, y los vehículos se inclinan con la pendiente.
+- **Suelo** (`shaders/suelo.gdshader`): mezcla 8 texturas de Poly Haven (pasto, pasto seco, tierra, bosque, arena, secarral, grava y roca) según bioma, humedad y pendiente, con senderos de tierra que serpentean.
+- **Carreteras** (`shaders/carretera.gdshader`): siguen el relieve, con cunetas, bordes rotos, parches y rayas gastadas.
+- **Viento global** (autoload `MundoVivo`): dirección, fuerza y ráfagas listas para que las usen pasto y árboles (lote 2 y 3).
+- El juego suelta el ratón si su ventana no está adelante (`scripts/raton_fp.gd`).
+
+**Cómo probarlo:** F2 → "LIVING WORLD" enciende y apaga todo; debajo, un interruptor por mejora. F2 → "Go to: the nearest forest / scrubland" para ver el relieve. Comparación en `_capturas_mundo/comparacion_lote1.jpg`.
+
+**Pendiente del lote 1 / dudas**
+- No se midió el rendimiento todavía (falta la ronda de optimización).
+- El pasto quedó amarillento: se ajusta en el lote 2 junto con el pasto 3D.
+- Construir en una loma: las piezas se ponen a altura 0 (quedan enterradas). Disparar a un infectado que está más alto o más bajo: sin revisar.
+- Los lagos siguen con esquinas cuadradas hasta unir la rama `experimento/agua` (lote 5).
 
 ## 2026-12-19 — Arreglo: la silueta de Guido se veía a través de él mismo
 - **Qué pasaba:** la silueta (para ver a Guido detrás de árboles) se dibujaba también cuando lo que lo tapaba era su propia cabeza, sus brazos o la bici. Parecía que la cámara lo atravesaba.

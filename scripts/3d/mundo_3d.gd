@@ -11,11 +11,13 @@ var MAPA_ALEATORIO := true  # se elige en el menú: Opciones → Mapa
 const SEMILLA_FIJA := 0
 const MAPA_FIJO = preload("res://datos/mapa.gd").MAPA
 const Generador = preload("res://scripts/3d/generador_mapa.gd")
+const CaminosTierra = preload("res://scripts/3d/caminos_tierra.gd")
 const Partida = preload("res://scripts/partida.gd")
 const SuavizadoVisual = preload("res://scripts/3d/suavizado_visual.gd")
 const Mando = preload("res://scripts/mando.gd")
 const Bruma3D = preload("res://scripts/3d/bruma_3d.gd")
 const EstiloLuces = preload("res://scripts/3d/estilo_luces.gd")
+const CieloDia = preload("res://scripts/3d/cielo_dia.gd")
 var datos_cargados := {}  # partida guardada que se está cargando (vacío = partida nueva)
 var MAPA: Array = []
 ## Si es true, alrededor del barrio hay un mundo de 10 × 10 km (scripts/3d/mundo_grande.gd)
@@ -33,6 +35,7 @@ var intro_activa := false
 var ventana_mapa: CanvasLayer
 var bunker: Node3D  # el búnker bajo tierra
 var depuracion: CanvasLayer  # menú F2 (scripts/menu_depuracion.gd)
+var precalentador: Node3D = null  # prepara los sombreadores al empezar (scripts/3d/precalentar.gd)
 var _llegada := false
 var _sin_bateria_avisado := false
 var semilla_mapa := 0
@@ -121,6 +124,7 @@ var ventana_inventario: CanvasLayer
 var entorno: Environment
 var atributos_camara: CameraAttributesPractical  # desenfoque de lo lejano (solo en la vista de arriba)
 var _dentro_de_casa := 0.0  # 0 = fuera, 1 = bajo un techo (para quitar bruma)
+var respiro_niebla_fijo := -1.0  # para las capturas: deja la niebla que va y viene quieta (0,3 a 0,85); -1 = suelta
 var primera_persona := false  # tecla V: vista desde los ojos del personaje
 var mirada_vertical := -0.12  # primera persona: hacia arriba (+) o hacia abajo (-), en radianes (ratón)
 var raton_fp: Node  # atrapa el ratón en primera persona (scripts/raton_fp.gd)
@@ -173,16 +177,21 @@ const ALTURA_OJOS := 1.75  # a la altura de los ojos de Guido (así los demás n
 var sol: DirectionalLight3D
 var luna: DirectionalLight3D
 var nubes: Decal  # sombras de nubes que pasan por el suelo
+var aire: Node3D  # cielo, rayos de sol, polvo, humo lejano y acabado de color (lote 7, ver aire.gd)
 var luciernagas: CPUParticles3D
 const TAM_NUBES := 160.0
 var cosa_cercana: Node3D = null
+var _espera_cercana := 0.0  # R-07: cuándo volver a buscar lo más cercano para usar con E
+var _arbol_campo := Vector3.INF
 ## OLEADAS NOCTURNAS: cada noche llega una horda hacia el refugio (donde empezaste).
 const HORDA_BASE := 4  # infectados la primera noche
 const HORDA_POR_NOCHE := 3  # cuántos más cada noche siguiente
 const HORDA_MAXIMO := 18
 const ENEMIGOS_MAXIMO := 30  # nunca más de esto a la vez (para que el juego vaya fluido)
+var tope_enemigos := ENEMIGOS_MAXIMO  # las mediciones de rendimiento lo suben para sacar la horda entera
 var refugio := Vector3.ZERO
 var tamano_mapa := Vector2i.ZERO
+var sitios_hierba_barrio := []  # casillas del barrio con hierba (Vector2i)
 var noches_con_horda := 0
 var construccion: Node3D  # modo construcción (tecla B), ver scripts/3d/modo_construccion.gd
 var subir_bajar: Node  # animaciones de subir y bajar del coche y la bici
@@ -228,6 +237,8 @@ var mat_asfalto: StandardMaterial3D
 
 func _ready() -> void:
 	randomize()
+	if Ajustes.semilla_pruebas != 0:
+		seed(Ajustes.semilla_pruebas)  # pruebas: la misma partida cada vez (ver tools/rendimiento/fotos_iguales.gd)
 	_configurar_controles()
 
 	reloj = Node.new()
@@ -321,6 +332,10 @@ func _ready() -> void:
 	if MAPA_ALEATORIO:
 		hud.poner_semilla(semilla_mapa)
 	mochila.cambiada.connect(func(): hud.actualizar_mochila(mochila))
+	var icono_bateria := Control.new()  # batería de la bici eléctrica (solo cuando vas en una)
+	icono_bateria.set_script(load("res://scripts/icono_bateria.gd"))
+	icono_bateria.mundo = self
+	hud.add_child(icono_bateria)
 
 	ventana_inventario = CanvasLayer.new()
 	ventana_inventario.set_script(load("res://scripts/ventana_inventario.gd"))
@@ -425,6 +440,31 @@ func _ready() -> void:
 	if Red.activa():
 		randomize()
 		Red.mundo_listo(self)  # (online) ver scripts/red.gd
+	# R-05: lo que no se mueve del barrio, junto en pocas mallas grandes (ver fundir_barrio.gd)
+	if Ajustes.con_ahorro("barrio"):
+		var Fundir = load("res://scripts/3d/fundir_barrio.gd")
+		var t0 := Time.get_ticks_usec()
+		var raices_paredes := []
+		for p in paredes:
+			raices_paredes.append(p[0])
+			if p[0].get_script() == null and not (p[0] is MeshInstance3D):
+				Fundir.fundir_dentro(p[0])  # cada pared, sus piezas juntas (sigue bajando entera)
+		for d in desmontables.values():
+			if is_instance_valid(d) and d.get_script() == null:
+				Fundir.fundir_dentro(d)  # estanterías, camas, sofás...: se quitan enteros al desmontarlos
+		var cuenta: Array = Fundir.fundir(self, raices_paredes)
+		print("BARRIO FUNDIDO: %d piezas → %d (%d ms)" % [cuenta[0], cuenta[1], (Time.get_ticks_usec() - t0) / 1000])
+	# R-02: con la pantalla de carga delante, se preparan los sombreadores de todo lo que puede salir
+	if Ajustes.con_ahorro("precalentar") and DisplayServer.get_name() != "headless":
+		precalentador = Node3D.new()
+		precalentador.set_script(load("res://scripts/3d/precalentar.gd"))
+		add_child(precalentador)
+		precalentador.empezar(self)
+
+
+## true mientras se están preparando los sombreadores (pantalla de "LOADING" delante)
+func precalentando() -> bool:
+	return is_instance_valid(precalentador) and not precalentador.terminado
 
 
 func _elegir_mapa() -> void:
@@ -446,6 +486,8 @@ func _elegir_mapa() -> void:
 			MAPA_ALEATORIO = datos_cargados["mapa_aleatorio"]
 	if MAPA_ALEATORIO:
 		semilla_mapa = SEMILLA_FIJA if SEMILLA_FIJA != 0 else randi() % 1000000
+		if OS.get_environment("POCALIPTO_SEMILLA") != "":  # para las pruebas y capturas: siempre el mismo mapa
+			semilla_mapa = int(OS.get_environment("POCALIPTO_SEMILLA"))
 		if not datos_cargados.is_empty():
 			semilla_mapa = datos_cargados["semilla"]
 		MAPA = Generador.generar(semilla_mapa)
@@ -590,6 +632,7 @@ func _construir_mapa() -> void:
 	var inicio := Vector3(ancho / 2.0, 0, alto - 2)
 	tamano_mapa = Vector2i(ancho, alto)
 	var sitios_hierba := []
+	sitios_hierba_barrio = sitios_hierba  # el pasto nuevo (scripts/3d/pasto_vivo.gd) crece en las mismas casillas
 	var semilla := 0
 	for y in range(-5, alto + 5):
 		for x in range(-5, ancho + 5):
@@ -602,7 +645,9 @@ func _construir_mapa() -> void:
 				"#":
 					_crear_pared(x, y)
 				",", "P":
-					_plano(mat_tierra, centro + Vector3(0, 0.004, 0))
+					var losa := _plano(mat_tierra, centro + Vector3(0, 0.004, 0))  # (estilo viejo)
+					losa.add_to_group("camino_viejo")
+					losa.visible = not Ajustes.caminos_nuevos
 					if c == "P":
 						inicio = centro
 				"_":
@@ -664,6 +709,12 @@ func _construir_mapa() -> void:
 			if c in " TbrGNUFI":
 				sitios_hierba.append(Vector2i(x, y))
 
+	# Caminos de tierra (estilo nuevo): una capa que se funde con el pasto, por debajo de la
+	# acera y del suelo de las casas (que tapan su final)
+	var caminos := CaminosTierra.crear(self, CaminosTierra.tramos_de_mapa(MAPA), 0.001, CaminosTierra.VEREDA)
+	if caminos:
+		caminos.visible = Ajustes.caminos_nuevos
+
 	# Línea discontinua pintada en medio de la carretera (carreteras de 2 casillas de ancho)
 	var pintura := Atrezo.color(Color(0.85, 0.75, 0.35), 0.7)
 	for y in alto:
@@ -684,6 +735,7 @@ func _construir_mapa() -> void:
 		var hierba := MultiMeshInstance3D.new()
 		hierba.set_script(load("res://scripts/3d/hierba_3d.gd"))
 		hierba.matas_por_casilla = 5 if Ajustes.calidad_alta else 2
+		hierba.add_to_group("hierba_barrio")
 		add_child(hierba)
 		hierba.configurar(trozos[clave], clave.x * 1000 + clave.y, Vector3(clave.x * 8 + 4, 0, clave.y * 8 + 4), 36.0)
 
@@ -699,6 +751,7 @@ func _construir_mapa() -> void:
 		var abandonado := crear_coche(datos_coche[0], datos_coche[1], datos_coche[2], true)
 		for dx in range(-2, 3):
 			abandonado.celdas_bloqueadas.append(datos_coche[2] + Vector2i(dx, 0))
+	_poner_bicis_barrio(ancho, alto)
 	# Enemigos ('I' en el mapa)
 	for y in alto:
 		for x in ancho:
@@ -836,6 +889,11 @@ func guardar_partida() -> String:
 	for coche in get_tree().get_nodes_in_group("vehiculos"):
 		coches.append([coche.global_position, coche.rotation.y, coche.blindaje, coche.modelo, coche.salud, coche.averia, str(coche.name)])
 	d["coches"] = coches
+	var bicis := []  # las abandonadas (la de la intro va aparte, en "bici")
+	for b in get_tree().get_nodes_in_group("bicis"):
+		if b != bici and not b.is_queued_for_deletion():
+			bicis.append([str(b.name), b.global_position, b.rotation, b.tipo, b.color_cuadro.to_html(), b.bateria, b.desgaste, b.apoyada, b.tumbada])
+	d["bicis"] = bicis
 	var construidas := []
 	for p in get_tree().get_nodes_in_group("construcciones"):
 		if not p.is_queued_for_deletion() and not p.has_meta("refugio"):  # (las de los refugios van aparte)
@@ -862,7 +920,7 @@ func guardar_partida() -> String:
 	d["personaje"] = Ajustes.personaje.duplicate()  # cómo es tu personaje
 	d["tutorial_paso"] = tutorial.paso if tutorial and tutorial.activo else tutorial_paso
 	if bici:
-		d["bici"] = [bici.global_position, bici.rotation.y, bici.bateria]
+		d["bici"] = [bici.global_position, bici.rotation.y, bici.bateria, bici.tipo, bici.color_cuadro.to_html(), bici.desgaste]
 		d["camino"] = mundo_grande.camino if mundo_grande else PackedVector2Array()
 	if mundo_grande:
 		d["arboles_campo"] = mundo_grande.arboles_talados.keys()
@@ -1008,10 +1066,31 @@ func _aplicar_partida(d: Dictionary) -> void:
 			mundo_grande.poner_camino(d["camino"])
 		bici = CharacterBody3D.new()
 		bici.set_script(load("res://scripts/3d/bici_3d.gd"))
+		if d["bici"].size() > 5:
+			bici.tipo = d["bici"][3]
+			bici.color_cuadro = Color.html(d["bici"][4])
+			bici.desgaste = d["bici"][5]
 		add_child(bici)
 		bici.global_position = d["bici"][0]
 		bici.rotation.y = d["bici"][1]
 		bici.bateria = d["bici"][2]
+	for g in d.get("bicis", []):
+		var b: Node3D = get_node_or_null(String(g[0]))
+		if b == null:
+			b = crear_bici(g[1], g[2].y, String(g[0]))
+		b.tipo = g[3]
+		b.color_cuadro = Color.html(g[4])
+		b.desgaste = g[6]
+		b.rehacer_modelo()
+		b.global_position = g[1]
+		b.rotation = Vector3(0, g[2].y, 0)
+		b.bateria = g[5]
+		b.tumbada = 0.0
+		b.apoyada = 0.0
+		if g[8] != 0.0:
+			b.tirar_quieta(g[8])
+		elif g[7] != 0.0:
+			b.apoyar(g[7])
 	for casilla in d.get("arboles_talados", []):
 		for arbol in get_tree().get_nodes_in_group("arboles"):
 			if arbol.casilla == casilla and not arbol.talado:
@@ -1054,7 +1133,7 @@ func _lanzar_horda() -> void:
 		return  # durante el tutorial no hay hordas
 	noches_con_horda += 1
 	var cuantos := mini(HORDA_BASE + HORDA_POR_NOCHE * (noches_con_horda - 1), HORDA_MAXIMO)
-	cuantos = mini(cuantos, ENEMIGOS_MAXIMO - get_tree().get_nodes_in_group("enemigos").size())
+	cuantos = mini(cuantos, tope_enemigos - get_tree().get_nodes_in_group("enemigos").size())
 	var puestos := 0
 	for intento in 400:
 		if puestos >= cuantos:
@@ -1074,13 +1153,21 @@ func _lanzar_horda() -> void:
 		var pos := Vector3(x + 0.5, 0, y + 0.5)
 		if pos.distance_to(jugador.global_position) < 22.0:
 			continue
-		var enemigo := crear_enemigo(pos)
-		enemigo.ir_al_refugio(refugio)
+		if Reparto.activo():
+			Reparto.encargar(_infectado_de_horda.bind(pos), Reparto.NORMAL)  # uno por fotograma, no 18 de golpe
+		else:
+			var enemigo := crear_enemigo(pos)
+			enemigo.ir_al_refugio(refugio)
 		puestos += 1
 	if puestos > 0:
 		mostrar_mensaje("Night has fallen. A horde of %d infected is coming for your shelter!" % puestos, 4.5)
 	else:
 		mostrar_mensaje("Night has fallen. Be careful.", 3.0)
+
+
+func _infectado_de_horda(pos: Vector3) -> void:
+	var enemigo := crear_enemigo(pos)
+	enemigo.ir_al_refugio(refugio)
 
 
 ## Pone una pieza construida (valla, muro...) en una casilla. Los infectados ya no pasan por ahí.
@@ -1689,6 +1776,77 @@ func crear_coche(pos: Vector3, giro: float, casilla: Vector2i, abandonado: bool)
 	return coche
 
 
+## Una bici abandonada (como los coches): tipo, color, desgaste y batería salen de su nombre y de la
+## semilla del mapa, así cada partida tiene las suyas pero siempre las mismas en el mismo sitio.
+## Las eléctricas tienen entre un tercio y algo más de batería (nunca descargadas); las clásicas, ninguna.
+func crear_bici(pos: Vector3, giro: float, clave: String) -> Node3D:
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = hash(clave) ^ (semilla_mapa * 7919)
+	var b := CharacterBody3D.new()
+	b.set_script(load("res://scripts/3d/bici_3d.gd"))
+	b.name = clave
+	b.tipo = "ebike" if rnd.randf() < 0.45 else "clasica"
+	b.color_cuadro = b.color_al_azar(rnd)
+	b.desgaste = rnd.randf_range(0.5, 1.0)
+	b.bateria = rnd.randf_range(34.0, 62.0) if b.tipo == "ebike" else 0.0
+	b.fase_pedal = rnd.randf_range(0.0, TAU)
+	b.position = pos
+	b.rotation.y = giro
+	add_child(b)
+	return b
+
+
+## Bicis abandonadas en el barrio: apoyadas contra paredes y vallas (por fuera) o tiradas en el suelo.
+func _poner_bicis_barrio(ancho: int, alto: int) -> void:
+	var puestas: Array[Vector2] = []
+	var libre := func(c: String) -> bool: return c in [" ", ",", "_"]
+	for y in alto:
+		for x in ancho:
+			if not libre.call(_letra(x, y)):
+				continue
+			var rnd := RandomNumberGenerator.new()
+			rnd.seed = semilla_mapa * 31 + x * 977 + y * 131
+			var tirada := rnd.randf()
+			if tirada > 0.035:
+				continue
+			var cerca := false
+			for p in puestas:
+				if p.distance_to(Vector2(x, y)) < 9.0:
+					cerca = true
+			if cerca:
+				continue
+			# ¿Hay una pared o valla al lado, y sigue a lo largo del largo de la bici?
+			var hecho := false
+			for dir in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0)]:
+				if hecho:
+					break
+				var w := _letra(x + dir.x, y + dir.y)
+				if not w in ["#", "F"]:
+					continue
+				var t := Vector2i(-dir.y, dir.x)  # a lo largo de la pared
+				if not (_letra(x + t.x + dir.x, y + t.y + dir.y) in ["#", "F"] and _letra(x - t.x + dir.x, y - t.y + dir.y) in ["#", "F"]):
+					continue
+				if not (libre.call(_letra(x + t.x, y + t.y)) and libre.call(_letra(x - t.x, y - t.y))):
+					continue
+				var medio := GROSOR_PARED / 2.0 if w == "#" else 0.06
+				var centro_pared := Vector3(x + dir.x + 0.5, 0, y + dir.y + 0.5)
+				var hacia := Vector3(dir.x, 0, dir.y)
+				var pos := centro_pared - hacia * (medio + 0.3) + Vector3(t.x, 0, t.y) * rnd.randf_range(-0.25, 0.25)
+				var sentido := 1.0 if rnd.randf() < 0.5 else -1.0
+				var giro := atan2(-t.x * sentido, -t.y * sentido)
+				var b := crear_bici(pos, giro, "bici_%d_%d" % [x, y])
+				var izquierda := Vector3(-cos(giro), 0, sin(giro))
+				b.apoyar(0.3 * signf(izquierda.dot(hacia)))
+				hecho = true
+			if not hecho and tirada < 0.006:
+				# tirada en el suelo, en medio del camino o del jardín
+				var b := crear_bici(Vector3(x + 0.5, 0, y + 0.5), rnd.randf_range(0.0, TAU), "bici_%d_%d" % [x, y])
+				b.tirar_quieta(1.0 if rnd.randf() < 0.5 else -1.0)
+				hecho = true
+			if hecho:
+				puestas.append(Vector2(x, y))
+
+
 func desmontar_mueble(nodo: Node3D) -> void:
 	var datos: Dictionary = MUEBLES_DESMONTAR[nodo.get_meta("letra")]
 	var partes := []
@@ -1766,6 +1924,9 @@ func _crear_ambiente() -> void:
 	add_child(luna)
 	_crear_nubes()
 	_crear_luciernagas()
+	aire = load("res://scripts/3d/aire.gd").new()
+	aire.configurar(self)
+	add_child(aire)
 	aplicar_rendimiento()
 
 
@@ -1776,6 +1937,21 @@ func aplicar_rendimiento() -> void:
 		vp.msaa_3d = Viewport.MSAA_2X if Ajustes.con_ahorro("msaa_2x") else Viewport.MSAA_4X
 		entorno.ssil_enabled = not Ajustes.con_ahorro("sin_ssil")
 	vp.use_occlusion_culling = Ajustes.con_ahorro("oclusion")
+	# R-06: tope de sombras de luces (farolas, lámparas, faros...). Godot reparte las sombras en un
+	# "álbum" con huecos; dando las más grandes primero. De fábrica había 4+4 huecos grandes y 16+64
+	# pequeños (88 sombras a la vez). Con el tope, solo los 8 grandes: las 8 luces que más se ven
+	# siguen con la misma sombra que antes; las lejanas y pequeñas, luz sin sombra (casi no se notaba).
+	# R-06: la niebla con volumen se calcula en una rejilla de "cubitos" delante de la cámara. Con
+	# 48 × 48 × 48 en vez de 64 × 64 × 64 (lo de fábrica) cuesta bastante menos y, como es una bruma
+	# suave, casi no se nota. Ahorra ~0,4 ms por fotograma en la horda.
+	var niebla := 48 if Ajustes.con_ahorro("niebla_48") else 64
+	RenderingServer.environment_set_volumetric_fog_volume_size(niebla, niebla)
+	# R-06: sombras de las esquinas (SSAO) en calidad "baja" en vez de "media" (lo de fábrica)
+	var ssao_bajo: bool = Ajustes.con_ahorro("ssao_bajo")
+	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_LOW if ssao_bajo else RenderingServer.ENV_SSAO_QUALITY_MEDIUM, true, 0.5, 2, 50, 300)
+	var tope: bool = Ajustes.con_ahorro("tope_sombras")
+	vp.positional_shadow_atlas_quad_2 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_DISABLED if tope else Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_16
+	vp.positional_shadow_atlas_quad_3 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_DISABLED if tope else Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_64
 	luna.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if Ajustes.con_ahorro("luna_2") else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	for luz in get_tree().get_nodes_in_group("luces_cercanas"):
 		luz.distance_fade_enabled = Ajustes.con_ahorro("luces_lejos")
@@ -2352,20 +2528,29 @@ func _process(delta: float) -> void:
 		_seguir_tarea(delta)
 		hud.poner_aviso("", delta)
 		return
-	# Lo más cercano que se pueda usar con E
-	cosa_cercana = null
-	var mejor := DISTANCIA_USO
-	for cosa in get_tree().get_nodes_in_group("interactuables"):
-		if cosa.is_queued_for_deletion() or absf(cosa.global_position.y - jugador.global_position.y) > 3.0:
-			continue
-		var d := Vector2(cosa.global_position.x - jugador.global_position.x, cosa.global_position.z - jugador.global_position.z).length()
-		if d < mejor:
-			mejor = d
-			cosa_cercana = cosa
+	# Lo más cercano que se pueda usar con E. R-07: se busca 10 veces por segundo (y siempre al
+	# pulsar E), no en cada fotograma: hay cientos de cosas que se pueden usar.
+	_espera_cercana -= delta
+	var buscar := _espera_cercana <= 0.0 or Input.is_action_just_pressed("interactuar") or not Ajustes.con_ahorro("menos_trabajo")
+	if buscar:
+		_espera_cercana = 0.1
+		cosa_cercana = null
+		var mejor := DISTANCIA_USO
+		for cosa in get_tree().get_nodes_in_group("interactuables"):
+			if cosa.is_queued_for_deletion() or absf(cosa.global_position.y - jugador.global_position.y) > 3.0:
+				continue
+			var d := Vector2(cosa.global_position.x - jugador.global_position.x, cosa.global_position.z - jugador.global_position.z).length()
+			if d < mejor:
+				mejor = d
+				cosa_cercana = cosa
+		_arbol_campo = Vector3.INF
+		if cosa_cercana == null and mundo_grande:
+			_arbol_campo = mundo_grande.arbol_cerca(jugador.global_position, 1.5)
+	elif cosa_cercana and (not is_instance_valid(cosa_cercana) or cosa_cercana.is_queued_for_deletion() or not cosa_cercana.is_in_group("interactuables")):
+		cosa_cercana = null
+		_espera_cercana = 0.0
 	var aviso := ""
-	var arbol_campo := Vector3.INF
-	if cosa_cercana == null and mundo_grande:
-		arbol_campo = mundo_grande.arbol_cerca(jugador.global_position, 1.5)
+	var arbol_campo := _arbol_campo
 	if cosa_cercana:
 		aviso = "E: " + cosa_cercana.texto_accion()
 	elif arbol_campo != Vector3.INF:
@@ -2926,10 +3111,16 @@ func _empezar_intro() -> void:
 	mundo_grande.poner_camino(puntos)
 	bici = CharacterBody3D.new()
 	bici.set_script(load("res://scripts/3d/bici_3d.gd"))
+	# La eléctrica con la que empiezas: casi nueva, con un tercio de batería (unos 7 minutos pedaleando)
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = semilla_mapa * 613 + 7
+	bici.tipo = "ebike"
+	bici.color_cuadro = bici.color_al_azar(rnd)
+	bici.desgaste = 0.12
 	add_child(bici)
 	bici.global_position = Vector3(puntos[0].x, 0, puntos[0].y)
 	bici.rotation.y = atan2(-(puntos[1].x - puntos[0].x), -(puntos[1].y - puntos[0].y))
-	bici.bateria = 100.0
+	bici.bateria = 100.0 / 3.0
 	jugador.global_position = bici.global_position
 	subir_a_bici(bici)
 	reloj.minutos = 19 * 60  # atardecer, como en el cómic
@@ -2952,8 +3143,8 @@ func subir_a_bici(b: Node3D) -> void:
 	jugador.collision_mask = 0
 	jugador.velocity = Vector3.ZERO
 	jugador.polvo.emitting = false
-	if b.bateria <= 0.0:
-		mostrar_mensaje("The bike's battery is dead: it won't go", 2.0)
+	if b.tipo == "ebike" and b.bateria <= 0.0:
+		mostrar_mensaje("The bike's battery is dead: you'll have to pedal on your own (slow)", 2.5)
 
 
 func bajar_de_bici() -> void:
@@ -2986,9 +3177,9 @@ func _en_bici(delta: float) -> void:
 	jugador.modelo.rotation.x = b.rotation.x
 	jugador.postura_bici(delta, b)
 	b.factor_luz = jugador.factor_luz
-	var texto := "E: get off  ·  W: pedal  ·  S: brake  ·  A/D: steer  ·  Battery: %d%%" % roundi(b.bateria)
-	if b.bateria <= 0.0:
-		texto = "No battery. E: get off the bike"
+	var texto := "E: get off  ·  W: pedal  ·  S: brake  ·  A/D: steer"  # (la batería: iconito arriba)
+	if b.tipo == "ebike" and b.bateria <= 0.0:
+		texto = "No battery: pedalling on your own (slow).  E: get off"
 	hud.poner_aviso(texto, delta)
 	if Input.is_action_just_pressed("vista"):
 		cambiar_vista()
@@ -2997,9 +3188,9 @@ func _en_bici(delta: float) -> void:
 		_llegada = true
 		b.bateria = 0.0
 		mostrar_mensaje("The bike's battery has died... right in front of a factory.", 3.0)
-	if b.bateria <= 0.0 and not _sin_bateria_avisado and not _llegada:
+	if b.tipo == "ebike" and b.bateria <= 0.0 and not _sin_bateria_avisado and not _llegada:
 		_sin_bateria_avisado = true
-		mostrar_mensaje("The battery's dead. Get off (E) and continue on foot.", 3.0)
+		mostrar_mensaje("The battery's dead: from now on it's all leg power (slow and heavy).", 3.0)
 	if _llegada and intro_activa and absf(b.velocidad) < 0.3:
 		intro_activa = false
 		bajar_de_bici()
@@ -3064,7 +3255,7 @@ func _camara_bici() -> void:
 	brazo_izq_fp.visible = true
 	var a_camara: Transform3D = camara.global_transform.affine_inverse() * _visual(b, b.manillar.global_transform)
 	for lado in [-1, 1]:
-		var puno: Vector3 = a_camara * Vector3(lado * 0.3, 0.14, 0.06)
+		var puno: Vector3 = a_camara * (b.puno_manillar * Vector3(lado, 1, 1))
 		var hombro := Vector3(lado * 0.22, -0.45, 0.1)
 		var brazo: Node3D = brazo_der_fp if lado > 0 else brazo_izq_fp
 		_poner_brazo(brazo, puno, puno - hombro, lado * 0.25)
@@ -3491,15 +3682,29 @@ func _bajar_paredes_que_tapan(delta: float) -> void:
 
 func _actualizar_dia_y_noche() -> void:
 	var dia: float = reloj.luz_del_dia()  # 0 = noche, 1 = día
+	var dia_reloj := dia  # (para lo que no es solo aspecto: farolas, sigilo, linterna)
+	if Ajustes.cielo_nuevo:
+		# Cielo nuevo: el amanecer y el atardecer se ven con más luz (a las 6:30 ya hay sol; antes
+		# a esa hora todavía parecía de noche). Solo cambia lo que se ve: el reloj, las farolas y
+		# los infectados siguen usando reloj.luz_del_dia() como siempre.
+		dia = pow(dia, 0.55)
 	var tono := sin(dia * PI)  # fuerte al amanecer y al anochecer
 	var nuevas: bool = Ajustes.luces_nuevas  # luces nuevas o las de antes (ver estilo_luces.gd)
 	var ambiente_noche := N_AMBIENTE_NOCHE if nuevas else AMBIENTE_NOCHE
 	var niebla_noche := N_NIEBLA_NOCHE if nuevas else NIEBLA_NOCHE
-	entorno.ambient_light_color = ambiente_noche.lerp(AMBIENTE_DIA, dia)
-	entorno.ambient_light_energy = lerpf(N_AMBIENTE_NOCHE_ENERGIA if nuevas else 0.25, 0.45, dia) + clima.destello * 1.6  # relámpagos
-	entorno.adjustment_saturation = lerpf(N_SATURACION_NOCHE if nuevas else 0.92, 0.92, dia)
-	entorno.background_color = (N_FONDO_NOCHE if nuevas else FONDO_NOCHE).lerp(FONDO_DIA, dia)
-	entorno.fog_light_color = niebla_noche.lerp(NIEBLA_DIA, dia).lerp(Color(0.7, 0.45, 0.3), tono * 0.5)
+	# Cielo nuevo: los colores del día cambian con la hora (amanecer azulado, mediodía claro,
+	# atardecer naranja-rosado). Ver scripts/3d/cielo_dia.gd. Apagado: los colores fijos de antes.
+	var cielo: bool = Ajustes.cielo_nuevo
+	var hora: float = reloj.hora()
+	var ambiente_dia: Color = CieloDia.ambiente(hora) if cielo else AMBIENTE_DIA
+	var niebla_dia: Color = CieloDia.niebla(hora) if cielo else NIEBLA_DIA
+	entorno.ambient_light_color = ambiente_noche.lerp(ambiente_dia, dia)
+	entorno.ambient_light_energy = lerpf(N_AMBIENTE_NOCHE_ENERGIA if nuevas else 0.25, 0.5 if cielo else 0.45, dia) + clima.destello * 1.6  # relámpagos
+	entorno.adjustment_saturation = lerpf(N_SATURACION_NOCHE if nuevas else 0.92, 0.95 if cielo else 0.92, dia)
+	entorno.background_color = (N_FONDO_NOCHE if nuevas else FONDO_NOCHE).lerp(niebla_dia if cielo else FONDO_DIA, dia)
+	entorno.fog_light_color = niebla_noche.lerp(niebla_dia, dia)
+	if not cielo:
+		entorno.fog_light_color = entorno.fog_light_color.lerp(Color(0.7, 0.45, 0.3), tono * 0.5)
 	entorno.fog_density = lerpf(N_NIEBLA_DENSIDAD_NOCHE if nuevas else 0.022, 0.004, dia)
 	# Vista desde arriba: si la cámara se aleja, la niebla se aclara en proporción, para que la
 	# bruma entre la cámara y Guido no lo tape todo (lo que importa es lo que rodea a Guido)
@@ -3512,6 +3717,16 @@ func _actualizar_dia_y_noche() -> void:
 	# Clima: más bruma, niebla pegada al suelo, menos sol con nubes o lluvia
 	var luz_clima: float = clima.valor("luz")
 	var bruma: float = clima.valor("bruma")
+	# Cielo nuevo: de día la niebla VA Y VIENE (se espesa y se abre sola, ver CieloDia.respiro).
+	# De noche queda como siempre: espesa y quieta, que da miedo.
+	var respiro := 1.0
+	if cielo:
+		var ahora: float = respiro_niebla_fijo if respiro_niebla_fijo >= 0.0 else CieloDia.respiro(reloj.dia * 1440.0 + reloj.minutos)
+		respiro = lerpf(1.0, ahora, dia)
+		bruma *= respiro
+		# Con el cielo tapado (niebla, nublado) casi no llega sol, pero el cielo entero ilumina:
+		# más luz ambiente, como en un día gris de verdad (con lluvia, menos).
+		entorno.ambient_light_energy += (1.0 - luz_clima) * 0.45 * dia * (1.0 - clima.valor("lluvia") * 0.7)
 	entorno.fog_density += bruma * (1.3 if primera_persona else 1.0)
 	# Dentro de casa (en primera persona) casi no hay bruma: se ve la habitación limpia
 	var bajo_techo := 0.0
@@ -3523,29 +3738,47 @@ func _actualizar_dia_y_noche() -> void:
 	_dentro_de_casa = lerpf(_dentro_de_casa, bajo_techo, 1.0 - exp(-4.0 * get_process_delta_time()))
 	entorno.fog_density *= lerpf(1.0, 0.25, _dentro_de_casa)
 	entorno.fog_height = 0.8
-	entorno.fog_height_density = clima.valor("bruma_suelo")
+	entorno.fog_height_density = clima.valor("bruma_suelo") * respiro
 	# Niebla con volumen: casi nada con sol, más de noche y con lluvia o niebla
 	if nuevas:
 		entorno.volumetric_fog_density = (lerpf(N_NIEBLA_VOL_NOCHE_FP if primera_persona else N_NIEBLA_VOL_NOCHE * ajuste_camara, N_NIEBLA_VOL_DIA, dia) + bruma * 1.2) * lerpf(1.0, luces_terror.bruma_dentro(), _dentro_de_casa)
-		entorno.volumetric_fog_albedo = N_NIEBLA_VOL_COLOR.lerp(NIEBLA_DIA.lightened(0.3), dia)
+		entorno.volumetric_fog_albedo = N_NIEBLA_VOL_COLOR.lerp(niebla_dia.lightened(0.3), dia)
 	else:
 		entorno.volumetric_fog_density = (0.004 + (1.0 - dia) * 0.012 + bruma * 1.2) * lerpf(1.0, 0.35, _dentro_de_casa)
-		entorno.volumetric_fog_albedo = NIEBLA_NOCHE.lerp(NIEBLA_DIA, dia).lightened(0.3)
+		entorno.volumetric_fog_albedo = NIEBLA_NOCHE.lerp(niebla_dia, dia).lightened(0.3)
+	# La niebla con volumen recibe la luz del cielo. Con las luces nuevas de noche, nada (la bruma
+	# es negra y solo se ve donde le da una farola o la linterna). Con el cielo nuevo, de día el
+	# cielo la ilumina entera: la niebla de día es blanca-gris y brilla, no marrón y oscura.
+	var inyeccion := 0.0 if nuevas else 0.15
+	entorno.volumetric_fog_ambient_inject = lerpf(inyeccion, 1.0, dia) if cielo else inyeccion
 	if bruma_parches:
 		# Más de noche, algo con lluvia o niebla, casi nada de día y dentro de casa
 		var espesor := (N_BRUMA_PARCHES * (1.0 - dia) + bruma * 2.0) * lerpf(1.0, 0.15, _dentro_de_casa)
 		bruma_parches.poner(jugador.global_position, espesor)
-	var gris := Color(0.4, 0.42, 0.45).lerp(Color(0.05, 0.06, 0.08), 1.0 - dia)
+	var gris := Color(0.4, 0.42, 0.45)
+	var gris_ambiente := Color(0.5, 0.53, 0.58)
+	if cielo:
+		# Niebla y nublado: un gris claro y luminoso (con un poco del color de la hora);
+		# solo con lluvia fuerte o tormenta se oscurece de verdad.
+		gris = Color(0.36, 0.38, 0.42).lerp(Color(0.8, 0.82, 0.85), clampf((luz_clima - 0.3) / 0.25, 0.0, 1.0)).lerp(niebla_dia, 0.3)
+		gris_ambiente = Color(0.5, 0.53, 0.58).lerp(Color(0.66, 0.69, 0.75), clampf((luz_clima - 0.3) / 0.25, 0.0, 1.0)).lerp(ambiente_dia, 0.3)
+	gris = gris.lerp(Color(0.05, 0.06, 0.08), 1.0 - dia)
 	entorno.fog_light_color = entorno.fog_light_color.lerp(gris, clampf(bruma * 30.0 + (1.0 - luz_clima) * 0.6, 0.0, 0.85))
-	entorno.ambient_light_color = entorno.ambient_light_color.lerp(Color(0.5, 0.53, 0.58) * lerpf(0.3, 1.0, dia), (1.0 - luz_clima) * 0.6)
+	entorno.ambient_light_color = entorno.ambient_light_color.lerp(gris_ambiente * lerpf(0.3, 1.0, dia), (1.0 - luz_clima) * 0.6)
 	entorno.background_color = entorno.background_color.lerp(gris, (1.0 - luz_clima) * 0.7).lightened(clima.destello * 0.25)
 	# El sol sale por el este (6:00), sube hasta las 13:00 y se pone por el oeste (20:00).
 	# Cuanto más bajo está, más largas y doradas son las sombras.
-	var hora: float = reloj.hora()
 	var recorrido := clampf((hora - 6.0) / 14.0, 0.0, 1.0)  # 0 = sale, 1 = se pone
 	var elevacion := sin(recorrido * PI) * 62.0 + 6.0
 	sol.rotation_degrees = Vector3(-elevacion, 90.0 - recorrido * 180.0, 0)
 	sol.light_color = SOL_ATARDECER.lerp(SOL_DIA, clampf((elevacion - 6.0) / 30.0, 0.0, 1.0))
+	if cielo:
+		sol.light_color = CieloDia.sol(hora)
+		# Sol bajo (amanecer, atardecer): sombras largas y de borde suave. Desenfocar la sombra
+		# no cuesta casi nada (no es una sombra nueva, es la misma más borrosa).
+		sol.shadow_blur = lerpf(2.2, 1.0, clampf((elevacion - 6.0) / 30.0, 0.0, 1.0))
+	else:
+		sol.shadow_blur = 1.0
 	sol.light_energy = lerpf(0.0, 1.6, dia) * luz_clima
 	sol.visible = dia > 0.01
 	if nuevas:
@@ -3561,10 +3794,10 @@ func _actualizar_dia_y_noche() -> void:
 		nubes.position.x = jugador.global_position.x + fmod(Time.get_ticks_msec() / 1000.0 * 0.6, TAM_NUBES / 2.0) - TAM_NUBES / 4.0
 		nubes.position.z = jugador.global_position.z + fmod(Time.get_ticks_msec() / 1000.0 * 0.25, TAM_NUBES / 2.0) - TAM_NUBES / 4.0
 	var luz_cuarto: Node3D = luz_de_casilla.get(Vector2i(floori(jugador.global_position.x), floori(jugador.global_position.z)))
-	jugador_iluminado = dia < 0.5 and (luz_cuarto != null and luz_cuarto.encendida or lleva_linterna)
+	jugador_iluminado = dia_reloj < 0.5 and (luz_cuarto != null and luz_cuarto.encendida or lleva_linterna)
 	_mover_foco()
 	var cantidad_lluvia: float = clima.valor("lluvia")
-	luciernagas.emitting = dia < 0.2 and cantidad_lluvia < 0.3
+	luciernagas.emitting = dia_reloj < 0.2 and cantidad_lluvia < 0.3
 	lluvia.emitting = cantidad_lluvia > 0.03
 	lluvia.amount_ratio = cantidad_lluvia
 	if lluvia.process_material is ShaderMaterial:
@@ -3586,9 +3819,9 @@ func _actualizar_dia_y_noche() -> void:
 		entorno.background_color = entorno.background_color.lerp(Color(0.3, 0.38, 0.2), acido * 0.6)
 	lluvia.global_position = jugador.global_position + Vector3(0, 12, 0)
 	# Con el cielo muy oscuro (tormenta) la linterna también se enciende un poco
-	jugador.factor_luz = 1.0 - dia * clampf(luz_clima * 1.6, 0.0, 1.0)
+	jugador.factor_luz = 1.0 - dia_reloj * clampf(luz_clima * 1.6, 0.0, 1.0)
 	for coche in get_tree().get_nodes_in_group("vehiculos"):
-		coche.factor_luz = 1.0 - dia
+		coche.factor_luz = 1.0 - dia_reloj
 	var t := Time.get_ticks_msec() / 1000.0
 	for farola in get_tree().get_nodes_in_group("farolas"):
 		var parpadeo := 1.0
@@ -3596,7 +3829,7 @@ func _actualizar_dia_y_noche() -> void:
 			parpadeo = luces_terror.factor_farola(farola, t)  # rotas, muriéndose, tiemblan...
 		elif nuevas:
 			parpadeo = _parpadeo_farola(farola, t)
-		var encendida := luz_calle_encendida(farola.global_position, dia) * parpadeo
+		var encendida := luz_calle_encendida(farola.global_position, dia_reloj) * parpadeo
 		farola.light_energy = (N_FAROLA_ENERGIA if nuevas else 5.0) * encendida
 		farola.visible = encendida > 0.002  # apagada del todo: ni luz ni sombra que calcular
 		var bombilla: StandardMaterial3D = farola.get_meta("bombilla")
@@ -3619,6 +3852,8 @@ func _actualizar_dia_y_noche() -> void:
 		lluvia.emitting = false
 		luciernagas.emitting = false
 	_piso_de_luz()
+	if aire:
+		aire.aplicar(dia, luz_clima, bruma)
 	# RENDIMIENTO: la cámara no dibuja más allá de donde la niebla ya lo tapa casi todo (98 %):
 	# lo que hay más lejos se vería del color de la niebla igualmente, así que no se nota.
 	if Ajustes.con_ahorro("plano_lejano"):
@@ -3783,6 +4018,8 @@ func disparar() -> void:
 		rayo.collision_mask = 1
 		if not get_world_3d().direct_space_state.intersect_ray(rayo).is_empty():
 			continue
+		if _loma_en_medio(jugador.global_position + Vector3(0, 1.2, 0), e.global_position + Vector3(0, 1.2, 0)):
+			continue
 		mejor = d
 		objetivo = e
 	var fin := boca + delante * ALCANCE_DISPARO
@@ -3790,6 +4027,18 @@ func disparar() -> void:
 		fin = objetivo.global_position + Vector3(0, 1.2, 0)
 		objetivo.recibir_golpe(999.0, jugador.global_position)
 	_fogonazo(boca, fin)
+
+
+## ¿Tapa una loma la línea entre dos puntos? (el suelo del campo no tiene choques: se mira su altura)
+func _loma_en_medio(a: Vector3, b: Vector3) -> bool:
+	if not MundoVivo.on("relieve"):
+		return false
+	var pasos := int(a.distance_to(b) / 1.5)
+	for i in range(1, pasos):
+		var p := a.lerp(b, float(i) / pasos)
+		if MundoVivo.altura(p) > p.y + 0.15:
+			return true
+	return false
 
 
 func _fogonazo(desde: Vector3, hasta: Vector3) -> void:
@@ -3910,3 +4159,13 @@ func _caer_online() -> void:
 	jugador.modelo.rotation.x = 0.0
 	jugador.modelo.position.y = 0.0
 	mostrar_mensaje("You got back up. Be careful!", 3.0)
+
+
+## Cambia entre los caminos de tierra nuevos y las losas de antes (menú F2).
+func aplicar_estilo_caminos() -> void:
+	for n in get_tree().get_nodes_in_group("camino_viejo"):
+		n.visible = not Ajustes.caminos_nuevos
+	for n in get_tree().get_nodes_in_group("camino_nuevo"):
+		n.visible = Ajustes.caminos_nuevos
+	if mundo_grande:
+		mundo_grande.cambiar_estilo_camino()  # el sendero de la bici (y el suelo que pinta debajo)

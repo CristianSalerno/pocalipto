@@ -55,6 +55,8 @@ func configurar(p_pieza: String, p_casilla: Vector2i, p_a_lo_largo_x: bool, p_ni
 	nivel = p_nivel
 	esquina = p_esquina if DatosConstrucciones.PIEZAS[pieza].get("esquina", false) else -1
 	position = Vector3(casilla.x + 0.5, nivel, casilla.y + 0.5)
+	if nivel > -1.0:
+		position.y += MundoVivo.altura(position)  # en una loma, la pieza se apoya en el suelo (no queda enterrada)
 	rotation.y = 0.0 if a_lo_largo_x or esquina >= 0 else PI / 2.0
 
 
@@ -455,18 +457,25 @@ func danada() -> bool:
 
 
 ## Trocitos de madera que saltan al golpear (se borran solos).
+static var _malla_astilla: BoxMesh = null
+static var _mat_astilla: StandardMaterial3D = null
+
+
 static func astillas(padre: Node, pos: Vector3) -> void:
 	var p := CPUParticles3D.new()
 	p.one_shot = true
 	p.amount = 10
 	p.lifetime = 0.7
 	p.explosiveness = 0.95
-	var malla := BoxMesh.new()
-	malla.size = Vector3(0.06, 0.02, 0.02)
-	p.mesh = malla
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.6, 0.45, 0.28)
-	p.material_override = m
+	# Forma y material de las astillas, compartidos (R-02: crear uno nuevo en cada golpe obligaba a la
+	# tarjeta gráfica a prepararlo en mitad de la horda)
+	if _malla_astilla == null:
+		_malla_astilla = BoxMesh.new()
+		_malla_astilla.size = Vector3(0.06, 0.02, 0.02)
+		_mat_astilla = StandardMaterial3D.new()
+		_mat_astilla.albedo_color = Color(0.6, 0.45, 0.28)
+	p.mesh = _malla_astilla
+	p.material_override = _mat_astilla
 	p.direction = Vector3(0, 1, 0)
 	p.spread = 70.0
 	p.initial_velocity_min = 1.5

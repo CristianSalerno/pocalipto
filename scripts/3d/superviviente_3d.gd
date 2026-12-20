@@ -99,6 +99,8 @@ var sexo := "hombre"
 var rig := {}  # las articulaciones del muñeco (cadera, muslos, rodillas, hombros, codos...)
 var refugio: Node3D = null  # su refugio, si tiene (scripts/3d/refugio_3d.gd)
 var _fase := 0.0
+var _zancada: RefCounted = null  # piernas que pisan sin patinar (scripts/3d/zancada.gd, interruptor "pasos" en F9)
+var _pos_pasos := Vector3.INF
 var radio_paseo := RADIO_PASEO  # los que tienen refugio no se alejan mucho de él
 var trabajo := {}  # obra que está haciendo: {"pos", "segundos", "al_acabar", "hecho"} (ver encargar_obra)
 var _espera_martillo := 0.0
@@ -170,6 +172,9 @@ func _crear_modelo() -> void:
 	modelo = Node3D.new()
 	add_child(modelo)
 	rig = load("res://scripts/3d/guido_caricatura.gd").new().construir(modelo, 2, aspecto_completo())
+	_zancada = null  # (se vuelve a medir la pierna)
+	if Ajustes.con_ahorro("personajes"):
+		load("res://scripts/3d/fundir_personaje.gd").fundir(modelo, rig.values())  # R-04: piezas fundidas
 
 
 ## Cómo es (para hacer su muñeco aquí y su retrato en la ventana de conversación).
@@ -524,7 +529,7 @@ func _moverse(velocidad: float, delta: float) -> void:
 	var deseada := direccion * velocidad
 	velocity = velocity.move_toward(Vector3(deseada.x, 0, deseada.z), 10.0 * delta)
 	move_and_slide()
-	global_position.y = 0.0
+	global_position.y = MundoVivo.altura(global_position)
 	if direccion != Vector3.ZERO:
 		_mirar_hacia(direccion, delta, 7.0)
 
@@ -548,12 +553,30 @@ func _animar(_velocidad: float) -> void:
 	var vaiven := sin(_fase) * 0.55 * paso
 	var quiere_agacharse := 1.0 if estado in ["rebuscar", "esconderse", "construyendo"] else 0.0
 	_agachado = move_toward(_agachado, quiere_agacharse, delta * 3.0)
-	# (ángulos positivos: la pierna o el brazo hacia delante; la rodilla dobla hacia atrás en negativo)
-	rig["muslo_izq"].rotation.x = vaiven + _agachado * 1.1
-	rig["muslo_der"].rotation.x = -vaiven + _agachado * 1.1
-	rig["rodilla_izq"].rotation.x = -maxf(0.0, -sin(_fase)) * 0.8 * paso - _agachado * 1.7
-	rig["rodilla_der"].rotation.x = -maxf(0.0, sin(_fase)) * 0.8 * paso - _agachado * 1.7
-	rig["cadera"].position.y = 0.95 - _agachado * 0.32 + absf(cos(_fase)) * 0.03 * paso
+	if Fisica.on("pasos"):
+		# Piernas que pisan de verdad (como Guido): el ciclo avanza con lo recorrido
+		if _zancada == null:
+			_zancada = load("res://scripts/3d/zancada.gd").new()
+			_zancada.medir(rig)
+		# Lo que se ha movido de verdad (no lo que quería moverse)
+		var delante := -modelo.global_basis.z
+		delante.y = 0.0
+		var movido := global_position - _pos_pasos if _pos_pasos != Vector3.INF else Vector3.ZERO
+		movido.y = 0.0
+		_pos_pasos = global_position
+		if movido.length() > 1.0:
+			movido = Vector3.ZERO  # (teletransporte)
+		var avance := movido.dot(delante.normalized())
+		real = movido.length() / maxf(delta, 0.001)
+		var forma := "agachado" if quiere_agacharse > 0.5 else ("correr" if corre else ("andar" if real > 0.1 else "parado"))
+		vaiven = _zancada.animar(delta, avance, real, real / (5.0 if corre else 2.5), forma, modelo) * 0.55 * minf(paso, 1.0)
+	else:
+		# (ángulos positivos: la pierna o el brazo hacia delante; la rodilla dobla hacia atrás en negativo)
+		rig["muslo_izq"].rotation.x = vaiven + _agachado * 1.1
+		rig["muslo_der"].rotation.x = -vaiven + _agachado * 1.1
+		rig["rodilla_izq"].rotation.x = -maxf(0.0, -sin(_fase)) * 0.8 * paso - _agachado * 1.7
+		rig["rodilla_der"].rotation.x = -maxf(0.0, sin(_fase)) * 0.8 * paso - _agachado * 1.7
+		rig["cadera"].position.y = 0.95 - _agachado * 0.32 + absf(cos(_fase)) * 0.03 * paso
 	rig["tronco"].rotation.x = (-0.18 if corre else 0.0) - _agachado * 0.35
 	var brazo := -vaiven * 0.8
 	rig["hombro_izq"].rotation.x = brazo
@@ -913,10 +936,7 @@ func _animar_golpe() -> void:
 
 
 func _parpadeo_rojo() -> void:
-	var rojo := StandardMaterial3D.new()
-	rojo.albedo_color = Color(1, 0.1, 0.05, 0.6)
-	rojo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	rojo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var rojo: StandardMaterial3D = load("res://scripts/3d/enemigo_3d.gd").material_rojo()  # uno para todos
 	var piezas := modelo.find_children("*", "MeshInstance3D", true, false)
 	for p in piezas:
 		p.material_overlay = rojo

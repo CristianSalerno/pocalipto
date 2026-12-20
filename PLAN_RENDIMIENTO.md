@@ -4,7 +4,7 @@ Pedido por Pablo (19/12/2026): pasar de **80 fps en todos los casos**, a pantall
 acabar con los **congelamientos cuando aparecen cosas nuevas**. Cuanto más rápido, mejor.
 
 - **Dónde se trabaja:** carpeta `/Users/malborosinr/Projects/Games/pocalipto-rendimiento`, rama `experimento/rendimiento-80` (sale de `main`). La carpeta principal no se toca: ahí hay otra sesión con el experimento del agua a medias.
-- **Estado:** solo está medido y planeado. **No se ha cambiado nada del juego.**
+- **Estado (20/12/2026, noche):** R-00 a R-07 y R-09 hechas; R-06 sin los tres niveles de calidad; R-08 a medias. Ver la sección 6 "Estado" al final.
 
 ---
 
@@ -133,7 +133,40 @@ Cada una: se implementa → se mide antes y después → capturas para ver que s
 
 - Trabajar **solo** en `/Users/malborosinr/Projects/Games/pocalipto-rendimiento` (rama `experimento/rendimiento-80`). No tocar la carpeta principal ni las otras ramas. Commits locales por historia; **sin push y sin mezclar a `main`**: eso lo decide Pablo al probar.
 - Sin pausas ni preguntas: las dudas van a `DIARIO.md`. Todo el código y los comentarios en español.
+- **Nunca robar el foco ni el ratón** (pedido de Pablo, 19/12): ventanas con `FLAG_NO_FOCUS`, y jamás atrapar el cursor. La primera persona lo atrapa (`scripts/raton_fp.gd`): para medirla, colocar la cámara a mano sin llamar a `mundo.cambiar_vista()` ni usar `MOUSE_MODE_CAPTURED`. La pantalla completa real se mide solo en la pantalla del portátil y sin foco; lo que se pueda, con `--headless`.
 - Pruebas con ventana siempre con `tools/rendimiento/godot_quieto.sh` (no roba el foco) y cerrando lo que se abre. Antes de medir, `pgrep -x godot` debe dar 0.
 - No romper nada: después de cada historia, el juego arranca sin errores, y se prueba construir, romper, guardar y cargar, subir al coche y la bici, la horda y el online básico.
 - Cada mejora con su interruptor en F2 → Rendimiento.
 - Al terminar: tabla antes/después, qué quedó hecho, qué no y por qué, y cómo probarlo.
+
+---
+
+## 6. Estado (20/12/2026, al terminar la noche)
+
+Medido al final (detalle en `_capturas_rendimiento/final_20dic/tablas.md` y en la entrada del 20/12 de `DIARIO.md`). Peor 1 % en fps (meta: más de 80) y tirones de más de 25 ms (meta: 0):
+
+| Caso (noche salvo el zoom) | Ventana 2560×1440, intercalado antes → después | Pantalla completa del portátil, antes → después |
+|---|---|---|
+| Barrio | 79 → 79 · 0 → 0 tirones 🟡 | 82 → **90** · 0 → 0 ✅ |
+| Campo al este | 77 → **82** · 0 → 0 ✅ | 88 → **93** · 0 → 0 ✅ |
+| Campo al sur | 77 → **86** · 0 → 0 ✅ | |
+| Coche con faros | 77 → **84** · 1 → 0 ✅ | |
+| Primera persona | 83 → **91** · 2 → 0 ✅ | |
+| Gasolinera | 76 → 78 · 0 → 0 🟡 | |
+| Zoom máximo (día) | 75 → **82** · 0 → 0 ✅ | |
+| Horda máxima | 69 → **82** · 1 → **0** ✅ (tras el arreglo de las astillas) | 77 → **81** · 1 → **0** ✅ |
+
+Los fps medios casi no cambian (115-120; horda ~100): lo que mejora es que no quedan fotogramas lentos. **Sin hacer:** los 17 casos completos con la máquina sola (esta noche había otras sesiones abriendo Godot; ver `DIARIO.md`), el monitor 5K, los niveles Baja / Media / Alta.
+
+| Historia | Estado | Notas |
+|---|---|---|
+| R-00 Medir bien | ✅ | 17 casos × 3 pasadas, "primera vez", APAGAR/QUITAR, fotos iguales, F3 con tirones. Base con la máquina sola en `_capturas_rendimiento/base_20dic/`. |
+| R-01 Cola de trabajo | ✅ | `scripts/reparto.gd`. Parcelas, choques, coches abandonados, gente del campo y horda. **No** pasan por la cola: asaltantes (`poner_asaltantes` devuelve la lista al momento; son pocos) ni objetos sueltos. |
+| R-02 Precalentar | ✅ | `scripts/3d/precalentar.gd` + material rojo y astillas compartidos (las astillas daban el último tirón de la horda). La "primera vez" de verdad no se puede reproducir en este Mac (macOS guarda su propia caché de sombreadores). No se tocaron ajustes de compilación en segundo plano ni los instalables. |
+| R-03 Campo en hilos | ✅ (parcial) | Datos en WorkerThreadPool, rayas en una malla, un solo tronco de choque. **No** se hizo: reutilizar parcelas, choque compuesto por parcela, pedirlas según la velocidad (con la cola ya no hay tirones, no hizo falta). |
+| R-04 Personajes baratos | ✅ (parcial) | 13 piezas por infectado (antes ~70), mallas compartidas por forma. **No** se hizo: versión simple de lejos ni reserva de infectados (crear uno sigue costando ~1,5 ms, pero la cola los reparte de a uno). |
+| R-05 Barrio fundido | ✅ | `scripts/3d/fundir_barrio.gd`. Choques: siguen uno por casilla de pared (no daba tirones ni fps). |
+| R-06 Luces y efectos | ✅ (parcial) | Tope de 8 sombras, niebla 48, SSAO bajo, coste de cada efecto medido. **No** se hicieron los niveles Baja / Media / Alta en Opciones. |
+| R-07 Menos trabajo | ✅ (parcial) | Infectados lejanos "dormidos" y búsqueda de E 10 veces/s. No se sacó un perfil por script (el monitor de Godot no separa scripts del resto); no se tocaron los supervivientes. |
+| R-08 Pantalla completa | ⚠️ `[!]` | Medida a pantalla completa en el portátil (3024×1964): cumple la meta en barrio, campo y horda. El monitor 5K no se midió (es la pantalla de Pablo). Interpolación de físicas del motor: no (ya hay `suavizado_visual.gd` para Guido y vehículos; prender la del motor lo duplicaría). |
+| R-09 Que no se estropee | ✅ | `tools/rendimiento/comprobar.sh` + regla 8 de `CLAUDE.md`. |

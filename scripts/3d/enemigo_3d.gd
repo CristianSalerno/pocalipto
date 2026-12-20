@@ -63,6 +63,8 @@ var espera_golpe := 0.0
 var tiempo_sin_ver := 0.0
 var pausa := 0.0  # se queda quieto un rato al llegar a un sitio
 var fase_paso := 0.0
+var _zancada: RefCounted = null  # piernas que pisan sin patinar (scripts/3d/zancada.gd, "pasos" en F9)
+var _pos_pasos := Vector3.INF
 var mirando := 0.0
 var obstaculo: Node3D = null  # lo que está rompiendo
 # Sigilo (scripts/3d/sigilo.gd)
@@ -85,6 +87,7 @@ var tambaleo := 0.0  # fase de su vaivén de lado a lado
 var remoto := false  # (invitado) muñeco de un infectado del anfitrión
 var red_id := 0
 var semilla_aspecto := 0  # para que se vea igual en todos los ordenadores
+var _dormido := 0.0  # R-07: tiempo acumulado sin pensar (cuando está lejos)
 var muriendo := false
 var _destino_red := Vector3.INF
 var _mirando_red := 0.0
@@ -146,6 +149,15 @@ func _physics_process(delta: float) -> void:
 			_elegir_objetivo()
 		if jugador == null:
 			return
+	# R-07: los que pasean lejos de ti (a más de 45 m) piensan 5 veces por segundo, no 60.
+	# (Los de la horda, los que te persiguen o investigan siguen pensando en cada fotograma.)
+	if estado == "deambular" and Ajustes.con_ahorro("menos_trabajo") and not Red.activa():
+		if global_position.distance_squared_to(jugador.global_position) > 45.0 * 45.0:
+			_dormido += delta
+			if _dormido < 0.2:
+				return
+			delta = _dormido
+		_dormido = 0.0
 	espera_golpe = max(0.0, espera_golpe - delta)
 	espera_ruta -= delta
 	var ve := _percibir(delta) if Fisica.on("sigilo_sospecha") else _ve_al_jugador()
@@ -562,7 +574,7 @@ func _moverse(velocidad: float, delta: float) -> void:
 		deseada += _apartarse()
 	velocity = velocity.move_toward(Vector3(deseada.x, 0, deseada.z), 12.0 * delta)
 	move_and_slide()
-	global_position.y = 0.0
+	global_position.y = MundoVivo.altura(global_position)
 	if direccion != Vector3.ZERO:
 		_mirar_hacia(direccion, delta, 6.0)
 
@@ -738,11 +750,22 @@ func recibir_golpe(dano: float, desde: Vector3) -> void:
 
 
 ## Parpadea en rojo un momento al recibir un golpe.
+## Material rojo del golpe, uno solo para todos (crear uno en cada golpe obligaba a la tarjeta
+## gráfica a prepararlo en mitad de la pelea). También lo usa superviviente_3d.gd.
+static var _rojo: StandardMaterial3D = null
+
+
+static func material_rojo() -> StandardMaterial3D:
+	if _rojo == null:
+		_rojo = StandardMaterial3D.new()
+		_rojo.albedo_color = Color(1, 0.1, 0.05, 0.6)
+		_rojo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_rojo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return _rojo
+
+
 func _parpadeo_rojo() -> void:
-	var rojo := StandardMaterial3D.new()
-	rojo.albedo_color = Color(1, 0.1, 0.05, 0.6)
-	rojo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	rojo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var rojo := material_rojo()
 	var piezas := modelo.find_children("*", "MeshInstance3D", true, false)
 	for p in piezas:
 		p.material_overlay = rojo
@@ -797,14 +820,33 @@ func _actualizar_aviso() -> void:
 
 func _animar(delta: float) -> void:
 	var rapidez := _plano(velocity).length()
-	fase_paso += rapidez * delta * 2.4
-	var s := sin(fase_paso)
+	var s := 0.0
 	var amplitud := clampf(rapidez / 2.0, 0.0, 1.2)
 	var k := 1.0 - exp(-12.0 * delta)
-	# Andar torpe: rodillas rígidas, una pierna arrastra, cuerpo que se balancea
-	muslos[0].rotation.x = lerpf(muslos[0].rotation.x, s * 0.45 * amplitud, k)
-	muslos[1].rotation.x = lerpf(muslos[1].rotation.x, -s * 0.3 * amplitud, k)
-	rodillas[0].rotation.x = lerpf(rodillas[0].rotation.x, -amplitud * 0.3 * maxf(0.0, cos(fase_paso)), k)
+	if Fisica.on("pasos"):
+		# Pies que pisan de verdad (scripts/3d/zancada.gd): pasos cortos, arrastrando poco los pies
+		if _zancada == null:
+			_zancada = load("res://scripts/3d/zancada.gd").new()
+			_zancada.medir({"cadera": cadera, "muslo_izq": muslos[0], "muslo_der": muslos[1], "rodilla_izq": rodillas[0], "rodilla_der": rodillas[1]})
+			_zancada.ciclo = fase_paso / TAU  # cada uno a su ritmo (no todos con el mismo pie)
+		# Lo que se ha movido de verdad (a veces le empujan otros o se aparta sin "velocity")
+		var delante := -modelo.global_basis.z
+		var movido := _plano(global_position - _pos_pasos) if _pos_pasos != Vector3.INF else Vector2.ZERO
+		_pos_pasos = global_position
+		if movido.length() > 1.0:
+			movido = Vector2.ZERO  # (teletransporte)
+		var avance := movido.dot(Vector2(delante.x, delante.z).normalized())
+		rapidez = movido.length() / maxf(delta, 0.001)
+		_zancada.animar(delta, avance, rapidez, rapidez / 2.0, "zombi" if rapidez > 0.1 else "parado", modelo)
+		fase_paso = TAU * _zancada.ciclo
+		s = sin(fase_paso)
+	else:
+		fase_paso += rapidez * delta * 2.4
+		s = sin(fase_paso)
+		# Andar torpe: rodillas rígidas, una pierna arrastra, cuerpo que se balancea
+		muslos[0].rotation.x = lerpf(muslos[0].rotation.x, s * 0.45 * amplitud, k)
+		muslos[1].rotation.x = lerpf(muslos[1].rotation.x, -s * 0.3 * amplitud, k)
+		rodillas[0].rotation.x = lerpf(rodillas[0].rotation.x, -amplitud * 0.3 * maxf(0.0, cos(fase_paso)), k)
 	tronco.rotation.z = lerpf(tronco.rotation.z, s * 0.12 * amplitud + 0.06, k)
 	tronco.rotation.x = lerpf(tronco.rotation.x, -0.25 if estado == "perseguir" else -0.12, k)
 	cabeza.rotation.z = 0.35 + sin(Time.get_ticks_msec() / 700.0) * 0.08
@@ -854,6 +896,12 @@ var ojos: Array = []  # los ojos que brillan (el monstruo radiactivo los tiene v
 ## Lo que lo hace infectado: ojos sin pupila que brillan, manchas de sangre, ropa rota y una boca abierta.
 func _zombificar(rnd: RandomNumberGenerator) -> void:
 	var sangre := _material(Color(0.4, 0.04, 0.03))
+	var barato: bool = Ajustes.con_ahorro("personajes")
+	if barato:
+		# Con los personajes baratos, las manchas salen de unas pocas "plantillas" (siguen siendo
+		# al azar, pero así muchos infectados comparten la misma malla fundida)
+		rnd = RandomNumberGenerator.new()
+		rnd.seed = 1000 + (semilla_aspecto if semilla_aspecto != 0 else randi()) % 8
 	for n in modelo.find_children("*", "MeshInstance3D", true, false):
 		match String(n.name):
 			"Pupila", "BrilloOjo", "Pestanas", "Ceja":
@@ -873,17 +921,26 @@ func _zombificar(rnd: RandomNumberGenerator) -> void:
 	var pecho := cabeza.get_parent() as Node3D
 	for i in 4:
 		var mancha := MeshInstance3D.new()
-		mancha.mesh = SphereMesh.new()
+		mancha.mesh = _esfera_sangre() if barato else SphereMesh.new()
 		mancha.material_override = sangre
 		mancha.position = Vector3(rnd.randf_range(-0.14, 0.14), rnd.randf_range(-0.05, 0.25), -0.2 if i < 3 else 0.2)
 		mancha.scale = Vector3(rnd.randf_range(0.07, 0.13), rnd.randf_range(0.06, 0.12), 0.03)
 		pecho.add_child(mancha)
 	var boca := MeshInstance3D.new()
-	boca.mesh = SphereMesh.new()
+	boca.mesh = _esfera_sangre() if barato else SphereMesh.new()
 	boca.material_override = sangre
 	boca.position = Vector3(rnd.randf_range(-0.05, 0.05), 0.05, -0.2)
 	boca.scale = Vector3(0.06, 0.05, 0.02)
 	cabeza.add_child(boca)
+
+
+static var _sangre_comun: SphereMesh = null
+
+
+static func _esfera_sangre() -> SphereMesh:
+	if _sangre_comun == null:
+		_sangre_comun = SphereMesh.new()
+	return _sangre_comun
 
 
 ## El monstruo radiactivo: más grande y encorvado, con bultos verdes que brillan por todo el cuerpo,
@@ -989,6 +1046,9 @@ func _construir() -> void:
 
 	if radiactivo:
 		_mutar(rnd)
+	# R-04: de unas 70 piezas sueltas a unas 11 (ver fundir_personaje.gd)
+	if Ajustes.con_ahorro("personajes"):
+		load("res://scripts/3d/fundir_personaje.gd").fundir(modelo, rig.values())
 
 	aviso = Label3D.new()
 	aviso.text = "!"
