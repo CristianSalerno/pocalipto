@@ -4,6 +4,23 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 2026-12-20 — Cámara: lo que se oculta queda como un fantasma (10% visible)
+
+Pablo: cuando la cámara atraviesa algo, el efecto de ocultar queda bien, pero tiene que dejar ver el objeto un poquito (casi 90% invisible), para entender que ahí había algo (árbol, casa...).
+
+**Qué cambió**
+- `corte_camara.gd`: constante `FANTASMA = 0.1`. El círculo de puntitos en árboles, arbustos y rocas, y lo que se desvanece cerca de la cámara, ahora dejan un 10% de puntitos. Los tejados que se funden (`fundir`) quedan al 10% en vez de desaparecer, y sin sombra.
+- Tejados de casas (`techo_3d.gd`) y de lo construido (`techo_obra.gd`): igual, quedan al 10% y sin sombra.
+- Interruptor nuevo en F9: "Camera: hidden things stay 10% visible (ghost)" (`camara_fantasma`).
+- `tools/capturas_luz/capturar.gd`: situación nueva `casa_dia` (dentro de una casa a mediodía).
+
+**Cómo probarlo**
+- Entrar en una casa y pasar por detrás de árboles: el tejado y los árboles se ven apenas, como un fantasma.
+
+**Sin probar a fondo:** cargó y corrió sin errores, pero la captura automática no sirvió para mirar el efecto (la cámara quedó dentro de una pared). Lo revisa Pablo.
+
+---
+
 ## 2026-12-20 — P3-76 Complexión del Guido nuevo: flaco y fuerte con forma propia
 
 Pablo: en "Crear personaje" la complexión solo afinaba o engordaba el muñeco; "slim no puede tener una mega panza". Pasó una imagen de un Guido intermedio (menos panza y cara más marcada) como guía para "delgado".

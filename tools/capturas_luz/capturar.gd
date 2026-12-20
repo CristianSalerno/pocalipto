@@ -11,7 +11,7 @@ extends SceneTree
 
 const HORAS := {
 	"calle_noche": 23, "linterna_fp": 23, "coche_faros": 23, "casa_lampara": 23,
-	"campo_luna": 1, "noche_niebla": 23, "atardecer": 20, "dia": 13, "charco_luna": 23, "porche": 23, "tormenta_dia": 9,
+	"campo_luna": 1, "casa_dia": 13, "noche_niebla": 23, "atardecer": 20, "dia": 13, "charco_luna": 23, "porche": 23, "tormenta_dia": 9,
 }
 const FOTOGRAMA_CAPTURA := 120  # deja que se asienten la niebla volumétrica y las sombras
 
@@ -118,7 +118,7 @@ func _preparar() -> void:
 			var coche := _coche_que_arranca(j.global_position)
 			if coche:
 				m.subir_al_coche(coche)
-		"casa_lampara":
+		"casa_lampara", "casa_dia":
 			var luz := _luz_de_casa(j.global_position)
 			if luz:
 				var dentro: Vector2i = luz.casillas.keys()[0]

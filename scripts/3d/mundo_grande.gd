@@ -735,6 +735,7 @@ func poner_corte(pos_camara: Vector3, pos_jugador: Vector3, radio: float) -> voi
 		m.set_shader_parameter("pos_camara", pos_camara)
 		m.set_shader_parameter("pos_jugador", pos_jugador)
 		m.set_shader_parameter("radio", radio)
+		m.set_shader_parameter("fantasma", CorteCamara.cuanto_fantasma())
 
 
 ## Material de color por vértice (los colores están escritos "a ojo", en sRGB).
