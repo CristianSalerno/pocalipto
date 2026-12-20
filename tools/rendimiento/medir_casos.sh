@@ -6,7 +6,7 @@
 #   CASOS="este:noche barrio:noche"  solo esos casos (RUTA:HORA[:CLIMA])
 #   FRIO=1      además mide los casos de FRIO_CASOS con la caché de sombreadores vacía ("primera vez")
 #   SEGUNDOS=30 duración de cada recorrido
-#   PANTALLA=completa  ventana sin bordes que llena la pantalla
+#   PANTALLA_COMPLETA=1  ventana sin bordes que llena la pantalla del portátil
 # Antes de cada pasada espera a que no haya otro Godot abierto (ensucia los números).
 cd "$(dirname "$0")/../.." || exit 1
 CARPETA="${1:-/tmp/rendimiento}"

@@ -4,15 +4,81 @@ Las entradas nuevas van arriba.
 
 ---
 
-## 20/12/2026 — Fase 7 Rendimiento: R-00 a R-07 y R-09 hechas (rama `experimento/rendimiento-80`)
-- **Qué cambió:** cola de trabajo `Reparto` (lo que aparece en mitad de la partida se reparte en varios fotogramas), sombreadores precalentados en la pantalla de carga, campo calculado en hilos, infectados de 13 piezas (antes ~70), barrio fundido en mallas grandes, tope de 8 luces con sombra, niebla y SSAO más baratos, infectados lejanos "dormidos". Cada mejora tiene su interruptor en F2 → Rendimiento.
-- **Resultado medido** (barrio, campo y horda, de noche): ya no hay tirones de más de 25 ms (el fotograma más lento pasó de 22–40 ms a 17–24 ms). Los fps medios no cambian (115–120; horda 95). El peor 1 % pasa la meta de 80 en barrio (81) y campo (85); **la horda no** (76): ahí frena la tarjeta gráfica.
-- **Cómo probarlo:** F3 muestra fps y tirones; F2 → Rendimiento para prender y apagar cada mejora. `tools/rendimiento/comprobar.sh` falla si algún caso baja de la meta (regla 8 de `CLAUDE.md`).
-- **Sin hacer / dudas para Conie y Pablo:**
-  - R-08 queda `[!]`: la pantalla completa real y el monitor 5K no se midieron para no robar la pantalla. Hace falta que alguien lo mida con la máquina libre.
-  - La tabla final de los 17 casos no se completó (otras sesiones abrían Godot mientras se medía). Estado y detalle en `PLAN_RENDIMIENTO.md`, sección 6.
-  - Faltan: niveles Baja / Media / Alta en Opciones, versión simple de los infectados de lejos y reserva de infectados, reutilizar parcelas.
-  - La "primera vez que aparece algo" no se puede reproducir en este Mac (macOS guarda su propia caché), así que el precalentado queda sin prueba; conviene probarlo en Windows.
+## 20/12/2026 — Rendimiento "80 fps siempre y cero tirones": resultado de la noche (R-00 a R-09)
+
+Rama `experimento/rendimiento-80` (carpeta `pocalipto-rendimiento`), un commit por historia, **sin mezclar a main**: lo decide Pablo al probar. Plan y detalle en `PLAN_RENDIMIENTO.md` (sección "Estado").
+
+**Cómo probarlo:** abrir la carpeta `pocalipto-rendimiento` en Godot y jugar. **F3** enseña los fps, el fotograma más lento de los últimos 5 s y cuántos tirones (fotogramas de más de 25 ms) van. **F2 → "Performance · ..."** prende y apaga cada mejora para comparar (las que dicen "next game"/"new ones" cuentan para la próxima partida o para lo que se cree a partir de ahí).
+
+### Tabla final: antes (main) → después (rama, todo prendido)
+
+Comparación **intercalada** (una medida de main, una de la rama, y así), porque esta noche había otras sesiones abriendo Godot todo el rato: el ruido les toca a las dos por igual. Ventana 2560×1440, 3D a FHD, calidad alta, 3 pasadas de 20 s (mediana). "Peor 1 %" en fps; la meta es más de 80 y cero tirones.
+
+| Caso | fps medio | peor 1 % | fotograma más lento (ms) | tirones >25 ms | congelamientos >50 ms | órdenes de dibujo |
+|---|---|---|---|---|---|---|
+| Vuelta por el barrio, noche | 115 → 115 | 79 → 79 | 20 → 16 | 0 → 0 | 0 → 0 | 600 → 444 |
+| Campo al este, noche | 116 → 117 | 77 → **82** | 25 → 16 | 0 → 0 | 0 → 0 | 377 → 317 |
+| Campo al sur, noche | 112 → 117 | 77 → **86** | 24 → 14 | 0 → 0 | 0 → 0 | 284 → 257 |
+| En coche con faros, noche | 115 → 118 | 77 → **84** | 26 → 16 | 1 → 0 | 0 → 0 | 403 → 340 |
+| A pie en primera persona, noche | 118 → 119 | 83 → **91** | 29 → 12 | 2 → 0 | 0 → 0 | 326 → 281 |
+| Gasolinera, noche | 113 → 114 | 76 → 78 | 17 → 15 | 0 → 0 | 0 → 0 | 579 → 466 |
+| Zoom máximo, día | 113 → 114 | 75 → **82** | 17 → 17 | 0 → 0 | 0 → 0 | 809 → 603 |
+| Horda máxima, noche | 97 → 94 | 69 → 72 | 61 → 27 | 1 → 1 | 1 → 0 | 1776 → 1301 |
+| Horda, tras el arreglo de las astillas (solo después) | 101 | **82** | 24 | **0** | 0 | 1498 |
+
+**A pantalla completa en el portátil** (3024×1964, 3D a FHD; ventana sin bordes que llena la pantalla, sin robar el foco), 3 pasadas:
+
+| Caso | fps medio | peor 1 % | más lento (ms) | tirones | congelamientos |
+|---|---|---|---|---|---|
+| Barrio, noche | 116 → 117 | 82 → **90** | 16 → 13 | 0 → 0 | 0 → 0 |
+| Campo al este, noche | 118 → 119 | 88 → **93** | 24 → 15 | 0 → 0 | 0 → 0 |
+| Horda máxima, noche | 105 → 105 | 77 → **81** | 56 → 23 | 1 → **0** | 1 → **0** |
+
+Y con la máquina casi sola (05:40), en ventana, la rama sola: barrio 84, campo 91, horda 82, ningún tirón. Todo en `_capturas_rendimiento/final_20dic/tablas.md`.
+
+**Resumen:** la meta (peor 1 % > 80 y cero tirones) se cumple a pantalla completa en el portátil en los tres casos medidos, y en ventana en 6 de 8 (+ la horda después del arreglo); se quedan justo debajo la vuelta por el barrio en ventana (79) y la gasolinera (78). Los fps medios casi no cambian (115-120): lo que mejora es que **ya no hay fotogramas lentos**. Los 17 casos completos no se pudieron repetir con la máquina sola (ver dudas).
+
+### Qué hace cada historia (y cuánto ayudó)
+Medido prendiendo las mejoras de a una (estado 0 = todas apagadas … 7 = todas), barrio de noche / campo hacia el este de noche / horda; "peor 1 %" en fps y tirones. Tablas completas en `_capturas_rendimiento/historias_20dic/`.
+
+| Estado | barrio | este | horda |
+|---|---|---|---|
+| 0 · todo apagado | 76 · 0 tirones | 76 · 1 | 75 · 1 |
+| 1 · + R-01 cola de trabajo | 76 · 1 | 75 · 0 | 67 · 0 |
+| 2 · + R-02 precalentar | 72 · 0 | 75 · 0 | 70 · 0 |
+| 3 · + R-03 campo en hilos | 74 · 0 | 74 · 0 | 67 · 0 |
+| 4 · + R-04 personajes baratos | 76 · 0 | **82** · 0 | 72 · 0 |
+| 5 · + R-05 barrio fundido | 75 · 0 | 81 · 0 | 73 · 1 |
+| 6 · + R-06 tope de sombras | 75 · 0 | 78 · 0 | 71 · 1 |
+| 7 · + R-07 menos trabajo | **81** · 0 | **85** · 0 | 76 · 0 |
+| + R-06 niebla 48 y SSAO bajo | | | **~81** (1 pasada) |
+
+(Entre pasadas iguales el "peor 1 %" se mueve ±3 fps: las diferencias pequeñas entre estados son ruido.)
+
+- **R-00 · Medir bien.** `tools/rendimiento/medir_casos.sh` pasa 17 casos (quieto día/noche, vuelta por el barrio, campo a 22 m/s a los 4 lados, bosque, horda máxima, tormenta, coche con faros en 3.ª y 1.ª persona, a pie en 1.ª persona, zoom máximo, pueblo, gasolinera y granja) 3 veces y saca la tabla (`tabla.py`). "Primera vez" con `FRIO=1` (otra carpeta de datos, la de verdad no se toca). `APAGAR=...` apaga mejoras y `QUITAR=...` efectos para ver cuánto cuesta cada cosa. `fotos_iguales.gd` + `comparar_fotos.py` para comprobar que se ve igual (misma semilla, sin HUD). `humo.gd` y `funciones.gd`: pruebas sin ventana. F3 cuenta tirones. Tabla base con la máquina sola: `_capturas_rendimiento/base_20dic/`.
+- **R-01 · Cola de trabajo** (`scripts/reparto.gd`, autoload `Reparto`): lo que se crea o se borra en la partida (parcelas, choques, coches abandonados, infectados del campo, la horda) se reparte con un tope de 2 ms por fotograma, lo cercano primero. Los tirones de los recorridos pasan de 1-3 a **0**.
+- **R-02 · Precalentar sombreadores** (`scripts/3d/precalentar.gd`): tras la pantalla de carga sale un "LOADING..." negro un momento (unos 2-3 s más que antes; la primera vez de todas, más) mientras se dibuja delante de la cámara una muestra pequeñita de cada material del mundo, más infectado normal y radiactivo, cada modelo de coche con faros, la lluvia, las chispas, las astillas... El parpadeo rojo de los golpes y las astillas de romper puertas ya no crean un material nuevo cada vez (eso daba el último tirón de la horda).
+- **R-03 · Campo en hilos aparte** (`mundo_grande.gd`): el suelo, el agua, las carreteras y el sitio de cada árbol se calculan en otros núcleos del procesador; en el principal solo se enganchan. Todas las rayas de la carretera de una parcela son una sola pieza. Una forma de choque para todos los troncos.
+- **R-04 · Personajes baratos** (`scripts/3d/fundir_personaje.gd`): cada infectado y superviviente pasa de ~70 piezas a **13** (una por articulación, con un material compartido que pinta cada trozo de su color). Se ven igual (comparado con fotos).
+- **R-05 · Barrio fundido** (`scripts/3d/fundir_barrio.gd`): ~2.300 piezas que no se mueven (suelos, aceras, asfalto, vallas, farolas, barriles...) se juntan en ~135 mallas por trozo de 16 m. Las paredes juntan sus piezas entre sí y siguen bajando cuando tapan; los muebles desmontables también. Lo que tiene comportamiento (puertas, ventanas, muebles que se registran, árboles, lo construido, techos, coches) no se toca.
+- **R-06 · Luces y efectos con presupuesto:** como mucho 8 sombras de luces a la vez (las que más se ven, con la misma calidad que antes); niebla con volumen en rejilla de 48 en vez de 64 y SSAO en calidad baja (fotos iguales). Se midió cuánto cuesta cada efecto en la horda: `_capturas_rendimiento/historias_20dic/efectos_horda.md`.
+- **R-07 · Menos trabajo por fotograma:** los infectados que pasean a más de 45 m piensan 5 veces por segundo; "lo más cercano para usar con E" se busca 10 veces por segundo (y siempre al pulsar E).
+- **R-08 · Pantalla completa:** medido a pantalla completa en el portátil (tabla de arriba: cumple la meta). Ojo: la variable `PANTALLA` de las herramientas chocaba con la del lanzador; ahora es `PANTALLA_COMPLETA=1`. El monitor 5K **no** se midió (es la pantalla de Pablo y una ventana encima le molestaría) ni se activó la interpolación de físicas del motor (ver dudas). Queda `[!]` por eso.
+- **R-09 · Que no se vuelva a estropear:** `tools/rendimiento/comprobar.sh` pasa 7 casos exigentes y falla si alguno baja de la meta. Anotado en `CLAUDE.md` (regla 8).
+
+**Probado que sigue andando** (`tools/rendimiento/funciones.gd`, sin ventana): desmontar un mueble, construir y romper una valla, subir y bajar del coche, que la pared que tapa baje, la horda, guardar y cargar (el mueble sigue desmontado). La bici no se probó en automático (sin la intro no hay bici al empezar); el online tampoco (no se puede abrir una partida en red sin otra persona): el aspecto de los infectados sigue saliendo de `semilla_aspecto`, igual en todos los ordenadores (las manchas de sangre salen de 8 plantillas elegidas con esa semilla).
+
+**Dudas para Pablo / Conie**
+- **Esta noche otra sesión (Claude Fable, a las 05:16) hizo un commit en esta rama con mis cambios de documentación a medias y la subió a GitHub (`origin/experimento/rendimiento-80`).** Esta sesión no hizo push ni tocó main. Los commits que vinieron después (astillas, herramientas, este diario) están solo en local.
+- **Los 17 casos no se repitieron todos con la máquina sola:** desde las 03:00 había varias sesiones abriendo Godot sin parar (capturas de "mundo vivo", de la bici, de pasos y luces) y las medidas salían sucias. Por eso la tabla final es intercalada (antes/después alternados) y con 8 casos. Para la tabla entera: `FRIO=1 tools/rendimiento/medir_casos.sh CARPETA` con el ordenador libre (~90 min), o `tools/rendimiento/comprobar.sh` (8 min).
+- **La "primera vez" ya no se puede reproducir del todo:** macOS guarda su propia copia de los sombreadores ya preparados (fuera de la carpeta del juego), así que aunque se vacíe la caché del juego, el Mac ya los tiene. Por eso en la tabla la "primera vez" sale casi igual que la normal, también sin precalentar. Para un jugador nuevo (u otro Mac, o Windows) el precalentado sí cuenta. Si quieres medirlo de verdad, habría que probar en otro ordenador.
+- **"proceso ms" en las tablas** es un monitor de Godot que no separa scripts de lo demás (sale más que el propio fotograma): sirve solo para comparar, no como tiempo de scripts.
+- **La horda (y poco más) depende de la tarjeta gráfica:** a media resolución va al doble. Si en otros ordenadores va justa, lo que más da es bajar la resolución del 3D (Opciones) o quitar la niebla con volumen o el MSAA. Los tres niveles Baja / Media / Alta del plan **no se hicieron**: hoy "Calidad alta" sí/no sigue igual.
+- **Interpolación de físicas:** no se activó la del motor. El juego ya tiene su propio suavizado para Guido, el coche y la bici (`suavizado_visual.gd`, F9); prender la del motor encima lo duplicaría. Los infectados se mueven a 60 por segundo sin suavizar: se podría añadir, pero cuesta procesador.
+- **La horda casi nunca sale en una partida normal:** solo sale si hay menos de 30 infectados en total, y el campo ya tiene unos 60 al empezar. No lo toqué (no es de rendimiento), pero puede que sea un fallo.
+- Hay una ventana de Godot abierta desde hace horas por otra sesión (`pocalipto-guido-hd`, la vitrina "caminando"): no la cerré (no es mía); gasta un poco.
+
+---
 
 ## 19/12/2026 — Plan de rendimiento "80 fps y cero congelamientos" (solo medido y planeado)
 

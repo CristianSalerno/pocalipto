@@ -31,7 +31,7 @@ def leer(carpeta):
 
 ahora = leer(sys.argv[1])
 antes = leer(sys.argv[2]) if len(sys.argv) > 2 else {}
-print("| Caso | fps medio | peor 1 % | más lento (ms) | tirones >25 ms | congel. >50 ms | órdenes de dibujo | scripts ms | meta |")
+print("| Caso | fps medio | peor 1 % | más lento (ms) | tirones >25 ms | congel. >50 ms | órdenes de dibujo | proceso ms* | meta |")
 print("|---|---|---|---|---|---|---|---|---|")
 for caso in sorted(ahora, key=lambda c: (c.startswith("FRIO"), c)):
     a = ahora[caso]
