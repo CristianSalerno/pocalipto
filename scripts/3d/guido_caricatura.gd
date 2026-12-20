@@ -31,6 +31,8 @@ const METAL := Color("#cfa062")
 
 var _esfera: Mesh
 var _cubo: BoxMesh
+static var _esfera_comun: Mesh = null
+static var _cubo_comun: BoxMesh = null
 var _materiales: Dictionary = {}
 var _capa := 1
 var _asp := {}
@@ -55,8 +57,13 @@ func construir(raiz: Node3D, capa := 1, aspecto := {}) -> Dictionary:
 	_costura = _tela.darkened(0.18)
 	_pantalon = aspecto.get("pantalon", PANTALON)
 	_zapato = aspecto.get("zapato", ZAPATO)
-	_cubo = BoxMesh.new()
-	_esfera = _crear_esfera_faceteada()
+	# Una esfera y un cubo para TODOS los muñecos (antes cada uno hacía los suyos): así las
+	# piezas iguales se pueden juntar (ver fundir_personaje.gd)
+	if _esfera_comun == null:
+		_esfera_comun = _crear_esfera_faceteada()
+		_cubo_comun = BoxMesh.new()
+	_cubo = _cubo_comun
+	_esfera = _esfera_comun
 	var cadera := _nudo(raiz, "Cadera", Vector3(0, 0.95, 0))
 	var tronco := _nudo(cadera, "Tronco", Vector3(0, 0.02, 0))
 	var pecho := _nudo(tronco, "Pecho", Vector3(0, 0.22, 0))
@@ -299,7 +306,7 @@ func _pieza(padre: Node3D, nombre: String, posicion: Vector3, dimensiones: Vecto
 	return mi
 
 
-func _crear_esfera_faceteada() -> ArrayMesh:
+static func _crear_esfera_faceteada() -> ArrayMesh:
 	# Una esfera unitaria compartida por cuerpo, rizos y detalles. Normales por
 	# triángulo (no suavizadas) para un acabado low-poly bajo la luz del juego.
 	var fuente := SphereMesh.new()

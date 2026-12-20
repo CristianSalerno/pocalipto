@@ -7,6 +7,9 @@ extends RefCounted
 ##   2. Fundido: los tejados ya no desaparecen de golpe; se vuelven transparentes en
 ##      un cuarto de segundo (y aparecen igual).
 ##   3. Silueta: si algo tapa a Guido, se ve su silueta de color a través.
+##   4. Fantasma (20/12/2026): lo que se oculta no desaparece del todo, queda un 10% (casi
+##      invisible) para que se entienda que ahí había algo: un árbol, un tejado...
+##      Interruptor "camara_fantasma" en el menú F9.
 ##
 ## Los interruptores están en camara_3d.gd (con_corte, con_fundido, con_silueta) y en el menú F2.
 
@@ -16,6 +19,8 @@ const RADIO_CORTE := 2.6
 const BORDE_CORTE := 0.45
 ## Lo que tarda un tejado en desvanecerse o aparecer (segundos).
 const TIEMPO_FUNDIDO := 0.25
+## Cuánto se sigue viendo lo que se oculta (0.1 = 90% invisible).
+const FANTASMA := 0.1
 ## Color de la silueta de Guido a través de lo que lo tapa: un gris azulado apagado y
 ## casi transparente, solo en el borde (antes era dorado y brillaba como rayos X).
 const COLOR_SILUETA := Color(0.62, 0.7, 0.8, 0.3)
@@ -34,6 +39,8 @@ uniform float radio = 0.0;  // 0 = apagado
 uniform float borde = 0.45;
 // Lo de antes: lo que está muy cerca de la cámara se desvanece (copas altas)
 uniform bool desvanecer_cerca = false;
+// Lo que queda a la vista de lo que se oculta (0.1 = se ve un 10%, como un fantasma)
+uniform float fantasma = 0.1;
 
 varying vec3 pos_mundo;
 
@@ -59,7 +66,7 @@ void fragment() {
 	float u = umbral(FRAGCOORD.xy);
 	if (desvanecer_cerca) {
 		float lejos = smoothstep(6.0, 11.0, distance(pos_mundo, pos_camara));
-		if (lejos < u) discard;
+		if ((1.0 - lejos) * (1.0 - fantasma) > u) discard;
 	}
 	if (radio > 0.0) {
 		// Recta de la cámara al pecho del jugador: ¿está este píxel cerca de ella y por delante?
@@ -71,7 +78,7 @@ void fragment() {
 			float r = radio * t;  // el círculo se ve igual de grande en pantalla
 			float dentro = 1.0 - smoothstep(r * (1.0 - borde), r, dist);
 			dentro *= smoothstep(0.97, 0.85, t);  // pegado al jugador no se corta
-			if (dentro > u) discard;
+			if (dentro * (1.0 - fantasma) > u) discard;
 		}
 	}
 }
@@ -121,6 +128,7 @@ static func material_arbol(rugosidad: float) -> ShaderMaterial:
 	m.shader = _shader_arbol
 	m.set_shader_parameter("rugosidad", rugosidad)
 	m.set_shader_parameter("borde", BORDE_CORTE)
+	m.set_shader_parameter("fantasma", cuanto_fantasma())
 	return m
 
 
@@ -143,6 +151,11 @@ static func poner_silueta(modelo: Node, mat: ShaderMaterial) -> void:
 			g.material_overlay = mat
 
 
+## Lo que queda visible de lo oculto (0 si el interruptor "camara_fantasma" está apagado).
+static func cuanto_fantasma() -> float:
+	return FANTASMA if Fisica.on("camara_fantasma") else 0.0
+
+
 ## Desvanece (o hace aparecer) un nodo y todo lo que lleva dentro, en vez de
 ## esconderlo de golpe. Llamar cada fotograma con lo que se quiere.
 ## `suave` = false lo hace de golpe (como antes).
@@ -153,11 +166,17 @@ static func fundir(nodo: Node3D, querer_visible: bool, delta: float, suave := tr
 		actual = objetivo
 	else:
 		actual = move_toward(actual, objetivo, delta / TIEMPO_FUNDIDO)
-	if is_equal_approx(actual, nodo.get_meta("fundido", -1.0)):
+	var fantasma := cuanto_fantasma()
+	if is_equal_approx(actual, nodo.get_meta("fundido", -1.0)) and is_equal_approx(fantasma, nodo.get_meta("fantasma", -1.0)):
 		return
 	nodo.set_meta("fundido", actual)
-	nodo.visible = actual < 1.0
-	# Suave al principio y al final
-	var t := actual * actual * (3.0 - 2.0 * actual)
+	nodo.set_meta("fantasma", fantasma)
+	nodo.visible = actual < 1.0 or fantasma > 0.0
+	# Suave al principio y al final; escondido del todo queda el fantasma
+	var t := actual * actual * (3.0 - 2.0 * actual) * (1.0 - fantasma)
 	for g in nodo.find_children("*", "GeometryInstance3D", true, false):
 		g.transparency = t
+		# El fantasma no hace sombra: con el tejado oculto, el sol entra como antes
+		if not g.has_meta("sombra_original"):
+			g.set_meta("sombra_original", g.cast_shadow)
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if actual >= 1.0 else g.get_meta("sombra_original")

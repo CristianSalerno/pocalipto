@@ -4,7 +4,7 @@ Las entradas nuevas van arriba.
 
 ---
 
-## 2026-12-20 — P3-76 Caminos de tierra que se funden con el pasto (rama `claude/caminos-tierra-5504b6`)
+## 2026-12-20 — P3-77 Caminos de tierra que se funden con el pasto (rama `claude/caminos-tierra-5504b6`)
 
 Pablo mandó una captura del sendero de la bici: losas de tierra con los bordes rectos y, en las curvas, rectángulos que se pisaban en dientes de sierra. Pidió bordes que se mezclen con el pasto, cruces limpios y caminos que no sean 100 % rectos.
 
@@ -32,6 +32,126 @@ Pablo mandó una captura del sendero de la bici: losas de tierra con los bordes 
 - Si se quiere más o menos "serpenteo" o ancho, son los números `SENDERO` y `VEREDA` al principio de `caminos_tierra.gd`.
 - Pendiente: los caminos de los pueblos y granjas del campo (si se les pone tierra) podrían usar lo mismo con `CaminosTierra.crear`.
 
+---
+
+## 2026-12-20 — Dos bicis (eléctrica y clásica), bicis abandonadas, colores y batería con icono
+
+Pablo pidió dos modelos, bicis tiradas por el mapa, colores distintos y una batería que dure de verdad.
+
+**Qué cambió**
+- **Dos modelos hechos en Blender por código** (`_referencias/blender/bici/bici.py`, que exporta `assets/vehiculos/bici_hd/bici_ebike.glb` y `bici_clasica.glb`):
+  - **Eléctrica (ebike):** moderna y limpia. Batería metida dentro del tubo inferior (con cerradura, enchufe y 4 leds), motor en el pedalier, pantallita y mando en el manillar, frenos de disco, ruedas gordas con tacos y horquilla con suspensión. La partida empieza con esta.
+  - **Clásica:** bici común de acero sin motor. Cuadro fino, frenos de llanta, parrilla atrás con luz roja, pata de cabra y ruedas finas.
+  - Unos 22.600 y 20.400 triángulos. Siguen siendo piezas separadas: el manillar gira, las bielas con sus dos pedales, las ruedas.
+- **Bicis abandonadas por el mapa**, igual que los autos. En el barrio están apoyadas contra paredes y alambrados (alguna tirada en el suelo). En el campo aparecen tiradas al costado de la ruta o apoyadas en la pared de atrás de algunas cabañas. Puede salir cualquiera de los dos tipos (45% eléctricas) y te podés subir a todas (E). Siempre salen en el mismo lugar para la misma semilla de mapa.
+- **Colores:** cada bici tiene un color de cuadro distinto, sacado de una paleta creíble (azul marino, rojo, verde oliva, gris, crema, etc.) con una pequeña variación. También tiene su propio nivel de desgaste: la del principio está casi nueva y las abandonadas, más gastadas.
+- **Batería:**
+  - Llena dura **unos 21 minutos pedaleando**. Solo se gasta mientras pedaleás con el motor.
+  - La ebike del principio arranca con **1/3** (unos 7 minutos).
+  - Las ebikes abandonadas tienen entre 34% y 62%; nunca están vacías.
+  - Sin batería la ebike va **mucho más lenta** (unos 14 km/h, pedaleando a pierna y con menos aceleración). La clásica siempre va a esa velocidad.
+- **Icono de batería** arriba, al lado del ojo del sigilo (`scripts/icono_bateria.gd`). Es una pila dibujada que se vacía y cambia de verde a amarillo y a rojo, con el número al lado. Parpadea por debajo del 10% y sale tachada en 0. Solo se ve si vas en una ebike. Reemplaza el texto "Battery: 31%".
+- **Se guarda en la partida:** tipo, color, desgaste y batería de tu bici y de cada bici abandonada, más dónde quedó y si está apoyada o tirada.
+- **Interruptor F2** "Bike: new 3D model (high quality)": sigue cambiando todas las bicis entre el modelo nuevo y el viejo.
+
+**Decisión sobre la intro (la batería se corta al llegar a la fábrica)**
+La dejé como estaba: al llegar a la fábrica la batería se pone en 0 a propósito, porque es el chiste del cómic de Conie (P3-34). El sendero dura más o menos 1 minuto, o sea que con 7 minutos solo se gastaría un 5%. El corte sigue teniendo sentido como momento de historia, no por cálculo.
+
+**Cómo probarlo**
+- Empezar partida: la ebike nueva tiene el icono de batería arriba. Caminá por el barrio y vas a ver bicis apoyadas en las paredes y alambrados. Subite a una clásica (E) y notá que va más lenta.
+- Fotos:
+  - `_capturas_bici/vieja_ebike_clasica_*.jpg`: la vieja, la ebike y la clásica lado a lado.
+  - `_capturas_bici/dos_modelos/`: cada bici sola y algunas abandonadas.
+- Herramientas:
+  - `tools/pruebas_bici/capturar_sola.gd -- CARPETA [nueva|clasica|vieja] [hora]`
+  - `tools/pruebas_bici/capturar_abandonadas.gd`
+  - `tools/pruebas_bici/probar_abandonadas.gd` (lanzar con `--fixed-fps 30`): prueba de guardar, cargar, velocidad y gasto de batería. **Ojo: pisa la partida guardada**; hacé una copia antes.
+
+**Dudas para Conie**
+- ¿Querés que la ebike del principio conserve su batería al llegar a la fábrica en vez de quedar en 0?
+- ¿Hay demasiadas o muy pocas bicis abandonadas? Hoy salen unas 13 a 19 en el barrio. Se ajusta en `_poner_bicis_barrio` de `mundo_3d.gd` (probabilidad 0.035).
+- La ebike casi nueva ya muestra alguna manchita de óxido. ¿Te gusta o la querés impecable?
+
+---
+
+## 2026-12-20 — Bici eléctrica nueva de alta calidad
+
+Pablo: la bici "es un desastre, tiene elementos flotando sin tocar otros objetos, parece una bicicleta hecha por un niño". Ahora es una e-bike de montaña barata de verdad, gastada por el apocalipsis.
+
+**Qué cambió**
+- **Modelo nuevo hecho en Blender por código** (`_referencias/blender/bici/bici.py` → `assets/vehiculos/bici_hd/bici_hd.glb`). Proporciones reales: ruedas 27,5" con cubierta de 3,5" con tacos y flancos color canela, llanta, 32 radios cruzados, buje; cuadro con tubo de dirección inclinado 70°, tubo inferior gordo con la batería encima (cerradura y 4 leds de carga), tubo superior, tubo del sillín, vainas y tirantes que llegan a las punteras del eje trasero; motor central en el pedalier; plato con dientes, cadena que da la vuelta por el piñón y el cambio trasero; horquilla con suspensión que llega al eje; potencia, manillar elevado con puños, manetas, timbre, mando y pantallita; latiguillos de freno, discos y pinzas; guardabarros con sus varillas; faro sujeto a la potencia; piloto rojo atrás; sillín sobre su tija con carriles; pata de cabra recogida. Nada flota: cada pieza toca a la de al lado. Unos 22.600 triángulos (Godot hace versiones más livianas para cuando se ve de lejos).
+- **El manillar gira sobre el eje inclinado de la dirección**, como una bici de verdad (antes giraba sobre un eje vertical).
+- **Los pedales se quedan planos** al girar las bielas.
+- **Materiales con desgaste** (`scripts/3d/bici_desgaste.gdshader`): pintura oliva rayada que deja ver el metal, algo de óxido, mugre y polvo abajo; nada negro puro (de noche se distingue). También **se moja con la lluvia** (`mojado_3d.gd` ya sabe mojar este material).
+- La física no cambió nada (misma forma de choque, velocidades, pedaleo). La pose de Guido sigue cayendo en su sitio: cada bici dice dónde tiene los puños (`puno_manillar`) y los pedales (`pedal_biela`), y `jugador_3d.gd` y los brazos en primera persona (`mundo_3d.gd`) los leen de ahí. Las medidas de la bici nueva están en `scripts/3d/bici_hd_datos.gd` (las escribe el script de Blender).
+- **Comparar con la vieja:** menú de desarrollo F2 → "Bike: new 3D model (high quality)" (cambia todas las bicis al momento). También `POCALIPTO_BICI_VIEJA=1`.
+
+**Cómo probarlo**
+- Subirse a una bici (E), pedalear (W), girar (A/D). F2 → "Bike: new 3D model" para ver la vieja y la nueva.
+- Fotos de la bici sola: `tools/capturas_luz/godot_quieto.sh --path . --fixed-fps 30 -s res://tools/pruebas_bici/capturar_sola.gd -- CARPETA nueva 13` (`vieja` para la de antes; hora `22` = de noche con el faro).
+- Prueba sin ventana del cambio vieja/nueva con alguien montado: `godot --headless --path . -s res://tools/pruebas_bici/probar_cambio.gd`.
+- Volver a generar el modelo: `/Applications/Blender.app/Contents/MacOS/Blender -b --python _referencias/blender/bici/bici.py -- .`
+- Fotos antes/después: `_capturas_bici/antes_despues_*.jpg` (y sueltas en `_capturas_bici/antes/` y `despues/`).
+
+**Dudas para Conie**
+- ¿Cuánto óxido querés? Ahora tiene poco (rayones y desconchones sobre todo). Se ajusta en `MATERIALES` de `scripts/3d/bici_hd.gd` ("oxido", "rayones").
+- ¿Guardabarros sí o no? Le dan aire de bici urbana; sin ellos se ve más de montaña.
+
+---
+
+## 2026-12-20 — Cámara: lo que se oculta queda como un fantasma (10% visible)
+
+Pablo: cuando la cámara atraviesa algo, el efecto de ocultar queda bien, pero tiene que dejar ver el objeto un poquito (casi 90% invisible), para entender que ahí había algo (árbol, casa...).
+
+**Qué cambió**
+- `corte_camara.gd`: constante `FANTASMA = 0.1`. El círculo de puntitos en árboles, arbustos y rocas, y lo que se desvanece cerca de la cámara, ahora dejan un 10% de puntitos. Los tejados que se funden (`fundir`) quedan al 10% en vez de desaparecer, y sin sombra.
+- Tejados de casas (`techo_3d.gd`) y de lo construido (`techo_obra.gd`): igual, quedan al 10% y sin sombra.
+- Interruptor nuevo en F9: "Camera: hidden things stay 10% visible (ghost)" (`camara_fantasma`).
+- `tools/capturas_luz/capturar.gd`: situación nueva `casa_dia` (dentro de una casa a mediodía).
+
+**Cómo probarlo**
+- Entrar en una casa y pasar por detrás de árboles: el tejado y los árboles se ven apenas, como un fantasma.
+
+**Sin probar a fondo:** cargó y corrió sin errores, pero la captura automática no sirvió para mirar el efecto (la cámara quedó dentro de una pared). Lo revisa Pablo.
+
+---
+
+## 2026-12-20 — P3-76 Complexión del Guido nuevo: flaco y fuerte con forma propia
+
+Pablo: en "Crear personaje" la complexión solo afinaba o engordaba el muñeco; "slim no puede tener una mega panza". Pasó una imagen de un Guido intermedio (menos panza y cara más marcada) como guía para "delgado".
+
+**Qué cambió**
+- El modelo `guido_hd.glb` trae dos **formas** nuevas: **Delgado** (panza mucho menor de frente y de costado, menos cola, cachetes y papada más finos, brazos y piernas más delgados) y **Fuerte** (brazos y pecho grandes, cuello más ancho, menos panza). "Normal" es el Guido de la hoja. Todas las piezas (piel, remera, short, estampa, tiras de la mochila, cara, pelo) se deforman igual, así la ropa sigue al cuerpo; la mochila no cambia.
+- `scripts/3d/guido_hd.gd`: la complexión elegida prende la forma; ya no se estira el muñeco a lo ancho con el modelo nuevo (el viejo sigue como antes).
+- Script nuevo en Blender: `_referencias/blender/guido_hd/formas.py` (lo llama `exportar_juego.py`). También se le agregó una UV vacía a las piezas sin textura (Godot la pide para las formas).
+- Pruebas: `tools/guido_hd/prueba_complexion.gd` (sin ventana) y la vitrina con `-- complexion` (los tres lado a lado).
+
+**Cómo probarlo**
+- Menú → Crear personaje → Build: Slim / Average / Strong, y empezar partida.
+- Vitrina: `tools/capturas_luz/godot_quieto.sh --path . -s res://tools/guido_hd/vitrina.gd -- complexion abierta`
+
+**Dudas para Conie**
+- ¿Hace falta una cuarta complexión (por ejemplo "muy flaco" o "gordo extremo")? Hoy son tres, como en el menú.
+- "Fuerte" quedó como más brazo y pecho con algo de panza; si se quiere un musculoso marcado hay que esculpirlo aparte.
+
+---
+
+## 2026-12-20 — Guido en la bici con manos en el manillar, y ojo del sigilo chiquito
+
+Pablo: con el Guido nuevo la bici casi no se veía, las manos no estaban en el manillar (brazos abiertos al aire) y "no entra en la bici". Y el ojo del sigilo ("HALF-HIDDEN") ocupaba demasiado.
+
+**Qué cambió**
+- **Pose en la bici** (`jugador_3d.gd`, `postura_bici`): en vez de ángulos puestos a ojo, ahora se calcula hombro y codo para que cada mano llegue justo al puño del manillar, y muslo y rodilla para que cada pie vaya pegado a su pedal ("cinemática inversa", función `_ik_miembro`). Vale para cualquier tamaño de Guido y sigue al manillar al girar. Los codos salen hacia fuera: pose de gordito incómodo, no de ciclista. Parado, el pie izquierdo baja al suelo al lado de la bici. Además se sienta más atrás, encima del sillín (`SILLIN_ATRAS`).
+- **Bici:** las ruedas y piezas negras pasan a gris muy oscuro, para que se distingan de noche.
+- **Ojo del sigilo** (`scripts/ojo_sigilo.gd`): ahora es un iconito de 36 px arriba en el centro, sin texto.
+- Herramienta de fotos: `tools/pruebas_bici/capturar.gd` (fotos en `_capturas_bici/`).
+
+**Cómo probarlo**
+- Subirse a una bici (E), pedalear (W), girar (A/D), frenar hasta parar. Con F9 → "ciclista" apagado queda la postura vieja.
+- Fotos: `tools/capturas_luz/godot_quieto.sh --path . --fixed-fps 30 -s res://tools/pruebas_bici/capturar.gd -- CARPETA pedalea` (o `parado`).
+
+**Dudas para Conie**
+- ¿El ojo arriba en el centro está bien, o lo preferís en otra esquina?
 ---
 
 ## 2026-12-19 — P3-75 Guido nuevo de alta calidad (rama `experimento/guido-hd`)
@@ -262,6 +382,23 @@ Pablo: "se amontonan, y se mueven robóticos en línea recta". (Antes preguntó 
 **Cómo probarlo:** camina hacia un grupo de infectados (o espera a la horda de la noche; T acelera el tiempo), déjate perseguir y compáralo apagando los dos interruptores. Captura: `tools/pruebas_fisica/godot_quieto.sh --path . -s res://tools/pruebas_zombis/prueba_grupo.gd -- foto` (sale en `_capturas_fisica/zombis_*.png`).
 
 **Sigilo:** ver la entrada de P3-70, justo encima.
+
+## 19/12/2026 — Plan de rendimiento "80 fps y cero congelamientos" (solo medido y planeado)
+
+Pedido por Pablo: pasar de 80 fps en todos los casos (pantalla completa, FHD) y quitar los congelamientos de cuando aparecen cosas nuevas. Hoy solo se midió y se escribió el plan; **no se cambió nada del juego**. El trabajo queda para la noche, en la rama `experimento/rendimiento-80` (carpeta `pocalipto-rendimiento`).
+
+- **Plan completo:** `PLAN_RENDIMIENTO.md` (medidas, diagnóstico, meta y 10 historias R-00 a R-09, también en `BACKLOG.md`, Fase 7).
+- **Herramientas nuevas** en `tools/rendimiento/`: `medir_recorrido.gd` (mueve al jugador a velocidad de coche y cuenta los tirones) y `censo.gd` (cuenta de qué está hecho el mundo y cuánto tarda crear cada cosa). Medidas de hoy en `_capturas_rendimiento/base_19dic/`.
+- **Lo más importante que salió:** los congelamientos gordos son sombreadores preparándose la primera vez que algo aparece (el mismo recorrido pasa de 6 tirones a 73 con la caché vacía); hay un tirón fijo cada 64 m en el campo; el barrio son 14.047 piezas sueltas y cada infectado 69.
+
+**Cómo probarlo:** `tools/rendimiento/godot_quieto.sh --disable-vsync --path . -s res://tools/rendimiento/medir_recorrido.gd -- este noche /tmp/medida.json`
+
+**Dudas para Conie / Pablo**
+- Las medidas de hoy tienen ruido: había otras sesiones corriendo Godot a la vez. La primera historia de la noche es repetirlas con la máquina sola.
+- La meta la puse en "el peor 1 % por encima de 80 fps" (no solo la media) y "ningún fotograma de más de 25 ms". Si queréis otra, se cambia en el plan.
+- R-05 (fundir el barrio) es la que más riesgo tiene de romper construir, romper y guardar. Va tarde en el orden a propósito.
+
+---
 
 ## 2026-12-19 — Arreglo: la silueta de Guido se veía a través de él mismo
 - **Qué pasaba:** la silueta (para ver a Guido detrás de árboles) se dibujaba también cuando lo que lo tapaba era su propia cabeza, sus brazos o la bici. Parecía que la cámara lo atravesaba.

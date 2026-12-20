@@ -6,6 +6,7 @@ extends Node3D
 ##   - La lluvia no atraviesa los tejados.
 
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
+const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
 const ALTO := 3.0  # a la altura de lo alto de las paredes (mundo_3d.ALTO_PARED)
 const GROSOR := 0.14
 const CAPA_OCULTA := 1 << 19  # capa 20: la cámara no la dibuja (pero la lluvia sí choca)
@@ -109,12 +110,14 @@ func _process(delta: float) -> void:
 func _aplicar(f: float) -> void:
 	_fundido = f
 	var escondido := f >= 1.0
-	var t := f * f * (3.0 - 2.0 * f)  # suave al principio y al final
+	# Escondido del todo queda un fantasma casi invisible (corte_camara.gd, FANTASMA), sin sombra
+	var fantasma := CorteCamara.cuanto_fantasma()
+	var t := f * f * (3.0 - 2.0 * f) * (1.0 - fantasma)  # suave al principio y al final
 	for s in sombras:
 		var mi: MeshInstance3D = s[0]
-		mi.layers = CAPA_OCULTA if escondido else 1
+		mi.layers = CAPA_OCULTA if escondido and fantasma <= 0.0 else 1
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if escondido else s[1]
-		mi.transparency = 0.0 if escondido else t
+		mi.transparency = 0.0 if escondido and fantasma <= 0.0 else t
 	for oc in oclusores:
 		oc.visible = not escondido  # tejado escondido: deja de tapar (se ve el interior)
 
