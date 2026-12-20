@@ -50,15 +50,15 @@ func _process(_delta: float) -> bool:
 		_preparar()
 		return false
 	var t := Time.get_ticks_msec() / 1000.0 - t0
-	# Cada sitio: colocar, esperar 2 s a que todo se asiente, foto
-	var i := int(t / 2.5)
+	# Cada sitio: colocar, esperar casi 4 s a que la cámara llegue y todo se asiente, foto
+	var i := int(t / 4.0)
 	if i >= SITIOS.size():
 		quit()
 		return false
 	if i != paso - 1 and paso <= i:
 		_ir(SITIOS[i])
 		paso = i + 1
-	elif fmod(t, 2.5) > 2.2 and not mundo.has_meta("foto_%d" % i):
+	elif fmod(t, 4.0) > 3.7 and not mundo.has_meta("foto_%d" % i):
 		mundo.set_meta("foto_%d" % i, true)
 		root.get_texture().get_image().save_png("%s/%s_%s.png" % [carpeta, SITIOS[i][0], hora])
 	return false

@@ -113,7 +113,7 @@ func _process(delta: float) -> bool:
 	var t := Time.get_ticks_msec() / 1000.0 - t_inicio
 	var j = mundo.jugador
 	# Una foto justo antes de empezar a moverse (para comparar antes/después y ver que se ve igual)
-	if t > CALENTAR - 0.3 and not _foto_hecha:
+	if t > CALENTAR - 1.5 and not _foto_hecha:  # (guardar la foto tarda ~300 ms: bien antes de medir)
 		_foto_hecha = true
 		if OS.get_environment("FOTOS") != "":
 			root.get_texture().get_image().save_png(salida.get_basename() + ".png")
@@ -193,6 +193,7 @@ func _preparar() -> void:
 			_poner(j, _buscar_bioma("bosque"))
 		"zoom":
 			m.zoom = m.ZOOM_MAX
+	_quitar_efectos(OS.get_environment("QUITAR").split(",", false))
 	if ruta in ["fp", "coche_fp"]:
 		# Primera persona SIN atrapar el ratón (raton_fp.gd lo atraparía): se apaga antes de cambiar
 		m.raton_fp.process_mode = Node.PROCESS_MODE_DISABLED
@@ -216,6 +217,30 @@ func _preparar() -> void:
 var _coche: Node3D = null
 var _foto_hecha := false
 var _horda_lanzada := false
+
+
+## QUITAR=ssao,vol... apaga efectos para ver cuánto cuestan (como en medir.gd). "mitad" dibuja el
+## 3D a la mitad de resolución: si así no sube, lo que frena es el procesador, no la tarjeta gráfica.
+func _quitar_efectos(quitar: PackedStringArray) -> void:
+	var m = mundo
+	if "ssao" in quitar: m.entorno.ssao_enabled = false
+	if "ssil" in quitar: m.entorno.ssil_enabled = false
+	if "vol" in quitar: m.entorno.volumetric_fog_enabled = false
+	if "glow" in quitar: m.entorno.glow_enabled = false
+	if "dof" in quitar: m.atributos_camara.dof_blur_far_enabled = false
+	if "msaa" in quitar: root.msaa_3d = Viewport.MSAA_DISABLED
+	if "mitad" in quitar: root.scaling_3d_scale *= 0.5
+	if "vol48" in quitar: RenderingServer.environment_set_volumetric_fog_volume_size(48, 48)
+	if "vol32" in quitar: RenderingServer.environment_set_volumetric_fog_volume_size(32, 48)
+	if "ssao_bajo" in quitar: RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_LOW, true, 0.5, 2, 50, 300)
+	if "sombra_dura" in quitar: RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD)
+	if "sol" in quitar:
+		m.sol.shadow_enabled = false
+		m.luna.shadow_enabled = false
+	if "sombras" in quitar:
+		for luz in root.find_children("*", "Light3D", true, false):
+			if not luz is DirectionalLight3D:
+				luz.shadow_enabled = false
 
 
 func _poner(j: Node3D, p: Vector3) -> void:
@@ -293,6 +318,7 @@ func _guardar() -> void:
 		"ruta": ruta,
 		"pantalla": OS.get_environment("PANTALLA"),
 		"apagadas": OS.get_environment("APAGAR"),
+		"quitado": OS.get_environment("QUITAR"),
 		"hora": hora,
 		"clima": clima,
 		"velocidad": velocidad,
@@ -312,6 +338,7 @@ func _guardar() -> void:
 		"primitivas": int(_media(_primitivas)),
 		"fotogramas": n,
 		"peores_15": peores.slice(0, 15),
+		"fotogramas_ms": tiempos.map(func(x): return snappedf(x, 0.1)),
 	}
 	DirAccess.make_dir_recursive_absolute(salida.get_base_dir())
 	var f := FileAccess.open(salida, FileAccess.WRITE)
