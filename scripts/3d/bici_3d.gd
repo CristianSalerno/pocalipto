@@ -15,6 +15,7 @@ const Atrezo = preload("res://scripts/3d/atrezo.gd")
 const EstiloLuces = preload("res://scripts/3d/estilo_luces.gd")
 const EfectosFisica = preload("res://scripts/3d/efectos_fisica.gd")
 const SuavizadoVisual = preload("res://scripts/3d/suavizado_visual.gd")
+const BiciHD = preload("res://scripts/3d/bici_hd.gd")
 
 # ---- Física nueva (ver Fisica.on("bici"))
 const BATALLA := 1.13  # distancia entre ruedas (m)
@@ -57,6 +58,13 @@ var bielas: Node3D  # pedales (giran al pedalear)
 var faro: SpotLight3D
 var luz_faro: StandardMaterial3D
 var fase_pedal := 0.0
+## Centro del puño derecho en coordenadas de "manillar" (el izquierdo, con x negativa).
+## Lo usan la pose del ciclista (jugador_3d.gd) y los brazos en primera persona (mundo_3d.gd).
+var puno_manillar := Vector3(0.3, 0.14, 0.06)
+## Pedal derecho en coordenadas de su biela (el izquierdo, con x negativa).
+var pedal_biela := Vector3(0.16, -0.17, 0)
+var _cuerpo: Node3D
+var _pedales: Array[Node3D] = []  # (solo bici nueva) se quedan planos mientras giran las bielas
 var ojos := Vector3(0, 1.5, 0.02)  # dónde van los ojos del ciclista (primera persona)
 var sin_bateria_avisado := false
 
@@ -73,7 +81,7 @@ func _ready() -> void:
 	forma.shape = caja
 	forma.position.y = 0.6
 	add_child(forma)
-	_construir()
+	_construir_modelo()
 	_snd_rueda_libre = EfectosFisica.crear_bucle(self, "rueda_libre", 15.0)
 	_snd_cadena = EfectosFisica.crear_bucle(self, "cadena", 12.0)
 	_snd_motor = EfectosFisica.crear_bucle(self, "motor_ebike", 12.0)
@@ -361,6 +369,7 @@ func _animar_nueva(delta: float) -> void:
 	if conducido and velocidad > 0.2 and Input.is_action_pressed("mover_arriba"):
 		fase_pedal += velocidad * delta * 1.6 + delta * 1.5
 	bielas.rotation.x = -fase_pedal
+	_nivelar_pedales()
 	var encendido := conducido and factor_luz > 0.1 and bateria > 0.0
 	faro.visible = encendido
 	luz_faro.emission_energy_multiplier = 3.0 if encendido else 0.0
@@ -404,11 +413,45 @@ func _animar(delta: float) -> void:
 	if conducido and velocidad > 0.2:
 		fase_pedal += velocidad * delta * 1.6
 	bielas.rotation.x = -fase_pedal
+	_nivelar_pedales()
 	# Se inclina un poco al girar
 	rotation.z = lerpf(rotation.z, -giro_manillar * clampf(velocidad / VELOCIDAD_MAX, 0.0, 1.0) * 0.35, 1.0 - exp(-6.0 * delta))
 	var encendido := conducido and factor_luz > 0.1 and bateria > 0.0
 	faro.visible = encendido
 	luz_faro.emission_energy_multiplier = 3.0 if encendido else 0.0
+
+
+## Arma el dibujo de la bici: la nueva (Blender) o la de antes (cajas y tubos), según Ajustes.bici_hd.
+func _construir_modelo() -> void:
+	ruedas.clear()
+	_pedales.clear()
+	_cuerpo = Node3D.new()
+	_cuerpo.name = "Cuerpo"
+	add_child(_cuerpo)
+	if Ajustes.bici_hd and ResourceLoader.exists(BiciHD.ESCENA):
+		BiciHD.construir(self, _cuerpo)
+	else:
+		_construir()
+		puno_manillar = Vector3(0.3, 0.14, 0.06)
+		pedal_biela = Vector3(0.16, -0.17, 0)
+
+
+## Cambia entre la bici nueva y la de antes (menú F2) sin tocar la física.
+func rehacer_modelo() -> void:
+	var vis_faro := faro.visible if faro else false
+	if _cuerpo:
+		remove_child(_cuerpo)
+		_cuerpo.queue_free()
+	_construir_modelo()
+	faro.visible = vis_faro
+	bielas.rotation.x = -fase_pedal
+	_nivelar_pedales()
+
+
+## Bici nueva: los pedales se quedan planos aunque giren las bielas (como en una bici de verdad).
+func _nivelar_pedales() -> void:
+	for p in _pedales:
+		p.rotation.x = fase_pedal
 
 
 ## Un tubo del cuadro entre dos puntos.
@@ -450,12 +493,12 @@ func _rueda(padre: Node3D, pos: Vector3, negro: Material, gris: Material) -> Nod
 	return eje
 
 
+## La bici de antes (cajas y tubos): se queda para comparar desde el menú F2.
 func _construir() -> void:
 	var oliva := Atrezo.color(Color(0.33, 0.33, 0.17), 0.45, 0.4)
 	var negro := Atrezo.color(Color(0.13, 0.13, 0.12), 0.8)  # gris muy oscuro: negro puro no se veía de noche
 	var gris := Atrezo.color(Color(0.35, 0.35, 0.36), 0.4, 0.7)
-	var cuerpo := Node3D.new()
-	add_child(cuerpo)
+	var cuerpo := _cuerpo
 	# La bici mira hacia -Z
 	var trasera := Vector3(0, 0.36, 0.55)
 	var delantera := Vector3(0, 0.36, -0.58)

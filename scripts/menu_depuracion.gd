@@ -85,6 +85,7 @@ func _rehacer() -> void:
 		["Immortal (no damage, hunger, thirst or tiredness): " + ("YES" if inmortal else "no"), _alternar_inmortal],
 		["New camera (spring, look ahead, shake): " + _si(mundo.camara_arriba.nueva), func(): _alternar_camara("nueva", "New camera")],
 		["Guido: new 3D model (high quality): " + _si(Ajustes.guido_hd), _alternar_guido_hd],
+		["Bike: new 3D model (high quality): " + _si(Ajustes.bici_hd), _alternar_bici_hd],
 	]
 	if mundo.camara_arriba.nueva:
 		opciones += [
@@ -251,6 +252,14 @@ func _alternar_camara(propiedad: String, nombre: String) -> void:
 
 
 ## Guido nuevo (alta calidad, scripts/3d/guido_hd.gd) o el muñeco de caricatura de antes.
+func _alternar_bici_hd() -> void:
+	Ajustes.bici_hd = not Ajustes.bici_hd
+	for b in get_tree().get_nodes_in_group("bicis"):
+		if b.has_method("rehacer_modelo"):
+			b.rehacer_modelo()
+	_aviso("Bike: " + ("NEW 3D model" if Ajustes.bici_hd else "OLD (as before)"))
+
+
 func _alternar_guido_hd() -> void:
 	Ajustes.guido_hd = not Ajustes.guido_hd
 	mundo.jugador.rehacer_muneco()

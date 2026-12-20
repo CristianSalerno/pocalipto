@@ -3064,7 +3064,7 @@ func _camara_bici() -> void:
 	brazo_izq_fp.visible = true
 	var a_camara: Transform3D = camara.global_transform.affine_inverse() * _visual(b, b.manillar.global_transform)
 	for lado in [-1, 1]:
-		var puno: Vector3 = a_camara * Vector3(lado * 0.3, 0.14, 0.06)
+		var puno: Vector3 = a_camara * (b.puno_manillar * Vector3(lado, 1, 1))
 		var hombro := Vector3(lado * 0.22, -0.45, 0.1)
 		var brazo: Node3D = brazo_der_fp if lado > 0 else brazo_izq_fp
 		_poner_brazo(brazo, puno, puno - hombro, lado * 0.25)

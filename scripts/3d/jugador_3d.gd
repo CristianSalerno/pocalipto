@@ -567,12 +567,14 @@ func postura_bici(delta: float, bici: Node) -> void:
 	var manillar: Node3D = bici.manillar
 	var tiron := Vector3(0, 0, -s * 0.02 * e)  # tirones al pedalear fuerte
 	var kb := 1.0 - exp(-25.0 * delta)
-	_ik_miembro(hombro_izq, codo_izq, _mano_local(-1.0), manillar.global_transform * (PUNO_MANILLAR * Vector3(-1, 1, 1) + tiron), Vector3(-1.0, -0.35, 0.45), 1.0, kb)
-	_ik_miembro(hombro_der, codo_der, _mano_local(1.0), manillar.global_transform * (PUNO_MANILLAR + tiron), Vector3(1.0, -0.35, 0.45), 1.0, kb)
+	var puno: Vector3 = bici.get("puno_manillar") if bici.get("puno_manillar") != null else PUNO_MANILLAR
+	_ik_miembro(hombro_izq, codo_izq, _mano_local(-1.0), manillar.global_transform * (puno * Vector3(-1, 1, 1) + tiron), Vector3(-1.0, -0.35, 0.45), 1.0, kb)
+	_ik_miembro(hombro_der, codo_der, _mano_local(1.0), manillar.global_transform * (puno + tiron), Vector3(1.0, -0.35, 0.45), 1.0, kb)
 	var bielas: Node3D = bici.bielas
 	var pie := Vector3(0, -rodilla_izq.position.length() * PIERNA_BAJA, -0.04)
-	var pedal_i: Vector3 = (bielas.get_child(0) as Node3D).global_transform * Vector3(-0.16, -0.17, 0) + Vector3.UP * 0.03
-	var pedal_d: Vector3 = (bielas.get_child(1) as Node3D).global_transform * Vector3(0.16, -0.17, 0) + Vector3.UP * 0.03
+	var pedal: Vector3 = bici.get("pedal_biela") if bici.get("pedal_biela") != null else Vector3(0.16, -0.17, 0)
+	var pedal_i: Vector3 = (bielas.get_child(0) as Node3D).global_transform * (pedal * Vector3(-1, 1, 1)) + Vector3.UP * 0.03
+	var pedal_d: Vector3 = (bielas.get_child(1) as Node3D).global_transform * pedal + Vector3.UP * 0.03
 	# Parado: el pie izquierdo baja al suelo, al lado de la bici
 	var suelo_i: Vector3 = bici.global_transform * Vector3(-0.32, 0.03, 0.02)
 	var kp := 1.0 - exp(-40.0 * delta)
@@ -583,6 +585,7 @@ func postura_bici(delta: float, bici: Node) -> void:
 
 
 ## Dónde están los puños del manillar (coordenadas del manillar de bici_3d.gd, lado derecho).
+## Es el de la bici de antes; cada bici dice el suyo en "puno_manillar" (la nueva tiene otro manillar).
 const PUNO_MANILLAR := Vector3(0.3, 0.14, 0.06)
 ## Cuánto más atrás que el pedalier se sienta (el sillín está a 0.22 m detrás).
 const SILLIN_ATRAS := 0.14

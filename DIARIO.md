@@ -4,6 +4,31 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 2026-12-20 — Bici eléctrica nueva de alta calidad
+
+Pablo: la bici "es un desastre, tiene elementos flotando sin tocar otros objetos, parece una bicicleta hecha por un niño". Ahora es una e-bike de montaña barata de verdad, gastada por el apocalipsis.
+
+**Qué cambió**
+- **Modelo nuevo hecho en Blender por código** (`_referencias/blender/bici_hd/bici.py` → `assets/vehiculos/bici_hd/bici_hd.glb`). Proporciones reales: ruedas 27,5" con cubierta de 3,5" con tacos y flancos color canela, llanta, 32 radios cruzados, buje; cuadro con tubo de dirección inclinado 70°, tubo inferior gordo con la batería encima (cerradura y 4 leds de carga), tubo superior, tubo del sillín, vainas y tirantes que llegan a las punteras del eje trasero; motor central en el pedalier; plato con dientes, cadena que da la vuelta por el piñón y el cambio trasero; horquilla con suspensión que llega al eje; potencia, manillar elevado con puños, manetas, timbre, mando y pantallita; latiguillos de freno, discos y pinzas; guardabarros con sus varillas; faro sujeto a la potencia; piloto rojo atrás; sillín sobre su tija con carriles; pata de cabra recogida. Nada flota: cada pieza toca a la de al lado. Unos 22.600 triángulos (Godot hace versiones más livianas para cuando se ve de lejos).
+- **El manillar gira sobre el eje inclinado de la dirección**, como una bici de verdad (antes giraba sobre un eje vertical).
+- **Los pedales se quedan planos** al girar las bielas.
+- **Materiales con desgaste** (`scripts/3d/bici_desgaste.gdshader`): pintura oliva rayada que deja ver el metal, algo de óxido, mugre y polvo abajo; nada negro puro (de noche se distingue). También **se moja con la lluvia** (`mojado_3d.gd` ya sabe mojar este material).
+- La física no cambió nada (misma forma de choque, velocidades, pedaleo). La pose de Guido sigue cayendo en su sitio: cada bici dice dónde tiene los puños (`puno_manillar`) y los pedales (`pedal_biela`), y `jugador_3d.gd` y los brazos en primera persona (`mundo_3d.gd`) los leen de ahí. Las medidas de la bici nueva están en `scripts/3d/bici_hd_datos.gd` (las escribe el script de Blender).
+- **Comparar con la vieja:** menú de desarrollo F2 → "Bike: new 3D model (high quality)" (cambia todas las bicis al momento). También `POCALIPTO_BICI_VIEJA=1`.
+
+**Cómo probarlo**
+- Subirse a una bici (E), pedalear (W), girar (A/D). F2 → "Bike: new 3D model" para ver la vieja y la nueva.
+- Fotos de la bici sola: `tools/capturas_luz/godot_quieto.sh --path . --fixed-fps 30 -s res://tools/pruebas_bici/capturar_sola.gd -- CARPETA nueva 13` (`vieja` para la de antes; hora `22` = de noche con el faro).
+- Prueba sin ventana del cambio vieja/nueva con alguien montado: `godot --headless --path . -s res://tools/pruebas_bici/probar_cambio.gd`.
+- Volver a generar el modelo: `/Applications/Blender.app/Contents/MacOS/Blender -b --python _referencias/blender/bici_hd/bici.py -- .`
+- Fotos antes/después: `_capturas_bici/antes_despues_*.jpg` (y sueltas en `_capturas_bici/antes/` y `despues/`).
+
+**Dudas para Conie**
+- ¿Cuánto óxido querés? Ahora tiene poco (rayones y desconchones sobre todo). Se ajusta en `MATERIALES` de `scripts/3d/bici_hd.gd` ("oxido", "rayones").
+- ¿Guardabarros sí o no? Le dan aire de bici urbana; sin ellos se ve más de montaña.
+
+---
+
 ## 2026-12-20 — Guido en la bici con manos en el manillar, y ojo del sigilo chiquito
 
 Pablo: con el Guido nuevo la bici casi no se veía, las manos no estaban en el manillar (brazos abiertos al aire) y "no entra en la bici". Y el ojo del sigilo ("HALF-HIDDEN") ocupaba demasiado.
