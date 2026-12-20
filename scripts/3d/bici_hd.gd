@@ -1,5 +1,5 @@
 extends RefCounted
-## BICI NUEVA (alta calidad, 20/12/2026): el modelo de _referencias/blender/bici_hd/bici.py (Blender por
+## BICI NUEVA (alta calidad, 20/12/2026): el modelo de _referencias/blender/bici/bici.py (Blender por
 ## código) en lugar de las cajas y tubos de antes. La física no cambia: solo el dibujo.
 ##
 ## El .glb trae 8 piezas; aquí se cuelgan de los nodos que mueve bici_3d.gd:

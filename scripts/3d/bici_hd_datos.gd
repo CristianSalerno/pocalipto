@@ -1,5 +1,5 @@
 extends RefCounted
-## MEDIDAS DE LA BICI NUEVA (las escribe _referencias/blender/bici_hd/bici.py: no tocar a mano).
+## MEDIDAS DE LA BICI NUEVA (las escribe _referencias/blender/bici/bici.py: no tocar a mano).
 ## Coordenadas de la bici: X derecha, Y arriba, mira a -Z, origen en el suelo debajo del pedalier.
 
 const EJE_TRAS := Vector3(0.0000, 0.3600, 0.5500)

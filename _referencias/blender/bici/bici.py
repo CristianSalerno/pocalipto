@@ -1,5 +1,5 @@
 # BICI ELÉCTRICA NUEVA (20/12/2026): se arma entera por código y se exporta para el juego.
-#   /Applications/Blender.app/Contents/MacOS/Blender -b --python _referencias/blender/bici_hd/bici.py -- <repo del juego>
+#   /Applications/Blender.app/Contents/MacOS/Blender -b --python _referencias/blender/bici/bici.py -- <repo del juego>
 # Guarda assets/vehiculos/bici_hd/bici_hd.glb y scripts/3d/bici_hd_datos.gd (medidas que usa el juego).
 #
 # Proporciones de una e-bike de montaña barata (rueda 27,5" con cubierta de 3"): distancia entre ejes 1,13 m,
@@ -856,7 +856,7 @@ def main():
         return "Vector3(%.4f, %.4f, %.4f)" % (v.x, v.y, v.z)
     datos = [
         "extends RefCounted",
-        "## MEDIDAS DE LA BICI NUEVA (las escribe _referencias/blender/bici_hd/bici.py: no tocar a mano).",
+        "## MEDIDAS DE LA BICI NUEVA (las escribe _referencias/blender/bici/bici.py: no tocar a mano).",
         "## Coordenadas de la bici: X derecha, Y arriba, mira a -Z, origen en el suelo debajo del pedalier.",
         "",
         "const EJE_TRAS := " + g(EJE_TRAS),
