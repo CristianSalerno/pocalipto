@@ -34,6 +34,33 @@ Pablo mandó una captura del sendero de la bici: losas de tierra con los bordes 
 
 ---
 
+## 2026-12-20 — Luz del día: amanecer azulado, atardecer naranja y niebla de día clara que va y viene
+
+Pablo mandó una captura a las 08:13 con niebla: todo marrón oscuro, casi de noche. Pidió: de día ver bien aunque haya niebla; la niebla que vaya y venga (y que en lo más espeso se vea algo más); amanecer azulado y atardecer naranja.
+
+**Por qué se veía marrón:** la niebla "con volumen" estaba configurada para la noche de terror: no recibe luz del cielo, solo la de farolas y linternas. De día eso la volvía una pared oscura que se comía la luz. Encima, su color se mezclaba con un gris oscuro y con un tinte marrón al amanecer y al atardecer.
+
+**Qué cambió** (interruptor nuevo en **F2 → "New sky"**; apagado = exactamente lo de antes; también `POCALIPTO_CIELO_VIEJO=1`)
+- `scripts/3d/cielo_dia.gd` (nuevo): tabla de colores por hora, como hacen los juegos con ciclo de día: color del sol, luz del cielo (ambiente) y color de la niebla. Explica cómo es en la realidad:
+  - **Amanecer:** luz del sol rosada y suave, cielo y sombras azul-lavanda, sombras largas de borde suave.
+  - **Mediodía:** sol casi blanco, bruma lejana gris-azulada clara.
+  - **Atardecer:** sol naranja y bajo, cielo y bruma naranja-rosados; después un rato morado (crepúsculo).
+- **Niebla de día clara:** el cielo ilumina la niebla por dentro (`volumetric_fog_ambient_inject` sube con el día). Con niebla o nublado llega menos sol pero hay más luz de cielo, como un día gris de verdad. Con lluvia y tormenta sigue oscuro.
+- **La niebla va y viene:** de día se espesa y se abre sola, en uno o dos minutos reales (tres olas lentas que nunca se repiten igual). Lo más espeso es un 15 % menos que la niebla de antes, y lo más abierto, un 30 %. De noche la niebla sigue igual que antes, espesa y quieta.
+- **Amanecer y atardecer con más luz:** antes a las 6:30 todavía parecía de noche. Ahora la luz se ve antes y dura más, pero solo en lo que se ve: farolas, sigilo, linterna y luciérnagas siguen con el reloj de siempre.
+- `tools/capturas_luz/capturar.gd`: situaciones nuevas `amanecer`, `manana_niebla`, `dia_niebla`, `dia_niebla_espesa`. Ahora deja el clima quieto, `CAPTURA_RESPIRO=0.3…0.85` fija la niebla que va y viene, imprime los fps medios y esconde el inventario si se abre.
+- **Capturas:** `_capturas_luz/cielo_comparativa.jpg` (antes y después) y `_capturas_luz/cielo_niebla_va_y_viene.jpg` (niebla abierta y en lo más espeso).
+
+**Rendimiento:** no cuesta nada nuevo: mismas luces, misma niebla, solo otros números. Con la niebla más abierta la cámara dibuja un poco más lejos (unos 110 m en vez de 87 m), pero muchísimo menos que un día despejado (1000 m), que sigue siendo el caso más pesado. Las medidas de fps salieron muy variables porque otras sesiones usaban la compu a la vez.
+
+**Cómo probarlo:** F2 → "Skip 3 hours" hasta las 6:00 y mira el amanecer; F7 (vitrina del clima) → niebla a mediodía y quédate quieto un minuto para ver cómo se espesa y se abre; a las 19:30 el atardecer. F2 → "New sky" para comparar con lo de antes.
+
+**Dudas para Conie**
+- ¿La niebla va y viene a buen ritmo (1–2 minutos) o la queremos más lenta? Se cambia en `cielo_dia.gd` (`ola_niebla`, los números 140, 233 y 61).
+- La niebla de día quedó blanco-gris y lechosa. Si la quieres más sucia o más amarilla (más "apocalipsis"), se cambia en la columna de niebla de `TRAMOS`.
+
+---
+
 ## 2026-12-20 — Dos bicis (eléctrica y clásica), bicis abandonadas, colores y batería con icono
 
 Pablo pidió dos modelos, bicis tiradas por el mapa, colores distintos y una batería que dure de verdad.
