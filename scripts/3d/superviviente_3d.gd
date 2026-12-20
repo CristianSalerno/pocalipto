@@ -173,6 +173,8 @@ func _crear_modelo() -> void:
 	add_child(modelo)
 	rig = load("res://scripts/3d/guido_caricatura.gd").new().construir(modelo, 2, aspecto_completo())
 	_zancada = null  # (se vuelve a medir la pierna)
+	if Ajustes.con_ahorro("personajes"):
+		load("res://scripts/3d/fundir_personaje.gd").fundir(modelo, rig.values())  # R-04: piezas fundidas
 
 
 ## Cómo es (para hacer su muñeco aquí y su retrato en la ventana de conversación).
@@ -934,10 +936,7 @@ func _animar_golpe() -> void:
 
 
 func _parpadeo_rojo() -> void:
-	var rojo := StandardMaterial3D.new()
-	rojo.albedo_color = Color(1, 0.1, 0.05, 0.6)
-	rojo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	rojo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var rojo: StandardMaterial3D = load("res://scripts/3d/enemigo_3d.gd").material_rojo()  # uno para todos
 	var piezas := modelo.find_children("*", "MeshInstance3D", true, false)
 	for p in piezas:
 		p.material_overlay = rojo

@@ -22,6 +22,7 @@ Ajustes="*res://scripts/ajustes.gd"
 Musica="*res://scripts/audio/musica.gd"
 Red="*res://scripts/red.gd"
 Fisica="*res://scripts/fisica.gd"
+Reparto="*res://scripts/reparto.gd"
 
 [display]
 

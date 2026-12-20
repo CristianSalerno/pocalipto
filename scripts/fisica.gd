@@ -53,6 +53,7 @@ const NOMBRES := {
 	"sigilo_escondites": "Stealth: bushes and standing still hide you",
 	"sigilo_cadena": "Stealth: growl warns others, max 5 chasing, search",
 	"sigilo_ojo": "Stealth: eye on screen (how visible you are)",
+	"camara_fantasma": "Camera: hidden things stay 10% visible (ghost)",
 }
 
 var activas := {
@@ -60,7 +61,7 @@ var activas := {
 	"camara": true, "sonido": true, "efectos": true, "suavizado": true, "subir_bajar": true,
 	"ciclista": true, "agua": true, "zombis_grupo": true, "zombis_andar": true, "pasos": true,
 	"sigilo_sospecha": true, "sigilo_cobertura": true, "sigilo_luz": true, "sigilo_escondites": true,
-	"sigilo_cadena": true, "sigilo_ojo": true,
+	"sigilo_cadena": true, "sigilo_ojo": true, "camara_fantasma": true,
 }
 
 

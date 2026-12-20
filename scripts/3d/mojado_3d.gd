@@ -20,6 +20,7 @@ static var con_reflejos := true
 var mundo: Node3D
 var mojado := 0.0  # 0 seco, 1 empapado
 var _originales := {}  # material → [rugosidad, color, brillo especular, cuánto se moja (0 a 1)]
+var _sombreados := {}  # material con sombreador propio que tiene el parámetro "mojado" → cuánto se moja
 var _aplicado := -1.0
 var _buscar_en := 0.0
 
@@ -55,6 +56,8 @@ func _process(delta: float) -> void:
 
 func _aplicar(m: float) -> void:
 	_aplicado = m
+	for mat: ShaderMaterial in _sombreados:
+		mat.set_shader_parameter("mojado", m * float(_sombreados[mat]))
 	for mat: StandardMaterial3D in _originales:
 		var o: Array = _originales[mat]
 		var k: float = m * float(o[3])
@@ -65,6 +68,9 @@ func _aplicar(m: float) -> void:
 
 
 func _guardar(mat: Material, cuanto: float) -> void:
+	if mat is ShaderMaterial and not _sombreados.has(mat) and (mat as ShaderMaterial).get_shader_parameter("mojado") != null:
+		_sombreados[mat] = cuanto  # (la bici nueva: su sombreador tiene un "mojado")
+		return
 	if not (mat is StandardMaterial3D) or _originales.has(mat):
 		return
 	var s := mat as StandardMaterial3D

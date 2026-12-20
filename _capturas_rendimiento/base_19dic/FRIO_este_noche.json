@@ -1,0 +1,171 @@
+{
+  "clima": "despejado",
+  "congelados_50ms": 15,
+  "fotogramas": 3477,
+  "fps": 86.9,
+  "fps_01_peor": 11.0,
+  "fps_1_peor": 27.2,
+  "hora": "noche",
+  "llamadas_dibujo": 249,
+  "ms_en_tirones": 3062.0,
+  "ms_gpu": 0.0,
+  "ms_peor_fotograma": 117.1,
+  "objetos": 936,
+  "peores_15": [
+    {
+      "enemigos": 0,
+      "fisicas": 0,
+      "ms": 117.1,
+      "nodos": 0,
+      "parcelas": 0,
+      "t": 14.63,
+      "x": 338.0,
+      "z": 17.0
+    },
+    {
+      "enemigos": 0,
+      "fisicas": 0,
+      "ms": 108.7,
+      "nodos": 0,
+      "parcelas": 0,
+      "t": 32.36,
+      "x": 725.0,
+      "z": 17.0
+    },
+    {
+      "enemigos": 0,
+      "fisicas": 0,
+      "ms": 97.2,
+      "nodos": 0,
+      "parcelas": 0,
+      "t": 9.31,
+      "x": 222.0,
+      "z": 17.0
+    },
+    {
+      "enemigos": 0,
+      "fisicas": 0,
+      "ms": 90.8,
+      "nodos": 0,
+      "parcelas": 0,
+      "t": 25.39,
+      "x": 573.0,
+      "z": 17.0
+    },
+    {
+      "enemigos": 0,
+      "fisicas": 0,
+      "ms": 89.9,
+      "nodos": 0,
+      "parcelas": 0,
+      "t": 32.45,
+      "x": 726.0,
+      "z": 17.0
+    },
+    {
+      "enemigos": 0,
+      "fisicas": 0,
+      "ms": 75.2,
+      "nodos": 0,
+      "parcelas": 0,
+      "t": 32.85,
+      "x": 734.0,
+      "z": 17.0
+    },
+    {
+      "enemigos": 0,
+      "fisicas": 0,
+      "ms": 69.7,
+      "nodos": 0,
+      "parcelas": 0,
+      "t": 1.64,
+      "x": 54.0,
+      "z": 17.0
+    },
+    {
+      "enemigos": 0,
+      "fisicas": 0,
+      "ms": 64.1,
+      "nodos": 0,
+      "parcelas": 0,
+      "t": 27.02,
+      "x": 609.0,
+      "z": 17.0
+    },
+    {
+      "enemigos": 0,
+      "fisicas": 0,
+      "ms": 61.3,
+      "nodos": 0,
+      "parcelas": 0,
+      "t": 9.37,
+      "x": 223.0,
+      "z": 17.0
+    },
+    {
+      "enemigos": 0,
+      "fisicas": 0,
+      "ms": 58.2,
+      "nodos": 0,
+      "parcelas": 0,
+      "t": 9.43,
+      "x": 224.0,
+      "z": 17.0
+    },
+    {
+      "enemigos": 0,
+      "fisicas": 0,
+      "ms": 54.3,
+      "nodos": 0,
+      "parcelas": 0,
+      "t": 19.58,
+      "x": 446.0,
+      "z": 17.0
+    },
+    {
+      "enemigos": 0,
+      "fisicas": 0,
+      "ms": 54.1,
+      "nodos": 0,
+      "parcelas": 0,
+      "t": 32.95,
+      "x": 736.0,
+      "z": 17.0
+    },
+    {
+      "enemigos": 0,
+      "fisicas": 0,
+      "ms": 54.0,
+      "nodos": 0,
+      "parcelas": 0,
+      "t": 10.21,
+      "x": 242.0,
+      "z": 17.0
+    },
+    {
+      "enemigos": 0,
+      "fisicas": 0,
+      "ms": 52.3,
+      "nodos": 10,
+      "parcelas": 2,
+      "t": 34.51,
+      "x": 770.0,
+      "z": 17.0
+    },
+    {
+      "enemigos": 0,
+      "fisicas": 0,
+      "ms": 50.5,
+      "nodos": 0,
+      "parcelas": 0,
+      "t": 14.82,
+      "x": 342.0,
+      "z": 17.0
+    }
+  ],
+  "primitivas": 177701,
+  "ruta": "este",
+  "segundos": 40.0,
+  "tirones_25ms": 73,
+  "velocidad": 22.0
+}
