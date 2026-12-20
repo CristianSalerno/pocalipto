@@ -13,3 +13,6 @@ _promo/
 /_capturas_mundo/*.png
 /_capturas_mundo/*.png.import
 !/_capturas_mundo/vitrina_*.png
+
+# Muestras de sonido para escuchar (las graba tools/mundo_vivo/sonido/escuchar.gd)
+_muestras_sonido/

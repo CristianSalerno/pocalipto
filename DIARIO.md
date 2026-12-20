@@ -74,6 +74,69 @@ Pablo: "sin pasto 3D, sin viento... un plano hecho en 5 minutos". Plan en `MUNDO
 - Para ganar fps se puede achicar el anillo lejano (38 m) o dejar el pasto solo con "calidad alta".
 - Sin hacer de este lote: enredaderas y musgo (van con árboles y piedras, lotes 3 y 4) y hojas secas sueltas (el suelo del bosque ya tiene hojas en la textura).
 - La bruma sepia que tapa todo a lo lejos es del entorno: se revisa en el lote 7.
+## 19/12/2026 — Mundo vivo, lote 10 (sonido): director de tensión (rama `claude/mundo-vivo-sonido-479f87`)
+
+Idea conversada con Pablo: la tensión constante cansa si todo suena tenso siempre; funciona una base inquietante permanente con silencios, sustos falsos y alivio.
+
+**Qué cambió**
+- **Director de tensión** (`scripts/audio/director_tension.gd`): mide el peligro (infectados persiguiendo o en alerta cerca, el más cercano, la noche, la salud baja) y mezcla cuatro capas hechas por síntesis (`tools/mundo_vivo/sonido/sintesis.py`): fondo inquietante permanente, inquietud, pulso y persecución.
+- **Silencios** (cada 1–3 min de calma, el fondo se va 10–25 s), **sustos falsos** (cada 1,5–4 min de calma, el doble de noche: sube la tensión, a veces un ruidito a la espalda, y no pasa nada) y **alivio** (al escapar: acorde suave, la naturaleza vuelve antes, Guido resopla).
+- **Prioridad**: con peligro bajan el ambiente, los bichos, los ruiditos y la música de siempre (que ahora va por su propio bus "Musica").
+- El cuerpo de Guido (respiración, latidos) usa el miedo del director.
+
+**Cómo probarlo**
+- F2 → "LIVING SOUND" → "Tension director" y "Danger lowers ambience...". F2 → "Test: a false scare now" y cerrar el menú.
+- Muestras: `_muestras_sonido/l10_susto_falso_barrio.ogg`, `l10_persecucion.ogg`. Resúmenes de cada lote en `_muestras_sonido/lote_8.md`, `lote_9.md` y `lote_10.md`.
+
+**Dudas / pendiente**
+- Sin sliders nuevos en Opciones: el volumen general alcanza por ahora (los buses ya están separados si hace falta).
+- Lo de imagen del lote 10 (animales visibles, ajustes de calidad, optimización final) no es de esta sesión.
+- Todo medido sin escuchar: puede necesitar ajuste de volúmenes de oído.
+
+## 19/12/2026 — Mundo vivo, lote 9: infectados, suspenso, cuerpo de Guido y pasos (rama `claude/mundo-vivo-sonido-479f87`)
+
+**Qué cambió**
+- **Voz de cada infectado** (`scripts/audio/voz_infectado.gd`, se la cuelga `SonidoVivo` a cada uno): suena según lo que hace — quieto (respira y gruñe bajito), deambula (gemidos), alerta (olfatea), te vio (grito, una vez), persigue (gruñidos seguidos), ataca (con cada zarpazo), come (3 de cada 10, cuando se paran), herido (con cada golpe) y muere. Entre 6 y 12 variantes de cada uno. Cada infectado tiene su tono de voz (el radiactivo, más grave). Detrás de una pared se oye apagado. Un sonido importante (grito, muerte) no lo corta uno menor. Sus pasos arrastrados se oyen a menos de 12 m.
+- **Ruiditos de suspenso** (`scripts/audio/suspenso.gd`): cada 25–70 s (el doble de seguido de noche), a 8–22 m y a la espalda: ramita y hojas en el campo y el bosque; lata, botella, vidrio, puerta, chapa y madera en el barrio; madera y puerta dentro de casa; muy de vez en cuando una radio con estática. Dentro de casa con lluvia, una gotera que no para. No suenan si te están persiguiendo.
+- **Cuerpo de Guido** (`scripts/audio/cuerpo_guido.gd`): respiración agitada (corriendo, cansado o con miedo), jadeo al pararse después de correr, latidos con miedo o poca salud (de 70 a 140 por minuto) y un resoplido de alivio cuando pasa un buen susto.
+- **Pasos según el suelo**: pasto, tierra, grava, arena, piedra (carretera, barrio, búnker), madera (bajo techo), barro (con lluvia) y agua (orilla del lago). `jugador_3d.gd` los usa en vez de los pasos de antes si el interruptor está encendido.
+- Sonidos nuevos: 60 grabaciones CC0 de infectados, suspenso, respiración y pasos + síntesis de ramita, botella y latido.
+
+**Cómo probarlo**
+- F2 → "LIVING SOUND" → interruptores "Infected voices", "Suspense noises", "Guido's body", "Footsteps by ground". F2 → "Test: a suspense noise behind you now".
+- Acercarse a un infectado de noche (se oyen los pasos antes de verlo), dejar que te vea (grito, latidos, respiración) y escaparse (alivio).
+- Muestra: `_muestras_sonido/l9_infectado_bosque_noche.ogg`. Sin ventana: `escuchar.gd -- bosque 22 18 archivo.wav peligro`.
+
+**Dudas / pendiente**
+- Los infectados no tienen un estado "comer" de verdad: algunos mastican cuando se paran a descansar. Si más adelante comen cadáveres, se engancha ahí.
+- Los ruiditos de suspenso usan grabaciones viejas de la biblioteca (madera, puertas, metal, vidrio, estática) y síntesis; los de la bajada nueva quedaron sin autor anotado y no se usan.
+
+## 19/12/2026 — Mundo vivo, lote 8: sonido estéreo y fauna (rama `claude/mundo-vivo-sonido-479f87`)
+
+Pablo: que el lugar se sienta vivo y con tensión a través del sonido, en estéreo de verdad (una mosca que pasa de un oído al otro, pájaros, grillos...).
+
+**Qué cambió**
+- **Oídos en Guido**: antes se oía desde la cámara (alta y lejos en la vista de arriba). Ahora los oídos están en la cabeza de Guido mirando hacia donde mira la cámara: lo que está a su izquierda en pantalla suena por el oído izquierdo. Se separó más la izquierda de la derecha (Godot la trae a medias).
+- **Autoload `SonidoVivo`** (`scripts/audio/sonido_vivo.gd`): interruptores, 6 buses de sonido (Ambiente, Bichos, Zombis, Pasos, Cuerpo, Tension), el banco de sonidos (`assets/audio/mundo/`) y los emisores con posición: cada sonido varía un poco de tono y volumen, y si hay una pared en medio se oye apagado.
+- **Fauna** (`scripts/audio/fauna.gd`): pájaros que cantan en árboles alrededor y **salen volando si te acercas** (desde más lejos si corres o vas en vehículo, casi nada si vas agachado); cuervos (más en el secarral), lechuza de noche, un perro muy lejos al atardecer y de noche; coros de grillos (noche), chicharras (mediodía de calor) y ranas (noche cerca de un lago o con lluvia): si te acercas a uno, se calla un rato; enjambre de moscas en los infectados muertos.
+- **Mosquito y mosca alrededor de la cabeza**: llegan, dan vueltas de un oído al otro (sin ritmo fijo, a veces cambian de sentido) y se van. Mosca de día (a veces se posa y se calla), mosquito al atardecer, de noche o cerca del agua.
+- **Ambiente por zona** (`scripts/audio/ambiente_vivo.gd`): fondos estéreo que se mezclan según bioma (mira cinco puntos alrededor para pasar suave de una zona a otra), hora y clima: viento (sigue las ráfagas del viento global), campo, bosque, noche, barrio vacío, lluvia, tormenta e interior. Dentro de una casa lo de fuera se oye apagado.
+- **Eco por lugar**: rebote corto dentro de casa, seco entre las casas del barrio, cola larga en el bosque y casi nada en campo abierto.
+- **Los bichos se callan con peligro**: con infectados en alerta cerca (investigando o persiguiendo), en ~2 s se callan pájaros, grillos y fondos de naturaleza; tardan ~10 s en volver a fiarse. A veces los pájaros salen volando: es un aviso.
+- Sonidos: 43 grabaciones CC0 de Freesound (lista con autor y enlace en `assets/audio/mundo/CREDITOS_SONIDO_VIVO.md`) + 2 fondos sintetizados (interior y barrio). Mono los que suenan en un punto, estéreo los fondos; WAV si duran ≤ 1,5 s, OGG si son más largos. Pesan 4,5 MB.
+- Herramientas (`tools/mundo_vivo/sonido/`): `bajar.py` (busca y baja de Freesound solo CC0), `armar.py` (recorta, pasa a mono, normaliza, cruza las puntas de los bucles y guarda; anota créditos), `sintesis.py` y `escuchar.gd` (corre la partida sin ventana en un sitio y hora, dice qué suena y graba lo que sale por los altavoces).
+
+**Cómo probarlo**
+- Con auriculares. F2 → "LIVING SOUND" enciende y apaga todo; debajo, un interruptor por mejora. F2 → "Test: a mosquito around your head now" y cerrar el menú.
+- F2 → "Go to: the nearest forest" de día (pájaros: acercate corriendo para que salgan volando) y de noche (grillos, lechuza). Cerca de un lago de noche: ranas.
+- Muestras para escuchar sin jugar (fuera de git): `_muestras_sonido/l8_mosquito_bosque_noche.ogg`, `l8_bosque_manana.ogg`, `l8_barrio_noche_lluvia.ogg`.
+- Sin ventana: `godot --headless --path . -s res://tools/mundo_vivo/sonido/escuchar.gd -- bosque 21 15 _muestras_sonido/prueba.wav mosquito` (pruebas: mosquito, mosca, lluvia, tormenta, peligro).
+
+**Dudas / pendiente**
+- La bajada de Freesound se cortó a mitad (la paró Pablo). Quedaron bajados bichos, pájaros e infectados; los de suspenso se bajaron pero sin índice (no hay autor ni enlace), así que **no se usan**. Cuerpo, pasos y ambientes nuevos no se bajaron: para el lote 9 se usa lo que ya había en la biblioteca y síntesis. Si se quiere completar: `python3 tools/mundo_vivo/sonido/bajar.py vivo_suspenso vivo_cuerpo vivo_pasos vivo_ambiente`.
+- `armar.py` necesita `soundfile` para escribir OGG (`pip install --user soundfile`): el ffmpeg de Homebrew no trae libvorbis.
+- No se pudo escuchar (sin altavoces en la sesión): los volúmenes están puestos midiendo, pueden necesitar ajuste de oído. El fondo de bosque es un bucle de 24 s: si se nota la repetición, se alarga.
+- Los animales todavía no se ven (eso es del lote 10).
 
 ## 19/12/2026 — Mundo vivo, lote 1: relieve, suelo y carreteras (rama `experimento/mundo-vivo`)
 

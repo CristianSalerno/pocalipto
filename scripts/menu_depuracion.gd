@@ -85,6 +85,15 @@ func _rehacer() -> void:
 	for clave in MundoVivo.NOMBRES:
 		var c: String = clave
 		opciones.append(["   · " + MundoVivo.NOMBRES[c] + ": " + ("YES" if MundoVivo.on(c) else "no"), func(): MundoVivo.alternar(c); _aviso(MundoVivo.NOMBRES[c] + ": " + ("YES" if MundoVivo.on(c) else "no"))])
+	# Sonido vivo (lotes 8, 9 y 10 de MUNDO_VIVO.md): oídos en Guido, fauna, ambiente, eco...
+	opciones.append(["LIVING SOUND: all improvements " + ("ON (new)" if SonidoVivo.todas_encendidas() else "· some off"), func(): _aviso("Living sound " + ("NEW" if SonidoVivo.alternar_todas() else "OLD"))])
+	for clave in SonidoVivo.NOMBRES:
+		var c: String = clave
+		opciones.append(["   · " + SonidoVivo.NOMBRES[c] + ": " + ("YES" if SonidoVivo.on(c) else "no"), func(): SonidoVivo.alternar(c); _aviso(SonidoVivo.NOMBRES[c] + ": " + ("YES" if SonidoVivo.on(c) else "no"))])
+	opciones.append(["   ▷ Test: a mosquito around your head now (close the menu to hear it)", func(): _probar_sonido("mosquito")])
+	opciones.append(["   ▷ Test: a fly around your head now", func(): _probar_sonido("mosca")])
+	opciones.append(["   ▷ Test: a suspense noise behind you now", func(): _probar_sonido("suspenso")])
+	opciones.append(["   ▷ Test: a false scare now (tension rises... and nothing happens)", func(): _probar_sonido("susto")])
 	opciones += [
 		["Infinite materials and all items: " + ("YES" if mundo.mochila.infinito else "no"), _alternar_infinito],
 		["Immortal (no damage, hunger, thirst or tiredness): " + ("YES" if inmortal else "no"), _alternar_inmortal],
@@ -203,6 +212,19 @@ func _input(evento: InputEvent) -> void:
 			f.call()
 			if abierto:
 				_rehacer()
+
+
+## Pruebas del sonido vivo desde el menú (suenan al cerrarlo, porque el juego está en pausa con el menú abierto).
+func _probar_sonido(que: String) -> void:
+	var fauna := SonidoVivo.parte("Fauna")
+	if fauna == null:
+		return
+	match que:
+		"suspenso": SonidoVivo.parte("Suspenso").pedir(3.0)
+		"susto": SonidoVivo.parte("Tension").probar_susto()
+		"mosquito": fauna.probar_zumbido(false)
+		"mosca": fauna.probar_zumbido(true)
+	_aviso("Sound test: " + que + " (close the menu)")
 
 
 func _aviso(texto: String) -> void:

@@ -868,4 +868,7 @@ func _sonar_pasos() -> void:
 	match modo:
 		"correr": volumen = 0.55
 		"agachado": volumen = 0.1
+	if SonidoVivo.on("pasos_suelo") and SonidoVivo.raiz != null:  # sonido vivo: según el suelo que pisa
+		SonidoVivo.paso(global_position, volumen, 1.0 if modo != "correr" else 1.08)
+		return
 	ef.sonar("paso_%d" % (randi() % 4 + 1), global_position, volumen, 1.0 if modo != "correr" else 1.08)
