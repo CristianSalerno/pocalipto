@@ -31,7 +31,7 @@ godots_recientes() {
 }
 
 esperar_solo() {
-	for _ in $(seq 1 360); do  # hasta 30 minutos
+	for _ in $(seq 1 "${ESPERA_MAX:-360}"); do  # de 5 en 5 s: hasta 30 minutos de fábrica
 		[ "$(godots_recientes)" = "0" ] && return 0
 		sleep 5
 	done
@@ -54,15 +54,20 @@ medir() {  # $1 = caso, $2 = pasada, $3 = prefijo
 	clima="${clima:-despejado}"
 	local nombre="$3${ruta}_${hora}_${clima}_$2"
 	local marca="$CARPETA/.$nombre"
-	for intento in 1 2 3 4 5 6; do
+	for intento in $(seq 1 "${INTENTOS:-6}"); do
 		esperar_solo
 		rm -f "$marca" "$CARPETA/$nombre.json"
 		touch "$marca.midiendo"
 		vigilar "$marca" &
-		FOTOS=$([ "$2" = 1 ] && echo 1) CLIMA="$clima" QUIETO_MAX=$(( ${SEGUNDOS:-30} + 60 )) tools/rendimiento/godot_quieto.sh --disable-vsync --path . \
+		FOTOS=$([ "$2" = 1 ] && [ -z "$SIN_FOTOS" ] && echo 1) CLIMA="$clima" QUIETO_MAX=$(( ${SEGUNDOS:-30} + 60 )) tools/rendimiento/godot_quieto.sh --disable-vsync --path . \
 			-s res://tools/rendimiento/medir_recorrido.gd -- "$ruta" "$hora" "$CARPETA/$nombre.json" 2>&1 | grep -E "SCRIPT ERROR|^ERROR" | grep -v "resources still" | head -3
 		rm -f "$marca.midiendo"
 		wait
+		if [ -f "$marca" ] && [ "$intento" = "${INTENTOS:-6}" ]; then
+			echo "aceptada sucia (otro Godot abierto en los $intento intentos): $nombre" >&2
+			rm -f "$marca"
+			break
+		fi
 		if [ -f "$marca" ]; then
 			echo "sucia (otro Godot abierto): $nombre, intento $intento" >&2
 			rm -f "$marca" "$CARPETA/$nombre.json"
@@ -74,7 +79,8 @@ medir() {  # $1 = caso, $2 = pasada, $3 = prefijo
 	[ -f "$CARPETA/$nombre.json" ] || echo "falló $nombre" >&2
 }
 
-for p in $(seq 1 "$PASADAS"); do
+# PASADA=N: hace solo esa pasada (para intercalar dos versiones, ver ab.sh)
+for p in ${PASADA:-$(seq 1 "$PASADAS")}; do
 	for caso in $CASOS; do
 		medir "$caso" "$p" ""
 	done
@@ -90,4 +96,4 @@ for p in $(seq 1 "$PASADAS"); do
 		rm -rf "$DIR_FRIO"
 	fi
 done
-python3 tools/rendimiento/tabla.py "$CARPETA" | tee "$CARPETA/tabla.md"
+[ -z "$SIN_TABLA" ] && python3 tools/rendimiento/tabla.py "$CARPETA" | tee "$CARPETA/tabla.md"

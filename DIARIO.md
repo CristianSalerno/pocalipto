@@ -4,6 +4,15 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 20/12/2026 — Fase 7 Rendimiento: R-00 a R-07 y R-09 hechas (rama `experimento/rendimiento-80`)
+- **Qué cambió:** cola de trabajo `Reparto` (lo que aparece en mitad de la partida se reparte en varios fotogramas), sombreadores precalentados en la pantalla de carga, campo calculado en hilos, infectados de 13 piezas (antes ~70), barrio fundido en mallas grandes, tope de 8 luces con sombra, niebla y SSAO más baratos, infectados lejanos "dormidos". Cada mejora tiene su interruptor en F2 → Rendimiento.
+- **Resultado medido** (barrio, campo y horda, de noche): ya no hay tirones de más de 25 ms (el fotograma más lento pasó de 22–40 ms a 17–24 ms). Los fps medios no cambian (115–120; horda 95). El peor 1 % pasa la meta de 80 en barrio (81) y campo (85); **la horda no** (76): ahí frena la tarjeta gráfica.
+- **Cómo probarlo:** F3 muestra fps y tirones; F2 → Rendimiento para prender y apagar cada mejora. `tools/rendimiento/comprobar.sh` falla si algún caso baja de la meta (regla 8 de `CLAUDE.md`).
+- **Sin hacer / dudas para Conie y Pablo:**
+  - R-08 queda `[!]`: la pantalla completa real y el monitor 5K no se midieron para no robar la pantalla. Hace falta que alguien lo mida con la máquina libre.
+  - La tabla final de los 17 casos no se completó (otras sesiones abrían Godot mientras se medía). Estado y detalle en `PLAN_RENDIMIENTO.md`, sección 6.
+  - Faltan: niveles Baja / Media / Alta en Opciones, versión simple de los infectados de lejos y reserva de infectados, reutilizar parcelas.
+  - La "primera vez que aparece algo" no se puede reproducir en este Mac (macOS guarda su propia caché), así que el precalentado queda sin prueba; conviene probarlo en Windows.
 ## 2026-12-20 — P3-77 Caminos de tierra que se funden con el pasto (rama `claude/caminos-tierra-5504b6`)
 
 Pablo mandó una captura del sendero de la bici: losas de tierra con los bordes rectos y, en las curvas, rectángulos que se pisaban en dientes de sierra. Pidió bordes que se mezclen con el pasto, cruces limpios y caminos que no sean 100 % rectos.

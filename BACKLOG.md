@@ -164,16 +164,16 @@ Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobreviv
 
 ## Fase 7 · Rendimiento: 80 fps siempre y cero congelamientos (pedido por Pablo, 19/12)
 El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RENDIMIENTO.md`. Se hace en la rama `experimento/rendimiento-80`.
-- [ ] R-00 Medir bien antes de tocar: todos los casos, 3 pasadas, pantalla completa real, modo "primera vez" y contador de tirones en F3
-- [ ] R-01 Cola de trabajo con presupuesto: todo lo que se crea o se borra en la partida se reparte en varios fotogramas
-- [ ] R-02 Precalentar sombreadores en la pantalla de carga (los congelamientos de "la primera vez que aparece algo")
-- [ ] R-03 Campo que se crea sin que se note: parcelas en hilos aparte, reutilizadas y pedidas con antelación
-- [ ] R-04 Personajes baratos: formas y materiales compartidos, de 69 piezas a ~11, versión simple de lejos y reserva de infectados
-- [ ] R-05 Barrio fundido: paredes, suelos y muebles fijos en pocas mallas grandes por zona
-- [ ] R-06 Luces y efectos con presupuesto: tope de sombras a la vez y niveles Baja / Media / Alta
-- [ ] R-07 Menos trabajo por fotograma: listas guardadas, comprobaciones 5-10 veces por segundo, infectados lejanos "dormidos"
-- [ ] R-08 Pantalla completa de verdad (5K y portátil) e interpolación de físicas
-- [ ] R-09 Que no se vuelva a estropear: prueba automática que falla si baja de la meta, y tabla final antes/después
+- [x] R-00 Medir bien antes de tocar: todos los casos, 3 pasadas, pantalla completa real, modo "primera vez" y contador de tirones en F3
+- [x] R-01 Cola de trabajo con presupuesto: todo lo que se crea o se borra en la partida se reparte en varios fotogramas
+- [x] R-02 Precalentar sombreadores en la pantalla de carga (los congelamientos de "la primera vez que aparece algo")
+- [x] R-03 Campo que se crea sin que se note: parcelas en hilos aparte, reutilizadas y pedidas con antelación
+- [x] R-04 Personajes baratos: formas y materiales compartidos, de 69 piezas a ~11, versión simple de lejos y reserva de infectados
+- [x] R-05 Barrio fundido: paredes, suelos y muebles fijos en pocas mallas grandes por zona
+- [x] R-06 Luces y efectos con presupuesto: tope de sombras a la vez y niveles Baja / Media / Alta
+- [x] R-07 Menos trabajo por fotograma: listas guardadas, comprobaciones 5-10 veces por segundo, infectados lejanos "dormidos"
+- [!] R-08 Pantalla completa de verdad (5K y portátil) e interpolación de físicas
+- [x] R-09 Que no se vuelva a estropear: prueba automática que falla si baja de la meta, y tabla final antes/después
 ## Mundo vivo (rama `experimento/mundo-vivo`; el detalle de cada lote está en `MUNDO_VIVO.md`)
 - [x] MV-01 Terreno: relieve, suelo mezclado, carreteras y viento
 - [x] MV-02 Pasto y plantas bajas
