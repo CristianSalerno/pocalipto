@@ -20,6 +20,7 @@ var _mirando := 0.0
 var _rapidez := 0.0
 var _agachado := 0.0
 var _fase := 0.0
+var _zancada: RefCounted = null  # piernas que pisan sin patinar (scripts/3d/zancada.gd)
 var modelo: Node3D
 var rig := {}
 var linterna: OmniLight3D
@@ -104,16 +105,25 @@ func _physics_process(delta: float) -> void:
 
 ## Andar, correr y agacharse (igual que los supervivientes).
 func _animar(delta: float) -> void:
-	var corre := _rapidez > 5.0
+	var corre := _rapidez > 5.0 or modo == "correr"
 	_fase += delta * _rapidez * (1.9 if corre else 2.6)
 	var paso := clampf(_rapidez / 3.0, 0.0, 1.0) * (1.3 if corre else 1.0)
 	var vaiven := sin(_fase) * 0.55 * paso
 	_agachado = move_toward(_agachado, 1.0 if modo == "agachado" else 0.0, delta * 4.0)
-	rig["muslo_izq"].rotation.x = vaiven + _agachado * 1.1
-	rig["muslo_der"].rotation.x = -vaiven + _agachado * 1.1
-	rig["rodilla_izq"].rotation.x = -maxf(0.0, -sin(_fase)) * 0.8 * paso - _agachado * 1.7
-	rig["rodilla_der"].rotation.x = -maxf(0.0, sin(_fase)) * 0.8 * paso - _agachado * 1.7
-	rig["cadera"].position.y = 0.95 - _agachado * 0.32 + absf(cos(_fase)) * 0.03 * paso
+	if Fisica.on("pasos"):
+		# Piernas que pisan de verdad (como Guido, ver scripts/3d/zancada.gd)
+		if _zancada == null:
+			_zancada = load("res://scripts/3d/zancada.gd").new()
+			_zancada.medir(rig)
+		var forma: String = modo if modo in ["andar", "correr", "agachado"] else "parado"
+		var normal := 5.0 if forma == "correr" else (1.0 if forma == "agachado" else 2.5)
+		vaiven = _zancada.animar(delta, _rapidez * delta, _rapidez, _rapidez / normal, forma, modelo) * 0.55 * minf(paso, 1.0)
+	else:
+		rig["muslo_izq"].rotation.x = vaiven + _agachado * 1.1
+		rig["muslo_der"].rotation.x = -vaiven + _agachado * 1.1
+		rig["rodilla_izq"].rotation.x = -maxf(0.0, -sin(_fase)) * 0.8 * paso - _agachado * 1.7
+		rig["rodilla_der"].rotation.x = -maxf(0.0, sin(_fase)) * 0.8 * paso - _agachado * 1.7
+		rig["cadera"].position.y = 0.95 - _agachado * 0.32 + absf(cos(_fase)) * 0.03 * paso
 	rig["tronco"].rotation.x = (-0.18 if corre else 0.0) - _agachado * 0.35
 	rig["hombro_izq"].rotation.x = -vaiven * 0.8
 	rig["hombro_der"].rotation.x = vaiven * 0.8

@@ -4,6 +4,33 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 2026-12-20 — P3-77 Pasos que pisan de verdad y velocidades más lentas
+
+Pablo: "las animaciones no coinciden con lo que se desplaza corriendo o caminando, es como que flotara". Pidió además caminar y correr más lento, y un andar agachado en sigilo mucho más lento.
+
+**Por qué flotaba**: las piernas se movían con un vaivén fijo (2,2 vueltas por metro) que no tenía nada que ver con el largo de la pierna: el cuerpo avanzaba más que los pies (patinaban hacia atrás ~1 m por paso), y como la cadera no bajaba al abrir las piernas, el pie "apoyado" quedaba en el aire (4 cm andando, 11 cm corriendo).
+
+**Qué cambió**
+- Nuevo `scripts/3d/zancada.gd`: mide la pierna del muñeco (muslo y pantorrilla; vale para el Guido nuevo, el de caricatura, cualquier altura y complexión) y calcula dónde va cada pie: apoyado, se mueve hacia atrás exactamente lo que avanza el cuerpo (visto desde fuera, quieto); en el aire, vuelve adelante levantándose. El ciclo avanza con los **metros recorridos**, no con el tiempo. Con la posición del pie saca los ángulos de muslo y rodilla (cinemática inversa) y baja la cadera lo justo para llegar al suelo (el vaivén del cuerpo sale solo). Corrige la inclinación del cuerpo al arrancar/frenar y la complexión fuerte/delgado del muñeco viejo.
+- **Velocidades nuevas** (`jugador_3d.gd`): andar **2,5 m/s** (antes 4,4), correr **5,0 m/s** (antes 7,2), agachado **1,0 m/s** (antes 2,2). Ritmo: unos 3,4 pasos por segundo andando, 3,9 corriendo, 2,9 agachado.
+- **Agachado (Ctrl o C)**: piernas en cuclillas que pisan, tronco inclinado y la cabeza mirando al frente; hace la mitad de ruido que antes moviéndose (nivel 0,1: te oyen a medio metro). En el sigilo ya contaba (se te ve un 45 % menos, y quieto o en un arbusto mucho menos); eso no cambió.
+- Lo mismo para **supervivientes**, el **otro jugador online** y los **infectados** (pasos cortos de zombi). Los infectados en línea recta casi no patinan (~5 cm por metro; antes 60–100); lo poco que queda es al girar y tambalearse.
+- Interruptor **"pasos"** en el menú de desarrollo (F9) y con la U: apagado = velocidades y piernas de antes, para comparar. La bici, rodar, saltar vallas y demás posturas no se tocaron.
+- Prueba: `tools/pruebas_pasos/capturar.gd` mide cuánto patina el pie apoyado y saca fotos de costado.
+
+**Resultados medidos (Guido nuevo)**: andar 0,5 cm por paso (antes ~120) y pie a 0 cm del suelo (antes 4); correr 3 cm (antes ~180) y 1 cm (antes 11); agachado 0 cm (antes ~140).
+
+**Cómo probarlo**
+- Andar con WASD, correr con Shift, agacharse con Ctrl o C. F9 → "Footsteps: slower walk/run/crouch, feet don't slide" para comparar con lo viejo.
+- Números: `godot --headless --path . --fixed-fps 60 -s res://tools/pruebas_pasos/capturar.gd -- /tmp/pasos andar nuevo hd 1.0 sinfotos` (cambiar `andar` por `correr` o `agachado`, `nuevo` por `viejo`).
+
+**Dudas para Conie**
+- Ahora los infectados que persiguen (3,3 m/s) son **más rápidos que tú andando** (2,5): para escapar hay que correr (gasta energía). Antes se escapaba andando. ¿Lo dejamos así (más tensión) o bajamos a los infectados?
+- Los supervivientes aliados siguen con sus velocidades (3,8 andando, 6,6 corriendo); pisan bien igual, pero si se quiere que vayan a tu paso hay que bajarlos.
+- ¿El ritmo de pasos andando (3,4 por segundo) se ve muy apurado? Se puede alargar el paso (`FORMAS` en `zancada.gd`) a cambio de que el cuerpo suba y baje más.
+
+---
+
 ## 2026-12-20 — P3-76 Complexión del Guido nuevo: flaco y fuerte con forma propia
 
 Pablo: en "Crear personaje" la complexión solo afinaba o engordaba el muñeco; "slim no puede tener una mega panza". Pasó una imagen de un Guido intermedio (menos panza y cara más marcada) como guía para "delgado".

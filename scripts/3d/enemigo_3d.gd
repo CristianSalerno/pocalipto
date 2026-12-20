@@ -63,6 +63,8 @@ var espera_golpe := 0.0
 var tiempo_sin_ver := 0.0
 var pausa := 0.0  # se queda quieto un rato al llegar a un sitio
 var fase_paso := 0.0
+var _zancada: RefCounted = null  # piernas que pisan sin patinar (scripts/3d/zancada.gd, "pasos" en F9)
+var _pos_pasos := Vector3.INF
 var mirando := 0.0
 var obstaculo: Node3D = null  # lo que está rompiendo
 # Sigilo (scripts/3d/sigilo.gd)
@@ -797,14 +799,33 @@ func _actualizar_aviso() -> void:
 
 func _animar(delta: float) -> void:
 	var rapidez := _plano(velocity).length()
-	fase_paso += rapidez * delta * 2.4
-	var s := sin(fase_paso)
+	var s := 0.0
 	var amplitud := clampf(rapidez / 2.0, 0.0, 1.2)
 	var k := 1.0 - exp(-12.0 * delta)
-	# Andar torpe: rodillas rígidas, una pierna arrastra, cuerpo que se balancea
-	muslos[0].rotation.x = lerpf(muslos[0].rotation.x, s * 0.45 * amplitud, k)
-	muslos[1].rotation.x = lerpf(muslos[1].rotation.x, -s * 0.3 * amplitud, k)
-	rodillas[0].rotation.x = lerpf(rodillas[0].rotation.x, -amplitud * 0.3 * maxf(0.0, cos(fase_paso)), k)
+	if Fisica.on("pasos"):
+		# Pies que pisan de verdad (scripts/3d/zancada.gd): pasos cortos, arrastrando poco los pies
+		if _zancada == null:
+			_zancada = load("res://scripts/3d/zancada.gd").new()
+			_zancada.medir({"cadera": cadera, "muslo_izq": muslos[0], "muslo_der": muslos[1], "rodilla_izq": rodillas[0], "rodilla_der": rodillas[1]})
+			_zancada.ciclo = fase_paso / TAU  # cada uno a su ritmo (no todos con el mismo pie)
+		# Lo que se ha movido de verdad (a veces le empujan otros o se aparta sin "velocity")
+		var delante := -modelo.global_basis.z
+		var movido := _plano(global_position - _pos_pasos) if _pos_pasos != Vector3.INF else Vector2.ZERO
+		_pos_pasos = global_position
+		if movido.length() > 1.0:
+			movido = Vector2.ZERO  # (teletransporte)
+		var avance := movido.dot(Vector2(delante.x, delante.z).normalized())
+		rapidez = movido.length() / maxf(delta, 0.001)
+		_zancada.animar(delta, avance, rapidez, rapidez / 2.0, "zombi" if rapidez > 0.1 else "parado", modelo)
+		fase_paso = TAU * _zancada.ciclo
+		s = sin(fase_paso)
+	else:
+		fase_paso += rapidez * delta * 2.4
+		s = sin(fase_paso)
+		# Andar torpe: rodillas rígidas, una pierna arrastra, cuerpo que se balancea
+		muslos[0].rotation.x = lerpf(muslos[0].rotation.x, s * 0.45 * amplitud, k)
+		muslos[1].rotation.x = lerpf(muslos[1].rotation.x, -s * 0.3 * amplitud, k)
+		rodillas[0].rotation.x = lerpf(rodillas[0].rotation.x, -amplitud * 0.3 * maxf(0.0, cos(fase_paso)), k)
 	tronco.rotation.z = lerpf(tronco.rotation.z, s * 0.12 * amplitud + 0.06, k)
 	tronco.rotation.x = lerpf(tronco.rotation.x, -0.25 if estado == "perseguir" else -0.12, k)
 	cabeza.rotation.z = 0.35 + sin(Time.get_ticks_msec() / 700.0) * 0.08

@@ -13,9 +13,13 @@ extends CharacterBody3D
 
 signal golpe_acertado  # un puñetazo o un palazo ha dado a alguien (la cámara se sacude)
 
-const VELOCIDAD_ANDAR := 4.4  # metros por segundo
+const VELOCIDAD_ANDAR := 4.4  # metros por segundo (las de antes: con "pasos" apagado en F9)
 const VELOCIDAD_CORRER := 7.2
 const VELOCIDAD_AGACHADO := 2.2
+## Velocidades con "pasos" encendido (F9): más lentas, y los pies pisan sin patinar (scripts/3d/zancada.gd)
+const VELOCIDAD_ANDAR_NUEVA := 2.5
+const VELOCIDAD_CORRER_NUEVA := 5.0
+const VELOCIDAD_AGACHADO_NUEVA := 1.0
 const ACELERACION := 34.0
 const FRENADO := 46.0
 const ENERGIA_POR_SEGUNDO := 22.0
@@ -106,6 +110,8 @@ var _duracion_rodar := DURACION_RODAR  # (más largas al tirarte de un vehículo
 var _vel_rodar := VELOCIDAD_RODAR
 var _vueltas_rodar := 1.0
 const GUIDO_CARICATURA = preload("res://scripts/3d/guido_caricatura.gd")
+const Zancada = preload("res://scripts/3d/zancada.gd")
+var zancada := Zancada.new()  # piernas que pisan sin patinar (interruptor "pasos" en F9)
 const EstiloLuces = preload("res://scripts/3d/estilo_luces.gd")
 const CAPA_PERSONAJE := 2  # capa de dibujo del muñeco (para que su linterna no le haga sombra)
 var linterna: OmniLight3D
@@ -184,11 +190,11 @@ func _physics_process(delta: float) -> void:
 	var quiere_correr := Input.is_action_pressed("correr") and direccion != Vector3.ZERO and not agachado
 	var corre := quiere_correr and not agotado and _energia() > 0.0 and en_agua < Agua.PROFUNDIDAD_SIN_CORRER
 
-	var vel := VELOCIDAD_ANDAR
+	var vel := vel_andar()
 	if agachado:
-		vel = VELOCIDAD_AGACHADO
+		vel = vel_agachado()
 	elif corre:
-		vel = VELOCIDAD_CORRER
+		vel = vel_correr()
 	if en_agua > 0.0:  # el agua frena: con agua al pecho vas a menos de la mitad
 		vel *= lerpf(0.85, 0.4, clampf(en_agua / Agua.PROFUNDIDAD_MAX, 0.0, 1.0))
 
@@ -207,7 +213,7 @@ func _physics_process(delta: float) -> void:
 	_inclinar_cuerpo(plano, delta)
 
 	if supervivencia:
-		if corre and plano.length() > VELOCIDAD_ANDAR:
+		if corre and plano.length() > vel_andar():
 			supervivencia.gastar_energia(ENERGIA_POR_SEGUNDO * delta)
 			if _energia() <= 0.0:
 				agotado = true
@@ -304,7 +310,7 @@ func _seguir_rodando(delta: float) -> void:
 		_vueltas_rodar = 1.0
 		espera_rodar = ESPERA_RODAR
 		cadera.rotation.x = 0.0
-		velocity = direccion_rodar * VELOCIDAD_ANDAR
+		velocity = direccion_rodar * vel_andar()
 		modo = "andar"
 
 
@@ -419,6 +425,19 @@ func morir() -> void:
 	t.parallel().tween_property(modelo, "position:y", 0.25, 0.8)
 
 
+## Velocidad de andar, correr y agachado (las nuevas, más lentas, o las de antes según "pasos" en F9).
+func vel_andar() -> float:
+	return VELOCIDAD_ANDAR_NUEVA if Fisica.on("pasos") else VELOCIDAD_ANDAR
+
+
+func vel_correr() -> float:
+	return VELOCIDAD_CORRER_NUEVA if Fisica.on("pasos") else VELOCIDAD_CORRER
+
+
+func vel_agachado() -> float:
+	return VELOCIDAD_AGACHADO_NUEVA if Fisica.on("pasos") else VELOCIDAD_AGACHADO
+
+
 ## Cuánto ruido hace: 0 = nada, 1 = andar, 2 = correr.
 func nivel_ruido() -> float:
 	if vehiculo:
@@ -435,7 +454,11 @@ func _ruido_base() -> float:
 		"correr": return 2.0
 		"rodar": return 1.5
 		"andar": return 1.0
-		"agachado": return 0.2 if Vector3(velocity.x, 0, velocity.z).length() > 0.3 else 0.0
+		"agachado":
+			# Agachado casi no se oye (con "pasos", al ir tan despacio, todavía menos: oyen a medio metro)
+			if Vector3(velocity.x, 0, velocity.z).length() <= 0.3:
+				return 0.0
+			return 0.1 if Fisica.on("pasos") else 0.2
 	return 0.0
 
 
@@ -452,6 +475,9 @@ func _girar(pieza: Node3D, x: float, delta: float, y := 0.0, z := 0.0) -> void:
 
 
 func _animar(delta: float, rapidez: float) -> void:
+	if Fisica.on("pasos"):
+		_animar_pisando(delta, rapidez)
+		return
 	var k := 1.0 - exp(-14.0 * delta)
 	var agachado := modo == "agachado"
 	var corriendo := modo == "correr"
@@ -502,6 +528,53 @@ func _animar(delta: float, rapidez: float) -> void:
 	# Respiración cuando está parado
 	tiempo_respiracion += delta
 	pecho.scale = Vector3(1.0, 1.0 + sin(tiempo_respiracion * 2.2) * 0.015 * (1.0 - minf(amplitud, 1.0)), 1.0)
+
+
+## Andar, correr y agacharse con las piernas de scripts/3d/zancada.gd: el pie apoyado se queda
+## quieto en el suelo (el ciclo de pasos avanza con los metros recorridos, no con el tiempo).
+## Brazos, tronco y cabeza se mueven a juego con las piernas, como antes.
+func _animar_pisando(delta: float, rapidez: float) -> void:
+	var agachado := modo == "agachado"
+	var corriendo := modo == "correr"
+	# Cuánto ha avanzado hacia donde mira (de lado o hacia atrás también cuenta)
+	var real := get_real_velocity()
+	real.y = 0.0
+	var delante := -modelo.global_basis.z
+	delante.y = 0.0
+	delante = delante.normalized()
+	var hacia_delante := real.dot(delante)
+	var de_lado := absf(real.dot(Vector3(-delante.z, 0, delante.x)))
+	var avance := (hacia_delante if absf(hacia_delante) >= de_lado else real.length()) * delta
+	var rapidez_real := real.length()
+	var forma := modo if modo in ["andar", "correr", "agachado"] else "parado"  # (agachado y quieto: en cuclillas, pies juntos)
+	var normal := vel_agachado() if agachado else (vel_correr() if corriendo else vel_andar())
+	var s := zancada.animar(delta, avance, rapidez_real, rapidez_real / normal, forma, modelo)
+	fase_paso = TAU * zancada.ciclo  # (cámara en primera persona y pasos que suenan)
+	_sonar_pasos()
+	var amplitud := zancada.amplitud * clampf(rapidez / vel_andar(), 0.0, 1.3)
+	cadera.position.x = lerpf(cadera.position.x, 0.0, 1.0 - exp(-14.0 * delta))
+	cadera.position.z = lerpf(cadera.position.z, 0.0, 1.0 - exp(-14.0 * delta))
+	if agachado:
+		var mov := zancada.amplitud
+		_girar(tronco, -0.5, delta, s * 0.1)
+		_girar(hombro_izq, 0.5 - s * 0.3 * mov, delta)
+		_girar(hombro_der, 0.5 + s * 0.3 * mov, delta)
+		_girar(codo_izq, 0.9, delta)
+		_girar(codo_der, 0.9, delta)
+		_girar(cabeza, 0.35, delta)  # mira al frente aunque vaya inclinado
+		return
+	# Brazos: al revés que las piernas; al correr los codos van más doblados
+	var brazo := (0.4 if not corriendo else 0.75) * minf(amplitud, 1.2)
+	_girar(hombro_izq, -s * brazo, delta, 0.0, -0.08)
+	_girar(hombro_der, s * brazo, delta, 0.0, 0.08)
+	var codo := 0.25 + (0.35 if not corriendo else 1.1) * minf(amplitud, 1.0)
+	_girar(codo_izq, codo, delta)
+	_girar(codo_der, codo, delta)
+	# Tronco: se inclina al correr y gira un poco con cada paso
+	_girar(tronco, (-0.05 if not corriendo else -0.22) * minf(amplitud, 1.0), delta, s * 0.12)
+	_girar(cabeza, 0.0, delta, -s * 0.08)
+	tiempo_respiracion += delta
+	pecho.scale = Vector3(1.0, 1.0 + sin(tiempo_respiracion * 2.2) * 0.015 * (1.0 - zancada.amplitud), 1.0)
 
 
 ## Montado en la bici (lo llama el mundo cada fotograma con la bici en la que va).
@@ -803,6 +876,7 @@ func _construir_muneco() -> void:
 	codo_izq = rig.codo_izq
 	codo_der = rig.codo_der
 	_mano_der = rig.mano_der
+	zancada.medir(rig)
 	_poner_pistola(rig.mano_der)
 	_poner_pala(rig.mano_der)
 
