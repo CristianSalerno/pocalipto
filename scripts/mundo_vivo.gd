@@ -11,6 +11,7 @@ extends Node
 ##   - "viento":  el viento sopla (mueve lo que tenga hojas); apagado, todo queda quieto.
 ##   - "pasto":   pasto 3D en todo el campo, que se mece y se aplasta al pasar (scripts/3d/pasto_vivo.gd).
 ##   - "arboles": especies de verdad con variantes, muertos, caídos, tocones, jóvenes y claros (lote 3).
+##   - "piedras": rocas en tres tamaños, afloramientos, grava, escombros y montones de tierra (lote 4).
 ##   - "hojas":   hojas que caen de los árboles en el bosque (scripts/3d/hojas_caen.gd).
 ##   - "plantas": yuyos, flores, helechos, juncos, hongos y cultivos repartidos por regla (scripts/3d/flora.gd).
 
@@ -25,9 +26,10 @@ const NOMBRES := {
 	"plantas": "Plants: weeds, flowers, ferns, reeds, mushrooms, crops",
 	"arboles": "Trees: real species, dead, fallen, stumps, saplings, clearings",
 	"hojas": "Falling leaves in forests",
+	"piedras": "Rocks: 3 sizes in groups, outcrops on slopes, gravel, rubble, dirt piles",
 }
 
-var activas := {"relieve": true, "suelo": true, "carreteras": true, "viento": true, "pasto": true, "plantas": true, "arboles": true, "hojas": true}
+var activas := {"relieve": true, "suelo": true, "carreteras": true, "viento": true, "pasto": true, "plantas": true, "arboles": true, "hojas": true, "piedras": true}
 
 ## El relieve del campo (scripts/3d/relieve.gd). Lo pone mundo_grande.gd al empezar la partida.
 var relieve: RefCounted = null

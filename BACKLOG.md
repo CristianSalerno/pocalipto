@@ -157,7 +157,7 @@ Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobreviv
 - [x] MV-01 Terreno: relieve, suelo mezclado, carreteras y viento
 - [x] MV-02 Pasto y plantas bajas
 - [x] MV-03 Árboles y arbustos
-- [ ] MV-04 Piedras
+- [x] MV-04 Piedras
 - [ ] MV-05 Agua y orillas (necesita unir `experimento/agua`)
 - [ ] MV-06 Ambientación postapocalíptica
 - [ ] MV-07 Luz, aire e imagen

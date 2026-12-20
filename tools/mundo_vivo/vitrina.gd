@@ -43,6 +43,11 @@ func _elementos() -> Array:
 				for v in mg.ARBOLES[tipo]:
 					lista.append(["%s (%s)" % [tipo, v[0]], Flora.malla(v[0], v[1], 6.0)])
 			lista.append(["tocon", mg._malla_tocon()])
+		"lote4":
+			for tipo in mg.PIEDRAS:
+				for v in mg.PIEDRAS[tipo]:
+					lista.append(["%s (%s)" % [tipo, v[0]], mg._piedra_gris(Flora.malla(v[0], v[1] * (4.0 if tipo == "chica" else 1.0), 999.0, 0.0), tipo != "escombro")])
+			lista.append(["monton de tierra", mg._malla_monton()])
 		_:
 			if mg.has_method("elementos_vitrina"):
 				lista = mg.elementos_vitrina(lote)
@@ -80,12 +85,20 @@ func _armar() -> void:
 	var elementos := _elementos()
 	var fila := Node3D.new()
 	mundo.add_child(fila)
-	# En cuadrícula: columnas de 6 m, filas de 7 m (de atrás hacia delante)
-	var columnas := ceili(sqrt(elementos.size() * 2.0))
+	# Fuera los árboles de los otros lotes, que tapan la foto
+	if lote != "lote3":
+		for mmi in mg.find_children("*", "MultiMeshInstance3D", true, false):
+			if mmi.name.begins_with("Arbol") or mmi.name.begins_with("@"):
+				mmi.visible = false
+	# En cuadrícula: columnas de 6 m (o más si hay cosas anchas), filas de 7 m (de atrás hacia delante)
+	var paso := 6.0
+	for e in elementos:
+		paso = maxf(paso, (e[1] as Mesh).get_aabb().size.x * 0.8 + 1.5)
+	var columnas := ceili(sqrt(elementos.size() * 1.3))
 	var filas := ceili(float(elementos.size()) / columnas)
 	for i in elementos.size():
 		var malla: Mesh = elementos[i][1]
-		var p := base + Vector3((i % columnas) * 6.0, 0, (filas - 1 - i / columnas) * 7.0)
+		var p := base + Vector3((i % columnas) * paso, 0, (filas - 1 - i / columnas) * 7.0)
 		p.y = mg.relieve.pisable(p.x, p.z) - 0.04
 		var mi := MeshInstance3D.new()
 		mi.mesh = malla
@@ -105,7 +118,7 @@ func _armar() -> void:
 	mundo.jugador.global_position = base + Vector3(-30, 0, -30)  # que el jugador no salga en la foto
 	var cam := Camera3D.new()
 	mundo.add_child(cam)
-	var ancho := (columnas - 1) * 6.0
+	var ancho := (columnas - 1) * paso
 	var hondo := (filas - 1) * 7.0
 	var centro := base + Vector3(ancho / 2.0, mg.relieve.pisable(base.x, base.z) + 1.5, hondo / 2.0)
 	cam.fov = 50.0

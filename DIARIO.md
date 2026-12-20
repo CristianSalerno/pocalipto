@@ -4,6 +4,13 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 19/12/2026 — Mundo vivo, lote 4: piedras
+
+**Qué cambió:** rocas de verdad (Quaternius, CC0, pasadas a gris) en tres tamaños, casi siempre en grupos y medio enterradas: afloramientos en los taludes, rocas con musgo en el bosque, cantos en las orillas, grava en los bordes de las carreteras y los senderos, escombros y montones de tierra junto a cabañas en ruinas, coches y el borde del barrio. Las grandes chocan y hacen sombra. Reglas y cifras en `_capturas_mundo/lote_4.md`.
+**Cómo probarlo:** F2 → "Rocks" para prender y apagar; ir al secarral o a una loma (F2 → "Go to").
+**Rendimiento:** sin costo medible en el campo.
+**Dudas:** ver `_capturas_mundo/lote_4.md`.
+
 ## 19/12/2026 — Mundo vivo, lote 3: árboles y arbustos
 
 **Qué cambió:** especies de verdad (modelos de Quaternius, CC0) con variantes: pinos, árboles de hoja, abedules, uno otoñal, sauces junto a los lagos, árboles muertos y partidos, jóvenes, troncos caídos y tocones (también donde talas). Bosque con claros. Las copas se mueven con el viento y en el bosque caen hojas. Cerca se ve el modelo y lejos el árbol simple de antes (que también hace las sombras: es lo barato). Reglas de aparición, cifras y dudas en `_capturas_mundo/lote_3.md`.
