@@ -392,6 +392,20 @@ func _ready() -> void:
 	if Red.activa():
 		randomize()
 		Red.mundo_listo(self)  # (online) ver scripts/red.gd
+	# R-05: lo que no se mueve del barrio, junto en pocas mallas grandes (ver fundir_barrio.gd)
+	if Ajustes.con_ahorro("barrio"):
+		var Fundir = load("res://scripts/3d/fundir_barrio.gd")
+		var t0 := Time.get_ticks_usec()
+		var raices_paredes := []
+		for p in paredes:
+			raices_paredes.append(p[0])
+			if p[0].get_script() == null and not (p[0] is MeshInstance3D):
+				Fundir.fundir_dentro(p[0])  # cada pared, sus piezas juntas (sigue bajando entera)
+		for d in desmontables.values():
+			if is_instance_valid(d) and d.get_script() == null:
+				Fundir.fundir_dentro(d)  # estanterías, camas, sofás...: se quitan enteros al desmontarlos
+		var cuenta: Array = Fundir.fundir(self, raices_paredes)
+		print("BARRIO FUNDIDO: %d piezas → %d (%d ms)" % [cuenta[0], cuenta[1], (Time.get_ticks_usec() - t0) / 1000])
 	# R-02: con la pantalla de carga delante, se preparan los sombreadores de todo lo que puede salir
 	if Ajustes.con_ahorro("precalentar") and DisplayServer.get_name() != "headless":
 		precalentador = Node3D.new()
