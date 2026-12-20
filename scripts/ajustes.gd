@@ -36,6 +36,14 @@ var ahorro := {
 	"plano_lejano": true,  # no se dibuja lo que la niebla ya tapa
 	"oclusion": true,  # no se dibuja lo que tapan los tejados
 	"luna_2": true,  # sombra de la luna en 2 trozos en vez de 4
+	# Plan "80 fps siempre" (PLAN_RENDIMIENTO.md)
+	"reparto": true,  # R-01: lo que se crea o se borra se reparte en varios fotogramas (scripts/reparto.gd)
+	"campo_hilos": true,  # R-03: las parcelas del campo se calculan en otro hilo (scripts/3d/mundo_grande.gd)
+	"personajes": true,  # R-04: piezas de infectados y supervivientes fundidas (scripts/3d/fundir_personaje.gd). Cuenta para los nuevos
+	"barrio": true,  # R-05: lo que no se mueve del barrio, junto en mallas grandes (scripts/3d/fundir_barrio.gd). Cuenta al empezar partida
+	"tope_sombras": true,  # R-06: como mucho 8 luces con sombra a la vez (las que más se ven)
+	"menos_trabajo": true,  # R-07: infectados lejanos piensan menos; "lo más cercano con E" 10 veces/s
+	"precalentar": true,  # R-02: preparar los sombreadores al cargar (scripts/3d/precalentar.gd). Cuenta al empezar partida
 }
 const NOMBRES_AHORRO := {
 	"general": "Performance savings (all)",
@@ -45,6 +53,13 @@ const NOMBRES_AHORRO := {
 	"plano_lejano": "Skip what the fog hides",
 	"oclusion": "Skip what roofs hide",
 	"luna_2": "Moon shadow in 2 splits",
+	"reparto": "Spread new things over frames",
+	"campo_hilos": "Field built on other CPU cores",
+	"personajes": "Cheap characters (new ones)",
+	"barrio": "Merged neighbourhood (next game)",
+	"tope_sombras": "At most 8 light shadows at once",
+	"menos_trabajo": "Less work per frame (far infected, E search)",
+	"precalentar": "Prewarm shaders while loading (next game)",
 }
 
 

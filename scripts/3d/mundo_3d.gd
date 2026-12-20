@@ -1011,13 +1011,21 @@ func _lanzar_horda() -> void:
 		var pos := Vector3(x + 0.5, 0, y + 0.5)
 		if pos.distance_to(jugador.global_position) < 22.0:
 			continue
-		var enemigo := crear_enemigo(pos)
-		enemigo.ir_al_refugio(refugio)
+		if Reparto.activo():
+			Reparto.encargar(_infectado_de_horda.bind(pos), Reparto.NORMAL)  # uno por fotograma, no 18 de golpe
+		else:
+			var enemigo := crear_enemigo(pos)
+			enemigo.ir_al_refugio(refugio)
 		puestos += 1
 	if puestos > 0:
 		mostrar_mensaje("Night has fallen. A horde of %d infected is coming for your shelter!" % puestos, 4.5)
 	else:
 		mostrar_mensaje("Night has fallen. Be careful.", 3.0)
+
+
+func _infectado_de_horda(pos: Vector3) -> void:
+	var enemigo := crear_enemigo(pos)
+	enemigo.ir_al_refugio(refugio)
 
 
 ## Pone una pieza construida (valla, muro...) en una casilla. Los infectados ya no pasan por ahí.
