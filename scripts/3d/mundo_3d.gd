@@ -223,6 +223,8 @@ var mat_asfalto: StandardMaterial3D
 
 func _ready() -> void:
 	randomize()
+	if Ajustes.semilla_pruebas != 0:
+		seed(Ajustes.semilla_pruebas)  # pruebas: la misma partida cada vez (ver tools/rendimiento/fotos_iguales.gd)
 	_configurar_controles()
 
 	reloj = Node.new()

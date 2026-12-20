@@ -63,6 +63,10 @@ const NOMBRES_AHORRO := {
 }
 
 
+## Solo para pruebas: si no es 0, cada partida sale igual (mismo azar). No se guarda.
+var semilla_pruebas := 0
+
+
 ## ¿Está activa esta mejora de rendimiento?
 func con_ahorro(cual: String) -> bool:
 	return ahorro["general"] and ahorro[cual]

@@ -13,7 +13,7 @@ antes, despues, salida = sys.argv[1], sys.argv[2], sys.argv[3]
 os.makedirs(salida, exist_ok=True)
 print("| Caso | píxeles que cambian (>10 %) | diferencia media |")
 print("|---|---|---|")
-for fa in sorted(glob.glob(os.path.join(antes, "*_1.png"))):
+for fa in sorted(glob.glob(os.path.join(antes, "*.png"))):
     nombre = os.path.basename(fa)
     fb = os.path.join(despues, nombre)
     if not os.path.exists(fb):
@@ -25,7 +25,7 @@ for fa in sorted(glob.glob(os.path.join(antes, "*_1.png"))):
         continue
     d = np.abs(a - b).max(axis=2)
     cambia = (d > 25).mean() * 100
-    print(f"| {nombre[:-6]} | {cambia:.1f} % | {d.mean():.1f} |")
+    print(f"| {nombre[:-4]} | {cambia:.1f} % | {d.mean():.1f} |")
     # Lado a lado (a media resolución) y el mapa de diferencias
     w, h = a.shape[1] // 2, a.shape[0] // 2
     ia = Image.fromarray(a.astype(np.uint8)).resize((w, h))
@@ -37,4 +37,4 @@ for fa in sorted(glob.glob(os.path.join(antes, "*_1.png"))):
     lienzo.paste(ia, (0, 0))
     lienzo.paste(ib, (w, 0))
     lienzo.paste(im, (w // 2, h))
-    lienzo.save(os.path.join(salida, nombre[:-6] + ".jpg"), quality=80)
+    lienzo.save(os.path.join(salida, nombre[:-4] + ".jpg"), quality=80)
