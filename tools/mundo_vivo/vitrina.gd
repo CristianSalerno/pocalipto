@@ -6,12 +6,17 @@ extends SceneTree
 
 var mundo: Node
 var lote := "lote3"
+var sufijo := ""
 
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() >= 1:
 		lote = args[0]
+	# vista: "orilla" (sin elementos, solo mira una orilla de lago). Con "sin": apaga esa mejora.
+	if args.size() >= 2:
+		root.get_node("MundoVivo").activas[args[1]] = false
+		sufijo = "_sin_" + args[1]
 	var ajustes = root.get_node("Ajustes")
 	ajustes.hora_inicio = 13
 	ajustes.mapa_aleatorio = true
@@ -48,6 +53,10 @@ func _elementos() -> Array:
 				for v in mg.PIEDRAS[tipo]:
 					lista.append(["%s (%s)" % [tipo, v[0]], mg._piedra_gris(Flora.malla(v[0], v[1] * (4.0 if tipo == "chica" else 1.0), 999.0, 0.0), tipo != "escombro")])
 			lista.append(["monton de tierra", mg._malla_monton()])
+		"lote5":
+			for k in mg.ORILLA:
+				lista.append([k + (" (x3)" if k == "nenufar" else ""), Flora.malla(mg.ORILLA[k][0], mg.ORILLA[k][1] * (3.0 if k == "nenufar" else 1.0), 999.0, 0.0)])
+			lista.append(["charco", mg._malla_charco()])
 		_:
 			if mg.has_method("elementos_vitrina"):
 				lista = mg.elementos_vitrina(lote)
@@ -82,6 +91,9 @@ func _armar() -> void:
 				break
 		if hallado:
 			break
+	if lote == "orilla":
+		await _mirar_orilla(mg)
+		return
 	var elementos := _elementos()
 	var fila := Node3D.new()
 	mundo.add_child(fila)
@@ -103,6 +115,8 @@ func _armar() -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = malla
 		mi.position = p
+		if malla.get_aabb().size.y < 0.05:
+			mi.position.y += 0.1  # lo chato (charcos) por encima del pasto
 		fila.add_child(mi)
 		var letrero := Label3D.new()
 		letrero.text = elementos[i][0]
@@ -128,7 +142,42 @@ func _armar() -> void:
 	cam.current = true
 	await _esperar(3.0)
 	await process_frame
-	var ruta := ProjectSettings.globalize_path("res://_capturas_mundo/vitrina_%s.png" % lote)
+	_guardar()
+
+
+func _guardar() -> void:
+	var ruta := ProjectSettings.globalize_path("res://_capturas_mundo/vitrina_%s%s.png" % [lote, sufijo])
 	root.get_texture().get_image().save_png(ruta)
 	print("vitrina: ", ruta)
 	quit()
+
+
+## Busca la orilla de lago más cercana al barrio y la mira desde arriba, de costado.
+func _mirar_orilla(mg: Node) -> void:
+	var punto := Vector3.ZERO
+	for radio in range(130, 2000, 8):
+		for a in 72:
+			var p: Vector3 = mg.centro + Vector3(cos(a * TAU / 72.0), 0, sin(a * TAU / 72.0)) * radio
+			if mg.bioma(p.x, p.z) == "lago":
+				punto = p
+				break
+		if punto != Vector3.ZERO:
+			break
+	mundo.jugador.global_position = punto + Vector3(0, 0, 40)
+	await _esperar(5.0)
+	for mmi in mg.find_children("*", "MultiMeshInstance3D", true, false):
+		if mmi.name.begins_with("Arbol") or mmi.name.begins_with("@"):
+			mmi.visible = false
+	for capa in mundo.find_children("*", "CanvasLayer", true, false):
+		capa.visible = false
+	var hacia: Vector3 = (punto - mg.centro).normalized()
+	var cam := Camera3D.new()
+	mundo.add_child(cam)
+	cam.fov = 55.0
+	cam.attributes = CameraAttributesPractical.new()
+	cam.global_position = punto - hacia * 16.0 + Vector3(0, 9.0, 0) + hacia.cross(Vector3.UP) * 6.0
+	cam.look_at(punto + hacia * 6.0, Vector3.UP)
+	cam.current = true
+	await _esperar(3.0)
+	await process_frame
+	_guardar()

@@ -15,7 +15,7 @@ uniform float fuerza_relieve = 1.1;
 varying vec3 pos_mundo;
 varying vec3 normal_mundo;
 varying vec4 mezcla_a;  // pasto seco, tierra, bosque, arena
-varying vec4 mezcla_b;  // secarral, grava, humedad
+varying vec4 mezcla_b;  // secarral, grava, humedad, mojado
 
 void vertex() {
 	pos_mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -72,8 +72,11 @@ void fragment() {
 	// Manchas grandes (zonas más claras y más oscuras) y tinte según la humedad: seco = amarillento
 	color *= mix(0.88, 1.1, n_grande);
 	color *= mix(vec3(1.03, 1.0, 0.88), vec3(0.9, 1.03, 0.88), mezcla_b.b);
+	// Tierra mojada junto al agua (lote 5): más oscura y brillante
+	float mojado = mezcla_b.a;
+	color = mix(color, color * vec3(0.45, 0.4, 0.36), mojado);
 	ALBEDO = color;
-	ROUGHNESS = relieve.b;
+	ROUGHNESS = mix(relieve.b, 0.3, mojado);
 	NORMAL_MAP = vec3(relieve.rg, 1.0);
 	NORMAL_MAP_DEPTH = fuerza_relieve;
 }

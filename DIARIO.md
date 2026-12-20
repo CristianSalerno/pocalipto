@@ -4,6 +4,13 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 19/12/2026 — Mundo vivo, lote 5: orillas
+
+**Qué cambió:** las orillas de los lagos ya no son cuadraditos: el suelo baja hacia el agua y hace un lomito en el borde, así se ve una curva. Hay barro mojado oscuro junto al agua, nenúfares, basura flotando (bidones, bolsas, neumáticos) y charcos. No toqué `experimento/agua`. Reglas y lo que falta en `_capturas_mundo/lote_5.md`.
+**Cómo probarlo:** F2 → "Go to: the nearest lake"; F2 → "Lake shores" para comparar.
+**Rendimiento:** sin costo medible.
+**Dudas:** unir `experimento/agua` es una tarea aparte (cambia el suelo de antes y choca con el relieve).
+
 ## 19/12/2026 — Mundo vivo, lote 4: piedras
 
 **Qué cambió:** rocas de verdad (Quaternius, CC0, pasadas a gris) en tres tamaños, casi siempre en grupos y medio enterradas: afloramientos en los taludes, rocas con musgo en el bosque, cantos en las orillas, grava en los bordes de las carreteras y los senderos, escombros y montones de tierra junto a cabañas en ruinas, coches y el borde del barrio. Las grandes chocan y hacen sombra. Reglas y cifras en `_capturas_mundo/lote_4.md`.

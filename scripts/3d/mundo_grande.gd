@@ -161,7 +161,7 @@ func _materiales() -> void:
 
 ## Al encender o apagar una mejora del mundo (menú F2), el campo se vuelve a crear.
 func _al_cambiar_mejora(clave: String, _valor: bool) -> void:
-	if clave in ["relieve", "suelo", "carreteras", "plantas", "arboles", "piedras"]:
+	if clave in ["relieve", "suelo", "carreteras", "plantas", "arboles", "piedras", "orillas"]:
 		rehacer()
 
 
@@ -746,6 +746,82 @@ func _piedra_gris(malla: Mesh, gris: bool) -> Mesh:
 	return malla
 
 
+## ORILLAS (lote 5): nenúfares en el agua poco honda cerca del borde, basura flotando (bidones,
+## bolsas, neumáticos) y, ya en tierra, charcos en el barro de la orilla.
+const ORILLA := {
+	"nenufar": ["lilypad_1", 0.12],
+	"bidon": ["barrel_2", 0.66],
+	"bolsa": ["trash_bag_1", 0.5],
+	"neumatico": ["tires_1", 1.0],
+}
+func _crear_orilla(nodo: Node3D, c: Vector2i) -> void:
+	var rnd := _azar_de(c, 505)
+	var sitios := {}
+	var charcos := []
+	for k in 500:
+		var px := c.x * TAM + rnd.randf() * TAM
+		var pz := c.y * TAM + rnd.randf() * TAM
+		var o: float = relieve.orilla(px, pz)
+		if o > 0.06:
+			continue
+		var tirada := rnd.randf()
+		var giro := Basis(Vector3.UP, rnd.randf() * TAU)
+		var tipo := ""
+		var y: float = relieve.AGUA_Y
+		if o < -0.004 and o > -0.04:
+			if _ruido_detalle.get_noise_2d(px * 0.5, pz * 0.5) > 0.05 and tirada < 0.5:
+				tipo = "nenufar"  # en manchones
+				y += 0.005
+			elif tirada < 0.012:
+				tipo = ["bidon", "bolsa", "neumatico"][rnd.randi() % 3]
+				y -= 0.25  # medio hundido
+				giro = giro * Basis(Vector3.RIGHT, rnd.randf_range(0.3, 1.2))
+		elif o > 0.0 and o < 0.03 and tirada < 0.04:
+			charcos.append(Transform3D(giro.scaled(Vector3(rnd.randf_range(0.7, 1.6), 1.0, rnd.randf_range(0.6, 1.2))), Vector3(px, relieve.pisable(px, pz) + SUELO_Y + 0.015, pz)))
+		if tipo == "":
+			continue
+		var esc := rnd.randf_range(0.7, 1.4) if tipo == "nenufar" else 1.0
+		if not sitios.has(tipo):
+			sitios[tipo] = []
+		sitios[tipo].append(Transform3D(giro.scaled(Vector3.ONE * esc), Vector3(px, y, pz)))
+	for tipo in sitios:
+		var d: Array = ORILLA[tipo]
+		var mmi := Flora.copias(Flora.malla(d[0], d[1], 999.0, 0.0), sitios[tipo], false, 80.0)
+		mmi.name = "Orilla_" + tipo
+		nodo.add_child(mmi)
+	if not charcos.is_empty():
+		var mmi := Flora.copias(_malla_charco(), charcos, false, 60.0)
+		mmi.name = "Orilla_charco"
+		nodo.add_child(mmi)
+
+
+## Charco: un disco irregular, oscuro y que refleja (como el agua).
+var _charco: Mesh
+func _malla_charco() -> Mesh:
+	if _charco:
+		return _charco
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lados := 10
+	for i in lados:
+		var a := i * TAU / lados
+		var b := (i + 1) * TAU / lados
+		var ra := 0.8 + 0.25 * sin(a * 3.0)
+		var rb := 0.8 + 0.25 * sin(b * 3.0)
+		for v in [Vector3.ZERO, Vector3(cos(a) * ra, 0, sin(a) * ra), Vector3(cos(b) * rb, 0, sin(b) * rb)]:
+			st.set_normal(Vector3.UP)
+			st.add_vertex(v)
+	_charco = st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.12, 0.14, 0.12)
+	mat.metallic = 0.3
+	mat.roughness = 0.05
+	mat.metallic_specular = 1.0
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_charco.surface_set_material(0, mat)
+	return _charco
+
+
 ## Montón de tierra: una loma chata de 2,4 m con terrones encima.
 var _monton: Mesh
 func _malla_monton() -> Mesh:
@@ -876,23 +952,28 @@ func _crear_suelo(nodo: Node3D, origen: Vector3) -> void:
 	nodo.add_child(mi)
 
 
-func _celdas_de_agua(origen: Vector3) -> Array:
+## Con "dibujo" y las orillas nuevas, el agua llega un poco más allá (queda escondida bajo el
+## lomito de la orilla, y el borde que se ve es la curva donde el suelo corta el agua).
+func _celdas_de_agua(origen: Vector3, dibujo := false) -> Array:
 	var celdas := []
 	var n := 16
 	var paso := TAM / n
+	var mas := dibujo and MundoVivo.on("orillas") and MundoVivo.on("relieve")
 	for j in n:
 		for i in n:
 			var x := origen.x + (i + 0.5) * paso
 			var z := origen.z + (j + 0.5) * paso
-			if bioma(x, z) == "lago":
+			if bioma(x, z) == "lago" or (mas and relieve.orilla(x, z) < 0.02):
 				celdas.append(Rect2(origen.x + i * paso, origen.z + j * paso, paso, paso))
 	return celdas
 
 
 func _crear_agua(nodo: Node3D, origen: Vector3, _c: Vector2i) -> void:
-	var celdas := _celdas_de_agua(origen)
+	var celdas := _celdas_de_agua(origen, true)
 	if celdas.is_empty():
 		return
+	if MundoVivo.on("orillas") and MundoVivo.on("relieve"):
+		_crear_orilla(nodo, _c)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for r in celdas:

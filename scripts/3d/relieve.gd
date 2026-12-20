@@ -97,6 +97,43 @@ func altura(x: float, z: float) -> float:
 	if not MundoVivo.on("relieve"):
 		return 0.0
 	var k := _cuanto_relieve(x, z)
+	var o := orilla(x, z)
+	if o < 0.2:
+		return altura_campo(x, z, k) * (1.0 - _borde_lago(o)) + _perfil_orilla(o)
+	return altura_campo(x, z, k)
+
+
+# ---------------------------------------------------------------- orillas (lote 5)
+
+const AGUA_Y := 0.03  # altura del agua de los lagos (la de _crear_agua)
+
+## Qué tan lejos del borde del lago (en "ruido", no en metros): < 0 dentro del agua, 0 en la orilla.
+## Lejos de los lagos devuelve 1.
+func orilla(x: float, z: float) -> float:
+	if not MundoVivo.on("orillas"):
+		return 1.0
+	var lejos := Vector2(x - mg.centro.x, z - mg.centro.z).length()
+	if lejos < 110.0:
+		return 1.0
+	var b: float = mg._ruido_bioma.get_noise_2d(x, z)
+	return clampf(b + 0.42 + smoothstep(125.0, 110.0, lejos), -1.0, 1.0)
+
+
+## Cuánto manda la orilla sobre el relieve normal (1 junto al agua, 0 a partir de 0,16).
+func _borde_lago(o: float) -> float:
+	return 1.0 - smoothstep(0.08, 0.16, o)
+
+
+## La orilla: el fondo baja hasta 0,6 m bajo el agua; en el borde el suelo sube un poco (un
+## lomito de 20 cm) para que los bordes cuadrados del agua queden escondidos debajo.
+func _perfil_orilla(o: float) -> float:
+	var agua: float = AGUA_Y - mg.SUELO_Y
+	if o < 0.0:
+		return agua - 0.6 * smoothstep(0.0, -0.035, o)
+	return (agua + 0.2 * smoothstep(0.0, 0.012, o)) * _borde_lago(o)
+
+
+func altura_campo(x: float, z: float, k: float) -> float:
 	if k <= 0.0:
 		return 0.0
 	var h := _campo(x, z)
@@ -373,6 +410,7 @@ func malla(c: Vector2i, mezclado: bool) -> ArrayMesh:
 				extra[v * 4] = m[4]
 				extra[v * 4 + 1] = m[5]
 				extra[v * 4 + 2] = m[6]
+				extra[v * 4 + 3] = 1.0 - smoothstep(0.015, 0.065, orilla(x, z))  # tierra mojada junto al agua
 			else:
 				colores[v] = mg._color_bioma(mg.bioma(x, z), x, z)
 				uvs[v] = Vector2(x, z) * 0.22

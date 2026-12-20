@@ -3,6 +3,7 @@
 | Archivo | Autor | Página | Licencia |
 |---|---|---|---|
 | autumn_tree_1.glb | Quaternius | https://poly.pizza/m/2lRubrT6Na | CC0 |
+| barrel_2.glb | Quaternius | https://poly.pizza/m/Eko3cjAMW9 | CC0 |
 | birch_tree_1.glb | Quaternius | https://poly.pizza/m/k6cozoNfLH | CC0 |
 | birch_tree_dead_1.glb | Quaternius | https://poly.pizza/m/RieYOsjDj8 | CC0 |
 | bush_1.glb | Quaternius | https://poly.pizza/m/EoTERLq3z2 | CC0 |
@@ -22,6 +23,7 @@
 | grass_7.glb | Quaternius | https://poly.pizza/m/AkGoA1SaHA | CC0 |
 | grass_wispy_1.glb | Quaternius | https://poly.pizza/m/Msr9zx66VU | CC0 |
 | grass_wispy_2.glb | Quaternius | https://poly.pizza/m/6EzB7VA6vb | CC0 |
+| lilypad_1.glb | Quaternius | https://poly.pizza/m/TI6ukUlsLh | CC0 |
 | mushroom_1.glb | Quaternius | https://poly.pizza/m/aOW08oSrd4 | CC0 |
 | mushroom_3.glb | Quaternius | https://poly.pizza/m/db1tjMhmiA | CC0 |
 | pebble_round_1.glb | Quaternius | https://poly.pizza/m/icVsN3lmVy | CC0 |
@@ -48,6 +50,8 @@
 | rocks_7.glb | Quaternius | https://poly.pizza/m/OQvi8PIZ40 | CC0 |
 | small_plant_1.glb | Quaternius | https://poly.pizza/m/MZdeiQApSb | CC0 |
 | tall_grass_1.glb | Quaternius | https://poly.pizza/m/JSIYtscPmP | CC0 |
+| tires_1.glb | Quaternius | https://poly.pizza/m/mmq7GmG1AK | CC0 |
+| trash_bag_1.glb | Quaternius | https://poly.pizza/m/jYrMKg2Q7C | CC0 |
 | tree_3.glb | Quaternius | https://poly.pizza/m/YWjGDJ9F7g | CC0 |
 | tree_4.glb | Quaternius | https://poly.pizza/m/QVOop92WmG | CC0 |
 | wheat_1.glb | Quaternius | https://poly.pizza/m/lPspzfC8Pu | CC0 |
