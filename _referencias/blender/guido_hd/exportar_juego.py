@@ -182,6 +182,24 @@ def separar_manos_del_muslo(o):
     bm.free()
 
 
+def quitar_piel_tapada(o):
+    """La piel del muslo y la cadera que queda tapada por el short (y la remera) se borra: con la pierna
+    adelante se mueve distinto que la tela y la atravesaba (manchas de piel en el short al caminar).
+    Se deja un poco por encima del borde del short, para que mirando por la pernera se vea pierna."""
+    manos = manos_por_conexion(o)
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bm.verts.ensure_lookup_table()
+    brazo = {lado: (J["Hombro" + lado], MUNECA[lado]) for lado in ("Izq", "Der")}
+    fuera = [v for v in bm.verts
+             if 0.64 < v.co.z < 1.02 and v.index not in manos
+             and min(dist_seg(v.co, *brazo[l]) for l in brazo) > 0.1]
+    bmesh.ops.delete(bm, geom=fuera, context="VERTS")
+    print("PIEL TAPADA borrada:", len(fuera), "vértices")
+    bm.to_mesh(o.data)
+    bm.free()
+
+
 def manos_por_conexion(o):
     """Vértices de cada mano (van 100% al antebrazo): los que están cerca de la mano Y unidos a la muñeca
     por la malla. Así la punta de un dedo que en reposo roza el muslo no se queda pegada a la pierna."""
@@ -267,6 +285,7 @@ def main():
     bpy.ops.object.mode_set(mode="OBJECT")
     # 4) pesos
     separar_manos_del_muslo(partes["Cuerpo"])
+    quitar_piel_tapada(partes["Cuerpo"])
     manos = manos_por_conexion(partes["Cuerpo"])
     for parte, o in partes.items():
         cand = CANDIDATOS[parte]

@@ -13,6 +13,7 @@ Pablo: en "Crear personaje" la complexión solo afinaba o engordaba el muñeco; 
 - `scripts/3d/guido_hd.gd`: la complexión elegida prende la forma; ya no se estira el muñeco a lo ancho con el modelo nuevo (el viejo sigue como antes).
 - Script nuevo en Blender: `_referencias/blender/guido_hd/formas.py` (lo llama `exportar_juego.py`). También se le agregó una UV vacía a las piezas sin textura (Godot la pide para las formas).
 - Pruebas: `tools/guido_hd/prueba_complexion.gd` (sin ventana) y la vitrina con `-- complexion` (los tres lado a lado).
+- Arreglo: al caminar asomaban manchas de piel en el frente del short (la piel del muslo, tapada por el short, se movía distinto que la tela y la atravesaba). Se borra esa piel que nunca se ve (`quitar_piel_tapada` en `exportar_juego.py`); el modelo baja a 55.712 triángulos.
 
 **Cómo probarlo**
 - Menú → Crear personaje → Build: Slim / Average / Strong, y empezar partida.

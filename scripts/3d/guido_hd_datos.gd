@@ -32,4 +32,4 @@ const PADRES := {
 }
 ## Donde agarra la mano derecha (pistola, pala)
 const AGARRE_DER := Vector3(0.4619, 0.8556, -0.0199)
-const TRIANGULOS := 57145
+const TRIANGULOS := 55712
