@@ -1,0 +1,21 @@
+{
+  "clima": "despejado",
+  "congelados_50ms": 0,
+  "fotogramas": 4759,
+  "fps": 119.0,
+  "fps_01_peor": 69.8,
+  "fps_1_peor": 76.0,
+  "hora": "noche",
+  "llamadas_dibujo": 538,
+  "ms_en_tirones": 0.0,
+  "ms_gpu": 0.0,
+  "ms_peor_fotograma": 16.1,
+  "objetos": 1583,
+  "pantalla": "",
+  "peores_15": [],
+  "primitivas": 260616,
+  "ruta": "granja",
+  "segundos": 40.0,
+  "tirones_25ms": 0,
+  "velocidad": 22.0
+}

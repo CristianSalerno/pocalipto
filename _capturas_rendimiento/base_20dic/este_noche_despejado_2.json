@@ -1,0 +1,42 @@
+{
+  "clima": "despejado",
+  "congelados_50ms": 0,
+  "fotogramas": 4835,
+  "fps": 120.8,
+  "fps_01_peor": 50.6,
+  "fps_1_peor": 73.2,
+  "hora": "noche",
+  "llamadas_dibujo": 277,
+  "ms_en_tirones": 52.0,
+  "ms_gpu": 0.0,
+  "ms_peor_fotograma": 26.5,
+  "objetos": 1066,
+  "pantalla": "",
+  "peores_15": [
+    {
+      "enemigos": 4,
+      "fisicas": 0,
+      "ms": 26.5,
+      "nodos": 317,
+      "parcelas": 2,
+      "t": 8.3,
+      "x": 193.0,
+      "z": 18.0
+    },
+    {
+      "enemigos": -1,
+      "fisicas": 0,
+      "ms": 25.3,
+      "nodos": 167,
+      "parcelas": -7,
+      "t": 17.01,
+      "x": 385.0,
+      "z": 18.0
+    }
+  ],
+  "primitivas": 309622,
+  "ruta": "este",
+  "segundos": 40.0,
+  "tirones_25ms": 2,
+  "velocidad": 22.0
+}
