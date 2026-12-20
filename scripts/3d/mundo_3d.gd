@@ -33,6 +33,7 @@ var intro_activa := false
 var ventana_mapa: CanvasLayer
 var bunker: Node3D  # el búnker bajo tierra
 var depuracion: CanvasLayer  # menú F2 (scripts/menu_depuracion.gd)
+var precalentador: Node3D = null  # prepara los sombreadores al empezar (scripts/3d/precalentar.gd)
 var _llegada := false
 var _sin_bateria_avisado := false
 var semilla_mapa := 0
@@ -176,11 +177,14 @@ var nubes: Decal  # sombras de nubes que pasan por el suelo
 var luciernagas: CPUParticles3D
 const TAM_NUBES := 160.0
 var cosa_cercana: Node3D = null
+var _espera_cercana := 0.0  # R-07: cuándo volver a buscar lo más cercano para usar con E
+var _arbol_campo := Vector3.INF
 ## OLEADAS NOCTURNAS: cada noche llega una horda hacia el refugio (donde empezaste).
 const HORDA_BASE := 4  # infectados la primera noche
 const HORDA_POR_NOCHE := 3  # cuántos más cada noche siguiente
 const HORDA_MAXIMO := 18
 const ENEMIGOS_MAXIMO := 30  # nunca más de esto a la vez (para que el juego vaya fluido)
+var tope_enemigos := ENEMIGOS_MAXIMO  # las mediciones de rendimiento lo suben para sacar la horda entera
 var refugio := Vector3.ZERO
 var tamano_mapa := Vector2i.ZERO
 var noches_con_horda := 0
@@ -228,6 +232,8 @@ var mat_asfalto: StandardMaterial3D
 
 func _ready() -> void:
 	randomize()
+	if Ajustes.semilla_pruebas != 0:
+		seed(Ajustes.semilla_pruebas)  # pruebas: la misma partida cada vez (ver tools/rendimiento/fotos_iguales.gd)
 	_configurar_controles()
 
 	reloj = Node.new()
@@ -429,6 +435,31 @@ func _ready() -> void:
 	if Red.activa():
 		randomize()
 		Red.mundo_listo(self)  # (online) ver scripts/red.gd
+	# R-05: lo que no se mueve del barrio, junto en pocas mallas grandes (ver fundir_barrio.gd)
+	if Ajustes.con_ahorro("barrio"):
+		var Fundir = load("res://scripts/3d/fundir_barrio.gd")
+		var t0 := Time.get_ticks_usec()
+		var raices_paredes := []
+		for p in paredes:
+			raices_paredes.append(p[0])
+			if p[0].get_script() == null and not (p[0] is MeshInstance3D):
+				Fundir.fundir_dentro(p[0])  # cada pared, sus piezas juntas (sigue bajando entera)
+		for d in desmontables.values():
+			if is_instance_valid(d) and d.get_script() == null:
+				Fundir.fundir_dentro(d)  # estanterías, camas, sofás...: se quitan enteros al desmontarlos
+		var cuenta: Array = Fundir.fundir(self, raices_paredes)
+		print("BARRIO FUNDIDO: %d piezas → %d (%d ms)" % [cuenta[0], cuenta[1], (Time.get_ticks_usec() - t0) / 1000])
+	# R-02: con la pantalla de carga delante, se preparan los sombreadores de todo lo que puede salir
+	if Ajustes.con_ahorro("precalentar") and DisplayServer.get_name() != "headless":
+		precalentador = Node3D.new()
+		precalentador.set_script(load("res://scripts/3d/precalentar.gd"))
+		add_child(precalentador)
+		precalentador.empezar(self)
+
+
+## true mientras se están preparando los sombreadores (pantalla de "LOADING" delante)
+func precalentando() -> bool:
+	return is_instance_valid(precalentador) and not precalentador.terminado
 
 
 func _elegir_mapa() -> void:
@@ -1085,7 +1116,7 @@ func _lanzar_horda() -> void:
 		return  # durante el tutorial no hay hordas
 	noches_con_horda += 1
 	var cuantos := mini(HORDA_BASE + HORDA_POR_NOCHE * (noches_con_horda - 1), HORDA_MAXIMO)
-	cuantos = mini(cuantos, ENEMIGOS_MAXIMO - get_tree().get_nodes_in_group("enemigos").size())
+	cuantos = mini(cuantos, tope_enemigos - get_tree().get_nodes_in_group("enemigos").size())
 	var puestos := 0
 	for intento in 400:
 		if puestos >= cuantos:
@@ -1105,13 +1136,21 @@ func _lanzar_horda() -> void:
 		var pos := Vector3(x + 0.5, 0, y + 0.5)
 		if pos.distance_to(jugador.global_position) < 22.0:
 			continue
-		var enemigo := crear_enemigo(pos)
-		enemigo.ir_al_refugio(refugio)
+		if Reparto.activo():
+			Reparto.encargar(_infectado_de_horda.bind(pos), Reparto.NORMAL)  # uno por fotograma, no 18 de golpe
+		else:
+			var enemigo := crear_enemigo(pos)
+			enemigo.ir_al_refugio(refugio)
 		puestos += 1
 	if puestos > 0:
 		mostrar_mensaje("Night has fallen. A horde of %d infected is coming for your shelter!" % puestos, 4.5)
 	else:
 		mostrar_mensaje("Night has fallen. Be careful.", 3.0)
+
+
+func _infectado_de_horda(pos: Vector3) -> void:
+	var enemigo := crear_enemigo(pos)
+	enemigo.ir_al_refugio(refugio)
 
 
 ## Pone una pieza construida (valla, muro...) en una casilla. Los infectados ya no pasan por ahí.
@@ -1878,6 +1917,21 @@ func aplicar_rendimiento() -> void:
 		vp.msaa_3d = Viewport.MSAA_2X if Ajustes.con_ahorro("msaa_2x") else Viewport.MSAA_4X
 		entorno.ssil_enabled = not Ajustes.con_ahorro("sin_ssil")
 	vp.use_occlusion_culling = Ajustes.con_ahorro("oclusion")
+	# R-06: tope de sombras de luces (farolas, lámparas, faros...). Godot reparte las sombras en un
+	# "álbum" con huecos; dando las más grandes primero. De fábrica había 4+4 huecos grandes y 16+64
+	# pequeños (88 sombras a la vez). Con el tope, solo los 8 grandes: las 8 luces que más se ven
+	# siguen con la misma sombra que antes; las lejanas y pequeñas, luz sin sombra (casi no se notaba).
+	# R-06: la niebla con volumen se calcula en una rejilla de "cubitos" delante de la cámara. Con
+	# 48 × 48 × 48 en vez de 64 × 64 × 64 (lo de fábrica) cuesta bastante menos y, como es una bruma
+	# suave, casi no se nota. Ahorra ~0,4 ms por fotograma en la horda.
+	var niebla := 48 if Ajustes.con_ahorro("niebla_48") else 64
+	RenderingServer.environment_set_volumetric_fog_volume_size(niebla, niebla)
+	# R-06: sombras de las esquinas (SSAO) en calidad "baja" en vez de "media" (lo de fábrica)
+	var ssao_bajo: bool = Ajustes.con_ahorro("ssao_bajo")
+	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_LOW if ssao_bajo else RenderingServer.ENV_SSAO_QUALITY_MEDIUM, true, 0.5, 2, 50, 300)
+	var tope: bool = Ajustes.con_ahorro("tope_sombras")
+	vp.positional_shadow_atlas_quad_2 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_DISABLED if tope else Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_16
+	vp.positional_shadow_atlas_quad_3 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_DISABLED if tope else Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_64
 	luna.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if Ajustes.con_ahorro("luna_2") else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	for luz in get_tree().get_nodes_in_group("luces_cercanas"):
 		luz.distance_fade_enabled = Ajustes.con_ahorro("luces_lejos")
@@ -2454,20 +2508,29 @@ func _process(delta: float) -> void:
 		_seguir_tarea(delta)
 		hud.poner_aviso("", delta)
 		return
-	# Lo más cercano que se pueda usar con E
-	cosa_cercana = null
-	var mejor := DISTANCIA_USO
-	for cosa in get_tree().get_nodes_in_group("interactuables"):
-		if cosa.is_queued_for_deletion() or absf(cosa.global_position.y - jugador.global_position.y) > 3.0:
-			continue
-		var d := Vector2(cosa.global_position.x - jugador.global_position.x, cosa.global_position.z - jugador.global_position.z).length()
-		if d < mejor:
-			mejor = d
-			cosa_cercana = cosa
+	# Lo más cercano que se pueda usar con E. R-07: se busca 10 veces por segundo (y siempre al
+	# pulsar E), no en cada fotograma: hay cientos de cosas que se pueden usar.
+	_espera_cercana -= delta
+	var buscar := _espera_cercana <= 0.0 or Input.is_action_just_pressed("interactuar") or not Ajustes.con_ahorro("menos_trabajo")
+	if buscar:
+		_espera_cercana = 0.1
+		cosa_cercana = null
+		var mejor := DISTANCIA_USO
+		for cosa in get_tree().get_nodes_in_group("interactuables"):
+			if cosa.is_queued_for_deletion() or absf(cosa.global_position.y - jugador.global_position.y) > 3.0:
+				continue
+			var d := Vector2(cosa.global_position.x - jugador.global_position.x, cosa.global_position.z - jugador.global_position.z).length()
+			if d < mejor:
+				mejor = d
+				cosa_cercana = cosa
+		_arbol_campo = Vector3.INF
+		if cosa_cercana == null and mundo_grande:
+			_arbol_campo = mundo_grande.arbol_cerca(jugador.global_position, 1.5)
+	elif cosa_cercana and (not is_instance_valid(cosa_cercana) or cosa_cercana.is_queued_for_deletion() or not cosa_cercana.is_in_group("interactuables")):
+		cosa_cercana = null
+		_espera_cercana = 0.0
 	var aviso := ""
-	var arbol_campo := Vector3.INF
-	if cosa_cercana == null and mundo_grande:
-		arbol_campo = mundo_grande.arbol_cerca(jugador.global_position, 1.5)
+	var arbol_campo := _arbol_campo
 	if cosa_cercana:
 		aviso = "E: " + cosa_cercana.texto_accion()
 	elif arbol_campo != Vector3.INF:

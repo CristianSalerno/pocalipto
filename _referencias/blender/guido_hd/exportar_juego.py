@@ -4,6 +4,7 @@
 # (Gafas, Bigote, Mochila, Estampa...), 3) gira y escala al tamaño del juego (frente = -Z en Godot,
 # cadera a 0,95 m), 4) arma un esqueleto con los MISMOS nombres que las articulaciones del juego
 # (Cadera, Tronco, Pecho, Cabeza, Muslo/Rodilla/Hombro/Codo Izq/Der) y reparte el peso de cada vértice,
+# 4b) agrega las complexiones Delgado y Fuerte como formas (formas.py),
 # 5) guarda assets/personaje/guido_hd/guido_hd.glb y scripts/3d/guido_hd_datos.gd (posición de cada hueso).
 import json
 import math
@@ -283,6 +284,12 @@ def main():
         mod.object = arm
         o.parent = arm
         print("PARTE", parte, tris(o), "triángulos")
+    # 4b) complexiones (Delgado, Fuerte) como formas que el juego mezcla
+    import formas
+    formas.aplicar(partes, J, MUNECA, TOBILLO)
+    for o in partes.values():   # Godot pide UV para las tangentes de las formas: las piezas sin textura llevan una vacía
+        if not o.data.uv_layers:
+            o.data.uv_layers.new(name="UV")
     total = sum(tris(o) for o in partes.values())
     print("TOTAL", total)
     # 5) exportar

@@ -35,7 +35,7 @@ La dejé como estaba: al llegar a la fábrica la batería se pone en 0 a propós
 - Herramientas:
   - `tools/pruebas_bici/capturar_sola.gd -- CARPETA [nueva|clasica|vieja] [hora]`
   - `tools/pruebas_bici/capturar_abandonadas.gd`
-  - `tools/pruebas_bici/probar_abandonadas.gd`: prueba de guardar, cargar, velocidad y gasto de batería. **Ojo: pisa la partida guardada**; hacé una copia antes.
+  - `tools/pruebas_bici/probar_abandonadas.gd` (lanzar con `--fixed-fps 30`): prueba de guardar, cargar, velocidad y gasto de batería. **Ojo: pisa la partida guardada**; hacé una copia antes.
 
 **Dudas para Conie**
 - ¿Querés que la ebike del principio conserve su batería al llegar a la fábrica en vez de quedar en 0?
@@ -66,6 +66,43 @@ Pablo: la bici "es un desastre, tiene elementos flotando sin tocar otros objetos
 **Dudas para Conie**
 - ¿Cuánto óxido querés? Ahora tiene poco (rayones y desconchones sobre todo). Se ajusta en `MATERIALES` de `scripts/3d/bici_hd.gd` ("oxido", "rayones").
 - ¿Guardabarros sí o no? Le dan aire de bici urbana; sin ellos se ve más de montaña.
+
+---
+
+## 2026-12-20 — Cámara: lo que se oculta queda como un fantasma (10% visible)
+
+Pablo: cuando la cámara atraviesa algo, el efecto de ocultar queda bien, pero tiene que dejar ver el objeto un poquito (casi 90% invisible), para entender que ahí había algo (árbol, casa...).
+
+**Qué cambió**
+- `corte_camara.gd`: constante `FANTASMA = 0.1`. El círculo de puntitos en árboles, arbustos y rocas, y lo que se desvanece cerca de la cámara, ahora dejan un 10% de puntitos. Los tejados que se funden (`fundir`) quedan al 10% en vez de desaparecer, y sin sombra.
+- Tejados de casas (`techo_3d.gd`) y de lo construido (`techo_obra.gd`): igual, quedan al 10% y sin sombra.
+- Interruptor nuevo en F9: "Camera: hidden things stay 10% visible (ghost)" (`camara_fantasma`).
+- `tools/capturas_luz/capturar.gd`: situación nueva `casa_dia` (dentro de una casa a mediodía).
+
+**Cómo probarlo**
+- Entrar en una casa y pasar por detrás de árboles: el tejado y los árboles se ven apenas, como un fantasma.
+
+**Sin probar a fondo:** cargó y corrió sin errores, pero la captura automática no sirvió para mirar el efecto (la cámara quedó dentro de una pared). Lo revisa Pablo.
+
+---
+
+## 2026-12-20 — P3-76 Complexión del Guido nuevo: flaco y fuerte con forma propia
+
+Pablo: en "Crear personaje" la complexión solo afinaba o engordaba el muñeco; "slim no puede tener una mega panza". Pasó una imagen de un Guido intermedio (menos panza y cara más marcada) como guía para "delgado".
+
+**Qué cambió**
+- El modelo `guido_hd.glb` trae dos **formas** nuevas: **Delgado** (panza mucho menor de frente y de costado, menos cola, cachetes y papada más finos, brazos y piernas más delgados) y **Fuerte** (brazos y pecho grandes, cuello más ancho, menos panza). "Normal" es el Guido de la hoja. Todas las piezas (piel, remera, short, estampa, tiras de la mochila, cara, pelo) se deforman igual, así la ropa sigue al cuerpo; la mochila no cambia.
+- `scripts/3d/guido_hd.gd`: la complexión elegida prende la forma; ya no se estira el muñeco a lo ancho con el modelo nuevo (el viejo sigue como antes).
+- Script nuevo en Blender: `_referencias/blender/guido_hd/formas.py` (lo llama `exportar_juego.py`). También se le agregó una UV vacía a las piezas sin textura (Godot la pide para las formas).
+- Pruebas: `tools/guido_hd/prueba_complexion.gd` (sin ventana) y la vitrina con `-- complexion` (los tres lado a lado).
+
+**Cómo probarlo**
+- Menú → Crear personaje → Build: Slim / Average / Strong, y empezar partida.
+- Vitrina: `tools/capturas_luz/godot_quieto.sh --path . -s res://tools/guido_hd/vitrina.gd -- complexion abierta`
+
+**Dudas para Conie**
+- ¿Hace falta una cuarta complexión (por ejemplo "muy flaco" o "gordo extremo")? Hoy son tres, como en el menú.
+- "Fuerte" quedó como más brazo y pecho con algo de panza; si se quiere un musculoso marcado hay que esculpirlo aparte.
 
 ---
 
@@ -316,6 +353,23 @@ Pablo: "se amontonan, y se mueven robóticos en línea recta". (Antes preguntó 
 **Cómo probarlo:** camina hacia un grupo de infectados (o espera a la horda de la noche; T acelera el tiempo), déjate perseguir y compáralo apagando los dos interruptores. Captura: `tools/pruebas_fisica/godot_quieto.sh --path . -s res://tools/pruebas_zombis/prueba_grupo.gd -- foto` (sale en `_capturas_fisica/zombis_*.png`).
 
 **Sigilo:** ver la entrada de P3-70, justo encima.
+
+## 19/12/2026 — Plan de rendimiento "80 fps y cero congelamientos" (solo medido y planeado)
+
+Pedido por Pablo: pasar de 80 fps en todos los casos (pantalla completa, FHD) y quitar los congelamientos de cuando aparecen cosas nuevas. Hoy solo se midió y se escribió el plan; **no se cambió nada del juego**. El trabajo queda para la noche, en la rama `experimento/rendimiento-80` (carpeta `pocalipto-rendimiento`).
+
+- **Plan completo:** `PLAN_RENDIMIENTO.md` (medidas, diagnóstico, meta y 10 historias R-00 a R-09, también en `BACKLOG.md`, Fase 7).
+- **Herramientas nuevas** en `tools/rendimiento/`: `medir_recorrido.gd` (mueve al jugador a velocidad de coche y cuenta los tirones) y `censo.gd` (cuenta de qué está hecho el mundo y cuánto tarda crear cada cosa). Medidas de hoy en `_capturas_rendimiento/base_19dic/`.
+- **Lo más importante que salió:** los congelamientos gordos son sombreadores preparándose la primera vez que algo aparece (el mismo recorrido pasa de 6 tirones a 73 con la caché vacía); hay un tirón fijo cada 64 m en el campo; el barrio son 14.047 piezas sueltas y cada infectado 69.
+
+**Cómo probarlo:** `tools/rendimiento/godot_quieto.sh --disable-vsync --path . -s res://tools/rendimiento/medir_recorrido.gd -- este noche /tmp/medida.json`
+
+**Dudas para Conie / Pablo**
+- Las medidas de hoy tienen ruido: había otras sesiones corriendo Godot a la vez. La primera historia de la noche es repetirlas con la máquina sola.
+- La meta la puse en "el peor 1 % por encima de 80 fps" (no solo la media) y "ningún fotograma de más de 25 ms". Si queréis otra, se cambia en el plan.
+- R-05 (fundir el barrio) es la que más riesgo tiene de romper construir, romper y guardar. Va tarde en el orden a propósito.
+
+---
 
 ## 2026-12-19 — Arreglo: la silueta de Guido se veía a través de él mismo
 - **Qué pasaba:** la silueta (para ver a Guido detrás de árboles) se dibujaba también cuando lo que lo tapaba era su propia cabeza, sus brazos o la bici. Parecía que la cámara lo atravesaba.

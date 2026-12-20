@@ -12,6 +12,7 @@ extends Node3D
 ## No se guarda en la partida: al cargar, se vuelve a calcular con las paredes.
 
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
+const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
 const DatosConstrucciones = preload("res://datos/construcciones.gd")
 const ALTO := 2.6  # a la altura de lo alto de los muros
 const GROSOR := 0.08
@@ -40,7 +41,10 @@ func poner_visto(si: bool) -> void:
 	visto = si
 	for s in sombras:
 		var mi: MeshInstance3D = s[0]
-		mi.layers = 1 if si else CAPA_OCULTA
+		# Escondido queda un fantasma casi invisible (corte_camara.gd, FANTASMA), sin sombra
+		var fantasma := CorteCamara.cuanto_fantasma()
+		mi.layers = 1 if si or fantasma > 0.0 else CAPA_OCULTA
+		mi.transparency = 0.0 if si else 1.0 - fantasma
 		mi.cast_shadow = s[1] if si else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
