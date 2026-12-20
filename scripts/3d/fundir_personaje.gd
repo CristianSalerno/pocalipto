@@ -132,7 +132,7 @@ static func _fundir_articulacion(art: Node3D, es_articulacion: Dictionary) -> in
 	mi.material_override = material()
 	mi.layers = capas
 	for i in colores.size():
-		mi.set_instance_shader_parameter("c%d" % i, colores[i].srgb_to_linear())
+		mi.set_instance_shader_parameter("c%d" % i, colores[i])  # (Godot ya lo pasa a color lineal, como el albedo)
 	art.add_child(mi)
 	for p in piezas:
 		var vieja: MeshInstance3D = p[0]
