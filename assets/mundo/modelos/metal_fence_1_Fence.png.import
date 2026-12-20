@@ -3,22 +3,24 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cm7cvjbjia561"
-path="res://.godot/imported/metal_fence_1_Fence.png-8a7dd5280a8c8ec3389f68d41f606517.ctex"
+path.s3tc="res://.godot/imported/metal_fence_1_Fence.png-8a7dd5280a8c8ec3389f68d41f606517.s3tc.ctex"
+path.etc2="res://.godot/imported/metal_fence_1_Fence.png-8a7dd5280a8c8ec3389f68d41f606517.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "cc7622aa2eb8fb8cfe1f9976e6d7f6a5"
+"md5": "cf23773c5e893d1526271cf5144cc620"
 }
 
 [deps]
 
 source_file="res://assets/mundo/modelos/metal_fence_1_Fence.png"
-dest_files=["res://.godot/imported/metal_fence_1_Fence.png-8a7dd5280a8c8ec3389f68d41f606517.ctex"]
+dest_files=["res://.godot/imported/metal_fence_1_Fence.png-8a7dd5280a8c8ec3389f68d41f606517.s3tc.ctex", "res://.godot/imported/metal_fence_1_Fence.png-8a7dd5280a8c8ec3389f68d41f606517.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

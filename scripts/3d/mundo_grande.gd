@@ -1103,6 +1103,7 @@ func _crear_piedras(nodo: Node3D, c: Vector2i) -> void:
 
 
 ## Las piedras de los modelos vienen marrones o anaranjadas: las paso a gris piedra (una vez por malla).
+const TEXTURA_PIEDRA := preload("res://assets/mundo/suelo/piedra_color.jpg")
 func _piedra_gris(malla: Mesh, gris: bool) -> Mesh:
 	if not gris or malla.has_meta("gris"):
 		return malla
@@ -1119,6 +1120,9 @@ func _piedra_gris(malla: Mesh, gris: bool) -> Mesh:
 		var verde := col.g > col.r * 1.15  # el musgo se queda verde
 		m.set_shader_parameter("color", col.lerp(Color(l * 0.98, l * 0.96, l * 0.9), 0.3 if verde else 0.85))
 		m.set_shader_parameter("rugosidad", 0.95)
+		if not verde:  # textura de piedra de verdad (Poly Haven rock_face_03, CC0), pegada desde los tres lados
+			m.set_shader_parameter("piedra", TEXTURA_PIEDRA)
+			m.set_shader_parameter("con_piedra", true)
 	return malla
 
 

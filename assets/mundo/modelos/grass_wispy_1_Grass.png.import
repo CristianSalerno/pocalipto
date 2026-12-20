@@ -3,22 +3,24 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://lssuukepmbpi"
-path="res://.godot/imported/grass_wispy_1_Grass.png-ce560700697a56210bcb8ee79c870e16.ctex"
+path.s3tc="res://.godot/imported/grass_wispy_1_Grass.png-ce560700697a56210bcb8ee79c870e16.s3tc.ctex"
+path.etc2="res://.godot/imported/grass_wispy_1_Grass.png-ce560700697a56210bcb8ee79c870e16.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "c140038d5dd43b86d212442f70ad5d7f"
+"md5": "663294936aef4bbf5af94ae1bdf2fb3c"
 }
 
 [deps]
 
 source_file="res://assets/mundo/modelos/grass_wispy_1_Grass.png"
-dest_files=["res://.godot/imported/grass_wispy_1_Grass.png-ce560700697a56210bcb8ee79c870e16.ctex"]
+dest_files=["res://.godot/imported/grass_wispy_1_Grass.png-ce560700697a56210bcb8ee79c870e16.s3tc.ctex", "res://.godot/imported/grass_wispy_1_Grass.png-ce560700697a56210bcb8ee79c870e16.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

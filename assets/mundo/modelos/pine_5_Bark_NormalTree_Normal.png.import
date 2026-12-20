@@ -3,22 +3,24 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://v82dl007r0fu"
-path="res://.godot/imported/pine_5_Bark_NormalTree_Normal.png-67fb04a868aac09e56ba76291fc6a2bd.ctex"
+path.s3tc="res://.godot/imported/pine_5_Bark_NormalTree_Normal.png-67fb04a868aac09e56ba76291fc6a2bd.s3tc.ctex"
+path.etc2="res://.godot/imported/pine_5_Bark_NormalTree_Normal.png-67fb04a868aac09e56ba76291fc6a2bd.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "915ca8ab57f57b40c8c65b872ce57b9f"
+"md5": "31972f11cea599ef4d05e554974960c3"
 }
 
 [deps]
 
 source_file="res://assets/mundo/modelos/pine_5_Bark_NormalTree_Normal.png"
-dest_files=["res://.godot/imported/pine_5_Bark_NormalTree_Normal.png-67fb04a868aac09e56ba76291fc6a2bd.ctex"]
+dest_files=["res://.godot/imported/pine_5_Bark_NormalTree_Normal.png-67fb04a868aac09e56ba76291fc6a2bd.s3tc.ctex", "res://.godot/imported/pine_5_Bark_NormalTree_Normal.png-67fb04a868aac09e56ba76291fc6a2bd.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

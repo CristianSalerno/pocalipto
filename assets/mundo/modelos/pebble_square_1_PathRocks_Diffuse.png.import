@@ -3,22 +3,24 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://pp5kdffh80yq"
-path="res://.godot/imported/pebble_square_1_PathRocks_Diffuse.png-d5d2903c4648fcaf5ad642da8312ddc4.ctex"
+path.s3tc="res://.godot/imported/pebble_square_1_PathRocks_Diffuse.png-d5d2903c4648fcaf5ad642da8312ddc4.s3tc.ctex"
+path.etc2="res://.godot/imported/pebble_square_1_PathRocks_Diffuse.png-d5d2903c4648fcaf5ad642da8312ddc4.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "caf9f6ef2a902c6a1a20803d7f67d1f1"
+"md5": "820a63a96c37b87b56e9391a768a2d40"
 }
 
 [deps]
 
 source_file="res://assets/mundo/modelos/pebble_square_1_PathRocks_Diffuse.png"
-dest_files=["res://.godot/imported/pebble_square_1_PathRocks_Diffuse.png-d5d2903c4648fcaf5ad642da8312ddc4.ctex"]
+dest_files=["res://.godot/imported/pebble_square_1_PathRocks_Diffuse.png-d5d2903c4648fcaf5ad642da8312ddc4.s3tc.ctex", "res://.godot/imported/pebble_square_1_PathRocks_Diffuse.png-d5d2903c4648fcaf5ad642da8312ddc4.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

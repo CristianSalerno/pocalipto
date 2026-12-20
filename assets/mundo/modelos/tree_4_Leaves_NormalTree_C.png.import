@@ -3,22 +3,24 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bffgb2n1xr7pr"
-path="res://.godot/imported/tree_4_Leaves_NormalTree_C.png-806ec9e4cc1dcfaa873251d05563b37b.ctex"
+path.s3tc="res://.godot/imported/tree_4_Leaves_NormalTree_C.png-806ec9e4cc1dcfaa873251d05563b37b.s3tc.ctex"
+path.etc2="res://.godot/imported/tree_4_Leaves_NormalTree_C.png-806ec9e4cc1dcfaa873251d05563b37b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "a74b2e0572071c6afd20631655200d7a"
+"md5": "c716df79f53a7f99e1713c2827ce5941"
 }
 
 [deps]
 
 source_file="res://assets/mundo/modelos/tree_4_Leaves_NormalTree_C.png"
-dest_files=["res://.godot/imported/tree_4_Leaves_NormalTree_C.png-806ec9e4cc1dcfaa873251d05563b37b.ctex"]
+dest_files=["res://.godot/imported/tree_4_Leaves_NormalTree_C.png-806ec9e4cc1dcfaa873251d05563b37b.s3tc.ctex", "res://.godot/imported/tree_4_Leaves_NormalTree_C.png-806ec9e4cc1dcfaa873251d05563b37b.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

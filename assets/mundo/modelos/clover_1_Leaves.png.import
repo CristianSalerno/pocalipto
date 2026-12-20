@@ -3,22 +3,24 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://nc5il86v8n3k"
-path="res://.godot/imported/clover_1_Leaves.png-279b905458f3ec120fef802a6ca79fe2.ctex"
+path.s3tc="res://.godot/imported/clover_1_Leaves.png-279b905458f3ec120fef802a6ca79fe2.s3tc.ctex"
+path.etc2="res://.godot/imported/clover_1_Leaves.png-279b905458f3ec120fef802a6ca79fe2.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "11857c379298fad10da2810250c8c371"
+"md5": "5e07dc840f019981d64fd9ca37975adb"
 }
 
 [deps]
 
 source_file="res://assets/mundo/modelos/clover_1_Leaves.png"
-dest_files=["res://.godot/imported/clover_1_Leaves.png-279b905458f3ec120fef802a6ca79fe2.ctex"]
+dest_files=["res://.godot/imported/clover_1_Leaves.png-279b905458f3ec120fef802a6ca79fe2.s3tc.ctex", "res://.godot/imported/clover_1_Leaves.png-279b905458f3ec120fef802a6ca79fe2.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

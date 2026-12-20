@@ -3,22 +3,24 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cb17lx0tnkuwo"
-path="res://.godot/imported/flower_group_2_Leaves.png-3c05714e7ddb177c036252e1aa680fa6.ctex"
+path.s3tc="res://.godot/imported/flower_group_2_Leaves.png-3c05714e7ddb177c036252e1aa680fa6.s3tc.ctex"
+path.etc2="res://.godot/imported/flower_group_2_Leaves.png-3c05714e7ddb177c036252e1aa680fa6.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "11857c379298fad10da2810250c8c371"
+"md5": "5e07dc840f019981d64fd9ca37975adb"
 }
 
 [deps]
 
 source_file="res://assets/mundo/modelos/flower_group_2_Leaves.png"
-dest_files=["res://.godot/imported/flower_group_2_Leaves.png-3c05714e7ddb177c036252e1aa680fa6.ctex"]
+dest_files=["res://.godot/imported/flower_group_2_Leaves.png-3c05714e7ddb177c036252e1aa680fa6.s3tc.ctex", "res://.godot/imported/flower_group_2_Leaves.png-3c05714e7ddb177c036252e1aa680fa6.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

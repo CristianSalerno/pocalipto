@@ -3,22 +3,24 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ba3ox66r7jy6a"
-path="res://.godot/imported/flower_single_2_Flowers.png-97df5b7f628aaeb282027db333a7a060.ctex"
+path.s3tc="res://.godot/imported/flower_single_2_Flowers.png-97df5b7f628aaeb282027db333a7a060.s3tc.ctex"
+path.etc2="res://.godot/imported/flower_single_2_Flowers.png-97df5b7f628aaeb282027db333a7a060.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "aba51a856da7342ba4fa8d0411596cda"
+"md5": "b4efb70dad0aa4562f82da7df7d6dfc4"
 }
 
 [deps]
 
 source_file="res://assets/mundo/modelos/flower_single_2_Flowers.png"
-dest_files=["res://.godot/imported/flower_single_2_Flowers.png-97df5b7f628aaeb282027db333a7a060.ctex"]
+dest_files=["res://.godot/imported/flower_single_2_Flowers.png-97df5b7f628aaeb282027db333a7a060.s3tc.ctex", "res://.godot/imported/flower_single_2_Flowers.png-97df5b7f628aaeb282027db333a7a060.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bb2rwv1352dby"
-path="res://.godot/imported/rock_large_1_Atlas.png-96831fe081245c3a7041a30aef4b6b79.ctex"
+path.s3tc="res://.godot/imported/rock_large_1_Atlas.png-96831fe081245c3a7041a30aef4b6b79.s3tc.ctex"
+path.etc2="res://.godot/imported/rock_large_1_Atlas.png-96831fe081245c3a7041a30aef4b6b79.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b6b1d5843eb67973aacf764f46d2f25b"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/mundo/modelos/rock_large_1_Atlas.png"
-dest_files=["res://.godot/imported/rock_large_1_Atlas.png-96831fe081245c3a7041a30aef4b6b79.ctex"]
+dest_files=["res://.godot/imported/rock_large_1_Atlas.png-96831fe081245c3a7041a30aef4b6b79.s3tc.ctex", "res://.godot/imported/rock_large_1_Atlas.png-96831fe081245c3a7041a30aef4b6b79.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
