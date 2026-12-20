@@ -30,7 +30,9 @@ const VEREDA := {  # caminito de casilla (de la puerta a la acera): una sola fra
 
 ## Crea la capa de un camino. tramos = lista de [Vector2 a, Vector2 b] (línea central, x/z del
 ## mundo). altura = a qué altura se pinta (justo encima del suelo de debajo).
-static func crear(padre: Node, tramos: Array, altura: float, tipo: Dictionary) -> MeshInstance3D:
+## Si el suelo tiene lomas (relieve del mundo vivo), suelo_y es una función (x, z) → altura del
+## suelo: entonces la capa es una malla que sigue el suelo, "altura" metros por encima.
+static func crear(padre: Node, tramos: Array, altura: float, tipo: Dictionary, suelo_y := Callable()) -> MeshInstance3D:
 	if tramos.is_empty():
 		return null
 	var res: float = tipo["metros_pixel"]
@@ -84,15 +86,58 @@ static func crear(padre: Node, tramos: Array, altura: float, tipo: Dictionary) -
 
 	var mi := MeshInstance3D.new()
 	mi.name = "CaminoTierra"
-	var plano := PlaneMesh.new()
-	plano.size = tamano
-	mi.mesh = plano
+	if suelo_y.is_valid():
+		mi.mesh = _malla_sobre_suelo(dist, ancho, alto, res, origen, margen, altura, suelo_y)
+	else:
+		var plano := PlaneMesh.new()
+		plano.size = tamano
+		mi.mesh = plano
+		mi.position = Vector3(origen.x + tamano.x / 2.0, altura, origen.y + tamano.y / 2.0)
 	mi.material_override = m
-	mi.position = Vector3(origen.x + tamano.x / 2.0, altura, origen.y + tamano.y / 2.0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.add_to_group("camino_nuevo")
 	padre.add_child(mi)
 	return mi
+
+
+## Malla que sigue el suelo con lomas: cuadros de 1 m, solo donde puede haber camino.
+static func _malla_sobre_suelo(dist: PackedFloat32Array, ancho: int, alto: int, res: float, origen: Vector2,
+		margen: float, encima: float, suelo_y: Callable) -> ArrayMesh:
+	const CELDA := 1.0
+	var paso := int(CELDA / res)  # píxeles de la textura por cuadro
+	var alturas := {}
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cuadros := 0
+	for j in range(0, alto, paso):
+		for i in range(0, ancho, paso):
+			# ¿Algún píxel de este cuadro (o justo al lado) está cerca del camino?
+			var cerca := false
+			for jj in range(maxi(j - paso, 0), mini(j + paso * 2, alto), paso):
+				for ii in range(maxi(i - paso, 0), mini(i + paso * 2, ancho), paso):
+					if dist[jj * ancho + ii] < margen:
+						cerca = true
+			if not cerca:
+				continue
+			cuadros += 1
+			var esquinas: Array[Vector3] = []
+			for e in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+				var clave := Vector2i(i / paso + e.x, j / paso + e.y)
+				if not alturas.has(clave):
+					var x := origen.x + clave.x * CELDA
+					var z := origen.y + clave.y * CELDA
+					alturas[clave] = Vector3(x, float(suelo_y.call(x, z)) + encima, z)
+				esquinas.append(alturas[clave])
+			for k in [0, 1, 2, 1, 3, 2]:
+				var v: Vector3 = esquinas[k]
+				st.set_uv(Vector2(v.x, v.z))
+				st.add_vertex(v)
+	if cuadros == 0:
+		return ArrayMesh.new()
+	st.index()
+	st.generate_normals()
+	st.generate_tangents()
+	return st.commit()
 
 
 ## Tramos de las casillas de tierra del mapa de texto: une cada casilla con sus vecinas de tierra

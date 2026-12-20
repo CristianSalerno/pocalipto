@@ -26,6 +26,12 @@ uniform float sitio_rodada = 0.62; // distancia del centro a cada rodada
 uniform float serpenteo = 0.6;     // cuánto se tuerce el trazado (metros)
 uniform float desorden = 0.55;     // cuánto se mete/sale el borde (metros)
 uniform float opacidad = 1.0;
+// Con el suelo del mundo vivo (shaders/suelo.gdshader): la misma textura de tierra que usa el suelo
+uniform bool con_capas = false;
+uniform sampler2DArray capas_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray capas_relieve : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float capa = 2.0;          // la capa "tierra"
+uniform float escala_capa = 0.4;
 
 varying vec2 q;  // posición en el mundo relativa al origen (números pequeños: ruido sin cortes)
 
@@ -104,13 +110,25 @@ void fragment() {
 	}
 
 	vec2 uv = q * escala_tex;
-	vec3 col = texture(tex_tierra, uv).rgb * tinte;
+	vec3 col;
+	vec3 rel;
+	float aspereza = 0.93;
+	if (con_capas) {
+		vec3 donde = vec3((q + origen) * escala_capa, capa);
+		col = texture(capas_color, donde).rgb * tinte;
+		vec3 r = texture(capas_relieve, donde).rgb;
+		rel = vec3(r.rg, 1.0);
+		aspereza = r.b;
+	} else {
+		col = texture(tex_tierra, uv).rgb * tinte;
+		rel = texture(tex_relieve, uv).rgb;
+	}
 	col *= 0.82 + 0.36 * nubes(q * 0.45 + 90.0);  // tierra más clara y más oscura a manchas
 	col *= mix(1.0, 0.5, rodada * tierra);        // rodadas: tierra apretada y húmeda
 	vec3 col_pisado = col * vec3(0.7, 0.68, 0.55);  // tierra sucia de pasto
 	ALBEDO = mix(col_pisado, col, clamp(a_tierra / alfa, 0.0, 1.0));
 	ALPHA = alfa * opacidad;
-	ROUGHNESS = mix(0.93, 0.72, rodada * tierra);
-	NORMAL_MAP = texture(tex_relieve, uv).rgb;
+	ROUGHNESS = mix(aspereza, 0.72, rodada * tierra);
+	NORMAL_MAP = rel;
 	NORMAL_MAP_DEPTH = mix(0.9, 0.4, rodada);  // las rodadas están más lisas
 }

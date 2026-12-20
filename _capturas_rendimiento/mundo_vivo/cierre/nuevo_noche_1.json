@@ -1,0 +1,16 @@
+{
+  "dibujo_3d": "1920x1080",
+  "escala": "0.75",
+  "fotogramas": 713,
+  "fps": 89.0,
+  "fps_1_peor": 72.3,
+  "llamadas_dibujo": 1874,
+  "ms_cpu_scripts": 14.87,
+  "ms_fotograma": 11.23,
+  "ms_gpu": 0.0,
+  "objetos": 4639,
+  "primitivas": 1188634,
+  "quitado": "",
+  "situacion": "noche",
+  "ventana": "2560x1440"
+}

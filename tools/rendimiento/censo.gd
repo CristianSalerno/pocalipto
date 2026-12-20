@@ -98,10 +98,10 @@ func _censo() -> void:
 	if mg:
 		crono["parcela_campo"] = _crono(12, func(i): mg._crear_parcela(Vector2i(40 + i, 40)))
 		crono["choques_parcela"] = _crono(12, func(i): mg._crear_fisica(Vector2i(40 + i, 42)))
-		crono["parcela_solo_suelo"] = _crono(12, func(i):
-			var n := Node3D.new()
-			mg.add_child(n)
-			mg._crear_suelo(n, Vector3((60 + i) * 64.0, 0, 60 * 64.0)))
+		# Lo que va en otro hilo (las cuentas) y lo que queda en el principal (enganchar)
+		var calculadas := []
+		crono["parcela_solo_calcular"] = _crono(12, func(i): calculadas.append(mg._calcular_parcela(Vector2i(60 + i, 60), {}, [])))
+		crono["parcela_solo_enganchar"] = _crono(12, func(i): mg._armar_parcela(Vector2i(60 + i, 60), calculadas[i]))
 		crono["parcela_calcular_cosas"] = _crono(12, func(i): mg._cosas_de(Vector2i(80 + i, 80)))
 	var datos := {
 		"carga_inicial_ms": snappedf(float(get_meta("carga_ms")), 1.0),

@@ -14,3 +14,11 @@ _promo/
 /_capturas_guido_hd/
 # Capturas sueltas de los caminos (se regeneran con tools/caminos/capturar_todas.sh; se guardan solo las comparaciones .jpg)
 /_capturas_caminos/*.png
+
+# Capturas del mundo (se regeneran con tools/mundo_vivo/captura.gd); se guarda solo la comparación
+/_capturas_mundo/*.png
+/_capturas_mundo/*.png.import
+!/_capturas_mundo/vitrina_*.png
+
+# Muestras de sonido para escuchar (las graba tools/mundo_vivo/sonido/escuchar.gd)
+_muestras_sonido/

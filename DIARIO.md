@@ -21,16 +21,75 @@ Pablo mandó una captura del sendero de la bici: losas de tierra con los bordes 
 - **Rendimiento:** calcular el sendero tarda unos 27 ms una sola vez (al empezar la intro o al cargar), y el barrio 1 ms (`tools/caminos/medir_tiempo.gd`). Al dibujar es una capa por camino (antes eran 6 losas en el sendero y una por casilla en el barrio).
 - Interruptor **F2 → "Dirt paths: new style"**: cambia al momento entre el estilo nuevo y las losas de antes. También `POCALIPTO_CAMINOS_VIEJOS=1` al abrir el juego.
 
+**Con el mundo vivo** (suelo con lomas y texturas mezcladas, que entró en main el mismo día):
+- La capa del sendero es una malla que sigue las lomas del suelo (4 cm por encima), y usa la misma textura de tierra que el suelo nuevo.
+- Con el estilo nuevo, el suelo ya no pinta su propia franja de tierra debajo del sendero (`relieve.gd`, `mezcla`). Con el estilo viejo, el sendero vuelve a ser el que pinta el suelo (o las losas, si el suelo nuevo está apagado). Cambiar en F2 rehace el suelo del campo (tarda un momento).
+- De paso: los errores "Invalid Task ID" al crear todo el campo de golpe ya no salen.
+
 **Cómo probarlo**
 - Partida nueva con intro: vas en bici por el sendero; mira las curvas (W pedalear, A/D girar).
 - En el barrio: el caminito de la puerta de casa a la acera, justo donde empiezas.
 - **F2** → "Dirt paths" para comparar con el estilo viejo.
-- Capturas viejo/nuevo (sin tomar foco ni ratón): `tools/caminos/capturar_todas.sh _capturas_caminos` (recto, borde de cerca, curva y caminito del barrio; `HORAS="dia noche"` para sacar también de noche).
+- Capturas viejo/nuevo (sin tomar foco ni ratón): `tools/caminos/capturar_todas.sh _capturas_caminos` (recto, borde de cerca, curva y caminito del barrio; `SITUACIONES=alto` para verlo desde arriba; añadir `alternar` prueba el interruptor en marcha).
 
 **Dudas para Conie**
 - ¿Las rodadas con pasto en el medio también para los caminitos de casa? Hoy solo las tiene el sendero (un caminito de puerta lo pisa gente, no coches).
 - Si se quiere más o menos "serpenteo" o ancho, son los números `SENDERO` y `VEREDA` al principio de `caminos_tierra.gd`.
 - Pendiente: los caminos de los pueblos y granjas del campo (si se les pone tierra) podrían usar lo mismo con `CaminosTierra.crear`.
+## 2026-12-20 — Mundo vivo unido a main, con el campo calculado en hilos
+
+Pablo pidió que todas las ramas queden en main. Faltaba el **mundo vivo** (`claude/mundo-vivo-imagen-90aa86`: lotes de imagen y sonido, con `experimento/mundo-vivo` y `claude/mundo-vivo-sonido-479f87` dentro), que chocaba con el rendimiento (R-03: el campo se calcula en otro núcleo del procesador).
+
+**Qué cambió**
+- `scripts/3d/mundo_grande.gd`: cada parcela del campo se hace en dos pasos. `_calcular_parcela()` hace **todas** las cuentas del mundo vivo (relieve, suelo mezclado, árboles con modelos, piedras, plantas, ambientación, orillas, carreteras que siguen el relieve) sin tocar nodos, así va en otro hilo. `_armar_parcela()` solo engancha lo calculado, y en 4 trozos repartidos en fotogramas (árboles · piedras y cabañas · ambientación · plantas), porque de golpe eran tirones de 30-130 ms.
+- Los modelos (árboles, piedras, plantas, basura de la orilla, ambientación) se cargan en la pantalla de "LOADING" (`_precargar_modelos`), no la primera vez que aparecen.
+- **Lagos**: se juntaron las dos versiones. Manda el agua nueva de main (en la orilla se entra caminando, los infectados no; en el centro hay 3,5 m y no se pasa), dibujada encima del relieve del mundo vivo (con su lomito de orilla, nenúfares, basura flotando y charcos). `relieve.gd` hace bajar el fondo hasta 3,5 m.
+- Debajo de las fuentes del barrio no se pone suelo del relieve (tapaba el estanque).
+- Los árboles talados siguen sin volver (y queda el tocón). Si talas mientras una parcela se calcula en otro hilo, se vuelve a calcular.
+- `relieve.gd` (candado para los hilos, `calcular_malla`) y `ambiente.gd` (`calcular` / `guardar`) se adaptaron para poder ir en otro hilo.
+- `shaders/planta.gdshader`: los árboles y plantas nuevos también quedan al 10% "fantasma" cuando la cámara los atraviesa (como en main).
+- Arreglo de un error que también estaba en main: al esperar los hilos al empezar, se preguntaba por tareas ya terminadas ("Invalid Task ID").
+- `tools/rendimiento/censo.gd`: mide aparte "calcular" y "enganchar" una parcela.
+
+**Medidas** (recorrido hacia el este a 22 m/s, de día, 35 s, 3 pasadas alternando; otras sesiones usaban la compu a la vez)
+| | fps medio | peor 1 % | peor fotograma | tirones > 25 ms |
+|---|---|---|---|---|
+| main (sin mundo vivo) | 106 | 51-77 | 18-75 ms | 0-3 |
+| unido, antes de repartir el enganche | 85 | 43 | 42-130 ms | 25-27 |
+| unido, final | 85 | 45-47 | 40-78 ms | 9-21 |
+
+Los fotogramas más lentos que quedan no coinciden con crear parcelas: es lo que cuesta dibujar el mundo vivo (≈ +50 % de triángulos: pasto 3D, plantas, modelos).
+
+**Cómo probarlo**
+- Jugar y salir al campo: hierba 3D, árboles con modelos, piedras, plantas, lagos con orilla. F2 tiene los interruptores del mundo vivo (si se apaga uno, el campo se rehace).
+- Meterse en un lago: en la orilla se camina mojado; más adentro ya no se pasa.
+- `godot --headless --path . -s res://tools/rendimiento/humo.gd` (prueba rápida) y `tools/rendimiento/godot_quieto.sh --disable-vsync --path . -s res://tools/rendimiento/medir_recorrido.gd -- este dia salida.json`.
+
+**Dudas para Pablo / Conie**
+- El mundo vivo cuesta unos 20 fps de media (106 → 85 en esta compu). Si hace falta llegar a la meta de 80 fps "siempre", lo que más pesa es el pasto 3D y las plantas: se pueden bajar de densidad o alcance, o dejarlos para "Alta" cuando se haga R-06 (niveles de calidad).
+- Antes de unir, los lagos del mundo vivo tenían 0,6 m de hondo como mucho; ahora tienen los 3,5 m del agua nueva. ¿Bien así?
+- El cielo: los colores de la luz por hora del "cielo de día" de main (`cielo_dia.gd`: amanecer azulado, atardecer naranja, niebla que va y viene) y el cielo dibujado del mundo vivo (`aire.gd`: sol, nubes, estrellas, menos bruma) se suman: el cielo del mundo vivo toma su horizonte del color de la niebla de main. Se probó a las 19:30 y queda bien; si se ve demasiado, F2 tiene "cielo" y "aire" (mundo vivo) y el "cielo nuevo" de main por separado.
+- Está todo lo que la sesión del mundo vivo guardó hasta su "cierre" (entrada de abajo). Su duda "falta unir `experimento/agua`" queda resuelta con esta unión: los lagos usan el agua nueva.
+
+---
+
+## 20/12/2026 — Mundo vivo: cierre (unión con el sonido y optimización final)
+
+**Qué cambió:**
+- la rama de sonido (lotes 8 a 10) está unida a la de imagen
+- las texturas de los modelos bajaron de 56 a 21 MB y van comprimidas para la placa de video
+- las rocas tienen textura de piedra
+- los postes de luz se dibujan hasta 200 m
+
+Hay una comparación final de antes contra ahora y el resumen en `_capturas_mundo/cierre.md`.
+
+**Cómo probarlo:** jugar normal. En F2 se prende y apaga cada mejora; con `POCALIPTO_MUNDO_VIEJO=1` se abre el juego de antes.
+
+**Rendimiento:** el campo abierto queda entre un 16 y un 20 % más lento (sobre todo por el pasto 3D); el barrio, igual. La medición no fue limpia porque otras sesiones usaban la máquina.
+
+**Dudas para Conie:**
+- ¿Bajamos el alcance del pasto para recuperar fps en el campo?
+- Falta unir `experimento/agua`.
 
 ---
 
@@ -426,6 +485,158 @@ Pedido por Pablo: pasar de 80 fps en todos los casos (pantalla completa, FHD) y 
 - R-05 (fundir el barrio) es la que más riesgo tiene de romper construir, romper y guardar. Va tarde en el orden a propósito.
 
 ---
+## 20/12/2026 — Mundo vivo, lote 7: luz, aire e imagen
+
+**Qué cambió:**
+- un cielo de verdad (degradé, sol, nubes que pasan, estrellas) en lugar del fondo sepia
+- de día, la mitad de bruma y más gris que marrón: se ve mucho más lejos
+- rayos de sol en el bosque y niebla baja por la mañana
+- polvo flotando a pleno sol y columnas de humo a lo lejos
+- telas al viento (banderas rotas en postes, lonas en barricadas, trapos en cercas, tendederos en los campamentos)
+- curva de color y viñeta
+
+Código en `scripts/3d/aire.gd` y en tres shaders nuevos (cielo, tela y viñeta). Las reglas están en `_capturas_mundo/lote_7.md`.
+
+**Cómo probarlo:** salir al campo de día y mirar con V (primera persona). En F2 están "Sky", "Air", "Cloth in the wind" y "Final look" para comparar. La niebla de la mañana se ve de 5:00 a 10:00.
+
+**Rendimiento:** no se pudo medir bien porque otras sesiones usaban Godot a la vez; se mide en el cierre.
+
+**Dudas:** los rayos de sol se notan poco; el humo lejano es decorado (no sale de algo que se quema).
+
+---
+
+## 19/12/2026 — Mundo vivo, lote 6: ambientación postapocalíptica
+
+**Qué cambió:** las carreteras ahora tienen postes de luz con cables (algunos torcidos o caídos), farolas y contenedores cerca del barrio, un cartel grande de pueblo, autos oxidados en la cuneta, cercas rotas, carteles torcidos, basura y manchas de aceite. Hay escenas que cuentan algo: un choque, una barricada y campamentos abandonados. La mitad de las cabañas en ruinas ahora son casas de material dañadas. Código nuevo en `scripts/3d/ambiente.gd`; reglas y cifras en `_capturas_mundo/lote_6.md`.
+**Cómo probarlo:** salir del barrio por cualquier carretera; F2 → "Post-apocalyptic dressing" para comparar.
+**Rendimiento:** sin costo medible.
+**Dudas:** faltan los grafitis (no hay texturas CC0 que sirvan).
+
+## 19/12/2026 — Mundo vivo, lote 5: orillas
+
+**Qué cambió:** las orillas de los lagos ya no son cuadraditos: el suelo baja hacia el agua y hace un lomito en el borde, así se ve una curva. Hay barro mojado oscuro junto al agua, nenúfares, basura flotando (bidones, bolsas, neumáticos) y charcos. No toqué `experimento/agua`. Reglas y lo que falta en `_capturas_mundo/lote_5.md`.
+**Cómo probarlo:** F2 → "Go to: the nearest lake"; F2 → "Lake shores" para comparar.
+**Rendimiento:** sin costo medible.
+**Dudas:** unir `experimento/agua` es una tarea aparte (cambia el suelo de antes y choca con el relieve).
+
+## 19/12/2026 — Mundo vivo, lote 4: piedras
+
+**Qué cambió:** rocas de verdad (Quaternius, CC0, pasadas a gris) en tres tamaños, casi siempre en grupos y medio enterradas: afloramientos en los taludes, rocas con musgo en el bosque, cantos en las orillas, grava en los bordes de las carreteras y los senderos, escombros y montones de tierra junto a cabañas en ruinas, coches y el borde del barrio. Las grandes chocan y hacen sombra. Reglas y cifras en `_capturas_mundo/lote_4.md`.
+**Cómo probarlo:** F2 → "Rocks" para prender y apagar; ir al secarral o a una loma (F2 → "Go to").
+**Rendimiento:** sin costo medible en el campo.
+**Dudas:** ver `_capturas_mundo/lote_4.md`.
+
+## 19/12/2026 — Mundo vivo, lote 3: árboles y arbustos
+
+**Qué cambió:** especies de verdad (modelos de Quaternius, CC0) con variantes: pinos, árboles de hoja, abedules, uno otoñal, sauces junto a los lagos, árboles muertos y partidos, jóvenes, troncos caídos y tocones (también donde talas). Bosque con claros. Las copas se mueven con el viento y en el bosque caen hojas. Cerca se ve el modelo y lejos el árbol simple de antes (que también hace las sombras: es lo barato). Reglas de aparición, cifras y dudas en `_capturas_mundo/lote_3.md`.
+**Herramienta nueva:** `tools/mundo_vivo/vitrina.gd` (pone en fila todo lo nuevo de un lote y saca la foto `_capturas_mundo/vitrina_<lote>.png`); situación "bosque" en `tools/rendimiento/medir.gd`.
+**Cómo probarlo:** F2 → "Go to: the nearest forest"; F2 → "Trees" y "Falling leaves" para comparar con lo de antes. Talar: E junto a un árbol del campo (queda el tocón).
+**Rendimiento:** −3 % en el bosque por este lote.
+**Dudas:** ver `_capturas_mundo/lote_3.md`.
+
+## 19/12/2026 — Mundo vivo, lotes 1 (cierre) y 2: pasto 3D, plantas y trigo (rama de la sesión de imagen)
+
+Pablo: "sin pasto 3D, sin viento... un plano hecho en 5 minutos". Plan en `MUNDO_VIVO.md`.
+
+**Qué cambió**
+- **Cierre del lote 1:** el pasto del suelo ya no es naranja (la textura de Poly Haven era otoñal: se tiñe a verde oliva en `tools/mundo_vivo/preparar_suelo.py`). Construir en una loma: las piezas y la pieza fantasma se apoyan en el suelo (antes quedaban enterradas). Disparar: una loma entre tú y el infectado tapa el tiro (el suelo del campo no tiene choques, se mira su altura). El shader del suelo lee solo las capas que se ven (más barato).
+- **Pasto 3D en todo el campo y en el barrio** (`scripts/3d/pasto_vivo.gd`, `shaders/pasto.gdshader`): dos anillos de matas alrededor de Guido (cerca, briznas finas con curva hasta 11 m; lejos, matas más grandes hasta 38 m). Lo dibuja la tarjeta de video: cada mata mira en una textura chica qué hay en su sitio (altura del suelo, cuánto pasto, si está seco, lo alto). Varias alturas y manchas de tono; se mece con el viento global en olas; se aparta y se acuesta alrededor de Guido, los vehículos y la gente. Nada en carreteras, senderos, roca de los taludes ni lagos; poco en bosque y secarral.
+- **Campos de cultivo:** trigo abandonado, alto y dorado, en hileras (lo dibuja el mismo sistema del pasto: con modelos eran millones de triángulos).
+- **Plantas** (`scripts/3d/flora.gd`, `shaders/planta.gdshader`, reparto en `_crear_plantas` de `mundo_grande.gd`): modelos de Quaternius (CC0) con viento. Bosque: helechos, hongos, plantitas de sombra, violetas. Pradera: manchones de flores (rosas, amarillas, sueltas), tréboles, yuyos, paja; juncos donde es húmedo. Orillas de lago: juncos. Borde de carretera: yuyos y paja entre la grava. Secarral: matas de paja.
+- **Herramientas nuevas:** `tools/mundo_vivo/medir_lote.sh` (mide el juego viejo contra el nuevo, alternando), situación "campo" en `tools/rendimiento/medir.gd` (y se puede apagar una mejora: `... campo 0.75 salida.json pasto`), `tools/mundo_vivo/contar.gd` (cuenta lo que hay alrededor), `tools/mundo_vivo/comparar.py` (arma la imagen antes/ahora), `tools/mundo_vivo/bajar_quaternius.py` (baja modelos y escribe sus créditos).
+
+**Rendimiento** (M3 Pro, 1920×1080, mediana de 2 rondas, viejo contra nuevo): barrio de día 121 → 109 fps (−10 %); campo 136 → 110 fps (−20 %). El 1 % de cuadros más lentos casi igual (94 → 93). Todo el costo es el pasto (apagado, el campo da 121 fps); se bajó de 1,3 millones de triángulos a 0,75 con menos briznas y sin calcular pisadas en el anillo lejano.
+
+**Cómo probarlo:** F2 → "LIVING WORLD"; debajo, "3D grass everywhere" y "Plants" por separado. Camina por el pasto (WASD) y mira cómo se aparta; F2 → "Go to: the nearest forest" para ver helechos. Comparación: `_capturas_mundo/comparacion_lotes1y2.jpg`.
+
+**Dudas para Pablo / Conie**
+- En el barrio el pasto quedó un poco pajizo porque el suelo nuevo tiene manchas de tierra debajo. ¿Más verde, o así (abandonado) está bien?
+- ¿El pasto está muy alto o muy tupido mirando en primera persona? Se cambia en `pasto_vivo.gd` (paso entre matas) y `pasto.gdshader` (escala).
+- Para ganar fps se puede achicar el anillo lejano (38 m) o dejar el pasto solo con "calidad alta".
+- Sin hacer de este lote: enredaderas y musgo (van con árboles y piedras, lotes 3 y 4) y hojas secas sueltas (el suelo del bosque ya tiene hojas en la textura).
+- La bruma sepia que tapa todo a lo lejos es del entorno: se revisa en el lote 7.
+## 19/12/2026 — Mundo vivo, lote 10 (sonido): director de tensión (rama `claude/mundo-vivo-sonido-479f87`)
+
+Idea conversada con Pablo: la tensión constante cansa si todo suena tenso siempre; funciona una base inquietante permanente con silencios, sustos falsos y alivio.
+
+**Qué cambió**
+- **Director de tensión** (`scripts/audio/director_tension.gd`): mide el peligro (infectados persiguiendo o en alerta cerca, el más cercano, la noche, la salud baja) y mezcla cuatro capas hechas por síntesis (`tools/mundo_vivo/sonido/sintesis.py`): fondo inquietante permanente, inquietud, pulso y persecución.
+- **Silencios** (cada 1–3 min de calma, el fondo se va 10–25 s), **sustos falsos** (cada 1,5–4 min de calma, el doble de noche: sube la tensión, a veces un ruidito a la espalda, y no pasa nada) y **alivio** (al escapar: acorde suave, la naturaleza vuelve antes, Guido resopla).
+- **Prioridad**: con peligro bajan el ambiente, los bichos, los ruiditos y la música de siempre (que ahora va por su propio bus "Musica").
+- El cuerpo de Guido (respiración, latidos) usa el miedo del director.
+
+**Cómo probarlo**
+- F2 → "LIVING SOUND" → "Tension director" y "Danger lowers ambience...". F2 → "Test: a false scare now" y cerrar el menú.
+- Muestras: `_muestras_sonido/l10_susto_falso_barrio.ogg`, `l10_persecucion.ogg`. Resúmenes de cada lote en `_muestras_sonido/lote_8.md`, `lote_9.md` y `lote_10.md`.
+
+**Dudas / pendiente**
+- Sin sliders nuevos en Opciones: el volumen general alcanza por ahora (los buses ya están separados si hace falta).
+- Lo de imagen del lote 10 (animales visibles, ajustes de calidad, optimización final) no es de esta sesión.
+- Todo medido sin escuchar: puede necesitar ajuste de volúmenes de oído.
+
+## 19/12/2026 — Mundo vivo, lote 9: infectados, suspenso, cuerpo de Guido y pasos (rama `claude/mundo-vivo-sonido-479f87`)
+
+**Qué cambió**
+- **Voz de cada infectado** (`scripts/audio/voz_infectado.gd`, se la cuelga `SonidoVivo` a cada uno): suena según lo que hace — quieto (respira y gruñe bajito), deambula (gemidos), alerta (olfatea), te vio (grito, una vez), persigue (gruñidos seguidos), ataca (con cada zarpazo), come (3 de cada 10, cuando se paran), herido (con cada golpe) y muere. Entre 6 y 12 variantes de cada uno. Cada infectado tiene su tono de voz (el radiactivo, más grave). Detrás de una pared se oye apagado. Un sonido importante (grito, muerte) no lo corta uno menor. Sus pasos arrastrados se oyen a menos de 12 m.
+- **Ruiditos de suspenso** (`scripts/audio/suspenso.gd`): cada 25–70 s (el doble de seguido de noche), a 8–22 m y a la espalda: ramita y hojas en el campo y el bosque; lata, botella, vidrio, puerta, chapa y madera en el barrio; madera y puerta dentro de casa; muy de vez en cuando una radio con estática. Dentro de casa con lluvia, una gotera que no para. No suenan si te están persiguiendo.
+- **Cuerpo de Guido** (`scripts/audio/cuerpo_guido.gd`): respiración agitada (corriendo, cansado o con miedo), jadeo al pararse después de correr, latidos con miedo o poca salud (de 70 a 140 por minuto) y un resoplido de alivio cuando pasa un buen susto.
+- **Pasos según el suelo**: pasto, tierra, grava, arena, piedra (carretera, barrio, búnker), madera (bajo techo), barro (con lluvia) y agua (orilla del lago). `jugador_3d.gd` los usa en vez de los pasos de antes si el interruptor está encendido.
+- Sonidos nuevos: 60 grabaciones CC0 de infectados, suspenso, respiración y pasos + síntesis de ramita, botella y latido.
+
+**Cómo probarlo**
+- F2 → "LIVING SOUND" → interruptores "Infected voices", "Suspense noises", "Guido's body", "Footsteps by ground". F2 → "Test: a suspense noise behind you now".
+- Acercarse a un infectado de noche (se oyen los pasos antes de verlo), dejar que te vea (grito, latidos, respiración) y escaparse (alivio).
+- Muestra: `_muestras_sonido/l9_infectado_bosque_noche.ogg`. Sin ventana: `escuchar.gd -- bosque 22 18 archivo.wav peligro`.
+
+**Dudas / pendiente**
+- Los infectados no tienen un estado "comer" de verdad: algunos mastican cuando se paran a descansar. Si más adelante comen cadáveres, se engancha ahí.
+- Los ruiditos de suspenso usan grabaciones viejas de la biblioteca (madera, puertas, metal, vidrio, estática) y síntesis; los de la bajada nueva quedaron sin autor anotado y no se usan.
+
+## 19/12/2026 — Mundo vivo, lote 8: sonido estéreo y fauna (rama `claude/mundo-vivo-sonido-479f87`)
+
+Pablo: que el lugar se sienta vivo y con tensión a través del sonido, en estéreo de verdad (una mosca que pasa de un oído al otro, pájaros, grillos...).
+
+**Qué cambió**
+- **Oídos en Guido**: antes se oía desde la cámara (alta y lejos en la vista de arriba). Ahora los oídos están en la cabeza de Guido mirando hacia donde mira la cámara: lo que está a su izquierda en pantalla suena por el oído izquierdo. Se separó más la izquierda de la derecha (Godot la trae a medias).
+- **Autoload `SonidoVivo`** (`scripts/audio/sonido_vivo.gd`): interruptores, 6 buses de sonido (Ambiente, Bichos, Zombis, Pasos, Cuerpo, Tension), el banco de sonidos (`assets/audio/mundo/`) y los emisores con posición: cada sonido varía un poco de tono y volumen, y si hay una pared en medio se oye apagado.
+- **Fauna** (`scripts/audio/fauna.gd`): pájaros que cantan en árboles alrededor y **salen volando si te acercas** (desde más lejos si corres o vas en vehículo, casi nada si vas agachado); cuervos (más en el secarral), lechuza de noche, un perro muy lejos al atardecer y de noche; coros de grillos (noche), chicharras (mediodía de calor) y ranas (noche cerca de un lago o con lluvia): si te acercas a uno, se calla un rato; enjambre de moscas en los infectados muertos.
+- **Mosquito y mosca alrededor de la cabeza**: llegan, dan vueltas de un oído al otro (sin ritmo fijo, a veces cambian de sentido) y se van. Mosca de día (a veces se posa y se calla), mosquito al atardecer, de noche o cerca del agua.
+- **Ambiente por zona** (`scripts/audio/ambiente_vivo.gd`): fondos estéreo que se mezclan según bioma (mira cinco puntos alrededor para pasar suave de una zona a otra), hora y clima: viento (sigue las ráfagas del viento global), campo, bosque, noche, barrio vacío, lluvia, tormenta e interior. Dentro de una casa lo de fuera se oye apagado.
+- **Eco por lugar**: rebote corto dentro de casa, seco entre las casas del barrio, cola larga en el bosque y casi nada en campo abierto.
+- **Los bichos se callan con peligro**: con infectados en alerta cerca (investigando o persiguiendo), en ~2 s se callan pájaros, grillos y fondos de naturaleza; tardan ~10 s en volver a fiarse. A veces los pájaros salen volando: es un aviso.
+- Sonidos: 43 grabaciones CC0 de Freesound (lista con autor y enlace en `assets/audio/mundo/CREDITOS_SONIDO_VIVO.md`) + 2 fondos sintetizados (interior y barrio). Mono los que suenan en un punto, estéreo los fondos; WAV si duran ≤ 1,5 s, OGG si son más largos. Pesan 4,5 MB.
+- Herramientas (`tools/mundo_vivo/sonido/`): `bajar.py` (busca y baja de Freesound solo CC0), `armar.py` (recorta, pasa a mono, normaliza, cruza las puntas de los bucles y guarda; anota créditos), `sintesis.py` y `escuchar.gd` (corre la partida sin ventana en un sitio y hora, dice qué suena y graba lo que sale por los altavoces).
+
+**Cómo probarlo**
+- Con auriculares. F2 → "LIVING SOUND" enciende y apaga todo; debajo, un interruptor por mejora. F2 → "Test: a mosquito around your head now" y cerrar el menú.
+- F2 → "Go to: the nearest forest" de día (pájaros: acercate corriendo para que salgan volando) y de noche (grillos, lechuza). Cerca de un lago de noche: ranas.
+- Muestras para escuchar sin jugar (fuera de git): `_muestras_sonido/l8_mosquito_bosque_noche.ogg`, `l8_bosque_manana.ogg`, `l8_barrio_noche_lluvia.ogg`.
+- Sin ventana: `godot --headless --path . -s res://tools/mundo_vivo/sonido/escuchar.gd -- bosque 21 15 _muestras_sonido/prueba.wav mosquito` (pruebas: mosquito, mosca, lluvia, tormenta, peligro).
+
+**Dudas / pendiente**
+- La bajada de Freesound se cortó a mitad (la paró Pablo). Quedaron bajados bichos, pájaros e infectados; los de suspenso se bajaron pero sin índice (no hay autor ni enlace), así que **no se usan**. Cuerpo, pasos y ambientes nuevos no se bajaron: para el lote 9 se usa lo que ya había en la biblioteca y síntesis. Si se quiere completar: `python3 tools/mundo_vivo/sonido/bajar.py vivo_suspenso vivo_cuerpo vivo_pasos vivo_ambiente`.
+- `armar.py` necesita `soundfile` para escribir OGG (`pip install --user soundfile`): el ffmpeg de Homebrew no trae libvorbis.
+- No se pudo escuchar (sin altavoces en la sesión): los volúmenes están puestos midiendo, pueden necesitar ajuste de oído. El fondo de bosque es un bucle de 24 s: si se nota la repetición, se alarga.
+- Los animales todavía no se ven (eso es del lote 10).
+
+## 19/12/2026 — Mundo vivo, lote 1: relieve, suelo y carreteras (rama `experimento/mundo-vivo`)
+
+Pablo: "se ve como un plano hecho en 5 minutos... sin deformación de terreno". Plan completo en `MUNDO_VIVO.md` (10 lotes).
+
+**Qué cambió**
+- **Relieve** (`scripts/3d/relieve.gd`): el campo tiene lomas de hasta unos 10 m, ondulación y taludes. El barrio, la fábrica, los demás lugares y los lagos siguen llanos. Jugador, infectados, supervivientes, coche y bici van pegados al suelo, y los vehículos se inclinan con la pendiente.
+- **Suelo** (`shaders/suelo.gdshader`): mezcla 8 texturas de Poly Haven (pasto, pasto seco, tierra, bosque, arena, secarral, grava y roca) según bioma, humedad y pendiente, con senderos de tierra que serpentean.
+- **Carreteras** (`shaders/carretera.gdshader`): siguen el relieve, con cunetas, bordes rotos, parches y rayas gastadas.
+- **Viento global** (autoload `MundoVivo`): dirección, fuerza y ráfagas listas para que las usen pasto y árboles (lote 2 y 3).
+- El juego suelta el ratón si su ventana no está adelante (`scripts/raton_fp.gd`).
+
+**Cómo probarlo:** F2 → "LIVING WORLD" enciende y apaga todo; debajo, un interruptor por mejora. F2 → "Go to: the nearest forest / scrubland" para ver el relieve. Comparación en `_capturas_mundo/comparacion_lote1.jpg`.
+
+**Pendiente del lote 1 / dudas**
+- No se midió el rendimiento todavía (falta la ronda de optimización).
+- El pasto quedó amarillento: se ajusta en el lote 2 junto con el pasto 3D.
+- Construir en una loma: las piezas se ponen a altura 0 (quedan enterradas). Disparar a un infectado que está más alto o más bajo: sin revisar.
+- Los lagos siguen con esquinas cuadradas hasta unir la rama `experimento/agua` (lote 5).
 
 ## 2026-12-19 — Arreglo: la silueta de Guido se veía a través de él mismo
 - **Qué pasaba:** la silueta (para ver a Guido detrás de árboles) se dibujaba también cuando lo que lo tapaba era su propia cabeza, sus brazos o la bici. Parecía que la cámara lo atravesaba.

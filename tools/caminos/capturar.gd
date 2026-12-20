@@ -5,13 +5,14 @@ extends SceneTree
 ## Uso (con ventana, sin tomar el foco ni el ratón):
 ##   tools/caminos/capturar_todas.sh _capturas_caminos
 ## o una sola:
-##   tools/capturas_luz/godot_quieto.sh --path . --fixed-fps 30 -s res://tools/caminos/capturar.gd -- SITUACION salida.png [viejo] [noche]
+##   tools/capturas_luz/godot_quieto.sh --path . --fixed-fps 30 -s res://tools/caminos/capturar.gd -- SITUACION salida.png [viejo] [noche] [alternar]
 ##
 ## Situaciones:
 ##   recto  tramo recto del sendero de la bici
 ##   borde  el borde del sendero, de cerca
 ##   cruce  la curva más cerrada del sendero (donde antes se pisaban los rectángulos)
 ##   vereda el caminito de casillas del barrio, de la puerta a la acera
+##   alto   tramo recto con la cámara lo más alta posible
 
 const FOTOGRAMA_CAPTURA := 110
 
@@ -52,6 +53,12 @@ func _process(_delta: float) -> bool:
 		_preparar()
 	if n > 2:
 		_cada_fotograma()
+	if n == 40 and "alternar" in OS.get_cmdline_user_args():
+		# Prueba del interruptor de F2 en marcha: cambia de estilo a mitad de la prueba
+		var ajustes = root.get_node("Ajustes")
+		ajustes.caminos_nuevos = not ajustes.caminos_nuevos
+		mundo.aplicar_estilo_caminos()
+		print("caminos: cambiado a ", "nuevo" if ajustes.caminos_nuevos else "viejo")
 	if n == FOTOGRAMA_CAPTURA and not hecho:
 		hecho = true
 		RenderingServer.frame_post_draw.connect(_guardar, CONNECT_ONE_SHOT)
@@ -97,6 +104,9 @@ func _preparar() -> void:
 			"recto":
 				p = puntos[2].lerp(puntos[3], 0.5)
 				m.zoom = 1.0
+			"alto":  # vista desde lo más alto que deja la cámara
+				p = puntos[2].lerp(puntos[3], 0.5)
+				m.zoom = 1.6
 			"borde":
 				var a := puntos[2]
 				var b := puntos[3]
@@ -107,6 +117,8 @@ func _preparar() -> void:
 				p = _curva_mas_cerrada(puntos) + Vector2(1.5, 1.5)
 				m.zoom = 1.0
 		sitio = Vector3(p.x, 0, p.y)
+		if m.mundo_grande.get("relieve"):  # con lomas, a la altura del suelo (si no, queda enterrado)
+			sitio.y = m.mundo_grande.relieve.pisable(p.x, p.y)
 	j.global_position = sitio
 	j.mirando = PI * 0.8
 	if m.mundo_grande:
