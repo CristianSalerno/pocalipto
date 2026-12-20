@@ -211,10 +211,38 @@ func _crear_contador_fps() -> void:
 	capa.add_child(_texto_fps)
 
 
-func _process(_delta: float) -> void:
-	if _texto_fps.visible:
-		var tam_3d := tamano_3d()
-		_texto_fps.text = "%d fps  ·  3D %d×%d" % [Engine.get_frames_per_second(), tam_3d.x, tam_3d.y]
+## F3 también cuenta los TIRONES (fotogramas de más de 25 ms, se notan) y enseña el fotograma más
+## lento de los últimos 5 segundos. Así se ven los congelamientos jugando.
+const TIRON_MS := 25.0
+var _ultimo_us := 0
+var _tirones := 0
+var _lentos: Array[float] = []  # el fotograma más lento de cada medio segundo (los últimos 10)
+var _lento_ahora := 0.0
+var _t_tramo := 0.0
+
+
+func _process(delta: float) -> void:
+	var ahora := Time.get_ticks_usec()
+	var ms := (ahora - _ultimo_us) / 1000.0 if _ultimo_us > 0 else 0.0
+	_ultimo_us = ahora
+	if not _texto_fps.visible:
+		return
+	# Los fotogramas con el juego en pausa o cargando la escena no cuentan como tirón
+	if ms > TIRON_MS and ms < 2000.0 and not get_tree().paused:
+		_tirones += 1
+	_lento_ahora = maxf(_lento_ahora, ms)
+	_t_tramo += delta
+	if _t_tramo >= 0.5:
+		_t_tramo = 0.0
+		_lentos.append(_lento_ahora)
+		_lento_ahora = 0.0
+		if _lentos.size() > 10:
+			_lentos.pop_front()
+	var peor := 0.0
+	for x in _lentos:
+		peor = maxf(peor, x)
+	var tam_3d := tamano_3d()
+	_texto_fps.text = "%d fps  ·  3D %d×%d\nslowest (5 s): %.0f ms  ·  hitches >25 ms: %d" % [Engine.get_frames_per_second(), tam_3d.x, tam_3d.y, peor, _tirones]
 
 
 func guardar() -> void:

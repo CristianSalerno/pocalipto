@@ -6,9 +6,18 @@ extends SceneTree
 ## Uso (con ventana, porque hace falta dibujar de verdad):
 ##   tools/rendimiento/godot_quieto.sh --disable-vsync --path . -s res://tools/rendimiento/medir_recorrido.gd -- RUTA HORA salida.json
 ##
-## RUTA: este / oeste / norte / sur (sale del centro del barrio hacia ese lado) o barrio (vuelta por las calles)
+## RUTA (el caso que se mide):
+##   este / oeste / norte / sur: sale del centro del barrio hacia ese lado, recto
+##   barrio: vuelta en círculo por las calles · quieto: sin moverse
+##   horda: quieto en el barrio y sale la horda más grande que permite el juego
+##   coche / coche_fp: sube al coche más cercano (faros de noche) y va hacia el este (fp = primera persona)
+##   fp: a pie en primera persona hacia el este (sin atrapar el ratón)
+##   zoom: vuelta por el barrio con la cámara de arriba alejada al máximo
+##   pueblo / gasolinera / granja: vuelta alrededor de ese lugar · bosque: recto por el bosque más cercano
 ## HORA: dia (13:00) o noche (23:00)
-## Variables de entorno: VELOCIDAD (m/s, 22 de fábrica = coche rápido), SEGUNDOS (40), CLIMA (despejado)
+## Variables de entorno: VELOCIDAD (m/s, 22 de fábrica = coche rápido), SEGUNDOS (40), CLIMA (despejado),
+##   PANTALLA=completa (ventana sin bordes que llena la pantalla, sin robar el foco: cuesta lo mismo
+##   que la pantalla completa de macOS sin cambiar de escritorio)
 ##
 ## Lo que apunta:
 ##   fps medio, peor 1 % y peor 0,1 %, el fotograma más lento, y los TIRONES: fotogramas de más de
@@ -63,9 +72,14 @@ func _initialize() -> void:
 	Engine.max_fps = 0
 	root.set_flag(Window.FLAG_NO_FOCUS, true)
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-	DisplayServer.window_set_size(Vector2i(ANCHO, ALTO))
 	var pantalla := DisplayServer.window_get_current_screen()
-	DisplayServer.window_set_position(DisplayServer.screen_get_usable_rect(pantalla).position)
+	if OS.get_environment("PANTALLA") == "completa":
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
+		DisplayServer.window_set_size(DisplayServer.screen_get_size(pantalla))
+		DisplayServer.window_set_position(DisplayServer.screen_get_position(pantalla))
+	else:
+		DisplayServer.window_set_size(Vector2i(ANCHO, ALTO))
+		DisplayServer.window_set_position(DisplayServer.screen_get_usable_rect(pantalla).position)
 	var ajustes = root.get_node("Ajustes")
 	ajustes.mapa_aleatorio = false
 	ajustes.intro = false
@@ -88,6 +102,11 @@ func _process(delta: float) -> bool:
 	var ahora := Time.get_ticks_usec()
 	var t := Time.get_ticks_msec() / 1000.0 - t_inicio
 	var j = mundo.jugador
+	# Una foto justo antes de empezar a moverse (para comparar antes/después y ver que se ve igual)
+	if t > CALENTAR - 0.3 and not _foto_hecha:
+		_foto_hecha = true
+		if OS.get_environment("FOTOS") != "":
+			root.get_texture().get_image().save_png(salida.get_basename() + ".png")
 	if t > CALENTAR:
 		_mover(j, delta, t - CALENTAR)
 	if t > CALENTAR and ultimo_us > 0 and not _terminando:
@@ -152,14 +171,75 @@ func _preparar() -> void:
 		"norte": _direccion = Vector3.FORWARD
 		"sur": _direccion = Vector3.BACK
 		_: _direccion = Vector3.RIGHT
+	var j: Node3D = m.jugador
+	match ruta:
+		"pueblo", "gasolinera", "granja":
+			for l in m.get_tree().get_nodes_in_group("lugares"):
+				if l.nombre() == ruta:
+					_poner(j, l.global_position + l.global_basis.z * 30.0)
+		"bosque":
+			_poner(j, _buscar_bioma("bosque"))
+		"zoom":
+			m.zoom = m.ZOOM_MAX
+	if ruta in ["fp", "coche_fp"]:
+		# Primera persona SIN atrapar el ratón (raton_fp.gd lo atraparía): se apaga antes de cambiar
+		m.raton_fp.process_mode = Node.PROCESS_MODE_DISABLED
+		m.cambiar_vista()
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if ruta.begins_with("coche"):
+		var mejor: Node3D = null
+		for c in m.get_tree().get_nodes_in_group("vehiculos"):
+			if mejor == null or c.global_position.distance_to(j.global_position) < mejor.global_position.distance_to(j.global_position):
+				mejor = c
+		if mejor:
+			mejor.averia = ""
+			mejor.collision_mask = 0
+			mejor.collision_layer = 0
+			mejor.global_position = Vector3(j.global_position.x, 0, j.global_position.z)
+			mejor.rotation.y = -PI / 2.0  # el morro mirando al este
+			m.subir_al_coche(mejor)
+			_coche = mejor
+
+
+var _coche: Node3D = null
+var _foto_hecha := false
+var _horda_lanzada := false
+
+
+func _poner(j: Node3D, p: Vector3) -> void:
+	p.y = 0.0
+	j.global_position = p
+
+
+func _buscar_bioma(tipo: String) -> Vector3:
+	var mg = mundo.mundo_grande
+	var j: Vector3 = mundo.jugador.global_position
+	for r in range(40, 4000, 25):
+		for a in 24:
+			var p := j + Vector3(cos(a * TAU / 24.0), 0, sin(a * TAU / 24.0)) * r
+			if mg.bioma(p.x, p.z) == tipo and mg.bioma(p.x + 40, p.z) == tipo:
+				return p
+	return j
 
 
 func _mover(j: Node3D, delta: float, t: float) -> void:
 	# El jugador no choca mientras se mide: va recto, como un coche por la carretera
-	if j is CollisionObject3D and j.collision_mask != 0:
+	if j is CollisionObject3D and j.collision_mask != 0 and _coche == null:
 		j.collision_mask = 0
 		j.collision_layer = 0
-	if ruta == "barrio":
+	if ruta == "horda" and not _horda_lanzada:
+		_horda_lanzada = true
+		mundo.noches_con_horda = 99  # la más grande que permite el juego
+		mundo.tope_enemigos = 999  # aunque ya haya muchos infectados en el campo
+		mundo._lanzar_horda()
+	if ruta in ["quieto", "horda"]:
+		return
+	if _coche:
+		_coche.global_position += _direccion * velocidad * minf(delta, 0.05)
+		_coche.global_position.y = 0.0
+		_coche.set("velocidad", 0.0)
+		return
+	if ruta in ["barrio", "zoom", "pueblo", "gasolinera", "granja"]:
 		# Una vuelta en círculo de 30 m de radio alrededor de donde empieza
 		var centro: Vector3 = j.get_meta("centro_medida", j.global_position)
 		j.set_meta("centro_medida", centro)
@@ -199,6 +279,7 @@ func _guardar() -> void:
 	peores.sort_custom(func(a, b): return a["ms"] > b["ms"])
 	var datos := {
 		"ruta": ruta,
+		"pantalla": OS.get_environment("PANTALLA"),
 		"hora": hora,
 		"clima": clima,
 		"velocidad": velocidad,

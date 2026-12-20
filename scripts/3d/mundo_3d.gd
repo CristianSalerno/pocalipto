@@ -173,6 +173,7 @@ const HORDA_BASE := 4  # infectados la primera noche
 const HORDA_POR_NOCHE := 3  # cuántos más cada noche siguiente
 const HORDA_MAXIMO := 18
 const ENEMIGOS_MAXIMO := 30  # nunca más de esto a la vez (para que el juego vaya fluido)
+var tope_enemigos := ENEMIGOS_MAXIMO  # las mediciones de rendimiento lo suben para sacar la horda entera
 var refugio := Vector3.ZERO
 var tamano_mapa := Vector2i.ZERO
 var noches_con_horda := 0
@@ -990,7 +991,7 @@ func _lanzar_horda() -> void:
 		return  # durante el tutorial no hay hordas
 	noches_con_horda += 1
 	var cuantos := mini(HORDA_BASE + HORDA_POR_NOCHE * (noches_con_horda - 1), HORDA_MAXIMO)
-	cuantos = mini(cuantos, ENEMIGOS_MAXIMO - get_tree().get_nodes_in_group("enemigos").size())
+	cuantos = mini(cuantos, tope_enemigos - get_tree().get_nodes_in_group("enemigos").size())
 	var puestos := 0
 	for intento in 400:
 		if puestos >= cuantos:
