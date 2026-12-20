@@ -453,11 +453,22 @@ func recibir_golpe(dano: float, desde: Vector3) -> void:
 
 
 ## Parpadea en rojo un momento al recibir un golpe.
+## Material rojo del golpe, uno solo para todos (crear uno en cada golpe obligaba a la tarjeta
+## gráfica a prepararlo en mitad de la pelea). También lo usa superviviente_3d.gd.
+static var _rojo: StandardMaterial3D = null
+
+
+static func material_rojo() -> StandardMaterial3D:
+	if _rojo == null:
+		_rojo = StandardMaterial3D.new()
+		_rojo.albedo_color = Color(1, 0.1, 0.05, 0.6)
+		_rojo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_rojo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return _rojo
+
+
 func _parpadeo_rojo() -> void:
-	var rojo := StandardMaterial3D.new()
-	rojo.albedo_color = Color(1, 0.1, 0.05, 0.6)
-	rojo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	rojo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var rojo := material_rojo()
 	var piezas := modelo.find_children("*", "MeshInstance3D", true, false)
 	for p in piezas:
 		p.material_overlay = rojo

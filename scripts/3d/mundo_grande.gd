@@ -545,6 +545,10 @@ func talar(q: Vector3) -> void:
 	if con_fisica.has(c):
 		con_fisica[c].queue_free()
 		con_fisica[c] = _crear_fisica(c)
+## Materiales que pueden salir más tarde aunque al empezar no los use nadie (R-02: se preparan
+## en la pantalla de carga, ver precalentar.gd).
+func materiales_para_precalentar() -> Array:
+	return [_mat_suelo, _mat_agua, _mat_asfalto, _mat_raya, _mat_madera, _mat_teja] + _materiales_arbol
 
 
 # ---------------------------------------------------------------- mallas de los árboles

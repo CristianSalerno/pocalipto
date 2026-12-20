@@ -31,6 +31,7 @@ var intro_activa := false
 var ventana_mapa: CanvasLayer
 var bunker: Node3D  # el búnker bajo tierra
 var depuracion: CanvasLayer  # menú F2 (scripts/menu_depuracion.gd)
+var precalentador: Node3D = null  # prepara los sombreadores al empezar (scripts/3d/precalentar.gd)
 var _llegada := false
 var _sin_bateria_avisado := false
 var semilla_mapa := 0
@@ -391,6 +392,17 @@ func _ready() -> void:
 	if Red.activa():
 		randomize()
 		Red.mundo_listo(self)  # (online) ver scripts/red.gd
+	# R-02: con la pantalla de carga delante, se preparan los sombreadores de todo lo que puede salir
+	if Ajustes.con_ahorro("precalentar") and DisplayServer.get_name() != "headless":
+		precalentador = Node3D.new()
+		precalentador.set_script(load("res://scripts/3d/precalentar.gd"))
+		add_child(precalentador)
+		precalentador.empezar(self)
+
+
+## true mientras se están preparando los sombreadores (pantalla de "LOADING" delante)
+func precalentando() -> bool:
+	return is_instance_valid(precalentador) and not precalentador.terminado
 
 
 func _elegir_mapa() -> void:
