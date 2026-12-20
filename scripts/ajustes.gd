@@ -42,6 +42,8 @@ var ahorro := {
 	"personajes": true,  # R-04: piezas de infectados y supervivientes fundidas (scripts/3d/fundir_personaje.gd). Cuenta para los nuevos
 	"barrio": true,  # R-05: lo que no se mueve del barrio, junto en mallas grandes (scripts/3d/fundir_barrio.gd). Cuenta al empezar partida
 	"tope_sombras": true,  # R-06: como mucho 8 luces con sombra a la vez (las que más se ven)
+	"niebla_48": true,  # R-06: niebla con volumen en una rejilla de 48 en vez de 64 (más barata, casi igual)
+	"ssao_bajo": true,  # R-06: sombras de las esquinas (SSAO) en calidad baja
 	"menos_trabajo": true,  # R-07: infectados lejanos piensan menos; "lo más cercano con E" 10 veces/s
 	"precalentar": true,  # R-02: preparar los sombreadores al cargar (scripts/3d/precalentar.gd). Cuenta al empezar partida
 }
@@ -58,6 +60,8 @@ const NOMBRES_AHORRO := {
 	"personajes": "Cheap characters (new ones)",
 	"barrio": "Merged neighbourhood (next game)",
 	"tope_sombras": "At most 8 light shadows at once",
+	"niebla_48": "Volumetric fog grid 48 (instead of 64)",
+	"ssao_bajo": "Corner shadows (SSAO) low quality",
 	"menos_trabajo": "Less work per frame (far infected, E search)",
 	"precalentar": "Prewarm shaders while loading (next game)",
 }
