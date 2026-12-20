@@ -36,7 +36,8 @@ const PIEDRAS := {
 	"escombro": [["debris_pile_1", 0.18], ["rocks_6", 0.22], ["rocks_5", 0.4]],
 }
 const HASTA_PIEDRAS := {"chica": 40.0, "mediana": 90.0, "grande": 170.0, "escombro": 60.0, "monton": 90.0}
-var _cache_piedras := {}  # Vector2i -> {"tipo|variante": [Transform3D], "choques": [[pos, radio, alto]]}  # hasta aquí (centro de la parcela) se ven los modelos; más lejos, los simples
+var _cache_piedras := {}
+var ambiente  # scripts/3d/ambiente.gd (lote 6)  # Vector2i -> {"tipo|variante": [Transform3D], "choques": [[pos, radio, alto]]}  # hasta aquí (centro de la parcela) se ven los modelos; más lejos, los simples
 ## Plantas bajas (lote 2): nombre -> [modelo, alto en metros, rigidez, hasta dónde se ven]
 const PLANTAS := {
 	"helecho": ["fern_1", 0.85, 1.2, 55.0],
@@ -124,6 +125,7 @@ func configurar(p_mundo: Node, p_semilla: int, tam_barrio: Vector2i) -> void:
 	pasto.set_script(load("res://scripts/3d/pasto_vivo.gd"))
 	add_child(pasto)
 	pasto.configurar(self)
+	ambiente = load("res://scripts/3d/ambiente.gd").new(self)
 	# Hojas que caen en el bosque (lote 3)
 	var hojas := GPUParticles3D.new()
 	hojas.set_script(load("res://scripts/3d/hojas_caen.gd"))
@@ -161,7 +163,7 @@ func _materiales() -> void:
 
 ## Al encender o apagar una mejora del mundo (menú F2), el campo se vuelve a crear.
 func _al_cambiar_mejora(clave: String, _valor: bool) -> void:
-	if clave in ["relieve", "suelo", "carreteras", "plantas", "arboles", "piedras", "orillas"]:
+	if clave in ["relieve", "suelo", "carreteras", "plantas", "arboles", "piedras", "orillas", "ambiente"]:
 		rehacer()
 
 
@@ -177,6 +179,7 @@ func rehacer() -> void:
 	con_fisica.clear()
 	_cache.clear()
 	_cache_piedras.clear()
+	if ambiente: ambiente.olvidar()
 	_ultima = Vector2i(999999, 999999)
 	for tramo in _tramos_camino:
 		tramo.visible = not MundoVivo.on("suelo")
@@ -375,6 +378,7 @@ func _cosas_de(c: Vector2i) -> Dictionary:
 	if _cache.size() > 400:
 		_cache.clear()
 		_cache_piedras.clear()
+		if ambiente: ambiente.olvidar()
 	var rnd := _azar_de(c)
 	var cosas := {"pino": [], "arbol": [], "muerto": [], "arbusto": [], "roca": [], "cabana": [], "coche": [], "sauce": [], "joven": [], "caido": [], "tocon": []}
 	var nuevos: bool = MundoVivo.on("arboles")
@@ -488,7 +492,14 @@ func _crear_parcela(c: Vector2i) -> Node3D:
 		mmi.visibility_range_end = TAM * (RADIO + 0.5)
 		nodo.add_child(mmi)
 	for cabana in cosas["cabana"]:
-		_crear_cabana(nodo, _en_el_suelo(cabana[0]) - Vector3(0, 0.15, 0), cabana[1])
+		var donde := _en_el_suelo(cabana[0]) - Vector3(0, 0.15, 0)
+		var h := absi(hash(Vector2i(roundi(cabana[0].x), roundi(cabana[0].z))))
+		if MundoVivo.on("ambiente") and h % 2 == 0:
+			ambiente.casa(nodo, donde, cabana[1], h)  # la mitad son casas de material dañadas
+		else:
+			_crear_cabana(nodo, donde, cabana[1])
+	if MundoVivo.on("ambiente"):
+		ambiente.crear(nodo, c)
 	if MundoVivo.on("plantas") and relieve.datos.has(c):
 		_crear_plantas(nodo, c)
 	_poner_gente(c, origen)
@@ -1150,6 +1161,8 @@ func _crear_fisica(c: Vector2i) -> Node3D:
 			forma.shape = cil
 			forma.position = ch[0] + Vector3(0, ch[2] * 0.5, 0)
 			cuerpo.add_child(forma)
+	if MundoVivo.on("ambiente"):
+		ambiente.choques(cuerpo, c)
 	# El agua: no se puede entrar
 	for r in _celdas_de_agua(Vector3(c.x * TAM, 0, c.y * TAM)):
 		var forma := CollisionShape3D.new()
@@ -1184,6 +1197,7 @@ func talar(q: Vector3) -> void:
 	var c := Vector2i(floori(q.x / TAM), floori(q.z / TAM))
 	_cache.erase(c)
 	_cache_piedras.erase(c)
+	if ambiente: ambiente.olvidar(c)
 	if parcelas.has(c):
 		parcelas[c].queue_free()
 		parcelas[c] = _crear_parcela(c)
@@ -1358,6 +1372,7 @@ func reservar(zona: Rect2) -> void:
 	reservas.append(zona)
 	_cache.clear()
 	_cache_piedras.clear()
+	if ambiente: ambiente.olvidar()
 
 
 func _reservado(x: float, z: float, margen := 0.0) -> bool:
@@ -1405,6 +1420,7 @@ func poner_camino(puntos: PackedVector2Array) -> void:
 	bosques.append(Rect2(minimo, maximo - minimo).grow(45.0))
 	_cache.clear()
 	_cache_piedras.clear()
+	if ambiente: ambiente.olvidar()
 	relieve.olvidar_todo()
 	relieve.poner_camino()
 	for c in parcelas.keys():

@@ -13,6 +13,7 @@ extends Node
 ##   - "arboles": especies de verdad con variantes, muertos, caídos, tocones, jóvenes y claros (lote 3).
 ##   - "piedras": rocas en tres tamaños, afloramientos, grava, escombros y montones de tierra (lote 4).
 ##   - "orillas": orillas curvas en pendiente, barro mojado, nenúfares, basura flotando, charcos (lote 5).
+##   - "ambiente": postes y cables, autos oxidados, escenas, cercas, carteles, basura, manchas y casas dañadas (lote 6, scripts/3d/ambiente.gd).
 ##   - "hojas":   hojas que caen de los árboles en el bosque (scripts/3d/hojas_caen.gd).
 ##   - "plantas": yuyos, flores, helechos, juncos, hongos y cultivos repartidos por regla (scripts/3d/flora.gd).
 
@@ -29,9 +30,10 @@ const NOMBRES := {
 	"hojas": "Falling leaves in forests",
 	"piedras": "Rocks: 3 sizes in groups, outcrops on slopes, gravel, rubble, dirt piles",
 	"orillas": "Lake shores: curved sloping banks, wet mud, lily pads, floating trash, puddles",
+	"ambiente": "Post-apocalyptic dressing: poles and cables, rusty cars, crash, barricade, camp, fences, signs, trash, oil stains, damaged houses",
 }
 
-var activas := {"relieve": true, "suelo": true, "carreteras": true, "viento": true, "pasto": true, "plantas": true, "arboles": true, "hojas": true, "piedras": true, "orillas": true}
+var activas := {"relieve": true, "suelo": true, "carreteras": true, "viento": true, "pasto": true, "plantas": true, "arboles": true, "hojas": true, "piedras": true, "orillas": true, "ambiente": true}
 
 ## El relieve del campo (scripts/3d/relieve.gd). Lo pone mundo_grande.gd al empezar la partida.
 var relieve: RefCounted = null

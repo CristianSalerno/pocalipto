@@ -57,6 +57,18 @@ func _elementos() -> Array:
 			for k in mg.ORILLA:
 				lista.append([k + (" (x3)" if k == "nenufar" else ""), Flora.malla(mg.ORILLA[k][0], mg.ORILLA[k][1] * (3.0 if k == "nenufar" else 1.0), 999.0, 0.0)])
 			lista.append(["charco", mg._malla_charco()])
+		"lote6":
+			var am = mg.ambiente
+			for k in am.MODELOS:
+				var m: Array = am.MODELOS[k]
+				lista.append([k, am._tenir(Flora.malla(m[0], m[1], 999.0, 0.0), m[2])])
+			lista.append(["poste de luz", am.malla_poste()])
+			var caja := BoxMesh.new()
+			caja.size = Vector3(5.5, 3.5, 4.5)
+			lista.append(["casa danada", caja, _poner_casa])
+			var mancha := BoxMesh.new()
+			mancha.size = Vector3(2.5, 0.01, 2.5)
+			lista.append(["mancha de aceite", mancha, _poner_mancha])
 		_:
 			if mg.has_method("elementos_vitrina"):
 				lista = mg.elementos_vitrina(lote)
@@ -94,6 +106,9 @@ func _armar() -> void:
 	if lote == "orilla":
 		await _mirar_orilla(mg)
 		return
+	if lote == "carretera":
+		await _mirar_carretera(mg)
+		return
 	var elementos := _elementos()
 	var fila := Node3D.new()
 	mundo.add_child(fila)
@@ -113,6 +128,9 @@ func _armar() -> void:
 		var p := base + Vector3((i % columnas) * paso, 0, (filas - 1 - i / columnas) * 7.0)
 		p.y = mg.relieve.pisable(p.x, p.z) - 0.04
 		var mi := MeshInstance3D.new()
+		if elementos[i].size() > 2:
+			elementos[i][2].call(fila, p)  # cosas armadas con varias piezas
+			mi.visible = false
 		mi.mesh = malla
 		mi.position = p
 		if malla.get_aabb().size.y < 0.05:
@@ -181,3 +199,37 @@ func _mirar_orilla(mg: Node) -> void:
 	await _esperar(3.0)
 	await process_frame
 	_guardar()
+
+
+## Mira una carretera a 260 m del barrio, desde la banquina, a lo largo.
+func _mirar_carretera(mg: Node) -> void:
+	var cz: float = mg.carreteras_x[0]
+	var x: float = mg.barrio.end.x + 260.0
+	var punto := Vector3(x, mg.relieve.pisable(x, cz), cz)
+	mundo.jugador.global_position = punto + Vector3(0, 0, 30)
+	await _esperar(5.0)
+	for capa in mundo.find_children("*", "CanvasLayer", true, false):
+		capa.visible = false
+	var cam := Camera3D.new()
+	mundo.add_child(cam)
+	cam.fov = 60.0
+	cam.attributes = CameraAttributesPractical.new()
+	cam.global_position = punto + Vector3(-6, 5.5, 9)
+	cam.look_at(punto + Vector3(45, 1.0, -2), Vector3.UP)
+	cam.current = true
+	await _esperar(3.0)
+	await process_frame
+	_guardar()
+
+
+func _poner_casa(padre: Node3D, p: Vector3) -> void:
+	mundo.mundo_grande.ambiente.casa(padre, p, PI, 7)
+
+
+func _poner_mancha(padre: Node3D, p: Vector3) -> void:
+	var dc := Decal.new()
+	dc.texture_albedo = mundo.mundo_grande.ambiente.textura_mancha()
+	dc.modulate = Color(0.05, 0.045, 0.04, 0.85)
+	dc.size = Vector3(2.5, 1.2, 2.5)
+	padre.add_child(dc)
+	dc.global_position = p

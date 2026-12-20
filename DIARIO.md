@@ -4,6 +4,13 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 19/12/2026 — Mundo vivo, lote 6: ambientación postapocalíptica
+
+**Qué cambió:** las carreteras ahora tienen postes de luz con cables (algunos torcidos o caídos), farolas y contenedores cerca del barrio, un cartel grande de pueblo, autos oxidados en la cuneta, cercas rotas, carteles torcidos, basura y manchas de aceite. Hay escenas que cuentan algo: un choque, una barricada y campamentos abandonados. La mitad de las cabañas en ruinas ahora son casas de material dañadas. Código nuevo en `scripts/3d/ambiente.gd`; reglas y cifras en `_capturas_mundo/lote_6.md`.
+**Cómo probarlo:** salir del barrio por cualquier carretera; F2 → "Post-apocalyptic dressing" para comparar.
+**Rendimiento:** sin costo medible.
+**Dudas:** faltan los grafitis (no hay texturas CC0 que sirvan).
+
 ## 19/12/2026 — Mundo vivo, lote 5: orillas
 
 **Qué cambió:** las orillas de los lagos ya no son cuadraditos: el suelo baja hacia el agua y hace un lomito en el borde, así se ve una curva. Hay barro mojado oscuro junto al agua, nenúfares, basura flotando (bidones, bolsas, neumáticos) y charcos. No toqué `experimento/agua`. Reglas y lo que falta en `_capturas_mundo/lote_5.md`.

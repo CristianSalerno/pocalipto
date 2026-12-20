@@ -48,4 +48,5 @@ Los lotes 8, 9 y 10 (sonido) no tocan los mismos archivos que los 2 a 7 (imagen)
 | 3 | hecho | 7 tipos de árbol con variantes (Quaternius), claros, caídos, tocones (también al talar), jóvenes, sauces junto a lagos, copas al viento, hojas que caen, modelo cerca y árbol simple lejos. Medido: −3 % fps en el bosque. Falta: enredaderas |
 | 4 | hecho | Rocas en 3 tamaños y en grupos, medio enterradas; afloramientos en taludes; grava en bordes y senderos; escombros y montones de tierra junto a ruinas, coches y barrio. Sin costo medible |
 | 5 | hecho (parte) | Orillas curvas en pendiente con lomito, barro mojado, nenúfares, basura flotando, charcos. Sin costo. Falta (con `experimento/agua`): espuma, agua con profundidad, arroyos |
-| 6–10 | pendiente | |
+| 6 | hecho | Postes y cables, farolas y contenedores, cartel del pueblo, autos oxidados, escenas (choque, barricada, campamento), cercas rotas, carteles, basura, manchas de aceite, casas dañadas. Sin costo medible. Falta: grafitis |
+| 7–10 | pendiente | |
