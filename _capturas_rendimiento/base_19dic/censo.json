@@ -1,0 +1,69 @@
+{
+  "carga_inicial_ms": 2435.0,
+  "clases_mas_comunes": {
+    "AudioStreamPlayer3D": 35,
+    "CharacterBody3D": 54,
+    "CollisionShape3D": 2878,
+    "Control": 12,
+    "GPUParticles3D": 18,
+    "Label": 55,
+    "Label3D": 69,
+    "MeshInstance3D": 14047,
+    "MultiMeshInstance3D": 341,
+    "Node": 12,
+    "Node3D": 3458,
+    "OccluderInstance3D": 17,
+    "OmniLight3D": 35,
+    "Panel": 19,
+    "RigidBody3D": 28,
+    "SpotLight3D": 27,
+    "Sprite3D": 111,
+    "StaticBody3D": 1251
+  },
+  "crear_ms": {
+    "choques_parcela": {
+      "mediana_ms": 1.64,
+      "peor_ms": 3.28,
+      "primera_vez_no_incluida": false
+    },
+    "coche_abandonado": {
+      "mediana_ms": 4.61,
+      "peor_ms": 5.82,
+      "primera_vez_no_incluida": false
+    },
+    "infectado": {
+      "mediana_ms": 1.62,
+      "peor_ms": 1.91,
+      "primera_vez_no_incluida": false
+    },
+    "infectado_radiactivo": {
+      "mediana_ms": 1.74,
+      "peor_ms": 1.84,
+      "primera_vez_no_incluida": false
+    },
+    "parcela_calcular_cosas": {
+      "mediana_ms": 0.75,
+      "peor_ms": 0.77,
+      "primera_vez_no_incluida": false
+    },
+    "parcela_campo": {
+      "mediana_ms": 2.51,
+      "peor_ms": 2.92,
+      "primera_vez_no_incluida": false
+    },
+    "parcela_solo_suelo": {
+      "mediana_ms": 1.73,
+      "peor_ms": 1.75,
+      "primera_vez_no_incluida": false
+    }
+  },
+  "enemigos_al_empezar": 63,
+  "formas_de_choque": 2878,
+  "luces_con_sombra": 51,
+  "mallas_distintas": 6131,
+  "materiales_distintos": 1903,
+  "nodos_por_coche": 88,
+  "nodos_por_infectado": 88,
+  "nodos_totales": 22544,
+  "piezas_dibujadas_por_infectado": 69
+}

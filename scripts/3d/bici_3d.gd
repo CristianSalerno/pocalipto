@@ -9,12 +9,22 @@ const ACELERACION := 4.0
 const FRENADA := 9.0
 const ROCE := 1.5
 const GIRO := 2.4
-const METROS_POR_PORCIENTO := 4.0  # con 100 % de batería haces 400 m
+## Una batería llena dura unos 21 minutos pedaleando (solo gasta mientras pedaleas con el motor)
+const SEGUNDOS_BATERIA := 21.0 * 60.0
+## Sin motor (la clásica siempre, la eléctrica sin batería) se va a pierna: unos 15 km/h como mucho
+const VELOCIDAD_PIERNAS := 4.2
+## Colores de cuadro creíbles (cada bici elige uno al azar con su semilla, y lo varía un poco)
+const COLORES := [
+	Color(0.35, 0.39, 0.2), Color(0.17, 0.17, 0.18), Color(0.78, 0.76, 0.7), Color(0.14, 0.2, 0.36),
+	Color(0.55, 0.12, 0.1), Color(0.12, 0.38, 0.38), Color(0.75, 0.38, 0.1), Color(0.6, 0.62, 0.64),
+	Color(0.72, 0.58, 0.18), Color(0.38, 0.1, 0.14), Color(0.42, 0.6, 0.74), Color(0.13, 0.28, 0.17),
+]
 
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
 const EstiloLuces = preload("res://scripts/3d/estilo_luces.gd")
 const EfectosFisica = preload("res://scripts/3d/efectos_fisica.gd")
 const SuavizadoVisual = preload("res://scripts/3d/suavizado_visual.gd")
+const BiciHD = preload("res://scripts/3d/bici_hd.gd")
 
 # ---- Física nueva (ver Fisica.on("bici"))
 const BATALLA := 1.13  # distancia entre ruedas (m)
@@ -50,6 +60,13 @@ var conducido := false
 var velocidad := 0.0
 var giro_manillar := 0.0
 var bateria := 100.0
+## "ebike" (eléctrica) o "clasica" (sin motor ni batería). Se pone antes de añadirla al mundo.
+var tipo := "ebike"
+## Color del cuadro y cuánto desgaste tiene (0 nueva, 1 muy gastada). Ver bici_hd.gd.
+var color_cuadro := Color(0.35, 0.39, 0.2)
+var desgaste := 0.6
+## Apoyada contra una pared o valla: ángulo de inclinación (+ = hacia la izquierda). 0 = de pie.
+var apoyada := 0.0
 var factor_luz := 0.0
 var manillar: Node3D
 var ruedas: Array[Node3D] = []
@@ -57,6 +74,13 @@ var bielas: Node3D  # pedales (giran al pedalear)
 var faro: SpotLight3D
 var luz_faro: StandardMaterial3D
 var fase_pedal := 0.0
+## Centro del puño derecho en coordenadas de "manillar" (el izquierdo, con x negativa).
+## Lo usan la pose del ciclista (jugador_3d.gd) y los brazos en primera persona (mundo_3d.gd).
+var puno_manillar := Vector3(0.3, 0.14, 0.06)
+## Pedal derecho en coordenadas de su biela (el izquierdo, con x negativa).
+var pedal_biela := Vector3(0.16, -0.17, 0)
+var _cuerpo: Node3D
+var _pedales: Array[Node3D] = []  # (solo bici nueva) se quedan planos mientras giran las bielas
 var ojos := Vector3(0, 1.5, 0.02)  # dónde van los ojos del ciclista (primera persona)
 var sin_bateria_avisado := false
 
@@ -73,7 +97,15 @@ func _ready() -> void:
 	forma.shape = caja
 	forma.position.y = 0.6
 	add_child(forma)
-	_construir()
+	if tipo == "clasica":
+		bateria = 0.0
+	_construir_modelo()
+	bielas.rotation.x = -fase_pedal
+	_nivelar_pedales()
+
+
+## Los sonidos se crean la primera vez que alguien se sube (hay muchas bicis tiradas por el mapa).
+func _crear_sonidos() -> void:
 	_snd_rueda_libre = EfectosFisica.crear_bucle(self, "rueda_libre", 15.0)
 	_snd_cadena = EfectosFisica.crear_bucle(self, "cadena", 12.0)
 	_snd_motor = EfectosFisica.crear_bucle(self, "motor_ebike", 12.0)
@@ -82,7 +114,36 @@ func _ready() -> void:
 	_snd_derrape = EfectosFisica.crear_bucle(self, "derrape", 25.0)
 
 
+## ¿Empuja el motor? (la clásica nunca; la eléctrica mientras le quede batería)
+func tiene_motor() -> bool:
+	return tipo == "ebike" and bateria > 0.0
+
+
+## Un color de cuadro al azar de la paleta, variado un poco (mismo rnd = mismo color).
+static func color_al_azar(rnd: RandomNumberGenerator) -> Color:
+	var c: Color = COLORES[rnd.randi() % COLORES.size()]
+	c = Color.from_hsv(wrapf(c.h + rnd.randf_range(-0.02, 0.02), 0.0, 1.0), clampf(c.s * rnd.randf_range(0.85, 1.1), 0.0, 1.0), clampf(c.v * rnd.randf_range(0.88, 1.08), 0.1, 0.9))
+	return c
+
+
+## Apoyarla contra una pared (ángulo en radianes, + = se apoya por su izquierda).
+func apoyar(angulo: float) -> void:
+	apoyada = angulo
+	rotation.z = angulo
+	inclinacion = Vector2(angulo, 0.0)
+
+
+## Dejarla tirada en el suelo ya caída (sin ruido). lado: 1 izquierda, -1 derecha.
+func tirar_quieta(lado: float) -> void:
+	tumbada = signf(lado) if lado != 0.0 else 1.0
+	rotation.z = tumbada * 1.38
+	_caida_vel = 0.0
+	_sono_caida = true
+
+
 func texto_accion() -> String:
+	if tipo == "clasica":
+		return "get on the bike"
 	return "get on the bike (battery %d%%)" % roundi(bateria) if bateria > 0.5 else "get on the bike (no battery: it won't go)"
 
 
@@ -113,15 +174,16 @@ func _fisica_vieja(delta: float) -> void:
 		girar = Input.get_axis("mover_derecha", "mover_izquierda")
 	if freno_forzado:
 		acelerar = -1.0 if velocidad > 0.3 else 0.0
-	if bateria <= 0.0:
-		acelerar = minf(acelerar, 0.0)  # sin batería solo frenas
+	var tope := VELOCIDAD_MAX if tiene_motor() else VELOCIDAD_PIERNAS
+	if not tiene_motor():
+		acelerar = minf(acelerar, 0.0) if acelerar < 0.0 else acelerar * 0.5  # a pierna: cuesta más
 	if acelerar > 0.0:
 		velocidad += ACELERACION * acelerar * delta
 	elif acelerar < 0.0:
 		velocidad -= FRENADA * delta if velocidad > 0.0 else 1.5 * delta
 	else:
 		velocidad = move_toward(velocidad, 0.0, ROCE * delta)
-	velocidad = clampf(velocidad, -1.5, VELOCIDAD_MAX)
+	velocidad = clampf(velocidad, -1.5, tope)
 	giro_manillar = lerpf(giro_manillar, girar * 0.45, 1.0 - exp(-8.0 * delta))
 	rotation.y += giro_manillar * GIRO * clampf(velocidad / 3.0, -1.0, 1.0) * delta
 	velocity = -global_transform.basis.z * velocidad
@@ -133,9 +195,7 @@ func _fisica_vieja(delta: float) -> void:
 		if otro and otro.is_in_group("enemigos") and absf(velocidad) > 3.0:
 			otro.recibir_golpe(absf(velocidad) * 3.0, global_position)
 		velocidad *= 0.5
-	# La batería se gasta con lo que avanzas
-	if conducido and velocidad > 0.1:
-		bateria = maxf(0.0, bateria - velocidad * delta / METROS_POR_PORCIENTO)
+	_gastar_bateria(delta, acelerar)
 	_animar(delta)
 
 
@@ -160,8 +220,9 @@ func _fisica_nueva(delta: float) -> void:
 	if freno_forzado:  # frenando para bajarse (subir_bajar.gd): firme pero sin clavarlo
 		acelerar = -0.6 if velocidad > 0.3 else 0.0
 		girar *= 0.5
-	if bateria <= 0.0:
-		acelerar = minf(acelerar, 0.0) if acelerar < 0.0 else acelerar * 0.35  # sin batería: solo piernas
+	var tope := VELOCIDAD_MAX if tiene_motor() else VELOCIDAD_PIERNAS
+	if not tiene_motor():
+		acelerar = minf(acelerar, 0.0) if acelerar < 0.0 else acelerar * 0.6  # sin motor: solo piernas
 	var adelante := -global_transform.basis.z
 	var derecha := global_transform.basis.x
 	var v_lon := vel.dot(adelante)
@@ -170,7 +231,7 @@ func _fisica_nueva(delta: float) -> void:
 	# Pedaladas: dos empujones por vuelta de bielas
 	var a_lon := 0.0
 	if acelerar > 0.0:
-		var x := clampf(v_lon / VELOCIDAD_MAX, 0.0, 1.1)
+		var x := clampf(v_lon / tope, 0.0, 1.1)
 		var empujon := 0.75 + 0.5 * absf(sin(fase_pedal))
 		a_lon += ACELERACION * 1.25 * acelerar * empujon * clampf(1.0 - x * x, 0.0, 1.0)
 	elif acelerar < 0.0:
@@ -188,7 +249,7 @@ func _fisica_nueva(delta: float) -> void:
 	v_lon -= signf(v_lon) * minf(resistencia * delta, absf(v_lon))
 	if acelerar < 0.0 and signo > 0.0 and v_lon < 0.0:
 		v_lon = 0.0
-	v_lon = clampf(v_lon, -1.5, VELOCIDAD_MAX + 0.5)
+	v_lon = clampf(v_lon, -1.5, maxf(tope, absf(v_lon) * 0.98) + 0.5)  # (si se acaba la batería, frena poco a poco)
 	# Manillar: más giro despacio, menos deprisa
 	var max_angulo := deg_to_rad(lerpf(30.0, 9.0, clampf(rapidez / VELOCIDAD_MAX, 0.0, 1.0)))
 	angulo_ruedas = move_toward(angulo_ruedas, girar * max_angulo, 3.2 * delta)
@@ -229,9 +290,7 @@ func _fisica_nueva(delta: float) -> void:
 		var ef := EfectosFisica.de(self)
 		if ef:
 			ef.marcar(get_instance_id() * 8, global_position + global_transform.basis.z * 0.55, derecha, 0.12, deslizamiento * 0.7)
-	# La batería se gasta con lo que avanzas (y más si el motor empuja)
-	if conducido and velocidad > 0.1:
-		bateria = maxf(0.0, bateria - velocidad * delta / METROS_POR_PORCIENTO * (1.0 if acelerar > 0.0 else 0.4))
+	_gastar_bateria(delta, acelerar)
 	var a_lon_real := (velocidad - _vlon_antes) / maxf(delta, 0.001)
 	_vlon_antes = velocidad
 	_postura(delta, a_lon_real)
@@ -300,6 +359,12 @@ func _choques_nuevos(previa: Vector3) -> void:
 			vel *= 0.985
 
 
+## La batería solo se gasta mientras pedaleas con el motor empujando (llena: SEGUNDOS_BATERIA).
+func _gastar_bateria(delta: float, acelerar: float) -> void:
+	if conducido and tiene_motor() and acelerar > 0.0 and velocidad > 0.1:
+		bateria = maxf(0.0, bateria - delta * 100.0 / SEGUNDOS_BATERIA)
+
+
 ## Inclinación en las curvas (la física de verdad), cabeceo al frenar y tambaleo tras un golpe.
 ## Se cae de lado (cuando te tiras en marcha). lado: 1 izquierda, -1 derecha.
 func tumbar(lado: float) -> void:
@@ -310,9 +375,10 @@ func tumbar(lado: float) -> void:
 
 ## La levantas del suelo (al subirte otra vez).
 func levantar() -> void:
-	if tumbada == 0.0:
+	if tumbada == 0.0 and apoyada == 0.0:
 		return
 	tumbada = 0.0
+	apoyada = 0.0
 	inclinacion = Vector2(rotation.z, 0.0)
 	var tw := create_tween().set_trans(Tween.TRANS_SINE)
 	tw.tween_property(self, "rotation:z", 0.0, 0.4)
@@ -332,6 +398,10 @@ func _postura(delta: float, a_lon: float) -> void:
 			if ef:
 				ef.sonar_uno("bici_cae", 2, global_position, clampf(0.5 + absf(velocidad) / 8.0, 0.5, 1.0))
 				ef.polvo(global_position, 0.6)
+		rotation.x = 0.0
+		return
+	if apoyada != 0.0 and not conducido:  # apoyada contra la pared, quieta
+		rotation.z = apoyada
 		rotation.x = 0.0
 		return
 	# El ángulo que equilibra la curva. rotation.z positivo = inclinada a la izquierda
@@ -361,7 +431,8 @@ func _animar_nueva(delta: float) -> void:
 	if conducido and velocidad > 0.2 and Input.is_action_pressed("mover_arriba"):
 		fase_pedal += velocidad * delta * 1.6 + delta * 1.5
 	bielas.rotation.x = -fase_pedal
-	var encendido := conducido and factor_luz > 0.1 and bateria > 0.0
+	_nivelar_pedales()
+	var encendido := conducido and factor_luz > 0.1 and (bateria > 0.0 or tipo == "clasica")
 	faro.visible = encendido
 	luz_faro.emission_energy_multiplier = 3.0 if encendido else 0.0
 
@@ -369,10 +440,12 @@ func _animar_nueva(delta: float) -> void:
 ## Rueda libre (tic-tic cuando no pedaleas), cadena, motor, ruedas, viento y derrape.
 func _sonidos(delta: float, acelerar: float) -> void:
 	if _snd_rueda_libre == null:
-		return
+		if not conducido:
+			return
+		_crear_sonidos()
 	var rapidez := absf(velocidad)
 	var pedalea := acelerar > 0.0 and conducido
-	var con_motor := pedalea and bateria > 0.0
+	var con_motor := pedalea and tiene_motor()
 	# Rueda libre: el tic-tic al dejar de pedalear (más rápido cuanto más rápido vas)
 	EfectosFisica.ajustar_bucle(_snd_rueda_libre, (0.0 if pedalea else clampf(rapidez / 3.0, 0.0, 1.0) * 0.4), 0.55 + rapidez / 8.0, delta)
 	# Con batería: el motor eléctrico zumba y la cadena casi no se oye (el motor hace la fuerza).
@@ -404,11 +477,46 @@ func _animar(delta: float) -> void:
 	if conducido and velocidad > 0.2:
 		fase_pedal += velocidad * delta * 1.6
 	bielas.rotation.x = -fase_pedal
+	_nivelar_pedales()
 	# Se inclina un poco al girar
-	rotation.z = lerpf(rotation.z, -giro_manillar * clampf(velocidad / VELOCIDAD_MAX, 0.0, 1.0) * 0.35, 1.0 - exp(-6.0 * delta))
-	var encendido := conducido and factor_luz > 0.1 and bateria > 0.0
+	if tumbada == 0.0 and apoyada == 0.0:
+		rotation.z = lerpf(rotation.z, -giro_manillar * clampf(velocidad / VELOCIDAD_MAX, 0.0, 1.0) * 0.35, 1.0 - exp(-6.0 * delta))
+	var encendido := conducido and factor_luz > 0.1 and (bateria > 0.0 or tipo == "clasica")
 	faro.visible = encendido
 	luz_faro.emission_energy_multiplier = 3.0 if encendido else 0.0
+
+
+## Arma el dibujo de la bici: la nueva (Blender) o la de antes (cajas y tubos), según Ajustes.bici_hd.
+func _construir_modelo() -> void:
+	ruedas.clear()
+	_pedales.clear()
+	_cuerpo = Node3D.new()
+	_cuerpo.name = "Cuerpo"
+	add_child(_cuerpo)
+	if Ajustes.bici_hd and ResourceLoader.exists(BiciHD.ruta(tipo)):
+		BiciHD.construir(self, _cuerpo)
+	else:
+		_construir()
+		puno_manillar = Vector3(0.3, 0.14, 0.06)
+		pedal_biela = Vector3(0.16, -0.17, 0)
+
+
+## Cambia entre la bici nueva y la de antes (menú F2) sin tocar la física.
+func rehacer_modelo() -> void:
+	var vis_faro := faro.visible if faro else false
+	if _cuerpo:
+		remove_child(_cuerpo)
+		_cuerpo.queue_free()
+	_construir_modelo()
+	faro.visible = vis_faro
+	bielas.rotation.x = -fase_pedal
+	_nivelar_pedales()
+
+
+## Bici nueva: los pedales se quedan planos aunque giren las bielas (como en una bici de verdad).
+func _nivelar_pedales() -> void:
+	for p in _pedales:
+		p.rotation.x = fase_pedal
 
 
 ## Un tubo del cuadro entre dos puntos.
@@ -450,12 +558,12 @@ func _rueda(padre: Node3D, pos: Vector3, negro: Material, gris: Material) -> Nod
 	return eje
 
 
+## La bici de antes (cajas y tubos): se queda para comparar desde el menú F2.
 func _construir() -> void:
 	var oliva := Atrezo.color(Color(0.33, 0.33, 0.17), 0.45, 0.4)
-	var negro := Atrezo.color(Color(0.05, 0.05, 0.05), 0.85)
+	var negro := Atrezo.color(Color(0.13, 0.13, 0.12), 0.8)  # gris muy oscuro: negro puro no se veía de noche
 	var gris := Atrezo.color(Color(0.35, 0.35, 0.36), 0.4, 0.7)
-	var cuerpo := Node3D.new()
-	add_child(cuerpo)
+	var cuerpo := _cuerpo
 	# La bici mira hacia -Z
 	var trasera := Vector3(0, 0.36, 0.55)
 	var delantera := Vector3(0, 0.36, -0.58)
