@@ -12,10 +12,17 @@ extends RefCounted
 ##   - cercas de madera rotas paralelas a la carretera en pradera y campo de cultivo (a tramos)
 ##   - carteles torcidos y basura en las banquinas; manchas de aceite en el asfalto
 ##   - casas dañadas: la mitad de las cabañas en ruinas ahora son casas de material (ver casa())
+## TELAS AL VIENTO (lote 7, interruptor "telas"; no usan el azar de lo demás, salen de un hash del sitio):
+##   - un trapo o bandera rota atada a uno de cada 6 postes de luz que siguen en pie
+##   - una lona azul colgada en cada barricada
+##   - un trapo colgado de una de cada 10 cercas
+##   - en cada campamento, un tendedero (dos estacas y una soga) con 3 prendas
 
 const Flora = preload("res://scripts/3d/flora.gd")
 const MG = preload("res://scripts/3d/mundo_grande.gd")
 const SEPARACION_POSTES := 38.0
+## Colores de las telas: rojo desteñido, lona azul, blanco sucio, verde oliva, amarillo gastado
+const COLORES_TELA := [Color(0.45, 0.13, 0.1), Color(0.15, 0.3, 0.5), Color(0.72, 0.7, 0.64), Color(0.3, 0.33, 0.18), Color(0.62, 0.5, 0.2)]
 
 ## nombre -> [modelo, alto en metros, color: "" normal, "oxido" o "gris"]
 const MODELOS := {
@@ -50,6 +57,7 @@ var _cache := {}
 var _poste: Mesh
 var _mat_cable: StandardMaterial3D
 var _textura_mancha: ImageTexture
+var _malla_tela: Mesh
 
 
 func _init(p_mg: Node) -> void:
@@ -71,7 +79,8 @@ func _suelo(x: float, z: float) -> float:
 func datos(c: Vector2i) -> Dictionary:
 	if _cache.has(c):
 		return _cache[c]
-	var d := {"postes": [], "cables": PackedVector3Array(), "manchas": [], "choques": []}
+	var d := {"postes": [], "cables": PackedVector3Array(), "manchas": [], "choques": [], "telas": []}
+	var telas: bool = MundoVivo.on("telas")
 	var rnd: RandomNumberGenerator = mg._azar_de(c, 606)
 	var zona := Rect2(c.x * MG.TAM, c.y * MG.TAM, MG.TAM, MG.TAM)
 	var medio: float = MG.ANCHO_CARRETERA * 0.5
@@ -101,6 +110,10 @@ func datos(c: Vector2i) -> Dictionary:
 			var sig := _poste_en(fijo, eo, lado, k + 1)
 			if p["estado"] in ["bien", "torcido"] and not sig.is_empty() and sig["estado"] in ["bien", "torcido"]:
 				_cables(d["cables"], p["t"], sig["t"], hash(Vector2i(k, int(fijo))))
+			var ht := absi(hash(Vector3i(k, int(fijo), 41)))
+			if telas and p["estado"] in ["bien", "torcido"] and ht % 6 == 0:
+				var tam := Vector3(0.7 + ht % 5 * 0.08, 0.45 + ht % 3 * 0.1, 1.0)
+				_tela(d, p["t"].orthonormalized() * Transform3D(Basis().scaled(tam), Vector3(0.1, 5.0 + ht % 4 * 0.3, 0)), ht, 1.0)
 		# --- Mobiliario cerca del barrio: farolas del otro lado, papeleras y contenedores
 		var largo := 0.0
 		while largo < MG.TAM:
@@ -175,6 +188,8 @@ func datos(c: Vector2i) -> Dictionary:
 				var dir := (0.0 if eo else PI / 2.0) + PI / 2.0
 				var base := Transform3D(Basis(Vector3.UP, dir + rnd.randf_range(-0.2, 0.2)), Vector3(pos.x, _suelo(pos.x, pos.z) + 0.02, pos.z))
 				_poner(d, "barricada", base)
+				if telas:
+					_tela(d, base * Transform3D(Basis().scaled(Vector3(2.2, 1.3, 1)), Vector3(-1.3, 1.9, 0.66)), 1, 0.0)
 				d["choques"].append([base * Transform3D(Basis(), Vector3(0, 1.0, 0)), Vector3(3.6, 2.0, 1.2)])
 				for v in [[Vector3(0, 0, -2.2), 0.1], [Vector3(-1.0, 0, 2.0), -0.15]]:
 					var t: Transform3D = base * Transform3D(Basis(Vector3.UP, v[1]), v[0])
@@ -198,6 +213,9 @@ func datos(c: Vector2i) -> Dictionary:
 			if tirada < 0.28:
 				t.basis = t.basis * Basis(Vector3.RIGHT, rnd.randf_range(0.2, 0.6) * (1.0 if rnd.randf() < 0.5 else -1.0))
 			_poner(d, "cerca", t)
+			var hc := absi(hash(Vector2i(int(a), int(fijo) + 77)))
+			if telas and hc % 10 == 0:
+				_tela(d, t * Transform3D(Basis(Vector3.UP, 0.1).scaled(Vector3(0.65, 0.6, 1)), Vector3(-1.5 + hc % 3, 1.05, 0.09)), hc, 0.0)
 			d["choques"].append([t * Transform3D(Basis(), Vector3(0, 0.6, 0)), Vector3(5.8, 1.2, 0.2)])
 		# --- Carteles torcidos, basura en las banquinas y manchas de aceite
 		if rnd.randf() < 0.08:
@@ -237,6 +255,8 @@ func datos(c: Vector2i) -> Dictionary:
 			_poner(d, "bidon", base * Transform3D(Basis(), Vector3(-2.3, 0, -2.0)))
 			_poner(d, "bolsas", base * Transform3D(Basis(Vector3.UP, 2.0), Vector3(-1.2, 0, -5.2)))
 			_poner(d, "cajas", base * Transform3D(Basis(Vector3.UP, 1.0), Vector3(2.5, 0, 0.4)))
+			if telas:
+				_tendedero(d, base, absi(hash(c)))
 		elif tirada < 0.04 and b in ["pradera", "secarral", "campo"]:
 			_auto(d, Transform3D(Basis(Vector3.UP, rnd.randf() * TAU) * Basis(Vector3.FORWARD, rnd.randf_range(-0.1, 0.1)), Vector3(p.x, _suelo(p.x, p.z) - 0.25, p.z)), rnd, "auto_roto")
 	_cache[c] = d
@@ -290,6 +310,38 @@ func _auto(d: Dictionary, t: Transform3D, rnd: RandomNumberGenerator, nombre := 
 	_poner(d, nombre, t)
 	d["choques"].append([t * Transform3D(Basis(), Vector3(0, 0.8, 0)), Vector3(1.9, 1.5, 4.4)])
 	d["manchas"].append(Transform3D(t.basis.orthonormalized().scaled(Vector3.ONE * rnd.randf_range(1.6, 2.6)), t.origin))
+
+
+## Una tela: t la pone (con su tamaño en la escala), semilla elige el color, bandera 1 = atada del costado.
+func _tela(d: Dictionary, t: Transform3D, semilla: int, bandera: float) -> void:
+	d["telas"].append([t, COLORES_TELA[semilla % COLORES_TELA.size()], bandera])
+
+
+## Tendedero del campamento: dos estacas (el poste de luz achicado), la soga y tres prendas colgadas.
+func _tendedero(d: Dictionary, base: Transform3D, semilla: int) -> void:
+	var a := base * Vector3(-3.6, 0, 0.5)
+	var b := base * Vector3(-3.6, 0, 4.5)
+	var puntas := []
+	for q in [a, b]:
+		var t := Transform3D(base.basis.orthonormalized().scaled(Vector3(0.6, 0.25, 0.6)), Vector3(q.x, _suelo(q.x, q.z) - 0.05, q.z))
+		d["postes"].append(t)
+		puntas.append(t * Vector3(0, 7.05, 0))
+	var antes: Vector3 = puntas[0]
+	for s in range(1, 9):
+		var f := s / 8.0
+		var q: Vector3 = puntas[0].lerp(puntas[1], f)
+		q.y -= 0.25 * 4.0 * f * (1.0 - f)
+		d["cables"].append(antes)
+		d["cables"].append(q)
+		antes = q
+	var dir: Vector3 = (puntas[1] - puntas[0]).normalized()
+	var giro := Basis(dir, Vector3.UP, dir.cross(Vector3.UP))
+	for i in 3:
+		var f := 0.22 + i * 0.26
+		var q: Vector3 = puntas[0].lerp(puntas[1], f)
+		q.y -= 0.25 * 4.0 * f * (1.0 - f) + 0.02
+		var tam := Vector3(0.55 + (semilla + i) % 3 * 0.15, 0.5 + (semilla + i * 7) % 4 * 0.12, 1.0)
+		_tela(d, Transform3D(giro.scaled(tam), q - dir * tam.x * 0.5), semilla + i * 3, 0.0)
 
 
 func _poner(d: Dictionary, nombre: String, t: Transform3D) -> void:
@@ -355,6 +407,8 @@ func crear(nodo: Node3D, c: Vector2i) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = 200.0
 		nodo.add_child(mi)
+	if not d["telas"].is_empty():
+		nodo.add_child(_crear_telas(d["telas"]))
 	for t in d["manchas"]:
 		var decal := Decal.new()
 		decal.texture_albedo = textura_mancha()
@@ -367,6 +421,39 @@ func crear(nodo: Node3D, c: Vector2i) -> void:
 		decal.distance_fade_length = 15.0
 		decal.cull_mask = 1
 		nodo.add_child(decal)
+
+
+func _crear_telas(lista: Array) -> MultiMeshInstance3D:
+	if _malla_tela == null:
+		# Tela de 1 x 1 m partida en 8 x 8 para que pueda ondear: x de 0 a 1, y de 0 a -1
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var n := 8
+		for j in n:
+			for i in n:
+				for v in [Vector2i(i, j), Vector2i(i + 1, j), Vector2i(i + 1, j + 1), Vector2i(i, j), Vector2i(i + 1, j + 1), Vector2i(i, j + 1)]:
+					st.set_uv(Vector2(v.x, v.y) / n)
+					st.set_normal(Vector3.BACK)
+					st.add_vertex(Vector3(float(v.x) / n, -float(v.y) / n, 0))
+		_malla_tela = st.commit()
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://shaders/tela.gdshader")
+		_malla_tela.surface_set_material(0, mat)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = true
+	mm.mesh = _malla_tela
+	mm.instance_count = lista.size()
+	for i in lista.size():
+		mm.set_instance_transform(i, lista[i][0])
+		mm.set_instance_color(i, lista[i][1])
+		mm.set_instance_custom_data(i, Color(lista[i][2], 0, 0, 0))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.name = "Ambiente_telas"
+	mmi.visibility_range_end = 120.0
+	return mmi
 
 
 func choques(cuerpo: StaticBody3D, c: Vector2i) -> void:

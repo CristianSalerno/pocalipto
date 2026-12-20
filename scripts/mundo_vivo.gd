@@ -14,6 +14,10 @@ extends Node
 ##   - "piedras": rocas en tres tamaños, afloramientos, grava, escombros y montones de tierra (lote 4).
 ##   - "orillas": orillas curvas en pendiente, barro mojado, nenúfares, basura flotando, charcos (lote 5).
 ##   - "ambiente": postes y cables, autos oxidados, escenas, cercas, carteles, basura, manchas y casas dañadas (lote 6, scripts/3d/ambiente.gd).
+##   - "cielo":   cielo con degradé, sol, nubes y estrellas; menos bruma sepia de día (lote 7, scripts/3d/aire.gd).
+##   - "aire":    rayos de sol, niebla baja de mañana, polvo flotando y humo a lo lejos (lote 7, aire.gd).
+##   - "telas":   trapos, banderas rotas, ropa tendida y lonas que se mueven con el viento (lote 7, ambiente.gd).
+##   - "imagen":  acabado de color (curva de color, contraste) y viñeta (lote 7, aire.gd).
 ##   - "hojas":   hojas que caen de los árboles en el bosque (scripts/3d/hojas_caen.gd).
 ##   - "plantas": yuyos, flores, helechos, juncos, hongos y cultivos repartidos por regla (scripts/3d/flora.gd).
 
@@ -31,9 +35,13 @@ const NOMBRES := {
 	"piedras": "Rocks: 3 sizes in groups, outcrops on slopes, gravel, rubble, dirt piles",
 	"orillas": "Lake shores: curved sloping banks, wet mud, lily pads, floating trash, puddles",
 	"ambiente": "Post-apocalyptic dressing: poles and cables, rusty cars, crash, barricade, camp, fences, signs, trash, oil stains, damaged houses",
+	"cielo": "Sky: gradient, sun, moving clouds, stars; less sepia haze by day",
+	"aire": "Air: sun rays, morning ground mist, floating dust, distant smoke",
+	"telas": "Cloth in the wind: rags, torn flags, laundry, tarps",
+	"imagen": "Final look: color grading and vignette",
 }
 
-var activas := {"relieve": true, "suelo": true, "carreteras": true, "viento": true, "pasto": true, "plantas": true, "arboles": true, "hojas": true, "piedras": true, "orillas": true, "ambiente": true}
+var activas := {"relieve": true, "suelo": true, "carreteras": true, "viento": true, "pasto": true, "plantas": true, "arboles": true, "hojas": true, "piedras": true, "orillas": true, "ambiente": true, "cielo": true, "aire": true, "telas": true, "imagen": true}
 
 ## El relieve del campo (scripts/3d/relieve.gd). Lo pone mundo_grande.gd al empezar la partida.
 var relieve: RefCounted = null

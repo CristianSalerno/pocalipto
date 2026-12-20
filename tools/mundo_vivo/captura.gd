@@ -3,7 +3,7 @@ extends SceneTree
 ## del mismo mapa y saca una foto desde arriba y otra en primera persona en cada uno.
 ## Sirve para comparar antes y después de cada lote de MUNDO_VIVO.md.
 ##   tools/mundo_vivo/godot_quieto.sh --path . -s res://tools/mundo_vivo/captura.gd -- NOMBRE [sitios]
-##   (con POCALIPTO_MUNDO_VIEJO=1 delante, saca el juego de antes)
+##   (con POCALIPTO_MUNDO_VIEJO=1 delante, saca el juego de antes; POCALIPTO_HORA y POCALIPTO_APAGAR, ver abajo)
 ## Las fotos salen en _capturas_mundo/NOMBRE_<sitio>_<vista>.png
 ## "sitios" (opcional): lista separada por comas para sacar solo algunos (por ejemplo: pradera,bosque)
 
@@ -85,7 +85,11 @@ func _grabar() -> void:
 	for clave in load("res://datos/vinetas.gd").VINETAS:
 		mundo.vinetas_vistas.append(clave)  # que no salte ninguna viñeta en medio de las fotos
 	mundo.clima.poner("despejado", 900.0)
-	mundo.reloj.minutos = 13 * 60.0
+	# POCALIPTO_HORA=7.5 cambia la hora de las fotos; POCALIPTO_APAGAR=cielo,aire apaga esas mejoras
+	var hora := OS.get_environment("POCALIPTO_HORA")
+	mundo.reloj.minutos = (float(hora) if hora != "" else 13.0) * 60.0
+	for clave in OS.get_environment("POCALIPTO_APAGAR").split(",", false):
+		root.get_node("MundoVivo").poner(clave, false)
 	for e in get_nodes_in_group("enemigos"):
 		e.queue_free()
 	await _esperar(6.5)  # que se vaya el texto de inicio

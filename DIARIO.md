@@ -4,6 +4,26 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 20/12/2026 — Mundo vivo, lote 7: luz, aire e imagen
+
+**Qué cambió:**
+- un cielo de verdad (degradé, sol, nubes que pasan, estrellas) en lugar del fondo sepia
+- de día, la mitad de bruma y más gris que marrón: se ve mucho más lejos
+- rayos de sol en el bosque y niebla baja por la mañana
+- polvo flotando a pleno sol y columnas de humo a lo lejos
+- telas al viento (banderas rotas en postes, lonas en barricadas, trapos en cercas, tendederos en los campamentos)
+- curva de color y viñeta
+
+Código en `scripts/3d/aire.gd` y en tres shaders nuevos (cielo, tela y viñeta). Las reglas están en `_capturas_mundo/lote_7.md`.
+
+**Cómo probarlo:** salir al campo de día y mirar con V (primera persona). En F2 están "Sky", "Air", "Cloth in the wind" y "Final look" para comparar. La niebla de la mañana se ve de 5:00 a 10:00.
+
+**Rendimiento:** no se pudo medir bien porque otras sesiones usaban Godot a la vez; se mide en el cierre.
+
+**Dudas:** los rayos de sol se notan poco; el humo lejano es decorado (no sale de algo que se quema).
+
+---
+
 ## 19/12/2026 — Mundo vivo, lote 6: ambientación postapocalíptica
 
 **Qué cambió:** las carreteras ahora tienen postes de luz con cables (algunos torcidos o caídos), farolas y contenedores cerca del barrio, un cartel grande de pueblo, autos oxidados en la cuneta, cercas rotas, carteles torcidos, basura y manchas de aceite. Hay escenas que cuentan algo: un choque, una barricada y campamentos abandonados. La mitad de las cabañas en ruinas ahora son casas de material dañadas. Código nuevo en `scripts/3d/ambiente.gd`; reglas y cifras en `_capturas_mundo/lote_6.md`.

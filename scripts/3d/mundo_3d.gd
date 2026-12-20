@@ -165,6 +165,7 @@ const ALTURA_OJOS := 1.75  # a la altura de los ojos de Guido (así los demás n
 var sol: DirectionalLight3D
 var luna: DirectionalLight3D
 var nubes: Decal  # sombras de nubes que pasan por el suelo
+var aire: Node3D  # cielo, rayos de sol, polvo, humo lejano y acabado de color (lote 7, ver aire.gd)
 var luciernagas: CPUParticles3D
 const TAM_NUBES := 160.0
 var cosa_cercana: Node3D = null
@@ -1704,6 +1705,9 @@ func _crear_ambiente() -> void:
 	add_child(luna)
 	_crear_nubes()
 	_crear_luciernagas()
+	aire = load("res://scripts/3d/aire.gd").new()
+	aire.configurar(self)
+	add_child(aire)
 	aplicar_rendimiento()
 
 
@@ -3421,6 +3425,8 @@ func _actualizar_dia_y_noche() -> void:
 		entorno.volumetric_fog_density = 0.01
 		lluvia.emitting = false
 		luciernagas.emitting = false
+	if aire:
+		aire.aplicar(dia, luz_clima, bruma)
 	# RENDIMIENTO: la cámara no dibuja más allá de donde la niebla ya lo tapa casi todo (98 %):
 	# lo que hay más lejos se vería del color de la niebla igualmente, así que no se nota.
 	if Ajustes.con_ahorro("plano_lejano"):

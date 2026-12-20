@@ -160,7 +160,7 @@ Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobreviv
 - [x] MV-04 Piedras
 - [x] MV-05 Agua y orillas: orillas hechas; falta unir `experimento/agua` (espuma, profundidad, arroyos)
 - [x] MV-06 Ambientación postapocalíptica
-- [ ] MV-07 Luz, aire e imagen
+- [x] MV-07 Luz, aire e imagen
 - [ ] MV-08 Sonido estéreo y fauna
 - [ ] MV-09 Zombis, suspenso y cuerpo de Guido
 - [ ] MV-10 Director de tensión y cierre

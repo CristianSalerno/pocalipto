@@ -69,6 +69,14 @@ func _elementos() -> Array:
 			var mancha := BoxMesh.new()
 			mancha.size = Vector3(2.5, 0.01, 2.5)
 			lista.append(["mancha de aceite", mancha, _poner_mancha])
+		"lote7":
+			var caja := BoxMesh.new()
+			caja.size = Vector3(8.0, 3.0, 3.0)
+			lista.append(["bandera rota en poste", caja, _poner_bandera])
+			lista.append(["lona en barricada", caja, _poner_lona])
+			lista.append(["trapo en cerca", caja, _poner_trapo])
+			lista.append(["tendedero", caja, _poner_tendedero])
+			lista.append(["humo (de lejos)", caja, _poner_humo])
 		_:
 			if mg.has_method("elementos_vitrina"):
 				lista = mg.elementos_vitrina(lote)
@@ -233,3 +241,76 @@ func _poner_mancha(padre: Node3D, p: Vector3) -> void:
 	dc.size = Vector3(2.5, 1.2, 2.5)
 	padre.add_child(dc)
 	dc.global_position = p
+
+
+# ---- lote 7: telas al viento (con las mismas funciones que usa ambiente.gd) y una columna de humo
+
+func _telas(padre: Node3D, d: Dictionary) -> void:
+	var am = mundo.mundo_grande.ambiente
+	if not d["postes"].is_empty():
+		padre.add_child(load("res://scripts/3d/flora.gd").copias(am.malla_poste(), d["postes"], true, 260.0))
+	if not d["cables"].is_empty():
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = d["cables"]
+		var malla := ArrayMesh.new()
+		malla.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, arr)
+		var mi := MeshInstance3D.new()
+		mi.mesh = malla
+		padre.add_child(mi)
+	padre.add_child(am._crear_telas(d["telas"]))
+
+
+func _vacio() -> Dictionary:
+	return {"postes": [], "cables": PackedVector3Array(), "telas": []}
+
+
+func _poner_bandera(padre: Node3D, p: Vector3) -> void:
+	var am = mundo.mundo_grande.ambiente
+	var d := _vacio()
+	var t := Transform3D(Basis(Vector3.UP, PI * 0.9), p)
+	d["postes"].append(t.scaled_local(Vector3(1, 0.55, 1)))
+	am._tela(d, t * Transform3D(Basis().scaled(Vector3(1.0, 0.65, 1)), Vector3(0.1, 3.4, 0)), 0, 1.0)
+	_telas(padre, d)
+
+
+func _poner_lona(padre: Node3D, p: Vector3) -> void:
+	var am = mundo.mundo_grande.ambiente
+	var base := Transform3D(Basis(Vector3.UP, PI), p)
+	var bar := MeshInstance3D.new()
+	var m: Array = am.MODELOS["barricada"]
+	bar.mesh = load("res://scripts/3d/flora.gd").malla(m[0], m[1], 999.0, 0.0)
+	bar.transform = base
+	padre.add_child(bar)
+	var d := _vacio()
+	am._tela(d, base * Transform3D(Basis().scaled(Vector3(2.2, 1.3, 1)), Vector3(-1.3, 1.9, 0.66)), 1, 0.0)
+	_telas(padre, d)
+
+
+func _poner_trapo(padre: Node3D, p: Vector3) -> void:
+	var am = mundo.mundo_grande.ambiente
+	var t := Transform3D(Basis(Vector3.UP, PI), p)
+	var cerca := MeshInstance3D.new()
+	var m: Array = am.MODELOS["cerca"]
+	cerca.mesh = load("res://scripts/3d/flora.gd").malla(m[0], m[1], 999.0, 0.0)
+	cerca.transform = t
+	padre.add_child(cerca)
+	var d := _vacio()
+	am._tela(d, t * Transform3D(Basis(Vector3.UP, 0.1).scaled(Vector3(0.65, 0.6, 1)), Vector3(-0.5, 1.05, 0.09)), 2, 0.0)
+	_telas(padre, d)
+
+
+func _poner_tendedero(padre: Node3D, p: Vector3) -> void:
+	var am = mundo.mundo_grande.ambiente
+	var d := _vacio()
+	am._tendedero(d, Transform3D(Basis(Vector3.UP, PI / 2.0), p + Vector3(-2.5, 0, -3.6)), 5)
+	_telas(padre, d)
+
+
+func _poner_humo(padre: Node3D, p: Vector3) -> void:
+	var h: GPUParticles3D = mundo.aire.humos[0].duplicate()
+	h.visible = true
+	h.emitting = true
+	padre.add_child(h)
+	h.global_position = p
+	h.restart()
