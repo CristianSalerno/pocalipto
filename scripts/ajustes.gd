@@ -72,6 +72,9 @@ var luces_nuevas := OS.get_environment("POCALIPTO_LUCES_VIEJAS") == ""
 ## Guido nuevo de alta calidad (rondas de fidelidad, 19/12/2026). Se apaga en el menú F2 o con
 ## POCALIPTO_GUIDO_VIEJO=1 para comparar con el muñeco de caricatura de antes.
 var guido_hd := OS.get_environment("POCALIPTO_GUIDO_VIEJO") == ""
+## Caminos de tierra nuevos (borde que se funde con el pasto, rodadas, sin losas rectas;
+## scripts/3d/caminos_tierra.gd). Se apaga en el menú F2 o con POCALIPTO_CAMINOS_VIEJOS=1.
+var caminos_nuevos := OS.get_environment("POCALIPTO_CAMINOS_VIEJOS") == ""
 ## Partida nueva con la intro en bici y el tutorial (las pruebas automáticas la quitan)
 var intro := OS.get_environment("POCALIPTO_SIN_INTRO") == ""
 ## Duración de un día entero: 0 = corto (8 min), 1 = normal (12 min), 2 = largo (24 min)

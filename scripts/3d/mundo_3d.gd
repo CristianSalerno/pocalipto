@@ -11,6 +11,7 @@ var MAPA_ALEATORIO := true  # se elige en el menú: Opciones → Mapa
 const SEMILLA_FIJA := 0
 const MAPA_FIJO = preload("res://datos/mapa.gd").MAPA
 const Generador = preload("res://scripts/3d/generador_mapa.gd")
+const CaminosTierra = preload("res://scripts/3d/caminos_tierra.gd")
 const Partida = preload("res://scripts/partida.gd")
 const SuavizadoVisual = preload("res://scripts/3d/suavizado_visual.gd")
 const Mando = preload("res://scripts/mando.gd")
@@ -602,7 +603,9 @@ func _construir_mapa() -> void:
 				"#":
 					_crear_pared(x, y)
 				",", "P":
-					_plano(mat_tierra, centro + Vector3(0, 0.004, 0))
+					var losa := _plano(mat_tierra, centro + Vector3(0, 0.004, 0))  # (estilo viejo)
+					losa.add_to_group("camino_viejo")
+					losa.visible = not Ajustes.caminos_nuevos
 					if c == "P":
 						inicio = centro
 				"_":
@@ -663,6 +666,12 @@ func _construir_mapa() -> void:
 			# La hierba crece en el exterior (no en caminos, acera ni carretera)
 			if c in " TbrGNUFI":
 				sitios_hierba.append(Vector2i(x, y))
+
+	# Caminos de tierra (estilo nuevo): una capa que se funde con el pasto, por debajo de la
+	# acera y del suelo de las casas (que tapan su final)
+	var caminos := CaminosTierra.crear(self, CaminosTierra.tramos_de_mapa(MAPA), 0.001, CaminosTierra.VEREDA)
+	if caminos:
+		caminos.visible = Ajustes.caminos_nuevos
 
 	# Línea discontinua pintada en medio de la carretera (carreteras de 2 casillas de ancho)
 	var pintura := Atrezo.color(Color(0.85, 0.75, 0.35), 0.7)
@@ -3910,3 +3919,11 @@ func _caer_online() -> void:
 	jugador.modelo.rotation.x = 0.0
 	jugador.modelo.position.y = 0.0
 	mostrar_mensaje("You got back up. Be careful!", 3.0)
+
+
+## Cambia entre los caminos de tierra nuevos y las losas de antes (menú F2).
+func aplicar_estilo_caminos() -> void:
+	for n in get_tree().get_nodes_in_group("camino_viejo"):
+		n.visible = not Ajustes.caminos_nuevos
+	for n in get_tree().get_nodes_in_group("camino_nuevo"):
+		n.visible = Ajustes.caminos_nuevos

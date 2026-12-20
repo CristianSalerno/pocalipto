@@ -36,6 +36,7 @@ var arboles_talados := {}  # "x,z" -> true (para que no vuelvan a salir)
 var reservas: Array[Rect2] = []  # zonas sin árboles (la fábrica...)
 var bosques: Array[Rect2] = []  # zonas que siempre son bosque (el camino de la bici)
 var camino: PackedVector2Array = []  # sendero de tierra (x, z) por el bosque
+var _nodos_camino: Array[Node3D] = []  # lo que dibuja el sendero (viejo y nuevo)
 var _ruido_bioma := FastNoiseLite.new()
 var _ruido_humedad := FastNoiseLite.new()
 var _ruido_detalle := FastNoiseLite.new()
@@ -876,6 +877,18 @@ func _en_camino(x: float, z: float, ancho: float) -> bool:
 ## Sendero de tierra por el bosque (lo usa la intro de la bici). Alrededor, siempre bosque.
 func poner_camino(puntos: PackedVector2Array) -> void:
 	camino = puntos
+	for viejo in _nodos_camino:  # (por si se vuelve a poner, al cargar partida)
+		if is_instance_valid(viejo):
+			viejo.queue_free()
+	_nodos_camino.clear()
+	var Ajustes_ = get_node("/root/Ajustes")
+	# Estilo nuevo: una sola capa sin solapes, con rodadas y el borde fundido con el pasto
+	var Caminos = load("res://scripts/3d/caminos_tierra.gd")
+	var nuevo: MeshInstance3D = Caminos.crear(self, Caminos.tramos_de_linea(puntos), -0.01, Caminos.SENDERO)
+	if nuevo:
+		nuevo.visible = Ajustes_.caminos_nuevos
+		_nodos_camino.append(nuevo)
+	# Estilo viejo: un rectángulo por tramo (F2 → "Dirt paths" para comparar)
 	var Atrezo = load("res://scripts/3d/atrezo.gd")
 	var tierra: Material = Atrezo.mat("tierra", Color(0.85, 0.78, 0.66), 0.3, true)
 	var minimo := Vector2(INF, INF)
@@ -895,7 +908,10 @@ func poner_camino(puntos: PackedVector2Array) -> void:
 		tramo.position = Vector3((a.x + b.x) / 2.0, -0.01 + i * 0.0005, (a.y + b.y) / 2.0)
 		tramo.rotation.y = atan2(b.x - a.x, b.y - a.y)
 		tramo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		tramo.add_to_group("camino_viejo")
+		tramo.visible = not Ajustes_.caminos_nuevos
 		add_child(tramo)
+		_nodos_camino.append(tramo)
 	bosques.append(Rect2(minimo, maximo - minimo).grow(45.0))
 	_cache.clear()
 	for c in parcelas.keys():

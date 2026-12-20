@@ -4,6 +4,36 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 2026-12-20 — P3-76 Caminos de tierra que se funden con el pasto (rama `claude/caminos-tierra-5504b6`)
+
+Pablo mandó una captura del sendero de la bici: losas de tierra con los bordes rectos y, en las curvas, rectángulos que se pisaban en dientes de sierra. Pidió bordes que se mezclen con el pasto, cruces limpios y caminos que no sean 100 % rectos.
+
+**Cómo son de verdad (y cómo lo hacen los juegos)**
+- Un camino rural de tierra casi nunca tiene borde: el pasto se va comiendo la tierra a manchas, la tierra se derrama hacia fuera y hay una franja de pasto pisado. Si pasan vehículos, quedan **dos rodadas** más hundidas y oscuras con **pasto en el medio**. El ancho cambia y el trazado se tuerce un poco.
+- Los juegos no lo hacen con losas: pintan el camino encima del suelo con una **máscara** (o "mapa de distancias") y mezclan dos texturas con ruido. Eso es lo que hicimos.
+
+**Qué cambió**
+- `scripts/3d/caminos_tierra.gd` (nuevo): calcula la distancia de cada punto a la línea central del camino y la guarda en una textura pequeña. Con eso hace UNA capa por camino. Como es una distancia, las curvas y los cruces salen continuos solos.
+- `shaders/camino_tierra.gdshader` (nuevo): pinta la tierra encima del pasto con borde irregular (ruido grande y pequeño), manchas de pasto que se meten, grumos de tierra derramada, pasto pisado, ancho que cambia y trazado que serpentea. En el sendero de la bici, además, dos rodadas oscuras con pasto en el medio.
+- Sendero de la bici (`mundo_grande.gd`, `poner_camino`): la línea se redondea en las esquinas (curva que pasa por los mismos puntos). También se arregló que al cargar partida se volvía a dibujar el sendero encima del anterior.
+- Caminitos de casillas `,` del barrio (`mundo_3d.gd`): una sola capa para todos, que llega hasta la acera y la puerta (se mete por debajo de ellas).
+- **Física, bici, coches: no cambia nada.** Es solo dibujo, sin choques. Los árboles se siguen apartando del camino como antes.
+- **Rendimiento:** calcular el sendero tarda unos 27 ms una sola vez (al empezar la intro o al cargar), y el barrio 1 ms (`tools/caminos/medir_tiempo.gd`). Al dibujar es una capa por camino (antes eran 6 losas en el sendero y una por casilla en el barrio).
+- Interruptor **F2 → "Dirt paths: new style"**: cambia al momento entre el estilo nuevo y las losas de antes. También `POCALIPTO_CAMINOS_VIEJOS=1` al abrir el juego.
+
+**Cómo probarlo**
+- Partida nueva con intro: vas en bici por el sendero; mira las curvas (W pedalear, A/D girar).
+- En el barrio: el caminito de la puerta de casa a la acera, justo donde empiezas.
+- **F2** → "Dirt paths" para comparar con el estilo viejo.
+- Capturas viejo/nuevo (sin tomar foco ni ratón): `tools/caminos/capturar_todas.sh _capturas_caminos` (recto, borde de cerca, curva y caminito del barrio; `HORAS="dia noche"` para sacar también de noche).
+
+**Dudas para Conie**
+- ¿Las rodadas con pasto en el medio también para los caminitos de casa? Hoy solo las tiene el sendero (un caminito de puerta lo pisa gente, no coches).
+- Si se quiere más o menos "serpenteo" o ancho, son los números `SENDERO` y `VEREDA` al principio de `caminos_tierra.gd`.
+- Pendiente: los caminos de los pueblos y granjas del campo (si se les pone tierra) podrían usar lo mismo con `CaminosTierra.crear`.
+
+---
+
 ## 2026-12-19 — P3-75 Guido nuevo de alta calidad (rama `experimento/guido-hd`)
 
 Pablo pidió subir mucho la calidad de Guido: "bien gordo, nerd, perdedor, incómodo de ver", fiel a la hoja de personaje, con manos muy cuidadas (también se ven en primera persona) y respetando la ventana de "Crear personaje".

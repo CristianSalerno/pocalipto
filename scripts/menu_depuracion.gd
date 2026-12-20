@@ -85,6 +85,7 @@ func _rehacer() -> void:
 		["Immortal (no damage, hunger, thirst or tiredness): " + ("YES" if inmortal else "no"), _alternar_inmortal],
 		["New camera (spring, look ahead, shake): " + _si(mundo.camara_arriba.nueva), func(): _alternar_camara("nueva", "New camera")],
 		["Guido: new 3D model (high quality): " + _si(Ajustes.guido_hd), _alternar_guido_hd],
+		["Dirt paths: new style (blend into the grass, ruts): " + _si(Ajustes.caminos_nuevos), _alternar_caminos],
 	]
 	if mundo.camara_arriba.nueva:
 		opciones += [
@@ -256,6 +257,13 @@ func _alternar_guido_hd() -> void:
 	mundo.jugador.rehacer_muneco()
 	load("res://scripts/3d/corte_camara.gd").poner_silueta(mundo.jugador.modelo, mundo.mat_silueta)
 	_aviso("Guido: " + ("NEW 3D model" if Ajustes.guido_hd else "OLD (as before)"))
+
+
+## Caminos de tierra nuevos (scripts/3d/caminos_tierra.gd) o las losas rectas de antes.
+func _alternar_caminos() -> void:
+	Ajustes.caminos_nuevos = not Ajustes.caminos_nuevos
+	mundo.aplicar_estilo_caminos()
+	_aviso("Dirt paths: " + ("NEW style" if Ajustes.caminos_nuevos else "OLD (as before)"))
 
 
 ## Enciende o apaga una mejora de las luces de terror (ver scripts/3d/luces_terror.gd).

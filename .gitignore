@@ -12,3 +12,5 @@ _promo/
 /_capturas_agua/
 # Fotos de la vitrina del Guido nuevo (se regeneran con tools/guido_hd/vitrina.gd)
 /_capturas_guido_hd/
+# Capturas sueltas de los caminos (se regeneran con tools/caminos/capturar_todas.sh; se guardan solo las comparaciones .jpg)
+/_capturas_caminos/*.png
