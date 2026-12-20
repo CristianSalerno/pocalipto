@@ -4,6 +4,26 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 2026-12-20 — P3-76 Complexión del Guido nuevo: flaco y fuerte con forma propia
+
+Pablo: en "Crear personaje" la complexión solo afinaba o engordaba el muñeco; "slim no puede tener una mega panza". Pasó una imagen de un Guido intermedio (menos panza y cara más marcada) como guía para "delgado".
+
+**Qué cambió**
+- El modelo `guido_hd.glb` trae dos **formas** nuevas: **Delgado** (panza mucho menor de frente y de costado, menos cola, cachetes y papada más finos, brazos y piernas más delgados) y **Fuerte** (brazos y pecho grandes, cuello más ancho, menos panza). "Normal" es el Guido de la hoja. Todas las piezas (piel, remera, short, estampa, tiras de la mochila, cara, pelo) se deforman igual, así la ropa sigue al cuerpo; la mochila no cambia.
+- `scripts/3d/guido_hd.gd`: la complexión elegida prende la forma; ya no se estira el muñeco a lo ancho con el modelo nuevo (el viejo sigue como antes).
+- Script nuevo en Blender: `_referencias/blender/guido_hd/formas.py` (lo llama `exportar_juego.py`). También se le agregó una UV vacía a las piezas sin textura (Godot la pide para las formas).
+- Pruebas: `tools/guido_hd/prueba_complexion.gd` (sin ventana) y la vitrina con `-- complexion` (los tres lado a lado).
+
+**Cómo probarlo**
+- Menú → Crear personaje → Build: Slim / Average / Strong, y empezar partida.
+- Vitrina: `tools/capturas_luz/godot_quieto.sh --path . -s res://tools/guido_hd/vitrina.gd -- complexion abierta`
+
+**Dudas para Conie**
+- ¿Hace falta una cuarta complexión (por ejemplo "muy flaco" o "gordo extremo")? Hoy son tres, como en el menú.
+- "Fuerte" quedó como más brazo y pecho con algo de panza; si se quiere un musculoso marcado hay que esculpirlo aparte.
+
+---
+
 ## 2026-12-19 — P3-75 Guido nuevo de alta calidad (rama `experimento/guido-hd`)
 
 Pablo pidió subir mucho la calidad de Guido: "bien gordo, nerd, perdedor, incómodo de ver", fiel a la hoja de personaje, con manos muy cuidadas (también se ven en primera persona) y respetando la ventana de "Crear personaje".

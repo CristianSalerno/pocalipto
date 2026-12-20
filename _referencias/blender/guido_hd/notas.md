@@ -51,3 +51,8 @@ Pendiente que veo: pelo (mechones gruesos, sin rulos), remera sin pliegues (pare
 - Suciedad por vértice (pasa a Godot): remera con manchas suaves y axilas, short moteado con barro abajo, zapatillas con barro, mochila gastada.
 Notas: silueta 7 · cara 6 · pelo 6,5 · remera 7 · short 7 · mochila 7 · zapatillas 6,5 · manos 7.
 Pendiente: cara todavía rígida (mejillas/papada), cabeza un poco chica, zapatillas algo bajas, sin vello.
+
+## Complexiones (2026-12-20)
+- Pablo: "en la creación de personajes deja elegir más musculoso, flaco, etc. No alcanza con afinar o engrosar; slim no puede tener una mega panza. Necesitemos más modelos con diferente complexión." Pasó referencia intermedia (referencias/intermedio.webp): menos panza y cara más definida. "Solo para cuando el personaje se elige al arrancar más delgado."
+- Hecho: formas (shape keys) "Delgado" y "Fuerte" en el mismo modelo (formas.py, llamado desde exportar_juego.py). Un campo de deformación del espacio igual para todas las piezas: panza hacia adelante y costados, cola, cachetes y papada, brazos y piernas alrededor de su eje. Qué campo toca a cada vértice sale de los pesos de huesos suavizados con vecinos (así ropa y cuerpo no se separan). La mochila no cambia.
+- Delgado: panza ~40% menos hacia adelante, costados -17%, brazos -20%, muslos -17%, cara/papada -15%. Fuerte: brazos +19%, pecho +8%, panza -14%, cuello más ancho.

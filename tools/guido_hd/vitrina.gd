@@ -3,6 +3,7 @@ extends SceneTree
 ## Pone el Guido nuevo y el de caricatura lado a lado, unas variantes de "Crear personaje" y una
 ## pose caminando, y guarda fotos en _capturas_guido_hd/.
 ##   tools/capturas_luz/godot_quieto.sh --path . -s res://tools/guido_hd/vitrina.gd
+## Con "-- complexion": normal, delgado y fuerte lado a lado (fotos c_*). Se puede sumar "abierta".
 
 var carpeta := ""
 var camara: Camera3D
@@ -56,12 +57,15 @@ func _armar() -> void:
 		{"piel": "#7d5236", "pelo": "#1a1414", "barba": "", "complexion": "delgado", "altura": 1.06, "camiseta": "#8c2f2a"},
 		{"piel": "#f3d0b4", "pelo": "#c98e4f", "complexion": "fuerte", "altura": 0.94, "zapato": "#e8e4dc"},
 	]
+	var compl := "complexion" in OS.get_cmdline_user_args()
+	if compl:
+		variantes = [{"complexion": "delgado"}, {}, {"complexion": "fuerte"}]
 	for i in variantes.size():
 		var v: Dictionary = variantes[i].duplicate()
 		ajustes.guido_hd = not v.get("viejo", false)
 		v.erase("viejo")
 		var raiz := Node3D.new()
-		raiz.position = Vector3((i - 2) * 1.1, 0, 0)
+		raiz.position = Vector3((i - (1 if compl else 2)) * (1.0 if compl else 1.1), 0, 0)
 		mundo3d.add_child(raiz)
 		var rig: Dictionary = G.new().construir(raiz, 1, P.aspecto(v))
 		muñecos.append([raiz, rig])
@@ -73,6 +77,19 @@ func _armar() -> void:
 	if "caminando" in OS.get_cmdline_user_args():
 		_posar()
 		_girar()
+		return
+	if compl:
+		await _foto("c_1_frente", Vector3(0, 1.1, -6.5), Vector3(0, 0.95, 0), 30)
+		await _foto("c_2_tres_cuartos", Vector3(3.2, 1.3, -5.0), Vector3(0, 0.95, 0), 30)
+		for i in 3:
+			var x: float = muñecos[i][0].position.x
+			await _foto("c_3_costado_%d" % i, Vector3(x + 3.0, 1.1, 0), Vector3(x, 0.95, 0), 36)
+		await _foto("c_4_caras", Vector3(0, 1.7, -2.6), Vector3(0, 1.62, 0), 30)
+		_posar()
+		await _frames(4)
+		await _foto("c_5_caminando", Vector3(2.2, 1.4, -5.5), Vector3(0, 0.95, 0), 32)
+		print("VITRINA LISTA")
+		quit()
 		return
 	# De frente, todos
 	await _foto("1_todos_frente", Vector3(0, 1.1, -8.5), Vector3(0, 0.95, 0), 34)
