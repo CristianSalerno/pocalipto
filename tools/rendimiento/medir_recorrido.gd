@@ -52,6 +52,8 @@ var _llamadas: Array[float] = []
 var _objetos: Array[float] = []
 var _primitivas: Array[float] = []
 var _gpu: Array[float] = []
+var _proceso: Array[float] = []  # ms de scripts (_process) por fotograma
+var _fisica: Array[float] = []  # ms de física (_physics_process) por paso
 
 
 func _initialize() -> void:
@@ -86,6 +88,12 @@ func _initialize() -> void:
 	ajustes.pantalla_completa = false
 	ajustes.calidad_alta = true
 	ajustes.hora_inicio = 23 if hora == "noche" else 13
+	# APAGAR=reparto,barrio... apaga esas mejoras de rendimiento (Ajustes.ahorro) para comparar
+	for clave in OS.get_environment("APAGAR").split(",", false):
+		if ajustes.ahorro.has(clave):
+			ajustes.ahorro[clave] = false
+		else:
+			push_error("APAGAR: no existe la mejora " + clave)
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	change_scene_to_file("res://escenas/mundo_3d.tscn")
 
@@ -94,6 +102,8 @@ func _process(delta: float) -> bool:
 	mundo = current_scene
 	if mundo == null or mundo.get("jugador") == null:
 		return false
+	if mundo.has_method("precalentando") and mundo.precalentando():
+		return false  # aún con la pantalla de carga (preparando sombreadores)
 	if not preparado:
 		_preparar()
 		preparado = true
@@ -116,6 +126,8 @@ func _process(delta: float) -> bool:
 		_objetos.append(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
 		_primitivas.append(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 		_gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()))
+		_proceso.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+		_fisica.append(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0)
 		var estado := _estado()
 		if ms > TIRON_MS:
 			tirones.append({
@@ -280,6 +292,7 @@ func _guardar() -> void:
 	var datos := {
 		"ruta": ruta,
 		"pantalla": OS.get_environment("PANTALLA"),
+		"apagadas": OS.get_environment("APAGAR"),
 		"hora": hora,
 		"clima": clima,
 		"velocidad": velocidad,
@@ -292,6 +305,8 @@ func _guardar() -> void:
 		"congelados_50ms": congelados,
 		"ms_en_tirones": snappedf(ms_perdidos, 1.0),
 		"ms_gpu": snappedf(_media(_gpu), 0.01),
+		"ms_proceso": snappedf(_media(_proceso), 0.01),
+		"ms_fisica": snappedf(_media(_fisica), 0.01),
 		"llamadas_dibujo": int(_media(_llamadas)),
 		"objetos": int(_media(_objetos)),
 		"primitivas": int(_media(_primitivas)),

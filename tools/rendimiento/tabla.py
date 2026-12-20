@@ -24,13 +24,14 @@ def leer(carpeta):
             "fps": med("fps"), "p1": med("fps_1_peor"), "peor": med("ms_peor_fotograma"),
             "tir": med("tirones_25ms"), "cong": med("congelados_50ms"), "llam": med("llamadas_dibujo"),
             "gpu": med("ms_gpu"), "n": len(ds),
+            "scripts": st.median(d.get("ms_proceso", 0) + d.get("ms_fisica", 0) for d in ds),
         }
     return tabla
 
 
 ahora = leer(sys.argv[1])
 antes = leer(sys.argv[2]) if len(sys.argv) > 2 else {}
-print("| Caso | fps medio | peor 1 % | más lento (ms) | tirones >25 ms | congel. >50 ms | órdenes de dibujo | GPU ms | meta |")
+print("| Caso | fps medio | peor 1 % | más lento (ms) | tirones >25 ms | congel. >50 ms | órdenes de dibujo | scripts ms | meta |")
 print("|---|---|---|---|---|---|---|---|---|")
 for caso in sorted(ahora, key=lambda c: (c.startswith("FRIO"), c)):
     a = ahora[caso]
@@ -39,4 +40,4 @@ for caso in sorted(ahora, key=lambda c: (c.startswith("FRIO"), c)):
         t = fmt.format(a[k])
         return f"{fmt.format(b[k])} → {t}" if b else t
     meta = "✅" if a["p1"] >= 80 and a["tir"] == 0 else ("🟡" if a["p1"] >= 80 or a["tir"] <= 1 else "❌")
-    print(f"| {caso.replace('_despejado', '')} | {col('fps')} | {col('p1')} | {col('peor')} | {col('tir')} | {col('cong')} | {col('llam')} | {col('gpu', '{:.1f}')} | {meta} |")
+    print(f"| {caso.replace('_despejado', '')} | {col('fps')} | {col('p1')} | {col('peor')} | {col('tir')} | {col('cong')} | {col('llam')} | {col('scripts', '{:.1f}')} | {meta} |")
