@@ -1744,6 +1744,13 @@ func aplicar_rendimiento() -> void:
 		vp.msaa_3d = Viewport.MSAA_2X if Ajustes.con_ahorro("msaa_2x") else Viewport.MSAA_4X
 		entorno.ssil_enabled = not Ajustes.con_ahorro("sin_ssil")
 	vp.use_occlusion_culling = Ajustes.con_ahorro("oclusion")
+	# R-06: tope de sombras de luces (farolas, lámparas, faros...). Godot reparte las sombras en un
+	# "álbum" con huecos; dando las más grandes primero. De fábrica había 4+4 huecos grandes y 16+64
+	# pequeños (88 sombras a la vez). Con el tope, solo los 8 grandes: las 8 luces que más se ven
+	# siguen con la misma sombra que antes; las lejanas y pequeñas, luz sin sombra (casi no se notaba).
+	var tope: bool = Ajustes.con_ahorro("tope_sombras")
+	vp.positional_shadow_atlas_quad_2 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_DISABLED if tope else Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_16
+	vp.positional_shadow_atlas_quad_3 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_DISABLED if tope else Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_64
 	luna.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if Ajustes.con_ahorro("luna_2") else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	for luz in get_tree().get_nodes_in_group("luces_cercanas"):
 		luz.distance_fade_enabled = Ajustes.con_ahorro("luces_lejos")
