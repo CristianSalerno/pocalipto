@@ -169,6 +169,8 @@ var nubes: Decal  # sombras de nubes que pasan por el suelo
 var luciernagas: CPUParticles3D
 const TAM_NUBES := 160.0
 var cosa_cercana: Node3D = null
+var _espera_cercana := 0.0  # R-07: cuándo volver a buscar lo más cercano para usar con E
+var _arbol_campo := Vector3.INF
 ## OLEADAS NOCTURNAS: cada noche llega una horda hacia el refugio (donde empezaste).
 const HORDA_BASE := 4  # infectados la primera noche
 const HORDA_POR_NOCHE := 3  # cuántos más cada noche siguiente
@@ -2220,20 +2222,29 @@ func _process(delta: float) -> void:
 		_seguir_tarea(delta)
 		hud.poner_aviso("", delta)
 		return
-	# Lo más cercano que se pueda usar con E
-	cosa_cercana = null
-	var mejor := DISTANCIA_USO
-	for cosa in get_tree().get_nodes_in_group("interactuables"):
-		if cosa.is_queued_for_deletion() or absf(cosa.global_position.y - jugador.global_position.y) > 3.0:
-			continue
-		var d := Vector2(cosa.global_position.x - jugador.global_position.x, cosa.global_position.z - jugador.global_position.z).length()
-		if d < mejor:
-			mejor = d
-			cosa_cercana = cosa
+	# Lo más cercano que se pueda usar con E. R-07: se busca 10 veces por segundo (y siempre al
+	# pulsar E), no en cada fotograma: hay cientos de cosas que se pueden usar.
+	_espera_cercana -= delta
+	var buscar := _espera_cercana <= 0.0 or Input.is_action_just_pressed("interactuar") or not Ajustes.con_ahorro("menos_trabajo")
+	if buscar:
+		_espera_cercana = 0.1
+		cosa_cercana = null
+		var mejor := DISTANCIA_USO
+		for cosa in get_tree().get_nodes_in_group("interactuables"):
+			if cosa.is_queued_for_deletion() or absf(cosa.global_position.y - jugador.global_position.y) > 3.0:
+				continue
+			var d := Vector2(cosa.global_position.x - jugador.global_position.x, cosa.global_position.z - jugador.global_position.z).length()
+			if d < mejor:
+				mejor = d
+				cosa_cercana = cosa
+		_arbol_campo = Vector3.INF
+		if cosa_cercana == null and mundo_grande:
+			_arbol_campo = mundo_grande.arbol_cerca(jugador.global_position, 1.5)
+	elif cosa_cercana and (not is_instance_valid(cosa_cercana) or cosa_cercana.is_queued_for_deletion() or not cosa_cercana.is_in_group("interactuables")):
+		cosa_cercana = null
+		_espera_cercana = 0.0
 	var aviso := ""
-	var arbol_campo := Vector3.INF
-	if cosa_cercana == null and mundo_grande:
-		arbol_campo = mundo_grande.arbol_cerca(jugador.global_position, 1.5)
+	var arbol_campo := _arbol_campo
 	if cosa_cercana:
 		aviso = "E: " + cosa_cercana.texto_accion()
 	elif arbol_campo != Vector3.INF:

@@ -59,6 +59,7 @@ var obstaculo: Node3D = null  # lo que está rompiendo
 var remoto := false  # (invitado) muñeco de un infectado del anfitrión
 var red_id := 0
 var semilla_aspecto := 0  # para que se vea igual en todos los ordenadores
+var _dormido := 0.0  # R-07: tiempo acumulado sin pensar (cuando está lejos)
 var muriendo := false
 var _destino_red := Vector3.INF
 var _mirando_red := 0.0
@@ -118,6 +119,15 @@ func _physics_process(delta: float) -> void:
 			_elegir_objetivo()
 		if jugador == null:
 			return
+	# R-07: los que pasean lejos de ti (a más de 45 m) piensan 5 veces por segundo, no 60.
+	# (Los de la horda, los que te persiguen o investigan siguen pensando en cada fotograma.)
+	if estado == "deambular" and Ajustes.con_ahorro("menos_trabajo") and not Red.activa():
+		if global_position.distance_squared_to(jugador.global_position) > 45.0 * 45.0:
+			_dormido += delta
+			if _dormido < 0.2:
+				return
+			delta = _dormido
+		_dormido = 0.0
 	espera_golpe = max(0.0, espera_golpe - delta)
 	espera_ruta -= delta
 	var ve := _ve_al_jugador()
