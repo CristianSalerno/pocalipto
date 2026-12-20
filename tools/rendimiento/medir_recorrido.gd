@@ -6,9 +6,18 @@ extends SceneTree
 ## Uso (con ventana, porque hace falta dibujar de verdad):
 ##   tools/rendimiento/godot_quieto.sh --disable-vsync --path . -s res://tools/rendimiento/medir_recorrido.gd -- RUTA HORA salida.json
 ##
-## RUTA: este / oeste / norte / sur (sale del centro del barrio hacia ese lado) o barrio (vuelta por las calles)
+## RUTA (el caso que se mide):
+##   este / oeste / norte / sur: sale del centro del barrio hacia ese lado, recto
+##   barrio: vuelta en círculo por las calles · quieto: sin moverse
+##   horda: quieto en el barrio y sale la horda más grande que permite el juego
+##   coche / coche_fp: sube al coche más cercano (faros de noche) y va hacia el este (fp = primera persona)
+##   fp: a pie en primera persona hacia el este (sin atrapar el ratón)
+##   zoom: vuelta por el barrio con la cámara de arriba alejada al máximo
+##   pueblo / gasolinera / granja: vuelta alrededor de ese lugar · bosque: recto por el bosque más cercano
 ## HORA: dia (13:00) o noche (23:00)
-## Variables de entorno: VELOCIDAD (m/s, 22 de fábrica = coche rápido), SEGUNDOS (40), CLIMA (despejado)
+## Variables de entorno: VELOCIDAD (m/s, 22 de fábrica = coche rápido), SEGUNDOS (40), CLIMA (despejado),
+##   PANTALLA=completa (ventana sin bordes que llena la pantalla, sin robar el foco: cuesta lo mismo
+##   que la pantalla completa de macOS sin cambiar de escritorio)
 ##
 ## Lo que apunta:
 ##   fps medio, peor 1 % y peor 0,1 %, el fotograma más lento, y los TIRONES: fotogramas de más de
@@ -43,6 +52,8 @@ var _llamadas: Array[float] = []
 var _objetos: Array[float] = []
 var _primitivas: Array[float] = []
 var _gpu: Array[float] = []
+var _proceso: Array[float] = []  # ms de scripts (_process) por fotograma
+var _fisica: Array[float] = []  # ms de física (_physics_process) por paso
 
 
 func _initialize() -> void:
@@ -63,15 +74,26 @@ func _initialize() -> void:
 	Engine.max_fps = 0
 	root.set_flag(Window.FLAG_NO_FOCUS, true)
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-	DisplayServer.window_set_size(Vector2i(ANCHO, ALTO))
 	var pantalla := DisplayServer.window_get_current_screen()
-	DisplayServer.window_set_position(DisplayServer.screen_get_usable_rect(pantalla).position)
+	if OS.get_environment("PANTALLA") == "completa":
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
+		DisplayServer.window_set_size(DisplayServer.screen_get_size(pantalla))
+		DisplayServer.window_set_position(DisplayServer.screen_get_position(pantalla))
+	else:
+		DisplayServer.window_set_size(Vector2i(ANCHO, ALTO))
+		DisplayServer.window_set_position(DisplayServer.screen_get_usable_rect(pantalla).position)
 	var ajustes = root.get_node("Ajustes")
 	ajustes.mapa_aleatorio = false
 	ajustes.intro = false
 	ajustes.pantalla_completa = false
 	ajustes.calidad_alta = true
 	ajustes.hora_inicio = 23 if hora == "noche" else 13
+	# APAGAR=reparto,barrio... apaga esas mejoras de rendimiento (Ajustes.ahorro) para comparar
+	for clave in OS.get_environment("APAGAR").split(",", false):
+		if ajustes.ahorro.has(clave):
+			ajustes.ahorro[clave] = false
+		else:
+			push_error("APAGAR: no existe la mejora " + clave)
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	change_scene_to_file("res://escenas/mundo_3d.tscn")
 
@@ -80,6 +102,8 @@ func _process(delta: float) -> bool:
 	mundo = current_scene
 	if mundo == null or mundo.get("jugador") == null:
 		return false
+	if mundo.has_method("precalentando") and mundo.precalentando():
+		return false  # aún con la pantalla de carga (preparando sombreadores)
 	if not preparado:
 		_preparar()
 		preparado = true
@@ -88,6 +112,11 @@ func _process(delta: float) -> bool:
 	var ahora := Time.get_ticks_usec()
 	var t := Time.get_ticks_msec() / 1000.0 - t_inicio
 	var j = mundo.jugador
+	# Una foto justo antes de empezar a moverse (para comparar antes/después y ver que se ve igual)
+	if t > CALENTAR - 1.5 and not _foto_hecha:  # (guardar la foto tarda ~300 ms: bien antes de medir)
+		_foto_hecha = true
+		if OS.get_environment("FOTOS") != "":
+			root.get_texture().get_image().save_png(salida.get_basename() + ".png")
 	if t > CALENTAR:
 		_mover(j, delta, t - CALENTAR)
 	if t > CALENTAR and ultimo_us > 0 and not _terminando:
@@ -97,6 +126,8 @@ func _process(delta: float) -> bool:
 		_objetos.append(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
 		_primitivas.append(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 		_gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()))
+		_proceso.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+		_fisica.append(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0)
 		var estado := _estado()
 		if ms > TIRON_MS:
 			tirones.append({
@@ -152,14 +183,100 @@ func _preparar() -> void:
 		"norte": _direccion = Vector3.FORWARD
 		"sur": _direccion = Vector3.BACK
 		_: _direccion = Vector3.RIGHT
+	var j: Node3D = m.jugador
+	match ruta:
+		"pueblo", "gasolinera", "granja":
+			for l in m.get_tree().get_nodes_in_group("lugares"):
+				if l.nombre() == ruta:
+					_poner(j, l.global_position + l.global_basis.z * 30.0)
+		"bosque":
+			_poner(j, _buscar_bioma("bosque"))
+		"zoom":
+			m.zoom = m.ZOOM_MAX
+	_quitar_efectos(OS.get_environment("QUITAR").split(",", false))
+	if ruta in ["fp", "coche_fp"]:
+		# Primera persona SIN atrapar el ratón (raton_fp.gd lo atraparía): se apaga antes de cambiar
+		m.raton_fp.process_mode = Node.PROCESS_MODE_DISABLED
+		m.cambiar_vista()
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if ruta.begins_with("coche"):
+		var mejor: Node3D = null
+		for c in m.get_tree().get_nodes_in_group("vehiculos"):
+			if mejor == null or c.global_position.distance_to(j.global_position) < mejor.global_position.distance_to(j.global_position):
+				mejor = c
+		if mejor:
+			mejor.averia = ""
+			mejor.collision_mask = 0
+			mejor.collision_layer = 0
+			mejor.global_position = Vector3(j.global_position.x, 0, j.global_position.z)
+			mejor.rotation.y = -PI / 2.0  # el morro mirando al este
+			m.subir_al_coche(mejor)
+			_coche = mejor
+
+
+var _coche: Node3D = null
+var _foto_hecha := false
+var _horda_lanzada := false
+
+
+## QUITAR=ssao,vol... apaga efectos para ver cuánto cuestan (como en medir.gd). "mitad" dibuja el
+## 3D a la mitad de resolución: si así no sube, lo que frena es el procesador, no la tarjeta gráfica.
+func _quitar_efectos(quitar: PackedStringArray) -> void:
+	var m = mundo
+	if "ssao" in quitar: m.entorno.ssao_enabled = false
+	if "ssil" in quitar: m.entorno.ssil_enabled = false
+	if "vol" in quitar: m.entorno.volumetric_fog_enabled = false
+	if "glow" in quitar: m.entorno.glow_enabled = false
+	if "dof" in quitar: m.atributos_camara.dof_blur_far_enabled = false
+	if "msaa" in quitar: root.msaa_3d = Viewport.MSAA_DISABLED
+	if "mitad" in quitar: root.scaling_3d_scale *= 0.5
+	if "vol48" in quitar: RenderingServer.environment_set_volumetric_fog_volume_size(48, 48)
+	if "vol32" in quitar: RenderingServer.environment_set_volumetric_fog_volume_size(32, 48)
+	if "ssao_bajo" in quitar: RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_LOW, true, 0.5, 2, 50, 300)
+	if "sombra_dura" in quitar: RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD)
+	if "sol" in quitar:
+		m.sol.shadow_enabled = false
+		m.luna.shadow_enabled = false
+	if "sombras" in quitar:
+		for luz in root.find_children("*", "Light3D", true, false):
+			if not luz is DirectionalLight3D:
+				luz.shadow_enabled = false
+
+
+func _poner(j: Node3D, p: Vector3) -> void:
+	p.y = 0.0
+	j.global_position = p
+
+
+func _buscar_bioma(tipo: String) -> Vector3:
+	var mg = mundo.mundo_grande
+	var j: Vector3 = mundo.jugador.global_position
+	for r in range(40, 4000, 25):
+		for a in 24:
+			var p := j + Vector3(cos(a * TAU / 24.0), 0, sin(a * TAU / 24.0)) * r
+			if mg.bioma(p.x, p.z) == tipo and mg.bioma(p.x + 40, p.z) == tipo:
+				return p
+	return j
 
 
 func _mover(j: Node3D, delta: float, t: float) -> void:
 	# El jugador no choca mientras se mide: va recto, como un coche por la carretera
-	if j is CollisionObject3D and j.collision_mask != 0:
+	if j is CollisionObject3D and j.collision_mask != 0 and _coche == null:
 		j.collision_mask = 0
 		j.collision_layer = 0
-	if ruta == "barrio":
+	if ruta == "horda" and not _horda_lanzada:
+		_horda_lanzada = true
+		mundo.noches_con_horda = 99  # la más grande que permite el juego
+		mundo.tope_enemigos = 999  # aunque ya haya muchos infectados en el campo
+		mundo._lanzar_horda()
+	if ruta in ["quieto", "horda"]:
+		return
+	if _coche:
+		_coche.global_position += _direccion * velocidad * minf(delta, 0.05)
+		_coche.global_position.y = 0.0
+		_coche.set("velocidad", 0.0)
+		return
+	if ruta in ["barrio", "zoom", "pueblo", "gasolinera", "granja"]:
 		# Una vuelta en círculo de 30 m de radio alrededor de donde empieza
 		var centro: Vector3 = j.get_meta("centro_medida", j.global_position)
 		j.set_meta("centro_medida", centro)
@@ -199,6 +316,9 @@ func _guardar() -> void:
 	peores.sort_custom(func(a, b): return a["ms"] > b["ms"])
 	var datos := {
 		"ruta": ruta,
+		"pantalla": OS.get_environment("PANTALLA"),
+		"apagadas": OS.get_environment("APAGAR"),
+		"quitado": OS.get_environment("QUITAR"),
 		"hora": hora,
 		"clima": clima,
 		"velocidad": velocidad,
@@ -211,11 +331,14 @@ func _guardar() -> void:
 		"congelados_50ms": congelados,
 		"ms_en_tirones": snappedf(ms_perdidos, 1.0),
 		"ms_gpu": snappedf(_media(_gpu), 0.01),
+		"ms_proceso": snappedf(_media(_proceso), 0.01),
+		"ms_fisica": snappedf(_media(_fisica), 0.01),
 		"llamadas_dibujo": int(_media(_llamadas)),
 		"objetos": int(_media(_objetos)),
 		"primitivas": int(_media(_primitivas)),
 		"fotogramas": n,
 		"peores_15": peores.slice(0, 15),
+		"fotogramas_ms": tiempos.map(func(x): return snappedf(x, 0.1)),
 	}
 	DirAccess.make_dir_recursive_absolute(salida.get_base_dir())
 	var f := FileAccess.open(salida, FileAccess.WRITE)

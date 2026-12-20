@@ -133,6 +133,7 @@ Cada una: se implementa → se mide antes y después → capturas para ver que s
 
 - Trabajar **solo** en `/Users/malborosinr/Projects/Games/pocalipto-rendimiento` (rama `experimento/rendimiento-80`). No tocar la carpeta principal ni las otras ramas. Commits locales por historia; **sin push y sin mezclar a `main`**: eso lo decide Pablo al probar.
 - Sin pausas ni preguntas: las dudas van a `DIARIO.md`. Todo el código y los comentarios en español.
+- **Nunca robar el foco ni el ratón** (pedido de Pablo, 19/12): ventanas con `FLAG_NO_FOCUS`, y jamás atrapar el cursor. La primera persona lo atrapa (`scripts/raton_fp.gd`): para medirla, colocar la cámara a mano sin llamar a `mundo.cambiar_vista()` ni usar `MOUSE_MODE_CAPTURED`. La pantalla completa real se mide solo en la pantalla del portátil y sin foco; lo que se pueda, con `--headless`.
 - Pruebas con ventana siempre con `tools/rendimiento/godot_quieto.sh` (no roba el foco) y cerrando lo que se abre. Antes de medir, `pgrep -x godot` debe dar 0.
 - No romper nada: después de cada historia, el juego arranca sin errores, y se prueba construir, romper, guardar y cargar, subir al coche y la bici, la horda y el online básico.
 - Cada mejora con su interruptor en F2 → Rendimiento.

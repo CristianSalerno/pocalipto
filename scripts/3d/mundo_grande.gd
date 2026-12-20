@@ -251,28 +251,67 @@ func _process(_delta: float) -> void:
 		for c in lista:
 			if not parcelas.has(c) and _dentro_del_mundo(c):
 				_pendientes.append(c)
+		var repartir: bool = Reparto.activo()
 		# Borrar las lejanas
 		for c in parcelas.keys():
 			if absi(c.x - aqui.x) > RADIO + 1 or absi(c.y - aqui.y) > RADIO + 1:
-				parcelas[c].queue_free()
+				if repartir:
+					Reparto.borrar(parcelas[c])
+				else:
+					parcelas[c].queue_free()
 				parcelas.erase(c)
 				_quitar_gente(c)
 		for c in con_fisica.keys():
 			if absi(c.x - aqui.x) > RADIO_FISICA or absi(c.y - aqui.y) > RADIO_FISICA:
-				con_fisica[c].queue_free()
+				if repartir:
+					Reparto.borrar(con_fisica[c])
+				else:
+					con_fisica[c].queue_free()
 				con_fisica.erase(c)
 		for dz in range(-RADIO_FISICA, RADIO_FISICA + 1):
 			for dx in range(-RADIO_FISICA, RADIO_FISICA + 1):
 				var c := aqui + Vector2i(dx, dz)
 				if not con_fisica.has(c) and _dentro_del_mundo(c):
-					con_fisica[c] = _crear_fisica(c)
-	# Una o dos parcelas por fotograma, para que no dé tirones
+					if repartir:
+						# Los choques son lo más urgente (que no atravieses un árbol), pero tampoco de golpe
+						con_fisica[c] = null
+						Reparto.encargar(_fisica_encargada.bind(c), Reparto.URGENTE + (dx * dx + dz * dz) * 0.01)
+					else:
+						con_fisica[c] = _crear_fisica(c)
+		if repartir:
+			for c in _pendientes:
+				parcelas[c] = null  # apartada: ya está encargada
+				if Ajustes.con_ahorro("campo_hilos"):
+					_lanzar_calculo(c)  # R-03: se calcula en otro hilo y luego se engancha
+				else:
+					Reparto.encargar(_parcela_encargada.bind(c), Reparto.NORMAL + (c - aqui).length_squared() * 0.01)
+			_pendientes.clear()
+	_recoger_calculos()
+	# Una o dos parcelas por fotograma, para que no dé tirones (sin el reparto)
 	for i in 2:
 		if _pendientes.is_empty():
 			break
 		var c: Vector2i = _pendientes.pop_front()
 		if not parcelas.has(c):
 			parcelas[c] = _crear_parcela(c)
+
+
+## Las parcelas y los choques encargados al Reparto: solo se crean si siguen haciendo falta
+## (si vas muy rápido, puede que ya te hayas alejado).
+func _parcela_encargada(c: Vector2i, datos := {}) -> void:
+	if parcelas.has(c) and parcelas[c] == null:
+		parcelas[c] = _crear_parcela(c, datos)
+
+
+func _fisica_encargada(c: Vector2i) -> void:
+	if con_fisica.has(c) and con_fisica[c] == null:
+		con_fisica[c] = _crear_fisica(c)
+
+
+## Materiales que pueden salir más tarde aunque al empezar no los use nadie (R-02: se preparan
+## en la pantalla de carga, ver precalentar.gd).
+func materiales_para_precalentar() -> Array:
+	return [_mat_suelo, _mat_agua, _mat_asfalto, _mat_raya, _mat_madera, _mat_teja] + _materiales_arbol
 
 
 func _dentro_del_mundo(c: Vector2i) -> bool:
@@ -283,6 +322,10 @@ func _dentro_del_mundo(c: Vector2i) -> bool:
 ## Crea todo ya (sin esperar a los fotogramas): para las pruebas y al empezar.
 func crear_todo_ya() -> void:
 	_process(0.0)
+	for c in _tareas.keys():
+		WorkerThreadPool.wait_for_task_completion(_tareas[c])
+	_recoger_calculos()
+	Reparto.terminar_todo()
 	while not _pendientes.is_empty():
 		var c: Vector2i = _pendientes.pop_front()
 		if not parcelas.has(c):
@@ -301,6 +344,13 @@ func _cosas_de(c: Vector2i) -> Dictionary:
 		return _cache[c]
 	if _cache.size() > 400:
 		_cache.clear()
+	var cosas := _calcular_cosas(c, arboles_talados)
+	_cache[c] = cosas
+	return cosas
+
+
+## Lo mismo, sin tocar la caché (se puede llamar desde un hilo aparte, ver R-03 más abajo).
+func _calcular_cosas(c: Vector2i, talados: Dictionary) -> Dictionary:
 	var rnd := _azar_de(c)
 	var cosas := {"pino": [], "arbol": [], "muerto": [], "arbusto": [], "roca": [], "cabana": [], "coche": []}
 	var origen := Vector2(c.x * TAM, c.y * TAM)
@@ -314,7 +364,7 @@ func _cosas_de(c: Vector2i) -> Dictionary:
 			x += paso
 			if barrio.grow(6.0).has_point(Vector2(px, pz)) or en_carretera(px, pz, 2.5) or _reservado(px, pz) or _en_camino(px, pz, 2.6):
 				continue
-			if arboles_talados.has("%d,%d" % [roundi(px * 10), roundi(pz * 10)]):
+			if talados.has("%d,%d" % [roundi(px * 10), roundi(pz * 10)]):
 				continue
 			var b := bioma(px, pz)
 			var tirada := rnd.randf()
@@ -350,19 +400,37 @@ func _cosas_de(c: Vector2i) -> Dictionary:
 			var cx := origen.x + rnd.randf_range(8, TAM - 8)
 			if not barrio.grow(12).has_point(Vector2(cx, cz)) and not _reservado(cx, cz, 6.0):
 				cosas["coche"].append([Vector3(cx, 0, cz + (ANCHO_CARRETERA / 2.0 - 1.2) * (1 if rnd.randf() < 0.5 else -1)), -PI / 2.0 + rnd.randf_range(-0.25, 0.25)])
-	_cache[c] = cosas
 	return cosas
 
 
-func _crear_parcela(c: Vector2i) -> Node3D:
+func _crear_parcela(c: Vector2i, datos := {}) -> Node3D:
 	var nodo := Node3D.new()
 	nodo.name = "Parcela_%d_%d" % [c.x, c.y]
 	add_child(nodo)
 	var origen := Vector3(c.x * TAM, 0, c.y * TAM)
-	_crear_suelo(nodo, origen)
-	_crear_agua(nodo, origen, c)
-	_crear_carreteras(nodo, origen)
-	var cosas := _cosas_de(c)
+	if datos.is_empty():
+		_crear_suelo(nodo, origen)
+		_crear_agua(nodo, origen, c)
+		_crear_carreteras(nodo, origen)
+	else:
+		# R-03: lo caro (ruido, colores del suelo, sitio de cada árbol) ya se calculó en un hilo aparte
+		_poner_malla(nodo, datos["suelo"], _mat_suelo)
+		if datos["agua"]:
+			_poner_malla(nodo, datos["agua"], _mat_agua)
+		for t in datos["asfalto"]:
+			var mi := MeshInstance3D.new()
+			var plano := PlaneMesh.new()
+			plano.size = t.size
+			mi.mesh = plano
+			mi.material_override = _mat_asfalto
+			mi.position = Vector3(t.get_center().x, 0.0, t.get_center().y)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			nodo.add_child(mi)
+		if datos["rayas"]:
+			_poner_malla(nodo, datos["rayas"], _mat_raya)
+		_cache[c] = datos["cosas"]
+	var cosas: Dictionary = datos["cosas"] if not datos.is_empty() else _cosas_de(c)
+	var transformadas: Dictionary = datos.get("arboles", {})
 	var rnd := _azar_de(c, 5)
 	for tipo in ["pino", "arbol", "muerto", "arbusto", "roca"]:
 		var lista: Array = cosas[tipo]
@@ -372,10 +440,13 @@ func _crear_parcela(c: Vector2i) -> Node3D:
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = _mallas[tipo]
 		mm.instance_count = lista.size()
-		for i in lista.size():
-			var esc := rnd.randf_range(0.8, 1.3)
-			var t := Transform3D(Basis(Vector3.UP, rnd.randf_range(0, TAU)).scaled(Vector3.ONE * esc), lista[i])
-			mm.set_instance_transform(i, t)
+		if transformadas.has(tipo):
+			mm.buffer = transformadas[tipo]
+		else:
+			for i in lista.size():
+				var esc := rnd.randf_range(0.8, 1.3)
+				var t := Transform3D(Basis(Vector3.UP, rnd.randf_range(0, TAU)).scaled(Vector3.ONE * esc), lista[i])
+				mm.set_instance_transform(i, t)
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tipo != "arbusto" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -386,11 +457,192 @@ func _crear_parcela(c: Vector2i) -> Node3D:
 	_poner_gente(c, origen)
 	# Los coches abandonados se quedan aunque te alejes (por si te llevas uno)
 	for coche in cosas["coche"]:
-		var clave := "coche_%d_%d" % [roundi(coche[0].x), roundi(coche[0].z)]
-		if not mundo.has_node(clave):
-			var v: Node3D = mundo.crear_coche(coche[0], coche[1], Vector2i(roundi(coche[0].x), roundi(coche[0].z)), true)
-			v.name = clave
+		if Reparto.activo():
+			Reparto.encargar(_coche_abandonado.bind(coche[0], coche[1]), Reparto.por_distancia(Reparto.NORMAL, coche[0], mundo.jugador))
+		else:
+			_coche_abandonado(coche[0], coche[1])
 	return nodo
+
+
+func _coche_abandonado(pos: Vector3, giro: float) -> void:
+	var clave := "coche_%d_%d" % [roundi(pos.x), roundi(pos.z)]
+	if not mundo.has_node(clave):
+		var v: Node3D = mundo.crear_coche(pos, giro, Vector2i(roundi(pos.x), roundi(pos.z)), true)
+		v.name = clave
+
+
+# ---------------------------------------------------------------- R-03: parcelas en hilos aparte
+## Lo que cuesta de una parcela (miles de consultas al ruido para el color del suelo y el sitio
+## de cada árbol) se calcula en otro núcleo del procesador (WorkerThreadPool). En el hilo
+## principal solo se "enganchan" las mallas ya hechas, que es rapidísimo.
+var _tareas := {}  # Vector2i -> id de la tarea en marcha
+var _hechos := {}  # Vector2i -> datos calculados (los escribe el hilo, con el candado)
+var _candado := Mutex.new()
+
+
+func _lanzar_calculo(c: Vector2i) -> void:
+	if _tareas.has(c):
+		return
+	var talados := arboles_talados.duplicate()  # copia: el hilo no debe leer algo que cambia
+	_tareas[c] = WorkerThreadPool.add_task(_calcular_parcela.bind(c, talados), false, "parcela")
+
+
+## (Se ejecuta en un hilo aparte: aquí no se puede tocar el árbol de nodos.)
+func _calcular_parcela(c: Vector2i, talados: Dictionary) -> void:
+	var origen := Vector3(c.x * TAM, 0, c.y * TAM)
+	var datos := {"cosas": _calcular_cosas(c, talados)}
+	# Suelo: rejilla de 17 × 17 puntos con el color del bioma (igual que _crear_suelo)
+	var n := 16
+	var paso := TAM / n
+	var v := PackedVector3Array()
+	var col := PackedColorArray()
+	var nor := PackedVector3Array()
+	var uv := PackedVector2Array()
+	for j in n + 1:
+		for i in n + 1:
+			var x: float = origen.x + i * paso
+			var z: float = origen.z + j * paso
+			v.append(Vector3(x, -0.04, z))
+			col.append(_color_bioma(bioma(x, z), x, z))
+			nor.append(Vector3.UP)
+			uv.append(Vector2(x, z) * 0.22)
+	var idx := PackedInt32Array()
+	for j in n:
+		for i in n:
+			var a := j * (n + 1) + i
+			idx.append_array([a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1])
+	datos["suelo"] = _arrays(v, nor, uv, col, idx)
+	# Agua
+	var celdas := _celdas_de_agua(origen)
+	datos["agua"] = null
+	if not celdas.is_empty():
+		var va := PackedVector3Array()
+		for r in celdas:
+			var a := Vector3(r.position.x, 0.03, r.position.y)
+			var b := a + Vector3(r.size.x, 0, 0)
+			var d := a + Vector3(0, 0, r.size.y)
+			var e := a + Vector3(r.size.x, 0, r.size.y)
+			va.append_array([a, b, d, b, e, d])
+		var na := PackedVector3Array()
+		na.resize(va.size())
+		na.fill(Vector3.UP)
+		datos["agua"] = _arrays(va, na)
+	# Carreteras: los tramos de asfalto y TODAS las rayas en una sola malla (antes, una pieza por raya)
+	var asfalto: Array = []
+	var vr := PackedVector3Array()
+	for cz in carreteras_x:
+		if cz + ANCHO_CARRETERA < origen.z or cz - ANCHO_CARRETERA > origen.z + TAM:
+			continue
+		_trozos_carretera(Rect2(origen.x, cz - ANCHO_CARRETERA / 2.0, TAM, ANCHO_CARRETERA), true, asfalto, vr)
+	for cx in carreteras_z:
+		if cx + ANCHO_CARRETERA < origen.x or cx - ANCHO_CARRETERA > origen.x + TAM:
+			continue
+		_trozos_carretera(Rect2(cx - ANCHO_CARRETERA / 2.0, origen.z, ANCHO_CARRETERA, TAM), false, asfalto, vr)
+	datos["asfalto"] = asfalto
+	datos["rayas"] = null
+	if not vr.is_empty():
+		var nr := PackedVector3Array()
+		nr.resize(vr.size())
+		nr.fill(Vector3.UP)
+		datos["rayas"] = _arrays(vr, nr)
+	# Árboles: su giro y tamaño (mismo azar que _crear_parcela), listos para la MultiMesh
+	var rnd := _azar_de(c, 5)
+	var arboles := {}
+	for tipo in ["pino", "arbol", "muerto", "arbusto", "roca"]:
+		var lista: Array = datos["cosas"][tipo]
+		if lista.is_empty():
+			continue
+		var buf := PackedFloat32Array()
+		for p in lista:
+			var esc := rnd.randf_range(0.8, 1.3)
+			var b := Basis(Vector3.UP, rnd.randf_range(0, TAU)).scaled(Vector3.ONE * esc)
+			buf.append_array([b.x.x, b.y.x, b.z.x, p.x, b.x.y, b.y.y, b.z.y, p.y, b.x.z, b.y.z, b.z.z, p.z])
+		arboles[tipo] = buf
+	datos["arboles"] = arboles
+	_candado.lock()
+	_hechos[c] = datos
+	_candado.unlock()
+
+
+func _arrays(v: PackedVector3Array, n: PackedVector3Array, uv = null, col = null, idx = null) -> Array:
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_NORMAL] = n
+	if uv != null:
+		a[Mesh.ARRAY_TEX_UV] = uv
+	if col != null:
+		a[Mesh.ARRAY_COLOR] = col
+	if idx != null:
+		a[Mesh.ARRAY_INDEX] = idx
+	return a
+
+
+func _poner_malla(nodo: Node3D, arrays: Array, mat: Material) -> void:
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mi := MeshInstance3D.new()
+	mi.mesh = m
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	nodo.add_child(mi)
+
+
+## Igual que _tramo, pero solo apunta los trozos de asfalto y las rayas (para el hilo).
+func _trozos_carretera(r: Rect2, este_oeste: bool, asfalto: Array, rayas: PackedVector3Array) -> void:
+	var dentro := barrio.intersection(r)
+	var trozos := [r]
+	if dentro.has_area():
+		trozos = []
+		if este_oeste:
+			if dentro.position.x > r.position.x:
+				trozos.append(Rect2(r.position.x, r.position.y, dentro.position.x - r.position.x, r.size.y))
+			if dentro.end.x < r.end.x:
+				trozos.append(Rect2(dentro.end.x, r.position.y, r.end.x - dentro.end.x, r.size.y))
+		else:
+			if dentro.position.y > r.position.y:
+				trozos.append(Rect2(r.position.x, r.position.y, r.size.x, dentro.position.y - r.position.y))
+			if dentro.end.y < r.end.y:
+				trozos.append(Rect2(r.position.x, dentro.end.y, r.size.x, r.end.y - dentro.end.y))
+	for t in trozos:
+		if t.size.x <= 0.01 or t.size.y <= 0.01:
+			continue
+		asfalto.append(t)
+		var largo: float = t.size.x if este_oeste else t.size.y
+		var k := 0.0
+		while k + 3.0 < largo:
+			var centro_raya := Vector3(t.position.x + k + 1.5, 0.01, t.get_center().y) if este_oeste else Vector3(t.get_center().x, 0.01, t.position.y + k + 1.5)
+			var medio := Vector3(1.5, 0, 0.075) if este_oeste else Vector3(0.075, 0, 1.5)
+			var a := centro_raya + Vector3(-medio.x, 0, -medio.z)
+			var b := centro_raya + Vector3(medio.x, 0, -medio.z)
+			var d := centro_raya + Vector3(-medio.x, 0, medio.z)
+			var e := centro_raya + Vector3(medio.x, 0, medio.z)
+			rayas.append_array([a, b, d, b, e, d])
+			k += 7.0
+
+
+## Mira qué cálculos han terminado y encarga engancharlos (lo más cercano primero).
+func _recoger_calculos() -> void:
+	if _tareas.is_empty():
+		return
+	for c in _tareas.keys():
+		if not WorkerThreadPool.is_task_completed(_tareas[c]):
+			continue
+		WorkerThreadPool.wait_for_task_completion(_tareas[c])
+		_tareas.erase(c)
+		_candado.lock()
+		var datos: Dictionary = _hechos.get(c, {})
+		_hechos.erase(c)
+		_candado.unlock()
+		if parcelas.has(c) and parcelas[c] == null:
+			Reparto.encargar(_parcela_encargada.bind(c, datos), Reparto.NORMAL + (c - _ultima).length_squared() * 0.01)
+
+
+func _exit_tree() -> void:
+	# Que ningún hilo siga calculando cuando el mundo ya no existe
+	for c in _tareas:
+		WorkerThreadPool.wait_for_task_completion(_tareas[c])
+	_tareas.clear()
 
 
 func _crear_suelo(nodo: Node3D, origen: Vector3) -> void:
@@ -594,17 +846,21 @@ func _crear_cabana(nodo: Node3D, pos: Vector3, giro: float) -> void:
 
 # ---------------------------------------------------------------- choques (solo cerca)
 
+var _tronco: CylinderShape3D = null
+
+
 func _crear_fisica(c: Vector2i) -> Node3D:
 	var cuerpo := StaticBody3D.new()
 	add_child(cuerpo)
 	var cosas := _cosas_de(c)
+	if _tronco == null:
+		_tronco = CylinderShape3D.new()  # una forma para todos los troncos (antes, una por árbol)
+		_tronco.radius = 0.3
+		_tronco.height = 3.0
 	for tipo in ["pino", "arbol", "muerto"]:
 		for p in cosas[tipo]:
 			var forma := CollisionShape3D.new()
-			var cil := CylinderShape3D.new()
-			cil.radius = 0.3
-			cil.height = 3.0
-			forma.shape = cil
+			forma.shape = _tronco
 			forma.position = p + Vector3(0, 1.5, 0)
 			cuerpo.add_child(forma)
 	for cabana in cosas["cabana"]:
@@ -681,10 +937,10 @@ func talar(q: Vector3) -> void:
 	arboles_talados["%d,%d" % [roundi(q.x * 10), roundi(q.z * 10)]] = true
 	var c := Vector2i(floori(q.x / TAM), floori(q.z / TAM))
 	_cache.erase(c)
-	if parcelas.has(c):
+	if parcelas.has(c) and parcelas[c] != null:  # (null = encargada al Reparto: ya saldrá sin el árbol)
 		parcelas[c].queue_free()
 		parcelas[c] = _crear_parcela(c)
-	if con_fisica.has(c):
+	if con_fisica.has(c) and con_fisica[c] != null:
 		con_fisica[c].queue_free()
 		con_fisica[c] = _crear_fisica(c)
 
@@ -900,7 +1156,8 @@ func poner_camino(puntos: PackedVector2Array) -> void:
 	bosques.append(Rect2(minimo, maximo - minimo).grow(45.0))
 	_cache.clear()
 	for c in parcelas.keys():
-		parcelas[c].queue_free()
+		if parcelas[c] != null:
+			parcelas[c].queue_free()
 	parcelas.clear()
 	_ultima = Vector2i(999999, 999999)
 
@@ -938,9 +1195,13 @@ func _poner_gente(c: Vector2i, origen: Vector3) -> void:
 			continue
 		# Con lluvia ácida, algunos salen ya mutados (monstruos radiactivos)
 		var mutado: bool = mundo.clima.valor("acido") > 0.5 and rnd.randf() < 0.35
-		var e: Node3D = mundo.crear_enemigo(p, mutado)
-		e.set_meta("del_campo", true)
-		lista.append(e)
+		if Reparto.activo():
+			# Cada infectado en su fotograma (crear uno cuesta lo suyo); se apunta en gente[c] al salir
+			Reparto.encargar(_infectado_encargado.bind(c, p, mutado), Reparto.por_distancia(Reparto.NORMAL, p, mundo.jugador))
+		else:
+			var e: Node3D = mundo.crear_enemigo(p, mutado)
+			e.set_meta("del_campo", true)
+			lista.append(e)
 		en_campo += 1
 	# Alguna persona viva (pocas)
 	if rnd.randf() < 0.035 and b != "lago":
@@ -950,7 +1211,20 @@ func _poner_gente(c: Vector2i, origen: Vector3) -> void:
 			if s:
 				lista.append(s)
 	if not lista.is_empty():
-		gente[c] = lista
+		if gente.has(c):
+			gente[c].append_array(lista)
+		else:
+			gente[c] = lista
+
+
+func _infectado_encargado(c: Vector2i, p: Vector3, mutado: bool) -> void:
+	if not parcelas.has(c):
+		return  # la parcela ya no está (te has alejado antes de que saliera)
+	var e: Node3D = mundo.crear_enemigo(p, mutado)
+	e.set_meta("del_campo", true)
+	if not gente.has(c):
+		gente[c] = []
+	gente[c].append(e)
 
 
 func _quitar_gente(c: Vector2i) -> void:

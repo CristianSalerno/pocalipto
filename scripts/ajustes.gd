@@ -41,6 +41,16 @@ var ahorro := {
 	"plano_lejano": true,  # no se dibuja lo que la niebla ya tapa
 	"oclusion": true,  # no se dibuja lo que tapan los tejados
 	"luna_2": true,  # sombra de la luna en 2 trozos en vez de 4
+	# Plan "80 fps siempre" (PLAN_RENDIMIENTO.md)
+	"reparto": true,  # R-01: lo que se crea o se borra se reparte en varios fotogramas (scripts/reparto.gd)
+	"campo_hilos": true,  # R-03: las parcelas del campo se calculan en otro hilo (scripts/3d/mundo_grande.gd)
+	"personajes": true,  # R-04: piezas de infectados y supervivientes fundidas (scripts/3d/fundir_personaje.gd). Cuenta para los nuevos
+	"barrio": true,  # R-05: lo que no se mueve del barrio, junto en mallas grandes (scripts/3d/fundir_barrio.gd). Cuenta al empezar partida
+	"tope_sombras": true,  # R-06: como mucho 8 luces con sombra a la vez (las que más se ven)
+	"niebla_48": true,  # R-06: niebla con volumen en una rejilla de 48 en vez de 64 (más barata, casi igual)
+	"ssao_bajo": true,  # R-06: sombras de las esquinas (SSAO) en calidad baja
+	"menos_trabajo": true,  # R-07: infectados lejanos piensan menos; "lo más cercano con E" 10 veces/s
+	"precalentar": true,  # R-02: preparar los sombreadores al cargar (scripts/3d/precalentar.gd). Cuenta al empezar partida
 }
 const NOMBRES_AHORRO := {
 	"general": "Performance savings (all)",
@@ -50,7 +60,20 @@ const NOMBRES_AHORRO := {
 	"plano_lejano": "Skip what the fog hides",
 	"oclusion": "Skip what roofs hide",
 	"luna_2": "Moon shadow in 2 splits",
+	"reparto": "Spread new things over frames",
+	"campo_hilos": "Field built on other CPU cores",
+	"personajes": "Cheap characters (new ones)",
+	"barrio": "Merged neighbourhood (next game)",
+	"tope_sombras": "At most 8 light shadows at once",
+	"niebla_48": "Volumetric fog grid 48 (instead of 64)",
+	"ssao_bajo": "Corner shadows (SSAO) low quality",
+	"menos_trabajo": "Less work per frame (far infected, E search)",
+	"precalentar": "Prewarm shaders while loading (next game)",
 }
+
+
+## Solo para pruebas: si no es 0, cada partida sale igual (mismo azar). No se guarda.
+var semilla_pruebas := 0
 
 
 ## ¿Está activa esta mejora de rendimiento?
@@ -219,10 +242,38 @@ func _crear_contador_fps() -> void:
 	capa.add_child(_texto_fps)
 
 
-func _process(_delta: float) -> void:
-	if _texto_fps.visible:
-		var tam_3d := tamano_3d()
-		_texto_fps.text = "%d fps  ·  3D %d×%d" % [Engine.get_frames_per_second(), tam_3d.x, tam_3d.y]
+## F3 también cuenta los TIRONES (fotogramas de más de 25 ms, se notan) y enseña el fotograma más
+## lento de los últimos 5 segundos. Así se ven los congelamientos jugando.
+const TIRON_MS := 25.0
+var _ultimo_us := 0
+var _tirones := 0
+var _lentos: Array[float] = []  # el fotograma más lento de cada medio segundo (los últimos 10)
+var _lento_ahora := 0.0
+var _t_tramo := 0.0
+
+
+func _process(delta: float) -> void:
+	var ahora := Time.get_ticks_usec()
+	var ms := (ahora - _ultimo_us) / 1000.0 if _ultimo_us > 0 else 0.0
+	_ultimo_us = ahora
+	if not _texto_fps.visible:
+		return
+	# Los fotogramas con el juego en pausa o cargando la escena no cuentan como tirón
+	if ms > TIRON_MS and ms < 2000.0 and not get_tree().paused:
+		_tirones += 1
+	_lento_ahora = maxf(_lento_ahora, ms)
+	_t_tramo += delta
+	if _t_tramo >= 0.5:
+		_t_tramo = 0.0
+		_lentos.append(_lento_ahora)
+		_lento_ahora = 0.0
+		if _lentos.size() > 10:
+			_lentos.pop_front()
+	var peor := 0.0
+	for x in _lentos:
+		peor = maxf(peor, x)
+	var tam_3d := tamano_3d()
+	_texto_fps.text = "%d fps  ·  3D %d×%d\nslowest (5 s): %.0f ms  ·  hitches >25 ms: %d" % [Engine.get_frames_per_second(), tam_3d.x, tam_3d.y, peor, _tirones]
 
 
 func guardar() -> void:
