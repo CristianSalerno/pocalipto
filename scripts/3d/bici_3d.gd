@@ -189,7 +189,8 @@ func _fisica_vieja(delta: float) -> void:
 	velocity = -global_transform.basis.z * velocidad
 	velocity.y = 0.0
 	move_and_slide()
-	global_position.y = 0.0
+	global_position.y = MundoVivo.altura(global_position)
+	MundoVivo.inclinar(self, delta)
 	for i in get_slide_collision_count():
 		var otro := get_slide_collision(i).get_collider()
 		if otro and otro.is_in_group("enemigos") and absf(velocidad) > 3.0:
@@ -282,7 +283,8 @@ func _fisica_nueva(delta: float) -> void:
 	var previa := vel
 	velocity = vel
 	move_and_slide()
-	global_position.y = 0.0
+	global_position.y = MundoVivo.altura(global_position)
+	MundoVivo.inclinar(self, delta)
 	_choques_nuevos(previa)
 	velocidad = vel.dot(-global_transform.basis.z)
 	deslizamiento = smoothstep(0.8, 3.0, absf(v_lat))

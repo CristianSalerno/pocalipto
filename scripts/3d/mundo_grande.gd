@@ -13,9 +13,57 @@ extends Node3D
 ## Además hay carreteras que salen del barrio (las del mapa) y siguen kilómetros, con coches
 ## abandonados y cabañas en ruinas por el camino.
 ## Los árboles del bosque también se pueden talar (E).
+##
+## Cómo se crea una parcela (R-03 + mundo vivo): _calcular_parcela() hace TODAS las cuentas
+## (relieve, suelo, árboles, piedras, plantas, ambientación, orillas...) sin tocar nodos, así que
+## puede ir en otro núcleo del procesador. Después _armar_parcela(), en el hilo principal, solo
+## engancha las mallas ya calculadas. Sin hilos se llaman las dos seguidas.
 
 const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
 const Agua = preload("res://scripts/3d/agua.gd")
+const Relieve = preload("res://scripts/3d/relieve.gd")
+const Flora = preload("res://scripts/3d/flora.gd")
+## Árboles y arbustos (lote 3): tipo -> variantes [modelo, alto en metros, cuántas veces sale (peso)].
+## Cerca se dibuja el modelo; lejos (y para la sombra) el árbol simple hecho con formas de antes.
+const ARBOLES := {
+	"pino": [["pine_4", 8.5, 0.45], ["pine_1", 7.5, 0.3], ["pine_5", 7.8, 0.25]],
+	"arbol": [["tree_4", 8.0, 0.35], ["tree_3", 8.5, 0.25], ["birch_tree_1", 6.5, 0.3], ["autumn_tree_1", 6.0, 0.1]],
+	"sauce": [["willow_1", 6.5, 1.0]],
+	"muerto": [["dead_tree_3", 7.0, 0.45], ["birch_tree_dead_1", 6.0, 0.3], ["dead_tree_6", 3.8, 0.25]],
+	"arbusto": [["bush_6", 1.2, 0.55], ["bush_1", 1.4, 0.12], ["bush_with_berries_1", 1.1, 0.33]],
+	"joven": [["pine_4", 2.6, 0.6], ["birch_tree_1", 2.4, 0.4]],
+	"caido": [["wood_log_1", 0.6, 0.6], ["wood_log_with_moss_1", 0.55, 0.4]],
+}
+const CERCA_ARBOLES := 100.0
+## Piedras (lote 4): tamaño -> variantes [modelo, alto en metros].
+const PIEDRAS := {
+	"chica": [["pebble_round_1", 0.14], ["pebble_round_3", 0.12], ["pebble_square_1", 0.16], ["pebble_square_5", 0.17], ["rocks_7", 0.1]],
+	"mediana": [["rock_1", 0.6], ["rock_3", 0.55], ["rock_8", 0.8], ["rock_16", 1.0], ["rock_moss_1", 0.55]],
+	"grande": [["rock_medium_1", 2.2], ["rock_medium_2", 1.9], ["rock_large_1", 2.6], ["rock_9", 3.3], ["rock_12", 3.0]],
+	"escombro": [["debris_pile_1", 0.18], ["rocks_6", 0.22], ["rocks_5", 0.4]],
+}
+const HASTA_PIEDRAS := {"chica": 40.0, "mediana": 90.0, "grande": 170.0, "escombro": 60.0, "monton": 90.0}
+var _cache_piedras := {}  # Vector2i -> {"tipo|variante": [Transform3D], "choques": [[pos, radio, alto]]}
+var ambiente  # scripts/3d/ambiente.gd (lote 6)
+## Plantas bajas (lote 2): nombre -> [modelo, alto en metros, rigidez, hasta dónde se ven]
+const PLANTAS := {
+	"helecho": ["fern_1", 0.85, 1.2, 55.0],
+	"flores_rosas": ["flower_group_1", 0.55, 0.8, 45.0],
+	"flores_amarillas": ["flower_group_2", 0.6, 0.8, 45.0],
+	"flor": ["flower_single_1", 0.5, 0.8, 35.0],
+	"flor_alta": ["flower_single_2", 0.65, 0.8, 35.0],
+	"trebol": ["clover_1", 0.28, 1.0, 30.0],
+	"yuyo": ["plant_8", 0.6, 0.7, 45.0],
+	"paja": ["grass_wispy_1", 0.6, 0.4, 45.0],
+	"paja_alta": ["grass_wispy_2", 0.85, 0.4, 50.0],
+	"junco": ["tall_grass_1", 1.4, 0.5, 60.0],
+	"junco_fino": ["grass_7", 1.0, 0.5, 50.0],
+	"hongo": ["mushroom_1", 0.16, 6.0, 25.0],
+	"hongo_rojo": ["mushroom_3", 0.2, 6.0, 25.0],
+	"matita": ["small_plant_1", 0.25, 2.0, 30.0],
+	"violetas": ["plant_big_2", 0.16, 2.0, 30.0],
+}
+const SUELO_Y := -0.04  # altura del suelo del campo donde es llano
 const TAM := 64.0  # metros de cada parcela
 const RADIO := 4  # parcelas que se ven alrededor (4 → 9 × 9 parcelas, unos 600 m)
 const RADIO_FISICA := 1  # parcelas con choques (árboles, agua, cabañas)
@@ -36,9 +84,12 @@ var arboles_talados := {}  # "x,z" -> true (para que no vuelvan a salir)
 var reservas: Array[Rect2] = []  # zonas sin árboles (la fábrica...)
 var bosques: Array[Rect2] = []  # zonas que siempre son bosque (el camino de la bici)
 var camino: PackedVector2Array = []  # sendero de tierra (x, z) por el bosque
+var _tramos_camino: Array[MeshInstance3D] = []
+var _camino_nuevo: MeshInstance3D  # el sendero con el estilo nuevo (scripts/3d/caminos_tierra.gd)
 var _ruido_bioma := FastNoiseLite.new()
 var _ruido_humedad := FastNoiseLite.new()
 var _ruido_detalle := FastNoiseLite.new()
+var _ruido_claros := FastNoiseLite.new()  # claros del bosque (lote 3)
 var _ultima := Vector2i(999999, 999999)
 var _pendientes: Array[Vector2i] = []
 var _mallas := {}
@@ -51,6 +102,8 @@ var _mat_asfalto: Material
 var _mat_raya: StandardMaterial3D
 var _mat_madera: Material
 var _mat_teja: Material
+var relieve: RefCounted  # lomas, taludes y de qué está hecho el suelo (scripts/3d/relieve.gd)
+var _mat_carretera: ShaderMaterial
 
 
 func configurar(p_mundo: Node, p_semilla: int, tam_barrio: Vector2i) -> void:
@@ -65,16 +118,34 @@ func configurar(p_mundo: Node, p_semilla: int, tam_barrio: Vector2i) -> void:
 	_ruido_humedad.frequency = 0.0016
 	_ruido_detalle.seed = semilla + 23
 	_ruido_detalle.frequency = 0.05
+	_ruido_claros.seed = semilla + 31
+	_ruido_claros.frequency = 0.018
+	relieve = Relieve.new()
+	relieve.configurar(self, semilla)
+	MundoVivo.relieve = relieve
+	MundoVivo.cambiada.connect(_al_cambiar_mejora)
 	_materiales()
 	_mallas_de_arboles()
 	_buscar_carreteras(tam_barrio)
 	_crear_bordes()
+	# Pasto 3D en todo el campo (lote 2)
+	var pasto := Node3D.new()
+	pasto.set_script(load("res://scripts/3d/pasto_vivo.gd"))
+	add_child(pasto)
+	pasto.configurar(self)
+	ambiente = load("res://scripts/3d/ambiente.gd").new(self)
+	# Hojas que caen en el bosque (lote 3)
+	var hojas := GPUParticles3D.new()
+	hojas.set_script(load("res://scripts/3d/hojas_caen.gd"))
+	add_child(hojas)
+	hojas.configurar(self)
 	# Al encender o apagar el agua nueva, se rehacen los choques de las parcelas cercanas
 	Fisica.cambiada.connect(func(clave, _v):
 		if clave == "agua":
 			for c in con_fisica.keys():
-				con_fisica[c].queue_free()
-				con_fisica[c] = _crear_fisica(c))
+				if con_fisica[c] != null:
+					con_fisica[c].queue_free()
+					con_fisica[c] = _crear_fisica(c))
 
 
 func _materiales() -> void:
@@ -96,6 +167,57 @@ func _materiales() -> void:
 	_mat_raya.albedo_color = Color(0.85, 0.75, 0.4)
 	_mat_madera = Atrezo.color(Color(0.36, 0.27, 0.19), 0.95)
 	_mat_teja = Atrezo.color(Color(0.25, 0.2, 0.18), 0.9)
+	_mat_carretera = ShaderMaterial.new()
+	_mat_carretera.shader = load("res://shaders/carretera.gdshader")
+	_mat_carretera.set_shader_parameter("color", load("res://assets/mundo/suelo/asfalto_color.jpg"))
+	_mat_carretera.set_shader_parameter("relieve", load("res://assets/mundo/suelo/asfalto_relieve.jpg"))
+	_mat_carretera.set_shader_parameter("ruido", Relieve.textura_ruido())
+	_mat_carretera.set_shader_parameter("medio", ANCHO_CARRETERA / 2.0)
+	_ver_suelo_del_barrio()
+
+
+## Al encender o apagar una mejora del mundo (menú F2), el campo se vuelve a crear.
+func _al_cambiar_mejora(clave: String, _valor: bool) -> void:
+	if clave in ["relieve", "suelo", "carreteras", "plantas", "arboles", "piedras", "orillas", "ambiente", "telas"]:
+		rehacer()
+
+
+func rehacer() -> void:
+	_olvidar_calculos()
+	relieve.olvidar_todo()
+	relieve.poner_camino()
+	for c in parcelas.keys():
+		if parcelas[c] != null:
+			parcelas[c].queue_free()
+		_quitar_gente(c)
+	parcelas.clear()
+	for c in con_fisica.keys():
+		if con_fisica[c] != null:
+			con_fisica[c].queue_free()
+	con_fisica.clear()
+	_cache.clear()
+	_cache_piedras.clear()
+	if ambiente: ambiente.olvidar()
+	_ultima = Vector2i(999999, 999999)
+	_poner_camino_nuevo()  # (el relieve pudo cambiar)
+	_ver_camino()
+	_ver_suelo_del_barrio()
+
+
+## Con el suelo nuevo, el plano de hierba del barrio sobra (el campo ya pasa por debajo).
+func _ver_suelo_del_barrio() -> void:
+	var plano: Node3D = mundo.get_node_or_null("Hierba")
+	if plano:
+		plano.visible = not MundoVivo.on("suelo")
+
+
+## Altura del suelo en un punto (0 si el relieve está apagado).
+func altura(x: float, z: float) -> float:
+	return relieve.pisable(x, z)
+
+
+func _en_el_suelo(p: Vector3) -> Vector3:
+	return Vector3(p.x, relieve.pisable(p.x, p.z), p.z)
 
 
 ## Las carreteras del barrio que llegan al borde siguen por el campo.
@@ -183,11 +305,11 @@ func bioma(x: float, z: float) -> String:
 
 const LAGO_HONDO := 3.5  # metros en el centro de un lago
 const LAGO_ORILLA := 0.08  # cuánto ruido hace falta para llegar a lo más hondo (más = orilla más larga)
-const LAGO_AGUA_Y := -0.1  # altura del agua de los lagos (algo por debajo del suelo seco)
-const SUELO_Y := -0.04  # altura del suelo del campo
+const LAGO_AGUA_Y := -0.1  # altura del agua de los lagos sin el relieve (algo por debajo del suelo seco)
 
 
 ## Profundidad del fondo del lago (0 fuera del lago). Sube suave hacia la orilla.
+## (Sin el relieve; con el relieve, la orilla la hace relieve.gd con la misma hondura.)
 func hondura_lago(x: float, z: float) -> float:
 	if Vector2(x - centro.x, z - centro.z).length() <= 120.0:
 		return 0.0
@@ -197,10 +319,25 @@ func hondura_lago(x: float, z: float) -> float:
 	return LAGO_HONDO * smoothstep(0.0, LAGO_ORILLA, falta)
 
 
+func _con_relieve() -> bool:
+	return MundoVivo.on("relieve") and MundoVivo.on("orillas")
+
+
+## Altura del agua de los lagos (con el relieve nuevo, la de relieve.gd).
+func agua_y() -> float:
+	return Relieve.AGUA_Y if _con_relieve() else LAGO_AGUA_Y
+
+
 ## Para agua.gd: Vector2(profundidad del agua, altura del fondo). Sin agua: (0, 0).
 func agua_en(x: float, z: float) -> Vector2:
-	var fondo := SUELO_Y - hondura_lago(x, z)
-	var hondo := LAGO_AGUA_Y - fondo
+	var fondo: float
+	if _con_relieve():
+		if relieve.orilla(x, z) > 0.02:
+			return Vector2.ZERO
+		fondo = relieve.pisable(x, z) + SUELO_Y
+	else:
+		fondo = SUELO_Y - hondura_lago(x, z)
+	var hondo := agua_y() - fondo
 	if hondo <= 0.0:
 		return Vector2.ZERO
 	return Vector2(hondo, fondo)
@@ -255,18 +392,21 @@ func _process(_delta: float) -> void:
 		# Borrar las lejanas
 		for c in parcelas.keys():
 			if absi(c.x - aqui.x) > RADIO + 1 or absi(c.y - aqui.y) > RADIO + 1:
-				if repartir:
-					Reparto.borrar(parcelas[c])
-				else:
-					parcelas[c].queue_free()
+				if parcelas[c] != null:
+					if repartir:
+						Reparto.borrar(parcelas[c])
+					else:
+						parcelas[c].queue_free()
 				parcelas.erase(c)
+				relieve.olvidar(c)
 				_quitar_gente(c)
 		for c in con_fisica.keys():
 			if absi(c.x - aqui.x) > RADIO_FISICA or absi(c.y - aqui.y) > RADIO_FISICA:
-				if repartir:
-					Reparto.borrar(con_fisica[c])
-				else:
-					con_fisica[c].queue_free()
+				if con_fisica[c] != null:
+					if repartir:
+						Reparto.borrar(con_fisica[c])
+					else:
+						con_fisica[c].queue_free()
 				con_fisica.erase(c)
 		for dz in range(-RADIO_FISICA, RADIO_FISICA + 1):
 			for dx in range(-RADIO_FISICA, RADIO_FISICA + 1):
@@ -311,7 +451,48 @@ func _fisica_encargada(c: Vector2i) -> void:
 ## Materiales que pueden salir más tarde aunque al empezar no los use nadie (R-02: se preparan
 ## en la pantalla de carga, ver precalentar.gd).
 func materiales_para_precalentar() -> Array:
-	return [_mat_suelo, _mat_agua, _mat_asfalto, _mat_raya, _mat_madera, _mat_teja] + _materiales_arbol
+	var lista: Array = [_mat_suelo, _mat_agua, _mat_asfalto, _mat_raya, _mat_madera, _mat_teja, _mat_carretera]
+	if relieve and relieve.material:
+		lista.append(relieve.material)
+	return lista + _precargar_modelos() + _materiales_arbol
+
+
+## Carga ya (en la pantalla de carga) todos los modelos que pueden salir en el campo, en vez de
+## la primera vez que aparece cada uno (cargar un modelo eran 50-130 ms de congelamiento).
+## Devuelve sus materiales, para precalentarlos también.
+func _precargar_modelos() -> Array:
+	var mallas: Array[Mesh] = []
+	if MundoVivo.on("arboles"):
+		for tipo in ARBOLES:
+			var rigidez := 6.0 if tipo in ["pino", "arbol", "sauce", "muerto"] else (3.0 if tipo != "caido" else 50.0)
+			for d in ARBOLES[tipo]:
+				mallas.append(Flora.malla(d[0], d[1], rigidez, 0.35))
+		mallas.append(_malla_tocon())
+	if MundoVivo.on("piedras"):
+		for tipo in PIEDRAS:
+			for d in PIEDRAS[tipo]:
+				mallas.append(_piedra_gris(Flora.malla(d[0], d[1], 999.0, 0.0), tipo != "escombro"))
+		mallas.append(_malla_monton())
+	if MundoVivo.on("plantas"):
+		for nombre in PLANTAS:
+			var d: Array = PLANTAS[nombre]
+			mallas.append(Flora.malla(d[0], d[1], d[2]))
+	if MundoVivo.on("orillas"):
+		for nombre in ORILLA:
+			var d: Array = ORILLA[nombre]
+			mallas.append(Flora.malla(d[0], d[1], 999.0, 0.0))
+		mallas.append(_malla_charco())
+	if MundoVivo.on("ambiente") and ambiente:
+		for nombre in ambiente.MODELOS:
+			var m: Array = ambiente.MODELOS[nombre]
+			mallas.append(ambiente._tenir(Flora.malla(m[0], m[1], 999.0, 0.0), m[2]))
+	var mats := []
+	for malla in mallas:
+		for s in malla.get_surface_count():
+			var mat := malla.surface_get_material(s)
+			if mat and not mat in mats:
+				mats.append(mat)
+	return mats
 
 
 func _dentro_del_mundo(c: Vector2i) -> bool:
@@ -322,9 +503,8 @@ func _dentro_del_mundo(c: Vector2i) -> bool:
 ## Crea todo ya (sin esperar a los fotogramas): para las pruebas y al empezar.
 func crear_todo_ya() -> void:
 	_process(0.0)
-	for c in _tareas.keys():
-		WorkerThreadPool.wait_for_task_completion(_tareas[c])
-	_recoger_calculos()
+	while not _tareas.is_empty():
+		_recoger_calculos(true)
 	Reparto.terminar_todo()
 	while not _pendientes.is_empty():
 		var c: Vector2i = _pendientes.pop_front()
@@ -342,17 +522,25 @@ func _azar_de(c: Vector2i, extra := 0) -> RandomNumberGenerator:
 func _cosas_de(c: Vector2i) -> Dictionary:
 	if _cache.has(c):
 		return _cache[c]
-	if _cache.size() > 400:
-		_cache.clear()
+	_vigilar_caches()
 	var cosas := _calcular_cosas(c, arboles_talados)
 	_cache[c] = cosas
 	return cosas
 
 
-## Lo mismo, sin tocar la caché (se puede llamar desde un hilo aparte, ver R-03 más abajo).
+## Que las cachés no crezcan sin fin.
+func _vigilar_caches() -> void:
+	if _cache.size() > 400:
+		_cache.clear()
+		_cache_piedras.clear()
+		if ambiente: ambiente.olvidar()
+
+
+## Lo mismo, sin tocar la caché (se puede llamar desde un hilo aparte).
 func _calcular_cosas(c: Vector2i, talados: Dictionary) -> Dictionary:
 	var rnd := _azar_de(c)
-	var cosas := {"pino": [], "arbol": [], "muerto": [], "arbusto": [], "roca": [], "cabana": [], "coche": [], "bici": []}
+	var cosas := {"pino": [], "arbol": [], "muerto": [], "arbusto": [], "roca": [], "cabana": [], "coche": [], "sauce": [], "joven": [], "caido": [], "tocon": [], "bici": []}
+	var nuevos: bool = MundoVivo.on("arboles")
 	var origen := Vector2(c.x * TAM, c.y * TAM)
 	var paso := 3.2
 	var y := 0.0
@@ -364,29 +552,56 @@ func _calcular_cosas(c: Vector2i, talados: Dictionary) -> Dictionary:
 			x += paso
 			if barrio.grow(6.0).has_point(Vector2(px, pz)) or en_carretera(px, pz, 2.5) or _reservado(px, pz) or _en_camino(px, pz, 2.6):
 				continue
-			if talados.has("%d,%d" % [roundi(px * 10), roundi(pz * 10)]):
-				continue
 			var b := bioma(px, pz)
 			var tirada := rnd.randf()
+			var giro := float(absi(hash(Vector2i(roundi(px * 10), roundi(pz * 10)))) % 6283) / 1000.0  # sale del sitio: no cambia el azar de lo demás
 			var punto := Vector3(px, 0, pz)
+			if talados.has("%d,%d" % [roundi(px * 10), roundi(pz * 10)]):
+				if nuevos:
+					cosas["tocon"].append([punto, giro])  # donde talaste queda el tocón
+				continue
+			# Claros del bosque: manchas sin árboles (con algún arbusto y algún tronco caído)
+			var claro := nuevos and b == "bosque" and _ruido_claros.get_noise_2d(px, pz) > 0.3
 			match b:
 				"bosque":
-					if tirada < 0.42:
+					if claro:
+						if tirada < 0.03:
+							cosas["arbusto"].append(punto)
+						elif tirada < 0.04:
+							cosas["caido"].append([punto, giro])
+					elif tirada < 0.42:
 						cosas["pino" if rnd.randf() < 0.65 else "arbol"].append(punto)
 					elif tirada < 0.5:
 						cosas["arbusto"].append(punto)
+					elif nuevos and tirada < 0.54:
+						cosas["joven"].append(punto)
+					elif nuevos and tirada < 0.555:
+						cosas["caido"].append([punto, giro])
+					elif nuevos and tirada < 0.565:
+						cosas["tocon"].append([punto, giro])
+					elif nuevos and tirada < 0.57:
+						cosas["muerto"].append(punto)
 				"pradera":
 					if tirada < 0.025:
-						cosas["arbol"].append(punto)
+						# Cerca de los lagos, sauces
+						cosas["sauce" if nuevos and _ruido_bioma.get_noise_2d(px, pz) < -0.32 else "arbol"].append(punto)
 					elif tirada < 0.07:
 						cosas["arbusto"].append(punto)
 					elif tirada < 0.08:
 						cosas["roca"].append(punto)
+					elif nuevos and tirada < 0.083:
+						cosas["tocon"].append([punto, giro])
+					elif nuevos and tirada < 0.085:
+						cosas["caido"].append([punto, giro])
 				"secarral":
 					if tirada < 0.02:
 						cosas["muerto"].append(punto)
 					elif tirada < 0.04:
 						cosas["roca"].append(punto)
+					elif nuevos and tirada < 0.048:
+						cosas["tocon"].append([punto, giro])
+					elif nuevos and tirada < 0.052:
+						cosas["caido"].append([punto, giro])
 				"campo":
 					pass
 		y += paso
@@ -421,56 +636,176 @@ func _calcular_cosas(c: Vector2i, talados: Dictionary) -> Dictionary:
 
 
 func _crear_parcela(c: Vector2i, datos := {}) -> Node3D:
+	if datos.is_empty():
+		datos = _calcular_parcela(c, arboles_talados, _huecos_fuentes())
+	return _armar_parcela(c, datos)
+
+
+## Debajo de las fuentes del barrio no hay suelo (se vería tapando el fondo del estanque).
+## (Se mira en el hilo principal: los nodos no se pueden leer desde otro hilo.)
+func _huecos_fuentes() -> Array:
+	var huecos := []
+	var agua: Node = mundo.get("agua") if mundo else null
+	if agua:
+		for f in agua.fuentes:
+			if is_instance_valid(f):
+				huecos.append(Rect2(f.global_position.x - 4.6, f.global_position.z - 4.6, 9.2, 9.2))
+	return huecos
+
+
+# ---------------------------------------------------------------- R-03: parcelas en hilos aparte
+## Todo lo que cuesta de una parcela (miles de consultas al ruido para el relieve, el suelo, los
+## árboles, las piedras y las plantas) se calcula en otro núcleo del procesador (WorkerThreadPool).
+## En el hilo principal solo se "enganchan" las mallas ya hechas.
+var _tareas := {}  # Vector2i -> id de la tarea en marcha
+var _hechos := {}  # Vector2i -> datos calculados (los escribe el hilo, con el candado)
+var _candado := Mutex.new()
+var _generacion := 0  # sube cuando cambia algo (talar, F2...): lo calculado antes ya no vale
+
+
+func _lanzar_calculo(c: Vector2i) -> void:
+	if _tareas.has(c):
+		return
+	var talados := arboles_talados.duplicate()  # copia: el hilo no debe leer algo que cambia
+	_tareas[c] = WorkerThreadPool.add_task(_calcular_en_hilo.bind(c, talados, _huecos_fuentes(), _generacion), false, "parcela")
+
+
+## (Se ejecuta en un hilo aparte: aquí no se puede tocar el árbol de nodos.)
+func _calcular_en_hilo(c: Vector2i, talados: Dictionary, huecos: Array, generacion: int) -> void:
+	var datos := _calcular_parcela(c, talados, huecos)
+	datos["generacion"] = generacion
+	_candado.lock()
+	_hechos[c] = datos
+	_candado.unlock()
+
+
+## Mira qué cálculos han terminado y encarga engancharlos (lo más cercano primero).
+## "esperar": espera a que terminen todos los que están en marcha.
+## (Ojo: después de wait_for_task_completion el número de la tarea ya no vale.)
+func _recoger_calculos(esperar := false) -> void:
+	if _tareas.is_empty():
+		return
+	for c in _tareas.keys():
+		if not esperar and not WorkerThreadPool.is_task_completed(_tareas[c]):
+			continue
+		WorkerThreadPool.wait_for_task_completion(_tareas[c])
+		_tareas.erase(c)
+		_candado.lock()
+		var datos: Dictionary = _hechos.get(c, {})
+		_hechos.erase(c)
+		_candado.unlock()
+		if not (parcelas.has(c) and parcelas[c] == null):
+			continue
+		if datos.get("generacion", -1) != _generacion:
+			_lanzar_calculo(c)  # se calculó antes de un cambio (un árbol talado...): otra vez
+			continue
+		Reparto.encargar(_parcela_encargada.bind(c, datos), Reparto.NORMAL + (c - _ultima).length_squared() * 0.01)
+
+
+## Espera a los hilos y tira lo que hayan calculado (al rehacer todo el campo).
+func _olvidar_calculos() -> void:
+	for c in _tareas:
+		WorkerThreadPool.wait_for_task_completion(_tareas[c])
+	_tareas.clear()
+	_candado.lock()
+	_hechos.clear()
+	_candado.unlock()
+	_generacion += 1
+
+
+func _exit_tree() -> void:
+	# Que ningún hilo siga calculando cuando el mundo ya no existe
+	for c in _tareas:
+		WorkerThreadPool.wait_for_task_completion(_tareas[c])
+	_tareas.clear()
+
+
+## TODAS las cuentas de una parcela, sin tocar nodos ni cachés (vale para un hilo aparte).
+## Devuelve las mallas como "arrays" y las copias de árboles y plantas como buffers de MultiMesh.
+func _calcular_parcela(c: Vector2i, talados: Dictionary, huecos: Array) -> Dictionary:
+	var origen := Vector3(c.x * TAM, 0, c.y * TAM)
+	var cosas := _calcular_cosas(c, talados)
+	var d := {"cosas": cosas}
+	# Suelo
+	if MundoVivo.on("relieve") or MundoVivo.on("suelo"):
+		var mezclado := MundoVivo.on("suelo")
+		d["suelo"] = relieve.calcular_malla(c, mezclado, huecos)
+		d["suelo"]["material"] = "relieve" if mezclado else "suelo"
+	else:
+		d["suelo"] = {"arrays": _suelo_plano(origen, huecos), "formato": 0, "datos": null, "material": "plano"}
+	# Agua y orillas
+	d["agua"] = _calcular_agua(origen)
+	if d["agua"] != null and _con_relieve():
+		d["orilla"] = _calcular_orilla(c)
+	# Carreteras
+	_calcular_carreteras(origen, d)
+	# Árboles, piedras, ambientación y plantas
+	if MundoVivo.on("arboles"):
+		d["arboles"] = _calcular_arboles(c, cosas)
+	d["simples"] = _calcular_simples(c, cosas)
+	if MundoVivo.on("piedras"):
+		d["piedras"] = _calcular_piedras(c, cosas)
+	if MundoVivo.on("ambiente") and ambiente:
+		d["ambiente"] = ambiente.calcular(c)
+	var del_suelo = d["suelo"]["datos"]
+	if MundoVivo.on("plantas") and del_suelo != null:
+		d["plantas"] = _calcular_plantas(c, del_suelo)
+	return d
+
+
+## Engancha en el árbol de nodos lo que _calcular_parcela() dejó listo (hilo principal).
+func _armar_parcela(c: Vector2i, d: Dictionary) -> Node3D:
 	var nodo := Node3D.new()
 	nodo.name = "Parcela_%d_%d" % [c.x, c.y]
 	add_child(nodo)
 	var origen := Vector3(c.x * TAM, 0, c.y * TAM)
-	if datos.is_empty():
-		_crear_suelo(nodo, origen)
-		_crear_agua(nodo, origen, c)
-		_crear_carreteras(nodo, origen)
-	else:
-		# R-03: lo caro (ruido, colores del suelo, sitio de cada árbol) ya se calculó en un hilo aparte
-		_poner_malla(nodo, datos["suelo"], _mat_suelo)
-		if datos["agua"]:
-			_poner_malla(nodo, datos["agua"], _mat_agua)
-		for t in datos["asfalto"]:
-			var mi := MeshInstance3D.new()
-			var plano := PlaneMesh.new()
-			plano.size = t.size
-			mi.mesh = plano
-			mi.material_override = _mat_asfalto
-			mi.position = Vector3(t.get_center().x, 0.0, t.get_center().y)
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			nodo.add_child(mi)
-		if datos["rayas"]:
-			_poner_malla(nodo, datos["rayas"], _mat_raya)
-		_cache[c] = datos["cosas"]
-	var cosas: Dictionary = datos["cosas"] if not datos.is_empty() else _cosas_de(c)
-	var transformadas: Dictionary = datos.get("arboles", {})
-	var rnd := _azar_de(c, 5)
-	for tipo in ["pino", "arbol", "muerto", "arbusto", "roca"]:
-		var lista: Array = cosas[tipo]
-		if lista.is_empty():
-			continue
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = _mallas[tipo]
-		mm.instance_count = lista.size()
-		if transformadas.has(tipo):
-			mm.buffer = transformadas[tipo]
+	var cosas: Dictionary = d["cosas"]
+	_vigilar_caches()
+	_cache[c] = cosas
+	# Suelo
+	var s: Dictionary = d["suelo"]
+	var malla_suelo := ArrayMesh.new()
+	malla_suelo.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, s["arrays"], [], {}, s["formato"])
+	var suelo := MeshInstance3D.new()
+	suelo.mesh = malla_suelo
+	suelo.material_override = relieve.material if s["material"] == "relieve" else _mat_suelo
+	if s["material"] != "plano":
+		suelo.position = origen  # (la malla del relieve va en metros desde la esquina de la parcela)
+	suelo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	nodo.add_child(suelo)
+	if s["datos"] != null:
+		relieve.datos[c] = s["datos"]  # para el pasto 3D y las plantas
+	# Agua
+	if d["agua"] != null:
+		_poner_agua(nodo, d["agua"])
+	if d.has("orilla"):
+		_poner_orilla(nodo, d["orilla"])
+	# Carreteras
+	for t in d.get("asfalto", []):
+		var mi := MeshInstance3D.new()
+		var plano := PlaneMesh.new()
+		plano.size = t.size
+		mi.mesh = plano
+		mi.material_override = _mat_asfalto
+		mi.position = Vector3(t.get_center().x, 0.0, t.get_center().y)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		nodo.add_child(mi)
+	if d.get("rayas") != null:
+		_poner_malla(nodo, d["rayas"], _mat_raya)
+	for arrays in d.get("tramos", []):
+		_poner_malla(nodo, arrays, _mat_carretera)
+	# Lo que ya está calculado queda a mano para los choques (que pueden salir antes)
+	if d.has("piedras"):
+		_cache_piedras[c] = d["piedras"]
+	if d.has("ambiente"):
+		ambiente.guardar(c, d["ambiente"])
+	# El resto (árboles, piedras, cabañas, ambientación, plantas: decenas de nodos) se engancha
+	# en varios trozos, cada uno en su fotograma: de golpe era un tirón de 30-130 ms.
+	for etapa in 4:
+		if Reparto.activo():
+			Reparto.encargar(_etapa_parcela.bind(nodo, c, d, etapa), Reparto.NORMAL + (c - _ultima).length_squared() * 0.01)
 		else:
-			for i in lista.size():
-				var esc := rnd.randf_range(0.8, 1.3)
-				var t := Transform3D(Basis(Vector3.UP, rnd.randf_range(0, TAU)).scaled(Vector3.ONE * esc), lista[i])
-				mm.set_instance_transform(i, t)
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = mm
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tipo != "arbusto" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mmi.visibility_range_end = TAM * (RADIO + 0.5)
-		nodo.add_child(mmi)
-	for cabana in cosas["cabana"]:
-		_crear_cabana(nodo, cabana[0], cabana[1])
+			_etapa_parcela(nodo, c, d, etapa, false)
 	_poner_gente(c, origen)
 	# Los coches abandonados se quedan aunque te alejes (por si te llevas uno)
 	for coche in cosas["coche"]:
@@ -487,12 +822,47 @@ func _crear_parcela(c: Vector2i, datos := {}) -> Node3D:
 	return nodo
 
 
+func _etapa_parcela(nodo: Node3D, c: Vector2i, d: Dictionary, etapa: int, mirar := true) -> void:
+	if mirar and (not is_instance_valid(nodo) or parcelas.get(c) != nodo):
+		return  # la parcela ya se borró (te alejaste) o se rehízo
+	var cosas: Dictionary = d["cosas"]
+	match etapa:
+		0:  # árboles
+			if d.has("arboles"):
+				_poner_arboles(nodo, d["arboles"])
+			for tipo in d["simples"]:
+				var buf: PackedFloat32Array = d["simples"][tipo]
+				var mmi := _copias(_mallas[tipo], buf, tipo != "arbusto", TAM * (RADIO + 0.5))
+				mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+				nodo.add_child(mmi)
+		1:  # piedras y cabañas
+			if d.has("piedras"):
+				_crear_piedras(nodo, c)
+			for cabana in cosas["cabana"]:
+				var donde := _en_el_suelo(cabana[0]) - Vector3(0, 0.15, 0)
+				var h := absi(hash(Vector2i(roundi(cabana[0].x), roundi(cabana[0].z))))
+				if MundoVivo.on("ambiente") and h % 2 == 0:
+					ambiente.casa(nodo, donde, cabana[1], h)  # la mitad son casas de material dañadas
+				else:
+					_crear_cabana(nodo, donde, cabana[1])
+		2:  # ambientación postapocalíptica
+			if d.has("ambiente"):
+				ambiente.crear(nodo, c)
+		3:  # plantas bajas
+			if d.has("plantas"):
+				for tipo in d["plantas"]:
+					var datos: Array = PLANTAS[tipo]
+					var mmi := _copias(Flora.malla(datos[0], datos[1], datos[2]), d["plantas"][tipo], false, datos[3])
+					mmi.name = "Plantas_" + tipo
+					nodo.add_child(mmi)
+
+
 ## b = [posición, giro, apoyada (ángulo), tirada (lado)]
 func _bici_abandonada(b: Array) -> void:
 	var clave := "bici_%d_%d" % [roundi(b[0].x), roundi(b[0].z)]
 	if mundo.has_node(clave) or not mundo.has_method("crear_bici"):
 		return
-	var bici: Node3D = mundo.crear_bici(b[0], b[1], clave)
+	var bici: Node3D = mundo.crear_bici(_en_el_suelo(b[0]), b[1], clave)  # (a la altura del relieve)
 	if b[3] != 0.0:
 		bici.tirar_quieta(b[3])
 	elif b[2] != 0.0:
@@ -506,98 +876,7 @@ func _coche_abandonado(pos: Vector3, giro: float) -> void:
 		v.name = clave
 
 
-# ---------------------------------------------------------------- R-03: parcelas en hilos aparte
-## Lo que cuesta de una parcela (miles de consultas al ruido para el color del suelo y el sitio
-## de cada árbol) se calcula en otro núcleo del procesador (WorkerThreadPool). En el hilo
-## principal solo se "enganchan" las mallas ya hechas, que es rapidísimo.
-var _tareas := {}  # Vector2i -> id de la tarea en marcha
-var _hechos := {}  # Vector2i -> datos calculados (los escribe el hilo, con el candado)
-var _candado := Mutex.new()
-
-
-func _lanzar_calculo(c: Vector2i) -> void:
-	if _tareas.has(c):
-		return
-	var talados := arboles_talados.duplicate()  # copia: el hilo no debe leer algo que cambia
-	_tareas[c] = WorkerThreadPool.add_task(_calcular_parcela.bind(c, talados), false, "parcela")
-
-
-## (Se ejecuta en un hilo aparte: aquí no se puede tocar el árbol de nodos.)
-func _calcular_parcela(c: Vector2i, talados: Dictionary) -> void:
-	var origen := Vector3(c.x * TAM, 0, c.y * TAM)
-	var datos := {"cosas": _calcular_cosas(c, talados)}
-	# Suelo: rejilla de 17 × 17 puntos con el color del bioma (igual que _crear_suelo)
-	var n := 16
-	var paso := TAM / n
-	var v := PackedVector3Array()
-	var col := PackedColorArray()
-	var nor := PackedVector3Array()
-	var uv := PackedVector2Array()
-	for j in n + 1:
-		for i in n + 1:
-			var x: float = origen.x + i * paso
-			var z: float = origen.z + j * paso
-			v.append(Vector3(x, -0.04, z))
-			col.append(_color_bioma(bioma(x, z), x, z))
-			nor.append(Vector3.UP)
-			uv.append(Vector2(x, z) * 0.22)
-	var idx := PackedInt32Array()
-	for j in n:
-		for i in n:
-			var a := j * (n + 1) + i
-			idx.append_array([a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1])
-	datos["suelo"] = _arrays(v, nor, uv, col, idx)
-	# Agua
-	var celdas := _celdas_de_agua(origen)
-	datos["agua"] = null
-	if not celdas.is_empty():
-		var va := PackedVector3Array()
-		for r in celdas:
-			var a := Vector3(r.position.x, 0.03, r.position.y)
-			var b := a + Vector3(r.size.x, 0, 0)
-			var d := a + Vector3(0, 0, r.size.y)
-			var e := a + Vector3(r.size.x, 0, r.size.y)
-			va.append_array([a, b, d, b, e, d])
-		var na := PackedVector3Array()
-		na.resize(va.size())
-		na.fill(Vector3.UP)
-		datos["agua"] = _arrays(va, na)
-	# Carreteras: los tramos de asfalto y TODAS las rayas en una sola malla (antes, una pieza por raya)
-	var asfalto: Array = []
-	var vr := PackedVector3Array()
-	for cz in carreteras_x:
-		if cz + ANCHO_CARRETERA < origen.z or cz - ANCHO_CARRETERA > origen.z + TAM:
-			continue
-		_trozos_carretera(Rect2(origen.x, cz - ANCHO_CARRETERA / 2.0, TAM, ANCHO_CARRETERA), true, asfalto, vr)
-	for cx in carreteras_z:
-		if cx + ANCHO_CARRETERA < origen.x or cx - ANCHO_CARRETERA > origen.x + TAM:
-			continue
-		_trozos_carretera(Rect2(cx - ANCHO_CARRETERA / 2.0, origen.z, ANCHO_CARRETERA, TAM), false, asfalto, vr)
-	datos["asfalto"] = asfalto
-	datos["rayas"] = null
-	if not vr.is_empty():
-		var nr := PackedVector3Array()
-		nr.resize(vr.size())
-		nr.fill(Vector3.UP)
-		datos["rayas"] = _arrays(vr, nr)
-	# Árboles: su giro y tamaño (mismo azar que _crear_parcela), listos para la MultiMesh
-	var rnd := _azar_de(c, 5)
-	var arboles := {}
-	for tipo in ["pino", "arbol", "muerto", "arbusto", "roca"]:
-		var lista: Array = datos["cosas"][tipo]
-		if lista.is_empty():
-			continue
-		var buf := PackedFloat32Array()
-		for p in lista:
-			var esc := rnd.randf_range(0.8, 1.3)
-			var b := Basis(Vector3.UP, rnd.randf_range(0, TAU)).scaled(Vector3.ONE * esc)
-			buf.append_array([b.x.x, b.y.x, b.z.x, p.x, b.x.y, b.y.y, b.z.y, p.y, b.x.z, b.y.z, b.z.z, p.z])
-		arboles[tipo] = buf
-	datos["arboles"] = arboles
-	_candado.lock()
-	_hechos[c] = datos
-	_candado.unlock()
-
+# ---------------------------------------------------------------- ayudas para mallas y copias
 
 func _arrays(v: PackedVector3Array, n: PackedVector3Array, uv = null, col = null, idx = null) -> Array:
 	var a := []
@@ -613,7 +892,7 @@ func _arrays(v: PackedVector3Array, n: PackedVector3Array, uv = null, col = null
 	return a
 
 
-func _poner_malla(nodo: Node3D, arrays: Array, mat: Material) -> void:
+func _poner_malla(nodo: Node3D, arrays: Array, mat: Material) -> MeshInstance3D:
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var mi := MeshInstance3D.new()
@@ -621,77 +900,516 @@ func _poner_malla(nodo: Node3D, arrays: Array, mat: Material) -> void:
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	nodo.add_child(mi)
+	return mi
 
 
-## Igual que _tramo, pero solo apunta los trozos de asfalto y las rayas (para el hilo).
-func _trozos_carretera(r: Rect2, este_oeste: bool, asfalto: Array, rayas: PackedVector3Array) -> void:
-	var dentro := barrio.intersection(r)
-	var trozos := [r]
-	if dentro.has_area():
-		trozos = []
-		if este_oeste:
-			if dentro.position.x > r.position.x:
-				trozos.append(Rect2(r.position.x, r.position.y, dentro.position.x - r.position.x, r.size.y))
-			if dentro.end.x < r.end.x:
-				trozos.append(Rect2(dentro.end.x, r.position.y, r.end.x - dentro.end.x, r.size.y))
+## Una lista de Transform3D como buffer de MultiMesh (se arma en el hilo; engancharlo es inmediato).
+static func _buffer(lista: Array) -> PackedFloat32Array:
+	var buf := PackedFloat32Array()
+	buf.resize(lista.size() * 12)
+	var k := 0
+	for t: Transform3D in lista:
+		var b := t.basis
+		buf[k] = b.x.x; buf[k + 1] = b.y.x; buf[k + 2] = b.z.x; buf[k + 3] = t.origin.x
+		buf[k + 4] = b.x.y; buf[k + 5] = b.y.y; buf[k + 6] = b.z.y; buf[k + 7] = t.origin.y
+		buf[k + 8] = b.x.z; buf[k + 9] = b.y.z; buf[k + 10] = b.z.z; buf[k + 11] = t.origin.z
+		k += 12
+	return buf
+
+
+## Como Flora.copias, pero con las copias ya en un buffer.
+func _copias(malla: Mesh, buf: PackedFloat32Array, sombra := false, hasta := 60.0) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = malla
+	mm.instance_count = buf.size() / 12
+	mm.buffer = buf
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sombra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.visibility_range_end = hasta
+	mmi.visibility_range_end_margin = 6.0
+	mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	return mmi
+
+
+# ---------------------------------------------------------------- árboles
+
+## Los árboles de antes (formas simples), para los tipos que no tienen modelo nuevo encendido.
+func _calcular_simples(c: Vector2i, cosas: Dictionary) -> Dictionary:
+	var rnd := _azar_de(c, 5)
+	var res := {}
+	for tipo in ["pino", "arbol", "muerto", "arbusto", "roca"]:
+		var lista: Array = cosas[tipo]
+		if lista.is_empty() or (MundoVivo.on("arboles") and tipo != "roca") or (MundoVivo.on("piedras") and tipo == "roca"):
+			continue
+		var sitios := []
+		for p in lista:
+			var esc := rnd.randf_range(0.8, 1.3)
+			sitios.append(Transform3D(Basis(Vector3.UP, rnd.randf_range(0, TAU)).scaled(Vector3.ONE * esc), _en_el_suelo(p) - Vector3(0, 0.06, 0)))
+		res[tipo] = _buffer(sitios)
+	return res
+
+
+## Árboles de una parcela con los modelos nuevos (lote 3). Cada árbol: una variante de su especie
+## (siempre la misma en el mismo sitio), tamaño de 0,8 a 1,3 y giro al azar. Niveles de detalle:
+##   - parcelas a menos de CERCA_ARBOLES: el modelo (sin sombra) + el árbol simple solo para la sombra
+##   - más lejos: el árbol simple de antes (con sombra), que gasta muy poco
+## Devuelve [[tipo, variante, buffer] ...] y los árboles simples de cada tipo.
+func _calcular_arboles(c: Vector2i, cosas: Dictionary) -> Dictionary:
+	var rnd := _azar_de(c, 5)
+	var res := {"modelos": [], "simples": []}
+	for tipo in ["pino", "arbol", "sauce", "muerto", "arbusto", "joven", "caido", "tocon"]:
+		var lista: Array = cosas[tipo]
+		if lista.is_empty():
+			continue
+		var por_variante := {}
+		var simples := []
+		for item in lista:
+			var p: Vector3 = item[0] if item is Array else item
+			var giro: float = item[1] if item is Array else rnd.randf_range(0, TAU)
+			var esc := rnd.randf_range(0.8, 1.3)
+			var t := Transform3D(Basis(Vector3.UP, giro).scaled(Vector3.ONE * esc), _en_el_suelo(p) - Vector3(0, 0.06, 0))
+			if tipo in ["pino", "arbol", "muerto", "sauce"]:
+				simples.append(t)
+			if tipo == "tocon":
+				t.origin.y -= 0.1
+				por_variante["tocon"] = por_variante.get("tocon", []) + [t]
+				continue
+			if tipo == "caido":
+				t.origin.y -= 0.1  # el modelo ya está tumbado: un poco hundido en el suelo
+			var v := _variante(tipo, p)
+			por_variante[v] = por_variante.get(v, []) + [t]
+		for v in por_variante:
+			res["modelos"].append([tipo, v, _buffer(por_variante[v])])
+		if not simples.is_empty():
+			res["simples"].append([tipo, _buffer(simples)])
+	return res
+
+
+func _poner_arboles(nodo: Node3D, datos: Dictionary) -> void:
+	var lejos := TAM * (RADIO + 0.5)
+	for m in datos["modelos"]:
+		var tipo: String = m[0]
+		var v = m[1]
+		var malla: Mesh
+		if typeof(v) == TYPE_STRING:
+			malla = _malla_tocon()
 		else:
-			if dentro.position.y > r.position.y:
-				trozos.append(Rect2(r.position.x, r.position.y, r.size.x, dentro.position.y - r.position.y))
-			if dentro.end.y < r.end.y:
-				trozos.append(Rect2(r.position.x, dentro.end.y, r.size.x, r.end.y - dentro.end.y))
-	for t in trozos:
-		if t.size.x <= 0.01 or t.size.y <= 0.01:
-			continue
-		asfalto.append(t)
-		var largo: float = t.size.x if este_oeste else t.size.y
-		var k := 0.0
-		while k + 3.0 < largo:
-			var centro_raya := Vector3(t.position.x + k + 1.5, 0.01, t.get_center().y) if este_oeste else Vector3(t.get_center().x, 0.01, t.position.y + k + 1.5)
-			var medio := Vector3(1.5, 0, 0.075) if este_oeste else Vector3(0.075, 0, 1.5)
-			var a := centro_raya + Vector3(-medio.x, 0, -medio.z)
-			var b := centro_raya + Vector3(medio.x, 0, -medio.z)
-			var d := centro_raya + Vector3(-medio.x, 0, medio.z)
-			var e := centro_raya + Vector3(medio.x, 0, medio.z)
-			rayas.append_array([a, b, d, b, e, d])
-			k += 7.0
+			var d: Array = ARBOLES[tipo][v]
+			var rigidez := 6.0 if tipo in ["pino", "arbol", "sauce", "muerto"] else (3.0 if tipo != "caido" else 50.0)
+			malla = Flora.malla(d[0], d[1], rigidez, 0.35)
+		var cerca := CERCA_ARBOLES if tipo in ["pino", "arbol", "sauce", "muerto", "arbusto"] else 70.0
+		var mmi := _copias(malla, m[2], false, cerca)
+		mmi.name = "Arbol_%s_%s" % [tipo, str(v)]
+		mmi.visibility_range_end_margin = 10.0
+		nodo.add_child(mmi)
+	for s in datos["simples"]:
+		# Árbol simple: lejos se ve; cerca solo hace la sombra (el modelo no la hace: es caro)
+		var tipo_simple: String = "arbol" if s[0] == "sauce" else s[0]
+		var sombra := _copias(_mallas[tipo_simple], s[1], true, CERCA_ARBOLES)
+		sombra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		sombra.visibility_range_end_margin = 10.0
+		nodo.add_child(sombra)
+		var lejano := _copias(_mallas[tipo_simple], s[1], true, lejos)
+		lejano.visibility_range_begin = CERCA_ARBOLES
+		lejano.visibility_range_begin_margin = 10.0
+		lejano.visibility_range_end_margin = 0.0
+		lejano.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+		nodo.add_child(lejano)
 
 
-## Mira qué cálculos han terminado y encarga engancharlos (lo más cercano primero).
-func _recoger_calculos() -> void:
-	if _tareas.is_empty():
-		return
-	for c in _tareas.keys():
-		if not WorkerThreadPool.is_task_completed(_tareas[c]):
-			continue
-		WorkerThreadPool.wait_for_task_completion(_tareas[c])
-		_tareas.erase(c)
-		_candado.lock()
-		var datos: Dictionary = _hechos.get(c, {})
-		_hechos.erase(c)
-		_candado.unlock()
-		if parcelas.has(c) and parcelas[c] == null:
-			Reparto.encargar(_parcela_encargada.bind(c, datos), Reparto.NORMAL + (c - _ultima).length_squared() * 0.01)
+## Qué variante de su especie es el árbol de este sitio (sale por los pesos de ARBOLES).
+func _variante(tipo: String, p: Vector3) -> int:
+	var lista: Array = ARBOLES[tipo]
+	var r := float(absi(hash(Vector3i(roundi(p.x * 10), roundi(p.z * 10), semilla))) % 10000) / 10000.0
+	for i in lista.size():
+		r -= lista[i][2]
+		if r <= 0.0:
+			return i
+	return lista.size() - 1
 
 
-func _exit_tree() -> void:
-	# Que ningún hilo siga calculando cuando el mundo ya no existe
-	for c in _tareas:
-		WorkerThreadPool.wait_for_task_completion(_tareas[c])
-	_tareas.clear()
-
-
-func _crear_suelo(nodo: Node3D, origen: Vector3) -> void:
+## Tocón: tronco cortado de 40 cm con la madera clara arriba (lo que queda al talar).
+var _tocon: Mesh
+func _malla_tocon() -> Mesh:
+	if _tocon:
+		return _tocon
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tronco := CylinderMesh.new()
+	tronco.top_radius = 0.24
+	tronco.bottom_radius = 0.32
+	tronco.height = 0.45
+	tronco.radial_segments = 9
+	tronco.cap_top = false
+	_pieza(st, tronco, Transform3D(Basis(), Vector3(0, 0.22, 0)), Color(0.3, 0.23, 0.17), 0.08)
+	var corte := CylinderMesh.new()
+	corte.top_radius = 0.23
+	corte.bottom_radius = 0.23
+	corte.height = 0.02
+	corte.radial_segments = 9
+	_pieza(st, corte, Transform3D(Basis(Vector3.RIGHT, 0.12), Vector3(0, 0.44, 0)), Color(0.72, 0.58, 0.4))
+	st.generate_normals()
+	_tocon = st.commit()
+	_tocon.surface_set_material(0, _material_color())
+	return _tocon
+
+## PIEDRAS de una parcela (lote 4). Todo sale de reglas (mismo mapa = mismas piedras):
+##   - afloramientos: en taludes (pendiente > 0,1), grupos de 1-2 rocas grandes medio enterradas
+##     con medianas y chicas alrededor
+##   - secarral: grupos de rocas (a veces una grande); bosque: rocas con musgo; pradera: alguna
+##     piedra suelta o un bloque grande solitario; orilla de lago: cantos rodados chicos
+##   - grava: piedritas en el borde de las carreteras y en los senderos
+##   - escombros y montones de tierra: alrededor de cabañas en ruinas, coches abandonados y del barrio
+## Las grandes tienen sombra y choque; las chicas se ven solo de cerca (40 m).
+func _piedras_de(c: Vector2i) -> Dictionary:
+	if _cache_piedras.has(c):
+		return _cache_piedras[c]
+	_vigilar_caches()
+	var res := _calcular_piedras(c, _cosas_de(c))
+	_cache_piedras[c] = res
+	return res
+
+
+## Lo mismo, sin tocar la caché (vale para un hilo aparte).
+func _calcular_piedras(c: Vector2i, cosas: Dictionary) -> Dictionary:
+	var res := {"choques": []}
+	var rnd := _azar_de(c, 404)
+	var x0 := c.x * TAM
+	var z0 := c.y * TAM
+	var poner := func(tipo: String, v: int, p: Vector3, esc: float, hundir: float, inclinar: float) -> void:
+		var alto: float = 0.6 if tipo == "monton" else PIEDRAS[tipo][v][1]
+		var base := Basis(Vector3.UP, rnd.randf() * TAU)
+		if inclinar > 0.0:
+			var n: Vector3 = relieve.normal(p.x, p.z)
+			base = Basis(Vector3.UP.cross(n).normalized(), Vector3.UP.angle_to(n) * 0.7) * base if n.y < 0.999 else base
+			base = Basis(Vector3(rnd.randf() - 0.5, 0, rnd.randf() - 0.5).normalized(), rnd.randf() * inclinar) * base
+		var suelo: float = relieve.pisable(p.x, p.z) + SUELO_Y
+		var t := Transform3D(base.scaled(Vector3.ONE * esc), Vector3(p.x, suelo - alto * esc * hundir, p.z))
+		var clave := "%s|%d" % [tipo, v]
+		if not res.has(clave):
+			res[clave] = []
+		res[clave].append(t)
+		if tipo == "grande" or (tipo == "mediana" and alto * esc > 0.75):
+			res["choques"].append([Vector3(p.x, suelo - 0.2, p.z), alto * esc * (0.55 if tipo == "grande" else 0.45), alto * esc * (1.0 - hundir) + 0.2])
+	var libre := func(px: float, pz: float) -> bool:
+		return not (barrio.grow(3.0).has_point(Vector2(px, pz)) or _reservado(px, pz, 2.0) or en_carretera(px, pz, 0.8) or bioma(px, pz) == "lago")
+	# Un grupo: rocas alrededor de un centro
+	var grupo := func(p: Vector3, grandes: int, medianas: int, chicas: int, radio: float, musgo: bool) -> void:
+		for k in grandes:
+			var q := p + Vector3(rnd.randf_range(-1, 1), 0, rnd.randf_range(-1, 1)) * radio * 0.4
+			poner.call("grande", rnd.randi() % 5, q, rnd.randf_range(0.7, 1.25), rnd.randf_range(0.25, 0.45), 0.25)
+		for k in medianas:
+			var q := p + Vector3(rnd.randf_range(-1, 1), 0, rnd.randf_range(-1, 1)) * radio
+			if libre.call(q.x, q.z):
+				poner.call("mediana", 4 if musgo and rnd.randf() < 0.7 else rnd.randi() % 4, q, rnd.randf_range(0.6, 1.4), 0.2, 0.4)
+		for k in chicas:
+			var q := p + Vector3(rnd.randf_range(-1, 1), 0, rnd.randf_range(-1, 1)) * radio * 1.3
+			if libre.call(q.x, q.z):
+				poner.call("chica", rnd.randi() % 5, q, rnd.randf_range(0.8, 2.2), 0.3, 0.5)
+	for k in 170:
+		var px := x0 + rnd.randf() * TAM
+		var pz := z0 + rnd.randf() * TAM
+		var tirada := rnd.randf()
+		if not libre.call(px, pz):
+			continue
+		var m: PackedFloat32Array = relieve.mezcla(px, pz)
+		var pend: float = 1.0 - relieve.normal(px, pz).y
+		var p := Vector3(px, 0, pz)
+		if pend > 0.1:  # afloramiento en el talud
+			if tirada < 0.3:
+				grupo.call(p, 1 + int(rnd.randf() < 0.4), rnd.randi_range(2, 4), rnd.randi_range(3, 6), 3.0, false)
+		elif m[3] > 0.3:  # orilla: cantos rodados
+			if tirada < 0.12:
+				grupo.call(p, 0, int(rnd.randf() < 0.3), rnd.randi_range(3, 7), 1.6, false)
+		elif m[4] > 0.5:  # secarral
+			if tirada < 0.06:
+				grupo.call(p, int(rnd.randf() < 0.3), rnd.randi_range(1, 3), rnd.randi_range(2, 5), 2.2, false)
+			elif tirada < 0.07:
+				poner.call("monton", 0, p, rnd.randf_range(0.8, 1.4), 0.0, 0.0)
+		elif m[2] > 0.5:  # bosque: rocas con musgo
+			if tirada < 0.05:
+				grupo.call(p, int(rnd.randf() < 0.15), rnd.randi_range(1, 2), rnd.randi_range(1, 3), 1.8, true)
+		elif m[5] < 0.3:  # pradera
+			if tirada < 0.02:
+				grupo.call(p, 0, 1, rnd.randi_range(1, 3), 1.2, false)
+			elif tirada < 0.024:
+				grupo.call(p, 1, 0, rnd.randi_range(0, 2), 1.5, false)  # bloque solitario
+	# Las rocas de antes ahora son grupos chicos
+	for q in cosas["roca"]:
+		grupo.call(q, 0, rnd.randi_range(1, 2), rnd.randi_range(1, 3), 1.2, false)
+	# Grava: piedritas sueltas en el borde de las carreteras y en los senderos
+	for k in 260:
+		var px := x0 + rnd.randf() * TAM
+		var pz := z0 + rnd.randf() * TAM
+		if not libre.call(px, pz):
+			continue
+		var m: PackedFloat32Array = relieve.mezcla(px, pz)
+		if (m[5] > 0.35 and rnd.randf() < 0.6) or (m[1] > 0.85 and m[4] < 0.5 and rnd.randf() < 0.08):
+			poner.call("chica", rnd.randi() % 5, Vector3(px, 0, pz), rnd.randf_range(0.6, 1.6), 0.35, 0.5)
+	# Escombros y montones de tierra alrededor de cabañas en ruinas y coches abandonados
+	var ruinas := []
+	for cab in cosas["cabana"]:
+		ruinas.append([cab[0], 6.5, rnd.randi_range(6, 10), true])
+	for coche in cosas["coche"]:
+		ruinas.append([coche[0], 3.5, rnd.randi_range(1, 3), false])
+	for r in ruinas:
+		for k in r[2]:
+			var a := rnd.randf() * TAU
+			var q: Vector3 = r[0] + Vector3(cos(a), 0, sin(a)) * rnd.randf_range(r[1] * 0.6, r[1])
+			if libre.call(q.x, q.z) or not en_carretera(q.x, q.z, 0.0):
+				poner.call("escombro", rnd.randi() % 3, q, rnd.randf_range(0.7, 1.4), 0.1, 0.1)
+		if r[3] and rnd.randf() < 0.7:
+			var a := rnd.randf() * TAU
+			poner.call("monton", 0, r[0] + Vector3(cos(a), 0, sin(a)) * r[1] * 1.2, rnd.randf_range(0.8, 1.3), 0.0, 0.0)
+	# Escombros en el borde del barrio (lo que quedó de lo que se cayó)
+	var borde := barrio.grow(14.0)
+	if borde.intersects(Rect2(x0, z0, TAM, TAM)):
+		for k in 70:
+			var px := x0 + rnd.randf() * TAM
+			var pz := z0 + rnd.randf() * TAM
+			if borde.has_point(Vector2(px, pz)) and libre.call(px, pz) and rnd.randf() < 0.3:
+				poner.call("escombro" if rnd.randf() < 0.8 else "monton", rnd.randi() % 3, Vector3(px, 0, pz), rnd.randf_range(0.7, 1.3), 0.1, 0.1)
+	return res
+
+
+func _crear_piedras(nodo: Node3D, c: Vector2i) -> void:
+	var datos := _piedras_de(c)
+	for clave in datos:
+		if clave == "choques":
+			continue
+		var partes: PackedStringArray = clave.split("|")
+		var tipo: String = partes[0]
+		var malla: Mesh
+		if tipo == "monton":
+			malla = _malla_monton()
+		else:
+			var d: Array = PIEDRAS[tipo][int(partes[1])]
+			malla = _piedra_gris(Flora.malla(d[0], d[1], 999.0, 0.0), tipo != "escombro")
+		var mmi := Flora.copias(malla, datos[clave], tipo == "grande", HASTA_PIEDRAS[tipo])
+		mmi.name = "Piedra_" + clave.replace("|", "_")
+		nodo.add_child(mmi)
+
+
+## Las piedras de los modelos vienen marrones o anaranjadas: las paso a gris piedra (una vez por malla).
+const TEXTURA_PIEDRA := preload("res://assets/mundo/suelo/piedra_color.jpg")
+func _piedra_gris(malla: Mesh, gris: bool) -> Mesh:
+	if not gris or malla.has_meta("gris"):
+		return malla
+	malla.set_meta("gris", true)
+	for i in malla.get_surface_count():
+		var m := malla.surface_get_material(i) as ShaderMaterial
+		if m == null:
+			continue
+		var col: Color = m.get_shader_parameter("color")
+		var l := clampf(col.r * 0.3 + col.g * 0.59 + col.b * 0.11, 0.35, 0.6)
+		if m.get_shader_parameter("con_textura"):
+			l = 0.5  # la textura viene anaranjada: color liso de piedra
+			m.set_shader_parameter("con_textura", false)
+		var verde := col.g > col.r * 1.15  # el musgo se queda verde
+		m.set_shader_parameter("color", col.lerp(Color(l * 0.98, l * 0.96, l * 0.9), 0.3 if verde else 0.85))
+		m.set_shader_parameter("rugosidad", 0.95)
+		if not verde:  # textura de piedra de verdad (Poly Haven rock_face_03, CC0), pegada desde los tres lados
+			m.set_shader_parameter("piedra", TEXTURA_PIEDRA)
+			m.set_shader_parameter("con_piedra", true)
+	return malla
+
+
+## ORILLAS (lote 5): nenúfares en el agua poco honda cerca del borde, basura flotando (bidones,
+## bolsas, neumáticos) y, ya en tierra, charcos en el barro de la orilla.
+const ORILLA := {
+	"nenufar": ["lilypad_1", 0.12],
+	"bidon": ["barrel_2", 0.66],
+	"bolsa": ["trash_bag_1", 0.5],
+	"neumatico": ["tires_1", 1.0],
+}
+## Charco: un disco irregular, oscuro y que refleja (como el agua).
+var _charco: Mesh
+func _malla_charco() -> Mesh:
+	if _charco:
+		return _charco
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lados := 10
+	for i in lados:
+		var a := i * TAU / lados
+		var b := (i + 1) * TAU / lados
+		var ra := 0.8 + 0.25 * sin(a * 3.0)
+		var rb := 0.8 + 0.25 * sin(b * 3.0)
+		for v in [Vector3.ZERO, Vector3(cos(a) * ra, 0, sin(a) * ra), Vector3(cos(b) * rb, 0, sin(b) * rb)]:
+			st.set_normal(Vector3.UP)
+			st.add_vertex(v)
+	_charco = st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.12, 0.14, 0.12)
+	mat.metallic = 0.3
+	mat.roughness = 0.05
+	mat.metallic_specular = 1.0
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_charco.surface_set_material(0, mat)
+	return _charco
+
+
+## Montón de tierra: una loma chata de 2,4 m con terrones encima.
+var _monton: Mesh
+func _malla_monton() -> Mesh:
+	if _monton:
+		return _monton
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var loma := SphereMesh.new()
+	loma.radius = 1.2
+	loma.height = 1.2
+	loma.radial_segments = 12
+	loma.rings = 6
+	loma.is_hemisphere = true
+	_pieza(st, loma, Transform3D(Basis().scaled(Vector3(1.0, 0.32, 0.8)), Vector3(0, -0.05, 0)), Color(0.45, 0.36, 0.25), 0.25)
+	for k in 5:
+		var terron := SphereMesh.new()
+		terron.radius = 0.18
+		terron.height = 0.3
+		terron.radial_segments = 6
+		terron.rings = 3
+		var a := k * 1.3
+		_pieza(st, terron, Transform3D(Basis(), Vector3(cos(a) * 0.6, 0.22 - 0.03 * k, sin(a) * 0.45)), Color(0.38, 0.3, 0.2), 0.3)
+	st.generate_normals()
+	_monton = st.commit()
+	_monton.surface_set_material(0, _material_color())
+	return _monton
+
+## Orillas: dónde va cada cosa (vale para un hilo aparte). Devuelve {tipo: buffer, "charco": buffer}.
+func _calcular_orilla(c: Vector2i) -> Dictionary:
+	var rnd := _azar_de(c, 505)
+	var sitios := {}
+	var charcos := []
+	for k in 500:
+		var px := c.x * TAM + rnd.randf() * TAM
+		var pz := c.y * TAM + rnd.randf() * TAM
+		var o: float = relieve.orilla(px, pz)
+		if o > 0.06:
+			continue
+		var tirada := rnd.randf()
+		var giro := Basis(Vector3.UP, rnd.randf() * TAU)
+		var tipo := ""
+		var y: float = Relieve.AGUA_Y
+		if o < -0.004 and o > -0.04:
+			if _ruido_detalle.get_noise_2d(px * 0.5, pz * 0.5) > 0.05 and tirada < 0.5:
+				tipo = "nenufar"  # en manchones
+				y += 0.005
+			elif tirada < 0.012:
+				tipo = ["bidon", "bolsa", "neumatico"][rnd.randi() % 3]
+				y -= 0.25  # medio hundido
+				giro = giro * Basis(Vector3.RIGHT, rnd.randf_range(0.3, 1.2))
+		elif o > 0.0 and o < 0.03 and tirada < 0.04:
+			charcos.append(Transform3D(giro.scaled(Vector3(rnd.randf_range(0.7, 1.6), 1.0, rnd.randf_range(0.6, 1.2))), Vector3(px, relieve.pisable(px, pz) + SUELO_Y + 0.015, pz)))
+		if tipo == "":
+			continue
+		var esc := rnd.randf_range(0.7, 1.4) if tipo == "nenufar" else 1.0
+		if not sitios.has(tipo):
+			sitios[tipo] = []
+		sitios[tipo].append(Transform3D(giro.scaled(Vector3.ONE * esc), Vector3(px, y, pz)))
+	var res := {}
+	for tipo in sitios:
+		res[tipo] = _buffer(sitios[tipo])
+	if not charcos.is_empty():
+		res["charco"] = _buffer(charcos)
+	return res
+
+
+func _poner_orilla(nodo: Node3D, datos: Dictionary) -> void:
+	for tipo in datos:
+		var mmi: MultiMeshInstance3D
+		if tipo == "charco":
+			mmi = _copias(_malla_charco(), datos[tipo], false, 60.0)
+		else:
+			var d: Array = ORILLA[tipo]
+			mmi = _copias(Flora.malla(d[0], d[1], 999.0, 0.0), datos[tipo], false, 80.0)
+		mmi.name = "Orilla_" + tipo
+		nodo.add_child(mmi)
+
+
+## Plantas bajas de una parcela (lote 2). Cada una sale por una regla según lo que hay en ese
+## punto del suelo (bioma, humedad, pendiente, si es orilla o borde de carretera) y siempre igual.
+## "del_suelo": los datos que dejó relieve.calcular_malla(). Vale para un hilo aparte.
+func _calcular_plantas(c: Vector2i, del_suelo: Dictionary) -> Dictionary:
+	var m: PackedFloat32Array = del_suelo["mezcla"]
+	var pend: PackedFloat32Array = del_suelo["pendiente"]
+	var n: int = relieve.n_lado + 1
+	var rnd := _azar_de(c, 77)
+	var sitios := {}
+	var x0 := c.x * TAM
+	var z0 := c.y * TAM
+	for k in 1300:
+		var px := x0 + rnd.randf() * TAM
+		var pz := z0 + rnd.randf() * TAM
+		var i := clampi(roundi((px - x0) / Relieve.PASO), 0, n - 1)
+		var j := clampi(roundi((pz - z0) / Relieve.PASO), 0, n - 1)
+		var o := (j * n + i) * 7
+		if pend[j * n + i] > 0.12 or barrio.grow(2.0).has_point(Vector2(px, pz)) or _reservado(px, pz, 1.0) or en_carretera(px, pz, 0.3):
+			continue
+		var tirada := rnd.randf()
+		var hum := m[o + 6]
+		var tipo := ""
+		if m[o + 3] > 0.25:  # orilla de lago: juncos (no dentro del agua)
+			if bioma(px, pz) != "lago" and tirada < 0.35:
+				tipo = "junco" if rnd.randf() < 0.6 else "junco_fino"
+		elif m[o + 2] > 0.5:  # bosque: helechos, hongos y plantitas de sombra
+			if tirada < 0.3:
+				tipo = "helecho"
+			elif tirada < 0.34:
+				tipo = "hongo" if rnd.randf() < 0.6 else "hongo_rojo"
+			elif tirada < 0.39:
+				tipo = "matita"
+			elif tirada < 0.41:
+				tipo = "violetas"
+		elif m[o + 5] > 0.3:  # borde de carretera: yuyos y paja entre la grava
+			if tirada < 0.12:
+				tipo = "yuyo" if rnd.randf() < 0.5 else "paja"
+		elif m[o + 4] > 0.5:  # secarral: matas de paja sueltas
+			if tirada < 0.07:
+				tipo = "paja" if rnd.randf() < 0.6 else "paja_alta"
+			elif tirada < 0.085:
+				tipo = "yuyo"
+		elif m[o + 1] > 0.6:  # tierra pelada, cultivos y senderos: nada (el trigo lo pone el pasto)
+			pass
+		else:  # pradera: manchones de flores, tréboles, yuyos, y juncos donde es húmedo
+			var manchon := _ruido_detalle.get_noise_2d(px * 0.35, pz * 0.35)
+			if manchon > 0.15 and tirada < 0.4:
+				tipo = ["flores_rosas", "flores_amarillas", "flor", "flor_alta", "trebol", "violetas"][rnd.randi() % 6]
+			elif hum > 0.72 and tirada < 0.06:
+				tipo = "junco_fino"
+			elif tirada < 0.035:
+				tipo = "yuyo"
+			elif tirada < 0.06:
+				tipo = "paja_alta" if m[o] > 0.4 else "trebol"
+			elif tirada < 0.07:
+				tipo = "flor"
+		if tipo == "":
+			continue
+		var esc := rnd.randf_range(0.75, 1.3)
+		var t := Transform3D(Basis(Vector3.UP, rnd.randf() * TAU).scaled(Vector3.ONE * esc), Vector3(px, relieve.pisable(px, pz) + SUELO_Y - 0.02, pz))
+		if not sitios.has(tipo):
+			sitios[tipo] = []
+		sitios[tipo].append(t)
+	var res := {}
+	for tipo in sitios:
+		res[tipo] = _buffer(sitios[tipo])
+	return res
+
+
+# ---------------------------------------------------------------- suelo, agua y carreteras
+
+## El suelo de antes (sin el relieve nuevo): llano y teñido por bioma; en los lagos baja hasta el
+## fondo. Devuelve los "arrays" de la malla, en metros del mundo. Vale para un hilo aparte.
+func _suelo_plano(origen: Vector3, huecos: Array) -> Array:
 	var con_lago := _hay_lago(origen)
 	var n := 32 if con_lago else 16  # con lago, más detalle para que se vea la orilla bajar
 	var paso := TAM / n
-	# Debajo de las fuentes del barrio no hay suelo (se vería tapando el fondo del estanque)
-	var huecos: Array[Rect2] = []
-	var agua: Node = mundo.get("agua") if mundo else null
-	if agua:
-		for f in agua.fuentes:
-			huecos.append(Rect2(f.global_position.x - 4.6, f.global_position.z - 4.6, 9.2, 9.2))
+	var v := PackedVector3Array()
+	var nor := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var col := PackedColorArray()
 	for j in n:
 		for i in n:
 			if not huecos.is_empty():
@@ -702,22 +1420,20 @@ func _crear_suelo(nodo: Node3D, origen: Vector3) -> void:
 						tapa = true
 				if tapa:
 					continue
-			var esquinas := [Vector2(i, j), Vector2(i + 1, j), Vector2(i, j + 1), Vector2(i + 1, j), Vector2(i + 1, j + 1), Vector2(i, j + 1)]
-			for e in esquinas:
+			for e in [Vector2(i, j), Vector2(i + 1, j), Vector2(i, j + 1), Vector2(i + 1, j), Vector2(i + 1, j + 1), Vector2(i, j + 1)]:
 				var x: float = origen.x + e.x * paso
 				var z: float = origen.z + e.y * paso
-				st.set_color(_color_bioma(bioma(x, z), x, z))
-				st.set_normal(Vector3.UP)
-				st.set_uv(Vector2(x, z) * 0.22)
-				st.add_vertex(Vector3(x, SUELO_Y - (hondura_lago(x, z) if con_lago else 0.0), z))
-	st.index()
-	if con_lago:
-		st.generate_normals()  # la orilla en cuesta recibe la luz de lado
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = _mat_suelo
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	nodo.add_child(mi)
+				col.append(_color_bioma(bioma(x, z), x, z))
+				uv.append(Vector2(x, z) * 0.22)
+				if con_lago:
+					# La orilla en cuesta recibe la luz de lado
+					var y := SUELO_Y - hondura_lago(x, z)
+					v.append(Vector3(x, y, z))
+					nor.append(Vector3(hondura_lago(x + 0.5, z) - hondura_lago(x - 0.5, z), 1.0, hondura_lago(x, z + 0.5) - hondura_lago(x, z - 0.5)).normalized())
+				else:
+					v.append(Vector3(x, SUELO_Y, z))
+					nor.append(Vector3.UP)
+	return _arrays(v, nor, uv, col)
 
 
 ## ¿Hay algo de lago en esta parcela? (mira una rejilla gruesa, con margen)
@@ -779,24 +1495,27 @@ func _juntar_filas(celdas: Array) -> Array:
 	return juntas
 
 
-func _crear_agua(nodo: Node3D, origen: Vector3, _c: Vector2i) -> void:
+## La superficie del agua de una parcela ("arrays"), o null si no hay lago. Vale para un hilo.
+func _calcular_agua(origen: Vector3):
 	var celdas := _celdas_de_agua(origen)
 	if celdas.is_empty():
-		return
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		return null
+	var y := agua_y()
+	var va := PackedVector3Array()
 	for r in celdas:
-		var a := Vector3(r.position.x, LAGO_AGUA_Y, r.position.y)
+		var a := Vector3(r.position.x, y, r.position.y)
 		var b := a + Vector3(r.size.x, 0, 0)
 		var d := a + Vector3(0, 0, r.size.y)
 		var e := a + Vector3(r.size.x, 0, r.size.y)
-		for v in [a, b, d, b, e, d]:
-			st.set_normal(Vector3.UP)
-			st.add_vertex(v)
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = _mat_agua
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		va.append_array([a, b, d, b, e, d])
+	var na := PackedVector3Array()
+	na.resize(va.size())
+	na.fill(Vector3.UP)
+	return _arrays(va, na)
+
+
+func _poner_agua(nodo: Node3D, arrays: Array) -> void:
+	var mi := _poner_malla(nodo, arrays, _mat_agua)
 	var agua: Node = mundo.get("agua") if mundo else null
 	if agua:
 		# El agua nueva (shaders/agua.gdshader): un lago turbio, verde y con olas pequeñas
@@ -807,24 +1526,57 @@ func _crear_agua(nodo: Node3D, origen: Vector3, _c: Vector2i) -> void:
 		mi.set_instance_shader_parameter("olas", 0.025)
 		mi.set_instance_shader_parameter("espuma", 0.75)
 		mi.set_instance_shader_parameter("ancho_espuma", 0.06)
-	nodo.add_child(mi)
 
 
-func _crear_carreteras(nodo: Node3D, origen: Vector3) -> void:
+## Las carreteras de una parcela. Con "carreteras" (mundo vivo): tiras que siguen el relieve
+## ("tramos"); si no, los planos de asfalto de antes ("asfalto") y TODAS las rayas en una malla.
+func _calcular_carreteras(origen: Vector3, d: Dictionary) -> void:
+	var trozos := []  # [Rect2, va de este a oeste]
 	for cz in carreteras_x:
 		if cz + ANCHO_CARRETERA < origen.z or cz - ANCHO_CARRETERA > origen.z + TAM:
 			continue
-		var tramo := Rect2(origen.x, cz - ANCHO_CARRETERA / 2.0, TAM, ANCHO_CARRETERA)
-		_tramo(nodo, tramo, true)
+		for t in _trozos_carretera(Rect2(origen.x, cz - ANCHO_CARRETERA / 2.0, TAM, ANCHO_CARRETERA), true):
+			trozos.append([t, true])
 	for cx in carreteras_z:
 		if cx + ANCHO_CARRETERA < origen.x or cx - ANCHO_CARRETERA > origen.x + TAM:
 			continue
-		var tramo := Rect2(cx - ANCHO_CARRETERA / 2.0, origen.z, ANCHO_CARRETERA, TAM)
-		_tramo(nodo, tramo, false)
+		for t in _trozos_carretera(Rect2(cx - ANCHO_CARRETERA / 2.0, origen.z, ANCHO_CARRETERA, TAM), false):
+			trozos.append([t, false])
+	if MundoVivo.on("carreteras"):
+		var tramos := []
+		for tr in trozos:
+			tramos.append(_tramo_nuevo(tr[0], tr[1]))
+		d["tramos"] = tramos
+		return
+	var asfalto := []
+	var vr := PackedVector3Array()
+	for tr in trozos:
+		var t: Rect2 = tr[0]
+		var este_oeste: bool = tr[1]
+		asfalto.append(t)
+		# Raya discontinua
+		var largo: float = t.size.x if este_oeste else t.size.y
+		var k := 0.0
+		while k + 3.0 < largo:
+			var centro_raya := Vector3(t.position.x + k + 1.5, 0.01, t.get_center().y) if este_oeste else Vector3(t.get_center().x, 0.01, t.position.y + k + 1.5)
+			var medio := Vector3(1.5, 0, 0.075) if este_oeste else Vector3(0.075, 0, 1.5)
+			var a := centro_raya + Vector3(-medio.x, 0, -medio.z)
+			var b := centro_raya + Vector3(medio.x, 0, -medio.z)
+			var e := centro_raya + Vector3(-medio.x, 0, medio.z)
+			var f := centro_raya + Vector3(medio.x, 0, medio.z)
+			vr.append_array([a, b, e, b, f, e])
+			k += 7.0
+	d["asfalto"] = asfalto
+	d["rayas"] = null
+	if not vr.is_empty():
+		var nr := PackedVector3Array()
+		nr.resize(vr.size())
+		nr.fill(Vector3.UP)
+		d["rayas"] = _arrays(vr, nr)
 
 
-## Un trozo de carretera (sin pisar el barrio, que ya tiene la suya) con la raya del medio.
-func _tramo(nodo: Node3D, r: Rect2, este_oeste: bool) -> void:
+## Un trozo de carretera sin pisar el barrio (que ya tiene la suya): los rectángulos que quedan.
+func _trozos_carretera(r: Rect2, este_oeste: bool) -> Array:
 	var dentro := barrio.intersection(r)
 	var trozos := [r]
 	if dentro.has_area():
@@ -839,30 +1591,45 @@ func _tramo(nodo: Node3D, r: Rect2, este_oeste: bool) -> void:
 				trozos.append(Rect2(r.position.x, r.position.y, r.size.x, dentro.position.y - r.position.y))
 			if dentro.end.y < r.end.y:
 				trozos.append(Rect2(r.position.x, dentro.end.y, r.size.x, r.end.y - dentro.end.y))
+	var buenos := []
 	for t in trozos:
-		if t.size.x <= 0.01 or t.size.y <= 0.01:
-			continue
-		var mi := MeshInstance3D.new()
-		var plano := PlaneMesh.new()
-		plano.size = t.size
-		mi.mesh = plano
-		mi.material_override = _mat_asfalto
-		mi.position = Vector3(t.get_center().x, 0.0, t.get_center().y)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		nodo.add_child(mi)
-		# Raya discontinua
-		var largo: float = t.size.x if este_oeste else t.size.y
-		var k := 0.0
-		while k + 3.0 < largo:
-			var raya := MeshInstance3D.new()
-			var pr := PlaneMesh.new()
-			pr.size = Vector2(3.0, 0.15) if este_oeste else Vector2(0.15, 3.0)
-			raya.mesh = pr
-			raya.material_override = _mat_raya
-			raya.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			raya.position = Vector3(t.position.x + k + 1.5, 0.01, t.get_center().y) if este_oeste else Vector3(t.get_center().x, 0.01, t.position.y + k + 1.5)
-			nodo.add_child(raya)
-			k += 7.0
+		if t.size.x > 0.01 and t.size.y > 0.01:
+			buenos.append(t)
+	return buenos
+
+
+## Un trozo de carretera que sigue el relieve: una tira de 2 m de largo por tramo, con cinco
+## vértices a lo ancho. Las rayas, los baches y el borde roto los dibuja shaders/carretera.gdshader.
+## Devuelve los "arrays" de la malla (vale para un hilo aparte).
+func _tramo_nuevo(r: Rect2, este_oeste: bool) -> Array:
+	var largo: float = r.size.x if este_oeste else r.size.y
+	var medio := ANCHO_CARRETERA / 2.0
+	var eje: float = r.get_center().y if este_oeste else r.get_center().x
+	var desde: float = r.position.x if este_oeste else r.position.y
+	var pasos := maxi(1, ceili(largo / Relieve.PASO))
+	var a_lo_ancho: Array[float] = [-medio, -medio * 0.5, 0.0, medio * 0.5, medio]
+	var vertices := PackedVector3Array()
+	var normales := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var indices := PackedInt32Array()
+	for k in pasos + 1:
+		var l := minf(k * Relieve.PASO, largo)
+		for a in a_lo_ancho:
+			var x: float = desde + l if este_oeste else eje + a
+			var z: float = eje + a if este_oeste else desde + l
+			vertices.append(Vector3(x, relieve.pisable(x, z) + SUELO_Y + 0.045, z))
+			normales.append(relieve.normal(x, z, 1.0))
+			uvs.append(Vector2(a, desde + l))
+	var ancho := a_lo_ancho.size()
+	for k in pasos:
+		for j in ancho - 1:
+			var v := k * ancho + j
+			# El orden de los vértices cambia según hacia dónde va la tira, para que mire hacia arriba
+			if este_oeste:
+				indices.append_array([v, v + ancho, v + 1, v + 1, v + ancho, v + ancho + 1])
+			else:
+				indices.append_array([v, v + 1, v + ancho, v + 1, v + ancho + 1, v + ancho])
+	return _arrays(vertices, normales, uvs, null, indices)
 
 
 ## Cabaña en ruinas: cuatro paredes de tablas (una a medias) y un tejado hundido.
@@ -892,14 +1659,22 @@ func _crear_fisica(c: Vector2i) -> Node3D:
 		_tronco = CylinderShape3D.new()  # una forma para todos los troncos (antes, una por árbol)
 		_tronco.radius = 0.3
 		_tronco.height = 3.0
-	for tipo in ["pino", "arbol", "muerto"]:
+	for tipo in ["pino", "arbol", "muerto", "sauce"]:
 		for p in cosas[tipo]:
 			var forma := CollisionShape3D.new()
 			forma.shape = _tronco
-			forma.position = p + Vector3(0, 1.5, 0)
+			forma.position = _en_el_suelo(p) + Vector3(0, 1.5, 0)
 			cuerpo.add_child(forma)
+	# Troncos caídos: se pueden saltar pero no atravesar
+	for caido in cosas["caido"]:
+		var forma := CollisionShape3D.new()
+		var caja := BoxShape3D.new()
+		caja.size = Vector3(1.2, 0.5, 1.2)  # solo el medio (la punta del tronco se puede pisar)
+		forma.shape = caja
+		forma.transform = Transform3D(Basis(Vector3.UP, caido[1]), _en_el_suelo(caido[0]) + Vector3(0, 0.25, 0))
+		cuerpo.add_child(forma)
 	for cabana in cosas["cabana"]:
-		var base := Transform3D(Basis(Vector3.UP, cabana[1]), cabana[0])
+		var base := Transform3D(Basis(Vector3.UP, cabana[1]), _en_el_suelo(cabana[0]) - Vector3(0, 0.15, 0))
 		for pared in [[Vector3(5, 2.4, 0.2), Vector3(0, 1.2, -2)], [Vector3(0.2, 2.4, 4), Vector3(-2.5, 1.2, 0)], [Vector3(0.2, 1.3, 4), Vector3(2.5, 0.65, 0)], [Vector3(2.2, 2.4, 0.2), Vector3(-1.4, 1.2, 2)]]:
 			var forma := CollisionShape3D.new()
 			var caja := BoxShape3D.new()
@@ -907,6 +1682,18 @@ func _crear_fisica(c: Vector2i) -> Node3D:
 			forma.shape = caja
 			forma.transform = base * Transform3D(Basis(), pared[1])
 			cuerpo.add_child(forma)
+	# Piedras grandes (lote 4): no se atraviesan
+	if MundoVivo.on("piedras"):
+		for ch in _piedras_de(c)["choques"]:
+			var forma := CollisionShape3D.new()
+			var cil := CylinderShape3D.new()
+			cil.radius = ch[1]
+			cil.height = ch[2]
+			forma.shape = cil
+			forma.position = ch[0] + Vector3(0, ch[2] * 0.5, 0)
+			cuerpo.add_child(forma)
+	if MundoVivo.on("ambiente"):
+		ambiente.choques(cuerpo, c)
 	# El agua. Con el agua nueva: lo hondo no lo pasa nadie, y la orilla solo frena a los
 	# infectados (y a los vehículos). Con la de antes, todo el lago es un muro.
 	var origen := Vector3(c.x * TAM, 0, c.y * TAM)
@@ -958,7 +1745,7 @@ func arbol_cerca(p: Vector3, distancia: float) -> Vector3:
 	for dz in range(-1, 2):
 		for dx in range(-1, 2):
 			var cosas := _cosas_de(c + Vector2i(dx, dz))
-			for tipo in ["pino", "arbol", "muerto"]:
+			for tipo in ["pino", "arbol", "muerto", "sauce"]:
 				for q in cosas[tipo]:
 					var d := Vector2(q.x - p.x, q.z - p.z).length()
 					if d < d_mejor:
@@ -972,7 +1759,10 @@ func talar(q: Vector3) -> void:
 	arboles_talados["%d,%d" % [roundi(q.x * 10), roundi(q.z * 10)]] = true
 	var c := Vector2i(floori(q.x / TAM), floori(q.z / TAM))
 	_cache.erase(c)
-	if parcelas.has(c) and parcelas[c] != null:  # (null = encargada al Reparto: ya saldrá sin el árbol)
+	_cache_piedras.erase(c)
+	if ambiente: ambiente.olvidar(c)
+	_generacion += 1  # si la parcela se está calculando en un hilo, saldría con el árbol: otra vez
+	if parcelas.has(c) and parcelas[c] != null:
 		parcelas[c].queue_free()
 		parcelas[c] = _crear_parcela(c)
 	if con_fisica.has(c) and con_fisica[c] != null:
@@ -1015,14 +1805,14 @@ func vista_de_arriba(si: bool) -> void:
 	if si == _arriba:
 		return
 	_arriba = si
-	for m in _materiales_arbol:
+	for m in _materiales_arbol + Flora.materiales:
 		m.set_shader_parameter("desvanecer_cerca", si)
 
 
 ## Círculo transparente (ver corte_camara.gd): lo que quede entre la cámara y el
 ## jugador se deshace en puntitos alrededor de él. radio = 0 lo apaga.
 func poner_corte(pos_camara: Vector3, pos_jugador: Vector3, radio: float) -> void:
-	for m in _materiales_arbol:
+	for m in _materiales_arbol + Flora.materiales:
 		m.set_shader_parameter("pos_camara", pos_camara)
 		m.set_shader_parameter("pos_jugador", pos_jugador)
 		m.set_shader_parameter("radio", radio)
@@ -1145,7 +1935,10 @@ func _malla_roca() -> Mesh:
 
 func reservar(zona: Rect2) -> void:
 	reservas.append(zona)
+	_generacion += 1
 	_cache.clear()
+	_cache_piedras.clear()
+	if ambiente: ambiente.olvidar()
 
 
 func _reservado(x: float, z: float, margen := 0.0) -> bool:
@@ -1168,6 +1961,12 @@ func _en_camino(x: float, z: float, ancho: float) -> bool:
 ## Sendero de tierra por el bosque (lo usa la intro de la bici). Alrededor, siempre bosque.
 func poner_camino(puntos: PackedVector2Array) -> void:
 	camino = puntos
+	for viejo in _tramos_camino:  # (por si se vuelve a poner, al cargar partida)
+		if is_instance_valid(viejo):
+			viejo.queue_free()
+	_tramos_camino.clear()
+	# Estilo viejo: un rectángulo por tramo (F2 → "Dirt paths" para comparar). El estilo nuevo
+	# se pone al final (_poner_camino_nuevo), cuando ya se sabe la altura del suelo.
 	var Atrezo = load("res://scripts/3d/atrezo.gd")
 	var tierra: Material = Atrezo.mat("tierra", Color(0.85, 0.78, 0.66), 0.3, true)
 	var minimo := Vector2(INF, INF)
@@ -1188,13 +1987,63 @@ func poner_camino(puntos: PackedVector2Array) -> void:
 		tramo.rotation.y = atan2(b.x - a.x, b.y - a.y)
 		tramo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(tramo)
+		_tramos_camino.append(tramo)
 	bosques.append(Rect2(minimo, maximo - minimo).grow(45.0))
 	_cache.clear()
+	_cache_piedras.clear()
+	if ambiente: ambiente.olvidar()
+	_olvidar_calculos()
+	relieve.olvidar_todo()
+	relieve.poner_camino()
 	for c in parcelas.keys():
 		if parcelas[c] != null:
 			parcelas[c].queue_free()
 	parcelas.clear()
 	_ultima = Vector2i(999999, 999999)
+	_poner_camino_nuevo()
+	_ver_camino()
+
+
+## Sendero con el estilo nuevo (scripts/3d/caminos_tierra.gd): una capa sin solapes que se funde
+## con el pasto. Con relieve, es una malla que sigue las lomas del suelo.
+func _poner_camino_nuevo() -> void:
+	if _camino_nuevo and is_instance_valid(_camino_nuevo):
+		_camino_nuevo.queue_free()
+	_camino_nuevo = null
+	if camino.size() < 2:
+		return
+	var Caminos = load("res://scripts/3d/caminos_tierra.gd")
+	var tramos: Array = Caminos.tramos_de_linea(camino)
+	if MundoVivo.on("relieve"):
+		_camino_nuevo = Caminos.crear(self, tramos, 0.04, Caminos.SENDERO, relieve.pisable)
+	else:
+		_camino_nuevo = Caminos.crear(self, tramos, -0.01, Caminos.SENDERO)
+	if _camino_nuevo and MundoVivo.on("suelo"):
+		# La misma tierra que el suelo del mundo vivo (si no, en el bosque casi no se distingue)
+		var m: ShaderMaterial = _camino_nuevo.material_override
+		m.set_shader_parameter("con_capas", true)
+		m.set_shader_parameter("capas_color", relieve.material.get_shader_parameter("capas_color"))
+		m.set_shader_parameter("capas_relieve", relieve.material.get_shader_parameter("capas_relieve"))
+		m.set_shader_parameter("escala_capa", relieve.material.get_shader_parameter("escalas")[2])
+		m.set_shader_parameter("tinte", Color.WHITE)
+
+
+## Qué se ve del sendero: el estilo nuevo, o el viejo (losas; con el suelo del mundo vivo, el
+## sendero lo pinta el propio suelo y las losas sobran).
+func _ver_camino() -> void:
+	var nuevo: bool = Ajustes.caminos_nuevos
+	if _camino_nuevo:
+		_camino_nuevo.visible = nuevo
+	for tramo in _tramos_camino:
+		tramo.visible = not nuevo and not MundoVivo.on("suelo")
+
+
+## Cambio de estilo de los caminos desde el menú F2. Con el suelo del mundo vivo hay que rehacer
+## el suelo (con el estilo nuevo no pinta su propia franja de tierra debajo).
+func cambiar_estilo_camino() -> void:
+	if MundoVivo.on("suelo"):
+		rehacer()
+	_ver_camino()
 
 
 

@@ -31,11 +31,21 @@ godots_recientes() {
 }
 
 esperar_solo() {
-	for _ in $(seq 1 120); do
+	for _ in $(seq 1 "${ESPERA_MAX:-360}"); do  # de 5 en 5 s: hasta 30 minutos de fábrica
 		[ "$(godots_recientes)" = "0" ] && return 0
 		sleep 5
 	done
 	echo "AVISO: sigue habiendo otro Godot abierto; se mide igual" >&2
+}
+
+# Mientras se mide, mira cada segundo si aparece OTRO Godot (de otra sesión): si aparece, esa
+# medida está sucia y se repite (hasta 6 veces) cuando la máquina vuelva a estar sola.
+vigilar() {  # $1 = archivo donde apuntar si hubo intrusos
+	sleep 3  # (el nuestro tarda un poco en arrancar)
+	while [ -f "$1.midiendo" ]; do
+		[ "$(godots_recientes)" -gt 1 ] && echo sucio > "$1"
+		sleep 1
+	done
 }
 
 medir() {  # $1 = caso, $2 = pasada, $3 = prefijo
@@ -43,13 +53,34 @@ medir() {  # $1 = caso, $2 = pasada, $3 = prefijo
 	IFS=: read -r ruta hora clima <<<"$1"
 	clima="${clima:-despejado}"
 	local nombre="$3${ruta}_${hora}_${clima}_$2"
-	esperar_solo
-	FOTOS=$([ "$2" = 1 ] && echo 1) CLIMA="$clima" QUIETO_MAX=$(( ${SEGUNDOS:-30} + 60 )) tools/rendimiento/godot_quieto.sh --disable-vsync --path . \
-		-s res://tools/rendimiento/medir_recorrido.gd -- "$ruta" "$hora" "$CARPETA/$nombre.json" 2>&1 | grep -E "SCRIPT ERROR|^ERROR" | head -3
+	local marca="$CARPETA/.$nombre"
+	for intento in $(seq 1 "${INTENTOS:-6}"); do
+		esperar_solo
+		rm -f "$marca" "$CARPETA/$nombre.json"
+		touch "$marca.midiendo"
+		vigilar "$marca" &
+		FOTOS=$([ "$2" = 1 ] && [ -z "$SIN_FOTOS" ] && echo 1) CLIMA="$clima" QUIETO_MAX=$(( ${SEGUNDOS:-30} + 60 )) tools/rendimiento/godot_quieto.sh --disable-vsync --path . \
+			-s res://tools/rendimiento/medir_recorrido.gd -- "$ruta" "$hora" "$CARPETA/$nombre.json" 2>&1 | grep -E "SCRIPT ERROR|^ERROR" | grep -v "resources still" | head -3
+		rm -f "$marca.midiendo"
+		wait
+		if [ -f "$marca" ] && [ "$intento" = "${INTENTOS:-6}" ]; then
+			echo "aceptada sucia (otro Godot abierto en los $intento intentos): $nombre" >&2
+			rm -f "$marca"
+			break
+		fi
+		if [ -f "$marca" ]; then
+			echo "sucia (otro Godot abierto): $nombre, intento $intento" >&2
+			rm -f "$marca" "$CARPETA/$nombre.json"
+			sleep 20
+			continue
+		fi
+		break
+	done
 	[ -f "$CARPETA/$nombre.json" ] || echo "falló $nombre" >&2
 }
 
-for p in $(seq 1 "$PASADAS"); do
+# PASADA=N: hace solo esa pasada (para intercalar dos versiones, ver ab.sh)
+for p in ${PASADA:-$(seq 1 "$PASADAS")}; do
 	for caso in $CASOS; do
 		medir "$caso" "$p" ""
 	done
@@ -65,4 +96,4 @@ for p in $(seq 1 "$PASADAS"); do
 		rm -rf "$DIR_FRIO"
 	fi
 done
-python3 tools/rendimiento/tabla.py "$CARPETA" | tee "$CARPETA/tabla.md"
+[ -z "$SIN_TABLA" ] && python3 tools/rendimiento/tabla.py "$CARPETA" | tee "$CARPETA/tabla.md"

@@ -55,6 +55,8 @@ func configurar(p_pieza: String, p_casilla: Vector2i, p_a_lo_largo_x: bool, p_ni
 	nivel = p_nivel
 	esquina = p_esquina if DatosConstrucciones.PIEZAS[pieza].get("esquina", false) else -1
 	position = Vector3(casilla.x + 0.5, nivel, casilla.y + 0.5)
+	if nivel > -1.0:
+		position.y += MundoVivo.altura(position)  # en una loma, la pieza se apoya en el suelo (no queda enterrada)
 	rotation.y = 0.0 if a_lo_largo_x or esquina >= 0 else PI / 2.0
 
 

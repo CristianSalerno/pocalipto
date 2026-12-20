@@ -4,7 +4,7 @@ Pedido por Pablo (19/12/2026): pasar de **80 fps en todos los casos**, a pantall
 acabar con los **congelamientos cuando aparecen cosas nuevas**. Cuanto más rápido, mejor.
 
 - **Dónde se trabaja:** carpeta `/Users/malborosinr/Projects/Games/pocalipto-rendimiento`, rama `experimento/rendimiento-80` (sale de `main`). La carpeta principal no se toca: ahí hay otra sesión con el experimento del agua a medias.
-- **Estado:** solo está medido y planeado. **No se ha cambiado nada del juego.**
+- **Estado (20/12/2026, noche):** R-00 a R-07 y R-09 hechas; R-06 sin los tres niveles de calidad; R-08 a medias. Ver la sección 6 "Estado" al final.
 
 ---
 
@@ -138,3 +138,33 @@ Cada una: se implementa → se mide antes y después → capturas para ver que s
 - No romper nada: después de cada historia, el juego arranca sin errores, y se prueba construir, romper, guardar y cargar, subir al coche y la bici, la horda y el online básico.
 - Cada mejora con su interruptor en F2 → Rendimiento.
 - Al terminar: tabla antes/después, qué quedó hecho, qué no y por qué, y cómo probarlo.
+
+---
+
+## 6. Estado (20/12/2026, al terminar la noche)
+
+La tabla final de los 17 casos **no se pudo completar**: otras sesiones abrieron Godot durante la medición una y otra vez y las medidas salían sucias. Lo que sí está medido limpio (3 pasadas, mediana; detalle en `_capturas_rendimiento/historias_20dic/tablas.md`):
+
+| Caso (noche) | | fps medio | peor 1 % | más lento (ms) | tirones >25 ms | congel. >50 ms |
+|---|---|---|---|---|---|---|
+| barrio | antes | 117 | 76 | 22 | 0 | 0 |
+| | después | 115 | 81 | 17 | 0 | 0 |
+| este | antes | 120 | 76 | 30 | 1 | 0 |
+| | después | 119 | 85 | 17 | 0 | 0 |
+| horda | antes | 101 | 75 | 40 | 1 | 0 |
+| | después | 95 | 76 | 24 | 0 | 0 |
+
+Resumen: los tirones desaparecen en los tres casos; los fps medios no cambian; la horda sigue por debajo de la meta (ahí frena la tarjeta gráfica: ver `efectos_horda.md`). Pendiente: repetir los 17 casos con la máquina sola (`tools/rendimiento/medir_casos.sh` o `ab.sh`).
+
+| Historia | Estado | Notas |
+|---|---|---|
+| R-00 Medir bien | ✅ | 17 casos × 3 pasadas, "primera vez", APAGAR/QUITAR, fotos iguales, F3 con tirones. Base con la máquina sola en `_capturas_rendimiento/base_20dic/`. |
+| R-01 Cola de trabajo | ✅ | `scripts/reparto.gd`. Parcelas, choques, coches abandonados, gente del campo y horda. **No** pasan por la cola: asaltantes (`poner_asaltantes` devuelve la lista al momento; son pocos) ni objetos sueltos. |
+| R-02 Precalentar | ✅ | `scripts/3d/precalentar.gd` + material rojo compartido. La "primera vez" de verdad no se puede reproducir en este Mac (macOS guarda su propia caché de sombreadores). No se tocaron ajustes de compilación en segundo plano ni los instalables. |
+| R-03 Campo en hilos | ✅ (parcial) | Datos en WorkerThreadPool, rayas en una malla, un solo tronco de choque. **No** se hizo: reutilizar parcelas, choque compuesto por parcela, pedirlas según la velocidad (con la cola ya no hay tirones, no hizo falta). |
+| R-04 Personajes baratos | ✅ (parcial) | 13 piezas por infectado (antes ~70), mallas compartidas por forma. **No** se hizo: versión simple de lejos ni reserva de infectados (crear uno sigue costando ~1,5 ms, pero la cola los reparte de a uno). |
+| R-05 Barrio fundido | ✅ | `scripts/3d/fundir_barrio.gd`. Choques: siguen uno por casilla de pared (no daba tirones ni fps). |
+| R-06 Luces y efectos | ✅ (parcial) | Tope de 8 sombras, niebla 48, SSAO bajo, coste de cada efecto medido. **No** se hicieron los niveles Baja / Media / Alta en Opciones. |
+| R-07 Menos trabajo | ✅ (parcial) | Infectados lejanos "dormidos" y búsqueda de E 10 veces/s. No se sacó un perfil por script (el monitor de Godot no separa scripts del resto); no se tocaron los supervivientes. |
+| R-08 Pantalla completa | ⚠️ | Pantalla completa real: no medida (para no robar la pantalla ni el foco de Pablo). Interpolación de físicas del motor: no (ya hay `suavizado_visual.gd` para Guido y vehículos). El monitor 5K no se midió (es la pantalla de Pablo). |
+| R-09 Que no se estropee | ✅ | `tools/rendimiento/comprobar.sh` + regla 8 de `CLAUDE.md`. |

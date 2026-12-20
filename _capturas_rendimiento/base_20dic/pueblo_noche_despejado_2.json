@@ -1,0 +1,21 @@
+{
+  "clima": "despejado",
+  "congelados_50ms": 0,
+  "fotogramas": 4810,
+  "fps": 120.2,
+  "fps_01_peor": 72.8,
+  "fps_1_peor": 78.2,
+  "hora": "noche",
+  "llamadas_dibujo": 451,
+  "ms_en_tirones": 0.0,
+  "ms_gpu": 0.0,
+  "ms_peor_fotograma": 18.9,
+  "objetos": 1416,
+  "pantalla": "",
+  "peores_15": [],
+  "primitivas": 260401,
+  "ruta": "pueblo",
+  "segundos": 40.0,
+  "tirones_25ms": 0,
+  "velocidad": 22.0
+}

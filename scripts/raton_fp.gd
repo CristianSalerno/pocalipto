@@ -33,6 +33,8 @@ func toca_atrapar() -> bool:
 		return false
 	if not get_tree().get_nodes_in_group("dialogo_abierto").is_empty() or not get_tree().get_nodes_in_group("vinetas").is_empty():
 		return false
+	if not get_window().has_focus():
+		return false  # si la ventana del juego no está adelante, el ratón es de quien usa la compu
 	return true
 
 

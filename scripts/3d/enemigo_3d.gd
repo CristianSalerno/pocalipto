@@ -574,7 +574,7 @@ func _moverse(velocidad: float, delta: float) -> void:
 		deseada += _apartarse()
 	velocity = velocity.move_toward(Vector3(deseada.x, 0, deseada.z), 12.0 * delta)
 	move_and_slide()
-	global_position.y = 0.0
+	global_position.y = MundoVivo.altura(global_position)
 	if direccion != Vector3.ZERO:
 		_mirar_hacia(direccion, delta, 6.0)
 

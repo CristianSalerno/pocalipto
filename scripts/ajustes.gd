@@ -92,9 +92,15 @@ var calidad_alta := true
 ## Luces nuevas (noche más real, conos de luz en la bruma). Siempre activadas; las de antes solo
 ## se usan para sacar capturas de comparación (POCALIPTO_LUCES_VIEJAS=1, ver tools/capturas_luz/).
 var luces_nuevas := OS.get_environment("POCALIPTO_LUCES_VIEJAS") == ""
+## Cielo nuevo (20/12/2026): colores de verdad según la hora (amanecer azulado, atardecer naranja),
+## niebla de día clara que va y viene. Se apaga en el menú F2 o con POCALIPTO_CIELO_VIEJO=1.
+var cielo_nuevo := OS.get_environment("POCALIPTO_CIELO_VIEJO") == ""
 ## Guido nuevo de alta calidad (rondas de fidelidad, 19/12/2026). Se apaga en el menú F2 o con
 ## POCALIPTO_GUIDO_VIEJO=1 para comparar con el muñeco de caricatura de antes.
 var guido_hd := OS.get_environment("POCALIPTO_GUIDO_VIEJO") == ""
+## Caminos de tierra nuevos (borde que se funde con el pasto, rodadas, sin losas rectas;
+## scripts/3d/caminos_tierra.gd). Se apaga en el menú F2 o con POCALIPTO_CAMINOS_VIEJOS=1.
+var caminos_nuevos := OS.get_environment("POCALIPTO_CAMINOS_VIEJOS") == ""
 ## Bici nueva de alta calidad (20/12/2026, Blender por código). Se apaga en el menú F2 o con
 ## POCALIPTO_BICI_VIEJA=1 para comparar con la bici de cajas y tubos de antes.
 var bici_hd := OS.get_environment("POCALIPTO_BICI_VIEJA") == ""

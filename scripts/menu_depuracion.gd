@@ -80,11 +80,27 @@ func _rehacer() -> void:
 	for clave in Fisica.NOMBRES:
 		var c: String = clave
 		opciones.append(["   · " + Fisica.NOMBRES[c] + ": " + ("YES" if Fisica.on(c) else "no"), func(): Fisica.alternar(c); _aviso(Fisica.NOMBRES[c] + ": " + ("YES" if Fisica.on(c) else "no"))])
+	# Mundo vivo (rama experimento/mundo-vivo): relieve, suelo, carreteras, viento...
+	opciones.append(["LIVING WORLD: all improvements " + ("ON (new)" if MundoVivo.todas_encendidas() else "· some off"), func(): _aviso("Living world " + ("NEW" if MundoVivo.alternar_todas() else "OLD"))])
+	for clave in MundoVivo.NOMBRES:
+		var c: String = clave
+		opciones.append(["   · " + MundoVivo.NOMBRES[c] + ": " + ("YES" if MundoVivo.on(c) else "no"), func(): MundoVivo.alternar(c); _aviso(MundoVivo.NOMBRES[c] + ": " + ("YES" if MundoVivo.on(c) else "no"))])
+	# Sonido vivo (lotes 8, 9 y 10 de MUNDO_VIVO.md): oídos en Guido, fauna, ambiente, eco...
+	opciones.append(["LIVING SOUND: all improvements " + ("ON (new)" if SonidoVivo.todas_encendidas() else "· some off"), func(): _aviso("Living sound " + ("NEW" if SonidoVivo.alternar_todas() else "OLD"))])
+	for clave in SonidoVivo.NOMBRES:
+		var c: String = clave
+		opciones.append(["   · " + SonidoVivo.NOMBRES[c] + ": " + ("YES" if SonidoVivo.on(c) else "no"), func(): SonidoVivo.alternar(c); _aviso(SonidoVivo.NOMBRES[c] + ": " + ("YES" if SonidoVivo.on(c) else "no"))])
+	opciones.append(["   ▷ Test: a mosquito around your head now (close the menu to hear it)", func(): _probar_sonido("mosquito")])
+	opciones.append(["   ▷ Test: a fly around your head now", func(): _probar_sonido("mosca")])
+	opciones.append(["   ▷ Test: a suspense noise behind you now", func(): _probar_sonido("suspenso")])
+	opciones.append(["   ▷ Test: a false scare now (tension rises... and nothing happens)", func(): _probar_sonido("susto")])
 	opciones += [
 		["Infinite materials and all items: " + ("YES" if mundo.mochila.infinito else "no"), _alternar_infinito],
 		["Immortal (no damage, hunger, thirst or tiredness): " + ("YES" if inmortal else "no"), _alternar_inmortal],
 		["New camera (spring, look ahead, shake): " + _si(mundo.camara_arriba.nueva), func(): _alternar_camara("nueva", "New camera")],
 		["Guido: new 3D model (high quality): " + _si(Ajustes.guido_hd), _alternar_guido_hd],
+		["Dirt paths: new style (blend into the grass, ruts): " + _si(Ajustes.caminos_nuevos), _alternar_caminos],
+		["New sky (real dawn/sunset colours, bright day fog that comes and goes): " + _si(Ajustes.cielo_nuevo), func(): Ajustes.cielo_nuevo = not Ajustes.cielo_nuevo; _aviso("Sky: " + ("NEW" if Ajustes.cielo_nuevo else "OLD (as before)"))],
 		["Bike: new 3D model (high quality): " + _si(Ajustes.bici_hd), _alternar_bici_hd],
 	]
 	if mundo.camara_arriba.nueva:
@@ -216,6 +232,19 @@ func _input(evento: InputEvent) -> void:
 				_rehacer()
 
 
+## Pruebas del sonido vivo desde el menú (suenan al cerrarlo, porque el juego está en pausa con el menú abierto).
+func _probar_sonido(que: String) -> void:
+	var fauna := SonidoVivo.parte("Fauna")
+	if fauna == null:
+		return
+	match que:
+		"suspenso": SonidoVivo.parte("Suspenso").pedir(3.0)
+		"susto": SonidoVivo.parte("Tension").probar_susto()
+		"mosquito": fauna.probar_zumbido(false)
+		"mosca": fauna.probar_zumbido(true)
+	_aviso("Sound test: " + que + " (close the menu)")
+
+
 func _aviso(texto: String) -> void:
 	nota.text = texto
 	mundo.mostrar_mensaje("[DEBUG] " + texto, 2.5)
@@ -265,6 +294,13 @@ func _alternar_guido_hd() -> void:
 	mundo.jugador.rehacer_muneco()
 	load("res://scripts/3d/corte_camara.gd").poner_silueta(mundo.jugador.modelo, mundo.mat_silueta)
 	_aviso("Guido: " + ("NEW 3D model" if Ajustes.guido_hd else "OLD (as before)"))
+
+
+## Caminos de tierra nuevos (scripts/3d/caminos_tierra.gd) o las losas rectas de antes.
+func _alternar_caminos() -> void:
+	Ajustes.caminos_nuevos = not Ajustes.caminos_nuevos
+	mundo.aplicar_estilo_caminos()
+	_aviso("Dirt paths: " + ("NEW style" if Ajustes.caminos_nuevos else "OLD (as before)"))
 
 
 ## Enciende o apaga una mejora de las luces de terror (ver scripts/3d/luces_terror.gd).
