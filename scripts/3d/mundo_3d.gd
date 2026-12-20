@@ -16,6 +16,7 @@ const SuavizadoVisual = preload("res://scripts/3d/suavizado_visual.gd")
 const Mando = preload("res://scripts/mando.gd")
 const Bruma3D = preload("res://scripts/3d/bruma_3d.gd")
 const EstiloLuces = preload("res://scripts/3d/estilo_luces.gd")
+const CieloDia = preload("res://scripts/3d/cielo_dia.gd")
 var datos_cargados := {}  # partida guardada que se está cargando (vacío = partida nueva)
 var MAPA: Array = []
 ## Si es true, alrededor del barrio hay un mundo de 10 × 10 km (scripts/3d/mundo_grande.gd)
@@ -121,6 +122,7 @@ var ventana_inventario: CanvasLayer
 var entorno: Environment
 var atributos_camara: CameraAttributesPractical  # desenfoque de lo lejano (solo en la vista de arriba)
 var _dentro_de_casa := 0.0  # 0 = fuera, 1 = bajo un techo (para quitar bruma)
+var respiro_niebla_fijo := -1.0  # para las capturas: deja la niebla que va y viene quieta (0,3 a 0,85); -1 = suelta
 var primera_persona := false  # tecla V: vista desde los ojos del personaje
 var mirada_vertical := -0.12  # primera persona: hacia arriba (+) o hacia abajo (-), en radianes (ratón)
 var raton_fp: Node  # atrapa el ratón en primera persona (scripts/raton_fp.gd)
@@ -3491,15 +3493,29 @@ func _bajar_paredes_que_tapan(delta: float) -> void:
 
 func _actualizar_dia_y_noche() -> void:
 	var dia: float = reloj.luz_del_dia()  # 0 = noche, 1 = día
+	var dia_reloj := dia  # (para lo que no es solo aspecto: farolas, sigilo, linterna)
+	if Ajustes.cielo_nuevo:
+		# Cielo nuevo: el amanecer y el atardecer se ven con más luz (a las 6:30 ya hay sol; antes
+		# a esa hora todavía parecía de noche). Solo cambia lo que se ve: el reloj, las farolas y
+		# los infectados siguen usando reloj.luz_del_dia() como siempre.
+		dia = pow(dia, 0.55)
 	var tono := sin(dia * PI)  # fuerte al amanecer y al anochecer
 	var nuevas: bool = Ajustes.luces_nuevas  # luces nuevas o las de antes (ver estilo_luces.gd)
 	var ambiente_noche := N_AMBIENTE_NOCHE if nuevas else AMBIENTE_NOCHE
 	var niebla_noche := N_NIEBLA_NOCHE if nuevas else NIEBLA_NOCHE
-	entorno.ambient_light_color = ambiente_noche.lerp(AMBIENTE_DIA, dia)
-	entorno.ambient_light_energy = lerpf(N_AMBIENTE_NOCHE_ENERGIA if nuevas else 0.25, 0.45, dia) + clima.destello * 1.6  # relámpagos
-	entorno.adjustment_saturation = lerpf(N_SATURACION_NOCHE if nuevas else 0.92, 0.92, dia)
-	entorno.background_color = (N_FONDO_NOCHE if nuevas else FONDO_NOCHE).lerp(FONDO_DIA, dia)
-	entorno.fog_light_color = niebla_noche.lerp(NIEBLA_DIA, dia).lerp(Color(0.7, 0.45, 0.3), tono * 0.5)
+	# Cielo nuevo: los colores del día cambian con la hora (amanecer azulado, mediodía claro,
+	# atardecer naranja-rosado). Ver scripts/3d/cielo_dia.gd. Apagado: los colores fijos de antes.
+	var cielo: bool = Ajustes.cielo_nuevo
+	var hora: float = reloj.hora()
+	var ambiente_dia: Color = CieloDia.ambiente(hora) if cielo else AMBIENTE_DIA
+	var niebla_dia: Color = CieloDia.niebla(hora) if cielo else NIEBLA_DIA
+	entorno.ambient_light_color = ambiente_noche.lerp(ambiente_dia, dia)
+	entorno.ambient_light_energy = lerpf(N_AMBIENTE_NOCHE_ENERGIA if nuevas else 0.25, 0.5 if cielo else 0.45, dia) + clima.destello * 1.6  # relámpagos
+	entorno.adjustment_saturation = lerpf(N_SATURACION_NOCHE if nuevas else 0.92, 0.95 if cielo else 0.92, dia)
+	entorno.background_color = (N_FONDO_NOCHE if nuevas else FONDO_NOCHE).lerp(niebla_dia if cielo else FONDO_DIA, dia)
+	entorno.fog_light_color = niebla_noche.lerp(niebla_dia, dia)
+	if not cielo:
+		entorno.fog_light_color = entorno.fog_light_color.lerp(Color(0.7, 0.45, 0.3), tono * 0.5)
 	entorno.fog_density = lerpf(N_NIEBLA_DENSIDAD_NOCHE if nuevas else 0.022, 0.004, dia)
 	# Vista desde arriba: si la cámara se aleja, la niebla se aclara en proporción, para que la
 	# bruma entre la cámara y Guido no lo tape todo (lo que importa es lo que rodea a Guido)
@@ -3512,6 +3528,16 @@ func _actualizar_dia_y_noche() -> void:
 	# Clima: más bruma, niebla pegada al suelo, menos sol con nubes o lluvia
 	var luz_clima: float = clima.valor("luz")
 	var bruma: float = clima.valor("bruma")
+	# Cielo nuevo: de día la niebla VA Y VIENE (se espesa y se abre sola, ver CieloDia.respiro).
+	# De noche queda como siempre: espesa y quieta, que da miedo.
+	var respiro := 1.0
+	if cielo:
+		var ahora: float = respiro_niebla_fijo if respiro_niebla_fijo >= 0.0 else CieloDia.respiro(reloj.dia * 1440.0 + reloj.minutos)
+		respiro = lerpf(1.0, ahora, dia)
+		bruma *= respiro
+		# Con el cielo tapado (niebla, nublado) casi no llega sol, pero el cielo entero ilumina:
+		# más luz ambiente, como en un día gris de verdad (con lluvia, menos).
+		entorno.ambient_light_energy += (1.0 - luz_clima) * 0.45 * dia * (1.0 - clima.valor("lluvia") * 0.7)
 	entorno.fog_density += bruma * (1.3 if primera_persona else 1.0)
 	# Dentro de casa (en primera persona) casi no hay bruma: se ve la habitación limpia
 	var bajo_techo := 0.0
@@ -3523,29 +3549,47 @@ func _actualizar_dia_y_noche() -> void:
 	_dentro_de_casa = lerpf(_dentro_de_casa, bajo_techo, 1.0 - exp(-4.0 * get_process_delta_time()))
 	entorno.fog_density *= lerpf(1.0, 0.25, _dentro_de_casa)
 	entorno.fog_height = 0.8
-	entorno.fog_height_density = clima.valor("bruma_suelo")
+	entorno.fog_height_density = clima.valor("bruma_suelo") * respiro
 	# Niebla con volumen: casi nada con sol, más de noche y con lluvia o niebla
 	if nuevas:
 		entorno.volumetric_fog_density = (lerpf(N_NIEBLA_VOL_NOCHE_FP if primera_persona else N_NIEBLA_VOL_NOCHE * ajuste_camara, N_NIEBLA_VOL_DIA, dia) + bruma * 1.2) * lerpf(1.0, luces_terror.bruma_dentro(), _dentro_de_casa)
-		entorno.volumetric_fog_albedo = N_NIEBLA_VOL_COLOR.lerp(NIEBLA_DIA.lightened(0.3), dia)
+		entorno.volumetric_fog_albedo = N_NIEBLA_VOL_COLOR.lerp(niebla_dia.lightened(0.3), dia)
 	else:
 		entorno.volumetric_fog_density = (0.004 + (1.0 - dia) * 0.012 + bruma * 1.2) * lerpf(1.0, 0.35, _dentro_de_casa)
-		entorno.volumetric_fog_albedo = NIEBLA_NOCHE.lerp(NIEBLA_DIA, dia).lightened(0.3)
+		entorno.volumetric_fog_albedo = NIEBLA_NOCHE.lerp(niebla_dia, dia).lightened(0.3)
+	# La niebla con volumen recibe la luz del cielo. Con las luces nuevas de noche, nada (la bruma
+	# es negra y solo se ve donde le da una farola o la linterna). Con el cielo nuevo, de día el
+	# cielo la ilumina entera: la niebla de día es blanca-gris y brilla, no marrón y oscura.
+	var inyeccion := 0.0 if nuevas else 0.15
+	entorno.volumetric_fog_ambient_inject = lerpf(inyeccion, 1.0, dia) if cielo else inyeccion
 	if bruma_parches:
 		# Más de noche, algo con lluvia o niebla, casi nada de día y dentro de casa
 		var espesor := (N_BRUMA_PARCHES * (1.0 - dia) + bruma * 2.0) * lerpf(1.0, 0.15, _dentro_de_casa)
 		bruma_parches.poner(jugador.global_position, espesor)
-	var gris := Color(0.4, 0.42, 0.45).lerp(Color(0.05, 0.06, 0.08), 1.0 - dia)
+	var gris := Color(0.4, 0.42, 0.45)
+	var gris_ambiente := Color(0.5, 0.53, 0.58)
+	if cielo:
+		# Niebla y nublado: un gris claro y luminoso (con un poco del color de la hora);
+		# solo con lluvia fuerte o tormenta se oscurece de verdad.
+		gris = Color(0.36, 0.38, 0.42).lerp(Color(0.8, 0.82, 0.85), clampf((luz_clima - 0.3) / 0.25, 0.0, 1.0)).lerp(niebla_dia, 0.3)
+		gris_ambiente = Color(0.5, 0.53, 0.58).lerp(Color(0.66, 0.69, 0.75), clampf((luz_clima - 0.3) / 0.25, 0.0, 1.0)).lerp(ambiente_dia, 0.3)
+	gris = gris.lerp(Color(0.05, 0.06, 0.08), 1.0 - dia)
 	entorno.fog_light_color = entorno.fog_light_color.lerp(gris, clampf(bruma * 30.0 + (1.0 - luz_clima) * 0.6, 0.0, 0.85))
-	entorno.ambient_light_color = entorno.ambient_light_color.lerp(Color(0.5, 0.53, 0.58) * lerpf(0.3, 1.0, dia), (1.0 - luz_clima) * 0.6)
+	entorno.ambient_light_color = entorno.ambient_light_color.lerp(gris_ambiente * lerpf(0.3, 1.0, dia), (1.0 - luz_clima) * 0.6)
 	entorno.background_color = entorno.background_color.lerp(gris, (1.0 - luz_clima) * 0.7).lightened(clima.destello * 0.25)
 	# El sol sale por el este (6:00), sube hasta las 13:00 y se pone por el oeste (20:00).
 	# Cuanto más bajo está, más largas y doradas son las sombras.
-	var hora: float = reloj.hora()
 	var recorrido := clampf((hora - 6.0) / 14.0, 0.0, 1.0)  # 0 = sale, 1 = se pone
 	var elevacion := sin(recorrido * PI) * 62.0 + 6.0
 	sol.rotation_degrees = Vector3(-elevacion, 90.0 - recorrido * 180.0, 0)
 	sol.light_color = SOL_ATARDECER.lerp(SOL_DIA, clampf((elevacion - 6.0) / 30.0, 0.0, 1.0))
+	if cielo:
+		sol.light_color = CieloDia.sol(hora)
+		# Sol bajo (amanecer, atardecer): sombras largas y de borde suave. Desenfocar la sombra
+		# no cuesta casi nada (no es una sombra nueva, es la misma más borrosa).
+		sol.shadow_blur = lerpf(2.2, 1.0, clampf((elevacion - 6.0) / 30.0, 0.0, 1.0))
+	else:
+		sol.shadow_blur = 1.0
 	sol.light_energy = lerpf(0.0, 1.6, dia) * luz_clima
 	sol.visible = dia > 0.01
 	if nuevas:
@@ -3561,10 +3605,10 @@ func _actualizar_dia_y_noche() -> void:
 		nubes.position.x = jugador.global_position.x + fmod(Time.get_ticks_msec() / 1000.0 * 0.6, TAM_NUBES / 2.0) - TAM_NUBES / 4.0
 		nubes.position.z = jugador.global_position.z + fmod(Time.get_ticks_msec() / 1000.0 * 0.25, TAM_NUBES / 2.0) - TAM_NUBES / 4.0
 	var luz_cuarto: Node3D = luz_de_casilla.get(Vector2i(floori(jugador.global_position.x), floori(jugador.global_position.z)))
-	jugador_iluminado = dia < 0.5 and (luz_cuarto != null and luz_cuarto.encendida or lleva_linterna)
+	jugador_iluminado = dia_reloj < 0.5 and (luz_cuarto != null and luz_cuarto.encendida or lleva_linterna)
 	_mover_foco()
 	var cantidad_lluvia: float = clima.valor("lluvia")
-	luciernagas.emitting = dia < 0.2 and cantidad_lluvia < 0.3
+	luciernagas.emitting = dia_reloj < 0.2 and cantidad_lluvia < 0.3
 	lluvia.emitting = cantidad_lluvia > 0.03
 	lluvia.amount_ratio = cantidad_lluvia
 	if lluvia.process_material is ShaderMaterial:
@@ -3586,9 +3630,9 @@ func _actualizar_dia_y_noche() -> void:
 		entorno.background_color = entorno.background_color.lerp(Color(0.3, 0.38, 0.2), acido * 0.6)
 	lluvia.global_position = jugador.global_position + Vector3(0, 12, 0)
 	# Con el cielo muy oscuro (tormenta) la linterna también se enciende un poco
-	jugador.factor_luz = 1.0 - dia * clampf(luz_clima * 1.6, 0.0, 1.0)
+	jugador.factor_luz = 1.0 - dia_reloj * clampf(luz_clima * 1.6, 0.0, 1.0)
 	for coche in get_tree().get_nodes_in_group("vehiculos"):
-		coche.factor_luz = 1.0 - dia
+		coche.factor_luz = 1.0 - dia_reloj
 	var t := Time.get_ticks_msec() / 1000.0
 	for farola in get_tree().get_nodes_in_group("farolas"):
 		var parpadeo := 1.0
@@ -3596,7 +3640,7 @@ func _actualizar_dia_y_noche() -> void:
 			parpadeo = luces_terror.factor_farola(farola, t)  # rotas, muriéndose, tiemblan...
 		elif nuevas:
 			parpadeo = _parpadeo_farola(farola, t)
-		var encendida := luz_calle_encendida(farola.global_position, dia) * parpadeo
+		var encendida := luz_calle_encendida(farola.global_position, dia_reloj) * parpadeo
 		farola.light_energy = (N_FAROLA_ENERGIA if nuevas else 5.0) * encendida
 		farola.visible = encendida > 0.002  # apagada del todo: ni luz ni sombra que calcular
 		var bombilla: StandardMaterial3D = farola.get_meta("bombilla")

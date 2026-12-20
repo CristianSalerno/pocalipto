@@ -7,12 +7,19 @@ extends SceneTree
 ## o todas de golpe con tools/capturas_luz/capturar_todas.sh CARPETA
 ##
 ## Situaciones: calle_noche, linterna_fp, coche_faros, casa_lampara, campo_luna,
-##              noche_niebla, atardecer, dia
+##              noche_niebla, atardecer, dia, amanecer, manana_niebla (08:15 con niebla),
+##              dia_niebla (13:00 con niebla), dia_niebla_espesa (13:00, niebla espesa)
 
 const HORAS := {
 	"calle_noche": 23, "linterna_fp": 23, "coche_faros": 23, "casa_lampara": 23,
 	"campo_luna": 1, "noche_niebla": 23, "atardecer": 20, "dia": 13, "charco_luna": 23, "porche": 23, "tormenta_dia": 9,
+	"amanecer": 6, "manana_niebla": 8, "dia_niebla": 13, "dia_niebla_espesa": 13,
 }
+## Hora exacta (con minutos) de las situaciones que no caen en punto
+const HORAS_EXACTAS := {"atardecer": 19.75, "amanecer": 6.5, "manana_niebla": 8.25}
+## Clima de cada situación (las demás, despejado)
+const CLIMAS := {"tormenta_dia": "tormenta", "noche_niebla": "niebla", "manana_niebla": "niebla",
+	"dia_niebla": "niebla", "dia_niebla_espesa": "niebla_densa"}
 const FOTOGRAMA_CAPTURA := 120  # deja que se asienten la niebla volumétrica y las sombras
 
 var situacion := "calle_noche"
@@ -21,6 +28,7 @@ var salida := "captura.png"
 var n := 0
 var mundo: Node = null
 var hecho := false
+var _ms_inicio := 0  # para medir los fps medios entre el fotograma 40 y la captura
 
 
 func _initialize() -> void:
@@ -52,7 +60,10 @@ func _process(_delta: float) -> bool:
 		_preparar()
 	if n > 2:
 		_cada_fotograma()
+	if n == 40:
+		_ms_inicio = Time.get_ticks_msec()
 	if n == FOTOGRAMA_CAPTURA and not hecho:
+		print("captura guardada (fps medios: %.1f)" % ((FOTOGRAMA_CAPTURA - 40) * 1000.0 / maxf(Time.get_ticks_msec() - _ms_inicio, 1.0)))
 		hecho = true
 		RenderingServer.frame_post_draw.connect(_guardar, CONNECT_ONE_SHOT)
 	return false
@@ -78,8 +89,11 @@ func _preparar() -> void:
 	var m = mundo
 	var j = m.jugador
 	m.reloj.minutos_por_segundo = 0.0  # el tiempo quieto
-	m.reloj.minutos = (19.75 if situacion == "atardecer" else float(HORAS.get(situacion, 23))) * 60.0
-	m.clima.poner("tormenta" if situacion == "tormenta_dia" else ("niebla" if situacion == "noche_niebla" else "despejado"), 300)
+	m.reloj.minutos = float(HORAS_EXACTAS.get(situacion, HORAS.get(situacion, 23))) * 60.0
+	m.clima.poner(CLIMAS.get(situacion, "despejado"), 300)
+	m.clima.fijo = true
+	if OS.get_environment("CAPTURA_RESPIRO") != "":  # niebla que va y viene: 0,3 = abierta, 0,85 = lo más espeso
+		m.respiro_niebla_fijo = float(OS.get_environment("CAPTURA_RESPIRO"))
 	for grupo in ["supervivientes", "enemigos"]:
 		for x in get_nodes_in_group(grupo):
 			x.queue_free()
@@ -104,7 +118,7 @@ func _preparar() -> void:
 			var fuera: Vector3 = p.global_basis.z
 			j.global_position = p.global_position + fuera * 2.5 + Vector3(0.8, -p.global_position.y, 0.6)
 			m.zoom = 0.85
-		"calle_noche", "atardecer", "dia", "noche_niebla", "tormenta_dia":
+		"calle_noche", "atardecer", "dia", "noche_niebla", "tormenta_dia", "amanecer", "manana_niebla", "dia_niebla", "dia_niebla_espesa":
 			j.global_position = farola.global_position + Vector3(1.6, -farola.global_position.y, 1.2)
 			j.mirando = PI * 0.75
 			m.zoom = 0.85
@@ -139,6 +153,8 @@ func _preparar() -> void:
 func _cada_fotograma() -> void:
 	var m = mundo
 	m.hud.visible = false
+	if m.ventana_inventario.abierta:
+		m.ventana_inventario.visible = false
 	if m.get("tutorial") and m.tutorial:
 		m.tutorial.visible = false
 	for x in get_nodes_in_group("enemigos"):
