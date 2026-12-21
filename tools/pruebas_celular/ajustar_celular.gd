@@ -33,7 +33,7 @@ func _initialize() -> void:
 	var ajustes = root.get_node("Ajustes")
 	ajustes.mapa_aleatorio = false
 	ajustes.intro = false
-	ajustes.hora_inicio = 14
+	ajustes.hora_inicio = 22 if modo == "linterna" else 14  # la linterna se ve de noche
 	change_scene_to_file("res://escenas/mundo_3d.tscn")
 
 
@@ -133,6 +133,7 @@ func _preparar() -> void:
 func _panel(barras: Array) -> void:
 	var capa := CanvasLayer.new()
 	capa.layer = 120
+	capa.visible = OS.get_environment("POCALIPTO_SOLO_VER") == ""  # solo mirar: sin las barras
 	root.add_child(capa)
 	var fondo := PanelContainer.new()
 	fondo.position = Vector2(8, 60)
