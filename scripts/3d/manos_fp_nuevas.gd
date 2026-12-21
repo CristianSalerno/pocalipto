@@ -24,6 +24,8 @@ const CODOS := {
 	"Pose_Pala": {"Der": Vector3(0.32, -0.55, -0.02), "Izq": Vector3(-0.2, -0.6, 0.0)},
 }
 
+const LUZ_TIEMPO := 0.35   # segundos en bajar el celular a alumbrar (y en volver)
+var _luz_movil := 0.0      # 0 leyendo, 1 alumbrando con la linterna del celular
 var poses := {}       # "Pose_X" -> Node3D
 var manos := {}       # "Pose_X/Lado" -> brazo
 var brazo_der: Node3D # puñetazo, volante y manillar: mismo encuadre que los brazos viejos (_poner_brazo)
@@ -83,18 +85,40 @@ func _colocar_manos() -> void:
 	# (el celular, su pantalla y los dedos como los dejó Pablo: scripts/celular/agarre_celular.gd)
 	var cuerpo_m := _nodo("Pose_Movil", "CuerpoMovil")
 	var ancla_m := _nodo("Pose_Movil", "Ancla_Movil")
-	var o: Transform3D = cuerpo_m.transform
-	cuerpo_m.set_meta("original", o)
+	cuerpo_m.set_meta("original", cuerpo_m.transform)
 	ancla_m.set_meta("original", ancla_m.transform)
-	cuerpo_m.transform = AgarreCelular.celular_fp(o)
-	ancla_m.transform = cuerpo_m.transform * o.affine_inverse() * ancla_m.transform
-	var movil := Transform3D(cuerpo_m.transform.basis.orthonormalized(), cuerpo_m.transform.origin)
-	_mano("Pose_Movil", "Izq", AgarreCelular.POSE, [movil * AgarreCelular.mano_en_celular()])
+	_mano("Pose_Movil", "Izq", AgarreCelular.POSE, [_poner_movil(0.0)])
 	# Pala: las dos manos en el palo (la derecha cerca del mango en T)
 	var palo: Transform3D = _nodo("Pose_Pala", "PaloPala").transform
 	palo.basis = palo.basis.orthonormalized()
 	_mano("Pose_Pala", "Der", "pala", _giros(palo * Transform3D(Basis(), Vector3(0, -0.075, 0)), true))
 	_mano("Pose_Pala", "Izq", "pala", _giros(palo * Transform3D(Basis(), Vector3(0, -0.295, 0)), true))
+
+
+## Coloca el celular de la mano (0 = leyendo, 1 = alumbrando con su linterna) y devuelve dónde va el agarre
+## de la mano (en el espacio de la pose).
+func _poner_movil(luz: float) -> Transform3D:
+	var cuerpo_m := _nodo("Pose_Movil", "CuerpoMovil")
+	var ancla_m := _nodo("Pose_Movil", "Ancla_Movil")
+	var o: Transform3D = cuerpo_m.get_meta("original")
+	cuerpo_m.transform = AgarreCelular.celular_fp(o, luz)
+	ancla_m.transform = cuerpo_m.transform * o.affine_inverse() * (ancla_m.get_meta("original") as Transform3D)
+	var movil := Transform3D(cuerpo_m.transform.basis.orthonormalized(), cuerpo_m.transform.origin)
+	return movil * AgarreCelular.mano_en_celular()
+
+
+## Cada fotograma (lo llama el mundo): si la linterna del celular está prendida, el teléfono baja suave
+## a la postura de alumbrar; al apagarla vuelve a la de leer. La mano lo sigue.
+func movil_con_luz(prendida: bool, delta: float) -> void:
+	var antes := _luz_movil
+	_luz_movil = move_toward(_luz_movil, 1.0 if prendida else 0.0, delta / LUZ_TIEMPO)
+	if is_equal_approx(antes, _luz_movil):
+		return
+	var k := smoothstep(0.0, 1.0, _luz_movil)
+	var agarre := _poner_movil(k)
+	var p: Node3D = poses["Pose_Movil"]
+	var codo: Vector3 = global_transform * (CODOS["Pose_Movil"]["Izq"] as Vector3)
+	(manos["Pose_Movil/Izq"] as Node3D).colocar_agarre(p.global_transform * agarre, codo)
 
 
 ## Varias formas de agarrar algo redondo: girando la mano alrededor del eje Y (y dada vuelta, si "voltear").
