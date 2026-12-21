@@ -102,6 +102,7 @@ func _rehacer() -> void:
 		["Dirt paths: new style (blend into the grass, ruts): " + _si(Ajustes.caminos_nuevos), _alternar_caminos],
 		["New sky (real dawn/sunset colours, bright day fog that comes and goes): " + _si(Ajustes.cielo_nuevo), func(): Ajustes.cielo_nuevo = not Ajustes.cielo_nuevo; _aviso("Sky: " + ("NEW" if Ajustes.cielo_nuevo else "OLD (as before)"))],
 		["Bike: new 3D model (high quality): " + _si(Ajustes.bici_hd), _alternar_bici_hd],
+		["Phone: new (signal, battery, messages, location, send map, flashlight): " + _si(Ajustes.celular_nuevo), _alternar_celular],
 	]
 	if mundo.camara_arriba.nueva:
 		opciones += [
@@ -278,6 +279,13 @@ func _alternar_camara(propiedad: String, nombre: String) -> void:
 	var c = mundo.camara_arriba
 	c.set(propiedad, not c.get(propiedad))
 	_aviso(nombre + ": " + ("on" if c.get(propiedad) else "off"))
+
+
+## Celular nuevo (scripts/celular/celular.gd) o el móvil viejo de antes (scripts/movil.gd).
+func _alternar_celular() -> void:
+	Ajustes.celular_nuevo = not Ajustes.celular_nuevo
+	mundo.cambiar_movil()
+	_aviso("Phone: " + ("NEW (signal, battery, messages...)" if Ajustes.celular_nuevo else "OLD (as before)"))
 
 
 ## Guido nuevo (alta calidad, scripts/3d/guido_hd.gd) o el muñeco de caricatura de antes.

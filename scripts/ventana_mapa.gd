@@ -202,6 +202,9 @@ func _dibujar_capa() -> void:
 		var m := _a_mapa(coche.global_position)
 		if Rect2(Vector2.ZERO, capa.size).has_point(m):
 			capa.draw_rect(Rect2(m - Vector2(3, 3), Vector2(6, 6)), Color(0.6, 0.75, 1.0, 0.85))
+	# Ubicaciones que te han compartido por el celular (scripts/celular/celular.gd)
+	if mundo.get("movil") and mundo.movil.has_method("dibujar_pines"):
+		mundo.movil.dibujar_pines(capa, _a_mapa, capa.size.x / float(ESCALAS[escala]), func(m: Vector2): return Rect2(Vector2.ZERO, capa.size).has_point(m))
 	# Tú: flecha roja que apunta adonde miras
 	var c := _a_mapa(mundo.jugador.global_position)
 	var ang: float = -mundo.jugador.mirando

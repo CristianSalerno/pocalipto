@@ -24,7 +24,7 @@ signal jugadores_cambiados
 
 const PUERTO := 24680
 const MAX_JUGADORES := 5
-const VERSION := 1  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
+const VERSION := 2  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
 const ENVIOS_POR_SEGUNDO := 15.0
 const ZOMBIS_POR_SEGUNDO := 10.0
 const ALFABETO := "0123456789ABCDEFGHJKMNPQRSTVWXYZ"  # sin I, L, O, U para no confundirse
@@ -730,3 +730,46 @@ func _para_luego(c: Callable) -> bool:
 	if es_cliente() and not bienvenida.is_empty():
 		pendientes.append(c)
 	return true
+
+
+# ---------------------------------------------------------------- celular (P3-83, scripts/celular/celular.gd)
+## Todo lo del celular va por aquí: el estado de la señal (cada 1,5 s) y un mensaje genérico
+## ("msg", "pin", "mapa", "llama", "atiende", "cuelga", "suena") que el celular del otro interpreta.
+## Los invitados se hablan entre ellos a través del anfitrión (Godot lo reenvía solo).
+
+func _celular() -> Node:
+	if mundo == null or not is_instance_valid(mundo):
+		return null
+	var c = mundo.get("movil")
+	if c and c.has_method("red_recibir"):
+		return c
+	return null
+
+
+func cel_estado(rayas: int) -> void:
+	if activa() and mundo:
+		_cel_estado.rpc(rayas)
+
+
+@rpc("any_peer", "unreliable_ordered")
+func _cel_estado(rayas: int) -> void:
+	var c := _celular()
+	if c:
+		c.red_estado(multiplayer.get_remote_sender_id(), rayas)
+
+
+## para = id del jugador, o 0 para todos.
+func cel_mandar(para: int, que: String, datos: Array) -> void:
+	if not activa() or mundo == null:
+		return
+	if para == 0:
+		_cel.rpc(que, datos)
+	elif jugadores.has(para):
+		_cel.rpc_id(para, que, datos)
+
+
+@rpc("any_peer", "reliable")
+func _cel(que: String, datos: Array) -> void:
+	var c := _celular()
+	if c:
+		c.red_recibir(multiplayer.get_remote_sender_id(), que, datos)
