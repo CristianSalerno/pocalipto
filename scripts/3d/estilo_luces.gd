@@ -82,6 +82,28 @@ static func linterna(l: SpotLight3D) -> void:
 		l.light_size = 0.0
 
 
+## La linterna del celular (su LED): la misma luz que la linterna de mano, con sombras y el mismo
+## dibujo del haz, pero más ancha, más corta y más floja. Alrededor, oscuridad.
+static func linterna_celular(l: SpotLight3D) -> void:
+	linterna(l)
+	l.light_color = Color(0.9, 0.95, 1.0)  # LED, más fría
+	if nuevas():
+		l.spot_angle = 32.0
+		l.spot_range = 13.0
+		l.spot_angle_attenuation = 1.1  # borde suave
+		l.light_energy = 9.0
+		l.light_volumetric_fog_energy = 0.3
+		l.shadow_blur = 0.6   # sombras un poco más blandas que la linterna de verdad (el LED es más ancho)
+	else:
+		l.spot_angle = 40.0
+		l.spot_range = 10.0
+		l.light_energy = 3.5
+	l.shadow_enabled = true
+	# Ni los brazos de primera persona (capa 19) ni el cuerpo de Guido (capa 2) tapan su luz
+	l.light_cull_mask = 0xFFFFF & ~(1 << 18)
+	l.shadow_caster_mask = 0xFFFFF & ~(1 << 18) & ~(1 << 1)
+
+
 static var _haz: Texture2D
 
 
@@ -155,6 +177,8 @@ static func aplicar_a_todo(mundo: Node) -> void:
 	entorno(mundo.entorno)
 	luna(mundo.luna)
 	linterna(mundo.foco)
+	if mundo.get("movil") and mundo.movil.get("luz"):
+		linterna_celular(mundo.movil.luz)
 	halo_jugador(mundo.jugador.linterna, mundo.jugador.relleno)
 	for f in mundo.get_tree().get_nodes_in_group("farolas"):
 		farola(f)

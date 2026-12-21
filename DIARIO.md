@@ -117,6 +117,14 @@ Guido sacándolo y mirándolo (`_capturas_celular/guido_sacando.png`, `guido_mir
 
 - **Pantalla del celular de la mano (primera persona):** se veía apagada si abrías el celular justo antes de pasar a primera persona (la animación de entrada del celular grande lo sacaba del cuadrito de la pantalla). Arreglado: ahora la pantalla del teléfono de la mano muestra siempre la interfaz en vivo, y se maneja con las mismas teclas. En primera persona no aparece el celular grande al costado.
 
+- **Usar el celular en primera persona (decisión mía, Pablo preguntó):** con el celular abierto Guido **sigue caminando con WASD, pero más lento** (65 %), y **no puede correr**: Shift no hace nada mientras lo mira, como cuando uno camina escribiendo. La cabeza baja un poco a mirarlo. El ratón sigue girando la vista.
+  - **Ratón (primera y tercera persona):** la rueda sube y baja la opción elegida (con su clic suave), el clic izquierdo elige y el clic derecho vuelve atrás (en la pantalla principal, guarda el celular). Con el celular abierto la rueda ya no acerca la cámara. El clic no dispara: la pistola va con K. La barra de abajo de la pantalla lo dice: "0/RClick Back · Enter/Click OK".
+  - **Teclas:** 1-9, 0, Enter y N, como antes. Con el celular abierto, 1 y 2 son del celular, no de la pistola ni de la pala (ya era así).
+  - **Mando:** la cruceta ↑↓ navega, → acepta y ← vuelve. ✕ y ○ no, porque ya son "usar" y "rodar" y chocarían; dudas para Pablo: ¿quiere que con el celular abierto ✕/○ sean del celular?
+- **Linterna del celular, de verdad:** usa la misma luz que la linterna de mano de la noche "Silent Hill" (P3-73, `EstiloLuces.linterna_celular` en `scripts/3d/estilo_luces.gd`): proyecta el mismo dibujo de haz con bordes suaves, **tiene sombras** y es más ancha (32°), más corta (13 m) y más floja que la linterna de verdad. Fuera del haz, oscuridad. Quité el cono visible que se veía feo; el haz se ve en la bruma. Con las manos nuevas, la luz sale del LED del celular de la mano (antes salía del celular viejo escondido: el puntito blanco en mitad de la pantalla).
+
+![Linterna del celular de noche](_capturas_celular/linterna_celular_noche.png)
+
 ![Mismo agarre en primera y tercera persona](_capturas_celular/agarre_1a_y_3a.png)
 
 ![Agarre del celular, Guido nuevo](_capturas_celular/agarre_hd_todas.png)

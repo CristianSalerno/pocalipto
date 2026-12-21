@@ -150,18 +150,11 @@ func _ready() -> void:
 	_al_mundo(snd_remoto)
 	for t in ["timbre", "aviso", "vibracion", "tono_llamada", "ocupado"]:
 		Tonos.de(t)  # (se fabrican ahora, al cargar, no cuando suenan)
-	# Linterna del celular: ancha, corta y floja; sin sombras (barata)
+	# Linterna del celular: la misma luz que la linterna de mano (con sombras y el dibujo del haz),
+	# más ancha y más floja (scripts/3d/estilo_luces.gd)
 	luz = SpotLight3D.new()
-	luz.spot_angle = 50.0
-	luz.spot_range = 8.0
-	luz.spot_attenuation = 1.0
-	luz.spot_angle_attenuation = 1.4
-	luz.light_energy = 6.0
-	luz.light_color = Color(0.92, 0.96, 1.0)  # luz de LED, más fría que la linterna
-	luz.light_volumetric_fog_energy = 0.12
-	luz.shadow_enabled = false
+	load("res://scripts/3d/estilo_luces.gd").linterna_celular(luz)
 	_crear_haz()
-	luz.light_cull_mask = 0xFFFFF & ~(1 << 18)  # no alumbra los brazos de primera persona
 	luz.visible = false
 	_al_mundo(luz)
 	# Conversaciones de antes del apagón
@@ -399,13 +392,37 @@ func _process(delta: float) -> void:
 func _input(evento: InputEvent) -> void:
 	if not abierto or escribiendo:
 		return
-	# Mando: R1 baja (en _process), cruceta → acepta, cruceta ← vuelve
+	# Ratón (más rápido): la rueda mueve la selección, clic izquierdo elige, clic derecho vuelve
+	# (en la pantalla principal, guarda el celular). Con el celular abierto el ratón no apunta ni dispara.
+	if evento is InputEventMouseButton and evento.pressed:
+		match evento.button_index:
+			MOUSE_BUTTON_WHEEL_UP:
+				_mover_cursor(-1)
+			MOUSE_BUTTON_WHEEL_DOWN:
+				_mover_cursor(1)
+			MOUSE_BUTTON_LEFT:
+				_elegir(cursor)
+			MOUSE_BUTTON_RIGHT:
+				_volver_o_guardar()
+			_:
+				return
+		get_viewport().set_input_as_handled()
+		return
+	# Mando: la cruceta ↑↓ navega (R1 también baja, en _process), → acepta, ← vuelve
+	# (✕ y ○ no: ya son "usar" y "rodar", y el juego los lee aparte)
 	if evento is InputEventJoypadButton and evento.pressed:
-		if evento.button_index == JOY_BUTTON_DPAD_RIGHT:
-			_elegir(cursor)
-		elif evento.button_index == JOY_BUTTON_DPAD_LEFT:
-			_clic()
-			_atras()
+		match evento.button_index:
+			JOY_BUTTON_DPAD_UP:
+				_mover_cursor(-1)
+			JOY_BUTTON_DPAD_DOWN:
+				_mover_cursor(1)
+			JOY_BUTTON_DPAD_RIGHT:
+				_elegir(cursor)
+			JOY_BUTTON_DPAD_LEFT:
+				_volver_o_guardar()
+			_:
+				return
+		get_viewport().set_input_as_handled()
 		return
 	if not (evento is InputEventKey) or not evento.pressed or evento.echo:
 		return
@@ -422,6 +439,24 @@ func _input(evento: InputEvent) -> void:
 	else:
 		return
 	get_viewport().set_input_as_handled()
+
+
+## Sube (-1) o baja (+1) la opción elegida, con su clic suave.
+func _mover_cursor(paso: int) -> void:
+	if not funciona() or opciones.is_empty():
+		return
+	cursor = posmod(cursor + paso, opciones.size())
+	_clic()
+	_rehacer()
+
+
+## Atrás; en la pantalla principal, guarda el celular.
+func _volver_o_guardar() -> void:
+	_clic()
+	if pantalla == "inicio":
+		alternar()
+	else:
+		_atras()
 
 
 func _clic() -> void:
@@ -615,29 +650,9 @@ func alternar_luz() -> void:
 	luz_encendida = not luz_encendida
 
 
-## Haz visible de la linterna (un cono que brilla un poco, como en la bruma) y el puntito del LED
-## encendido. Van colgados de la luz, así la siguen solos. Un material para cada uno, creado al cargar.
+## El puntito del LED encendido y el brillo justo alrededor (la mano y el celular se iluminan).
+## Van colgados de la luz, así la siguen solos. El haz ya se ve en la bruma (luz volumétrica).
 func _crear_haz() -> void:
-	var mat_haz := ShaderMaterial.new()
-	mat_haz.shader = load("res://scripts/menus/cono_luz.gdshader")
-	mat_haz.set_shader_parameter("color", Color(0.85, 0.92, 1.0))
-	var cono := CylinderMesh.new()
-	cono.top_radius = 0.02
-	cono.bottom_radius = 1.5
-	cono.height = 3.5
-	cono.radial_segments = 20
-	cono.rings = 1
-	cono.cap_top = false
-	cono.cap_bottom = false
-	var haz := MeshInstance3D.new()
-	haz.name = "Haz"
-	haz.mesh = cono
-	haz.material_override = mat_haz
-	haz.set_instance_shader_parameter("fuerza", 2.2)
-	haz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	haz.rotation.x = PI / 2.0  # la punta del cono en la luz y lo ancho hacia delante (-Z)
-	haz.position.z = -cono.height / 2.0
-	luz.add_child(haz)
 	var mat_led := StandardMaterial3D.new()
 	mat_led.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat_led.albedo_color = Color(1.0, 1.0, 0.97)
@@ -671,12 +686,14 @@ func _mover_luz() -> void:
 		var c: Camera3D = mundo.camara
 		# El LED está en la espalda del celular, arriba: la luz sale de ahí y va hacia donde mira la cámara
 		var pose = mundo.get("pose_movil")
-		var cuerpo: Node3D = pose.find_child("CuerpoMovil", false, false) if pose else null
-		if cuerpo:
-			var b := cuerpo.global_transform.basis
-			var arriba := b.y.normalized()
-			var espalda := -b.z.normalized() if b.z.dot(c.global_basis.z) > 0.0 else b.z.normalized()
-			var led := cuerpo.global_position + arriba * b.y.length() * 0.085 + espalda * b.z.length() * 0.013
+		var nuevas = mundo.get("manos_fp_nuevas")
+		if nuevas and Ajustes.manos_nuevas:   # con las manos nuevas, el celular de la mano es otro
+			pose = nuevas.poses.get("Pose_Movil", pose)
+		var ancla: Node3D = pose.find_child("Ancla_Movil", false, false) if pose else null
+		if ancla:
+			# Ancla_Movil es el centro de la pantalla (mide 4,7 × 9,9 cm en su espacio, la pantalla mira a +Z):
+			# el LED va arriba, por encima de la pantalla, en la espalda del teléfono
+			var led: Vector3 = ancla.global_transform * Vector3(0.0, 0.099 * 0.72, -0.014)
 			luz.global_transform = Transform3D(c.global_basis, led)
 		else:
 			luz.global_transform = c.global_transform.translated_local(Vector3(-0.15, -0.2, -0.1))
@@ -1278,7 +1295,7 @@ func _rehacer() -> void:
 		return
 	var tiene_senal := rayas > 0
 	opciones = []
-	var v := {"forma": "lista", "tecla_izq": "0 Back", "tecla_der": "Enter OK"}
+	var v := {"forma": "lista", "tecla_izq": "0/RClick Back", "tecla_der": "Enter/Click OK"}
 	var cuerpo := ""
 	var titulo := ""
 	match pantalla:
@@ -1289,7 +1306,7 @@ func _rehacer() -> void:
 			v["hora"] = _hora()
 			v["dia"] = "Day %d" % (reloj.dia if reloj else 1)
 			v["clima"] = str(_climas_en.get(clima.nombre(), clima.nombre())) if clima else ""
-			v["tecla_izq"] = "M Close"
+			v["tecla_izq"] = "M/RClick Close"
 			# [texto, acción, icono, globo (no leídos), extra para el icono]
 			opciones = [
 				["Messages", func(): _ir("mensajes"), "mensajes", _total_no_leidos()],

@@ -3781,7 +3781,8 @@ func _colocar_camara(delta: float) -> void:
 			altura -= 0.45
 		camara.global_position = j + Vector3(0, altura, 0) + delante * 0.15
 		# Hacia donde miras: el giro del personaje y la inclinación del ratón (arriba / abajo)
-		var mira := delante * cos(mirada_vertical) + Vector3(0, sin(mirada_vertical), 0)
+		var mira_v: float = mirada_vertical - 0.14 * ease(_sacar_movil, 0.6)  # con el celular, la cabeza baja un poco a mirarlo
+		var mira := delante * cos(mira_v) + Vector3(0, sin(mira_v), 0)
 		camara.look_at(camara.global_position + mira)
 		camara.fov = Ajustes.fov
 		camara_arriba.aplicar_temblor(camara, delta, false)  # en primera persona solo se ladea
