@@ -23,7 +23,7 @@ static func farola(l: SpotLight3D) -> void:
 		l.spot_angle = 50.0
 		l.spot_angle_attenuation = 5.0  # cono de borde duro: pareja hasta el borde y ahí se corta (antes 1.4, muy difuminado)
 		l.light_color = Color(1.0, 0.68, 0.38)  # vapor de sodio, anaranjada
-		l.light_volumetric_fog_energy = 1.0  # se ve el cono de luz donde hay bruma, sin tanto resplandor (antes 1.4)
+		l.light_volumetric_fog_energy = 0.0  # el cono se ve con una malla (atrezo.gd): la bruma iluminada era un resplandor que tapaba
 		l.light_size = 0.0  # sombras duras
 	else:
 		l.spot_range = 7.0
@@ -88,7 +88,7 @@ static func linterna_celular(l: SpotLight3D) -> void:
 	linterna(l)
 	l.light_color = Color(0.9, 0.95, 1.0)  # LED, más fría
 	if nuevas():
-		l.spot_angle = 38.0
+		l.spot_angle = 35.0  # (antes 38: un 15 % menos de área)
 		l.spot_range = 14.0
 		l.spot_attenuation = 1.3  # fuerte de cerca y se va apagando a lo lejos (sin llegar al horizonte)
 		l.spot_angle_attenuation = 0.8  # centro bien lleno de luz, el borde se apaga

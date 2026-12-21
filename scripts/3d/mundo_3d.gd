@@ -83,14 +83,14 @@ const LUNA := Color(0.5, 0.6, 0.9)
 # niebla del color de la noche que se traga el fondo, una bruma con volumen que solo se ve
 # donde le da una luz, y los colores algo apagados (de noche el ojo casi no ve color).
 const N_AMBIENTE_NOCHE := Color(0.2, 0.25, 0.44)
-const N_AMBIENTE_NOCHE_ENERGIA := 0.1  # (antes 0.2: noche más oscura, que la linterna haga falta)
+const N_AMBIENTE_NOCHE_ENERGIA := 0.085  # (antes 0.2: noche más oscura, que la linterna haga falta)
 const N_FONDO_NOCHE := Color(0.005, 0.007, 0.013)
 const N_NIEBLA_NOCHE := Color(0.005, 0.007, 0.013)  # casi negra: a lo lejos todo termina en oscuridad
 const N_NIEBLA_DENSIDAD_NOCHE := 0.03  # vista desde arriba (antes 0.022; la cámara está lejos)
 const N_DISTANCIA_CAMARA_REF := 16.0  # vista desde arriba: la niebla está pensada para la cámara a esta distancia
 const N_NIEBLA_DENSIDAD_NOCHE_FP := 0.085  # en primera persona: a unos 25 m ya no se ve nada
 const N_LUNA := Color(0.55, 0.66, 1.0)
-const N_LUNA_ENERGIA := 0.16  # (antes 0.28)
+const N_LUNA_ENERGIA := 0.13  # (antes 0.28)
 const N_SATURACION_NOCHE := 0.65
 # Niebla con volumen: lo que hace que se vean los conos de luz de farolas, faros y linterna
 const N_NIEBLA_VOL_NOCHE := 0.008  # bruma de fondo, pareja y muy fina (vista desde arriba)
@@ -4129,7 +4129,10 @@ func _actualizar_dia_y_noche() -> void:
 		farola.light_energy = (N_FAROLA_ENERGIA if nuevas else 5.0) * encendida
 		farola.visible = encendida > 0.002  # apagada del todo: ni luz ni sombra que calcular
 		var bombilla: StandardMaterial3D = farola.get_meta("bombilla")
-		bombilla.emission_energy_multiplier = (5.0 if nuevas else 3.0) * encendida
+		bombilla.emission_energy_multiplier = (2.5 if nuevas else 3.0) * encendida  # (nuevas: antes 5, mucho resplandor)
+		var cono: MeshInstance3D = farola.get_meta("cono", null)
+		if cono:
+			cono.set_instance_shader_parameter("fuerza", encendida)
 	hud.actualizar_reloj(reloj, clima, lleva_pistola, lleva_linterna)
 	# Bajo tierra (en el búnker): ni sol ni luna, casi sin luz ambiente, sin niebla ni lluvia
 	if jugador.suelo_y < -1.0:

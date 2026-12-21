@@ -418,7 +418,41 @@ static func farola(padre: Node3D, pos: Vector3, giro: float) -> void:
 	luz.add_to_group("farolas")
 	luz.set_meta("bombilla", brillo)
 	r.add_child(luz)
+	if EstiloLuces.nuevas():
+		# El rayo de luz que baja (una malla en cono, no niebla): cuelga de la luz y se apaga con ella
+		var cono := MeshInstance3D.new()
+		cono.mesh = _malla_cono_farola()
+		cono.material_override = _mat_cono_farola()
+		cono.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cono.rotation.x = PI / 2.0  # la punta en la bombilla y lo ancho hacia el suelo (-Z de la luz)
+		cono.position.z = -1.6
+		luz.add_child(cono)
+		luz.set_meta("cono", cono)
 	choque_cilindro(r, 0.12, 3.4)
+
+
+static var _cono_farola: CylinderMesh
+static var _mat_farola: ShaderMaterial
+
+
+static func _malla_cono_farola() -> CylinderMesh:
+	if _cono_farola == null:
+		_cono_farola = CylinderMesh.new()
+		_cono_farola.top_radius = 0.18
+		_cono_farola.bottom_radius = 2.3
+		_cono_farola.height = 3.2
+		_cono_farola.radial_segments = 24
+		_cono_farola.rings = 1
+		_cono_farola.cap_top = false
+		_cono_farola.cap_bottom = false
+	return _cono_farola
+
+
+static func _mat_cono_farola() -> ShaderMaterial:
+	if _mat_farola == null:
+		_mat_farola = ShaderMaterial.new()
+		_mat_farola.shader = load("res://scripts/3d/cono_farola.gdshader")
+	return _mat_farola
 
 
 ## Raíz que es un objeto con física (ver objeto_empujable.gd): empieza quieto y se suelta al golpearlo.
