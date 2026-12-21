@@ -44,6 +44,11 @@ func _process(_delta: float) -> bool:
 		return false
 	if n == 300:
 		_preparar()
+	# Sin infectados (ni los que hay ni los que aparezcan): que no molesten mientras se ajusta
+	if n % 20 == 0:
+		for z in mundo.get_tree().get_nodes_in_group("enemigos"):
+			if not z.is_queued_for_deletion():
+				z.queue_free()
 	if listo:
 		_aplicar()
 	if foto != "" and n == 420:
