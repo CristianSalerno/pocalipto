@@ -399,7 +399,7 @@ func _crear_sonidos() -> void:
 		var v := AudioStreamPlayer3D.new()
 		v.stream = bucle
 		v.bus = &"Master"
-		v.unit_size = 2.5
+		v.unit_size = 1.0  # se oye solo de cerca (antes 2.5: se oía fuerte desde lejos)
 		v.max_distance = ALCANCE_SONIDO
 		v.volume_db = -80.0
 		v.pitch_scale = 1.0 + (i - 1) * 0.03  # cada voz algo distinta
@@ -462,7 +462,7 @@ func _actualizar_sonidos(delta: float) -> void:
 		var datos: Array = _brillo[luz]
 		v.global_position = datos[2]
 		var b: float = datos[0]
-		v.volume_db = -80.0 if b < 0.05 else (-11.0 if datos[1] != SANA else -20.0)
+		v.volume_db = -80.0 if b < 0.05 else (-24.0 if datos[1] != SANA else -34.0)  # zumbido sutil (antes -11 / -20: muy fuerte)
 		if not v.playing:
 			v.play(randf() * 1.9)
 	# Cortes y chispazos de las luces cercanas

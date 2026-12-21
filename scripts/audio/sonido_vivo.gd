@@ -474,4 +474,4 @@ func suelo(p: Vector3) -> String:
 ## Un paso en un punto, con el sonido del suelo que se pisa. volumen 0..1 (como el de antes).
 func paso(p: Vector3, volumen: float, tono := 1.0, bus := &"Pasos") -> void:
 	var tipo := suelo(p)
-	emitir("pasos/" + tipo, p + Vector3(0, 0.05, 0), bus, linear_to_db(clampf(volumen * 1.7, 0.01, 1.5)), tono, 20.0)
+	emitir("pasos/" + tipo, p + Vector3(0, 0.05, 0), bus, linear_to_db(clampf(volumen * 1.2, 0.01, 1.5)), tono * randf_range(0.94, 1.06), 20.0)

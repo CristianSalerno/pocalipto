@@ -111,7 +111,10 @@ func paso_en_agua() -> void:
 	var p: Vector3 = jugador.global_position
 	var delante := Vector3(jugador.velocity.x, 0, jugador.velocity.z).normalized() * 0.25
 	var fuerza := clampf(0.25 + (1.0 - hondo) * 0.25, 0.15, 0.55)
-	agua.salpicar(p + delante, fuerza, fondo + hondo)
+	agua.salpicar(p + delante, fuerza, fondo + hondo, false)  # las gotas se ven; el sonido va aparte, suave
+	if SonidoVivo.raiz != null:
+		var corre: bool = jugador.modo == "correr"
+		SonidoVivo.emitir("pasos/agua", p + Vector3(0, 0.05, 0), &"Pasos", linear_to_db(0.35 if corre else 0.22), randf_range(0.92, 1.08), 16.0)
 
 
 ## Ruido extra para los infectados: chapotear se oye; ir empapado hace "chof chof".

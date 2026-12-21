@@ -4,6 +4,15 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 21/12/2026 — Pulido de sonido: zumbidos, agua, pasos, respiración y latidos
+
+- **Zumbido de luces y postes:** mucho más bajo (-24 / -34 dB en vez de -11 / -20) y solo se oye de cerca.
+- **Pasos en el agua:** antes sonaba el chapoteo fuerte de "algo que cae al agua". Ahora suena un paso en agua grabado (CC0, ya estaba en `assets/audio/mundo/pasos/`), suave; las gotas se siguen viendo.
+- **Pasos:** más sutiles (andar 0.2, correr 0.34, agachado 0.06) y con un poco de variación de tono. Siguen sonando según el suelo: pasto, tierra, grava, arena, piedra, madera, barro y agua.
+- **Cuerpo de Guido** (`scripts/audio/cuerpo_guido.gd`): respiración y jadeo más bajos. Nuevo: de noche, sin luz cerca y sin linterna, después de un rato a oscuras suena un latido lento y muy bajito de fondo y algo de respiración. Al cansarse o correr, respira más.
+- No hizo falta bajar sonidos nuevos: ya estaban las grabaciones CC0 de Freesound (créditos en `assets/audio/mundo/CREDITOS_SONIDO_VIVO.md`).
+- **Sin probar a mano:** carga sin errores.
+
 ## 21/12/2026 — Pasto tupido
 
 - **Qué cambió:** el pasto 3D (`scripts/3d/pasto_vivo.gd` y `shaders/pasto.gdshader`) ahora tiene tres anillos alrededor del jugador en vez de dos. Cerca hay muchas más matas, con curva y 7 briznas cada una; al medio, menos detalle; lejos, matas grandes y simples. Además va por manchas de unos 7 m: unas son matorral espeso y hasta el doble de alto, otras pasto bajo y algún claro. Solo crece donde ya había pasto.

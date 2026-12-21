@@ -1054,10 +1054,10 @@ func _sonar_pasos() -> void:
 	var ef := EfectosFisica.de(self)
 	if ef == null:
 		return
-	var volumen := 0.3
+	var volumen := 0.2  # pasos sutiles (antes 0.3 / 0.55 / 0.1)
 	match modo:
-		"correr": volumen = 0.55
-		"agachado": volumen = 0.1
+		"correr": volumen = 0.34
+		"agachado": volumen = 0.06
 	if SonidoVivo.on("pasos_suelo") and SonidoVivo.raiz != null:  # sonido vivo: según el suelo que pisa
 		SonidoVivo.paso(global_position, volumen, 1.0 if modo != "correr" else 1.08)
 		return
