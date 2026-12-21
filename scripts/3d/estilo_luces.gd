@@ -19,10 +19,10 @@ static func nuevas() -> bool:
 ## Farola de la calle (SpotLight3D que apunta hacia abajo). La enciende el mundo de noche.
 static func farola(l: SpotLight3D) -> void:
 	if nuevas():
-		l.spot_range = 12.0
-		l.spot_angle = 68.0  # charco de luz más grande
-		l.spot_angle_attenuation = 1.0  # borde entre luz y oscuridad bien suave
-		l.light_color = Color(1.0, 0.88, 0.74)  # cálida pero casi blanca (antes muy anaranjada)
+		l.spot_range = 21.5
+		l.spot_angle = 48.0  # (Pablo, barras de luces 21/12)
+		l.spot_angle_attenuation = 0.6  # borde entre luz y oscuridad bien suave
+		l.light_color = Color(1.0, 0.89, 0.78)  # cálida pero casi blanca
 		l.light_volumetric_fog_energy = 0.0  # el cono se ve con una malla (atrezo.gd): la bruma iluminada era un resplandor que tapaba
 		l.light_size = 0.0  # sombras duras
 	else:
@@ -88,11 +88,11 @@ static func linterna_celular(l: SpotLight3D) -> void:
 	linterna(l)
 	l.light_color = Color(0.9, 0.95, 1.0)  # LED, más fría
 	if nuevas():
-		l.spot_angle = 35.0  # (antes 38: un 15 % menos de área)
+		l.spot_angle = 32.0  # (Pablo, barras de luces 21/12)
 		l.spot_range = 14.0
 		l.spot_attenuation = 1.3  # fuerte de cerca y se va apagando a lo lejos (sin llegar al horizonte)
 		l.spot_angle_attenuation = 0.8  # centro bien lleno de luz, el borde se apaga
-		l.light_energy = 40.0
+		l.light_energy = 55.0
 		l.light_volumetric_fog_energy = 0.0  # la luz sale de los ojos: si alumbra la bruma, se ve todo blanco (una nube)
 		l.shadow_blur = 0.6   # sombras un poco más blandas que la linterna de verdad (el LED es más ancho)
 	else:

@@ -21,7 +21,7 @@ const EstiloLuces = preload("res://scripts/3d/estilo_luces.gd")
 enum { SANA, TIEMBLA, MUERE, ROTA }
 
 # Colores cálidos
-const COLOR_FAROLA := Color(1.0, 0.56, 0.24)  # sodio, naranja
+const COLOR_FAROLA := Color(1.0, 0.89, 0.78)  # cálida pero casi blanca (Pablo, 21/12)
 const COLOR_CASA := Color(1.0, 0.66, 0.36)  # bombilla vieja de filamento
 const COLOR_PORCHE := Color(1.0, 0.6, 0.3)
 # Cuánto se ve cada luz en la bruma (con volumen)
