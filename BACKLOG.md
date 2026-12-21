@@ -155,6 +155,7 @@ Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobreviv
 - [ ] P5-03 Mapa más grande con varias casas y un búnker como refugio inicial
 - [ ] P5-04 Sonidos: pasos, golpes, recoger objetos y ambiente nocturno
 - [x] P5-05 Menú principal, pausa y opciones (volumen, pantalla completa) (hecho junto con P2-06d)
+- [x] P5-06 Fondo del menú principal en 3D: una calle del barrio de noche vista a la altura de los ojos, hecha con las piezas del juego (casas, tejados, farolas, árboles, coches, infectados); luna grande, horizonte rojizo con la ciudad a lo lejos, farolas que parpadean y un infectado que cruza despacio gimiendo bajito (pedido por Conie)
 
 ## Fase 6 · Publicación
 - [ ] P6-01 Exportar a macOS y Windows desde Godot

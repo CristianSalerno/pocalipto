@@ -4,6 +4,37 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 2026-12-20 — P5-06 Fondo del menú principal en 3D
+
+Conie: "el menú es malo" y "la escena es muy oscura y casi no se ve". El fondo del menú era un dibujo 2D hecho con código (cielo, luna, siluetas de casas y una farola). Ahora es una **escena 3D de verdad hecha solo para el menú**.
+
+**Qué cambió**
+- Nueva escena `escenas/fondo_menu_3d.tscn` (script `scripts/menus/fondo_menu_3d.gd`): una calle del barrio de noche vista **a la altura de los ojos** (no desde arriba como en la partida), con la composición del dibujo de antes: luna grande arriba a la derecha, siluetas de casas y el horizonte rojizo.
+- Todo está hecho con **las piezas del juego**: paredes con las texturas de ladrillo y yeso, los tejados planos del barrio (`techo_3d.gd`, con sus chimeneas y máquinas de aire) y otros de dos aguas, farolas, coches abandonados, árboles secos, contenedor, barril, neumáticos, vallas, arbustos (`atrezo.gd`) e infectados (`enemigo_3d.gd`, el mismo muñeco y la misma forma de andar).
+- **Capas**: casas del barrio al otro lado de la calle, otra fila más alta detrás, y edificios de la ciudad a lo lejos que se ven como siluetas contra el resplandor (con alguna ventana encendida, una torre de agua y una antena con su luz roja que se enciende y se apaga).
+- **Cielo** (`scripts/menus/cielo_menu.gdshader`): degradado de casi negro arriba a rojo apagado en el horizonte, estrellas y una luna redonda con sus manchas y un halo azulado.
+- **Vida**: 4 farolas con un cono de luz en la bruma; de vez en cuando hacen una racha de parpadeos (la de junto a los botones más a menudo) y una está medio rota (casi no alumbra y a ratos se enciende un instante). **Un infectado cruza la acera muy despacio** (0,32 m/s), se da la vuelta en la punta y vuelve; gime **muy bajito** cada 7–15 s con los sonidos de los infectados del juego (se oye a la izquierda o a la derecha según por dónde vaya). Otro pasea más lejos, en la otra acera. Bruma baja que pasa despacio y la cámara que "respira" un poco.
+- **Que se vea**: luz de ambiente azulada más alta, la luna a contraluz (los bordes brillan) y un relleno suave desde nuestro lado, farolas y ventanas cálidas. Sigue siendo de noche pero se lee todo.
+- **Título y botones**: igual que antes. Encima de la calle hay un degradado oscuro a la izquierda (detrás de los botones) y otro abajo (detrás de la ayuda). Teclado, ratón y mando funcionan igual (no se tocó nada de eso).
+- Se quitó el dibujo 2D (`_dibujar_fondo()` y `_casas()` de `menu_principal.gd`); ya no se redibuja nada en cada fotograma.
+- **Rendimiento**: todo (materiales incluidos) se crea una vez al cargar; en cada fotograma solo se mueven cosas (los parpadeos cambian la fuerza de materiales que ya existen). Los infectados se crean un fotograma después, mientras se aclara el negro del principio. Solo la farola de delante y la luna hacen sombra.
+
+**Medido** (1920×1080, ventana, con otro Godot abierto): la calle tarda ~0,2 s en crearse y el primer fotograma sale a los ~0,4–0,5 s; **119 fps de media** (tope de la pantalla), peor 1 % 71 fps, **ningún tirón de más de 25 ms** (el peor fotograma, 23 ms). La primera vez que se abre en una máquina tarda algo más (~1,5 s) porque Godot prepara los sombreadores; queda tapado por el fundido desde negro.
+
+**Capturas**: `_capturas_menu/menu_3d_1.jpg` (al abrir) y `_capturas_menu/menu_3d_2.jpg` (unos segundos después: el infectado ya cruzó bajo la farola).
+
+**Cómo probarlo**
+- Abrir el juego: el menú es lo primero que se ve. Mirar unos segundos: las farolas parpadean, la luz roja de la antena se enciende y se apaga, y el infectado cruza la calle (tarda más de un minuto en ir y volver). F3 muestra los fps.
+- Capturas y fps sin robar el foco: `tools/capturas_luz/godot_quieto.sh --path . --resolution 1920x1080 -s res://tools/capturas_menu/capturar_menu.gd -- /tmp/menu` (deja `/tmp/menu_1.png` y `/tmp/menu_2.png` y escribe los números).
+
+**Dudas para Conie**
+- ¿El gemido del infectado se oye bien de bajo? Se cambia con `VOLUMEN_ZOMBI` en `scripts/menus/fondo_menu_3d.gd` (ahora −17 dB, y baja con la distancia).
+- Los edificios lejanos se ven rojizos por la bruma del horizonte (como las casas lejanas del dibujo de antes). Si se prefieren casi negros, es `fog_aerial_perspective` en el mismo archivo.
+- ¿Quieres que el infectado a veces se pare a mirar hacia la cámara, o que pase alguno más? Ahora hay uno cerca y otro lejos.
+- La calle es siempre la misma (no se genera al azar en cada arranque), para que el menú se vea siempre igual de bien.
+
+---
+
 ## 2026-12-20 — P3-78 Pasos que pisan de verdad y velocidades más lentas
 
 Pablo: "las animaciones no coinciden con lo que se desplaza corriendo o caminando, es como que flotara". Pidió además caminar y correr más lento, y un andar agachado en sigilo mucho más lento.
