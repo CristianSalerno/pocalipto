@@ -115,6 +115,8 @@ Guido sacándolo y mirándolo (`_capturas_celular/guido_sacando.png`, `guido_mir
 
 - **Linterna del celular en primera persona:** al prenderla, Guido baja el celular suave (un tercio de segundo) y lo apunta hacia delante para alumbrar (números de Pablo, `LUZ_CORRER` y `LUZ_GIRO` en `scripts/celular/agarre_celular.gd`); al apagarla vuelve a la postura de leer. La mano y los dedos lo siguen igual.
 
+- **Pantalla del celular de la mano (primera persona):** se veía apagada si abrías el celular justo antes de pasar a primera persona (la animación de entrada del celular grande lo sacaba del cuadrito de la pantalla). Arreglado: ahora la pantalla del teléfono de la mano muestra siempre la interfaz en vivo, y se maneja con las mismas teclas. En primera persona no aparece el celular grande al costado.
+
 ![Mismo agarre en primera y tercera persona](_capturas_celular/agarre_1a_y_3a.png)
 
 ![Agarre del celular, Guido nuevo](_capturas_celular/agarre_hd_todas.png)

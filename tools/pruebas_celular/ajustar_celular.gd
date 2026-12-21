@@ -54,6 +54,7 @@ func _process(_delta: float) -> bool:
 	if foto != "" and n == 420:
 		RenderingServer.frame_post_draw.connect(func():
 			root.get_texture().get_image().save_png(foto)
+			mundo.movil.pantalla_3d.get_texture().get_image().save_png(foto.replace(".png", "_pantalla.png"))
 			quit(0), CONNECT_ONE_SHOT)
 	return false
 
