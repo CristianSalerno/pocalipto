@@ -25,8 +25,8 @@ const TIEMPO_SEGUIR := 0.22
 
 ## Mirar adelante: segundos "hacia el futuro" que se adelanta la cámara.
 ## Andando (4,4 m/s) son ~1,5 m; corriendo (7,2 m/s) ~2,5 m.
-const TIEMPO_ADELANTO := 0.35
-const ADELANTO_MAXIMO := 2.8  # a pie (al rodar no se va lejísimos)
+const TIEMPO_ADELANTO := 0.2
+const ADELANTO_MAXIMO := 1.4  # a pie (al rodar no se va lejísimos)
 const ADELANTO_MAXIMO_COCHE := 6.0  # en coche o bici: ves más carretera
 ## Aunque estés parado, la cámara mira un poquito hacia donde mira el personaje.
 const ADELANTO_MIRADA := 0.5
@@ -34,7 +34,7 @@ const ADELANTO_MIRADA := 0.5
 const EXTRA_HACIA_ABAJO := 1.3
 ## Lo que tarda el adelanto en cambiar (segundos). Más lento que el seguimiento:
 ## si das media vuelta, la cámara no pega un latigazo.
-const TIEMPO_ADELANTO_CAMBIA := 0.45
+const TIEMPO_ADELANTO_CAMBIA := 1.8
 
 ## Correr aleja un poco la cámara (1,0 = nada).
 const ALEJAR_CORRIENDO := 1.07

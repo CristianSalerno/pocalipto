@@ -26,13 +26,14 @@ extends RefCounted
 ##   altura: altura de la cadera (1 = pierna estirada)
 const FORMAS := {
 	"parado":   {"media": 0.30, "apoyo": 0.60, "alzada": 0.00, "altura": 0.99},
-	"andar":    {"media": 0.46, "apoyo": 0.58, "alzada": 0.10, "altura": 0.975},
+	"andar":    {"media": 0.46, "apoyo": 0.58, "alzada": 0.07, "altura": 0.975},
 	"correr":   {"media": 0.50, "apoyo": 0.36, "alzada": 0.24, "altura": 0.95},
 	"agachado": {"media": 0.36, "apoyo": 0.66, "alzada": 0.09, "altura": 0.63},
 	"zombi":    {"media": 0.42, "apoyo": 0.62, "alzada": 0.05, "altura": 0.98},
 }
 const ANDAR_BAJA := 0.05  # (andar suave) cuánto baja la cadera al andar, en largos de pierna
-const REDONDEO := 0.06  # (andar suave) cuánto se redondea el paso de un pie al otro
+const REDONDEO := 0.09  # (andar suave) cuánto se redondea el paso de un pie al otro
+const JUNTAR_PIERNAS := 0.05  # (andar suave) radianes que se cierra cada muslo hacia el centro
 const CADERA_REPOSO := 0.95  # altura de la cadera del muñeco de pie (en guido_caricatura.gd y el Guido nuevo)
 
 var ciclo := 0.0  # pasos dados (1 = una zancada entera: un paso de cada pie). El izquierdo pisa en 0, el derecho en 0.5
@@ -140,7 +141,9 @@ func animar(delta: float, avance: float, rapidez: float, r: float, forma: String
 		var angulos := _ik(adelante, abajo, inclinacion)
 		var m: Node3D = _muslos[lado]
 		var rd: Node3D = _rodillas[lado]
-		m.rotation = m.rotation.lerp(Vector3(angulos.x, 0.0, 0.0), k)
+		# Piernas un poco más juntas: el muslo se cierra hacia el centro (no tan abiertas al andar)
+		var juntar := -signf(m.position.x) * JUNTAR_PIERNAS if Fisica.on("andar_suave") else 0.0
+		m.rotation = m.rotation.lerp(Vector3(angulos.x, 0.0, juntar), k)
 		rd.rotation = rd.rotation.lerp(Vector3(angulos.y, 0.0, 0.0), k)
 	return cos(TAU * ciclo) * amplitud
 
