@@ -42,10 +42,19 @@ static func celular_en_mano(lado := "Izq") -> Transform3D:
 	return mano_en_celular(lado).affine_inverse()
 
 
+## Primera persona con la linterna del celular prendida: lo baja y lo apunta hacia delante para iluminar
+## (la mano y los dedos, igual que leyendo)
+const LUZ_CORRER := Vector3(-10.0, -10.0, 7.0)
+const LUZ_GIRO := Vector3(-30.0, -14.0, -17.0)
+
+
 ## Primera persona: el celular corrido, girado y agrandado ("o" = cómo venía en manos_fp.glb).
-static func celular_fp(o: Transform3D) -> Transform3D:
-	var dentro := Transform3D(_grados(FP_GIRO) * Basis.from_scale(Vector3.ONE * FP_TAMANO), Vector3.ZERO)
-	return Transform3D(Basis(), FP_CORRER * 0.01) * o * dentro
+## "luz" 0 = leyendo, 1 = alumbrando con la linterna (en medio, una mezcla suave).
+static func celular_fp(o: Transform3D, luz := 0.0) -> Transform3D:
+	var correr := FP_CORRER.lerp(LUZ_CORRER, luz)
+	var giro := FP_GIRO.lerp(LUZ_GIRO, luz)
+	var dentro := Transform3D(_grados(giro) * Basis.from_scale(Vector3.ONE * FP_TAMANO), Vector3.ZERO)
+	return Transform3D(Basis(), correr * 0.01) * o * dentro
 
 
 ## Agrega al brazo la pose POSE (la del teléfono con los dedos de Pablo), si no la tiene.

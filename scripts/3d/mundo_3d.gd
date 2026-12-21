@@ -3469,6 +3469,8 @@ func _mover_brazos_fp() -> void:
 	if pose_movil.visible:
 		_poner_pose(pose_movil, 1.0 - _sacar_movil, POS_MOVIL_FIJO)
 		_fijar_a_camara(pose_movil)
+		if manos_fp_nuevas and Ajustes.manos_nuevas:   # con su linterna prendida, lo baja para alumbrar
+			manos_fp_nuevas.movil_con_luz(bool(movil.get("luz_encendida")), get_process_delta_time())
 	# Luz de los brazos: la misma que da el personaje (de noche) y algo de día
 	luz_brazos.light_energy = 0.15 + jugador.factor_luz * 0.55 + (0.35 if lleva_linterna else 0.0)
 

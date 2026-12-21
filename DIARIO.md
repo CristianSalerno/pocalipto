@@ -127,6 +127,8 @@ Guido sacándolo y mirándolo (`_capturas_celular/guido_sacando.png`, `guido_mir
 
 - **Agarre final (manos nuevas, elegido por Pablo con las barras):** el celular está agarrado **igual en primera y en tercera persona** (`scripts/celular/agarre_celular.gd`): misma posición y giro respecto de la palma y los mismos dedos (nudillos 49,5, puntas 45, pulgar 78: estirados con un poco de curva, asomando por el otro lado). Manda la primera persona; en tercera es la mano derecha, con el mismo agarre en espejo, y solo cambian el brazo y la muñeca (dónde está la mano frente a la cara). En primera persona el celular se ve al 164 % (solo encuadre); en tercera, a tamaño normal. Barras para volver a acomodarlo: `tools/pruebas_celular/ajustar_celular.sh primera` o `tercera` (guarda los números en `_capturas_celular/ajuste_celular_*.txt`). Comparación: `_capturas_celular/agarre_1a_y_3a.png`.
 
+- **Linterna del celular en primera persona:** al prenderla, Guido baja el celular suave (un tercio de segundo) y lo apunta hacia delante para alumbrar (números de Pablo, `LUZ_CORRER` y `LUZ_GIRO` en `scripts/celular/agarre_celular.gd`); al apagarla vuelve a la postura de leer. La mano y los dedos lo siguen igual.
+
 ![Mismo agarre en primera y tercera persona](_capturas_celular/agarre_1a_y_3a.png)
 
 ![Agarre del celular, Guido nuevo](_capturas_celular/agarre_hd_todas.png)
