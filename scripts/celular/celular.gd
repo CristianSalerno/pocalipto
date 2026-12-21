@@ -297,7 +297,8 @@ func poner_en_3d(si: bool) -> void:
 func _sitio(dentro: bool) -> Vector2:
 	var tam := get_viewport().get_visible_rect().size
 	var alto := 400.0 * ESCALA
-	return Vector2(tam.x - 190.0 * ESCALA - 30.0, tam.y - alto - 16.0 if dentro else tam.y + 20.0)
+	# Guardado: fuera de la pantalla por el costado derecho (entra y sale deslizándose de lado)
+	return Vector2(tam.x - 190.0 * ESCALA - 30.0 if dentro else tam.x + 20.0, tam.y - alto - 16.0)
 
 
 func alternar() -> void:
@@ -643,6 +644,14 @@ func _mojarse(delta: float) -> void:
 
 
 # ---------------------------------------------------------------- linterna
+
+## "Light" en el menú: al prenderla se guarda el celular y Guido pasa a alumbrar (modo linterna);
+## la interfaz vuelve solo con M.
+func _luz_desde_menu() -> void:
+	alternar_luz()
+	if luz_encendida and abierto:
+		alternar()
+
 
 func alternar_luz() -> void:
 	if not funciona():
@@ -1328,7 +1337,7 @@ func _rehacer() -> void:
 				["Call", func(): _ir("llamar"), "llamar", 0],
 				["Location" if vivo_queda <= 0.0 else "LIVE", func(): _ir("ubicacion"), "ubicacion", 0],
 				["Send map", func(): _ir("mapa_elegir"), "mapa", 0],
-				["Light " + ("ON" if luz_encendida else "off"), alternar_luz, "linterna", 0, luz_encendida],
+				["Light " + ("ON" if luz_encendida else "off"), _luz_desde_menu, "linterna", 0, luz_encendida],
 				[{"timbre": "Ring", "vibrar": "Vibrate", "silencio": "Silent"}[modo_sonido], cambiar_sonido, "sonido", 0, modo_sonido],
 				["Charge", func(): _ir("cargar"), "cargar", 0],
 			]
