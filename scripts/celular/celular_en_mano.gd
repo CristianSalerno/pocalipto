@@ -21,28 +21,34 @@ const BOLSILLO := 0.3  # a partir de aquí el teléfono está en la mano
 ## Postura de "buscar en el bolsillo" (ángulos de las articulaciones)
 const POSE_BOLSILLO := {"hombro_der": Vector3(-0.25, 0.0, 0.12), "codo_der": Vector3(0.35, 0, 0)}
 ## Dónde va la mano (el puño) leyendo: en coordenadas del pecho (X derecha, Y arriba, -Z delante)
-const MANO_LEYENDO := Vector3(0.13, 0.2, -0.42)
+static var MANO_LEYENDO := Vector3(0.13, 0.2, -0.42)
 ## El Guido viejo tiene los hombros más anchos y el puño más grande: la mano va más cerca del pecho
 const MANO_LEYENDO_VIEJO := Vector3(0.1, 0.16, -0.36)
 ## Hacia dónde apunta el codo: abajo y hacia fuera (pegado al costado)
 const POLO_CODO := Vector3(1.0, -1.2, 0.3)
 ## Los ojos, en coordenadas de la cabeza (a dónde mira la pantalla)
 const OJOS := Vector3(0.0, 0.12, -0.1)
-const CABEZA_LEYENDO := -0.62  # cuánto baja la cabeza (radianes)
+static var CABEZA_LEYENDO := -0.62  # cuánto baja la cabeza (radianes)
 
 ## El teléfono en la palma (coordenadas de la mano: Y hacia los dedos, -X hacia donde mira la palma)
 const AGARRE := Vector3(-0.05, 0.035, 0.0)  # centro del teléfono: delante de la palma
-const LARGO := 0.22
-const ANCHO := 0.098
-const GRUESO := 0.028
+const LARGO := 0.198
+const ANCHO := 0.088
+const GRUESO := 0.025
 ## El Guido viejo tiene la mano como un bloque (una manopla): ahí el teléfono va metido en el puño,
 ## con la parte de las teclas dentro y la pantalla asomando por encima de los nudillos.
 const AGARRE_VIEJO := Vector3(0.0, 0.085, 0.0)
 ## Teléfono enderezado: cuánto va delante de la palma (hacia los ojos) y cuánto más arriba que la mano
-const DELANTE_PALMA := 0.05
-const ARRIBA_PALMA := 0.04
+static var DELANTE_PALMA := 0.075
+static var ARRIBA_PALMA := 0.04
 ## y cuánto se corre hacia la punta de los dedos (así queda entre el pulgar y las yemas, no pegado al pulgar)
-const HACIA_DEDOS := 0.045
+static var HACIA_DEDOS := 0.045
+## 1 = la pantalla apunta derecho a los ojos (inclinada); menos = el teléfono más de pie
+static var VERTICAL := 0.35
+## Ajustes finos del teléfono enderezado (se tocan con tools/pruebas_celular/ajustar_celular.sh):
+## giro extra (grados: inclinar, girar, ladear) y tamaño (1 = el de LARGO/ANCHO/GRUESO)
+static var GIRO := Vector3.ZERO
+static var TAMANO := 1.0
 const PANTALLA := Vector3(-1, 0, 0)  # la pantalla mira para el mismo lado que la palma (la espalda, contra la palma)
 
 static var _materiales := {}  # compartidos por todos los muñecos (se crean una vez, al cargar)
@@ -155,13 +161,16 @@ static func _enderezar(tel: Node3D, mano: Node3D, cabeza: Node3D, k: float) -> v
 	var ojos := cabeza.global_transform * OJOS
 	var p := mano.global_position
 	var n := (ojos - p).normalized()
+	# Más vertical: la pantalla mira a los ojos pero inclinada solo un poco hacia arriba
+	n = Vector3(n.x, n.y * VERTICAL, n.z).normalized()
 	var y := (Vector3.UP - n * Vector3.UP.dot(n)).normalized()
 	var x := -n  # la pantalla está en la cara -X
 	var z := x.cross(y)
 	var dedos := mano.global_basis.y.normalized()
 	dedos = (dedos - n * dedos.dot(n)).normalized()
 	var centro := p + n * DELANTE_PALMA * s + y * ARRIBA_PALMA * s + dedos * HACIA_DEDOS * s
-	var derecho := Transform3D(Basis(x * s, y * s, z * s), centro)
+	var giro := Basis.from_euler(Vector3(deg_to_rad(GIRO.x), deg_to_rad(GIRO.y), deg_to_rad(GIRO.z)))
+	var derecho := Transform3D(Basis(x, y, z) * giro * Basis.from_scale(Vector3.ONE * s * TAMANO), centro)
 	tel.global_transform = pegado.interpolate_with(derecho, k)
 
 

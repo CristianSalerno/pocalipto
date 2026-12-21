@@ -289,6 +289,8 @@ func _poses_de_mano() -> void:
 	if _dueno:
 		if _dueno.get("tiempo_golpe") and float(_dueno.get("tiempo_golpe")) > 0.0 and not _dueno.get("lleva_pala"):
 			der = "puno"
+		elif float(_dueno.get("celular_t") if _dueno.get("celular_t") != null else 0.0) > 0.3:
+			der = "telefono"   # leyendo el celular (scripts/celular/celular_en_mano.gd)
 		elif _dueno.get("lleva_pistola"):
 			der = "pistola"
 		elif _dueno.get("lleva_pala"):
