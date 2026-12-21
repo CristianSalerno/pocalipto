@@ -19,10 +19,10 @@ static func nuevas() -> bool:
 ## Farola de la calle (SpotLight3D que apunta hacia abajo). La enciende el mundo de noche.
 static func farola(l: SpotLight3D) -> void:
 	if nuevas():
-		l.spot_range = 10.0
-		l.spot_angle = 60.0  # charco de luz más grande
+		l.spot_range = 12.0
+		l.spot_angle = 68.0  # charco de luz más grande
 		l.spot_angle_attenuation = 1.0  # borde entre luz y oscuridad bien suave
-		l.light_color = Color(1.0, 0.84, 0.66)  # cálida pero más blanca (antes muy anaranjada)
+		l.light_color = Color(1.0, 0.88, 0.74)  # cálida pero casi blanca (antes muy anaranjada)
 		l.light_volumetric_fog_energy = 0.0  # el cono se ve con una malla (atrezo.gd): la bruma iluminada era un resplandor que tapaba
 		l.light_size = 0.0  # sombras duras
 	else:
