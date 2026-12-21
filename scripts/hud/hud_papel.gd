@@ -14,7 +14,8 @@ extends "res://scripts/hud.gd"
 ##   Abajo izquierda ..... VITALES (scripts/hud/vitales.gd): salud siempre; lo demás cuando importa.
 ##   Abajo centro ........ hints de teclas (scripts/hud/pistas_teclas.gd, variable "pistas") y,
 ##                         justo encima, el VEHÍCULO (scripts/hud/vehiculo_hud.gd).
-##   Abajo derecha ....... MANOS y mochila (scripts/hud/manos.gd).
+##   Abajo derecha ....... MANOS y mochila (scripts/hud/manos.gd) y, encima, el CINTURÓN de teclas
+##                         que valen siempre: mochila, fabricar, móvil... (scripts/hud/cinturon.gd).
 ##   Izquierda, al medio . AVISOS apilados (scripts/hud/avisos.gd).
 ##
 ## SISTEMA DE MENSAJES (de más a menos importante):
@@ -47,6 +48,7 @@ var pistas: Control = null  # hints de teclas (scripts/hud/pistas_teclas.gd), si
 var estados: Control  # columna de estados (scripts/hud/estados.gd)
 var vitales: Control
 var manos: Control
+var cinturon: Control  # teclas siempre a la vista (scripts/hud/cinturon.gd)
 var vehiculo: Control
 var avisos: VBoxContainer
 var columna_der: VBoxContainer  # reloj y estados, debajo del minimapa
@@ -113,6 +115,10 @@ func configurar(supervivencia: Node) -> void:
 	manos = load("res://scripts/hud/manos.gd").new()
 	manos.mundo = mundo
 	add_child(manos)
+	# Teclas de lo que se puede hacer siempre (mochila, fabricar, móvil...), encima de las manos
+	cinturon = load("res://scripts/hud/cinturon.gd").new()
+	cinturon.mundo = mundo
+	add_child(cinturon)
 	# Vehículo abajo en el centro, encima de los hints
 	vehiculo = load("res://scripts/hud/vehiculo_hud.gd").new()
 	vehiculo.mundo = mundo
@@ -193,6 +199,7 @@ func _colocar() -> void:
 	columna_der.position = Vector2(pantalla.x - ancho_col - MARGEN, MARGEN + lado + 28.0)  # (debajo queda la pista de la tecla del mapa)
 	vitales.position = Vector2(MARGEN, pantalla.y - vitales.size.y - MARGEN)
 	manos.position = Vector2(pantalla.x - manos.size.x - MARGEN, pantalla.y - manos.size.y - MARGEN)
+	cinturon.position = Vector2(pantalla.x - cinturon.size.x - MARGEN, manos.position.y + 16.0 - cinturon.size.y)
 	vehiculo.position = Vector2((pantalla.x - vehiculo.size.x) * 0.5, pantalla.y - ALTO_PISTAS - vehiculo.size.y - 8.0)
 	avisos.position = Vector2(MARGEN, pantalla.y * 0.36)
 	franja_alto = vitales.size.y + MARGEN

@@ -103,7 +103,7 @@ const FILAS := [
 	["construir_girar", "Build: rotate / repair", "construir"],
 	["construir_colocar", "Build: place", "construir"],
 	["construir_libre", "Build: free mode (mouse)", "construir"],
-	["movil_siguiente", "Phone: next message", "movil"],
+	["movil_siguiente", "Phone: next option", "movil"],
 ]
 
 ## Acciones que en el mando van con un stick (no se cambian: se enseñan como "Stick")

@@ -104,7 +104,10 @@ func _rehacer() -> void:
 		["New sky (real dawn/sunset colours, bright day fog that comes and goes): " + _si(Ajustes.cielo_nuevo), func(): Ajustes.cielo_nuevo = not Ajustes.cielo_nuevo; _aviso("Sky: " + ("NEW" if Ajustes.cielo_nuevo else "OLD (as before)"))],
 		["Bike: new 3D model (high quality): " + _si(Ajustes.bici_hd), _alternar_bici_hd],
 		["New HUD (paper) — applies from the next game: " + _si(Ajustes.hud_nuevo), func(): Ajustes.hud_nuevo = not Ajustes.hud_nuevo; _aviso("HUD: " + ("NEW (paper)" if Ajustes.hud_nuevo else "OLD (as before)") + " · start a new game or load to see it")],
+		["Phone: new (signal, battery, messages, location, send map, flashlight): " + _si(Ajustes.celular_nuevo), _alternar_celular],
 	]
+	if mundo.hud.get("cinturon"):
+		opciones.append(["   ▷ Keys always in view (bag, craft, build, phone...): " + _si(Ajustes.teclas_a_la_vista), func(): Ajustes.teclas_a_la_vista = not Ajustes.teclas_a_la_vista; _aviso("Keys in view: " + ("ON" if Ajustes.teclas_a_la_vista else "OFF"))])
 	if mundo.hud.get("pistas"):  # HUD nuevo: que las lecciones de teclas (conducir, pedalear...) vuelvan a salir
 		opciones.append(["   ▷ Key hints: forget what was learned (show the lessons again)", func(): mundo.hud.pistas.olvidar_lecciones(); _aviso("Key hint lessons will show again")])
 	if mundo.camara_arriba.nueva:
@@ -282,6 +285,13 @@ func _alternar_camara(propiedad: String, nombre: String) -> void:
 	var c = mundo.camara_arriba
 	c.set(propiedad, not c.get(propiedad))
 	_aviso(nombre + ": " + ("on" if c.get(propiedad) else "off"))
+
+
+## Celular nuevo (scripts/celular/celular.gd) o el móvil viejo de antes (scripts/movil.gd).
+func _alternar_celular() -> void:
+	Ajustes.celular_nuevo = not Ajustes.celular_nuevo
+	mundo.cambiar_movil()
+	_aviso("Phone: " + ("NEW (signal, battery, messages...)" if Ajustes.celular_nuevo else "OLD (as before)"))
 
 
 ## Guido nuevo (alta calidad, scripts/3d/guido_hd.gd) o el muñeco de caricatura de antes.

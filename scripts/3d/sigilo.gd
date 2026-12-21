@@ -113,6 +113,10 @@ func _calcular_luz(j: Node3D) -> float:
 	# Linterna encendida: te delata
 	if mundo.get("lleva_linterna") and j.get("factor_luz") > 0.3:
 		l = maxf(l, 0.95)
+	# La linterna del celular (más floja): también te delata, algo menos
+	var cel = mundo.get("movil")
+	if cel and cel.get("luz_encendida") and j.get("factor_luz") > 0.3:
+		l = maxf(l, 0.75)
 	# En una habitación con la luz encendida (de noche): se te ve desde fuera
 	if mundo.get("jugador_iluminado"):
 		l = maxf(l, 0.9)

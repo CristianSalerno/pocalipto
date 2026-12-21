@@ -6,6 +6,7 @@ extends CharacterBody3D
 
 const Datos = preload("res://datos/personaje.gd")
 const Guido = preload("res://scripts/3d/guido_caricatura.gd")
+const CelularEnMano = preload("res://scripts/celular/celular_en_mano.gd")
 
 var peer := 0
 var nombre := "Player"
@@ -15,6 +16,9 @@ var modo := "parado"
 var factor_luz := 0.0
 var ruido := 0.0
 var muerto := false
+var mira_celular := false  # está mirando el teléfono (lo ves sacarlo y mirarlo)
+var _celular_t := 0.0
+var _celular_mano: Node3D
 var _destino := Vector3.ZERO
 var _mirando := 0.0
 var _rapidez := 0.0
@@ -41,6 +45,8 @@ func _ready() -> void:
 	modelo = Node3D.new()
 	add_child(modelo)
 	rig = Guido.new().construir(modelo, 2, Datos.aspecto(eleccion))
+	if rig.has("mano_der"):
+		_celular_mano = CelularEnMano.crear(rig["mano_der"], 2)
 	etiqueta = Label3D.new()
 	etiqueta.text = nombre
 	etiqueta.position.y = 2.45
@@ -64,7 +70,7 @@ func colocar_ya() -> void:
 	_destino = global_position
 
 
-## Datos que llegan por la red: [posición, mirando, modo, rapidez, luz, ruido, muerto, linterna, alto]
+## Datos que llegan por la red: [posición, mirando, modo, rapidez, luz, ruido, muerto, linterna, alto, celular]
 func recibir(d: Array) -> void:
 	_destino = d[0]
 	_mirando = d[1]
@@ -75,6 +81,7 @@ func recibir(d: Array) -> void:
 	var estaba := muerto
 	muerto = d[6]
 	linterna.visible = d[7]
+	mira_celular = d.size() > 9 and bool(d[9])
 	if muerto and not estaba:
 		var t := create_tween().set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		t.tween_property(modelo, "rotation:x", PI / 2.0, 0.8)
@@ -101,6 +108,8 @@ func _physics_process(delta: float) -> void:
 	if muerto:
 		return
 	_animar(delta)
+	_celular_t = CelularEnMano.avanzar(_celular_t, mira_celular, delta)
+	CelularEnMano.posar(rig, _celular_t, _celular_mano)
 
 
 ## Andar, correr y agacharse (igual que los supervivientes).

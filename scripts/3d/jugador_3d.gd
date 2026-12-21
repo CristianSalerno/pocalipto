@@ -13,6 +13,7 @@ extends CharacterBody3D
 
 signal golpe_acertado  # un puñetazo o un palazo ha dado a alguien (la cámara se sacude)
 
+const CelularEnMano = preload("res://scripts/celular/celular_en_mano.gd")
 const VELOCIDAD_ANDAR := 4.4  # metros por segundo (las de antes: con "pasos" apagado en F9)
 const VELOCIDAD_CORRER := 7.2
 const VELOCIDAD_AGACHADO := 2.2
@@ -59,6 +60,10 @@ var suelo_y := 0.0  # altura del suelo que pisas: 0 arriba; negativo en el búnk
 func _altura_suelo() -> float:
 	return suelo_y if suelo_y < -1.0 else suelo_y + MundoVivo.altura(global_position)
 var lleva_pistola := false  # la pone el mundo (tecla 1): si no, la pistola no se ve
+var mira_celular := false  # la pone el mundo (celular abierto): Guido saca el teléfono y lo mira
+var celular_t := 0.0  # 0 guardado → 1 delante de la cara (scripts/celular/celular_en_mano.gd)
+var _celular_mano: Node3D = null
+var _rig := {}
 var lleva_pala := false  # la pone el mundo (tecla 2): la pala en la mano (golpea más fuerte y cava)
 var pala: Node3D = null
 const DANO_PALA := 40.0  # con la pala: 3 golpes por infectado
@@ -243,6 +248,8 @@ func _physics_process(delta: float) -> void:
 		_animar_golpe(delta)
 	if tiempo_disparo > 0.0:
 		_animar_disparo(delta)
+	celular_t = CelularEnMano.avanzar(celular_t, mira_celular and not muerto, delta)
+	CelularEnMano.posar(_rig, celular_t, _celular_mano)
 	polvo.emitting = modo == "correr" and en_agua <= 0.0
 
 
@@ -747,10 +754,11 @@ func _postura_rodar(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	var mano_libre := celular_t <= CelularEnMano.BOLSILLO  # con el teléfono en la mano no lleva otra cosa
 	if pistola:
-		pistola.visible = lleva_pistola
+		pistola.visible = lleva_pistola and mano_libre
 	if pala:
-		pala.visible = lleva_pala
+		pala.visible = lleva_pala and mano_libre
 	tiempo += delta
 	# Parpadeo suave de la linterna
 	var energia: float = linterna.get_meta("energia", LUZ_ENERGIA)  # la pone estilo_luces.gd
@@ -887,6 +895,8 @@ func _construir_muneco() -> void:
 	zancada.medir(rig)
 	_poner_pistola(rig.mano_der)
 	_poner_pala(rig.mano_der)
+	_rig = rig
+	_celular_mano = CelularEnMano.crear(rig.mano_der, CAPA_PERSONAJE)
 	_enganchar_manos_nuevas()
 
 

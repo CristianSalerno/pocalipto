@@ -134,7 +134,8 @@ var raton_fp: Node  # atrapa el ratón en primera persona (scripts/raton_fp.gd)
 const ARMA_DE_PRUEBAS := true
 const ALCANCE_DISPARO := 20.0
 var espera_disparo := 0.0
-var movil: CanvasLayer  # el móvil viejo (tecla M), ver scripts/movil.gd
+var movil: CanvasLayer  # el celular (tecla M): scripts/celular/celular.gd, o el móvil viejo (scripts/movil.gd) si se apaga en F2
+var _mats_pantalla_movil: Array[StandardMaterial3D] = []  # las caras del móvil 3D de la mano (muestran su pantalla)
 var brazos_fp: Node3D  # brazos que se ven en primera persona
 var brazo_der_fp: Node3D
 var brazo_izq_fp: Node3D
@@ -325,11 +326,7 @@ func _ready() -> void:
 	if jugador.has_signal("golpe_acertado"):
 		jugador.golpe_acertado.connect(func(): camara_arriba.sacudir(0.18))
 	# Móvil (tecla M)
-	movil = CanvasLayer.new()
-	movil.set_script(load("res://scripts/movil.gd"))
-	movil.reloj = reloj
-	movil.clima = clima
-	add_child(movil)
+	_crear_movil()
 
 	_crear_brazos_fp()
 	_colocar_camara(1.0)
@@ -909,6 +906,10 @@ func guardar_partida() -> String:
 			encendidas.append(luz.clave)
 	d["luces_encendidas"] = encendidas
 	d["en_mano"] = [lleva_pistola, lleva_linterna, lleva_pala]
+	if movil and movil.has_method("guardar"):
+		d["celular"] = movil.guardar()
+	elif datos_cargados.has("celular"):
+		d["celular"] = datos_cargados["celular"]  # (con el móvil viejo no se pierde)
 	var aliados := []  # PS-03: la gente que va contigo
 	for s in get_tree().get_nodes_in_group("supervivientes"):
 		if s.aliado:
@@ -2475,15 +2476,17 @@ func _process(delta: float) -> void:
 		cambiar_vista()
 	if Input.is_action_just_pressed("movil"):
 		movil.alternar()
+	jugador.mira_celular = movil.abierto  # Guido saca el teléfono y lo mira (lo ven los demás)
 	espera_disparo -= delta
-	if ARMA_DE_PRUEBAS and Input.is_action_just_pressed("pistola") and not construccion.activo:
+	var teclas_al_celular: bool = movil.abierto and movil.has_method("red_recibir")  # 1-9 son del celular
+	if ARMA_DE_PRUEBAS and Input.is_action_just_pressed("pistola") and not construccion.activo and not teclas_al_celular:
 		alternar_pistola()
 	# R1 del mando: nada → pistola → pala → nada (al construir, R1 cambia de pieza; con el móvil, de mensaje)
 	if Input.is_action_just_pressed("cambiar_arma") and not construccion.activo and not movil.abierto:
 		cambiar_arma()
 	if Input.is_action_just_pressed("linterna"):
 		alternar_linterna()
-	if Input.is_action_just_pressed("pala"):
+	if Input.is_action_just_pressed("pala") and not teclas_al_celular:
 		alternar_pala()
 	if lleva_pala and mochila.cantidad("Shovel") < 1:
 		lleva_pala = false  # la has tirado o la has dejado en un baúl
@@ -2493,14 +2496,14 @@ func _process(delta: float) -> void:
 			disparar()
 		else:
 			alternar_pistola()  # la primera vez la saca
-	if Input.is_action_just_pressed("fabricar"):
+	if Input.is_action_just_pressed("fabricar") and not teclas_al_celular:  # (con el celular, la cruceta es suya)
 		if construccion.activo:
 			construccion.salir()
 		abrir_inventario()
 		ventana_inventario.elegir_receta(0)
 		return
 
-	if Input.is_action_just_pressed("construir"):
+	if Input.is_action_just_pressed("construir") and not teclas_al_celular:
 		if construccion.activo:
 			construccion.salir()
 		else:
@@ -3520,6 +3523,7 @@ func _pantalla_en_movil(ancla: Node3D) -> void:
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.albedo_texture = movil.pantalla_3d.get_texture()
+	_mats_pantalla_movil.append(mat)
 	cara.material_override = mat
 	cara.layers = CAPA_BRAZOS_FP
 	ancla.add_child(cara)
@@ -3563,6 +3567,35 @@ func _crear_linterna_fp() -> Node3D:
 	return l
 
 
+## Crea el celular: el nuevo (scripts/celular/celular.gd) o el móvil viejo, según el interruptor de F2.
+func _crear_movil() -> void:
+	movil = CanvasLayer.new()
+	movil.name = "Movil"
+	movil.set_script(load("res://scripts/celular/celular.gd" if Ajustes.celular_nuevo else "res://scripts/movil.gd"))
+	movil.set("mundo", self)
+	movil.reloj = reloj
+	movil.clima = clima
+	add_child(movil)
+	if movil.has_method("cargar"):
+		movil.cargar(datos_cargados.get("celular", {}))
+
+
+## (Menú F2) Cambia entre el celular nuevo y el móvil viejo en plena partida.
+var _celular_guardado := {}  # (al pasar al viejo y volver, el nuevo recupera su batería y mensajes)
+func cambiar_movil() -> void:
+	if movil.has_method("guardar"):
+		_celular_guardado = movil.guardar()
+	if movil.get("escribiendo"):
+		movil._terminar_texto(false)
+	movil.name = "MovilViejo"
+	movil.queue_free()
+	_crear_movil()
+	if not _celular_guardado.is_empty() and movil.has_method("cargar"):
+		movil.cargar(_celular_guardado)
+	for mat in _mats_pantalla_movil:
+		mat.albedo_texture = movil.pantalla_3d.get_texture()
+
+
 ## Móvil 3D de la mano: carcasa gris, botones y la pantalla que dibuja el móvil de verdad (scripts/movil.gd).
 func _crear_movil_fp() -> Node3D:
 	var m := Node3D.new()
@@ -3577,6 +3610,7 @@ func _crear_movil_fp() -> Node3D:
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED  # se lee bien aunque sea de noche
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.albedo_texture = movil.pantalla_3d.get_texture()
+	_mats_pantalla_movil.append(mat)
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	cara.material_override = mat
 	m.add_child(cara)
@@ -3773,7 +3807,9 @@ func _colocar_camara(delta: float) -> void:
 	_poner_corte(camara_arriba.nueva and camara_arriba.con_corte)
 	mat_silueta.set_shader_parameter("activa", 1.0 if camara_arriba.nueva and camara_arriba.con_silueta and jugador.modelo.visible else 0.0)
 	mat_silueta.set_shader_parameter("pos_jugador", pos_dibujada)
-	mat_silueta.set_shader_parameter("radio_propio", 1.3 if en_vehiculo else 0.6)  # la bici es larga
+	# Lo que tape desde tan cerca es el propio Guido (un brazo estirado con el celular o la pala, el pie
+	# de delante al correr, la mochila): ahí no se dibuja la silueta. A pie era 0.6 y se quedaba corto.
+	mat_silueta.set_shader_parameter("radio_propio", (1.5 if en_vehiculo else 0.95) * maxf(jugador.modelo.scale.y, 1.0))
 
 
 ## ¿Está el jugador bajo un tejado (casa del barrio o nave de la fábrica)?

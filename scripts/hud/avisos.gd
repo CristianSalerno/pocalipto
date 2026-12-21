@@ -20,6 +20,7 @@ const COLORES := {
 	"peligro": Estilo.PELIGRO,
 	"botin": Estilo.AVISO,
 	"voz": Color(0.78, 0.86, 1.0),
+	"telefono": Color(0.72, 0.9, 0.62),  # los avisos del celular (verde de su pantalla)
 }
 
 var _fondo: StyleBoxFlat
