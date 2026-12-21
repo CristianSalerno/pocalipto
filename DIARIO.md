@@ -4,6 +4,13 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 21/12/2026 — Luces de noche ajustadas por Pablo (farolas, linterna del celular, noche)
+
+- **Qué cambió:** valores de Pablo, elegidos con las barras en vivo (`tools/pruebas_celular/ajustar_luces.sh`, F7 oculta las barras). Noche: luz general 0.025 y luna 0.03. Farola: fuerza 52, ancho 61°, borde 1.1, alcance 16 m, color cálido casi blanco, cono visible 0.0056 y bruma 0.2. Linterna del celular: fuerza 96, ancho 27°, borde 0.85, alcance 14 m.
+- **Farolas:** el rayo se ve con una malla en cono (`cono_farola.gdshader`) que se borra de cerca. La bruma iluminada de las "luces de terror" (4.5) hacía una nube que no dejaba ver: ahora es 0.2.
+- **Linterna del celular:** ya no ilumina la bruma (era la nube blanca delante de la cara) y apunta un poco hacia el suelo.
+- **Sin probar:** rendimiento sin medir, por pedido de Pablo.
+
 ## 2026-12-21 — P3-84 Una sola linterna (la del celular) y modo linterna
 
 - **Qué cambió:** la linterna de mano ya no existe; la tecla **L** (y "L Light" del cinturón) prende y apaga la luz del celular. Gasta batería del celular y, sin batería, no prende ("The phone is dead: no light"). `lleva_linterna` ahora copia la luz del celular cada fotograma, así sigilo, `jugador_iluminado`, HUD y online la leen igual. El código de la linterna vieja (`foco`) queda en el juego, apagado.

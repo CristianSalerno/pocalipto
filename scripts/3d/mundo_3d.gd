@@ -90,7 +90,7 @@ const N_NIEBLA_DENSIDAD_NOCHE := 0.03  # vista desde arriba (antes 0.022; la cá
 const N_DISTANCIA_CAMARA_REF := 16.0  # vista desde arriba: la niebla está pensada para la cámara a esta distancia
 const N_NIEBLA_DENSIDAD_NOCHE_FP := 0.085  # en primera persona: a unos 25 m ya no se ve nada
 const N_LUNA := Color(0.55, 0.66, 1.0)
-static var N_LUNA_ENERGIA := 0.12  # (Pablo, barras de luces 21/12)
+static var N_LUNA_ENERGIA := 0.03  # (Pablo, barras de luces 21/12)
 const N_SATURACION_NOCHE := 0.65
 # Niebla con volumen: lo que hace que se vean los conos de luz de farolas, faros y linterna
 const N_NIEBLA_VOL_NOCHE := 0.008  # bruma de fondo, pareja y muy fina (vista desde arriba)
@@ -98,7 +98,7 @@ const N_NIEBLA_VOL_NOCHE_FP := 0.012  # en primera persona
 const N_BRUMA_PARCHES := 0.13  # lo espesa que es la bruma a parches de noche (ver bruma_3d.gd)
 const N_NIEBLA_VOL_DIA := 0.003
 const N_NIEBLA_VOL_COLOR := Color(0.7, 0.72, 0.76)  # gris claro: refleja bien la luz que le llega
-static var N_FAROLA_ENERGIA := 6.0  # (Pablo, barras de luces 21/12)
+static var N_FAROLA_ENERGIA := 52.0  # (Pablo, barras de luces 21/12)
 
 var jugador: CharacterBody3D
 var bruma_parches: FogVolume  # bruma a parches que va con Guido (solo luces nuevas, calidad alta)

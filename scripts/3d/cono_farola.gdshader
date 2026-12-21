@@ -4,8 +4,8 @@ shader_type spatial;
 // Un solo material para todas: cada farola cambia su "fuerza" (encendida, parpadeo) sin crear materiales.
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
-uniform vec3 color : source_color = vec3(1.0, 0.92, 0.85);
-uniform float intensidad = 0.0096;
+uniform vec3 color : source_color = vec3(1.0, 0.89, 0.79);
+uniform float intensidad = 0.0056;
 instance uniform float fuerza = 0.0;
 
 void fragment() {
