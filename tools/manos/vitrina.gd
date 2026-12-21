@@ -35,6 +35,8 @@ func _armar() -> void:
 		await _primera_persona()
 	if solo == "" or solo == "tercera":
 		await _tercera()
+	if solo == "manga":
+		await _mangas()
 	if solo == "tel":
 		await _telefono()
 	if solo == "" or solo == "lado":
@@ -435,3 +437,44 @@ func _telefono() -> void:
 		nombres.append(n)
 		i += 1
 	await _hoja(nombres, 4, "telefono", 400)
+
+
+# ------------------------------------------------------------------ 6) la manga sigue al brazo
+## Tercera persona de cerca: brazo con el celular, con la pistola levantada y caído; antes y ahora.
+func _mangas() -> void:
+	var GuidoHD: GDScript = load("res://scripts/3d/guido_hd.gd")
+	var Celular: GDScript = load("res://scripts/celular/celular_en_mano.gd")
+	var nombres := []
+	for caso in ["celular", "pistola", "caido"]:
+		for cual in ["antes", "ahora"]:
+			GuidoHD.arreglar_mangas = cual == "ahora"
+			await _escenario()
+			ajustes.manos_nuevas = true
+			var j: Node = load("res://scripts/3d/jugador_3d.gd").new()
+			j.set_physics_process(false)
+			j.set_process(false)
+			mundo3d.add_child(j)
+			await _frames(2)
+			j.lleva_pistola = caso == "pistola"
+			j.pistola.visible = j.lleva_pistola
+			j.pala.visible = false
+			if caso == "pistola":
+				j.hombro_der.rotation.x = 1.5
+				j.codo_der.rotation.x = 0.05
+			for f in 10:
+				if caso == "celular":
+					j.celular_t = 1.0
+					Celular.posar(j._rig, 1.0, j._celular_mano)
+				await process_frame
+			var hd: Node3D = j.modelo.find_child("GuidoHD", true, false)
+			var hombro: Vector3 = hd._esq.to_global(hd._esq.get_bone_global_pose(hd._esq.find_bone("HombroDer")).origin)
+			_mirar(hombro + Vector3(0.75, 0.2, -1.0), hombro + Vector3(0.0, -0.12, -0.05), 40.0)
+			if caso == "celular":
+				Celular.posar(j._rig, 1.0, j._celular_mano)
+			var n := "m_%s_%s" % [caso, cual]
+			await _foto(n)
+			nombres.append(n)
+			j.queue_free()
+			await _frames(2)
+	GuidoHD.arreglar_mangas = true
+	await _hoja(nombres, 2, "manga", 640)
