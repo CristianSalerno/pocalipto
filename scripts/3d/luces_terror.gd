@@ -25,7 +25,7 @@ const COLOR_FAROLA := Color(1.0, 0.56, 0.24)  # sodio, naranja
 const COLOR_CASA := Color(1.0, 0.66, 0.36)  # bombilla vieja de filamento
 const COLOR_PORCHE := Color(1.0, 0.6, 0.3)
 # Cuánto se ve cada luz en la bruma (con volumen)
-const BRUMA_FAROLA := 4.5
+const BRUMA_FAROLA := 0.5  # (antes 4.5: hacía una nube de luz que no dejaba ver a través)
 const BRUMA_CASA := 2.6
 const BRUMA_PORCHE := 3.2
 const ENERGIA_PORCHE := 2.2
@@ -105,7 +105,6 @@ func aplicar() -> void:
 			b.emission = COLOR_FAROLA.lightened(0.15)
 		if activa("volumen"):
 			f.light_volumetric_fog_energy = BRUMA_FAROLA
-			f.spot_angle = 56.0  # cono algo más ancho: se ve más la campana de luz en la niebla
 	for luz in mundo.luz_de_casilla.values():
 		luz.luz.light_color = COLOR_CASA if activa("calidas") else luz.COLOR_LUZ
 		luz.bombilla.emission = luz.luz.light_color

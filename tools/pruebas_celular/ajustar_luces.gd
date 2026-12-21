@@ -19,6 +19,7 @@ const BARRAS := [
 	["Farola: alcance (m)", "f_alcance", 4.0, 25.0, 12.0, 0.5],
 	["Farola: calidez (0 blanca · 1 naranja)", "f_calidez", 0.0, 1.0, 0.25, 0.01],
 	["Farola: cono visible", "f_cono", 0.0, 0.05, 0.0024, 0.0004],
+	["Farola: luz en el aire (bruma)", "f_bruma", 0.0, 5.0, 0.5, 0.05],
 	["Linterna: fuerza", "l_fuerza", 0.0, 100.0, 40.0, 1.0],
 	["Linterna: ancho (grados)", "l_ancho", 10.0, 70.0, 35.0, 1.0],
 	["Linterna: borde (bajo = suave)", "l_borde", 0.1, 4.0, 0.8, 0.05],
@@ -119,6 +120,7 @@ func _aplicar() -> void:
 		l.spot_angle_attenuation = valores["f_borde"]
 		l.spot_range = valores["f_alcance"]
 		l.light_color = color
+		l.light_volumetric_fog_energy = valores["f_bruma"]
 	var mat = load("res://scripts/3d/atrezo.gd").get("_mat_farola")
 	if mat:
 		mat.set_shader_parameter("intensidad", valores["f_cono"])
