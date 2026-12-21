@@ -134,6 +134,9 @@ var cielo_nuevo := OS.get_environment("POCALIPTO_CIELO_VIEJO") == ""
 ## Guido nuevo de alta calidad (rondas de fidelidad, 19/12/2026). Se apaga en el menú F2 o con
 ## POCALIPTO_GUIDO_VIEJO=1 para comparar con el muñeco de caricatura de antes.
 var guido_hd := OS.get_environment("POCALIPTO_GUIDO_VIEJO") == ""
+## Manos y brazos nuevos (P3-90): la misma mano en tercera y primera persona, con dedos que se mueven y
+## agarran cada cosa (scripts/3d/brazo_guido.gd). Se apaga en el menú F2 o con POCALIPTO_MANOS_VIEJAS=1.
+var manos_nuevas := OS.get_environment("POCALIPTO_MANOS_VIEJAS") == ""
 ## Caminos de tierra nuevos (borde que se funde con el pasto, rodadas, sin losas rectas;
 ## scripts/3d/caminos_tierra.gd). Se apaga en el menú F2 o con POCALIPTO_CAMINOS_VIEJOS=1.
 var caminos_nuevos := OS.get_environment("POCALIPTO_CAMINOS_VIEJOS") == ""
@@ -144,6 +147,9 @@ var bici_hd := OS.get_environment("POCALIPTO_BICI_VIEJA") == ""
 ## salen cuando hacen falta, columna de estados, avisos apilados. Se apaga en el menú F2 (vale desde
 ## la siguiente partida) o con POCALIPTO_HUD_VIEJO=1 para comparar con el HUD de antes.
 var hud_nuevo := OS.get_environment("POCALIPTO_HUD_VIEJO") == ""
+## Con el HUD nuevo: fila chiquita con las teclas de lo que se puede hacer siempre (mochila, fabricar,
+## construir, móvil, linterna...), abajo a la derecha (scripts/hud/cinturon.gd). Se apaga en el menú F2.
+var teclas_a_la_vista := true
 ## Celular nuevo (P3-84: señal, batería, mensajes, ubicación, mandar el mapa, linterna, timbre;
 ## scripts/celular/celular.gd). Se apaga en el menú F2 o con POCALIPTO_CELULAR_VIEJO=1 (el móvil de antes).
 var celular_nuevo := OS.get_environment("POCALIPTO_CELULAR_VIEJO") == ""

@@ -4,6 +4,87 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 2026-12-21 — P3-90 Manos y brazos nuevos de Guido (rama `claude/manos-6910ff`)
+
+Pablo pidió rehacer en Blender (por código, como el Guido HD) las manos y los brazos para que en primera y tercera persona sean **el mismo brazo**, y que los dedos se muevan y agarren bien las cosas.
+
+**Qué cambió**
+- **Un solo brazo para las dos vistas** (`_referencias/blender/guido_hd/brazos.py` → `assets/personaje/brazos_guido/brazos_guido.glb`): antebrazo con el mismo grosor que el del Guido HD, mano regordeta de dedos cortos (sale de la mano con esqueleto que ya usábamos, engordada), uñas, el reloj en la izquierda y el tatuaje "mamá" en el antebrazo izquierdo (lado del pulgar, a unos 10 cm de la muñeca). Unos 4300 triángulos por brazo, materiales compartidos.
+- **Esqueleto que se mueve**: antebrazo, muñeca y cada dedo con 3 falanges (el pulgar, oponible). Godot puede doblar cualquier hueso.
+- **Poses con nombre**, calculadas en Blender cerrando cada dedo hasta que toca el objeto (así nada flota ni atraviesa): relajada, abierta, puño, señalar, pistola (el índice en el gatillo), apoyo (la otra mano bajo la culata), linterna, pala, pala en T (el palo entre los dedos), volante y **teléfono** (cuatro dedos por detrás, pulgar por delante sobre las teclas). Cada pose tiene un **punto de agarre** (`Agarre_<pose>`) donde se pone el objeto. Datos generados en `scripts/3d/brazos_guido_datos.gd`.
+- **Código**: `scripts/3d/brazo_guido.gd` (un brazo: pose con transición corta, agarres, giro de muñeca para apuntar, color de piel y complexión de "Crear personaje"). En tercera persona (`guido_hd.gd`) se corta el antebrazo viejo del cuerpo HD a la altura del codo y se pega el brazo nuevo; la mano derecha cambia de pose sola (pistola, pala, puño al pegar). En primera persona `scripts/3d/manos_fp_nuevas.gd` pone los mismos brazos sobre la pistola (dos manos), la linterna, el móvil y la pala, y para el puñetazo y el volante.
+- **Interruptor**: F2 → "Hands: new (same arm in 1st and 3rd person, fingers grip things)". Viene encendido. Apagado = las manos de antes, sin tocar. También se puede arrancar con las viejas con la variable `POCALIPTO_MANOS_VIEJAS=1`.
+
+**Cómo probarlo**
+- Partida nueva. Tecla 1 pistola, 2 pala, L linterna, M móvil, F puñetazo, V cambia de vista (primera/tercera). F2 → "Hands: new…" para comparar con las viejas.
+- Fotos en `_capturas_manos/`: `poses_der.png` y `poses_izq.png` (cada pose con su objeto, desde la palma y el dorso), `primera_persona_antes_y_ahora.png` (izquierda antes, derecha ahora), `primera_persona_puno_volante.png`, `tercera_persona.png` y `lado_a_lado.png` (cada fila: tercera persona a la izquierda y primera a la derecha, con la cámara puesta igual respecto a la muñeca; la última fila es el tatuaje). Fotos de Blender en `_capturas_manos/blender/`.
+- Rehacer las fotos: `QUIETO_MAX=200 tools/capturas_luz/godot_quieto.sh --path . --resolution 1280x720 -s res://tools/manos/vitrina.gd -- poses` (o `fp`, `tercera`, `lado`). Rehacer el brazo: `/Applications/Blender.app/Contents/MacOS/Blender -b --python _referencias/blender/guido_hd/brazos.py -- "$PWD" --fotos`.
+
+**Dudas para Conie**
+- En primera persona las manos nuevas son **más grandes** que las viejas (son las de verdad de Guido, del tamaño de tercera persona) y la piel sale algo **más clara** que las manos viejas de primera, porque ahora es la misma piel que el cuerpo HD. ¿Te gusta así o las achico/oscurezco solo en primera?
+- La **linterna** en tercera persona no existe todavía (Guido no la lleva en la mano en tercera); la pose está lista para cuando se añada.
+- El **móvil**: el pulgar va por delante, sobre la pantalla. Cuando entre la rama del celular (`claude/celular-e4e465`) hay que hacer que su teléfono use la pose `telefono` (su punto `AgarreCelular` ↔ `Agarre_telefono`); aún no está en main, así que no lo junté.
+- La pala en primera persona se ve casi fuera de cuadro, igual que antes (no cambié dónde se sostiene).
+- **Pose del teléfono**: Pablo mandó fotos de referencia y no le gustó la primera versión. La sigue ajustando la sesión del celular, con `tools/manos/telefono.sh` (rehace el brazo y saca `_capturas_manos/telefono.png` en unos 90 s).
+
+**Rendimiento**: sin medir, por pedido de Pablo.
+
+---
+
+## 2026-12-21 — P3-88 Andar más suave y P3-89 silueta que no se dibuja sobre Guido
+
+(Los números P3-84 a P3-86 los usa la rama del celular; por eso las teclas a la vista pasaron a P3-87.)
+
+**P3-88 Andar.** Pablo: al caminar los pasos "repercuten mucho en la espalda", va entrecortado y "va saltando la cabeza"; correr va bien.
+- Por qué pasaba: al andar la cadera iba casi con la pierna estirada, así que en cada paso tenía que bajar mucho para que el pie llegara al suelo, y al cambiar de pie hacía un pico (un "saltito").
+- Qué cambió (`scripts/3d/zancada.gd`): andando, la cadera va un 5 % más baja (rodillas algo flojas) y el cambio de un pie al otro se redondea. Medido con `tools/pruebas_pasos/capturar.gd` (ahora también dice cuánto sube y baja la cabeza): andando pasa de 8,3 cm a 4,0 cm por paso; corriendo queda igual (8,6 cm); los pies siguen sin patinar (0,5 cm por paso).
+- Vale también para supervivientes, el otro jugador e infectados (usan las mismas piernas).
+- Interruptor: F9 → "Smooth walk" (`andar_suave`).
+
+**P3-89 Silueta.** Pablo: la silueta que deja ver a Guido a través de las cosas se le veía encima de su propio cuerpo.
+- Por qué: el sombreador decide que "lo que tapa es el propio Guido" si está a menos de 0,6 m de su centro; un brazo estirado, el pie de delante o la mochila se salen de ahí. Además, en la captura de Pablo se veía la ventana de la prueba de pasos, que para el mundo y dejaba la silueta sin saber dónde está Guido.
+- Qué cambió: esa zona pasa a 0,95 m a pie (1,5 en vehículo) y crece con la altura del personaje (`scripts/3d/corte_camara.gd`, `scripts/3d/mundo_3d.gd`); la prueba de pasos apaga la silueta.
+
+**Cómo probarlo**
+- Anda (sin Shift) con la cámara de arriba y en primera persona: la cabeza sube y baja menos. F9 → "Smooth walk" para comparar.
+- Saca la pala (2) o el celular (M) y camina: no deben verse líneas claras sobre el cuerpo. Detrás de un árbol o una pared la silueta sigue saliendo.
+- Números: `godot --headless --path . --fixed-fps 60 -s res://tools/pruebas_pasos/capturar.gd -- /tmp/pasos andar nuevo hd 1.0 sinfotos normal suave` (cambia `suave` por `brusco` para lo de antes).
+
+**Sin hacer / sin probar**
+- La silueta no se comprobó con fotos: las ventanas de prueba recibían el mando de Pablo mientras jugaba. Falta mirar a mano que no salga sobre el cuerpo y que siga saliendo detrás de una pared pegada a Guido (con la zona más grande, algo muy fino a menos de 1 m podría no activar la silueta).
+- No se pasó `tools/rendimiento/comprobar.sh` (no añade nada al mundo).
+
+**Dudas para Conie y Pablo**
+- ¿El andar quedó bien o lo quieren todavía más plano? Se ajusta con `ANDAR_BAJA` en `zancada.gd`.
+
+---
+
+## 2026-12-21 — P3-87 Teclas siempre a la vista en el HUD nuevo
+
+Pablo mandó una captura con la lista vieja de 25 teclas arriba y pidió: que la tecla salga cuando se presenta la situación y, para lo que no depende de nada (como el inventario), que el HUD la tenga a la vista.
+
+**Qué pasó con la lista**: la captura era del HUD viejo. El HUD nuevo (commit `819abb4`, unido a `main` en `8968eff`) ya no la enseña sola: solo con H, como tarjeta en el centro. Las otras carpetas de experimentos todavía tienen el HUD viejo.
+
+**Qué cambió**
+- Nuevo `scripts/hud/cinturon.gd`: fila chiquita y tenue abajo a la derecha con las teclas de lo que se puede hacer siempre: mochila, fabricar, construir, móvil, linterna, pistola, pala (solo si llevas una), vista y la lista de teclas. La tecla sale del mapa de teclas del juego (si la cambias en Options, cambia aquí).
+- Lo que llevas fuera o encendido (linterna, pistola, pala, móvil) se pinta más claro.
+- Se esconde en coche o bici, construyendo y con el inventario o el mapa abiertos (ahí mandan los hints de siempre). Con mando no sale todavía.
+- Interruptor: F2 → "Keys always in view" (`Ajustes.teclas_a_la_vista`).
+
+**Cómo probarlo**
+- Partida nueva en `main`: abajo a la derecha se ve la fila. Pulsa L (linterna) o 1 (pistola): su tecla se aclara. Sube a una bici: la fila se va y quedan los hints de pedalear.
+- Foto: `_capturas_hud/teclas_a_la_vista.jpg`.
+
+**Sin hacer / sin probar**
+- No se pasó `tools/rendimiento/comprobar.sh` (solo es HUD; no añade nada al mundo).
+- Probado con las fotos automáticas (a pie y en bici, sin errores); nadie lo jugó a mano todavía.
+- Con mando la fila no sale: faltaría dibujar los botones como hacen los hints.
+
+**Dudas para Conie y Pablo**
+- ¿Sobra alguna tecla en la fila (por ejemplo "View" o "Keys") o falta alguna?
+
+---
+
 ## 2026-12-21 — P3-84 Celular completo (y P3-83: mandar el mapa)
 
 Pedido de Pablo y Conie: que el celular sea la forma de hablar **a distancia** (la voz del juego va a ser por cercanía, y todavía no existe). El móvil viejo solo daba la hora y mensajes de antes del apagón; ahora es un celular de verdad: un **teléfono viejo y duro, estilo Nokia** (el mismo TOKO de antes, con topes de goma y pantalla verde), y **Guido lo saca y lo mira de verdad**, también visto desde fuera.

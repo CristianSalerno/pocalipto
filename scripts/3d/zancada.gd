@@ -31,6 +31,8 @@ const FORMAS := {
 	"agachado": {"media": 0.36, "apoyo": 0.66, "alzada": 0.09, "altura": 0.63},
 	"zombi":    {"media": 0.42, "apoyo": 0.62, "alzada": 0.05, "altura": 0.98},
 }
+const ANDAR_BAJA := 0.05  # (andar suave) cuánto baja la cadera al andar, en largos de pierna
+const REDONDEO := 0.06  # (andar suave) cuánto se redondea el paso de un pie al otro
 const CADERA_REPOSO := 0.95  # altura de la cadera del muñeco de pie (en guido_caricatura.gd y el Guido nuevo)
 
 var ciclo := 0.0  # pasos dados (1 = una zancada entera: un paso de cada pie). El izquierdo pisa en 0, el derecho en 0.5
@@ -115,8 +117,19 @@ func animar(delta: float, avance: float, rapidez: float, r: float, forma: String
 	var cadera_m := _muslos[0].position  # articulación de la cadera, vista desde la pelvis
 	var alto: float = _forma["altura"] * _largo
 	var alcance := _largo * 0.998
-	for p in pies:
-		alto = minf(alto, sqrt(maxf(alcance * alcance - p.x * p.x, 0.0)) + p.y)
+	if Fisica.on("andar_suave"):
+		# Andar suave: la cadera va un poco más baja (rodillas algo flojas, como al andar de verdad),
+		# así sube y baja menos con cada paso; y el cambio de un pie al otro se redondea en vez de
+		# hacer un pico (ese pico era el "saltito" de la cabeza y la espalda). Correr queda igual.
+		var anda := _cuanto_anda()
+		alto -= ANDAR_BAJA * _largo * anda
+		var radio := REDONDEO * _largo * anda
+		for p in pies:
+			var llega := sqrt(maxf(alcance * alcance - p.x * p.x, 0.0)) + p.y
+			alto = _min_suave(alto, llega, radio) if radio > 0.001 else minf(alto, llega)
+	else:
+		for p in pies:
+			alto = minf(alto, sqrt(maxf(alcance * alcance - p.x * p.x, 0.0)) + p.y)
 	var inclinacion := raiz.rotation.x  # el cuerpo entero inclinado: se compensa para que el pie siga en el suelo
 	var k := 1.0 if _mezcla >= 1.0 else 1.0 - exp(-16.0 * delta)
 	_cadera.position.y = lerpf(_cadera.position.y, alto - cadera_m.y, k)
@@ -130,6 +143,20 @@ func animar(delta: float, avance: float, rapidez: float, r: float, forma: String
 		m.rotation = m.rotation.lerp(Vector3(angulos.x, 0.0, 0.0), k)
 		rd.rotation = rd.rotation.lerp(Vector3(angulos.y, 0.0, 0.0), k)
 	return cos(TAU * ciclo) * amplitud
+
+
+## 1 andando, 0 corriendo o en otra forma (sale de cuánto se parece la forma actual a "andar").
+func _cuanto_anda() -> float:
+	var apoyo_andar: float = FORMAS["andar"]["apoyo"]
+	var apoyo_correr: float = FORMAS["correr"]["apoyo"]
+	return clampf((float(_forma["apoyo"]) - apoyo_correr) / (apoyo_andar - apoyo_correr), 0.0, 1.0) * amplitud
+
+
+## El menor de dos números, pero sin esquina cuando se cruzan (nunca da más que el menor de verdad:
+## la pierna siempre llega al suelo).
+func _min_suave(a: float, b: float, radio: float) -> float:
+	var h := maxf(radio - absf(a - b), 0.0) / radio
+	return minf(a, b) - h * h * radio * 0.25
 
 
 ## Posición de un pie en un momento del ciclo: x = adelante, y = cuánto se levanta.

@@ -12,6 +12,9 @@ var hd := true
 var altura := 1.0
 var fotos := true
 var complexion := "normal"
+var suave := true
+var _cabeza_min := INF  # cuánto sube y baja la cabeza al andar
+var _cabeza_max := -INF
 var n := 0
 var mundo: Node = null
 var j: Node = null
@@ -38,6 +41,7 @@ func _initialize() -> void:
 	if args.size() >= 5: altura = float(args[4])
 	if args.size() >= 6: fotos = args[5] != "sinfotos"
 	if args.size() >= 7: complexion = args[6]
+	if args.size() >= 8: suave = args[7] != "brusco"  # "brusco": sin el andar suave (para comparar)
 	root.set_flag(Window.FLAG_NO_FOCUS, true)
 	var ajustes = root.get_node("Ajustes")
 	ajustes.mapa_aleatorio = false
@@ -47,6 +51,7 @@ func _initialize() -> void:
 	ajustes.personaje = {"altura": altura, "complexion": complexion}  # (solo en memoria: no se guarda)
 	var fisica = root.get_node("Fisica")
 	fisica.poner("pasos", nuevo)
+	fisica.poner("andar_suave", suave)
 	fisica.poner("suavizado", false)
 	change_scene_to_file("res://escenas/mundo_3d.tscn")
 
@@ -82,19 +87,24 @@ func _process(_delta: float) -> bool:
 	var cam: Camera3D = mundo.camara
 	if n == 5:
 		mundo.set_process(false)
+		if mundo.get("mat_silueta"):  # (con el mundo parado la silueta no sabe dónde está Guido y se le dibuja encima)
+			mundo.mat_silueta.set_shader_parameter("activa", 0.0)
 	cam.fov = 40.0
 	var mira := Vector3(j.global_position.x if n < EMPIEZA else inicio.x + _x_camara(), inicio.y + 0.7, inicio.z)
 	cam.global_position = mira + Vector3(0, 0.15, 4.2)
 	cam.look_at(mira, Vector3.UP)
 	_medir()
+	if n >= EMPIEZA and j.get("cabeza"):
+		_cabeza_min = minf(_cabeza_min, j.cabeza.global_position.y)
+		_cabeza_max = maxf(_cabeza_max, j.cabeza.global_position.y)
 	if fotos and n >= EMPIEZA and n < EMPIEZA + MIDE and (n - EMPIEZA) % 3 == 0:
 		RenderingServer.frame_post_draw.connect(_guardar.bind(foto), CONNECT_ONE_SHOT)
 		foto += 1
 	if n == EMPIEZA + MIDE:
 		var pasos: float = (j.fase_paso - _fase0) / PI  # (fase_paso: medio giro por paso, en lo nuevo y en lo viejo)
-		print("RESULTADO forma=%s %s %s altura=%.2f velocidad=%.2f m/s  patina=%.1f cm por paso  pie_que_pisa_a=%.1f cm del suelo  pasos/s=%.2f" % [
+		print("RESULTADO forma=%s %s %s altura=%.2f velocidad=%.2f m/s  patina=%.1f cm por paso  pie_que_pisa_a=%.1f cm del suelo  pasos/s=%.2f  cabeza_sube_y_baja=%.1f cm" % [
 			forma, "nuevo" if nuevo else "viejo", "hd" if hd else "caricatura", altura,
-			_camino / (MIDE / 60.0), _patina / maxf(pasos, 1.0) * 100.0, _alto_pie / maxf(_cuentas, 1) * 100.0, pasos / (MIDE / 60.0)])
+			_camino / (MIDE / 60.0), _patina / maxf(pasos, 1.0) * 100.0, _alto_pie / maxf(_cuentas, 1) * 100.0, pasos / (MIDE / 60.0), (_cabeza_max - _cabeza_min) * 100.0])
 		quit()
 	return false
 

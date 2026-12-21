@@ -25,3 +25,6 @@ _muestras_sonido/
 
 # Capturas del HUD (se regeneran con tools/pruebas_hud/capturar_hud.gd y capturar_mapa.gd); se guardan solo los .jpg
 /_capturas_hud/*.png
+
+# Fotos de Blender de las manos nuevas (se regeneran con brazos.py --fotos); se guardan solo las hojas
+/_capturas_manos/blender/

@@ -99,12 +99,15 @@ func _rehacer() -> void:
 		["Immortal (no damage, hunger, thirst or tiredness): " + ("YES" if inmortal else "no"), _alternar_inmortal],
 		["New camera (spring, look ahead, shake): " + _si(mundo.camara_arriba.nueva), func(): _alternar_camara("nueva", "New camera")],
 		["Guido: new 3D model (high quality): " + _si(Ajustes.guido_hd), _alternar_guido_hd],
+		["Hands: new (same arm in 1st and 3rd person, fingers grip things): " + _si(Ajustes.manos_nuevas), _alternar_manos],
 		["Dirt paths: new style (blend into the grass, ruts): " + _si(Ajustes.caminos_nuevos), _alternar_caminos],
 		["New sky (real dawn/sunset colours, bright day fog that comes and goes): " + _si(Ajustes.cielo_nuevo), func(): Ajustes.cielo_nuevo = not Ajustes.cielo_nuevo; _aviso("Sky: " + ("NEW" if Ajustes.cielo_nuevo else "OLD (as before)"))],
 		["Bike: new 3D model (high quality): " + _si(Ajustes.bici_hd), _alternar_bici_hd],
 		["New HUD (paper) — applies from the next game: " + _si(Ajustes.hud_nuevo), func(): Ajustes.hud_nuevo = not Ajustes.hud_nuevo; _aviso("HUD: " + ("NEW (paper)" if Ajustes.hud_nuevo else "OLD (as before)") + " · start a new game or load to see it")],
 		["Phone: new (signal, battery, messages, location, send map, flashlight): " + _si(Ajustes.celular_nuevo), _alternar_celular],
 	]
+	if mundo.hud.get("cinturon"):
+		opciones.append(["   ▷ Keys always in view (bag, craft, build, phone...): " + _si(Ajustes.teclas_a_la_vista), func(): Ajustes.teclas_a_la_vista = not Ajustes.teclas_a_la_vista; _aviso("Keys in view: " + ("ON" if Ajustes.teclas_a_la_vista else "OFF"))])
 	if mundo.hud.get("pistas"):  # HUD nuevo: que las lecciones de teclas (conducir, pedalear...) vuelvan a salir
 		opciones.append(["   ▷ Key hints: forget what was learned (show the lessons again)", func(): mundo.hud.pistas.olvidar_lecciones(); _aviso("Key hint lessons will show again")])
 	if mundo.camara_arriba.nueva:
@@ -305,6 +308,15 @@ func _alternar_guido_hd() -> void:
 	mundo.jugador.rehacer_muneco()
 	load("res://scripts/3d/corte_camara.gd").poner_silueta(mundo.jugador.modelo, mundo.mat_silueta)
 	_aviso("Guido: " + ("NEW 3D model" if Ajustes.guido_hd else "OLD (as before)"))
+
+
+## Manos nuevas (P3-90: scripts/3d/brazo_guido.gd, la misma mano en primera y tercera persona) o las de antes.
+func _alternar_manos() -> void:
+	Ajustes.manos_nuevas = not Ajustes.manos_nuevas
+	mundo.jugador.rehacer_muneco()
+	load("res://scripts/3d/corte_camara.gd").poner_silueta(mundo.jugador.modelo, mundo.mat_silueta)
+	mundo.aplicar_manos_fp()
+	_aviso("Hands: " + ("NEW (fingers grip things)" if Ajustes.manos_nuevas else "OLD (as before)"))
 
 
 ## Caminos de tierra nuevos (scripts/3d/caminos_tierra.gd) o las losas rectas de antes.
