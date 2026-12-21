@@ -3,7 +3,8 @@ extends Node
 ## Mientras vas a pie en primera persona, el ratón queda "atrapado" en la ventana y no se ve.
 ## Se suelta solo al abrir cualquier ventana o menú (pausa, inventario, mapa, conversación,
 ## viñeta, menú de depuración, modo obra), al subir a la bici o al coche, al morir o al volver a
-## la vista de arriba. Con el ratón atrapado, A / D andan de lado (en vez de girar).
+## la vista de arriba. A / D andan siempre de lado: nunca giran la vista (21/12/2026).
+## Si al volver a la ventana el ratón no queda atrapado, un clic en la ventana lo atrapa.
 ## El trackpad del Mac funciona igual que un ratón (mover un dedo = mirar). Además, deslizar con
 ## dos dedos también mira.
 ## MANDO (20/12/2026): en primera persona el stick derecho también mira, y el izquierdo anda
@@ -16,17 +17,26 @@ const SUBIR_STICK := 1.6  # lo mismo arriba/abajo (más lento: si no, cuesta apu
 const MIRAR_MAX := deg_to_rad(80.0)  # lo más que se puede mirar hacia arriba o hacia abajo
 
 var mundo: Node  # lo pone el mundo
+var _foco := true  # ¿la ventana del juego está adelante? (avisos del sistema y clics)
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # también con el juego en pausa (para soltar el ratón)
+	_foco = get_window().has_focus()
+
+
+func _notification(que: int) -> void:
+	if que == NOTIFICATION_APPLICATION_FOCUS_IN or que == NOTIFICATION_WM_WINDOW_FOCUS_IN:
+		_foco = true
+	elif que == NOTIFICATION_APPLICATION_FOCUS_OUT or que == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_foco = false
 
 
 ## ¿Toca tener el ratón atrapado ahora?
 func toca_atrapar() -> bool:
 	if not puede_mirar():
 		return false
-	if not get_window().has_focus():
+	if not (_foco or get_window().has_focus()):
 		return false  # si la ventana del juego no está adelante, el ratón es de quien usa la compu
 	return true
 
@@ -69,6 +79,11 @@ func _process(delta: float) -> void:
 
 
 func _input(evento: InputEvent) -> void:
+	# Un clic dentro de la ventana: es nuestra; si toca mirar, se atrapa el ratón ya
+	if evento is InputEventMouseButton and evento.pressed:
+		_foco = true
+		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and toca_atrapar() and DisplayServer.get_name() != "headless":
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	# Trackpad del Mac: deslizar con dos dedos también mueve la mirada (siempre, aunque el ratón
 	# no esté atrapado; por ejemplo, jugando dentro del editor de Godot)
 	if evento is InputEventPanGesture and mundo and mundo.primera_persona and toca_atrapar():

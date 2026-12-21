@@ -4,6 +4,27 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 2026-12-21 — P3-91 Primera persona como un juego de PC, y brazos con peso
+
+Pablo probó la primera persona con teclado y ratón y era "un desastre": el ratón no giraba y A/D giraban la vista, "como el Doom".
+
+**Por qué pasaba**: el juego tenía dos maneras de moverse en primera persona. Con el ratón "atrapado" (escondido dentro de la ventana) se miraba con el ratón y A/D andaban de lado. Pero si el ratón NO estaba atrapado (la ventana no estaba adelante, o se jugaba desde una vitrina de pruebas que apaga el atrapa-ratón, como la del celular), se pasaba al modo viejo: A/D giraban y el ratón no hacía nada.
+
+**Qué cambió**
+- `scripts/3d/jugador_3d.gd`: en primera persona A/D andan **siempre** de lado; nunca giran la vista. Se quitó el modo viejo de girar con A/D.
+- `scripts/raton_fp.gd`: el ratón se atrapa también al volver a la ventana (aviso del sistema) y con un clic dentro de ella. Esc (pausa) lo suelta y al volver se atrapa solo. El mando sigue igual: stick izquierdo para moverse, derecho para mirar.
+- **Brazos con peso** (`scripts/3d/peso_brazos.gd`, nuevo): como en los juegos de ahora, pero suave. Al andar, los brazos se balancean en un ocho pequeño al ritmo de los pasos (más al correr, casi nada quieto: solo respiran). Al girar con el ratón se atrasan un poco y vuelven con un rebotito. Al arrancar se vienen un poco hacia ti y al frenar siguen hacia delante; de lado se ladean. Al apuntar con la pistola, la mitad. Con el celular en la mano se mueve muy poco (para que se lea); con su linterna prendida, algo más. La linterna de mano, a medias (el haz sigue a la mirada).
+- `tools/pruebas_celular/jugar_en_casa.sh`: ahora arranca en primera persona con el ratón atrapado.
+
+**Interruptor**: F9 → "First person: arms with weight". Viene encendido; apagado, los brazos se mueven como antes (para comparar). Los controles nuevos no tienen interruptor (el modo viejo era el fallo).
+
+**Cómo probarlo**: `tools/pruebas_celular/jugar_en_casa.sh`. Ratón = mirar; WASD = andar (A/D de lado); Shift corre; Ctrl agacha; Esc suelta el ratón; V cambia de vista; 1 pistola, L linterna, M celular.
+
+**Rendimiento**: sin medir, por pedido de Pablo (no añade nada al mundo: unas cuentas por fotograma).
+
+**Duda para Conie**: ¿se queda la sensibilidad del ratón como está (Options > Controls) o la quieres más rápida de fábrica?
+
+---
 ## 21/12/2026 — Paredes que tapan: solo las de verdad, transparentes al 20 %
 
 - **Qué cambió:** antes se bajaban todas las paredes al sur de Guido, aunque no taparan nada, y bajadas no se entendía la forma de la casa. Ahora solo se vuelven transparentes las que están de verdad entre la cámara y Guido: se mira la dirección real de la cámara y si la línea de la vista pasa por debajo del alto de la pared. No se bajan, quedan a un 20 % de visibilidad. Está en `mundo_3d.gd` (`_paredes_fantasma`).

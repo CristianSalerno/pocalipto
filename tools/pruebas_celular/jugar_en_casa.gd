@@ -1,6 +1,7 @@
 extends SceneTree
 ## Partida normal para jugar, pero empezando DENTRO de la casa más cercana del barrio y sin infectados
-## cerca (para probar el celular a mano). Se juega con las teclas de siempre: M saca el celular.
+## cerca (para probar el celular a mano). Empieza en primera persona con el ratón atrapado.
+## Se juega con las teclas de siempre: M saca el celular, V cambia de vista, Esc suelta el ratón.
 ##   tools/pruebas_celular/jugar_en_casa.sh
 
 var n := 0
@@ -41,4 +42,7 @@ func _process(_delta: float) -> bool:
 	for z in mundo.get_tree().get_nodes_in_group("enemigos"):
 		if z.global_position.distance_to(j.global_position) < 40.0:
 			z.queue_free()
+	# Empieza en primera persona, con el ratón atrapado (V cambia de vista; Esc lo suelta)
+	if not mundo.primera_persona:
+		mundo.cambiar_vista()
 	return false

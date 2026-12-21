@@ -27,6 +27,8 @@ extends Node
 ##   - "pasos":    andar, correr y agacharse más lentos, y los pies pisan de verdad: el pie apoyado se
 ##                  queda quieto en el suelo (ver scripts/3d/zancada.gd). Apagado: velocidades y piernas
 ##                  de antes (flotaba un poco). También vale para supervivientes, el otro jugador e infectados.
+##   - "brazos_peso": primera persona: los brazos tienen peso (balanceo al andar, atraso al girar,
+##                  vaivén al arrancar y frenar). Ver scripts/3d/peso_brazos.gd.
 ##   - "sigilo_*": sigilo y escondites (ver scripts/3d/sigilo.gd): medidor de sospecha, cobertura con
 ##                  tres rayos, luz y oscuridad, arbustos y quedarse quieto, aviso en cadena y el ojo.
 
@@ -56,6 +58,7 @@ const NOMBRES := {
 	"sigilo_cadena": "Stealth: growl warns others, max 5 chasing, search",
 	"sigilo_ojo": "Stealth: eye on screen (how visible you are)",
 	"camara_fantasma": "Camera: hidden things stay 10% visible (ghost)",
+	"brazos_peso": "First person: arms with weight (sway, lag, bob)",
 }
 
 var activas := {
@@ -63,7 +66,7 @@ var activas := {
 	"camara": true, "sonido": true, "efectos": true, "suavizado": true, "subir_bajar": true,
 	"ciclista": true, "agua": true, "zombis_grupo": true, "zombis_andar": true, "pasos": true, "andar_suave": true, "paredes_fantasma": true,
 	"sigilo_sospecha": true, "sigilo_cobertura": true, "sigilo_luz": true, "sigilo_escondites": true,
-	"sigilo_cadena": true, "sigilo_ojo": true, "camara_fantasma": true,
+	"sigilo_cadena": true, "sigilo_ojo": true, "camara_fantasma": true, "brazos_peso": true,
 }
 
 

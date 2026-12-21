@@ -30,7 +30,6 @@ const DURACION_RODAR := 0.35
 const ESPERA_RODAR := 0.35
 const ENERGIA_RODAR := 18.0
 const GIRO := 14.0  # lo rápido que se gira hacia donde camina
-const GIRO_PRIMERA_PERSONA := 2.2  # radianes por segundo al girar con A / D en primera persona
 const RADIO := 0.3  # grosor del jugador (para chocar)
 
 const DURACION_SALTO := 0.5  # segundos que dura el salto de una valla
@@ -73,7 +72,7 @@ var agotado := false
 var modo := "parado"  # "parado", "andar", "correr", "agachado" o "rodar"
 var factor_luz := 1.0  # 1 = linterna entera (noche), 0 = apagada (día)
 var mirando := 0.0  # ángulo hacia el que mira (en radianes)
-var raton_fp := false  # primera persona con el ratón atrapado (lo pone scripts/raton_fp.gd): A / D andan de lado
+var raton_fp := false  # primera persona con el ratón atrapado (lo pone scripts/raton_fp.gd); A / D andan de lado siempre
 
 var espera_golpe := 0.0
 var tiempo_golpe := 0.0  # > 0 mientras dura la animación del puñetazo
@@ -162,18 +161,14 @@ func _physics_process(delta: float) -> void:
 	# En el mapa, "arriba" es -Z y "derecha" es +X
 	var direccion := Vector3(entrada.x, 0, entrada.y)
 	if primera_persona and not muerto and tiempo_saltando <= 0.0 and tiempo_rodando <= 0.0:
+		# Como cualquier juego de PC: se mira SOLO con el ratón (o el stick derecho);
+		# W / S van hacia delante y atrás, A / D de lado (nunca giran la vista).
+		# (Antes, si el ratón no estaba atrapado, A / D giraban "como un tanque": quitado el 21/12/2026.)
 		var delante := Vector3(-sin(mirando), 0, -cos(mirando))
-		if raton_fp:
-			# Con el ratón se mira; W / S hacia delante y atrás, A / D de lado
-			var derecha := Vector3(-delante.z, 0, delante.x)
-			direccion = delante * -entrada.y + derecha * entrada.x
-			if direccion.length() > 1.0:
-				direccion = direccion.normalized()
-		else:
-			# Sin ratón (mando): A / D giran; W / S van hacia delante o hacia atrás
-			mirando -= entrada.x * GIRO_PRIMERA_PERSONA * delta
-			modelo.rotation.y = mirando
-			direccion = Vector3(-sin(mirando), 0, -cos(mirando)) * -entrada.y
+		var derecha := Vector3(-delante.z, 0, delante.x)
+		direccion = delante * -entrada.y + derecha * entrada.x
+		if direccion.length() > 1.0:
+			direccion = direccion.normalized()
 
 	if muerto:
 		return
