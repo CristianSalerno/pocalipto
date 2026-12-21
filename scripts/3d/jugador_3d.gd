@@ -197,7 +197,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var agachado := puede_moverse and Input.is_action_pressed("agacharse")
-	var quiere_correr := Input.is_action_pressed("correr") and direccion != Vector3.ZERO and not agachado
+	var quiere_correr := Input.is_action_pressed("correr") and direccion != Vector3.ZERO and not agachado and not mira_celular  # mirando el celular no se corre
 	var corre := quiere_correr and not agotado and _energia() > 0.0 and en_agua < Agua.PROFUNDIDAD_SIN_CORRER
 
 	var vel := vel_andar()
@@ -205,6 +205,8 @@ func _physics_process(delta: float) -> void:
 		vel = vel_agachado()
 	elif corre:
 		vel = vel_correr()
+	if mira_celular:
+		vel *= 0.65  # mirando el celular se anda más despacio
 	if en_agua > 0.0:  # el agua frena: con agua al pecho vas a menos de la mitad
 		vel *= lerpf(0.85, 0.4, clampf(en_agua / Agua.PROFUNDIDAD_MAX, 0.0, 1.0))
 
