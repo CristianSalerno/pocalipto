@@ -138,8 +138,17 @@ var movil: CanvasLayer  # el móvil viejo (tecla M), ver scripts/movil.gd
 var brazos_fp: Node3D  # brazos que se ven en primera persona
 var brazo_der_fp: Node3D
 var brazo_izq_fp: Node3D
-var puno_der_fp: MeshInstance3D
-var agarre_der_fp: MeshInstance3D
+var puno_der_fp: Node3D
+var agarre_der_fp: Node3D
+## MANOS NUEVAS (P3-90, Ajustes.manos_nuevas): los mismos brazos de Guido que en tercera persona, con
+## dedos que agarran cada cosa (scripts/3d/manos_fp_nuevas.gd). Se intercambian los nodos de arriba
+## (poses, anclas y brazos sueltos) por los nuevos; con las manos viejas todo queda como antes.
+const MANOS_FP_NUEVAS = preload("res://scripts/3d/manos_fp_nuevas.gd")
+var manos_fp_nuevas: Node3D = null
+var _fp_viejo := {}
+var _fp_nuevo := {}
+const CLAVES_FP := ["pose_pistola", "pose_linterna", "pose_movil", "pose_pala", "boca_fp", "foco_fp",
+	"brazo_der_fp", "brazo_izq_fp", "puno_der_fp", "agarre_der_fp"]
 var pistola_fp: Node3D
 var boca_fp: Node3D  # punta del cañón de la pistola en primera persona
 var luz_brazos: OmniLight3D
@@ -2744,7 +2753,62 @@ func _crear_brazos_fp() -> void:
 	movil_fp = _crear_movil_fp()
 	brazos_fp.add_child(movil_fp)
 	_crear_poses_fp()
+	for clave in CLAVES_FP:
+		_fp_viejo[clave] = get(clave)
 	_crear_foco()
+	aplicar_manos_fp()
+
+
+## Pone las manos nuevas o las viejas en primera persona (según Ajustes.manos_nuevas, menú F2).
+func aplicar_manos_fp() -> void:
+	if Ajustes.manos_nuevas and manos_fp_nuevas == null:
+		_crear_manos_fp_nuevas()
+	var usar: Dictionary = _fp_nuevo if Ajustes.manos_nuevas else _fp_viejo
+	var otro: Dictionary = _fp_viejo if Ajustes.manos_nuevas else _fp_nuevo
+	for clave in otro:
+		if otro[clave] is Node3D and clave != "boca_fp" and clave != "foco_fp":
+			(otro[clave] as Node3D).visible = false
+	for clave in usar:
+		set(clave, usar[clave])
+	if manos_fp_nuevas:
+		manos_fp_nuevas.visible = Ajustes.manos_nuevas
+
+
+func _crear_manos_fp_nuevas() -> void:
+	var aspecto: Dictionary = load("res://datos/personaje.gd").aspecto(Ajustes.personaje)
+	manos_fp_nuevas = MANOS_FP_NUEVAS.new()
+	manos_fp_nuevas.name = "ManosNuevas"
+	brazos_fp.add_child(manos_fp_nuevas)
+	manos_fp_nuevas.montar(CAPA_BRAZOS_FP, aspecto)
+	var m := manos_fp_nuevas
+	for p in m.poses.values():
+		_base_poses[p] = (p as Node3D).transform
+		(p as Node3D).visible = false
+	_pantalla_en_movil(m.find_child("Ancla_Movil", true, false))
+	var vacio := Node3D.new()   # (las manos nuevas cambian de pose en vez de cambiar de malla)
+	m.add_child(vacio)
+	_fp_nuevo = {
+		"pose_pistola": m.poses["Pose_Pistola"], "pose_linterna": m.poses["Pose_Linterna"],
+		"pose_movil": m.poses["Pose_Movil"], "pose_pala": m.poses["Pose_Pala"],
+		"boca_fp": m.find_child("Ancla_Boca", true, false), "foco_fp": m.find_child("Ancla_Foco", true, false),
+		"brazo_der_fp": m.brazo_der, "brazo_izq_fp": m.brazo_izq, "puno_der_fp": m.mano_der, "agarre_der_fp": vacio,
+	}
+
+
+## ¿Están puestas las manos nuevas en primera persona?
+func _manos_fp_son_nuevas() -> bool:
+	return manos_fp_nuevas != null and puno_der_fp == manos_fp_nuevas.mano_der
+
+
+## Brazos sueltos (puñetazo, volante, manillar): puño cerrado o mano agarrando.
+func _manos_sueltas(puno: bool) -> void:
+	if _manos_fp_son_nuevas():
+		puno_der_fp.visible = true
+		manos_fp_nuevas.mano_der.poner_pose("puno" if puno else "volante")
+		manos_fp_nuevas.mano_izq.poner_pose("puno" if puno else "volante")
+		return
+	puno_der_fp.visible = puno
+	agarre_der_fp.visible = not puno
 
 
 ## Pistola de primera persona: empuñadura vertical en el origen, cañón hacia delante (-Z).
@@ -2772,8 +2836,7 @@ func _brazos_en_volante() -> void:
 	brazos_fp.visible = not supervivencia.esta_muerto
 	brazos_fp.position = Vector3.ZERO
 	brazos_fp.rotation = Vector3.ZERO
-	puno_der_fp.visible = false
-	agarre_der_fp.visible = true
+	_manos_sueltas(false)
 	for p in [pose_pistola, pose_linterna, pose_movil, pose_pala]:
 		if p:
 			p.visible = false
@@ -3304,8 +3367,7 @@ func _camara_bici() -> void:
 	brazos_fp.visible = not supervivencia.esta_muerto
 	brazos_fp.position = Vector3.ZERO
 	brazos_fp.rotation = Vector3.ZERO
-	puno_der_fp.visible = false
-	agarre_der_fp.visible = true
+	_manos_sueltas(false)
 	for p in [pose_pistola, pose_linterna, pose_movil, pose_pala]:
 		if p:
 			p.visible = false
@@ -3367,8 +3429,11 @@ func _mover_brazos_fp() -> void:
 	var pistola_en_mano := _sacar_pistola > 0.0 and golpe <= 0.01 and _sacar_movil < 0.5 and not pala_en_mano
 	# Los brazos viejos solo para el puñetazo (con la pala se golpea con la pala)
 	var punetazo := golpe > 0.01 and not pala_en_mano
-	puno_der_fp.visible = punetazo
-	agarre_der_fp.visible = false
+	if _manos_fp_son_nuevas():
+		_manos_sueltas(true)
+	else:
+		puno_der_fp.visible = punetazo
+		agarre_der_fp.visible = false
 	brazo_der_fp.visible = punetazo
 	brazo_izq_fp.visible = false
 	movil_fp.visible = false
@@ -3441,8 +3506,11 @@ func _crear_poses_fp() -> void:
 	pose_movil.transform = _base_poses[pose_movil]
 	boca_fp = raiz.find_child("Ancla_Boca", true, false)
 	foco_fp = raiz.find_child("Ancla_Foco", true, false)
-	# La pantalla del móvil (el mismo dibujo del móvil de siempre) pegada a la cara del móvil 3D
-	var ancla: Node3D = raiz.find_child("Ancla_Movil", true, false)
+	_pantalla_en_movil(raiz.find_child("Ancla_Movil", true, false))
+
+
+## La pantalla del móvil (el mismo dibujo del móvil de siempre) pegada a la cara del móvil 3D.
+func _pantalla_en_movil(ancla: Node3D) -> void:
 	var cara := MeshInstance3D.new()
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.047, 0.099)

@@ -11,6 +11,10 @@ extends Node3D
 ## nada, estampa, mochila, complexión (formas "Delgado" y "Fuerte" del modelo) y altura. Si eliges algo que el modelo nuevo todavía no tiene
 ## (cuerpo de mujer, otro peinado, barba o perilla), se usa el muñeco de caricatura de antes.
 ## Se prende y apaga en el menú de desarrollo (F2): "Guido: new 3D model".
+##
+## MANOS NUEVAS (P3-90, Ajustes.manos_nuevas): se quita el antebrazo y la mano de la malla (y el reloj) y
+## en su lugar va el brazo con dedos de scripts/3d/brazo_guido.gd (el mismo de primera persona), pegado al
+## hueso del codo. La mano cambia de pose sola según lo que lleve el dueño (pistola, pala, puñetazo).
 
 const ESCENA := preload("res://assets/personaje/guido_hd/guido_hd.glb")
 const D := preload("res://scripts/3d/guido_hd_datos.gd")
@@ -31,6 +35,10 @@ const TINTE := {
 }
 ## Partes que reciben las manchas de heridas del retrato del inventario
 const CON_HERIDAS := ["Cuerpo", "Cara", "Remera", "Short"]
+const BrazoGuido := preload("res://scripts/3d/brazo_guido.gd")
+## A partir de aquí (metros desde el codo, hacia la muñeca) la piel del antebrazo es del brazo nuevo
+const CORTE_CODO := 0.045
+static var _cuerpo_sin_manos: ArrayMesh   # la malla del cuerpo sin antebrazos (se hace una vez)
 
 var _raiz: Node3D
 var _esq: Skeleton3D
@@ -38,6 +46,11 @@ var _huesos: Array[String] = []
 var _nodos := {}     # nombre -> articulación del juego (Node3D)
 var _indice := {}    # nombre -> índice del hueso
 var _desfase := {}   # nombre -> Transform3D fijo entre articulación y hueso
+var brazo_izq: Node3D = null   # brazos nuevos (P3-90), si están encendidos
+var brazo_der: Node3D = null
+var _dueno: Node = null        # el jugador (para saber qué lleva en la mano)
+var _dueno_buscado := false
+var _modelo_hd: Node3D
 
 
 ## ¿El modelo nuevo sabe hacer este aspecto?
@@ -102,8 +115,108 @@ func _montar(raiz: Node3D, nodos: Dictionary, aspecto: Dictionary, capa: int) ->
 		_desfase[h] = _en_raiz(_nodos[h]).affine_inverse() * hueso
 	for h in _huesos:
 		_nodos[h].scale = escalas[h]
+	if Ajustes.manos_nuevas:
+		_quitar_antebrazos(modelo)
 	_vestir(modelo, aspecto, capa)
+	if Ajustes.manos_nuevas:
+		_poner_brazos(aspecto, capa)
 	_copiar()
+
+
+## Brazos nuevos: fuera el antebrazo y la mano de la malla (y el reloj)...
+func _quitar_antebrazos(modelo: Node3D) -> void:
+	_modelo_hd = modelo
+	for n in modelo.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n
+		if String(mi.name) == "Cuerpo":
+			mi.mesh = _sin_antebrazos(mi)
+		elif String(mi.name) == "Reloj":
+			mi.set_meta(&"oculto_por_manos", true)
+
+
+## ...y el brazo con dedos en cada codo.
+func _poner_brazos(aspecto: Dictionary, capa: int) -> void:
+	for n in _modelo_hd.find_children("*", "MeshInstance3D", true, false):
+		if n.has_meta(&"oculto_por_manos"):
+			n.visible = false   # el brazo nuevo lleva el mismo reloj
+	var en_modelo := _desde(_modelo_hd, _esq)
+	for lado in ["Izq", "Der"]:
+		var enganche := BoneAttachment3D.new()
+		enganche.name = "Codo" + lado + "Nuevo"
+		_esq.add_child(enganche)
+		enganche.bone_name = "Codo" + lado
+		var b: Node3D = BrazoGuido.crear(lado, capa, aspecto)
+		enganche.add_child(b)
+		# el brazo está hecho en el espacio del muñeco: se deshace el reposo del hueso del codo
+		b.transform = (en_modelo * _esq.get_bone_global_rest(_esq.find_bone("Codo" + lado))).affine_inverse()
+		if lado == "Izq":
+			brazo_izq = b
+		else:
+			brazo_der = b
+
+
+## Transformación de "n" vista desde "desde" (n es descendiente).
+func _desde(desde: Node, n: Node3D) -> Transform3D:
+	var t := n.transform
+	var p := n.get_parent()
+	while p != null and p != desde:
+		if p is Node3D:
+			t = (p as Node3D).transform * t
+		p = p.get_parent()
+	return t
+
+
+## La malla del cuerpo sin los antebrazos ni las manos: se quitan los triángulos de los vértices que mueve
+## sobre todo el hueso del codo más allá de CORTE_CODO. Los vértices quedan (las formas siguen valiendo).
+func _sin_antebrazos(mi: MeshInstance3D) -> ArrayMesh:
+	if _cuerpo_sin_manos != null:
+		return _cuerpo_sin_manos
+	var m: ArrayMesh = mi.mesh
+	var skin := mi.skin
+	var del_codo := {}   # índice de unión del skin -> lado
+	for i in skin.get_bind_count():
+		var nombre := String(skin.get_bind_name(i))
+		if nombre == "":
+			nombre = _esq.get_bone_name(skin.get_bind_bone(i))
+		if nombre.begins_with("Codo"):
+			del_codo[i] = nombre.substr(4)
+	var eje := {}
+	for lado in ["Izq", "Der"]:
+		var codo: Vector3 = D.ARTICULACIONES["Codo" + lado]
+		var mano: Vector3 = D.AGARRE_DER * (Vector3(-1, 1, 1) if lado == "Izq" else Vector3.ONE)
+		eje[lado] = [codo, (mano - codo).normalized()]
+	var salida := ArrayMesh.new()
+	salida.blend_shape_mode = m.blend_shape_mode
+	for f in m.get_blend_shape_count():
+		salida.add_blend_shape(m.get_blend_shape_name(f))
+	for s in m.get_surface_count():
+		var a := m.surface_get_arrays(s)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var huesos: PackedInt32Array = a[Mesh.ARRAY_BONES]
+		var pesos: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+		var por_vertice := huesos.size() / maxi(v.size(), 1)
+		var fuera := PackedByteArray()
+		fuera.resize(v.size())
+		for i in v.size():
+			var w := {}
+			for k in por_vertice:
+				var b := huesos[i * por_vertice + k]
+				if del_codo.has(b):
+					w[del_codo[b]] = w.get(del_codo[b], 0.0) + pesos[i * por_vertice + k]
+			for lado in w:
+				if w[lado] >= 0.5 and (v[i] - eje[lado][0]).dot(eje[lado][1]) > CORTE_CODO:
+					fuera[i] = 1
+		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		var quedan := PackedInt32Array()
+		for t in range(0, idx.size(), 3):
+			if fuera[idx[t]] == 0 and fuera[idx[t + 1]] == 0 and fuera[idx[t + 2]] == 0:
+				quedan.append_array([idx[t], idx[t + 1], idx[t + 2]])
+		a[Mesh.ARRAY_INDEX] = quedan
+		salida.add_surface_from_arrays(m.surface_get_primitive_type(s), a, m.surface_get_blend_shape_arrays(s))
+		salida.surface_set_material(s, m.surface_get_material(s))
+		salida.surface_set_name(s, m.surface_get_name(s))
+	_cuerpo_sin_manos = salida
+	return salida
 
 
 ## Partes visibles, colores y materiales según lo elegido.
@@ -159,6 +272,29 @@ func _complexion(mi: MeshInstance3D, tipo: String) -> void:
 
 func _process(_delta: float) -> void:
 	_copiar()
+	if brazo_der:
+		_poses_de_mano()
+
+
+## Las manos nuevas cambian de pose según lo que lleva el dueño.
+func _poses_de_mano() -> void:
+	if not _dueno_buscado:
+		_dueno_buscado = true
+		var p := get_parent()
+		while p != null and not ("lleva_pistola" in p):
+			p = p.get_parent()
+		_dueno = p
+	var der := "relajada"
+	var izq := "relajada"
+	if _dueno:
+		if _dueno.get("tiempo_golpe") and float(_dueno.get("tiempo_golpe")) > 0.0 and not _dueno.get("lleva_pala"):
+			der = "puno"
+		elif _dueno.get("lleva_pistola"):
+			der = "pistola"
+		elif _dueno.get("lleva_pala"):
+			der = "pala_t"
+	brazo_der.poner_pose(der)
+	brazo_izq.poner_pose(izq)
 
 
 ## Pone cada hueso donde está su articulación (con el desfase fijo medido en reposo).

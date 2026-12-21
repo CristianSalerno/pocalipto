@@ -887,6 +887,19 @@ func _construir_muneco() -> void:
 	zancada.medir(rig)
 	_poner_pistola(rig.mano_der)
 	_poner_pala(rig.mano_der)
+	_enganchar_manos_nuevas()
+
+
+## Manos nuevas (P3-90): la pistola y la pala pasan al punto de agarre de la mano nueva (los dedos las rodean).
+func _enganchar_manos_nuevas() -> void:
+	var hd := modelo.find_child("GuidoHD", true, false)
+	if hd == null or hd.get("brazo_der") == null:
+		return
+	var b: Node3D = hd.brazo_der
+	pistola.reparent(b.agarre("pistola"), false)
+	pistola.transform = Transform3D(Basis(), Vector3(0, 0.035, -0.01))   # la culata (centro en y = -0.035) en la palma
+	pala.reparent(b.agarre("pala_t"), false)
+	pala.transform = Transform3D(Basis(), Vector3(0, -0.13, 0))   # el mango en T (y = 0.13) en el puño
 
 
 func _crear_linterna() -> void:

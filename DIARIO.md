@@ -4,6 +4,30 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 2026-12-21 — P3-90 Manos y brazos nuevos de Guido (rama `claude/manos-6910ff`)
+
+Pablo pidió rehacer en Blender (por código, como el Guido HD) las manos y los brazos para que en primera y tercera persona sean **el mismo brazo**, y que los dedos se muevan y agarren bien las cosas.
+
+**Qué cambió**
+- **Un solo brazo para las dos vistas** (`_referencias/blender/guido_hd/brazos.py` → `assets/personaje/brazos_guido/brazos_guido.glb`): antebrazo con el mismo grosor que el del Guido HD, mano regordeta de dedos cortos (sale de la mano con esqueleto que ya usábamos, engordada), uñas, el reloj en la izquierda y el tatuaje "mamá" en el antebrazo izquierdo (lado del pulgar, a unos 10 cm de la muñeca). Unos 4300 triángulos por brazo, materiales compartidos.
+- **Esqueleto que se mueve**: antebrazo, muñeca y cada dedo con 3 falanges (el pulgar, oponible). Godot puede doblar cualquier hueso.
+- **Poses con nombre**, calculadas en Blender cerrando cada dedo hasta que toca el objeto (así nada flota ni atraviesa): relajada, abierta, puño, señalar, pistola (el índice en el gatillo), apoyo (la otra mano bajo la culata), linterna, pala, pala en T (el palo entre los dedos), volante y **teléfono** (cuatro dedos por detrás, pulgar por delante sobre las teclas). Cada pose tiene un **punto de agarre** (`Agarre_<pose>`) donde se pone el objeto. Datos generados en `scripts/3d/brazos_guido_datos.gd`.
+- **Código**: `scripts/3d/brazo_guido.gd` (un brazo: pose con transición corta, agarres, giro de muñeca para apuntar, color de piel y complexión de "Crear personaje"). En tercera persona (`guido_hd.gd`) se corta el antebrazo viejo del cuerpo HD a la altura del codo y se pega el brazo nuevo; la mano derecha cambia de pose sola (pistola, pala, puño al pegar). En primera persona `scripts/3d/manos_fp_nuevas.gd` pone los mismos brazos sobre la pistola (dos manos), la linterna, el móvil y la pala, y para el puñetazo y el volante.
+- **Interruptor**: F2 → "Hands: new (same arm in 1st and 3rd person, fingers grip things)". Viene encendido. Apagado = las manos de antes, sin tocar. También se puede arrancar con las viejas con la variable `POCALIPTO_MANOS_VIEJAS=1`.
+
+**Cómo probarlo**
+- Partida nueva. Tecla 1 pistola, 2 pala, L linterna, M móvil, F puñetazo, V cambia de vista (primera/tercera). F2 → "Hands: new…" para comparar con las viejas.
+- Fotos en `_capturas_manos/`: `poses_der.png` y `poses_izq.png` (cada pose con su objeto, desde la palma y el dorso), `primera_persona_antes_y_ahora.png` (izquierda antes, derecha ahora), `primera_persona_puno_volante.png`, `tercera_persona.png` y `lado_a_lado.png` (cada fila: tercera persona a la izquierda y primera a la derecha, con la cámara puesta igual respecto a la muñeca; la última fila es el tatuaje). Fotos de Blender en `_capturas_manos/blender/`.
+- Rehacer las fotos: `QUIETO_MAX=200 tools/capturas_luz/godot_quieto.sh --path . --resolution 1280x720 -s res://tools/manos/vitrina.gd -- poses` (o `fp`, `tercera`, `lado`). Rehacer el brazo: `/Applications/Blender.app/Contents/MacOS/Blender -b --python _referencias/blender/guido_hd/brazos.py -- "$PWD" --fotos`.
+
+**Dudas para Conie**
+- En primera persona las manos nuevas son **más grandes** que las viejas (son las de verdad de Guido, del tamaño de tercera persona) y la piel sale algo **más clara** que las manos viejas de primera, porque ahora es la misma piel que el cuerpo HD. ¿Te gusta así o las achico/oscurezco solo en primera?
+- La **linterna** en tercera persona no existe todavía (Guido no la lleva en la mano en tercera); la pose está lista para cuando se añada.
+- El **móvil**: el pulgar va por delante, sobre la pantalla. Cuando entre la rama del celular (`claude/celular-e4e465`) hay que hacer que su teléfono use la pose `telefono` (su punto `AgarreCelular` ↔ `Agarre_telefono`); aún no está en main, así que no lo junté.
+- La pala en primera persona se ve casi fuera de cuadro, igual que antes (no cambié dónde se sostiene).
+
+---
+
 ## 2026-12-20 — P3-80, P3-81 y P3-82 HUD nuevo "papel y tinta", hints de teclas y mapa de papel (rama `experimento/hud-papel`)
 
 Pablo pidió revisar todo el HUD (que fue creciendo a parches), dejar de tener todo siempre en pantalla, hints de teclas que salgan solo cuando toca, un área de estados (radiación, mojado, herido...), sonido de radiación y un mapa de papel a pantalla completa con notas propias.
