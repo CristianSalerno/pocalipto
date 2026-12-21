@@ -169,6 +169,7 @@ var pose_pala: Node3D
 var _sacar_linterna := 0.0
 var _sacar_movil := 0.0
 var _leer_movil := 0.0   # 0..1: el celular abierto, leyéndolo (la cabeza baja un poco)
+const BAILE_FP := 0.3  # cuánto se mueve el celular al correr con la linterna (1 = lo de antes, exagerado)
 var _baile_luz := 0.0    # 0..1: corriendo con la linterna del celular, el brazo se balancea y la luz baila
 var movil_fp: Node3D  # el móvil en la mano izquierda (primera persona)
 ## Manos hechas en Blender cogiendo cada cosa (assets/personaje/manos_fp.glb): cada pose
@@ -3488,6 +3489,10 @@ func _mover_brazos_fp() -> void:
 		# Leyendo, se mueve poco (la pantalla se tiene que leer); con la linterna, algo más
 		_fijar_a_camara(pose_movil, 0.2 if con_movil else 0.45)
 		var ancla_m := pose_movil.find_child("Ancla_Movil", false, false)
+		# La pantalla se sigue dibujando con el celular en la mano (también alumbrando)
+		var pant: SubViewport = movil.get("pantalla_3d")
+		if pant and pant.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
+			pant.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		if ancla_m:
 			ancla_m.visible = true   # la pantalla sigue encendida también alumbrando (en primera persona se ve en la mano)
 		if manos_fp_nuevas and Ajustes.manos_nuevas:   # alumbrando (no leyendo), lo baja y lo apunta
@@ -3498,8 +3503,8 @@ func _mover_brazos_fp() -> void:
 		if _baile_luz > 0.0:
 			var f: float = jugador.fase_paso
 			var e := ease(_baile_luz, -1.6)
-			var giro := Vector3(sin(f) * 0.22 + sin(f * 0.37) * 0.18, sin(f * 0.5 + 1.0) * 0.28, sin(f) * 0.16) * e
-			var mover := Vector3(sin(f) * 0.035, -absf(cos(f)) * 0.05, cos(f) * 0.03) * e
+			var giro := Vector3(sin(f) * 0.22 + sin(f * 0.37) * 0.18, sin(f * 0.5 + 1.0) * 0.28, sin(f) * 0.16) * e * BAILE_FP
+			var mover := Vector3(sin(f) * 0.035, -absf(cos(f)) * 0.05, cos(f) * 0.03) * e * BAILE_FP
 			pose_movil.transform = Transform3D(Basis.from_euler(giro), mover) * pose_movil.transform
 	# Luz de los brazos: la misma que da el personaje (de noche) y algo de día
 	luz_brazos.light_energy = 0.15 + jugador.factor_luz * 0.55 + (0.35 if lleva_linterna else 0.0)

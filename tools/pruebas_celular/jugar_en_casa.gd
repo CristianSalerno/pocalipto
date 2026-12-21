@@ -24,6 +24,8 @@ func _process(_delta: float) -> bool:
 	if n < 30:
 		return false
 	hecho = true
+	# La hora, fija al empezar (si no, una partida guardada trae la suya)
+	mundo.reloj.minutos = (22 if "noche" in OS.get_cmdline_user_args() else 20) * 60
 	var j: Node3D = mundo.jugador
 	# La casilla techada (de una casa del barrio) más cerca del jugador, en su centro
 	var mejor := Vector2i.ZERO
