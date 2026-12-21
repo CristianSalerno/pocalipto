@@ -4,6 +4,20 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 21/12/2026 — Bici eléctrica (pantalla, LED, batería, faro, sonido) y vehículos más suaves
+
+- **Sonido de la bici:** el zumbido del motor eléctrico, muchísimo más bajo (0,045 a 0,11, antes 0,22 a 0,42) y más grave; sube apenas al pedalear fuerte.
+- **Bici eléctrica** (`scripts/3d/bici_panel.gd`, todo hecho por código):
+  - una pantalla en el manubrio, mirando al que maneja, con el % de batería y 5 rayitas: verde, ámbar con poca batería y roja vacía;
+  - un LED verde de "encendida";
+  - una batería en un portaequipajes atrás, con 4 lucecitas verdes por lado.
+- **Faro de la bici:** ya no ilumina la bruma (era el brillo raro en el aire); alumbra más fuerte (14, antes 5), más lejos (24 m) y algo más ancho.
+- **Todos los vehículos** (interruptor `vehiculos_suaves` en F2):
+  - la cámara de arriba se aleja con la velocidad, hasta 1,35 veces a toda marcha;
+  - aceleran más despacio: coche de 2 s a unos 3,8 s hasta el 90 %, bici de 2,5 s a unos 4,7 s;
+  - la velocidad máxima y el frenado quedan igual.
+- **Sin probar a mano:** carga sin errores; una foto de la bici en primera persona. Rendimiento sin medir.
+
 ## 21/12/2026 — Tipos de pasto mezclados y cielo de noche de Freedom Fleet
 
 - **Pasto** (`shaders/pasto.gdshader`, con "pasto tupido"): cuatro tipos por manchas de unos 5 m que se mezclan en el borde: fino y mediano, ancho y bajo, espigas altas y finas, y mata ancha y alta. Cada uno tiene su tono. Donde hay pasto hay mucho (casi no se ve el suelo). Junto a casas, calles y veredas del barrio, cortito. Fuera del barrio, cuanto más lejos, más alto (hasta casi el doble a 80 m).

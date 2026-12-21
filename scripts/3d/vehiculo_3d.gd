@@ -204,7 +204,7 @@ func _fisica_vieja(delta: float) -> void:
 	var tope := VELOCIDAD_MAX * (0.3 if averia == "rueda" else 1.0) * (0.6 if salud < vida_max * 0.2 else 1.0)
 
 	if acelerar > 0.0:
-		velocidad += ACELERACION * acelerar * delta if velocidad >= 0.0 else FRENADA * delta
+		velocidad += ACELERACION * acelerar * delta * (0.5 if Fisica.on("vehiculos_suaves") else 1.0) if velocidad >= 0.0 else FRENADA * delta
 	elif acelerar < 0.0:
 		velocidad -= FRENADA * delta if velocidad > 0.0 else ACELERACION * 0.6 * delta
 	else:
@@ -425,7 +425,7 @@ func _fisica_nueva(delta: float) -> void:
 			var par := (1.15 - 0.45 * x) * clampf(1.0 - pow(x, 6.0), 0.0, 1.0)  # fuerte al salir, se apaga cerca del tope
 			if _cambio > 0.0:
 				par *= 0.2  # cambio de marcha: un instante sin empuje
-			a_lon += ACELERACION * 1.25 * acelerar * par
+			a_lon += ACELERACION * 1.25 * acelerar * par * Fisica.suavidad_arranque(x)  # (interruptor vehiculos_suaves)
 	elif acelerar < 0.0:
 		if v_lon > 0.5:
 			frenando = true

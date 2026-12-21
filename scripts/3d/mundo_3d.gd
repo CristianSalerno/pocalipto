@@ -215,6 +215,7 @@ var subir_bajar: Node  # animaciones de subir y bajar del coche y la bici
 var efectos: Node3D = null  # efectos de la física nueva (ver scripts/3d/efectos_fisica.gd)
 var coche_actual: Node3D = null  # el coche que conduces (o null)
 var zoom_coche := 1.0  # al conducir la cámara se aleja un poco
+var _alejar_velocidad := 0.0  # rapidez del vehículo (0 a 1) suavizada: aleja la cámara (vehiculos_suaves)
 var paredes := []  # [MeshInstance3D, posición x, posición z] para bajarlas si tapan
 var luces_terror: Node  # luces que fallan, cálidas, porches y charcos con luna (ver luces_terror.gd)
 var luz_de_casilla := {}  # casilla de una habitación -> su luz (ver scripts/3d/luz_habitacion.gd)
@@ -3845,7 +3846,15 @@ func _colocar_camara(delta: float) -> void:
 		jugador.modelo.visible = true
 	camara.fov = Ajustes.fov if primera_persona and coche_actual == null else FOV_ARRIBA
 	zoom_coche = lerpf(zoom_coche, 1.3 if coche_actual else 1.0, 1.0 - exp(-2.0 * delta))
-	var lejos := zoom * zoom_coche
+	# Interruptor "vehiculos_suaves": cuanto más rápido vas (coche o bici), más se aleja la cámara,
+	# hasta 1,35 veces a tope. La rapidez se suaviza aparte (despacio) para que no "bombee" con cada
+	# pedalada o cambio de marcha.
+	var vehiculo: Node3D = coche_actual if coche_actual else bici_actual
+	var rapidez_rel := 0.0
+	if vehiculo and Fisica.on("vehiculos_suaves"):
+		rapidez_rel = clampf(absf(vehiculo.velocidad) / maxf(vehiculo.VELOCIDAD_MAX, 1.0), 0.0, 1.0)
+	_alejar_velocidad = lerpf(_alejar_velocidad, rapidez_rel, 1.0 - exp(-1.2 * delta))
+	var lejos := zoom * zoom_coche * (1.0 + 0.35 * ease(_alejar_velocidad, -1.6))
 	if jugador.suelo_y < -1.0:
 		lejos = minf(lejos, 0.95)  # en el búnker la cámara se queda bajo tierra (si no, taparía el suelo de arriba)
 	var en_vehiculo: bool = coche_actual != null or bici_actual != null or jugador.vehiculo != null

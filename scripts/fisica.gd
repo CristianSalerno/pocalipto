@@ -50,6 +50,7 @@ const NOMBRES := {
 	"zombis_andar": "Infected walk: curves, sway and own pace",
 	"pasos": "Footsteps: slower walk/run/crouch, feet don't slide",
 	"andar_suave": "Smooth walk: less head and back bounce on each step",
+	"vehiculos_suaves": "Vehicles: camera pulls back with speed, gentler acceleration",
 	"pasto_tupido": "Thick grass: much denser and taller in patches (needs restart)",
 	"cielo_noche_ff": "Night sky from Freedom Fleet: big moon, stars, moonlit clouds",
 	"paredes_fantasma": "Walls: only the ones really between camera and player, see-through (20%) instead of lowered",
@@ -66,7 +67,7 @@ const NOMBRES := {
 var activas := {
 	"auto": true, "bici": true, "jugador": true, "objetos": true,
 	"camara": true, "sonido": true, "efectos": true, "suavizado": true, "subir_bajar": true,
-	"ciclista": true, "agua": true, "zombis_grupo": true, "zombis_andar": true, "pasos": true, "andar_suave": true, "paredes_fantasma": true, "pasto_tupido": true, "cielo_noche_ff": true,
+	"ciclista": true, "agua": true, "zombis_grupo": true, "zombis_andar": true, "pasos": true, "andar_suave": true, "paredes_fantasma": true, "pasto_tupido": true, "vehiculos_suaves": true, "cielo_noche_ff": true,
 	"sigilo_sospecha": true, "sigilo_cobertura": true, "sigilo_luz": true, "sigilo_escondites": true,
 	"sigilo_cadena": true, "sigilo_ojo": true, "camara_fantasma": true, "brazos_peso": true,
 }
@@ -111,3 +112,12 @@ func alternar_todas() -> bool:
 	var nuevo := not todas_encendidas()
 	poner_todas(nuevo)
 	return nuevo
+
+
+## Interruptor "vehiculos_suaves": el empuje va a la mitad al salir y vuelve a ser el de siempre
+## cerca del tope (x = velocidad / tope). Así tarda unas dos veces más en llegar arriba, pero la
+## velocidad máxima no cambia (el aire frena igual que antes justo donde se equilibra).
+func suavidad_arranque(x: float) -> float:
+	if not on("vehiculos_suaves"):
+		return 1.0
+	return lerpf(0.5, 1.0, pow(clampf(x, 0.0, 1.0), 4.0))

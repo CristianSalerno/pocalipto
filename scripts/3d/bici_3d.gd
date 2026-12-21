@@ -25,6 +25,7 @@ const EstiloLuces = preload("res://scripts/3d/estilo_luces.gd")
 const EfectosFisica = preload("res://scripts/3d/efectos_fisica.gd")
 const SuavizadoVisual = preload("res://scripts/3d/suavizado_visual.gd")
 const BiciHD = preload("res://scripts/3d/bici_hd.gd")
+const BiciPanel = preload("res://scripts/3d/bici_panel.gd")
 
 # ---- Física nueva (ver Fisica.on("bici"))
 const BATALLA := 1.13  # distancia entre ruedas (m)
@@ -81,6 +82,7 @@ var puno_manillar := Vector3(0.3, 0.14, 0.06)
 var pedal_biela := Vector3(0.16, -0.17, 0)
 var _cuerpo: Node3D
 var _pedales: Array[Node3D] = []  # (solo bici nueva) se quedan planos mientras giran las bielas
+var _panel := {}  # (solo la eléctrica) pantalla de batería, LED y batería trasera: ver bici_panel.gd
 var ojos := Vector3(0, 1.5, 0.02)  # dónde van los ojos del ciclista (primera persona)
 var sin_bateria_avisado := false
 
@@ -186,7 +188,7 @@ func _fisica_vieja(delta: float) -> void:
 	if not tiene_motor():
 		acelerar = minf(acelerar, 0.0) if acelerar < 0.0 else acelerar * 0.5  # a pierna: cuesta más
 	if acelerar > 0.0:
-		velocidad += ACELERACION * acelerar * delta
+		velocidad += ACELERACION * acelerar * delta * (0.5 if Fisica.on("vehiculos_suaves") else 1.0)
 	elif acelerar < 0.0:
 		velocidad -= FRENADA * delta if velocidad > 0.0 else 1.5 * delta
 	else:
@@ -242,7 +244,7 @@ func _fisica_nueva(delta: float) -> void:
 	if acelerar > 0.0:
 		var x := clampf(v_lon / tope, 0.0, 1.1)
 		var empujon := 0.75 + 0.5 * absf(sin(fase_pedal))
-		a_lon += ACELERACION * 1.25 * acelerar * empujon * clampf(1.0 - x * x, 0.0, 1.0)
+		a_lon += ACELERACION * 1.25 * acelerar * empujon * clampf(1.0 - x * x, 0.0, 1.0) * Fisica.suavidad_arranque(x)
 	elif acelerar < 0.0:
 		if v_lon > 0.3:
 			a_lon -= FRENADA * -acelerar
@@ -445,6 +447,7 @@ func _animar_nueva(delta: float) -> void:
 	var encendido := conducido and factor_luz > 0.1 and (bateria > 0.0 or tipo == "clasica")
 	faro.visible = encendido
 	luz_faro.emission_energy_multiplier = 3.0 if encendido else 0.0
+	BiciPanel.actualizar(_panel, conducido, bateria)
 
 
 ## Rueda libre (tic-tic cuando no pedaleas), cadena, motor, ruedas, viento y derrape.
@@ -461,9 +464,12 @@ func _sonidos(delta: float, acelerar: float) -> void:
 	# Con batería: el motor eléctrico zumba y la cadena casi no se oye (el motor hace la fuerza).
 	# Sin batería (pedaleas tú solo): la cadena suena fuerte, más lenta y a tirones con cada pedalada.
 	var tiron := 0.7 + 0.3 * absf(sin(fase_pedal))
-	var vol_cadena := (0.12 if con_motor else 0.38 * tiron) if pedalea else 0.0
+	var vol_cadena := (0.07 if con_motor else 0.38 * tiron) if pedalea else 0.0
 	EfectosFisica.ajustar_bucle(_snd_cadena, vol_cadena, (0.95 if con_motor else 0.8) + rapidez / 14.0, delta)
-	EfectosFisica.ajustar_bucle(_snd_motor, (0.22 + 0.2 * acelerar if con_motor else 0.0), 0.75 + rapidez / VELOCIDAD_MAX * 0.6, delta)
+	# Motor: un zumbido suave por debajo del viento (21/12: antes 0,22-0,42, era demasiado). Sube
+	# solo un poco con el esfuerzo y la velocidad, y el tono es más grave (el agudo molestaba).
+	var vol_motor := 0.045 + 0.035 * acelerar + 0.03 * clampf(rapidez / VELOCIDAD_MAX, 0.0, 1.0)
+	EfectosFisica.ajustar_bucle(_snd_motor, (vol_motor if con_motor else 0.0), 0.72 + rapidez / VELOCIDAD_MAX * 0.35, delta)
 	EfectosFisica.ajustar_bucle(_snd_ruedas, clampf(rapidez / 7.0, 0.0, 1.0) * 0.5, 0.85 + rapidez / 18.0, delta)
 	# Frenazo: al clavar el freno yendo rápido, un derrape de goma sobre la grava
 	var frena := conducido and acelerar < -0.5 and rapidez > 3.0
@@ -494,6 +500,7 @@ func _animar(delta: float) -> void:
 	var encendido := conducido and factor_luz > 0.1 and (bateria > 0.0 or tipo == "clasica")
 	faro.visible = encendido
 	luz_faro.emission_energy_multiplier = 3.0 if encendido else 0.0
+	BiciPanel.actualizar(_panel, conducido, bateria)
 
 
 ## Arma el dibujo de la bici: la nueva (Blender) o la de antes (cajas y tubos), según Ajustes.bici_hd.
@@ -509,6 +516,7 @@ func _construir_modelo() -> void:
 		_construir()
 		puno_manillar = Vector3(0.3, 0.14, 0.06)
 		pedal_biela = Vector3(0.16, -0.17, 0)
+	_panel = BiciPanel.construir(self, _cuerpo) if tipo == "ebike" else {}
 
 
 ## Cambia entre la bici nueva y la de antes (menú F2) sin tocar la física.

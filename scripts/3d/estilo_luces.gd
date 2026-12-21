@@ -54,8 +54,21 @@ static func faro_coche(l: SpotLight3D) -> void:
 
 ## Faro de la bici eléctrica.
 static func faro_bici(l: SpotLight3D) -> void:
-	l.light_energy = 5.0 if nuevas() else 3.5
-	l.light_volumetric_fog_energy = 2.0 if nuevas() else 1.0
+	if nuevas():
+		# (21/12) Antes alumbraba la bruma justo delante de la cámara (una nube rara en el aire) y
+		# poco la calle. Ahora: nada de luz en la bruma (como la linterna del celular) y un haz
+		# más fuerte, más largo y un poco más ancho que sí ilumina el camino.
+		l.spot_range = 24.0
+		l.spot_angle = 32.0
+		l.spot_attenuation = 0.9  # llega lejos antes de apagarse
+		l.spot_angle_attenuation = 0.85  # centro lleno, borde suave
+		l.light_energy = 14.0
+		l.light_volumetric_fog_energy = 0.0
+	else:
+		l.spot_range = 14.0
+		l.spot_angle = 26.0
+		l.light_energy = 3.5
+		l.light_volumetric_fog_energy = 1.0
 
 
 ## El haz de la linterna de mano (tecla L).
