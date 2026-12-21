@@ -4,6 +4,59 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 2026-12-21 — P3-83 Celular completo (y P3-82: mandar el mapa)
+
+Pedido de Pablo y Conie: que el celular sea la forma de hablar **a distancia** (la voz del juego va a ser por cercanía, y todavía no existe). El móvil viejo solo daba la hora y mensajes de antes del apagón; ahora es un celular de verdad. Por fuera es el mismo aparato (TOKO, pantalla verde), con la pantalla más grande y el teclado más chico.
+
+**Qué cambió**
+- Nuevo `scripts/celular/celular.gd` (el celular), `scripts/celular/senal.gd` (cuánta señal hay en cada sitio) y `scripts/celular/tonos.gd` (los pitidos: timbre, aviso, vibración, tono de llamada, ocupado y tecla; hechos con código, sin archivos de fuera, así que no hay nada nuevo en `CREDITOS.md`).
+- **Señal (0 a 4 rayitas)**, arriba a la izquierda de la pantalla. Es como si hubiera antenas en los sitios con gente: el barrio (fuerte hasta ~200 m, se apaga del todo a ~1,5 km), el pueblo, la gasolinera y la granja. **Baja** con la radiación (lo que marca el Geiger), la tormenta y los rayos, la lluvia fuerte (la llovizna casi no), la lluvia ácida, un poco dentro de casa, y **bajo tierra (búnker) no hay nada**. **Sube un poco** en las colinas y en los pisos de arriba. Se mueve un poquito sola.
+- **Batería de verdad** (arriba a la derecha). Guardado casi no gasta (~0,05 % por minuto); con la pantalla abierta un poco más; la **linterna**, la **ubicación en vivo**, **mandar el mapa** y las llamadas gastan mucho; con una sola rayita gasta un 50 % más ("busca antena"). Sin batería se apaga. **Se carga**: en el **refugio** solo (cargador solar, a menos de 12 m de donde empezaste) o **enchufado a la bici eléctrica** (menú Charge, con la bici al lado o montado): el celular gana 1,2 % por segundo y **la bici pierde 0,4 %** (le quita autonomía). Se desenchufa si te alejas, si la bici se vacía o si se llena.
+- **Mojado**: con lluvia y el celular en la mano se moja rápido; en el bolsillo, solo si estás empapado; si el agua te llega a los bolsillos (más de 0,85 m), se empapa de golpe. Mojado **parpadea** y **se apaga a ratos** (1 a 4 segundos); se seca solo en unos 2–3 minutos (más rápido bajo techo). Pone "(wet!)" en la pantalla.
+- **Linterna del celular** (opción 6): luz ancha (50°), corta (8 m) y más floja que la linterna, luz fría de LED, **sin sombras** (barata). Gasta batería. Los infectados la ven, algo menos que la linterna.
+- **Timbre**: al llegar un mensaje suena un aviso corto; una llamada suena en bucle hasta 25 s. **Los infectados a menos de 16 m lo oyen y van a mirar** (la lluvia lo tapa un poco). Opción 7 cambia el modo: **timbre** (♪), **vibrar** (≈, solo lo oyen a 3 m) y **silencio** (×). Online, el timbre de otro jugador se oye en su muñeco y el anfitrión hace venir a los infectados de allí.
+- **Alertas de emergencia**: una vez por día (a partir del segundo), si hay señal, llega un mensaje automático ("EMERGENCY ALERT: Stay indoors…"). Sirve también en solitario: el teléfono suena cuando menos lo esperas, así que conviene el modo silencio.
+- **Contactos** (opción 2): los otros jugadores con sus rayitas, o "no signal (seen 2m ago)". También los contactos viejos (Mum, Neighbour 3B…), siempre sin señal.
+- **Mensajes** (opción 1): conversación con cada jugador, con "Everyone" (si hay 2 o más) y las viejas. **Frases rápidas** (Come here, Danger!, I'm OK, Need help!, On my way, Where are you?, Stay hidden, Found supplies) y **texto libre** ("Type…": escribes, Intro manda, Esc cancela; mientras escribes Guido no se mueve ni se abre nada con las teclas). **Sin señal (tuya o del otro) el mensaje queda pendiente (⌛) y sale solo** cuando los dos tenéis señal; mandado lleva ✓. Al llegar uno sale un aviso abajo.
+- **Compartir ubicación** (opción 3): **foto** (una vez, barato) o **en vivo** (2 minutos, se actualiza cada 4 s, gasta batería). Al otro le sale un **pin** en el minimapa y en el mapa (J) con tu nombre, que **dura 3 minutos y se desvanece** al final. **Con mala señal el pin es impreciso**: sale un círculo y el punto puede estar en cualquier sitio dentro (3 m con 4 rayitas, 12 m con 3, 35 m con 2, 80 m con 1). Rosa = foto, azul = en vivo.
+- **Mandar el mapa** (opción 4 o desde un contacto): **tarda según la peor señal de los dos** (7 s con 4 rayitas, 12 s con 3, 22 s con 2, 45 s con 1), con **barra de progreso**; **se corta** si alguno se queda sin señal, si se apaga, o a veces con una sola rayita. Hoy manda los **sitios descubiertos** (gasolinera, granja, pueblo, zonas…). Con el mapa de papel nuevo (rama `experimento/hud-papel`) ya está preparado para mandar también **lo descubierto y las notas** (ver dudas).
+- **Llamar** (opción 5): pantalla con el contacto, **el tono de llamada** ("tuuu…") y **el timbre del otro lado** (que también atrae infectados allí). Se puede contestar o rechazar; si contesta, "Connected 00:12" pero **sin voz** ("Voice calls aren't in the game yet"). Sin señal da ocupado; a los contactos viejos nadie contesta. Se corta si alguno pierde la señal.
+- **Online**: todo va por `scripts/red.gd` (sección "celular": el estado de la señal cada 1,5 s y un mensaje genérico). Subí `VERSION` de la red a 2: hay que tener la misma versión los dos.
+- **Interruptor en F2**: "Phone: new …" cambia al móvil viejo (como estaba) y de vuelta, en plena partida; al volver, el nuevo recupera su batería y mensajes. También se puede arrancar con el viejo con `POCALIPTO_CELULAR_VIEJO=1`.
+- Se guarda en la partida: batería, humedad, modo de sonido y los mensajes de los contactos viejos y alertas.
+- La ayuda (H y la del mando) dice las teclas del celular.
+- **Backlog**: nuevas P3-84 (voz por cercanía) y P3-85 (llamadas por voz), pendientes.
+
+**Cómo probarlo**
+- **M** saca y guarda el celular. Con él abierto: **1–9** eligen, **N** baja, **Intro** acepta, **0 o Borrar** vuelve. Con mando: **↓** lo saca, **R1** baja, **cruceta →** acepta, **cruceta ←** vuelve. (Mientras está abierto, 1 y 2 no sacan pistola ni pala, y G y B no abren fabricar ni construir.)
+- Señal: mirar las rayitas en el barrio (4), alejarse por el campo (se van), bajar al búnker (0), esperar una tormenta o meterse en una zona radiactiva.
+- Linterna: de noche, M → 6. Batería: M → 8 con una bici eléctrica al lado → 1.
+- Mojarse: salir con lluvia con el celular abierto, o meterse hondo en un lago con él guardado.
+- Timbre en solitario: la alerta de emergencia llega a partir del día 2 (T acelera el tiempo); si hay un infectado cerca, va a mirar. En silencio (opción 7 dos veces) no se entera. Online: que el otro te mande un mensaje o te llame.
+- Online: dos ordenadores en la misma red (o dos copias del juego en el mismo). Mensajes, ubicación (J para ver el pin), mandar el mapa y llamar.
+- Pruebas automáticas: `godot --headless --path . -s res://tools/pruebas_celular/probar_solo.gd` (solitario: señal, linterna, gasto, pendientes, timbre que atrae, silencio, mojado, cargar con la bici, F2, guardar) y `tools/pruebas_celular/probar_online.sh` (dos copias del juego: mensajes, pendientes, rayitas del otro, pin, mapa, llamada contestada y colgada). Las dos dan **TODO BIEN**. Capturas en `_capturas_celular/`.
+
+**Rendimiento**: todo se crea al cargar (la luz, los sonidos, los pitidos ya fabricados); en la partida no se crea nada nuevo ni materiales nuevos. La señal se calcula 2 veces por segundo, la pantalla se redibuja 10 veces por segundo solo con el celular abierto, y la linterna del celular no hace sombras.
+- `tools/rendimiento/comprobar.sh` **NO pasó** hoy: los 7 casos dieron el peor 1 % entre 46 y 60 fps (meta 80) y algunos tirones. Pero **no es el celular**: la máquina estaba ocupada (el propio script avisó "otro Godot abierto": otras sesiones abriendo Godot) y **con el móvil viejo da lo mismo**. Comparación intercalada en este mismo código, viejo → nuevo (2 pasadas de 20 s, mediana):
+
+| Caso | fps medio | peor 1 % | tirones >25 ms |
+|---|---|---|---|
+| barrio de noche | 78 → 77 | 55 → 53 | 4 → 3 |
+| campo hacia el este de noche | 82 → 86 | 51 → 58 | 10 → 6 |
+| primera persona de noche | 94 → 97 | 47 → 60 | 10 → 6 |
+
+  Las diferencias están dentro del ruido. **Hay que repetir `tools/rendimiento/comprobar.sh` con el ordenador libre** antes de juntar con main.
+
+**Dudas para Conie y Pablo**
+- **Mapa de papel**: el mapa de papel con notas (P3-81) está en la rama `experimento/hud-papel`, que todavía no está en main. Este celular está hecho sobre main. Al juntar las dos: "Send map" ya manda lo descubierto y las notas si existe el nodo `Descubierto` (no hay que tocar nada), pero **hay que añadir la llamada a `movil.dibujar_pines(...)` en `scripts/hud/mapa_papel.gd` y `minimapa_papel.gd`** (como está en `ventana_mapa.gd` y `minimapa.gd`) para que se vean los pines. Además `Descubierto.unir()` tarda ~1 s: al recibir un mapa daría un tirón; convendría repartirlo en varios fotogramas. En `BACKLOG.md`, P3-80, P3-81 y P3-82 vienen de esa rama: al juntar, quedarse con la P3-82 hecha.
+- ¿Las antenas en el barrio, el pueblo, la gasolinera y la granja están bien, o preferís antenas de verdad (torres) en el mapa que se puedan ver y, por ejemplo, arreglar?
+- ¿La alerta de emergencia una vez al día es buena idea, o molesta? Se quita fácil (`_alerta_automatica` en `celular.gd`).
+- ¿El cargador solar del refugio está bien, o el celular solo debería cargarse con la bici (o con pilas que se encuentran)?
+- Los números (gasto, radio del timbre, tiempos de mandar el mapa, imprecisión del pin) están arriba de `celular.gd`, en constantes, para ajustarlos jugando.
+- Las llamadas conectan pero sin audio: se dejó así a propósito hasta que exista la voz (P3-84 y P3-85).
+
+---
+
 ## 2026-12-20 — P5-06 Fondo del menú principal en 3D
 
 Conie: "el menú es malo" y "la escena es muy oscura y casi no se ve". El fondo del menú era un dibujo 2D hecho con código (cielo, luna, siluetas de casas y una farola). Ahora es una **escena 3D de verdad hecha solo para el menú**.
