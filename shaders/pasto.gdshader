@@ -70,7 +70,36 @@ void vertex() {
 		alto = 0.3;
 	}
 	float matorral = 0.0;  // 0..1: cuánto de "pasto alto y espeso" hay aquí (solo con tupido)
+	float ancho_tipo = 1.0;  // tipos de pasto: cuánto más anchas son las briznas
+	float alto_tipo = 1.0;
+	vec3 tinte = vec3(1.0);
 	if (tupido && cuanto > 0.05) {
+		// TIPOS DE PASTO por manchas de unos 5 m que se mezclan en el borde (cada mata elige con un poco de azar):
+		//   0 fino y mediano · 1 ancho y bajo (casi alfombra) · 2 espigas altas y finas · 3 mata ancha y alta
+		vec2 qt = sitio / 5.3 + vec2(13.0, 7.0);
+		vec2 ft = smoothstep(0.0, 1.0, fract(qt));
+		float nt = mix(mix(azar(floor(qt)), azar(floor(qt) + vec2(1, 0)), ft.x),
+			mix(azar(floor(qt) + vec2(0, 1)), azar(floor(qt) + vec2(1, 1)), ft.x), ft.y);
+		float tipo = floor(clamp(nt + (a2 - 0.5) * 0.3, 0.0, 0.999) * 4.0);  // el azar de cada mata mezcla los bordes
+		if (tipo < 0.5) { ancho_tipo = 1.0; alto_tipo = 1.0; tinte = vec3(1.0); }
+		else if (tipo < 1.5) { ancho_tipo = 1.9; alto_tipo = 0.6; tinte = vec3(0.9, 1.05, 0.85); }
+		else if (tipo < 2.5) { ancho_tipo = 0.65; alto_tipo = 1.7; tinte = vec3(1.12, 1.05, 0.8); }
+		else { ancho_tipo = 1.5; alto_tipo = 1.35; tinte = vec3(0.85, 0.95, 0.8); }
+		// Casi nunca se ve el suelo: donde hay pasto, hay mucho
+		cuanto = mix(cuanto, 1.0, 0.6);
+		// Junto a casas, calles y veredas (en el barrio), cortito: se mira si a 1,5 m deja de haber pasto
+		if (con_barrio && sitio.x > 0.0 && sitio.y > 0.0 && sitio.x < barrio_tam.x && sitio.y < barrio_tam.y) {
+			float m1 = min(texture(barrio, (sitio + vec2(1.5, 0.0)) / barrio_tam).r, texture(barrio, (sitio - vec2(1.5, 0.0)) / barrio_tam).r);
+			float m2 = min(texture(barrio, (sitio + vec2(0.0, 1.5)) / barrio_tam).r, texture(barrio, (sitio - vec2(0.0, 1.5)) / barrio_tam).r);
+			float junto = 1.0 - min(m1, m2);
+			alto_tipo *= mix(1.0, 0.35, junto);
+			ancho_tipo *= mix(1.0, 0.8, junto);
+		}
+		// Lejos del barrio, en el campo, cada vez más alto (hasta casi el doble a 80 m)
+		if (con_barrio) {
+			vec2 fuera = max(max(-sitio, sitio - barrio_tam), vec2(0.0));
+			alto_tipo *= mix(1.0, 1.8, smoothstep(8.0, 80.0, length(fuera)));
+		}
 		// Manchas suaves de unos 7 m: unas son matorral espeso y alto, otras pasto bajo y algún claro
 		vec2 q = sitio / 7.0;
 		vec2 f = smoothstep(0.0, 1.0, fract(q));
@@ -79,7 +108,7 @@ void vertex() {
 		matorral = smoothstep(0.45, 0.8, n);
 		cuanto = clamp(cuanto * mix(0.55, 1.6, n), 0.0, 1.0);
 		cuanto = mix(cuanto, 1.0, matorral);  // en el matorral no hay huecos
-		alto = alto * mix(0.9, 2.0, matorral);
+		alto = alto * mix(0.9, 2.0, matorral) * alto_tipo;
 	}
 	// Campo de cultivo (alto > 1,5): trigo abandonado en hileras, alto y dorado
 	float trigo = step(1.5, alto);
@@ -103,7 +132,7 @@ void vertex() {
 	mat2 r = mat2(vec2(cos(giro), sin(giro)), vec2(-sin(giro), cos(giro)));
 	vec3 v = VERTEX;
 	v.xz = r * v.xz;
-	float ancho = mix(0.8, escala, 0.5) * step(0.001, escala) * (1.0 + matorral * 1.3);  // matorral: briznas más anchas, tapan el suelo  // escala 0 = la mata no existe (se aplasta a un punto)
+	float ancho = mix(0.8, escala, 0.5) * step(0.001, escala) * (1.0 + matorral * 1.3) * ancho_tipo;  // matorral y tipos anchos: tapan el suelo  // escala 0 = la mata no existe (se aplasta a un punto)
 	v *= vec3(ancho, escala, ancho);
 	float h = UV.y;  // 0 en la base de la brizna, 1 en la punta
 
@@ -143,6 +172,7 @@ void vertex() {
 	vec3 verde = mix(color_verde, color_tierno, mancha_tono);
 	vec3 punta = mix(verde, color_seco, clamp(seco + (a3 - 0.5) * 0.35 + (mancha_tono - 0.5) * 0.25, 0.0, 1.0)) * (1.0 + tono);
 	punta = mix(punta, color_trigo * (1.0 + tono), trigo);
+	punta *= tinte;  // cada tipo de pasto tiene su tono
 	v_color = punta;
 	v_alto = h;
 	v_brillo = ola * viento_fuerza * 0.35;  // las olas de viento brillan un poco (se ve el revés de las hojas)

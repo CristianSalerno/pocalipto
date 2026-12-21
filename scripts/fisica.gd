@@ -51,6 +51,7 @@ const NOMBRES := {
 	"pasos": "Footsteps: slower walk/run/crouch, feet don't slide",
 	"andar_suave": "Smooth walk: less head and back bounce on each step",
 	"pasto_tupido": "Thick grass: much denser and taller in patches (needs restart)",
+	"cielo_noche_ff": "Night sky from Freedom Fleet: big moon, stars, moonlit clouds",
 	"paredes_fantasma": "Walls: only the ones really between camera and player, see-through (20%) instead of lowered",
 	"sigilo_sospecha": "Stealth: infected notice you little by little (? then !)",
 	"sigilo_cobertura": "Stealth: cover (trunks, cars, low walls hide part of you)",
@@ -65,7 +66,7 @@ const NOMBRES := {
 var activas := {
 	"auto": true, "bici": true, "jugador": true, "objetos": true,
 	"camara": true, "sonido": true, "efectos": true, "suavizado": true, "subir_bajar": true,
-	"ciclista": true, "agua": true, "zombis_grupo": true, "zombis_andar": true, "pasos": true, "andar_suave": true, "paredes_fantasma": true, "pasto_tupido": true,
+	"ciclista": true, "agua": true, "zombis_grupo": true, "zombis_andar": true, "pasos": true, "andar_suave": true, "paredes_fantasma": true, "pasto_tupido": true, "cielo_noche_ff": true,
 	"sigilo_sospecha": true, "sigilo_cobertura": true, "sigilo_luz": true, "sigilo_escondites": true,
 	"sigilo_cadena": true, "sigilo_ojo": true, "camara_fantasma": true, "brazos_peso": true,
 }

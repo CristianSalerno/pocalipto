@@ -7,6 +7,9 @@ extends Node3D
 ##               mañana en las hondonadas, polvo y pelusas flotando a pleno sol, y columnas de humo
 ##               a lo lejos (algo se quema en el horizonte).
 ##   - "imagen": acabado de color (sombras un poco frías, luces cálidas, más contraste) y viñeta.
+##   - "cielo_noche_ff" (en el menú de Física): el cielo de noche de Freedom Fleet: luna grande con
+##               halo, sus estrellas y las nubes iluminadas por la luna. Cuando una nube del cielo
+##               tapa la luna, la luz de la luna en el suelo baja (nunca sube: la noche queda igual).
 ## Las telas al viento (interruptor "telas") están en ambiente.gd.
 ## mundo_3d.gd llama a aplicar() al final de su cambio de día y noche: esto solo retoca lo que
 ## él ya calculó, así que apagando todo queda exactamente como antes.
@@ -33,6 +36,19 @@ var _con_imagen := false
 var _bosque := 0.0  # cuánto bosque hay alrededor del jugador (0 a 1), para los rayos de sol
 var _abierto := 0.0  # cuánto campo abierto (pradera, secarral, campo)
 var _reloj := 0.0
+var _ruido_cielo: NoiseTexture2D
+var _img_ruido: Image  # la misma textura de las nubes del cielo, para saber si una tapa la luna
+var _con_ff := false
+## Cuánto tapan las nubes a la luna ahora (0 nada, 1 todo), suavizado: la luz baja y sube de a poco.
+var tapa_luna := 0.0
+
+## La luna del cielo no sube más que esto (grados): la luz de verdad viene de 55°, y tan alta en
+## primera persona no se ve. Misma dirección (rumbo), un poco más baja.
+const LUNA_ALTURA_MAX := 32.0
+## Con la luna tapada del todo, cuánta luz de luna queda (0,3 = el 30 %).
+const LUNA_TAPADA := 0.3
+## Las noches de Freedom Fleet con luna: cuántas estrellas.
+const FF_ESTRELLAS := 0.6
 
 
 func configurar(p_mundo: Node) -> void:
@@ -50,6 +66,8 @@ func configurar(p_mundo: Node) -> void:
 	tex.generate_mipmaps = true
 	mat_cielo.shader = load("res://shaders/cielo.gdshader")
 	mat_cielo.set_shader_parameter("ruido", tex)
+	_ruido_cielo = tex
+	mat_cielo.set_shader_parameter("mapa_estrellas", _estrellas_ff())
 	cielo = Sky.new()
 	cielo.sky_material = mat_cielo
 	cielo.radiance_size = Sky.RADIANCE_SIZE_64
@@ -133,6 +151,7 @@ func aplicar(dia: float, luz_clima: float, bruma: float) -> void:
 		mat_cielo.set_shader_parameter("nubes", clampf(0.35 + mundo.clima.valor("nubes") * 0.6, 0.0, 1.0))
 		mat_cielo.set_shader_parameter("noche", 1.0 - dia)
 		mat_cielo.set_shader_parameter("fuerza_sol", dia * luz_clima)
+	_cielo_noche_ff(con_cielo, dia, luz_clima)
 	# ---------------- Aire
 	var con_aire := MundoVivo.on("aire") and not bajo_tierra
 	if con_aire:
@@ -159,6 +178,95 @@ func aplicar(dia: float, luz_clima: float, bruma: float) -> void:
 		e.adjustment_saturation += 0.1 * dia * luz_clima
 	else:
 		e.adjustment_contrast = 1.06
+
+
+# ---------------------------------------------------------------- cielo de noche (Freedom Fleet)
+
+## La luna, las estrellas y las nubes con luna (traído de Freedom Fleet, barco/cielo.gd e
+## isla_barco.gd). Lo dibuja shaders/cielo.gdshader; acá se le pasa dónde está la luna y cuánto se
+## ve. Y la luz de la luna en el suelo baja cuando una nube del cielo pasa por delante.
+func _cielo_noche_ff(con_cielo: bool, dia: float, luz_clima: float) -> void:
+	var si := con_cielo and Fisica.on("cielo_noche_ff")
+	if si != _con_ff:
+		_con_ff = si
+		mat_cielo.set_shader_parameter("ff", 1.0 if si else 0.0)
+	if not si:
+		tapa_luna = 0.0
+		return
+	var noche := 1.0 - dia
+	# La luna se ve con la noche cerrada; con el cielo muy cubierto (lluvia, tormenta) se apaga
+	var se_ve := smoothstep(0.3, 0.8, noche) * clampf(luz_clima * 1.4 - 0.2, 0.0, 1.0)
+	var real: Vector3 = mundo.luna.global_basis.z  # hacia la luna (la luz)
+	var rumbo := Vector2(real.x, real.z).normalized()
+	var alto := minf(asin(clampf(real.y, -1.0, 1.0)), deg_to_rad(LUNA_ALTURA_MAX))
+	var dir := Vector3(rumbo.x * cos(alto), sin(alto), rumbo.y * cos(alto))
+	mat_cielo.set_shader_parameter("dir_luna", dir)
+	mat_cielo.set_shader_parameter("color_luna", Color(0.9, 0.93, 1.0))
+	mat_cielo.set_shader_parameter("luna", se_ve)
+	mat_cielo.set_shader_parameter("estrellas", smoothstep(0.3, 0.85, noche) * FF_ESTRELLAS)
+	# ¿Una nube del cielo tapa la luna? La misma cuenta que hace el shader en ese punto del cielo.
+	var tapa := _nube_en(dir)
+	tapa_luna = lerpf(tapa_luna, tapa, minf(1.0, get_process_delta_time() * 1.2))
+	# Se suma a la baja por clima que ya hizo mundo_3d (luz_clima): solo baja, nunca sube.
+	mundo.luna.light_energy *= lerpf(1.0, LUNA_TAPADA, tapa_luna)
+
+
+## Cuánto tapan las nubes del cielo en esa dirección (0 a 1), como en shaders/cielo.gdshader.
+func _nube_en(d: Vector3) -> float:
+	if d.y <= 0.0:
+		return 0.0
+	if _img_ruido == null:
+		_img_ruido = _ruido_cielo.get_image()  # (la textura se arma en otro hilo: hasta que esté, nada)
+		if _img_ruido == null:
+			return 0.0
+		if _img_ruido.is_compressed():
+			_img_ruido.decompress()
+	var cuantas: float = mat_cielo.get_shader_parameter("nubes")
+	var p := Vector2(d.x, d.z) / (d.y + 0.12) * 0.18
+	var tiempo := fmod(Time.get_ticks_msec() / 1000.0, 3600.0)  # (el TIME de los shaders)
+	var corre: Vector2 = MundoVivo.viento_direccion * MundoVivo._viento_tiempo * 0.0016 + Vector2(tiempo * 0.0012, 0.0)
+	var n := _ruido_en(p + corre) * 0.65 + _ruido_en(p * 2.6 - corre * 1.7 + Vector2(0.37, 0.37)) * 0.35
+	var tapa := smoothstep(1.0 - cuantas * 0.8 - 0.1, 1.0 - cuantas * 0.8 + 0.22, n)
+	return clampf(tapa * smoothstep(0.0, 0.1, d.y), 0.0, 1.0)
+
+
+## El valor de la textura de ruido en uv (que se repite), mezclando los 4 píxeles de alrededor.
+func _ruido_en(uv: Vector2) -> float:
+	var w := _img_ruido.get_width()
+	var h := _img_ruido.get_height()
+	var x := fposmod(uv.x * w - 0.5, w)
+	var y := fposmod(uv.y * h - 0.5, h)
+	var x0 := int(x)
+	var y0 := int(y)
+	var fx := x - x0
+	var fy := y - y0
+	var x1 := (x0 + 1) % w
+	var y1 := (y0 + 1) % h
+	var a := lerpf(_img_ruido.get_pixel(x0, y0).r, _img_ruido.get_pixel(x1, y0).r, fx)
+	var b := lerpf(_img_ruido.get_pixel(x0, y1).r, _img_ruido.get_pixel(x1, y1).r, fx)
+	return lerpf(a, b, fy)
+
+
+## Las estrellas de Freedom Fleet (isla_barco.gd _stars, hecho por Pablo): 2600 puntitos en una
+## textura del cielo entero, más juntos hacia arriba, casi ninguno cerca del horizonte, y algunos
+## (el 12 %) más grandes, con una crucecita.
+static func _estrellas_ff() -> ImageTexture:
+	var w := 2048
+	var h := 1024
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2026
+	for k in 2600:
+		var y := int(pow(rng.randf(), 1.4) * h * 0.46)
+		var x := rng.randi() % w
+		var b := rng.randf_range(0.35, 1.0)
+		var col := Color(b, b, b * rng.randf_range(0.9, 1.1), 1.0)
+		img.set_pixel(x, y, col)
+		if rng.randf() < 0.12:
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				img.set_pixel(posmod(x + d.x, w), clampi(y + d.y, 0, h - 1), col * 0.6)
+	return ImageTexture.create_from_image(img)
 
 
 # ---------------------------------------------------------------- polvo

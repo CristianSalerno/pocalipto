@@ -4,6 +4,12 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 21/12/2026 — Tipos de pasto mezclados y cielo de noche de Freedom Fleet
+
+- **Pasto** (`shaders/pasto.gdshader`, con "pasto tupido"): cuatro tipos por manchas de unos 5 m que se mezclan en el borde: fino y mediano, ancho y bajo, espigas altas y finas, y mata ancha y alta. Cada uno tiene su tono. Donde hay pasto hay mucho (casi no se ve el suelo). Junto a casas, calles y veredas del barrio, cortito. Fuera del barrio, cuanto más lejos, más alto (hasta casi el doble a 80 m).
+- **Cielo de noche** (interruptor `cielo_noche_ff`, en `shaders/cielo.gdshader` y `scripts/3d/aire.gd`): traído de Freedom Fleet, hecho por código. Luna grande con manchas y halo, unas 2600 estrellas y nubes iluminadas por la luna. Cuando una nube tapa la luna, la luz de luna en el suelo baja hasta un 30 % y vuelve suave; nunca es más clara que antes (máximo 0,03). Solo se ve con el interruptor "cielo" de MundoVivo encendido.
+- **Sin probar a mano:** carga sin errores. Rendimiento sin medir.
+
 ## 21/12/2026 — Matorral que tapa el suelo, F6 día/noche, voces de infectados solo de cerca
 
 - **Pasto:** en las manchas de matorral no quedan huecos y las briznas son más anchas: no se ve el suelo. En el resto sigue como estaba.
