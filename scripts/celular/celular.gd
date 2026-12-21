@@ -709,7 +709,9 @@ func _mover_luz() -> void:
 			var led: Vector3 = ancla.global_transform * Vector3(0.0, 0.099 * 0.72, -0.014)
 			# Hacia donde mira la cámara; corriendo, hacia donde apunte la espalda del teléfono (la luz baila)
 			var baile: float = float(mundo.get("_baile_luz")) if mundo.get("_baile_luz") != null else 0.0
-			var adelante := (-c.global_basis.z).lerp(-ancla.global_basis.z.normalized(), baile * 0.8).normalized()
+			# (un poco hacia abajo: así alumbra también el suelo de delante, no solo lo que está a la altura de los ojos)
+			var mira := (-c.global_basis.z).rotated(c.global_basis.x.normalized(), deg_to_rad(-10.0))
+			var adelante := mira.lerp(-ancla.global_basis.z.normalized(), baile * 0.8).normalized()
 			luz.global_transform = Transform3D(Basis.looking_at(adelante, Vector3.UP), led)
 		else:
 			luz.global_transform = c.global_transform.translated_local(Vector3(-0.15, -0.2, -0.1))

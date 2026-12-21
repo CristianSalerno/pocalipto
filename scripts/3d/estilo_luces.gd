@@ -88,11 +88,11 @@ static func linterna_celular(l: SpotLight3D) -> void:
 	linterna(l)
 	l.light_color = Color(0.9, 0.95, 1.0)  # LED, más fría
 	if nuevas():
-		l.spot_angle = 32.0
-		l.spot_range = 11.0
-		l.spot_attenuation = 1.8  # fuerte de cerca, se apaga rápido a lo lejos
-		l.spot_angle_attenuation = 1.1  # borde suave
-		l.light_energy = 24.0  # (antes 9: de cerca no se veía casi nada donde apuntaba)
+		l.spot_angle = 38.0
+		l.spot_range = 14.0
+		l.spot_attenuation = 1.3  # fuerte de cerca y se va apagando a lo lejos (sin llegar al horizonte)
+		l.spot_angle_attenuation = 0.8  # centro bien lleno de luz, el borde se apaga
+		l.light_energy = 40.0
 		l.light_volumetric_fog_energy = 0.0  # la luz sale de los ojos: si alumbra la bruma, se ve todo blanco (una nube)
 		l.shadow_blur = 0.6   # sombras un poco más blandas que la linterna de verdad (el LED es más ancho)
 	else:

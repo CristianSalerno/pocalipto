@@ -18,9 +18,15 @@ func _initialize() -> void:
 
 func _process(_delta: float) -> bool:
 	var mundo = current_scene
-	if hecho or mundo == null or mundo.get("jugador") == null:
+	if mundo == null or mundo.get("jugador") == null:
 		return false
 	n += 1
+	if n % 30 == 0:   # sin infectados en toda la partida
+		for z in mundo.get_tree().get_nodes_in_group("enemigos"):
+			if not z.is_queued_for_deletion():
+				z.queue_free()
+	if hecho:
+		return false
 	if n < 30:
 		return false
 	hecho = true
