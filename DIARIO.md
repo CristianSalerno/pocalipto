@@ -4,6 +4,20 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 2026-12-21 — Arreglo: la manga de la remera sigue al brazo (Guido HD, tercera persona)
+
+Pablo vio que, al leer el celular con el brazo levantado, la manga se quedaba quieta en el hombro y el brazo la atravesaba.
+
+**Por qué pasaba**: en el modelo, cada punto de la remera se reparte entre los huesos según la distancia, y la manga quedó casi toda del pecho (el pecho es un hueso "gordo"). Al moverse el hombro, la manga no lo acompañaba.
+
+**Qué cambió** (`scripts/3d/guido_hd.gd`, `_con_mangas`): al cargar, los puntos de la manga (un tubo alrededor del brazo, del hombro hasta donde acaba la manga) pasan al hueso del hombro, mezclados con el pecho en el arranque y en el borde. Se hace una vez y se comparte. Vale en todas las poses (andar, correr, pistola, pala, celular) porque cambia la remera, no una pose.
+
+**Cómo probarlo**: tercera persona, M para sacar el celular, o 1 para la pistola: la manga sube y gira con el brazo. Fotos en `_capturas_manos/manga.png` (cada fila: antes a la izquierda, ahora a la derecha; celular, pistola y brazo caído) y `manga_celular_de_cerca.png`. Rehacerlas: `QUIETO_MAX=150 tools/capturas_luz/godot_quieto.sh --path . --resolution 1280x720 -s res://tools/manos/vitrina.gd -- manga`.
+
+**Rendimiento**: sin medir, por pedido de Pablo (no añade nada al mundo: solo cambia pesos de la remera al cargar).
+
+---
+
 ## 2026-12-21 — P3-90 Manos y brazos nuevos de Guido (rama `claude/manos-6910ff`)
 
 Pablo pidió rehacer en Blender (por código, como el Guido HD) las manos y los brazos para que en primera y tercera persona sean **el mismo brazo**, y que los dedos se muevan y agarren bien las cosas.

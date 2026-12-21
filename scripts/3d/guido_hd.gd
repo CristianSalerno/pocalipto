@@ -39,6 +39,12 @@ const BrazoGuido := preload("res://scripts/3d/brazo_guido.gd")
 ## A partir de aquí (metros desde el codo, hacia la muñeca) la piel del antebrazo es del brazo nuevo
 const CORTE_CODO := 0.045
 static var _cuerpo_sin_manos: ArrayMesh   # la malla del cuerpo sin antebrazos (se hace una vez)
+static var _remera_con_mangas: ArrayMesh  # la remera con las mangas pegadas al hombro (se hace una vez)
+static var arreglar_mangas := true        # false: la remera tal cual viene (para comparar en las fotos)
+## La manga (tubo alrededor del brazo, del hombro al 62 % del brazo) sigue al hueso del hombro.
+const MANGA_RADIO := 0.112     # hasta aquí del eje del brazo, todo manga
+const MANGA_BORDE := 0.135     # de MANGA_RADIO a esto, se mezcla con el pecho
+const MANGA_ARRANQUE := Vector2(-0.03, 0.06)   # a lo largo del brazo: de pecho (antes) a hombro (después)
 
 var _raiz: Node3D
 var _esq: Skeleton3D
@@ -115,6 +121,9 @@ func _montar(raiz: Node3D, nodos: Dictionary, aspecto: Dictionary, capa: int) ->
 		_desfase[h] = _en_raiz(_nodos[h]).affine_inverse() * hueso
 	for h in _huesos:
 		_nodos[h].scale = escalas[h]
+	if arreglar_mangas:
+		for n in modelo.find_children("Remera", "MeshInstance3D", true, false):
+			(n as MeshInstance3D).mesh = _con_mangas(n)
 	if Ajustes.manos_nuevas:
 		_quitar_antebrazos(modelo)
 	_vestir(modelo, aspecto, capa)
@@ -216,6 +225,80 @@ func _sin_antebrazos(mi: MeshInstance3D) -> ArrayMesh:
 		salida.surface_set_material(s, m.surface_get_material(s))
 		salida.surface_set_name(s, m.surface_get_name(s))
 	_cuerpo_sin_manos = salida
+	return salida
+
+
+## La remera con las mangas que siguen al brazo. En el modelo, el peso de cada vértice se repartió por
+## distancia y la manga quedó casi toda del pecho: al levantar el brazo se quedaba quieta y el brazo la
+## atravesaba. Aquí, los vértices de la manga pasan al hueso del hombro (mezclado en el arranque y el borde).
+func _con_mangas(mi: MeshInstance3D) -> ArrayMesh:
+	if _remera_con_mangas != null:
+		return _remera_con_mangas
+	var m: ArrayMesh = mi.mesh
+	var skin := mi.skin
+	var union_de := {}   # "HombroIzq" -> índice de unión del skin
+	for i in skin.get_bind_count():
+		var nombre := String(skin.get_bind_name(i))
+		if nombre == "":
+			nombre = _esq.get_bone_name(skin.get_bind_bone(i))
+		union_de[nombre] = i
+	var brazos := []
+	for lado in ["Izq", "Der"]:
+		if not union_de.has("Hombro" + lado):
+			continue
+		var h: Vector3 = D.ARTICULACIONES["Hombro" + lado]
+		var c: Vector3 = D.ARTICULACIONES["Codo" + lado]
+		brazos.append([union_de["Hombro" + lado], h, (c - h).normalized(), (c - h).length() * 0.75])
+	var salida := ArrayMesh.new()
+	salida.blend_shape_mode = m.blend_shape_mode
+	for f in m.get_blend_shape_count():
+		salida.add_blend_shape(m.get_blend_shape_name(f))
+	for s in m.get_surface_count():
+		var a := m.surface_get_arrays(s)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var huesos: PackedInt32Array = a[Mesh.ARRAY_BONES]
+		var pesos: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+		var k := huesos.size() / maxi(v.size(), 1)
+		for i in v.size():
+			for b in brazos:
+				var d: Vector3 = v[i] - b[1]
+				var prog: float = d.dot(b[2])
+				if prog < MANGA_ARRANQUE.x or prog > b[3]:
+					continue
+				var lejos: float = (d - b[2] * prog).length()
+				var f := smoothstep(MANGA_ARRANQUE.x, MANGA_ARRANQUE.y, prog) * (1.0 - smoothstep(MANGA_RADIO, MANGA_BORDE, lejos))
+				if f <= 0.0:
+					continue
+				# casilla del hombro (o la de menos peso, si no estaba)
+				var donde := -1
+				var menor := 0
+				for j in k:
+					if huesos[i * k + j] == b[0]:
+						donde = j
+					if pesos[i * k + j] < pesos[i * k + menor]:
+						menor = j
+				if donde < 0:
+					donde = menor
+					huesos[i * k + donde] = b[0]
+					pesos[i * k + donde] = 0.0
+				var quiero := maxf(pesos[i * k + donde], f)
+				var resto := 0.0
+				for j in k:
+					if j != donde:
+						resto += pesos[i * k + j]
+				for j in k:
+					if j == donde:
+						pesos[i * k + j] = quiero
+					elif resto > 0.0:
+						pesos[i * k + j] *= (1.0 - quiero) / resto
+				if resto <= 0.0:
+					pesos[i * k + donde] = 1.0
+		a[Mesh.ARRAY_BONES] = huesos
+		a[Mesh.ARRAY_WEIGHTS] = pesos
+		salida.add_surface_from_arrays(m.surface_get_primitive_type(s), a, m.surface_get_blend_shape_arrays(s))
+		salida.surface_set_material(s, m.surface_get_material(s))
+		salida.surface_set_name(s, m.surface_get_name(s))
+	_remera_con_mangas = salida
 	return salida
 
 
