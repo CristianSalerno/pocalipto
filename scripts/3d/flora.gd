@@ -8,10 +8,17 @@ extends RefCounted
 
 const CARPETA := "res://assets/mundo/modelos/"
 const SHADER := preload("res://shaders/planta.gdshader")
+const Corteza = preload("res://scripts/3d/corteza.gd")
 
 static var _mallas := {}  # "nombre|alto|rigidez" -> ArrayMesh
 ## Todos los materiales hechos aquí (mundo_grande.gd les pasa el círculo transparente de la cámara).
 static var materiales: Array[ShaderMaterial] = []
+## Materiales de tronco de los modelos de árboles: [material, modo de corteza, relieve]. Se les pone
+## o se les quita la corteza con el interruptor "arboles_nuevos" (scripts/fisica.gd).
+static var _troncos: Array = []
+## Partes de los modelos que son madera (sin textura propia): se les pega la corteza de scripts/3d/corteza.gd
+const MADERAS := ["Wood", "LightWood", "Wood_Light", "White", "Atlas"]
+const ARBOLES_MODELO := ["pine", "tree", "willow", "birch", "wood_log"]
 
 
 ## La malla de un modelo, de "alto" metros. rigidez: 0,3 pasto · 1 planta · 3 arbusto · 6 árbol.
@@ -53,7 +60,9 @@ static func malla(nombre: String, alto: float, rigidez := 1.0, traslucidez := 0.
 	for mat in por_material:
 		var st: SurfaceTool = por_material[mat]
 		st.commit(final)
-		final.surface_set_material(final.get_surface_count() - 1, _material(mat, alto, rigidez, traslucidez))
+		var m := _material(mat, alto, rigidez, traslucidez)
+		_corteza(m, mat, nombre, caja)
+		final.surface_set_material(final.get_surface_count() - 1, m)
 	raiz.free()
 	_mallas[clave] = final
 	return final
@@ -76,6 +85,54 @@ static func _material(original: Material, alto: float, rigidez: float, traslucid
 			m.set_shader_parameter("traslucidez", traslucidez)
 	materiales.append(m)
 	return m
+
+
+## Si la parte es el tronco de un árbol, le pone corteza: a los que no traen textura, la de
+## Quaternius pegada desde los lados; a los que sí, relieve sacado de su propia textura.
+static func _corteza(m: ShaderMaterial, original: Material, nombre: String, caja: AABB) -> void:
+	var es_arbol := false
+	for a in ARBOLES_MODELO:
+		if nombre.contains(a):
+			es_arbol = true
+	if not es_arbol or original == null:
+		return
+	var nombre_mat := original.resource_name
+	var modo := 0
+	var relieve := 0.0
+	if nombre_mat in MADERAS:
+		if nombre_mat == "Atlas" and not nombre.begins_with("dead_tree"):
+			return  # en los demás modelos, el atlas puede ser hojas
+		modo = 1
+		m.set_shader_parameter("corteza_tex", load(Corteza.TEX_CORTEZA))
+		m.set_shader_parameter("corteza_media", Corteza.media())
+		m.set_shader_parameter("abedul", nombre_mat == "White")
+		m.set_shader_parameter("corteza_contraste", 0.55 if nombre_mat == "White" else 0.9)
+		# Los troncos caídos están tumbados: la veta de la corteza va a lo largo
+		var eje := 1
+		if caja.size.x > caja.size.y * 1.5 and caja.size.x >= caja.size.z:
+			eje = 0
+		elif caja.size.z > caja.size.y * 1.5:
+			eje = 2
+		m.set_shader_parameter("corteza_eje", eje)
+		# Repeticiones por metro (la malla se escala al alto pedido: se compensa)
+		m.set_shader_parameter("corteza_escala", 1.3)
+	elif nombre_mat.begins_with("Bark"):
+		relieve = 0.6
+	else:
+		return
+	_troncos.append([m, modo, relieve])
+	_poner_corteza_a(m, modo, relieve, Corteza.encendido())
+
+
+static func _poner_corteza_a(m: ShaderMaterial, modo: int, relieve: float, si: bool) -> void:
+	m.set_shader_parameter("modo_corteza", modo if si else 0)
+	m.set_shader_parameter("relieve_bump", relieve if si else 0.0)
+
+
+## Interruptor "arboles_nuevos": pone o quita la corteza de todos los modelos de árboles.
+static func poner_corteza(si: bool) -> void:
+	for t in _troncos:
+		_poner_corteza_a(t[0], t[1], t[2], si)
 
 
 ## Un MultiMesh con copias de una malla en los sitios dados (Transform3D en el mundo).

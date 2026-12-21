@@ -23,6 +23,11 @@ const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
 const Agua = preload("res://scripts/3d/agua.gd")
 const Relieve = preload("res://scripts/3d/relieve.gd")
 const Flora = preload("res://scripts/3d/flora.gd")
+const Corteza = preload("res://scripts/3d/corteza.gd")
+## Piezas de árbol hechas por código (interruptor "arboles_nuevos"): tipo -> cuántas variantes,
+## hasta dónde se ven y si hacen sombra. Ver scripts/3d/corteza.gd.
+const PIEZAS_NUEVAS := {"tronco_grande": [3, 80.0, true], "viejo": [3, 110.0, true], "rama": [4, 45.0, false]}
+var _piezas_nuevas := {}  # tipo -> [ArrayMesh] (se hacen al cargar)
 ## Árboles y arbustos (lote 3): tipo -> variantes [modelo, alto en metros, cuántas veces sale (peso)].
 ## Cerca se dibuja el modelo; lejos (y para la sombra) el árbol simple hecho con formas de antes.
 const ARBOLES := {
@@ -124,6 +129,7 @@ func configurar(p_mundo: Node, p_semilla: int, tam_barrio: Vector2i) -> void:
 	relieve.configurar(self, semilla)
 	MundoVivo.relieve = relieve
 	MundoVivo.cambiada.connect(_al_cambiar_mejora)
+	Fisica.cambiada.connect(_al_cambiar_fisica)
 	_materiales()
 	_mallas_de_arboles()
 	_buscar_carreteras(tam_barrio)
@@ -179,6 +185,14 @@ func _materiales() -> void:
 ## Al encender o apagar una mejora del mundo (menú F2), el campo se vuelve a crear.
 func _al_cambiar_mejora(clave: String, _valor: bool) -> void:
 	if clave in ["relieve", "suelo", "carreteras", "plantas", "arboles", "piedras", "orillas", "ambiente", "telas"]:
+		rehacer()
+
+
+## Interruptor "arboles_nuevos": corteza en los modelos y piezas nuevas del campo.
+func _al_cambiar_fisica(clave: String, valor: bool) -> void:
+	if clave == "arboles_nuevos":
+		Flora.poner_corteza(valor)
+		_tocon = null
 		rehacer()
 
 
@@ -539,8 +553,9 @@ func _vigilar_caches() -> void:
 ## Lo mismo, sin tocar la caché (se puede llamar desde un hilo aparte).
 func _calcular_cosas(c: Vector2i, talados: Dictionary) -> Dictionary:
 	var rnd := _azar_de(c)
-	var cosas := {"pino": [], "arbol": [], "muerto": [], "arbusto": [], "roca": [], "cabana": [], "coche": [], "sauce": [], "joven": [], "caido": [], "tocon": [], "bici": []}
+	var cosas := {"pino": [], "arbol": [], "muerto": [], "arbusto": [], "roca": [], "cabana": [], "coche": [], "sauce": [], "joven": [], "caido": [], "tocon": [], "bici": [], "tronco_grande": [], "viejo": [], "rama": []}
 	var nuevos: bool = MundoVivo.on("arboles")
+	var piezas: bool = nuevos and Fisica.on("arboles_nuevos")  # troncos caídos, viejos, ramas, bosquecitos
 	var origen := Vector2(c.x * TAM, c.y * TAM)
 	var paso := 3.2
 	var y := 0.0
@@ -581,6 +596,12 @@ func _calcular_cosas(c: Vector2i, talados: Dictionary) -> Dictionary:
 						cosas["tocon"].append([punto, giro])
 					elif nuevos and tirada < 0.57:
 						cosas["muerto"].append(punto)
+					elif piezas and tirada < 0.585:
+						cosas["tronco_grande"].append([punto, giro])
+					elif piezas and tirada < 0.605:
+						cosas["rama"].append([punto, giro])
+					elif piezas and tirada < 0.61:
+						cosas["viejo"].append([punto, giro])
 				"pradera":
 					if tirada < 0.025:
 						# Cerca de los lagos, sauces
@@ -593,6 +614,12 @@ func _calcular_cosas(c: Vector2i, talados: Dictionary) -> Dictionary:
 						cosas["tocon"].append([punto, giro])
 					elif nuevos and tirada < 0.085:
 						cosas["caido"].append([punto, giro])
+					elif piezas and tirada < 0.09:
+						cosas["rama"].append([punto, giro])
+					elif piezas and tirada < 0.093:
+						cosas["viejo"].append([punto, giro])
+					elif piezas and tirada < 0.096:
+						cosas["tronco_grande"].append([punto, giro])
 				"secarral":
 					if tirada < 0.02:
 						cosas["muerto"].append(punto)
@@ -602,6 +629,12 @@ func _calcular_cosas(c: Vector2i, talados: Dictionary) -> Dictionary:
 						cosas["tocon"].append([punto, giro])
 					elif nuevos and tirada < 0.052:
 						cosas["caido"].append([punto, giro])
+					elif piezas and tirada < 0.062:
+						cosas["viejo"].append([punto, giro])
+					elif piezas and tirada < 0.075:
+						cosas["rama"].append([punto, giro])
+					elif piezas and tirada < 0.081:
+						cosas["tronco_grande"].append([punto, giro])
 				"campo":
 					pass
 		y += paso
@@ -632,7 +665,75 @@ func _calcular_cosas(c: Vector2i, talados: Dictionary) -> Dictionary:
 			var izquierda := Basis(Vector3.UP, giro) * Vector3(-1, 0, 0)
 			var hacia := base * Vector3(0, 0, 1)  # hacia la pared
 			cosas["bici"].append([pos, giro, 0.3 * signf(izquierda.dot(hacia)), 0.0])
+	if piezas:
+		_bosquecitos(c, cosas, talados)
 	return cosas
+
+
+## BOSQUECITOS CERRADOS (interruptor "arboles_nuevos"): en algunas parcelas de bosque o pradera, una
+## mancha redonda (de 4,5 a 7 m de radio, borde irregular) de árboles muy pegados: entre tronco y
+## tronco queda de 0,8 a 1,2 m (se pasa de costado, apenas). Nunca encima de carreteras, del
+## sendero, de cabañas ni de zonas reservadas. Usa su propio azar: no cambia nada de lo demás.
+func _bosquecitos(c: Vector2i, cosas: Dictionary, talados: Dictionary) -> void:
+	var rnd := _azar_de(c, 77)
+	var origen := Vector2(c.x * TAM, c.y * TAM)
+	for intento in 2:
+		var centro_b := origen + Vector2(rnd.randf_range(10, TAM - 10), rnd.randf_range(10, TAM - 10))
+		var b := bioma(centro_b.x, centro_b.y)
+		var prob: float = {"bosque": 0.45, "pradera": 0.18}.get(b, 0.0) / (intento + 1)
+		var radio := rnd.randf_range(4.5, 7.0)
+		var paso := rnd.randf_range(1.45, 1.75)  # entre centros (el choque del tronco mide 0,6 m)
+		var mezcla := rnd.randf()
+		if rnd.randf() >= prob:
+			continue
+		if barrio.grow(18.0).has_point(centro_b) or en_carretera(centro_b.x, centro_b.y, radio + 5.0) or _reservado(centro_b.x, centro_b.y, radio + 4.0) or _en_camino(centro_b.x, centro_b.y, radio + 4.0):
+			continue
+		var cerca_cabana := false
+		for cab in cosas["cabana"]:
+			if Vector2(cab[0].x, cab[0].z).distance_to(centro_b) < radio + 8.0:
+				cerca_cabana = true
+		if cerca_cabana:
+			continue
+		# Fuera lo que hubiera dentro (si no, quedarían troncos encimados)
+		for tipo in ["pino", "arbol", "muerto", "sauce", "joven", "arbusto", "caido", "tocon", "tronco_grande", "viejo", "rama", "roca"]:
+			var quedan := []
+			for item in cosas[tipo]:
+				var p: Vector3 = item[0] if item is Array else item
+				if Vector2(p.x, p.z).distance_to(centro_b) > radio + (4.5 if tipo == "tronco_grande" else 1.2):
+					quedan.append(item)
+			cosas[tipo] = quedan
+		# Rejilla de triángulos (la forma más apretada de poner troncos a la misma distancia)
+		var fila := 0
+		var zz := -radio
+		while zz <= radio:
+			var xx := -radio + (paso * 0.5 if fila % 2 == 1 else 0.0)
+			while xx <= radio:
+				var rel := Vector2(xx, zz) + Vector2(rnd.randf_range(-0.06, 0.06), rnd.randf_range(-0.06, 0.06))
+				xx += paso
+				var ang := rel.angle()
+				var borde := radio * (0.8 + 0.2 * sin(ang * 3.0 + mezcla * 6.0) + 0.1 * sin(ang * 5.0))
+				if rel.length() > borde:
+					continue
+				var p := centro_b + rel
+				if en_carretera(p.x, p.y, 2.5) or _en_camino(p.x, p.y, 2.6) or bioma(p.x, p.y) == "lago":
+					continue
+				var punto := Vector3(p.x, 0, p.y)
+				var r := rnd.randf()
+				if talados.has("%d,%d" % [roundi(p.x * 10), roundi(p.y * 10)]):
+					cosas["tocon"].append([punto, r * TAU])  # donde talaste queda el tocón
+				elif r < 0.06 and rel.length() < borde - 1.0:
+					cosas["viejo"].append([punto, rnd.randf_range(0, TAU)])
+				elif r < 0.12:
+					cosas["muerto"].append(punto)
+				else:
+					cosas["pino" if r < 0.12 + mezcla * 0.88 else "arbol"].append(punto)
+			zz += paso * 0.866
+			fila += 1
+		# Alguna rama caída entre los troncos
+		for k in rnd.randi_range(1, 3):
+			var a := rnd.randf_range(0, TAU)
+			var p := centro_b + Vector2(cos(a), sin(a)) * rnd.randf_range(0.0, radio * 0.7)
+			cosas["rama"].append([Vector3(p.x, 0, p.y), rnd.randf_range(0, TAU)])
 
 
 func _crear_parcela(c: Vector2i, datos := {}) -> Node3D:
@@ -984,7 +1085,52 @@ func _calcular_arboles(c: Vector2i, cosas: Dictionary) -> Dictionary:
 			res["modelos"].append([tipo, v, _buffer(por_variante[v])])
 		if not simples.is_empty():
 			res["simples"].append([tipo, _buffer(simples)])
+	# Piezas hechas por código (troncos caídos grandes, árboles viejos, ramas grandes)
+	res["propios"] = []
+	for tipo in PIEZAS_NUEVAS:
+		var por_variante := {}
+		for item in cosas.get(tipo, []):
+			var v := _variante_pieza(tipo, item[0])
+			por_variante[v] = por_variante.get(v, []) + [_sitio_pieza(tipo, item, v)]
+		for v in por_variante:
+			res["propios"].append([tipo, v, _buffer(por_variante[v])])
 	return res
+
+
+## Para la vitrina (tools/mundo_vivo/vitrina.gd -- piezas): las piezas nuevas hechas por código.
+func elementos_vitrina(lote: String) -> Array:
+	var lista := []
+	if lote == "piezas":
+		for tipo in _piezas_nuevas:
+			for v in _piezas_nuevas[tipo].size():
+				lista.append(["%s %d" % [tipo, v], _piezas_nuevas[tipo][v]])
+		lista.append(["seco del barrio", Corteza.arbol_seco(7)])
+		lista.append(["tocon", Corteza.tocon()])
+	return lista
+
+
+## Qué variante de la pieza nueva sale en este sitio (siempre la misma).
+func _variante_pieza(tipo: String, p: Vector3) -> int:
+	return absi(hash(Vector3i(roundi(p.x * 10), roundi(p.z * 10), semilla + 5))) % int(PIEZAS_NUEVAS[tipo][0])
+
+
+## Dónde va exactamente una pieza nueva. Los troncos caídos siguen la pendiente del suelo
+## (se mira la altura en las dos puntas); sus choques usan lo mismo.
+func _sitio_pieza(tipo: String, item: Array, v: int) -> Transform3D:
+	var p: Vector3 = item[0]
+	var giro: float = item[1]
+	var base := Basis(Vector3.UP, giro)
+	if tipo == "tronco_grande":
+		var largo: float = _medidas_tronco[v][0]
+		var eje := base * Vector3(largo / 2.0, 0, 0)
+		var y1: float = relieve.pisable(p.x - eje.x, p.z - eje.z)
+		var y2: float = relieve.pisable(p.x + eje.x, p.z + eje.z)
+		var inclina := atan2(y2 - y1, largo)
+		return Transform3D(base * Basis(Vector3.BACK, inclina), Vector3(p.x, (y1 + y2) / 2.0 - 0.08, p.z))
+	var esc := 0.85 + float(absi(hash(Vector2i(roundi(p.x * 10), roundi(p.z * 10)))) % 300) / 1000.0
+	if tipo == "rama":
+		return Transform3D(base.scaled(Vector3.ONE * esc), _en_el_suelo(p) - Vector3(0, 0.03, 0))
+	return Transform3D(base.scaled(Vector3.ONE * esc), _en_el_suelo(p) - Vector3(0, 0.05, 0))
 
 
 func _poner_arboles(nodo: Node3D, datos: Dictionary) -> void:
@@ -1017,6 +1163,14 @@ func _poner_arboles(nodo: Node3D, datos: Dictionary) -> void:
 		lejano.visibility_range_end_margin = 0.0
 		lejano.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		nodo.add_child(lejano)
+	for m in datos.get("propios", []):
+		var datos_tipo: Array = PIEZAS_NUEVAS[m[0]]
+		if not _piezas_nuevas.has(m[0]):
+			continue
+		var mmi := _copias(_piezas_nuevas[m[0]][m[1]], m[2], datos_tipo[2], datos_tipo[1])
+		mmi.name = "Pieza_%s_%d" % [m[0], m[1]]
+		mmi.visibility_range_end_margin = 10.0
+		nodo.add_child(mmi)
 
 
 ## Qué variante de su especie es el árbol de este sitio (sale por los pesos de ARBOLES).
@@ -1034,6 +1188,9 @@ func _variante(tipo: String, p: Vector3) -> int:
 var _tocon: Mesh
 func _malla_tocon() -> Mesh:
 	if _tocon:
+		return _tocon
+	if Fisica.on("arboles_nuevos"):
+		_tocon = Corteza.tocon()  # con corteza y 12 lados
 		return _tocon
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1649,6 +1806,8 @@ func _crear_cabana(nodo: Node3D, pos: Vector3, giro: float) -> void:
 # ---------------------------------------------------------------- choques (solo cerca)
 
 var _tronco: CylinderShape3D = null
+var _tronco_viejo: CylinderShape3D = null
+var _medidas_tronco := []  # [largo, radio] de cada variante del tronco caído grande
 
 
 func _crear_fisica(c: Vector2i) -> Node3D:
@@ -1664,6 +1823,29 @@ func _crear_fisica(c: Vector2i) -> Node3D:
 			var forma := CollisionShape3D.new()
 			forma.shape = _tronco
 			forma.position = _en_el_suelo(p) + Vector3(0, 1.5, 0)
+			cuerpo.add_child(forma)
+	# Piezas nuevas (interruptor "arboles_nuevos"): troncos caídos grandes (no se atraviesan; los
+	# más finos se pueden saltar) y árboles viejos. Las ramas del suelo no chocan.
+	for item in cosas.get("tronco_grande", []):
+		var v := _variante_pieza("tronco_grande", item[0])
+		var forma := CollisionShape3D.new()
+		var caja := BoxShape3D.new()
+		var largo: float = _medidas_tronco[v][0]
+		var radio: float = _medidas_tronco[v][1]
+		caja.size = Vector3(largo * 0.92, radio * 1.6, radio * 1.6)
+		forma.shape = caja
+		var t := _sitio_pieza("tronco_grande", item, v)
+		forma.transform = Transform3D(t.basis, t.origin + Vector3(0, radio * 0.8, 0))
+		cuerpo.add_child(forma)
+	if not cosas.get("viejo", []).is_empty():
+		if _tronco_viejo == null:
+			_tronco_viejo = CylinderShape3D.new()
+			_tronco_viejo.radius = 0.55
+			_tronco_viejo.height = 4.0
+		for item in cosas["viejo"]:
+			var forma := CollisionShape3D.new()
+			forma.shape = _tronco_viejo
+			forma.position = _en_el_suelo(item[0]) + Vector3(0, 2.0, 0)
 			cuerpo.add_child(forma)
 	# Troncos caídos: se pueden saltar pero no atravesar
 	for caido in cosas["caido"]:
@@ -1773,6 +1955,21 @@ func talar(q: Vector3) -> void:
 # ---------------------------------------------------------------- mallas de los árboles
 
 func _mallas_de_arboles() -> void:
+	# Piezas nuevas hechas por código (siempre se hacen: así el interruptor se puede tocar en partida)
+	for tipo in PIEZAS_NUEVAS:
+		var lista := []
+		for v in int(PIEZAS_NUEVAS[tipo][0]):
+			var semilla_pieza := 101 + v * 37
+			match tipo:
+				"tronco_grande":
+					var m := Corteza.tronco_caido(semilla_pieza)
+					_medidas_tronco.append([m.get_meta("largo"), m.get_meta("radio")])
+					lista.append(m)
+				"viejo":
+					lista.append(Corteza.arbol_viejo(semilla_pieza))
+				"rama":
+					lista.append(Corteza.rama_suelo(semilla_pieza))
+		_piezas_nuevas[tipo] = lista
 	_mallas["pino"] = _malla_pino()
 	_mallas["arbol"] = _malla_arbol()
 	_mallas["muerto"] = _malla_muerto()

@@ -30,8 +30,48 @@ uniform float fantasma = 0.1;
 // (triplanar), así no hace falta que el modelo tenga coordenadas de textura buenas.
 uniform sampler2D piedra : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool con_piedra = false;
+// CORTEZA (interruptor "arboles_nuevos" de scripts/fisica.gd; lo pone scripts/3d/corteza.gd):
+//   modo_corteza 0 = nada · 1 = pegada desde los lados (modelos que no traen textura de tronco)
+//   · 2 = por las coordenadas de textura (troncos hechos por código, con su relieve de verdad)
+// La textura es gris (corteza de Quaternius, CC0): solo pone el detalle, el color lo da el modelo.
+// En el modo 2, el alfa del color de vértice dice dónde hay corteza (1) y dónde madera cortada (0).
+uniform int modo_corteza = 0;
+uniform sampler2D corteza_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D corteza_relieve : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float corteza_media = 0.25;  // brillo medio de la textura (para no oscurecer el color)
+uniform float corteza_escala = 1.2;  // veces que se repite por metro (modo 1)
+uniform float corteza_contraste = 1.0;
+uniform int corteza_eje = 1;  // modo 1: a lo largo de qué eje va el tronco (0 x, 1 y, 2 z)
+uniform bool abedul = false;  // corteza blanca con rayitas oscuras de lado
+uniform float relieve_bump = 0.0;  // relieve sacado del brillo de la textura (modelos con textura propia)
 
 varying vec3 pos_mundo;
+varying vec3 pos_obj;
+varying vec3 normal_obj;
+
+float azar2(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float ruido2(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(azar2(i), azar2(i + vec2(1.0, 0.0)), f.x), mix(azar2(i + vec2(0.0, 1.0)), azar2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+// Relieve "falso": inclina la normal según cómo cambia un brillo h de un píxel al de al lado.
+vec3 inclinar(vec3 n, vec3 v, float h, float fuerza) {
+	vec3 dpdx = dFdx(v);
+	vec3 dpdy = dFdy(v);
+	float dhdx = dFdx(h);
+	float dhdy = dFdy(h);
+	vec3 r1 = cross(dpdy, n);
+	vec3 r2 = cross(n, dpdx);
+	float det = dot(dpdx, r1);
+	vec3 grad = sign(det) * (dhdx * r1 + dhdy * r2);
+	return normalize(abs(det) * n - grad * fuerza);
+}
 
 float umbral(vec2 p) {
 	int x = int(mod(p.x, 4.0));
@@ -42,6 +82,8 @@ float umbral(vec2 p) {
 }
 
 void vertex() {
+	pos_obj = VERTEX;
+	normal_obj = NORMAL;
 	vec3 raiz = MODEL_MATRIX[3].xyz;
 	float h = clamp(VERTEX.y / alto_modelo, 0.0, 1.0);
 	vec2 dir = normalize(viento_direccion + vec2(0.0001));
@@ -65,6 +107,46 @@ void fragment() {
 	if (recorte > 0.0 && c.a < recorte) discard;
 	ALBEDO = c.rgb * COLOR.rgb;
 	ROUGHNESS = rugosidad;
+	if (modo_corteza == 2) {
+		// Troncos hechos por código: la textura va por sus coordenadas (u alrededor, v a lo largo)
+		vec3 t = texture(corteza_tex, UV).rgb;
+		float g = dot(t, vec3(0.333)) / corteza_media;
+		float marca = 1.0;
+		if (abedul) {
+			float r = ruido2(vec2(UV.x * 7.0, UV.y * 26.0));
+			marca = mix(0.25, 1.0, smoothstep(0.78, 0.7, r));
+		}
+		vec3 conc = c.rgb * COLOR.rgb * mix(1.0, g, corteza_contraste) * marca;
+		ALBEDO = mix(c.rgb * COLOR.rgb, conc, COLOR.a);
+		NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), texture(corteza_relieve, UV).rgb, COLOR.a);
+		NORMAL_MAP_DEPTH = 1.3;
+		ROUGHNESS = mix(0.8, 0.97, COLOR.a);
+	} else if (modo_corteza == 1) {
+		// Modelos sin textura de tronco: la corteza se pega desde los lados (triplanar en el modelo)
+		vec3 p = pos_obj;
+		vec3 nn = normal_obj;
+		if (corteza_eje == 0) { p = p.yxz; nn = nn.yxz; }
+		else if (corteza_eje == 2) { p = p.xzy; nn = nn.xzy; }
+		vec3 w = pow(abs(nn), vec3(4.0));
+		w /= w.x + w.y + w.z + 0.0001;
+		vec3 q = p * corteza_escala;
+		vec3 t = texture(corteza_tex, q.zy).rgb * w.x + texture(corteza_tex, q.xz).rgb * w.y + texture(corteza_tex, q.xy).rgb * w.z;
+		float h = dot(t, vec3(0.333));
+		float g = h / corteza_media;
+		float marca = 1.0;
+		if (abedul) {
+			float ang = atan(p.z, p.x);
+			float r = ruido2(vec2(ang * 3.0, p.y * 9.0));
+			marca = mix(0.3, 1.0, smoothstep(0.8, 0.7, r));
+		}
+		ALBEDO *= mix(1.0, g, corteza_contraste) * marca;
+		float lejos = 1.0 - smoothstep(12.0, 35.0, length(VERTEX));
+		NORMAL = inclinar(NORMAL, VERTEX, h, 0.6 * lejos);
+	}
+	if (relieve_bump > 0.0 && con_textura) {
+		float lejos = 1.0 - smoothstep(12.0, 35.0, length(VERTEX));
+		NORMAL = inclinar(NORMAL, VERTEX, dot(c.rgb, vec3(0.333)), relieve_bump * lejos);
+	}
 	if (con_piedra) {
 		vec3 n = abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 		n = pow(n, vec3(4.0));

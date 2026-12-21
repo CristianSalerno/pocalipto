@@ -4,6 +4,14 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 21/12/2026 — Árboles: corteza en todos los troncos, más detalle, troncos caídos, árboles viejos, ramas y bosquecitos cerrados
+
+- **Interruptor `arboles_nuevos`** (F2), encendido. Los árboles secos del barrio cambian al reiniciar.
+- **Corteza:** todos los troncos llevan la corteza de Quaternius (CC0, ya estaba) con relieve; los abedules, corteza blanca con marcas. Se suaviza a lo lejos.
+- **Piezas nuevas** (`scripts/3d/corteza.gd`, hechas por código): troncos caídos de 5 a 7,5 m (no se atraviesan), árboles viejos y secos con la punta rota, ramas grandes en el piso y un árbol seco nuevo para el barrio. Solo en bosque, prado y campo seco, nunca en calles, sendero ni barrio.
+- **Bosquecitos cerrados:** manchas de 4,5 a 7 m con árboles a 1,5 m entre sí (queda ~1 m para pasar de costado).
+- **Dudas para Conie:** los árboles viejos salen bastante oscuros; quizás haya muchos (139 en los 81 terrenos alrededor del inicio); el tronco con musgo de Quaternius parece estar de pie (ya pasaba antes). Rendimiento sin medir.
+
 ## 21/12/2026 — Bici: tiembla y suena según el suelo, guarda el celular, se sube desde cualquier lado
 
 - **Interruptor `bici_suelo`** (F2), encendido.

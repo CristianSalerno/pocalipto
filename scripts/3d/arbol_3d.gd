@@ -38,6 +38,13 @@ func caer(desde: Vector3, de_golpe := false) -> void:
 	for cuerpo in arbol.find_children("*", "StaticBody3D", true, false):
 		cuerpo.queue_free()
 	# Tocón
+	if load("res://scripts/3d/corteza.gd").encendido():
+		var nuevo := MeshInstance3D.new()
+		nuevo.mesh = load("res://scripts/3d/corteza.gd").tocon()
+		nuevo.scale = Vector3.ONE * 0.85
+		add_child(nuevo)
+		_seguir_cayendo(desde, de_golpe)
+		return
 	var toco := MeshInstance3D.new()
 	var cil := CylinderMesh.new()
 	cil.top_radius = 0.24
@@ -61,6 +68,10 @@ func caer(desde: Vector3, de_golpe := false) -> void:
 	corte.material_override = madera
 	corte.position = Vector3(0, 0.355, 0)
 	add_child(corte)
+	_seguir_cayendo(desde, de_golpe)
+
+
+func _seguir_cayendo(desde: Vector3, de_golpe: bool) -> void:
 	if de_golpe:
 		arbol.queue_free()
 		return

@@ -541,6 +541,13 @@ static func arbol_seco(padre: Node3D, pos: Vector3, semilla: int) -> Node3D:
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = semilla
 	var r := raiz(padre, pos, rnd.randf_range(0, TAU))
+	if load("res://scripts/3d/corteza.gd").encendido():
+		# Versión nueva: tronco redondo que se afina y se dobla, con corteza (scripts/3d/corteza.gd)
+		var mi := MeshInstance3D.new()
+		mi.mesh = load("res://scripts/3d/corteza.gd").arbol_seco(semilla)
+		r.add_child(mi)
+		choque_cilindro(r, 0.25, 2.5)
+		return r
 	var corteza := color(Color(0.3, 0.24, 0.19), 0.95)
 	var tronco := cilindro(r, 0.13, 0.26, 2.4, Vector3(0, 1.2, 0), corteza, Vector3(rnd.randf_range(-0.06, 0.06), 0, rnd.randf_range(-0.06, 0.06)), 10)
 	# Raíces

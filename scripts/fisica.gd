@@ -32,6 +32,9 @@ extends Node
 ##   - "bici_suelo": la bici sabe qué pisa: en asfalto, vereda o piso de casa casi no tiembla y suena
 ##                  un siseo suave; en pasto, tierra o grava traquetea como siempre y cruje, con alguna
 ##                  piedrita suelta de vez en cuando. También deja subirse desde cualquier lado.
+##   - "arboles_nuevos": todos los troncos con corteza (textura y relieve), troncos hechos por código
+##                  más redondos y torcidos, troncos caídos grandes, árboles viejos, ramas grandes en el
+##                  suelo y bosquecitos tan cerrados que casi no se pasa (ver scripts/3d/corteza.gd).
 ##   - "sigilo_*": sigilo y escondites (ver scripts/3d/sigilo.gd): medidor de sospecha, cobertura con
 ##                  tres rayos, luz y oscuridad, arbustos y quedarse quieto, aviso en cadena y el ojo.
 
@@ -66,6 +69,7 @@ const NOMBRES := {
 	"camara_fantasma": "Camera: hidden things stay 10% visible (ghost)",
 	"brazos_peso": "First person: arms with weight (sway, lag, bob)",
 	"bici_suelo": "Bike: shake and sound depend on the ground",
+	"arboles_nuevos": "Trees: bark texture, more detail, fallen logs, dense groves",
 }
 
 var activas := {
@@ -75,6 +79,7 @@ var activas := {
 	"sigilo_sospecha": true, "sigilo_cobertura": true, "sigilo_luz": true, "sigilo_escondites": true,
 	"sigilo_cadena": true, "sigilo_ojo": true, "camara_fantasma": true, "brazos_peso": true,
 	"bici_suelo": true,
+	"arboles_nuevos": true,
 }
 
 
