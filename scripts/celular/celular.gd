@@ -90,6 +90,7 @@ var llamada := {}  # {clave, para, estado ("llamando", "entrante", "hablando"), 
 var vivo_queda := 0.0
 var escribiendo := false
 var forzar_rayas := -1  # (pruebas) si es 0 o más, la señal es esa
+var falsos := {}  # (pruebas y capturas) jugadores de mentira: id -> nombre
 var _acciones_guardadas := {}
 var _t_vivo := 0.0
 var _t_senal := 0.0
@@ -102,22 +103,17 @@ var _aviso_carga := ""
 var _alerta_dia := -1
 var _alerta_minuto := 0.0
 var _id_mensaje := 0
-var _resultado := ""  # cartel de una línea (p. ej. "Map sent ✓") que se ve un rato en la pantalla
-var _t_resultado := 0.0
 var _t_dibujo := 0.0
 var _cubierto := false  # bajo techo (se mira dos veces por segundo)
 var _climas_en: Dictionary = {}
 
 # ---- dibujo
-var lbl_estado: Label
-var lbl_bateria: Label
-var lbl_titulo: Label
-var lbl_cuerpo: Label
-var lbl_pie: Label
-var barra: ProgressBar
-var velo: ColorRect  # negro: apagado o parpadeo por el agua
+var lcd: Control  # la pantalla (scripts/celular/pantalla_lcd.gd)
 var campo_texto: LineEdit
-var _pantalla_fondo: Panel
+var _aviso := ""  # cartel en la pantalla del celular (mensaje nuevo, llamada, batería baja…)
+var _aviso_icono := ""
+var _t_aviso := 0.0
+var _bateria_avisada := 100  # último aviso de batería baja (15 y 5)
 
 # ---- sonido y luz
 var snd_propio: AudioStreamPlayer  # timbre, aviso, vibración
@@ -182,75 +178,81 @@ func _armar_aparato() -> void:
 	aparato.size = Vector2(190, 400)
 	aparato.position = Vector2(-1000, -1000)
 	add_child(aparato)
+	# Carcasa de teléfono viejo y duro: goma oscura con esquinas de refuerzo (como el TOKO de siempre)
+	var goma := Color(0.16, 0.19, 0.23)
 	var carcasa := Panel.new()
 	carcasa.size = aparato.size
-	carcasa.add_theme_stylebox_override("panel", _caja(Color(0.2, 0.24, 0.3), Color(0.08, 0.09, 0.11), 34, 3))
+	var caja_carcasa := _caja(goma, Color(0.05, 0.06, 0.07), 34, 3)
+	carcasa.add_theme_stylebox_override("panel", caja_carcasa)
 	aparato.add_child(carcasa)
+	var frente := Panel.new()  # placa del frente, un poco más clara
+	frente.position = Vector2(6, 6)
+	frente.size = aparato.size - Vector2(12, 12)
+	frente.add_theme_stylebox_override("panel", _caja(Color(0.24, 0.28, 0.33), Color(0.1, 0.11, 0.13), 30, 1))
+	aparato.add_child(frente)
+	for esquina in [Vector2(0, 0), Vector2(164, 0), Vector2(0, 374), Vector2(164, 374)]:
+		var tope := Panel.new()  # topes de goma en las esquinas
+		tope.position = esquina
+		tope.size = Vector2(26, 26)
+		tope.add_theme_stylebox_override("panel", _caja(Color(0.1, 0.11, 0.13), Color(0.04, 0.04, 0.05), 12, 1))
+		aparato.add_child(tope)
+	for i in 4:  # rejilla del altavoz
+		var r := ColorRect.new()
+		r.color = Color(0.07, 0.08, 0.09)
+		r.position = Vector2(80, 11 + i * 3)
+		r.size = Vector2(30, 1.5)
+		aparato.add_child(r)
 	var marco := Panel.new()
-	marco.position = Vector2(12, 30)
-	marco.size = Vector2(166, 230)
-	marco.add_theme_stylebox_override("panel", _caja(Color(0.12, 0.13, 0.14), Color(0.05, 0.05, 0.06), 10, 2))
+	marco.position = Vector2(14, 26)
+	marco.size = Vector2(162, 228)
+	marco.add_theme_stylebox_override("panel", _caja(Color(0.09, 0.1, 0.11), Color(0.04, 0.04, 0.05), 10, 2))
 	aparato.add_child(marco)
-	var marca := _texto("TOKO", 10, Color(0.75, 0.78, 0.82), Vector2(12, 12), 166)
+	var marca := _texto("TOKO", 9, Color(0.68, 0.72, 0.78), Vector2(14, 240), 162)
 	marca.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_pantalla_fondo = Panel.new()
-	_pantalla_fondo.position = Vector2(20, 38)
-	_pantalla_fondo.size = Vector2(150, 214)
-	_pantalla_fondo.add_theme_stylebox_override("panel", _caja(VERDE, VERDE.darkened(0.3), 4, 1))
-	aparato.add_child(_pantalla_fondo)
-	lbl_estado = _texto("", 10, TINTA, Vector2(24, 39), 142)
-	lbl_bateria = _texto("", 10, TINTA, Vector2(24, 39), 142)
-	lbl_bateria.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	var raya := ColorRect.new()
-	raya.color = TINTA
-	raya.position = Vector2(22, 54)
-	raya.size = Vector2(146, 1)
-	aparato.add_child(raya)
-	lbl_titulo = _texto("", 12, TINTA, Vector2(24, 56), 142)
-	lbl_cuerpo = _texto("", 10, TINTA, Vector2(24, 74), 142)
-	lbl_cuerpo.size.y = 158
-	lbl_cuerpo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl_cuerpo.clip_text = true
-	lbl_cuerpo.add_theme_constant_override("line_spacing", -2)
-	barra = ProgressBar.new()
-	barra.position = Vector2(26, 200)
-	barra.size = Vector2(138, 10)
-	barra.show_percentage = false
-	var lleno := _caja(TINTA, TINTA, 2, 0)
-	var hueco := _caja(VERDE.darkened(0.15), TINTA, 2, 1)
-	barra.add_theme_stylebox_override("fill", lleno)
-	barra.add_theme_stylebox_override("background", hueco)
-	barra.visible = false
-	aparato.add_child(barra)
+	lcd = load("res://scripts/celular/pantalla_lcd.gd").new()
+	lcd.position = Vector2(20, 32)
+	lcd.size = Vector2(150, 206)
+	lcd.cel = self
+	aparato.add_child(lcd)
 	campo_texto = LineEdit.new()
-	campo_texto.position = Vector2(24, 170)
-	campo_texto.size = Vector2(142, 22)
+	campo_texto.position = Vector2(24, 150)
+	campo_texto.size = Vector2(142, 24)
 	campo_texto.max_length = 60
-	campo_texto.add_theme_font_size_override("font_size", 10)
+	campo_texto.add_theme_font_override("font", load("res://assets/fuentes/VT323-Regular.ttf"))
+	campo_texto.add_theme_font_size_override("font_size", 15)
 	campo_texto.add_theme_color_override("font_color", TINTA)
-	campo_texto.add_theme_stylebox_override("normal", _caja(VERDE.lightened(0.15), TINTA, 2, 1))
-	campo_texto.add_theme_stylebox_override("focus", _caja(VERDE.lightened(0.2), TINTA, 2, 1))
+	campo_texto.add_theme_color_override("caret_color", TINTA)
+	campo_texto.add_theme_stylebox_override("normal", _caja(VERDE.lightened(0.15), TINTA, 0, 1))
+	campo_texto.add_theme_stylebox_override("focus", _caja(VERDE.lightened(0.2), TINTA, 0, 2))
 	campo_texto.visible = false
 	campo_texto.text_submitted.connect(func(_t): _terminar_texto(true))
 	campo_texto.gui_input.connect(_teclas_campo)
 	aparato.add_child(campo_texto)
-	lbl_pie = _texto("", 8, TINTA.lightened(0.2), Vector2(22, 238), 146)
-	lbl_pie.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	velo = ColorRect.new()
-	velo.color = Color(0.03, 0.04, 0.03)
-	velo.position = _pantalla_fondo.position
-	velo.size = _pantalla_fondo.size
-	velo.visible = false
-	aparato.add_child(velo)
-	# Teclado (más chico que el del viejo: la pantalla es más grande)
+	# Botonera: dos teclas blandas, la tecla OK grande en medio y el teclado de 12 (en goma)
+	var tecla_gris := Color(0.74, 0.77, 0.8)
+	for lado in [0, 1]:
+		var b := Panel.new()
+		b.position = Vector2(20 + lado * 116, 262)
+		b.size = Vector2(34, 16)
+		b.add_theme_stylebox_override("panel", _caja(tecla_gris, Color(0.4, 0.42, 0.46), 7, 1))
+		aparato.add_child(b)
+		var l := _texto("0" if lado == 0 else "↵", 9, Color(0.15, 0.17, 0.2), b.position + Vector2(0, 2), 34)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var ok := Panel.new()
+	ok.position = Vector2(66, 258)
+	ok.size = Vector2(58, 24)
+	ok.add_theme_stylebox_override("panel", _caja(Color(0.56, 0.6, 0.66), Color(0.3, 0.32, 0.36), 12, 2))
+	aparato.add_child(ok)
+	var l_ok := _texto("N ▼", 10, Color(0.12, 0.14, 0.17), ok.position + Vector2(0, 5), 58)
+	l_ok.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var teclas := ["1", "2 abc", "3 def", "4 ghi", "5 jkl", "6 mno", "7 pqrs", "8 tuv", "9 wxyz", "*", "0 ⌫", "#"]
 	for i in teclas.size():
 		var b := Panel.new()
-		b.position = Vector2(22 + (i % 3) * 50, 270 + int(i / 3) * 31)
-		b.size = Vector2(46, 26)
-		b.add_theme_stylebox_override("panel", _caja(Color(0.8, 0.82, 0.84), Color(0.45, 0.47, 0.5), 12, 1))
+		b.position = Vector2(22 + (i % 3) * 50, 290 + int(i / 3) * 25)
+		b.size = Vector2(46, 21)
+		b.add_theme_stylebox_override("panel", _caja(tecla_gris, Color(0.42, 0.44, 0.48), 10, 1))
 		aparato.add_child(b)
-		var l := _texto(teclas[i], 10, Color(0.15, 0.17, 0.2), b.position + Vector2(0, 6), 46)
+		var l := _texto(teclas[i], 9, Color(0.15, 0.17, 0.2), b.position + Vector2(0, 4), 46)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
@@ -363,7 +365,11 @@ func _process(delta: float) -> void:
 	if _t_salida <= 0.0:
 		_t_salida = 1.0
 		_vaciar_salida()
-	_t_resultado -= delta
+	if _t_aviso > 0.0:
+		_t_aviso -= delta
+		if _t_aviso <= 0.0:
+			_aviso = ""
+			_rehacer()
 	if snd_remoto.playing and _t_ruido > 0.0:
 		_t_ruido -= delta
 		if _t_ruido <= 0.0:
@@ -467,6 +473,17 @@ func _gastar(delta: float) -> void:
 	if rayas == 1:
 		por_minuto *= 1.5  # con poca señal "busca antena" y gasta más
 	carga = maxf(0.0, carga - por_minuto * delta / 60.0)
+	# Avisos de batería baja (al bajar del 15 % y del 5 %)
+	for umbral in [15, 5]:
+		if carga < umbral and _bateria_avisada > umbral:
+			_bateria_avisada = umbral
+			_notificar("Phone battery low (%d%%)" % umbral, 3.0, "bateria")
+			if modo_sonido != "silencio":
+				snd_propio.stream = Tonos.de("aviso")
+				snd_propio.volume_db = -14.0
+				snd_propio.play()
+	if carga > 20.0:
+		_bateria_avisada = 100
 	if carga <= 0.0:
 		_se_apaga("Battery dead")
 
@@ -480,8 +497,7 @@ func _se_apaga(por: String) -> void:
 		_colgar(false)
 	snd_propio.stop()
 	snd_tono.stop()
-	if mundo and mundo.has_method("mostrar_mensaje"):
-		mundo.mostrar_mensaje("Phone: " + por, 2.0)
+	_notificar("Phone: " + por, 2.0)
 
 
 func _cargar(delta: float) -> void:
@@ -508,7 +524,7 @@ func _cargar(delta: float) -> void:
 			carga = minf(100.0, carga + CARGA_BICI * delta)
 			b.bateria = maxf(0.0, float(b.bateria) - COSTE_BICI * delta)
 	if cargando != antes and cargando == "refugio" and carga < 99.0:
-		mundo.mostrar_mensaje("Phone charging (solar charger at the shelter)", 2.0)
+		_notificar("Phone charging (solar charger at the shelter)", 2.0, "cargar")
 
 
 ## Bicis eléctricas a mano (montado o a menos de 2,5 m).
@@ -561,7 +577,7 @@ func _mojarse(delta: float) -> void:
 	var agua: Node = j.get("agua_comp")
 	if agua and float(agua.hondo) > 0.85:
 		if humedad < 0.9:
-			_avisar("Your phone got soaked!")
+			_notificar("Your phone got soaked!", 3.0)
 		humedad = 1.0
 	if sube > 0.0:
 		humedad = minf(1.0, humedad + sube * delta)
@@ -683,6 +699,8 @@ func _icono_sonido() -> String:
 ## Los otros jugadores de la partida (id de red).
 func _jugadores() -> Array:
 	var lista := []
+	if not falsos.is_empty():
+		return falsos.keys()
 	if not Red.activa():
 		return lista
 	var yo := multiplayer.get_unique_id()
@@ -693,6 +711,8 @@ func _jugadores() -> Array:
 
 
 func _nombre(id: int) -> String:
+	if falsos.has(id):
+		return str(falsos[id])
 	return str(Red.jugadores.get(id, {}).get("nombre", "Player"))
 
 
@@ -715,11 +735,11 @@ func _visto(id: int) -> String:
 	return "%dh ago" % (s / 3600)
 
 
-## Línea de un contacto: "Pablo ▂▄▆·" o "Pablo · no signal (seen 2m ago)".
+## Línea de un contacto: "Pablo  [III.]" (sus rayitas) o "Pablo · no signal (seen 2m ago)".
 func _linea_contacto(id: int) -> String:
 	var r := _rayas_de(id)
 	if r > 0:
-		return "%s %s" % [_nombre(id), Senal.dibujo(r)]
+		return "%s  [%s]" % [_nombre(id), "I".repeat(r) + ".".repeat(4 - r)]
 	return "%s · no signal (seen %s)" % [_nombre(id), _visto(id)]
 
 
@@ -792,7 +812,7 @@ func _recibir_mensaje(desde: int, al_grupo: bool, texto: String) -> void:
 	_conv(clave).append({"de": _nombre(desde), "texto": texto, "estado": "leido", "hora": _hora()})
 	if not (abierto and pantalla == "chat" and chat_con == clave):
 		no_leidos[clave] = int(no_leidos.get(clave, 0)) + 1
-		mundo.mostrar_mensaje("📱 %s: %s  (M)" % [_nombre(desde), texto.left(40)], 3.0)
+		_notificar("%s: %s  (M)" % [_nombre(desde), texto.left(40)], 3.0, "mensajes")
 	sonar("mensaje")
 
 
@@ -817,7 +837,7 @@ func _alerta_automatica() -> void:
 	var clave := "viejo:ALERT"
 	_conv(clave).append({"de": "ALERT", "texto": ALERTAS[randi() % ALERTAS.size()], "estado": "leido", "hora": _hora()})
 	no_leidos[clave] = int(no_leidos.get(clave, 0)) + 1
-	mundo.mostrar_mensaje("📱 Emergency alert on your phone  (M)", 3.0)
+	_notificar("Emergency alert on your phone  (M)", 3.0, "alerta")
 	sonar("mensaje")
 
 
@@ -825,7 +845,7 @@ func _alerta_automatica() -> void:
 
 func mandar_ubicacion(en_vivo: bool) -> void:
 	if rayas == 0:
-		_avisar("No signal")
+		_avisar("No signal", "senal")
 		return
 	var con_senal := 0
 	for id in _jugadores():
@@ -882,7 +902,7 @@ func _recibir_pin(desde: int, pos: Vector3, error: float, en_vivo: bool) -> void
 			p["vivo"] = en_vivo
 	if nuevo:
 		pines.append({"peer": desde, "nombre": _nombre(desde), "pos": pos, "error": error, "nacido": Time.get_ticks_msec(), "vivo": en_vivo})
-		mundo.mostrar_mensaje("📍 %s shared their location (see the map)" % _nombre(desde), 3.0)
+		_notificar("%s shared their location (see the map)" % _nombre(desde), 3.0, "ubicacion")
 
 
 ## Lo llaman el minimapa y el mapa para dibujar los pines compartidos.
@@ -914,7 +934,7 @@ func dibujar_pines(lienzo: CanvasItem, a_pantalla: Callable, px_por_metro: float
 
 func empezar_mapa(id: int) -> void:
 	if rayas == 0:
-		_avisar("No signal")
+		_avisar("No signal", "senal")
 		return
 	if _rayas_de(id) == 0:
 		_avisar("%s has no signal" % _nombre(id))
@@ -941,7 +961,7 @@ func _mandando_mapa(delta: float) -> void:
 	if float(envio_mapa["progreso"]) >= 1.0:
 		Red.cel_mandar(id, "mapa", [datos_mapa()])
 		_conv("p%d" % id).append({"de": "me", "texto": "[Map sent]", "estado": "enviado", "hora": _hora()})
-		_avisar("Map sent to %s ✓" % envio_mapa["nombre"])
+		_avisar("Map sent to %s" % envio_mapa["nombre"], "mapa")
 		envio_mapa = {}
 		if pantalla == "mapa_envio":
 			_ir("inicio")
@@ -953,7 +973,7 @@ func _cortar_mapa(por: String) -> void:
 	envio_mapa = {}
 	_avisar(por)
 	if mundo:
-		mundo.mostrar_mensaje("Map: " + por, 2.5)
+		_notificar("Map: " + por, 2.5)
 
 
 ## Lo que se manda: con el mapa de papel (nodo "Descubierto"), lo descubierto y las notas;
@@ -985,7 +1005,7 @@ func _recibir_mapa(desde: int, d: Dictionary) -> void:
 		desc.notas_cambiadas.emit()
 	var clave := "p%d" % desde
 	_conv(clave).append({"de": _nombre(desde), "texto": "[Map received: %d new]" % nuevos, "estado": "leido", "hora": _hora()})
-	mundo.mostrar_mensaje("📱 %s sent you their map (%d new)" % [_nombre(desde), nuevos], 3.5)
+	_notificar("%s sent you their map (%d new)" % [_nombre(desde), nuevos], 3.5, "mapa")
 	sonar("mensaje")
 
 
@@ -993,7 +1013,7 @@ func _recibir_mapa(desde: int, d: Dictionary) -> void:
 
 func llamar(clave: String) -> void:
 	if rayas == 0:
-		_avisar("No signal")
+		_avisar("No signal", "senal")
 		snd_tono.stream = Tonos.de("ocupado")
 		snd_tono.play()
 		return
@@ -1076,7 +1096,7 @@ func _llamada_entrante(desde: int) -> void:
 	llamada = {"clave": "p%d" % desde, "para": desde, "estado": "entrante", "t": 0.0}
 	_t_timbre = 4.0
 	sonar("llamada")
-	mundo.mostrar_mensaje("📱 Incoming call from %s  (M to answer)" % _nombre(desde), 4.0)
+	_notificar("Incoming call from %s  (M to answer)" % _nombre(desde), 4.0)
 	if abierto:
 		_ir("llamada")
 
@@ -1172,46 +1192,54 @@ func _terminar_texto(mandar: bool) -> void:
 
 # ---------------------------------------------------------------- pantallas
 
-func _avisar(texto: String) -> void:
-	_resultado = texto
-	_t_resultado = 3.0
+## Cartel de unos segundos en la pantalla del celular (resultado de algo que hiciste).
+func _avisar(texto: String, icono := "", segundos := 2.5) -> void:
+	_aviso = texto
+	_aviso_icono = icono
+	_t_aviso = segundos
+	_rehacer()
 
 
-## Rehace el texto de la pantalla y la lista de opciones.
+## Aviso de verdad: sale en los avisos del HUD (tipo "telefono") y, si lo tienes abierto, en su pantalla.
+func _notificar(texto: String, segundos := 3.0, icono := "") -> void:
+	if mundo and mundo.has_method("mostrar_mensaje"):
+		mundo.mostrar_mensaje(texto, segundos, "telefono")
+	if icono != "":
+		_avisar(texto, icono, segundos)
+
+
+## Prepara lo que dibuja la pantalla (scripts/celular/pantalla_lcd.gd) y la lista de opciones.
 func _rehacer() -> void:
-	if aparato == null:
+	if aparato == null or lcd == null:
 		return
 	var tiene_senal := rayas > 0
-	lbl_estado.text = ("%s %s" % [Senal.dibujo(rayas), _icono_sonido()]) if funciona() else ""
-	if luz_encendida:
-		lbl_estado.text += " ☀"
-	lbl_bateria.text = ("⚡" if cargando != "" else "") + "%d%%" % bateria()
-	barra.visible = false
 	opciones = []
+	var v := {"forma": "lista", "tecla_izq": "0 Back", "tecla_der": "Enter OK"}
 	var cuerpo := ""
 	var titulo := ""
-	var pie := "1-9 choose · N next · 0 back"
 	match pantalla:
 		"inicio":
 			if _climas_en.is_empty():
 				_climas_en = load("res://scripts/hud.gd").CLIMAS_EN
-			var dia: String = _climas_en.get(clima.nombre(), clima.nombre()) if clima else ""
-			titulo = "%s  Day %d" % [_hora(), reloj.dia if reloj else 1]
-			cuerpo = dia + ("" if tiene_senal else "  · NO SIGNAL") + "\n"
-			var nl := _total_no_leidos()
+			v["forma"] = "inicio"
+			v["hora"] = _hora()
+			v["dia"] = "Day %d" % (reloj.dia if reloj else 1)
+			v["clima"] = str(_climas_en.get(clima.nombre(), clima.nombre())) if clima else ""
+			v["tecla_izq"] = "M Close"
+			# [texto, acción, icono, globo (no leídos), extra para el icono]
 			opciones = [
-				["Messages" + (" (%d new)" % nl if nl > 0 else ""), func(): _ir("mensajes")],
-				["Contacts", func(): _ir("contactos")],
-				["Share location" + (" (LIVE)" if vivo_queda > 0.0 else ""), func(): _ir("ubicacion")],
-				["Send map", func(): _ir("mapa_elegir")],
-				["Call", func(): _ir("llamar")],
-				["Flashlight: " + ("ON" if luz_encendida else "off"), alternar_luz],
-				["Sound: " + {"timbre": "ring", "vibrar": "vibrate", "silencio": "silent"}[modo_sonido], cambiar_sonido],
-				["Charge" + (" (plugged in)" if bici_cargando else ""), func(): _ir("cargar")],
+				["Messages", func(): _ir("mensajes"), "mensajes", _total_no_leidos()],
+				["Contacts", func(): _ir("contactos"), "contactos", 0],
+				["Call", func(): _ir("llamar"), "llamar", 0],
+				["Location" if vivo_queda <= 0.0 else "LIVE", func(): _ir("ubicacion"), "ubicacion", 0],
+				["Send map", func(): _ir("mapa_elegir"), "mapa", 0],
+				["Light " + ("ON" if luz_encendida else "off"), alternar_luz, "linterna", 0, luz_encendida],
+				[{"timbre": "Ring", "vibrar": "Vibrate", "silencio": "Silent"}[modo_sonido], cambiar_sonido, "sonido", 0, modo_sonido],
+				["Charge", func(): _ir("cargar"), "cargar", 0],
 			]
-			pie = "1-9 choose · N next · M put away"
 		"mensajes":
 			titulo = "Messages"
+			v["icono"] = "mensajes"
 			if Red.activa() and _jugadores().size() > 1:
 				opciones.append([_fila_conv("todos", "Everyone"), _abrir_chat.bind("todos")])
 			for id in _jugadores():
@@ -1222,15 +1250,8 @@ func _rehacer() -> void:
 				opciones.append([_fila_conv("viejo:" + n, n), _abrir_chat.bind("viejo:" + n)])
 		"chat":
 			titulo = _titulo_conv(chat_con)
-			var lista: Array = _conv(chat_con)
-			var lineas := []
-			for i in range(maxi(0, lista.size() - 4), lista.size()):
-				var m: Dictionary = lista[i]
-				var marca := ""
-				if m["de"] == "me":
-					marca = " ⌛" if m["estado"] == "pendiente" else " ✓"
-				lineas.append("%s: %s%s" % ["Me" if m["de"] == "me" else m["de"], m["texto"], marca])
-			cuerpo = "\n".join(lineas) if not lineas.is_empty() else "(no messages)"
+			v["forma"] = "chat"
+			v["mensajes"] = _conv(chat_con)
 			if chat_con != "viejo:ALERT":
 				opciones = [["Quick reply…", func(): _ir("frases")], ["Type…", _empezar_texto]]
 		"frases":
@@ -1238,110 +1259,119 @@ func _rehacer() -> void:
 			for f in FRASES:
 				opciones.append([f, func(): mandar_mensaje(chat_con, f); _ir("chat")])
 		"escribir":
-			titulo = "Type a message"
-			cuerpo = "To: %s\n\nEnter: send · Esc: cancel" % _titulo_conv(chat_con)
-			pie = ""
+			titulo = "New message"
+			v["icono"] = "mensajes"
+			cuerpo = "To: %s\n\nType, then Enter to send.\nEsc cancels." % _titulo_conv(chat_con)
+			v["tecla_izq"] = "Esc Cancel"
+			v["tecla_der"] = "Enter Send"
 		"contactos":
 			titulo = "Contacts"
-			if not Red.activa():
-				cuerpo = "Nobody online.\n"
+			v["icono"] = "contactos"
+			if not Red.activa() and falsos.is_empty():
+				cuerpo = "Nobody online."
 			for id in _jugadores():
 				opciones.append([_linea_contacto(id), func(): contacto_sel = "p%d" % id; _ir("contacto")])
 			for n in _viejos():
-				opciones.append([n + " · no signal (seen 41 days ago)", func(): contacto_sel = "viejo:" + n; _ir("contacto")])
+				opciones.append([n + " · no signal (41 days)", func(): contacto_sel = "viejo:" + n; _ir("contacto")])
 		"contacto":
 			titulo = _titulo_conv(contacto_sel)
+			v["icono"] = "contactos"
 			if contacto_sel.begins_with("p"):
-				cuerpo = _linea_contacto(int(contacto_sel.substr(1))) + "\n"
+				cuerpo = _linea_contacto(int(contacto_sel.substr(1)))
+			else:
+				cuerpo = "No signal. Last seen 41 days ago."
 			opciones = [["Message", _abrir_chat.bind(contacto_sel)], ["Call", llamar.bind(contacto_sel)]]
 			if contacto_sel.begins_with("p"):
 				opciones.append(["Send map", empezar_mapa.bind(int(contacto_sel.substr(1)))])
 		"ubicacion":
-			titulo = "Share location"
-			cuerpo = "Everyone online sees a pin on their map for 3 min. Weak signal = imprecise pin.\n"
+			titulo = "Location"
+			v["icono"] = "ubicacion"
+			cuerpo = "Friends see a pin on their map for 3 min. Weak signal = rough pin."
 			if vivo_queda > 0.0:
-				cuerpo += "LIVE: %d s left\n" % int(vivo_queda)
-			opciones = [["Snapshot (cheap)", mandar_ubicacion.bind(false)]]
+				cuerpo = "LIVE: %d s left. Friends see you move." % int(vivo_queda)
+			opciones = [["Send once (cheap)", mandar_ubicacion.bind(false)]]
 			if vivo_queda > 0.0:
-				opciones.append(["Stop live", func(): vivo_queda = 0.0; _avisar("Live location OFF")])
+				opciones.append(["Stop live", func(): vivo_queda = 0.0; _avisar("Live location OFF", "ubicacion")])
 			else:
-				opciones.append(["Live, 2 min (battery!)", mandar_ubicacion.bind(true)])
+				opciones.append(["Live 2 min (battery!)", mandar_ubicacion.bind(true)])
 		"mapa_elegir":
-			titulo = "Send map to…"
-			cuerpo = "Sends the places you found" + (" and your notes" if mundo.get_node_or_null("Descubierto") else "") + ". Slower with weak signal; it can cut.\n"
+			titulo = "Send map"
+			v["icono"] = "mapa"
+			cuerpo = "Sends the places you found" + (" and your notes" if mundo.get_node_or_null("Descubierto") else "") + ". Slow with weak signal; it can cut."
+			v["lineas_cuerpo"] = 5
 			if _jugadores().is_empty():
 				cuerpo += "\nNobody online."
 			for id in _jugadores():
 				opciones.append([_linea_contacto(id), empezar_mapa.bind(id)])
 		"mapa_envio":
 			titulo = "Sending map"
+			v["icono"] = "mapa"
 			if envio_mapa.is_empty():
 				cuerpo = "Done."
 			else:
 				var peor := mini(rayas, _rayas_de(int(envio_mapa["para"])))
 				var falta: float = (1.0 - float(envio_mapa["progreso"])) * float(MAPA_SEGUNDOS[maxi(peor, 1)])
-				cuerpo = "To %s\n%d%%   ~%d s\nSignal: %s\n" % [envio_mapa["nombre"], int(float(envio_mapa["progreso"]) * 100.0), int(falta), Senal.dibujo(peor)]
-				barra.visible = true
-				barra.value = float(envio_mapa["progreso"]) * 100.0
+				cuerpo = "To %s\n%d%%  about %d s\nSignal %s" % [envio_mapa["nombre"], int(float(envio_mapa["progreso"]) * 100.0), int(falta), "OK" if peor >= 2 else ("weak" if peor == 1 else "NONE")]
+				v["progreso"] = float(envio_mapa["progreso"])
 			opciones = [["Cancel", func(): _cortar_mapa("Cancelled"); _ir("inicio")]]
 		"llamar":
 			titulo = "Call"
+			v["icono"] = "llamar"
 			for id in _jugadores():
 				opciones.append([_linea_contacto(id), llamar.bind("p%d" % id)])
 			for n in _viejos():
 				opciones.append([n, llamar.bind("viejo:" + n)])
 		"llamada":
+			v["forma"] = "llamada"
+			titulo = "Call"
 			if llamada.is_empty():
-				titulo = "Call"
-				cuerpo = "Call ended."
+				v["linea1"] = "Call ended"
 			else:
-				titulo = _titulo_conv(llamada["clave"])
+				v["linea1"] = _titulo_conv(llamada["clave"])
+				v["estado_llamada"] = llamada["estado"]
 				var t := int(llamada["t"])
 				match llamada["estado"]:
 					"llamando":
-						cuerpo = "Calling…\n☎ ringing on their side"
+						v["linea2"] = "Calling…"
+						v["linea3"] = "It rings on their side."
 						opciones = [["Hang up", _colgar]]
 					"entrante":
-						cuerpo = "INCOMING CALL\n☎ ☎ ☎"
+						titulo = "Incoming call"
+						v["linea2"] = "is calling you"
 						opciones = [["Answer", _contestar], ["Reject", _colgar]]
 					"hablando":
-						cuerpo = "Connected %02d:%02d\n\n(Voice calls aren't in the game yet: no audio.)" % [t / 60, t % 60]
+						v["linea2"] = "%02d:%02d" % [t / 60, t % 60]
+						v["linea3"] = "(No voice yet: calls are silent for now.)"
 						opciones = [["Hang up", _colgar]]
 		"cargar":
 			titulo = "Charge"
-			cuerpo = "Battery %d%%. At your shelter it charges by itself (solar charger).\n" % bateria()
+			v["icono"] = "cargar"
+			cuerpo = "Battery %d%%. At the shelter it charges by itself (solar)." % bateria()
 			if cargando == "refugio":
-				cuerpo += "Charging at the shelter ⚡\n"
+				cuerpo += "\nCharging now (shelter)."
 			if bici_cargando:
-				cuerpo += "Plugged into the bike (bike %d%%)\n" % int(bici_cargando.bateria)
+				cuerpo += "\nPlugged into the bike (bike %d%%)." % int(bici_cargando.bateria)
 				opciones = [["Unplug", _desenchufar.bind("Unplugged")]]
 			else:
 				opciones = [["Plug into the e-bike", _enchufar]]
+			v["lineas_cuerpo"] = 5
 	if opciones.size() > 0:
 		cursor = clampi(cursor, 0, opciones.size() - 1)
-	var filas := []
-	for i in opciones.size():
-		filas.append(("▶" if i == cursor else "  ") + "%d %s" % [i + 1, opciones[i][0]])
-	if humedad > 0.3:
-		cuerpo = "(wet!) " + cuerpo
-	lbl_titulo.text = titulo
-	var mostrado := cuerpo + ("\n" if cuerpo != "" and not cuerpo.ends_with("\n") else "") + "\n".join(filas)
-	if _t_resultado > 0.0 and _resultado != "":
-		mostrado = "» " + _resultado + "\n" + mostrado
-	lbl_cuerpo.text = mostrado
-	lbl_pie.text = pie
-	# Apagado / mojado
-	if carga <= 0.0:
-		velo.visible = true
-		velo.color = Color(0.03, 0.04, 0.03)
-	elif apagon > 0.0:
-		velo.visible = true
-		velo.color = Color(0.03, 0.04, 0.03)
-	elif _parpadeo > 0.0:
-		velo.visible = true
-		velo.color = Color(0.03, 0.04, 0.03, _parpadeo)
-	else:
-		velo.visible = false
+	if pantalla != "inicio" and pantalla != "llamada" and not tiene_senal and pantalla in ["mensajes", "contactos", "llamar", "mapa_elegir", "ubicacion"]:
+		cuerpo = ("NO SIGNAL. " if cuerpo == "" else "NO SIGNAL. ") + cuerpo
+	v["titulo"] = titulo
+	v["cuerpo"] = cuerpo
+	v["opciones"] = opciones
+	v["cursor"] = cursor
+	v["envio"] = "si" if not envio_mapa.is_empty() else ""
+	if _t_aviso > 0.0 and _aviso != "":
+		v["aviso"] = _aviso
+		v["aviso_icono"] = _aviso_icono
+	elif not llamada.is_empty() and llamada["estado"] == "entrante" and pantalla != "llamada":
+		v["aviso"] = "Call from " + _titulo_conv(llamada["clave"])
+		v["aviso_icono"] = "llamar"
+	lcd.vista = v
+	lcd.queue_redraw()
 
 
 func _abrir_chat(clave: String) -> void:
@@ -1364,7 +1394,7 @@ func _fila_conv(clave: String, nombre: String) -> String:
 	for s in salida:
 		if s["clave"] == clave:
 			pendiente = true
-	return nombre + (" (%d)" % n if n > 0 else "") + (" ⌛" if pendiente else "")
+	return nombre + (" (%d)" % n if n > 0 else "") + (" ..." if pendiente else "")
 
 
 # ---------------------------------------------------------------- guardar y cargar

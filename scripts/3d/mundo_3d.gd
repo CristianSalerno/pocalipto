@@ -2467,6 +2467,7 @@ func _process(delta: float) -> void:
 		cambiar_vista()
 	if Input.is_action_just_pressed("movil"):
 		movil.alternar()
+	jugador.mira_celular = movil.abierto  # Guido saca el teléfono y lo mira (lo ven los demás)
 	espera_disparo -= delta
 	var teclas_al_celular: bool = movil.abierto and movil.has_method("red_recibir")  # 1-9 son del celular
 	if ARMA_DE_PRUEBAS and Input.is_action_just_pressed("pistola") and not construccion.activo and not teclas_al_celular:

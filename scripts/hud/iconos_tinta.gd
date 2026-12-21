@@ -95,6 +95,13 @@ static func dibujar(l: CanvasItem, tipo: String, c: Vector2, t: float, col: Colo
 		"voz":  # bocadillo (alguien habla, la radio)
 			Estilo.trazo_forma(l, PackedVector2Array([c + Vector2(-9, -7) * u, c + Vector2(9, -7) * u, c + Vector2(9, 4) * u,
 				c + Vector2(-1, 4) * u, c + Vector2(-6, 9) * u, c + Vector2(-5, 4) * u, c + Vector2(-9, 4) * u]), col, g, true, 0.4)
+		"telefono":  # el celular (avisos del teléfono: mensaje, llamada, batería)
+			Estilo.trazo_forma(l, PackedVector2Array([c + Vector2(-5, -10) * u, c + Vector2(5, -10) * u, c + Vector2(5, 10) * u,
+				c + Vector2(-5, 10) * u]), col, g, true, 0.4)
+			l.draw_rect(Rect2(c + Vector2(-3, -7) * u, Vector2(6, 6) * u), Color(col, col.a * 0.6))
+			for k in 3:
+				l.draw_circle(c + Vector2(-2.5 + k * 2.5, 3.5) * u, 0.9 * u, col)
+			l.draw_line(c + Vector2(-2, 7.5) * u, c + Vector2(2, 7.5) * u, col, 1.2 * u)
 		_:  # "info" y cualquier otro: un punto de tinta
 			l.draw_circle(c, 3.0 * u, col)
 

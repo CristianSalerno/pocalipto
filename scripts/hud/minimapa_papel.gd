@@ -217,6 +217,9 @@ func _dibujar_capa() -> void:
 			if _dentro(m):
 				capa.draw_circle(m, 3.4, Estilo.TINTA)
 				capa.draw_circle(m, 2.5, Color(0.85, 0.45, 0.1) if e.is_in_group("rivales") else Estilo.TINTA_ROJA)
+	# Ubicaciones compartidas por el celular (scripts/celular/celular.gd)
+	if mundo.get("movil") and mundo.movil.has_method("dibujar_pines"):
+		mundo.movil.dibujar_pines(capa, _a_capa, capa.size.x / METROS, _dentro, false)
 	# Tú
 	Iconos.flecha(capa, capa.size / 2.0, -mundo.jugador.mirando, 9.0)
 

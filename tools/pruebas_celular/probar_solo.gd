@@ -111,7 +111,7 @@ func _process(_delta: float) -> bool:
 			_ok(cel.salida.size() == 1, "queda en la bandeja de salida")
 			# Ubicación sin nadie
 			cel.mandar_ubicacion(false)
-			_ok(cel._resultado.contains("Nobody"), "compartir ubicación en solitario avisa que no hay nadie")
+			_ok(cel._aviso.contains("Nobody"), "compartir ubicación en solitario avisa que no hay nadie")
 			_siguiente()
 		6:
 			# Timbre: un infectado a 10 m va a mirar
@@ -169,7 +169,7 @@ func _process(_delta: float) -> bool:
 			mundo.refugio = Vector3(99999, 0, 99999)  # (lejos: que no cargue el refugio)
 			cel.carga = 20.0
 			cel._enchufar()
-			print("al enchufar: ", cel._resultado)
+			print("al enchufar: ", cel._aviso)
 			_ok(cel.bici_cargando == bici, "se enchufa a la bici")
 			_siguiente()
 		11:

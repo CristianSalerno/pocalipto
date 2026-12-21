@@ -97,6 +97,8 @@ func _anfitrion(red) -> bool:
 		2:
 			if cel.conversaciones.has("p%d" % otro) and _tiene(cel.conversaciones["p%d" % otro], "Sent later"):
 				_ok(true, "el mensaje pendiente llega cuando vuelve la señal")
+				var r: Node = red.remotos.get(otro)
+				_ok(r != null and r.mira_celular, "se ve al invitado mirando el teléfono")
 				_siguiente()
 			elif t > 60.0:
 				_ok(false, "el mensaje pendiente llega cuando vuelve la señal")
@@ -146,6 +148,8 @@ func _invitado(red) -> bool:
 			mundo.depuracion.inmortal = true
 			_ok(cel.rayas > 0, "el invitado tiene señal")
 			_ok(cel._rayas_de(1) > 0, "el invitado ve las rayitas del anfitrión")
+			if not cel.abierto:
+				cel.alternar()  # saca el teléfono: el anfitrión tiene que ver a su muñeco mirándolo
 			cel.mandar_mensaje("p1", "Hello host")
 			_siguiente()
 		1:

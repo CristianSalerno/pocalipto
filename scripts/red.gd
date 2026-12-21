@@ -439,7 +439,7 @@ func _process(delta: float) -> void:
 		var j: Node3D = mundo.jugador
 		_estado_jugador.rpc([j.global_position, j.mirando, j.modo, Vector2(j.velocity.x, j.velocity.z).length(),
 			j.factor_luz if mundo.get("lleva_linterna") else 0.0, j.nivel_ruido(), mundo.supervivencia.esta_muerto,
-			bool(mundo.get("lleva_linterna")), j.modelo.position.y])
+			bool(mundo.get("lleva_linterna")), j.modelo.position.y, bool(j.get("mira_celular"))])
 	if es_anfitrion():
 		_enviar_zombis(delta)
 		_t_reloj -= delta

@@ -654,6 +654,10 @@ func _dibujar_viva() -> void:
 	if mundo == null or mundo.jugador == null:
 		return
 	var j: Vector3 = mundo.jugador.global_position
+	# Ubicaciones compartidas por el celular (scripts/celular/celular.gd): pin que se desvanece
+	if mundo.get("movil") and mundo.movil.has_method("dibujar_pines"):
+		mundo.movil.dibujar_pines(viva, func(p: Vector3): return _a_pantalla(Vector2(p.x, p.z)), 1.0 / maxf(mpp, 0.0001),
+			func(m: Vector2): return Rect2(Vector2.ZERO, raiz.size).has_point(m))
 	Iconos.flecha(viva, _a_pantalla(Vector2(j.x, j.z)), -mundo.jugador.mirando, 15.0)
 	if Ajustes.usando_mando and not ventanita.visible:  # cruz del centro (para poner notas con ✕)
 		var c := raiz.size / 2.0
