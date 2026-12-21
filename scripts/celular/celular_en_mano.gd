@@ -49,6 +49,9 @@ static var VERTICAL := 0.35
 ## giro extra (grados: inclinar, girar, ladear) y tamaño (1 = el de LARGO/ANCHO/GRUESO)
 static var GIRO := Vector3.ZERO
 static var TAMANO := 1.0
+## Manos nuevas: dónde va el teléfono respecto al agarre de la mano (metros) y cuánto se gira la muñeca (grados)
+static var EN_AGARRE := Vector3.ZERO
+static var GIRO_MUNECA := 0.0
 const PANTALLA := Vector3(-1, 0, 0)  # la pantalla mira para el mismo lado que la palma (la espalda, contra la palma)
 
 static var _materiales := {}  # compartidos por todos los muñecos (se crean una vez, al cargar)
@@ -78,6 +81,22 @@ static func _material(nombre: String) -> StandardMaterial3D:
 
 ## El teléfono en la mano derecha (escondido hasta que se saca).
 ## ¿Este muñeco lleva el Guido nuevo (mano con dedos)? Lo pone guido_hd.gd como hijo "GuidoHD" de la raíz.
+## Manos nuevas (P3-90): si el muñeco las tiene, el teléfono se cuelga del agarre "telefono" de la mano
+## derecha (los dedos lo rodean). Se busca una vez, la primera vez que se saca.
+static func _pasar_a_mano_nueva(tel: Node3D, mano: Node) -> void:
+	tel.set_meta("buscado", true)
+	var n := mano.get_parent()
+	while n != null:
+		var hd := n.get_node_or_null("GuidoHD")
+		if hd != null:
+			var b = hd.get("brazo_der")
+			if b != null and b.agarre("telefono") != null:
+				tel.reparent(b.agarre("telefono"), false)
+				tel.set_meta("agarre_nuevo", true)
+			return
+		n = n.get_parent()
+
+
 static func _es_hd(mano: Node) -> bool:
 	var n := mano.get_parent()
 	while n != null:
@@ -145,12 +164,19 @@ static func posar(rig: Dictionary, t: float, telefono: Node3D) -> void:
 	var r := _ik(hombro, codo, mano.position, objetivo, POLO_CODO)
 	hombro.quaternion = q_bolsillo.slerp(r[0], k2)
 	var eje := mano.position.normalized()  # el antebrazo (del codo a la mano): la muñeca gira sobre él
-	var giro := _giro_muneca(codo, mano, eje, rig.get("cabeza"), float(r[1]))
+	if telefono and not telefono.get_meta("buscado", false):
+		_pasar_a_mano_nueva(telefono, mano)
+	var nueva: bool = telefono != null and telefono.get_meta("agarre_nuevo", false)
+	var giro := deg_to_rad(GIRO_MUNECA) if nueva else _giro_muneca(codo, mano, eje, rig.get("cabeza"), float(r[1]))
 	codo.quaternion = Quaternion(Vector3.RIGHT, lerpf(POSE_BOLSILLO["codo_der"].x, float(r[1]), k2)) * Quaternion(eje, giro * k2)
 	# La cabeza baja a mirar el teléfono
 	_mezclar(rig, "cabeza", Vector3(CABEZA_LEYENDO, 0, 0), k2)
 	# El teléfono se endereza: de pie, con la pantalla hacia los ojos, delante de la palma
-	if telefono and telefono.visible and rig.get("cabeza"):
+	if nueva:
+		# En el agarre de la mano nueva: Y = arriba del teléfono, Z = sale de la pantalla (la nuestra es -X)
+		var g := Basis.from_euler(Vector3(deg_to_rad(GIRO.x), deg_to_rad(GIRO.y), deg_to_rad(GIRO.z)))
+		telefono.transform = Transform3D(g * Basis(Vector3.UP, PI / 2) * Basis.from_scale(Vector3.ONE * TAMANO), EN_AGARRE)
+	elif telefono and telefono.visible and rig.get("cabeza"):
 		_enderezar(telefono, mano, rig["cabeza"], k2)
 
 

@@ -100,10 +100,14 @@ func _preparar() -> void:
 			["Mano: derecha / izquierda (cm)", "mx", -20, 40, C.MANO_LEYENDO.x * 100],
 			["Mano: abajo / arriba (cm)", "my", -20, 50, C.MANO_LEYENDO.y * 100],
 			["Mano: cerca / lejos del pecho (cm)", "mz", 15, 70, -C.MANO_LEYENDO.z * 100],
-			["Celular: delante de la palma (cm)", "del", -10, 20, C.DELANTE_PALMA * 100],
-			["Celular: más arriba (cm)", "arr", -10, 20, C.ARRIBA_PALMA * 100],
-			["Celular: hacia las yemas (cm)", "dedos", -10, 15, C.HACIA_DEDOS * 100],
-			["Celular: de pie (0) / mirando a los ojos (100)", "vert", 0, 100, C.VERTICAL * 100],
+			["Manos nuevas · girar muñeca (grados)", "gm", -180, 180, C.GIRO_MUNECA],
+			["Manos nuevas · celular izq/der en la mano (cm)", "ax", -10, 10, C.EN_AGARRE.x * 100],
+			["Manos nuevas · celular abajo/arriba en la mano (cm)", "ay", -10, 10, C.EN_AGARRE.y * 100],
+			["Manos nuevas · celular atrás/delante en la mano (cm)", "az", -10, 10, C.EN_AGARRE.z * 100],
+			["Manos viejas · celular delante de la palma (cm)", "del", -10, 20, C.DELANTE_PALMA * 100],
+			["Manos viejas · celular más arriba (cm)", "arr", -10, 20, C.ARRIBA_PALMA * 100],
+			["Manos viejas · celular hacia las yemas (cm)", "dedos", -10, 15, C.HACIA_DEDOS * 100],
+			["Manos viejas · de pie (0) / a los ojos (100)", "vert", 0, 100, C.VERTICAL * 100],
 			["Celular: inclinar (grados)", "rx", -60, 60, C.GIRO.x],
 			["Celular: girar (grados)", "ry", -60, 60, C.GIRO.y],
 			["Celular: ladear (grados)", "rz", -60, 60, C.GIRO.z],
@@ -119,17 +123,24 @@ func _panel(barras: Array) -> void:
 	capa.layer = 120
 	root.add_child(capa)
 	var fondo := PanelContainer.new()
-	fondo.position = Vector2(12, 12)
+	fondo.position = Vector2(8, 60)
 	capa.add_child(fondo)
+	var rueda := ScrollContainer.new()   # si no entran todas, se baja con la rueda del ratón
+	var alto: float = root.get_visible_rect().size.y - 90.0
+	rueda.custom_minimum_size = Vector2(300, alto)
+	rueda.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	fondo.add_child(rueda)
 	var caja := VBoxContainer.new()
-	caja.custom_minimum_size = Vector2(380, 0)
-	fondo.add_child(caja)
+	caja.custom_minimum_size = Vector2(285, 0)
+	caja.add_theme_constant_override("separation", 0)
+	rueda.add_child(caja)
 	var titulo := Label.new()
 	titulo.text = "Celular en la mano (%s persona)" % modo
 	caja.add_child(titulo)
 	for b in barras:
 		var nombre: String = b[1]
 		var et := Label.new()
+		et.add_theme_font_size_override("font_size", 12)
 		caja.add_child(et)
 		etiquetas[nombre] = [et, b[0]]
 		var barra := HSlider.new()
@@ -137,7 +148,7 @@ func _panel(barras: Array) -> void:
 		barra.max_value = b[3]
 		barra.step = 0.5
 		barra.value = b[4]
-		barra.custom_minimum_size = Vector2(360, 18)
+		barra.custom_minimum_size = Vector2(280, 14)
 		barra.focus_mode = Control.FOCUS_NONE
 		caja.add_child(barra)
 		valores[nombre] = float(b[4])
@@ -195,6 +206,8 @@ func _aplicar_primera() -> void:
 
 func _aplicar_tercera() -> void:
 	CelularEnMano.MANO_LEYENDO = Vector3(_v("mx"), _v("my"), -_v("mz")) * 0.01
+	CelularEnMano.GIRO_MUNECA = _v("gm")
+	CelularEnMano.EN_AGARRE = Vector3(_v("ax"), _v("ay"), _v("az")) * 0.01
 	CelularEnMano.DELANTE_PALMA = _v("del") * 0.01
 	CelularEnMano.ARRIBA_PALMA = _v("arr") * 0.01
 	CelularEnMano.HACIA_DEDOS = _v("dedos") * 0.01
