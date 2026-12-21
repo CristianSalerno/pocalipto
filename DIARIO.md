@@ -4,6 +4,13 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 21/12/2026 — Matorral que tapa el suelo, F6 día/noche, voces de infectados solo de cerca
+
+- **Pasto:** en las manchas de matorral no quedan huecos y las briznas son más anchas: no se ve el suelo. En el resto sigue como estaba.
+- **F6:** pasa de día (13:00) a noche (22:00) y al revés, en cualquier partida.
+- **Voces de infectados:** salen de cada infectado (izquierda / derecha según dónde está) y ahora se apagan rápido con la distancia: fuertes de cerca, nada pasados unos 25 m (antes se oían hasta 45 m). Los sonidos de misterio (director de tensión y ruiditos) van aparte, en su propio canal, y no usan voces de infectados.
+- **Probar:** `tools/pruebas_celular/jugar_en_casa.sh noche zombis` (con infectados, salvo los de al lado). Sin probar a mano.
+
 ## 21/12/2026 — Pulido de sonido: zumbidos, agua, pasos, respiración y latidos
 
 - **Zumbido de luces y postes:** mucho más bajo (-24 / -34 dB en vez de -11 / -20) y solo se oye de cerca.

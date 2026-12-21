@@ -212,6 +212,13 @@ func _input(evento: InputEvent) -> void:
 		var nueva := Fisica.alternar_todas()
 		mundo.mostrar_mensaje("PHYSICS " + ("NEW" if nueva else "OLD (as before)") + "   ·   F9: choose each improvement", 2.5)
 		return
+	# F6: de día a noche y de noche a día (para probar luces y sonido)
+	if k == KEY_F6:
+		get_viewport().set_input_as_handled()
+		var de_noche: bool = mundo.reloj.luz_del_dia() < 0.5
+		mundo.reloj.minutos = (13 if de_noche else 22) * 60.0
+		mundo.mostrar_mensaje("F6: " + ("DAY (13:00)" if de_noche else "NIGHT (22:00)"), 1.5)
+		return
 	# F9, F2 (en el Mac, fn + F2) o la tecla de arriba a la izquierda, debajo de Esc (º / `)
 	var abrir: bool = k == KEY_F9 or k == KEY_F2 or evento.physical_keycode == KEY_QUOTELEFT or k == KEY_QUOTELEFT or evento.unicode in [186, 96, 170]
 	if abrir:

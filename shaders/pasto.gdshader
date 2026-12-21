@@ -76,8 +76,9 @@ void vertex() {
 		vec2 f = smoothstep(0.0, 1.0, fract(q));
 		float n = mix(mix(azar(floor(q)), azar(floor(q) + vec2(1, 0)), f.x),
 			mix(azar(floor(q) + vec2(0, 1)), azar(floor(q) + vec2(1, 1)), f.x), f.y);
-		matorral = smoothstep(0.35, 0.75, n);
+		matorral = smoothstep(0.45, 0.8, n);
 		cuanto = clamp(cuanto * mix(0.55, 1.6, n), 0.0, 1.0);
+		cuanto = mix(cuanto, 1.0, matorral);  // en el matorral no hay huecos
 		alto = alto * mix(0.9, 2.0, matorral);
 	}
 	// Campo de cultivo (alto > 1,5): trigo abandonado en hileras, alto y dorado
@@ -102,7 +103,7 @@ void vertex() {
 	mat2 r = mat2(vec2(cos(giro), sin(giro)), vec2(-sin(giro), cos(giro)));
 	vec3 v = VERTEX;
 	v.xz = r * v.xz;
-	float ancho = mix(0.8, escala, 0.5) * step(0.001, escala);  // escala 0 = la mata no existe (se aplasta a un punto)
+	float ancho = mix(0.8, escala, 0.5) * step(0.001, escala) * (1.0 + matorral * 1.3);  // matorral: briznas más anchas, tapan el suelo  // escala 0 = la mata no existe (se aplasta a un punto)
 	v *= vec3(ancho, escala, ancho);
 	float h = UV.y;  // 0 en la base de la brizna, 1 en la punta
 

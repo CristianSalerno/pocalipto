@@ -21,7 +21,7 @@ func _process(_delta: float) -> bool:
 	if mundo == null or mundo.get("jugador") == null:
 		return false
 	n += 1
-	if n % 30 == 0:   # sin infectados en toda la partida
+	if n % 30 == 0 and not "zombis" in OS.get_cmdline_user_args():   # sin infectados (salvo con "zombis")
 		for z in mundo.get_tree().get_nodes_in_group("enemigos"):
 			if not z.is_queued_for_deletion():
 				z.queue_free()
@@ -48,7 +48,7 @@ func _process(_delta: float) -> bool:
 		j.global_position = Vector3(mejor.x + 0.5, j.global_position.y + 0.1, mejor.y + 0.5)
 	# Sin infectados en 40 m a la redonda (los demás siguen por el mundo)
 	for z in mundo.get_tree().get_nodes_in_group("enemigos"):
-		if z.global_position.distance_to(j.global_position) < 40.0:
+		if z.global_position.distance_to(j.global_position) < (25.0 if "zombis" in OS.get_cmdline_user_args() else 40.0):
 			z.queue_free()
 	# Empieza en primera persona, con el ratón atrapado (V cambia de vista; Esc lo suelta)
 	if not mundo.primera_persona:

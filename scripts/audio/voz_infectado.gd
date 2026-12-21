@@ -13,7 +13,7 @@ const CADA := {"quieto": [6.0, 14.0], "deambula": [4.0, 11.0], "alerta": [2.5, 6
 # Qué tan importante es cada sonido (uno no corta a otro más importante)
 const PRIORIDAD := {"quieto": 0, "deambula": 0, "come": 0, "alerta": 1, "persigue": 2, "ataca": 3, "herido": 4,
 		"te_vio": 5, "muere": 6}
-const LEJOS := 45.0  # más lejos no se molesta en sonar
+const LEJOS := 30.0  # más lejos no se molesta en sonar (antes 45: se oían infectados que no estaban cerca)
 
 var infectado: Node3D
 var tono := 1.0
@@ -114,8 +114,11 @@ func _sonar(que: String, volumen_db: float, alcance := 25.0) -> void:
 	_prioridad_actual = p
 	_base_db = volumen_db + randf_range(-2.0, 1.0) - (4.0 if que in ["quieto", "come"] else 0.0)
 	_voz.stream = s
-	_voz.unit_size = alcance / 8.0
-	_voz.max_distance = alcance * 1.5
+	# Por cercanía: fuerte de cerca y se apaga rápido; pasado el alcance no se oye nada.
+	# (Sale del infectado: izquierda / derecha según dónde está, ver SonidoVivo.crear_emisor)
+	_voz.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_SQUARE_DISTANCE
+	_voz.unit_size = alcance / 5.0
+	_voz.max_distance = alcance
 	_voz.pitch_scale = tono * randf_range(0.95, 1.05)
 	SonidoVivo.tapar_si_pared(_voz, _base_db)
 	_espera_pared = 0.3
