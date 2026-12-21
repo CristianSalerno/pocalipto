@@ -134,6 +134,9 @@ var cielo_nuevo := OS.get_environment("POCALIPTO_CIELO_VIEJO") == ""
 ## Guido nuevo de alta calidad (rondas de fidelidad, 19/12/2026). Se apaga en el menú F2 o con
 ## POCALIPTO_GUIDO_VIEJO=1 para comparar con el muñeco de caricatura de antes.
 var guido_hd := OS.get_environment("POCALIPTO_GUIDO_VIEJO") == ""
+## Manos y brazos nuevos (P3-90): la misma mano en tercera y primera persona, con dedos que se mueven y
+## agarran cada cosa (scripts/3d/brazo_guido.gd). Se apaga en el menú F2 o con POCALIPTO_MANOS_VIEJAS=1.
+var manos_nuevas := OS.get_environment("POCALIPTO_MANOS_VIEJAS") == ""
 ## Caminos de tierra nuevos (borde que se funde con el pasto, rodadas, sin losas rectas;
 ## scripts/3d/caminos_tierra.gd). Se apaga en el menú F2 o con POCALIPTO_CAMINOS_VIEJOS=1.
 var caminos_nuevos := OS.get_environment("POCALIPTO_CAMINOS_VIEJOS") == ""
