@@ -439,7 +439,7 @@ static func _malla_cono_farola() -> CylinderMesh:
 	if _cono_farola == null:
 		_cono_farola = CylinderMesh.new()
 		_cono_farola.top_radius = 0.18
-		_cono_farola.bottom_radius = 2.3
+		_cono_farola.bottom_radius = 3.0
 		_cono_farola.height = 3.2
 		_cono_farola.radial_segments = 24
 		_cono_farola.rings = 1

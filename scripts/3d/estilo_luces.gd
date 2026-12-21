@@ -20,9 +20,9 @@ static func nuevas() -> bool:
 static func farola(l: SpotLight3D) -> void:
 	if nuevas():
 		l.spot_range = 10.0
-		l.spot_angle = 50.0
-		l.spot_angle_attenuation = 5.0  # cono de borde duro: pareja hasta el borde y ahí se corta (antes 1.4, muy difuminado)
-		l.light_color = Color(1.0, 0.68, 0.38)  # vapor de sodio, anaranjada
+		l.spot_angle = 60.0  # charco de luz más grande
+		l.spot_angle_attenuation = 1.0  # borde entre luz y oscuridad bien suave
+		l.light_color = Color(1.0, 0.84, 0.66)  # cálida pero más blanca (antes muy anaranjada)
 		l.light_volumetric_fog_energy = 0.0  # el cono se ve con una malla (atrezo.gd): la bruma iluminada era un resplandor que tapaba
 		l.light_size = 0.0  # sombras duras
 	else:

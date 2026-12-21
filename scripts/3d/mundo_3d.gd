@@ -98,7 +98,7 @@ const N_NIEBLA_VOL_NOCHE_FP := 0.012  # en primera persona
 const N_BRUMA_PARCHES := 0.13  # lo espesa que es la bruma a parches de noche (ver bruma_3d.gd)
 const N_NIEBLA_VOL_DIA := 0.003
 const N_NIEBLA_VOL_COLOR := Color(0.7, 0.72, 0.76)  # gris claro: refleja bien la luz que le llega
-const N_FAROLA_ENERGIA := 8.0  # (antes 5)
+const N_FAROLA_ENERGIA := 12.8  # (antes 8.0: el charco de luz alumbra más)  # (antes 5)
 
 var jugador: CharacterBody3D
 var bruma_parches: FogVolume  # bruma a parches que va con Guido (solo luces nuevas, calidad alta)
