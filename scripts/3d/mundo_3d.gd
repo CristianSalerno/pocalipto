@@ -179,6 +179,9 @@ var foco_fp: Node3D  # punta de la linterna de la mano
 var _tiempo_brazos := 0.0
 var _mirando_antes := 0.0
 var _inercia_brazos := 0.0
+## Peso de los brazos (balanceo, atraso al girar, inercia): scripts/3d/peso_brazos.gd, interruptor "brazos_peso" en F9
+var _peso_brazos: RefCounted = preload("res://scripts/3d/peso_brazos.gd").new()
+var _ojos_fp := 0.0  # altura de los ojos sin el balanceo de la cámara (para el peso de los brazos)
 const CAPA_BRAZOS_FP := 1 << 18  # capa visual 19: solo los brazos de primera persona
 const FOV_ARRIBA := 40.0
 ## (El campo de visión en primera persona se elige en Options > Graphics: Ajustes.fov; antes era 72 fijo.)
@@ -3409,8 +3412,15 @@ func _mover_brazos_fp() -> void:
 	var giro_vista: float = wrapf(jugador.mirando - _mirando_antes, -PI, PI) / maxf(delta, 0.001)
 	_mirando_antes = jugador.mirando
 	_inercia_brazos = lerpf(_inercia_brazos, clampf(giro_vista * 0.012, -0.05, 0.05), 1.0 - exp(-10.0 * delta))
-	brazos_fp.position = bob + respira + Vector3(_inercia_brazos, 0, 0)
-	brazos_fp.rotation.z = _inercia_brazos * 0.8
+	if Fisica.on("brazos_peso"):
+		# Brazos con peso (scripts/3d/peso_brazos.gd); al apuntar con la pistola, la mitad
+		_peso_brazos.avanzar(delta, jugador, mirada_vertical, _ojos_fp)
+		var apuntando := clampf(jugador.tiempo_disparo / 0.15, 0.0, 1.0)
+		brazos_fp.transform = _peso_brazos.transformada(lerpf(1.0, 0.5, apuntando))
+	else:
+		brazos_fp.rotation = Vector3.ZERO
+		brazos_fp.position = bob + respira + Vector3(_inercia_brazos, 0, 0)
+		brazos_fp.rotation.z = _inercia_brazos * 0.8
 	# Sacar y guardar: las manos suben desde abajo de la pantalla
 	var con_pistola := lleva_pistola
 	var con_linterna := lleva_linterna
@@ -3463,12 +3473,13 @@ func _mover_brazos_fp() -> void:
 	pose_linterna.visible = linterna_en_mano
 	if linterna_en_mano:
 		_poner_pose(pose_linterna, 1.0 - _sacar_linterna, POS_LINTERNA_FIJA, GIRO_LINTERNA_FIJA)
-		_fijar_a_camara(pose_linterna)
+		_fijar_a_camara(pose_linterna, 0.6)  # con algo de peso, pero el haz sigue a la mirada
 	# Móvil: la izquierda lo sube delante de la cara
 	pose_movil.visible = _sacar_movil > 0.0
 	if pose_movil.visible:
 		_poner_pose(pose_movil, 1.0 - _sacar_movil, POS_MOVIL_FIJO)
-		_fijar_a_camara(pose_movil)
+		# Leyendo, se mueve poco (la pantalla se tiene que leer); con la linterna, algo más
+		_fijar_a_camara(pose_movil, 0.45 if bool(movil.get("luz_encendida")) else 0.2)
 		if manos_fp_nuevas and Ajustes.manos_nuevas:   # con su linterna prendida, lo baja para alumbrar
 			manos_fp_nuevas.movil_con_luz(bool(movil.get("luz_encendida")), get_process_delta_time())
 	# Luz de los brazos: la misma que da el personaje (de noche) y algo de día
@@ -3531,13 +3542,15 @@ func _pantalla_en_movil(ancla: Node3D) -> void:
 	ancla.add_child(cara)
 
 
-## Las poses de linterna y móvil acompañan a la cámara sin balanceo.
+## Las poses de linterna y móvil acompañan a la cámara (con solo una parte del peso de los brazos).
 ## El resto de los brazos sigue animándose y no se modifica el gesto de sacar/guardar.
-func _fijar_a_camara(pose: Node3D) -> void:
+## "peso" (0..1): cuánto del peso de los brazos (peso_brazos.gd) conserva; 0 = quieta del todo.
+func _fijar_a_camara(pose: Node3D, peso := 0.0) -> void:
 	var padre := pose.get_parent_node_3d()
 	var base := brazos_fp.global_transform.affine_inverse() * padre.global_transform
 	var actual := camara.global_transform.affine_inverse() * padre.global_transform
-	pose.transform = actual.affine_inverse() * base * pose.transform
+	var parte: Transform3D = _peso_brazos.transformada(peso) if Fisica.on("brazos_peso") and peso > 0.0 else Transform3D.IDENTITY
+	pose.transform = actual.affine_inverse() * parte * base * pose.transform
 
 
 ## Coloca una pose: "fuera" 0..1 (1 = guardada, abajo y girada), más un desplazamiento y un giro.
@@ -3780,6 +3793,7 @@ func _colocar_camara(delta: float) -> void:
 		if jugador.modo == "agachado":
 			altura -= 0.45
 		camara.global_position = j + Vector3(0, altura, 0) + delante * 0.15
+		_ojos_fp = j.y + altura - balanceo
 		# Hacia donde miras: el giro del personaje y la inclinación del ratón (arriba / abajo)
 		var mira := delante * cos(mirada_vertical) + Vector3(0, sin(mirada_vertical), 0)
 		camara.look_at(camara.global_position + mira)
