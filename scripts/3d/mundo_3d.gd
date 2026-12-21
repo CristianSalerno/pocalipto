@@ -3489,7 +3489,7 @@ func _mover_brazos_fp() -> void:
 		_fijar_a_camara(pose_movil, 0.2 if con_movil else 0.45)
 		var ancla_m := pose_movil.find_child("Ancla_Movil", false, false)
 		if ancla_m:
-			ancla_m.visible = con_movil   # en modo linterna la pantalla va apagada
+			ancla_m.visible = true   # la pantalla sigue encendida también alumbrando (en primera persona se ve en la mano)
 		if manos_fp_nuevas and Ajustes.manos_nuevas:   # alumbrando (no leyendo), lo baja y lo apunta
 			manos_fp_nuevas.movil_con_luz(not con_movil, get_process_delta_time())
 		# Corriendo con la linterna, el brazo se balancea y la luz apunta para cualquier lado;

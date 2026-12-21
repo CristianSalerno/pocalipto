@@ -12,7 +12,7 @@ func _initialize() -> void:
 	var ajustes = root.get_node("Ajustes")
 	ajustes.mapa_aleatorio = false
 	ajustes.intro = false
-	ajustes.hora_inicio = 20  # atardecer: se ve la casa y la linterna sirve
+	ajustes.hora_inicio = 22 if "noche" in OS.get_cmdline_user_args() else 20  # (noche: para probar la linterna)
 	change_scene_to_file("res://escenas/mundo_3d.tscn")
 
 
