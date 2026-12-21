@@ -681,6 +681,7 @@ func _crear_haz() -> void:
 	halo.light_energy = 1.5
 	halo.light_color = luz.light_color
 	halo.shadow_enabled = false
+	halo.light_volumetric_fog_energy = 0.0  # pegado a los ojos: si alumbra la bruma, todo se ve blanco
 	luz.add_child(halo)
 
 
