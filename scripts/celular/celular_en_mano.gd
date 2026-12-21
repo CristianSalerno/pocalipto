@@ -1,23 +1,44 @@
 extends RefCounted
 ## GUIDO SACA EL CELULAR (P3-84), visto desde fuera (tercera persona, y los otros jugadores online).
 ## Al abrir el celular con la M, la mano derecha baja al bolsillo, saca el teléfono y lo sube delante
-## de la cara; la cabeza mira hacia abajo, a la pantalla. Al guardarlo hace lo mismo al revés.
-## Lo usan scripts/3d/jugador_3d.gd (tu muñeco) y scripts/3d/jugador_remoto.gd (el de los demás).
-## (En primera persona se ve el de la mano, que muestra la misma pantalla que el grande.)
+## del pecho, cerca de la cara, con la pantalla hacia los ojos; la cabeza se inclina a mirarlo.
+## Al guardarlo hace lo mismo al revés.
+## Lo usan scripts/3d/jugador_3d.gd (tu muñeco) y scripts/3d/jugador_remoto.gd (el de los demás),
+## con el Guido nuevo (HD) y con el de caricatura.
 ##
-##   t = 0 guardado · 0..0.3 la mano va al bolsillo · 0.3..1 sube el teléfono hasta la cara.
+## CÓMO AGARRA: en el Guido nuevo el teléfono va apoyado en la palma (delante de ella), con los dedos
+## por los costados; en el viejo (mano de bloque) va metido en el puño con la pantalla asomando por
+## encima de los nudillos. El brazo se coloca con cinemática inversa (se elige dónde va la mano, delante
+## del pecho y cerca de la cara, y el codo se acomoda doblado y pegado al cuerpo) y luego se gira la
+## muñeca (el antebrazo sobre sí mismo) hasta que la pantalla mira a los ojos.
+## Fotos desde varios ángulos: tools/pruebas_celular/capturar_agarre.gd.
+##
+##   t = 0 guardado · 0..0.3 la mano va al bolsillo · 0.3..1 sube el teléfono.
 
 const TIEMPO := 0.5  # segundos en sacarlo (y en guardarlo)
 const BOLSILLO := 0.3  # a partir de aquí el teléfono está en la mano
 
-## [x, y, z] de cada articulación en las dos posturas
-const POSE_BOLSILLO := {
-	"hombro_der": Vector3(-0.25, 0.0, 0.12), "codo_der": Vector3(0.35, 0, 0),
-}
-const POSE_MIRAR := {
-	"hombro_der": Vector3(0.95, 0.0, -0.42), "codo_der": Vector3(1.12, 0, 0),
-	"cabeza": Vector3(-0.4, 0, 0),
-}
+## Postura de "buscar en el bolsillo" (ángulos de las articulaciones)
+const POSE_BOLSILLO := {"hombro_der": Vector3(-0.25, 0.0, 0.12), "codo_der": Vector3(0.35, 0, 0)}
+## Dónde va la mano (el puño) leyendo: en coordenadas del pecho (X derecha, Y arriba, -Z delante)
+const MANO_LEYENDO := Vector3(0.13, 0.2, -0.42)
+## El Guido viejo tiene los hombros más anchos y el puño más grande: la mano va más cerca del pecho
+const MANO_LEYENDO_VIEJO := Vector3(0.1, 0.16, -0.36)
+## Hacia dónde apunta el codo: abajo y hacia fuera (pegado al costado)
+const POLO_CODO := Vector3(1.0, -1.2, 0.3)
+## Los ojos, en coordenadas de la cabeza (a dónde mira la pantalla)
+const OJOS := Vector3(0.0, 0.12, -0.1)
+const CABEZA_LEYENDO := -0.62  # cuánto baja la cabeza (radianes)
+
+## El teléfono en la palma (coordenadas de la mano: Y hacia los dedos, -X hacia donde mira la palma)
+const AGARRE := Vector3(-0.05, 0.035, 0.0)  # centro del teléfono: delante de la palma
+const LARGO := 0.13
+const ANCHO := 0.058
+const GRUESO := 0.02
+## El Guido viejo tiene la mano como un bloque (una manopla): ahí el teléfono va metido en el puño,
+## con la parte de las teclas dentro y la pantalla asomando por encima de los nudillos.
+const AGARRE_VIEJO := Vector3(0.0, 0.085, 0.0)
+const PANTALLA := Vector3(-1, 0, 0)  # la pantalla mira para el mismo lado que la palma (la espalda, contra la palma)
 
 static var _materiales := {}  # compartidos por todos los muñecos (se crean una vez, al cargar)
 
@@ -45,17 +66,29 @@ static func _material(nombre: String) -> StandardMaterial3D:
 
 
 ## El teléfono en la mano derecha (escondido hasta que se saca).
+## ¿Este muñeco lleva el Guido nuevo (mano con dedos)? Lo pone guido_hd.gd como hijo "GuidoHD" de la raíz.
+static func _es_hd(mano: Node) -> bool:
+	var n := mano.get_parent()
+	while n != null:
+		if n.get_node_or_null("GuidoHD") != null:
+			return true
+		n = n.get_parent()
+	return false
+
+
 static func crear(mano: Node3D, capa: int) -> Node3D:
 	var tel := Node3D.new()
 	tel.name = "CelularEnMano"
 	tel.visible = false
 	mano.add_child(tel)
-	# El enganche de la mano apunta hacia los dedos (eje Y): el teléfono va en la palma, de pie
-	tel.position = Vector3(0.0, 0.07, 0.035)
-	tel.rotation = Vector3(-0.35, 0, 0)
-	for p in [[Vector3(0.06, 0.12, 0.022), Vector3.ZERO, "carcasa"],
-			[Vector3(0.046, 0.05, 0.004), Vector3(0, 0.02, 0.012), "pantalla"],
-			[Vector3(0.044, 0.036, 0.003), Vector3(0, -0.032, 0.0115), "teclas"]]:
+	var hd := _es_hd(mano)
+	tel.set_meta("hd", hd)
+	tel.position = AGARRE if hd else AGARRE_VIEJO
+	# Medidas del teléfono en los ejes de la mano: largo en Y (hacia los dedos), ancho en Z, grueso en X
+	var cara := PANTALLA.x * (GRUESO / 2.0 + 0.001)
+	for p in [[Vector3(GRUESO, LARGO, ANCHO), Vector3.ZERO, "carcasa"],
+			[Vector3(0.002, LARGO * 0.42, ANCHO * 0.78), Vector3(cara, LARGO * 0.2, 0), "pantalla"],
+			[Vector3(0.002, LARGO * 0.3, ANCHO * 0.75), Vector3(cara, -LARGO * 0.25, 0), "teclas"]]:
 		var mi := MeshInstance3D.new()
 		var b := BoxMesh.new()
 		b.size = p[0]
@@ -79,19 +112,82 @@ static func posar(rig: Dictionary, t: float, telefono: Node3D) -> void:
 		telefono.visible = t > BOLSILLO
 	if t <= 0.0:
 		return
+	var hombro: Node3D = rig.get("hombro_der")
+	var codo: Node3D = rig.get("codo_der")
+	var mano: Node3D = rig.get("mano_der")
+	if hombro == null or codo == null or mano == null:
+		return
 	if t < BOLSILLO:
 		var k := smoothstep(0.0, 1.0, t / BOLSILLO)
 		for nombre in POSE_BOLSILLO:
 			_mezclar(rig, nombre, POSE_BOLSILLO[nombre], k)
 		return
 	var k2 := smoothstep(0.0, 1.0, (t - BOLSILLO) / (1.0 - BOLSILLO))
-	for nombre in POSE_MIRAR:
-		var desde: Vector3 = POSE_BOLSILLO.get(nombre, Vector3.INF)
-		var hacia: Vector3 = POSE_MIRAR[nombre]
-		if desde != Vector3.INF:
-			_mezclar(rig, nombre, desde.lerp(hacia, k2), 1.0)
-		else:
-			_mezclar(rig, nombre, hacia, k2)
+	# Desde el bolsillo...
+	hombro.rotation = POSE_BOLSILLO["hombro_der"]
+	var q_bolsillo := hombro.quaternion
+	# ...hasta leer: cinemática inversa del brazo y giro de la muñeca
+	var pecho := hombro.get_parent() as Node3D
+	var hd: bool = telefono == null or telefono.get_meta("hd", true)
+	var objetivo := pecho.global_transform * (MANO_LEYENDO if hd else MANO_LEYENDO_VIEJO)
+	var r := _ik(hombro, codo, mano.position, objetivo, POLO_CODO)
+	hombro.quaternion = q_bolsillo.slerp(r[0], k2)
+	var eje := mano.position.normalized()  # el antebrazo (del codo a la mano): la muñeca gira sobre él
+	var giro := _giro_muneca(codo, mano, eje, rig.get("cabeza"), float(r[1]))
+	codo.quaternion = Quaternion(Vector3.RIGHT, lerpf(POSE_BOLSILLO["codo_der"].x, float(r[1]), k2)) * Quaternion(eje, giro * k2)
+	# La cabeza baja a mirar el teléfono
+	_mezclar(rig, "cabeza", Vector3(CABEZA_LEYENDO, 0, 0), k2)
+
+
+## Cinemática inversa de un brazo de dos piezas (la misma idea que _ik_miembro de jugador_3d.gd):
+## devuelve [giro del hombro (Quaternion), doblez del codo (radianes)] para que la mano llegue a "objetivo".
+static func _ik(raiz: Node3D, medio: Node3D, punta: Vector3, objetivo: Vector3, polo: Vector3) -> Array:
+	var padre := raiz.get_parent() as Node3D
+	var obj := padre.global_transform.affine_inverse() * objetivo
+	var u := medio.position * raiz.scale
+	var f := punta * medio.scale
+	var v := obj - raiz.position
+	var d := v.length()
+	var lo := 0.05
+	var hi := 2.6
+	var ang := lo
+	if d <= (u + Basis(Vector3.RIGHT, hi) * f).length():
+		ang = hi
+	elif d < (u + Basis(Vector3.RIGHT, lo) * f).length():
+		for i in 18:
+			ang = (lo + hi) * 0.5
+			if (u + Basis(Vector3.RIGHT, ang) * f).length() > d:
+				lo = ang
+			else:
+				hi = ang
+	var w: Vector3 = u + Basis(Vector3.RIGHT, ang) * f
+	var a1 := w.normalized()
+	var b1 := (u - a1 * u.dot(a1)).normalized()
+	var a2 := v.normalized()
+	var b2 := (polo - a2 * polo.dot(a2)).normalized()
+	var origen := Basis(a1, b1, a1.cross(b1))
+	var destino := Basis(a2, b2, a2.cross(b2))
+	return [(destino * origen.transposed()).get_rotation_quaternion(), ang]
+
+
+## Cuánto girar el antebrazo sobre sí mismo para que la pantalla mire a los ojos (se prueba cada 15°).
+static func _giro_muneca(codo: Node3D, mano: Node3D, eje: Vector3, cabeza: Node3D, doblez: float) -> float:
+	if cabeza == null:
+		return 0.0
+	var ojos := cabeza.global_transform * OJOS
+	var mejor := 0.0
+	var puntos := -INF
+	for i in 24:
+		var g := -PI + TAU * i / 24.0
+		codo.quaternion = Quaternion(Vector3.RIGHT, doblez) * Quaternion(eje, g)
+		var m := mano.global_transform
+		var centro := m * AGARRE
+		var normal := (m.basis * PANTALLA).normalized()
+		var p := normal.dot((ojos - centro).normalized())
+		if p > puntos:
+			puntos = p
+			mejor = g
+	return mejor
 
 
 static func _mezclar(rig: Dictionary, nombre: String, pose: Vector3, k: float) -> void:
