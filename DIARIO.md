@@ -123,6 +123,8 @@ Guido sacándolo y mirándolo (`_capturas_celular/guido_sacando.png`, `guido_mir
   - **Mando:** la cruceta ↑↓ navega, → acepta y ← vuelve. ✕ y ○ no, porque ya son "usar" y "rodar" y chocarían; dudas para Pablo: ¿quiere que con el celular abierto ✕/○ sean del celular?
 - **Linterna del celular, de verdad:** usa la misma luz que la linterna de mano de la noche "Silent Hill" (P3-73, `EstiloLuces.linterna_celular` en `scripts/3d/estilo_luces.gd`): proyecta el mismo dibujo de haz con bordes suaves, **tiene sombras** y es más ancha (32°), más corta (13 m) y más floja que la linterna de verdad. Fuera del haz, oscuridad. Quité el cono visible que se veía feo; el haz se ve en la bruma. Con las manos nuevas, la luz sale del LED del celular de la mano (antes salía del celular viejo escondido: el puntito blanco en mitad de la pantalla).
 
+- **Falta probar a mano (Pablo, 22/12):** caminar con el celular abierto (más lento, sin correr, cabeza baja); la rueda y los clics del ratón en el celular (primera y tercera persona); la cruceta del mando; que el clic no dispare ni la rueda acerque la cámara; la linterna del celular de noche: haz, sombras, que salga del celular de la mano y que baje suave al prenderla; la pantalla del celular encendida en la mano. Rendimiento sin medir, por pedido de Pablo: la linterna del celular ahora tiene sombras.
+
 ![Linterna del celular de noche](_capturas_celular/linterna_celular_noche.png)
 
 ![Mismo agarre en primera y tercera persona](_capturas_celular/agarre_1a_y_3a.png)
