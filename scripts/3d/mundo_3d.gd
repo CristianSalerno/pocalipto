@@ -3877,8 +3877,8 @@ func _bajar_paredes_que_tapan(delta: float) -> void:
 
 ## Paredes "fantasma": solo las que de verdad están entre la cámara y Guido (en la dirección
 ## real de la cámara, y solo si la línea de la vista pasa por debajo de su altura) se vuelven
-## transparentes, sin bajarlas: queda un 20 % de la pared para que se entienda la forma de la casa.
-const PARED_QUEDA := 0.2  # lo que se sigue viendo de la pared que tapa
+## transparentes, sin bajarlas: queda un 8 % de la pared para que se entienda la forma de la casa.
+const PARED_QUEDA := 0.08  # lo que se sigue viendo de la pared que tapa
 func _paredes_fantasma(j: Vector3, delta: float) -> void:
 	var cam := camara.global_position
 	var hacia := Vector2(cam.x - j.x, cam.z - j.z)
@@ -3894,7 +3894,7 @@ func _paredes_fantasma(j: Vector3, delta: float) -> void:
 			var rel := Vector2(p[1] - j.x, p[2] - j.z)
 			var delante := rel.dot(dir)  # cuánto hacia la cámara está la pared
 			var costado := absf(rel.x * dir.y - rel.y * dir.x)  # cuánto se aparta de la línea
-			if delante > 0.2 and delante < lejos and costado < 0.85:
+			if delante > 0.2 and delante < lejos and costado < 1.6:
 				# Altura de la línea cámara-Guido al pasar por la pared: si va por encima, no tapa
 				var alto_linea := desde + (cam.y - desde) * (delante - 0.5) / lejos
 				tapa = alto_linea < ALTO_PARED + 0.1
@@ -3914,9 +3914,18 @@ func _poner_fantasma_pared(raiz: Node3D, cuanto: float) -> void:
 		if raiz is GeometryInstance3D:
 			piezas.append(raiz)
 		raiz.set_meta("piezas_pared", piezas)
-	for g in piezas:
-		if is_instance_valid(g):
-			g.transparency = t
+	for i in piezas.size():
+		var g: GeometryInstance3D = piezas[i]
+		if not is_instance_valid(g):
+			continue
+		g.transparency = t
+		# Orden fijo entre las piezas de la pared (si no, al mover la cámara se turnan y "vibran")
+		g.sorting_use_aabb_center = false
+		g.sorting_offset = float(i) * 0.05
+		# Casi invisible: no hace sombra sobre sí misma (la sombra temblaba sobre los ladrillos)
+		if not g.has_meta("sombra_original"):
+			g.set_meta("sombra_original", g.cast_shadow)
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if cuanto > 0.5 else g.get_meta("sombra_original")
 
 
 func _actualizar_dia_y_noche() -> void:
