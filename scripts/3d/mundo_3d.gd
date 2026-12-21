@@ -3705,7 +3705,9 @@ func _colocar_camara(delta: float) -> void:
 	_poner_corte(camara_arriba.nueva and camara_arriba.con_corte)
 	mat_silueta.set_shader_parameter("activa", 1.0 if camara_arriba.nueva and camara_arriba.con_silueta and jugador.modelo.visible else 0.0)
 	mat_silueta.set_shader_parameter("pos_jugador", pos_dibujada)
-	mat_silueta.set_shader_parameter("radio_propio", 1.3 if en_vehiculo else 0.6)  # la bici es larga
+	# Lo que tape desde tan cerca es el propio Guido (un brazo estirado con el celular o la pala, el pie
+	# de delante al correr, la mochila): ahí no se dibuja la silueta. A pie era 0.6 y se quedaba corto.
+	mat_silueta.set_shader_parameter("radio_propio", (1.5 if en_vehiculo else 0.95) * maxf(jugador.modelo.scale.y, 1.0))
 
 
 ## ¿Está el jugador bajo un tejado (casa del barrio o nave de la fábrica)?

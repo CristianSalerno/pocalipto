@@ -4,6 +4,60 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 2026-12-21 — P3-88 Andar más suave y P3-89 silueta que no se dibuja sobre Guido
+
+(Los números P3-84 a P3-86 los usa la rama del celular; por eso las teclas a la vista pasaron a P3-87.)
+
+**P3-88 Andar.** Pablo: al caminar los pasos "repercuten mucho en la espalda", va entrecortado y "va saltando la cabeza"; correr va bien.
+- Por qué pasaba: al andar la cadera iba casi con la pierna estirada, así que en cada paso tenía que bajar mucho para que el pie llegara al suelo, y al cambiar de pie hacía un pico (un "saltito").
+- Qué cambió (`scripts/3d/zancada.gd`): andando, la cadera va un 5 % más baja (rodillas algo flojas) y el cambio de un pie al otro se redondea. Medido con `tools/pruebas_pasos/capturar.gd` (ahora también dice cuánto sube y baja la cabeza): andando pasa de 8,3 cm a 4,0 cm por paso; corriendo queda igual (8,6 cm); los pies siguen sin patinar (0,5 cm por paso).
+- Vale también para supervivientes, el otro jugador e infectados (usan las mismas piernas).
+- Interruptor: F9 → "Smooth walk" (`andar_suave`).
+
+**P3-89 Silueta.** Pablo: la silueta que deja ver a Guido a través de las cosas se le veía encima de su propio cuerpo.
+- Por qué: el sombreador decide que "lo que tapa es el propio Guido" si está a menos de 0,6 m de su centro; un brazo estirado, el pie de delante o la mochila se salen de ahí. Además, en la captura de Pablo se veía la ventana de la prueba de pasos, que para el mundo y dejaba la silueta sin saber dónde está Guido.
+- Qué cambió: esa zona pasa a 0,95 m a pie (1,5 en vehículo) y crece con la altura del personaje (`scripts/3d/corte_camara.gd`, `scripts/3d/mundo_3d.gd`); la prueba de pasos apaga la silueta.
+
+**Cómo probarlo**
+- Anda (sin Shift) con la cámara de arriba y en primera persona: la cabeza sube y baja menos. F9 → "Smooth walk" para comparar.
+- Saca la pala (2) o el celular (M) y camina: no deben verse líneas claras sobre el cuerpo. Detrás de un árbol o una pared la silueta sigue saliendo.
+- Números: `godot --headless --path . --fixed-fps 60 -s res://tools/pruebas_pasos/capturar.gd -- /tmp/pasos andar nuevo hd 1.0 sinfotos normal suave` (cambia `suave` por `brusco` para lo de antes).
+
+**Sin hacer / sin probar**
+- La silueta no se comprobó con fotos: las ventanas de prueba recibían el mando de Pablo mientras jugaba. Falta mirar a mano que no salga sobre el cuerpo y que siga saliendo detrás de una pared pegada a Guido (con la zona más grande, algo muy fino a menos de 1 m podría no activar la silueta).
+- No se pasó `tools/rendimiento/comprobar.sh` (no añade nada al mundo).
+
+**Dudas para Conie y Pablo**
+- ¿El andar quedó bien o lo quieren todavía más plano? Se ajusta con `ANDAR_BAJA` en `zancada.gd`.
+
+---
+
+## 2026-12-21 — P3-87 Teclas siempre a la vista en el HUD nuevo
+
+Pablo mandó una captura con la lista vieja de 25 teclas arriba y pidió: que la tecla salga cuando se presenta la situación y, para lo que no depende de nada (como el inventario), que el HUD la tenga a la vista.
+
+**Qué pasó con la lista**: la captura era del HUD viejo. El HUD nuevo (commit `819abb4`, unido a `main` en `8968eff`) ya no la enseña sola: solo con H, como tarjeta en el centro. Las otras carpetas de experimentos todavía tienen el HUD viejo.
+
+**Qué cambió**
+- Nuevo `scripts/hud/cinturon.gd`: fila chiquita y tenue abajo a la derecha con las teclas de lo que se puede hacer siempre: mochila, fabricar, construir, móvil, linterna, pistola, pala (solo si llevas una), vista y la lista de teclas. La tecla sale del mapa de teclas del juego (si la cambias en Options, cambia aquí).
+- Lo que llevas fuera o encendido (linterna, pistola, pala, móvil) se pinta más claro.
+- Se esconde en coche o bici, construyendo y con el inventario o el mapa abiertos (ahí mandan los hints de siempre). Con mando no sale todavía.
+- Interruptor: F2 → "Keys always in view" (`Ajustes.teclas_a_la_vista`).
+
+**Cómo probarlo**
+- Partida nueva en `main`: abajo a la derecha se ve la fila. Pulsa L (linterna) o 1 (pistola): su tecla se aclara. Sube a una bici: la fila se va y quedan los hints de pedalear.
+- Foto: `_capturas_hud/teclas_a_la_vista.jpg`.
+
+**Sin hacer / sin probar**
+- No se pasó `tools/rendimiento/comprobar.sh` (solo es HUD; no añade nada al mundo).
+- Probado con las fotos automáticas (a pie y en bici, sin errores); nadie lo jugó a mano todavía.
+- Con mando la fila no sale: faltaría dibujar los botones como hacen los hints.
+
+**Dudas para Conie y Pablo**
+- ¿Sobra alguna tecla en la fila (por ejemplo "View" o "Keys") o falta alguna?
+
+---
+
 ## 2026-12-20 — P3-80, P3-81 y P3-82 HUD nuevo "papel y tinta", hints de teclas y mapa de papel (rama `experimento/hud-papel`)
 
 Pablo pidió revisar todo el HUD (que fue creciendo a parches), dejar de tener todo siempre en pantalla, hints de teclas que salgan solo cuando toca, un área de estados (radiación, mojado, herido...), sonido de radiación y un mapa de papel a pantalla completa con notas propias.

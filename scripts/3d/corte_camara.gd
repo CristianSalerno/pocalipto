@@ -95,7 +95,7 @@ uniform float activa = 1.0;
 // Dónde está Guido y lo ancho que es (más si va en bici): lo que tape desde DENTRO de
 // ese cilindro es él mismo (su cabeza, sus brazos, la bici) y no cuenta como obstáculo.
 uniform vec3 pos_jugador;
-uniform float radio_propio = 0.6;
+uniform float radio_propio = 0.95;
 
 void fragment() {
 	float d = texture(profundidad, SCREEN_UV).r;
@@ -108,7 +108,7 @@ void fragment() {
 	// ¿Lo que tapa está dentro del cilindro de Guido? Entonces se tapa a sí mismo: no se dibuja
 	vec3 tapa = (INV_VIEW_MATRIX * vec4(vista, 1.0)).xyz;
 	vec3 rel = tapa - pos_jugador;
-	if (length(rel.xz) < radio_propio && rel.y > -0.3 && rel.y < 2.3) discard;
+	if (length(rel.xz) < radio_propio && rel.y > -0.5 && rel.y < 2.6) discard;
 	// Solo el contorno: el centro casi no se ve, así no parece que Guido brille
 	float borde = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	ALBEDO = color.rgb;

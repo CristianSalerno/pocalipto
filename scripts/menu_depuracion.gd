@@ -104,6 +104,8 @@ func _rehacer() -> void:
 		["Bike: new 3D model (high quality): " + _si(Ajustes.bici_hd), _alternar_bici_hd],
 		["New HUD (paper) — applies from the next game: " + _si(Ajustes.hud_nuevo), func(): Ajustes.hud_nuevo = not Ajustes.hud_nuevo; _aviso("HUD: " + ("NEW (paper)" if Ajustes.hud_nuevo else "OLD (as before)") + " · start a new game or load to see it")],
 	]
+	if mundo.hud.get("cinturon"):
+		opciones.append(["   ▷ Keys always in view (bag, craft, build, phone...): " + _si(Ajustes.teclas_a_la_vista), func(): Ajustes.teclas_a_la_vista = not Ajustes.teclas_a_la_vista; _aviso("Keys in view: " + ("ON" if Ajustes.teclas_a_la_vista else "OFF"))])
 	if mundo.hud.get("pistas"):  # HUD nuevo: que las lecciones de teclas (conducir, pedalear...) vuelvan a salir
 		opciones.append(["   ▷ Key hints: forget what was learned (show the lessons again)", func(): mundo.hud.pistas.olvidar_lecciones(); _aviso("Key hint lessons will show again")])
 	if mundo.camara_arriba.nueva:
