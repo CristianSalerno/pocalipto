@@ -3861,13 +3861,62 @@ func _poner_corte(si: bool) -> void:
 func _bajar_paredes_que_tapan(delta: float) -> void:
 	_actualizar_techos()
 	var j := jugador.global_position
+	if Fisica.on("paredes_fantasma"):
+		_paredes_fantasma(j, delta)
+		return
 	for p in paredes:
 		var raiz: Node3D = p[0]
+		if raiz.has_meta("fantasma_pared"):
+			_poner_fantasma_pared(raiz, 0.0)
 		var tapa: bool = p[2] > j.z + 0.3 and p[2] < j.z + 4.5 and absf(p[1] - j.x) < 3.0 + (p[2] - j.z) * 0.4
 		var objetivo := ALTO_PARED_BAJADA / ALTO_PARED if tapa and not primera_persona else 1.0
 		var nuevo := lerpf(raiz.scale.y, objetivo, 1.0 - exp(-12.0 * delta))
 		if absf(nuevo - raiz.scale.y) > 0.001:
 			raiz.scale.y = nuevo
+
+
+## Paredes "fantasma": solo las que de verdad están entre la cámara y Guido (en la dirección
+## real de la cámara, y solo si la línea de la vista pasa por debajo de su altura) se vuelven
+## transparentes, sin bajarlas: queda un 20 % de la pared para que se entienda la forma de la casa.
+const PARED_QUEDA := 0.2  # lo que se sigue viendo de la pared que tapa
+func _paredes_fantasma(j: Vector3, delta: float) -> void:
+	var cam := camara.global_position
+	var hacia := Vector2(cam.x - j.x, cam.z - j.z)
+	var lejos := hacia.length()
+	var dir := hacia / lejos if lejos > 0.01 else Vector2.ZERO
+	var desde := 0.7  # altura del cuerpo de Guido que tiene que verse (cintura)
+	for p in paredes:
+		var raiz: Node3D = p[0]
+		if raiz.scale.y != 1.0:
+			raiz.scale.y = 1.0  # (por si venía bajada con el interruptor apagado)
+		var tapa := false
+		if not primera_persona and lejos > 0.01:
+			var rel := Vector2(p[1] - j.x, p[2] - j.z)
+			var delante := rel.dot(dir)  # cuánto hacia la cámara está la pared
+			var costado := absf(rel.x * dir.y - rel.y * dir.x)  # cuánto se aparta de la línea
+			if delante > 0.2 and delante < lejos and costado < 0.85:
+				# Altura de la línea cámara-Guido al pasar por la pared: si va por encima, no tapa
+				var alto_linea := desde + (cam.y - desde) * (delante - 0.5) / lejos
+				tapa = alto_linea < ALTO_PARED + 0.1
+		var actual: float = raiz.get_meta("fantasma_pared", 0.0)
+		var nuevo := move_toward(actual, 1.0 if tapa else 0.0, delta / 0.25)
+		if nuevo != actual:
+			_poner_fantasma_pared(raiz, nuevo)
+
+
+## 0 = pared normal, 1 = pared fantasma (se ve un PARED_QUEDA).
+func _poner_fantasma_pared(raiz: Node3D, cuanto: float) -> void:
+	raiz.set_meta("fantasma_pared", cuanto)
+	var t := cuanto * cuanto * (3.0 - 2.0 * cuanto) * (1.0 - PARED_QUEDA)
+	var piezas: Array = raiz.get_meta("piezas_pared", [])
+	if piezas.is_empty():
+		piezas = raiz.find_children("*", "GeometryInstance3D", true, false)
+		if raiz is GeometryInstance3D:
+			piezas.append(raiz)
+		raiz.set_meta("piezas_pared", piezas)
+	for g in piezas:
+		if is_instance_valid(g):
+			g.transparency = t
 
 
 func _actualizar_dia_y_noche() -> void:

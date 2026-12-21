@@ -4,6 +4,13 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 21/12/2026 — Paredes que tapan: solo las de verdad, transparentes al 20 %
+
+- **Qué cambió:** antes se bajaban todas las paredes al sur de Guido, aunque no taparan nada, y bajadas no se entendía la forma de la casa. Ahora solo se vuelven transparentes las que están de verdad entre la cámara y Guido: se mira la dirección real de la cámara y si la línea de la vista pasa por debajo del alto de la pared. No se bajan, quedan a un 20 % de visibilidad. Está en `mundo_3d.gd` (`_paredes_fantasma`).
+- **Interruptor:** F2 → "Walls: only the ones really between camera and player…" (`paredes_fantasma`). Apagado, vuelve lo de antes.
+- **Cómo probarlo:** entrar a una casa en tercera persona y girar la cámara. Solo deberían aclararse las paredes que tapan a Guido.
+- **Sin probar a mano:** el juego carga sin errores; no saqué fotos ni medí rendimiento (pedido de Pablo).
+
 ## 2026-12-21 — Arreglo: la manga de la remera sigue al brazo (Guido HD, tercera persona)
 
 Pablo vio que, al leer el celular con el brazo levantado, la manga se quedaba quieta en el hombro y el brazo la atravesaba.
