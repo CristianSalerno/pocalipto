@@ -244,7 +244,8 @@ func _fisica_nueva(delta: float) -> void:
 	if acelerar > 0.0:
 		var x := clampf(v_lon / tope, 0.0, 1.1)
 		var empujon := 0.75 + 0.5 * absf(sin(fase_pedal))
-		a_lon += ACELERACION * 1.25 * acelerar * empujon * clampf(1.0 - x * x, 0.0, 1.0) * Fisica.suavidad_arranque(x)
+		var lenta := 0.6 if Fisica.on("vehiculos_suaves") else 1.0  # tarda mucho más en agarrar velocidad
+		a_lon += ACELERACION * 1.25 * acelerar * empujon * clampf(1.0 - x * x, 0.0, 1.0) * Fisica.suavidad_arranque(x) * lenta
 	elif acelerar < 0.0:
 		if v_lon > 0.3:
 			a_lon -= FRENADA * -acelerar
@@ -263,13 +264,16 @@ func _fisica_nueva(delta: float) -> void:
 	v_lon = clampf(v_lon, -1.5, maxf(tope, absf(v_lon) * 0.98) + 0.5)  # (si se acaba la batería, frena poco a poco)
 	# Manillar: más giro despacio, menos deprisa
 	var max_angulo := deg_to_rad(lerpf(30.0, 9.0, clampf(rapidez / VELOCIDAD_MAX, 0.0, 1.0)))
+	if Fisica.on("vehiculos_suaves"):
+		# Muy despacio dobla muchísimo; rápido, poquito (la curva baja rápido al principio)
+		max_angulo = deg_to_rad(lerpf(42.0, 4.5, pow(clampf(rapidez / VELOCIDAD_MAX, 0.0, 1.0), 0.6)))
 	angulo_ruedas = move_toward(angulo_ruedas, girar * max_angulo, 3.2 * delta)
 	if girar != 0.0 and _girar_antes == 0.0 and rapidez > 2.0:
 		_contra = -signf(girar) * 0.05  # contramanillar
 	_girar_antes = girar
 	_contra = move_toward(_contra, 0.0, 0.5 * delta)
 	var giro_obj := v_lon * tan(angulo_ruedas) / BATALLA
-	var a_lat_max := 7.5
+	var a_lat_max := 4.5 if Fisica.on("vehiculos_suaves") else 7.5  # rápido no se puede cerrar tanto la curva
 	if absf(v_lon * giro_obj) > a_lat_max and rapidez > 0.1:
 		giro_obj = signf(giro_obj) * a_lat_max / rapidez
 	giro_vel = lerpf(giro_vel, giro_obj, 1.0 - exp(-9.0 * delta))
