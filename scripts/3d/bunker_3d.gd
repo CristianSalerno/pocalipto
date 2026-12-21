@@ -139,7 +139,10 @@ func bajar(escotilla: Node3D) -> void:
 	j.global_position = Vector3(escotilla.casilla.x + 0.5, PROFUNDIDAD, escotilla.casilla.y + 1.3)
 	j.velocity = Vector3.ZERO
 	mundo._colocar_camara(10.0)
-	mundo.mostrar_mensaje("You go down to the bunker  ·  E at the ladder: go up  ·  B: dig and build", 3.0)
+	if mundo.hud.get("pistas"):  # HUD nuevo: subir y cavar salen como pistas de teclas
+		mundo.mostrar_mensaje("You go down to the bunker", 2.5)
+	else:
+		mundo.mostrar_mensaje("You go down to the bunker  ·  E at the ladder: go up  ·  B: dig and build", 3.0)
 
 
 ## Subir por la escalera de una trampilla.

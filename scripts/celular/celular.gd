@@ -1,5 +1,5 @@
 extends CanvasLayer
-## CELULAR NUEVO (P3-83). Se saca y se guarda con la M, como el móvil viejo (scripts/movil.gd),
+## CELULAR NUEVO (P3-84). Se saca y se guarda con la M, como el móvil viejo (scripts/movil.gd),
 ## y por fuera es el mismo aparato (TOKO, pantalla verde). Lo nuevo:
 ##
 ##   SEÑAL (0 a 4 rayitas, ver scripts/celular/senal.gd): todo lo que habla con otro jugador necesita

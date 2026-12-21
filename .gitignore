@@ -22,3 +22,6 @@ _promo/
 
 # Muestras de sonido para escuchar (las graba tools/mundo_vivo/sonido/escuchar.gd)
 _muestras_sonido/
+
+# Capturas del HUD (se regeneran con tools/pruebas_hud/capturar_hud.gd y capturar_mapa.gd); se guardan solo los .jpg
+/_capturas_hud/*.png

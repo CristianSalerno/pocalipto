@@ -732,7 +732,7 @@ func _para_luego(c: Callable) -> bool:
 	return true
 
 
-# ---------------------------------------------------------------- celular (P3-83, scripts/celular/celular.gd)
+# ---------------------------------------------------------------- celular (P3-84, scripts/celular/celular.gd)
 ## Todo lo del celular va por aquí: el estado de la señal (cada 1,5 s) y un mensaje genérico
 ## ("msg", "pin", "mapa", "llama", "atiende", "cuelga", "suena") que el celular del otro interpreta.
 ## Los invitados se hablan entre ellos a través del anfitrión (Godot lo reenvía solo).

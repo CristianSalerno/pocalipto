@@ -102,8 +102,11 @@ func _rehacer() -> void:
 		["Dirt paths: new style (blend into the grass, ruts): " + _si(Ajustes.caminos_nuevos), _alternar_caminos],
 		["New sky (real dawn/sunset colours, bright day fog that comes and goes): " + _si(Ajustes.cielo_nuevo), func(): Ajustes.cielo_nuevo = not Ajustes.cielo_nuevo; _aviso("Sky: " + ("NEW" if Ajustes.cielo_nuevo else "OLD (as before)"))],
 		["Bike: new 3D model (high quality): " + _si(Ajustes.bici_hd), _alternar_bici_hd],
+		["New HUD (paper) — applies from the next game: " + _si(Ajustes.hud_nuevo), func(): Ajustes.hud_nuevo = not Ajustes.hud_nuevo; _aviso("HUD: " + ("NEW (paper)" if Ajustes.hud_nuevo else "OLD (as before)") + " · start a new game or load to see it")],
 		["Phone: new (signal, battery, messages, location, send map, flashlight): " + _si(Ajustes.celular_nuevo), _alternar_celular],
 	]
+	if mundo.hud.get("pistas"):  # HUD nuevo: que las lecciones de teclas (conducir, pedalear...) vuelvan a salir
+		opciones.append(["   ▷ Key hints: forget what was learned (show the lessons again)", func(): mundo.hud.pistas.olvidar_lecciones(); _aviso("Key hint lessons will show again")])
 	if mundo.camara_arriba.nueva:
 		opciones += [
 			["    · Dead zone (small steps don't move it): " + _si(mundo.camara_arriba.con_zona_muerta), func(): _alternar_camara("con_zona_muerta", "Dead zone")],

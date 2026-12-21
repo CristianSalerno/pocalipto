@@ -184,6 +184,7 @@ const TAM_NUBES := 160.0
 var cosa_cercana: Node3D = null
 var _espera_cercana := 0.0  # R-07: cuándo volver a buscar lo más cercano para usar con E
 var _arbol_campo := Vector3.INF
+var _tiempo_pista_vista := 0.0  # HUD nuevo: segundos que se enseña la pista de V tras cambiar de vista
 ## OLEADAS NOCTURNAS: cada noche llega una horda hacia el refugio (donde empezaste).
 const HORDA_BASE := 4  # infectados la primera noche
 const HORDA_POR_NOCHE := 3  # cuántos más cada noche siguiente
@@ -322,17 +323,20 @@ func _ready() -> void:
 	_colocar_camara(1.0)
 
 	hud = CanvasLayer.new()
-	hud.set_script(load("res://scripts/hud.gd"))
+	# HUD nuevo "papel y tinta" (scripts/hud/hud_papel.gd) o el de antes (interruptor en Ajustes / F2)
+	var hud_nuevo: bool = Ajustes.hud_nuevo and ResourceLoader.exists("res://scripts/hud/hud_papel.gd")
+	hud.set_script(load("res://scripts/hud/hud_papel.gd" if hud_nuevo else "res://scripts/hud.gd"))
 	add_child(hud)
 	hud.configurar(supervivencia)
 	hud.actualizar_mochila(mochila)
 	if MAPA_ALEATORIO:
 		hud.poner_semilla(semilla_mapa)
 	mochila.cambiada.connect(func(): hud.actualizar_mochila(mochila))
-	var icono_bateria := Control.new()  # batería de la bici eléctrica (solo cuando vas en una)
-	icono_bateria.set_script(load("res://scripts/icono_bateria.gd"))
-	icono_bateria.mundo = self
-	hud.add_child(icono_bateria)
+	if not hud_nuevo:  # (el HUD nuevo lleva su propia batería, encima de los hints de teclas)
+		var icono_bateria := Control.new()  # batería de la bici eléctrica (solo cuando vas en una)
+		icono_bateria.set_script(load("res://scripts/icono_bateria.gd"))
+		icono_bateria.mundo = self
+		hud.add_child(icono_bateria)
 
 	ventana_inventario = CanvasLayer.new()
 	ventana_inventario.set_script(load("res://scripts/ventana_inventario.gd"))
@@ -409,7 +413,8 @@ func _ready() -> void:
 	add_child(vitrina_clima)
 	# Mapa (tecla J)
 	ventana_mapa = CanvasLayer.new()
-	ventana_mapa.set_script(load("res://scripts/ventana_mapa.gd"))
+	# (HUD nuevo: mapa de papel a pantalla completa, solo lo descubierto y con tus notas)
+	ventana_mapa.set_script(load("res://scripts/hud/mapa_papel.gd" if Ajustes.hud_nuevo else "res://scripts/ventana_mapa.gd"))
 	ventana_mapa.mundo = self
 	add_child(ventana_mapa)
 	if con_intro:
@@ -911,6 +916,10 @@ func guardar_partida() -> String:
 	for r in get_tree().get_nodes_in_group("refugios"):
 		refugios[r.dueno_nombre] = r.datos_guardar()
 	d["refugios"] = refugios
+	if has_node("Descubierto"):  # mapa de papel (HUD nuevo): lo descubierto y tus notas
+		d["mapa_papel"] = get_node("Descubierto").datos_guardar()
+	elif datos_cargados.has("mapa_papel"):
+		d["mapa_papel"] = datos_cargados["mapa_papel"]  # (con el HUD viejo no se pierde)
 	return "" if Partida.guardar(d) else "The game could not be saved"
 
 
@@ -2437,7 +2446,10 @@ func _process(delta: float) -> void:
 
 	if coche_actual:
 		jugador.global_position = coche_actual.global_position
-		hud.poner_aviso("E: get out    ·    W / S: accelerate and brake    ·    A / D: steer    ·    V: view", delta)
+		if hud.get("pistas"):
+			_poner_pistas(_pistas_en_coche(), delta)
+		else:
+			hud.poner_aviso("E: get out    ·    W / S: accelerate and brake    ·    A / D: steer    ·    V: view", delta)
 		if Input.is_action_just_pressed("vista"):
 			cambiar_vista()
 		if Input.is_action_just_pressed("interactuar"):
@@ -2491,11 +2503,15 @@ func _process(delta: float) -> void:
 	if construccion.activo:
 		hud.poner_aviso("", delta)
 		construccion.actualizar(delta)
+		if hud.get("pistas"):
+			hud.pistas.poner(construccion.pistas_contexto())
 		return
 
 	if talando:
 		_seguir_tarea(delta)
 		hud.poner_aviso("", delta)
+		if hud.get("pistas"):
+			hud.pistas.poner([{"accion": "@mover", "texto": "Stop"}])
 		return
 	# Lo más cercano que se pueda usar con E. R-07: se busca 10 veces por segundo (y siempre al
 	# pulsar E), no en cada fotograma: hay cientos de cosas que se pueden usar.
@@ -2520,19 +2536,91 @@ func _process(delta: float) -> void:
 		_espera_cercana = 0.0
 	var aviso := ""
 	var arbol_campo := _arbol_campo
-	if cosa_cercana:
-		aviso = "E: " + cosa_cercana.texto_accion()
-	elif arbol_campo != Vector3.INF:
-		aviso = "E: chop tree (takes 5 s and makes noise · gives 5 wood)"
-	elif jugador.valla_cerca:
-		aviso = "Space: jump fence"
-	hud.poner_aviso(aviso, delta)
+	if hud.get("pistas"):  # HUD nuevo: pistas de teclas chiquitas (scripts/hud/pistas_teclas.gd)
+		_poner_pistas(_pistas_a_pie(arbol_campo), delta)
+	else:
+		if cosa_cercana:
+			aviso = "E: " + cosa_cercana.texto_accion()
+		elif arbol_campo != Vector3.INF:
+			aviso = "E: chop tree (takes 5 s and makes noise · gives 5 wood)"
+		elif jugador.valla_cerca:
+			aviso = "Space: jump fence"
+		hud.poner_aviso(aviso, delta)
 	if Input.is_action_just_pressed("interactuar") and cosa_cercana:
 		cosa_cercana.usar(self)
 	elif Input.is_action_just_pressed("interactuar") and arbol_campo != Vector3.INF:
 		_talar_arbol_del_campo(arbol_campo)
 	if Input.is_action_just_pressed("reparar") and cosa_cercana and cosa_cercana.is_in_group("vehiculos"):
 		arreglar_coche(cosa_cercana)
+
+
+# ---------------------------------------------------------------- pistas de teclas (HUD nuevo)
+# Con el HUD nuevo, las teclas no se enseñan con frases largas: el mundo dice qué se puede hacer
+# ahora mismo y hud.pistas (scripts/hud/pistas_teclas.gd) dibuja, chiquito, "[E] Open door".
+# Con el HUD viejo (hud.get("pistas") == null) nada de esto se usa.
+
+## Pone las pistas (y deja correr el tiempo de los mensajes del HUD, como hacía poner_aviso).
+func _poner_pistas(lista: Array, delta: float) -> void:
+	hud.poner_aviso("", delta)
+	hud.pistas.poner(lista)
+
+
+## Lo que se puede hacer con algo usable (puerta, mueble, coche...). Si la cosa tiene
+## pistas_accion(), se usa eso; si no, se parte su texto_accion() en verbo y detalle.
+func _pistas_de_cosa(cosa: Node) -> Array:
+	if cosa.has_method("pistas_accion"):
+		return cosa.pistas_accion()
+	return [hud.pistas.desde_frase("interactuar", cosa.texto_accion())]
+
+
+## A pie: lo que tienes cerca, y lo que llevas en la mano (solo las primeras veces).
+func _pistas_a_pie(arbol_campo: Vector3) -> Array:
+	var lista: Array = []
+	if cosa_cercana:
+		lista.append_array(_pistas_de_cosa(cosa_cercana))
+	elif arbol_campo != Vector3.INF:
+		lista.append({"accion": "interactuar", "texto": "Chop tree", "detalle": "5 s · noisy · +5 wood"})
+	if jugador.valla_cerca:
+		lista.append({"accion": "rodar", "texto": "Jump fence"})
+	if lleva_pistola:
+		lista.append({"accion": "disparar", "texto": "Shoot", "aprender": "disparar"})
+	elif lleva_pala:
+		lista.append({"accion": "golpear", "texto": "Hit", "aprender": "pala"})
+	if construccion.bajo_tierra():
+		lista.append({"accion": "construir", "texto": "Dig & build", "aprender": "bunker"})
+	if _tiempo_pista_vista > 0.0:  # acabas de pulsar V
+		_tiempo_pista_vista -= get_process_delta_time()
+		if primera_persona:
+			lista.append({"accion": "@raton", "texto": "Look", "aprender": "mirar"})
+		lista.append({"accion": "vista", "texto": "Top view" if primera_persona else "First person", "aprender": "vista"})
+	return lista
+
+
+## En el coche: bajarse siempre; conducir y la vista, solo las primeras veces.
+func _pistas_en_coche() -> Array:
+	var bajar := {"accion": "interactuar", "texto": "Get out"}
+	if not coche_actual.puede_arrancar():
+		bajar["detalle"] = "won't start · fix it outside"
+	return [
+		bajar,
+		{"accion": "@acelerar", "texto": "Drive", "aprender": "conducir"},
+		{"accion": "@girar", "texto": "Steer", "aprender": "conducir"},
+		{"accion": "rodar", "texto": "Handbrake", "aprender": "conducir"},
+		{"accion": "vista", "texto": "View", "aprender": "vista_coche"},
+	]
+
+
+## En la bici: bajarse siempre; pedalear, solo las primeras veces.
+func _pistas_en_bici(b: Node3D) -> Array:
+	var bajar := {"accion": "interactuar", "texto": "Get off"}
+	if b.tipo == "ebike" and b.bateria <= 0.0:
+		bajar["detalle"] = "no battery · pedalling alone"
+	return [
+		bajar,
+		{"accion": "mover_arriba", "texto": "Pedal", "aprender": "pedalear"},
+		{"accion": "@girar", "texto": "Steer", "aprender": "pedalear"},
+		{"accion": "mover_abajo", "texto": "Brake", "aprender": "pedalear"},
+	]
 
 
 func _unhandled_input(evento: InputEvent) -> void:
@@ -3094,7 +3182,10 @@ func _empezar_intro() -> void:
 	subir_a_bici(bici)
 	reloj.minutos = 19 * 60  # atardecer, como en el cómic
 	_colocar_camara(10.0)  # la cámara salta a la bici (no viene volando desde el barrio)
-	mostrar_mensaje("W: pedal  ·  A/D: steer  ·  S: brake  ·  V: first person.  Follow the trail.", 6.0)
+	if hud.get("pistas"):
+		mostrar_mensaje("Follow the trail.", 5.0)  # las teclas de pedalear salen como pistas
+	else:
+		mostrar_mensaje("W: pedal  ·  A/D: steer  ·  S: brake  ·  V: first person.  Follow the trail.", 6.0)
 
 
 func subir_a_bici(b: Node3D) -> void:
@@ -3149,7 +3240,10 @@ func _en_bici(delta: float) -> void:
 	var texto := "E: get off  ·  W: pedal  ·  S: brake  ·  A/D: steer"  # (la batería: iconito arriba)
 	if b.tipo == "ebike" and b.bateria <= 0.0:
 		texto = "No battery: pedalling on your own (slow).  E: get off"
-	hud.poner_aviso(texto, delta)
+	if hud.get("pistas"):
+		_poner_pistas(_pistas_en_bici(b), delta)
+	else:
+		hud.poner_aviso(texto, delta)
 	if Input.is_action_just_pressed("vista"):
 		cambiar_vista()
 	# Intro: al llegar a la fábrica, la batería se agota del todo
@@ -3495,7 +3589,10 @@ func alternar_pistola() -> void:
 	if lleva_pistola and lleva_pala:
 		lleva_pala = false  # no se pueden llevar las dos: guardas la pala
 		jugador.lleva_pala = false
-	mostrar_mensaje("You draw the pistol (K: shoot)" if lleva_pistola else "You put the pistol away", 1.5)
+	if hud.get("pistas"):  # HUD nuevo: la tecla de disparar sale como pista
+		mostrar_mensaje("You draw the pistol" if lleva_pistola else "You put the pistol away", 1.5)
+	else:
+		mostrar_mensaje("You draw the pistol (K: shoot)" if lleva_pistola else "You put the pistol away", 1.5)
 
 
 ## R1 del mando: va rotando nada → pistola → pala → nada (si no tienes pala, de la pistola a nada).
@@ -3524,7 +3621,10 @@ func alternar_pala() -> void:
 	if lleva_pala and lleva_pistola:
 		lleva_pistola = false
 		jugador.lleva_pistola = false
-	mostrar_mensaje("You take out the shovel (F: hit · B: dig in the bunker)" if lleva_pala else "You put the shovel away", 1.5)
+	if hud.get("pistas"):  # HUD nuevo: golpear y cavar salen como pistas
+		mostrar_mensaje("You take out the shovel" if lleva_pala else "You put the shovel away", 1.5)
+	else:
+		mostrar_mensaje("You take out the shovel (F: hit · B: dig in the bunker)" if lleva_pala else "You put the shovel away", 1.5)
 
 
 ## Saca la pala sin mensajes (al ponerte a cavar).
@@ -3546,7 +3646,9 @@ func cambiar_vista() -> void:
 	jugador.modelo.visible = not primera_persona  # en primera persona no te ves a ti mismo
 	camara.fov = Ajustes.fov if primera_persona else FOV_ARRIBA
 	atributos_camara.dof_blur_far_enabled = Ajustes.calidad_alta and not primera_persona
-	if primera_persona and coche_actual:
+	if hud.get("pistas"):
+		_tiempo_pista_vista = 5.0  # HUD nuevo: en vez del mensaje, pistas chiquitas (las primeras veces)
+	elif primera_persona and coche_actual:
 		mostrar_mensaje("Driving  ·  W: accelerate  ·  S: brake  ·  A/D: steer  ·  V: back", 4.0)
 	elif primera_persona:
 		mostrar_mensaje("First person  ·  Mouse: look  ·  WASD: walk  ·  V: back", 4.0)
@@ -3922,7 +4024,10 @@ func subir_al_coche(coche: Node3D) -> void:
 	if coche.puede_arrancar():
 		mostrar_mensaje("You start the car" + ("  (flat tyre: it's very slow)" if coche.averia == "rueda" else ""), 1.8)
 	else:
-		mostrar_mensaje("It won't start: %s. Get out (E) and fix it with R" % ("the engine is wrecked" if coche.averia == "motor" else "the battery is dead"), 3.0)
+		if hud.get("pistas"):  # HUD nuevo: "Get out · fix it outside" sale como pista
+			mostrar_mensaje("It won't start: %s" % ("the engine is wrecked" if coche.averia == "motor" else "the battery is dead"), 3.0)
+		else:
+			mostrar_mensaje("It won't start: %s. Get out (E) and fix it with R" % ("the engine is wrecked" if coche.averia == "motor" else "the battery is dead"), 3.0)
 
 
 func bajar_del_coche() -> void:
@@ -3963,8 +4068,12 @@ func _hay_sitio(pos: Vector3) -> bool:
 	return get_world_3d().direct_space_state.intersect_shape(forma, 1).is_empty()
 
 
-func mostrar_mensaje(texto: String, segundos := 1.5) -> void:
-	hud.mostrar_mensaje(texto, segundos)
+## "tipo" (opcional, solo HUD nuevo): "info", "bien", "peligro", "botin" o "voz". Sin él, el HUD lo adivina.
+func mostrar_mensaje(texto: String, segundos := 1.5, tipo := "") -> void:
+	if tipo != "" and hud.has_method("tipo_de_mensaje"):
+		hud.mostrar_mensaje(texto, segundos, tipo)
+	else:
+		hud.mostrar_mensaje(texto, segundos)
 
 
 func recoger(tipo: String, cantidad: int) -> int:
