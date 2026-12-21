@@ -1,0 +1,15 @@
+Ajuste de luces de noche
+amb = 0.025
+luna = 0.03
+f_fuerza = 52.0
+f_ancho = 61.0
+f_borde = 1.1
+f_alcance = 16.0
+f_calidez = 0.43
+f_cono = 0.0056
+f_bruma = 0.2
+l_fuerza = 96.0
+l_ancho = 27.0
+l_borde = 0.85
+l_alcance = 14.0
+l_caida = 1.3
