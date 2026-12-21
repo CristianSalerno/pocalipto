@@ -78,19 +78,24 @@ func _preparar() -> void:
 		for nodo in [_cuerpo, _ancla]:
 			_orig[nodo] = nodo.transform
 		barras = [
-			["Celular: izquierda / derecha (cm)", "cx", -10, 10, 0],
-			["Celular: abajo / arriba (cm)", "cy", -10, 10, 0],
-			["Celular: lejos / cerca (cm)", "cz", -10, 10, 0],
-			["Celular: inclinar (grados)", "rx", -60, 60, 0],
-			["Celular: girar (grados)", "ry", -60, 60, 0],
-			["Celular: ladear (grados)", "rz", -60, 60, 0],
-			["Celular: tamaño (%)", "tam", 50, 200, 100],
-			["Mano: izquierda / derecha (cm)", "mx", -6, 6, 0],
-			["Mano: abajo / arriba (cm)", "my", -6, 6, 0],
-			["Mano: atrás / delante (cm)", "mz", -6, 6, 0],
-			["Mano: inclinar (grados)", "mrx", -60, 60, 0],
-			["Mano: girar (grados)", "mry", -60, 60, 0],
-			["Mano: ladear (grados)", "mrz", -60, 60, 0],
+			["Celular: izquierda / derecha (cm)", "cx", -10, 10, -7.5],
+			["Celular: abajo / arriba (cm)", "cy", -10, 10, -1.5],
+			["Celular: lejos / cerca (cm)", "cz", -10, 10, -5.0],
+			["Celular: inclinar (grados)", "rx", -60, 60, -20.0],
+			["Celular: girar (grados)", "ry", -60, 60, 0.0],
+			["Celular: ladear (grados)", "rz", -60, 60, -1.5],
+			["Celular: tamaño (%)", "tam", 50, 200, 166.0],
+			["Mano: izquierda / derecha (cm)", "mx", -6, 6, -4.0],
+			["Mano: abajo / arriba (cm)", "my", -6, 6, -2.0],
+			["Mano: atrás / delante (cm)", "mz", -6, 6, -0.5],
+			["Mano: inclinar (grados)", "mrx", -60, 60, -14.5],
+			["Mano: girar (grados)", "mry", -60, 60, 32.0],
+			["Mano: ladear (grados)", "mrz", -60, 60, 2.5],
+			# Dedos: de la mano abierta (0) a la pose "telefono" cerrada (100). Pablo: estirados con un poco
+			# de curva, asomando por el otro lado del celular
+			["Dedos: nudillos (0 estirados · 100 cerrados)", "d0", 0, 100, 45],
+			["Dedos: puntas (0 rectas · 100 dobladas)", "d1", 0, 100, 30],
+			["Pulgar (0 abierto · 100 cerrado)", "pul", 0, 100, 100],
 		]
 	else:
 		mundo.movil.visible = false   # solo el muñeco
@@ -207,6 +212,25 @@ func _aplicar_primera() -> void:
 	var m: Node3D = mundo.manos_fp_nuevas
 	var codo: Vector3 = m.global_transform * (m.CODOS["Pose_Movil"]["Izq"] as Vector3)
 	_mano.colocar_agarre(pose.global_transform * limpio * en_celular, codo)
+	_dedos(_mano)
+
+
+## Mezcla, hueso por hueso, la mano abierta con la pose del teléfono (barras de los dedos).
+func _dedos(brazo: Node3D) -> void:
+	var abierta: Dictionary = brazo._poses["abierta"]
+	var cerrada: Dictionary = brazo._poses["telefono"]
+	for h in cerrada:
+		var k := -1.0
+		if h.begins_with("Pulgar"):
+			k = _v("pul")
+		elif h.ends_with("0") or h.ends_with("1"):
+			k = _v("d0")
+		elif h.ends_with("2") or h.ends_with("3"):
+			k = _v("d1")
+		if k < 0.0 or not abierta.has(h):
+			continue
+		var q: Quaternion = (abierta[h] as Quaternion).slerp(cerrada[h], k * 0.01)
+		brazo.esqueleto.set_bone_pose_rotation(brazo._indice[h], q)
 
 
 func _aplicar_tercera() -> void:
