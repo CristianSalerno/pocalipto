@@ -68,7 +68,7 @@ Guido sacándolo y mirándolo (`_capturas_celular/guido_sacando.png`, `guido_mir
 | campo hacia el este de noche | 82 → 86 | 51 → 58 | 10 → 6 |
 | primera persona de noche | 94 → 97 | 47 → 60 | 10 → 6 |
 
-  Las diferencias están dentro del ruido. **Hay que repetir `tools/rendimiento/comprobar.sh` con el ordenador libre** antes de juntar con main (Pablo pidió dejarlo para después de ajustar la pose).
+  Las diferencias están dentro del ruido. **Rendimiento sin medir, por pedido de Pablo** (la última pasada se cortó a mitad).
 
 **Dudas para Conie y Pablo**
 - **Qué mano**: en tercera persona Guido lee el celular con la **derecha** (la misma que lleva la pistola), y en primera persona lo tiene en la **izquierda** (así estaba la mano de primera persona y deja la derecha libre). Si queréis la misma mano en las dos, se puede cambiar.
