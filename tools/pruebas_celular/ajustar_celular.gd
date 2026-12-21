@@ -64,8 +64,10 @@ func _preparar() -> void:
 	mundo.depuracion.inmortal = true
 	mundo.raton_fp.process_mode = Node.PROCESS_MODE_DISABLED   # el ratón queda libre para las barras
 	mundo.movil.alternar()
+	if modo == "linterna" and not mundo.movil.luz_encendida:
+		mundo.movil.alternar_luz()   # el celular con la linterna prendida
 	var barras: Array
-	if modo == "primera":
+	if modo in ["primera", "linterna"]:
 		mundo.cambiar_vista()
 		var m: Node3D = mundo.manos_fp_nuevas
 		if m == null:
@@ -76,7 +78,7 @@ func _preparar() -> void:
 		_ancla = pose.find_child("Ancla_Movil", false, false)
 		_mano = m.manos["Pose_Movil/Izq"]
 		for nodo in [_cuerpo, _ancla]:
-			_orig[nodo] = nodo.transform
+			_orig[nodo] = nodo.get_meta("original", nodo.transform)
 		barras = [
 			["Celular: izquierda / derecha (cm)", "cx", -10, 10, -7.5],
 			["Celular: abajo / arriba (cm)", "cy", -10, 10, -1.5],
@@ -145,8 +147,15 @@ func _panel(barras: Array) -> void:
 	caja.add_theme_constant_override("separation", 0)
 	rueda.add_child(caja)
 	var titulo := Label.new()
-	titulo.text = "Celular en la mano (%s persona)" % modo
+	titulo.text = "Celular en la mano (%s)" % modo
 	caja.add_child(titulo)
+	# Arranca con lo último guardado (la linterna, si no tiene nada suyo, parte de la primera persona)
+	var previos := _leer(modo)
+	if previos.is_empty() and modo == "linterna":
+		previos = _leer("primera")
+	for b in barras:
+		if previos.has(b[1]):
+			b[4] = previos[b[1]]
 	for b in barras:
 		var nombre: String = b[1]
 		var et := Label.new()
@@ -188,7 +197,7 @@ func _v(nombre: String) -> float:
 func _aplicar() -> void:
 	if foto == "" and Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	if modo == "primera":
+	if modo in ["primera", "linterna"]:
 		_aplicar_primera()
 	else:
 		_aplicar_tercera()
@@ -251,6 +260,19 @@ func _aplicar_tercera() -> void:
 	camara.global_position = p + delante * _v("dist") * 0.01 + Vector3(0, _v("alt") * 0.01, 0)
 	camara.look_at(p + Vector3(0, 1.35, 0))
 	camara.fov = 40.0
+
+
+## Lee los números guardados de un modo ({} si no hay archivo).
+func _leer(cual: String) -> Dictionary:
+	var r := {}
+	var f := FileAccess.open("res://_capturas_celular/ajuste_celular_%s.txt" % cual, FileAccess.READ)
+	if f == null:
+		return r
+	for linea in f.get_as_text().split("\n"):
+		var partes := linea.split(" = ")
+		if partes.size() == 2:
+			r[partes[0].strip_edges()] = float(partes[1])
+	return r
 
 
 ## Escribe los números en el archivo (se llama sola al mover cualquier barra: no se pierde nada al cerrar).
