@@ -162,7 +162,7 @@ func _panel(barras: Array) -> void:
 		barra.focus_mode = Control.FOCUS_NONE
 		caja.add_child(barra)
 		valores[nombre] = float(b[4])
-		barra.value_changed.connect(func(v: float): valores[nombre] = v; _rotular(nombre))
+		barra.value_changed.connect(func(v: float): valores[nombre] = v; _rotular(nombre); _escribir())
 		_rotular(nombre)
 	var fila := HBoxContainer.new()
 	caja.add_child(fila)
@@ -253,7 +253,8 @@ func _aplicar_tercera() -> void:
 	camara.fov = 40.0
 
 
-func _guardar() -> void:
+## Escribe los números en el archivo (se llama sola al mover cualquier barra: no se pierde nada al cerrar).
+func _escribir() -> String:
 	var texto := "Ajuste del celular (%s persona)\n" % modo
 	for k in valores:
 		texto += "%s = %.1f\n" % [k, valores[k]]
@@ -262,6 +263,11 @@ func _guardar() -> void:
 	if f:
 		f.store_string(texto)
 		f.close()
+	return texto
+
+
+func _guardar() -> void:
+	var texto := _escribir()
 	DisplayServer.clipboard_set(texto)
 	print(texto)
 	var aviso := root.find_child("Aviso", true, false) as Label
