@@ -4,6 +4,16 @@ Los de Freesound son todos CC0 (dominio público: no hace falta nombrar a nadie 
 
 | Sonido | Original | Autor | Link | Licencia |
 | --- | --- | --- | --- | --- |
+| bici/rueda_asfalto.wav | síntesis (tools/mundo_vivo/sonido/bici_suelo.py) | Pocalipto | - | propio |
+| bici/rueda_tierra.wav | Bike tire on dirt road.wav (vía sfx/rodadura_bici.wav, suavizado) | SpliceSound | https://freesound.org/people/SpliceSound/sounds/218301/ | CC0 |
+| bici/rueda_grava.wav | Tires on Gravel Road 2 (vía sfx/rodadura.wav, aligerado) | OBXJohn | https://freesound.org/people/OBXJohn/sounds/251662/ | CC0 |
+| bici/rueda_pasto.wav | Hiking Boot Footsteps on Grass (pedacitos de pasos/pasto_*) + siseo de síntesis propia | Fission9 | https://freesound.org/people/Fission9/sounds/521587/ | CC0 |
+| bici/piedrita_1.wav | two footsteps on gravel (pedacito de pasos/grava_1) | PostProdDog | https://freesound.org/people/PostProdDog/sounds/537835/ | CC0 |
+| bici/piedrita_2.wav | two footsteps on gravel (pedacito de pasos/grava_2) | PostProdDog | https://freesound.org/people/PostProdDog/sounds/537835/ | CC0 |
+| bici/piedrita_3.wav | Footsteps - Stone, Rock, Concrete, Cement (pedacito de pasos/piedra_1) | SecureSubset | https://freesound.org/people/SecureSubset/sounds/813622/ | CC0 |
+| bici/piedrita_4.wav | Footsteps - Stone, Rock, Concrete, Cement (pedacito de pasos/piedra_3) | SecureSubset | https://freesound.org/people/SecureSubset/sounds/813622/ | CC0 |
+| bici/piedrita_5.wav | two footsteps on gravel (pedacito de pasos/grava_1) | PostProdDog | https://freesound.org/people/PostProdDog/sounds/537835/ | CC0 |
+| bici/piedrita_6.wav | Footsteps - Stone, Rock, Concrete, Cement (pedacito de pasos/piedra_5) | SecureSubset | https://freesound.org/people/SecureSubset/sounds/813622/ | CC0 |
 | ambiente/barrio.ogg | síntesis (tools/mundo_vivo/sonido/sintesis.py) | Pocalipto | - | propio |
 | ambiente/bosque.ogg | Forest_Bird (loop) 01 | VKProduktion | https://freesound.org/people/VKProduktion/sounds/223449/ | CC0 |
 | ambiente/campo.ogg | country rural day crickets birds distant farm activity Ontario, Canada.flac | kyles | https://freesound.org/people/kyles/sounds/452186/ | CC0 |

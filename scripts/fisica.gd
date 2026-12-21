@@ -29,6 +29,9 @@ extends Node
 ##                  de antes (flotaba un poco). También vale para supervivientes, el otro jugador e infectados.
 ##   - "brazos_peso": primera persona: los brazos tienen peso (balanceo al andar, atraso al girar,
 ##                  vaivén al arrancar y frenar). Ver scripts/3d/peso_brazos.gd.
+##   - "bici_suelo": la bici sabe qué pisa: en asfalto, vereda o piso de casa casi no tiembla y suena
+##                  un siseo suave; en pasto, tierra o grava traquetea como siempre y cruje, con alguna
+##                  piedrita suelta de vez en cuando. También deja subirse desde cualquier lado.
 ##   - "sigilo_*": sigilo y escondites (ver scripts/3d/sigilo.gd): medidor de sospecha, cobertura con
 ##                  tres rayos, luz y oscuridad, arbustos y quedarse quieto, aviso en cadena y el ojo.
 
@@ -62,6 +65,7 @@ const NOMBRES := {
 	"sigilo_ojo": "Stealth: eye on screen (how visible you are)",
 	"camara_fantasma": "Camera: hidden things stay 10% visible (ghost)",
 	"brazos_peso": "First person: arms with weight (sway, lag, bob)",
+	"bici_suelo": "Bike: shake and sound depend on the ground",
 }
 
 var activas := {
@@ -70,6 +74,7 @@ var activas := {
 	"ciclista": true, "agua": true, "zombis_grupo": true, "zombis_andar": true, "pasos": true, "andar_suave": true, "paredes_fantasma": true, "pasto_tupido": true, "vehiculos_suaves": true, "cielo_noche_ff": true,
 	"sigilo_sospecha": true, "sigilo_cobertura": true, "sigilo_luz": true, "sigilo_escondites": true,
 	"sigilo_cadena": true, "sigilo_ojo": true, "camara_fantasma": true, "brazos_peso": true,
+	"bici_suelo": true,
 }
 
 

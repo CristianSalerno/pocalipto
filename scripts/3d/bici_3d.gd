@@ -86,6 +86,28 @@ var _panel := {}  # (solo la eléctrica) pantalla de batería, LED y batería tr
 var ojos := Vector3(0, 1.5, 0.02)  # dónde van los ojos del ciclista (primera persona)
 var sin_bateria_avisado := false
 
+# ---- Suelo (interruptor "bici_suelo"): qué pisa la bici cambia el traqueteo y el ruido de las ruedas
+## Rugosidad del suelo, suavizada: 0 liso (asfalto, vereda, piso de casa) · 1 áspero (pasto, tierra, grava).
+## La usa la cámara en primera persona (mundo_3d.gd) para temblar menos en lo liso.
+var rugosidad := 1.0
+var _rugosidad_obj := 1.0
+var _suelo := "tierra"  # "asfalto", "tierra", "grava" o "pasto" (para el sonido)
+var _suelo_tono := 1.0  # barro más grave, arena un poco más aguda
+var _espera_suelo := 0.0
+var _a_lon_suave := 0.0
+const SUELOS_RUEDA := ["asfalto", "tierra", "grava", "pasto"]
+## Volumen de cada suelo (el pasto y la grava suenan un poco más que el siseo del asfalto) y tono base.
+const VOL_SUELO := {"asfalto": 0.75, "tierra": 1.0, "grava": 0.9, "pasto": 0.85}
+const TONO_SUELO := {"asfalto": 1.0, "tierra": 1.0, "grava": 1.15, "pasto": 1.05}
+var _snd_suelo := {}  # suelo → bucle (se crean al subirse, con los demás)
+var _peso_suelo := {"asfalto": 0.0, "tierra": 1.0, "grava": 0.0, "pasto": 0.0}
+var _vaiven_vol := 1.0
+var _vaiven_tono := 1.0
+var _vaiven_vol_obj := 1.0
+var _vaiven_tono_obj := 1.0
+var _espera_vaiven := 0.0
+var _espera_piedrita := 3.0
+
 
 func _ready() -> void:
 	SuavizadoVisual.poner(self)  # sin tirones en pantallas de 120 Hz
@@ -108,12 +130,16 @@ func _ready() -> void:
 
 ## Los sonidos se crean la primera vez que alguien se sube (hay muchas bicis tiradas por el mapa).
 func _crear_sonidos() -> void:
-	_snd_rueda_libre = EfectosFisica.crear_bucle(self, "rueda_libre", 15.0)
-	_snd_cadena = EfectosFisica.crear_bucle(self, "cadena", 12.0)
+	# (interruptor "bici_suelo": rueda libre y cadena suenan su grabación entera, no solo su primer 20 %)
+	var enteros := Fisica.on("bici_suelo")
+	_snd_rueda_libre = EfectosFisica.crear_bucle_de(self, EfectosFisica.CARPETA_SFX + "rueda_libre.wav", 15.0) if enteros else EfectosFisica.crear_bucle(self, "rueda_libre", 15.0)
+	_snd_cadena = EfectosFisica.crear_bucle_de(self, EfectosFisica.CARPETA_SFX + "cadena.wav", 12.0) if enteros else EfectosFisica.crear_bucle(self, "cadena", 12.0)
 	_snd_motor = EfectosFisica.crear_bucle(self, "motor_ebike", 12.0)
 	_snd_ruedas = EfectosFisica.crear_bucle(self, "rodadura_bici", 15.0)
 	_snd_viento = EfectosFisica.crear_bucle(self, "viento", 8.0)
 	_snd_derrape = EfectosFisica.crear_bucle(self, "derrape", 25.0)
+	for nombre in SUELOS_RUEDA:
+		_snd_suelo[nombre] = EfectosFisica.crear_bucle_de(self, "res://assets/audio/mundo/bici/rueda_%s.wav" % nombre, 12.0)
 
 
 ## ¿Empuja el motor? (la clásica nunca; la eléctrica mientras le quede batería)
@@ -157,12 +183,26 @@ func pistas_accion() -> Array:
 	return [p]
 
 
+## Para elegir qué usar con E (mundo_3d.gd): la distancia al BORDE de la bici, no a su centro. Si no,
+## por delante o por detrás (o con la bici tirada, del lado del sillín) nunca te acercabas lo bastante:
+## la bici mide 1,8 m de largo y solo dejaba subirse de costado. (+0,3: que no le gane a lo que está al lado)
+func distancia_uso(p: Vector3) -> float:
+	var centro := Vector2(global_position.x, global_position.z)
+	if not Fisica.on("bici_suelo"):
+		return Vector2(p.x, p.z).distance_to(centro)
+	var l := to_local(p)
+	var dentro := Vector3(clampf(l.x, -0.3, 0.3), clampf(l.y, 0.0, 1.15), clampf(l.z, -0.9, 0.9))
+	var borde := to_global(dentro)
+	return Vector2(p.x - borde.x, p.z - borde.z).length() + 0.3
+
+
 func usar(principal) -> void:
 	principal.subir_bajar.subir_a_bici(self)
 
 
 func _physics_process(delta: float) -> void:
 	_espera_golpe -= delta
+	_mirar_suelo(delta)
 	if Fisica.on("bici"):
 		_fisica_nueva(delta)
 		return
@@ -433,7 +473,10 @@ func _postura(delta: float, a_lon: float) -> void:
 	var c := 2.0 * sqrt(k) * 0.6
 	inclinacion.y += (k * (lean_obj - inclinacion.x) - c * inclinacion.y) * delta
 	inclinacion.x += inclinacion.y * delta
-	var cab_obj := clampf(a_lon * 0.006, -0.05, 0.03)
+	# En lo liso, los tirones de cada pedalada casi no cabecean la bici (en lo áspero, como siempre)
+	_a_lon_suave = lerpf(_a_lon_suave, a_lon, 1.0 - exp(-4.0 * delta))
+	var a_cab := lerpf(_a_lon_suave, a_lon, rugosidad)
+	var cab_obj := clampf(a_cab * 0.006, -0.05, 0.03)
 	cabeceo.y += (k * (cab_obj - cabeceo.x) - c * cabeceo.y) * delta
 	cabeceo.x += cabeceo.y * delta
 	rotation.z = inclinacion.x
@@ -452,6 +495,88 @@ func _animar_nueva(delta: float) -> void:
 	faro.visible = encendido
 	luz_faro.emission_energy_multiplier = 3.0 if encendido else 0.0
 	BiciPanel.actualizar(_panel, conducido, bateria)
+
+
+## Qué pisa la bici (5 veces por segundo, solo si alguien la lleva o aún rueda): pone la rugosidad
+## (suavizada, para que no salte justo en el borde entre la calle y el pasto) y el sonido de las ruedas.
+func _mirar_suelo(delta: float) -> void:
+	if not Fisica.on("bici_suelo"):
+		rugosidad = 1.0
+		return
+	if not conducido and absf(velocidad) < 0.2:
+		return
+	_espera_suelo -= delta
+	if _espera_suelo <= 0.0:
+		_espera_suelo = 0.2
+		var nombre: String = SonidoVivo.suelo(global_position)
+		_suelo_tono = 1.0
+		match nombre:
+			"piedra", "madera":  # calle, vereda, cemento, piso de casa
+				_suelo = "asfalto"
+				_rugosidad_obj = 0.08
+			"grava":
+				_suelo = "grava"
+				_rugosidad_obj = 1.0
+			"pasto":
+				_suelo = "pasto"
+				_rugosidad_obj = 1.0
+			"arena":
+				_suelo = "tierra"
+				_suelo_tono = 1.12
+				_rugosidad_obj = 0.6
+			"barro":
+				_suelo = "tierra"
+				_suelo_tono = 0.82
+				_rugosidad_obj = 0.8
+			_:  # tierra, agua
+				_suelo = "tierra"
+				_rugosidad_obj = 1.0
+	rugosidad = lerpf(rugosidad, _rugosidad_obj, 1.0 - exp(-3.0 * delta))
+
+
+## Ruedas según el suelo: un bucle por suelo, que se cruzan despacio al cambiar de piso, con el volumen y
+## el tono que varían un poco solos (para que no sea monótono). Muy bajito: apenas se oye.
+## Y de vez en cuando una piedrita o un clic (más seguido en grava y tierra; en pasto, a veces una ramita).
+func _sonidos_suelo(delta: float, rapidez: float) -> void:
+	var k := 1.0 - exp(-2.5 * delta)
+	for nombre in SUELOS_RUEDA:
+		var obj := 1.0 if nombre == _suelo else 0.0
+		if _suelo == "pasto" and nombre == "tierra":
+			obj = 0.3  # bajo el pasto también hay tierra
+		_peso_suelo[nombre] = lerpf(_peso_suelo[nombre], obj, k)
+	_espera_vaiven -= delta
+	if _espera_vaiven <= 0.0:
+		_espera_vaiven = randf_range(0.6, 1.8)
+		_vaiven_vol_obj = randf_range(0.75, 1.1)
+		_vaiven_tono_obj = randf_range(0.95, 1.05)
+	var kv := 1.0 - exp(-1.5 * delta)
+	_vaiven_vol = lerpf(_vaiven_vol, _vaiven_vol_obj, kv)
+	_vaiven_tono = lerpf(_vaiven_tono, _vaiven_tono_obj, kv)
+	var base := clampf(rapidez / 7.0, 0.0, 1.0) * 0.16 * _vaiven_vol  # (antes 0,5: se oía demasiado)
+	var tono := (0.85 + rapidez / 18.0) * _vaiven_tono * _suelo_tono
+	for nombre in SUELOS_RUEDA:
+		EfectosFisica.ajustar_bucle(_snd_suelo[nombre], base * _peso_suelo[nombre] * VOL_SUELO[nombre], tono * TONO_SUELO[nombre], delta)
+	# Piedritas sueltas
+	if rapidez < 1.2 or not Fisica.on("sonido"):
+		return
+	_espera_piedrita -= delta * clampf(rapidez / 5.0, 0.3, 1.5)
+	if _espera_piedrita > 0.0:
+		return
+	var donde := global_position - global_transform.basis.z * 0.45 + Vector3(0, 0.05, 0)
+	var vol_db := -24.0 + randf_range(-4.0, 2.0)
+	match _suelo:
+		"grava":
+			_espera_piedrita = randf_range(1.5, 4.5)
+			vol_db += 2.0
+		"tierra":
+			_espera_piedrita = randf_range(3.0, 8.0)
+		"pasto":
+			_espera_piedrita = randf_range(5.0, 12.0)
+		_:
+			_espera_piedrita = randf_range(9.0, 22.0)
+			vol_db -= 3.0
+	var cual := "suspenso/ramita" if _suelo == "pasto" and randf() < 0.5 else "bici/piedrita"
+	SonidoVivo.emitir(cual, donde, &"Pasos", vol_db - (4.0 if cual == "suspenso/ramita" else 0.0), randf_range(0.85, 1.35), 6.0)
 
 
 ## Rueda libre (tic-tic cuando no pedaleas), cadena, motor, ruedas, viento y derrape.
@@ -474,7 +599,13 @@ func _sonidos(delta: float, acelerar: float) -> void:
 	# solo un poco con el esfuerzo y la velocidad, y el tono es más grave (el agudo molestaba).
 	var vol_motor := 0.045 + 0.035 * acelerar + 0.03 * clampf(rapidez / VELOCIDAD_MAX, 0.0, 1.0)
 	EfectosFisica.ajustar_bucle(_snd_motor, (vol_motor if con_motor else 0.0), 0.72 + rapidez / VELOCIDAD_MAX * 0.35, delta)
-	EfectosFisica.ajustar_bucle(_snd_ruedas, clampf(rapidez / 7.0, 0.0, 1.0) * 0.5, 0.85 + rapidez / 18.0, delta)
+	if Fisica.on("bici_suelo"):
+		EfectosFisica.ajustar_bucle(_snd_ruedas, 0.0, 1.0, delta)
+		_sonidos_suelo(delta, rapidez)
+	else:
+		EfectosFisica.ajustar_bucle(_snd_ruedas, clampf(rapidez / 7.0, 0.0, 1.0) * 0.5, 0.85 + rapidez / 18.0, delta)
+		for nombre in _snd_suelo:
+			EfectosFisica.ajustar_bucle(_snd_suelo[nombre], 0.0, 1.0, delta)
 	# Frenazo: al clavar el freno yendo rápido, un derrape de goma sobre la grava
 	var frena := conducido and acelerar < -0.5 and rapidez > 3.0
 	if frena and not _frenaba and Fisica.on("sonido"):

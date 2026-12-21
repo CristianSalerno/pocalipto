@@ -2545,6 +2545,8 @@ func _process(delta: float) -> void:
 			if cosa.is_queued_for_deletion() or absf(cosa.global_position.y - jugador.global_position.y) > 3.0:
 				continue
 			var d := Vector2(cosa.global_position.x - jugador.global_position.x, cosa.global_position.z - jugador.global_position.z).length()
+			if d < mejor + 1.0 and cosa.has_method("distancia_uso"):  # (la bici: hasta su borde)
+				d = cosa.distancia_uso(jugador.global_position)
 			if d < mejor:
 				mejor = d
 				cosa_cercana = cosa
@@ -3268,6 +3270,7 @@ func subir_a_bici(b: Node3D) -> void:
 		return
 	if b.has_method("levantar"):
 		b.levantar()  # si estaba tirada en el suelo
+	_guardar_celular()
 	bici_actual = b
 	b.conducido = true
 	b.remove_from_group("interactuables")
@@ -3279,6 +3282,20 @@ func subir_a_bici(b: Node3D) -> void:
 	jugador.polvo.emitting = false
 	if b.tipo == "ebike" and b.bateria <= 0.0:
 		mostrar_mensaje("The bike's battery is dead: you'll have to pedal on your own (slow)", 2.5)
+
+
+## Al subirte a la bici o al coche, Guido guarda el celular: apaga su linterna (si no, se mezclaba con
+## el faro de la bici) y lo cierra si lo estabas mirando. Para volver a alumbrar al bajarte: L.
+func _guardar_celular() -> void:
+	if movil == null:
+		return
+	if bool(movil.get("luz_encendida")):
+		movil.alternar_luz()
+	if movil.abierto:
+		movil.alternar()
+	lleva_linterna = false
+	jugador.alumbra_celular = false
+	jugador.mira_celular = false
 
 
 func bajar_de_bici() -> void:
@@ -3363,6 +3380,30 @@ func empezar_tutorial(desde: int) -> void:
 
 
 ## Primera persona en la bici: los ojos sobre el manillar y las manos en los puños.
+## Interruptor "bici_suelo": en primera persona, en suelo liso (asfalto, vereda, piso) la cabeza no sigue
+## los temblores chiquitos de la bici: el cabeceo y el ladeo se suavizan (como un amortiguador, ~0,15 s).
+## En pasto, tierra o grava (rugosidad 1) va tal cual, como antes. El giro (hacia dónde mira) no se toca.
+var _bici_cabeceo := 0.0
+var _bici_ladeo := 0.0
+var _bici_suave_de: Node3D = null
+
+
+func _bici_sin_traqueteo(b: Node3D, t: Transform3D) -> Transform3D:
+	var e := t.basis.get_euler()  # (cabeceo, giro, ladeo)
+	var delta := get_process_delta_time()
+	if _bici_suave_de != b:
+		_bici_suave_de = b
+		_bici_cabeceo = e.x
+		_bici_ladeo = e.z
+	var k := 1.0 - exp(-7.0 * delta)
+	_bici_cabeceo = lerp_angle(_bici_cabeceo, e.x, k)
+	_bici_ladeo = lerp_angle(_bici_ladeo, e.z, k)
+	var r: float = b.rugosidad
+	var cabeceo := lerp_angle(_bici_cabeceo, e.x, r)
+	var ladeo := lerp_angle(_bici_ladeo, e.z, r)
+	return Transform3D(Basis.from_euler(Vector3(cabeceo, e.y, ladeo)), t.origin)
+
+
 func _camara_bici() -> void:
 	var b := bici_actual
 	var t: Transform3D = _visual(b, b.global_transform)
@@ -3370,6 +3411,9 @@ func _camara_bici() -> void:
 		# Física nueva: la cabeza acompaña la inclinación (a medias, para no marear) y sube
 		# y baja un poquito con cada pedalada
 		var vaiven: float = sin(b.fase_pedal * 2.0) * 0.012 * clampf(absf(b.velocidad) / 3.0, 0.0, 1.0)
+		if Fisica.on("bici_suelo"):
+			t = _bici_sin_traqueteo(b, t)
+			vaiven *= lerpf(0.2, 1.0, b.rugosidad)
 		camara.global_position = t * (b.ojos + Vector3(0, vaiven, 0))
 		var arriba: Vector3 = Vector3.UP.slerp(t.basis.y, 0.45)
 		camara.look_at(camara.global_position + t.basis * Vector3(0.0, -0.5, -1.0), arriba)
@@ -4200,6 +4244,7 @@ func subir_al_coche(coche: Node3D) -> void:
 	if Red.activa():
 		mostrar_mensaje("Vehicles don't work in online games yet", 2.0)
 		return
+	_guardar_celular()
 	coche_actual = coche
 	coche.conducido = true
 	coche.vista_interior(primera_persona)

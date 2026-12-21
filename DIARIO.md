@@ -4,6 +4,16 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 21/12/2026 — Bici: tiembla y suena según el suelo, guarda el celular, se sube desde cualquier lado
+
+- **Interruptor `bici_suelo`** (F2), encendido.
+- **Vibración:** la bici mira qué pisa. En asfalto, vereda y pisos casi no tiembla (0,08); en pasto, tierra y grava, como antes. El cambio tarda 1/3 s, sin saltos.
+- **Celular:** al subirte a la bici o al coche se apaga la linterna del celular y se guarda (L para volver a prenderla al bajar).
+- **Subirse:** desde cualquier lado; se mide la distancia al borde de la bici, no al centro. Guido camina al lado de la bici en el que está.
+- **Sonido:** un sonido de rodar por suelo (asfalto, tierra, grava y pasto, en `assets/audio/mundo/bici/`), que se mezclan al cambiar de suelo, con volumen y tono que varían; unos 10 dB más bajo. Cada tanto una piedrita o ramita muy suave, más seguido en grava.
+- **Arreglo escondido:** los sonidos en bucle solo sonaban el primer 20 % del archivo; para la bici ya se usa entero. El coche no se tocó (su motor sonaba bien).
+- **Sin probar a mano.**
+
 ## 21/12/2026 — Bici eléctrica (pantalla, LED, batería, faro, sonido) y vehículos más suaves
 
 - **Sonido de la bici:** el zumbido del motor eléctrico, muchísimo más bajo (0,045 a 0,11, antes 0,22 a 0,42) y más grave; sube apenas al pedalear fuerte.

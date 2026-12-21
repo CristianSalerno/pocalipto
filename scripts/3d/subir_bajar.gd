@@ -96,6 +96,10 @@ func subir_a_bici(b: Node3D) -> void:
 	var j: CharacterBody3D = mundo.jugador
 	_quieto(j)
 	var lado: Vector3 = b.global_transform.basis.x
+	lado.y = 0.0
+	lado = lado.normalized() if lado.length() > 0.1 else Vector3.RIGHT
+	if Fisica.on("bici_suelo") and (j.global_position - b.global_position).dot(lado) < 0.0:
+		lado = -lado  # te subes por el lado en el que estás (antes, siempre por la derecha)
 	var al_lado: Vector3 = b.global_position + lado * 0.7
 	al_lado.y = j.global_position.y
 	await _caminar(j, al_lado, 0.25)

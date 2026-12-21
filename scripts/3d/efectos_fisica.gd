@@ -218,6 +218,25 @@ static func crear_bucle(padre: Node3D, nombre: String, alcance := 40.0) -> Audio
 	return p
 
 
+## Un bucle desde cualquier archivo (ruta completa), que se repite ENTERO. Ojo: crear_bucle calcula el
+## final del bucle con data.size()/2, pero los .wav se importan comprimidos (QOA) y así solo se repite
+## el primer 20 % del sonido (un bucle de 5 s sonaba 1 s, en círculo). Aquí se usa el largo de verdad.
+static func crear_bucle_de(padre: Node3D, ruta: String, alcance := 20.0) -> AudioStreamPlayer3D:
+	var p := AudioStreamPlayer3D.new()
+	p.bus = &"Master"
+	p.unit_size = 5.0
+	p.max_distance = alcance
+	p.volume_db = -80.0
+	if ResourceLoader.exists(ruta):
+		var s: AudioStreamWAV = (load(ruta) as AudioStreamWAV).duplicate()
+		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		s.loop_begin = 0
+		s.loop_end = int(s.get_length() * s.mix_rate)
+		p.stream = s
+	padre.add_child(p)
+	return p
+
+
 ## Ajusta un bucle: volumen 0..1 (suave) y tono. Si el sonido está apagado, calla.
 static func ajustar_bucle(p: AudioStreamPlayer3D, volumen: float, tono: float, delta: float) -> void:
 	if p == null or p.stream == null:
