@@ -35,6 +35,40 @@ Conie: "el menú es malo" y "la escena es muy oscura y casi no se ve". El fondo 
 
 ---
 
+## 2026-12-20 — P3-79 Options en pestañas, más opciones gráficas, cambiar teclas y huecos del mando
+
+Pedido del dueño: Options mejor ordenadas (gráficos, sonido y controles por separado), más opciones gráficas que se noten (resolución y otras) y, en Controles, ver los mandos conectados, cambiar teclas y botones, sensibilidad y cambio de teclas avanzado. Además se taparon tres huecos del mando de PS5.
+
+**Qué cambió**
+- **Options en 4 pestañas** (`scripts/menus/ventana_opciones.gd`, rehecha): **Game** (hora de inicio, duración del día, mapa), **Graphics**, **Sound** y **Controls**. Se cambia de pestaña con clic, con **L1 / R1** del mando o con **Tab / Mayús+Tab** (también Re Pág / Av Pág). Todo se sigue manejando con flechas/WASD y con el mando, con el ▶ en la fila elegida y orden de foco fijo. La ventana tiene siempre el mismo tamaño; Controls se desplaza sola al bajar.
+- **Graphics**: modo de pantalla (ventana / pantalla completa / pantalla completa exclusiva; F11 sigue funcionando), resolución del 3D (la de antes), **VSync**, **límite de fps** (sin límite, 30… 240), **sombras** baja/media/alta (tamaño de los "álbumes" de sombras 2048/4096/8192 y bordes duros/suaves/más suaves; "media" es exactamente lo de antes), **campo de visión** en primera persona (60°–100°, antes fijo en 72°), brillo, contador de fps y calidad gráfica. Todo menos la calidad gráfica se nota al momento.
+- **Sound**: volumen general y **volumen de música**. La música va por su bus "Musica"; el ajuste se **multiplica** con lo que la baja el director de tensión en partida (no se pisan): `sonido_vivo.gd`, `volumen_bus()` y `reponer_musica()`.
+- **Controls**: sensibilidad del ratón y del stick (primera persona), invertir eje Y (ratón y stick), vibración sí/no, **lista de mandos conectados** (nombre; se actualiza al enchufar o quitar) con botón **"Test vibration"**, y **KEY BINDINGS**: cada acción con su tecla (teclado o botón del ratón) y su botón del mando. Se elige, Intro (o ✕), "press a key…", y se guarda. Esc / Options cancela. Si la tecla ya era de otra acción del mismo grupo, **se intercambian** y sale un aviso. Lo cambiado sale en naranja. Botón **"Reset to defaults"**. El botón izquierdo del ratón no se puede poner (es el de los menús).
+- **Teclas en un solo sitio**: nuevo `scripts/controles.gd`. Las teclas de fábrica (antes en `_configurar_controles()` de `mundo_3d.gd`, que solo se ponían al entrar en partida) y los botones y gatillos del mando se ponen **al arrancar** (lo llama `Ajustes`), con lo cambiado por el jugador encima. Cada vez se borran los eventos de la acción y se vuelven a poner: nunca se duplican. La tecla principal es la que se cambia; las de repuesto (flechas, I, C, Intro…) siguen, salvo que el jugador ponga esa tecla en otra acción del mismo grupo. Todo se guarda en `user://ajustes.cfg` (secciones `pantalla`, `sonido` y `controles`).
+- **Mando** (`scripts/mando.gd`, `scripts/raton_fp.gd`, `mundo_3d.gd`):
+  - En **primera persona el stick derecho mira** (izquierda/derecha y arriba/abajo, con la sensibilidad y el invertir Y), el **izquierdo anda adelante/atrás y de lado** como con el ratón, y el zoom ya no actúa en primera persona (ni el stick, ni Z/X, ni la rueda).
+  - **R1 cambia de arma**: nada → pistola → pala → nada (si no tienes pala, de la pistola a nada). Al construir R1 sigue cambiando de pieza.
+  - **Con el móvil abierto, R1 pasa al siguiente mensaje** (como la N).
+  - La lista de botones y la ayuda (Create) están al día. La vibración respeta el ajuste nuevo.
+- Prueba automática: `tools/probar_opciones.gd` (cambia teclas, intercambio, cancelar, guardar y cargar, reset, volumen de música × tensión, sombras). No toca el `ajustes.cfg` de quien juega: lo copia y lo deja como estaba. Capturas de cada pestaña en `_capturas_opciones/`.
+- Probado: la prueba automática da "TODO BIEN" (sin ventana y con ventana, sin robar el foco) y la partida carga y corre sin errores.
+
+**Rendimiento**: los valores de fábrica dejan todo igual que antes (sombras 4096 con filtro bajo, como trae Godot; VSync encendido, que era lo de fábrica del proyecto; sin límite de fps; FOV 72°). No se añade nada al mundo.
+
+**Cómo probarlo**
+- Menú principal o pausa (Esc) → Options. Cambiar de pestaña con Tab o L1/R1.
+- Graphics → Shadows en "High" y mirar las sombras de la linterna y las farolas; Field of view y entrar en primera persona (V).
+- Controls → bajar hasta KEY BINDINGS, elegir "Hit", Intro, pulsar G: sale el aviso de que "Craft" pasa a la F. "Reset to defaults" lo deja como estaba.
+- Con el mando: R3 (primera persona) y mirar con el stick derecho; R1 varias veces para rotar pistola → pala → nada (con pala en la mochila); ↓ de la cruceta para el móvil y R1 para pasar mensajes.
+- Prueba: `godot --headless --path . -s res://tools/probar_opciones.gd` (o con `tools/capturas_luz/godot_quieto.sh … -- /carpeta` para sacar una captura de cada pestaña).
+
+**Dudas para Conie**
+- Los avisos de la partida ("E: pick up", la lista de la H) siguen enseñando las teclas de fábrica aunque las cambies; con el mando sí salen los botones. ¿Hacemos que enseñen la tecla elegida? (es otra tarea: hay muchos textos).
+- La tecla 1 (pistola) y 2 (pala) siguen igual en el teclado; ¿quieres además una tecla para "Next weapon" (como R1)? Está en la lista pero sin tecla de fábrica.
+- Los sticks (andar, zoom/mirar) no se pueden cambiar de sitio, solo los botones y gatillos. ¿Hace falta poder cambiarlos (por ejemplo, zurdos)?
+
+---
+
 ## 2026-12-20 — P3-78 Pasos que pisan de verdad y velocidades más lentas
 
 Pablo: "las animaciones no coinciden con lo que se desplaza corriendo o caminando, es como que flotara". Pidió además caminar y correr más lento, y un andar agachado en sigilo mucho más lento.

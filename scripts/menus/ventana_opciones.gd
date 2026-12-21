@@ -1,33 +1,43 @@
 extends Control
-## Ventana de opciones (se usa desde el menú principal y desde el menú de pausa).
-## - Volumen general
-## - Pantalla completa
-## - Resolución del 3D (FHD de fábrica) y contador de fps
-## - Hora a la que empieza la partida (se nota en la próxima partida nueva)
-## - Calidad gráfica, duración del día y tipo de mapa (también en la próxima partida)
-## Con el teclado: flechas arriba/abajo (o W/S) para elegir, izquierda/derecha
-## (o A/D) para cambiar el valor, Intro para marcar y Esc para volver.
-## Los cambios se guardan solos (ver scripts/ajustes.gd).
+## VENTANA DE OPCIONES (se abre desde el menú principal y desde el menú de pausa).
+## Va en cuatro pestañas:
+##   - Game: hora de inicio, duración del día y tipo de mapa (se notan en la próxima partida nueva)
+##   - Graphics: modo de pantalla, resolución del 3D, VSync, límite de fps, sombras, campo de visión,
+##     brillo, contador de fps y calidad gráfica
+##   - Sound: volumen general y de la música
+##   - Controls: mandos conectados (y probar la vibración), sensibilidad del ratón y del stick,
+##     invertir Y, vibración y CAMBIAR TECLAS (cada acción con su tecla y su botón del mando)
+## Se cambia de pestaña con clic, con L1 / R1 del mando o con Tab / Mayús+Tab (también Re Pág / Av Pág).
+## Con el teclado: flechas (o WASD) para elegir y cambiar el valor, Intro para marcar y Esc para volver.
+## Los cambios se guardan solos (ver scripts/ajustes.gd); las teclas, en scripts/controles.gd.
 
 signal cerrada
 
 const Estilo = preload("res://scripts/menus/estilo_menu.gd")
+const Controles = preload("res://scripts/controles.gd")
+const Mando = preload("res://scripts/mando.gd")
 
-var deslizador_volumen: HSlider
-var deslizador_brillo: HSlider
-var texto_brillo: Label
-var texto_volumen: Label
-var casilla_pantalla: CheckButton
+const PESTANAS := ["Game", "Graphics", "Sound", "Controls"]
+const ALTO_PAGINA := 330  # (la pantalla del menú mide 720 de alto: con más, "Back" no cabe)
+const ANCHO_NOMBRE := 270
+
+var pestana := 0
+var botones_pestana: Array[Button] = []
+var paginas: Array[ScrollContainer] = []
+## Por cada página, sus filas de foco: cada fila es una lista de 1 o 2 controles (izquierda a derecha)
+var filas_foco: Array = []
+var boton_volver: Button
+var aviso: Label  # avisos de la pestaña Controls (tecla repetida, "pulsa una tecla"...)
+
+# Los usa tools/rendimiento/probar_resolucion.gd
 var lista_resolucion: OptionButton
 var texto_resolucion: Label
-var casilla_fps: CheckButton
-var deslizador_hora: HSlider
-var texto_hora: Label
-var casilla_calidad: CheckButton
-var deslizador_dia: HSlider
-var texto_dia: Label
-var casilla_mapa: CheckButton
-var boton_volver: Button
+
+var _textos: Array[Callable] = []  # cosas que reescriben su texto al cambiar algo
+var _lista_mandos: VBoxContainer
+var _botones_teclas := {}  # acción → [botón de tecla, botón del mando]
+## Cambiando una tecla: {accion, tipo ("tecla" o "mando"), boton, desde (ms)}. Vacío si no.
+var _esperando := {}
 
 
 func _ready() -> void:
@@ -42,197 +52,425 @@ func _ready() -> void:
 	add_child(partes[0])
 	var columna: VBoxContainer = partes[1]
 
-	var rejilla := GridContainer.new()
-	rejilla.columns = 3
-	rejilla.add_theme_constant_override("h_separation", 18)
-	rejilla.add_theme_constant_override("v_separation", 16)
-	columna.add_child(rejilla)
+	# Pestañas
+	var barra := HBoxContainer.new()
+	barra.alignment = BoxContainer.ALIGNMENT_CENTER
+	barra.add_theme_constant_override("separation", 10)
+	columna.add_child(barra)
+	for i in PESTANAS.size():
+		var b := Estilo.boton(PESTANAS[i], 200)
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.custom_minimum_size.y = 40
+		b.toggle_mode = true
+		b.focus_mode = Control.FOCUS_NONE  # las pestañas van con L1 / R1 o Tab, no con las flechas
+		b.mouse_entered.disconnect(b.grab_focus)
+		b.pressed.connect(_elegir_pestana.bind(i))
+		barra.add_child(b)
+		botones_pestana.append(b)
 
-	# Volumen
-	var nombre_volumen := Estilo.etiqueta("Volume", 20)
-	rejilla.add_child(nombre_volumen)
-	deslizador_volumen = _deslizador(0, 100, 5)
-	deslizador_volumen.value = roundf(Ajustes.volumen * 100.0)
-	rejilla.add_child(deslizador_volumen)
-	texto_volumen = Estilo.etiqueta("", 20)
-	texto_volumen.custom_minimum_size.x = 150
-	rejilla.add_child(texto_volumen)
+	# Páginas (todas del mismo alto, así la ventana no cambia de tamaño al cambiar de pestaña)
+	var marco := PanelContainer.new()
+	marco.add_theme_stylebox_override("panel", Estilo.caja(Color(0, 0, 0, 0.25), Color(0.3, 0.25, 0.2, 0.6), 1, 16, 12))
+	columna.add_child(marco)
+	for i in PESTANAS.size():
+		var desliza := ScrollContainer.new()
+		desliza.custom_minimum_size = Vector2(900, ALTO_PAGINA)
+		desliza.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		desliza.follow_focus = true
+		desliza.visible = false
+		marco.add_child(desliza)
+		paginas.append(desliza)
+		filas_foco.append([])
+	_pagina_juego(_contenido(0))
+	_pagina_graficos(_contenido(1))
+	_pagina_sonido(_contenido(2))
+	_pagina_controles(_contenido(3))
 
-	# Brillo (lo mismo que se calibra al empezar: scripts/menus/ventana_brillo.gd)
-	var nombre_brillo := Estilo.etiqueta("Brightness", 20)
-	rejilla.add_child(nombre_brillo)
-	deslizador_brillo = _deslizador(60, 180, 5)
-	deslizador_brillo.value = roundf(Ajustes.brillo * 100.0)
-	rejilla.add_child(deslizador_brillo)
-	texto_brillo = Estilo.etiqueta("", 20)
-	rejilla.add_child(texto_brillo)
-
-	# Pantalla completa
-	var nombre_pantalla := Estilo.etiqueta("Fullscreen", 20)
-	rejilla.add_child(nombre_pantalla)
-	casilla_pantalla = CheckButton.new()
-	casilla_pantalla.button_pressed = Ajustes.pantalla_completa
-	casilla_pantalla.add_theme_font_size_override("font_size", 20)
-	casilla_pantalla.add_theme_font_override("font", Estilo.FUENTE_BOTON)
-	casilla_pantalla.add_theme_color_override("font_color", Estilo.COLOR_TEXTO)
-	casilla_pantalla.add_theme_color_override("font_focus_color", Color.WHITE)
-	casilla_pantalla.add_theme_color_override("font_pressed_color", Estilo.COLOR_TEXTO)
-	casilla_pantalla.add_theme_color_override("font_hover_color", Color.WHITE)
-	casilla_pantalla.add_theme_color_override("font_hover_pressed_color", Color.WHITE)
-	casilla_pantalla.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	casilla_pantalla.add_theme_stylebox_override("focus", Estilo.caja(Color(0, 0, 0, 0), Estilo.COLOR_ACENTO, 2, 4, 2))
-	rejilla.add_child(casilla_pantalla)
-	rejilla.add_child(Control.new())
-
-	# Resolución del 3D: lista desplegable (Intro o clic la abre; izquierda/derecha cambian sin abrirla).
-	# A la derecha se ve a qué tamaño se está dibujando de verdad, en píxeles reales.
-	var nombre_resolucion := Estilo.etiqueta("Resolution", 20)
-	rejilla.add_child(nombre_resolucion)
-	lista_resolucion = _lista_resolucion()
-	rejilla.add_child(lista_resolucion)
-	texto_resolucion = Estilo.etiqueta("", 16, Estilo.COLOR_TEXTO_APAGADO)
-	rejilla.add_child(texto_resolucion)
-
-	# Contador de fps
-	var nombre_fps := Estilo.etiqueta("Show FPS (F3)", 20)
-	rejilla.add_child(nombre_fps)
-	casilla_fps = _casilla(Ajustes.mostrar_fps)
-	rejilla.add_child(casilla_fps)
-	rejilla.add_child(Control.new())
-
-	# Hora de inicio
-	var nombre_hora := Estilo.etiqueta("Start time", 20)
-	rejilla.add_child(nombre_hora)
-	deslizador_hora = _deslizador(0, 23, 1)
-	deslizador_hora.value = Ajustes.hora_inicio
-	rejilla.add_child(deslizador_hora)
-	texto_hora = Estilo.etiqueta("", 20)
-	rejilla.add_child(texto_hora)
-
-	# Calidad gráfica
-	var nombre_calidad := Estilo.etiqueta("Graphics quality", 20)
-	rejilla.add_child(nombre_calidad)
-	casilla_calidad = _casilla(Ajustes.calidad_alta)
-	rejilla.add_child(casilla_calidad)
-	rejilla.add_child(Control.new())
-
-	# Duración del día
-	var nombre_dia := Estilo.etiqueta("Day length", 20)
-	rejilla.add_child(nombre_dia)
-	deslizador_dia = _deslizador(0, 2, 1)
-	deslizador_dia.value = Ajustes.duracion_dia
-	rejilla.add_child(deslizador_dia)
-	texto_dia = Estilo.etiqueta("", 20)
-	rejilla.add_child(texto_dia)
-
-	# Mapa
-	var nombre_mapa := Estilo.etiqueta("Map", 20)
-	rejilla.add_child(nombre_mapa)
-	casilla_mapa = _casilla(Ajustes.mapa_aleatorio)
-	rejilla.add_child(casilla_mapa)
-	rejilla.add_child(Control.new())
-
-	var nota := Estilo.etiqueta("Start time, quality, day length and map apply when you start a new game.", 15, Estilo.COLOR_TEXTO_APAGADO)
-	columna.add_child(nota)
-	var ayuda := Estilo.etiqueta("Arrows / WASD: select and change    ·    Enter: toggle    ·    Esc: back", 15, Estilo.COLOR_TEXTO_APAGADO)
+	aviso = Estilo.etiqueta("", 16, Estilo.COLOR_ACENTO.lightened(0.35))
+	aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	aviso.custom_minimum_size.y = 22
+	columna.add_child(aviso)
+	var ayuda := Estilo.etiqueta("L1 / R1 or Tab: change tab    ·    Arrows / WASD: select and change    ·    Enter: toggle    ·    Esc: back", 15, Estilo.COLOR_TEXTO_APAGADO)
+	ayuda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	columna.add_child(ayuda)
-
 	boton_volver = Estilo.boton("Back", 200)
 	boton_volver.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boton_volver.pressed.connect(cerrar)
 	var fila := CenterContainer.new()
 	fila.add_child(boton_volver)
 	columna.add_child(fila)
 
-	deslizador_volumen.value_changed.connect(_al_cambiar_volumen)
-	deslizador_brillo.value_changed.connect(func(valor: float):
-		Ajustes.brillo = valor / 100.0
-		Ajustes.brillo_calibrado = true
-		Ajustes.guardar()
-		_escribir_textos())
-	casilla_pantalla.toggled.connect(_al_cambiar_pantalla)
-	deslizador_hora.value_changed.connect(_al_cambiar_hora)
-	lista_resolucion.item_selected.connect(_al_elegir_resolucion)
-	casilla_fps.toggled.connect(func(activa: bool):
-		Ajustes.mostrar_fps = activa
-		Ajustes.aplicar()
-		Ajustes.guardar()
-		_escribir_textos())
-	casilla_calidad.toggled.connect(func(activa: bool):
-		Ajustes.calidad_alta = activa
-		Ajustes.guardar()
-		_escribir_textos())
-	deslizador_dia.value_changed.connect(func(valor: float):
-		Ajustes.duracion_dia = int(valor)
-		Ajustes.guardar()
-		_escribir_textos())
-	casilla_mapa.toggled.connect(func(activa: bool):
-		Ajustes.mapa_aleatorio = activa
-		Ajustes.guardar()
-		_escribir_textos())
-	boton_volver.pressed.connect(cerrar)
-	# La opción elegida con el teclado se marca con un ▶ y en naranja
-	_marcar_al_elegir(deslizador_volumen, nombre_volumen)
-	_marcar_al_elegir(deslizador_brillo, nombre_brillo)
-	_marcar_al_elegir(casilla_pantalla, nombre_pantalla)
-	_marcar_al_elegir(lista_resolucion, nombre_resolucion)
-	_marcar_al_elegir(casilla_fps, nombre_fps)
-	_marcar_al_elegir(deslizador_hora, nombre_hora)
-	_marcar_al_elegir(casilla_calidad, nombre_calidad)
-	_marcar_al_elegir(deslizador_dia, nombre_dia)
-	_marcar_al_elegir(casilla_mapa, nombre_mapa)
+	Input.joy_connection_changed.connect(_al_cambiar_mandos)
 	_escribir_textos()
-	# Orden fijo de arriba a abajo (y vuelta al principio), para que las flechas
-	# no salten nunca a un botón que haya detrás de la ventana
-	var orden: Array[Control] = [deslizador_volumen, deslizador_brillo, casilla_pantalla, lista_resolucion, casilla_fps, deslizador_hora,
-		casilla_calidad, deslizador_dia, casilla_mapa, boton_volver]
-	for i in orden.size():
-		var actual := orden[i]
-		actual.focus_neighbor_bottom = actual.get_path_to(orden[(i + 1) % orden.size()])
-		actual.focus_neighbor_top = actual.get_path_to(orden[(i - 1 + orden.size()) % orden.size()])
-		actual.focus_next = actual.focus_neighbor_bottom
-		actual.focus_previous = actual.focus_neighbor_top
-	deslizador_volumen.grab_focus.call_deferred()
+	_elegir_pestana(0)
 
 
-func _marcar_al_elegir(control: Control, nombre: Label) -> void:
-	var texto := nombre.text
-	control.focus_entered.connect(func():
-		nombre.text = "▶ " + texto
-		nombre.add_theme_color_override("font_color", Estilo.COLOR_ACENTO.lightened(0.25)))
-	control.focus_exited.connect(func():
-		nombre.text = texto
-		nombre.add_theme_color_override("font_color", Estilo.COLOR_TEXTO))
-	control.mouse_entered.connect(control.grab_focus)
+## La caja de dentro de una página, donde se meten sus filas.
+func _contenido(i: int) -> VBoxContainer:
+	var caja := VBoxContainer.new()
+	caja.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	caja.add_theme_constant_override("separation", 10)
+	paginas[i].add_child(caja)
+	return caja
 
 
-## Casilla Sí/No con el mismo aspecto que la de "Fullscreen".
-func _casilla(activa: bool) -> CheckButton:
+func _rejilla(dentro: Control) -> GridContainer:
+	var r := GridContainer.new()
+	r.columns = 3
+	r.add_theme_constant_override("h_separation", 18)
+	r.add_theme_constant_override("v_separation", 8)
+	dentro.add_child(r)
+	return r
+
+
+func _nota(dentro: Control, texto: String) -> void:
+	var n := Estilo.etiqueta(texto, 15, Estilo.COLOR_TEXTO_APAGADO)
+	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	n.custom_minimum_size.x = 860
+	dentro.add_child(n)
+
+
+func _titulo(dentro: Control, texto: String) -> void:
+	var t := Estilo.etiqueta(texto, 18, Estilo.COLOR_ACENTO.lightened(0.2))
+	dentro.add_child(t)
+
+
+# ---------------------------------------------------------------- pestaña GAME
+# (Cada fila recibe dos funciones: qué hacer al cambiar el valor y qué texto poner a la derecha.)
+
+func _pagina_juego(caja: VBoxContainer) -> void:
+	var r := _rejilla(caja)
+	var poner_hora := func(v: float): Ajustes.hora_inicio = int(v)
+	var texto_hora := func(v: float) -> String:
+		var h := int(v)
+		var fase := "night"
+		if h >= 5 and h < 8:
+			fase = "dawn"
+		elif h >= 8 and h < 18:
+			fase = "day"
+		elif h >= 18 and h < 21:
+			fase = "dusk"
+		return "%02d:00 (%s)" % [h, fase]
+	_fila_deslizador(0, r, "Start time", 0, 23, 1, Ajustes.hora_inicio, poner_hora, texto_hora)
+	var poner_dia := func(v: float): Ajustes.duracion_dia = int(v)
+	var texto_dia := func(v: float) -> String: return Ajustes.DURACIONES[int(v)]
+	_fila_deslizador(0, r, "Day length", 0, 2, 1, Ajustes.duracion_dia, poner_dia, texto_dia)
+	var poner_mapa := func(si: bool): Ajustes.mapa_aleatorio = si
+	_fila_casilla(0, r, "Map", Ajustes.mapa_aleatorio, poner_mapa, "New every game", "Always the same")
+	_nota(caja, "These apply when you start a new game.")
+
+
+# ---------------------------------------------------------------- pestaña GRAPHICS
+
+func _pagina_graficos(caja: VBoxContainer) -> void:
+	var r := _rejilla(caja)
+	var poner_modo := func(i: int):
+		Ajustes.modo_pantalla = i
+		if i != 0:
+			Ajustes._ultimo_completo = i
+		Ajustes.aplicar()
+	var nota_modo := func() -> String: return ["", "borderless", "may be a bit smoother"][Ajustes.modo_pantalla]
+	_fila_lista(1, r, "Display mode", Ajustes.MODOS_PANTALLA, Ajustes.modo_pantalla, poner_modo, nota_modo)
+	# Resolución del 3D: a la derecha se ve a qué tamaño se está dibujando de verdad, en píxeles reales
+	var nombres := []
+	for x in Ajustes.RESOLUCIONES:
+		nombres.append(x[0])
+	lista_resolucion = _fila_lista(1, r, "3D resolution", nombres, Ajustes.resolucion, _al_elegir_resolucion, Callable())
+	texto_resolucion = r.get_child(r.get_child_count() - 1) as Label
+	var poner_vsync := func(si: bool):
+		Ajustes.vsync = si
+		Ajustes.aplicar()
+	_fila_casilla(1, r, "VSync", Ajustes.vsync, poner_vsync, "On", "Off (may tear)")
+	var limites := ["Unlimited"]
+	for f in Ajustes.LIMITES_FPS.slice(1):
+		limites.append("%d fps" % f)
+	var poner_limite := func(i: int):
+		Ajustes.limite_fps = i
+		Ajustes.aplicar()
+	var nota_limite := func() -> String: return "VSync also caps it at the monitor's rate" if Ajustes.vsync else ""
+	_fila_lista(1, r, "FPS limit", limites, Ajustes.limite_fps, poner_limite, nota_limite)
+	var poner_sombras := func(i: int):
+		Ajustes.sombras = i
+		Ajustes.aplicar()
+	var nota_sombras := func() -> String: return ["blurrier edges, faster", "", "sharper edges, slower"][Ajustes.sombras]
+	_fila_lista(1, r, "Shadows", Ajustes.SOMBRAS, Ajustes.sombras, poner_sombras, nota_sombras)
+	var poner_fov := func(v: float): Ajustes.fov = v
+	var texto_fov := func(v: float) -> String: return "%d°  (first person)" % int(v)
+	_fila_deslizador(1, r, "Field of view", 60, 100, 2, Ajustes.fov, poner_fov, texto_fov)
+	# Brillo (lo mismo que se calibra al empezar: scripts/menus/ventana_brillo.gd)
+	var poner_brillo := func(v: float):
+		Ajustes.brillo = v / 100.0
+		Ajustes.brillo_calibrado = true
+	var texto_brillo := func(v: float) -> String: return "%d %%  (night: dark, never black)" % int(v)
+	_fila_deslizador(1, r, "Brightness", 60, 180, 5, roundf(Ajustes.brillo * 100.0), poner_brillo, texto_brillo)
+	var poner_fps := func(si: bool):
+		Ajustes.mostrar_fps = si
+		Ajustes.aplicar()
+	_fila_casilla(1, r, "Show FPS (F3)", Ajustes.mostrar_fps, poner_fps, "Yes", "No")
+	var poner_calidad := func(si: bool): Ajustes.calidad_alta = si
+	_fila_casilla(1, r, "Graphics quality", Ajustes.calidad_alta, poner_calidad, "High", "Low (slower computers)")
+	_nota(caja, "Graphics quality applies when you start a new game. On slow computers, a lower 3D resolution and Low shadows help the most.")
+
+
+func _al_elegir_resolucion(indice: int) -> void:
+	Ajustes.resolucion = indice
+	Ajustes.aplicar()
+	Ajustes.guardar()
+	_escribir_textos()
+
+
+# ---------------------------------------------------------------- pestaña SOUND
+
+func _pagina_sonido(caja: VBoxContainer) -> void:
+	var r := _rejilla(caja)
+	var por_ciento := func(v: float) -> String: return "%d %%" % int(v)
+	var poner_volumen := func(v: float):
+		Ajustes.volumen = v / 100.0
+		Ajustes.aplicar()
+	_fila_deslizador(2, r, "Master volume", 0, 100, 5, roundf(Ajustes.volumen * 100.0), poner_volumen, por_ciento)
+	var poner_musica := func(v: float):
+		Ajustes.volumen_musica = v / 100.0
+		Ajustes.aplicar()
+	_fila_deslizador(2, r, "Music volume", 0, 100, 5, roundf(Ajustes.volumen_musica * 100.0), poner_musica, por_ciento)
+	_nota(caja, "In a game the music also gets quieter by itself when danger is near.")
+
+
+# ---------------------------------------------------------------- pestaña CONTROLS
+
+func _pagina_controles(caja: VBoxContainer) -> void:
+	var r := _rejilla(caja)
+	var poner_raton := func(v: float): Ajustes.sens_raton = v / 100.0
+	var texto_raton := func(v: float) -> String: return "%d %%  (first person)" % int(v)
+	_fila_deslizador(3, r, "Mouse sensitivity", 20, 300, 10, roundf(Ajustes.sens_raton * 100.0), poner_raton, texto_raton)
+	var poner_stick := func(v: float): Ajustes.sens_stick = v / 100.0
+	var texto_stick := func(v: float) -> String: return "%d %%  (right stick, first person)" % int(v)
+	_fila_deslizador(3, r, "Stick sensitivity", 20, 300, 10, roundf(Ajustes.sens_stick * 100.0), poner_stick, texto_stick)
+	var poner_invertir := func(si: bool): Ajustes.invertir_y = si
+	_fila_casilla(3, r, "Invert Y axis", Ajustes.invertir_y, poner_invertir, "Yes (mouse and stick)", "No")
+	var poner_vibracion := func(si: bool):
+		Ajustes.vibracion = si
+		if si:
+			_probar_vibracion()
+	_fila_casilla(3, r, "Vibration", Ajustes.vibracion, poner_vibracion, "On", "Off")
+
+	# Mandos conectados (se actualiza al enchufar o quitar uno)
+	_titulo(caja, "CONTROLLERS")
+	_lista_mandos = VBoxContainer.new()
+	caja.add_child(_lista_mandos)
+	var fila_prueba := HBoxContainer.new()
+	var nombre_prueba := Estilo.etiqueta("Test", 20)
+	nombre_prueba.custom_minimum_size.x = ANCHO_NOMBRE
+	fila_prueba.add_child(nombre_prueba)
+	var prueba := _boton_pequeno("Test vibration", 260)
+	prueba.pressed.connect(_probar_vibracion)
+	fila_prueba.add_child(prueba)
+	caja.add_child(fila_prueba)
+	_marcar_al_elegir(prueba, nombre_prueba)
+	filas_foco[3].append([prueba])
+	_al_cambiar_mandos(0, true)
+
+	# Cambiar teclas
+	_titulo(caja, "KEY BINDINGS")
+	_nota(caja, "Select a key and press Enter (or ✕), then press the new key or button. Esc / Options: cancel. Keys in brackets are spares.")
+	var t := GridContainer.new()
+	t.columns = 3
+	t.add_theme_constant_override("h_separation", 18)
+	t.add_theme_constant_override("v_separation", 6)
+	caja.add_child(t)
+	t.add_child(Control.new())
+	t.add_child(Estilo.etiqueta("Keyboard / mouse", 15, Estilo.COLOR_TEXTO_APAGADO))
+	t.add_child(Estilo.etiqueta("Controller", 15, Estilo.COLOR_TEXTO_APAGADO))
+	for f in Controles.FILAS:
+		var accion: String = f[0]
+		var nombre := Estilo.etiqueta(f[1], 18)
+		nombre.custom_minimum_size.x = ANCHO_NOMBRE + 30
+		t.add_child(nombre)
+		var b_tecla := _boton_pequeno("", 250)
+		b_tecla.pressed.connect(_empezar_captura.bind(accion, "tecla"))
+		t.add_child(b_tecla)
+		var b_mando := _boton_pequeno("", 170)
+		t.add_child(b_mando)
+		_marcar_al_elegir(b_tecla, nombre)
+		if Controles.CON_STICK.has(accion):
+			b_mando.disabled = true  # los sticks no se cambian
+			b_mando.focus_mode = Control.FOCUS_NONE
+			filas_foco[3].append([b_tecla])
+		else:
+			b_mando.pressed.connect(_empezar_captura.bind(accion, "mando"))
+			_marcar_al_elegir(b_mando, nombre)
+			filas_foco[3].append([b_tecla, b_mando])
+		_botones_teclas[accion] = [b_tecla, b_mando]
+	var fila_reset := HBoxContainer.new()
+	var nombre_reset := Estilo.etiqueta("", 20)
+	nombre_reset.custom_minimum_size.x = ANCHO_NOMBRE + 30
+	fila_reset.add_child(nombre_reset)
+	var reset := _boton_pequeno("Reset to defaults", 260)
+	reset.pressed.connect(_teclas_de_fabrica)
+	fila_reset.add_child(reset)
+	caja.add_child(fila_reset)
+	_marcar_al_elegir(reset, nombre_reset)
+	filas_foco[3].append([reset])
+	_escribir_teclas()
+
+
+func _al_cambiar_mandos(_id: int, _conectado: bool) -> void:
+	if _lista_mandos == null:
+		return
+	for hijo in _lista_mandos.get_children():
+		hijo.queue_free()
+	var mandos := Input.get_connected_joypads()
+	if mandos.is_empty():
+		_lista_mandos.add_child(Estilo.etiqueta("No controller connected (plug it by USB or pair it by Bluetooth).", 17, Estilo.COLOR_TEXTO_APAGADO))
+	for id in mandos:
+		_lista_mandos.add_child(Estilo.etiqueta("●  %d. %s" % [id + 1, Input.get_joy_name(id)], 18))
+
+
+func _probar_vibracion() -> void:
+	Mando.vibrar(0.6, 0.9, 0.4, true)
+	if Input.get_connected_joypads().is_empty():
+		aviso.text = "No controller connected."
+
+
+func _escribir_teclas() -> void:
+	for accion in _botones_teclas:
+		var b_tecla: Button = _botones_teclas[accion][0]
+		var b_mando: Button = _botones_teclas[accion][1]
+		var teclas := Controles.teclas_de(accion, Ajustes.teclas_propias)
+		var texto := Controles.nombre_tecla(teclas[0] if not teclas.is_empty() else Controles.NINGUNO)
+		if teclas.size() > 1:
+			var extras := []
+			for x in teclas.slice(1):
+				extras.append(Controles.nombre_tecla(x))
+			texto += "  (" + ", ".join(extras) + ")"
+		b_tecla.text = texto
+		if Controles.CON_STICK.has(accion):
+			b_mando.text = Controles.CON_STICK[accion]
+		else:
+			b_mando.text = Controles.nombre_boton(Controles.boton_de(accion, Ajustes.botones_propios))
+		# Lo cambiado por el jugador, en naranja
+		var cambiada: bool = Ajustes.teclas_propias.has(accion)
+		b_tecla.add_theme_color_override("font_color", Estilo.COLOR_ACENTO.lightened(0.3) if cambiada else Estilo.COLOR_TEXTO)
+		var cambiado: bool = Ajustes.botones_propios.has(accion)
+		b_mando.add_theme_color_override("font_color", Estilo.COLOR_ACENTO.lightened(0.3) if cambiado else Estilo.COLOR_TEXTO)
+
+
+func _empezar_captura(accion: String, tipo: String) -> void:
+	var boton: Button = _botones_teclas[accion][0 if tipo == "tecla" else 1]
+	_esperando = {"accion": accion, "tipo": tipo, "boton": boton, "desde": Time.get_ticks_msec()}
+	boton.text = "press a key…" if tipo == "tecla" else "press a button…"
+	aviso.text = "New %s for \"%s\"  ·  Esc / Options: cancel" % ["key (or mouse button)" if tipo == "tecla" else "controller button", Controles.nombre_de(accion)]
+
+
+func _terminar_captura(mensaje: String) -> void:
+	var boton: Button = _esperando["boton"]
+	_esperando = {}
+	aviso.text = mensaje
+	_escribir_teclas()
+	boton.grab_focus()
+
+
+## Mientras se espera la tecla nueva, se la queda esta ventana (nada más la ve: ni el menú ni F3).
+func _captar(evento: InputEvent) -> void:
+	get_viewport().set_input_as_handled()
+	if Time.get_ticks_msec() - int(_esperando["desde"]) < 150:
+		return  # la misma pulsación que ha abierto la espera
+	var cancelar: bool = (evento is InputEventKey and evento.pressed and evento.physical_keycode == KEY_ESCAPE) \
+		or (evento is InputEventJoypadButton and evento.pressed and evento.button_index == JOY_BUTTON_START)
+	if cancelar:
+		_terminar_captura("Cancelled.")
+		return
+	var accion: String = _esperando["accion"]
+	var mensaje := ""
+	if _esperando["tipo"] == "tecla":
+		var codigo := Controles.codigo_de_evento(evento)
+		if codigo == Controles.NINGUNO:
+			if evento is InputEventMouseButton and evento.pressed and evento.button_index == MOUSE_BUTTON_LEFT:
+				aviso.text = "The left mouse button is for menus: press another key or button."
+			return
+		mensaje = Controles.poner_tecla(accion, codigo, Ajustes.teclas_propias)
+	else:
+		var boton := Controles.boton_de_evento(evento)
+		if boton == Controles.NINGUNO:
+			return
+		mensaje = Controles.poner_boton(accion, boton, Ajustes.botones_propios)
+	Ajustes.aplicar_controles()
+	Ajustes.guardar()
+	_terminar_captura(mensaje if mensaje != "" else "Saved.")
+
+
+func _teclas_de_fabrica() -> void:
+	Ajustes.teclas_propias.clear()
+	Ajustes.botones_propios.clear()
+	Ajustes.aplicar_controles()
+	Ajustes.guardar()
+	_escribir_teclas()
+	aviso.text = "All keys and buttons are back to the defaults."
+
+
+# ---------------------------------------------------------------- filas
+
+## Fila con un deslizador. "al_cambiar" recibe el valor; "texto" devuelve lo que se escribe a la derecha.
+func _fila_deslizador(pagina: int, r: GridContainer, nombre: String, minimo: float, maximo: float, paso: float,
+		valor: float, al_cambiar: Callable, texto: Callable) -> HSlider:
+	var etiqueta := _nombre_fila(r, nombre)
+	var d := HSlider.new()
+	d.min_value = minimo
+	d.max_value = maximo
+	d.step = paso
+	d.value = valor
+	d.custom_minimum_size = Vector2(280, 28)
+	d.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	d.add_theme_stylebox_override("focus", Estilo.caja(Color(0, 0, 0, 0), Estilo.COLOR_ACENTO, 2, 4, 2))
+	r.add_child(d)
+	var derecha := _texto_derecha(r)
+	_textos.append(func(): derecha.text = texto.call(d.value))
+	d.value_changed.connect(func(v: float):
+		al_cambiar.call(v)
+		Ajustes.guardar()
+		_escribir_textos())
+	_registrar(pagina, d, etiqueta)
+	return d
+
+
+## Fila con una casilla Sí/No.
+func _fila_casilla(pagina: int, r: GridContainer, nombre: String, activa: bool, al_cambiar: Callable, texto_si: String, texto_no: String) -> CheckButton:
+	var etiqueta := _nombre_fila(r, nombre)
 	var c := CheckButton.new()
 	c.button_pressed = activa
 	c.add_theme_font_size_override("font_size", 20)
 	c.add_theme_font_override("font", Estilo.FUENTE_BOTON)
-	for nombre in ["font_color", "font_pressed_color"]:
-		c.add_theme_color_override(nombre, Estilo.COLOR_TEXTO)
-	for nombre in ["font_focus_color", "font_hover_color", "font_hover_pressed_color"]:
-		c.add_theme_color_override(nombre, Color.WHITE)
+	for n in ["font_color", "font_pressed_color"]:
+		c.add_theme_color_override(n, Estilo.COLOR_TEXTO)
+	for n in ["font_focus_color", "font_hover_color", "font_hover_pressed_color"]:
+		c.add_theme_color_override(n, Color.WHITE)
 	c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	c.add_theme_stylebox_override("focus", Estilo.caja(Color(0, 0, 0, 0), Estilo.COLOR_ACENTO, 2, 4, 2))
+	r.add_child(c)
+	_texto_derecha(r)
+	_textos.append(func(): c.text = texto_si if c.button_pressed else texto_no)
+	c.toggled.connect(func(si: bool):
+		al_cambiar.call(si)
+		Ajustes.guardar()
+		_escribir_textos())
+	_registrar(pagina, c, etiqueta)
 	return c
 
 
-## Lista desplegable con las resoluciones, con el mismo aspecto que el resto del menú.
-func _lista_resolucion() -> OptionButton:
+## Fila con una lista desplegable (Intro o clic la abre; izquierda/derecha cambian sin abrirla).
+## "nota" (opcional) devuelve el texto de la derecha.
+func _fila_lista(pagina: int, r: GridContainer, nombre: String, opciones: Array, elegida: int, al_elegir: Callable, nota: Callable) -> OptionButton:
+	var etiqueta := _nombre_fila(r, nombre)
 	var l := OptionButton.new()
-	for r in Ajustes.RESOLUCIONES:
-		l.add_item(r[0])
-	l.select(Ajustes.resolucion)
-	l.custom_minimum_size = Vector2(260, 0)
+	for o in opciones:
+		l.add_item(o)
+	l.select(elegida)
+	l.custom_minimum_size = Vector2(280, 0)
 	l.add_theme_font_size_override("font_size", 20)
 	l.add_theme_font_override("font", Estilo.FUENTE_BOTON)
-	for nombre in ["font_color", "font_pressed_color"]:
-		l.add_theme_color_override(nombre, Estilo.COLOR_TEXTO)
-	for nombre in ["font_focus_color", "font_hover_color", "font_hover_pressed_color"]:
-		l.add_theme_color_override(nombre, Color.WHITE)
+	for n in ["font_color", "font_pressed_color"]:
+		l.add_theme_color_override(n, Estilo.COLOR_TEXTO)
+	for n in ["font_focus_color", "font_hover_color", "font_hover_pressed_color"]:
+		l.add_theme_color_override(n, Color.WHITE)
 	var normal := Estilo.caja(Color(0.12, 0.11, 0.1), Estilo.COLOR_BORDE, 1, 10, 4)
 	l.add_theme_stylebox_override("normal", normal)
 	l.add_theme_stylebox_override("hover", normal)
@@ -243,7 +481,15 @@ func _lista_resolucion() -> OptionButton:
 	menu.add_theme_font_size_override("font_size", 20)
 	menu.add_theme_color_override("font_color", Estilo.COLOR_TEXTO)
 	menu.add_theme_stylebox_override("panel", Estilo.caja(Estilo.COLOR_PANEL, Estilo.COLOR_BORDE, 2, 8, 6))
-	# Con el menú cerrado, izquierda/derecha (o A/D) cambian de resolución, como en el resto de opciones
+	r.add_child(l)
+	var derecha := _texto_derecha(r)
+	if nota.is_valid():
+		_textos.append(func(): derecha.text = nota.call())
+	var elegir := func(i: int):
+		al_elegir.call(i)
+		Ajustes.guardar()
+		_escribir_textos()
+	l.item_selected.connect(elegir)
 	l.gui_input.connect(func(evento: InputEvent):
 		var paso := 0
 		if evento.is_action_pressed("ui_left"):
@@ -255,73 +501,128 @@ func _lista_resolucion() -> OptionButton:
 			var nuevo := clampi(l.selected + paso, 0, l.item_count - 1)
 			if nuevo != l.selected:
 				l.select(nuevo)
-				_al_elegir_resolucion(nuevo))
+				elegir.call(nuevo))
+	_registrar(pagina, l, etiqueta)
 	return l
+
+
+func _nombre_fila(r: GridContainer, nombre: String) -> Label:
+	var e := Estilo.etiqueta(nombre, 20)
+	e.custom_minimum_size.x = ANCHO_NOMBRE
+	r.add_child(e)
+	return e
+
+
+func _texto_derecha(r: GridContainer) -> Label:
+	var e := Estilo.etiqueta("", 16, Estilo.COLOR_TEXTO_APAGADO)
+	e.custom_minimum_size.x = 280
+	r.add_child(e)
+	return e
+
+
+func _boton_pequeno(texto: String, ancho: int) -> Button:
+	var b := Estilo.boton(texto, ancho)
+	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.custom_minimum_size.y = 36
+	b.add_theme_font_size_override("font_size", 18)
+	b.add_theme_color_override("font_disabled_color", Estilo.COLOR_TEXTO_APAGADO)
+	b.add_theme_stylebox_override("disabled", Estilo.caja(Color(0.1, 0.09, 0.085, 0.4), Color(0.3, 0.25, 0.2, 0.4), 1, 18, 6))
+	b.clip_text = true
+	return b
+
+
+func _registrar(pagina: int, control: Control, etiqueta: Label) -> void:
+	_marcar_al_elegir(control, etiqueta)
+	filas_foco[pagina].append([control])
+
+
+## La opción elegida con el teclado o el mando se marca con un ▶ y en naranja.
+func _marcar_al_elegir(control: Control, nombre: Label) -> void:
+	control.focus_entered.connect(func():
+		if not nombre.text.begins_with("▶ "):
+			nombre.text = "▶ " + nombre.text
+		nombre.add_theme_color_override("font_color", Estilo.COLOR_ACENTO.lightened(0.25)))
+	control.focus_exited.connect(func():
+		nombre.text = nombre.text.trim_prefix("▶ ")
+		nombre.add_theme_color_override("font_color", Estilo.COLOR_TEXTO))
+	if not control.mouse_entered.is_connected(control.grab_focus):
+		control.mouse_entered.connect(control.grab_focus)
+
+
+func _escribir_textos() -> void:
+	for t in _textos:
+		t.call()
+	if texto_resolucion:
+		var tam := Ajustes.tamano_3d()
+		texto_resolucion.text = "now %d×%d" % [tam.x, tam.y]
+
+
+# ---------------------------------------------------------------- pestañas y foco
+
+func _elegir_pestana(i: int) -> void:
+	pestana = wrapi(i, 0, PESTANAS.size())
+	for k in PESTANAS.size():
+		paginas[k].visible = k == pestana
+		botones_pestana[k].set_pressed_no_signal(k == pestana)
+	_enlazar_foco()
+	var filas: Array = filas_foco[pestana]
+	paginas[pestana].scroll_vertical = 0
+	if not filas.is_empty():
+		(filas[0][0] as Control).grab_focus.call_deferred()
+	if _esperando.is_empty():
+		aviso.text = ""
+
+
+## Orden fijo de arriba a abajo (y vuelta al principio, pasando por "Back"), para que las flechas
+## no salten nunca a un botón que haya detrás de la ventana. En las filas de dos (tecla y botón del
+## mando), izquierda/derecha pasan de uno a otro y arriba/abajo siguen en la misma columna.
+func _enlazar_foco() -> void:
+	var filas: Array = filas_foco[pestana].duplicate()
+	filas.append([boton_volver])
+	var n := filas.size()
+	for i in n:
+		var fila: Array = filas[i]
+		var arriba: Array = filas[(i - 1 + n) % n]
+		var abajo: Array = filas[(i + 1) % n]
+		for c in fila.size():
+			var control: Control = fila[c]
+			control.focus_neighbor_top = control.get_path_to(arriba[mini(c, arriba.size() - 1)])
+			control.focus_neighbor_bottom = control.get_path_to(abajo[mini(c, abajo.size() - 1)])
+			control.focus_next = control.focus_neighbor_bottom
+			control.focus_previous = control.focus_neighbor_top
+			if fila.size() > 1:
+				control.focus_neighbor_left = control.get_path_to(fila[(c - 1 + fila.size()) % fila.size()])
+				control.focus_neighbor_right = control.get_path_to(fila[(c + 1) % fila.size()])
 
 
 ## El tamaño real cambia un momento después (al pasar a pantalla completa, por ejemplo): se va actualizando.
 func _process(_delta: float) -> void:
-	var tam := Ajustes.tamano_3d()
-	texto_resolucion.text = "now %d×%d" % [tam.x, tam.y]
+	if pestana == 1 and texto_resolucion:
+		var tam := Ajustes.tamano_3d()
+		texto_resolucion.text = "now %d×%d" % [tam.x, tam.y]
 
 
-func _al_elegir_resolucion(indice: int) -> void:
-	Ajustes.resolucion = indice
-	Ajustes.aplicar()
-	Ajustes.guardar()
-	_escribir_textos()
-
-
-func _deslizador(minimo: float, maximo: float, paso: float) -> HSlider:
-	var d := HSlider.new()
-	d.min_value = minimo
-	d.max_value = maximo
-	d.step = paso
-	d.custom_minimum_size = Vector2(260, 28)
-	d.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	d.add_theme_stylebox_override("focus", Estilo.caja(Color(0, 0, 0, 0), Estilo.COLOR_ACENTO, 2, 4, 2))
-	return d
-
-
-func _escribir_textos() -> void:
-	texto_volumen.text = "%d %%" % int(deslizador_volumen.value)
-	texto_brillo.text = "%d %%  (night: dark, never black)" % int(deslizador_brillo.value)
-	casilla_pantalla.text = "Yes" if casilla_pantalla.button_pressed else "No"
-	var tam := Ajustes.tamano_3d()
-	texto_resolucion.text = "now %d×%d" % [tam.x, tam.y]
-	casilla_fps.text = "Yes" if casilla_fps.button_pressed else "No"
-	var h := int(deslizador_hora.value)
-	var fase := "night"
-	if h >= 5 and h < 8:
-		fase = "dawn"
-	elif h >= 8 and h < 18:
-		fase = "day"
-	elif h >= 18 and h < 21:
-		fase = "dusk"
-	texto_hora.text = "%02d:00 (%s)" % [h, fase]
-	casilla_calidad.text = "High" if casilla_calidad.button_pressed else "Low (slower computers)"
-	texto_dia.text = Ajustes.DURACIONES[int(deslizador_dia.value)]
-	casilla_mapa.text = "New every game" if casilla_mapa.button_pressed else "Always the same"
-
-
-func _al_cambiar_volumen(valor: float) -> void:
-	Ajustes.volumen = valor / 100.0
-	Ajustes.aplicar()
-	Ajustes.guardar()
-	_escribir_textos()
-
-
-func _al_cambiar_pantalla(activa: bool) -> void:
-	Ajustes.pantalla_completa = activa
-	Ajustes.aplicar()
-	Ajustes.guardar()
-	_escribir_textos()
-
-
-func _al_cambiar_hora(valor: float) -> void:
-	Ajustes.hora_inicio = int(valor)
-	Ajustes.guardar()
-	_escribir_textos()
+func _input(evento: InputEvent) -> void:
+	if not _esperando.is_empty():
+		_captar(evento)
+		return
+	# Cambiar de pestaña: L1 / R1, Tab / Mayús+Tab, Re Pág / Av Pág
+	var paso := 0
+	if evento is InputEventJoypadButton and evento.pressed:
+		if evento.button_index == JOY_BUTTON_LEFT_SHOULDER:
+			paso = -1
+		elif evento.button_index == JOY_BUTTON_RIGHT_SHOULDER:
+			paso = 1
+	elif evento is InputEventKey and evento.pressed and not evento.echo:
+		if evento.keycode == KEY_TAB:
+			paso = -1 if evento.shift_pressed else 1
+		elif evento.keycode == KEY_PAGEUP:
+			paso = -1
+		elif evento.keycode == KEY_PAGEDOWN:
+			paso = 1
+	if paso != 0:
+		get_viewport().set_input_as_handled()
+		_elegir_pestana(pestana + paso)
 
 
 func cerrar() -> void:
@@ -330,6 +631,8 @@ func cerrar() -> void:
 
 
 func _unhandled_input(evento: InputEvent) -> void:
+	if not _esperando.is_empty():
+		return
 	if evento.is_action_pressed("ui_cancel") or evento.is_action_pressed("pausa"):
 		get_viewport().set_input_as_handled()
 		cerrar()
