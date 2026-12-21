@@ -4,6 +4,15 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 2026-12-21 — P3-84 Una sola linterna (la del celular) y modo linterna
+
+- **Qué cambió:** la linterna de mano ya no existe; la tecla **L** (y "L Light" del cinturón) prende y apaga la luz del celular. Gasta batería del celular y, sin batería, no prende ("The phone is dead: no light"). `lleva_linterna` ahora copia la luz del celular cada fotograma, así sigilo, `jugador_iluminado`, HUD y online la leen igual. El código de la linterna vieja (`foco`) queda en el juego, apagado.
+- **Modo linterna** (L con el celular cerrado): Guido saca el teléfono solo para alumbrar. Camina normal, puede correr, la pantalla va apagada y las teclas y el ratón hacen lo de siempre. Corriendo, el brazo se balancea y la luz baila; al caminar se estabiliza. Con **M** pasa a modo celular (lo lee, camina lento, la luz sigue prendida); al cerrarlo, vuelve a alumbrar. Con la pistola o la pala en las manos no saca el teléfono: la luz sale igual.
+- **Poses:** en primera persona, la pose baja de Pablo. En tercera persona hay una nueva: la mano derecha delante, a la altura del pecho (`MANO_ALUMBRANDO` en `scripts/celular/celular_en_mano.gd`), la cabeza sin bajar y la luz saliendo del teléfono.
+- **Falta probar a mano:** todo lo anterior jugando (L, M, correr con la luz, batería agotada, online). La pose de tercera persona solo se vio de lejos desde arriba: puede necesitar ajuste. Rendimiento sin medir, por pedido de Pablo.
+
+![Modo linterna en primera y tercera persona](_capturas_celular/modo_linterna_1a_y_3a.png)
+
 ## 2026-12-21 — P3-91 Primera persona como un juego de PC, y brazos con peso
 
 Pablo probó la primera persona con teclado y ratón y era "un desastre": el ratón no giraba y A/D giraban la vista, "como el Doom".

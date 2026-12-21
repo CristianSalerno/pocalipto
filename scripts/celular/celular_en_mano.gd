@@ -29,6 +29,9 @@ const POLO_CODO := Vector3(1.0, -1.2, 0.3)
 ## Los ojos, en coordenadas de la cabeza (a dónde mira la pantalla)
 const OJOS := Vector3(0.0, 0.12, -0.1)
 static var CABEZA_LEYENDO := -0.6196  # cuánto baja la cabeza (radianes)
+## Modo linterna (celular cerrado con la luz prendida): la mano un poco hacia delante, a la altura
+## del pecho, alumbrando el camino; la cabeza no baja. Mismo espacio que MANO_LEYENDO (del pecho).
+static var MANO_ALUMBRANDO := Vector3(0.13, 0.12, -0.44)
 
 ## El teléfono en la palma (coordenadas de la mano: Y hacia los dedos, -X hacia donde mira la palma)
 const AGARRE := Vector3(-0.05, 0.035, 0.0)  # centro del teléfono: delante de la palma
@@ -140,7 +143,8 @@ static func avanzar(t: float, sacado: bool, delta: float) -> float:
 
 
 ## Pone la postura encima de la de andar (después de animar el resto). "rig": nombre -> articulación.
-static func posar(rig: Dictionary, t: float, telefono: Node3D) -> void:
+## "alumbra" 0..1: modo linterna en vez de leer; "corre" 0..1 y "fase" (el paso): corriendo, el brazo se balancea.
+static func posar(rig: Dictionary, t: float, telefono: Node3D, alumbra := 0.0, fase := 0.0, corre := 0.0) -> void:
 	if telefono:
 		telefono.visible = t > BOLSILLO
 	if t <= 0.0:
@@ -162,7 +166,10 @@ static func posar(rig: Dictionary, t: float, telefono: Node3D) -> void:
 	# ...hasta leer: cinemática inversa del brazo y giro de la muñeca
 	var pecho := hombro.get_parent() as Node3D
 	var hd: bool = telefono == null or telefono.get_meta("hd", true)
-	var objetivo := pecho.global_transform * (MANO_LEYENDO if hd else MANO_LEYENDO_VIEJO)
+	var en_pecho: Vector3 = (MANO_LEYENDO if hd else MANO_LEYENDO_VIEJO).lerp(MANO_ALUMBRANDO, alumbra)
+	if corre > 0.0:   # corriendo con la luz: el brazo va y viene con el paso (la luz baila)
+		en_pecho += Vector3(sin(fase) * 0.06, absf(cos(fase)) * 0.07 - 0.03, cos(fase) * 0.09) * corre
+	var objetivo := pecho.global_transform * en_pecho
 	var r := _ik(hombro, codo, mano.position, objetivo, POLO_CODO)
 	hombro.quaternion = q_bolsillo.slerp(r[0], k2)
 	var eje := mano.position.normalized()  # el antebrazo (del codo a la mano): la muñeca gira sobre él
@@ -172,7 +179,7 @@ static func posar(rig: Dictionary, t: float, telefono: Node3D) -> void:
 	var giro := deg_to_rad(GIRO_MUNECA) if nueva else _giro_muneca(codo, mano, eje, rig.get("cabeza"), float(r[1]))
 	codo.quaternion = Quaternion(Vector3.RIGHT, lerpf(POSE_BOLSILLO["codo_der"].x, float(r[1]), k2)) * Quaternion(eje, giro * k2)
 	# La cabeza baja a mirar el teléfono
-	_mezclar(rig, "cabeza", Vector3(CABEZA_LEYENDO, 0, 0), k2)
+	_mezclar(rig, "cabeza", Vector3(CABEZA_LEYENDO, 0, 0), k2 * (1.0 - alumbra))
 	# El teléfono se endereza: de pie, con la pantalla hacia los ojos, delante de la palma
 	if nueva:
 		# En el agarre de la mano nueva: Y = arriba del teléfono, Z = sale de la pantalla (la nuestra es -X)

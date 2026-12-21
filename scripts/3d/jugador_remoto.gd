@@ -108,8 +108,9 @@ func _physics_process(delta: float) -> void:
 	if muerto:
 		return
 	_animar(delta)
-	celular_t = CelularEnMano.avanzar(celular_t, mira_celular, delta)
-	CelularEnMano.posar(rig, celular_t, _celular_mano)
+	var alumbra: bool = linterna.visible and not mira_celular   # su luz es la del celular: lo lleva alumbrando
+	celular_t = CelularEnMano.avanzar(celular_t, mira_celular or alumbra, delta)
+	CelularEnMano.posar(rig, celular_t, _celular_mano, 1.0 if alumbra else 0.0)
 
 
 ## Andar, correr y agacharse (igual que los supervivientes).

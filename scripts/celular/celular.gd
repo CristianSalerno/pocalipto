@@ -682,6 +682,9 @@ func _mover_luz() -> void:
 	if not on:
 		return
 	var j: Node3D = mundo.jugador
+	var bola_led := luz.get_node_or_null("Led")
+	if bola_led:   # pegado a los ojos en primera persona se ve como una mancha: solo desde fuera
+		bola_led.visible = not mundo.get("primera_persona")
 	if mundo.get("primera_persona") and mundo.camara:
 		var c: Camera3D = mundo.camara
 		# El LED está en la espalda del celular, arriba: la luz sale de ahí y va hacia donde mira la cámara
@@ -689,19 +692,30 @@ func _mover_luz() -> void:
 		var nuevas = mundo.get("manos_fp_nuevas")
 		if nuevas and Ajustes.manos_nuevas:   # con las manos nuevas, el celular de la mano es otro
 			pose = nuevas.poses.get("Pose_Movil", pose)
-		var ancla: Node3D = pose.find_child("Ancla_Movil", false, false) if pose else null
+		var ancla: Node3D = pose.find_child("Ancla_Movil", false, false) if pose and pose.is_visible_in_tree() else null
 		if ancla:
 			# Ancla_Movil es el centro de la pantalla (mide 4,7 × 9,9 cm en su espacio, la pantalla mira a +Z):
 			# el LED va arriba, por encima de la pantalla, en la espalda del teléfono
 			var led: Vector3 = ancla.global_transform * Vector3(0.0, 0.099 * 0.72, -0.014)
-			luz.global_transform = Transform3D(c.global_basis, led)
+			# Hacia donde mira la cámara; corriendo, hacia donde apunte la espalda del teléfono (la luz baila)
+			var baile: float = float(mundo.get("_baile_luz")) if mundo.get("_baile_luz") != null else 0.0
+			var adelante := (-c.global_basis.z).lerp(-ancla.global_basis.z.normalized(), baile * 0.8).normalized()
+			luz.global_transform = Transform3D(Basis.looking_at(adelante, Vector3.UP), led)
 		else:
 			luz.global_transform = c.global_transform.translated_local(Vector3(-0.15, -0.2, -0.1))
 		return
 	var delante := Vector3(-sin(j.mirando), 0, -cos(j.mirando))
 	var desde := j.global_position + Vector3(0, 1.15, 0) + delante * 0.35
+	var tel = j.get("_celular_mano")
+	var meneo := Vector3.ZERO
+	if tel and tel.is_visible_in_tree():
+		desde = tel.global_position + delante * 0.06   # sale del teléfono de la mano
+		# corriendo, la luz baila con el brazo
+		var corre: float = float(j.get("_corre_k")) if j.get("_corre_k") != null else 0.0
+		var f: float = j.fase_paso
+		meneo = Vector3(sin(f * 0.5 + 1.0) * 0.9, sin(f) * 0.6, cos(f * 0.5) * 0.9) * corre
 	luz.global_position = desde
-	luz.look_at(desde + delante * 4.0 + Vector3(0, -1.0, 0), Vector3.UP)
+	luz.look_at(desde + delante * 4.0 + Vector3(0, -1.0, 0) + meneo, Vector3.UP)
 
 
 # ---------------------------------------------------------------- timbre y ruido

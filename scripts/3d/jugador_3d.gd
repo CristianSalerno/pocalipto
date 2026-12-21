@@ -60,6 +60,9 @@ func _altura_suelo() -> float:
 	return suelo_y if suelo_y < -1.0 else suelo_y + MundoVivo.altura(global_position)
 var lleva_pistola := false  # la pone el mundo (tecla 1): si no, la pistola no se ve
 var mira_celular := false  # la pone el mundo (celular abierto): Guido saca el teléfono y lo mira
+var alumbra_celular := false  # la pone el mundo: modo linterna (celular cerrado, su luz prendida, en la mano)
+var _alumbra_k := 0.0
+var _corre_k := 0.0
 var celular_t := 0.0  # 0 guardado → 1 delante de la cara (scripts/celular/celular_en_mano.gd)
 var _celular_mano: Node3D = null
 var _rig := {}
@@ -245,8 +248,10 @@ func _physics_process(delta: float) -> void:
 		_animar_golpe(delta)
 	if tiempo_disparo > 0.0:
 		_animar_disparo(delta)
-	celular_t = CelularEnMano.avanzar(celular_t, mira_celular and not muerto, delta)
-	CelularEnMano.posar(_rig, celular_t, _celular_mano)
+	celular_t = CelularEnMano.avanzar(celular_t, (mira_celular or alumbra_celular) and not muerto, delta)
+	_alumbra_k = move_toward(_alumbra_k, 1.0 if alumbra_celular and not mira_celular else 0.0, delta * 3.0)
+	_corre_k = move_toward(_corre_k, 1.0 if modo == "correr" else 0.0, delta * 2.5)
+	CelularEnMano.posar(_rig, celular_t, _celular_mano, _alumbra_k, fase_paso, _corre_k * _alumbra_k)
 	polvo.emitting = modo == "correr" and en_agua <= 0.0
 
 

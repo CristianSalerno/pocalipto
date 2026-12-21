@@ -168,6 +168,8 @@ var notas_almacen := []  # lo último que han dejado o cogido tus aliados (se ve
 var pose_pala: Node3D
 var _sacar_linterna := 0.0
 var _sacar_movil := 0.0
+var _leer_movil := 0.0   # 0..1: el celular abierto, leyéndolo (la cabeza baja un poco)
+var _baile_luz := 0.0    # 0..1: corriendo con la linterna del celular, el brazo se balancea y la luz baila
 var movil_fp: Node3D  # el móvil en la mano izquierda (primera persona)
 ## Manos hechas en Blender cogiendo cada cosa (assets/personaje/manos_fp.glb): cada pose
 ## tiene su posición de reposo y se mueve entera (sacar, apuntar, culatazo...).
@@ -2480,6 +2482,9 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("movil"):
 		movil.alternar()
 	jugador.mira_celular = movil.abierto  # Guido saca el teléfono y lo mira (lo ven los demás)
+	# La única linterna es la del celular (tecla L): todo lo que miraba "lleva_linterna" (sigilo, red, HUD) lee su luz
+	lleva_linterna = bool(movil.get("luz_encendida")) and movil.funciona() and not supervivencia.esta_muerto
+	jugador.alumbra_celular = lleva_linterna and not lleva_pistola and not lleva_pala and coche_actual == null
 	espera_disparo -= delta
 	var teclas_al_celular: bool = movil.abierto and movil.has_method("red_recibir")  # 1-9 son del celular
 	if ARMA_DE_PRUEBAS and Input.is_action_just_pressed("pistola") and not construccion.activo and not teclas_al_celular:
@@ -3423,12 +3428,14 @@ func _mover_brazos_fp() -> void:
 		brazos_fp.rotation.z = _inercia_brazos * 0.8
 	# Sacar y guardar: las manos suben desde abajo de la pantalla
 	var con_pistola := lleva_pistola
-	var con_linterna := lleva_linterna
+	var con_linterna := false  # la linterna vieja ya no existe: la luz es la del celular
 	_sacar_pistola = move_toward(_sacar_pistola, 1.0 if con_pistola else 0.0, delta * 4.0)
 	var con_movil: bool = movil.abierto
-	_sacar_movil = move_toward(_sacar_movil, 1.0 if con_movil else 0.0, delta * 3.5)
-	if _sacar_movil > 0.0:
-		con_linterna = false  # la mano izquierda está ocupada con el móvil (la luz sigue encendida)
+	# Modo linterna: el celular cerrado con su luz prendida; Guido lo saca solo para alumbrar
+	# (si tiene la pistola o la pala en las manos, la luz sale de ahí, sin sacar el teléfono)
+	var alumbra: bool = lleva_linterna and not con_movil and not lleva_pistola and not lleva_pala
+	_sacar_movil = move_toward(_sacar_movil, 1.0 if con_movil or alumbra else 0.0, delta * 3.5)
+	_leer_movil = move_toward(_leer_movil, 1.0 if con_movil else 0.0, delta * 3.5)
 	_sacar_linterna = move_toward(_sacar_linterna, 1.0 if con_linterna else 0.0, delta * 4.0)
 	var baja_d := Vector3(0, -0.35, 0.1) * (1.0 - ease(_sacar_pistola, 0.5))
 	var baja_i := Vector3(0, -0.35, 0.1) * (1.0 - ease(maxf(_sacar_pistola, _sacar_linterna), 0.5))
@@ -3479,9 +3486,21 @@ func _mover_brazos_fp() -> void:
 	if pose_movil.visible:
 		_poner_pose(pose_movil, 1.0 - _sacar_movil, POS_MOVIL_FIJO)
 		# Leyendo, se mueve poco (la pantalla se tiene que leer); con la linterna, algo más
-		_fijar_a_camara(pose_movil, 0.45 if bool(movil.get("luz_encendida")) else 0.2)
-		if manos_fp_nuevas and Ajustes.manos_nuevas:   # con su linterna prendida, lo baja para alumbrar
-			manos_fp_nuevas.movil_con_luz(bool(movil.get("luz_encendida")), get_process_delta_time())
+		_fijar_a_camara(pose_movil, 0.2 if con_movil else 0.45)
+		var ancla_m := pose_movil.find_child("Ancla_Movil", false, false)
+		if ancla_m:
+			ancla_m.visible = con_movil   # en modo linterna la pantalla va apagada
+		if manos_fp_nuevas and Ajustes.manos_nuevas:   # alumbrando (no leyendo), lo baja y lo apunta
+			manos_fp_nuevas.movil_con_luz(not con_movil, get_process_delta_time())
+		# Corriendo con la linterna, el brazo se balancea y la luz apunta para cualquier lado;
+		# al volver a caminar se estabiliza
+		_baile_luz = move_toward(_baile_luz, 1.0 if alumbra and jugador.modo == "correr" else 0.0, delta * 2.5)
+		if _baile_luz > 0.0:
+			var f: float = jugador.fase_paso
+			var e := ease(_baile_luz, -1.6)
+			var giro := Vector3(sin(f) * 0.22 + sin(f * 0.37) * 0.18, sin(f * 0.5 + 1.0) * 0.28, sin(f) * 0.16) * e
+			var mover := Vector3(sin(f) * 0.035, -absf(cos(f)) * 0.05, cos(f) * 0.03) * e
+			pose_movil.transform = Transform3D(Basis.from_euler(giro), mover) * pose_movil.transform
 	# Luz de los brazos: la misma que da el personaje (de noche) y algo de día
 	luz_brazos.light_energy = 0.15 + jugador.factor_luz * 0.55 + (0.35 if lleva_linterna else 0.0)
 
@@ -3652,7 +3671,7 @@ func _crear_foco() -> void:
 
 
 func _mover_foco() -> void:
-	foco.visible = lleva_linterna and coche_actual == null and not supervivencia.esta_muerto
+	foco.visible = false  # la linterna vieja ya no se usa: la única luz es la del celular (celular.gd)
 	if not foco.visible:
 		return
 	if primera_persona and pose_linterna and (pose_linterna.visible or pose_pistola.visible):
@@ -3717,9 +3736,15 @@ func sacar_pala() -> void:
 		alternar_pala()
 
 
+## Tecla L: prende o apaga la linterna del celular (gasta su batería; sin batería no prende).
+## Con el celular guardado, Guido lo saca solo para alumbrar ("modo linterna").
 func alternar_linterna() -> void:
-	lleva_linterna = not lleva_linterna
-	mostrar_mensaje("You turn on the flashlight" if lleva_linterna else "You turn off the flashlight", 1.2)
+	if not movil.funciona():
+		mostrar_mensaje("The phone is dead: no light", 1.5)
+		return
+	movil.alternar_luz()
+	lleva_linterna = movil.luz_encendida
+	mostrar_mensaje("You turn on the phone light" if lleva_linterna else "You turn off the phone light", 1.2)
 
 
 ## Cambia entre la vista de arriba y la de primera persona (tecla V).
@@ -3795,7 +3820,7 @@ func _colocar_camara(delta: float) -> void:
 		camara.global_position = j + Vector3(0, altura, 0) + delante * 0.15
 		_ojos_fp = j.y + altura - balanceo
 		# Hacia donde miras: el giro del personaje y la inclinación del ratón (arriba / abajo)
-		var mira_v: float = mirada_vertical - 0.14 * ease(_sacar_movil, 0.6)  # con el celular, la cabeza baja un poco a mirarlo
+		var mira_v: float = mirada_vertical - 0.14 * ease(_leer_movil, 0.6)  # con el celular, la cabeza baja un poco a mirarlo
 		var mira := delante * cos(mira_v) + Vector3(0, sin(mira_v), 0)
 		camara.look_at(camara.global_position + mira)
 		camara.fov = Ajustes.fov
