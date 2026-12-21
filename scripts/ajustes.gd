@@ -8,6 +8,7 @@ extends Node
 
 const ARCHIVO := "user://ajustes.cfg"
 const Mando = preload("res://scripts/mando.gd")
+const Controles = preload("res://scripts/controles.gd")
 
 ## BRILLO (de 0.6 a 1.8; 1 = como está pensado). Sube o baja la exposición y la luz mínima de la noche:
 ## bien calibrado, de noche siempre se ve poco, pero se ve. Se calibra la primera vez que se juega
@@ -16,7 +17,42 @@ var brillo := 1.0
 var brillo_calibrado := false
 ## Volumen general, de 0.0 (silencio) a 1.0 (máximo).
 var volumen := 0.8
-var pantalla_completa := false
+## Volumen de la música, de 0 a 1. Se MULTIPLICA con lo que la baja el director de tensión en
+## partida (scripts/audio/sonido_vivo.gd, volumen_bus), así no se pisan.
+var volumen_musica := 1.0
+## Modo de pantalla: 0 = ventana, 1 = pantalla completa (sin bordes, cambia rápido de programa),
+## 2 = pantalla completa exclusiva (el juego se queda la pantalla: a veces algo más fluido).
+var modo_pantalla := 0
+const MODOS_PANTALLA := ["Window", "Fullscreen", "Exclusive fullscreen"]
+var _ultimo_completo := 1  # a qué pantalla completa vuelve F11
+## ¿Pantalla completa? (de las dos). Se sigue pudiendo usar como antes (las herramientas de pruebas lo hacen).
+var pantalla_completa: bool:
+	get:
+		return modo_pantalla != 0
+	set(valor):
+		modo_pantalla = _ultimo_completo if valor else 0
+## Sincronía vertical: sin ella, la imagen puede "rasgarse"; con ella, los fps no pasan de los del monitor.
+var vsync := true
+## Límite de fotogramas por segundo (índice de LIMITES_FPS; 0 = sin límite, como siempre).
+var limite_fps := 0
+const LIMITES_FPS := [0, 30, 60, 90, 120, 144, 165, 240]
+## Calidad de las sombras: 0 = baja (más rápida), 1 = media (como siempre), 2 = alta.
+## Cambia el tamaño de los "álbumes" donde se dibujan las sombras (más grande = bordes más finos)
+## y lo suaves que son sus bordes.
+var sombras := 1
+const SOMBRAS := ["Low (faster)", "Medium", "High (sharper, slower)"]
+## [tamaño álbum de sombras de sol y luna, tamaño álbum de farolas y lámparas, filtro suave (0 = duro)]
+const SOMBRAS_DATOS := [[2048, 2048, 0], [4096, 4096, 2], [8192, 8192, 3]]
+## Campo de visión en primera persona (grados; antes era fijo: FOV_PRIMERA_PERSONA = 72)
+var fov := 72.0
+## CONTROLES
+var sens_raton := 1.0  # sensibilidad del ratón en primera persona (1 = como siempre)
+var sens_stick := 1.0  # sensibilidad del stick derecho al mirar en primera persona
+var invertir_y := false  # mirar arriba/abajo al revés (ratón y stick)
+var vibracion := true
+## Teclas y botones cambiados por el jugador (acción → código; ver scripts/controles.gd)
+var teclas_propias := {}
+var botones_propios := {}
 ## Resolución a la que se dibuja el mundo 3D (índice de RESOLUCIONES; se guarda por su altura). El menú y los textos
 ## se dibujan siempre a la resolución del monitor (son baratos y así se ven nítidos), pero el 3D,
 ## que es lo caro, se dibuja a esta altura y luego se amplía (con FSR, que lo deja nítido).
@@ -124,10 +160,11 @@ var usando_mando := false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # funciona también con el juego en pausa
 	_teclas_de_menu()
-	Mando.configurar()  # mando de PS5 y otros (ver scripts/mando.gd)
+	Mando.configurar()  # sticks del mando de PS5 y otros (ver scripts/mando.gd)
 	Input.joy_connection_changed.connect(_al_conectar_mando)
 	usando_mando = not Input.get_connected_joypads().is_empty()
 	cargar()
+	aplicar_controles()  # teclas y botones: los de fábrica y, encima, los cambiados (scripts/controles.gd)
 	_crear_contador_fps()
 	get_tree().root.size_changed.connect(_ajustar_3d)
 	aplicar()
@@ -152,6 +189,8 @@ func _input(evento: InputEvent) -> void:
 		guardar()
 		return
 	if tecla.keycode == KEY_F11 or mac or alt_intro:
+		if modo_pantalla != 0:
+			_ultimo_completo = modo_pantalla
 		pantalla_completa = not pantalla_completa
 		aplicar()
 		guardar()
@@ -179,20 +218,49 @@ func _teclas_de_menu() -> void:
 			InputMap.action_add_event(accion, evento)
 
 
-## Pone en marcha los ajustes (sonido y ventana).
+## Pone en marcha los ajustes (sonido, sombras, fps y ventana).
 func aplicar() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volumen, 0.0001)))
 	AudioServer.set_bus_mute(0, volumen <= 0.001)
+	var sonido := get_node_or_null("/root/SonidoVivo")
+	if sonido and sonido.has_method("reponer_musica"):
+		sonido.reponer_musica()  # el volumen de música (multiplica lo que pida el director de tensión)
 	_texto_fps.visible = mostrar_fps
+	Engine.max_fps = LIMITES_FPS[limite_fps]
+	_aplicar_sombras()
 	_ajustar_3d()
 	if DisplayServer.get_name() == "headless":
 		return  # sin ventana (pruebas automáticas)
-	var modo := DisplayServer.WINDOW_MODE_FULLSCREEN if pantalla_completa else DisplayServer.WINDOW_MODE_WINDOWED
+	var sincronia := DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED
+	if DisplayServer.window_get_vsync_mode() != sincronia:
+		DisplayServer.window_set_vsync_mode(sincronia)
+	var modo: DisplayServer.WindowMode = [DisplayServer.WINDOW_MODE_WINDOWED, DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN][modo_pantalla]
 	if DisplayServer.window_get_mode() != modo:
 		DisplayServer.window_set_mode(modo)
 		if modo == DisplayServer.WINDOW_MODE_WINDOWED:
 			_ventana_a_buen_tamano.call_deferred()
 	_ajustar_3d()
+
+
+## Calidad de sombras: tamaño de los álbumes de sombras y bordes suaves (de fábrica, "media" =
+## lo que trae Godot: 4096 y filtro bajo, que es como estaba el juego).
+var _sombras_puestas := -1  # para no rehacer los álbumes de sombras si no ha cambiado nada
+
+
+func _aplicar_sombras() -> void:
+	if _sombras_puestas == sombras:
+		return
+	_sombras_puestas = sombras
+	var d: Array = SOMBRAS_DATOS[sombras]
+	RenderingServer.directional_shadow_atlas_set_size(d[0], true)
+	get_tree().root.positional_shadow_atlas_size = d[1]
+	RenderingServer.directional_soft_shadow_filter_set_quality(d[2])
+	RenderingServer.positional_soft_shadow_filter_set_quality(d[2])
+
+
+## Pone las teclas y botones (los de fábrica con los cambiados encima). Se llama al arrancar y al cambiar uno.
+func aplicar_controles() -> void:
+	Controles.aplicar(teclas_propias, botones_propios)
 
 
 ## Tamaño real (en píxeles de verdad, no los "puntos" del Mac) al que se está dibujando el 3D ahora.
@@ -288,7 +356,19 @@ func _process(delta: float) -> void:
 func guardar() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("sonido", "volumen", volumen)
+	cfg.set_value("sonido", "volumen_musica", volumen_musica)
 	cfg.set_value("pantalla", "pantalla_completa", pantalla_completa)
+	cfg.set_value("pantalla", "modo_pantalla", modo_pantalla)
+	cfg.set_value("pantalla", "vsync", vsync)
+	cfg.set_value("pantalla", "limite_fps", LIMITES_FPS[limite_fps])
+	cfg.set_value("pantalla", "sombras", sombras)
+	cfg.set_value("pantalla", "fov", fov)
+	cfg.set_value("controles", "sens_raton", sens_raton)
+	cfg.set_value("controles", "sens_stick", sens_stick)
+	cfg.set_value("controles", "invertir_y", invertir_y)
+	cfg.set_value("controles", "vibracion", vibracion)
+	cfg.set_value("controles", "teclas", teclas_propias)
+	cfg.set_value("controles", "botones", botones_propios)
 	cfg.set_value("partida", "hora_inicio", hora_inicio)
 	cfg.set_value("pantalla", "calidad_alta", calidad_alta)
 	cfg.set_value("pantalla", "alto_3d", alto_3d())
@@ -307,6 +387,20 @@ func cargar() -> void:
 		return  # primera vez: se quedan los valores de arriba
 	volumen = clampf(cfg.get_value("sonido", "volumen", volumen), 0.0, 1.0)
 	pantalla_completa = cfg.get_value("pantalla", "pantalla_completa", pantalla_completa)
+	modo_pantalla = clampi(cfg.get_value("pantalla", "modo_pantalla", modo_pantalla), 0, 2)
+	if modo_pantalla != 0:
+		_ultimo_completo = modo_pantalla
+	volumen_musica = clampf(cfg.get_value("sonido", "volumen_musica", volumen_musica), 0.0, 1.0)
+	vsync = cfg.get_value("pantalla", "vsync", vsync)
+	limite_fps = maxi(LIMITES_FPS.find(cfg.get_value("pantalla", "limite_fps", 0)), 0)
+	sombras = clampi(cfg.get_value("pantalla", "sombras", sombras), 0, 2)
+	fov = clampf(cfg.get_value("pantalla", "fov", fov), 60.0, 100.0)
+	sens_raton = clampf(cfg.get_value("controles", "sens_raton", sens_raton), 0.2, 3.0)
+	sens_stick = clampf(cfg.get_value("controles", "sens_stick", sens_stick), 0.2, 3.0)
+	invertir_y = cfg.get_value("controles", "invertir_y", invertir_y)
+	vibracion = cfg.get_value("controles", "vibracion", vibracion)
+	teclas_propias = _solo_acciones(cfg.get_value("controles", "teclas", {}))
+	botones_propios = _solo_acciones(cfg.get_value("controles", "botones", {}))
 	hora_inicio = clampi(cfg.get_value("partida", "hora_inicio", hora_inicio), 0, 23)
 	calidad_alta = cfg.get_value("pantalla", "calidad_alta", calidad_alta)
 	var alto_guardado: int = cfg.get_value("pantalla", "alto_3d", alto_3d())
@@ -319,6 +413,16 @@ func cargar() -> void:
 	personaje = cfg.get_value("partida", "personaje", {})
 	brillo = clampf(cfg.get_value("pantalla", "brillo", brillo), 0.6, 1.8)
 	brillo_calibrado = cfg.get_value("pantalla", "brillo_calibrado", brillo_calibrado)
+
+
+## Del archivo solo se aceptan acciones que existen y números (por si el archivo está viejo o roto).
+func _solo_acciones(guardado: Variant) -> Dictionary:
+	var limpio := {}
+	if guardado is Dictionary:
+		for accion in guardado:
+			if Controles.TECLAS.has(accion) and (guardado[accion] is int):
+				limpio[accion] = guardado[accion]
+	return limpio
 
 
 ## Minutos de juego que pasan por cada segundo real (según la duración del día elegida).

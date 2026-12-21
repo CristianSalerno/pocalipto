@@ -6,8 +6,13 @@ extends Node
 ## la vista de arriba. Con el ratón atrapado, A / D andan de lado (en vez de girar).
 ## El trackpad del Mac funciona igual que un ratón (mover un dedo = mirar). Además, deslizar con
 ## dos dedos también mira.
+## MANDO (20/12/2026): en primera persona el stick derecho también mira, y el izquierdo anda
+## adelante/atrás y de lado, igual que con el ratón. La sensibilidad del ratón y del stick y el
+## "invertir Y" salen de Options > Controls (Ajustes.sens_raton, sens_stick e invertir_y).
 
-const SENSIBILIDAD := 0.0025  # radianes por píxel que mueves el ratón
+const SENSIBILIDAD := 0.0025  # radianes por píxel que mueves el ratón (con sensibilidad 1)
+const GIRO_STICK := 2.6  # radianes por segundo con el stick derecho apretado del todo (sensibilidad 1)
+const SUBIR_STICK := 1.6  # lo mismo arriba/abajo (más lento: si no, cuesta apuntar)
 const MIRAR_MAX := deg_to_rad(80.0)  # lo más que se puede mirar hacia arriba o hacia abajo
 
 var mundo: Node  # lo pone el mundo
@@ -19,6 +24,15 @@ func _ready() -> void:
 
 ## ¿Toca tener el ratón atrapado ahora?
 func toca_atrapar() -> bool:
+	if not puede_mirar():
+		return false
+	if not get_window().has_focus():
+		return false  # si la ventana del juego no está adelante, el ratón es de quien usa la compu
+	return true
+
+
+## ¿Se puede mirar libre ahora? (a pie en primera persona, sin ventanas ni menús abiertos)
+func puede_mirar() -> bool:
 	if mundo == null or not mundo.primera_persona:
 		return false
 	if get_tree().paused:
@@ -33,18 +47,25 @@ func toca_atrapar() -> bool:
 		return false
 	if not get_tree().get_nodes_in_group("dialogo_abierto").is_empty() or not get_tree().get_nodes_in_group("vinetas").is_empty():
 		return false
-	if not get_window().has_focus():
-		return false  # si la ventana del juego no está adelante, el ratón es de quien usa la compu
 	return true
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var atrapar := toca_atrapar()
 	var modo := Input.MOUSE_MODE_CAPTURED if atrapar else Input.MOUSE_MODE_VISIBLE
 	if DisplayServer.get_name() != "headless" and Input.mouse_mode != modo:
 		Input.mouse_mode = modo
+	var con_mando: bool = Ajustes.usando_mando and puede_mirar()
 	if mundo and mundo.jugador:
-		mundo.jugador.raton_fp = atrapar
+		# Con el ratón atrapado o jugando con el mando: el stick izquierdo (o A / D) anda de lado
+		mundo.jugador.raton_fp = atrapar or con_mando
+	if con_mando:
+		var stick := Input.get_vector("mirar_izquierda", "mirar_derecha", "mirar_arriba", "mirar_abajo")
+		if stick != Vector2.ZERO:
+			# Curva: con el stick a medias gira despacio (para apuntar), del todo gira rápido
+			stick = stick * stick.length()
+			var s: float = Ajustes.sens_stick * delta / SENSIBILIDAD
+			_mirar(Vector2(stick.x * GIRO_STICK * s, stick.y * SUBIR_STICK * s), 1.0)
 
 
 func _input(evento: InputEvent) -> void:
@@ -52,17 +73,21 @@ func _input(evento: InputEvent) -> void:
 	# no esté atrapado; por ejemplo, jugando dentro del editor de Godot)
 	if evento is InputEventPanGesture and mundo and mundo.primera_persona and toca_atrapar():
 		var d: Vector2 = evento.delta
-		_mirar(d * 18.0)
+		_mirar(d * 18.0, Ajustes.sens_raton)
 		return
 	if not (evento is InputEventMouseMotion) or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
 	if mundo == null or not toca_atrapar():
 		return
-	_mirar(evento.relative)
+	_mirar(evento.relative, Ajustes.sens_raton)
 
 
-func _mirar(mov: Vector2) -> void:
+## mov: lo que se ha movido (en píxeles de ratón); sens: sensibilidad (1 = la de siempre).
+func _mirar(mov: Vector2, sens: float) -> void:
 	var j: Node3D = mundo.jugador
-	j.mirando -= mov.x * SENSIBILIDAD
+	var paso := SENSIBILIDAD * sens
+	if Ajustes.invertir_y:
+		mov.y = -mov.y
+	j.mirando -= mov.x * paso
 	j.modelo.rotation.y = j.mirando
-	mundo.mirada_vertical = clampf(mundo.mirada_vertical - mov.y * SENSIBILIDAD, -MIRAR_MAX, MIRAR_MAX)
+	mundo.mirada_vertical = clampf(mundo.mirada_vertical - mov.y * paso, -MIRAR_MAX, MIRAR_MAX)

@@ -1,16 +1,20 @@
 extends RefCounted
 ## MANDO DE PS5 (DualSense) y otros mandos (Xbox, Switch...).
 ## Godot reconoce el mando solo al enchufarlo por cable USB-C o conectarlo por Bluetooth.
-## Aquí se dice qué botón hace cada cosa. Lo llama Ajustes al arrancar el juego.
+## Aquí se dicen los botones DE FÁBRICA de cada cosa. Los pone scripts/controles.gd al arrancar el
+## juego (con lo que el jugador haya cambiado en Options > Controls encima); los sticks, aquí mismo.
 ##
 ##   Stick izquierdo .... moverse (en el coche y la bici: acelerar, frenar y girar)
+##                        en primera persona: adelante/atrás y de lado
 ##   Stick derecho ...... arriba/abajo: acercar o alejar la cámara
+##                        en primera persona: mirar (izquierda, derecha, arriba y abajo)
 ##   ✕ (Cruz) ........... usar, recoger, abrir, hablar, subir al coche · colocar al construir
 ##   ○ (Círculo) ........ rodar / saltar valla · en el inventario: tirar
 ##   □ (Cuadrado) ....... golpear
 ##   △ (Triángulo) ...... inventario (abrir y cerrar)
 ##   R2 ................. disparar (la primera vez saca la pistola) · al construir: girar o reparar
-##   R1 ................. sacar o guardar la pistola · al construir: cambiar de pieza
+##   R1 ................. cambiar de arma: nada → pistola → pala → nada · al construir: cambiar de pieza
+##                        con el móvil abierto: siguiente mensaje
 ##   L2 (mantener) ...... correr
 ##   L1 (mantener) ...... agacharse
 ##   Cruceta ↑ / ↓ ...... linterna / móvil
@@ -31,7 +35,8 @@ const BOTONES := {
 	"inv_tirar": [JOY_BUTTON_B],
 	"golpear": [JOY_BUTTON_X],
 	"inventario": [JOY_BUTTON_Y],
-	"pistola": [JOY_BUTTON_RIGHT_SHOULDER],
+	"cambiar_arma": [JOY_BUTTON_RIGHT_SHOULDER],
+	"movil_siguiente": [JOY_BUTTON_RIGHT_SHOULDER],
 	"construir_pieza": [JOY_BUTTON_RIGHT_SHOULDER],
 	"agacharse": [JOY_BUTTON_LEFT_SHOULDER],
 	"linterna": [JOY_BUTTON_DPAD_UP],
@@ -45,7 +50,7 @@ const BOTONES := {
 	"pausa": [JOY_BUTTON_START],
 }
 
-## [acción, eje, dirección]
+## [acción, eje, dirección]. Los gatillos (L2 correr, R2 disparar) están en controles.gd (GATILLOS).
 const EJES := [
 	["mover_izquierda", JOY_AXIS_LEFT_X, -1.0],
 	["mover_derecha", JOY_AXIS_LEFT_X, 1.0],
@@ -53,27 +58,22 @@ const EJES := [
 	["mover_abajo", JOY_AXIS_LEFT_Y, 1.0],
 	["acercar", JOY_AXIS_RIGHT_Y, -1.0],
 	["alejar", JOY_AXIS_RIGHT_Y, 1.0],
-	["correr", JOY_AXIS_TRIGGER_LEFT, 1.0],
-	["disparar", JOY_AXIS_TRIGGER_RIGHT, 1.0],
-	["construir_girar", JOY_AXIS_TRIGGER_RIGHT, 1.0],
+	# Mirar en primera persona (lo lee scripts/raton_fp.gd)
+	["mirar_izquierda", JOY_AXIS_RIGHT_X, -1.0],
+	["mirar_derecha", JOY_AXIS_RIGHT_X, 1.0],
+	["mirar_arriba", JOY_AXIS_RIGHT_Y, -1.0],
+	["mirar_abajo", JOY_AXIS_RIGHT_Y, 1.0],
 ]
 
 ## Zona muerta del stick para andar: por debajo de esto no se mueve (evita que el muñeco
 ## ande solo si el stick no vuelve del todo al centro).
 const ZONA_MUERTA := 0.22
 
-const AYUDA := "Options: pause  ·  Left stick: move  ·  L2: run  ·  L1: crouch  ·  ○: roll/jump  ·  □: hit  ·  ✕: use  ·  △: inventory  ·  ← D-pad: build (R1 piece · R2 rotate)  ·  → D-pad: craft  ·  R3: view  ·  ↓ D-pad: phone  ·  R1: pistol  ·  R2: shoot  ·  ↑ D-pad: flashlight  ·  Touchpad: map  ·  Right stick: zoom  ·  L3: fix car  ·  Create: this help"
+const AYUDA := "Options: pause  ·  Left stick: move  ·  L2: run  ·  L1: crouch  ·  ○: roll/jump  ·  □: hit  ·  ✕: use  ·  △: inventory  ·  ← D-pad: build (R1 piece · R2 rotate)  ·  → D-pad: craft  ·  R3: view  ·  ↓ D-pad: phone (R1: next message)  ·  R1: weapon (pistol → shovel → none)  ·  R2: shoot  ·  ↑ D-pad: flashlight  ·  Touchpad: map  ·  Right stick: zoom (first person: look)  ·  L3: fix car  ·  Create: this help"
 
 
-## Añade los botones del mando a las acciones del juego (las teclas se quedan como estaban).
+## Pone los sticks del mando en las acciones del juego (los botones y gatillos los pone controles.gd).
 static func configurar() -> void:
-	for accion in BOTONES:
-		_asegurar(accion)
-		for boton in BOTONES[accion]:
-			var e := InputEventJoypadButton.new()
-			e.button_index = boton
-			e.device = -1  # cualquier mando
-			InputMap.action_add_event(accion, e)
 	for fila in EJES:
 		_asegurar(fila[0])
 		var e := InputEventJoypadMotion.new()
@@ -85,6 +85,8 @@ static func configurar() -> void:
 		InputMap.action_set_deadzone(accion, ZONA_MUERTA)
 	for accion in ["acercar", "alejar"]:
 		InputMap.action_set_deadzone(accion, 0.35)
+	for accion in ["mirar_izquierda", "mirar_derecha", "mirar_arriba", "mirar_abajo"]:
+		InputMap.action_set_deadzone(accion, 0.15)
 
 
 static func _asegurar(accion: String) -> void:
@@ -93,7 +95,11 @@ static func _asegurar(accion: String) -> void:
 
 
 ## Vibración de todos los mandos conectados (débil y fuerte de 0 a 1, en segundos).
-static func vibrar(debil: float, fuerte: float, segundos: float) -> void:
+## No vibra si el jugador la ha apagado en Options > Controls (salvo "probar": el botón de prueba).
+static func vibrar(debil: float, fuerte: float, segundos: float, probar := false) -> void:
+	var ajustes: Node = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Ajustes")
+	if not probar and ajustes and not ajustes.vibracion:
+		return
 	for id in Input.get_connected_joypads():
 		Input.start_joy_vibration(id, debil, fuerte, segundos)
 
@@ -111,7 +117,7 @@ static func es_del_mando(evento: InputEvent) -> bool:
 static func traducir(texto: String) -> String:
 	return _cambiar(texto, [
 		["E / Enter", "✕"], ["E", "✕"], ["Space", "○"], ["W / S", "Stick"], ["A / D", "Stick"],
-		["V", "R3"], ["R", "L3"], ["K", "R2"], ["1", "R1"], ["Tab", "△"], ["B", "← D-pad"], ["G", "→ D-pad"],
+		["V", "R3"], ["R", "L3"], ["K", "R2"], ["1", "R1"], ["2", "R1"], ["N", "R1"], ["Tab", "△"], ["B", "← D-pad"], ["G", "→ D-pad"],
 		["J", "Touchpad"], ["M", "↓ D-pad"], ["L", "↑ D-pad"], ["H", "Create"], ["Shift", "L2"], ["Esc", "Options"],
 	])
 

@@ -76,6 +76,7 @@ var _espera_peligro := 0.0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_crear_buses()
+	reponer_musica()  # el volumen de música de Options
 	# La música va por su propio bus, así el director de tensión la puede bajar con peligro
 	for c in get_node("/root/Musica").get_children():
 		if c is AudioStreamPlayer:
@@ -270,7 +271,20 @@ func poner_tapado_ambiente(cuanto: float) -> void:
 
 
 func volumen_bus(nombre: String, lineal: float) -> void:
+	if nombre == "Musica":
+		# La música: lo que pide el director de tensión POR el volumen de música de Options
+		_musica_tension = lineal
+		lineal *= Ajustes.volumen_musica
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(nombre), linear_to_db(maxf(lineal, 0.0001)))
+
+
+var _musica_tension := 1.0  # cuánto baja la música el director de tensión (1 = nada)
+
+
+## Vuelve a poner el volumen de la música (al moverlo en Options).
+func reponer_musica() -> void:
+	if AudioServer.get_bus_index("Musica") >= 0:
+		volumen_bus("Musica", _musica_tension)
 
 
 # ---------------------------------------------------------------------------------------------- banco

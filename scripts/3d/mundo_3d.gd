@@ -171,7 +171,7 @@ var _mirando_antes := 0.0
 var _inercia_brazos := 0.0
 const CAPA_BRAZOS_FP := 1 << 18  # capa visual 19: solo los brazos de primera persona
 const FOV_ARRIBA := 40.0
-const FOV_PRIMERA_PERSONA := 72.0
+## (El campo de visión en primera persona se elige en Options > Graphics: Ajustes.fov; antes era 72 fijo.)
 const FOV_COCHE := 76.0  # sentado al volante se ve un poco más abierto
 const ALTURA_OJOS := 1.75  # a la altura de los ojos de Guido (así los demás no parecen gigantes)
 var sol: DirectionalLight3D
@@ -499,48 +499,10 @@ func _elegir_mapa() -> void:
 	centro_mapa = Vector3(ancho / 2.0, 0, MAPA.size() / 2.0)
 
 
+## Las teclas y botones ya los pone Ajustes al arrancar el juego (scripts/controles.gd, con lo que
+## el jugador haya cambiado en Options > Controls). Aquí solo se repasan por si acaso.
 func _configurar_controles() -> void:
-	var acciones := {
-		"mover_arriba": [KEY_W, KEY_UP],
-		"mover_abajo": [KEY_S, KEY_DOWN],
-		"mover_izquierda": [KEY_A, KEY_LEFT],
-		"mover_derecha": [KEY_D, KEY_RIGHT],
-		"interactuar": [KEY_E],
-		"inventario": [KEY_TAB, KEY_I],
-		"acelerar_tiempo": [KEY_T],
-		"correr": [KEY_SHIFT],
-		"agacharse": [KEY_CTRL, KEY_C],
-		"rodar": [KEY_SPACE],
-		"acercar": [KEY_Z],  # zoom de la cámara
-		"alejar": [KEY_X],
-		"inv_usar": [KEY_E, KEY_ENTER],  # dentro del inventario: comer o beber
-		"inv_tirar": [KEY_Q],  # dentro del inventario: tirar al suelo
-		"golpear": [KEY_F],
-		"reiniciar": [KEY_ENTER, KEY_R],  # en la pantalla de muerte
-		"vista": [KEY_V],
-		"fabricar": [KEY_G],
-		"movil": [KEY_M],  # sacar o guardar el móvil
-		"disparar": [KEY_K],  # arma de pruebas
-		"pistola": [KEY_1],  # sacar o guardar la pistola
-		"linterna": [KEY_L],  # encender o apagar la linterna
-		"pala": [KEY_2],  # sacar o guardar la pala
-		"ayuda": [KEY_H],
-		"mapa": [KEY_J],  # abrir y cerrar el mapa
-		"reparar": [KEY_R],  # arreglar el coche que tienes al lado  # enseñar u ocultar la lista de teclas
-		"movil_siguiente": [KEY_N],  # siguiente mensaje del móvil  # abre el inventario directamente en la lista FABRICAR  # cambiar entre la vista de arriba y la primera persona
-		"construir": [KEY_B],  # entrar y salir del modo construcción
-		"construir_libre": [KEY_O],  # modo libre ("obra"): construir desde arriba con el ratón
-		"construir_girar": [KEY_R],
-		"construir_pieza": [KEY_Q],
-		"construir_colocar": [KEY_ENTER],
-	}
-	for accion in acciones:
-		if not InputMap.has_action(accion):
-			InputMap.add_action(accion)
-		for tecla in acciones[accion]:
-			var evento := InputEventKey.new()
-			evento.physical_keycode = tecla
-			InputMap.action_add_event(accion, evento)
+	Ajustes.aplicar_controles()
 
 
 # ---------------------------------------------------------------- construir el mundo
@@ -2431,10 +2393,12 @@ func _al_cambiar_fase(fase: String) -> void:
 func _process(delta: float) -> void:
 	_actualizar_dia_y_noche()
 	_actualizar_radiacion(delta)
-	if Input.is_action_pressed("acercar"):
-		zoom = clampf(zoom - 0.9 * delta, ZOOM_MIN, ZOOM_MAX)
-	if Input.is_action_pressed("alejar"):
-		zoom = clampf(zoom + 0.9 * delta, ZOOM_MIN, ZOOM_MAX)
+	# Zoom (Z / X o el stick derecho). En primera persona no: ahí el stick derecho mira
+	if not primera_persona:
+		if Input.is_action_pressed("acercar"):
+			zoom = clampf(zoom - 0.9 * delta, ZOOM_MIN, ZOOM_MAX)
+		if Input.is_action_pressed("alejar"):
+			zoom = clampf(zoom + 0.9 * delta, ZOOM_MIN, ZOOM_MAX)
 	_colocar_camara(delta)
 	_seguir_transicion(delta)
 	if efectos:
@@ -2491,8 +2455,11 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("movil"):
 		movil.alternar()
 	espera_disparo -= delta
-	if ARMA_DE_PRUEBAS and Input.is_action_just_pressed("pistola") and not construccion.activo:  # al construir, R1 cambia de pieza
+	if ARMA_DE_PRUEBAS and Input.is_action_just_pressed("pistola") and not construccion.activo:
 		alternar_pistola()
+	# R1 del mando: nada → pistola → pala → nada (al construir, R1 cambia de pieza; con el móvil, de mensaje)
+	if Input.is_action_just_pressed("cambiar_arma") and not construccion.activo and not movil.abierto:
+		cambiar_arma()
 	if Input.is_action_just_pressed("linterna"):
 		alternar_linterna()
 	if Input.is_action_just_pressed("pala"):
@@ -2568,7 +2535,7 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(evento: InputEvent) -> void:
 	# Rueda del ratón: acercar o alejar la cámara
-	if evento is InputEventMouseButton and evento.pressed:
+	if evento is InputEventMouseButton and evento.pressed and not primera_persona:
 		if evento.button_index == MOUSE_BUTTON_WHEEL_UP:
 			zoom = clampf(zoom - 0.08, ZOOM_MIN, ZOOM_MAX)
 		elif evento.button_index == MOUSE_BUTTON_WHEEL_DOWN:
@@ -3239,7 +3206,7 @@ func _camara_bici() -> void:
 	else:
 		camara.global_position = t * b.ojos
 		camara.look_at(camara.global_position + t.basis * Vector3(0.0, -0.5, -1.0))
-	camara.fov = FOV_PRIMERA_PERSONA
+	camara.fov = Ajustes.fov
 	brazos_fp.visible = not supervivencia.esta_muerto
 	brazos_fp.position = Vector3.ZERO
 	brazos_fp.rotation = Vector3.ZERO
@@ -3498,6 +3465,21 @@ func alternar_pistola() -> void:
 	mostrar_mensaje("You draw the pistol (K: shoot)" if lleva_pistola else "You put the pistol away", 1.5)
 
 
+## R1 del mando: va rotando nada → pistola → pala → nada (si no tienes pala, de la pistola a nada).
+func cambiar_arma() -> void:
+	if lleva_pala:
+		alternar_pala()  # guardar la pala: manos vacías
+	elif lleva_pistola:
+		if mochila.cantidad("Shovel") >= 1:
+			alternar_pala()  # saca la pala (y guarda la pistola)
+		else:
+			alternar_pistola()
+	elif ARMA_DE_PRUEBAS:
+		alternar_pistola()
+	elif mochila.cantidad("Shovel") >= 1:
+		alternar_pala()
+
+
 ## Tecla 2: sacar o guardar la pala (si la llevas en la mochila).
 ## Con la pala en la mano golpeas más fuerte y más lejos (F), y es con lo que se cava.
 func alternar_pala() -> void:
@@ -3529,7 +3511,7 @@ func cambiar_vista() -> void:
 	primera_persona = not primera_persona
 	jugador.primera_persona = primera_persona
 	jugador.modelo.visible = not primera_persona  # en primera persona no te ves a ti mismo
-	camara.fov = FOV_PRIMERA_PERSONA if primera_persona else FOV_ARRIBA
+	camara.fov = Ajustes.fov if primera_persona else FOV_ARRIBA
 	atributos_camara.dof_blur_far_enabled = Ajustes.calidad_alta and not primera_persona
 	if primera_persona and coche_actual:
 		mostrar_mensaje("Driving  ·  W: accelerate  ·  S: brake  ·  A/D: steer  ·  V: back", 4.0)
@@ -3595,7 +3577,7 @@ func _colocar_camara(delta: float) -> void:
 		# Hacia donde miras: el giro del personaje y la inclinación del ratón (arriba / abajo)
 		var mira := delante * cos(mirada_vertical) + Vector3(0, sin(mirada_vertical), 0)
 		camara.look_at(camara.global_position + mira)
-		camara.fov = FOV_PRIMERA_PERSONA
+		camara.fov = Ajustes.fov
 		camara_arriba.aplicar_temblor(camara, delta, false)  # en primera persona solo se ladea
 		if jugador.modelo.visible:
 			jugador.modelo.visible = false
@@ -3607,7 +3589,7 @@ func _colocar_camara(delta: float) -> void:
 	movil.poner_en_3d(false)
 	if not jugador.modelo.visible and not primera_persona and jugador.vehiculo == null:
 		jugador.modelo.visible = true
-	camara.fov = FOV_PRIMERA_PERSONA if primera_persona and coche_actual == null else FOV_ARRIBA
+	camara.fov = Ajustes.fov if primera_persona and coche_actual == null else FOV_ARRIBA
 	zoom_coche = lerpf(zoom_coche, 1.3 if coche_actual else 1.0, 1.0 - exp(-2.0 * delta))
 	var lejos := zoom * zoom_coche
 	if jugador.suelo_y < -1.0:
