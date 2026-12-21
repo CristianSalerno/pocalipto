@@ -8,18 +8,18 @@ extends RefCounted
 ## punto de agarre "telefono" de la mano (scripts/3d/brazo_guido.gd).
 
 ## Primera persona: cómo se corre el celular de manos_fp.glb (Pose_Movil/CuerpoMovil), en cm y grados,
-## y su tamaño (166 % solo para el encuadre de primera persona)
-const FP_CORRER := Vector3(-7.5, -1.5, -5.0)
-const FP_GIRO := Vector3(-20.0, 0.0, -1.5)
-const FP_TAMANO := 1.66
+## y su tamaño (164 % solo para el encuadre de primera persona)
+const FP_CORRER := Vector3(-3.5, -1.0, 0.0)
+const FP_GIRO := Vector3(-25.0, -10.5, -6.0)
+const FP_TAMANO := 1.64
 ## Dónde va el agarre de la mano visto desde el celular (cm y grados)
-const MANO_CORRER := Vector3(-4.0, -2.0, -0.5)
-const MANO_GIRO := Vector3(-14.5, 32.0, 2.5)
+const MANO_CORRER := Vector3(-3.5, -3.0, -1.0)
+const MANO_GIRO := Vector3(-10.5, 12.5, -2.5)
 ## Dedos: mezcla de la mano abierta (0) con la pose "telefono" (100). Pablo: estirados, con un poco de
 ## curva, asomando por el otro lado del celular; el pulgar cerrado sobre la pantalla
-const NUDILLOS := 45.0
-const PUNTAS := 30.0
-const PULGAR := 100.0
+const NUDILLOS := 49.5
+const PUNTAS := 45.0
+const PULGAR := 78.0
 ## Nombre de la pose de la mano con estos dedos (se agrega a cada brazo con preparar())
 const POSE := "telefono_dedos"
 

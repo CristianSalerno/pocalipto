@@ -1,0 +1,17 @@
+Ajuste del celular (primera persona)
+cx = -3.5
+cy = -1.0
+cz = 0.0
+rx = -25.0
+ry = -10.5
+rz = -6.0
+tam = 164.0
+mx = -3.5
+my = -3.0
+mz = -1.0
+mrx = -10.5
+mry = 12.5
+mrz = -2.5
+d0 = 49.5
+d1 = 45.0
+pul = 78.0
