@@ -278,10 +278,15 @@ func _texto(t: String, tam: int, color: Color, pos: Vector2, ancho: float) -> La
 
 
 ## En primera persona (true) el celular se dibuja en la pantalla escondida (va en la mano); si no, encima.
+var _tween: Tween  # el que mete y saca el celular grande de la pantalla
+
+
 func poner_en_3d(si: bool) -> void:
 	if si == en_3d:
 		return
 	en_3d = si
+	if _tween and _tween.is_valid():
+		_tween.kill()   # si estaba entrando o saliendo de la pantalla, que no lo saque del celular de la mano
 	aparato.get_parent().remove_child(aparato)
 	if si:
 		pantalla_3d.add_child(aparato)
@@ -320,7 +325,10 @@ func alternar() -> void:
 	visible = true
 	aparato.scale = Vector2.ONE * ESCALA
 	aparato.position = _sitio(not abierto)
+	if _tween and _tween.is_valid():
+		_tween.kill()
 	var t := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_tween = t
 	t.tween_property(aparato, "position", _sitio(abierto), 0.3)
 	if not abierto:
 		t.tween_callback(func(): visible = abierto)
