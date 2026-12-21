@@ -1,0 +1,44 @@
+extends SceneTree
+## Partida normal para jugar, pero empezando DENTRO de la casa más cercana del barrio y sin infectados
+## cerca (para probar el celular a mano). Se juega con las teclas de siempre: M saca el celular.
+##   tools/pruebas_celular/jugar_en_casa.sh
+
+var n := 0
+var hecho := false
+
+
+func _initialize() -> void:
+	var ajustes = root.get_node("Ajustes")
+	ajustes.mapa_aleatorio = false
+	ajustes.intro = false
+	ajustes.hora_inicio = 20  # atardecer: se ve la casa y la linterna sirve
+	change_scene_to_file("res://escenas/mundo_3d.tscn")
+
+
+func _process(_delta: float) -> bool:
+	var mundo = current_scene
+	if hecho or mundo == null or mundo.get("jugador") == null:
+		return false
+	n += 1
+	if n < 30:
+		return false
+	hecho = true
+	var j: Node3D = mundo.jugador
+	# La casilla techada (de una casa del barrio) más cerca del jugador, en su centro
+	var mejor := Vector2i.ZERO
+	var dist := INF
+	for techo in mundo.get_tree().get_nodes_in_group("techos"):
+		if techo.get("casillas") == null:
+			continue
+		for c in techo.casillas:
+			var d := Vector2(c.x + 0.5 - j.global_position.x, c.y + 0.5 - j.global_position.z).length()
+			if d < dist:
+				dist = d
+				mejor = c
+	if dist < INF:
+		j.global_position = Vector3(mejor.x + 0.5, j.global_position.y + 0.1, mejor.y + 0.5)
+	# Sin infectados en 40 m a la redonda (los demás siguen por el mundo)
+	for z in mundo.get_tree().get_nodes_in_group("enemigos"):
+		if z.global_position.distance_to(j.global_position) < 40.0:
+			z.queue_free()
+	return false

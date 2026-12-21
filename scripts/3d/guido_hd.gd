@@ -36,6 +36,7 @@ const TINTE := {
 ## Partes que reciben las manchas de heridas del retrato del inventario
 const CON_HERIDAS := ["Cuerpo", "Cara", "Remera", "Short"]
 const BrazoGuido := preload("res://scripts/3d/brazo_guido.gd")
+const AgarreCelular := preload("res://scripts/celular/agarre_celular.gd")
 ## A partir de aquí (metros desde el codo, hacia la muñeca) la piel del antebrazo es del brazo nuevo
 const CORTE_CODO := 0.045
 static var _cuerpo_sin_manos: ArrayMesh   # la malla del cuerpo sin antebrazos (se hace una vez)
@@ -158,6 +159,7 @@ func _poner_brazos(aspecto: Dictionary, capa: int) -> void:
 		enganche.add_child(b)
 		# el brazo está hecho en el espacio del muñeco: se deshace el reposo del hueso del codo
 		b.transform = (en_modelo * _esq.get_bone_global_rest(_esq.find_bone("Codo" + lado))).affine_inverse()
+		AgarreCelular.preparar(b)
 		if lado == "Izq":
 			brazo_izq = b
 		else:
@@ -373,7 +375,7 @@ func _poses_de_mano() -> void:
 		if _dueno.get("tiempo_golpe") and float(_dueno.get("tiempo_golpe")) > 0.0 and not _dueno.get("lleva_pala"):
 			der = "puno"
 		elif _dueno.get("celular_t") and float(_dueno.get("celular_t")) > 0.3:
-			der = "telefono"   # el celular en la mano (P3-84): cuatro dedos detrás, pulgar delante
+			der = AgarreCelular.POSE   # el celular en la mano (P3-84), con los dedos de scripts/celular/agarre_celular.gd
 		elif _dueno.get("lleva_pistola"):
 			der = "pistola"
 		elif _dueno.get("lleva_pala"):

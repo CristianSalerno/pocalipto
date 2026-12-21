@@ -17,7 +17,7 @@ var factor_luz := 0.0
 var ruido := 0.0
 var muerto := false
 var mira_celular := false  # está mirando el teléfono (lo ves sacarlo y mirarlo)
-var _celular_t := 0.0
+var celular_t := 0.0
 var _celular_mano: Node3D
 var _destino := Vector3.ZERO
 var _mirando := 0.0
@@ -108,8 +108,8 @@ func _physics_process(delta: float) -> void:
 	if muerto:
 		return
 	_animar(delta)
-	_celular_t = CelularEnMano.avanzar(_celular_t, mira_celular, delta)
-	CelularEnMano.posar(rig, _celular_t, _celular_mano)
+	celular_t = CelularEnMano.avanzar(celular_t, mira_celular, delta)
+	CelularEnMano.posar(rig, celular_t, _celular_mano)
 
 
 ## Andar, correr y agacharse (igual que los supervivientes).

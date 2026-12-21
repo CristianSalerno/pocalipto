@@ -13,6 +13,7 @@ extends Node3D
 ## pala) se prueba girando la mano alrededor del mango y se queda el giro que menos dobla la muñeca.
 
 const BrazoGuido := preload("res://scripts/3d/brazo_guido.gd")
+const AgarreCelular := preload("res://scripts/celular/agarre_celular.gd")
 const OBJETOS := "res://assets/personaje/manos_fp.glb"
 const QUITAR := ["Mano", "Una_", "CorreaReloj"]   # las manos viejas de manos_fp.glb
 ## Hacia dónde va cada codo (espacio de la cámara: X derecha, Y arriba, -Z delante)
@@ -79,9 +80,16 @@ func _colocar_manos() -> void:
 	cuerpo.basis = cuerpo.basis.orthonormalized()
 	_mano("Pose_Linterna", "Izq", "linterna", _giros(cuerpo * Transform3D(Basis(), Vector3(0, -0.012, 0)), false))
 	# Móvil: la izquierda lo sostiene (cuatro dedos detrás, el pulgar sobre las teclas)
-	var movil: Transform3D = _nodo("Pose_Movil", "CuerpoMovil").transform
-	movil.basis = movil.basis.orthonormalized()
-	_mano("Pose_Movil", "Izq", "telefono", [movil])
+	# (el celular, su pantalla y los dedos como los dejó Pablo: scripts/celular/agarre_celular.gd)
+	var cuerpo_m := _nodo("Pose_Movil", "CuerpoMovil")
+	var ancla_m := _nodo("Pose_Movil", "Ancla_Movil")
+	var o: Transform3D = cuerpo_m.transform
+	cuerpo_m.set_meta("original", o)
+	ancla_m.set_meta("original", ancla_m.transform)
+	cuerpo_m.transform = AgarreCelular.celular_fp(o)
+	ancla_m.transform = cuerpo_m.transform * o.affine_inverse() * ancla_m.transform
+	var movil := Transform3D(cuerpo_m.transform.basis.orthonormalized(), cuerpo_m.transform.origin)
+	_mano("Pose_Movil", "Izq", AgarreCelular.POSE, [movil * AgarreCelular.mano_en_celular()])
 	# Pala: las dos manos en el palo (la derecha cerca del mango en T)
 	var palo: Transform3D = _nodo("Pose_Pala", "PaloPala").transform
 	palo.basis = palo.basis.orthonormalized()
@@ -106,6 +114,8 @@ func _mano(pose: String, lado: String, nombre_pose: String, opciones: Array) -> 
 	var b: Node3D = BrazoGuido.crear(lado, _capa, _aspecto)
 	b.poner_capa(_capa, false)
 	p.add_child(b)
+	if nombre_pose == AgarreCelular.POSE:
+		AgarreCelular.preparar(b)
 	b.poner_pose(nombre_pose, true)
 	var codo: Vector3 = global_transform * (CODOS[pose][lado] as Vector3)
 	var mejor: Transform3D = opciones[0]

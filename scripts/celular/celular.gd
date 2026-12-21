@@ -160,6 +160,7 @@ func _ready() -> void:
 	luz.light_color = Color(0.92, 0.96, 1.0)  # luz de LED, más fría que la linterna
 	luz.light_volumetric_fog_energy = 0.12
 	luz.shadow_enabled = false
+	_crear_haz()
 	luz.light_cull_mask = 0xFFFFF & ~(1 << 18)  # no alumbra los brazos de primera persona
 	luz.visible = false
 	_al_mundo(luz)
@@ -606,6 +607,51 @@ func alternar_luz() -> void:
 	luz_encendida = not luz_encendida
 
 
+## Haz visible de la linterna (un cono que brilla un poco, como en la bruma) y el puntito del LED
+## encendido. Van colgados de la luz, así la siguen solos. Un material para cada uno, creado al cargar.
+func _crear_haz() -> void:
+	var mat_haz := ShaderMaterial.new()
+	mat_haz.shader = load("res://scripts/menus/cono_luz.gdshader")
+	mat_haz.set_shader_parameter("color", Color(0.85, 0.92, 1.0))
+	var cono := CylinderMesh.new()
+	cono.top_radius = 0.02
+	cono.bottom_radius = 1.5
+	cono.height = 3.5
+	cono.radial_segments = 20
+	cono.rings = 1
+	cono.cap_top = false
+	cono.cap_bottom = false
+	var haz := MeshInstance3D.new()
+	haz.name = "Haz"
+	haz.mesh = cono
+	haz.material_override = mat_haz
+	haz.set_instance_shader_parameter("fuerza", 2.2)
+	haz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	haz.rotation.x = PI / 2.0  # la punta del cono en la luz y lo ancho hacia delante (-Z)
+	haz.position.z = -cono.height / 2.0
+	luz.add_child(haz)
+	var mat_led := StandardMaterial3D.new()
+	mat_led.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat_led.albedo_color = Color(1.0, 1.0, 0.97)
+	var bola := SphereMesh.new()
+	bola.radius = 0.006
+	bola.height = 0.012
+	bola.radial_segments = 8
+	bola.rings = 4
+	var led := MeshInstance3D.new()
+	led.name = "Led"
+	led.mesh = bola
+	led.material_override = mat_led
+	led.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	luz.add_child(led)
+	var halo := OmniLight3D.new()  # el brillo justo alrededor del LED (la mano y el celular se iluminan)
+	halo.omni_range = 0.25
+	halo.light_energy = 1.5
+	halo.light_color = luz.light_color
+	halo.shadow_enabled = false
+	luz.add_child(halo)
+
+
 func _mover_luz() -> void:
 	var on: bool = luz_encendida and funciona() and not mundo.supervivencia.esta_muerto and mundo.get("coche_actual") == null
 	if luz.visible != on:
@@ -615,7 +661,17 @@ func _mover_luz() -> void:
 	var j: Node3D = mundo.jugador
 	if mundo.get("primera_persona") and mundo.camara:
 		var c: Camera3D = mundo.camara
-		luz.global_transform = c.global_transform.translated_local(Vector3(-0.15, -0.2, -0.1))
+		# El LED está en la espalda del celular, arriba: la luz sale de ahí y va hacia donde mira la cámara
+		var pose = mundo.get("pose_movil")
+		var cuerpo: Node3D = pose.find_child("CuerpoMovil", false, false) if pose else null
+		if cuerpo:
+			var b := cuerpo.global_transform.basis
+			var arriba := b.y.normalized()
+			var espalda := -b.z.normalized() if b.z.dot(c.global_basis.z) > 0.0 else b.z.normalized()
+			var led := cuerpo.global_position + arriba * b.y.length() * 0.085 + espalda * b.z.length() * 0.013
+			luz.global_transform = Transform3D(c.global_basis, led)
+		else:
+			luz.global_transform = c.global_transform.translated_local(Vector3(-0.15, -0.2, -0.1))
 		return
 	var delante := Vector3(-sin(j.mirando), 0, -cos(j.mirando))
 	var desde := j.global_position + Vector3(0, 1.15, 0) + delante * 0.35

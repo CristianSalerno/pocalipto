@@ -140,6 +140,22 @@ func poner_pose(nombre: String, de_golpe := false) -> void:
 	set_process(true)
 
 
+## ¿Tiene esta pose?
+func tiene_pose(nombre: String) -> bool:
+	return _poses.has(nombre)
+
+
+## Agrega una pose propia de este brazo (por ejemplo los dedos del celular, scripts/celular/agarre_celular.gd),
+## con el mismo punto de agarre que otra pose.
+func agregar_pose(nombre: String, datos: Dictionary, agarre_de: String) -> void:
+	_poses = _poses.duplicate()
+	_poses[nombre] = datos
+	_agarres_datos = _agarres_datos.duplicate()
+	_agarres_datos[nombre] = _agarres_datos[agarre_de]
+	if _agarres.has(agarre_de):
+		_agarres[nombre] = _agarres[agarre_de]
+
+
 ## Nodo pegado a la mano donde va el objeto de esa pose (null si no existe).
 func agarre(nombre: String) -> Node3D:
 	return _agarres.get(nombre)
