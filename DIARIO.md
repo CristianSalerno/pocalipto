@@ -4,6 +4,13 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 21/12/2026 — Pasto tupido
+
+- **Qué cambió:** el pasto 3D (`scripts/3d/pasto_vivo.gd` y `shaders/pasto.gdshader`) ahora tiene tres anillos alrededor del jugador en vez de dos. Cerca hay muchas más matas, con curva y 7 briznas cada una; al medio, menos detalle; lejos, matas grandes y simples. Además va por manchas de unos 7 m: unas son matorral espeso y hasta el doble de alto, otras pasto bajo y algún claro. Solo crece donde ya había pasto.
+- **Para no cargar la PC:** sigue siendo un solo dibujo por anillo (MultiMesh), sin sombras, y la tarjeta de video decide dónde va cada mata. Cuanto más lejos, menos briznas por metro. Son unos 660.000 triángulos de pasto (antes unos 310.000); con calidad baja, las matas van más separadas.
+- **Interruptor:** F2 → "Thick grass…" (`pasto_tupido`). Pide reiniciar la partida.
+- **Sin probar:** abre sin errores; rendimiento sin medir, por pedido de Pablo.
+
 ## 21/12/2026 — Luces de noche ajustadas por Pablo (farolas, linterna del celular, noche)
 
 - **Qué cambió:** valores de Pablo, elegidos con las barras en vivo (`tools/pruebas_celular/ajustar_luces.sh`, F7 oculta las barras). Noche: luz general 0.025 y luna 0.03. Farola: fuerza 52, ancho 61°, borde 1.1, alcance 16 m, color cálido casi blanco, cono visible 0.0056 y bruma 0.2. Linterna del celular: fuerza 96, ancho 27°, borde 0.85, alcance 14 m.

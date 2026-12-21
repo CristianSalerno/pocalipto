@@ -19,6 +19,7 @@ var mg: Node  # mundo_grande.gd
 var _anillos: Array[MultiMeshInstance3D] = []
 var _material_cerca: ShaderMaterial
 var _material_lejos: ShaderMaterial
+var _otros_materiales: Array[ShaderMaterial] = []  # (pasto tupido: el anillo del medio)
 var _imagen: Image
 var _textura: ImageTexture
 var _parcela := Vector2i(999999, 999999)
@@ -32,17 +33,43 @@ func configurar(p_mg: Node) -> void:
 	_imagen = Image.create_empty(LADO, LADO, false, Image.FORMAT_RGBAF)
 	_textura = ImageTexture.create_from_image(_imagen)
 	var alta: bool = Ajustes.calidad_alta
-	# Anillo cercano: matas de 6 briznas con curva cada 25 cm, hasta 11 m (unos 160.000 triángulos)
-	_material_cerca = _material(0.25 if alta else 0.32, 0.0, 11.0, 1.0)
-	_anillos.append(_anillo(_mata(6, 2, 0.12, 99), _material_cerca, 0.25 if alta else 0.32, 11.0))
-	# Anillo lejano: matas de 4 briznas rectas cada 60 cm, de 9 a 38 m (unos 150.000 triángulos)
-	_material_lejos = _material(0.6 if alta else 0.75, 9.0, 38.0 if alta else 30.0, 1.5)
-	_material_lejos.set_shader_parameter("con_pisadas", false)  # tan lejos nadie pisa lo que se ve
-	_anillos.append(_anillo(_mata(4, 1, 0.16, 7), _material_lejos, 0.6 if alta else 0.75, 38.0 if alta else 30.0))
+	if Fisica.on("pasto_tupido"):
+		# PASTO TUPIDO: tres anillos. Cerca, muchas matas finas con curva (lo que se ve de verdad);
+		# al medio, menos detalle; lejos, matas grandes y simples. Cuanto más lejos, menos triángulos
+		# por metro: así se ve un campo espeso sin dibujar millones de briznas que nadie distingue.
+		var f := 1.0 if alta else 1.35  # calidad baja: matas más separadas
+		# Cerca: 7 briznas con curva cada 17 cm, hasta 12 m (unos 440.000 triángulos)
+		_material_cerca = _material(0.17 * f, 0.0, 12.0, 1.0)
+		_anillos.append(_anillo(_mata(7, 2, 0.13, 99), _material_cerca, 0.17 * f, 12.0))
+		# Medio: 5 briznas rectas cada 32 cm, de 10 a 24 m (unos 150.000)
+		var medio := _material(0.32 * f, 10.0, 24.0, 1.25)
+		medio.set_shader_parameter("con_pisadas", false)
+		_anillos.append(_anillo(_mata(5, 1, 0.15, 31), medio, 0.32 * f, 24.0))
+		_otros_materiales.append(medio)
+		# Lejos: 4 briznas cada 60 cm, de 21 a 40 m (unos 75.000)
+		_material_lejos = _material(0.6 * f, 21.0, 40.0 if alta else 32.0, 1.6)
+		_material_lejos.set_shader_parameter("con_pisadas", false)
+		_anillos.append(_anillo(_mata(4, 1, 0.16, 7), _material_lejos, 0.6 * f, 40.0 if alta else 32.0))
+	else:
+		# Anillo cercano: matas de 6 briznas con curva cada 25 cm, hasta 11 m (unos 160.000 triángulos)
+		_material_cerca = _material(0.25 if alta else 0.32, 0.0, 11.0, 1.0)
+		_anillos.append(_anillo(_mata(6, 2, 0.12, 99), _material_cerca, 0.25 if alta else 0.32, 11.0))
+		# Anillo lejano: matas de 4 briznas rectas cada 60 cm, de 9 a 38 m (unos 150.000 triángulos)
+		_material_lejos = _material(0.6 if alta else 0.75, 9.0, 38.0 if alta else 30.0, 1.5)
+		_material_lejos.set_shader_parameter("con_pisadas", false)  # tan lejos nadie pisa lo que se ve
+		_anillos.append(_anillo(_mata(4, 1, 0.16, 7), _material_lejos, 0.6 if alta else 0.75, 38.0 if alta else 30.0))
+	for m in _todos_materiales():
+		m.set_shader_parameter("tupido", Fisica.on("pasto_tupido"))
 	_pisadas.resize(8)
 	_poner_barrio()
 	MundoVivo.cambiada.connect(func(clave: String, _v: bool): if clave == "pasto": _ver())
 	_ver()
+
+
+func _todos_materiales() -> Array:
+	var r: Array = [_material_cerca, _material_lejos]
+	r.append_array(_otros_materiales)
+	return r
 
 
 func _material(paso: float, dentro: float, fuera: float, tam: float) -> ShaderMaterial:
@@ -148,7 +175,7 @@ func _poner_barrio() -> void:
 		if s.x >= 0 and s.y >= 0 and s.x < tam.x and s.y < tam.y:
 			img.set_pixel(s.x, s.y, Color(1, 1, 1))
 	var tex := ImageTexture.create_from_image(img)
-	for m in [_material_cerca, _material_lejos]:
+	for m in _todos_materiales():
 		m.set_shader_parameter("barrio", tex)
 		m.set_shader_parameter("barrio_tam", Vector2(tam))
 		m.set_shader_parameter("con_barrio", true)
@@ -187,7 +214,7 @@ func _process(_delta: float) -> void:
 		var paso: float = a.get_meta("paso")
 		a.global_position = Vector3(roundf(p.x / paso) * paso, 0.0, roundf(p.z / paso) * paso)
 	_buscar_pisadas(p)
-	for m in [_material_cerca, _material_lejos]:
+	for m in _todos_materiales():
 		m.set_shader_parameter("camara", p)
 		m.set_shader_parameter("pisadas", _pisadas)
 
@@ -203,7 +230,7 @@ func _armar_datos() -> void:
 				_imagen.blit_rect(mg.relieve.datos[c]["imagen"], Rect2i(0, 0, lado, lado), Vector2i((dx + 1) * lado, (dz + 1) * lado))
 	_textura.update(_imagen)
 	var origen := Vector2((_parcela.x - 1) * mg.TAM, (_parcela.y - 1) * mg.TAM)
-	for m in [_material_cerca, _material_lejos]:
+	for m in _todos_materiales():
 		m.set_shader_parameter("datos_origen", origen)
 
 

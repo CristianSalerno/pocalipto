@@ -29,6 +29,7 @@ uniform float tam_mata = 1.0;  // las matas lejanas son más grandes (hay menos)
 uniform vec3 camara;
 uniform vec4 pisadas[8];  // xyz = dónde, w = radio (0 = nada)
 uniform bool con_pisadas = true;
+uniform bool tupido = false;  // pasto tupido: matas de pasto alto y espeso, y claros, por manchas
 
 uniform vec3 color_raiz : source_color = vec3(0.13, 0.16, 0.05);
 uniform vec3 color_verde : source_color = vec3(0.37, 0.46, 0.15);
@@ -68,6 +69,17 @@ void vertex() {
 		seco = 0.25;
 		alto = 0.3;
 	}
+	float matorral = 0.0;  // 0..1: cuánto de "pasto alto y espeso" hay aquí (solo con tupido)
+	if (tupido && cuanto > 0.05) {
+		// Manchas suaves de unos 7 m: unas son matorral espeso y alto, otras pasto bajo y algún claro
+		vec2 q = sitio / 7.0;
+		vec2 f = smoothstep(0.0, 1.0, fract(q));
+		float n = mix(mix(azar(floor(q)), azar(floor(q) + vec2(1, 0)), f.x),
+			mix(azar(floor(q) + vec2(0, 1)), azar(floor(q) + vec2(1, 1)), f.x), f.y);
+		matorral = smoothstep(0.35, 0.75, n);
+		cuanto = clamp(cuanto * mix(0.55, 1.6, n), 0.0, 1.0);
+		alto = alto * mix(0.9, 2.0, matorral);
+	}
 	// Campo de cultivo (alto > 1,5): trigo abandonado en hileras, alto y dorado
 	float trigo = step(1.5, alto);
 	if (trigo > 0.5) {
@@ -81,7 +93,7 @@ void vertex() {
 	float dentro = smoothstep(radio_dentro, radio_dentro + 2.5, lejos);
 	if (radio_dentro <= 0.0) dentro = 1.0;
 	// Mancha: zonas con más y con menos pasto aunque los datos digan lo mismo
-	float mancha = azar(floor(sitio / 3.1)) * 0.35 + 0.65;
+	float mancha = tupido ? 1.0 : azar(floor(sitio / 3.1)) * 0.35 + 0.65;
 	bool existe = a3 < cuanto * mancha && borde > 0.02 && dentro > 0.02;
 	float escala = existe ? (0.2 + alto * 0.48) * (0.75 + a1 * 0.5) * tam_mata * min(borde, dentro) : 0.0;
 
