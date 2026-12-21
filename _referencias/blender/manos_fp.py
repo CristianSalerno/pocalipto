@@ -6,8 +6,9 @@
 # Anclas: Ancla_Boca, Ancla_Foco, Ancla_Movil, Ancla_Pala (la punta de la hoja).
 import bpy, bmesh, math, sys
 from mathutils import Vector, Matrix, Quaternion, Euler
-AQUI = "/home/claude/blender/"
-SALIDA = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else AQUI + "manos_fp.glb"
+import os
+AQUI = os.path.dirname(os.path.abspath(__file__)) + "/"
+SALIDA = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else AQUI + "../../assets/personaje/manos_fp.glb"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 escena = bpy.context.scene
 
@@ -73,7 +74,7 @@ class Mano:
     """Carga la mano (izquierda o derecha), le dobla los dedos y la deja como malla fija."""
     def __init__(self, lado, nombre):
         antes = set(bpy.data.objects)
-        bpy.ops.import_scene.gltf(filepath=AQUI + ("right.glb" if lado == "der" else "left.glb"))
+        bpy.ops.import_scene.gltf(filepath=AQUI + ("mano_xr_right.glb" if lado == "der" else "mano_xr_left.glb"))
         nuevos = [o for o in bpy.data.objects if o not in antes]
         for o in nuevos:
             if o.type == 'MESH' and len(o.data.vertices) < 100:
@@ -388,21 +389,24 @@ foco = ancla("Ancla_Foco", LP(0, 0.112, 0), q_l)
 colgar(lint + mano_l + rel + [foco], "Pose_Linterna", muneca_l)
 
 # =============================================================== POSE 3: MÓVIL
-M = Vector((-0.062, 0.33, -0.07))
+M = Vector(arg("m", [-0.022, 0.165, -0.042]))
 q_m = Quaternion((0, 0, 1), 0.2) @ Quaternion((1, 0, 0), 0.28)
 def MP(x, y, z): return M + q_m @ Vector((x, y, z))
 movil = [caja("CuerpoMovil", (0.05, 0.016, 0.106), MP(0, 0.008, 0), CARCASA, q_m, bisel=0.005)]
 mm = Mano("izq", "ManoIzqMovil")
-e_ = arg("mov", [15, 70, 45])
+e_ = arg("mov", [20, 72, 50])
 for d in ("index-finger", "middle-finger", "ring-finger", "pinky-finger"):
     mm.dedo(d, *e_)
-mm.pulgar_hacia(Vector(arg("pulm", [-0.015, 0.07, -0.05])), 10)
 om = Vector(arg("om", [-0.008, 0.0, -0.035]))
-# Palma detrás del móvil; los dedos suben en diagonal y rodean el borde derecho; el pulgar en el izquierdo
+# Palma detrás del móvil; los dedos suben en diagonal y rodean el borde derecho y la espalda;
+# el pulgar cruza por delante, abajo a la izquierda, sobre las teclas (sin tapar la pantalla)
 Zm = -Vector((0.55, 0, 0.83)).normalized()      # hacia la muñeca: abajo a la izquierda (en el móvil)
 Xm = Vector((0, -1, 0))                          # la palma mira al móvil (hacia la cámara)
 Ym = Zm.cross(Xm)
 M_m = Matrix.Translation(M) @ q_m.to_matrix().to_4x4() @ marco(Xm, Ym, Zm, Vector((0, 0.035, 0))) @ Matrix.Translation(-om)
+# Punta del pulgar: delante de las teclas, abajo a la izquierda (coordenadas del móvil -> de la mano)
+punta_pulgar = (mm.arm.matrix_world.inverted() @ M_m.inverted()) @ MP(*arg("pulg", [-0.01, -0.008, -0.03]))
+mm.pulgar_hacia(punta_pulgar, arg("dpulg", [15])[0])
 mano_m = mm.fijar(M_m)
 brazo_m, muneca_m = antebrazo("AntebrazoMov", mm, Vector((-0.2, 0.08, -0.42)), -1.0)
 d_m = mm.muneca[2]

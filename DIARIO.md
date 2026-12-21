@@ -58,6 +58,81 @@ Pablo mandó una captura con la lista vieja de 25 teclas arriba y pidió: que la
 
 ---
 
+## 2026-12-21 — P3-84 Celular completo (y P3-83: mandar el mapa)
+
+Pedido de Pablo y Conie: que el celular sea la forma de hablar **a distancia** (la voz del juego va a ser por cercanía, y todavía no existe). El móvil viejo solo daba la hora y mensajes de antes del apagón; ahora es un celular de verdad: un **teléfono viejo y duro, estilo Nokia** (el mismo TOKO de antes, con topes de goma y pantalla verde), y **Guido lo saca y lo mira de verdad**, también visto desde fuera.
+
+**Todas las pantallas** (`_capturas_celular/todas_las_pantallas.png`; cada una suelta en `_capturas_celular/pantalla_*.png`):
+
+![Pantallas del celular](_capturas_celular/todas_las_pantallas.png)
+
+En orden: inicio · inicio con linterna y vibrar · mensajes · conversación · frases rápidas · contactos · ubicación (en vivo) · mandando el mapa · llamada entrante · llamada · cargar · aviso de mensaje nuevo · aviso de batería baja · sin señal (estática) · señal floja · mojado (gotas y parpadeo) · sin batería.
+
+Guido sacándolo y mirándolo (`_capturas_celular/guido_sacando.png`, `guido_mirando.png`) y en la partida (`juego_con_celular.png`):
+
+![Guido mirando el celular](_capturas_celular/guido_mirando.png)
+
+**Qué cambió**
+- Nuevo `scripts/celular/celular.gd` (el celular), `scripts/celular/senal.gd` (cuánta señal hay en cada sitio) y `scripts/celular/tonos.gd` (los pitidos: timbre, aviso, vibración, tono de llamada, ocupado y tecla; hechos con código, sin archivos de fuera, así que no hay nada nuevo en `CREDITOS.md`).
+- **La pantalla** (nuevo `scripts/celular/pantalla_lcd.gd`): pantallita verde dibujada a mano con letra de píxeles (VT323, que ya estaba en el juego). **Arriba siempre**: antena y rayitas (tachadas y parpadeando si no hay señal), el modo de sonido (campana, vibrar o campana tachada), la linterna, una flechita si estás mandando el mapa, un pin si compartes en vivo, el rayo si está cargando y **la pila** (parpadea por debajo del 15 %) con el %. **Inicio**: la hora grande, el día y el tiempo, y una **rejilla de 8 iconos** (Messages con un globito de no leídos, Contacts, Call, Location, Send map, Light, Sound, Charge); la casilla N de la rejilla es la tecla N del teclado, como en los teléfonos de antes. **Las listas** tienen barra de título negra con su icono, filas con su número en una cajita y la elegida en negro; si no caben, una barrita de desplazamiento. Abajo, lo que hacen las teclas ("0 Back", "Enter OK"). **Conversación** con globos (los tuyos en negro, a la derecha, con "ok" o "..." si está pendiente). **Llamada** con el auricular grande que se sacude y echa ondas mientras suena.
+- **Avisos**: mensaje nuevo, llamada entrante, ubicación o mapa recibidos, alerta de emergencia y **batería baja (al bajar del 15 % y del 5 %, con un pitido)** salen en los avisos del HUD de papel (tipo nuevo "telefono", con su icono de teléfono y color verde) y, con el celular abierto, como cartel en la pantalla con su icono.
+- **Cuando falla se nota**: con 0 o 1 rayita hay **estática** (puntitos) y una **banda de interferencia** que baja por la pantalla; **mojado** salen **gotas** en el cristal, una mancha que corre y **parpadeo**; si se apaga por el agua, pantalla negra con "..."; **sin batería**, negra con la pila vacía que parpadea de vez en cuando.
+- **Guido lo saca** (nuevo `scripts/celular/celular_en_mano.gd`): al abrirlo con M, en tercera persona la mano derecha va al bolsillo, saca el teléfono y lo sube a leerlo; al guardarlo, al revés (medio segundo). Mientras, no se ve la pistola ni la pala. **Online, los demás te ven sacarlo y mirarlo** (va en los datos del jugador que se mandan 15 veces por segundo; `scripts/3d/jugador_remoto.gd` hace la misma animación). El teléfono del muñeco se crea al cargar, con materiales compartidos.
+- **Cómo lo agarra (rehecho después de que Pablo lo probara: antes tenía el brazo estirado y el teléfono flotando en el dorso de la mano).**
+  - *Tercera persona:* ahora el brazo se calcula al revés, desde la mano (como cuando uno decide dónde poner la mano y el brazo se acomoda solo): la mano va a un punto fijo delante del pecho, un poco a la derecha y cerca de la cara; el codo queda doblado y pegado al cuerpo, con el antebrazo hacia arriba. La muñeca gira sola hasta que la pantalla mira a los ojos, y la cabeza baja a mirarla. El teléfono va **apoyado en la palma**, con los dedos por los costados y la espalda, y es un poco más grande (13 cm, como un Nokia grueso en una mano grande).
+  - *Guido viejo:* como su mano es un bloque, el teléfono va metido en el puño, con la pantalla asomando por encima de los nudillos, y su mano va un poco más cerca del pecho (tiene los hombros más anchos).
+  - *Primera persona:* se rehízo la pose de la mano en Blender (`_referencias/blender/manos_fp.py`, parte «POSE 3: MÓVIL»; luego `tools/estilizar_manos_fp.py`): el teléfono está **más cerca y se ve el doble de grande**, la palma detrás, los dedos rodean el borde derecho y la espalda, y **el pulgar va delante, abajo a la izquierda, sobre las teclas**, sin tapar la pantalla. Las otras poses (pistola, linterna, pala) no cambiaron. El script ahora busca la mano en `_referencias/blender/mano_xr_*.glb` y guarda en `assets/personaje/manos_fp.glb` sin tener que tocar nada.
+  - **Fotos desde varios ángulos** en `_capturas_celular/agarre_<hd|viejo>_<vista>.png` (frente, costado, arriba, mano de cerca, ojos = por encima del hombro como lo ve él, juego = cámara del juego, primera = primera persona) y juntas en `agarre_hd_todas.png` y `agarre_viejo_todas.png`. Se rehacen con `QUIETO_MAX=120 tools/capturas_luz/godot_quieto.sh --path . -s res://tools/pruebas_celular/capturar_agarre.gd -- <carpeta>/ hd` (y `POCALIPTO_GUIDO_VIEJO=1 … viejo` para el viejo). Para la foto en primera persona la prueba apaga el control del ratón antes de cambiar de vista, así no se queda con el ratón.
+
+![Agarre del celular, Guido nuevo](_capturas_celular/agarre_hd_todas.png)
+
+- **Señal (0 a 4 rayitas)**, arriba a la izquierda de la pantalla. Es como si hubiera antenas en los sitios con gente: el barrio (fuerte hasta ~200 m, se apaga del todo a ~1,5 km), el pueblo, la gasolinera y la granja. **Baja** con la radiación (lo que marca el Geiger), la tormenta y los rayos, la lluvia fuerte (la llovizna casi no), la lluvia ácida, un poco dentro de casa, y **bajo tierra (búnker) no hay nada**. **Sube un poco** en las colinas y en los pisos de arriba. Se mueve un poquito sola.
+- **Batería de verdad** (arriba a la derecha). Guardado casi no gasta (~0,05 % por minuto); con la pantalla abierta un poco más; la **linterna**, la **ubicación en vivo**, **mandar el mapa** y las llamadas gastan mucho; con una sola rayita gasta un 50 % más ("busca antena"). Sin batería se apaga. **Se carga**: en el **refugio** solo (cargador solar, a menos de 12 m de donde empezaste) o **enchufado a la bici eléctrica** (menú Charge, con la bici al lado o montado): el celular gana 1,2 % por segundo y **la bici pierde 0,4 %** (le quita autonomía). Se desenchufa si te alejas, si la bici se vacía o si se llena.
+- **Mojado**: con lluvia y el celular en la mano se moja rápido; en el bolsillo, solo si estás empapado; si el agua te llega a los bolsillos (más de 0,85 m), se empapa de golpe. Mojado **parpadea** y **se apaga a ratos** (1 a 4 segundos); se seca solo en unos 2–3 minutos (más rápido bajo techo). En la pantalla se ven gotas.
+- **Linterna del celular** (icono 6, "Light"): luz ancha (50°), corta (8 m) y más floja que la linterna, luz fría de LED, **sin sombras** (barata). Gasta batería. Los infectados la ven, algo menos que la linterna.
+- **Timbre**: al llegar un mensaje suena un aviso corto; una llamada suena en bucle hasta 25 s. **Los infectados a menos de 16 m lo oyen y van a mirar** (la lluvia lo tapa un poco). El icono 7 cambia el modo: **timbre**, **vibrar** (solo lo oyen a 3 m) y **silencio**. Online, el timbre de otro jugador se oye en su muñeco y el anfitrión hace venir a los infectados de allí.
+- **Alertas de emergencia**: una vez por día (a partir del segundo), si hay señal, llega un mensaje automático ("EMERGENCY ALERT: Stay indoors…"). Sirve también en solitario: el teléfono suena cuando menos lo esperas, así que conviene el modo silencio.
+- **Contactos** (icono 2): los otros jugadores con sus rayitas ("Ana [III.]"), o "no signal (seen 2m ago)". También los contactos viejos (Mum, Neighbour 3B…), siempre sin señal.
+- **Mensajes** (icono 1): conversación con cada jugador, con "Everyone" (si hay 2 o más) y las viejas. **Frases rápidas** (Come here, Danger!, I'm OK, Need help!, On my way, Where are you?, Stay hidden, Found supplies) y **texto libre** ("Type…": escribes, Intro manda, Esc cancela; mientras escribes Guido no se mueve ni se abre nada con las teclas). **Sin señal (tuya o del otro) el mensaje queda pendiente ("...") y sale solo** cuando los dos tenéis señal; mandado lleva "ok". Al llegar uno sale un aviso.
+- **Compartir ubicación** (icono 4, "Location"): **foto** (una vez, barato) o **en vivo** (2 minutos, se actualiza cada 4 s, gasta batería). Al otro le sale un **pin** en el minimapa y en el mapa de papel (J) con tu nombre, que **dura 3 minutos y se desvanece** al final. **Con mala señal el pin es impreciso**: sale un círculo y el punto puede estar en cualquier sitio dentro (3 m con 4 rayitas, 12 m con 3, 35 m con 2, 80 m con 1). Rosa = foto, azul = en vivo.
+- **Mandar el mapa** (icono 5 o desde un contacto): **tarda según la peor señal de los dos** (7 s con 4 rayitas, 12 s con 3, 22 s con 2, 45 s con 1), con **barra de progreso**; **se corta** si alguno se queda sin señal, si se apaga, o a veces con una sola rayita. Manda los **sitios descubiertos** (gasolinera, granja, pueblo, zonas…), **la zona descubierta del mapa de papel y tus notas** (las que el otro no tenga). Juntar lo descubierto antes tardaba ~1 s (un tirón); ahora solo recorre lo que el otro tiene visto y tarda ~5 ms (cambio en `scripts/hud/descubierto.gd`, `unir()`).
+- **Llamar** (icono 3, "Call"): pantalla con el contacto, **el tono de llamada** ("tuuu…") y **el timbre del otro lado** (que también atrae infectados allí). Se puede contestar o rechazar; si contesta, cuenta el tiempo pero **sin voz** ("No voice yet"). Sin señal da ocupado; a los contactos viejos nadie contesta. Se corta si alguno pierde la señal.
+- **Online**: todo va por `scripts/red.gd` (sección "celular": el estado de la señal cada 1,5 s y un mensaje genérico). Subí `VERSION` de la red a 2: hay que tener la misma versión los dos.
+- **Interruptor en F2**: "Phone: new …" cambia al móvil viejo (como estaba) y de vuelta, en plena partida; al volver, el nuevo recupera su batería y mensajes. También se puede arrancar con el viejo con `POCALIPTO_CELULAR_VIEJO=1`.
+- Se guarda en la partida: batería, humedad, modo de sonido y los mensajes de los contactos viejos y alertas.
+- La ayuda (H y la del mando) dice las teclas del celular.
+- **Backlog**: nuevas P3-85 (voz por cercanía) y P3-86 (llamadas por voz), pendientes.
+
+**Cómo probarlo**
+- **M** saca y guarda el celular (en tercera persona se ve a Guido sacarlo). Con él abierto: **1–9** eligen (en el inicio, la casilla de la rejilla), **N** baja, **Intro** acepta, **0 o Borrar** vuelve. Con mando: **↓** lo saca, **R1** baja, **cruceta →** acepta, **cruceta ←** vuelve. (Mientras está abierto, 1 y 2 no sacan pistola ni pala, y G y B no abren fabricar ni construir.)
+- Señal: mirar las rayitas en el barrio (4), alejarse por el campo (se van), bajar al búnker (0), esperar una tormenta o meterse en una zona radiactiva.
+- Linterna: de noche, M → 6. Batería: M → 8 con una bici eléctrica al lado → 1. Batería baja: dejar la linterna encendida un buen rato.
+- Fallos a la vista: alejarse del pueblo hasta 1 rayita (estática) o meterse con el celular abierto bajo la lluvia (gotas y parpadeo).
+- Mojarse: salir con lluvia con el celular abierto, o meterse hondo en un lago con él guardado.
+- Timbre en solitario: la alerta de emergencia llega a partir del día 2 (T acelera el tiempo); si hay un infectado cerca, va a mirar. En silencio (icono 7 dos veces) no se entera. Online: que el otro te mande un mensaje o te llame.
+- Online: dos ordenadores en la misma red (o dos copias del juego en el mismo). Mensajes, ubicación (J para ver el pin), mandar el mapa y llamar.
+- Pruebas automáticas: `godot --headless --path . -s res://tools/pruebas_celular/probar_solo.gd` (solitario: señal, linterna, gasto, pendientes, timbre que atrae, silencio, mojado, cargar con la bici, F2, guardar) y `tools/pruebas_celular/probar_online.sh` (dos copias del juego: mensajes, pendientes, rayitas del otro, **ver al otro mirando el teléfono**, pin, mapa, llamada contestada y colgada). Las dos dan **TODO BIEN**. Las capturas de todas las pantallas se rehacen con `QUIETO_MAX=190 tools/capturas_luz/godot_quieto.sh --path . -s res://tools/pruebas_celular/capturar_pantallas.gd -- _capturas_celular/` (con ventana pero sin robar el foco).
+
+**Rendimiento**: todo se crea al cargar (la luz, los sonidos, los pitidos ya fabricados); en la partida no se crea nada nuevo ni materiales nuevos. La señal se calcula 2 veces por segundo, la pantalla se redibuja 10 veces por segundo solo con el celular abierto, y la linterna del celular no hace sombras.
+- `tools/rendimiento/comprobar.sh` **NO pasó** hoy: los 7 casos dieron el peor 1 % entre 46 y 60 fps (meta 80) y algunos tirones. Pero **no es el celular**: la máquina estaba ocupada (el propio script avisó "otro Godot abierto": otras sesiones abriendo Godot) y **con el móvil viejo da lo mismo**. Comparación intercalada en este mismo código, viejo → nuevo (2 pasadas de 20 s, mediana):
+
+| Caso | fps medio | peor 1 % | tirones >25 ms |
+|---|---|---|---|
+| barrio de noche | 78 → 77 | 55 → 53 | 4 → 3 |
+| campo hacia el este de noche | 82 → 86 | 51 → 58 | 10 → 6 |
+| primera persona de noche | 94 → 97 | 47 → 60 | 10 → 6 |
+
+  Las diferencias están dentro del ruido. **Rendimiento sin medir, por pedido de Pablo** (la última pasada se cortó a mitad).
+
+**Dudas para Conie y Pablo**
+- **Qué mano**: en tercera persona Guido lee el celular con la **derecha** (la misma que lleva la pistola), y en primera persona lo tiene en la **izquierda** (así estaba la mano de primera persona y deja la derecha libre). Si queréis la misma mano en las dos, se puede cambiar.
+- **El teléfono en la mano de Guido (tercera persona)** muestra una pantallita verde que brilla, no la pantalla de verdad: desde la cámara de arriba es muy chiquito y así no hay que dibujar la pantalla dos veces. En primera persona sí se ve la pantalla de verdad. ¿Os vale?
+- La mano izquierda se queda como al andar (probé a acercarla al teléfono y con la barriga de Guido quedaba rara).
+- ¿Las antenas en el barrio, el pueblo, la gasolinera y la granja están bien, o preferís antenas de verdad (torres) en el mapa que se puedan ver y, por ejemplo, arreglar?
+- ¿La alerta de emergencia una vez al día es buena idea, o molesta? Se quita fácil (`_alerta_automatica` en `celular.gd`).
+- ¿El cargador solar del refugio está bien, o el celular solo debería cargarse con la bici (o con pilas que se encuentran)?
+- Los números (gasto, radio del timbre, tiempos de mandar el mapa, imprecisión del pin) están arriba de `celular.gd`, en constantes, para ajustarlos jugando.
+- Las llamadas conectan pero sin audio: se dejó así a propósito hasta que exista la voz (P3-85 y P3-86).
 ## 2026-12-20 — P3-80, P3-81 y P3-82 HUD nuevo "papel y tinta", hints de teclas y mapa de papel (rama `experimento/hud-papel`)
 
 Pablo pidió revisar todo el HUD (que fue creciendo a parches), dejar de tener todo siempre en pantalla, hints de teclas que salgan solo cuando toca, un área de estados (radiación, mojado, herido...), sonido de radiación y un mapa de papel a pantalla completa con notas propias.

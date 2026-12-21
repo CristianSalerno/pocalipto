@@ -331,9 +331,11 @@ func unir(d: Dictionary) -> bool:
 	if mascara.count(0) == mascara.size():
 		mascara = otra  # no tenías nada: lo suyo tal cual (rápido, al cargar)
 	else:
-		for i in mascara.size():  # (lento, ~1 s: solo para mapas que te pasen)
-			if otra[i] != 0:
-				mascara[i] = 255
+		# Solo se recorren las celdas que el otro tiene vistas (find es rápido; recorrer todas tarda ~1 s)
+		var i := otra.find(255)
+		while i != -1:
+			mascara[i] = 255
+			i = otra.find(255, i + 1)
 	version += 1
 	_escaneo = 0  # buscar las celdas sin terreno poco a poco
 	return true

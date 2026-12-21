@@ -207,6 +207,9 @@ func _dibujar_capa() -> void:
 			if _dentro(m):
 				capa.draw_circle(m, 3.2, Color(0.1, 0, 0))
 				capa.draw_circle(m, 2.4, Color(1.0, 0.6, 0.1) if e.is_in_group("rivales") else Color(0.95, 0.2, 0.15))  # naranja: rivales
+	# Ubicaciones que te han compartido por el celular (scripts/celular/celular.gd)
+	if mundo.get("movil") and mundo.movil.has_method("dibujar_pines"):
+		mundo.movil.dibujar_pines(capa, _a_capa, capa.size.x / METROS, _dentro, false)
 	# Tú: flecha que gira con lo que miras
 	var c := capa.size / 2.0
 	var ang: float = -mundo.jugador.mirando

@@ -69,7 +69,7 @@ const EJES := [
 ## ande solo si el stick no vuelve del todo al centro).
 const ZONA_MUERTA := 0.22
 
-const AYUDA := "Options: pause  ·  Left stick: move  ·  L2: run  ·  L1: crouch  ·  ○: roll/jump  ·  □: hit  ·  ✕: use  ·  △: inventory  ·  ← D-pad: build (R1 piece · R2 rotate)  ·  → D-pad: craft  ·  R3: view  ·  ↓ D-pad: phone (R1: next message)  ·  R1: weapon (pistol → shovel → none)  ·  R2: shoot  ·  ↑ D-pad: flashlight  ·  Touchpad: map  ·  Right stick: zoom (first person: look)  ·  L3: fix car  ·  Create: this help"
+const AYUDA := "Options: pause  ·  Left stick: move  ·  L2: run  ·  L1: crouch  ·  ○: roll/jump  ·  □: hit  ·  ✕: use  ·  △: inventory  ·  ← D-pad: build (R1 piece · R2 rotate)  ·  → D-pad: craft  ·  R3: view  ·  ↓ D-pad: phone (R1 next · → OK · ← back)  ·  R1: weapon (pistol → shovel → none)  ·  R2: shoot  ·  ↑ D-pad: flashlight  ·  Touchpad: map  ·  Right stick: zoom (first person: look)  ·  L3: fix car  ·  Create: this help"
 
 
 ## Pone los sticks del mando en las acciones del juego (los botones y gatillos los pone controles.gd).

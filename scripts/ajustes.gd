@@ -147,6 +147,9 @@ var hud_nuevo := OS.get_environment("POCALIPTO_HUD_VIEJO") == ""
 ## Con el HUD nuevo: fila chiquita con las teclas de lo que se puede hacer siempre (mochila, fabricar,
 ## construir, móvil, linterna...), abajo a la derecha (scripts/hud/cinturon.gd). Se apaga en el menú F2.
 var teclas_a_la_vista := true
+## Celular nuevo (P3-84: señal, batería, mensajes, ubicación, mandar el mapa, linterna, timbre;
+## scripts/celular/celular.gd). Se apaga en el menú F2 o con POCALIPTO_CELULAR_VIEJO=1 (el móvil de antes).
+var celular_nuevo := OS.get_environment("POCALIPTO_CELULAR_VIEJO") == ""
 ## Partida nueva con la intro en bici y el tutorial (las pruebas automáticas la quitan)
 var intro := OS.get_environment("POCALIPTO_SIN_INTRO") == ""
 ## Duración de un día entero: 0 = corto (8 min), 1 = normal (12 min), 2 = largo (24 min)
