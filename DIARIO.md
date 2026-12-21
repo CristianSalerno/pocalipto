@@ -25,6 +25,9 @@ Pablo pidió rehacer en Blender (por código, como el Guido HD) las manos y los 
 - La **linterna** en tercera persona no existe todavía (Guido no la lleva en la mano en tercera); la pose está lista para cuando se añada.
 - El **móvil**: el pulgar va por delante, sobre la pantalla. Cuando entre la rama del celular (`claude/celular-e4e465`) hay que hacer que su teléfono use la pose `telefono` (su punto `AgarreCelular` ↔ `Agarre_telefono`); aún no está en main, así que no lo junté.
 - La pala en primera persona se ve casi fuera de cuadro, igual que antes (no cambié dónde se sostiene).
+- **Pose del teléfono**: Pablo mandó fotos de referencia y no le gustó la primera versión. La sigue ajustando la sesión del celular, con `tools/manos/telefono.sh` (rehace el brazo y saca `_capturas_manos/telefono.png` en unos 90 s).
+
+**Rendimiento**: sin medir, por pedido de Pablo.
 
 ---
 
