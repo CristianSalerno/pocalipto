@@ -3744,6 +3744,9 @@ func alternar_linterna() -> void:
 		return
 	movil.alternar_luz()
 	lleva_linterna = movil.luz_encendida
+	# Prender la luz con el celular abierto lo guarda: pasa a modo linterna (camina normal, sin pantalla)
+	if lleva_linterna and movil.abierto:
+		movil.alternar()
 	mostrar_mensaje("You turn on the phone light" if lleva_linterna else "You turn off the phone light", 1.2)
 
 
