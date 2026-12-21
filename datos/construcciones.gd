@@ -161,7 +161,7 @@ const PIEZAS := {
 		"fondo": 0.9,
 		"vida": 60.0,
 		"reparar": {"m": 1, "t": 1},
-		"accion": "dormir",
+		"accion": "sleep",
 		"descripcion": "Sleep until dawn (if there are no infected nearby).",
 	},
 	"escotilla": {

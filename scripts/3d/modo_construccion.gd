@@ -357,9 +357,42 @@ func _texto_panel() -> String:
 	var forma := ""
 	if datos.get("esquina", false):
 		forma = " (%s)" % NOMBRES_GIRO[giro]
+	if mundo.hud.get("pistas"):
+		# HUD nuevo: las teclas van en las pistas (pistas_contexto); el panel deja el nombre y el coste
+		return linea1 + "\n" + linea2.replace("E: ", "").replace("R: ", "")
 	var donde := "mouse: where   ·   " if _usa_raton and not mundo.primera_persona else ""
 	var linea3 := donde + "E / Enter: place   ·   R: rotate%s   ·   Q: next piece   ·   O: free mode   ·   B: exit" % forma
 	return linea1 + "\n" + linea2 + "\n" + linea3
+
+
+## Pistas de teclas del modo construcción para el HUD nuevo (scripts/hud/pistas_teclas.gd).
+## Las que llevan "aprender" solo salen las primeras veces.
+func pistas_contexto() -> Array:
+	if libre:
+		return []  # el modo libre (O) tiene su propio panel con sus teclas
+	if desmontando:
+		return [{"accion": "@mover", "texto": "Stop"}]
+	var lista: Array = []
+	if pieza_debajo:
+		lista.append({"accion": "interactuar", "texto": "Dismantle", "detalle": "get back " + _texto_coste(_devolucion(pieza_debajo), false)})
+		if pieza_debajo.danada():
+			var suya: Dictionary = DatosConstrucciones.PIEZAS[pieza_debajo.pieza]
+			lista.append({"accion": "construir_girar", "texto": "Repair", "detalle": _texto_coste(suya["reparar"], false)})
+	elif coche_debajo:
+		if coche_debajo.blindaje < DatosConstrucciones.BLINDAJE.size():
+			lista.append({"accion": "interactuar", "texto": "Armour car"})
+	elif mueble_debajo:
+		if mueble_debajo.get("registrado") != false:
+			lista.append({"accion": "interactuar", "texto": "Dismantle"})
+	elif problema == "":
+		lista.append({"accion": "interactuar", "texto": "Place"})
+	lista.append({"accion": "construir_pieza", "texto": "Next piece"})
+	lista.append({"accion": "construir", "texto": "Exit"})
+	if pieza_debajo == null:
+		var forma: String = NOMBRES_GIRO[giro] if datos_pieza().get("esquina", false) else ""
+		lista.append({"accion": "construir_girar", "texto": "Rotate", "detalle": forma, "aprender": "construir_girar"})
+	lista.append({"accion": "construir_libre", "texto": "Free mode", "aprender": "construir_libre"})
+	return lista
 
 
 # ---------------------------------------------------------------- blindar el coche

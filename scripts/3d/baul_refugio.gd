@@ -29,5 +29,12 @@ func texto_accion() -> String:
 	return "steal from the chest of " + refugio.dueno_nombre + " (if they see you, they'll be angry)"
 
 
+## Para las pistas de teclas del HUD nuevo (scripts/hud/pistas_teclas.gd).
+func pistas_accion() -> Array:
+	if refugio.cosas_en_baul() == 0:
+		return [{"accion": "interactuar", "texto": "Open chest", "detalle": refugio.dueno_nombre + "'s · empty"}]
+	return [{"accion": "interactuar", "texto": "Steal", "detalle": refugio.dueno_nombre + "'s chest · angry if seen"}]
+
+
 func usar(_principal) -> void:
 	refugio.robar()
