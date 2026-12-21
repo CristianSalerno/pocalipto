@@ -147,6 +147,14 @@ func texto_accion() -> String:
 	return "get on the bike (battery %d%%)" % roundi(bateria) if bateria > 0.5 else "get on the bike (no battery: it won't go)"
 
 
+## Para las pistas de teclas del HUD nuevo (scripts/hud/pistas_teclas.gd).
+func pistas_accion() -> Array:
+	var p := {"accion": "interactuar", "texto": "Get on bike"}
+	if tipo != "clasica":
+		p["detalle"] = "battery %d%%" % roundi(bateria) if bateria > 0.5 else "no battery · slow"
+	return [p]
+
+
 func usar(principal) -> void:
 	principal.subir_bajar.subir_a_bici(self)
 

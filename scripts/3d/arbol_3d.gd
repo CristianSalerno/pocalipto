@@ -21,6 +21,11 @@ func texto_accion() -> String:
 	return "chop tree (takes %d s and makes noise · gives %d wood)" % [int(SEGUNDOS), MADERA]
 
 
+## Para las pistas de teclas del HUD nuevo (scripts/hud/pistas_teclas.gd).
+func pistas_accion() -> Array:
+	return [{"accion": "interactuar", "texto": "Chop tree", "detalle": "%d s · noisy · +%d wood" % [int(SEGUNDOS), MADERA]}]
+
+
 func usar(principal) -> void:
 	principal.empezar_a_talar(self)
 

@@ -4,6 +4,50 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 2026-12-20 — P3-80, P3-81 y P3-82 HUD nuevo "papel y tinta", hints de teclas y mapa de papel (rama `experimento/hud-papel`)
+
+Pablo pidió revisar todo el HUD (que fue creciendo a parches), dejar de tener todo siempre en pantalla, hints de teclas que salgan solo cuando toca, un área de estados (radiación, mojado, herido...), sonido de radiación y un mapa de papel a pantalla completa con notas propias.
+
+**Qué había mal**: una sola línea de texto hacía tres trabajos (qué tecla tocar, qué pasó, avisos de peligro) y se pisaban; las cuatro barras, la mochila, el medidor Geiger y la pila de la bici estaban siempre a la vista; la lista de teclas era una línea de 25 teclas; el mapa mostraba todo el mundo sin haberlo pisado.
+
+**Qué cambió** (todo nuevo en `scripts/hud/`; el HUD viejo queda intacto)
+- **Zonas**: arriba centro el ojo del sigilo; arriba derecha minimapa, reloj en una línea y debajo la columna de **estados**; izquierda a media altura los **avisos** apilados; abajo izquierda los **vitales**; abajo centro los **hints de teclas** (y encima la pila de la bici); abajo derecha lo que llevas en las manos.
+- **Vitales** (`vitales.gd`): iconos con mini barra, sin números. La salud siempre (tenue si está llena); hambre, sed y energía solo por debajo del 60 %, o cuando cambian rápido; parpadean en rojo por debajo del 20 %.
+- **Estados** (`estados.gd`): lluvia ácida, radiación, frío, herido, sediento, hambriento, mojado y agotado. Cada uno es una entrada en una lista de datos (nombre, efecto, color, icono, intensidad): añadir uno nuevo es añadir una entrada. Al aparecer muestra su nombre y su efecto unos segundos; después queda solo el icono con su aro.
+- **Radiación** (`geiger_papel.gd`): ya no hay medidor fijo; es un estado más. Silencio total sin radiación; con radiación, chasquidos de contador Geiger y, si es alta, un zumbido grave.
+- **Mensajes** (documentado en `hud_papel.gd`): 1) rótulo grande para lugares y amaneceres; 2) avisos apilados para lo que pasó, con tipo (info, bien, peligro, botín, voz) que se deduce solo del texto; 3) hints de teclas; 4) estados. `mostrar_mensaje` sigue igual desde fuera.
+- **Hints de teclas** (`pistas_teclas.gd`): una tecla dibujada + un verbo corto, máximo 4, solo de lo que puedes hacer ahora (abrir, recoger, hablar, subir, bajar, arreglar, saltar valla, talar, modo construcción...). La tecla sale del mapa de teclas del juego (con mando, sus botones). Las de conducir, pedalear, disparar y cambiar de vista son "lecciones": salen como mucho 3 veces y no vuelven (se guarda en `user://pistas.cfg`, no en la partida).
+- **Bici eléctrica** (`vehiculo_hud.gd`): la pila se ve fuerte al subirte, al cruzar 50, 25 y 10 % y cuando se acaba; el resto del tiempo queda muy tenue. En coche solo sale algo si hay avería.
+- **Mapa de papel** (`mapa_papel.gd`, `descubierto.gd`, tecla J): pantalla completa, papel crema y tinta; solo se ve lo que ya pisaste (56 m alrededor de día, 32 m de noche) y el resto es negro. Bosque, agua, campos, carreteras, casas del barrio, tus construcciones, coches, lugares, territorios y zonas radiactivas se apuntan solos. **Notas**: clic para poner una con icono y texto, clic en una para editarla o borrarla, arrastrar para moverla, clic derecho para una cruz rápida. Se guardan con la partida.
+- **Letra a mano** en las notas del mapa: fuente Patrick Hand (OFL), anotada en `CREDITOS.md`.
+- **Minimapa** del mismo estilo, con la tecla del mapa chiquita debajo.
+- **Interruptor**: F2 → "New HUD (paper)". Se aplica al empezar o cargar la siguiente partida. Apagado = HUD y mapa de antes.
+
+**Cómo probarlo**
+- Partida nueva. Acércate a una puerta, un coche, una bici, una valla: abajo sale la tecla. Corre para ver la energía. J abre el mapa; clic para dejar una nota.
+- Fotos: `_capturas_hud/*.jpg` (HUD tranquilo, junto a una puerta, con todos los problemas a la vez, en bici, y el mapa a tres distancias y con la ventanita de nota).
+- Pruebas sin ventana: `godot --headless --path . --fixed-fps 60 -s res://tools/pruebas_hud/probar_pistas.gd` (también `probar_partida.gd` y `probar_mapa.gd`).
+- F2 → "Key hints: forget what was learned" para volver a ver las lecciones.
+
+**Sin hacer / sin probar**
+- No se pasó `tools/rendimiento/comprobar.sh`: Pablo pidió saltarlo en esta tarea (solo es HUD; no se añade nada al mundo).
+- El sonido de radiación nadie lo ha oído todavía (las pruebas corren sin sonido).
+- Los clics de ratón en el mapa y el mando solo se probaron llamando a las funciones, no a mano.
+- El panel del modo libre (O), el inventario, el almacén y los diálogos siguen con su ayuda de teclas de antes.
+- P3-83 (compartir las marcas por el teléfono) queda en pausa por pedido de Pablo; las notas ya tienen un formato que se puede enviar y `Descubierto.unir()` junta el mapa de otro jugador.
+
+**Dudas para Conie y Pablo**
+- "Mensajes a las personas": se entendió como los mensajes del juego al jugador. ¿O era mensajes entre jugadores / con supervivientes?
+- Hambre y sed pueden salir dos veces (vital por debajo del 60 % y estado por debajo del 25 %). ¿Dejamos solo el estado?
+- La pila de la bici, ¿tenue todo el viaje o escondida del todo hasta que haga falta?
+- Lecciones: ¿3 veces está bien? ¿Disparar [K] y golpear [F] deberían salir siempre que llevas el arma fuera?
+- El barrio sale destapado entero en el mapa desde el principio. ¿O también hay que descubrirlo?
+- En el mapa, el teletransporte de desarrollo pasó a Mayúsculas + clic (el clic normal pone notas).
+- El tutorial repite teclas que ahora enseñan los hints: se podría dejar solo con objetivos.
+- La lista larga de teclas con H sigue existiendo: ¿la dejamos solo en modo desarrollo?
+
+---
+
 ## 2026-12-20 — P5-06 Fondo del menú principal en 3D
 
 Conie: "el menú es malo" y "la escena es muy oscura y casi no se ve". El fondo del menú era un dibujo 2D hecho con código (cielo, luna, siluetas de casas y una farola). Ahora es una **escena 3D de verdad hecha solo para el menú**.

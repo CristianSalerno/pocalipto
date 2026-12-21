@@ -138,6 +138,26 @@ func texto_accion() -> String:
 	return t
 
 
+## Lo mismo, partido en pistas de teclas para el HUD nuevo (scripts/hud/pistas_teclas.gd).
+func pistas_accion() -> Array:
+	var subir := {"accion": "interactuar", "texto": "Get in", "detalle": String(datos["nombre"]).to_lower()}
+	if averia != "":
+		var av: Dictionary = Coches.AVERIAS[averia]
+		subir["detalle"] = "broken: " + av["texto"]
+		return [subir, {"accion": "reparar", "texto": "Fix", "detalle": _coste_en_ingles(av["coste"])}]
+	if salud < vida_max - 1.0:
+		return [subir, {"accion": "reparar", "texto": "Fix bodywork", "detalle": _coste_en_ingles(Coches.ARREGLO_CHAPA["coste"])}]
+	return [subir]
+
+
+func _coste_en_ingles(coste: Dictionary) -> String:
+	var nombres := {"h": "scrap", "t": "rag", "c": "nails", "m": "wood"}
+	var partes := []
+	for k in coste:
+		partes.append("%d %s" % [coste[k], nombres.get(k, k)])
+	return ", ".join(partes)
+
+
 func _texto_coste(coste: Dictionary) -> String:
 	var nombres := {"h": "chatarra", "t": "trapo", "c": "clavos", "m": "madera"}
 	var partes := []
