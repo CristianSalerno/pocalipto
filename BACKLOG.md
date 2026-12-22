@@ -201,3 +201,10 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] MV-08 Sonido estéreo y fauna
 - [x] MV-09 Zombis, suspenso y cuerpo de Guido
 - [x] MV-10 Director de tensión y cierre (sonido, unión de ramas y optimización final hechos; ver `_capturas_mundo/cierre.md`. Faltan animales visibles)
+
+## Personajes nuevos (el detalle está en `PLAN_PERSONAJES.md`)
+- [x] PJ-01 Seis cuerpos desde cero (neutro, gordo, flaco, enano, gorda, flaca), caras, piel y brazos unidos al cuerpo
+- [~] PJ-02 Pelos, cejas, barbas, lentes, ropa, calzado y accesorios
+- [ ] PJ-03 Receta, catálogo y los dos armadores (detalle y barato)
+- [ ] PJ-04 Editor de personajes con botón de azar y ventajas y desventajas a la vista
+- [ ] PJ-05 Pasar el jugador, los sobrevivientes y los infectados al sistema nuevo

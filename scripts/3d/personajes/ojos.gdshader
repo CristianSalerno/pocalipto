@@ -1,0 +1,22 @@
+shader_type spatial;
+// Ojo con iris dibujado por fórmula: el color se elige en "Crear personaje".
+uniform vec3 iris : source_color = vec3(0.30, 0.19, 0.10);
+uniform vec3 blanco : source_color = vec3(0.86, 0.82, 0.77);
+uniform vec3 venas : source_color = vec3(0.72, 0.30, 0.24);
+uniform float cansado : hint_range(0.0, 1.0) = 0.35;
+uniform float brillo = 0.0;   // infectados radiactivos
+
+void fragment() {
+	vec2 p = (UV - 0.5) * 2.0;
+	float r = length(p);
+	float a = atan(p.y, p.x);
+	float fibras = 0.5 + 0.5 * sin(a * 23.0 + sin(a * 7.0) * 3.0) * sin(a * 11.0 + 1.7);
+	vec3 i = iris * mix(0.55, 1.35, fibras) * mix(1.25, 0.6, smoothstep(0.2, 0.47, r));
+	vec3 b = mix(blanco, venas, cansado * smoothstep(0.45, 0.95, r) * (0.45 + 0.55 * smoothstep(0.55, 1.0, sin(a * 9.0 + r * 14.0) * sin(a * 17.0 - r * 9.0) + 0.6)));
+	vec3 c = mix(i, b, smoothstep(0.45, 0.50, r));
+	c = mix(vec3(0.012), c, smoothstep(0.17, 0.20, r));
+	ALBEDO = c;
+	EMISSION = iris * brillo * (1.0 - smoothstep(0.45, 0.55, r));
+	ROUGHNESS = 0.12;
+	SPECULAR = 0.6;
+}

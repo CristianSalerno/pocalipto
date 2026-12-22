@@ -28,3 +28,10 @@ _muestras_sonido/
 
 # Fotos de Blender de las manos nuevas (se regeneran con brazos.py --fotos); se guardan solo las hojas
 /_capturas_manos/blender/
+
+_referencias/blender/personajes/base/_subdivision.pkl
+__pycache__/
+_referencias/blender/personajes/base/_hojas.pkl
+_referencias/blender/personajes/base/_ruido/
+_referencias/blender/personajes/salida/
+_capturas_personajes/

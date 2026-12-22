@@ -15,7 +15,7 @@ front_pid=$(lsappinfo info -only pid "$front" | sed -E 's/[^0-9]//g')
 "$GODOT" "${EXTRA[@]}" --audio-driver Dummy "$@" &
 pid=$!
 trap 'kill "$pid" 2>/dev/null' ALRM TERM INT HUP
-( sleep "${QUIETO_MAX:-90}"; kill "$pid" 2>/dev/null ) &
+( sleep "${QUIETO_MAX:-90}"; kill "$pid" 2>/dev/null ) >/dev/null 2>&1 &   # sin la salida: si no, un "| grep" espera los 90 s
 guard=$!
 for _ in $(seq 1 80); do
 	sleep 0.1
