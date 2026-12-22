@@ -54,6 +54,9 @@ var viento_fuerza := 0.35
 var viento_objetivo := 0.35  # a esto tiende la fuerza (lo cambia el clima)
 var viento_rafaga := 0.0
 var _viento_tiempo := 0.0
+## Cuánto se corrieron las nubes desde que empezó la partida. Se suma pasito a pasito: si se multiplica
+## el tiempo entero por la dirección de AHORA, al girar el viento todo el cielo barre de golpe.
+var nubes_corridas := Vector2.ZERO
 var _ruido := FastNoiseLite.new()
 var _reloj := 0.0
 
@@ -67,6 +70,7 @@ func _ready() -> void:
 	RenderingServer.global_shader_parameter_add("viento_direccion", RenderingServer.GLOBAL_VAR_TYPE_VEC2, viento_direccion)
 	RenderingServer.global_shader_parameter_add("viento_fuerza", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, viento_fuerza)
 	RenderingServer.global_shader_parameter_add("viento_tiempo", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
+	RenderingServer.global_shader_parameter_add("nubes_corridas", RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2.ZERO)
 	# Cuánta noche hay (0 = día, 1 = noche): la pone mundo_3d.gd; los ojos de los infectados brillan con ella
 	RenderingServer.global_shader_parameter_add("noche", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
 	# Quién pasa entre las plantas (las 4 cosas más cercanas al jugador: él, vehículos, gente).
@@ -87,7 +91,10 @@ func _process(delta: float) -> void:
 	var fuerza := viento_fuerza * (0.55 + viento_rafaga * 0.9) if on("viento") else 0.0
 	# El "tiempo del viento" corre más rápido cuanto más sopla: así las olas del pasto se aceleran
 	# con el viento sin dar saltos (que es lo que pasa si se multiplica TIME por la fuerza)
-	_viento_tiempo += delta * (0.5 + fuerza * 1.6)
+	var avance := delta * (0.5 + fuerza * 1.6)
+	_viento_tiempo += avance
+	nubes_corridas += viento_direccion * avance * 0.0016 + Vector2(delta * 0.0012, 0.0)
+	RenderingServer.global_shader_parameter_set("nubes_corridas", nubes_corridas)
 	RenderingServer.global_shader_parameter_set("viento_direccion", viento_direccion)
 	RenderingServer.global_shader_parameter_set("viento_fuerza", fuerza)
 	RenderingServer.global_shader_parameter_set("viento_tiempo", _viento_tiempo)

@@ -22,8 +22,7 @@ uniform float luna : hint_range(0.0, 1.0) = 0.0;  // cuánto se ve la luna (0 de
 uniform float estrellas : hint_range(0.0, 1.0) = 0.0;  // cuántas estrellas de Freedom Fleet
 uniform sampler2D mapa_estrellas : filter_linear, repeat_enable, hint_default_black;
 
-global uniform vec2 viento_direccion;
-global uniform float viento_tiempo;
+global uniform vec2 nubes_corridas;
 
 void sky() {
 	vec3 d = EYEDIR;
@@ -57,8 +56,8 @@ void sky() {
 	if (!AT_CUBEMAP_PASS && alto > 0.0) {
 		// Las nubes son un plano alto visto en perspectiva: más chicas y juntas hacia el horizonte
 		vec2 p = d.xz / (alto + 0.12) * 0.18;
-		vec2 corre = viento_direccion * viento_tiempo * 0.0016 + vec2(TIME * 0.0012, 0.0);
-		float n = texture(ruido, p + corre).r * 0.65 + texture(ruido, p * 2.6 - corre * 1.7 + 0.37).r * 0.35;
+		vec2 corre = nubes_corridas;  // se suma pasito a pasito en mundo_vivo.gd
+		float n = texture(ruido, p + corre).r * 0.65 + texture(ruido, p * 2.6 + corre * 2.2 + 0.37).r * 0.35;
 		float tapa = smoothstep(1.0 - nubes * 0.8 - 0.1, 1.0 - nubes * 0.8 + 0.22, n);
 		tapa *= smoothstep(0.0, 0.1, alto);
 		// Abajo de la nube más oscura, arriba más clara: da volumen

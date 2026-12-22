@@ -86,7 +86,17 @@ var _ejes_traseros: Array[Node3D] = []
 var _usaba_vieja := true
 var _espera_chispa := 0.0
 var _espera_polvo := 0.0
-var _snd_motor: AudioStreamPlayer3D
+const CORTE_FUERA := 9000.0
+const CORTE_DENTRO := 1500.0
+const VUELTA_VOLANTE := 6.5      # cuánto gira el volante por cada grado de las ruedas
+const GIRO_VOLANTE_MAX := 8.0    # rad/s
+const CANAL := &"Vehiculo"       # canal de sonido con filtro: desde dentro se apagan los agudos
+const HZ_CAPAS: Array[float] = [28.0, 70.0, 140.0]  # explosiones por segundo de cada grabación del motor
+var _snd_motor: AudioStreamPlayer3D      # la capa grave (o la única, si es eléctrico)
+var _capas_motor: Array[AudioStreamPlayer3D] = []
+var _hz_motor := 28.0            # revoluciones que suenan (con inercia: nunca saltan)
+var _gas_motor := 0.0            # acelerador que suena (suavizado)
+var _tiempo_motor := 0.0
 var _snd_ruedas: AudioStreamPlayer3D
 var _snd_derrape: AudioStreamPlayer3D
 var _snd_viento: AudioStreamPlayer3D
@@ -445,11 +455,14 @@ func _preparar_fisica_nueva() -> void:
 		if eje.position.z > 0.0:
 			_ejes_traseros.append(eje)
 	var electrico: bool = datos["ruido"] < 0.6
-	_snd_motor = EfectosFisica.crear_bucle(self, "motor_electrico" if electrico else "motor_explosion", 45.0)
-	_snd_ruedas = EfectosFisica.crear_bucle(self, "rodadura", 30.0)
-	_snd_derrape = EfectosFisica.crear_bucle(self, "derrape", 45.0)
-	_snd_viento = EfectosFisica.crear_bucle(self, "viento", 10.0)
-	_snd_roce = EfectosFisica.crear_bucle(self, "roce_metal", 30.0)
+	EfectosFisica.canal_con_filtro(CANAL, CORTE_FUERA)
+	for nombre in (["motor_electrico_largo"] if electrico else ["motor_bajo", "motor_medio", "motor_alto"]):
+		_capas_motor.append(EfectosFisica.crear_bucle(self, nombre, 45.0, CANAL))
+	_snd_motor = _capas_motor[0]
+	_snd_ruedas = EfectosFisica.crear_bucle(self, "rodadura", 30.0, CANAL)
+	_snd_derrape = EfectosFisica.crear_bucle(self, "derrape", 45.0, CANAL)
+	_snd_viento = EfectosFisica.crear_bucle(self, "viento", 10.0, CANAL)
+	_snd_roce = EfectosFisica.crear_bucle(self, "roce_metal", 30.0, CANAL)
 
 
 ## Lo llama otro coche al empujarlo (impulso = cambio de velocidad en m/s).
@@ -780,26 +793,45 @@ func _sonidos(delta: float, acelerar: float) -> void:
 		return
 	var en_marcha := conducido and puede_arrancar()
 	var rapidez := absf(velocidad)
-	var electrico: bool = datos["ruido"] < 0.6
-	var tono := 0.0
-	if electrico:
-		tono = 0.45 + rapidez / VELOCIDAD_MAX * 1.5
-	else:
-		var r := rpm if Fisica.on("auto") else clampf(rapidez / VELOCIDAD_MAX, 0.0, 1.0)
-		tono = 0.62 + r * 0.9 + float(marcha - 1) * 0.07 if rapidez > 0.4 else 0.62
-		if _cambio > 0.0:
-			tono *= 0.93
-	var vol_motor := (0.3 + 0.4 * absf(acelerar) + 0.15 * clampf(rapidez / VELOCIDAD_MAX, 0.0, 1.0)) if en_marcha else 0.0
-	if electrico:
-		vol_motor *= 0.55
-	EfectosFisica.ajustar_bucle(_snd_motor, vol_motor, tono, delta)
-	EfectosFisica.ajustar_bucle(_snd_ruedas, clampf(rapidez / 12.0, 0.0, 1.0) * 0.5, 0.7 + rapidez / 25.0, delta)
+	_sonido_motor(delta, absf(acelerar), rapidez, en_marcha)
+	var dentro := 0.6 if desde_dentro else 1.0
+	EfectosFisica.ajustar_bucle(_snd_ruedas, clampf(rapidez / 12.0, 0.0, 1.0) * 0.42 * dentro, 0.7 + rapidez / 25.0, delta)
 	var chirrido := deslizamiento if Fisica.on("auto") else 0.0
 	EfectosFisica.ajustar_bucle(_snd_derrape, chirrido * 0.55, 0.9 + chirrido * 0.15 + rapidez * 0.005, delta)
-	EfectosFisica.ajustar_bucle(_snd_viento, clampf((rapidez - 7.0) / 10.0, 0.0, 1.0) * 0.4 if conducido else 0.0, 0.8 + rapidez / 40.0, delta)
+	EfectosFisica.ajustar_bucle(_snd_viento, clampf((rapidez - 7.0) / 10.0, 0.0, 1.0) * 0.32 * dentro if conducido else 0.0, 0.8 + rapidez / 40.0, delta)
 	# Chapa que roza la pared (no contra un árbol: ahí solo la madera del choque)
 	var roce := clampf(rapidez / 8.0, 0.0, 1.0) * 0.6 if _rozando_ahora and not _roce_madera and Fisica.on("auto") else 0.0
 	EfectosFisica.ajustar_bucle(_snd_roce, roce, 0.85 + rapidez / 30.0, delta)
+
+
+## El motor: tres grabaciones (grave, media y aguda) que se funden según las revoluciones. Las vueltas
+## suben y bajan con inercia, así un cambio de marcha se oye como una caída suave y no como un salto.
+func _sonido_motor(delta: float, gas: float, rapidez: float, en_marcha: bool) -> void:
+	_tiempo_motor += delta
+	_gas_motor = lerpf(_gas_motor, gas * (0.35 if _cambio > 0.0 else 1.0), 1.0 - exp(-5.0 * delta))
+	var parte := clampf(rapidez / VELOCIDAD_MAX, 0.0, 1.0)
+	var vol := (0.2 + 0.24 * _gas_motor + 0.1 * parte) * (0.8 if desde_dentro else 1.0) if en_marcha else 0.0
+	# Un motor nunca suena clavado: vaivén chiquito, más notable en ralentí
+	var vaiven := sin(_tiempo_motor * 1.7) * 0.5 + sin(_tiempo_motor * 4.3 + 1.0) * 0.3 + sin(_tiempo_motor * 0.61) * 0.4
+	if _capas_motor.size() == 1:
+		_hz_motor = lerpf(_hz_motor, 28.0 * (0.45 + parte * 1.5 + _gas_motor * 0.08), 1.0 - exp(-4.0 * delta))
+		EfectosFisica.ajustar_bucle(_snd_motor, vol * 0.5, _hz_motor / 28.0 * (1.0 + vaiven * 0.006), delta)
+		return
+	var hz := 28.0 + 12.0 * _gas_motor
+	if rapidez > 0.4:
+		var r := rpm if Fisica.on("auto") else parte
+		hz = maxf(hz, lerpf(28.0, lerpf(45.0, 120.0, r) + float(marcha) * 5.0, clampf(rapidez / 2.5, 0.0, 1.0)))
+	_hz_motor = lerpf(_hz_motor, hz, 1.0 - exp(-(4.0 if hz > _hz_motor else 3.0) * delta))
+	var suena := _hz_motor * (1.0 + vaiven * lerpf(0.02, 0.005, clampf(rapidez / 4.0, 0.0, 1.0)))
+	# Entre dos capas vecinas se reparte la fuerza (seno y coseno: el volumen total no cambia)
+	var donde := 0.0
+	if suena > HZ_CAPAS[1]:
+		donde = 1.0 + clampf(log(suena / HZ_CAPAS[1]) / log(HZ_CAPAS[2] / HZ_CAPAS[1]), 0.0, 1.0)
+	else:
+		donde = clampf(log(suena / HZ_CAPAS[0]) / log(HZ_CAPAS[1] / HZ_CAPAS[0]), 0.0, 1.0)
+	for i in _capas_motor.size():
+		var peso := cos(minf(absf(donde - i), 1.0) * PI * 0.5)
+		EfectosFisica.ajustar_bucle(_capas_motor[i], vol * peso, suena / HZ_CAPAS[i], delta)
 
 
 func _animar(delta: float) -> void:
@@ -811,8 +843,11 @@ func _animar(delta: float) -> void:
 	for f in faros:
 		f.visible = encendidos
 	luz_faros.emission_energy_multiplier = 3.0 if encendidos else (0.6 if datos.get("barra_luz", false) and conducido else 0.0)
-	# El volante gira bastante más que las ruedas (como en un coche de verdad)
-	volante.rotation.y = giro_volante * 2.6
+	# El volante gira mucho más que las ruedas (como en un coche de verdad: casi dos tercios de vuelta por
+	# lado) y a la velocidad que dan los brazos, no de golpe. Las manos lo siguen: manos_conducir.gd
+	var meta := giro_volante * VUELTA_VOLANTE
+	var falta := meta - volante.rotation.y
+	volante.rotation.y += clampf(falta * (1.0 - exp(-9.0 * delta)), -GIRO_VOLANTE_MAX * delta, GIRO_VOLANTE_MAX * delta)
 	aguja.rotation.z = 1.9 - absf(velocidad) / VELOCIDAD_MAX * 3.4
 	luz_relojes.emission_energy_multiplier = 0.25 if conducido and averia != "bateria" else 0.0
 	luz_cabina.visible = conducido
@@ -1245,3 +1280,7 @@ func vista_interior(si: bool) -> void:
 		return
 	desde_dentro = si
 	_actualizar_estado()
+	# Con las puertas cerradas el motor llega apagado: sin agudos (y el cambio es suave)
+	if _snd_motor and is_inside_tree():
+		create_tween().tween_method(func(c: float) -> void: EfectosFisica.corte_de_canal(CANAL, c),
+			CORTE_FUERA if si else CORTE_DENTRO, CORTE_DENTRO if si else CORTE_FUERA, 0.35)

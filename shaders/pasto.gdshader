@@ -125,7 +125,19 @@ void vertex() {
 	// Mancha: zonas con más y con menos pasto aunque los datos digan lo mismo
 	float mancha = tupido ? 1.0 : azar(floor(sitio / 3.1)) * 0.35 + 0.65;
 	bool existe = a3 < cuanto * mancha && borde > 0.02 && dentro > 0.02;
-	float escala = existe ? (0.2 + alto * 0.48) * (0.75 + a1 * 0.5) * tam_mata * min(borde, dentro) : 0.0;
+	// ALTURA MÁXIMA (22/12/2026): hasta la rodilla crece libre; de ahí para arriba se va frenando. Tope de unos
+	// 0,6 m en el barrio y 0,85 m en el campo; solo algún manchón raro (1 de cada 60) llega a 1,2 m.
+	// (Antes se multiplicaba todo con todo y salían matas más altas que una persona.)
+	float libre = (0.2 + alto * 0.48) * (0.75 + a1 * 0.5);
+	float tope = 0.6;
+	if (con_barrio) {
+		vec2 afuera = max(max(-sitio, sitio - barrio_tam), vec2(0.0));
+		tope = mix(0.6, 0.85, smoothstep(8.0, 80.0, length(afuera)));
+	}
+	if (trigo > 0.5) tope = 1.0;
+	else if (azar(floor(sitio / 2.6) + vec2(31.0, 7.0)) > 0.984) tope += 0.35;
+	float metros = libre <= 0.4 ? libre : 0.4 + (tope - 0.4) * (1.0 - exp(-(libre - 0.4) / 0.6));
+	float escala = existe ? metros * tam_mata * min(borde, dentro) : 0.0;
 	// RENDIMIENTO (21/12/2026): si la mata no existe, se aplasta a un punto YA (el mismo punto en que
 	// terminaba antes) sin calcular viento, pisadas ni color: no se ve nada y la tarjeta se ahorra
 	// la mayor parte del trabajo en las calles, las casas y los claros.
@@ -140,7 +152,7 @@ void vertex() {
 		mat2 r = mat2(vec2(cos(giro), sin(giro)), vec2(-sin(giro), cos(giro)));
 		vec3 v = VERTEX;
 		v.xz = r * v.xz;
-		float ancho = mix(0.8, escala, 0.5) * step(0.001, escala) * (1.0 + matorral * 1.3) * ancho_tipo;  // matorral y tipos anchos: tapan el suelo  // escala 0 = la mata no existe (se aplasta a un punto)
+		float ancho = mix(0.8, libre * tam_mata * min(borde, dentro), 0.5) * step(0.001, escala) * (1.0 + matorral * 1.3) * ancho_tipo;  // matorral y tipos anchos: tapan el suelo  // escala 0 = la mata no existe (se aplasta a un punto)
 		v *= vec3(ancho, escala, ancho);
 		float h = UV.y;  // 0 en la base de la brizna, 1 en la punta
 

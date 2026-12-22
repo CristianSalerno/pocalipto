@@ -40,3 +40,4 @@ Todos de Freesound con licencia CC0 (dominio público): no hace falta nombrar a 
 | rodadura_bici | Bike tire on dirt road.wav | SpliceSound | https://freesound.org/people/SpliceSound/sounds/218301/ | CC0 |
 | rodar_ropa | Jacket/Cloth Rustle 3 | brandondelehoy | https://freesound.org/people/brandondelehoy/sounds/494789/ | CC0 |
 | rueda_libre | bike-wheel-free-looped.flac | yurkobb | https://freesound.org/people/yurkobb/sounds/274481/ | CC0 |
+| motor_bajo, motor_medio, motor_alto, motor_electrico_largo | hechos por nosotros | Pocalipto | tools/sonidos_fisica/motor_fluido.py | propio |

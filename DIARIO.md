@@ -4,6 +4,18 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 22/12/2026 — AJ-01 Nubes, bici, auto, volanteo y altura del pasto (pedido por Pablo)
+
+- **Nubes de noche:** ya no se forman y deshacen a toda velocidad. Ahora el avance se va sumando de a poco, así que un cambio de viento no las hace saltar.
+- **Bici, manos:** la palma se apoya sobre el puño, los dedos lo envuelven y el pulgar va hacia el centro. Antes la pose empezaba de nuevo en cada fotograma y las manos quedaban casi como puños cerrados en el aire.
+- **Bici, sonido:** más bajo, sin agudos y con variaciones lentas, para que quede de fondo.
+- **Auto, sonido:** motor nuevo de tres capas (bajo, medio, alto) que se mezclan según la velocidad y el acelerador. Desde adentro suena apagado, como a través de la cabina. Los sonidos los genera `tools/sonidos_fisica/motor_fluido.py`.
+- **Volantear:** las manos agarran el aro y giran con él. Al llegar al límite del brazo, una suelta y vuelve a agarrar en otro punto mientras la otra sigue; con el volante quieto vuelven a su lugar. El volante gira más suave. Código en `scripts/3d/manos_conducir.gd`.
+- **Pasto:** altura máxima más baja: unos 60 cm en el barrio y 85 cm en el campo; el trigo, cerca de 1 m, y unos pocos manchones raros, hasta 1,2 m. Los juncos también bajaron.
+- **Cómo probar:** cerrar y abrir el juego. Subir a la bici y al auto con E, en primera persona, y doblar con A y D. Mirar el cielo de noche y caminar por el campo.
+- **Probado:** el juego carga sin errores; fotos de las manos en la bici y en el auto doblando, y del pasto en el barrio y en tres lugares del campo.
+- **Sin probar:** los sonidos no se escucharon (solo se midió que no saturen y que el empalme no salte), las nubes en movimiento, una partida a mano, el online y el rendimiento.
+
 ## 22/12/2026 — PJ-08 Editor de personajes nuevo, con cámara que se acerca
 
 - **Dónde:** menú → "New game". Lo que se elige ahí es el personaje con el que se juega.

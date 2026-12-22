@@ -2833,12 +2833,20 @@ func _manos_fp_son_nuevas() -> bool:
 	return manos_fp_nuevas != null and puno_der_fp == manos_fp_nuevas.mano_der
 
 
+const MANOS_CONDUCIR := preload("res://scripts/3d/manos_conducir.gd")
+var manos_conducir: RefCounted  # el agarre del manubrio y el volanteo (con las manos nuevas)
+
+
 ## Brazos sueltos (puñetazo, volante, manillar): puño cerrado o mano agarrando.
 func _manos_sueltas(puno: bool) -> void:
 	if _manos_fp_son_nuevas():
 		puno_der_fp.visible = true
-		manos_fp_nuevas.mano_der.poner_pose("puno" if puno else "volante")
-		manos_fp_nuevas.mano_izq.poner_pose("puno" if puno else "volante")
+		if manos_conducir == null:
+			manos_conducir = MANOS_CONDUCIR.new(manos_fp_nuevas.mano_izq, manos_fp_nuevas.mano_der)
+		if puno:
+			manos_conducir.soltar_todo()
+			manos_fp_nuevas.mano_der.poner_pose("puno")
+			manos_fp_nuevas.mano_izq.poner_pose("puno")
 		return
 	puno_der_fp.visible = puno
 	agarre_der_fp.visible = not puno
@@ -2878,13 +2886,16 @@ func _brazos_en_volante() -> void:
 	brazo_der_fp.visible = true
 	brazo_izq_fp.visible = true
 	var volante: Node3D = coche_actual.volante
+	luz_brazos.light_energy = 0.1 + jugador.factor_luz * 0.2
+	if _manos_fp_son_nuevas():
+		manos_conducir.volante(volante, _visual(coche_actual, (volante.get_parent() as Node3D).global_transform), camara.global_transform, get_process_delta_time())
+		return
 	var a_camara: Transform3D = camara.global_transform.affine_inverse() * volante.global_transform
 	for lado in [-1, 1]:
 		var en_aro: Vector3 = a_camara * Vector3(lado * 0.14, 0, -0.07)  # el aro, a las diez y diez
 		var hombro := Vector3(lado * 0.2, -0.42, 0.05)
 		var brazo: Node3D = brazo_der_fp if lado > 0 else brazo_izq_fp
 		_poner_brazo(brazo, en_aro, en_aro - hombro, lado * GIRO_MANO_VOLANTE)
-	luz_brazos.light_energy = 0.1 + jugador.factor_luz * 0.2
 
 
 const GIRO_MANO_VOLANTE := 1.1
@@ -3451,13 +3462,16 @@ func _camara_bici() -> void:
 	movil_fp.visible = false
 	brazo_der_fp.visible = true
 	brazo_izq_fp.visible = true
+	luz_brazos.light_energy = 0.15 + jugador.factor_luz * 0.4
+	if _manos_fp_son_nuevas():
+		manos_conducir.bici(_visual(b, b.manillar.global_transform), b.puno_manillar, camara.global_transform)
+		return
 	var a_camara: Transform3D = camara.global_transform.affine_inverse() * _visual(b, b.manillar.global_transform)
 	for lado in [-1, 1]:
 		var puno: Vector3 = a_camara * (b.puno_manillar * Vector3(lado, 1, 1))
 		var hombro := Vector3(lado * 0.22, -0.45, 0.1)
 		var brazo: Node3D = brazo_der_fp if lado > 0 else brazo_izq_fp
 		_poner_brazo(brazo, puno, puno - hombro, lado * 0.25)
-	luz_brazos.light_energy = 0.15 + jugador.factor_luz * 0.4
 
 
 ## Coloca un brazo para que la mano (el centro del puño) quede en "mano", con el antebrazo

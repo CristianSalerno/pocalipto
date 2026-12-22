@@ -130,16 +130,16 @@ func _ready() -> void:
 
 ## Los sonidos se crean la primera vez que alguien se sube (hay muchas bicis tiradas por el mapa).
 func _crear_sonidos() -> void:
-	# (interruptor "bici_suelo": rueda libre y cadena suenan su grabación entera, no solo su primer 20 %)
-	var enteros := Fisica.on("bici_suelo")
-	_snd_rueda_libre = EfectosFisica.crear_bucle_de(self, EfectosFisica.CARPETA_SFX + "rueda_libre.wav", 15.0) if enteros else EfectosFisica.crear_bucle(self, "rueda_libre", 15.0)
-	_snd_cadena = EfectosFisica.crear_bucle_de(self, EfectosFisica.CARPETA_SFX + "cadena.wav", 12.0) if enteros else EfectosFisica.crear_bucle(self, "cadena", 12.0)
-	_snd_motor = EfectosFisica.crear_bucle(self, "motor_ebike", 12.0)
-	_snd_ruedas = EfectosFisica.crear_bucle(self, "rodadura_bici", 15.0)
-	_snd_viento = EfectosFisica.crear_bucle(self, "viento", 8.0)
-	_snd_derrape = EfectosFisica.crear_bucle(self, "derrape", 25.0)
+	# Todo va por un canal propio, sin agudos y más bajo: la bici se oye de fondo
+	var canal := EfectosFisica.canal_con_filtro(&"Bici", 3000.0, -3.0)
+	_snd_rueda_libre = EfectosFisica.crear_bucle(self, "rueda_libre", 15.0, canal)
+	_snd_cadena = EfectosFisica.crear_bucle(self, "cadena", 12.0, canal)
+	_snd_motor = EfectosFisica.crear_bucle(self, "motor_ebike", 12.0, canal)
+	_snd_ruedas = EfectosFisica.crear_bucle(self, "rodadura_bici", 15.0, canal)
+	_snd_viento = EfectosFisica.crear_bucle(self, "viento", 8.0, canal)
+	_snd_derrape = EfectosFisica.crear_bucle(self, "derrape", 25.0, canal)
 	for nombre in SUELOS_RUEDA:
-		_snd_suelo[nombre] = EfectosFisica.crear_bucle_de(self, "res://assets/audio/mundo/bici/rueda_%s.wav" % nombre, 12.0)
+		_snd_suelo[nombre] = EfectosFisica.crear_bucle_de(self, "res://assets/audio/mundo/bici/rueda_%s.wav" % nombre, 12.0, canal)
 
 
 ## ¿Empuja el motor? (la clásica nunca; la eléctrica mientras le quede batería)
@@ -552,7 +552,7 @@ func _sonidos_suelo(delta: float, rapidez: float) -> void:
 	var kv := 1.0 - exp(-1.5 * delta)
 	_vaiven_vol = lerpf(_vaiven_vol, _vaiven_vol_obj, kv)
 	_vaiven_tono = lerpf(_vaiven_tono, _vaiven_tono_obj, kv)
-	var base := clampf(rapidez / 7.0, 0.0, 1.0) * 0.16 * _vaiven_vol  # (antes 0,5: se oía demasiado)
+	var base := clampf(rapidez / 7.0, 0.0, 1.0) * 0.1 * _vaiven_vol  # (antes 0,5 y luego 0,16: se oía demasiado)
 	var tono := (0.85 + rapidez / 18.0) * _vaiven_tono * _suelo_tono
 	for nombre in SUELOS_RUEDA:
 		EfectosFisica.ajustar_bucle(_snd_suelo[nombre], base * _peso_suelo[nombre] * VOL_SUELO[nombre], tono * TONO_SUELO[nombre], delta)
@@ -589,21 +589,21 @@ func _sonidos(delta: float, acelerar: float) -> void:
 	var pedalea := acelerar > 0.0 and conducido
 	var con_motor := pedalea and tiene_motor()
 	# Rueda libre: el tic-tic al dejar de pedalear (más rápido cuanto más rápido vas)
-	EfectosFisica.ajustar_bucle(_snd_rueda_libre, (0.0 if pedalea else clampf(rapidez / 3.0, 0.0, 1.0) * 0.4), 0.55 + rapidez / 8.0, delta)
+	EfectosFisica.ajustar_bucle(_snd_rueda_libre, (0.0 if pedalea else clampf(rapidez / 3.0, 0.0, 1.0) * 0.09 * _vaiven_vol), (0.55 + rapidez / 12.0) * _vaiven_tono, delta)
 	# Con batería: el motor eléctrico zumba y la cadena casi no se oye (el motor hace la fuerza).
 	# Sin batería (pedaleas tú solo): la cadena suena fuerte, más lenta y a tirones con cada pedalada.
 	var tiron := 0.7 + 0.3 * absf(sin(fase_pedal))
-	var vol_cadena := (0.07 if con_motor else 0.38 * tiron) if pedalea else 0.0
+	var vol_cadena := (0.02 if con_motor else 0.1 * tiron) if pedalea else 0.0
 	EfectosFisica.ajustar_bucle(_snd_cadena, vol_cadena, (0.95 if con_motor else 0.8) + rapidez / 14.0, delta)
 	# Motor: un zumbido suave por debajo del viento (21/12: antes 0,22-0,42, era demasiado). Sube
 	# solo un poco con el esfuerzo y la velocidad, y el tono es más grave (el agudo molestaba).
-	var vol_motor := 0.045 + 0.035 * acelerar + 0.03 * clampf(rapidez / VELOCIDAD_MAX, 0.0, 1.0)
-	EfectosFisica.ajustar_bucle(_snd_motor, (vol_motor if con_motor else 0.0), 0.72 + rapidez / VELOCIDAD_MAX * 0.35, delta)
+	var vol_motor := (0.015 + 0.02 * acelerar + 0.012 * clampf(rapidez / VELOCIDAD_MAX, 0.0, 1.0)) * _vaiven_vol
+	EfectosFisica.ajustar_bucle(_snd_motor, (vol_motor if con_motor else 0.0), (0.72 + rapidez / VELOCIDAD_MAX * 0.35) * _vaiven_tono, delta)
 	if Fisica.on("bici_suelo"):
 		EfectosFisica.ajustar_bucle(_snd_ruedas, 0.0, 1.0, delta)
 		_sonidos_suelo(delta, rapidez)
 	else:
-		EfectosFisica.ajustar_bucle(_snd_ruedas, clampf(rapidez / 7.0, 0.0, 1.0) * 0.5, 0.85 + rapidez / 18.0, delta)
+		EfectosFisica.ajustar_bucle(_snd_ruedas, clampf(rapidez / 7.0, 0.0, 1.0) * 0.12, 0.85 + rapidez / 18.0, delta)
 		for nombre in _snd_suelo:
 			EfectosFisica.ajustar_bucle(_snd_suelo[nombre], 0.0, 1.0, delta)
 	# Frenazo: al clavar el freno yendo rápido, un derrape de goma sobre la grava
@@ -613,8 +613,8 @@ func _sonidos(delta: float, acelerar: float) -> void:
 		if ef:
 			ef.sonar("bici_frenazo", global_position, clampf(rapidez / 7.0, 0.3, 0.9))
 	_frenaba = frena
-	EfectosFisica.ajustar_bucle(_snd_viento, clampf((rapidez - 4.0) / 5.0, 0.0, 1.0) * 0.35 if conducido else 0.0, 0.9 + rapidez / 20.0, delta)
-	EfectosFisica.ajustar_bucle(_snd_derrape, deslizamiento * 0.3 if Fisica.on("bici") else 0.0, 1.35, delta)
+	EfectosFisica.ajustar_bucle(_snd_viento, clampf((rapidez - 4.0) / 5.0, 0.0, 1.0) * 0.13 * _vaiven_vol if conducido else 0.0, 0.9 + rapidez / 20.0, delta)
+	EfectosFisica.ajustar_bucle(_snd_derrape, deslizamiento * 0.2 if Fisica.on("bici") else 0.0, 1.35, delta)
 
 
 func nivel_ruido() -> float:

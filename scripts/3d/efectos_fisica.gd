@@ -201,32 +201,22 @@ func choque_vehiculo(quien: String, material: String, impacto: float, punto: Vec
 
 
 ## Un bucle (motor, ruedas, viento...) pegado a un nodo. Empieza en silencio.
-static func crear_bucle(padre: Node3D, nombre: String, alcance := 40.0) -> AudioStreamPlayer3D:
-	var ruta := CARPETA_SFX + nombre + ".wav"
+static func crear_bucle(padre: Node3D, nombre: String, alcance := 40.0, bus := &"Master") -> AudioStreamPlayer3D:
+	return crear_bucle_de(padre, CARPETA_SFX + nombre + ".wav", alcance, bus)
+
+
+## Un bucle desde cualquier archivo (ruta completa), que se repite ENTERO. Ojo: el final NO se puede sacar
+## de data.size()/2, porque los .wav se importan comprimidos (QOA) y así solo se repetía el primer 20 %
+## del sonido (el motor del auto era un pedacito de 0,2 s en círculo: por eso se notaba tanto).
+static func crear_bucle_de(padre: Node3D, ruta: String, alcance := 20.0, bus := &"Master") -> AudioStreamPlayer3D:
 	var p := AudioStreamPlayer3D.new()
-	p.bus = &"Master"
+	p.bus = bus
 	p.unit_size = 5.0
 	p.max_distance = alcance
 	p.volume_db = -80.0
-	if ResourceLoader.exists(ruta):
-		var s: AudioStreamWAV = (load(ruta) as AudioStreamWAV).duplicate()
-		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		s.loop_begin = 0
-		s.loop_end = s.data.size() / 2  # 16 bits mono: 2 bytes por muestra
-		p.stream = s
-	padre.add_child(p)
-	return p
-
-
-## Un bucle desde cualquier archivo (ruta completa), que se repite ENTERO. Ojo: crear_bucle calcula el
-## final del bucle con data.size()/2, pero los .wav se importan comprimidos (QOA) y así solo se repite
-## el primer 20 % del sonido (un bucle de 5 s sonaba 1 s, en círculo). Aquí se usa el largo de verdad.
-static func crear_bucle_de(padre: Node3D, ruta: String, alcance := 20.0) -> AudioStreamPlayer3D:
-	var p := AudioStreamPlayer3D.new()
-	p.bus = &"Master"
-	p.unit_size = 5.0
-	p.max_distance = alcance
-	p.volume_db = -80.0
+	if bus != &"Master":
+		p.max_db = 0.0             # pegado a la cámara no suena más fuerte de lo que se pide
+		p.panning_strength = 0.35  # al mirar a los lados no salta de una oreja a la otra
 	if ResourceLoader.exists(ruta):
 		var s: AudioStreamWAV = (load(ruta) as AudioStreamWAV).duplicate()
 		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
@@ -235,6 +225,27 @@ static func crear_bucle_de(padre: Node3D, ruta: String, alcance := 20.0) -> Audi
 		p.stream = s
 	padre.add_child(p)
 	return p
+
+
+## Un canal de sonido con un filtro que apaga los agudos por encima de "corte" (se crea una sola vez).
+static func canal_con_filtro(nombre: StringName, corte: float, volumen_db := 0.0) -> StringName:
+	if AudioServer.get_bus_index(nombre) < 0:
+		var i := AudioServer.bus_count
+		AudioServer.add_bus(i)
+		AudioServer.set_bus_name(i, nombre)
+		AudioServer.set_bus_send(i, &"Master")
+		AudioServer.set_bus_volume_db(i, volumen_db)
+		var filtro := AudioEffectLowPassFilter.new()
+		filtro.cutoff_hz = corte
+		filtro.resonance = 0.4
+		AudioServer.add_bus_effect(i, filtro)
+	return nombre
+
+
+static func corte_de_canal(nombre: StringName, corte: float) -> void:
+	var i := AudioServer.get_bus_index(nombre)
+	if i >= 0:
+		(AudioServer.get_bus_effect(i, 0) as AudioEffectLowPassFilter).cutoff_hz = corte
 
 
 ## Ajusta un bucle: volumen 0..1 (suave) y tono. Si el sonido está apagado, calla.

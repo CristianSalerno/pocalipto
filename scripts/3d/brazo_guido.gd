@@ -126,7 +126,7 @@ func poner_pose(nombre: String, de_golpe := false) -> void:
 	if not _poses.has(nombre):
 		push_warning("brazo_guido: no hay pose " + nombre)
 		return
-	if nombre == pose and not de_golpe and _t >= 1.0:
+	if nombre == pose and not de_golpe:   # ya está en esa pose o yendo a ella (si no, pedirla en cada fotograma la reiniciaba)
 		return
 	pose = nombre
 	var datos: Dictionary = _poses[nombre]
@@ -179,8 +179,9 @@ func _aplicar(k: float) -> void:
 
 ## Primera persona: pone el brazo para que el agarre de la pose actual quede en "objeto" (transform global)
 ## y dobla la muñeca (hasta MUNECA_MAX) para que el antebrazo vaya hacia "codo" (punto global).
-func colocar_agarre(objeto: Transform3D, codo: Vector3) -> void:
-	var g: Transform3D = _agarres_datos.get(pose, Transform3D.IDENTITY)
+## agarre_de: usar el punto de agarre de otra pose (la mano que suelta el volante abre los dedos en el sitio).
+func colocar_agarre(objeto: Transform3D, codo: Vector3, agarre_de := "") -> void:
+	var g: Transform3D = _agarres_datos.get(agarre_de if agarre_de != "" else pose, Transform3D.IDENTITY)
 	colocar_muneca(objeto * g.affine_inverse(), codo)
 
 

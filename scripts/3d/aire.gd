@@ -223,9 +223,8 @@ func _nube_en(d: Vector3) -> float:
 			_img_ruido.decompress()
 	var cuantas: float = mat_cielo.get_shader_parameter("nubes")
 	var p := Vector2(d.x, d.z) / (d.y + 0.12) * 0.18
-	var tiempo := fmod(Time.get_ticks_msec() / 1000.0, 3600.0)  # (el TIME de los shaders)
-	var corre: Vector2 = MundoVivo.viento_direccion * MundoVivo._viento_tiempo * 0.0016 + Vector2(tiempo * 0.0012, 0.0)
-	var n := _ruido_en(p + corre) * 0.65 + _ruido_en(p * 2.6 - corre * 1.7 + Vector2(0.37, 0.37)) * 0.35
+	var corre: Vector2 = MundoVivo.nubes_corridas
+	var n := _ruido_en(p + corre) * 0.65 + _ruido_en(p * 2.6 + corre * 2.2 + Vector2(0.37, 0.37)) * 0.35
 	var tapa := smoothstep(1.0 - cuantas * 0.8 - 0.1, 1.0 - cuantas * 0.8 + 0.22, n)
 	return clampf(tapa * smoothstep(0.0, 0.1, d.y), 0.0, 1.0)
 
