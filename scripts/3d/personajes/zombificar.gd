@@ -9,8 +9,20 @@ extends RefCounted
 const MUGRE_ENCIMA := preload("res://scripts/3d/personajes/mugre_encima.gdshader")
 
 
-## cuanto: 0 = sano, 1 = infectado del todo. brillo > 0: ojos que brillan (radiactivos).
-static func receta(r: Dictionary, semilla: int, cuanto := 1.0, brillo := 0.0) -> Dictionary:
+## Cómo son los ojos (número que leen los sombreadores, ver ojo_infectado en suciedad.gdshaderinc):
+const OJO_ALFILER := 1.0   # inyectado en sangre, con la pupila como un alfiler
+const OJO_SANGRE := 2.0    # el blanco lleno de sangre y un aro de color
+const OJO_NEGRO := 3.0     # todo negro, con el centro encendido
+const OJO_CIEGO := 4.0     # sin pupila ni aro: una bola lechosa que brilla entera
+## De qué color brillan (ámbar y rojo salen más seguido)
+const COLORES_OJOS := [Color("#ffb01e"), Color("#ffb01e"), Color("#ff7a12"), Color("#ff2a14"), Color("#ff2a14"),
+	Color("#e6ec38"), Color("#cfe9ff")]
+const OJOS_RADIACTIVOS := Color("#5cff2e")
+
+
+## cuanto: 0 = sano, 1 = infectado del todo. brillo > 0: radiactivo (ojos verdes, brillan también de día).
+## podrido: heridas abiertas, piel muerta, ropa rota y ojos que brillan de noche (0 = como antes).
+static func receta(r: Dictionary, semilla: int, cuanto := 1.0, brillo := 0.0, podrido := 1.0) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = semilla
 	var z := r.duplicate()
@@ -23,6 +35,15 @@ static func receta(r: Dictionary, semilla: int, cuanto := 1.0, brillo := 0.0) ->
 		"semilla": snappedf(rng.randf() * 10.0, 0.001),
 		"brillo": brillo,
 	}
+	if podrido > 0.0:   # (los números al azar nuevos, siempre después de los de arriba)
+		var color: Color = COLORES_OJOS[rng.randi() % COLORES_OJOS.size()]
+		var tuerto := rng.randf()
+		z["zombi"].merge({
+			"podrido": rng.randf_range(0.65, 1.0) * podrido * cuanto,
+			"tipo_ojos": float(1 + rng.randi() % 4) if cuanto > 0.5 else 0.0,
+			"iris": "#" + (OJOS_RADIACTIVOS if brillo > 0.0 else color).to_html(false),
+			"ojo_muerto": 0 if tuerto > 0.3 else (1 if tuerto < 0.15 else 2),   # a algunos les queda uno solo
+		})
 	return z
 
 
@@ -50,7 +71,7 @@ static func _vestir_detalle(p: PersonajeDetalle, z: Dictionary) -> void:
 	if z.get("sangre", 0.0) + z.get("mugre", 0.0) > 0.0:
 		encima = ShaderMaterial.new()
 		encima.shader = MUGRE_ENCIMA
-		for clave in ["sangre", "mugre", "semilla"]:
+		for clave in ["sangre", "mugre", "semilla", "podrido"]:
 			encima.set_shader_parameter(clave, z.get(clave, 0.0))
 	for m in p.esqueleto.get_children():
 		if not m is MeshInstance3D:
@@ -62,6 +83,11 @@ static func _vestir_detalle(p: PersonajeDetalle, z: Dictionary) -> void:
 			var ojos: ShaderMaterial = m.get_surface_override_material(1)
 			ojos.set_shader_parameter("lechoso", z.get("ojos", 0.0))
 			ojos.set_shader_parameter("brillo", z.get("brillo", 0.0))
+			ojos.set_shader_parameter("tipo", z.get("tipo_ojos", 0.0))
+			ojos.set_shader_parameter("muerto", z.get("ojo_muerto", 0))
+			ojos.set_shader_parameter("semilla", z.get("semilla", 0.0))
+			if z.has("iris"):
+				ojos.set_shader_parameter("iris", Color(String(z["iris"])))
 		else:
 			if m.name not in ["Lentes", "Cejas", "Pelo", "Barba"]:
 				m.material_overlay = encima
@@ -72,7 +98,7 @@ static func _vestir_detalle(p: PersonajeDetalle, z: Dictionary) -> void:
 
 
 static func _piel(m: ShaderMaterial, z: Dictionary, cabeza: bool) -> void:
-	for clave in ["enfermo", "sangre", "mugre", "semilla"]:
+	for clave in ["enfermo", "sangre", "mugre", "semilla", "podrido"]:
 		m.set_shader_parameter(clave, z.get(clave, 0.0))
 	m.set_shader_parameter("es_cabeza", cabeza)
 

@@ -40,7 +40,9 @@ static func superviviente(raiz: Node3D, receta: Dictionary, capa: int) -> Dictio
 
 ## Un infectado: una persona al azar, ya podrida. Con la misma semilla sale siempre el mismo.
 static func infectado(raiz: Node3D, semilla: int, radiactivo: bool, capa := 1) -> Dictionary:
-	return PersonajeBarato.construir(raiz, receta_infectado(semilla, radiactivo), capa)
+	var rig := PersonajeBarato.construir(raiz, receta_infectado(semilla, radiactivo), capa)
+	OjosBrillantes.poner(rig, capa)
+	return rig
 
 
 static func receta_infectado(semilla: int, radiactivo := false) -> Dictionary:
@@ -56,7 +58,7 @@ static func receta_infectado(semilla: int, radiactivo := false) -> Dictionary:
 	var piel: Color = r["piel"]
 	piel.v = maxf(piel.v, 0.5)   # (la enfermedad ya oscurece: que no se pierdan los rasgos)
 	r["piel"] = piel
-	return Zombificar.receta(r, semilla, 1.0, 1.0 if radiactivo else 0.0)
+	return Zombificar.receta(r, semilla, 1.0, 1.0 if radiactivo else 0.0, 1.0 if Fisica.on("infectados_podridos") else 0.0)
 
 
 ## Una persona de un grupo rival: al azar, con la ropa de los colores del grupo (el pañuelo y el bate los pone rival_3d.gd).

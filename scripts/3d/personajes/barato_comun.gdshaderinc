@@ -8,7 +8,7 @@ instance uniform ivec4 colores_b : instance_index(2) = ivec4(16777215);   // pie
 instance uniform ivec4 colores_c : instance_index(3) = ivec4(16777215);   // pies 3, espalda 1 2 3
 instance uniform ivec4 colores_d : instance_index(4) = ivec4(16777215);   // sombrero 1 2 3, lentes 1
 instance uniform vec4 infeccion : instance_index(5) = vec4(0.0);          // enfermo, sangre, mugre, semilla
-instance uniform vec4 mirada : instance_index(6) = vec4(0.0);             // ojos lechosos, brillo de los ojos
+instance uniform vec4 mirada : instance_index(6) = vec4(0.0);             // ojos lechosos, brillo, podrido, tipo de ojos (+ 10 o 20: ojo muerto)
 
 vec3 a_color(int n) {
 	vec3 c = vec3(float((n >> 16) & 255), float((n >> 8) & 255), float(n & 255)) / 255.0;

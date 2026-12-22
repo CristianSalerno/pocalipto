@@ -6,6 +6,7 @@ render_mode blend_mix, depth_draw_never, cull_back, shadows_disabled;
 uniform float sangre = 0.0;
 uniform float mugre = 0.0;
 uniform float semilla = 0.0;
+uniform float podrido = 0.0;
 
 void vertex() {
 	VERTEX += NORMAL * 0.0006;
@@ -18,4 +19,9 @@ void fragment() {
 	ROUGHNESS = mix(0.95, 0.5, s);
 	SPECULAR = 0.3;
 	ALPHA = max(m, s);
+	if (podrido > 0.0) {
+		vec2 d = desgarro(UV, semilla, podrido);
+		ALBEDO = mix(mix(ALBEDO, SANGRE * 0.45, d.y), bajo_la_tela(UV, semilla), d.x);
+		ALPHA = max(ALPHA, max(d.y * 0.8, d.x));
+	}
 }

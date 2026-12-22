@@ -83,7 +83,7 @@ void fragment() {
 	}
 	vec3 c = d * mix(tinte, vec3(1.0), z.b);
 	if (infeccion.y + infeccion.z > 0.0 && p < 5) {
-		ensuciar_tela(c, aspero, UV + float(p) * 0.31, infeccion.y, infeccion.z, infeccion.w);
+		ensuciar_tela(c, aspero, UV + float(p) * 0.31, infeccion.y, infeccion.z, infeccion.w, mirada.z);
 	}
 	ALBEDO = c * mix(1.0, COLOR.r, 0.55);   // pliegues hechos con la malla, igual que tela.gdshader
 	AO = COLOR.r;

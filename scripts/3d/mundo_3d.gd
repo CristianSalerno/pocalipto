@@ -4050,6 +4050,7 @@ func _poner_fantasma_pared(raiz: Node3D, cuanto: float) -> void:
 func _actualizar_dia_y_noche() -> void:
 	var dia: float = reloj.luz_del_dia()  # 0 = noche, 1 = día
 	var dia_reloj := dia  # (para lo que no es solo aspecto: farolas, sigilo, linterna)
+	RenderingServer.global_shader_parameter_set("noche", 1.0 - dia_reloj)
 	if Ajustes.cielo_nuevo:
 		# Cielo nuevo: el amanecer y el atardecer se ven con más luz (a las 6:30 ya hay sol; antes
 		# a esa hora todavía parecía de noche). Solo cambia lo que se ve: el reloj, las farolas y

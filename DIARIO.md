@@ -4,6 +4,19 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 22/12/2026 — PJ-06 Infectados que se notan: ojos, podredumbre, racimos y movimiento
+
+- **Interruptor `infectados_podridos`** (F9), encendido. Apagado, vuelven como estaban.
+- **Ojos:** brillan de noche y se ven de lejos como puntos de luz: naranjas los comunes, verdes los radiactivos. Algunos tienen un solo ojo encendido.
+- **Cuerpo:** piel manchada con venas, heridas abiertas y ropa rota que deja ver carne.
+- **Racimos verdes (radiactivos):** antes eran ampollas sueltas; ahora son dos racimos por infectado, uno grande de muchas bolitas pegadas (joroba, cráneo, costado u hombro) y uno chico en otra parte (brazo, mejilla, nuca, panza o muslo). Si lleva gorra o mochila, el grande va a otro lugar.
+- **Movimiento:** cinco maneras de andar torcidas, con espasmos.
+- **Vitrina para mirar personajes:** `tools/personajes/mirar.sh` abre cuatro al azar (los dos últimos, radiactivos). Con el ratón se gira y se acerca; las teclas están escritas en la pantalla.
+- **Arreglado:** a algunos personajes baratos con remera les desaparecía la parte de arriba del brazo, porque la versión simple del cuerpo se simplificaba de más.
+- **Cómo probar:** la vitrina, o `tools/pruebas_celular/jugar_en_casa.sh noche zombis`.
+- **Probado:** con fotos en la vitrina y cargando el menú y la partida. **Sin probar:** una partida jugada a mano, el online, y el rendimiento con muchos radiactivos juntos (cada racimo grande suma bastantes triángulos; por pedido de Pablo no se pasó `comprobar.sh`).
+- **Detalles que se ven de cerca:** las manchas de la piel se cortan en el codo y la muñeca, y alguna bolita del borde queda un poco suelta.
+
 ## 22/12/2026 — Personajes nuevos (PJ-01 a PJ-05)
 
 - **Interruptores** (F9): `personajes_nuevos` (apagado: vuelven Guido y los de antes) y `personajes_rasgos` (las ventajas y desventajas cambian los números de verdad). Los dos encendidos.

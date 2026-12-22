@@ -39,6 +39,10 @@ const CADERA_REPOSO := 0.95  # altura de la cadera de pie en los muñecos que no
 var ciclo := 0.0  # pasos dados (1 = una zancada entera: un paso de cada pie). El izquierdo pisa en 0, el derecho en 0.5
 var amplitud := 0.0  # 0 = parado (pies juntos), 1 = andando del todo
 
+## (infectados) una pierna mala que va arrastrando: cuál (0 izquierda, 1 derecha, -1 ninguna) y cuánto renguea (0..1)
+var arrastra := -1
+var renguea := 0.0
+
 var _cadera: Node3D
 var _muslos: Array[Node3D] = []
 var _rodillas: Array[Node3D] = []
@@ -86,7 +90,7 @@ func largo_pierna(raiz: Node3D) -> float:
 ## Largo de una zancada entera (dos pasos), en metros del muñeco, con la forma y la rapidez de ahora.
 func _zancada(r: float) -> float:
 	var media: float = _forma["media"] * _largo
-	return 2.0 * media / float(_forma["apoyo"]) * clampf(0.45 + 0.55 * r, 0.45, 1.15)
+	return 2.0 * media / float(_forma["apoyo"]) * clampf(0.45 + 0.55 * r, 0.45, 1.15) * (1.0 - 0.25 * renguea)
 
 
 ## Coloca las piernas y la cadera. Llamar en cada paso de física.
@@ -116,10 +120,16 @@ func animar(delta: float, avance: float, rapidez: float, r: float, forma: String
 	var pies: Array[Vector2] = []
 	for lado in 2:
 		pies.append(_pie(ciclo + 0.5 * lado, zancada * apoyo, apoyo, float(_forma["alzada"]) * _largo))
+	if arrastra >= 0:
+		# La mala no se levanta, queda siempre un poco atrás (siempre lo mismo: así no patina) y al pisarla se hunde
+		pies[arrastra].y *= 1.0 - renguea
+		pies[arrastra].x -= renguea * 0.16 * zancada * apoyo * amplitud
 	# La cadera: la que pide la forma, pero sin pasarse de lo que llegan las piernas
 	var cadera_m := _muslos[0].position  # articulación de la cadera, vista desde la pelvis
 	var alto: float = _forma["altura"] * _largo
 	var alcance := _largo * 0.998
+	if arrastra >= 0:
+		alto -= renguea * 0.045 * _largo * amplitud * maxf(0.0, sin(TAU * (ciclo + 0.5 * arrastra) + 0.4))
 	if Fisica.on("andar_suave"):
 		# Andar suave: la cadera va un poco más baja (rodillas algo flojas, como al andar de verdad),
 		# así sube y baja menos con cada paso; y el cambio de un pie al otro se redondea en vez de
@@ -145,7 +155,8 @@ func animar(delta: float, avance: float, rapidez: float, r: float, forma: String
 		var rd: Node3D = _rodillas[lado]
 		# Piernas un poco más juntas: el muslo se cierra hacia el centro (no tan abiertas al andar)
 		var juntar := -signf(m.position.x) * _juntar if Fisica.on("andar_suave") else 0.0
-		m.rotation = m.rotation.lerp(Vector3(angulos.x, 0.0, juntar), k)
+		var afuera := -signf(m.position.x) * 0.35 * renguea if lado == arrastra else 0.0  # el pie malo mira hacia fuera
+		m.rotation = m.rotation.lerp(Vector3(angulos.x, afuera, juntar), k)
 		rd.rotation = rd.rotation.lerp(Vector3(angulos.y, 0.0, 0.0), k)
 	return cos(TAU * ciclo) * amplitud
 

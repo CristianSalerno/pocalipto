@@ -15,6 +15,7 @@ const LUGARES_TELA := ["torso", "piernas", "pies", "espalda", "sombrero", "lente
 ## Triángulos que puede gastar cada cosa de cerca (se elige la versión más fina que entre)
 ## La ropa buena suele tener niveles de ~900 (torso) y ~1100-1210 (piernas); con menos cupo cae a uno que se agujerea.
 const ERROR_ROPA := 0.03   # m: una versión de la ropa más deformada que esto (bordes rotos) no se usa de cerca
+const ERROR_PIEL := 0.04   # m: lo mismo para la piel del cuerpo (con 28 cm de error desaparecía un brazo entero)
 const CUPO := {"cuerpo": 1000, "manos": 560, "cabeza": 1250, "ojos": 140, "pelo": 540, "cejas": 240, "barba": 300,
 	"torso": 1050, "piernas": 1250, "pies": 440, "espalda": 600, "sombrero": 400, "lentes": 360}
 ## Error (metros) de las versiones para lejos; Godot elige según lo que mide en pantalla
@@ -124,7 +125,7 @@ func poner_colores(r: Dictionary) -> void:
 	var z: Dictionary = r.get("zombi", {})
 	var pelo: Color = r.get("color_pelo", PersonajeDetalle.PELO_BASE)
 	malla.set_instance_shader_parameter("colores_cuerpo", Vector4i(_n(r.get("piel", PersonajeDetalle.PIEL_BASE)),
-		_n(r.get("ojos", Color(0.30, 0.19, 0.10))), _n(pelo), _n(r.get("color_barba", pelo))))
+		_n(Color(String(z["iris"])) if z.has("iris") else r.get("ojos", Color(0.30, 0.19, 0.10))), _n(pelo), _n(r.get("color_barba", pelo))))
 	var t: Array[int] = []
 	for lugar in LUGARES_TELA:
 		var fabrica: Array = _datos(lugar, r).get("colores", [])
@@ -134,7 +135,8 @@ func poner_colores(r: Dictionary) -> void:
 	for i in 4:
 		malla.set_instance_shader_parameter("colores_" + "abcd"[i], Vector4i(t[i * 4], t[i * 4 + 1], t[i * 4 + 2], t[i * 4 + 3]))
 	malla.set_instance_shader_parameter("infeccion", Vector4(z.get("enfermo", 0.0), z.get("sangre", 0.0), z.get("mugre", 0.0), z.get("semilla", 0.0)))
-	malla.set_instance_shader_parameter("mirada", Vector4(z.get("ojos", 0.0), z.get("brillo", 0.0), 0.0, 0.0))
+	malla.set_instance_shader_parameter("mirada", Vector4(z.get("ojos", 0.0), z.get("brillo", 0.0), z.get("podrido", 0.0),
+		z.get("tipo_ojos", 0.0) + 10.0 * z.get("ojo_muerto", 0)))
 
 
 func _process(_delta: float) -> void:
@@ -333,17 +335,17 @@ static func _parte_cuerpo(c: CuerpoPersonaje, tapado: Dictionary, prendas := {})
 		# Primero se quita lo tapado y después se simplifica: así todos los triángulos se gastan en piel que se ve
 		var p := _recortar(c.arreglos, [c._filtrar(c.arreglos[Mesh.ARRAY_INDEX], ver)], 0.0)
 		if p["v"].size() > 0:
-			_simplificar(p, CUPO["cuerpo"])
+			_simplificar(p, CUPO["cuerpo"], ERROR_PIEL)
 		for lugar in prendas:
 			if lugar != "espalda":
-				_meter_bajo(p, prendas[lugar])
+				_meter_bajo(p, prendas[lugar], 1.0, true)
 		_partes[clave] = p
 	return _partes[clave]
 
 
 ## Con pocos triángulos la tela se hunde entre vértice y vértice y la piel asoma: donde hay tela encima, la piel se
 ## mete hacia adentro (2 cm en brazos y piernas, 4,5 en la panza).
-static func _meter_bajo(p: Dictionary, prenda: Dictionary, cuanto := 1.0) -> void:
+static func _meter_bajo(p: Dictionary, prenda: Dictionary, cuanto := 1.0, es_piel := false) -> void:
 	const CELDA := 0.035
 	var tela := {}   # celda -> puntos de la tela
 	for parte in prenda["partes"]:
@@ -374,7 +376,9 @@ static func _meter_bajo(p: Dictionary, prenda: Dictionary, cuanto := 1.0) -> voi
 			for j in 4:
 				if p["b"][i * 4 + j] <= 2:
 					tronco += p["w"][i * 4 + j]
-			v[i] -= n * lerpf(0.02, 0.045, tronco) * cuanto
+			# el antebrazo es otra malla y no se hunde: cerca del codo (0,61) el brazo tampoco, o queda un hueco
+			var codo := smoothstep(0.40, 0.54, p["c"][i].r) if es_piel else 0.0
+			v[i] -= n * lerpf(0.02, 0.045, tronco) * cuanto * (1.0 - codo)
 	p["v"] = v
 
 
@@ -404,6 +408,8 @@ static func _parte_ojos(c: CuerpoPersonaje, cara: String) -> Dictionary:
 	if not _partes.has(clave):
 		var p := _parte_forma(c.cabeza, 1, cara, 100000, 2.0)
 		_simplificar(p, CUPO["ojos"])
+		for i in p["v"].size():   # UV2.y dice cuál de los dos es (a un infectado se le puede morir uno)
+			p["uv2"][i].y = 1.0 if p["v"][i].x > 0.0 else 0.0
 		_partes[clave] = p
 	return _partes[clave]
 
@@ -849,7 +855,7 @@ static func _versiones(a: Array) -> Dictionary:
 
 
 ## Crea las versiones con menos triángulos de una parte que no las trae, y la deja dentro del cupo.
-static func _simplificar(p: Dictionary, cupo: int) -> void:
+static func _simplificar(p: Dictionary, cupo: int, error_max := INF) -> void:
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = p["v"]
@@ -858,10 +864,11 @@ static func _simplificar(p: Dictionary, cupo: int) -> void:
 	a[Mesh.ARRAY_INDEX] = p["niveles"][0]
 	var lods := _versiones(a)
 	a[Mesh.ARRAY_TANGENT] = p["t"]
+	a[Mesh.ARRAY_COLOR] = p["c"]   # (dice qué parte del brazo es: lo usa _meter_bajo)
 	a[Mesh.ARRAY_BONES] = p["b"]
 	a[Mesh.ARRAY_WEIGHTS] = p["w"]
 	var marca: Vector2 = p["uv2"][0]
-	p.merge(_recortar(a, _niveles(p["niveles"][0], lods, cupo), marca.x, marca.y), true)
+	p.merge(_recortar(a, _niveles(p["niveles"][0], lods, cupo, error_max), marca.x, marca.y), true)
 
 
 ## Varias partes en una (con sus versiones de lejos).

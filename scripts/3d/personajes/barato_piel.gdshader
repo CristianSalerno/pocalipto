@@ -3,6 +3,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 // Cuerpo, manos, cabeza y ojos en una sola superficie. UV2.x dice qué es: 0 cuerpo, 1 cabeza, 2 ojos.
 // UV2.y = 1 en las manos (ahí se junta la sangre). Tiene que verse como piel.gdshader y ojos.gdshader.
 #include "barato_comun.gdshaderinc"
+global uniform float noche;   // 0 = día, 1 = noche (la pone mundo_3d.gd)
 uniform sampler2D cuerpo_color : source_color, filter_linear_mipmap;
 uniform sampler2D cuerpo_normal : hint_normal, filter_linear_mipmap;
 uniform sampler2D cuerpo_orm : hint_default_white, filter_linear_mipmap;
@@ -26,8 +27,14 @@ void fragment() {
 		float nube = 1.0 - smoothstep(0.38, 0.60, r);
 		c = mix(c, mix(vec3(0.50, 0.53, 0.47), vec3(0.20, 0.21, 0.17), smoothstep(0.30, 0.46, r) * (1.0 - smoothstep(0.46, 0.56, r))), nube * mirada.x * 0.9);
 		c = mix(c, c * vec3(0.95, 0.62, 0.50), smoothstep(0.5, 0.9, r) * mirada.x);
-		ALBEDO = c;
 		EMISSION = iris * mirada.y * (1.0 - smoothstep(0.45, 0.55, r));
+		if (mirada.w > 0.0) {
+			float luz;
+			bool muerto = int(mirada.w / 10.0) == (UV2.y > 0.5 ? 2 : 1);
+			c = ojo_infectado(p, iris, mod(mirada.w, 10.0), infeccion.w, muerto, luz);
+			EMISSION = iris * luz * (0.25 + noche * 5.0 + mirada.y * 2.0) * parpadeo(infeccion.w, TIME);
+		}
+		ALBEDO = c;
 		ROUGHNESS = 0.12;
 		SPECULAR = 0.6;
 	} else {
@@ -50,7 +57,7 @@ void fragment() {
 			c = mix(c, e * mix(0.55, 1.0, smoothstep(0.2, 0.95, o.r)), infeccion.x);
 		}
 		if (infeccion.y + infeccion.z > 0.0) {
-			ensuciar_piel(c, o.g, UV, cabeza, UV2.y, infeccion.x, infeccion.y, infeccion.z, infeccion.w);
+			ensuciar_piel(c, o.g, UV, cabeza, UV2.y, infeccion.x, infeccion.y, infeccion.z, infeccion.w, mirada.z);
 		}
 		ALBEDO = c;
 		NORMAL_MAP = n;

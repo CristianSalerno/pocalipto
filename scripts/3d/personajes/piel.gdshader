@@ -13,6 +13,7 @@ uniform float enfermo : hint_range(0.0, 1.0) = 0.0;
 uniform float sangre : hint_range(0.0, 1.0) = 0.0;
 uniform float mugre : hint_range(0.0, 1.0) = 0.0;
 uniform float semilla = 0.0;
+uniform float podrido = 0.0;
 uniform bool es_cabeza = false;
 
 void fragment() {
@@ -30,7 +31,7 @@ void fragment() {
 		c = mix(c, e * mix(0.55, 1.0, smoothstep(0.2, 0.95, o.r)), enfermo);
 	}
 	if (sangre + mugre > 0.0) {
-		ensuciar_piel(c, o.g, UV, es_cabeza, 1.0 - relieve, enfermo, sangre, mugre, semilla);
+		ensuciar_piel(c, o.g, UV, es_cabeza, 1.0 - relieve, enfermo, sangre, mugre, semilla, podrido);
 	}
 	ALBEDO = c;
 	NORMAL_MAP = texture(normal_piel, UV).rgb;

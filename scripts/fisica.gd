@@ -45,6 +45,8 @@ extends Node
 ##                  suelo y bosquecitos tan cerrados que casi no se pasa (ver scripts/3d/corteza.gd).
 ##   - "sigilo_*": sigilo y escondites (ver scripts/3d/sigilo.gd): medidor de sospecha, cobertura con
 ##                  tres rayos, luz y oscuridad, arbustos y quedarse quieto, aviso en cadena y el ojo.
+##   - "infectados_podridos": infectados con heridas, ropa rota, ojos que brillan de noche y cada uno con su
+##                  forma de moverse (ver zombificar.gd, ojos_brillantes.gd y marcha_infectado.gd).
 
 signal cambiada(clave: String, valor: bool)
 
@@ -82,6 +84,7 @@ const NOMBRES := {
 	"personajes_nuevos": "New characters: six bodies, faces, hair and clothes (off: old ones)",
 	"personajes_rasgos": "Character perks: what you wear and look like changes your numbers",
 	"infectados_trepan": "Infected climb onto your car (max 2); braking throws them off",
+	"infectados_podridos": "Infected: rotten skin, torn clothes, eyes that glow at night, broken walks (look: new ones only)",
 }
 
 var activas := {
@@ -94,6 +97,7 @@ var activas := {
 	"plantas_se_apartan": true,
 	"arboles_nuevos": true,
 	"infectados_trepan": true,
+	"infectados_podridos": true,
 	"personajes_nuevos": true,
 	"personajes_rasgos": true,
 }

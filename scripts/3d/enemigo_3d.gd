@@ -66,6 +66,7 @@ var tiempo_sin_ver := 0.0
 var pausa := 0.0  # se queda quieto un rato al llegar a un sitio
 var fase_paso := 0.0
 var _rig: Dictionary = {}  # articulaciones del muñeco (y medidas de su cuerpo)
+var _marcha: MarchaInfectado = null  # cómo renguea, se tuerce y se sacude este infectado ("infectados_podridos")
 var _zancada: RefCounted = null  # piernas que pisan sin patinar (scripts/3d/zancada.gd, "pasos" en F9)
 var _pos_pasos := Vector3.INF
 var mirando := 0.0
@@ -801,6 +802,8 @@ func morir() -> void:
 	if muriendo:
 		return
 	muriendo = true
+	if _rig.has("personaje"):
+		OjosBrillantes.apagar(_rig)
 	Red.zombi_muerto(red_id)
 	var tirado := estado == "caido"  # se soltó de un coche y ya está en el suelo: no hace falta tumbarlo
 	if estado == "trepado":
@@ -1167,6 +1170,8 @@ func _process(delta: float) -> void:
 		rodillas[i].rotation.x = lerpf(rodillas[i].rotation.x, -0.2 - 0.5 * maxf(0.0, patada), k)
 	tronco.rotation.x = lerpf(tronco.rotation.x, 0.32 if en_capo else -0.1, k)  # en el capó arquea la espalda para mirarte
 	tronco.rotation.z = lerpf(tronco.rotation.z, sin(reloj * 3.0) * 0.08, k)
+	tronco.rotation.y = lerpf(tronco.rotation.y, 0.0, k)
+	cabeza.rotation.y = lerpf(cabeza.rotation.y, 0.0, k)
 	cabeza.rotation.x = lerpf(cabeza.rotation.x, 0.5 if en_capo else 0.15, k)
 	cabeza.rotation.z = 0.25 + sin(reloj * 4.0) * 0.15
 
@@ -1237,6 +1242,9 @@ func _animar(delta: float) -> void:
 		if _zancada == null:
 			_zancada = load("res://scripts/3d/zancada.gd").new()
 			_zancada.medir(_rig)
+			if _marcha:
+				_zancada.arrastra = _marcha.lado
+				_zancada.renguea = _marcha.renguea
 			_zancada.ciclo = fase_paso / TAU  # cada uno a su ritmo (no todos con el mismo pie)
 		# Lo que se ha movido de verdad (a veces le empujan otros o se aparta sin "velocity")
 		var delante := -modelo.global_basis.z
@@ -1256,6 +1264,10 @@ func _animar(delta: float) -> void:
 		muslos[0].rotation.x = lerpf(muslos[0].rotation.x, s * 0.45 * amplitud, k)
 		muslos[1].rotation.x = lerpf(muslos[1].rotation.x, -s * 0.3 * amplitud, k)
 		rodillas[0].rotation.x = lerpf(rodillas[0].rotation.x, -amplitud * 0.3 * maxf(0.0, cos(fase_paso)), k)
+	if _marcha:
+		_marcha.aplicar(delta, _rig, fase_paso, clampf(rapidez, 0.0, 1.0),
+			estado in ["perseguir", "atacar", "investigar", "horda", "romper", "acechar"], espera_golpe < ESPERA_GOLPE - 0.5)
+		return
 	tronco.rotation.z = lerpf(tronco.rotation.z, s * 0.12 * amplitud + 0.06, k)
 	tronco.rotation.x = lerpf(tronco.rotation.x, -0.25 if estado == "perseguir" else -0.12, k)
 	cabeza.rotation.z = 0.35 + sin(Time.get_ticks_msec() / 700.0) * 0.08
@@ -1445,7 +1457,10 @@ func _construir() -> void:
 	var nuevo: bool = Personajes.nuevos()
 	var rig: Dictionary
 	if nuevo:
-		rig = Personajes.infectado(modelo, semilla_aspecto if semilla_aspecto != 0 else rnd.randi(), radiactivo)
+		var semilla: int = semilla_aspecto if semilla_aspecto != 0 else rnd.randi()
+		rig = Personajes.infectado(modelo, semilla, radiactivo)
+		if Fisica.on("infectados_podridos"):
+			_marcha = MarchaInfectado.new(semilla)
 	else:
 		rig = load("res://scripts/3d/guido_caricatura.gd").new().construir(modelo, 1, aspecto)
 	_rig = rig
