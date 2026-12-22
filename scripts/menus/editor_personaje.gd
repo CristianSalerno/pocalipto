@@ -811,6 +811,9 @@ func _tirar() -> void:
 				r[lugar] = ids[rng.randi() % ids.size()]
 	receta = r
 	_rehacer = true
+	if not _solo_pestana:          # RANDOM también sortea el nombre; "This tab" lo deja
+		receta["nombre"] = Apodos.nombre(receta["nombre"])
+		campo_nombre.text = receta["nombre"]
 	_sonar(1.0 + 0.12 * (5 - _ruleta))
 
 
