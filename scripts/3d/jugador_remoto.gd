@@ -24,6 +24,7 @@ var _mirando := 0.0
 var _rapidez := 0.0
 var _agachado := 0.0
 var _fase := 0.0
+var _alto_cadera := 0.95  # altura de la cadera de pie (cada cuerpo tiene la suya)
 var _zancada: RefCounted = null  # piernas que pisan sin patinar (scripts/3d/zancada.gd)
 var modelo: Node3D
 var rig := {}
@@ -45,6 +46,7 @@ func _ready() -> void:
 	modelo = Node3D.new()
 	add_child(modelo)
 	rig = Guido.new().construir(modelo, 2, Datos.aspecto(eleccion))
+	_alto_cadera = rig.get("altura_cadera", 0.95)
 	if rig.has("mano_der"):
 		_celular_mano = CelularEnMano.crear(rig["mano_der"], 2)
 	etiqueta = Label3D.new()
@@ -133,7 +135,7 @@ func _animar(delta: float) -> void:
 		rig["muslo_der"].rotation.x = -vaiven + _agachado * 1.1
 		rig["rodilla_izq"].rotation.x = -maxf(0.0, -sin(_fase)) * 0.8 * paso - _agachado * 1.7
 		rig["rodilla_der"].rotation.x = -maxf(0.0, sin(_fase)) * 0.8 * paso - _agachado * 1.7
-		rig["cadera"].position.y = 0.95 - _agachado * 0.32 + absf(cos(_fase)) * 0.03 * paso
+		rig["cadera"].position.y = _alto_cadera * (1.0 - _agachado * 0.337) + absf(cos(_fase)) * 0.03 * paso
 	rig["tronco"].rotation.x = (-0.18 if corre else 0.0) - _agachado * 0.35
 	rig["hombro_izq"].rotation.x = -vaiven * 0.8
 	rig["hombro_der"].rotation.x = vaiven * 0.8

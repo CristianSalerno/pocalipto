@@ -65,6 +65,7 @@ var espera_golpe := 0.0
 var tiempo_sin_ver := 0.0
 var pausa := 0.0  # se queda quieto un rato al llegar a un sitio
 var fase_paso := 0.0
+var _rig: Dictionary = {}  # articulaciones del muñeco (y medidas de su cuerpo)
 var _zancada: RefCounted = null  # piernas que pisan sin patinar (scripts/3d/zancada.gd, "pasos" en F9)
 var _pos_pasos := Vector3.INF
 var mirando := 0.0
@@ -1235,7 +1236,7 @@ func _animar(delta: float) -> void:
 		# Pies que pisan de verdad (scripts/3d/zancada.gd): pasos cortos, arrastrando poco los pies
 		if _zancada == null:
 			_zancada = load("res://scripts/3d/zancada.gd").new()
-			_zancada.medir({"cadera": cadera, "muslo_izq": muslos[0], "muslo_der": muslos[1], "rodilla_izq": rodillas[0], "rodilla_der": rodillas[1]})
+			_zancada.medir(_rig)
 			_zancada.ciclo = fase_paso / TAU  # cada uno a su ritmo (no todos con el mismo pie)
 		# Lo que se ha movido de verdad (a veces le empujan otros o se aparta sin "velocity")
 		var delante := -modelo.global_basis.z
@@ -1439,6 +1440,7 @@ func _construir() -> void:
 	modelo = _nodo(Vector3.ZERO, self)
 	modelo.rotation.y = mirando
 	var rig: Dictionary = load("res://scripts/3d/guido_caricatura.gd").new().construir(modelo, 1, aspecto)
+	_rig = rig
 	cadera = rig["cadera"]
 	tronco = rig["tronco"]
 	cabeza = rig["cabeza"]

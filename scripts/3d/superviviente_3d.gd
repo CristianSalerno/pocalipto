@@ -99,6 +99,7 @@ var sexo := "hombre"
 var rig := {}  # las articulaciones del muñeco (cadera, muslos, rodillas, hombros, codos...)
 var refugio: Node3D = null  # su refugio, si tiene (scripts/3d/refugio_3d.gd)
 var _fase := 0.0
+var _alto_cadera := 0.95  # altura de la cadera de pie (cada cuerpo tiene la suya)
 var _zancada: RefCounted = null  # piernas que pisan sin patinar (scripts/3d/zancada.gd, interruptor "pasos" en F9)
 var _pos_pasos := Vector3.INF
 var radio_paseo := RADIO_PASEO  # los que tienen refugio no se alejan mucho de él
@@ -172,6 +173,7 @@ func _crear_modelo() -> void:
 	modelo = Node3D.new()
 	add_child(modelo)
 	rig = load("res://scripts/3d/guido_caricatura.gd").new().construir(modelo, 2, aspecto_completo())
+	_alto_cadera = rig.get("altura_cadera", 0.95)
 	_zancada = null  # (se vuelve a medir la pierna)
 	if Ajustes.con_ahorro("personajes"):
 		load("res://scripts/3d/fundir_personaje.gd").fundir(modelo, rig.values())  # R-04: piezas fundidas
@@ -576,7 +578,7 @@ func _animar(_velocidad: float) -> void:
 		rig["muslo_der"].rotation.x = -vaiven + _agachado * 1.1
 		rig["rodilla_izq"].rotation.x = -maxf(0.0, -sin(_fase)) * 0.8 * paso - _agachado * 1.7
 		rig["rodilla_der"].rotation.x = -maxf(0.0, sin(_fase)) * 0.8 * paso - _agachado * 1.7
-		rig["cadera"].position.y = 0.95 - _agachado * 0.32 + absf(cos(_fase)) * 0.03 * paso
+		rig["cadera"].position.y = _alto_cadera * (1.0 - _agachado * 0.337) + absf(cos(_fase)) * 0.03 * paso
 	rig["tronco"].rotation.x = (-0.18 if corre else 0.0) - _agachado * 0.35
 	var brazo := -vaiven * 0.8
 	rig["hombro_izq"].rotation.x = brazo
@@ -632,7 +634,7 @@ func _animar_gestos(delta: float, paso: float) -> void:
 	# Saltitos de alegría
 	if _alegria > 0.0:
 		_alegria -= delta
-		rig["cadera"].position.y = 0.95 + absf(sin(t * 12.0)) * 0.1
+		rig["cadera"].position.y = _alto_cadera + absf(sin(t * 12.0)) * 0.1
 		rig["hombro_izq"].rotation.x = 2.2
 		rig["hombro_der"].rotation.x = 2.2
 		return
@@ -1119,7 +1121,7 @@ func _tumbarse() -> void:
 			rig["hombro_" + lado].rotation.x = 0.15
 			rig["codo_" + lado].rotation.x = 0.9
 		rig["tronco"].rotation.x = 0.0
-		rig["cadera"].position.y = 0.95
+		rig["cadera"].position.y = _alto_cadera
 	etiqueta.text = nombre + " · durmiendo"
 
 
