@@ -96,6 +96,16 @@ var freno_forzado := false
 var _rozando_ahora := false  # rozando una pared de lado en este paso (suena la chapa)
 var _roce_madera := false  # lo que roza es un árbol
 
+# --- Infectados trepados al coche (interruptor "infectados_trepan"; lo demás está en enemigo_3d.gd)
+const TREPADOS_MAX := 2  # como mucho dos colgados a la vez
+const ALCANCE_TREPAR := 1.6  # metros desde la chapa a los que un infectado llega a agarrarse
+const VELOCIDAD_TREPAR_MAX := 7.0  # m/s: más rápido que esto no consiguen agarrarse
+var trepados := {}  # hueco ("capo", "izq", "der" o "atras") → el infectado que lo ocupa
+var vel_medida := Vector3.ZERO  # velocidad del coche en el mundo, en el último paso
+var acel_local := Vector3.ZERO  # aceleración medida y suavizada, vista desde el coche (x = derecha, -z = adelante)
+var tiron := Vector3.ZERO  # cambio brusco de velocidad en este paso (un choque); cero si no lo hubo
+var _anclas := {}  # hueco → punto de la carrocería donde apoya el pecho
+
 
 func _ready() -> void:
 	SuavizadoVisual.poner(self)  # sin tirones en pantallas de 120 Hz
@@ -177,6 +187,7 @@ func puede_arrancar() -> bool:
 
 func _physics_process(delta: float) -> void:
 	_espera_golpe -= delta
+	_medir_movimiento(delta)
 	if Fisica.on("auto"):
 		_fisica_nueva(delta)
 		return
@@ -259,6 +270,77 @@ func nivel_ruido() -> float:
 
 
 # ---------------------------------------------------------------- golpes y averías
+
+# ---------------------------------------------------------------- infectados trepados
+
+## Mide lo que hace el coche (sirva la física nueva o la vieja): velocidad, aceleración (frenazos,
+## acelerones, curvas) y tirones (choques contra algo duro). Con esto los infectados colgados saben
+## cuándo se sueltan y hacia dónde salen volando. Usa la velocidad del coche y no "cuánto se movió":
+## al empujar a un infectado la física lo recoloca a saltitos y eso parecería un choque.
+func _medir_movimiento(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	var v := vel if Fisica.on("auto") else -global_transform.basis.z * velocidad
+	v.y = 0.0
+	var cambio := v - vel_medida
+	vel_medida = v
+	tiron = cambio if cambio.length() > 1.0 else Vector3.ZERO
+	var a := (global_transform.basis.orthonormalized().inverse() * (cambio / delta)).limit_length(40.0)
+	acel_local = acel_local.lerp(a, 1.0 - exp(-10.0 * delta))
+
+
+## ¿En qué hueco se agarraría un infectado que está en ese punto del mundo? "" si no llega,
+## si ya hay dos colgados o si su hueco está ocupado. Los que vienen por delante van al capó.
+func hueco_para(punto: Vector3) -> String:
+	for h in trepados.keys():
+		if not is_instance_valid(trepados[h]):
+			trepados.erase(h)
+	if trepados.size() >= TREPADOS_MAX:
+		return ""
+	var p := to_local(punto)
+	var medio_ancho: float = datos["ancho"] / 2.0
+	var medio_largo: float = datos["largo"] / 2.0
+	var fuera := Vector2(maxf(absf(p.x) - medio_ancho, 0.0), maxf(absf(p.z) - medio_largo, 0.0))
+	if fuera.length() > ALCANCE_TREPAR or absf(p.y) > 1.5:
+		return ""
+	var lado := "izq" if p.x < 0.0 else "der"
+	var orden: Array = [lado]
+	if p.z < 0.0:
+		orden = ["capo", lado] if absf(p.x) > medio_ancho else ["capo"]
+	elif p.z > medio_largo and absf(p.x) < medio_ancho:
+		orden = ["atras"]
+	for h in orden:
+		if not trepados.has(h):
+			return h
+	return ""
+
+
+## Dónde apoya el pecho el infectado de ese hueco (coordenadas de la carrocería).
+func ancla_trepar(hueco: String) -> Vector3:
+	if _anclas.is_empty():
+		var cristal: Array = datos["cristales"]
+		var cintura: float = cristal[0].y
+		var medio_ancho: float = datos["ancho"] / 2.0
+		_anclas = {
+			"capo": Vector3(ojos.x * 0.55, cintura + 0.2, cristal[0].x - 0.1),  # tirado en el capó, delante del conductor
+			"izq": Vector3(-medio_ancho - 0.2, maxf(cintura + 0.2, 1.15), ojos.z - 0.15),
+			"der": Vector3(medio_ancho + 0.2, maxf(cintura + 0.2, 1.15), ojos.z - 0.15),
+			"atras": Vector3(0.0, cintura + 0.2, datos["largo"] / 2.0 - 0.15),
+		}
+	return _anclas[hueco]
+
+
+## Todos los colgados se sueltan sin salir volando (te bajaste, o el coche desaparece).
+func soltar_trepados() -> void:
+	for inf in trepados.values():
+		if is_instance_valid(inf) and inf.has_method("soltarse_del_coche"):
+			inf.soltarse_del_coche(Vector3.ZERO, true)
+	trepados.clear()
+
+
+func _exit_tree() -> void:
+	trepados.clear()  # los colgados notan solos que ya no hay coche y se bajan (ver _fisica_trepado)
+
 
 ## Un golpe: quita vida y hunde la chapa donde ha sido (punto en coordenadas del mundo).
 func recibir_dano(cantidad: float, punto: Vector3) -> void:

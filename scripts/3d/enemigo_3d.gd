@@ -13,6 +13,8 @@ extends CharacterBody3D
 ##   - "romper": golpea una puerta cerrada, una valla, un muro o una barricada que le corta el paso.
 ##     Solo lo hace si te persigue o va en horda (paseando no rompe nada).
 ##     En el barrio lo sabe por su camino; fuera del barrio, porque se choca con ello de frente.
+##   - "trepado": va colgado del coche que conduces (interruptor "infectados_trepan"), hasta que se suelta.
+##   - "caido": se ha soltado del coche: vuela, rueda por el suelo, se queda tirado un momento y se levanta.
 ## Te VE si estás delante de él, a la distancia de visión y sin paredes en medio.
 ## SIGILO (interruptor "sigilo_sospecha", ver scripts/3d/sigilo.gd): no te descubre de golpe. Tiene un
 ## medidor de SOSPECHA (0 a 100) que se llena mientras te ve, más deprisa cuanto más cerca estés, más
@@ -134,6 +136,7 @@ func _ready() -> void:
 	forma.position.y = 0.85
 	add_child(forma)
 	_construir()
+	set_process(false)  # solo hace falta mientras va colgado de un coche
 
 
 func _physics_process(delta: float) -> void:
@@ -141,6 +144,12 @@ func _physics_process(delta: float) -> void:
 		return
 	if remoto:
 		_seguir_red(delta)
+		return
+	if estado == "trepado":
+		_fisica_trepado(delta)
+		return
+	if estado == "caido":
+		_fisica_caido(delta)
 		return
 	if Red.activa():
 		_espera_objetivo -= delta
@@ -205,6 +214,11 @@ func _physics_process(delta: float) -> void:
 			_perder_rastro()
 	else:
 		_escuchar()
+
+	# --- Si conduces y te tiene a mano, se cuelga del coche
+	# (también el que venía a ver qué era ese ruido de motor y se lo encuentra delante)
+	if estado in ["perseguir", "atacar", "investigar"] and Fisica.on("infectados_trepan") and _intentar_trepar(delta):
+		return
 
 	# --- Actuar
 	var velocidad := 0.0
@@ -356,7 +370,7 @@ func _ve_al_jugador() -> bool:
 			return false
 	# ¿Hay una pared o una puerta cerrada en medio?
 	var rayo := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.5, 0), jugador.global_position + Vector3(0, 1.2, 0))
-	rayo.exclude = [get_rid(), jugador.get_rid()]
+	rayo.exclude = _no_tapan()
 	rayo.collision_mask = 1  # a través del cristal de una ventana sí te ve
 	return get_world_3d().direct_space_state.intersect_ray(rayo).is_empty()
 
@@ -442,7 +456,7 @@ func _parte_visible() -> float:
 	var vistos := 0.0
 	for h in alturas:
 		var rayo := PhysicsRayQueryParameters3D.create(ojos, jugador.global_position + Vector3(0, h, 0))
-		rayo.exclude = [get_rid(), jugador.get_rid()]
+		rayo.exclude = _no_tapan()
 		rayo.collision_mask = 1  # a través del cristal de una ventana sí te ve
 		var choque := espacio.intersect_ray(rayo)
 		if choque.is_empty():
@@ -741,6 +755,13 @@ func recibir_golpe(dano: float, desde: Vector3) -> void:
 	var empuje := global_position - desde
 	empuje.y = 0
 	velocity += empuje.normalized() * 4.0
+	if estado == "trepado" and salud > 0.0:
+		agarre -= 0.5  # un golpe casi lo suelta
+		return
+	if estado == "caido":
+		if salud <= 0.0:
+			_caida_muere = true  # muere cuando deje de rodar
+		return
 	if estado != "atacar":
 		estado = "perseguir"
 		tiempo_sin_ver = 0.0
@@ -780,15 +801,402 @@ func morir() -> void:
 		return
 	muriendo = true
 	Red.zombi_muerto(red_id)
+	var tirado := estado == "caido"  # se soltó de un coche y ya está en el suelo: no hace falta tumbarlo
+	if estado == "trepado":
+		soltarse_del_coche(Vector3.ZERO, true)
+	_quitar_excepcion_coche()
+	set_process(false)
 	set_physics_process(false)
 	remove_from_group("enemigos")
 	forma.set_deferred("disabled", true)
 	aviso.visible = false
 	var t := create_tween()
-	t.tween_property(modelo, "rotation:x", PI / 2.0, 0.6).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-	t.parallel().tween_property(modelo, "position:y", 0.2, 0.6)
+	if not tirado:
+		t.tween_property(modelo, "rotation:x", PI / 2.0, 0.6).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		t.parallel().tween_property(modelo, "position:y", 0.2, 0.6)
 	t.tween_interval(20.0)
 	t.tween_callback(queue_free)
+
+
+# ---------------------------------------------------------------- trepar a los coches (interruptor "infectados_trepan")
+# Cuando conduces y un infectado que te persigue llega a tocar el coche (y no vas muy rápido), se
+# cuelga de él. El coche tiene 4 huecos y admite dos colgados (ver hueco_para en vehiculo_3d.gd):
+# el que viene por delante acaba tirado en el capó, golpeando el parabrisas; los otros, en un costado
+# o detrás, arrastrando las piernas.
+# AGARRE: empieza en 1 y se va gastando solo (aguanta de 6 a 10 segundos, menos cuanto más corres).
+# Lo que mide el coche (acel_local, tiron) lo gasta de golpe: un frenazo tira al del capó hacia
+# delante, una curva cerrada tira al del costado hacia fuera, un acelerón al de atrás y un choque a todos.
+# Al llegar a 0 se suelta: sale con la velocidad del coche más el empujón, rueda por el suelo, se hace
+# daño según lo rápido que ibas, se queda tirado un momento y se levanta. Si lo pisas, es un atropello normal.
+
+const SuavizadoVisual = preload("res://scripts/3d/suavizado_visual.gd")
+const EfectosFisica = preload("res://scripts/3d/efectos_fisica.gd")
+const ALTO_PECHO := 1.2  # altura del pecho en el muñeco: por ahí se agarra
+const TIEMPO_SUBIR := 0.45  # segundos que tarda en encaramarse
+const FRENAZO := 7.0  # m/s²: frenar más fuerte que esto despega al del capó
+const CURVA_FUERTE := 5.0  # m/s² de lado: más que esto despega al del costado
+const DANO_CAIDA := 9.0  # daño al caer = (velocidad - 3 m/s) × esto (a unos 14 m/s, lo mata)
+
+var coche_trepado: Node3D = null
+var hueco_trepado := ""
+var agarre := 1.0  # 1 = bien agarrado · 0 = se suelta
+var _aguante := 8.0  # segundos que aguanta si conduces tranquilo
+var _trepa_t := 0.0
+var _trepa_desde := Transform3D()  # dónde estaba el muñeco al agarrarse (visto desde el coche)
+var _escala := Vector3.ONE  # tamaño del muñeco (el radiactivo es más grande)
+var _bam := Vector2.ZERO  # cuánto se va el cuerpo de lado (x) y adelante/atrás (y) por la inercia
+var _bam_v := Vector2.ZERO
+var _brazo_golpe := 0  # con qué brazo da el próximo golpe
+var _desde_golpe := 9.0  # segundos desde el último golpe en la chapa
+var _por_tiron := Vector3.ZERO  # el último choque que lo sacudió
+var _coche_soltado: Node3D = null  # del que acaba de caerse (no choca con él hasta apartarse)
+var _caida_vy := 0.0
+var _caida_alto := 0.0  # altura sobre el suelo
+var _caida_giro := 0.0  # vueltas que lleva rodando (radianes)
+var _caida_rumbo := 0.0
+var _caida_fase := ""  # "aire", "suelo" o "levanta"
+var _caida_t := 0.0
+var _caida_suave := false  # se baja sin más (no sale despedido)
+var _caida_golpeado := false
+var _caida_muere := false
+var _caida_tirado := 1.5  # segundos que se queda en el suelo
+var _caida_desde := Transform3D()
+
+
+## Lo que no cuenta como "pared en medio" al mirarte: él, tú y (con el interruptor) el coche que
+## conduces. Antes la chapa del coche te tapaba del todo y dentro de un coche nunca te veían.
+func _no_tapan() -> Array[RID]:
+	var lista: Array[RID] = [get_rid(), jugador.get_rid()]
+	if Fisica.on("infectados_trepan"):
+		var coche = jugador.get("vehiculo")
+		if coche != null and coche is CollisionObject3D and coche.has_method("hueco_para"):
+			lista.append(coche.get_rid())
+	return lista
+
+
+## ¿Se cuelga ahora del coche que conduces? Más fácil cuanto más despacio vas.
+func _intentar_trepar(delta: float) -> bool:
+	var coche: Node3D = mundo.get("coche_actual")
+	if coche == null or jugador != mundo.jugador or not coche.has_method("hueco_para"):
+		return false
+	var rapidez: float = coche.vel_medida.length()
+	if rapidez > coche.VELOCIDAD_TREPAR_MAX:
+		return false
+	var hueco: String = coche.hueco_para(global_position)
+	if hueco == "":
+		return false
+	# Parado se agarra en un cuarto de segundo; cerca del límite necesita suerte
+	if randf() > delta * lerpf(4.0, 0.7, rapidez / coche.VELOCIDAD_TREPAR_MAX):
+		return false
+	coche.trepados[hueco] = self
+	coche_trepado = coche
+	hueco_trepado = hueco
+	estado = "trepado"
+	agarre = 1.0
+	_aguante = randf_range(6.0, 10.0)
+	_trepa_t = 0.0
+	_bam = Vector2.ZERO
+	_bam_v = Vector2.ZERO
+	_por_tiron = Vector3.ZERO
+	_escala = modelo.scale
+	velocity = Vector3.ZERO
+	ruta.clear()
+	obstaculo = null
+	espera_golpe = randf_range(0.5, 0.9)
+	_trepa_desde = _carroceria(true).affine_inverse() * modelo.global_transform
+	forma.set_deferred("disabled", true)  # colgado no choca con nada
+	aviso.visible = false
+	set_process(true)
+	return true
+
+
+## La carrocería del coche del que cuelga (con su cabeceo y balanceo). dibujada = donde se ve
+## en este fotograma (ver suavizado_visual.gd); si no, donde está para la física.
+func _carroceria(dibujada: bool) -> Transform3D:
+	var t: Transform3D = coche_trepado.cuerpo.global_transform
+	if dibujada:
+		var s := SuavizadoVisual.de(coche_trepado)
+		if s:
+			return s.a_visual(t)
+	return t
+
+
+func _fisica_trepado(delta: float) -> void:
+	var coche := coche_trepado
+	if not is_instance_valid(coche) or not coche.is_inside_tree() or mundo.get("coche_actual") != coche \
+			or not Fisica.on("infectados_trepan"):
+		soltarse_del_coche(Vector3.ZERO, true)  # te bajaste (o ya no hay coche): se baja y sigue a lo suyo
+		return
+	_trepa_t += delta
+	_desde_golpe += delta
+	var a: Vector3 = coche.acel_local
+	var adelante := -a.z  # > 0 acelera, < 0 frena
+	var rapidez: float = coche.vel_medida.length()
+	# --- Agarre: se gasta solo, y más con lo que hace el coche
+	# (con el coche parado casi no se cansa: para quitártelo de encima hay que moverse)
+	var perdida := delta / _aguante * clampf(rapidez / 2.0, 0.15, 1.0) * (1.0 + rapidez / 16.0)
+	match hueco_trepado:
+		"capo":
+			perdida += maxf(0.0, -adelante - FRENAZO) * 0.32 * delta  # frenazo: sale por delante
+			perdida += maxf(0.0, absf(a.x) - 6.0) * 0.12 * delta
+		"atras":
+			perdida += maxf(0.0, adelante - 3.5) * 0.25 * delta  # acelerón: se queda atrás
+			perdida += maxf(0.0, absf(a.x) - 6.0) * 0.2 * delta
+		_:
+			var hacia_fuera := a.x * (1.0 if hueco_trepado == "izq" else -1.0)  # el coche se le va de debajo
+			perdida += maxf(0.0, hacia_fuera - CURVA_FUERTE) * 0.3 * delta
+			perdida += maxf(0.0, absf(adelante) - 9.0) * 0.1 * delta
+	var golpe: Vector3 = coche.tiron
+	if golpe != Vector3.ZERO:
+		perdida += (golpe.length() - 1.0) / 5.0  # un choque: 6 m/s de golpe lo sueltan seguro
+		_por_tiron = golpe
+	if _trepa_t > TIEMPO_SUBIR:
+		agarre -= perdida
+	# --- El cuerpo se va para el lado contrario de la aceleración (muelle que se pasa y vuelve)
+	var quiere := Vector2(clampf(-a.x * 0.03, -0.35, 0.35), clampf(-a.z * 0.03, -0.35, 0.35))
+	_bam_v += ((quiere - _bam) * 60.0 - _bam_v * 5.5) * delta
+	_bam += _bam_v * delta
+	# --- Golpea la chapa o el cristal
+	espera_golpe -= delta
+	if espera_golpe <= 0.0 and _trepa_t > TIEMPO_SUBIR:
+		espera_golpe = randf_range(0.6, 1.1)  # (la voz lo ve subir y suena el gruñido de ataque)
+		_brazo_golpe = 1 - _brazo_golpe
+		_desde_golpe = 0.0
+		var ef := EfectosFisica.de(self)
+		if ef:
+			ef.sonar("cuerpo_golpe", global_position, 0.45, randf_range(0.9, 1.15))
+			if hueco_trepado == "capo" and mundo.get("primera_persona") == true:
+				ef.sacudir(0.05)  # lo tienes en la cara
+	global_position = _carroceria(false) * coche.ancla_trepar(hueco_trepado)
+	if agarre <= 0.0:
+		soltarse_del_coche(_empujon_al_soltarse(coche, a), false)
+
+
+## Hacia dónde sale despedido: lo contrario de lo que hizo el coche (él sigue como iba).
+func _empujon_al_soltarse(coche: Node3D, a: Vector3) -> Vector3:
+	if _por_tiron != Vector3.ZERO and coche.tiron != Vector3.ZERO:
+		return -_por_tiron * 0.6
+	var base: Basis = coche.global_transform.basis.orthonormalized()
+	if a.length() > 4.5:
+		return -(base * a).normalized() * clampf(a.length() * 0.22, 1.0, 4.0)
+	# Se le acabaron las fuerzas: resbala hacia fuera
+	match hueco_trepado:
+		"capo":
+			return base.x * (1.5 if randf() < 0.5 else -1.5)
+		"izq":
+			return -base.x * 1.2
+		"der":
+			return base.x * 1.2
+	return base.z * 1.2
+
+
+## Se suelta del coche. suave = se baja sin más; si no, sale con la velocidad del coche más el empujón.
+func soltarse_del_coche(empujon: Vector3, suave: bool) -> void:
+	if estado != "trepado":
+		return
+	var coche := coche_trepado
+	coche_trepado = null
+	set_process(false)
+	estado = "caido"
+	velocity = Vector3(empujon.x, 0.0, empujon.z)
+	_coche_soltado = null
+	if is_instance_valid(coche):
+		if coche.trepados.get(hueco_trepado) == self:
+			coche.trepados.erase(hueco_trepado)
+		velocity += coche.vel_medida
+		if coche.is_inside_tree():
+			# Sale de dentro de la caja del coche: no choca con él hasta que se aparta
+			_coche_soltado = coche
+			add_collision_exception_with(coche)
+			coche.add_collision_exception_with(self)
+			if suave:  # se baja hacia fuera
+				var fuera := global_position - coche.global_position
+				velocity += Vector3(fuera.x, 0.0, fuera.z).normalized() * 1.6
+	forma.set_deferred("disabled", false)
+	_caida_suave = suave
+	_caida_vy = 0.5 if suave else 2.0 + empujon.length() * 0.35
+	_caida_alto = maxf(0.0, global_position.y - MundoVivo.altura(global_position))
+	_caida_fase = "aire"
+	_caida_t = 0.0
+	_caida_giro = 0.0
+	_caida_golpeado = false
+	_caida_muere = false
+	_caida_tirado = randf_range(1.2, 2.4)
+	_caida_rumbo = atan2(-velocity.z, velocity.x) if velocity.length() > 0.5 else mirando
+	_caida_desde = modelo.transform
+	if suave:
+		_caida_fase = "levanta"
+
+
+func _quitar_excepcion_coche() -> void:
+	if _coche_soltado != null and is_instance_valid(_coche_soltado):
+		remove_collision_exception_with(_coche_soltado)
+		_coche_soltado.remove_collision_exception_with(self)
+	_coche_soltado = null
+
+
+func _fisica_caido(delta: float) -> void:
+	_caida_t += delta
+	var rapidez := _plano(velocity).length()
+	if _caida_alto > 0.0 or _caida_vy > 0.0:
+		_caida_vy -= 20.0 * delta
+		_caida_alto += _caida_vy * delta
+		if _caida_alto <= 0.0:
+			_caida_alto = 0.0
+			if not _caida_golpeado and not _caida_suave:
+				# El porrazo: duele según lo rápido que iba el coche
+				_caida_golpeado = true
+				var dano := maxf(0.0, rapidez - 3.0) * DANO_CAIDA
+				if dano > 0.5:
+					salud -= dano
+					_parpadeo_rojo()
+					if salud <= 0.0:
+						_caida_muere = true
+				var ef := EfectosFisica.de(self)
+				if ef:
+					ef.sonar("cuerpo_golpe", global_position, clampf(0.4 + rapidez / 14.0, 0.4, 1.0), 0.85)
+			if _caida_vy < -4.0 and not _caida_suave:
+				_caida_vy *= -0.3  # rebota una vez
+			else:
+				_caida_vy = 0.0
+				if _caida_fase == "aire":
+					_caida_fase = "suelo"
+					_caida_t = 0.0
+	else:
+		velocity = velocity.move_toward(Vector3.ZERO, 9.0 * delta)  # roza con el suelo
+		if _caida_fase == "aire":
+			_caida_fase = "suelo"
+			_caida_t = 0.0
+	velocity.y = 0.0
+	move_and_slide()
+	global_position.y = MundoVivo.altura(global_position) + _caida_alto
+	# Ya se apartó del coche: vuelve a chocar con él (y se le puede atropellar)
+	if _coche_soltado != null:
+		if not is_instance_valid(_coche_soltado):
+			_coche_soltado = null
+		else:
+			var p: Vector3 = _coche_soltado.to_local(global_position)
+			var d: Dictionary = _coche_soltado.datos
+			if absf(p.x) > d["ancho"] / 2.0 + RADIO + 0.15 or absf(p.z) > d["largo"] / 2.0 + RADIO + 0.15:
+				_quitar_excepcion_coche()
+	var k := 1.0 - exp(-14.0 * delta)
+	if _caida_fase == "levanta":
+		# Se pone de pie mirando hacia ti
+		var hacia := jugador.global_position - global_position
+		if _plano(hacia).length() > 0.3:
+			mirando = lerp_angle(mirando, atan2(-hacia.x, -hacia.z), 1.0 - exp(-4.0 * delta))
+		var dura := 0.4 if _caida_suave else 0.85
+		var t := smoothstep(0.0, 1.0, _caida_t / dura)
+		var de_pie := Transform3D(Basis(Vector3.UP, mirando) * Basis.from_scale(_escala), Vector3.ZERO)
+		modelo.transform = _caida_desde.interpolate_with(de_pie, t)
+		for i in 2:
+			hombros[i].rotation.x = lerpf(hombros[i].rotation.x, 1.0, k)
+			muslos[i].rotation.x = lerpf(muslos[i].rotation.x, 0.0, k)
+			rodillas[i].rotation.x = lerpf(rodillas[i].rotation.x, 0.0, k)
+		cabeza.rotation.x = lerpf(cabeza.rotation.x, 0.0, k)
+		if _caida_t >= dura and _caida_alto <= 0.0:
+			_terminar_caida()
+		return
+	# Rueda de costado como un tronco, en la dirección en la que salió
+	if rapidez > 0.6:
+		_caida_giro -= clampf(rapidez * 1.8, 0.0, 14.0) * delta
+	else:
+		_caida_giro = move_toward(_caida_giro, roundf(_caida_giro / PI) * PI, 6.0 * delta)  # queda boca arriba o boca abajo
+	var eje := Vector3(sin(_caida_rumbo), 0.0, cos(_caida_rumbo))  # a lo largo del cuerpo, cruzado a la marcha
+	var tumbado := Basis(Vector3.UP, _caida_rumbo) * Basis(Vector3.RIGHT, PI / 2.0) * Basis(Vector3.UP, _caida_giro)
+	var pose := Transform3D(tumbado * Basis.from_scale(_escala), -eje * 0.85 * _escala.y + Vector3.UP * 0.24)
+	modelo.transform = modelo.transform.interpolate_with(pose, k)
+	var mueve := clampf(rapidez / 4.0, 0.0, 1.0)
+	for i in 2:
+		hombros[i].rotation.x = lerpf(hombros[i].rotation.x, 2.7 + sin(_caida_giro * 1.3 + i * 2.0) * 0.6 * mueve, k)
+		muslos[i].rotation.x = lerpf(muslos[i].rotation.x, sin(_caida_giro + i * PI) * 0.35 * mueve, k)
+		rodillas[i].rotation.x = lerpf(rodillas[i].rotation.x, -0.35, k)
+	cabeza.rotation.x = lerpf(cabeza.rotation.x, 0.0, k)
+	tronco.rotation.x = lerpf(tronco.rotation.x, 0.0, k)
+	if _caida_fase == "suelo" and rapidez < 0.3:
+		if _caida_muere:
+			_caida_muere = false
+			morir()
+		elif _caida_t > _caida_tirado:
+			_caida_fase = "levanta"
+			_caida_t = 0.0
+			_caida_desde = modelo.transform
+
+
+## Ya está de pie: vuelve a perseguirte.
+func _terminar_caida() -> void:
+	modelo.transform = Transform3D(Basis(Vector3.UP, mirando) * Basis.from_scale(_escala), Vector3.ZERO)
+	estado = "perseguir"
+	tiempo_sin_ver = 0.0
+	sospecha = 100.0
+	espera_golpe = 0.6
+	_pos_pasos = Vector3.INF
+	rumbo = Vector3.ZERO
+	velocity = Vector3.ZERO
+	_ir_a(jugador.global_position, true)
+
+
+## Colgado del coche: el muñeco se coloca en cada fotograma donde se DIBUJA el coche (si no, vibraría).
+func _process(delta: float) -> void:
+	if estado != "trepado" or not is_instance_valid(coche_trepado):
+		return
+	var pose := _pose_trepado()
+	if _trepa_t < TIEMPO_SUBIR:
+		# Se encarama: del suelo a su sitio, con un saltito
+		var t := smoothstep(0.0, 1.0, _trepa_t / TIEMPO_SUBIR)
+		pose = _trepa_desde.interpolate_with(pose, t)
+		pose.origin.y += sin(t * PI) * 0.2
+	modelo.global_transform = _carroceria(true) * pose
+	# --- Brazos, piernas y cabeza
+	var k := 1.0 - exp(-16.0 * delta)
+	var reloj := Time.get_ticks_msec() * 0.001 + fase_paso
+	var en_capo := hueco_trepado == "capo"
+	# El brazo que golpea se levanta mientras espera y cae de golpe; el otro se queda agarrado
+	var levantado := 3.75 if en_capo else 2.7
+	var agarrado := 2.95 if en_capo else 1.85
+	for i in 2:
+		var brazo := agarrado + sin(reloj * 7.0 + i * 2.0) * 0.05
+		if i == _brazo_golpe:
+			brazo = lerpf(agarrado - 0.1, levantado, smoothstep(0.12, 0.5, _desde_golpe))
+		hombros[i].rotation.x = lerpf(hombros[i].rotation.x, brazo, 1.0 - exp(-30.0 * delta))
+		codos[i].rotation.x = lerpf(codos[i].rotation.x, 0.25, k)
+		# Patalea buscando dónde apoyarse (más cuanto peor agarrado va)
+		var patada := sin(reloj * (5.0 + (1.0 - agarre) * 5.0) + i * PI)
+		muslos[i].rotation.x = lerpf(muslos[i].rotation.x, patada * (0.14 if en_capo else 0.3), k)
+		rodillas[i].rotation.x = lerpf(rodillas[i].rotation.x, -0.2 - 0.5 * maxf(0.0, patada), k)
+	tronco.rotation.x = lerpf(tronco.rotation.x, 0.32 if en_capo else -0.1, k)  # en el capó arquea la espalda para mirarte
+	tronco.rotation.z = lerpf(tronco.rotation.z, sin(reloj * 3.0) * 0.08, k)
+	cabeza.rotation.x = lerpf(cabeza.rotation.x, 0.5 if en_capo else 0.15, k)
+	cabeza.rotation.z = 0.25 + sin(reloj * 4.0) * 0.15
+
+
+## Postura colgado, vista desde la carrocería del coche (que mira hacia -Z).
+##   - capó: boca abajo, cabeza hacia el parabrisas; las piernas se van de lado en las curvas y
+##     todo el cuerpo resbala hacia delante al frenar y hacia el cristal al acelerar.
+##   - costado: de cara a la puerta, colgado de la ventanilla; las piernas van arrastrando hacia atrás.
+##   - detrás: echado sobre el maletero, las piernas arrastran.
+func _pose_trepado() -> Transform3D:
+	var coche := coche_trepado
+	var ancla: Vector3 = coche.ancla_trepar(hueco_trepado)
+	var v: float = coche.velocidad
+	var tiembla := sin(Time.get_ticks_msec() * 0.009 + fase_paso) * 0.03
+	var b: Basis
+	var desliz := Vector3.ZERO
+	match hueco_trepado:
+		"capo":
+			b = Basis(Vector3.UP, PI - _bam.x * 1.6 + tiembla) * Basis(Vector3.RIGHT, -(PI / 2.0 - 0.15))
+			desliz = Vector3(_bam.x * 0.45, 0.0, _bam.y * 0.6)
+		"atras":
+			var arrastra := 0.45 + clampf(v * 0.07, 0.0, 0.8) + _bam.y
+			b = Basis(Vector3.BACK, _bam.x * 1.2 + tiembla) * Basis(Vector3.RIGHT, -arrastra)
+			desliz = Vector3(_bam.x * 0.3, 0.0, 0.0)
+		_:
+			var lado := -1.0 if hueco_trepado == "izq" else 1.0
+			var arrastra := clampf(v * 0.08, -0.3, 1.0) + _bam.y + tiembla
+			var abre := lado * maxf(_bam.x * 1.5 * lado, -0.08)  # las piernas se abren hacia fuera, no atraviesan la puerta
+			b = Basis(Vector3.BACK, abre) * Basis(Vector3.RIGHT, -arrastra) * Basis(Vector3.UP, lado * PI / 2.0)
+			desliz = Vector3(0.0, 0.0, _bam.y * 0.25)
+	return Transform3D(b * Basis.from_scale(_escala), ancla + desliz - b * Vector3(0.0, ALTO_PECHO * _escala.y, 0.0))
 
 
 # ---------------------------------------------------------------- aspecto

@@ -4,6 +4,17 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 22/12/2026 — P3-92 Los infectados se cuelgan del coche
+
+- **Interruptor `infectados_trepan`** (F9), encendido.
+- **Qué cambió:** cuando conduces, el infectado que te persigue y llega a tocar el coche (a menos de 1,6 m de la chapa, yendo a menos de 7 m/s; parado se agarra casi al instante) se cuelga de él. Dos como mucho. El que viene por delante queda tirado boca abajo en el capó, con la cara pegada al parabrisas y dando golpes (en primera persona te tapa media vista); los otros se cuelgan de la puerta de su lado o del maletero, arrastrando las piernas. El cuerpo se va de lado en las curvas y resbala al frenar y acelerar.
+- **Agarre:** cada uno aguanta de 6 a 10 segundos en marcha (menos cuanto más rápido vas; con el coche parado casi no se cansa). Un frenazo fuerte tira al del capó hacia delante, una curva cerrada tira al del costado hacia fuera, un acelerón al de atrás y un choque a los dos. Al soltarse sale con la velocidad que llevabas, rueda por el suelo, se hace daño según la velocidad (a tope, muere), se queda tirado 1-2 segundos y se levanta. Si lo pisas después, es un atropello normal. Si te bajas, se bajan y te atacan.
+- **También cambia:** dentro del coche ahora SÍ te ven (antes la chapa te tapaba del todo y solo oían el motor). Va con el mismo interruptor.
+- **Archivos:** `scripts/3d/enemigo_3d.gd` (sección "trepar a los coches"), `scripts/3d/vehiculo_3d.gd` (huecos y medida de frenazos/curvas/choques), `scripts/audio/voz_infectado.gd`, `scripts/fisica.gd`.
+- **Cómo probar:** `tools/pruebas_celular/jugar_en_casa.sh auto` → empiezas al lado de un coche con 4 infectados que vienen de frente. E para subir, espera a que lleguen (V: primera persona para verlo en el parabrisas), W para acelerar unos segundos y S para frenar de golpe; A/D a fondo para sacudir al del costado. F9 apaga y enciende la función.
+- **Probado:** con un guion (frenazo, choque, bajarse del coche) y fotos; carga sin errores. La curva cerrada no la pude ver limpia (el coche de la prueba chocó al girar), y no está probado a mano. Sin medir rendimiento.
+- **Dudas para Conie / Pablo:** (1) los colgados no te hacen daño, solo golpean y tapan la vista (dentro del coche nada te hace daño hoy): ¿que el del costado te vaya quitando vida? (2) ¿aguantan lo justo? Los números están arriba de la sección en `enemigo_3d.gd`. (3) Con teclado el freno es siempre a fondo, así que cualquier frenada desde unos 30 km/h tira al del capó. (4) En partidas online no hay coches todavía, así que esto es solo para un jugador.
+
 ## 21/12/2026 — Optimización: pasto, LOD y tirones al cruzar parcelas (rama `worktree-agent-ac53b0a0b9c3e0184`)
 
 - **Qué cambió:** el pasto calcula la mitad de vértices, las matas que no existen no calculan nada, no se crean matas escondidas y el pasto va en trozos (lo de fuera de pantalla no se dibuja). Árboles, plantas y piedras tienen versiones simples para lejos (LOD, como Godot al importar). Los choques de cada parcela se arman sin trabar el juego (el agua se calcula en otro hilo). El desenfoque lejano usa calidad baja (se ve igual).

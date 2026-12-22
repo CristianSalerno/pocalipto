@@ -71,7 +71,7 @@ func _process(delta: float) -> void:
 			_sonar("te_vio", 5.0, 40.0)
 		elif salud < _salud_antes - 0.5:
 			_sonar("herido", 2.0)
-		elif golpe > _golpe_antes + 0.5 and estado in ["atacar", "romper"]:
+		elif golpe > _golpe_antes + 0.5 and estado in ["atacar", "romper", "trepado"]:
 			_sonar("ataca", 2.0)
 	_salud_antes = salud
 	_golpe_antes = golpe
@@ -95,8 +95,10 @@ func _process(delta: float) -> void:
 
 func _que_dice(estado: String) -> String:
 	match estado:
-		"perseguir", "atacar", "romper", "horda":
+		"perseguir", "atacar", "romper", "horda", "trepado":
 			return "persigue"
+		"caido":
+			return "alerta"
 		"investigar":
 			return "alerta"
 	if infectado.get("pausa") > 0.0:

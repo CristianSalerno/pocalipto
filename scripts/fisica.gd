@@ -32,6 +32,10 @@ extends Node
 ##   - "bici_suelo": la bici sabe qué pisa: en asfalto, vereda o piso de casa casi no tiembla y suena
 ##                  un siseo suave; en pasto, tierra o grava traquetea como siempre y cruje, con alguna
 ##                  piedrita suelta de vez en cuando. También deja subirse desde cualquier lado.
+##   - "infectados_trepan": cuando conduces, los infectados que te alcanzan se cuelgan del coche (dos
+##                  como mucho): uno en el capó, golpeando el parabrisas, y otro en un costado o detrás.
+##                  Aguantan unos segundos; un frenazo, una curva cerrada o un choque los tira
+##                  (ver "trepar a los coches" en scripts/3d/enemigo_3d.gd).
 ##   - "arboles_nuevos": todos los troncos con corteza (textura y relieve), troncos hechos por código
 ##                  más redondos y torcidos, troncos caídos grandes, árboles viejos, ramas grandes en el
 ##                  suelo y bosquecitos tan cerrados que casi no se pasa (ver scripts/3d/corteza.gd).
@@ -71,6 +75,7 @@ const NOMBRES := {
 	"bici_suelo": "Bike: shake and sound depend on the ground",
 	"plantas_se_apartan": "Ferns, bushes and flowers bend away when you walk through",
 	"arboles_nuevos": "Trees: bark texture, more detail, fallen logs, dense groves",
+	"infectados_trepan": "Infected climb onto your car (max 2); braking throws them off",
 }
 
 var activas := {
@@ -82,6 +87,7 @@ var activas := {
 	"bici_suelo": true,
 	"plantas_se_apartan": true,
 	"arboles_nuevos": true,
+	"infectados_trepan": true,
 }
 
 
