@@ -47,7 +47,7 @@ func puede_mirar() -> bool:
 		return false
 	if get_tree().paused:
 		return false
-	if mundo.coche_actual or mundo.bici_actual or mundo.supervivencia.esta_muerto:
+	if mundo.bici_actual or mundo.supervivencia.esta_muerto:
 		return false
 	if mundo.ventana_inventario.abierta or mundo.ventana_mapa.abierta:
 		return false
@@ -103,6 +103,11 @@ func _mirar(mov: Vector2, sens: float) -> void:
 	var paso := SENSIBILIDAD * sens
 	if Ajustes.invertir_y:
 		mov.y = -mov.y
+	if mundo.coche_actual:  # sentado: gira la cabeza, no el cuerpo
+		mundo.mirada_coche = clampf(mundo.mirada_coche - mov.x * paso, -2.6, 2.6) if mundo.mi_asiento != 5 else wrapf(mundo.mirada_coche - mov.x * paso, -PI, PI)
+		mundo.mirada_coche_v = clampf(mundo.mirada_coche_v - mov.y * paso, -0.8, 0.8)
+		mundo._ultima_mirada_coche = Time.get_ticks_msec()
+		return
 	j.mirando -= mov.x * paso
 	j.modelo.rotation.y = j.mirando
 	mundo.mirada_vertical = clampf(mundo.mirada_vertical - mov.y * paso, -MIRAR_MAX, MIRAR_MAX)

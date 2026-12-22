@@ -56,32 +56,46 @@ func subir_al_coche(coche: Node3D) -> void:
 		return
 	if ocupado:
 		return
+	var n: int = coche.asiento_libre()
+	if n == 0:
+		mundo.mostrar_mensaje("It's full", 1.5)
+		return
 	ocupado = true
 	var j: CharacterBody3D = mundo.jugador
 	_quieto(j)
 	var t: Transform3D = coche.global_transform
-	var asiento: Vector3 = t * Vector3(coche.ojos.x, 0, coche.ojos.z)
-	var puerta: Vector3 = t * Vector3(coche.ojos.x - 0.85, 0, coche.ojos.z + 0.1)
+	var asiento: Vector3 = t * coche.sitio(n).origin
+	var puerta: Vector3 = t * coche.lado_de(n)
 	puerta.y = j.global_position.y
+	var hoja: String = coche.puerta_de(n)  # "" = sin puerta (carrito, bote, segway...)
 	# 1) Ir hasta la puerta (mirando al coche)
 	await _caminar(j, puerta, 0.32)
 	_mirar(j, asiento)
 	# 2) Se abre la puerta
-	_sonar("puerta_abre", puerta, 0.8)
-	await _esperar(0.18)
-	# 3) Agacharse y entrar
+	if hoja != "" and is_instance_valid(coche):
+		coche.mover_pieza(hoja, 1.0, 0.25)
+		_sonar("puerta_abre", puerta, 0.8)
+		await _esperar(0.18)
+	# 3) Agacharse y entrar (sin puerta: un saltito para subirse)
 	var tw := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 	tw.tween_property(j, "global_position", Vector3(asiento.x, j.global_position.y, asiento.z), 0.32)
-	tw.tween_property(j.modelo, "position:y", -0.45, 0.32)
+	tw.tween_property(j.modelo, "position:y", -0.45 if hoja != "" else 0.3, 0.32)
 	await tw.finished
 	j.modelo.position.y = 0.0
-	mundo.subir_al_coche(coche)
-	# El coche se hunde un poco hacia el lado del conductor con tu peso
-	if "_bal" in coche:
-		coche._bal.y -= 0.35
-		coche._cab.y += 0.08
-	await _esperar(0.25)
-	_sonar("puerta_cierra_%d" % (randi() % 2 + 1), puerta, 0.75)
+	if is_instance_valid(coche) and not mundo.supervivencia.esta_muerto:
+		mundo.subir_al_coche(coche)
+	if mundo.coche_actual == null:  # voló, se llenó...: te quedas a pie
+		j.global_position = puerta
+		_soltar(j)
+		ocupado = false
+		return
+	# Se hunde un poco hacia tu lado con tu peso
+	coche._bal.y += 0.35 * signf(coche.sitio(n).origin.x)
+	coche._cab.y += 0.08
+	await _esperar(0.2)
+	if hoja != "" and is_instance_valid(coche):
+		coche.mover_pieza(hoja, 0.0, 0.3)
+		_sonar("puerta_cierra_%d" % (randi() % 2 + 1), puerta, 0.75)
 	ocupado = false
 
 
@@ -130,6 +144,12 @@ func pedir_bajar(vehiculo: Node3D) -> void:
 	if ocupado and _frenando == null:
 		return
 	var rapidez := absf(vehiculo.velocidad)
+	if vehiculo.is_in_group("vehiculos") and not vehiculo.conduzco:  # de acompañante no puedes frenar
+		if rapidez > VEL_TIRARSE:
+			_tirarse(vehiculo)
+		else:
+			_bajar_con_animacion(vehiculo)
+		return
 	if _frenando == vehiculo:
 		# Segunda E mientras frena: si aún va rápido, te tiras
 		if rapidez > VEL_TIRARSE:
@@ -177,11 +197,14 @@ func _bajar_con_animacion(vehiculo: Node3D) -> void:
 	ocupado = true
 	var j: CharacterBody3D = mundo.jugador
 	if vehiculo == mundo.coche_actual:
+		var hoja: String = vehiculo.puerta_de(mundo.mi_asiento)
 		_bajar_ya(vehiculo)
 		if mundo.coche_actual != null:  # no había sitio para bajar
 			ocupado = false
 			return
-		_sonar("puerta_abre", j.global_position, 0.8)
+		if hoja != "":
+			vehiculo.mover_pieza(hoja, 1.0, 0.2)
+			_sonar("puerta_abre", j.global_position, 0.8)
 		if "_bal" in vehiculo:
 			vehiculo._bal.y += 0.3  # el coche se alivia de tu peso
 		# Sales agachado y te pones de pie
@@ -193,7 +216,9 @@ func _bajar_con_animacion(vehiculo: Node3D) -> void:
 		await tw.finished
 		_soltar(j)
 		await _esperar(0.15)
-		_sonar("puerta_cierra_%d" % (randi() % 2 + 1), vehiculo.global_position, 0.75)
+		if hoja != "" and is_instance_valid(vehiculo):
+			vehiculo.mover_pieza(hoja, 0.0, 0.3)
+			_sonar("puerta_cierra_%d" % (randi() % 2 + 1), vehiculo.global_position, 0.75)
 	else:
 		_bajar_ya(vehiculo)
 		_quieto(j)

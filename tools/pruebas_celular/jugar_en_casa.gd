@@ -78,13 +78,13 @@ func _empezar_junto_a_un_coche(mundo: Node, j: Node3D) -> void:
 		push_warning("jugar_en_casa auto: no hay ningún coche que arranque")
 		return
 	var t: Transform3D = coche.global_transform
-	j.global_position = t * Vector3(-coche.datos["ancho"] / 2.0 - 0.8, 0.1, 0.3)
+	j.global_position = t * Vector3(-coche.medio_ancho - 0.8, 0.1, 0.3)
 	# Fuera los infectados de alrededor, y 4 nuevos delante del coche que ya te han visto
 	for z in mundo.get_tree().get_nodes_in_group("enemigos"):
 		if z.global_position.distance_to(j.global_position) < 30.0:
 			z.queue_free()
 	for i in 4:
-		var pos: Vector3 = t * Vector3((i - 1.5) * 1.6, 0.0, -coche.datos["largo"] / 2.0 - 12.0 - (i % 2) * 1.5)
+		var pos: Vector3 = t * Vector3((i - 1.5) * 1.6, 0.0, -coche.medio_largo - 12.0 - (i % 2) * 1.5)
 		var z: Node3D = mundo.crear_enemigo(Vector3(pos.x, 0.0, pos.z))
 		z.estado = "perseguir"
 		z.sospecha = 100.0

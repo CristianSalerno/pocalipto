@@ -324,7 +324,7 @@ func _crear_calle() -> void:
 	_farola(Vector3(32.0, 0.14, -5.4), 0.0, false)
 	# Coche abandonado en la calle, árboles secos, contenedor, barriles, vallas
 	Atrezo.coche(self, Vector3(-3.5, 0.0, -11.2), 0.12)
-	Atrezo.coche(self, Vector3(23.0, 0.0, -7.8), PI + 0.3)
+	Atrezo.coche(self, Vector3(23.0, 0.0, -7.8), PI + 0.3, "camioneta")
 	Atrezo.arbol_seco(self, Vector3(9.5, 0.14, -14.0), 7)
 	Atrezo.arbol_seco(self, Vector3(-17.0, 0.14, -14.2), 11)
 	Atrezo.arbol_seco(self, Vector3(13.0, 0.0, -2.5), 3)

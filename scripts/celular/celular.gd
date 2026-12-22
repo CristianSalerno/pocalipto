@@ -72,7 +72,7 @@ var calidad := 0.0  # señal 0..1
 var rayas := 0  # señal 0..4 (0 si está apagado)
 var modo_sonido := "timbre"  # "timbre", "vibrar" o "silencio"
 var luz_encendida := false
-var cargando := ""  # "" · "bici" · "refugio"
+var cargando := ""  # "" · "bici" · "refugio" · "enchufe" (o panel solar)
 var bici_cargando: Node3D = null
 var apagon := 0.0  # segundos que le quedan apagado por el agua
 var pantalla := "inicio"
@@ -554,6 +554,12 @@ func _cargar(delta: float) -> void:
 	if r != Vector3.INF and j.global_position.y > -1.0 and Vector2(j.global_position.x - r.x, j.global_position.z - r.z).length() < RADIO_REFUGIO:
 		cargando = "refugio"
 		carga = minf(100.0, carga + CARGA_REFUGIO * delta)
+	# Al lado de un enchufe con corriente o de tu panel solar (scripts/3d/energia/)
+	if cargando == "" and mundo.get("energia_mundo") != null:
+		var da: float = mundo.energia_mundo.corriente_cerca(j.global_position)
+		if da > 0.0:
+			cargando = "enchufe"
+			carga = minf(100.0, carga + da * delta)
 	# Enchufado a la bici
 	if bici_cargando:
 		var b := bici_cargando
@@ -570,6 +576,8 @@ func _cargar(delta: float) -> void:
 			b.bateria = maxf(0.0, float(b.bateria) - COSTE_BICI * delta)
 	if cargando != antes and cargando == "refugio" and carga < 99.0:
 		_notificar("Phone charging (solar charger at the shelter)", 2.0, "cargar")
+	elif cargando != antes and cargando == "enchufe" and carga < 99.0:
+		_notificar("Phone charging", 2.0, "cargar")
 
 
 ## Bicis eléctricas a mano (montado o a menos de 2,5 m).
@@ -1456,6 +1464,8 @@ func _rehacer() -> void:
 			cuerpo = "Battery %d%%. At the shelter it charges by itself (solar)." % bateria()
 			if cargando == "refugio":
 				cuerpo += "\nCharging now (shelter)."
+			elif cargando == "enchufe":
+				cuerpo += "\nCharging now (plugged in)."
 			if bici_cargando:
 				cuerpo += "\nPlugged into the bike (bike %d%%)." % int(bici_cargando.bateria)
 				opciones = [["Unplug", _desenchufar.bind("Unplugged")]]

@@ -27,6 +27,7 @@ var _conduciendo := false
 var _volante: Node3D
 var _giro_antes := 0.0
 var _quieto := 0.0
+var _radio := RADIO_ARO
 var _angulo: Array[float] = [CASA, CASA]
 var _desde: Array[float] = [CASA, CASA]
 var _hasta: Array[float] = [CASA, CASA]
@@ -63,8 +64,9 @@ func bici(manillar: Transform3D, puno: Vector3, camara: Transform3D) -> void:
 
 
 ## aro: transform global del soporte del volante (sin su giro). giro: rotación actual del volante.
-func volante(nodo: Node3D, aro: Transform3D, camara: Transform3D, delta: float) -> void:
-	var giro: float = nodo.rotation.y
+## aro: el centro del volante sin girar (Y sale hacia el conductor, -Z es arriba). giro: radianes, izquierda positivo.
+func volante(nodo: Node3D, aro: Transform3D, giro: float, radio: float, camara: Transform3D, delta: float) -> void:
+	_radio = radio
 	_conduciendo = true
 	if _volante != nodo:
 		_volante = nodo
@@ -108,7 +110,7 @@ func _colocar_en_aro(i: int, aro: Transform3D, camara: Transform3D) -> void:
 	# La palma abraza el aro desde afuera y desde el lado del conductor
 	var palma := (-afuera * 0.7 + Vector3.DOWN * 0.72).normalized()
 	var aire := sin(_suelta[i] * PI) if _suelta[i] < 1.0 else 0.0
-	var donde := afuera * RADIO_ARO + (Vector3.UP * 0.8 + afuera * 0.6) * LEVANTA * aire
+	var donde := afuera * _radio + (Vector3.UP * 0.8 + afuera * 0.6) * LEVANTA * aire
 	_manos[i].poner_pose("relajada" if _suelta[i] < 0.55 else "volante")
 	_manos[i].colocar_agarre(_recto(aro * Transform3D(Basis(pulgar.cross(palma), pulgar, palma), donde)),
 		camara * (CODO_VOLANTE * Vector3(lado, 1, 1)), "volante")

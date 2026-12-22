@@ -37,11 +37,14 @@ static func farola(l: SpotLight3D) -> void:
 ## Faro de un coche. Solo se enciende en el coche que conduces.
 static func faro_coche(l: SpotLight3D) -> void:
 	if nuevas():
-		l.spot_range = 26.0
-		l.spot_angle = 26.0
-		l.spot_angle_attenuation = 1.2
-		l.light_energy = 10.0
-		l.light_volumetric_fog_energy = 3.0  # se ven los haces de los faros en la bruma
+		# (22/12) Antes alumbraban la bruma justo delante de la cámara y desde dentro se veía menos
+		# que apagados. Como la linterna: nada de luz en la bruma, y mucha más en el camino.
+		l.spot_range = 42.0
+		l.spot_angle = 34.0
+		l.spot_attenuation = 0.85
+		l.spot_angle_attenuation = 0.85
+		l.light_energy = 60.0
+		l.light_volumetric_fog_energy = 0.0
 		l.shadow_enabled = Ajustes.calidad_alta
 	else:
 		l.spot_range = 16.0

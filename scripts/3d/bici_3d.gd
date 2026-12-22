@@ -147,6 +147,30 @@ func tiene_motor() -> bool:
 	return tipo == "ebike" and bateria > 0.0
 
 
+# Lo mismo que ofrecen los vehículos, para enchufes y paneles (scripts/3d/energia/)
+var energia: float:
+	get:
+		return bateria
+	set(v):
+		bateria = clampf(v, 0.0, 100.0)
+var energia_max := 100.0
+
+
+func tipo_energia() -> String:
+	return "electrica" if tipo == "ebike" else ""
+
+
+## Mete carga. Devuelve la que ha entrado.
+func cargar_energia(cuanto: float) -> float:
+	if tipo != "ebike":
+		return 0.0
+	var entra := clampf(cuanto, 0.0, 100.0 - bateria)
+	bateria += entra
+	if bateria > 1.0:
+		sin_bateria_avisado = false
+	return entra
+
+
 ## Un color de cuadro al azar de la paleta, variado un poco (mismo rnd = mismo color).
 static func color_al_azar(rnd: RandomNumberGenerator) -> Color:
 	var c: Color = COLORES[rnd.randi() % COLORES.size()]

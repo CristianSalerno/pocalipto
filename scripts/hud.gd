@@ -274,7 +274,7 @@ func _process(delta: float) -> void:
 	etiqueta_ayuda.text = Mando.AYUDA if Ajustes.usando_mando else AYUDA
 	if pista_teclas:
 		pista_teclas.text = "Create: buttons" if Ajustes.usando_mando else "H: keys"
-	if Input.is_action_just_pressed("ayuda"):
+	if Input.is_action_just_pressed("ayuda") and not get_parent().get("coche_actual"):  # (al volante, H es la bocina)
 		etiqueta_ayuda.visible = not etiqueta_ayuda.visible
 		tiempo_ayuda = 0.0
 	if tiempo_ayuda > 0.0:

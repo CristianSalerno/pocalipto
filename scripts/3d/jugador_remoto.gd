@@ -4,6 +4,7 @@ extends CharacterBody3D
 ## (15 veces por segundo) y anda, corre, se agacha o cae según lo que hace.
 ## En el ordenador del anfitrión, los infectados también le ven, le oyen y van a por él.
 
+const PoseSentado := preload("res://scripts/3d/vehiculos/pose_sentado.gd")
 const Datos = preload("res://datos/personaje.gd")
 const Guido = preload("res://scripts/3d/guido_caricatura.gd")
 const CelularEnMano = preload("res://scripts/celular/celular_en_mano.gd")
@@ -20,6 +21,9 @@ var mira_celular := false  # está mirando el teléfono (lo ves sacarlo y mirarl
 var celular_t := 0.0
 var _celular_mano: Node3D
 var _destino := Vector3.ZERO
+var vehiculo: Node3D  # en el que viaja ahora mismo
+var asiento := 0
+var _en_vehiculo := ""
 var _mirando := 0.0
 var _rapidez := 0.0
 var _agachado := 0.0
@@ -72,8 +76,11 @@ func colocar_ya() -> void:
 	_destino = global_position
 
 
-## Datos que llegan por la red: [posición, mirando, modo, rapidez, luz, ruido, muerto, linterna, alto, celular]
+## Datos que llegan por la red: [posición, mirando, modo, rapidez, luz, ruido, muerto, linterna, alto, celular,
+## vehículo, asiento]
 func recibir(d: Array) -> void:
+	_en_vehiculo = d[10] if d.size() > 11 else ""
+	asiento = d[11] if d.size() > 11 else 0
 	_destino = d[0]
 	_mirando = d[1]
 	modo = d[2]
@@ -100,7 +107,26 @@ func nivel_ruido() -> float:
 	return ruido
 
 
+## Sentado en un vehículo: va pegado a su asiento y con las manos donde toca.
+func _viajar(delta: float) -> bool:
+	var coche: Node3D = Red.mundo.vehiculo_llamado(_en_vehiculo) if _en_vehiculo != "" and Red.mundo else null
+	if coche == null or asiento <= 0 or muerto:
+		if vehiculo:
+			vehiculo = null
+			PoseSentado.soltar(modelo, rig)
+			modelo.position = Vector3.ZERO
+			modelo.rotation = Vector3(0, _mirando, 0)
+		return false
+	vehiculo = coche
+	global_position = coche.to_global(coche.sitio(asiento).origin)
+	_destino = global_position
+	PoseSentado.sentar(modelo, rig, coche, coche.global_transform, asiento, delta, wrapf(_mirando - coche.rotation.y, -PI, PI))
+	return true
+
+
 func _physics_process(delta: float) -> void:
+	if _viajar(delta):
+		return
 	# Se acerca suavemente a donde está de verdad (si está muy lejos, salta)
 	if global_position.distance_to(_destino) > 6.0:
 		global_position = _destino

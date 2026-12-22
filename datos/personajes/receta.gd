@@ -37,7 +37,7 @@ const CONJUNTOS := [["#e0d1b3", "#424653", "#61534c"], ["#8c2f2a", "#2b3d5c", "#
 
 static func inicial() -> Dictionary:
 	return {
-		"nombre": "Guido", "cuerpo": "gordo", "cara": "redonda", "piel": "#dba178", "ojos": "#4d301a",
+		"nombre": "Guzman Barbato", "cuerpo": "gordo", "cara": "redonda", "piel": "#dba178", "ojos": "#4d301a",
 		"pelo": "rulos", "color_pelo": "#302321", "cejas": "gruesas", "barba": "", "color_barba": "#302321",
 		"lentes": "redondos", "color_lentes": "#1a1a1c", "sombrero": "", "color_sombrero": "#8c2f2a",
 		"torso": "remera", "color_torso": "#e0d1b3", "estampa": "critical",
@@ -172,7 +172,7 @@ static func desde_vieja(eleccion: Dictionary) -> Dictionary:
 	else:
 		r["cuerpo"] = {"delgado": "flaco", "fuerte": "gordo"}.get(complexion, "neutro")
 	r["cara"] = CARA_DE[r["cuerpo"]]
-	r["nombre"] = eleccion.get("nombre", "Guido")
+	r["nombre"] = eleccion.get("nombre", "Guzman Barbato")
 	r["piel"] = eleccion.get("piel", "#dba178")
 	r["pelo"] = {"rizos": "rulos", "calvo": "", "moño": "coleta"}.get(eleccion.get("peinado", "rizos"), eleccion.get("peinado", "rizos"))
 	r["color_pelo"] = eleccion.get("pelo", "#302321")

@@ -212,3 +212,18 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] PJ-07 Más variedad de ropa y caras, tatuajes malísimos (carpeta de imágenes) y heridas con vapor en los radiactivos (pedido por Pablo)
 - [x] PJ-08 Editor de personajes rehecho: cámara que se acerca a lo que cambias, miniaturas, poses, luces, "si te muerden", guardados y candados; los seis sobrevivientes, bien distintos entre sí (pedido por Pablo)
 - [x] AJ-01 Ajustes: nubes de noche, agarre y sonido de la bici, motor del auto, volantear con las manos y pasto más bajo (pedido por Pablo)
+
+## Energía (pedido por Pablo, 22/12)
+- [x] EN-01 Nafta (tres gasolineras, surtidores, barriles, bidones) y electricidad (paneles, molinos, baterías de casa, enchufes, panel portátil)
+- [ ] EN-02 Probar la energía a mano, con los autos nuevos, online y guardando la partida; pasar `comprobar.sh`
+
+## Vehículos nuevos (pedido por Pablo, 22/12; el detalle está en `PLAN_VEHICULOS.md`)
+- [x] VH-01 32 vehículos nuevos hechos en Blender, con interior; los viejos salen del juego
+- [x] VH-02 Una sola física, con los números de cada vehículo en `datos/vehiculos.gd`
+- [x] VH-03 Choques: vidrios, piezas que se sueltan, humo, fuego y explosión; infectados que rompen vidrios
+- [x] VH-04 Baúl con inventario, capó a pantalla completa y cuatro repuestos que se pasan de un auto a otro
+- [x] VH-05 Luces en primera persona, bocina, ruido del motor y sirena, con efecto en los infectados
+- [x] VH-06 Vehículos en la partida online: asientos, baúl, daño y explosión compartidos
+- [ ] VH-07 Probar a mano, escuchar los sonidos, ajustar cuánto daño hacen los infectados por la ventana y pasar `comprobar.sh`
+- [ ] VH-08 Pendiente del plan: frenos gastados, cadena salida, charco de nafta, empujar entre dos
+- [x] NM-01 "Guzman Barbato" de entrada, nombres con juegos de palabras y sin repetir en la partida online

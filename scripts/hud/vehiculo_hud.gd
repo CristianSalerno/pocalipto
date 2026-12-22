@@ -3,7 +3,8 @@ extends Control
 ##   - Bici eléctrica: una pila con su mini barra. Se ve fuerte unos segundos al subirte, al bajar
 ##     de 50 %, 25 % y 10 %, y cuando se vacía; el resto del tiempo queda muy tenue.
 ##   - Bici clásica: nada.
-##   - Coche: solo si tiene un problema (avería o la chapa muy dañada): un icono y dos palabras.
+##   - Vehículo: la nafta o la carga; si tiene un problema (le falta algo, está muy golpeado),
+##     un icono y dos palabras.
 
 const Estilo = preload("res://scripts/hud/estilo_papel.gd")
 const Iconos = preload("res://scripts/hud/iconos_tinta.gd")
@@ -11,10 +12,11 @@ const Iconos = preload("res://scripts/hud/iconos_tinta.gd")
 const FUERTE := 3.5  # segundos que se ve fuerte después de algo importante
 const TENUE := 0.25  # cómo se ve el resto del tiempo
 const UMBRALES := [50.0, 25.0, 10.0]
-const AVERIAS := {"rueda": "Flat tyre", "bateria": "Dead battery", "motor": "Engine wrecked"}
+const DatosVehiculos = preload("res://datos/vehiculos.gd")
 
 var mundo: Node
 var _bici: Node = null
+var _coche: Node = null
 var _bateria_antes := 100.0
 var _fuerte_hasta := -1.0
 var _alfa := 0.0
@@ -56,19 +58,31 @@ func _process(delta: float) -> void:
 		_texto = "%d%%" % ceili(bateria) if bateria > 0.0 else "Empty"
 		meta = 1.0 if _tiempo < _fuerte_hasta else TENUE
 	elif coche:
-		var averia: String = str(coche.get("averia"))
-		var vida_max := maxf(1.0, float(coche.get("vida_max")))
-		var salud := float(coche.get("salud"))
-		if averia != "" and AVERIAS.has(averia):
+		var salud: float = coche.salud
+		var falta := ""
+		for p in coche.partes:
+			if coche.le_falta(p):
+				falta = DatosVehiculos.PARTES[p].texto
+		var falla: String = coche.porque_no_arranca()
+		if coche.energia_max > 0.0:  # la aguja de la nafta o de la carga, como la de la bici
+			var nivel: float = 100.0 * coche.energia / coche.energia_max
+			if coche != _coche:
+				_fuerte_hasta = _tiempo + FUERTE
+			else:
+				for u in UMBRALES:
+					if _bateria_antes > u and nivel <= u:
+						_fuerte_hasta = _tiempo + FUERTE
+			_bateria_antes = nivel
+			que = "bici"
+			_valor = clampf(nivel / 100.0, 0.0, 1.0)
+			_texto = ("%d%% charge" if coche.tipo_energia() == "electrica" else "%d%% fuel") % ceili(nivel)
+			meta = 1.0 if _tiempo < _fuerte_hasta or nivel < 10.0 else 0.55
+		if falla != "" or falta != "" or salud < coche.vida_max * 0.35:
 			que = "coche"
-			_texto = AVERIAS[averia]
-			_valor = clampf(salud / vida_max, 0.0, 1.0)
+			_texto = falla if falla != "" else (falta.capitalize() if falta != "" else "Badly damaged")
+			_valor = clampf(salud / maxf(coche.vida_max, 1.0), 0.0, 1.0)
 			meta = 1.0
-		elif salud >= 0.0 and salud < vida_max * 0.35:
-			que = "coche"
-			_texto = "Badly damaged"
-			_valor = clampf(salud / vida_max, 0.0, 1.0)
-			meta = 1.0
+	_coche = coche
 	_bici = bici
 	if que != "":
 		_que = que

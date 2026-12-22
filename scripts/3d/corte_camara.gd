@@ -174,7 +174,10 @@ static func fundir(nodo: Node3D, querer_visible: bool, delta: float, suave := tr
 	nodo.visible = actual < 1.0 or fantasma > 0.0
 	# Suave al principio y al final; escondido del todo queda el fantasma
 	var t := actual * actual * (3.0 - 2.0 * actual) * (1.0 - fantasma)
-	for g in nodo.find_children("*", "GeometryInstance3D", true, false):
+	var piezas := nodo.find_children("*", "GeometryInstance3D", true, false)
+	if nodo is GeometryInstance3D:
+		piezas.append(nodo)
+	for g in piezas:
 		g.transparency = t
 		# El fantasma no hace sombra: con el tejado oculto, el sol entra como antes
 		if not g.has_meta("sombra_original"):

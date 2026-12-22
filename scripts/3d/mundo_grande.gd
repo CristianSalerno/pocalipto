@@ -923,6 +923,10 @@ func _armar_parcela(c: Vector2i, d: Dictionary) -> Node3D:
 			Reparto.encargar(_coche_abandonado.bind(coche[0], coche[1]), Reparto.por_distancia(Reparto.NORMAL, coche[0], mundo.jugador))
 		else:
 			_coche_abandonado(coche[0], coche[1])
+	if Reparto.activo():
+		Reparto.encargar(_barco_en_la_orilla.bind(c), Reparto.NORMAL + 1.0)
+	else:
+		_barco_en_la_orilla(c)
 	# Las bicis abandonadas, igual: se quedan aunque te alejes
 	for b in cosas.get("bici", []):
 		if Reparto.activo():
@@ -982,8 +986,48 @@ func _bici_abandonada(b: Array) -> void:
 func _coche_abandonado(pos: Vector3, giro: float) -> void:
 	var clave := "coche_%d_%d" % [roundi(pos.x), roundi(pos.z)]
 	if not mundo.has_node(clave):
-		var v: Node3D = mundo.crear_coche(pos, giro, Vector2i(roundi(pos.x), roundi(pos.z)), true)
-		v.name = clave
+		var v: Node3D = mundo.crear_coche(pos, giro, Vector2i(roundi(pos.x), roundi(pos.z)), true, clave)
+		if v.modelo == "tractor":
+			_acoplado_detras(v, clave + "_acoplado")
+
+
+func _tractor_de_la_granja(granja: Node3D) -> void:
+	if not is_instance_valid(granja) or mundo.has_node("tractor_granja"):
+		return
+	var pos := _en_el_suelo(granja.to_global(Vector3(2.0, 0, 11.0)))
+	var v: Node3D = mundo.crear_coche(pos, PI * 0.5, Vector2i(roundi(pos.x), roundi(pos.z)), true, "tractor_granja", "tractor")
+	_acoplado_detras(v, "tractor_granja_acoplado")
+
+
+## El tractor viene con su acoplado al lado del enganche (la G lo engancha).
+func _acoplado_detras(tractor: Node3D, clave: String) -> void:
+	if mundo.has_node(clave):
+		return
+	var pos: Vector3 = tractor.global_transform * Vector3(0.2, 0, tractor.medio_largo + 3.0)
+	pos.y = tractor.global_position.y
+	mundo.crear_coche(pos, tractor.rotation.y, Vector2i(roundi(pos.x), roundi(pos.z)), true, clave, "acoplado")
+
+
+## Una de cada tres parcelas con lago tiene un bote en la orilla (siempre el mismo, sin azar suelto:
+## en la partida en línea lo crean igual las dos computadoras).
+func _barco_en_la_orilla(c: Vector2i) -> void:
+	var h := absi(hash(Vector2i(c.x * 7 + 3, c.y * 13 + 5)))
+	var clave := "barco_%d_%d" % [c.x, c.y]
+	if h % 3 != 0 or mundo.has_node(clave):
+		return
+	for i in 49:
+		var n := (i * 18 + h / 3) % 49  # recorre la parcela salteado
+		var x := c.x * TAM + 5.0 + (n % 7) * 9.0
+		var z := c.y * TAM + 5.0 + (n / 7) * 9.0
+		var hondo := agua_en(x, z).x
+		if hondo < 0.45 or hondo > 1.6:
+			continue
+		# La proa hacia lo hondo
+		var hacia := Vector2(agua_en(x + 3.0, z).x - agua_en(x - 3.0, z).x, agua_en(x, z + 3.0).x - agua_en(x, z - 3.0).x)
+		var giro := atan2(-hacia.x, -hacia.y) if hacia.length() > 0.02 else 0.0
+		var modelo: String = ["bote", "cisne", "bote", "lancha", "cisne"][(h / 7) % 5]
+		mundo.crear_coche(Vector3(x, agua_y(), z), giro, Vector2i(roundi(x), roundi(z)), true, clave, modelo)
+		return
 
 
 # ---------------------------------------------------------------- ayudas para mallas y copias
@@ -1897,8 +1941,14 @@ func _crear_fisica(c: Vector2i) -> Node3D:
 	var agua: Dictionary = _cache_agua.get(c, {})
 	if agua.get("nueva") != nueva:
 		agua = _calcular_fisica_agua(origen)  # (no estaba calculado en el hilo de la parcela)
+	# Lo hondo va en un cuerpo aparte: los barcos lo ignoran (fisica_vehiculo.gd, _agua_debajo)
+	var hondo := StaticBody3D.new()
+	hondo.collision_layer = cuerpo.collision_layer
+	hondo.collision_mask = cuerpo.collision_mask
+	hondo.add_to_group("agua_honda")
+	cuerpo.add_child(hondo)
 	for r in agua["hondas"]:
-		cuerpo.add_child(_caja_agua(r))
+		hondo.add_child(_caja_agua(r))
 	for r in agua["mojadas"]:
 		orilla.add_child(_caja_agua(r))
 	add_child(cuerpo)

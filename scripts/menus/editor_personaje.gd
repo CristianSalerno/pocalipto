@@ -24,6 +24,7 @@ const Encuadre := preload("res://scripts/menus/encuadre_personaje.gd")
 const Fotos := preload("res://scripts/menus/fotos_personaje.gd")
 const Icono := preload("res://scripts/menus/iconos_editor.gd")
 const Apodos := preload("res://datos/personajes/apodos.gd")
+const Nombres := preload("res://datos/personajes/nombres.gd")
 const Zombificar := preload("res://scripts/3d/personajes/zombificar.gd")
 const CLIC := preload("res://assets/audio/sfx/luz_clic.wav")
 
@@ -184,7 +185,7 @@ func _montar_izquierda() -> void:
 	campo_nombre = LineEdit.new()
 	campo_nombre.text = String(receta.get("nombre", ""))
 	campo_nombre.placeholder_text = "Your name"
-	campo_nombre.max_length = 14
+	campo_nombre.max_length = Nombres.LARGO_MAX
 	campo_nombre.custom_minimum_size = Vector2(90, 54)
 	campo_nombre.expand_to_text_length = true          # el dado queda pegado al nombre
 	campo_nombre.focus_mode = Control.FOCUS_CLICK
@@ -811,7 +812,7 @@ func _tirar() -> void:
 	receta = r
 	_rehacer = true
 	if not _solo_pestana:          # RANDOM también sortea el nombre; "This tab" lo deja
-		receta["nombre"] = Apodos.nombre(receta["nombre"])
+		receta["nombre"] = Nombres.nuevo([receta["nombre"]])
 		campo_nombre.text = receta["nombre"]
 	_sonar(1.0 + 0.12 * (5 - _ruleta))
 
@@ -819,7 +820,7 @@ func _tirar() -> void:
 func _nombre_al_azar() -> void:
 	_sonar(1.3)
 	_recordar()
-	receta["nombre"] = Apodos.nombre(receta["nombre"])
+	receta["nombre"] = Nombres.nuevo([receta["nombre"]])
 	campo_nombre.text = receta["nombre"]
 
 

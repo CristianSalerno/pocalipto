@@ -417,6 +417,13 @@ func _fuerza_de_vista() -> float:
 	var sigilo: Node = SIGILO.de(mundo)
 	var alcance: float = (ALCANCE_SIGILO if Fisica.on("sigilo_luz") else _alcance_viejo()) * sigilo.visibilidad_de(jugador)
 	alcance = maxf(alcance, 1.3)
+	# En un vehículo: de noche las luces se ven desde lejos, pero de cerca y de frente deslumbran
+	var coche = jugador.get("vehiculo")
+	var ciego := false
+	if coche != null and is_instance_valid(coche) and coche.has_method("deslumbra") and coche.luces_on:
+		if mundo.reloj.luz_del_dia() < 0.5:
+			alcance = maxf(alcance, ALCANCE_LUCES)
+		ciego = coche.deslumbra(global_position)
 	if distancia > alcance:
 		return 0.0
 	var de_reojo := 1.0
@@ -433,7 +440,7 @@ func _fuerza_de_vista() -> float:
 	var fuerza := (0.2 + 0.8 * (1.0 - distancia / alcance)) * de_reojo * a_la_vista
 	if distancia < 1.6:
 		fuerza = maxf(fuerza, 0.7 * a_la_vista)
-	return fuerza
+	return fuerza * (0.35 if ciego else 1.0)
 
 
 ## El alcance de la vista de antes (sin el interruptor "sigilo_luz"): de día 11 m, de noche 6.
@@ -841,6 +848,7 @@ const FRENAZO := 7.0  # m/s²: frenar más fuerte que esto despega al del capó
 const CURVA_FUERTE := 5.0  # m/s² de lado: más que esto despega al del costado
 const DANO_CAIDA := 9.0  # daño al caer = (velocidad - 3 m/s) × esto (a unos 14 m/s, lo mata)
 
+const ALCANCE_LUCES := 32.0  # m: hasta dónde ven de noche las luces de un vehículo
 var coche_trepado: Node3D = null
 var hueco_trepado := ""
 var agarre := 1.0  # 1 = bien agarrado · 0 = se suelta
@@ -960,12 +968,13 @@ func _fisica_trepado(delta: float) -> void:
 	var quiere := Vector2(clampf(-a.x * 0.03, -0.35, 0.35), clampf(-a.z * 0.03, -0.35, 0.35))
 	_bam_v += ((quiere - _bam) * 60.0 - _bam_v * 5.5) * delta
 	_bam += _bam_v * delta
-	# --- Golpea la chapa o el cristal
+	# --- Golpea la chapa o el cristal (unos golpes y el vidrio se rompe; después te alcanza a ti)
 	espera_golpe -= delta
 	if espera_golpe <= 0.0 and _trepa_t > TIEMPO_SUBIR:
 		espera_golpe = randf_range(0.6, 1.1)  # (la voz lo ve subir y suena el gruñido de ataque)
 		_brazo_golpe = 1 - _brazo_golpe
 		_desde_golpe = 0.0
+		coche.golpe_de_infectado(hueco_trepado)
 		var ef := EfectosFisica.de(self)
 		if ef:
 			ef.sonar("cuerpo_golpe", global_position, 0.45, randf_range(0.9, 1.15))
@@ -1080,8 +1089,7 @@ func _fisica_caido(delta: float) -> void:
 			_coche_soltado = null
 		else:
 			var p: Vector3 = _coche_soltado.to_local(global_position)
-			var d: Dictionary = _coche_soltado.datos
-			if absf(p.x) > d["ancho"] / 2.0 + RADIO + 0.15 or absf(p.z) > d["largo"] / 2.0 + RADIO + 0.15:
+			if absf(p.x) > _coche_soltado.medio_ancho + RADIO + 0.15 or absf(p.z) > _coche_soltado.medio_largo + RADIO + 0.15:
 				_quitar_excepcion_coche()
 	var k := 1.0 - exp(-14.0 * delta)
 	if _caida_fase == "levanta":

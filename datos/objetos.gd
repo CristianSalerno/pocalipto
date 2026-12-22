@@ -48,4 +48,21 @@ const OBJETOS := {
 	"g": {"nombre": "Vegetables", "color": Color(0.85, 0.3, 0.2), "icono": "res://assets/objetos/verduras.png",
 		"peso": 0.3, "pila": 10,
 		"consumir": {"hambre": 20.0, "sed": 5.0}, "verbo": "Eat"},  # P4-01: se cosechan en el huerto
+	# Energía y vehículos (22/12/2026). "poner" = se usa sobre el mundo (energia_mundo.usar_objeto)
+	"n": {"nombre": "Fuel can", "modelo": "res://assets/energia/bidon.glb", "color": Color(0.75, 0.15, 0.1), "icono": "res://assets/objetos/bidon_lleno.png",
+		"peso": 8.0, "pila": 1, "poner": "nafta", "verbo": "Pour into vehicle"},  # 10 litros
+	"o": {"nombre": "Empty can", "modelo": "res://assets/energia/bidon_plastico.glb", "color": Color(0.6, 0.25, 0.2), "icono": "res://assets/objetos/bidon_vacio.png",
+		"peso": 1.0, "pila": 2},  # se llena en surtidores y barriles
+	"x": {"nombre": "Mechanic kit", "modelo": "res://assets/energia/kit_mecanico.glb", "color": Color(0.3, 0.35, 0.45), "icono": "res://assets/objetos/kit_mecanico.png",
+		"peso": 3.0, "pila": 2},
+	"w": {"nombre": "Spare wheel", "modelo": "res://assets/energia/rueda_auxilio.glb", "color": Color(0.12, 0.12, 0.13), "icono": "res://assets/objetos/rueda_auxilio.png",
+		"peso": 8.0, "pila": 1},
+	"y": {"nombre": "Car battery", "modelo": "res://assets/energia/bateria_auto.glb", "color": Color(0.15, 0.2, 0.3), "icono": "res://assets/objetos/bateria_auto.png",
+		"peso": 7.0, "pila": 1},
+	"z": {"nombre": "Engine part", "modelo": "res://assets/energia/pieza_motor.glb", "color": Color(0.5, 0.5, 0.52), "icono": "res://assets/objetos/pieza_motor.png",
+		"peso": 3.0, "pila": 3},
+	"d": {"nombre": "Radiator", "modelo": "res://assets/energia/radiador.glb", "color": Color(0.4, 0.42, 0.45), "icono": "res://assets/objetos/radiador.png",
+		"peso": 5.0, "pila": 1},
+	"q": {"nombre": "Solar panel", "modelo": "res://assets/energia/panel_portatil.glb", "color": Color(0.1, 0.18, 0.4), "icono": "res://assets/objetos/panel_solar.png",
+		"peso": 5.0, "pila": 1, "poner": "panel", "verbo": "Set up on the ground"},
 }

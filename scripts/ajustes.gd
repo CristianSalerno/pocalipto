@@ -396,6 +396,7 @@ func guardar() -> void:
 	cfg.set_value("partida", "duracion_dia", duracion_dia)
 	cfg.set_value("partida", "mapa_aleatorio", mapa_aleatorio)
 	cfg.set_value("partida", "personaje", personaje)
+	cfg.set_value("partida", "nombre_de_fabrica_nuevo", true)
 	cfg.set_value("pantalla", "brillo", brillo)
 	cfg.set_value("pantalla", "brillo_calibrado", brillo_calibrado)
 	cfg.save(ARCHIVO)
@@ -431,6 +432,9 @@ func cargar() -> void:
 	duracion_dia = clampi(cfg.get_value("partida", "duracion_dia", duracion_dia), 0, 2)
 	mapa_aleatorio = cfg.get_value("partida", "mapa_aleatorio", mapa_aleatorio)
 	personaje = cfg.get_value("partida", "personaje", {})
+	# El de fábrica antes se llamaba Guido: a quien nunca le cambió el nombre se le pone el nuevo, una vez.
+	if not cfg.get_value("partida", "nombre_de_fabrica_nuevo", false) and personaje.get("nombre", "") == "Guido":
+		personaje["nombre"] = "Guzman Barbato"
 	brillo = clampf(cfg.get_value("pantalla", "brillo", brillo), 0.6, 1.8)
 	brillo_calibrado = cfg.get_value("pantalla", "brillo_calibrado", brillo_calibrado)
 

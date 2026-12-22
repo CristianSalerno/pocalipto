@@ -4,6 +4,33 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 22/12/2026 — VH-01 a VH-06 Vehículos nuevos, y NM-01 nombres (pedido por Pablo)
+
+- **32 vehículos nuevos**, hechos en Blender, con interior: autos normales, motos, bus, blindado, barcos y los tontos (inodoro, carrito de súper, cama, zapatilla gigante, auto salchicha, cisne...). Los autos viejos se sacaron y están en `_a_borrar/coches_viejos/`.
+- **En la calle:** 6 de cada 10 se pueden hacer andar, pero a casi todos les falta algo. El resto está quemado, explotado o en llamas.
+- **Baúl y capó:** el baúl guarda cosas (más o menos según el modelo). El capó abre una pantalla completa con el motor, donde se ponen y sacan batería, pieza de motor, radiador y rueda, y se arregla la chapa con el kit.
+- **Choques:** se rompen vidrios, se sueltan piezas, sale humo, después fuego, y explota.
+- **Infectados:** rompen el vidrio de un auto en 3 golpes y el de un bus en 10. Los atraen el motor, la bocina y la sirena.
+- **Eléctricos:** casi no hacen ruido, pero cada uno tiene su desventaja (fuego, agua o poca carga).
+- **Luces:** en primera persona ahora iluminan el camino, con el mismo arreglo que la linterna.
+- **Nombres:** el primer personaje es Guzman Barbato. Al unirse a una partida, si el nombre ya está, se sortea otro.
+- **Cómo probar:** E para subir y bajar; E atrás abre el baúl y E adelante el capó. W, A, S y D manejan (acelerar enciende el motor), Espacio freno de mano, H bocina, L luces, 1 a 9 cambiar de asiento, R arreglar, G lo especial de cada uno.
+- **Probado con programas y fotos:** todos los modelos se manejan; baúl, capó, fuego, explosión y vidrios rotos; barcos en el agua; y una partida online de dos en la misma computadora.
+- **Sin probar:** una partida a mano, los sonidos (nadie los escuchó), el rendimiento (`comprobar.sh` no se pasó, porque Pablo pidió no hacerlo por ahora), curarse en la ambulancia, la caída del segway y llevar el monopatín plegado.
+- **Dudas para Conie y Pablo:** con los vidrios rotos, los infectados sacan mucha vida (en una prueba, de 100 a 27). ¿Se baja?
+
+## 22/12/2026 — EN-01 Energía: nafta, tres gasolineras, corriente y enchufes (pedido por Pablo)
+
+- **Gasolineras:** ahora hay tres: la grande del norte, una mediana en la carretera al este del barrio y una chica, sola, al sur, con molino. Los surtidores tienen litros limitados y algunos están secos. Con corriente van más rápido, y hacen ruido.
+- **Barriles de nafta:** en gasolineras, granja, pueblo y caminos. Se les saca nafta y explotan si les disparas (y hacen explotar a los de al lado).
+- **Corriente:** tres casas del barrio y tres del pueblo tienen paneles solares; la granja y la gasolinera chica, molino. Cargan una batería que de noche se va gastando. Se reconocen por la bombilla encendida de noche junto al enchufe.
+- **Enchufes:** cargan la bici eléctrica (con cable) y el celular. El panel solar portátil se pone en el suelo y carga despacio de día.
+- **Objetos nuevos:** bidón lleno y vacío, kit mecánico, rueda, batería, pieza de motor y panel solar.
+- **Cómo probar:** con un "Empty can" en la mochila, mantener E en un surtidor o barril. Con Tab abrir la mochila y usar "Fuel can" al lado de un auto, o "Solar panel" al aire libre (E para recogerlo). Con la bici eléctrica cerca de un enchufe, E. Todo el código está en `scripts/3d/energia/`.
+- **Probado:** la partida carga sin errores de script; un programa sacó nafta, puso y recogió un panel, reventó un barril y cargó una bici. Fotos de día y de noche.
+- **Sin probar:** los autos (su tanque se está haciendo aparte), guardar y cargar desde el menú, el online, los sonidos, una partida a mano y el rendimiento.
+- **Dudas para Conie:** ninguna.
+
 ## 22/12/2026 — AJ-01 Nubes, bici, auto, volanteo y altura del pasto (pedido por Pablo)
 
 - **Nubes de noche:** ya no se forman y deshacen a toda velocidad. Ahora el avance se va sumando de a poco, así que un cambio de viento no las hace saltar.

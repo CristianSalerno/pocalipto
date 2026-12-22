@@ -13,6 +13,8 @@ const ANTENAS := {
 	"barrio": [180.0, 1300.0, 1.0],
 	"pueblo": [70.0, 650.0, 0.9],
 	"gasolinera": [30.0, 420.0, 0.7],
+	"gasolinera_media": [25.0, 350.0, 0.6],
+	"gasolinera_chica": [20.0, 300.0, 0.5],
 	"granja": [20.0, 300.0, 0.6],
 }
 

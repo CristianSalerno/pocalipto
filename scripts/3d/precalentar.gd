@@ -69,12 +69,16 @@ func _crear_muestras() -> void:
 				copia.mesh = p.mesh
 				copia.material_overlay = e.get_script().material_rojo()
 				e.add_child(copia)
-	# Cada modelo de coche, con los faros encendidos y como si lo condujeras
-	var Coches = load("res://datos/coches.gd")
-	for i in Coches.ORDEN.size():
+	# Vehículos: se cargan todos (aparecen en mitad de la partida) y se dibujan unos pocos
+	# (comparten material), con los faros encendidos
+	for cual in load("res://datos/vehiculos.gd").LISTA:
+		load("res://scripts/3d/vehiculos/modelo_vehiculo.gd").escena(cual)
+	var muestra := ["hatch", "bus", "segway"]
+	for i in muestra.size():
 		var c: Node3D = CharacterBody3D.new()
 		c.set_script(load("res://scripts/3d/vehiculo_3d.gd"))
-		c.modelo = Coches.ORDEN[i]
+		c.modelo = muestra[i]
+		c.mundo = mundo
 		c.semilla = i
 		c.position = lejos
 		mundo.add_child(c)
@@ -83,6 +87,11 @@ func _crear_muestras() -> void:
 			c.abollar_al_azar()
 		for f in c.get("faros"):
 			f.visible = true
+	# Humo, fuego y vidrios rotos de los vehículos (el primer incendio daba un tirón)
+	var Efectos = load("res://scripts/3d/vehiculos/efectos_vehiculo.gd")
+	for clase in ["blanco", "negro", "fuego"]:
+		var col: Node3D = Efectos.columna(mundo, lejos, clase)
+		_apartar(col)
 	# Astillas (al romper puertas, vallas y muebles)
 	load("res://scripts/3d/construccion_3d.gd").astillas(mundo, Vector3(0, -50, 0))
 	for n in mundo.get_children():

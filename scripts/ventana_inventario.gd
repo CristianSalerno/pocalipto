@@ -69,7 +69,7 @@ func _ready() -> void:
 	dos_lados.add_child(columna)
 
 	var titulo := Label.new()
-	var quien := String(Ajustes.personaje.get("nombre", "")).strip_edges()
+	var quien := Red.nombre_propio() if Red.activa() else String(Ajustes.personaje.get("nombre", "")).strip_edges()
 	titulo.text = ("%s'S BACKPACK" % quien.to_upper()) if quien != "" else "INVENTORY"
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	titulo.add_theme_font_size_override("font_size", 32)
@@ -253,7 +253,7 @@ func _marcar_seleccion() -> void:
 		return
 	var datos: Dictionary = mochila.datos_de(nombre)
 	var texto := "%s x%d" % [nombre, mochila.cantidad(nombre)]
-	if datos.has("consumir"):
+	if datos.has("consumir") or datos.has("poner"):
 		texto += "   —   E: %s" % String(datos.get("verbo", "usar")).to_lower()
 	texto += "   ·   Q: drop"
 	_poner_seleccion(texto)
@@ -279,7 +279,7 @@ func _crear_hueco(nombre: String, cantidad: int, datos: Dictionary) -> Control:
 		# El hueco responde al ratón: clic para usar (si se puede), clic derecho para tirar
 		hueco.mouse_filter = Control.MOUSE_FILTER_STOP
 		hueco.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		hueco.tooltip_text = ("Click: %s\n" % verbo.to_lower() if datos.has("consumir") else "") + "Right click: drop one"
+		hueco.tooltip_text = ("Click: %s\n" % verbo.to_lower() if datos.has("consumir") or datos.has("poner") else "") + "Right click: drop one"
 		hueco.gui_input.connect(_al_pulsar_hueco.bind(nombre))
 		hueco.mouse_entered.connect(func(): hueco.modulate = Color(1.25, 1.2, 1.05))
 		hueco.mouse_exited.connect(func(): hueco.modulate = Color.WHITE)

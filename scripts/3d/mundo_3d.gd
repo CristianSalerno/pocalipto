@@ -126,6 +126,17 @@ var atributos_camara: CameraAttributesPractical  # desenfoque de lo lejano (solo
 var _dentro_de_casa := 0.0  # 0 = fuera, 1 = bajo un techo (para quitar bruma)
 var respiro_niebla_fijo := -1.0  # para las capturas: deja la niebla que va y viene quieta (0,3 a 0,85); -1 = suelta
 var primera_persona := false  # tecla V: vista desde los ojos del personaje
+const PoseSentado := preload("res://scripts/3d/vehiculos/pose_sentado.gd")
+const Especial := preload("res://scripts/3d/vehiculos/especial_vehiculo.gd")
+const DatosVehiculos := preload("res://datos/vehiculos.gd")
+const GRANDES := ["bus", "acoplado", "tractor", "bote", "lancha", "cisne"]  # no entran (o no pegan) aparcados en el barrio
+var mi_asiento := 0  # en qué asiento del vehículo vas (1 = conduces)
+var plegado: Node3D  # vehículo plegado que llevas a cuestas (monopatín, silla...)
+var mirada_coche := 0.0  # dentro de un vehículo: cuánto giras la cabeza
+var mirada_coche_v := 0.0
+var _ultima_mirada_coche := -10000
+var _rig_sentado := {}
+var _espera_torreta := 0.0
 var mirada_vertical := -0.12  # primera persona: hacia arriba (+) o hacia abajo (-), en radianes (ratón)
 var raton_fp: Node  # atrapa el ratón en primera persona (scripts/raton_fp.gd)
 ## ARMA DE PRUEBAS (pedida por Conie para probar el juego): con K se dispara hacia donde miras
@@ -208,6 +219,7 @@ const HORDA_MAXIMO := 18
 const ENEMIGOS_MAXIMO := 30  # nunca más de esto a la vez (para que el juego vaya fluido)
 var tope_enemigos := ENEMIGOS_MAXIMO  # las mediciones de rendimiento lo suben para sacar la horda entera
 var refugio := Vector3.ZERO
+var energia_mundo: Node3D  # nafta y electricidad (scripts/3d/energia/energia_mundo.gd)
 var tamano_mapa := Vector2i.ZERO
 var sitios_hierba_barrio := []  # casillas del barrio con hierba (Vector2i)
 var noches_con_horda := 0
@@ -306,6 +318,10 @@ func _ready() -> void:
 		_crear_refugios()
 	_crear_techos()
 	_crear_luces()
+	energia_mundo = Node3D.new()
+	energia_mundo.set_script(load("res://scripts/3d/energia/energia_mundo.gd"))
+	add_child(energia_mundo)
+	energia_mundo.preparar(self)
 	luces_terror = Node.new()
 	luces_terror.set_script(load("res://scripts/3d/luces_terror.gd"))
 	luces_terror.name = "LucesTerror"
@@ -377,6 +393,7 @@ func _ready() -> void:
 
 	if not datos_cargados.is_empty():
 		_aplicar_partida(datos_cargados)
+		energia_mundo.cargar.call_deferred(datos_cargados.get("energia_mundo", {}))
 	elif reloj.fase() == "Noche":
 		# Si la partida empieza de noche, la primera horda llega a los 15 segundos
 		get_tree().create_timer(15.0).timeout.connect(_lanzar_horda)
@@ -391,6 +408,7 @@ func _ready() -> void:
 		fabrica.crear_infectados()
 		for lugar in get_tree().get_nodes_in_group("lugares"):
 			lugar.poner_objetos()
+		energia_mundo.poner_objetos(true)
 		_poner_cemento()
 		_poner_cosas_radiacion()
 		_poner_semillas()
@@ -401,6 +419,8 @@ func _ready() -> void:
 			_poner_cosas_radiacion()  # partida de antes de la radiación
 		if not datos_cargados.get("semillas_puestas", false):
 			_poner_semillas()  # partida de antes del huerto
+		if not datos_cargados.get("energia_puesta", false):
+			energia_mundo.poner_objetos(false)  # partida de antes de la energía
 	# Ratón en primera persona: mirar libre (scripts/raton_fp.gd)
 	raton_fp = Node.new()
 	raton_fp.set_script(load("res://scripts/raton_fp.gd"))
@@ -651,7 +671,7 @@ func _construir_mapa() -> void:
 				"=", "K":
 					_plano(mat_asfalto, centro + Vector3(0, 0.003, 0))
 					if c == "K":  # mirando hacia el este, a lo largo de la calle
-						crear_coche(centro, -PI / 2.0, Vector2i(x, y), false)
+						crear_coche(centro, -PI / 2.0, Vector2i(x, y), false, "calle_%d_%d" % [x, y])
 				"D":
 					_crear_puerta(x, y)
 				"O":
@@ -742,7 +762,7 @@ func _construir_mapa() -> void:
 
 	_preparar_rejilla(ancho, alto)
 	for datos_coche in coches_abandonados:
-		var abandonado := crear_coche(datos_coche[0], datos_coche[1], datos_coche[2], true)
+		var abandonado := crear_coche(datos_coche[0], datos_coche[1], datos_coche[2], true, "calle_%d_%d" % [datos_coche[2].x, datos_coche[2].y])
 		for dx in range(-2, 3):
 			abandonado.celdas_bloqueadas.append(datos_coche[2] + Vector2i(dx, 0))
 	_poner_bicis_barrio(ancho, alto)
@@ -881,7 +901,7 @@ func guardar_partida() -> String:
 	d["enemigos"] = enemigos
 	var coches := []
 	for coche in get_tree().get_nodes_in_group("vehiculos"):
-		coches.append([coche.global_position, coche.rotation.y, coche.blindaje, coche.modelo, coche.salud, coche.averia, str(coche.name)])
+		coches.append({"n": str(coche.name), "e": coche.estado()})
 	d["coches"] = coches
 	var bicis := []  # las abandonadas (la de la intro va aparte, en "bici")
 	for b in get_tree().get_nodes_in_group("bicis"):
@@ -898,6 +918,8 @@ func guardar_partida() -> String:
 	d["cemento_puesto"] = true
 	d["radiacion_puesta"] = true
 	d["semillas_puestas"] = true
+	d["energia_puesta"] = true
+	d["energia_mundo"] = energia_mundo.guardar()
 	var salud_puertas := {}  # solo las golpeadas o rotas
 	for puerta in get_tree().get_nodes_in_group("puertas"):
 		if puerta.salud < puerta.VIDA:
@@ -1008,43 +1030,23 @@ func _aplicar_partida(d: Dictionary) -> void:
 	if mundo_grande:
 		for clave in d.get("arboles_campo", []):
 			mundo_grande.arboles_talados[clave] = true
-	# Los coches del campo (se llaman "coche_x_z") se crean otra vez; los del barrio van por orden
-	var coches := []
-	var guardados := []
-	var del_campo := []
+	# Los vehículos: cada uno por su nombre; el que no esté (campo, río...) se crea otra vez.
+	# (Las partidas de antes de los vehículos nuevos los guardaban de otra forma: esos se ignoran.)
 	for g in d["coches"]:
-		if g.size() > 6 and String(g[6]).begins_with("coche_"):
-			del_campo.append(g)
-		else:
-			guardados.append(g)
-	for v in get_tree().get_nodes_in_group("vehiculos"):
-		if not str(v.name).begins_with("coche_"):
-			coches.append(v)
-	for g in del_campo:
-		var partes := String(g[6]).split("_")
-		var casilla := Vector2i(int(partes[1]), int(partes[2]))
-		var v: Node3D = get_node_or_null(String(g[6]))
+		if not g is Dictionary:
+			continue
+		var v := vehiculo_llamado(g["n"])
 		if v == null:
-			v = crear_coche(Vector3(casilla.x, 0, casilla.y), g[1], casilla, true)
-			v.name = String(g[6])
-		coches.append(v)
-		guardados.append(g)
-	d["coches"] = guardados
-	for i in mini(coches.size(), d["coches"].size()):
-		coches[i].global_position = d["coches"][i][0]
-		coches[i].rotation.y = d["coches"][i][1]
-		if d["coches"][i].size() > 2:
-			coches[i].blindar(d["coches"][i][2])
-		if d["coches"][i].size() > 5 and d["coches"][i][3] == coches[i].modelo:
-			coches[i].salud = d["coches"][i][4]
-			coches[i].averia = d["coches"][i][5]
-			if coches[i].salud < coches[i].vida_max:
-				coches[i].abollar_al_azar()
-			coches[i].salud = d["coches"][i][4]
-			coches[i]._actualizar_estado()
-		if coches[i].global_position.distance_to(coches[i].origen) > 1.5 and not coches[i].celdas_bloqueadas.is_empty():
-			liberar_celdas(coches[i].celdas_bloqueadas)
-			coches[i].celdas_bloqueadas = []
+			v = crear_vehiculo_guardado(g["n"], g["e"])
+		else:
+			v.aplicar_estado(g["e"], true)
+		if v == null:
+			continue
+		if v.global_position.distance_to(v.origen) > 1.5 and not v.celdas_bloqueadas.is_empty():
+			liberar_celdas(v.celdas_bloqueadas)
+			v.celdas_bloqueadas = []
+		if v.distancia_a(jugador.global_position) < 0.2 and absf(v.global_position.y - jugador.global_position.y) < 2.5:
+			jugador.global_position = v.to_global(v.lado_de(1))  # guardaste sentado dentro: apareces al lado
 	if d.has("clima"):
 		clima.poner(d["clima"][0], d["clima"][1])
 	if radio and d.has("radio_oidas"):
@@ -1693,9 +1695,15 @@ func empezar_tarea(objetivo: Node3D, titulo: String, segundos: float, al_acabar:
 	talando = objetivo
 
 
+func _lejos_de_la_tarea(objetivo: Node3D) -> bool:
+	if objetivo.has_method("distancia_a"):  # vehículos: hasta su borde (un bus mide 10 m)
+		return objetivo.distancia_a(jugador.global_position) > 2.5
+	return jugador.global_position.distance_to(objetivo.global_position) > 3.2
+
+
 func _seguir_tarea(delta: float) -> void:
 	var objetivo: Node3D = tarea["objetivo"]
-	if not is_instance_valid(objetivo) or Vector2(jugador.velocity.x, jugador.velocity.z).length() > 0.5 or jugador.global_position.distance_to(objetivo.global_position) > 3.2:
+	if not is_instance_valid(objetivo) or Vector2(jugador.velocity.x, jugador.velocity.z).length() > 0.5 or _lejos_de_la_tarea(objetivo):
 		talando = null
 		hud.poner_construccion("")
 		mostrar_mensaje("You stopped halfway", 1.2)
@@ -1717,37 +1725,38 @@ func _seguir_tarea(delta: float) -> void:
 		tarea["al_acabar"].call()
 
 
-## Arreglar un coche (tecla R junto a él): primero la avería; si no tiene, la chapa.
+## Tecla R junto a un vehículo: apagar el fuego, arreglar la chapa o, si le falta algo, abrir el capó.
 func arreglar_coche(coche: Node3D) -> void:
-	var Coches = load("res://datos/coches.gd")
-	var arreglo: Dictionary
-	var titulo := ""
-	if coche.averia != "":
-		arreglo = Coches.AVERIAS[coche.averia]
-		titulo = "REPAIRING: " + String(arreglo["texto"]).to_upper()
-	elif coche.salud < coche.vida_max - 1.0:
-		arreglo = Coches.ARREGLO_CHAPA
-		titulo = "REPAIRING THE BODYWORK"
+	if coche.ardiendo and not coche.explotado:
+		if coche.inapagable:
+			mostrar_mensaje("Battery fire: water won't stop it. RUN!", 2.0, "peligro")
+			return
+		var agua: String = OBJETOS["a"]["nombre"]
+		if mochila.cantidad(agua) < 1:
+			mostrar_mensaje("You need 1 Water to put it out", 2.0)
+			return
+		empezar_tarea(coche, "PUTTING THE FIRE OUT", 2.0, func():
+			if mochila.quitar(agua, 1) > 0:
+				coche.apagar())
+		return
+	if coche.explotado:
+		mostrar_mensaje("There's nothing left to fix", 1.5)
+		return
+	var kit: String = OBJETOS[DatosVehiculos.ARREGLO_CHAPA.pide]["nombre"]
+	var faltan := false
+	for parte in coche.partes:
+		faltan = faltan or coche.le_falta(parte)
+	if coche.necesita_chapa() and mochila.cantidad(kit) > 0 and not faltan:
+		empezar_tarea(coche, "REPAIRING THE BODYWORK", DatosVehiculos.ARREGLO_CHAPA.segundos, func():
+			if mochila.quitar(kit, 1) > 0:
+				coche.arreglar_chapa()
+				mostrar_mensaje("Bodywork fixed", 2.0))
+	elif not coche.partes.is_empty():
+		abrir_capo(coche)
+	elif coche.necesita_chapa():
+		mostrar_mensaje("You need a " + kit.to_lower(), 1.5)
 	else:
-		mostrar_mensaje("This car is fine", 1.2)
-		return
-	var falta := []
-	for tipo in arreglo["coste"]:
-		var nombre: String = OBJETOS[tipo]["nombre"]
-		if mochila.cantidad(nombre) < arreglo["coste"][tipo]:
-			falta.append("%d %s" % [arreglo["coste"][tipo] - mochila.cantidad(nombre), nombre.to_lower()])
-	if not falta.is_empty():
-		mostrar_mensaje("To fix it you need: " + ", ".join(falta), 2.0)
-		return
-	empezar_tarea(coche, titulo, arreglo["segundos"], func():
-		for tipo in arreglo["coste"]:
-			mochila.quitar(OBJETOS[tipo]["nombre"], arreglo["coste"][tipo])
-		if coche.averia != "":
-			coche.arreglar_averia()
-			mostrar_mensaje("Fixed! It starts now", 2.0)
-		else:
-			coche.arreglar_chapa()
-			mostrar_mensaje("Bodywork fixed: good as new", 2.0))
+		mostrar_mensaje("This one is fine", 1.2)
 
 
 ## Un coche aparcado se ha ido: sus casillas vuelven a ser de paso.
@@ -1758,24 +1767,91 @@ func liberar_celdas(celdas: Array) -> void:
 			rejilla_romper.set_point_solid(casilla, false)
 
 
-## Coche nuevo: modelo según la casilla (siempre el mismo en el mismo mapa).
-func crear_coche(pos: Vector3, giro: float, casilla: Vector2i, abandonado: bool) -> Node3D:
-	var Coches = load("res://datos/coches.gd")
+## Vehículo nuevo: modelo y estado según la casilla (siempre el mismo en el mismo mapa).
+## modelo: "" = al azar (en el barrio, solo los que entran en la calle).
+func crear_coche(pos: Vector3, giro: float, casilla: Vector2i, abandonado: bool, nombre := "", modelo := "") -> Node3D:
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = semilla_mapa * 7919 + casilla.x * 131 + casilla.y * 17
+	var cual := modelo
+	if cual == "":
+		cual = DatosVehiculos.al_azar(rnd)
+		while nombre.begins_with("calle_") and cual in GRANDES:
+			cual = DatosVehiculos.al_azar(rnd)
+	var coche := _vehiculo_vacio(cual, rnd.randi(), pos, giro, nombre)
+	add_child(coche)
+	coche.empezar_en_la_calle(DatosVehiculos.estado_al_azar(cual, rnd))
+	coche.reset_physics_interpolation()
+	Red.vehiculo_creado(coche)
+	return coche
+
+
+func _vehiculo_vacio(modelo: String, semilla: int, pos: Vector3, giro: float, nombre: String) -> Node3D:
 	var coche := CharacterBody3D.new()
 	coche.set_script(load("res://scripts/3d/vehiculo_3d.gd"))
-	coche.modelo = Coches.ORDEN[rnd.randi() % Coches.ORDEN.size()]
-	coche.semilla = rnd.randi()
+	coche.modelo = modelo
+	coche.semilla = semilla
+	coche.mundo = self
+	if nombre != "":
+		coche.name = nombre
 	coche.position = pos
 	coche.rotation.y = giro
-	if abandonado:
-		coche.fraccion_inicial = rnd.randf_range(0.3, 0.75)
-		coche.averia = ["rueda", "bateria", "motor"][rnd.randi() % 3]
-	add_child(coche)
-	if abandonado:
-		coche.abollar_al_azar()
 	return coche
+
+
+## Un vehículo de una partida guardada o de la partida del anfitrión.
+func crear_vehiculo_guardado(nombre: String, estado: Dictionary) -> Node3D:
+	if not DatosVehiculos.existe(String(estado.get("m", ""))):
+		return null
+	var coche := _vehiculo_vacio(estado["m"], estado["s"], estado["p"], estado["g"], nombre)
+	add_child(coche)
+	coche.aplicar_estado(estado, true)
+	coche.reset_physics_interpolation()
+	Red.vehiculo_creado(coche)
+	return coche
+
+
+func vehiculo_llamado(nombre: String) -> Node3D:
+	if nombre == "" or not nombre.is_valid_filename():
+		return null
+	var v := get_node_or_null(NodePath(nombre)) as Node3D
+	return v if v and v.is_in_group("vehiculos") else null
+
+
+## Hacia dónde mira un jugador (el de aquí o uno de la partida en línea): apunta la torreta.
+func mirada_de(peer: int) -> float:
+	if peer == Red.mi_id() or not Red.remotos.has(peer) or not is_instance_valid(Red.remotos[peer]):
+		return jugador.mirando
+	return Red.remotos[peer]._mirando
+
+
+## Golpe estando dentro de un vehículo (choque, vuelco, zarpazo por la ventana, explosión).
+func herir_en_vehiculo(dano: float) -> void:
+	if supervivencia.esta_muerto or dano <= 0.0:
+		return
+	supervivencia.sumar("salud", -dano * Personajes.rasgo("dano"))
+	hud.destello_dano()
+	camara_arriba.sacudir(clampf(0.25 + dano / 40.0, 0.3, 0.7))
+	Mando.vibrar(0.5, 0.8, 0.3)
+	if supervivencia.salud <= 0.0 and not supervivencia.esta_muerto:
+		supervivencia.esta_muerto = true
+		supervivencia.muerto.emit()
+
+
+func abrir_maletero(v: Node3D) -> void:
+	_guardar_celular()
+	v.preparar_maletero()
+	var ventana := CanvasLayer.new()
+	ventana.set_script(load("res://scripts/ventana_maletero.gd"))
+	add_child(ventana)
+	ventana.abrir(self, v)
+
+
+func abrir_capo(v: Node3D) -> void:
+	_guardar_celular()
+	var ventana := CanvasLayer.new()
+	ventana.set_script(load("res://scripts/ventana_capo.gd"))
+	add_child(ventana)
+	ventana.abrir(self, v)
 
 
 ## Una bici abandonada (como los coches): tipo, color, desgaste y batería salen de su nombre y de la
@@ -2479,15 +2555,7 @@ func _process(delta: float) -> void:
 		return
 
 	if coche_actual:
-		jugador.global_position = coche_actual.global_position
-		if hud.get("pistas"):
-			_poner_pistas(_pistas_en_coche(), delta)
-		else:
-			hud.poner_aviso("E: get out    ·    W / S: accelerate and brake    ·    A / D: steer    ·    V: view", delta)
-		if Input.is_action_just_pressed("vista"):
-			cambiar_vista()
-		if Input.is_action_just_pressed("interactuar"):
-			subir_bajar.pedir_bajar(coche_actual)
+		_en_coche(delta)
 		return
 	if bici_actual:
 		_en_bici(delta)
@@ -2524,7 +2592,9 @@ func _process(delta: float) -> void:
 			disparar()
 		else:
 			alternar_pistola()  # la primera vez la saca
-	if Input.is_action_just_pressed("fabricar") and not teclas_al_celular:  # (con el celular, la cruceta es suya)
+	if Input.is_action_just_pressed("fabricar") and not teclas_al_celular and not construccion.activo and _especial_a_pie():
+		pass
+	elif Input.is_action_just_pressed("fabricar") and not teclas_al_celular:  # (con el celular, la cruceta es suya)
 		if construccion.activo:
 			construccion.salir()
 		abrir_inventario()
@@ -2563,7 +2633,11 @@ func _process(delta: float) -> void:
 			if cosa.is_queued_for_deletion() or absf(cosa.global_position.y - jugador.global_position.y) > 3.0:
 				continue
 			var d := Vector2(cosa.global_position.x - jugador.global_position.x, cosa.global_position.z - jugador.global_position.z).length()
-			if d < mejor + 1.0 and cosa.has_method("distancia_uso"):  # (la bici: hasta su borde)
+			if d < 12.0 and cosa.has_method("distancia_a"):  # vehículos: hasta su borde
+				d = cosa.distancia_a(jugador.global_position)
+				if d < DISTANCIA_USO and cosa.texto_accion() == "":
+					continue
+			elif d < mejor + 1.0 and cosa.has_method("distancia_uso"):  # (la bici: hasta su borde)
 				d = cosa.distancia_uso(jugador.global_position)
 			if d < mejor:
 				mejor = d
@@ -2636,18 +2710,114 @@ func _pistas_a_pie(arbol_campo: Vector3) -> Array:
 	return lista
 
 
-## En el coche: bajarse siempre; conducir y la vista, solo las primeras veces.
+## Tecla G a pie: desplegar el vehículo que llevas plegado o usar lo especial del que tienes al lado.
+func _especial_a_pie() -> bool:
+	if plegado and is_instance_valid(plegado):
+		var delante := Vector3(-sin(jugador.mirando), 0, -cos(jugador.mirando))
+		var donde := jugador.global_position + delante * 1.2
+		if not _hay_sitio(donde):
+			mostrar_mensaje("No room to unfold it here", 1.2)
+			return true
+		Especial.desplegar(plegado, donde, jugador.mirando)
+		plegado = null
+		return true
+	if cosa_cercana and is_instance_valid(cosa_cercana) and cosa_cercana.is_in_group("vehiculos") and Especial.texto(cosa_cercana, false) != "":
+		Especial.usar(cosa_cercana, false)
+		return true
+	return false
+
+
+## Dentro de un vehículo: teclas, postura de tu personaje y avisos.
+func _en_coche(delta: float) -> void:
+	var c := coche_actual
+	jugador.global_position = c.global_position
+	if not c.conduzco:  # de acompañante, A y D miran a los lados
+		mirada_coche = wrapf(mirada_coche - Input.get_axis("mover_izquierda", "mover_derecha") * delta * 2.0, -PI, PI)
+	elif Time.get_ticks_msec() - _ultima_mirada_coche > 1200 and absf(c.velocidad) > 1.5:
+		mirada_coche = lerp_angle(mirada_coche, 0.0, 1.0 - exp(-4.0 * delta))  # al volante, la vista vuelve al frente
+		mirada_coche_v = lerpf(mirada_coche_v, 0.0, 1.0 - exp(-4.0 * delta))
+	jugador.mirando = wrapf(c.rotation.y + mirada_coche, -PI, PI)
+	jugador.visible = not primera_persona
+	jugador.linterna.visible = false
+	if jugador.visible:
+		jugador.modelo.visible = true
+		if _rig_sentado.is_empty():
+			_rig_sentado = PoseSentado.piezas_de(jugador)
+		PoseSentado.sentar(jugador.modelo, _rig_sentado, c, _visual(c, c.global_transform), mi_asiento, delta, mirada_coche)
+	if hud.get("pistas"):
+		_poner_pistas(_pistas_en_coche(), delta)
+	else:
+		hud.poner_aviso("E: get out   ·   W / S: accelerate and brake   ·   A / D: steer   ·   H: horn   ·   L: lights   ·   1-9: seat   ·   V: view", delta)
+	if c.conduzco:
+		c.poner_bocina(Input.is_action_pressed("ayuda"))
+		if Input.is_action_just_pressed("linterna"):
+			c.alternar_luces()
+	if Input.is_action_just_pressed("fabricar") and Especial.texto(c, true) != "":
+		Especial.usar(c, true)
+	if Input.is_action_just_pressed("reparar") and c.ardiendo:
+		mostrar_mensaje("Get out! It's going to blow up", 1.5, "peligro")
+	if Input.is_action_just_pressed("vista"):
+		cambiar_vista()
+	_espera_torreta -= delta
+	if c.modelo == "blindado" and mi_asiento == 5 and not c.explotado and _espera_torreta <= 0.0 \
+			and (Input.is_action_pressed("golpear") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):
+		_disparar_torreta()
+	if coche_actual and Input.is_action_just_pressed("interactuar"):
+		subir_bajar.pedir_bajar(coche_actual)
+
+
+func _disparar_torreta() -> void:
+	_espera_torreta = 0.13
+	var balas := int(coche_actual.extra.get("balas", Especial.BALAS_TORRETA))
+	if balas <= 0:
+		_espera_torreta = 1.0
+		mostrar_mensaje("The turret is out of ammo", 1.2)
+		return
+	coche_actual.poner_extra("balas", balas - 1)
+	disparar()
+
+
+## Los números cambian de asiento (1 = el que conduce).
+func cambiar_asiento(n: int) -> void:
+	var c := coche_actual
+	if c == null or n == mi_asiento or n < 1 or n > c.asientos():
+		return
+	if c.ocupantes.has(n):
+		mostrar_mensaje("That seat is taken", 1.0)
+		return
+	if absf(c.velocidad) > 4.0 and c.conduzco:
+		mostrar_mensaje("Slow down first", 1.0)
+		return
+	mi_asiento = n
+	mirada_coche = 0.0
+	c.sentarse(n)
+	mostrar_mensaje("Driver's seat" if n == 1 else "Seat %d" % n, 1.0)
+
+
+## En el coche: bajarse siempre; lo demás, solo las primeras veces.
 func _pistas_en_coche() -> Array:
+	var c := coche_actual
 	var bajar := {"accion": "interactuar", "texto": "Get out"}
-	if not coche_actual.puede_arrancar():
-		bajar["detalle"] = "won't start · fix it outside"
-	return [
-		bajar,
-		{"accion": "@acelerar", "texto": "Drive", "aprender": "conducir"},
-		{"accion": "@girar", "texto": "Steer", "aprender": "conducir"},
-		{"accion": "rodar", "texto": "Handbrake", "aprender": "conducir"},
-		{"accion": "vista", "texto": "View", "aprender": "vista_coche"},
-	]
+	var lista := [bajar]
+	if c.conduzco:
+		var motivo: String = c.porque_no_arranca()
+		if motivo != "":
+			bajar["detalle"] = motivo
+		else:
+			lista.append({"accion": "@acelerar", "texto": "Drive", "aprender": "conducir"})
+			lista.append({"accion": "@girar", "texto": "Steer", "aprender": "conducir"})
+			lista.append({"accion": "rodar", "texto": "Handbrake", "aprender": "conducir"})
+		if c.datos.bocina > 0.0:
+			lista.append({"accion": "ayuda", "texto": "Horn", "detalle": "attracts zombies", "aprender": "bocina_coche"})
+		if c.datos.luz > 0.0:
+			lista.append({"accion": "linterna", "texto": "Lights", "aprender": "luces_coche"})
+	var especial := Especial.texto(c, true)
+	if especial != "":
+		lista.append({"accion": "fabricar", "texto": especial})
+	if c.modelo == "blindado" and mi_asiento == 5:
+		lista.append({"accion": "golpear", "texto": "Fire", "detalle": "%d rounds" % int(c.extra.get("balas", Especial.BALAS_TORRETA))})
+	lista.append({"accion": "vista", "texto": "View", "aprender": "vista_coche"})
+	return lista
 
 
 ## En la bici: bajarse siempre; pedalear, solo las primeras veces.
@@ -2664,6 +2834,10 @@ func _pistas_en_bici(b: Node3D) -> Array:
 
 
 func _unhandled_input(evento: InputEvent) -> void:
+	if coche_actual and evento is InputEventKey and evento.pressed and not evento.echo \
+			and evento.physical_keycode >= KEY_1 and evento.physical_keycode <= KEY_9:
+		cambiar_asiento(evento.physical_keycode - KEY_0)
+		return
 	# Rueda del ratón: acercar o alejar la cámara
 	if evento is InputEventMouseButton and evento.pressed and not primera_persona:
 		if evento.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -2885,10 +3059,21 @@ func _brazos_en_volante() -> void:
 	linterna_fp.visible = false
 	brazo_der_fp.visible = true
 	brazo_izq_fp.visible = true
-	var volante: Node3D = coche_actual.volante
+	var c := coche_actual
+	var volante: Node3D = c.volante
 	luz_brazos.light_energy = 0.1 + jugador.factor_luz * 0.2
+	if not c.conduzco or c.explotado or (volante == null and c.agarre(1.0) == null):
+		brazos_fp.visible = false  # de acompañante (o sin nada que agarrar) no se ven las manos
+		return
+	if volante == null:
+		if _manos_fp_son_nuevas():
+			manos_conducir.bici(_visual(c, c.global_transform), c.agarre(1.0), camara.global_transform)
+		else:
+			brazos_fp.visible = false
+		return
 	if _manos_fp_son_nuevas():
-		manos_conducir.volante(volante, _visual(coche_actual, (volante.get_parent() as Node3D).global_transform), camara.global_transform, get_process_delta_time())
+		manos_conducir.volante(volante, _visual(c, (volante.get_parent() as Node3D).global_transform) * c.dibujo.reposo("volante"),
+			c._ang_volante, c.radio_volante(), camara.global_transform, get_process_delta_time())
 		return
 	var a_camara: Transform3D = camara.global_transform.affine_inverse() * volante.global_transform
 	for lado in [-1, 1]:
@@ -2923,6 +3108,16 @@ func _crear_lugares() -> void:
 	var cx: float = mg.carreteras_z[0] if not mg.carreteras_z.is_empty() else tamano_mapa.x + 30.5
 	var g := _nuevo_lugar("gasolinera", Vector3(cx + mg.ANCHO_CARRETERA / 2.0 + 17.5, 0, mg.centro.z - 620.0), -PI / 2.0)
 	mg.reservar(g.zona())
+	# La mediana, en la carretera que sale del barrio hacia el este; la chica, sola al sur (22/12/2026)
+	var via: float = mg.carreteras_x[0] if not mg.carreteras_x.is_empty() else mg.centro.z
+	for paso in 40:
+		var x: float = tamano_mapa.x + 100.0 + paso * 25.0
+		var lado := 1.0 if paso % 2 == 0 else -1.0
+		if _sitio_gasolinera("gasolinera_media", Vector3(x, 0, via - lado * (mg.ANCHO_CARRETERA / 2.0 + 17.0)), 0.0 if lado > 0.0 else PI):
+			break
+	for paso in 40:
+		if _sitio_gasolinera("gasolinera_chica", Vector3(cx + mg.ANCHO_CARRETERA / 2.0 + 14.0, 0, mg.centro.z + 850.0 + paso * 30.0), -PI / 2.0):
+			break
 	# La granja: el primer sitio de cultivos (o pradera) que haya hacia el sureste
 	var sitio: Vector3 = mg.centro + Vector3(520, 0, 380)
 	var encontrado := false
@@ -2934,6 +3129,8 @@ func _crear_lugares() -> void:
 				encontrado = true
 	var granja := _nuevo_lugar("granja", sitio, 0.0)
 	mg.reservar(granja.zona())
+	# En la granja siempre hay un tractor con su acoplado
+	mg._tractor_de_la_granja.call_deferred(granja)
 	# El pueblo (Villaespina): lejos, a los dos lados de la carretera que va hacia el este
 	# (o hacia el oeste si al este hay un lago). Busca un sitio sin agua ni cruces.
 	var cz: float = mg.carreteras_x[0]
@@ -2957,6 +3154,19 @@ func _crear_lugares() -> void:
 		sitio_pueblo = Vector3(mg.centro.x + 1400.0, 0, cz)
 	var pueblo := _nuevo_lugar("pueblo", sitio_pueblo, 0.0)
 	mg.reservar(pueblo.zona())
+
+
+## Pone una gasolinera si ahí no hay agua, otra cosa ni un cruce encima.
+func _sitio_gasolinera(tipo: String, p: Vector3, giro: float) -> bool:
+	var mg: Node3D = mundo_grande
+	for ox in [-18.0, 0.0, 18.0]:
+		for oz in [-18.0, 0.0, 18.0]:
+			if mg.bioma(p.x + ox, p.z + oz) == "lago" or mg._reservado(p.x + ox, p.z + oz, 5.0):
+				return false
+	if mg.en_carretera(p.x, p.z, 9.0):
+		return false
+	mg.reservar(_nuevo_lugar(tipo, p, giro).zona())
+	return true
 
 
 ## Las tres zonas radiactivas (scripts/3d/zona_radiactiva.gd): el vertedero detrás de la fábrica,
@@ -3843,7 +4053,7 @@ func cambiar_vista() -> void:
 	if hud.get("pistas"):
 		_tiempo_pista_vista = 5.0  # HUD nuevo: en vez del mensaje, pistas chiquitas (las primeras veces)
 	elif primera_persona and coche_actual:
-		mostrar_mensaje("Driving  ·  W: accelerate  ·  S: brake  ·  A/D: steer  ·  V: back", 4.0)
+		mostrar_mensaje("Driving  ·  W: accelerate  ·  S: brake  ·  A/D: steer  ·  H: horn  ·  L: lights  ·  V: back", 4.0)
 	elif primera_persona:
 		mostrar_mensaje("First person  ·  Mouse: look  ·  WASD: walk  ·  V: back", 4.0)
 	else:
@@ -3886,9 +4096,12 @@ func _colocar_camara(delta: float) -> void:
 		# Sentado al volante: la cámara va pegada al coche, con un leve temblor del motor
 		var t: Transform3D = _visual(coche_actual, coche_actual.transform_camara())  # con física nueva sigue a la carrocería (cabeceo y balanceo)
 		var temblor := sin(Time.get_ticks_msec() * 0.06) * 0.0015 * (0.4 + absf(coche_actual.velocidad) / 6.0)
-		camara.global_position = t * (coche_actual.ojos + Vector3(0, temblor, 0))
-		# Mirada fija al frente del coche: al girar el volante solo giran el volante y las manos
-		var mira := t.basis * Vector3(0.0, -0.1, -1.0)
+		camara.global_position = t * (coche_actual.ojos_de(mi_asiento) + Vector3(0, temblor, 0))
+		# Al frente del asiento; con el ratón giras la cabeza (al volante, vuelve sola al frente)
+		var frente: Basis = coche_actual.sitio(mi_asiento).basis
+		if coche_actual.modelo == "blindado" and mi_asiento == 5:
+			frente = Basis.IDENTITY  # la torreta ya gira con tu mirada
+		var mira := t.basis * frente * Basis(Vector3.UP, mirada_coche) * Basis(Vector3.RIGHT, mirada_coche_v + coche_actual.cabeceo_de(mi_asiento)) * Vector3.FORWARD
 		camara.look_at(camara.global_position + mira)
 		camara.fov = FOV_COCHE
 		movil.poner_en_3d(false)
@@ -3921,7 +4134,7 @@ func _colocar_camara(delta: float) -> void:
 	if not jugador.modelo.visible and not primera_persona and jugador.vehiculo == null:
 		jugador.modelo.visible = true
 	camara.fov = Ajustes.fov if primera_persona and coche_actual == null else FOV_ARRIBA
-	zoom_coche = lerpf(zoom_coche, 1.3 if coche_actual else 1.0, 1.0 - exp(-2.0 * delta))
+	zoom_coche = lerpf(zoom_coche, (1.15 + coche_actual.medio_largo * 0.07) if coche_actual else 1.0, 1.0 - exp(-2.0 * delta))
 	# Interruptor "vehiculos_suaves": cuanto más rápido vas (coche o bici), más se aleja la cámara,
 	# hasta 1,35 veces a tope. La rapidez se suaviza aparte (despacio) para que no "bombee" con cada
 	# pedalada o cambio de marcha.
@@ -4274,51 +4487,70 @@ func _parpadeo_farola(farola: Node3D, t: float) -> float:
 # ---------------------------------------------------------------- acciones (las usan puertas, objetos y muebles)
 
 func subir_al_coche(coche: Node3D) -> void:
-	if Red.activa():
-		mostrar_mensaje("Vehicles don't work in online games yet", 2.0)
+	var asiento: int = coche.asiento_libre()
+	if asiento == 0:
+		mostrar_mensaje("It's full", 1.5)
 		return
 	_guardar_celular()
 	coche_actual = coche
-	coche.conducido = true
+	mi_asiento = asiento
+	mirada_coche = 0.0
+	mirada_coche_v = 0.0
+	coche.sentarse(asiento)
 	coche.vista_interior(primera_persona)
-	coche.remove_from_group("interactuables")
 	jugador.vehiculo = coche
-	jugador.visible = false
-	jugador.puede_moverse = false
+	jugador.visible = not primera_persona
+	jugador.puede_moverse = true  # (sin su física, las teclas las lee el vehículo)
 	jugador.set_physics_process(false)
 	jugador.collision_layer = 0
 	jugador.collision_mask = 0
 	jugador.velocity = Vector3.ZERO
 	jugador.polvo.emitting = false
-	if coche.puede_arrancar():
-		mostrar_mensaje("You start the car" + ("  (flat tyre: it's very slow)" if coche.averia == "rueda" else ""), 1.8)
-	else:
-		if hud.get("pistas"):  # HUD nuevo: "Get out · fix it outside" sale como pista
-			mostrar_mensaje("It won't start: %s" % ("the engine is wrecked" if coche.averia == "motor" else "the battery is dead"), 3.0)
-		else:
-			mostrar_mensaje("It won't start: %s. Get out (E) and fix it with R" % ("the engine is wrecked" if coche.averia == "motor" else "the battery is dead"), 3.0)
+	if asiento != 1:
+		mostrar_mensaje("Seat %d  ·  1-9: change seat" % asiento, 2.0)
+		return
+	var motivo: String = coche.porque_no_arranca()
+	if motivo != "":
+		mostrar_mensaje(motivo, 3.0)
+	elif coche.le_falta("rueda"):
+		mostrar_mensaje("A wheel is missing: it's very slow", 2.0)
+	elif coche.datos.energia != "" and coche.energia < coche.energia_max * 0.12:
+		mostrar_mensaje("Battery almost flat" if coche.datos.energia == "electrica" else "Almost out of fuel", 2.0)
 
 
-func bajar_del_coche() -> void:
+## forzado: sales sí o sí (te echan, explota...), aunque no haya un hueco cómodo.
+func bajar_del_coche(forzado := false) -> void:
 	var coche := coche_actual
-	# Busca un sitio libre al lado del coche: izquierda, derecha, detrás o delante
-	var lados := [Vector3(-1.4, 0, 0), Vector3(1.4, 0, 0), Vector3(0, 0, 2.6), Vector3(0, 0, -2.6)]
+	if coche == null:
+		return
+	# Primero por tu puerta; si no hay sitio, por el otro lado, detrás o delante
+	var tuyo: Vector3 = coche.lado_de(mi_asiento)
+	var ancho_c: float = coche.medio_ancho + 0.5
+	var largo_c: float = coche.medio_largo + 0.6
 	var sitio := Vector3.INF
-	for lado in lados:
+	for lado in [tuyo, Vector3(-tuyo.x, 0, tuyo.z), Vector3(-ancho_c, 0, 0), Vector3(ancho_c, 0, 0), Vector3(0, 0, largo_c), Vector3(0, 0, -largo_c)]:
 		var pos: Vector3 = coche.global_transform * lado
-		pos.y = 0
+		pos.y = MundoVivo.altura(pos) if coche.global_position.y > -1.0 else coche.global_position.y
 		if _hay_sitio(pos):
 			sitio = pos
 			break
 	if sitio == Vector3.INF:
-		mostrar_mensaje("There's no room to get out here", 1.5)
-		return
-	coche.conducido = false
+		if not forzado:
+			mostrar_mensaje("There's no room to get out here", 1.5)
+			return
+		sitio = coche.global_position + Vector3(0, coche.alto_caja() + 0.1, 0)
+	coche.poner_bocina(false)
+	coche.levantarse()
 	coche.vista_interior(false)
-	coche.add_to_group("interactuables")
 	coche_actual = null
+	mi_asiento = 0
 	jugador.vehiculo = null
+	if not _rig_sentado.is_empty():
+		PoseSentado.soltar(jugador.modelo, _rig_sentado)
+	jugador.modelo.position = Vector3.ZERO
+	jugador.modelo.rotation = Vector3(0, jugador.mirando, 0)
 	jugador.global_position = sitio
+	jugador.reset_physics_interpolation()
 	jugador.visible = true
 	jugador.puede_moverse = true
 	jugador.set_physics_process(true)
@@ -4369,6 +4601,9 @@ func consumir(nombre: String) -> void:
 	if mochila.cantidad(nombre) <= 0 or supervivencia.esta_muerto:
 		return
 	var datos: Dictionary = mochila.datos_de(nombre)
+	if datos.has("poner"):
+		energia_mundo.usar_objeto(datos["poner"])  # bidón de nafta o panel solar
+		return
 	if not datos.has("consumir"):
 		return
 	var hace_falta := false
@@ -4395,6 +4630,8 @@ func disparar() -> void:
 	var boca: Vector3 = jugador.boca_del_arma()
 	if primera_persona and coche_actual == null and boca_fp:
 		boca = boca_fp.global_position
+	if coche_actual:  # la torreta del blindado
+		boca = coche_actual.to_global(coche_actual.ojos_de(mi_asiento)) + delante * 0.9 - Vector3(0, 0.25, 0)
 	var objetivo: Node3D = null
 	var mejor := ALCANCE_DISPARO
 	for e in get_tree().get_nodes_in_group("enemigos"):
@@ -4407,7 +4644,7 @@ func disparar() -> void:
 			continue
 		# ¿Hay una pared en medio?
 		var rayo := PhysicsRayQueryParameters3D.create(jugador.global_position + Vector3(0, 1.2, 0), e.global_position + Vector3(0, 1.2, 0))
-		rayo.exclude = [jugador.get_rid(), e.get_rid()]
+		rayo.exclude = [jugador.get_rid(), e.get_rid()] + ([coche_actual.get_rid()] if coche_actual else [])
 		rayo.collision_mask = 1
 		if not get_world_3d().direct_space_state.intersect_ray(rayo).is_empty():
 			continue
@@ -4419,6 +4656,7 @@ func disparar() -> void:
 	if objetivo:
 		fin = objetivo.global_position + Vector3(0, 1.2, 0)
 		objetivo.recibir_golpe(999.0, jugador.global_position)
+	fin = energia_mundo.disparo(jugador.global_position, delante, fin, mejor)  # ¿un barril de nafta?
 	_fogonazo(boca, fin)
 
 

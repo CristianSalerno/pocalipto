@@ -22,15 +22,17 @@ signal conectado  # (invitado) ya tenemos los datos del mundo: se puede cargar
 signal fallo(motivo: String)  # no se pudo conectar, o se ha cortado
 signal jugadores_cambiados
 
+const Nombres := preload("res://datos/personajes/nombres.gd")
 const PUERTO := 24680
 const MAX_JUGADORES := 5
-const VERSION := 2  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
+const VERSION := 3  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
 const ENVIOS_POR_SEGUNDO := 15.0
 const ZOMBIS_POR_SEGUNDO := 10.0
 const ALFABETO := "0123456789ABCDEFGHJKMNPQRSTVWXYZ"  # sin I, L, O, U para no confundirse
 
 var modo := ""  # "" (sin conexión), "anfitrion" o "cliente"
 var codigo := ""
+var _cambio_de_nombre := false  # ya había alguien con mi nombre: avisar al entrar
 var jugadores := {}  # id de red -> {"nombre", "eleccion"}
 var bienvenida := {}  # (invitado) lo que manda el anfitrión al entrar
 var mundo: Node = null  # el mundo, cuando ya está construido
@@ -161,6 +163,9 @@ func salir() -> void:
 	codigo = ""
 	jugadores.clear()
 	bienvenida.clear()
+	vehiculos = {}
+	asientos_vehiculo = {}
+	duenos_vehiculo = {}
 	remotos.clear()
 	zombis.clear()
 	_visto_zombi.clear()
@@ -172,6 +177,13 @@ func salir() -> void:
 func _mi_nombre() -> String:
 	var n := String(Ajustes.personaje.get("nombre", "")).strip_edges()
 	return n if n != "" else "Survivor"
+
+
+## Cómo me llamo en esta partida (el anfitrión me pudo cambiar el nombre si estaba repetido).
+func nombre_propio() -> String:
+	if activa():
+		return String(jugadores.get(multiplayer.get_unique_id(), {}).get("nombre", _mi_nombre()))
+	return _mi_nombre()
 
 
 func _al_conectar() -> void:
@@ -200,6 +212,7 @@ func _al_irse_alguien(id: int) -> void:
 	var nombre: String = jugadores.get(id, {}).get("nombre", "Someone")
 	jugadores.erase(id)
 	_quitar_remoto(id)
+	_soltar_vehiculos_de(id)
 	_jugador_se_fue.rpc(id)
 	if mundo:
 		mundo.mostrar_mensaje("%s left the game" % nombre, 3.0)
@@ -222,6 +235,11 @@ func _hola(nombre: String, eleccion: Dictionary, version: int) -> void:
 	if mundo == null:
 		_rechazado.rpc_id(quien, "The host is still loading. Try again in a few seconds.")
 		return
+	# Dos no se pueden llamar igual: al que llega segundo se le inventa otro nombre.
+	var usados := jugadores.values().map(func(j: Dictionary) -> String: return j["nombre"])
+	nombre = nombre.strip_edges().left(Nombres.LARGO_MAX)
+	if nombre == "" or Nombres.esta_en(nombre, usados):
+		nombre = Nombres.nuevo(usados)
 	jugadores[quien] = {"nombre": nombre, "eleccion": eleccion}
 	_bienvenida.rpc_id(quien, estado_del_mundo())
 	_nuevo_jugador.rpc(quien, jugadores[quien])  # (al que entra no le hace daño recibirlo)
@@ -240,6 +258,7 @@ func _rechazado(motivo: String) -> void:
 func _bienvenida(datos: Dictionary) -> void:
 	bienvenida = datos
 	jugadores = datos["jugadores"]
+	_cambio_de_nombre = nombre_propio() != _mi_nombre()
 	conectado.emit()
 
 
@@ -291,6 +310,8 @@ func estado_del_mundo() -> Dictionary:
 		"clima": [mundo.clima.actual, mundo.clima.siguiente, mundo.clima.mezcla, mundo.clima.minutos_para_cambiar],
 		"construcciones": construidas, "objetos": objetos, "muebles": registrados, "puertas": abiertas,
 		"jugadores": jugadores, "posiciones": donde, "refugio": mundo.refugio,
+		"energia": mundo.energia_mundo.guardar() if mundo.energia_mundo else {},
+		"vehiculos": _vehiculos_para_enviar(),
 	}
 
 
@@ -312,6 +333,9 @@ func mundo_listo(el_mundo: Node) -> void:
 		for c in pendientes:  # lo que pasó mientras cargaba
 			c.call()
 		pendientes.clear()
+		if _cambio_de_nombre:
+			_cambio_de_nombre = false
+			mundo.mostrar_mensaje("Someone here is already called %s. Now you are %s" % [_mi_nombre(), nombre_propio()], 6.0)
 	for id in jugadores:
 		if id != multiplayer.get_unique_id():
 			_poner_remoto(id)
@@ -326,6 +350,9 @@ func _aplicar_bienvenida() -> void:
 	mundo.reloj.fase_actual = mundo.reloj.fase()
 	_poner_clima(d["clima"])
 	mundo.refugio = d["refugio"]
+	if mundo.energia_mundo:
+		mundo.energia_mundo.cargar(d.get("energia", {}), false)
+	_poner_vehiculos(d.get("vehiculos", {}))
 	# Infectados: los del invitado no existen (llegan del anfitrión)
 	for e in get_tree().get_nodes_in_group("enemigos"):
 		e.remove_from_group("enemigos")
@@ -439,7 +466,9 @@ func _process(delta: float) -> void:
 		var j: Node3D = mundo.jugador
 		_estado_jugador.rpc([j.global_position, j.mirando, j.modo, Vector2(j.velocity.x, j.velocity.z).length(),
 			j.factor_luz if mundo.get("lleva_linterna") else 0.0, j.nivel_ruido(), mundo.supervivencia.esta_muerto,
-			bool(mundo.get("lleva_linterna")), j.modelo.position.y, bool(j.get("mira_celular"))])
+			bool(mundo.get("lleva_linterna")), j.modelo.position.y, bool(j.get("mira_celular")),
+			String(mundo.coche_actual.name) if mundo.coche_actual else "",
+			mundo.coche_actual.mi_asiento if mundo.coche_actual else 0])
 	if es_anfitrion():
 		_enviar_zombis(delta)
 		_t_reloj -= delta
@@ -682,6 +711,22 @@ func _puerta(casilla: Vector2i, nivel: float, abierta: bool, de_obra: bool) -> v
 	aplicando = false
 
 
+## Nafta, corriente, barriles rotos y paneles puestos (scripts/3d/energia/energia_mundo.gd).
+func energia_cambiada(clave: String, estado: Variant) -> void:
+	if activa() and mundo and not aplicando:
+		_energia.rpc(clave, estado)
+
+
+@rpc("any_peer", "reliable")
+func _energia(clave: String, estado: Variant) -> void:
+	if _para_luego(_energia.bind(clave, estado)):
+		return
+	aplicando = true
+	if mundo.energia_mundo:
+		mundo.energia_mundo.recibir(clave, estado)
+	aplicando = false
+
+
 func objeto_cambiado(tipo: String, pos: Vector3, cantidad: int) -> void:
 	if activa() and mundo and not aplicando:
 		_objeto.rpc(tipo, pos, cantidad)
@@ -773,3 +818,227 @@ func _cel(que: String, datos: Array) -> void:
 	var c := _celular()
 	if c:
 		c.red_recibir(multiplayer.get_remote_sender_id(), que, datos)
+
+
+# ---------------------------------------------------------------- vehículos (scripts/3d/vehiculo_3d.gd)
+## Cada vehículo lo mueve y lo rompe UNA sola máquina, su "dueño": el último que lo condujo
+## (al principio, el anfitrión). Los demás ven una copia y le PIDEN las cosas al dueño.
+## Quién va en cada asiento lo decide siempre el anfitrión, para que no se sienten dos en el mismo.
+
+const PEDIDOS_VEHICULO := ["sacar_parte", "poner_parte", "arreglar_chapa", "cargar_energia", "recibir_dano",
+	"romper_por_golpe", "golpe_de_infectado", "apagar", "recibir_empujon", "enderezar", "poner_extra",
+	"maletero_cambia", "blindar"]
+
+var vehiculos := {}  # nombre → último estado conocido (también de los que aquí aún no existen)
+var asientos_vehiculo := {}  # nombre → {asiento: jugador}
+var duenos_vehiculo := {}  # nombre → jugador
+
+
+func mi_id() -> int:
+	return multiplayer.get_unique_id() if activa() else 1
+
+
+func _vehiculo(nombre: String) -> Node3D:
+	if mundo == null or not is_instance_valid(mundo):
+		return null
+	return mundo.vehiculo_llamado(nombre)
+
+
+## El mundo acaba de crear un vehículo (puede ser al acercarse a una zona nueva): se pone al día.
+func vehiculo_creado(v: Node3D) -> void:
+	if not activa():
+		return
+	var nombre := String(v.name)
+	if vehiculos.has(nombre):
+		aplicando = true
+		v.aplicar_estado(vehiculos[nombre], true)
+		aplicando = false
+	if asientos_vehiculo.has(nombre) or duenos_vehiculo.has(nombre):
+		v.poner_asientos(asientos_vehiculo.get(nombre, {}), duenos_vehiculo.get(nombre, 1))
+
+
+func _vehiculos_para_enviar() -> Dictionary:
+	for v in get_tree().get_nodes_in_group("vehiculos"):
+		if v is Vehiculo and v.mio() and not v.is_queued_for_deletion():
+			vehiculos[String(v.name)] = v.estado()
+	return {"estados": vehiculos, "asientos": asientos_vehiculo, "duenos": duenos_vehiculo}
+
+
+func _poner_vehiculos(d: Dictionary) -> void:
+	vehiculos = d.get("estados", {})
+	asientos_vehiculo = d.get("asientos", {})
+	duenos_vehiculo = d.get("duenos", {})
+	for nombre in vehiculos:
+		var v := _vehiculo(nombre)
+		if v == null:
+			mundo.crear_vehiculo_guardado(nombre, vehiculos[nombre])  # llama a vehiculo_creado
+		else:
+			vehiculo_creado(v)
+			aplicando = true
+
+
+func _soltar_vehiculos_de(id: int) -> void:
+	for nombre in asientos_vehiculo.keys():
+		_sentar(nombre, id, 0)
+	for nombre in duenos_vehiculo.keys():
+		if duenos_vehiculo[nombre] == id:
+			duenos_vehiculo[nombre] = 1
+			_repartir_asientos(nombre)
+
+
+# --- pedirle algo al dueño
+
+func vehiculo_pedir(nombre: String, metodo: String, args: Array) -> void:
+	if not activa():
+		return
+	var quien: int = duenos_vehiculo.get(nombre, 1)
+	if quien != mi_id():
+		_vehiculo_pedir.rpc_id(quien, nombre, metodo, args)
+
+
+@rpc("any_peer", "reliable")
+func _vehiculo_pedir(nombre: String, metodo: String, args: Array) -> void:
+	if not metodo in PEDIDOS_VEHICULO:
+		return
+	var v := _vehiculo(nombre)
+	if v:
+		if v.mio():
+			v.callv(metodo, args)
+		return
+	# El anfitrión está lejos y esa zona aquí no existe: que se ocupe quien lo tiene delante
+	if es_anfitrion() and mundo:
+		var quien := multiplayer.get_remote_sender_id()
+		duenos_vehiculo[nombre] = quien
+		_repartir_asientos(nombre)
+		_vehiculo_pedir.rpc_id(quien, nombre, metodo, args)
+
+
+func vehiculo_herir(quien: int, dano: float) -> void:
+	if activa():
+		_vehiculo_herir.rpc_id(quien, dano)
+
+
+@rpc("any_peer", "reliable")
+func _vehiculo_herir(dano: float) -> void:
+	if mundo and mundo.coche_actual:
+		mundo.herir_en_vehiculo(clampf(dano, 0.0, 200.0))
+
+
+# --- asientos
+
+func vehiculo_sentarse(nombre: String, asiento: int) -> void:
+	if not activa() or aplicando:
+		return
+	if es_anfitrion():
+		_sentar(nombre, 1, asiento)
+	else:
+		_vehiculo_sentarse.rpc_id(1, nombre, asiento)
+
+
+@rpc("any_peer", "reliable")
+func _vehiculo_sentarse(nombre: String, asiento: int) -> void:
+	if es_anfitrion():
+		_sentar(nombre, multiplayer.get_remote_sender_id(), asiento)
+
+
+func _sentar(nombre: String, quien: int, asiento: int) -> void:
+	var a: Dictionary = asientos_vehiculo.get(nombre, {})
+	if asiento > 0 and a.get(asiento, quien) != quien and not quien in a.values():
+		# Dos personas subieron a la vez: a la segunda le toca otro asiento libre
+		var v := _vehiculo(nombre)
+		for n in range(2, (v.asientos() if v else 1) + 1):
+			if not a.has(n):
+				asiento = n
+				break
+	if asiento == 0 or a.get(asiento, quien) == quien:
+		var estaba := false
+		for n in a.keys():
+			if a[n] == quien:
+				a.erase(n)
+				estaba = true
+		if asiento == 0 and not estaba:
+			return
+		if asiento > 0:
+			a[asiento] = quien
+			if asiento == 1:
+				duenos_vehiculo[nombre] = quien
+	asientos_vehiculo[nombre] = a
+	_repartir_asientos(nombre)
+
+
+func _repartir_asientos(nombre: String) -> void:
+	_asientos.rpc(nombre, asientos_vehiculo.get(nombre, {}), duenos_vehiculo.get(nombre, 1))
+
+
+@rpc("authority", "call_local", "reliable")
+func _asientos(nombre: String, quienes: Dictionary, quien_manda: int) -> void:
+	if _para_luego(_asientos.bind(nombre, quienes, quien_manda)):
+		return
+	asientos_vehiculo[nombre] = quienes
+	duenos_vehiculo[nombre] = quien_manda
+	var v := _vehiculo(nombre)
+	if v:
+		v.poner_asientos(quienes, quien_manda)
+
+
+# --- puertas, estado y movimiento
+
+func vehiculo_puerta(nombre: String, pieza: String, hasta: float) -> void:
+	if activa() and not aplicando:
+		_vehiculo_puerta.rpc(nombre, pieza, hasta)
+
+
+@rpc("any_peer", "reliable")
+func _vehiculo_puerta(nombre: String, pieza: String, hasta: float) -> void:
+	var v := _vehiculo(nombre)
+	if v == null:
+		return
+	aplicando = true
+	v.mover_pieza(pieza, clampf(hasta, 0.0, 1.0))
+	aplicando = false
+
+
+func vehiculo_estado(nombre: String, estado: Dictionary) -> void:
+	if not activa() or aplicando:
+		return
+	vehiculos[nombre] = estado
+	_vehiculo_estado.rpc(nombre, estado)
+
+
+@rpc("any_peer", "reliable")
+func _vehiculo_estado(nombre: String, estado: Dictionary) -> void:
+	if _para_luego(_vehiculo_estado.bind(nombre, estado)):
+		return
+	vehiculos[nombre] = estado
+	var v := _vehiculo(nombre)
+	if v and not v.mio():
+		aplicando = true
+		v.aplicar_estado(estado, false)
+		aplicando = false
+
+
+func vehiculo_mueve(nombre: String, pos: Vector3, giro: float, vel: Vector3, volante: float, giro_vel: float, gas: float, banderas: int) -> void:
+	if activa():
+		_vehiculo_mueve.rpc(nombre, pos, giro, vel, volante, giro_vel, gas, banderas)
+
+
+@rpc("any_peer", "unreliable_ordered")
+func _vehiculo_mueve(nombre: String, pos: Vector3, giro: float, vel: Vector3, volante: float, giro_vel: float, gas: float, banderas: int) -> void:
+	if vehiculos.has(nombre):
+		vehiculos[nombre]["p"] = pos
+		vehiculos[nombre]["g"] = giro
+	var v := _vehiculo(nombre)
+	if v and not v.mio():
+		v.recibir_movimiento(pos, giro, vel, volante, giro_vel, gas, banderas)
+
+
+## (invitado) Del bus que abrió ha salido un infectado: los infectados los crea el anfitrión.
+func vehiculo_sorpresa(pos: Vector3) -> void:
+	if es_cliente():
+		_vehiculo_sorpresa.rpc_id(1, pos)
+
+
+@rpc("any_peer", "reliable")
+func _vehiculo_sorpresa(pos: Vector3) -> void:
+	if es_anfitrion() and mundo:
+		mundo.crear_enemigo(pos, false)

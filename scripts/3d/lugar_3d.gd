@@ -12,8 +12,11 @@ extends Node3D
 
 const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
+const Gasolinera = preload("res://scripts/3d/energia/gasolinera.gd")  # las tres gasolineras (22/12/2026)
 const DATOS := {
 	"gasolinera": {"nombre": "THE NORTH GAS STATION", "frase": "They said there were people here. Nobody's left... or are they?", "radio": 22.0},
+	"gasolinera_media": {"nombre": "GAS & GO", "frase": "The neighborhood pump. Everyone fought over the last drops.", "radio": 20.0},
+	"gasolinera_chica": {"nombre": "LAST CHANCE FUEL", "frase": "One pump, one windmill, nobody around.", "radio": 17.0},
 	"granja": {"nombre": "ELM TREE FARM", "frase": "An abandoned farm. With luck, there's something left in the barn.", "radio": 26.0},
 	"pueblo": {"nombre": "THORNVILLE", "frase": "A whole village, empty. The houses are still locked... who could be inside?", "radio": 40.0},
 }
@@ -36,7 +39,12 @@ const GROSOR := 0.24
 var tipo := "gasolinera"
 var mundo: Node
 var cuerpo: StaticBody3D
+var marquesina: Node3D  # gasolineras: el techo de los surtidores
+var modelo_nuevo := false  # gasolinera con el modelo de Blender
+var bajo_marquesina := Rect2()
 var techo_tienda: Node3D  # se esconde desde arriba si estás dentro
+var interior := Rect2(-7.0, -11.0, 14.0, 9.0)  # gasolineras: el suelo de la tienda (local, x y z)
+var marcas_energia := {}  # gasolineras: sitios de surtidores, barriles... (energia/gasolinera.gd)
 var casas := []  # pueblo: [casa (StaticBody3D), ancho, fondo, tejado]
 
 
@@ -46,8 +54,10 @@ func construir(p_mundo: Node, p_tipo: String) -> void:
 	add_to_group("lugares")
 	cuerpo = StaticBody3D.new()
 	add_child(cuerpo)
-	if tipo == "gasolinera":
-		_gasolinera()
+	if Gasolinera.es(tipo):
+		modelo_nuevo = Gasolinera.construir(self)
+		if not modelo_nuevo:
+			_gasolinera()
 	elif tipo == "pueblo":
 		_pueblo()
 	else:
@@ -109,15 +119,7 @@ func _gasolinera() -> void:
 	luz.emission_energy_multiplier = 0.3
 	for x in [-5.0, 0.0, 5.0]:
 		Atrezo.caja(self, Vector3(2.0, 0.05, 0.5), Vector3(x, 4.93, 6.0), luz)
-	# Surtidores (uno tirado)
-	for i in 3:
-		var p := Vector3(-5.0 + i * 5.0, 0, 6.0)
-		var s := _bloque(Vector3(0.9, 1.7, 0.6), p + Vector3(0, 0.85, 0), rojo)
-		if i == 2:
-			s.rotation.x = 1.45
-			s.position = p + Vector3(0, 0.35, 0.9)
-		else:
-			Atrezo.caja(self, Vector3(0.7, 0.4, 0.62), p + Vector3(0, 1.3, 0), Atrezo.color(Color(0.1, 0.12, 0.12), 0.2))
+	# (Los surtidores los pone energia_mundo.gd)
 	# Tienda (se puede entrar)
 	var tienda := Vector3(0, 0, -6.5)
 	_caseta(tienda, 14.0, 9.0, 3.6, 2.2, blanco)
@@ -232,10 +234,8 @@ func sitios_cemento() -> Array:
 
 func poner_objetos() -> void:
 	var lista := []
-	if tipo == "gasolinera":
-		var t := Vector3(0, 0.05, -6.5)
-		lista = [["l", t + Vector3(-3, 0, -1.7), 2], ["a", t + Vector3(3, 0, -0.1), 2], ["l", t + Vector3(-3, 0, 1.4), 1],
-			["k", t + Vector3(4.0, 0, 1.6), 1], ["t", t + Vector3(-5.5, 0, 3.0), 2], ["h", Vector3(9, 0.05, 6), 2]]
+	if Gasolinera.es(tipo):
+		return  # las llena energia_mundo.gd (botín en energia/gasolinera.gd)
 	elif tipo == "pueblo":
 		_objetos_pueblo()
 		return
@@ -258,8 +258,8 @@ func a_cubierto(p: Vector3) -> bool:
 				return true
 		return false
 	var l := to_local(p)
-	if tipo == "gasolinera":
-		return absf(l.x) < 7.0 and l.z > -11.0 and l.z < -2.0
+	if Gasolinera.es(tipo):
+		return interior.has_point(Vector2(l.x, l.z))
 	return absf(l.x + 9.0) < 5.0 and absf(l.z + 6.0) < 4.0
 
 
@@ -274,8 +274,10 @@ func _process(delta: float) -> void:
 				var en_casa: bool = absf(lc.x) < c[1] / 2.0 and absf(lc.z) < c[2] / 2.0
 				CorteCamara.fundir(c[3], mundo.primera_persona or not en_casa, delta, mundo.camara_arriba.nueva and mundo.camara_arriba.con_fundido)
 			return
-		if tipo == "gasolinera":
-			dentro = absf(l.x) < 7.0 and l.z > -11.0 and l.z < -2.0
+		if Gasolinera.es(tipo):
+			dentro = interior.grow(1.0).has_point(Vector2(l.x, l.z))  # también bajo el alero
+			if marquesina:
+				CorteCamara.fundir(marquesina, mundo.primera_persona or not bajo_marquesina.has_point(Vector2(l.x, l.z)), delta, mundo.camara_arriba.nueva and mundo.camara_arriba.con_fundido)
 		else:
 			dentro = absf(l.x + 9.0) < 5.0 and absf(l.z + 6.0) < 4.0
 		CorteCamara.fundir(techo_tienda, mundo.primera_persona or not dentro, delta, mundo.camara_arriba.nueva and mundo.camara_arriba.con_fundido)
@@ -327,7 +329,7 @@ func _pueblo() -> void:
 			letras.shaded = true
 			add_child(letras)
 	# Un coche abandonado en medio de la calle, contenedores y barriles
-	Atrezo.coche(self, Vector3(-3.0, 0, 1.4), 0.25)
+	Atrezo.coche(self, Vector3(-3.0, 0, 1.4), 0.25, "rural")
 	Atrezo.contenedor(self, Vector3(18.0, 0, -5.6), PI, 3)
 	Atrezo.contenedor(self, Vector3(-14.0, 0, 5.6), 0.0, 4)
 	Atrezo.barril(self, Vector3(31.0, 0, 6.0), 7)

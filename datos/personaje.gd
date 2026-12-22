@@ -43,9 +43,9 @@ const COLORES := {
 	"zapato": ["#61534c", "#202022", "#e8e4dc", "#8c2f2a", "#2f5a8c", "#c9a33a"],
 }
 
-## Cómo empieza: Guido, el de siempre
+## Cómo empieza: Guzman Barbato
 const INICIAL := {
-	"nombre": "Guido",
+	"nombre": "Guzman Barbato",
 	"sexo": "hombre",
 	"complexion": "normal",
 	"altura": 1.0,

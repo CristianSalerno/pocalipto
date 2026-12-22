@@ -81,7 +81,7 @@ static func _dibujar(l: CanvasItem, tipo: String, c: Vector2, t: float, col: Col
 			var tam := int(20.0 * u)
 			var ancho := f.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
 			l.draw_string(f, c + Vector2(-ancho * 0.5, tam * 0.35), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, tam, col)
-		"gasolinera":  # surtidor con manguera
+		"gasolinera", "gasolinera_media", "gasolinera_chica":  # surtidor con manguera
 			Estilo.trazo_forma(l, PackedVector2Array([c + Vector2(-6, -8) * u, c + Vector2(2, -8) * u, c + Vector2(2, 8) * u, c + Vector2(-6, 8) * u]), col, g, true, tb)
 			Estilo.rayado(l, Rect2(c + Vector2(-4.5, -6) * u, Vector2(5, 5) * u), col, 2.0 * u, 0.8)
 			Estilo.trazo_forma(l, PackedVector2Array([c + Vector2(2, -3) * u, c + Vector2(6, -1) * u, c + Vector2(6, 5) * u, c + Vector2(4, 6) * u]), col, g * 0.8, false, tb)

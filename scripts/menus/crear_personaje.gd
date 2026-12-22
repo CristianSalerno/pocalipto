@@ -184,8 +184,8 @@ func _crear_fila(i: int) -> Control:
 	match datos[2]:
 		"nombre":
 			campo_nombre = LineEdit.new()
-			campo_nombre.text = String(eleccion.get("nombre", "Guido"))
-			campo_nombre.max_length = 14
+			campo_nombre.text = String(eleccion.get("nombre", "Guzman Barbato"))
+			campo_nombre.max_length = 26
 			campo_nombre.custom_minimum_size = Vector2(300, 34)
 			campo_nombre.add_theme_font_override("font", Estilo.FUENTE_TEXTO)
 			campo_nombre.add_theme_font_size_override("font_size", 20)

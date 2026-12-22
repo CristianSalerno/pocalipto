@@ -406,6 +406,7 @@ static func farola(padre: Node3D, pos: Vector3, giro: float) -> void:
 	bombilla.position = Vector3(0, 3.23, -0.85)
 	r.add_child(bombilla)
 	var luz := SpotLight3D.new()
+	luz.light_cull_mask = 0xFFFFF & ~(1 << 18)  # los brazos de primera persona tienen su luz (si no, bajo el farol se queman)
 	luz.position = Vector3(0, 3.2, -0.85)
 	luz.rotation.x = -PI / 2
 	luz.spot_range = 7.0
@@ -596,32 +597,15 @@ static func arbusto(padre: Node3D, pos: Vector3, semilla: int) -> void:
 		bulto(r, radio, Vector3(rnd.randf_range(-0.3, 0.3), radio * 0.7, rnd.randf_range(-0.3, 0.3)), color(tonos[k % 3], 0.95), Vector3.ONE, semilla + k, 0.35)
 
 
-## Coche abandonado, oxidado, con una rueda pinchada.
-static func coche(padre: Node3D, pos: Vector3, giro: float) -> void:
+## Coche abandonado de adorno (no se maneja): uno de los nuevos, oxidado y sin una rueda buena.
+static func coche(padre: Node3D, pos: Vector3, giro: float, modelo := "sedan") -> void:
 	var r := raiz(padre, pos, giro)
-	var chapa := color(Color(0.48, 0.18, 0.13), 0.55, 0.35)
-	var oxido := color(Color(0.42, 0.24, 0.12), 0.95)
-	var cristal := color(Color(0.15, 0.18, 0.22), 0.1, 0.2)
-	var negro := color(Color(0.06, 0.06, 0.06), 0.8)
-	var cromo := color(Color(0.6, 0.6, 0.6), 0.3, 0.8)
-	var cuerpo := raiz(r, Vector3(0, 0, 0), 0.0)
-	cuerpo.rotation.z = 0.035  # inclinado por la rueda pinchada
-	caja(cuerpo, Vector3(3.6, 0.55, 1.65), Vector3(0, 0.55, 0), chapa)  # carrocería
-	caja(cuerpo, Vector3(1.1, 0.12, 1.6), Vector3(1.15, 0.86, 0), chapa, Vector3(0, 0, -0.08))  # capó
-	caja(cuerpo, Vector3(0.9, 0.12, 1.6), Vector3(-1.3, 0.86, 0), chapa)  # maletero
-	caja(cuerpo, Vector3(1.6, 0.5, 1.45), Vector3(-0.2, 1.1, 0), cristal)  # cabina (cristales)
-	caja(cuerpo, Vector3(1.4, 0.06, 1.42), Vector3(-0.25, 1.37, 0), chapa)  # techo
-	for x in [-0.95, 0.55]:  # pilares
-		for z in [-0.7, 0.7]:
-			caja(cuerpo, Vector3(0.08, 0.5, 0.06), Vector3(x, 1.1, z), chapa)
-	for z in [-0.83, 0.83]:  # manchas de óxido en los laterales
-		caja(cuerpo, Vector3(0.6, 0.25, 0.01), Vector3(-0.8, 0.5, z), oxido)
-		caja(cuerpo, Vector3(0.4, 0.18, 0.01), Vector3(0.9, 0.62, z), oxido)
-	caja(cuerpo, Vector3(0.1, 0.18, 1.7), Vector3(1.82, 0.42, 0), cromo)  # parachoques
-	caja(cuerpo, Vector3(0.1, 0.18, 1.7), Vector3(-1.82, 0.42, 0), cromo)
-	for z in [-0.58, 0.58]:
-		caja(cuerpo, Vector3(0.04, 0.12, 0.25), Vector3(1.81, 0.62, z), color(Color(0.9, 0.88, 0.75), 0.2))  # faros
-	for p in [Vector3(1.15, 0.33, 0.78), Vector3(-1.15, 0.33, 0.78), Vector3(1.15, 0.33, -0.78), Vector3(-1.15, 0.28, -0.78)]:
-		var rueda := cilindro(r, 0.33, 0.33, 0.22, p, negro, Vector3(PI / 2, 0, 0))
-		cilindro(rueda, 0.17, 0.17, 0.23, Vector3.ZERO, cromo)
-	choque_caja(r, Vector3(3.7, 1.4, 1.7), Vector3(0, 0.7, 0))
+	var dibujo := ModeloVehiculo.new()
+	r.add_child(dibujo)
+	dibujo.armar(modelo, int(absf(pos.x) * 10.0) + 3)
+	dibujo.desgaste(0.8, 0.8)
+	dibujo.rotation = Vector3(0.0, -PI / 2.0, 0.025)  # los nuevos miran hacia −Z; este adorno, hacia +X
+	dibujo.abollar(Vector3(0.5, 0.7, -2.0), 0.25)
+	dibujo.rajar("vidrio_parabrisas", 0.8)
+	var t: Vector3 = dibujo.caja.size
+	choque_caja(r, Vector3(t.z, 1.4, t.x), Vector3(0, 0.7, 0))
