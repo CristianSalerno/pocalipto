@@ -34,6 +34,8 @@ static func articulaciones(raiz: Node3D, art: Dictionary, escala_brazo: float) -
 	rig["codo_der"].add_child(mano)
 	rig["mano_der"] = mano
 	rig["altura_cadera"] = art["Cadera"].y   # la usan zancada.gd y jugador_3d.gd en vez de un número fijo
+	rig["pantorrilla"] = art["RodillaIzq"].y - 0.02
+	rig["juntar_piernas"] = 0.05 if absf(art["RodillaIzq"].x) < 0.115 else 0.0
 	return rig
 
 

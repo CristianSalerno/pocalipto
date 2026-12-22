@@ -34,7 +34,7 @@ const FORMAS := {
 const ANDAR_BAJA := 0.05  # (andar suave) cuánto baja la cadera al andar, en largos de pierna
 const REDONDEO := 0.09  # (andar suave) cuánto se redondea el paso de un pie al otro
 const JUNTAR_PIERNAS := 0.05  # (andar suave) radianes que se cierra cada muslo hacia el centro
-const CADERA_REPOSO := 0.95  # altura de la cadera del muñeco de pie (en guido_caricatura.gd y el Guido nuevo)
+const CADERA_REPOSO := 0.95  # altura de la cadera de pie en los muñecos que no dicen la suya (rig "altura_cadera")
 
 var ciclo := 0.0  # pasos dados (1 = una zancada entera: un paso de cada pie). El izquierdo pisa en 0, el derecho en 0.5
 var amplitud := 0.0  # 0 = parado (pies juntos), 1 = andando del todo
@@ -50,6 +50,7 @@ var _largo := 0.95  # pierna entera estirada
 var _ancho := 1.0  # complexión del muñeco de caricatura: el muslo va escalado de lado (deforma la rodilla)
 var _muslo_v := Vector2(0, 0.45)  # muslo (adelante, abajo) en reposo
 var _pantorrilla_v := Vector2(0, 0.5)
+var _juntar := JUNTAR_PIERNAS  # los de muslos gordos no las pueden juntar
 var _forma := {}  # la forma actual (se mezcla poco a poco con la nueva para no dar saltos)
 var _ultimo_fotograma := -10
 var _mezcla := 1.0  # 0 = acaba de venir de otra postura (bici, rodar...): entra suave
@@ -63,7 +64,8 @@ func medir(rig: Dictionary) -> void:
 	var m: Node3D = _muslos[0]
 	var muslo: Vector3 = m.scale * (_rodillas[0] as Node3D).position  # rodilla vista desde la cadera
 	# La suela, en reposo, está en el suelo (altura 0 del muñeco) justo debajo de la rodilla
-	var pantorrilla := Vector3(0, -(CADERA_REPOSO + m.position.y + muslo.y), 0)
+	var pantorrilla := Vector3(0, -(float(rig.get("altura_cadera", CADERA_REPOSO)) + m.position.y + muslo.y), 0)
+	_juntar = float(rig.get("juntar_piernas", JUNTAR_PIERNAS))
 	_l1 = Vector2(muslo.y, muslo.z).length()
 	_a1 = atan2(-muslo.z, -muslo.y)
 	_l2 = Vector2(pantorrilla.y, pantorrilla.z).length()
@@ -142,7 +144,7 @@ func animar(delta: float, avance: float, rapidez: float, r: float, forma: String
 		var m: Node3D = _muslos[lado]
 		var rd: Node3D = _rodillas[lado]
 		# Piernas un poco más juntas: el muslo se cierra hacia el centro (no tan abiertas al andar)
-		var juntar := -signf(m.position.x) * JUNTAR_PIERNAS if Fisica.on("andar_suave") else 0.0
+		var juntar := -signf(m.position.x) * _juntar if Fisica.on("andar_suave") else 0.0
 		m.rotation = m.rotation.lerp(Vector3(angulos.x, 0.0, juntar), k)
 		rd.rotation = rd.rotation.lerp(Vector3(angulos.y, 0.0, 0.0), k)
 	return cos(TAU * ciclo) * amplitud

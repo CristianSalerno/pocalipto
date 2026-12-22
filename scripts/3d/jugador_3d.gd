@@ -114,6 +114,8 @@ var hombro_izq: Node3D
 var hombro_der: Node3D
 var codo_izq: Node3D
 var codo_der: Node3D
+var _alto_cadera := 0.95  # altura de la cadera de pie: cada cuerpo tiene la suya
+var _pantorrilla := 0.38  # de la rodilla a la planta (para los pedales)
 var _mano_der: Node3D  # punto donde agarra la mano derecha (sirve también, en espejo, para la izquierda)
 const EfectosFisica = preload("res://scripts/3d/efectos_fisica.gd")
 const Agua = preload("res://scripts/3d/agua.gd")
@@ -316,7 +318,7 @@ func _seguir_rodando(delta: float) -> void:
 	# Voltereta: el muñeco se hace una bola y da una vuelta hacia delante
 	_postura_rodar(delta)
 	cadera.rotation.x = -TAU * avance * _vueltas_rodar
-	cadera.position.y = 0.5
+	cadera.position.y = 0.5 * _alto_cadera / 0.95
 	if tiempo_rodando <= 0.0:
 		tiempo_rodando = 0.0
 		_duracion_rodar = DURACION_RODAR
@@ -510,7 +512,7 @@ func _animar(delta: float, rapidez: float) -> void:
 	if agachado:
 		# En cuclillas: cadera baja, rodillas dobladas, tronco hacia delante
 		var mov := clampf(rapidez / VELOCIDAD_AGACHADO, 0.0, 1.0)
-		cadera.position.y = lerpf(cadera.position.y, 0.6, k)
+		cadera.position.y = lerpf(cadera.position.y, 0.6 * _alto_cadera / 0.95, k)
 		_girar(muslo_izq, 1.05 + s * 0.3 * mov, delta)
 		_girar(muslo_der, 1.05 - s * 0.3 * mov, delta)
 		_girar(rodilla_izq, -1.7, delta)
@@ -523,7 +525,7 @@ func _animar(delta: float, rapidez: float) -> void:
 		return
 
 	# De pie: el cuerpo sube y baja dos veces por cada zancada
-	cadera.position.y = lerpf(cadera.position.y, 0.95 + cos(fase_paso * 2.0) * 0.025 * amplitud, k)
+	cadera.position.y = lerpf(cadera.position.y, _alto_cadera + cos(fase_paso * 2.0) * 0.025 * amplitud, k)
 	# Piernas: el muslo va adelante y atrás; la rodilla se dobla cuando la pierna sube
 	_girar(muslo_izq, s * paso * amplitud, delta)
 	_girar(muslo_der, -s * paso * amplitud, delta)
@@ -658,7 +660,7 @@ func postura_bici(delta: float, bici: Node) -> void:
 	_ik_miembro(hombro_izq, codo_izq, _mano_local(-1.0), manillar.global_transform * (puno * Vector3(-1, 1, 1) + tiron), Vector3(-1.0, -0.35, 0.45), 1.0, kb)
 	_ik_miembro(hombro_der, codo_der, _mano_local(1.0), manillar.global_transform * (puno + tiron), Vector3(1.0, -0.35, 0.45), 1.0, kb)
 	var bielas: Node3D = bici.bielas
-	var pie := Vector3(0, -rodilla_izq.position.length() * PIERNA_BAJA, -0.04)
+	var pie := Vector3(0, -_pantorrilla, -0.04)
 	var pedal: Vector3 = bici.get("pedal_biela") if bici.get("pedal_biela") != null else Vector3(0.16, -0.17, 0)
 	var pedal_i: Vector3 = (bielas.get_child(0) as Node3D).global_transform * (pedal * Vector3(-1, 1, 1)) + Vector3.UP * 0.03
 	var pedal_d: Vector3 = (bielas.get_child(1) as Node3D).global_transform * pedal + Vector3.UP * 0.03
@@ -894,6 +896,8 @@ func _construir_muneco() -> void:
 	codo_izq = rig.codo_izq
 	codo_der = rig.codo_der
 	_mano_der = rig.mano_der
+	_alto_cadera = rig.get("altura_cadera", 0.95)
+	_pantorrilla = rig.get("pantorrilla", rodilla_izq.position.length() * PIERNA_BAJA)
 	zancada.medir(rig)
 	_poner_pistola(rig.mano_der)
 	_poner_pala(rig.mano_der)
