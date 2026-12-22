@@ -2,6 +2,10 @@ extends SceneTree
 ## VITRINA de personajes: fotos de los cuerpos, las caras y las piezas en _capturas_personajes/.
 ##   tools/capturas_luz/godot_quieto.sh --path . -s res://tools/personajes/vitrina.gd -- <modo>
 ## modos: cuerpos | caras | cruce (cada cara en cada cuerpo) | codo
+##   probar <nombre> clave=valor ...   la receta en los seis cuerpos: <nombre>_{frente,lado,espalda,andando}.png
+##   cabezas <nombre> clave=valor ...  de cerca, en las seis caras: <nombre>_{frente,lado,espalda}.png
+##   solo <nombre> clave=valor ...     un personaje grande (cuerpo=gordo ...): <nombre>_{frente,lado,espalda,pose}.png
+## (los colores van como #rrggbb; varias recetas en una sola corrida: separarlas con "--y")
 
 const CUERPOS := ["neutro", "gordo", "flaco", "enano", "gorda", "flaca"]
 const CARAS := ["comun", "redonda", "huesuda", "pera", "caballo", "frentudo"]
@@ -51,7 +55,19 @@ func _armar() -> void:
 		n.visible = false
 	root.msaa_3d = Viewport.MSAA_4X
 	var modo: String = (OS.get_cmdline_user_args() + PackedStringArray(["cuerpos"]))[0]
-	await call("_" + modo)
+	if modo in ["probar", "cabezas", "solo"]:
+		var grupo := PackedStringArray()
+		for a in OS.get_cmdline_user_args().slice(1) + PackedStringArray(["--y"]):
+			if a != "--y":
+				grupo.append(a)
+				continue
+			await call("_" + modo, grupo[0], _receta(grupo.slice(1)))
+			grupo.clear()
+			for r in rigs:
+				r.raiz.free()
+			rigs.clear()
+	else:
+		await call("_" + modo)
 	print("VITRINA LISTA")
 	quit()
 
@@ -65,6 +81,47 @@ func _poner(receta: Dictionary, x: float, giro := 0.0) -> Dictionary:
 	rig["raiz"] = raiz
 	rigs.append(rig)
 	return rig
+
+
+func _receta(pares: PackedStringArray) -> Dictionary:
+	var r := {}
+	for p in pares:
+		var kv := p.split("=")
+		r[kv[0]] = Color(kv[1]) if kv[1].begins_with("#") else kv[1]
+	return r
+
+
+func _probar(nombre: String, receta: Dictionary) -> void:
+	for i in 6:
+		_poner(receta.merged({"cuerpo": CUERPOS[i]}, true), (2.5 - i) * 0.95)
+	await _frames(8)
+	for v in [["frente", 0.0], ["lado", -1.3], ["espalda", PI - 0.4], ["andando", -0.7]]:
+		for r in rigs:
+			r.raiz.rotation.y = v[1]
+			if v[0] == "andando":
+				_posar(r)
+		await _foto("%s_%s" % [nombre, v[0]], Vector3(0, 1.25, -8.5), Vector3(0, 0.92, 0), 23)
+
+
+func _cabezas(nombre: String, receta: Dictionary) -> void:
+	for i in 6:
+		var r := _poner(receta.merged({"cuerpo": CUERPOS[i]}, true), (2.5 - i) * 0.44)
+		r.raiz.position.y = 1.5 - r.personaje.cuerpo.art["Cabeza"].y
+	await _frames(8)
+	for v in [["frente", 0.3], ["lado", -1.45], ["espalda", PI - 0.4]]:
+		for r in rigs:
+			r.raiz.rotation.y = v[1]
+		await _foto("%s_%s" % [nombre, v[0]], Vector3(0, 1.72, -5.0), Vector3(0, 1.58, 0), 16)
+
+
+func _solo(nombre: String, receta: Dictionary) -> void:
+	var r := _poner(receta, 0.0)
+	await _frames(8)
+	for v in [["frente", 0.25], ["lado", -1.4], ["espalda", PI - 0.5], ["pose", -0.6]]:
+		r.raiz.rotation.y = v[1]
+		if v[0] == "pose":
+			_posar(r)
+		await _foto("%s_%s" % [nombre, v[0]], Vector3(0, 1.3, -6.0), Vector3(0, 0.92, 0), 20)
 
 
 func _cuerpos() -> void:

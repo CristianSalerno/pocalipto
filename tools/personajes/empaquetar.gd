@@ -216,5 +216,7 @@ func _pieza(d: Dictionary) -> void:
 			parte["ancla"] = c[pre + "ancla"]
 			parte["ancla_peso"] = c[pre + "ancla_peso"]
 		p.partes.append(parte)
+	for f in d["datos"].get("formas", []):
+		p.formas[f] = nombres.map(func(pre): return {"v": c[pre + "forma_" + f]})
 	p.datos = d["datos"]
 	print("pieza ", d["nombre"], " error=", ResourceSaver.save(p, DESTINO + "piezas/" + d["nombre"] + ".res", ResourceSaver.FLAG_COMPRESS))

@@ -9,16 +9,26 @@ const AgarreCelular := preload("res://scripts/celular/agarre_celular.gd")
 const PIEL_BASE := Color("#dba178")
 const TEXTURAS := "res://assets/personajes/texturas/"
 ## Cada cara se pintó sobre un cuerpo: su textura de cabeza es la de ese cuerpo
+const PIEZAS := "res://assets/personajes/piezas/"
+const PELO_BASE := Color("#302321")
+## Lugares de la receta: qué se pone y con qué color. El nombre del archivo es <lugar>_<opción>.res
+const LUGARES_PELO := {"pelo": "color_pelo", "cejas": "color_pelo", "barba": "color_barba"}
+const LUGARES_CABEZA := ["lentes", "sombrero"]
+const LUGARES_ROPA := ["torso", "piernas", "pies", "espalda"]
 const CARA_DE := {"comun": "neutro", "redonda": "gordo", "huesuda": "flaco", "pera": "gorda", "caballo": "flaca", "frentudo": "enano"}
 const CARA_NORMAL := {"neutro": "comun", "gordo": "redonda", "flaco": "huesuda", "gorda": "pera", "flaca": "caballo", "enano": "frentudo"}
 
 static var _sombreador_piel: Shader = preload("res://scripts/3d/personajes/piel.gdshader")
+static var _sombreador_pelo: Shader = preload("res://scripts/3d/personajes/pelo.gdshader")
+static var _sombreador_tela: Shader = preload("res://scripts/3d/personajes/tela.gdshader")
+static var _mallas_piezas := {}   # pieza|cuerpo|cara|forma -> WeakRef de la malla ya acomodada
 static var _sombreador_ojos: Shader = preload("res://scripts/3d/personajes/ojos.gdshader")
 
 var cuerpo: CuerpoPersonaje
 var esqueleto: Skeleton3D
 var brazo_izq: Node3D
 var brazo_der: Node3D
+var de_cabeza: Array[MeshInstance3D] = []   ## cabeza, pelo, lentes... (se esconden en primera persona)
 var _nodos: Array[Node3D] = []
 var _piel: Skin
 var _capa := 1
@@ -46,10 +56,14 @@ func _montar(rig: Dictionary, receta: Dictionary, capa: int) -> void:
 	_piel = esqueleto.create_skin_from_rest_transforms()
 	var cara: String = receta.get("cara", CARA_NORMAL[cuerpo.nombre])
 	var color: Color = receta.get("piel", PIEL_BASE)
-	colgar(cuerpo.malla(), "Cuerpo").material_override = material_piel(cuerpo.nombre + "_cuerpo", color)
+	var tapado := _vestir(receta)
+	var piel_cuerpo := colgar(cuerpo.malla(tapado), "Cuerpo")
+	piel_cuerpo.material_override = material_piel(cuerpo.nombre + "_cuerpo", color)
 	var cabeza := colgar(cuerpo.cabeza.malla(cara), "Cabeza")
 	cabeza.set_surface_override_material(0, material_piel(CARA_DE[cara] + "_cabeza", color))
 	cabeza.set_surface_override_material(1, material_ojos(receta.get("ojos", Color(0.30, 0.19, 0.10))))
+	de_cabeza.append(cabeza)
+	_poner_en_cabeza(receta, cara)
 	var mano := material_piel(cuerpo.nombre + "_cuerpo", color)
 	mano.set_shader_parameter("con_mano", true)
 	for lado in ["Izq", "Der"]:
@@ -70,6 +84,131 @@ func _montar(rig: Dictionary, receta: Dictionary, capa: int) -> void:
 		else:
 			brazo_der = b
 	ArmazonPersonaje.copiar(esqueleto, _nodos)
+
+
+## Ropa: una malla por cuerpo. Devuelve qué piel queda tapada (no se dibuja).
+func _vestir(receta: Dictionary) -> Dictionary:
+	var tapado := {}
+	for lugar in LUGARES_ROPA:
+		var op: String = receta.get(lugar, "")
+		var ruta: String = PIEZAS + "%s_%s_%s.res" % [lugar, op, cuerpo.nombre]
+		if op == "" or not ResourceLoader.exists(ruta):
+			continue
+		var malla: ArrayMesh = load(ruta)
+		var datos: Dictionary = malla.get_meta(&"datos", {})
+		var m := colgar(malla, lugar.capitalize())
+		_materiales_tela(m, lugar, op, receta, datos)
+		var t: Dictionary = datos.get("tapado", {})
+		tapado["manga"] = maxf(tapado.get("manga", 0.0), t.get("manga", 0.0))
+		tapado["pierna"] = maxf(tapado.get("pierna", 0.0), t.get("pierna", 0.0))
+		tapado["pie"] = minf(tapado.get("pie", 2.0), t.get("pie", 2.0))
+		if t.has("tronco"):
+			var a: Array = tapado.get("tronco", t["tronco"])
+			tapado["tronco"] = [minf(a[0], t["tronco"][0]), maxf(a[1], t["tronco"][1])]
+	return tapado
+
+
+## Pelo, cejas, barba, lentes y sombrero: modelados una vez, se acomodan a cada cuerpo y cara.
+func _poner_en_cabeza(receta: Dictionary, cara: String) -> void:
+	var forma_pelo := ""
+	var som: String = receta.get("sombrero", "")
+	if som != "" and ResourceLoader.exists(PIEZAS + "sombrero_%s.res" % som):
+		forma_pelo = (load(PIEZAS + "sombrero_%s.res" % som) as PiezaPersonaje).datos.get("pelo", "aplastado")
+	for lugar in LUGARES_PELO.keys() + LUGARES_CABEZA:
+		var op: String = receta.get(lugar, "")
+		var ruta: String = PIEZAS + "%s_%s.res" % [lugar, op]
+		if op == "" or not ResourceLoader.exists(ruta) or (lugar == "pelo" and forma_pelo == "nada"):
+			continue
+		var pieza: PiezaPersonaje = load(ruta)
+		var m := colgar(malla_acomodada(pieza, cuerpo, cara, forma_pelo if lugar == "pelo" else ""), lugar.capitalize())
+		de_cabeza.append(m)
+		if lugar in LUGARES_PELO:
+			var c: Color = receta.get(LUGARES_PELO[lugar], receta.get("color_pelo", PELO_BASE))
+			for i in pieza.partes.size():
+				m.set_surface_override_material(i, material_pelo("%s_%s" % [lugar, op], c, pieza.datos))
+		else:
+			_materiales_tela(m, lugar, op, receta, pieza.datos)
+
+
+## La pieza movida según cuánto se mueve la cabeza debajo de ella entre el neutro (donde se modeló) y este cuerpo y cara.
+static func malla_acomodada(pieza: PiezaPersonaje, c: CuerpoPersonaje, cara: String, forma := "") -> ArrayMesh:
+	var clave := "%s|%s|%s|%s" % [pieza.nombre, c.nombre, cara, forma]
+	var ya: WeakRef = _mallas_piezas.get(clave)
+	if ya != null and ya.get_ref() != null:
+		return ya.get_ref()
+	var neutro: CuerpoPersonaje = load("res://assets/personajes/cuerpos/neutro.res")
+	var desde := neutro.cabeza.vertices(0, "comun")
+	var dif := c.cabeza.vertices(0, cara)
+	for i in dif.size():
+		dif[i] -= desde[i]
+	var mover := []
+	for parte in pieza.partes:
+		var ancla: PackedInt32Array = parte["ancla"]
+		var peso: PackedFloat32Array = parte["ancla_peso"]
+		var d := PackedVector3Array()
+		d.resize((parte["arreglos"][Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+		var k := ancla.size() / d.size()
+		var j := 0
+		for i in d.size():
+			var s := Vector3.ZERO
+			for x in k:
+				s += dif[ancla[j]] * peso[j]
+				j += 1
+			d[i] = s
+		mover.append(d)
+	var m := pieza.malla(forma, mover)
+	_mallas_piezas[clave] = weakref(m)
+	return m
+
+
+func _materiales_tela(m: MeshInstance3D, lugar: String, op: String, receta: Dictionary, datos: Dictionary) -> void:
+	for i in m.mesh.get_surface_count():
+		var parte: String = m.mesh.surface_get_name(i)
+		m.set_surface_override_material(i, material_tela("%s_%s" % [lugar, op], parte, lugar, receta, datos))
+
+
+## Colores de la receta: color_<lugar>, color2_<lugar>, color3_<lugar> (si faltan, los de la pieza: datos.colores).
+## Texturas: texturas/<lugar>_<opción>_{color,normal,orm,zonas}.webp; las que no están, no se usan.
+## Una parte con datos.vidrio = [nombres] sale transparente.
+static func material_tela(nombre: String, parte: String, lugar: String, receta: Dictionary, datos: Dictionary) -> Material:
+	if parte in datos.get("vidrio", []):
+		var v := StandardMaterial3D.new()
+		v.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		v.albedo_color = Color(0.85, 0.92, 0.95, 0.16)
+		v.roughness = 0.05
+		v.metallic_specular = 0.8
+		return v
+	var m := ShaderMaterial.new()
+	m.shader = _sombreador_tela
+	_texturas(m, nombre, {"detalle": "_color", "normal_tela": "_normal", "orm": "_orm", "zonas": "_zonas"})
+	var fabrica: Array = datos.get("colores", [])
+	for i in 3:
+		var clave: String = "color%s_%s" % [["", "2", "3"][i], lugar]
+		var c = receta.get(clave, Color(String(fabrica[i])) if i < fabrica.size() else Color.WHITE)
+		m.set_shader_parameter("color%d" % (i + 1), c)
+	var dibujo: String = receta.get("estampa", "")
+	if lugar == "torso" and dibujo != "" and datos.has("estampa_caja") and ResourceLoader.exists(TEXTURAS + "estampa_%s.webp" % dibujo):
+		var q: Array = datos["estampa_caja"]
+		m.set_shader_parameter("estampa", load(TEXTURAS + "estampa_%s.webp" % dibujo))
+		m.set_shader_parameter("estampa_caja", Vector4(q[0], q[1], q[2], q[3]))
+	return m
+
+
+## datos.textura = nombre de otra textura que se comparte (por ejemplo "mechones"); datos.corte = recorte de puntas
+static func material_pelo(nombre: String, color: Color, datos: Dictionary) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = _sombreador_pelo
+	_texturas(m, datos.get("textura", nombre), {"mechones": "_color", "normal_pelo": "_normal"})
+	m.set_shader_parameter("color", color)
+	m.set_shader_parameter("corte", datos.get("corte", 0.0))
+	return m
+
+
+static func _texturas(m: ShaderMaterial, nombre: String, cuales: Dictionary) -> void:
+	for uniforme in cuales:
+		var ruta: String = TEXTURAS + nombre + cuales[uniforme] + ".webp"
+		if ResourceLoader.exists(ruta):
+			m.set_shader_parameter(uniforme, load(ruta))
 
 
 ## Agrega una malla con los huesos del personaje.
