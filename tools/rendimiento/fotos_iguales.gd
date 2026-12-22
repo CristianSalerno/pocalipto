@@ -15,6 +15,7 @@ const SITIOS := [
 	["infectados_cerca", Vector3(0, 0, 6), 0.55],
 	["calle", Vector3(-10, 0, 8), 1.6],
 	["otra_casa", Vector3(14, 0, -10), 1.0],
+	["campo", Vector3(180, 0, 20), 1.0],  # (21/12/2026: pasto tupido, árboles y plantas del campo)
 ]
 
 
