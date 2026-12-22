@@ -32,7 +32,7 @@ var _stick := Vector2i.ZERO
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	eleccion = Datos.INICIAL.duplicate()
-	if not Ajustes.personaje.is_empty():
+	if not Ajustes.personaje.is_empty() and not Personajes.es_receta(Ajustes.personaje):
 		eleccion.merge(Ajustes.personaje, true)  # lo último que elegiste
 	var fondo := ColorRect.new()
 	fondo.color = Color(0.03, 0.03, 0.035, 1.0)

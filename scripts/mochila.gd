@@ -24,6 +24,11 @@ var infinito := false:
 const CANTIDAD_INFINITA := 99
 
 
+## Los kilos que aguanta quien juega (cambia con su cuerpo y su ropa: datos/personajes/rasgos.gd).
+func peso_maximo() -> float:
+	return PESO_MAXIMO * Personajes.rasgo("carga")
+
+
 ## Los nombres de antes (en castellano), para las partidas guardadas antes de pasar el juego a inglés.
 const NOMBRES_VIEJOS := {"Madera": "Wood", "Clavos": "Nails", "Lata de comida": "Can of food", "Agua": "Water",
 	"Trapo": "Rag", "Chatarra": "Scrap", "Venda": "Bandage", "Botiquín": "First aid kit", "Pala": "Shovel",
@@ -90,7 +95,7 @@ func cuanto_cabe(tipo: String) -> int:
 	var peso: float = datos.get("peso", 0.0)
 	var por_peso := 1000000
 	if peso > 0.0:
-		por_peso = floori((PESO_MAXIMO - peso_total()) / peso + 0.0001)
+		por_peso = floori((peso_maximo() - peso_total()) / peso + 0.0001)
 
 	# Por huecos: lo que falta para llenar el último hueco de ese objeto + huecos libres
 	var hueco_a_medias := (pila - cantidad(nombre) % pila) % pila
@@ -102,7 +107,7 @@ func cuanto_cabe(tipo: String) -> int:
 ## Explica por qué no cabe un objeto (para el mensaje en pantalla).
 func motivo_lleno(tipo: String) -> String:
 	var peso: float = DatosObjetos.OBJETOS[tipo].get("peso", 0.0)
-	if peso_total() + peso > PESO_MAXIMO + 0.0001:
+	if peso_total() + peso > peso_maximo() + 0.0001:
 		return "You're carrying too much weight"
 	return "There's no room left in your backpack"
 

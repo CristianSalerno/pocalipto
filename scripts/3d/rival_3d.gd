@@ -24,6 +24,7 @@ var asaltante := false  # viene a asaltar tu base
 var tiempo_en_base := 0.0
 var animacion: AnimationPlayer
 var _golpeando := 0.0
+var _pos_antes := Vector3.INF
 
 
 func _ready() -> void:
@@ -207,7 +208,10 @@ func _actualizar_aviso() -> void:
 			aviso.visible = false
 
 
-func _animar(_delta: float) -> void:
+func _animar(delta: float) -> void:
+	if _rig.has("personaje"):
+		_animar_articulado(delta)
+		return
 	if animacion == null:
 		return
 	if _golpeando > 0.0:
@@ -223,6 +227,72 @@ func _animar(_delta: float) -> void:
 	animacion.speed_scale = clampf(real / (3.6 if quiero == "Correr" else 1.3), 0.6, 1.6) if quiero != "Quieto" else 1.0
 
 
+## Personajes nuevos: camina y corre como los supervivientes, y golpea con el bate de arriba a delante.
+func _animar_articulado(delta: float) -> void:
+	if _zancada == null:
+		_zancada = load("res://scripts/3d/zancada.gd").new()
+		_zancada.medir(_rig)
+	var movido := global_position - _pos_antes if _pos_antes != Vector3.INF else Vector3.ZERO
+	_pos_antes = global_position
+	movido.y = 0.0
+	if movido.length() > 1.0:
+		movido = Vector3.ZERO  # (teletransporte)
+	var delante := -modelo.global_basis.z
+	delante.y = 0.0
+	var real := movido.length() / maxf(delta, 0.001)
+	var corre := _plano(velocity).length() > 2.5
+	var paso := clampf(real / 1.4, 0.0, 1.0) * (1.3 if corre else 1.0)
+	var como := "correr" if corre else ("andar" if real > 0.1 else "parado")
+	var vaiven: float = _zancada.animar(delta, movido.dot(delante.normalized()), real, real / (5.0 if corre else 2.5), como, modelo) * 0.55 * minf(paso, 1.0)
+	var k := 1.0 - exp(-14.0 * delta)
+	tronco.rotation.x = lerpf(tronco.rotation.x, -0.18 if corre else 0.0, k)
+	hombros[0].rotation.x = lerpf(hombros[0].rotation.x, -vaiven * 0.8, k)
+	codos[0].rotation.x = lerpf(codos[0].rotation.x, 0.25 + (0.6 if corre else 0.15) * paso, k)
+	# El brazo del bate se mueve menos: pesa. Al avisarte lo levanta
+	var hombro := vaiven * 0.4
+	var codo := 0.35 + (0.5 if corre else 0.1) * paso
+	var giro := 0.0
+	if estado == "avisar":
+		hombro = 0.35
+		codo = 1.5 + sin(Time.get_ticks_msec() * 0.005) * 0.12
+	if _golpeando > 0.0:
+		var t := 1.0 - _golpeando / 0.7
+		# sube despacio, baja de golpe y se recoge
+		var alto := smoothstep(0.0, 0.35, t) * (1.0 - smoothstep(0.42, 0.6, t))
+		hombro = 0.7 + 1.9 * alto
+		codo = 0.2 + 1.3 * alto
+		giro = -0.35 * alto + 0.4 * smoothstep(0.42, 0.6, t) * (1.0 - smoothstep(0.75, 1.0, t))
+		k = 1.0 - exp(-30.0 * delta)
+	hombros[1].rotation.x = lerpf(hombros[1].rotation.x, hombro, k)
+	codos[1].rotation.x = lerpf(codos[1].rotation.x, codo, k)
+	tronco.rotation.y = lerpf(tronco.rotation.y, giro, k)
+
+
+## Son personas con un bate en la mano: no se cuelgan de los coches.
+func _intentar_trepar(_delta: float) -> bool:
+	return false
+
+
+## Personajes nuevos: una persona cualquiera con los colores de su grupo.
+func _construir_nuevo(panuelo: Color) -> void:
+	_rig = PersonajeBarato.construir(modelo, Personajes.receta_rival(semilla_aspecto if semilla_aspecto != 0 else randi(), datos_grupo), 2)
+	cadera = _rig["cadera"]
+	tronco = _rig["tronco"]
+	cabeza = _rig["cabeza"]
+	muslos = [_rig["muslo_izq"], _rig["muslo_der"]]
+	rodillas = [_rig["rodilla_izq"], _rig["rodilla_der"]]
+	hombros = [_rig["hombro_izq"], _rig["hombro_der"]]
+	codos = [_rig["codo_izq"], _rig["codo_der"]]
+	PanueloRival.poner(_rig, panuelo, 2)
+	var cuerpo: CuerpoPersonaje = _rig["personaje"].cuerpo
+	var antebrazo: Vector3 = cuerpo.art["MunecaDer"] - cuerpo.art["CodoDer"]
+	var arma := Node3D.new()
+	codos[1].add_child(arma)
+	arma.transform = Transform3D(Basis(Quaternion(Vector3.UP, Vector3(0.0, -0.75, -0.65).normalized())),
+		antebrazo + antebrazo.normalized() * 0.085 * cuerpo.escala_brazo + Vector3(0, 0, -0.012))
+	_poner_arma(arma, PanueloRival.material(panuelo))
+
+
 ## El muñeco: el mismo modelo que las personas, con la ropa de su grupo,
 ## un pañuelo que le tapa la cara y un bate (o una barra de hierro) en la mano.
 func _construir() -> void:
@@ -232,7 +302,9 @@ func _construir() -> void:
 	var ropa: Color = datos_grupo.get("ropa", Color(0.2, 0.2, 0.2))
 	var pantalon: Color = datos_grupo.get("pantalon", Color(0.2, 0.2, 0.2))
 	var panuelo: Color = datos_grupo.get("panuelo", Color(0.6, 0.1, 0.1))
-	if ResourceLoader.exists(MODELO):
+	if Personajes.nuevos():
+		_construir_nuevo(panuelo)
+	elif ResourceLoader.exists(MODELO):
 		var pj: Node3D = load(MODELO).instantiate()
 		pj.rotation.y = PI  # el modelo mira hacia +Z y el juego hacia -Z
 		modelo.add_child(pj)
@@ -332,31 +404,36 @@ func _equipar(esqueleto: Skeleton3D, color_panuelo: Color) -> void:
 		var hacia := Vector3(0.0, -0.75, 0.65).normalized()
 		var giro := Basis(Quaternion(Vector3.UP, hacia))
 		arma.transform = resto.affine_inverse() * Transform3D(giro, resto.origin + Vector3(0, -0.06, 0.02))
-		var es_barra: bool = datos_grupo.get("id", "") == "carroneros"
-		var material := StandardMaterial3D.new()
-		material.albedo_color = Color(0.35, 0.33, 0.32) if es_barra else Color(0.55, 0.38, 0.2)
-		material.metallic = 0.6 if es_barra else 0.0
-		material.roughness = 0.5 if es_barra else 0.75
-		var palo := MeshInstance3D.new()
-		var c := CylinderMesh.new()
-		c.top_radius = 0.022 if es_barra else 0.042  # el bate es más gordo por la punta
-		c.bottom_radius = 0.022 if es_barra else 0.02
-		c.height = 0.78
-		c.radial_segments = 10
-		c.rings = 1
-		palo.mesh = c
-		palo.material_override = material
-		palo.position = Vector3(0, 0.3, 0)
-		arma.add_child(palo)
-		if not es_barra:  # cinta en el mango
-			var cinta := MeshInstance3D.new()
-			var cc := CylinderMesh.new()
-			cc.top_radius = 0.024
-			cc.bottom_radius = 0.024
-			cc.height = 0.16
-			cc.radial_segments = 10
-			cc.rings = 1
-			cinta.mesh = cc
-			cinta.material_override = tela
-			cinta.position = Vector3(0, 0.02, 0)
-			arma.add_child(cinta)
+		_poner_arma(arma, tela)
+
+
+## El bate (o la barra de hierro de los carroñeros), con el mango en el origen y la punta hacia +Y.
+func _poner_arma(arma: Node3D, tela: Material) -> void:
+	var es_barra: bool = datos_grupo.get("id", "") == "carroneros"
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.35, 0.33, 0.32) if es_barra else Color(0.55, 0.38, 0.2)
+	material.metallic = 0.6 if es_barra else 0.0
+	material.roughness = 0.5 if es_barra else 0.75
+	var palo := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = 0.022 if es_barra else 0.042  # el bate es más gordo por la punta
+	c.bottom_radius = 0.022 if es_barra else 0.02
+	c.height = 0.78
+	c.radial_segments = 10
+	c.rings = 1
+	palo.mesh = c
+	palo.material_override = material
+	palo.position = Vector3(0, 0.3, 0)
+	arma.add_child(palo)
+	if not es_barra:  # cinta en el mango
+		var cinta := MeshInstance3D.new()
+		var cc := CylinderMesh.new()
+		cc.top_radius = 0.024
+		cc.bottom_radius = 0.024
+		cc.height = 0.16
+		cc.radial_segments = 10
+		cc.rings = 1
+		cinta.mesh = cc
+		cinta.material_override = tela
+		cinta.position = Vector3(0, 0.02, 0)
+		arma.add_child(cinta)

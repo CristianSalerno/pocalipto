@@ -46,7 +46,7 @@ func mochila_cambiada(mochila: Node) -> void:
 	var texto := "%d/%d · %.1f kg" % [mochila.huecos_usados(), mochila.HUECOS, mochila.peso_total()]
 	if mochila.infinito:
 		texto = "∞ (debug)"
-	_mochila_llena = not mochila.infinito and (mochila.peso_total() >= mochila.PESO_MAXIMO * 0.85 or mochila.huecos_usados() >= mochila.HUECOS - 1)
+	_mochila_llena = not mochila.infinito and (mochila.peso_total() >= mochila.peso_maximo() * 0.85 or mochila.huecos_usados() >= mochila.HUECOS - 1)
 	if texto != _texto_mochila:
 		if _texto_mochila != "":  # (al empezar la partida no hace falta enseñarla)
 			_mochila_hasta = _tiempo + SEGUNDOS_MOCHILA

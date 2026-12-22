@@ -190,6 +190,7 @@ const FOV_ARRIBA := 40.0
 ## (El campo de visión en primera persona se elige en Options > Graphics: Ajustes.fov; antes era 72 fijo.)
 const FOV_COCHE := 76.0  # sentado al volante se ve un poco más abierto
 const ALTURA_OJOS := 1.75  # a la altura de los ojos de Guido (así los demás no parecen gigantes)
+var _altura_ojos := ALTURA_OJOS  # la del cuerpo elegido
 var sol: DirectionalLight3D
 var luna: DirectionalLight3D
 var nubes: Decal  # sombras de nubes que pasan por el suelo
@@ -280,6 +281,7 @@ func _ready() -> void:
 	add_child(mochila)
 	inventario = mochila.contenido
 
+	Personajes.preparar_partida()  # infectados y supervivientes se van armando en otro hilo mientras carga
 	_elegir_mapa()
 	if Red.activa():
 		seed(semilla_mapa)  # (online) que el azar al construir el mundo sea igual en todos los ordenadores
@@ -330,11 +332,13 @@ func _ready() -> void:
 	_crear_vision_minima()
 	mat_silueta = CorteCamara.material_silueta()
 	CorteCamara.poner_silueta(jugador.modelo, mat_silueta)
+	Fisica.cambiada.connect(_al_cambiar_personajes)
 	if jugador.has_signal("golpe_acertado"):
 		jugador.golpe_acertado.connect(func(): camara_arriba.sacudir(0.18))
 	# Móvil (tecla M)
 	_crear_movil()
 
+	_altura_ojos = Personajes.altura_ojos(Ajustes.personaje, ALTURA_OJOS)
 	_crear_brazos_fp()
 	_colocar_camara(1.0)
 
@@ -561,6 +565,16 @@ func _letra(x: int, y: int) -> String:
 		return " "
 	var fila: String = MAPA[y]
 	return fila[x] if x >= 0 and x < fila.length() else " "
+
+
+## F2: personajes nuevos o los de siempre (quien juega cambia al momento; los demás, según van apareciendo).
+func _al_cambiar_personajes(clave: String, _valor: bool) -> void:
+	if clave != "personajes_nuevos":
+		return
+	jugador.rehacer_muneco()
+	_altura_ojos = Personajes.altura_ojos(Ajustes.personaje, ALTURA_OJOS)
+	CorteCamara.poner_silueta(jugador.modelo, mat_silueta)
+	aplicar_manos_fp()
 
 
 func _construir_mapa() -> void:
@@ -1434,7 +1448,7 @@ func jugador_herido(dano: float, desde: Vector3) -> void:
 		return  # uno está en el búnker y el otro arriba
 	if supervivencia.esta_muerto or jugador.modo == "rodar" or coche_actual:
 		return  # rodando se esquivan los golpes, y dentro del coche no te alcanzan
-	supervivencia.sumar("salud", -dano)
+	supervivencia.sumar("salud", -dano * Personajes.rasgo("dano"))
 	hud.destello_dano()
 	camara_arriba.sacudir(clampf(0.25 + dano / 40.0, 0.3, 0.7))  # la cámara se sacude con el golpe
 	Mando.vibrar(0.5, 0.8, 0.3)  # el mando vibra al recibir un golpe
@@ -2702,7 +2716,7 @@ func _tenir_piel_fp(piel: Color, camiseta: Color) -> void:
 ## Los brazos del personaje delante de la cámara en primera persona (con su reloj).
 func _crear_brazos_fp() -> void:
 	# Camiseta de tirantes del color elegido (la piel se tiñe en _tenir_piel_fp)
-	var aspecto: Dictionary = load("res://datos/personaje.gd").aspecto(Ajustes.personaje)
+	var aspecto := Personajes.aspecto_fp(Ajustes.personaje)
 	GUIDO_TINTA_FP.poner_color_ropa(aspecto.get("camiseta", Color("#e0d1b3")))
 	_tenir_piel_fp.call_deferred(aspecto.get("piel", Color("#dba178")), aspecto.get("camiseta", Color("#e0d1b3")))
 	# Antebrazos y manos hechos en Blender (assets/personaje/brazos_fp.glb): codo doblado,
@@ -2794,7 +2808,7 @@ func aplicar_manos_fp() -> void:
 
 
 func _crear_manos_fp_nuevas() -> void:
-	var aspecto: Dictionary = load("res://datos/personaje.gd").aspecto(Ajustes.personaje)
+	var aspecto := Personajes.aspecto_fp(Ajustes.personaje)
 	manos_fp_nuevas = MANOS_FP_NUEVAS.new()
 	manos_fp_nuevas.name = "ManosNuevas"
 	brazos_fp.add_child(manos_fp_nuevas)
@@ -3871,7 +3885,7 @@ func _colocar_camara(delta: float) -> void:
 		var j := _visual(jugador, jugador.global_transform).origin
 		var delante := Vector3(-sin(jugador.mirando), 0, -cos(jugador.mirando))
 		var balanceo: float = sin(jugador.fase_paso * 2.0) * 0.035 * clampf(Vector2(jugador.velocity.x, jugador.velocity.z).length() / 4.0, 0.0, 1.0)
-		var altura: float = ALTURA_OJOS * float(Ajustes.personaje.get("altura", 1.0)) + balanceo + jugador.modelo.position.y
+		var altura: float = _altura_ojos + balanceo + jugador.modelo.position.y
 		if jugador.modo == "agachado":
 			altura -= 0.45
 		camara.global_position = j + Vector3(0, altura, 0) + delante * 0.15

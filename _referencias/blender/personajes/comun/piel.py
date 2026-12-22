@@ -250,14 +250,14 @@ def pintar(h, nom, S, rec):
         for i in range(7):
             u = -.0195 + i * .0065; surco([(u, 1.5785), (u * 1.05, 1.584)], .00045 * (viejo > .4), .0008, 30 + i, dos=False)
         # barba de unos días y cuero cabelludo
-        barba = escalon(1.606 + .015 * ax / .07 - y + n3 * .004 + n2 * .004, -.010, .018) * escalon(-z + n2 * .005, .012, .062) * escalon(y + n2 * .006, 1.503, 1.540) * (1 - lab) * (1 - np.clip(ore, 0, 1))
+        barba = escalon(1.606 + .015 * ax / .07 - y + n3 * .004 + n2 * .004, -.010, .018) * escalon(-z + n2 * .005, .012, .062) * escalon(y + n2 * .010 + n3 * .005, 1.508, 1.582) ** 1.3 * (1 - lab) * (1 - np.clip(ore, 0, 1))
         barba *= 1 - .9 * escalon(y + n3 * .003, 1.566, 1.592) * escalon(ax, .026, .042) * escalon(.071 - ax, -.006, .010)      # cachete limpio
         barba *= 1 - escalon(y, 1.590, 1.596) * (ax < .05)
         h.barba = barba
         if hombre:
             sb = rec.get("sombra_barba", .5); col = mezcla(col, (.52, .45, .42), np.clip(barba * sb * .50 * (1 + n2 * .35 + n3 * .15), 0, .8))
         casco = escalon(y - (1.712 - .9 * np.maximum(z + .115, 0)), 0, .02) * escalon(y, 1.55, 1.58) * escalon(z, -.16, -.10)
-        casco = np.maximum(casco, escalon(z, -.012, .012) * escalon(y, 1.555, 1.575)) * (1 - np.clip(ore, 0, 1)); h.casco = casco
+        casco = np.maximum(casco, escalon(z, -.012, .012) * escalon(y + n2 * .008, 1.545, 1.605)) * (1 - np.clip(ore, 0, 1)); h.casco = casco
         col = mezcla(col, (.56, .43, .36), casco * .20 * rec.get("rapado", .6))
         # poros y grasitud de la frente y la nariz
         zt = bola(C, (0, 1.60, -.17), (.026, .022, .05)) + bola(C, (0, 1.69, -.15), (.045, .025, .05)) * .8 + lados(C, (.035, 1.60, -.14), (.022, .02, .05)) * .6

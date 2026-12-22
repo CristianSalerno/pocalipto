@@ -140,13 +140,18 @@ func _texto(tam: int, color: Color) -> Label:
 func _montar_retrato() -> void:
 	var raiz := Node3D.new()
 	retrato.add_child(raiz)
-	var asp: Dictionary = persona.aspecto_completo() if persona.has_method("aspecto_completo") else {}
-	load("res://scripts/3d/guido_caricatura.gd").new().construir(raiz, 1, asp)
+	var ojos := 1.6
+	if Personajes.nuevos() and persona.get("receta"):
+		Personajes.jugador(raiz, persona.receta, 1)
+		ojos = Personajes.altura_ojos(persona.receta, ojos)
+	else:
+		var asp: Dictionary = persona.aspecto_completo() if persona.has_method("aspecto_completo") else {}
+		load("res://scripts/3d/guido_caricatura.gd").new().construir(raiz, 1, asp)
 	raiz.rotation.y = PI + 0.35  # de tres cuartos, mirándote
 	var cam := Camera3D.new()
 	cam.fov = 30.0
 	retrato.add_child(cam)
-	cam.look_at_from_position(Vector3(0, 1.58, 1.75), Vector3(0, 1.5, 0))
+	cam.look_at_from_position(Vector3(0, ojos - 0.02, 1.75), Vector3(0, ojos - 0.1, 0))
 	var luz := DirectionalLight3D.new()
 	luz.rotation = Vector3(-0.6, 0.5, 0)
 	luz.light_energy = 1.3

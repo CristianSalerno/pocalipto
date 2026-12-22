@@ -94,7 +94,7 @@ func _actualizar() -> void:
 	for t in DatosObjetos.OBJETOS:  # siempre en el mismo orden
 		if mundo.almacen_cuantos(t) > 0:
 			tipos[1].append(t)
-	titulos[0].text = "YOUR BACKPACK  (%d/%d slots · %.1f/%d kg)" % [mundo.mochila.huecos_usados(), mundo.mochila.HUECOS, mundo.mochila.peso_total(), int(mundo.mochila.PESO_MAXIMO)]
+	titulos[0].text = "YOUR BACKPACK  (%d/%d slots · %.1f/%d kg)" % [mundo.mochila.huecos_usados(), mundo.mochila.HUECOS, mundo.mochila.peso_total(), int(mundo.mochila.peso_maximo())]
 	titulos[1].text = "STORAGE  (%d items)" % mundo.almacen_total()
 	for i in 2:
 		elegido[i] = clampi(elegido[i], 0, maxi(0, tipos[i].size() - 1))

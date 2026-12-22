@@ -159,11 +159,11 @@ func actualizar() -> void:
 
 	var peso: float = mochila.peso_total()
 	etiqueta_carga.text = "Slots %d / %d     ·     Weight %.1f / %d kg" % [
-		mochila.huecos_usados(), mochila.HUECOS, peso, int(mochila.PESO_MAXIMO)]
+		mochila.huecos_usados(), mochila.HUECOS, peso, int(mochila.peso_maximo())]
 	if mochila.infinito:
 		etiqueta_carga.text = "DEBUG: infinite materials (nothing is used up, no workbench needed)"
 	# En rojo si vas casi al máximo
-	var lleno: bool = not mochila.infinito and (peso > mochila.PESO_MAXIMO * 0.9 or mochila.huecos_usados() >= mochila.HUECOS)
+	var lleno: bool = not mochila.infinito and (peso > mochila.peso_maximo() * 0.9 or mochila.huecos_usados() >= mochila.HUECOS)
 	etiqueta_carga.add_theme_color_override("font_color", Color(0.95, 0.45, 0.35) if lleno else Color(0.75, 0.75, 0.7))
 
 	for hijo in caja_recetas.get_children():

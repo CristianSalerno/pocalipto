@@ -1,0 +1,136 @@
+class_name Personajes
+extends RefCounted
+## La puerta de entrada de todos los muñecos del juego: jugador, retrato, compañeros, supervivientes
+## e infectados. Decide si se usan los personajes nuevos (interruptor "personajes_nuevos" en F2) o los
+## de siempre, y devuelve el mismo diccionario de articulaciones en los dos casos.
+## Quien juega se guarda en Ajustes.personaje como receta (datos/personajes/receta.gd). Si lo guardado es
+## de la pantalla vieja, se convierte solo.
+
+const Receta := preload("res://datos/personajes/receta.gd")
+const Rasgos := preload("res://datos/personajes/rasgos.gd")
+const BAJO_LA_CORONILLA := 0.11   # los ojos están esto por debajo de lo más alto de la cabeza
+
+const FORMAS_INFECTADOS := 24     # infectados distintos en forma y ropa (se comparten las mallas); los colores no se repiten
+const FORMAS_RIVALES := 8
+
+static var _rasgos := {}      # los multiplicadores del personaje de quien juega...
+static var _rasgos_de := 0    # ...y de qué receta son
+
+
+static func nuevos() -> bool:
+	return Fisica.on("personajes_nuevos")
+
+
+## ¿Es una receta de los personajes nuevos? (las viejas no dicen un cuerpo de la lista)
+static func es_receta(d: Dictionary) -> bool:
+	return String(d.get("cuerpo", "")) in Receta.CARA_DE
+
+
+## El muñeco de quien juega, con todo el detalle.
+static func jugador(raiz: Node3D, eleccion: Dictionary, capa: int) -> Dictionary:
+	if nuevos():
+		return PersonajeDetalle.construir(raiz, Receta.para_armar(eleccion), capa)
+	return load("res://scripts/3d/guido_caricatura.gd").new().construir(raiz, capa, _aspecto_viejo(eleccion))
+
+
+## Un superviviente (en una sola malla). Mismas articulaciones que quien juega.
+static func superviviente(raiz: Node3D, receta: Dictionary, capa: int) -> Dictionary:
+	return PersonajeBarato.construir(raiz, Receta.para_armar(receta), capa)
+
+
+## Un infectado: una persona al azar, ya podrida. Con la misma semilla sale siempre el mismo.
+static func infectado(raiz: Node3D, semilla: int, radiactivo: bool, capa := 1) -> Dictionary:
+	return PersonajeBarato.construir(raiz, receta_infectado(semilla, radiactivo), capa)
+
+
+static func receta_infectado(semilla: int, radiactivo := false) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7000 + absi(semilla) % FORMAS_INFECTADOS
+	var r: Dictionary = Receta.azar(rng)
+	rng.seed = semilla
+	var colores: Dictionary = Receta.azar(rng)
+	for clave in colores:
+		if Receta.es_color(clave):
+			r[clave] = colores[clave]
+	r = Receta.para_armar(r)
+	var piel: Color = r["piel"]
+	piel.v = maxf(piel.v, 0.5)   # (la enfermedad ya oscurece: que no se pierdan los rasgos)
+	r["piel"] = piel
+	return Zombificar.receta(r, semilla, 1.0, 1.0 if radiactivo else 0.0)
+
+
+## Una persona de un grupo rival: al azar, con la ropa de los colores del grupo (el pañuelo y el bate los pone rival_3d.gd).
+static func receta_rival(semilla: int, grupo: Dictionary) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9100 + absi(semilla) % FORMAS_RIVALES
+	var r: Dictionary = Receta.azar(rng)
+	rng.seed = semilla
+	var colores: Dictionary = Receta.azar(rng)
+	for clave in colores:
+		if Receta.es_color(clave):
+			r[clave] = colores[clave]
+	r.merge({"lentes": "", "barba": "", "estampa": ""}, true)   # la cara va tapada
+	r = Receta.para_armar(r)
+	var ropa: Color = grupo.get("ropa", Color(0.2, 0.2, 0.2))
+	var pantalon: Color = grupo.get("pantalon", Color(0.2, 0.2, 0.2))
+	r["color_torso"] = ropa.lightened(rng.randf() * 0.12)   # (gastada, no recién salida de la tienda)
+	r["color_piernas"] = pantalon.lightened(rng.randf() * 0.12)
+	r["color_sombrero"] = ropa
+	return r
+
+
+## Va armando en otro hilo todo lo que la partida va a necesitar (al empezar a cargar el mundo).
+static func preparar_partida() -> void:
+	if not nuevos():
+		return
+	PersonajeBarato.precargar()
+	for i in FORMAS_INFECTADOS:
+		PersonajeBarato.preparar(receta_infectado(i))
+	for i in FORMAS_RIVALES:
+		var rival := receta_rival(i, {})
+		PersonajeBarato.preparar(rival)
+		PanueloRival.de_cuerpo(load("res://assets/personajes/cuerpos/%s.res" % rival["cuerpo"]), rival["cara"])
+	for c in Receta.CARA_DE:
+		Ampollas.de_cuerpo(load("res://assets/personajes/cuerpos/%s.res" % c), Receta.CARA_DE[c])
+	for p in load("res://datos/supervivientes.gd").LISTA:
+		if p.has("receta"):
+			PersonajeBarato.preparar(Receta.para_armar(p["receta"]))
+
+
+## El nodo que tiene las manos con dedos (brazo_der, brazo_izq) debajo de esta raíz, o null.
+static func con_manos(raiz: Node) -> Node:
+	var n := raiz.get_node_or_null("Personaje")
+	return n if n != null else raiz.get_node_or_null("GuidoHD")
+
+
+## Colores y grosor de los brazos de primera persona: "piel", "camiseta", "complexion".
+static func aspecto_fp(eleccion: Dictionary) -> Dictionary:
+	if not nuevos():
+		return _aspecto_viejo(eleccion)
+	var r: Dictionary = Receta.para_armar(eleccion)
+	return {"piel": r["piel"], "camiseta": r.get("color_torso", Color("#e0d1b3")),
+		"complexion": {"flaco": "delgado", "flaca": "delgado", "gordo": "fuerte", "gorda": "fuerte"}.get(r["cuerpo"], "normal")}
+
+
+## A qué altura tiene los ojos quien juega (la cámara de primera persona).
+static func altura_ojos(eleccion: Dictionary, de_siempre: float) -> float:
+	if not nuevos():
+		return de_siempre * float(eleccion.get("altura", 1.0))
+	var c: CuerpoPersonaje = load("res://assets/personajes/cuerpos/%s.res" % Receta.para_armar(eleccion)["cuerpo"])
+	return c.alto - BAJO_LA_CORONILLA
+
+
+## Ventajas y desventajas de quien juega en este ordenador: multiplicador de "clave" (1.0 = como siempre).
+## Las claves están en datos/personajes/rasgos.gd.
+static func rasgo(clave: String) -> float:
+	if not Fisica.on("personajes_rasgos") or not nuevos():
+		return 1.0
+	var de := Ajustes.personaje.hash()
+	if _rasgos.is_empty() or de != _rasgos_de:
+		_rasgos_de = de
+		_rasgos = Rasgos.numeros(Receta.de_texto(Receta.desde_vieja(Ajustes.personaje)))
+	return _rasgos.get(clave, 1.0)
+
+
+static func _aspecto_viejo(eleccion: Dictionary) -> Dictionary:
+	return load("res://datos/personaje.gd").aspecto({} if es_receta(eleccion) else eleccion)

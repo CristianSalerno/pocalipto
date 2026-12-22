@@ -45,7 +45,7 @@ func _ready() -> void:
 	add_child(forma)
 	modelo = Node3D.new()
 	add_child(modelo)
-	rig = Guido.new().construir(modelo, 2, Datos.aspecto(eleccion))
+	rig = Personajes.jugador(modelo, eleccion, 2)
 	_alto_cadera = rig.get("altura_cadera", 0.95)
 	if rig.has("mano_der"):
 		_celular_mano = CelularEnMano.crear(rig["mano_der"], 2)

@@ -32,6 +32,10 @@ extends Node
 ##   - "bici_suelo": la bici sabe qué pisa: en asfalto, vereda o piso de casa casi no tiembla y suena
 ##                  un siseo suave; en pasto, tierra o grava traquetea como siempre y cruje, con alguna
 ##                  piedrita suelta de vez en cuando. También deja subirse desde cualquier lado.
+##   - "personajes_rasgos": lo que eliges en tu personaje te da ventajas y desventajas de verdad
+##     (datos/personajes/rasgos.gd)
+##   - "personajes_nuevos": los personajes nuevos (seis cuerpos, caras y piezas; ver
+##                  scripts/3d/personajes/personajes.gd). Apagado: los de siempre.
 ##   - "infectados_trepan": cuando conduces, los infectados que te alcanzan se cuelgan del coche (dos
 ##                  como mucho): uno en el capó, golpeando el parabrisas, y otro en un costado o detrás.
 ##                  Aguantan unos segundos; un frenazo, una curva cerrada o un choque los tira
@@ -75,6 +79,8 @@ const NOMBRES := {
 	"bici_suelo": "Bike: shake and sound depend on the ground",
 	"plantas_se_apartan": "Ferns, bushes and flowers bend away when you walk through",
 	"arboles_nuevos": "Trees: bark texture, more detail, fallen logs, dense groves",
+	"personajes_nuevos": "New characters: six bodies, faces, hair and clothes (off: old ones)",
+	"personajes_rasgos": "Character perks: what you wear and look like changes your numbers",
 	"infectados_trepan": "Infected climb onto your car (max 2); braking throws them off",
 }
 
@@ -88,6 +94,8 @@ var activas := {
 	"plantas_se_apartan": true,
 	"arboles_nuevos": true,
 	"infectados_trepan": true,
+	"personajes_nuevos": true,
+	"personajes_rasgos": true,
 }
 
 

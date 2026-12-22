@@ -174,7 +174,7 @@ func _secarse() -> void:
 		s.mojado = maxf(0.0, s.mojado - ritmo * minutos)
 	# Frío: empapado, de noche y sin techo
 	if s.mojado > 0.4 and noche and not techo:
-		s.sumar("salud", -FRIO_POR_HORA * s.mojado * minutos / 60.0)
+		s.sumar("salud", -FRIO_POR_HORA * Personajes.rasgo("frio") * s.mojado * minutos / 60.0)
 		if not _avisado_frio:
 			_avisado_frio = true
 			_mensaje("You're soaked and freezing — get under a roof to dry off", 3.5)

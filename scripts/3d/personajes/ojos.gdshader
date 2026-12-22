@@ -5,6 +5,7 @@ uniform vec3 blanco : source_color = vec3(0.86, 0.82, 0.77);
 uniform vec3 venas : source_color = vec3(0.72, 0.30, 0.24);
 uniform float cansado : hint_range(0.0, 1.0) = 0.35;
 uniform float brillo = 0.0;   // infectados radiactivos
+uniform float lechoso : hint_range(0.0, 1.0) = 0.0;   // infectados: catarata
 
 void fragment() {
 	vec2 p = (UV - 0.5) * 2.0;
@@ -15,6 +16,11 @@ void fragment() {
 	vec3 b = mix(blanco, venas, cansado * smoothstep(0.45, 0.95, r) * (0.45 + 0.55 * smoothstep(0.55, 1.0, sin(a * 9.0 + r * 14.0) * sin(a * 17.0 - r * 9.0) + 0.6)));
 	vec3 c = mix(i, b, smoothstep(0.45, 0.50, r));
 	c = mix(vec3(0.012), c, smoothstep(0.17, 0.20, r));
+	if (lechoso > 0.0) {
+		float nube = 1.0 - smoothstep(0.38, 0.60, r);
+		c = mix(c, mix(vec3(0.50, 0.53, 0.47), vec3(0.20, 0.21, 0.17), smoothstep(0.30, 0.46, r) * (1.0 - smoothstep(0.46, 0.56, r))), nube * lechoso * 0.9);
+		c = mix(c, c * vec3(0.95, 0.62, 0.50), smoothstep(0.5, 0.9, r) * lechoso);
+	}
 	ALBEDO = c;
 	EMISSION = iris * brillo * (1.0 - smoothstep(0.45, 0.55, r));
 	ROUGHNESS = 0.12;

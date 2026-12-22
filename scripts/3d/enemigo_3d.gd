@@ -1366,6 +1366,9 @@ func _mutar(rnd: RandomNumberGenerator) -> void:
 	var sitios := [[tronco, Vector3(0.12, 0.45, 0.12)], [tronco, Vector3(-0.15, 0.3, 0.14)], [tronco, Vector3(0.05, 0.55, -0.12)],
 		[tronco, Vector3(-0.1, 0.18, -0.15)], [cabeza, Vector3(0.09, 0.2, 0.04)], [cabeza, Vector3(-0.07, 0.08, 0.1)],
 		[hombros[1], Vector3(0.04, -0.1, 0.03)], [codos[1], Vector3(-0.03, -0.12, 0.04)], [muslos[0], Vector3(0.05, -0.2, -0.06)]]
+	if _rig.has("personaje"):
+		Ampollas.poner(_rig)   # personajes nuevos: pegadas a la piel de su cuerpo
+		sitios = []
 	for s in sitios:
 		var bulto := MeshInstance3D.new()
 		var esfera := SphereMesh.new()
@@ -1439,7 +1442,12 @@ func _construir() -> void:
 	}
 	modelo = _nodo(Vector3.ZERO, self)
 	modelo.rotation.y = mirando
-	var rig: Dictionary = load("res://scripts/3d/guido_caricatura.gd").new().construir(modelo, 1, aspecto)
+	var nuevo: bool = Personajes.nuevos()
+	var rig: Dictionary
+	if nuevo:
+		rig = Personajes.infectado(modelo, semilla_aspecto if semilla_aspecto != 0 else rnd.randi(), radiactivo)
+	else:
+		rig = load("res://scripts/3d/guido_caricatura.gd").new().construir(modelo, 1, aspecto)
 	_rig = rig
 	cadera = rig["cadera"]
 	tronco = rig["tronco"]
@@ -1448,7 +1456,8 @@ func _construir() -> void:
 	rodillas = [rig["rodilla_izq"], rig["rodilla_der"]]
 	hombros = [rig["hombro_izq"], rig["hombro_der"]]
 	codos = [rig["codo_izq"], rig["codo_der"]]
-	_zombificar(rnd)
+	if not nuevo:
+		_zombificar(rnd)
 	hombros[0].rotation.x = 0.25
 	hombros[1].rotation.x = 0.25
 	codos[0].rotation.x = 0.3
@@ -1457,7 +1466,7 @@ func _construir() -> void:
 	if radiactivo:
 		_mutar(rnd)
 	# R-04: de unas 70 piezas sueltas a unas 11 (ver fundir_personaje.gd)
-	if Ajustes.con_ahorro("personajes"):
+	if not nuevo and Ajustes.con_ahorro("personajes"):
 		load("res://scripts/3d/fundir_personaje.gd").fundir(modelo, rig.values())
 
 	aviso = Label3D.new()

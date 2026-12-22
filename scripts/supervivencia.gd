@@ -54,15 +54,15 @@ func _avanzar_trozo(minutos: float) -> void:
 	if esta_muerto:
 		return
 	var horas := minutos / 60.0
-	hambre = max(0.0, hambre - HAMBRE_POR_HORA * horas)
-	sed = max(0.0, sed - SED_POR_HORA * horas)
+	hambre = max(0.0, hambre - HAMBRE_POR_HORA * Personajes.rasgo("hambre") * horas)
+	sed = max(0.0, sed - SED_POR_HORA * Personajes.rasgo("sed") * horas)
 
 	if hambre <= 0.0:
 		salud -= DANO_HAMBRE_POR_HORA * horas
 	if sed <= 0.0:
 		salud -= DANO_SED_POR_HORA * horas
 	if hambre > MAXIMO / 2.0 and sed > MAXIMO / 2.0 and radiacion < 40.0:
-		salud += CURACION_POR_HORA * horas
+		salud += CURACION_POR_HORA * Personajes.rasgo("curacion") * horas
 	if radiacion > 40.0:
 		salud -= RADIACION_DANO_POR_HORA * (radiacion - 40.0) / 60.0 * horas
 	radiacion = maxf(0.0, radiacion - RADIACION_BAJA_POR_HORA * horas)
@@ -82,7 +82,7 @@ func gastar_energia(cantidad: float) -> void:
 func recuperar_energia(segundos: float) -> void:
 	if energia >= MAXIMO:
 		return
-	var ritmo := ENERGIA_RECUPERACION
+	var ritmo := ENERGIA_RECUPERACION * Personajes.rasgo("recuperacion")
 	if hambre < 25.0 or sed < 25.0 or radiacion > 75.0:
 		ritmo /= 2.0
 	ritmo *= 1.0 - 0.35 * mojado  # la ropa empapada pesa y da frío

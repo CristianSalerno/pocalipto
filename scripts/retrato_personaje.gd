@@ -116,7 +116,7 @@ func _montar_escena() -> void:
 	cuerpo.name = "GuidoCaricatura"
 	cuerpo.rotation.y = PI # el retrato empieza con la cara hacia la cámara
 	pivote.add_child(cuerpo)
-	var rig := GUIDO_CARICATURA.new().construir(cuerpo, 1, load("res://datos/personaje.gd").aspecto(Ajustes.personaje))
+	var rig := Personajes.jugador(cuerpo, Ajustes.personaje, 1)
 	_cuerpo_pecho = rig.pecho
 	material_sangre = ShaderMaterial.new()
 	material_sangre.shader = Shader.new()

@@ -33,6 +33,12 @@ static var CABEZA_LEYENDO := -0.6196  # cuánto baja la cabeza (radianes)
 ## del pecho, alumbrando el camino; la cabeza no baja. Mismo espacio que MANO_LEYENDO (del pecho).
 static var MANO_ALUMBRANDO := Vector3(0.13, 0.12, -0.44)
 
+## Con qué cuerpo se ajustaron esos números (el Guido de siempre): dónde tenía la cabeza y cuánto le medía el
+## antebrazo. Los personajes nuevos guardan la misma distancia a la cara, a la medida de su brazo.
+const CABEZA_GUIDO := Vector3(0.0, 0.376, 0.0)
+const ANTEBRAZO_GUIDO := 0.3407
+const LEJOS_DE_CARA := Vector3(0.0, -0.05, -0.03)  # y un poco más, que no se tapen la cara
+
 ## El teléfono en la palma (coordenadas de la mano: Y hacia los dedos, -X hacia donde mira la palma)
 const AGARRE := Vector3(-0.05, 0.035, 0.0)  # centro del teléfono: delante de la palma
 const LARGO := 0.198
@@ -92,7 +98,7 @@ static func _pasar_a_mano_nueva(tel: Node3D, mano: Node) -> void:
 	tel.set_meta("buscado", true)
 	var n := mano.get_parent()
 	while n != null:
-		var hd := n.get_node_or_null("GuidoHD")
+		var hd := Personajes.con_manos(n)
 		if hd != null:
 			var b = hd.get("brazo_der")
 			if b != null and b.agarre("telefono") != null:
@@ -105,7 +111,7 @@ static func _pasar_a_mano_nueva(tel: Node3D, mano: Node) -> void:
 static func _es_hd(mano: Node) -> bool:
 	var n := mano.get_parent()
 	while n != null:
-		if n.get_node_or_null("GuidoHD") != null:
+		if Personajes.con_manos(n) != null:
 			return true
 		n = n.get_parent()
 	return false
@@ -167,6 +173,8 @@ static func posar(rig: Dictionary, t: float, telefono: Node3D, alumbra := 0.0, f
 	var pecho := hombro.get_parent() as Node3D
 	var hd: bool = telefono == null or telefono.get_meta("hd", true)
 	var en_pecho: Vector3 = (MANO_LEYENDO if hd else MANO_LEYENDO_VIEJO).lerp(MANO_ALUMBRANDO, alumbra)
+	if rig.has("personaje") and rig.get("cabeza"):   # personajes nuevos: cada cuerpo tiene la cabeza y el brazo en otro lado
+		en_pecho = (rig["cabeza"] as Node3D).position + (en_pecho - CABEZA_GUIDO) * (mano.position.length() / ANTEBRAZO_GUIDO) + LEJOS_DE_CARA * (1.0 - alumbra)
 	if corre > 0.0:   # corriendo con la luz: el brazo va y viene con el paso (la luz baila)
 		en_pecho += Vector3(sin(fase) * 0.06, absf(cos(fase)) * 0.07 - 0.03, cos(fase) * 0.09) * corre
 	var objetivo := pecho.global_transform * en_pecho

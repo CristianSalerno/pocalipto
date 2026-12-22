@@ -95,6 +95,7 @@ var frase_siguiente := 0
 var modelo: Node3D
 var animacion: AnimationPlayer
 var aspecto := {}  # sexo, peinado, barba, gafas, colores... (datos/supervivientes.gd)
+var receta := {}  # cómo es con los personajes nuevos (datos/supervivientes.gd)
 var sexo := "hombre"
 var rig := {}  # las articulaciones del muñeco (cadera, muslos, rodillas, hombros, codos...)
 var refugio: Node3D = null  # su refugio, si tiene (scripts/3d/refugio_3d.gd)
@@ -172,10 +173,13 @@ func _ready() -> void:
 func _crear_modelo() -> void:
 	modelo = Node3D.new()
 	add_child(modelo)
-	rig = load("res://scripts/3d/guido_caricatura.gd").new().construir(modelo, 2, aspecto_completo())
+	if Personajes.nuevos() and not receta.is_empty():
+		rig = Personajes.superviviente(modelo, receta, 2)
+	else:
+		rig = load("res://scripts/3d/guido_caricatura.gd").new().construir(modelo, 2, aspecto_completo())
 	_alto_cadera = rig.get("altura_cadera", 0.95)
 	_zancada = null  # (se vuelve a medir la pierna)
-	if Ajustes.con_ahorro("personajes"):
+	if not rig.has("personaje") and Ajustes.con_ahorro("personajes"):
 		load("res://scripts/3d/fundir_personaje.gd").fundir(modelo, rig.values())  # R-04: piezas fundidas
 
 
@@ -206,6 +210,7 @@ func _leer_datos() -> void:
 		regalo = p.get("regalo", regalo)
 		sexo = p.get("sexo", sexo)
 		aspecto = p.get("aspecto", aspecto)
+		receta = p.get("receta", receta)
 	confianza = load("res://scripts/3d/conversacion.gd").CONFIANZA_INICIAL.get(caracter, 0)
 	conversacion = load("res://scripts/3d/conversacion.gd").new(self, mundo)
 

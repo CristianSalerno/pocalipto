@@ -82,7 +82,7 @@ func visibilidad_de(objetivo: Node3D) -> float:
 
 
 func _calcular_visibilidad(j: Node3D) -> float:
-	var v := 1.0
+	var v := Personajes.rasgo("visible")
 	if Fisica.on("sigilo_luz"):
 		v *= lerpf(0.4, 1.0, luz)
 		if mundo.get("lleva_linterna") and j.get("factor_luz") > 0.3:

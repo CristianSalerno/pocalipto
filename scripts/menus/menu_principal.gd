@@ -144,7 +144,7 @@ func _continuar_partida() -> void:
 	_empezar_partida("Loading your game...")
 
 
-## "New game": primero se crea el personaje (scripts/menus/crear_personaje.gd).
+## "New game": primero se crea el personaje (scripts/menus/editor_personaje.gd).
 func _nueva_partida() -> void:
 	if empezando or ventana != null:
 		return
@@ -165,7 +165,8 @@ func _nueva_partida() -> void:
 ## Abre "Create your survivor" y, al pulsar Start, guarda lo elegido y llama a "despues".
 func _abrir_creador(despues: Callable) -> void:
 	ventana = Control.new()
-	ventana.set_script(load("res://scripts/menus/crear_personaje.gd"))
+	# El editor nuevo, o el de siempre si los personajes nuevos están apagados (F2)
+	ventana.set_script(load("res://scripts/menus/%s.gd" % ("editor_personaje" if Personajes.nuevos() else "crear_personaje")))
 	ventana.elegido.connect(func(eleccion: Dictionary):
 		Ajustes.personaje = eleccion
 		Ajustes.guardar()

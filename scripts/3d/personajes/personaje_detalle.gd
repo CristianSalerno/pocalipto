@@ -21,6 +21,7 @@ const CARA_NORMAL := {"neutro": "comun", "gordo": "redonda", "flaco": "huesuda",
 static var _sombreador_piel: Shader = preload("res://scripts/3d/personajes/piel.gdshader")
 static var _sombreador_pelo: Shader = preload("res://scripts/3d/personajes/pelo.gdshader")
 static var _sombreador_tela: Shader = preload("res://scripts/3d/personajes/tela.gdshader")
+static var _material_vidrio: ShaderMaterial   # uno solo para todos los lentes
 static var _mallas_piezas := {}   # pieza|cuerpo|cara|forma -> WeakRef de la malla ya acomodada
 static var _sombreador_ojos: Shader = preload("res://scripts/3d/personajes/ojos.gdshader")
 
@@ -84,6 +85,8 @@ func _montar(rig: Dictionary, receta: Dictionary, capa: int) -> void:
 		else:
 			brazo_der = b
 	ArmazonPersonaje.copiar(esqueleto, _nodos)
+	if receta.has("zombi"):
+		Zombificar.vestir(self, receta)
 
 
 ## Ropa: una malla por cuerpo. Devuelve qué piel queda tapada (no se dibuja).
@@ -172,12 +175,10 @@ func _materiales_tela(m: MeshInstance3D, lugar: String, op: String, receta: Dict
 ## Una parte con datos.vidrio = [nombres] sale transparente.
 static func material_tela(nombre: String, parte: String, lugar: String, receta: Dictionary, datos: Dictionary) -> Material:
 	if parte in datos.get("vidrio", []):
-		var v := StandardMaterial3D.new()
-		v.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		v.albedo_color = Color(0.85, 0.92, 0.95, 0.16)
-		v.roughness = 0.05
-		v.metallic_specular = 0.8
-		return v
+		if _material_vidrio == null:
+			_material_vidrio = ShaderMaterial.new()
+			_material_vidrio.shader = preload("res://scripts/3d/personajes/vidrio_lentes.gdshader")
+		return _material_vidrio
 	var m := ShaderMaterial.new()
 	m.shader = _sombreador_tela
 	_texturas(m, nombre, {"detalle": "_color", "normal_tela": "_normal", "orm": "_orm", "zonas": "_zonas"})
@@ -218,6 +219,7 @@ func colgar(malla: Mesh, nombre: String) -> MeshInstance3D:
 	m.mesh = malla
 	m.skin = _piel
 	m.layers = _capa
+	m.set_meta(&"heridas_guido", true)   # el retrato le pinta la sangre encima
 	esqueleto.add_child(m)
 	m.skeleton = NodePath("..")
 	return m

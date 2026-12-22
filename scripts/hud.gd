@@ -486,6 +486,6 @@ func poner_semilla(numero: int) -> void:
 
 func actualizar_mochila(mochila: Node) -> void:
 	etiqueta_mochila.text = "%d/%d  ·  %.1f/%d kg" % [
-		mochila.huecos_usados(), mochila.HUECOS, mochila.peso_total(), int(mochila.PESO_MAXIMO)]
+		mochila.huecos_usados(), mochila.HUECOS, mochila.peso_total(), int(mochila.peso_maximo())]
 	if mochila.infinito:
 		etiqueta_mochila.text = "∞ (debug)"

@@ -226,7 +226,7 @@ func _physics_process(delta: float) -> void:
 
 	if supervivencia:
 		if corre and plano.length() > vel_andar():
-			supervivencia.gastar_energia(ENERGIA_POR_SEGUNDO * delta)
+			supervivencia.gastar_energia(ENERGIA_POR_SEGUNDO * delta * Personajes.rasgo("cansancio"))
 			if _energia() <= 0.0:
 				agotado = true
 		else:
@@ -273,7 +273,7 @@ func _mirar_hacia(direccion: Vector3, delta: float) -> void:
 func _empezar_a_rodar(direccion: Vector3) -> void:
 	if tiempo_rodando > 0.0 or espera_rodar > 0.0 or en_agua >= Agua.PROFUNDIDAD_SIN_CORRER:
 		return
-	if supervivencia and supervivencia.energia < ENERGIA_RODAR:
+	if supervivencia and supervivencia.energia < ENERGIA_RODAR * Personajes.rasgo("cansancio"):
 		return
 	if direccion != Vector3.ZERO:
 		direccion_rodar = direccion.normalized()
@@ -284,7 +284,7 @@ func _empezar_a_rodar(direccion: Vector3) -> void:
 	_vel_rodar = VELOCIDAD_RODAR
 	_vueltas_rodar = 1.0
 	if supervivencia:
-		supervivencia.gastar_energia(ENERGIA_RODAR)
+		supervivencia.gastar_energia(ENERGIA_RODAR * Personajes.rasgo("cansancio"))
 	modo = "rodar"
 	polvo.emitting = true
 	modelo.rotation.y = atan2(-direccion_rodar.x, -direccion_rodar.z)
@@ -362,7 +362,7 @@ func _empezar_a_saltar() -> void:
 	if destino == Vector3.INF:
 		return
 	if supervivencia:
-		supervivencia.gastar_energia(ENERGIA_SALTO)
+		supervivencia.gastar_energia(ENERGIA_SALTO * Personajes.rasgo("cansancio"))
 	salto_desde = global_position
 	salto_hasta = destino
 	tiempo_saltando = DURACION_SALTO
@@ -400,9 +400,9 @@ func _golpear() -> void:
 	espera_golpe = ESPERA_GOLPE
 	tiempo_golpe = 0.3
 	if supervivencia:
-		supervivencia.gastar_energia(ENERGIA_GOLPE)
+		supervivencia.gastar_energia(ENERGIA_GOLPE * Personajes.rasgo("cansancio"))
 	var delante := Vector3(-sin(mirando), 0, -cos(mirando))
-	var alcance := ALCANCE_PALA if lleva_pala else ALCANCE_GOLPE
+	var alcance := (ALCANCE_PALA if lleva_pala else ALCANCE_GOLPE) * Personajes.rasgo("alcance")
 	var acertado := false
 	for enemigo in get_tree().get_nodes_in_group("enemigos"):
 		var hacia: Vector3 = enemigo.global_position - global_position
@@ -413,7 +413,7 @@ func _golpear() -> void:
 			continue
 		if rad_to_deg(delante.angle_to(hacia.normalized())) > ANGULO_GOLPE / 2.0 and hacia.length() > 0.5:
 			continue
-		enemigo.recibir_golpe(DANO_PALA if lleva_pala else DANO_GOLPE, global_position)
+		enemigo.recibir_golpe((DANO_PALA if lleva_pala else DANO_GOLPE) * Personajes.rasgo("golpe"), global_position)
 		acertado = true
 	if acertado:
 		golpe_acertado.emit()
@@ -443,15 +443,15 @@ func morir() -> void:
 
 ## Velocidad de andar, correr y agachado (las nuevas, más lentas, o las de antes según "pasos" en F9).
 func vel_andar() -> float:
-	return VELOCIDAD_ANDAR_NUEVA if Fisica.on("pasos") else VELOCIDAD_ANDAR
+	return (VELOCIDAD_ANDAR_NUEVA if Fisica.on("pasos") else VELOCIDAD_ANDAR) * Personajes.rasgo("velocidad")
 
 
 func vel_correr() -> float:
-	return VELOCIDAD_CORRER_NUEVA if Fisica.on("pasos") else VELOCIDAD_CORRER
+	return (VELOCIDAD_CORRER_NUEVA if Fisica.on("pasos") else VELOCIDAD_CORRER) * Personajes.rasgo("correr")
 
 
 func vel_agachado() -> float:
-	return VELOCIDAD_AGACHADO_NUEVA if Fisica.on("pasos") else VELOCIDAD_AGACHADO
+	return (VELOCIDAD_AGACHADO_NUEVA if Fisica.on("pasos") else VELOCIDAD_AGACHADO) * Personajes.rasgo("velocidad")
 
 
 ## Cuánto ruido hace: 0 = nada, 1 = andar, 2 = correr.
@@ -459,8 +459,8 @@ func nivel_ruido() -> float:
 	if vehiculo:
 		return vehiculo.nivel_ruido()
 	if agua_comp:
-		return _ruido_base() + agua_comp.ruido_extra()
-	return _ruido_base()
+		return (_ruido_base() + agua_comp.ruido_extra()) * Personajes.rasgo("ruido")
+	return _ruido_base() * Personajes.rasgo("ruido")
 
 
 func _ruido_base() -> float:
@@ -882,7 +882,7 @@ func _construir_muneco() -> void:
 	modelo.name = "GuidoCaricatura"
 	add_child(modelo)
 	# Con el aspecto que eligió quien juega (datos/personaje.gd; si no ha elegido nada, Guido)
-	var rig := GUIDO_CARICATURA.new().construir(modelo, CAPA_PERSONAJE, load("res://datos/personaje.gd").aspecto(Ajustes.personaje))
+	var rig := Personajes.jugador(modelo, Ajustes.personaje, CAPA_PERSONAJE)
 	cadera = rig.cadera
 	tronco = rig.tronco
 	pecho = rig.pecho
@@ -908,7 +908,7 @@ func _construir_muneco() -> void:
 
 ## Manos nuevas (P3-90): la pistola y la pala pasan al punto de agarre de la mano nueva (los dedos las rodean).
 func _enganchar_manos_nuevas() -> void:
-	var hd := modelo.find_child("GuidoHD", true, false)
+	var hd := Personajes.con_manos(modelo)
 	if hd == null or hd.get("brazo_der") == null:
 		return
 	var b: Node3D = hd.brazo_der
