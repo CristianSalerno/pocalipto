@@ -98,11 +98,14 @@ func _armar_pruebas() -> void:
 		var e: Environment = mundo.entorno
 		for prop in ["ssao_enabled", "ssil_enabled", "volumetric_fog_enabled", "glow_enabled", "sdfgi_enabled", "ssr_enabled", "fog_enabled"]:
 			var p: String = prop
+			if not e.get(p):
+				continue  # ya apagado (y al "volver a prender" se prendería algo que no estaba)
 			_pruebas.append(["efecto " + p, func(): e.set(p, false), func(): e.set(p, true)])
 		var ac = mundo.atributos_camara
-		if ac:
+		if ac and ac.dof_blur_far_enabled:
 			_pruebas.append(["efecto dof", func(): ac.dof_blur_far_enabled = false, func(): ac.dof_blur_far_enabled = true])
-		_pruebas.append(["efecto msaa", func(): root.msaa_3d = Viewport.MSAA_DISABLED, func(): root.msaa_3d = Viewport.MSAA_4X])
+		var msaa := root.msaa_3d
+		_pruebas.append(["efecto msaa", func(): root.msaa_3d = Viewport.MSAA_DISABLED, func(): root.msaa_3d = msaa])
 		var sombras := []
 		_pruebas.append(["efecto sombras de luces", func():
 			sombras.clear()
@@ -131,7 +134,17 @@ func _armar_pruebas() -> void:
 				mundo.luna.shadow_enabled = true])
 		var pv := root.find_child("PastoVivo", true, false)
 		if pv:
-			_pruebas.append(["dibujo pasto vivo", func(): pv.visible = false, func(): pv.visible = true])
+			# (el pasto se vuelve a mostrar solo en cada fotograma: se le apaga también el proceso)
+			_pruebas.append(["dibujo pasto vivo", func():
+				pv.set_process(false)
+				pv.visible = false,
+				func():
+					pv.visible = true
+					pv.set_process(true)])
+			for k in pv.get_child_count():
+				var anillo: Node = pv.get_child(k)
+				if anillo is Node3D and anillo.has_meta("paso"):
+					_pruebas.append(["dibujo pasto anillo %d" % k, func(): anillo.visible = false, func(): anillo.visible = true])
 		var mg = mundo.get("mundo_grande")
 		if mg:
 			_pruebas.append(["dibujo campo (parcelas)", func():
@@ -140,6 +153,19 @@ func _armar_pruebas() -> void:
 				func():
 					for c in mg.parcelas:
 						mg.parcelas[c].visible = true])
+		for prefijo in ["Arbol_", "Plantas_", "Pieza_"]:
+			var pre: String = prefijo
+			var lista_pre := []
+			_pruebas.append(["dibujo multimesh " + pre, func():
+				lista_pre.clear()
+				for m in root.find_children(pre + "*", "MultiMeshInstance3D", true, false):
+					if m.visible:
+						lista_pre.append(m)
+						m.visible = false,
+				func():
+					for m in lista_pre:
+						if is_instance_valid(m):
+							m.visible = true])
 		var mmis := []
 		_pruebas.append(["dibujo todos los multimesh", func():
 			mmis.clear()
