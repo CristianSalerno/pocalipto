@@ -321,7 +321,7 @@ static func _calcular(r: Dictionary, prendas: Dictionary, salida: Array) -> void
 			var p := _pieza(lugar, r)
 			if p != null:
 				telas.append(_parte_pieza(p, c, cara, "", lugar, i, 0.0))
-	_unir("tela", telas, false, salida)
+	_unir("tela", telas, true, salida)
 	_mutex.unlock()
 
 

@@ -137,6 +137,10 @@ func _montar_escena() -> void:
 	tela.roughness = 0.95
 	venda.material_override = tela
 	venda.position = Vector3(0, -0.145, 0)
+	if rig.has("personaje"):   # personajes nuevos: antebrazo más fino e inclinado
+		var hacia: Vector3 = rig["personaje"].cuerpo.art["MunecaIzq"] - rig["personaje"].cuerpo.art["CodoIzq"]
+		var ancho: float = {"gordo": 0.78, "gorda": 0.78, "enano": 0.62}.get(rig["personaje"].cuerpo.nombre, 0.55)
+		venda.transform = Transform3D(Basis(Quaternion(Vector3.DOWN, hacia.normalized())).scaled_local(Vector3(ancho, 1.0, ancho)), hacia * 0.55)
 	rig.codo_izq.add_child(venda)
 	venda.visible = false
 	var mancha := MeshInstance3D.new()

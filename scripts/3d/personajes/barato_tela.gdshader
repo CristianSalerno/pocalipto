@@ -85,7 +85,9 @@ void fragment() {
 	if (infeccion.y + infeccion.z > 0.0 && p < 5) {
 		ensuciar_tela(c, aspero, UV + float(p) * 0.31, infeccion.y, infeccion.z, infeccion.w);
 	}
-	ALBEDO = c;
+	ALBEDO = c * mix(1.0, COLOR.r, 0.55);   // pliegues hechos con la malla, igual que tela.gdshader
+	AO = COLOR.r;
+	AO_LIGHT_AFFECT = 0.4;
 	NORMAL_MAP = n;
 	ROUGHNESS = aspero;
 	SPECULAR = 0.35;
