@@ -289,7 +289,7 @@ func _construir_nuevo(panuelo: Color) -> void:
 	var arma := Node3D.new()
 	codos[1].add_child(arma)
 	arma.transform = Transform3D(Basis(Quaternion(Vector3.UP, Vector3(0.0, -0.75, -0.65).normalized())),
-		antebrazo + antebrazo.normalized() * 0.085 * cuerpo.escala_brazo + Vector3(0, 0, -0.012))
+		antebrazo + antebrazo.normalized() * 0.128 * cuerpo.escala_brazo + Vector3(0, 0, -0.012))
 	_poner_arma(arma, PanueloRival.material(panuelo))
 
 

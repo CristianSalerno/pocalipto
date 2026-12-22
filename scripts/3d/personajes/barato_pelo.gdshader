@@ -40,8 +40,8 @@ void fragment() {
 	vec3 c = mix(color, claro * 1.5, smoothstep(0.2, 0.9, luz)) * (0.25 + luz * 1.9);
 	ALBEDO = mix(c, BARRO, infeccion.z * 0.35);
 	NORMAL_MAP = n;
-	ROUGHNESS = 0.5;
-	SPECULAR = 0.35 * smoothstep(0.05, 0.6, luz);
+	ROUGHNESS = 0.6;
+	SPECULAR = 0.26 * smoothstep(0.05, 0.6, luz) * (1.0 - 0.75 * smoothstep(0.72, 0.95, UV.y));
 	AO = clamp(luz * 1.8, 0.25, 1.0);
 	AO_LIGHT_AFFECT = 0.35;
 	if (!FRONT_FACING) {

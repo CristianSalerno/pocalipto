@@ -1,19 +1,34 @@
 shader_type spatial;
-render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+render_mode cull_disabled, diffuse_burley, specular_schlick_ggx, alpha_to_coverage;
 // Pelo, cejas y barba. La textura es gris (los mechones); el color lo pone la receta.
-uniform sampler2D mechones : source_color, hint_default_white, filter_linear_mipmap_anisotropic;
-uniform sampler2D normal_pelo : hint_normal, filter_linear_mipmap;
+// Color de vértice: rgb = tono (raíz oscura, mechón más claro o más oscuro), alfa = cuánto pelo hay:
+// en los bordes baja y solo quedan los pelos más "altos" de la textura, así el nacimiento no es una línea.
+uniform sampler2D mechones : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D normal_pelo : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform vec3 color : source_color = vec3(0.19, 0.137, 0.129);
 uniform float corte = 0.0;   // > 0: la transparencia de la textura recorta las puntas
 
 void fragment() {
 	vec4 m = texture(mechones, UV);
-	ALBEDO = color * m.rgb * COLOR.rgb * 1.5;
+	float luz = m.r * COLOR.r;
+	// los pelos de arriba, un poco más claros y menos saturados que el fondo
+	vec3 claro = mix(color, vec3(dot(color, vec3(0.3, 0.6, 0.1))), 0.15) + vec3(0.022, 0.017, 0.013);
+	ALBEDO = mix(color, claro * 1.5, smoothstep(0.2, 0.9, luz)) * (0.25 + luz * 1.9);
 	NORMAL_MAP = texture(normal_pelo, UV).rgb;
-	ROUGHNESS = 0.62;
-	SPECULAR = 0.35;
+	ROUGHNESS = 0.6;
+	// las puntas (abajo de todo en la textura) casi no brillan: si no, parecen escamas mojadas
+	SPECULAR = 0.26 * smoothstep(0.05, 0.6, luz) * (1.0 - 0.75 * smoothstep(0.72, 0.95, UV.y));
+	AO = clamp(luz * 1.8, 0.25, 1.0);
+	AO_LIGHT_AFFECT = 0.35;
+	if (!FRONT_FACING) {
+		NORMAL = -NORMAL;
+		ALBEDO *= 0.55;
+		SPECULAR = 0.05;
+	}
 	if (corte > 0.0) {
-		ALPHA = m.a;
+		ALPHA = clamp((m.a + COLOR.a * 1.12 - 1.5) * 3.0 + 0.5, 0.0, 1.0);
 		ALPHA_SCISSOR_THRESHOLD = corte;
+		ALPHA_ANTIALIASING_EDGE = 0.3;
+		ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(mechones, 0));
 	}
 }
