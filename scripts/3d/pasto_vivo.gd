@@ -251,3 +251,10 @@ func _buscar_pisadas(p: Vector3) -> void:
 		lista.sort_custom(func(a, b): return a[0] < b[0])
 	for i in mini(8, lista.size()):
 		_pisadas[i] = lista[i][1]
+	# Las 4 más cercanas también apartan helechos, arbustos y flores (interruptor "plantas_se_apartan")
+	var plantas: bool = Fisica.on("plantas_se_apartan")
+	if lista.size() > 1 and lista.size() <= 8:
+		lista.sort_custom(func(a, b): return a[0] < b[0])
+	for i in 4:
+		var v: Vector4 = lista[i][1] if plantas and i < lista.size() else Vector4.ZERO
+		RenderingServer.global_shader_parameter_set("pisada_%d" % i, v)

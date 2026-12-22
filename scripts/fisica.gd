@@ -69,6 +69,7 @@ const NOMBRES := {
 	"camara_fantasma": "Camera: hidden things stay 10% visible (ghost)",
 	"brazos_peso": "First person: arms with weight (sway, lag, bob)",
 	"bici_suelo": "Bike: shake and sound depend on the ground",
+	"plantas_se_apartan": "Ferns, bushes and flowers bend away when you walk through",
 	"arboles_nuevos": "Trees: bark texture, more detail, fallen logs, dense groves",
 }
 
@@ -79,6 +80,7 @@ var activas := {
 	"sigilo_sospecha": true, "sigilo_cobertura": true, "sigilo_luz": true, "sigilo_escondites": true,
 	"sigilo_cadena": true, "sigilo_ojo": true, "camara_fantasma": true, "brazos_peso": true,
 	"bici_suelo": true,
+	"plantas_se_apartan": true,
 	"arboles_nuevos": true,
 }
 

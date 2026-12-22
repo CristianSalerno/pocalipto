@@ -4,6 +4,12 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 21/12/2026 — Helechos, arbustos y flores se apartan al pasar
+
+- **Interruptor `plantas_se_apartan`** (F2), encendido.
+- Las 4 cosas más cercanas (Guido, vehículos, infectados o supervivientes) apartan y agachan las plantas blandas de alrededor, como ya pasaba con el pasto. Los árboles no se mueven. Se mueve más la parte de arriba que el pie.
+- **Sin probar a mano:** carga sin errores.
+
 ## 21/12/2026 — Árboles: corteza en todos los troncos, más detalle, troncos caídos, árboles viejos, ramas y bosquecitos cerrados
 
 - **Interruptor `arboles_nuevos`** (F2), encendido. Los árboles secos del barrio cambian al reiniciar.

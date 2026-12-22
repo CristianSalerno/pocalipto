@@ -9,6 +9,11 @@ render_mode cull_disabled;
 global uniform vec2 viento_direccion;
 global uniform float viento_fuerza;
 global uniform float viento_tiempo;
+// Quién pasa (jugador, vehículos, gente): xyz = dónde, w = radio. Las pone scripts/3d/pasto_vivo.gd
+global uniform vec4 pisada_0;
+global uniform vec4 pisada_1;
+global uniform vec4 pisada_2;
+global uniform vec4 pisada_3;
 
 uniform sampler2D textura : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool con_textura = false;
@@ -94,8 +99,26 @@ void vertex() {
 	float flojo = 1.0 / max(rigidez, 0.2);
 	vec3 mueve = vec3(dir.x, 0.0, dir.y) * (0.1 + viento_fuerza * (0.3 + ola)) * h * h * flojo * 0.35;
 	mueve += vec3(temblor, 0.0, -temblor) * 0.02 * h * flojo * (0.3 + viento_fuerza);
+	mueve *= alto_modelo;
+	// AL PASAR: helechos, arbustos y flores se apartan y se agachan alrededor de quien pasa
+	// (los árboles, con rigidez 4 o más, no). Más se mueve lo de arriba, menos el pie.
+	float blando = smoothstep(4.5, 2.5, rigidez);
+	if (blando > 0.0) {
+		vec3 donde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		vec4 ps[4] = vec4[4](pisada_0, pisada_1, pisada_2, pisada_3);
+		for (int i = 0; i < 4; i++) {
+			if (ps[i].w <= 0.0) continue;
+			vec2 hacia = donde.xz - ps[i].xz;
+			float dist = length(hacia);
+			float r = ps[i].w + 0.35;
+			float k = (1.0 - smoothstep(r * 0.3, r, dist)) * step(abs(ps[i].y - raiz.y), 1.8);
+			vec2 fuera = hacia / max(dist, 0.001);
+			mueve.xz += fuera * k * 0.45 * h * blando;
+			mueve.y -= k * 0.25 * h * blando * alto_modelo;
+		}
+	}
 	// MODEL_MATRIX puede estar girado y escalado: el viento se pasa al espacio del modelo
-	VERTEX += (inverse(mat3(MODEL_MATRIX)) * mueve) * alto_modelo;
+	VERTEX += inverse(mat3(MODEL_MATRIX)) * mueve;
 	pos_mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
