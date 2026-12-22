@@ -4,6 +4,24 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 22/12/2026 — Personajes nuevos (PJ-01 a PJ-05)
+
+- **Interruptores** (F9): `personajes_nuevos` (apagado: vuelven Guido y los de antes) y `personajes_rasgos` (las ventajas y desventajas cambian los números de verdad). Los dos encendidos.
+- **Qué cambió:** todos los personajes se hicieron de nuevo y salen del mismo sistema: el jugador, los sobrevivientes, los infectados y los grupos rivales. Hay seis cuerpos modelados por separado, no uno estirado: común, gordo, flaco, enano, gorda y flaca, cada uno con su cara (papada, pómulos, frente, ojeras). Encima van pelos, cejas, barbas, lentes, sombreros, ropa, calzado y mochila, con colores a elegir. No se usó ningún recurso de fuera.
+- **Receta:** un personaje es una lista corta de elecciones (cuerpo, pelo, remera, colores). Con esa lista se arma igual en la partida, en el editor y, más adelante, en el online. Un infectado es la misma receta con la piel, los ojos y la ropa arruinados.
+- **Dos calidades:** la de detalle (jugador y editor) y la barata (los demás): una sola malla, menos triángulos, y se prepara en segundo plano.
+- **Editor:** en "New game" eliges todo, con botón de azar, y al lado se ven las ventajas y desventajas de cada elección, en broma pero reales (por ejemplo, el gordo recibe menos daño y corre menos; las botas pegan más y hacen más ruido). Los textos están en inglés, como el resto del juego.
+- **Se mantienen** la mano y el brazo de primera persona y el agarre del celular en tercera, adaptado al tamaño de cada cuerpo.
+- **Archivos:** `datos/personajes/` (receta, catálogo, rasgos), `scripts/3d/personajes/`, `scripts/menus/editor_personaje.gd`, `assets/personajes/`, `_referencias/blender/personajes/` (cómo se fabrica cada pieza; empieza por `LEEME.md`), `tools/personajes/` (empaquetado y fotos).
+- **Cómo probar:** menú → "New game" → prueba el botón de azar y los cuerpos → empieza la partida y pasa a tercera persona con V. F9 enciende y apaga los interruptores.
+- **Probado:** con fotos (`_capturas_personajes/`) y cargando el menú y la partida. **Sin probar:** una partida jugada a mano, si las ventajas se notan jugando, y el rendimiento con mucha gente (`comprobar.sh` no se pasó, por pedido de Pablo).
+- **Detalles que se ven de muy cerca:** el bigote de la barba queda ralo de perfil, los pelos de los costados parecen rayitas, las correas de la mochila hacen una curva rara en los cuerpos gordos y al enano le cuelgan los pies en la bici.
+- **Dudas para Conie / Pablo:**
+  1. ¿Está bien que cada elección traiga una ventaja y una desventaja? Lo hice así.
+  2. El color de piel no cambia nada en el juego. No hay niños infectados. ¿De acuerdo?
+  3. Los personajes baratos tienen entre 6 y 10 mil triángulos para que la ropa no se rompa de cerca. Si con mucha gente baja el rendimiento, es lo primero para bajar.
+  4. Los modelos viejos siguen en el proyecto porque el interruptor los usa. Cuando digas que los nuevos quedan, los paso a `_a_borrar/` y quito el interruptor.
+
 ## 22/12/2026 — P3-92 Los infectados se cuelgan del coche
 
 - **Interruptor `infectados_trepan`** (F9), encendido.
