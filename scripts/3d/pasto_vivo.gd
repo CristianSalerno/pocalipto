@@ -44,12 +44,12 @@ func configurar(p_mg: Node) -> void:
 		# Medio: 5 briznas rectas cada 32 cm, de 10 a 24 m (unos 150.000)
 		var medio := _material(0.32 * f, 10.0, 24.0, 1.25)
 		medio.set_shader_parameter("con_pisadas", false)
-		_anillos.append(_anillo(_mata(5, 1, 0.15, 31), medio, 0.32 * f, 24.0))
+		_anillos.append(_anillo(_mata(5, 1, 0.15, 31), medio, 0.32 * f, 24.0, 10.0))
 		_otros_materiales.append(medio)
 		# Lejos: 4 briznas cada 60 cm, de 21 a 40 m (unos 75.000)
 		_material_lejos = _material(0.6 * f, 21.0, 40.0 if alta else 32.0, 1.6)
 		_material_lejos.set_shader_parameter("con_pisadas", false)
-		_anillos.append(_anillo(_mata(4, 1, 0.16, 7), _material_lejos, 0.6 * f, 40.0 if alta else 32.0))
+		_anillos.append(_anillo(_mata(4, 1, 0.16, 7), _material_lejos, 0.6 * f, 40.0 if alta else 32.0, 21.0))
 	else:
 		# Anillo cercano: matas de 6 briznas con curva cada 25 cm, hasta 11 m (unos 160.000 triángulos)
 		_material_cerca = _material(0.25 if alta else 0.32, 0.0, 11.0, 1.0)
@@ -57,7 +57,7 @@ func configurar(p_mg: Node) -> void:
 		# Anillo lejano: matas de 4 briznas rectas cada 60 cm, de 9 a 38 m (unos 150.000 triángulos)
 		_material_lejos = _material(0.6 if alta else 0.75, 9.0, 38.0 if alta else 30.0, 1.5)
 		_material_lejos.set_shader_parameter("con_pisadas", false)  # tan lejos nadie pisa lo que se ve
-		_anillos.append(_anillo(_mata(4, 1, 0.16, 7), _material_lejos, 0.6 if alta else 0.75, 38.0 if alta else 30.0))
+		_anillos.append(_anillo(_mata(4, 1, 0.16, 7), _material_lejos, 0.6 if alta else 0.75, 38.0 if alta else 30.0, 9.0))
 	for m in _todos_materiales():
 		m.set_shader_parameter("tupido", Fisica.on("pasto_tupido"))
 	_pisadas.resize(8)
@@ -86,7 +86,11 @@ func _material(paso: float, dentro: float, fuera: float, tam: float) -> ShaderMa
 
 
 ## Una rejilla cuadrada de matas de lado 2 × radio (las de las esquinas las descarta el shader).
-func _anillo(malla: Mesh, material: ShaderMaterial, paso: float, radio: float) -> MultiMeshInstance3D:
+## dentro: el radio del anillo de dentro (ahí el shader ya no dibuja nada). RENDIMIENTO (21/12/2026):
+## las matas que siempre caerían ahí ni se crean (antes se creaban y el shader las aplastaba a un
+## punto: gastaban la tarjeta igual). Se deja un margen de 2 pasos porque la rejilla se mueve a
+## saltos y cada mata se corre hasta medio paso: así se ve exactamente igual.
+func _anillo(malla: Mesh, material: ShaderMaterial, paso: float, radio: float, dentro := 0.0) -> MultiMeshInstance3D:
 	var n := ceili(radio * 2.0 / paso) + 1
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -95,7 +99,8 @@ func _anillo(malla: Mesh, material: ShaderMaterial, paso: float, radio: float) -
 	for j in n:
 		for i in n:
 			var p := Vector3((i - n / 2) * paso, 0.0, (j - n / 2) * paso)
-			if Vector2(p.x, p.z).length() <= radio + paso:
+			var d := Vector2(p.x, p.z).length()
+			if d <= radio + paso and (dentro <= 0.0 or d >= dentro - paso * 2.0):
 				sitios.append(p)
 	mm.instance_count = sitios.size()
 	var buffer := PackedFloat32Array()
@@ -153,6 +158,10 @@ func _mata(briznas: int, tramos: int, abierta: float, semilla: int) -> ArrayMesh
 		st.add_vertex(anterior[1])
 		st.set_uv(Vector2(0.5, 1.0))
 		st.add_vertex(punta)
+	# RENDIMIENTO (21/12/2026): juntar los vértices repetidos (los de un tramo de brizna y el
+	# siguiente son iguales: mismo sitio, normal y coordenadas). Se dibuja igual, pero la tarjeta
+	# calcula el viento, las pisadas y los datos del suelo la mitad de veces por mata.
+	st.index()
 	return st.commit()
 
 

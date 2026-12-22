@@ -126,6 +126,16 @@ void vertex() {
 	float mancha = tupido ? 1.0 : azar(floor(sitio / 3.1)) * 0.35 + 0.65;
 	bool existe = a3 < cuanto * mancha && borde > 0.02 && dentro > 0.02;
 	float escala = existe ? (0.2 + alto * 0.48) * (0.75 + a1 * 0.5) * tam_mata * min(borde, dentro) : 0.0;
+	// RENDIMIENTO (21/12/2026): si la mata no existe, se aplasta a un punto YA (el mismo punto en que
+	// terminaba antes) sin calcular viento, pisadas ni color: no se ve nada y la tarjeta se ahorra
+	// la mayor parte del trabajo en las calles, las casas y los claros.
+	if (escala <= 0.0) {
+		VERTEX = vec3(sitio.x - raiz.x, alto_suelo - 0.03 - raiz.y, sitio.y - raiz.z);
+		v_color = vec3(0.0);
+		v_alto = 0.0;
+		v_brillo = 0.0;
+		return;
+	}
 
 	// Girar la mata (en el sitio) y escalarla
 	float giro = a2 * 6.2832;

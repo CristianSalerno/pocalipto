@@ -64,8 +64,24 @@ static func malla(nombre: String, alto: float, rigidez := 1.0, traslucidez := 0.
 		_corteza(m, mat, nombre, caja)
 		final.surface_set_material(final.get_surface_count() - 1, m)
 	raiz.free()
+	final = con_lods(final)
 	_mallas[clave] = final
 	return final
+
+
+## RENDIMIENTO (21/12/2026, mejora "lods" de F2 → Rendimiento): versiones con menos triángulos de
+## la malla (LOD), como las que Godot hace solo al importar un modelo. Al juntar las piezas con
+## SurfaceTool se perdían. El motor elige sola cuál usar según lo chica que se ve en pantalla, con
+## un error de menos de un píxel (mesh_lod_threshold): de cerca, la de siempre; de lejos, la simple.
+static func con_lods(m: ArrayMesh) -> ArrayMesh:
+	if not Engine.get_main_loop().root.get_node("Ajustes").con_ahorro("lods"):
+		return m
+	var im := ImporterMesh.new()
+	for s in m.get_surface_count():
+		im.add_surface(m.surface_get_primitive_type(s), m.surface_get_arrays(s), [], {}, m.surface_get_material(s), m.surface_get_name(s))
+	im.generate_lods(60.0, 25.0, [])
+	var r := im.get_mesh()
+	return r if r and r.get_surface_count() == m.get_surface_count() else m
 
 
 static func _material(original: Material, alto: float, rigidez: float, traslucidez: float) -> ShaderMaterial:

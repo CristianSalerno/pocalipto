@@ -87,6 +87,8 @@ var ahorro := {
 	"ssao_bajo": true,  # R-06: sombras de las esquinas (SSAO) en calidad baja
 	"menos_trabajo": true,  # R-07: infectados lejanos piensan menos; "lo más cercano con E" 10 veces/s
 	"precalentar": true,  # R-02: preparar los sombreadores al cargar (scripts/3d/precalentar.gd). Cuenta al empezar partida
+	# Rendimiento 21/12/2026 (PLAN_RENDIMIENTO.md, sección 7)
+	"lods": true,  # árboles, plantas y piezas con versiones más simples para lejos (LOD). Cuenta al empezar partida
 }
 const NOMBRES_AHORRO := {
 	"general": "Performance savings (all)",
@@ -105,6 +107,7 @@ const NOMBRES_AHORRO := {
 	"ssao_bajo": "Corner shadows (SSAO) low quality",
 	"menos_trabajo": "Less work per frame (far infected, E search)",
 	"precalentar": "Prewarm shaders while loading (next game)",
+	"lods": "Simpler trees/plants far away, LOD (next game)",
 }
 
 

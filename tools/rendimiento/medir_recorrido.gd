@@ -241,6 +241,14 @@ func _quitar_efectos(quitar: PackedStringArray) -> void:
 		for luz in root.find_children("*", "Light3D", true, false):
 			if not luz is DirectionalLight3D:
 				luz.shadow_enabled = false
+	# También las mejoras del mundo vivo (pasto, plantas...) y las de F2 (Fisica: arboles_nuevos...)
+	var vivo := root.get_node("MundoVivo")
+	var fisica := root.get_node("Fisica")
+	for clave in quitar:
+		if vivo.activas.has(clave):
+			vivo.poner(clave, false)
+		elif fisica.activas.has(clave):
+			fisica.poner(clave, false)
 
 
 func _poner(j: Node3D, p: Vector3) -> void:

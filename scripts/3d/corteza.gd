@@ -85,7 +85,7 @@ class Obra:
 		st.generate_tangents()
 		var m := st.commit()
 		m.surface_set_material(0, mat)
-		return m
+		return Flora.con_lods(m)
 
 
 ## Un tubo que sigue los puntos "eje" con los radios dados. lados: cuántas caras alrededor.
