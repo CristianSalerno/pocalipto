@@ -12,7 +12,7 @@ var sol := DirectionalLight3D.new()
 var relleno := DirectionalLight3D.new()
 var gente: Array = []     # {raiz, rig, marcha, zancada}
 var semilla := 1
-var infectados := true
+var viendo := 0           # 0 infectados, 1 personas sanas, 2 todos tatuados
 var de_noche := false
 var andar := 1            # 0 quietos, 1 pasean, 2 persiguen
 var giro := 0.0
@@ -106,7 +106,7 @@ func _panel(c: Control) -> void:
 
 func _textos() -> void:
 	_botones["otros"].text = "Otros al azar"
-	_botones["quien"].text = "Viendo: " + ("infectados (2 comunes, 2 radiactivos)" if infectados else "personas sanas")
+	_botones["quien"].text = "Viendo: " + ["infectados (2 comunes, 2 radiactivos)", "personas sanas", "todos tatuados"][viendo]
 	_botones["luz"].text = "Luz: " + ("noche" if de_noche else "día")
 	_botones["andar"].text = "Movimiento: " + ["quietos", "pasean", "persiguen"][andar]
 
@@ -117,7 +117,7 @@ func _otros() -> void:
 
 
 func _quien() -> void:
-	infectados = not infectados
+	viendo = (viendo + 1) % 3
 	_poner()
 
 
@@ -154,18 +154,28 @@ func _poner() -> void:
 		raiz.position.x = (1.5 - i) * SEPARACION
 		mundo.add_child(raiz)
 		var s := rng.randi() & 0x7fffffff
+		var radiactivo := i >= 2
 		var rig: Dictionary
 		var marcha = null
-		if infectados:
-			rig = personajes.infectado(raiz, s, i >= 2)
+		if viendo == 0:
+			rig = personajes.infectado(raiz, s, radiactivo)
 			marcha = load("res://scripts/3d/personajes/marcha_infectado.gd").new(s)
-			if i >= 2:   # el radiactivo, como en enemigo_3d.gd: más grande, con ampollas y un brazo enorme
+			if radiactivo:   # como en enemigo_3d.gd: más grande, con brotes y un brazo enorme
 				raiz.scale = Vector3(1.32, 1.3, 1.32)
 				rig["hombro_der"].scale = Vector3(1.6, 1.15, 1.6)
-				load("res://scripts/3d/personajes/ampollas.gd").poner(rig, 1, semilla + i)   # (los dos distintos)
+				var brotes: GDScript = load("res://scripts/3d/personajes/brotes.gd")
+				brotes.poner(rig, brotes.tipo_de(rig))
 		else:
 			rng.seed = s
-			rig = personajes.superviviente(raiz, load("res://datos/personajes/receta.gd").azar(rng), 1)
+			var receta: Dictionary = load("res://datos/personajes/receta.gd").azar(rng)
+			if viendo == 2:
+				var catalogo: GDScript = load("res://datos/personajes/catalogo.gd")
+				receta["torso"] = "musculosa"
+				receta["piernas"] = "short"
+				receta["pies"] = "zapatillas"
+				receta["tatuaje"] = catalogo.tatuajes()[1 + (semilla + i) % (catalogo.tatuajes().size() - 1)]
+				receta["lugar_tatuaje"] = catalogo.OPCIONES["lugar_tatuaje"][(semilla * 3 + i) % 8][0]
+			rig = personajes.superviviente(raiz, receta, 1)
 			rng.seed = semilla + i + 1
 		var z: RefCounted = load("res://scripts/3d/zancada.gd").new()
 		z.medir(rig)
@@ -235,19 +245,25 @@ func mirar_a(i: int) -> void:
 
 func _fotos(args: PackedStringArray) -> void:
 	semilla = int(args[1]) if args.size() > 1 else 5
+	viendo = 2 if "tatuados" in args else (1 if "sanos" in args else 0)
 	_poner()
 	andar = 0
 	_luz()
 	await _foto("dia", 40)
-	for i in 4:
+	if viendo == 2:
+		for i in 4:
+			var lugar: String = gente[i].rig["personaje"].receta["lugar_tatuaje"]
+			var hueso: String = {"antebrazo_izq": "codo_izq", "antebrazo_der": "codo_der", "hombro_izq": "hombro_izq", "hombro_der": "hombro_der",
+				"pierna_izq": "rodilla_izq", "pierna_der": "rodilla_der"}.get(lugar, "cabeza")
+			_meta_centro = gente[i].rig[hueso].global_position + Vector3(0, 0.05 if hueso == "cabeza" else -0.12, 0)
+			_meta_lejos = 1.0
+			giro = {"_izq": 1.1, "_der": -1.1}.get(lugar.right(4), -0.6 if lugar == "cachete" else 0.0)
+			await _foto("tatuaje%d" % (i + 1), 50)
+		quit()
+		return
+	for i in gente.size():
 		mirar_a(i)
 		await _foto("cara%d" % (i + 1), 50)
-	for i in [2, 3]:   # los racimos de los radiactivos, de frente y de espaldas
-		_meta_centro = Vector3(gente[i].raiz.position.x, 1.45, 0)
-		_meta_lejos = 2.6
-		for lado in [["frente", 0.0], ["atras", PI]]:
-			giro = lado[1]
-			await _foto("%s%d" % [lado[0], i + 1], 50)
 	giro = 0.0
 	mirar_a(-1)
 	andar = 1
@@ -257,6 +273,9 @@ func _fotos(args: PackedStringArray) -> void:
 	await _foto("persiguen", 60)
 	giro = PI
 	await _foto("espalda", 40)
+	if viendo == 1:
+		quit()
+		return
 	giro = 0.0
 	de_noche = true
 	_luz()

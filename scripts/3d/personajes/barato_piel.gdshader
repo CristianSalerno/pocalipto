@@ -10,6 +10,7 @@ uniform sampler2D cuerpo_orm : hint_default_white, filter_linear_mipmap;
 uniform sampler2D cabeza_color : source_color, filter_linear_mipmap;
 uniform sampler2D cabeza_normal : hint_normal, filter_linear_mipmap;
 uniform sampler2D cabeza_orm : hint_default_white, filter_linear_mipmap;
+uniform sampler2DArray tatuajes : source_color, filter_linear_mipmap;
 varying flat vec3 tono;
 varying flat vec3 iris;
 
@@ -52,6 +53,13 @@ void fragment() {
 			n = texture(cuerpo_normal, UV).rgb;
 		}
 		c *= tono;
+		if (cabeza) {
+			c = marcar_cara(c, UV, int(dibujos.z + 0.5), dibujos.w);
+		}
+		if (tatuaje.x != 0.0 && (tatuaje.x < 0.0) == cabeza) {
+			vec2 q = en_tatuaje(UV, tatuaje, tatuaje_matriz);
+			c = con_tinta(c, texture(tatuajes, vec3(q, abs(tatuaje.x) - 1.0)), q);
+		}
 		if (infeccion.x > 0.0) {
 			vec3 e = mix(vec3(dot(c, vec3(0.3, 0.55, 0.15))), c, 0.35) * vec3(0.80, 0.92, 0.74);
 			c = mix(c, e * mix(0.55, 1.0, smoothstep(0.2, 0.95, o.r)), infeccion.x);

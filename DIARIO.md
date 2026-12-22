@@ -4,6 +4,17 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 22/12/2026 — PJ-07 Más variedad: ropa, caras y tatuajes malísimos
+
+- **Ropa:** muchos más colores, combinados de a dos, y dibujos en la tela (liso, rayas, cuadros, lunares y otros). La camisa floreada, que salía demasiado, ahora es poco común. Hay ocho estampas nuevas de remera ("World's okayest dad", "Team building 2019, mandatory fun", el gato que dice "dog"...).
+- **Caras:** cada una se deforma un poco distinto y puede tener pecas, granos, lunares, ojeras y otros rasgos.
+- **Tatuajes:** uno de cada tres personajes tiene uno, siempre donde la ropa lo deja ver: antebrazo, hombro, pantorrilla, cachete o frente. Son malos a propósito: "MAMÁ", dos hombres besándose, un delfín, un león, "tuff"...
+- **Agregar un tatuaje:** guardar un PNG cuadrado con fondo transparente en `assets/personajes/tatuajes/` y abrir el proyecto una vez en Godot para que lo importe. No hay que tocar código. Los de ahora los dibuja `tools/personajes/dibujar_tatuajes.py`.
+- **Radiactivos:** los racimos de bolitas se fueron (parecían globos; están en `_a_borrar/ampollas/`). Ahora la mayoría tiene una herida abierta que brilla y larga vapor verde; unos pocos, un tumor u hongos que salen de la piel.
+- **Cómo probar:** `tools/personajes/mirar.sh`. El botón "Viendo" cambia entre infectados, personas sanas y todos tatuados.
+- **Probado:** con fotos en la vitrina y cargando el menú y la partida, sin errores. **Sin probar:** las opciones nuevas del editor de "New game" a la vista, una partida jugada a mano, el online, cuánto tarda de más la carga y el rendimiento con mucha gente (por pedido de Pablo no se pasó `comprobar.sh`).
+- **Dudas para Conie:** una estampa quedó en español ("Torneo de siesta, segundo puesto"); el resto del juego está en inglés. ¿La cambiamos?
+
 ## 22/12/2026 — PJ-06 Infectados que se notan: ojos, podredumbre, racimos y movimiento
 
 - **Interruptor `infectados_podridos`** (F9), encendido. Apagado, vuelven como estaban.

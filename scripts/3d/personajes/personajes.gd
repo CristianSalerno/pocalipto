@@ -10,7 +10,7 @@ const Receta := preload("res://datos/personajes/receta.gd")
 const Rasgos := preload("res://datos/personajes/rasgos.gd")
 const BAJO_LA_CORONILLA := 0.11   # los ojos están esto por debajo de lo más alto de la cabeza
 
-const FORMAS_INFECTADOS := 24     # infectados distintos en forma y ropa (se comparten las mallas); los colores no se repiten
+const FORMAS_INFECTADOS := 40     # infectados distintos en forma y ropa (se comparten las mallas); los colores no se repiten
 const FORMAS_RIVALES := 8
 
 static var _rasgos := {}      # los multiplicadores del personaje de quien juega...
@@ -52,7 +52,7 @@ static func receta_infectado(semilla: int, radiactivo := false) -> Dictionary:
 	rng.seed = semilla
 	var colores: Dictionary = Receta.azar(rng)
 	for clave in colores:
-		if Receta.es_color(clave):
+		if Receta.es_color(clave) or clave in Receta.SOLO_PINTURA:
 			r[clave] = colores[clave]
 	r = Receta.para_armar(r)
 	var piel: Color = r["piel"]
@@ -69,9 +69,9 @@ static func receta_rival(semilla: int, grupo: Dictionary) -> Dictionary:
 	rng.seed = semilla
 	var colores: Dictionary = Receta.azar(rng)
 	for clave in colores:
-		if Receta.es_color(clave):
+		if Receta.es_color(clave) or clave in Receta.SOLO_PINTURA:
 			r[clave] = colores[clave]
-	r.merge({"lentes": "", "barba": "", "estampa": ""}, true)   # la cara va tapada
+	r.merge({"lentes": "", "barba": "", "estampa": "", "dibujo_torso": "", "dibujo_piernas": ""}, true)   # la cara va tapada
 	r = Receta.para_armar(r)
 	var ropa: Color = grupo.get("ropa", Color(0.2, 0.2, 0.2))
 	var pantalon: Color = grupo.get("pantalon", Color(0.2, 0.2, 0.2))
@@ -86,6 +86,7 @@ static func preparar_partida() -> void:
 	if not nuevos():
 		return
 	PersonajeBarato.precargar()
+	TatuajesPersonaje.textura()
 	for i in FORMAS_INFECTADOS:
 		PersonajeBarato.preparar(receta_infectado(i))
 	for i in FORMAS_RIVALES:
@@ -93,7 +94,7 @@ static func preparar_partida() -> void:
 		PersonajeBarato.preparar(rival)
 		PanueloRival.de_cuerpo(load("res://assets/personajes/cuerpos/%s.res" % rival["cuerpo"]), rival["cara"])
 	for c in Receta.CARA_DE:
-		Ampollas.de_cuerpo(load("res://assets/personajes/cuerpos/%s.res" % c), Receta.CARA_DE[c])
+		Brotes.preparar(load("res://assets/personajes/cuerpos/%s.res" % c), Receta.CARA_DE[c])
 	for p in load("res://datos/supervivientes.gd").LISTA:
 		if p.has("receta"):
 			PersonajeBarato.preparar(Receta.para_armar(p["receta"]))

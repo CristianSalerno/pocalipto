@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 // Ropa, calzado, sombreros y lentes. La textura de color es casi blanca (tejido, costuras, mugre) y se
 // tiñe por zonas: base = color1, zonas.r = color2, zonas.g = color3, zonas.b = sin teñir (color propio).
+#include "dibujos.gdshaderinc"
+uniform int dibujo = 0;   // dibujo de la tela (0 = el de la prenda, ver dibujos.gdshaderinc)
 uniform sampler2D detalle : source_color, hint_default_white, filter_linear_mipmap_anisotropic;
 uniform sampler2D normal_tela : hint_normal, filter_linear_mipmap;
 uniform sampler2D orm : hint_default_white, filter_linear_mipmap;
@@ -16,6 +18,10 @@ void fragment() {
 	vec4 d = texture(detalle, UV);
 	vec3 z = texture(zonas, UV).rgb;
 	vec3 tinte = mix(mix(color1, color2, z.r), color3, z.g);
+	vec2 fino = fwidth(UV);
+	if (dibujo > 0) {
+		tinte = dibujo_tela(color1, color2, UV, fino, dibujo);
+	}
 	if (estampa_caja.z > 0.0) {
 		vec2 p = (UV - estampa_caja.xy) / estampa_caja.zw;
 		// se lee afuera del recorte: adentro, el borde de la caja tomaba el mipmap equivocado y dejaba rayitas

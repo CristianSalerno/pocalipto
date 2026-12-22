@@ -60,13 +60,16 @@ func _montar(rig: Dictionary, receta: Dictionary, capa: int) -> void:
 	var tapado := _vestir(receta)
 	var piel_cuerpo := colgar(cuerpo.malla(tapado), "Cuerpo")
 	piel_cuerpo.material_override = material_piel(cuerpo.nombre + "_cuerpo", color)
+	_tatuar(piel_cuerpo.material_override, receta, false)
 	var cabeza := colgar(cuerpo.cabeza.malla(cara), "Cabeza")
-	cabeza.set_surface_override_material(0, material_piel(CARA_DE[cara] + "_cabeza", color))
+	cabeza.set_surface_override_material(0, material_piel(CARA_DE[cara.get_slice("~", 0)] + "_cabeza", color))
+	_tatuar(cabeza.get_surface_override_material(0), receta, true)
 	cabeza.set_surface_override_material(1, material_ojos(receta.get("ojos", Color(0.30, 0.19, 0.10))))
 	de_cabeza.append(cabeza)
 	_poner_en_cabeza(receta, cara)
 	var mano := material_piel(cuerpo.nombre + "_cuerpo", color)
 	mano.set_shader_parameter("con_mano", true)
+	_tatuar(mano, receta, false)
 	for lado in ["Izq", "Der"]:
 		var enganche := BoneAttachment3D.new()
 		enganche.name = "Brazo" + lado
@@ -173,6 +176,23 @@ func _materiales_tela(m: MeshInstance3D, lugar: String, op: String, receta: Dict
 ## Colores de la receta: color_<lugar>, color2_<lugar>, color3_<lugar> (si faltan, los de la pieza: datos.colores).
 ## Texturas: texturas/<lugar>_<opción>_{color,normal,orm,zonas}.webp; las que no están, no se usan.
 ## Una parte con datos.vidrio = [nombres] sale transparente.
+## Tatuaje y marcas de la piel (pecas, cicatriz...): son números del material, nada nuevo que dibujar.
+static func _tatuar(m: ShaderMaterial, receta: Dictionary, en_cabeza: bool) -> void:
+	var t := TatuajesPersonaje.datos(receta)
+	if t[0].x != 0.0 and (t[0].x < 0.0) == en_cabeza:
+		m.set_shader_parameter("tatuajes", TatuajesPersonaje.textura())
+		m.set_shader_parameter("tatuaje", Vector4(absf(t[0].x), t[0].y, t[0].z, t[0].w))
+		m.set_shader_parameter("tatuaje_matriz", t[1])
+	if en_cabeza:
+		m.set_shader_parameter("marca", CatalogoPersonajes.numero("marca", receta.get("marca", "")))
+		m.set_shader_parameter("semilla_marca", semilla_marca(receta))
+
+
+## Para que las pecas de uno no sean las de otro. Sale de cosas que no cambian nunca en la misma persona.
+static func semilla_marca(receta: Dictionary) -> float:
+	return float(absi(hash(str(receta.get("cara", ""), receta.get("cejas", ""), receta.get("cuerpo", "")))) % 1000) / 1000.0
+
+
 static func material_tela(nombre: String, parte: String, lugar: String, receta: Dictionary, datos: Dictionary) -> Material:
 	if parte in datos.get("vidrio", []):
 		if _material_vidrio == null:
@@ -187,6 +207,8 @@ static func material_tela(nombre: String, parte: String, lugar: String, receta: 
 		var clave: String = "color%s_%s" % [["", "2", "3"][i], lugar]
 		var c = receta.get(clave, Color(String(fabrica[i])) if i < fabrica.size() else Color.WHITE)
 		m.set_shader_parameter("color%d" % (i + 1), c)
+	if lugar in ["torso", "piernas"]:
+		m.set_shader_parameter("dibujo", CatalogoPersonajes.numero("dibujo_" + lugar, receta.get("dibujo_" + lugar, "")))
 	var dibujo: String = receta.get("estampa", "")
 	if lugar == "torso" and dibujo != "" and datos.has("estampa_caja") and ResourceLoader.exists(TEXTURAS + "estampa_%s.webp" % dibujo):
 		var q: Array = datos["estampa_caja"]

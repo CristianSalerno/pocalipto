@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 #include "suciedad.gdshaderinc"
+#include "dibujos.gdshaderinc"
 // Piel de los personajes. La textura está pintada sobre la piel base #dba178: "tinte" es la proporción
 // entre la piel elegida y esa.
 uniform sampler2D color_piel : source_color, filter_linear_mipmap_anisotropic;
@@ -15,6 +16,12 @@ uniform float mugre : hint_range(0.0, 1.0) = 0.0;
 uniform float semilla = 0.0;
 uniform float podrido = 0.0;
 uniform bool es_cabeza = false;
+// Marcas de la cara y tatuaje (ver dibujos.gdshaderinc y tatuajes_personaje.gd)
+uniform int marca = 0;
+uniform float semilla_marca = 0.0;
+uniform sampler2DArray tatuajes : source_color, filter_linear_mipmap_anisotropic;
+uniform vec4 tatuaje = vec4(0.0);
+uniform vec4 tatuaje_matriz = vec4(0.0);
 
 void fragment() {
 	vec3 c = texture(color_piel, UV).rgb * tinte;
@@ -24,6 +31,13 @@ void fragment() {
 		relieve = COLOR.a;
 		c = mix(COLOR.rgb * tinte, c, relieve);
 		o = mix(vec3(1.0, 0.62, 0.0), o, relieve);
+	}
+	if (marca > 0) {
+		c = marcar_cara(c, UV, marca, semilla_marca);
+	}
+	if (tatuaje.x > 0.0 && relieve > 0.01) {
+		vec2 q = en_tatuaje(UV, tatuaje, tatuaje_matriz);
+		c = mix(c, con_tinta(c, texture(tatuajes, vec3(q, tatuaje.x - 1.0)), q), relieve);
 	}
 	if (enfermo > 0.0) {
 		float g = dot(c, vec3(0.3, 0.55, 0.15));

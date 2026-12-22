@@ -74,6 +74,11 @@ void fragment() {
 		aspero = 0.35;
 	}
 	vec3 tinte = mix(mix(color1, color2, z.r), color3, z.g);
+	int dibujo = p == 0 ? int(dibujos.x + 0.5) : (p == 1 ? int(dibujos.y + 0.5) : 0);
+	vec2 fino = fwidth(UV);
+	if (dibujo > 0) {
+		tinte = dibujo_tela(color1, color2, UV, fino, dibujo);
+	}
 	if (p == 0 && estampa_caja.z > 0.0) {
 		vec2 q = (UV - estampa_caja.xy) / estampa_caja.zw;
 		if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) {

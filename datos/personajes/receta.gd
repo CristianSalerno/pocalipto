@@ -5,7 +5,10 @@ extends RefCounted
 ## para PersonajeDetalle / PersonajeBarato (colores como Color).
 
 const Catalogo := preload("res://datos/personajes/catalogo.gd")
-const LUGARES := ["cuerpo", "cara", "pelo", "cejas", "barba", "lentes", "sombrero", "torso", "estampa", "piernas", "pies", "espalda"]
+const LUGARES := ["cuerpo", "cara", "pelo", "cejas", "barba", "lentes", "sombrero", "torso", "estampa", "piernas", "pies", "espalda",
+	"dibujo_torso", "dibujo_piernas", "nariz", "orejas", "menton", "boca", "forma_ojos", "cachetes", "marca", "tatuaje", "lugar_tatuaje"]
+## Lo que cambia el dibujo pero no la malla: un infectado puede cambiarlo sin gastar otra forma
+const SOLO_PINTURA := ["dibujo_torso", "dibujo_piernas", "marca", "tatuaje", "lugar_tatuaje"]
 ## La cara con la que se pintó cada cuerpo
 const CARA_DE := {"neutro": "comun", "gordo": "redonda", "flaco": "huesuda", "gorda": "pera", "flaca": "caballo", "enano": "frentudo"}
 
@@ -40,6 +43,8 @@ static func inicial() -> Dictionary:
 		"torso": "remera", "color_torso": "#e0d1b3", "estampa": "critical",
 		"piernas": "short", "color_piernas": "#424653", "pies": "zapatillas", "color_pies": "#61534c",
 		"espalda": "mochila", "color_espalda": "#4a5a3c",
+		"dibujo_torso": "", "dibujo_piernas": "", "nariz": "", "orejas": "", "menton": "", "boca": "", "forma_ojos": "", "cachetes": "",
+		"marca": "", "tatuaje": "", "lugar_tatuaje": "antebrazo_izq",
 	}
 
 
@@ -72,17 +77,83 @@ static func azar(rng: RandomNumberGenerator) -> Dictionary:
 		pelos = ["#a3342a", "#4f7a4a"]   # se lo tiñó en el baño, antes de todo esto
 	r["color_pelo"] = pelos[rng.randi() % pelos.size()]
 	r["color_barba"] = r["color_pelo"]
-	var ropa: Array = tipo.get("colores", CONJUNTOS[rng.randi() % CONJUNTOS.size()])
-	r["color_torso"] = ropa[0]
-	r["color_piernas"] = ropa[1]
-	r["color_pies"] = ropa[2]
+	_colores_ropa(r, tipo, rng)
 	for lugar in ["espalda", "sombrero", "lentes"]:
 		r["color_" + lugar] = Catalogo.ROPA[lugar][rng.randi() % Catalogo.ROPA[lugar].size()]
 	r["estampa"] = ""
 	if r["torso"] in ["remera", "musculosa"] and (tipo.get("estampa", false) or rng.randf() < 0.35):
 		var dibujos := Catalogo.estampas()
 		r["estampa"] = dibujos[rng.randi() % dibujos.size()]
+	_rasgos(r, rng)
+	_tatuaje(r, rng)
 	return r
+
+
+## Ropa: a veces los colores típicos de su tipo o un conjunto que combina; si no, cualquiera, mientras se distingan.
+static func _colores_ropa(r: Dictionary, tipo: Dictionary, rng: RandomNumberGenerator) -> void:
+	var ropa: Array = []
+	var suerte := rng.randf()
+	if tipo.has("colores") and suerte < 0.35:
+		ropa = tipo["colores"]
+	elif suerte < 0.5:
+		ropa = CONJUNTOS[rng.randi() % CONJUNTOS.size()]
+	else:
+		for intento in 5:
+			ropa = [_de(Catalogo.ROPA["torso"], rng), _de(Catalogo.ROPA["piernas"], rng), _de(Catalogo.ROPA["pies"], rng)]
+			if _distancia(ropa[0], ropa[1]) > 0.3:
+				break
+	r["color_torso"] = ropa[0]
+	r["color_piernas"] = ropa[1]
+	r["color_pies"] = ropa[2]
+	for lugar in ["torso", "piernas", "pies"]:
+		for n in ["color2_", "color3_"]:
+			var otro: String = _de(Catalogo.ROPA[lugar], rng)
+			for intento in 4:
+				if _distancia(otro, r["color_" + lugar]) > 0.25:
+					break
+				otro = _de(Catalogo.ROPA[lugar], rng)
+			r[n + lugar] = otro
+	var liso := rng.randf() < 0.45
+	r["dibujo_torso"] = "" if liso else Catalogo.DIBUJOS_TELA[1 + rng.randi() % (Catalogo.DIBUJOS_TELA.size() - 1)][0]
+	if liso and r["torso"] == "camisa" and rng.randf() < 0.7:   # la floreada se reconoce de lejos: que no sea la mitad de la gente
+		r["dibujo_torso"] = _de(["liso", "rayas", "rayas_v", "cuadros"], rng)
+	# Abajo casi siempre lisa; con las dos prendas dibujadas queda un payaso (de vez en cuando, bien)
+	r["dibujo_piernas"] = _de(["rayas_v", "cuadros", "camuflado", "lunares"], rng) if rng.randf() < (0.35 if liso else 0.12) else ""
+
+
+## Dos o tres rasgos por persona: así ni con la misma cara de base se parecen.
+static func _rasgos(r: Dictionary, rng: RandomNumberGenerator) -> void:
+	for lugar in Catalogo.RASGOS_CARA:
+		var o: Array = Catalogo.OPCIONES[lugar]
+		r[lugar] = o[1 + rng.randi() % (o.size() - 1)][0] if rng.randf() < 0.45 else ""
+	var marcas: Array = Catalogo.OPCIONES["marca"]
+	r["marca"] = marcas[1 + rng.randi() % (marcas.size() - 1)][0] if rng.randf() < 0.5 else ""
+
+
+## Uno de cada tres se tatuó, siempre donde se vea con lo que lleva puesto. Todos se arrepienten. Con botas no se ve la pantorrilla.
+static func _tatuaje(r: Dictionary, rng: RandomNumberGenerator) -> void:
+	var todos := Catalogo.tatuajes()
+	var va := rng.randf() < 0.35 and todos.size() > 1
+	var cual := rng.randi()
+	var lugares := ["antebrazo_izq", "antebrazo_der"]
+	if r["torso"] == "musculosa":
+		lugares += ["hombro_izq", "hombro_der"]
+	if r["piernas"] == "short" and r["pies"] != "botas":
+		lugares += ["pierna_izq", "pierna_der"]
+	r["lugar_tatuaje"] = _de(lugares, rng)
+	if rng.randf() < 0.12:
+		r["lugar_tatuaje"] = _de(["cachete", "frente"], rng)
+	r["tatuaje"] = todos[1 + cual % (todos.size() - 1)] if va else ""
+
+
+static func _de(lista: Array, rng: RandomNumberGenerator) -> Variant:
+	return lista[rng.randi() % lista.size()]
+
+
+static func _distancia(a: String, b: String) -> float:
+	var x := Color(a)
+	var y := Color(b)
+	return Vector3(x.r - y.r, x.g - y.g, x.b - y.b).length()
 
 
 ## Lo que guarda hoy Ajustes.personaje (o una partida, o el online) -> receta nueva completa, en texto.
@@ -140,11 +211,15 @@ static func de_texto(texto: Dictionary) -> Dictionary:
 				r[clave] = "#" + v.to_html(false)
 			elif v is String and Color.html_is_valid(v):
 				r[clave] = v
-		elif clave == "estampa":
+		elif clave in ["estampa", "tatuaje"]:
 			if v is String and v.is_valid_filename():
 				r[clave] = v
 			elif v is String and v == "":
 				r[clave] = ""
+		elif clave == "cara" and v is String:
+			var base: String = v.get_slice("~", 0)   # sin los rasgos: van aparte, en sus claves
+			if base in CARA_DE.values():
+				r[clave] = base
 		elif clave in LUGARES and v is String and Catalogo.OPCIONES[clave].any(func(o): return o[0] == v):
 			r[clave] = v
 	return r
@@ -166,7 +241,17 @@ static func para_armar(receta: Dictionary) -> Dictionary:
 	for clave in r:
 		if es_color(clave):
 			r[clave] = Color(String(r[clave]))
+	r["cara"] = cara_con_rasgos(r)
 	return r
+
+
+## El nombre de la cara ya deformada: la de base y un número por rasgo ("redonda~102030"). Sin rasgos, la de base sola.
+static func cara_con_rasgos(r: Dictionary) -> String:
+	var base := String(r["cara"]).get_slice("~", 0)
+	var numeros := ""
+	for lugar in Catalogo.RASGOS_CARA:
+		numeros += str(Catalogo.numero(lugar, r.get(lugar, "")))
+	return base if numeros.count("0") == numeros.length() else base + "~" + numeros
 
 
 static func es_color(clave: String) -> bool:

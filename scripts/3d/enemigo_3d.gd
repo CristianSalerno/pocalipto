@@ -1379,7 +1379,7 @@ func _mutar(rnd: RandomNumberGenerator) -> void:
 		[tronco, Vector3(-0.1, 0.18, -0.15)], [cabeza, Vector3(0.09, 0.2, 0.04)], [cabeza, Vector3(-0.07, 0.08, 0.1)],
 		[hombros[1], Vector3(0.04, -0.1, 0.03)], [codos[1], Vector3(-0.03, -0.12, 0.04)], [muslos[0], Vector3(0.05, -0.2, -0.06)]]
 	if _rig.has("personaje"):
-		Ampollas.poner(_rig)   # personajes nuevos: pegadas a la piel de su cuerpo
+		Brotes.poner(_rig, Brotes.tipo_de(_rig))   # personajes nuevos: le salen de la piel de su cuerpo
 		sitios = []
 	for s in sitios:
 		var bulto := MeshInstance3D.new()

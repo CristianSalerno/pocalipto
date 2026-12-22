@@ -209,3 +209,4 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] PJ-04 Editor de personajes con botón de azar y ventajas y desventajas a la vista
 - [x] PJ-05 Pasar el jugador, los sobrevivientes y los infectados al sistema nuevo
 - [x] PJ-06 Infectados que se notan: ojos que brillan de lejos, más podridos, racimos verdes en dos lugares, andares torcidos y vitrina para mirarlos (pedido por Pablo)
+- [x] PJ-07 Más variedad de ropa y caras, tatuajes malísimos (carpeta de imágenes) y heridas con vapor en los radiactivos (pedido por Pablo)

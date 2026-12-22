@@ -25,15 +25,18 @@ const ROJO := Color(0.93, 0.42, 0.30)
 ## Pestaña -> [[clave de la receta, nombre en pantalla]...]
 const PESTANAS := [
 	["Body", [["nombre", "Name"], ["cuerpo", "Body"], ["piel", "Skin"]]],
-	["Face", [["cara", "Face"], ["ojos", "Eyes"], ["cejas", "Eyebrows"]]],
+	["Face", [["cara", "Face"], ["ojos", "Eyes"], ["forma_ojos", "Eye shape"], ["cejas", "Eyebrows"], ["marca", "Skin"]]],
+	["Features", [["nariz", "Nose"], ["orejas", "Ears"], ["boca", "Mouth"], ["menton", "Chin"], ["cachetes", "Cheeks"]]],
 	["Hair", [["pelo", "Hair"], ["color_pelo", "Hair color"], ["barba", "Beard"], ["color_barba", "Beard color"]]],
 	["Clothes", [["torso", "Top"], ["color_torso", "Top color"], ["estampa", "Print"], ["piernas", "Bottoms"],
 		["color_piernas", "Bottoms color"], ["pies", "Shoes"], ["color_pies", "Shoes color"]]],
+	["Style", [["dibujo_torso", "Top pattern"], ["color2_torso", "Top 2nd color"], ["dibujo_piernas", "Bottoms pattern"],
+		["color2_piernas", "Bottoms 2nd color"], ["tatuaje", "Tattoo"], ["lugar_tatuaje", "Tattoo spot"]]],
 	["Extras", [["sombrero", "Hat"], ["color_sombrero", "Hat color"], ["lentes", "Glasses"], ["color_lentes", "Frame color"],
 		["espalda", "Back"], ["color_espalda", "Bag color"]]],
 ]
 ## Claves que se miran de cerca (la cámara va a la cara)
-const DE_CARA := ["cara", "ojos", "cejas", "pelo", "color_pelo", "barba", "color_barba", "sombrero", "color_sombrero", "lentes", "color_lentes"]
+const DE_CARA := ["cara", "forma_ojos", "marca", "nariz", "orejas", "boca", "menton", "cachetes", "ojos", "cejas", "pelo", "color_pelo", "barba", "color_barba", "sombrero", "color_sombrero", "lentes", "color_lentes"]
 ## Los números de rasgos.gd en pantalla: nombre, y si subir es bueno
 const NUMEROS := {"velocidad": ["Walk", true], "correr": ["Sprint", true], "cansancio": ["Fatigue", false], "recuperacion": ["Recovery", true],
 	"dano": ["Damage taken", false], "curacion": ["Healing", true], "hambre": ["Hunger", false], "sed": ["Thirst", false], "frio": ["Cold", false],
@@ -225,6 +228,10 @@ func _sirve(clave: String) -> bool:
 		"color_pelo": return true   # también tiñe las cejas
 		"color_barba": return receta.get("barba", "") != ""
 		"estampa": return receta.get("torso", "") in ["remera", "musculosa"] and Catalogo.estampas().size() > 1 and Catalogo.hay("torso", receta["torso"], receta["cuerpo"])
+	if clave == "lugar_tatuaje":
+		return receta.get("tatuaje", "") != ""
+	if clave.begins_with("color2_"):
+		return not receta.get("dibujo_" + clave.trim_prefix("color2_"), "") in ["", "liso"]
 	if clave.begins_with("color_"):
 		var lugar := clave.trim_prefix("color_")
 		return receta.get(lugar, "") != "" and Catalogo.hay(lugar, receta[lugar], receta["cuerpo"])
@@ -571,6 +578,8 @@ func _pintar(clave: String) -> void:
 			_pintar_nodo("Cejas", "color", c)
 		"color_barba":
 			_pintar_nodo("Barba", "color", c)
+		_ when clave.begins_with("color2_"):
+			_pintar_nodo(clave.trim_prefix("color2_").capitalize(), "color2", c)
 		_:
 			_pintar_nodo(clave.trim_prefix("color_").capitalize(), "color1", c)
 

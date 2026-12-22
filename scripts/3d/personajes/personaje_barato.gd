@@ -20,7 +20,7 @@ const CUPO := {"cuerpo": 1000, "manos": 560, "cabeza": 1250, "ojos": 140, "pelo"
 	"torso": 1050, "piernas": 1250, "pies": 440, "espalda": 600, "sombrero": 400, "lentes": 360}
 ## Error (metros) de las versiones para lejos; Godot elige según lo que mide en pantalla
 const LEJOS := [0.02, 0.045, 0.1, 0.22]
-const RECIENTES := 48   # mallas que se guardan aunque nadie las esté usando
+const RECIENTES := 72   # mallas que se guardan aunque nadie las esté usando
 
 static var _s_piel: Shader = preload("res://scripts/3d/personajes/barato_piel.gdshader")
 static var _s_pelo: Shader = preload("res://scripts/3d/personajes/barato_pelo.gdshader")
@@ -137,6 +137,11 @@ func poner_colores(r: Dictionary) -> void:
 	malla.set_instance_shader_parameter("infeccion", Vector4(z.get("enfermo", 0.0), z.get("sangre", 0.0), z.get("mugre", 0.0), z.get("semilla", 0.0)))
 	malla.set_instance_shader_parameter("mirada", Vector4(z.get("ojos", 0.0), z.get("brillo", 0.0), z.get("podrido", 0.0),
 		z.get("tipo_ojos", 0.0) + 10.0 * z.get("ojo_muerto", 0)))
+	malla.set_instance_shader_parameter("dibujos", Vector4(CatalogoPersonajes.numero("dibujo_torso", r.get("dibujo_torso", "")),
+		CatalogoPersonajes.numero("dibujo_piernas", r.get("dibujo_piernas", "")), CatalogoPersonajes.numero("marca", r.get("marca", "")), PersonajeDetalle.semilla_marca(r)))
+	var tatuaje := TatuajesPersonaje.datos(r)
+	malla.set_instance_shader_parameter("tatuaje", tatuaje[0])
+	malla.set_instance_shader_parameter("tatuaje_matriz", tatuaje[1])
 
 
 func _process(_delta: float) -> void:
@@ -167,7 +172,7 @@ static func _cara(r: Dictionary) -> String:
 static func _material(superficie: String, r: Dictionary) -> ShaderMaterial:
 	var clave := superficie
 	match superficie:
-		"piel": clave += "|%s|%s" % [r.get("cuerpo", "neutro"), _cara(r)]
+		"piel": clave += "|%s|%s" % [r.get("cuerpo", "neutro"), _cara(r).get_slice("~", 0)]
 		"pelo":
 			for l in LUGARES_PELO:
 				clave += "|" + r.get(l, "")
@@ -181,9 +186,10 @@ static func _material(superficie: String, r: Dictionary) -> ShaderMaterial:
 	match superficie:
 		"piel":
 			m.shader = _s_piel
+			m.set_shader_parameter("tatuajes", TatuajesPersonaje.textura())
 			for t in ["color", "normal", "orm"]:
 				_textura(m, "cuerpo_" + t, "%s_cuerpo_%s" % [r.get("cuerpo", "neutro"), t])
-				_textura(m, "cabeza_" + t, "%s_cabeza_%s" % [PersonajeDetalle.CARA_DE[_cara(r)], t])
+				_textura(m, "cabeza_" + t, "%s_cabeza_%s" % [PersonajeDetalle.CARA_DE[_cara(r).get_slice("~", 0)], t])
 		"pelo":
 			m.shader = _s_pelo
 			for i in 3:
@@ -417,8 +423,8 @@ static func _parte_ojos(c: CuerpoPersonaje, cara: String) -> Dictionary:
 static func _parte_forma(pieza: PiezaPersonaje, i: int, forma: String, cupo: int, marca: float) -> Dictionary:
 	var a: Array = (pieza.partes[i]["arreglos"] as Array).duplicate()
 	a[Mesh.ARRAY_VERTEX] = pieza.vertices(i, forma)
-	if pieza.formas.has(forma) and pieza.formas[forma][i].has("n"):
-		a[Mesh.ARRAY_NORMAL] = pieza.formas[forma][i]["n"]
+	if not pieza.forma_de(forma).is_empty() and pieza.forma_de(forma)[i].has("n"):
+		a[Mesh.ARRAY_NORMAL] = pieza.forma_de(forma)[i]["n"]
 	return _recortar(a, _niveles(a[Mesh.ARRAY_INDEX], pieza.partes[i].get("lods", {}), cupo), marca)
 
 
@@ -503,8 +509,8 @@ static func _parte_pieza(pieza: PiezaPersonaje, c: CuerpoPersonaje, cara: String
 		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 		if lugar not in LUGARES_PELO:
 			v = pieza.vertices(i, forma)
-			if pieza.formas.has(forma) and pieza.formas[forma][i].has("n"):
-				a[Mesh.ARRAY_NORMAL] = pieza.formas[forma][i]["n"]
+			if not pieza.forma_de(forma).is_empty() and pieza.forma_de(forma)[i].has("n"):
+				a[Mesh.ARRAY_NORMAL] = pieza.forma_de(forma)[i]["n"]
 		v = v.duplicate()
 		if chica:   # la piel simplificada queda un poco más afuera: que no los tape
 			for x in v.size():
@@ -545,8 +551,8 @@ static func _ralear(pieza: PiezaPersonaje, i: int, forma: String, cupo: int, de_
 	var a: Array = (pieza.partes[i]["arreglos"] as Array).duplicate()
 	var v := pieza.vertices(i, forma).duplicate()   # los Packed van por referencia: sin copia se deformaría la pieza
 	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-	if pieza.formas.has(forma) and pieza.formas[forma][i].has("n"):
-		n = pieza.formas[forma][i]["n"]
+	if not pieza.forma_de(forma).is_empty() and pieza.forma_de(forma)[i].has("n"):
+		n = pieza.forma_de(forma)[i]["n"]
 	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
 	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 	# 1. separar en trozos (los que no comparten ningún vértice)
@@ -663,8 +669,8 @@ static func _casco(pieza: PiezaPersonaje, i: int, idx: PackedInt32Array, c: Cuer
 	var a: Array = c.cabeza.partes[0]["arreglos"]
 	var v := c.cabeza.vertices(0, cara)
 	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-	if c.cabeza.formas.has(cara) and c.cabeza.formas[cara][0].has("n"):
-		n = c.cabeza.formas[cara][0]["n"]
+	if not c.cabeza.forma_de(cara).is_empty() and c.cabeza.forma_de(cara)[0].has("n"):
+		n = c.cabeza.forma_de(cara)[0]["n"]
 	var uv: PackedVector2Array = de[Mesh.ARRAY_TEX_UV]
 	var col: PackedColorArray = de[Mesh.ARRAY_COLOR]
 	var s := []

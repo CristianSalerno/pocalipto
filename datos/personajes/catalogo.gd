@@ -8,6 +8,8 @@ const PIEZAS := "res://assets/personajes/piezas/"
 const TEXTURAS := "res://assets/personajes/texturas/"
 
 ## lugar -> [[id, nombre en pantalla]...]. El id "" es "nada".
+static var _tatuajes: Array[String] = []
+
 const OPCIONES := {
 	"cuerpo": [["neutro", "Average Joe"], ["gordo", "Big Guy"], ["flaco", "Beanpole"], ["enano", "Short King"],
 		["gorda", "Big Mama"], ["flaca", "Twiggy"]],
@@ -23,9 +25,32 @@ const OPCIONES := {
 	"piernas": [["short", "Shorts"], ["jean", "Jeans"], ["jogging", "Sweatpants"]],
 	"pies": [["zapatillas", "Sneakers"], ["botas", "Boots"]],
 	"espalda": [["", "Nothing"], ["mochila", "Backpack"]],
+	# Dibujo de la tela (lo pinta el sombreador, sirve para cualquier prenda). "" = el que trae la prenda.
+	"dibujo_torso": DIBUJOS_TELA,
+	"dibujo_piernas": DIBUJOS_TELA,
+	# Rasgos: deforman la cara elegida (ver RasgosCara)
+	"nariz": [["", "Regular"], ["papa", "Potato"], ["larga", "Long"], ["ganchuda", "Hooked"], ["chata", "Flat"], ["torcida", "Broken twice"]],
+	"orejas": [["", "Regular"], ["grandes", "Big"], ["voladoras", "Satellite dishes"], ["chicas", "Tiny"]],
+	"menton": [["", "Regular"], ["hundido", "Missing"], ["largo", "Long"], ["ancho", "Wide"]],
+	"boca": [["", "Regular"], ["carnosa", "Fat lips"], ["finita", "Thin"], ["torcida", "Crooked"], ["trompa", "Pouting"]],
+	"forma_ojos": [["", "Regular"], ["juntos", "Too close"], ["separados", "Too far"], ["saltones", "Bulging"], ["caidos", "Droopy"]],
+	"cachetes": [["", "Regular"], ["inflados", "Hamster"], ["hundidos", "Hollow"]],
+	"marca": [["", "Clean"], ["pecas", "Freckles"], ["lunares", "Moles"], ["cicatriz", "Scar"], ["nariz_roja", "Red nose"],
+		["ojeras", "Eye bags"], ["granos", "Pimples"]],
+	"lugar_tatuaje": [["antebrazo_izq", "Left forearm"], ["antebrazo_der", "Right forearm"], ["hombro_izq", "Left shoulder"],
+		["hombro_der", "Right shoulder"], ["pierna_izq", "Left calf"], ["pierna_der", "Right calf"], ["cachete", "Cheek"], ["frente", "Forehead"]],
 }
+const DIBUJOS_TELA := [["", "Original"], ["liso", "Plain"], ["rayas", "Stripes"], ["rayas_v", "Pinstripes"], ["cuadros", "Checks"],
+	["camuflado", "Camo"], ["dos_tonos", "Two-tone"], ["batik", "Tie-dye"], ["lunares", "Polka dots"]]
+## Los rasgos que deforman la cara, en el orden en que se escriben en su nombre ("redonda~102030")
+const RASGOS_CARA := ["nariz", "orejas", "menton", "boca", "forma_ojos", "cachetes"]
+## Cada imagen de esta carpeta es un tatuaje. Para sumar uno alcanza con dejar un PNG cuadrado y transparente.
+const TATUAJES := "res://assets/personajes/tatuajes/"
+const NOMBRES_TATUAJES := {"": "None", "mama": "MOM (sort of)", "beso": "True love", "no_regerts": "No Regerts", "leon": "Lion?",
+	"ancla": "Anchor", "alambre": "Barbed wire", "retrato": "My son", "delfin": "Dolphin", "sopa": "Soup"}
 ## Nombres de los dibujos de la remera (los que no están aquí usan el nombre del archivo)
-const ESTAMPAS := {"": "Plain", "critical": "Critical Miss"}
+const ESTAMPAS := {"": "Plain", "critical": "Critical Miss", "siestas": "I love naps", "papa": "Okayest dad",
+	"abs": "404 abs", "pausa": "Paused my game", "equipo": "Team building", "abrazos": "Free hugs", "apenas": "Barely surviving", "gato": "Cat"}
 
 const LUGARES_COLOR := ["piel", "ojos", "color_pelo", "color_barba"]
 ## Lugares de ropa: cada uno puede tener hasta tres colores (color_, color2_, color3_)
@@ -35,9 +60,11 @@ const PIEL := ["#f3d0b4", "#e8b896", "#dba178", "#c58a62", "#a5704b", "#7d5236",
 const OJOS := ["#4d301a", "#2a1a10", "#7a5a2c", "#5b6e3a", "#3f6f8c", "#7e99a6", "#6b6f75"]
 const PELO := ["#302321", "#1a1414", "#5a3826", "#8d5a34", "#c98e4f", "#e3c07a", "#9b8a7a", "#e8e4dc", "#a3342a", "#4f7a4a"]
 const ROPA := {
-	"torso": ["#e0d1b3", "#f2f0ea", "#2f3036", "#8c2f2a", "#2f5a8c", "#3f6b3c", "#c9a33a", "#7a4c8c", "#d97a3a", "#d98a9c"],
-	"piernas": ["#424653", "#2a2b30", "#5c4a36", "#3d5a3a", "#2b3d5c", "#8a7d68", "#6b2f2f", "#8f98a3"],
-	"pies": ["#61534c", "#202022", "#e8e4dc", "#8c2f2a", "#2f5a8c", "#c9a33a"],
+	"torso": ["#e0d1b3", "#f2f0ea", "#2f3036", "#8c2f2a", "#2f5a8c", "#3f6b3c", "#c9a33a", "#7a4c8c", "#d97a3a", "#d98a9c",
+		"#5fa39a", "#8fb8d9", "#b8c94a", "#5a2338", "#1f3a4a", "#e8c79a", "#a34a7a", "#6f7a80", "#9ccfb0", "#c4532f"],
+	"piernas": ["#424653", "#2a2b30", "#5c4a36", "#3d5a3a", "#2b3d5c", "#8a7d68", "#6b2f2f", "#8f98a3",
+		"#c2b08a", "#6a86a8", "#4a3a5c", "#a8522f", "#1f4a4a", "#d8d4ca"],
+	"pies": ["#61534c", "#202022", "#e8e4dc", "#8c2f2a", "#2f5a8c", "#c9a33a", "#3f6b3c", "#d98a9c", "#d97a3a", "#8f98a3"],
 	"espalda": ["#4a5a3c", "#2f3036", "#8c2f2a", "#2f5a8c", "#8a6a42", "#7a4c8c"],
 	"sombrero": ["#8c2f2a", "#2f3036", "#2f5a8c", "#3f6b3c", "#c9a33a", "#e0d1b3", "#d97a3a"],
 	"lentes": ["#1a1a1c", "#5a3826", "#8c2f2a", "#8f98a3", "#c9a33a"],
@@ -50,6 +77,8 @@ static func hay(lugar: String, id: String, cuerpo := "neutro") -> bool:
 		return true
 	match lugar:
 		"cuerpo": return ResourceLoader.exists(CUERPOS + id + ".res")
+		"nariz", "orejas", "menton", "boca", "forma_ojos", "cachetes", "marca", "dibujo_torso", "dibujo_piernas", "lugar_tatuaje": return true
+		"tatuaje": return id in tatuajes()
 		"cara": return true   # todas las caras vienen dentro de cada cuerpo
 		"estampa": return ResourceLoader.exists(TEXTURAS + "estampa_%s.webp" % id)
 		"torso", "piernas", "pies", "espalda": return ResourceLoader.exists(PIEZAS + "%s_%s_%s.res" % [lugar, id, cuerpo])
@@ -61,6 +90,8 @@ static func ids(lugar: String, cuerpo := "neutro") -> Array[String]:
 	var s: Array[String] = []
 	if lugar == "estampa":
 		return estampas()
+	if lugar == "tatuaje":
+		return tatuajes()
 	for o in OPCIONES[lugar]:
 		if hay(lugar, o[0], cuerpo):
 			s.append(o[0])
@@ -76,9 +107,30 @@ static func estampas() -> Array[String]:
 	return s
 
 
+## Los tatuajes de la carpeta ("" = ninguno), por orden alfabético.
+static func tatuajes() -> Array[String]:
+	if _tatuajes.is_empty():
+		for a in ResourceLoader.list_directory(TATUAJES):
+			if a.get_extension() in ["png", "webp", "jpg", "svg"]:
+				_tatuajes.append(a.get_basename())
+		_tatuajes.sort()
+		_tatuajes.push_front("")
+	return _tatuajes
+
+
+## Número de una opción en su lista (0 = la primera). Es lo que leen los sombreadores.
+static func numero(lugar: String, id: String) -> int:
+	for i in OPCIONES[lugar].size():
+		if OPCIONES[lugar][i][0] == id:
+			return i
+	return 0
+
+
 static func nombre(lugar: String, id: String) -> String:
 	if lugar == "estampa":
 		return ESTAMPAS.get(id, id.capitalize())
+	if lugar == "tatuaje":
+		return NOMBRES_TATUAJES.get(id, id.capitalize())
 	for o in OPCIONES[lugar]:
 		if o[0] == id:
 			return o[1]

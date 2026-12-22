@@ -167,8 +167,8 @@ vec3 bajo_la_tela(vec2 uv, float semilla) {   // carne y piel podrida que asoman
 // Ropa: mugre por todos lados y manchones de sangre
 void ensuciar_tela(inout vec3 c, inout float aspero, vec2 uv, float sangre, float mugre, float semilla, float podrido) {
 	float m = smoothstep(0.3, 0.72, grumos(uv * 6.0 + semilla * vec2(5.0, 13.0)));
-	c = mix(c, c * 0.45 + BARRO * 0.55, m * mugre);
-	float s = sangre_en(uv, 7.0, semilla + 0.37, sangre * 0.62);
+	c = mix(c, c * 0.62 + BARRO * 0.32, m * mugre);
+	float s = sangre_en(uv, 7.0, semilla + 0.37, sangre * 0.45);
 	c = mix(c, SANGRE * (0.75 + 0.5 * ruido_s(uv * 60.0)), s * 0.9);
 	aspero = mix(aspero, 0.5, s);
 	if (podrido > 0.0) {

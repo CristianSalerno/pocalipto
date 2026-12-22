@@ -31,7 +31,7 @@ static func receta(r: Dictionary, semilla: int, cuanto := 1.0, brillo := 0.0, po
 		"sangre": rng.randf_range(0.55, 1.0) * cuanto,
 		"mugre": rng.randf_range(0.5, 0.95) * cuanto,
 		"ojos": rng.randf_range(0.8, 1.0) * cuanto,
-		"oscuro": rng.randf_range(0.22, 0.42) * cuanto,
+		"oscuro": rng.randf_range(0.10, 0.26) * cuanto,
 		"semilla": snappedf(rng.randf() * 10.0, 0.001),
 		"brillo": brillo,
 	}
