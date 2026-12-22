@@ -170,3 +170,90 @@ Los fps medios casi no cambian (115-120; horda ~100): lo que mejora es que no qu
 | R-07 Menos trabajo | ✅ (parcial) | Infectados lejanos "dormidos" y búsqueda de E 10 veces/s. No se sacó un perfil por script (el monitor de Godot no separa scripts del resto); no se tocaron los supervivientes. |
 | R-08 Pantalla completa | ⚠️ `[!]` | Medida a pantalla completa en el portátil (3024×1964): cumple la meta en barrio, campo y horda. El monitor 5K no se midió (es la pantalla de Pablo). Interpolación de físicas del motor: no (ya hay `suavizado_visual.gd` para Guido y vehículos; prender la del motor lo duplicaría). |
 | R-09 Que no se estropee | ✅ | `tools/rendimiento/comprobar.sh` + regla 8 de `CLAUDE.md`. |
+
+---
+
+## 7. Optimización del 21/12/2026 (después de pasto tupido, árboles nuevos, cielo y clima)
+
+Rama `worktree-agent-ac53b0a0b9c3e0184` (sin mezclar a `main`). Mac M3 Pro, ventana 2560×1440, 3D a FHD.
+
+### 7.1 Qué pasaba
+Desde el 20/12 el juego bajó de ~115 fps a **55-68 fps**. Medido apagando una cosa por vez
+(`tools/rendimiento/perfil.gd`, quieto, noche):
+
+| Qué cuesta (ms por fotograma) | Barrio | Campo |
+|---|---|---|
+| Pasto vivo (casi todo el anillo cercano, el tupido) | 3,9 | 1,9 (después de optimizar; antes ~3,9) |
+| Suavizado de bordes MSAA 2x (sobre todo por las briznas) | 2,4 | 1,5-2,4 |
+| Sombra de la luna | 1,6 | 1,0 |
+| Desenfoque de lo lejano (DOF) | 1,4 | 1,4 |
+| SSAO | 0,9 | 1,0 |
+| Sombras de farolas | 0,8 | 0,4 |
+| Brillo (glow) | 0,4 | 0,4 |
+| Todos los scripts juntos | < 1 | < 1 |
+| Árboles nuevos, plantas, piezas, cielo FF, niebla con volumen | ~0-0,3 cada uno | |
+
+- **Lo que frena es la tarjeta gráfica**, no el procesador: dibujando el 3D a la mitad de
+  resolución pasa de 70 a 113 fps; apagar scripts no cambia casi nada.
+- El pasto tupido son ~1 millón de triángulos muy finitos (1-2 píxeles de ancho visto desde la
+  cámara): la tarjeta pierde mucho en triángulos tan chicos, y el MSAA lo multiplica.
+- Los **tirones** al moverse salían de crear los choques de cada parcela (20-25 ms de golpe: se
+  calculaban las cajas del agua en el hilo principal y se armaba el cuerpo dentro del árbol de escena).
+- Metal no da tiempos por pase de la tarjeta (`get_captured_timestamp_*` da 0), por eso se mide
+  apagando cosas.
+
+### 7.2 Qué se hizo (mismo aspecto)
+1. **Pasto: vértices compartidos** (`st.index()` en `_mata`): la tarjeta calcula cada vértice una
+   vez y no tres. Igual a la vista.
+2. **Pasto: matas que no existen no calculan nada** (calles, casas, claros): el sombreador las
+   aplasta a un punto antes de calcular viento, pisadas y color (`shaders/pasto.gdshader`).
+3. **Pasto: no se crean las matas que caen dentro del anillo de dentro** (antes se creaban y se
+   escondían): ~15-25 % menos matas en los anillos medio y lejano.
+4. **Pasto en trozos** (mejora `pasto_trozos`, F2 → Rendimiento): cada anillo en ~5×5 trozos con su
+   caja; lo que queda fuera de pantalla no se dibuja (ayuda sobre todo en primera persona).
+5. **LOD en árboles, plantas, piedras y piezas nuevas** (mejora `lods`): `ImporterMesh.generate_lods`
+   como hace Godot al importar (se perdía al juntar piezas con SurfaceTool). El motor elige con
+   error de menos de 1 píxel.
+6. **Desenfoque lejano en calidad baja** (mejora `dof_bajo`): el desenfoque es muy suave (0,08), se
+   ve igual. Ahorra poco (~0,1-0,3 ms).
+7. **Choques de las parcelas sin tirón**: el cuerpo se arma fuera del árbol de escena y se engancha
+   al final, y las cajas del agua se calculan en el hilo de la parcela (`_calcular_fisica_agua`).
+   De 20-25 ms a 6-7 ms por parcela.
+8. Herramientas: `perfil.gd` (apaga una cosa por vez y mide), `deriva.gd` (¿se pone lento con el
+   tiempo? No), `censo_dibujo.gd` (qué piezas se dibujan y cuántos triángulos), `QUITAR=` también
+   apaga mejoras de MundoVivo y F2, `POCALIPTO_REPARTO_LENTO=1` avisa de cada trabajo del Reparto de
+   más de 4 ms, y `medir_casos.sh` ahora muestra los `SHADER ERROR`.
+
+### 7.3 Antes → después (intercalado, 2 pasadas de 20 s, mediana)
+Ojo: la máquina tenía ruido (Steam abierto, ±10 %). Intercalar antes/después reparte ese ruido.
+
+| Caso | fps medio | peor 1 % | más lento (ms) | tirones >25 ms |
+|---|---|---|---|---|
+| Barrio, noche | 57 → **69** | 41 → **50** | 55 → 45 | 13 → **3** |
+| Bosque, día | 68 → 72 | 56 → 57 | 38 → 39 | 8 → **2** |
+| Bosque, noche | 66 → **72** | 50 → **57** | 45 → 40 | 10 → **2** |
+| Coche, noche | 64 → **74** | 40 → **53** | 45 → 42 | 11 → **4** |
+| Campo este, noche | 64 → **72** | 46 → **54** | 44 → 54 | 7 → 4 |
+| Primera persona, noche | 64 → **74** | 37 → **48** | 47 → 46 | 26 → **10** |
+| Horda, noche | 55 → 60 | 43 → 48 | 39 → **23** | 4 → **0** |
+| Campo norte, día | 64 → **76** | 52 → 54 | 44 → 40 | 4 → 3 |
+| Pueblo, noche | 58 → 60 | 42 → 45 | 48 → 46 | 8 → 4 |
+| Quieto en el barrio, día | 59 → 64 | 51 → 46 | 22 → 35 | 0 → 10 (*) |
+
+(*) Una de las dos pasadas de "después" tuvo 19 tirones estando quieto y la otra 0: parece ruido de
+la máquina, pero falta confirmarlo. Detalle en `_capturas_rendimiento/optimizacion_21dic/`.
+
+**Resultado:** +10-20 % de fps medio, peor 1 % bastante mejor y tirones a un tercio. **No** se llega a
+la meta (peor 1 % > 80): lo que cuesta de verdad (pasto tupido, MSAA, sombras, desenfoque) no se
+puede abaratar mucho más sin que se note.
+
+### 7.4 Lo que queda (para decidir; todo cambiaría algo el aspecto)
+| Opción | Ganancia estimada | Qué se nota |
+|---|---|---|
+| Escalado MetalFX / FSR 2 (3D al ~67 % y ampliado) como opción | +30-50 % | pasto algo más blando, algún rastro al moverse |
+| Anillo cercano del pasto con matas un poco más separadas y briznas más anchas | +1-2 ms | pasto un pelo menos fino |
+| Sin MSAA (o FXAA/TAA) | +1,5-2,4 ms | bordes de briznas con dientes (FXAA) o más blandos (TAA) |
+| Sombra de la luna más corta (20 m) o con menos calidad | +0,5-1 ms | sombras lejanas de noche |
+| Muebles/ventanas sin sombra de luna (capa con `shadow_caster_mask`) | ~0,3 ms | nada si el techo siempre tapa |
+| Bicis aparcadas fundidas en una malla (hoy ~36 piezas cada una, ~700 órdenes) | menos CPU | nada |
+| Tirones que quedan: `_etapa_parcela` 1 y 2 (cabañas, ambientación: 14-24 ms la primera vez) y `_coche_abandonado` (13 ms) | tirones | nada |

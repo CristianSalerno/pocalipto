@@ -4,6 +4,14 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 21/12/2026 — Optimización: pasto, LOD y tirones al cruzar parcelas (rama `worktree-agent-ac53b0a0b9c3e0184`)
+
+- **Qué cambió:** el pasto calcula la mitad de vértices, las matas que no existen no calculan nada, no se crean matas escondidas y el pasto va en trozos (lo de fuera de pantalla no se dibuja). Árboles, plantas y piedras tienen versiones simples para lejos (LOD, como Godot al importar). Los choques de cada parcela se arman sin trabar el juego (el agua se calcula en otro hilo). El desenfoque lejano usa calidad baja (se ve igual).
+- **Resultado** (antes → después, intercalado): barrio de noche 57 → 69 fps, coche 64 → 74, primera persona 64 → 74, campo norte de día 64 → 76; tirones de más de 25 ms a un tercio (barrio 13 → 3, bosque 10 → 2, horda 4 → 0). Tabla completa en `PLAN_RENDIMIENTO.md` (sección 7) y fotos antes/después en `_capturas_rendimiento/optimizacion_21dic/` (se ve igual; lo que cambia es el viento y la gente que camina).
+- **Lo que más cuesta ahora:** el pasto tupido (2-4 ms), el suavizado de bordes MSAA (1,5-2,4 ms), la sombra de la luna (1-1,6 ms) y el desenfoque (1,4 ms). Los scripts casi no cuentan.
+- **Cómo probar:** F2 → Rendimiento: `pasto_trozos`, `lods` y `dof_bajo` (los dos primeros cuentan al empezar partida). F3 muestra fps y tirones. Medir: `tools/rendimiento/perfil.gd`, `tools/rendimiento/ab.sh`.
+- **Dudas para Conie / Pablo:** no se llega a la meta de 80 fps en el peor 1 %: para eso habría que tocar algo que se ve (escalado MetalFX/FSR 2, pasto cercano algo menos tupido, otro suavizado de bordes). Opciones con lo que ganaría cada una en `PLAN_RENDIMIENTO.md` 7.4. No se pasó `comprobar.sh` (por la regla de no correr pruebas largas ahora).
+
 ## 21/12/2026 — Helechos, arbustos y flores se apartan al pasar
 
 - **Interruptor `plantas_se_apartan`** (F2), encendido.

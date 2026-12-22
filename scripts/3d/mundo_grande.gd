@@ -49,6 +49,10 @@ const PIEDRAS := {
 }
 const HASTA_PIEDRAS := {"chica": 40.0, "mediana": 90.0, "grande": 170.0, "escombro": 60.0, "monton": 90.0}
 var _cache_piedras := {}  # Vector2i -> {"tipo|variante": [Transform3D], "choques": [[pos, radio, alto]]}
+## RENDIMIENTO (21/12/2026): las cajas de choque del agua de cada parcela, calculadas en el hilo
+## de la parcela (antes se calculaban al crear los choques, en el hilo principal: hasta 20 ms de
+## golpe = tirón). Vector2i -> {"nueva": bool, "hondas": [Rect2], "mojadas": [Rect2]}
+var _cache_agua := {}
 var ambiente  # scripts/3d/ambiente.gd (lote 6)
 ## Plantas bajas (lote 2): nombre -> [modelo, alto en metros, rigidez, hasta dónde se ven]
 const PLANTAS := {
@@ -211,6 +215,7 @@ func rehacer() -> void:
 	con_fisica.clear()
 	_cache.clear()
 	_cache_piedras.clear()
+	_cache_agua.clear()
 	if ambiente: ambiente.olvidar()
 	_ultima = Vector2i(999999, 999999)
 	_poner_camino_nuevo()  # (el relieve pudo cambiar)
@@ -547,6 +552,7 @@ func _vigilar_caches() -> void:
 	if _cache.size() > 400:
 		_cache.clear()
 		_cache_piedras.clear()
+		_cache_agua.clear()
 		if ambiente: ambiente.olvidar()
 
 
@@ -846,6 +852,7 @@ func _calcular_parcela(c: Vector2i, talados: Dictionary, huecos: Array) -> Dicti
 	d["simples"] = _calcular_simples(c, cosas)
 	if MundoVivo.on("piedras"):
 		d["piedras"] = _calcular_piedras(c, cosas)
+	d["fisica_agua"] = _calcular_fisica_agua(origen)
 	if MundoVivo.on("ambiente") and ambiente:
 		d["ambiente"] = ambiente.calcular(c)
 	var del_suelo = d["suelo"]["datos"]
@@ -898,6 +905,8 @@ func _armar_parcela(c: Vector2i, d: Dictionary) -> Node3D:
 	# Lo que ya está calculado queda a mano para los choques (que pueden salir antes)
 	if d.has("piedras"):
 		_cache_piedras[c] = d["piedras"]
+	if d.has("fisica_agua"):
+		_cache_agua[c] = d["fisica_agua"]
 	if d.has("ambiente"):
 		ambiente.guardar(c, d["ambiente"])
 	# El resto (árboles, piedras, cabañas, ambientación, plantas: decenas de nodos) se engancha
@@ -1812,7 +1821,9 @@ var _medidas_tronco := []  # [largo, radio] de cada variante del tronco caído g
 
 func _crear_fisica(c: Vector2i) -> Node3D:
 	var cuerpo := StaticBody3D.new()
-	add_child(cuerpo)
+	# RENDIMIENTO (21/12/2026): el cuerpo se arma entero FUERA del árbol de escena y se engancha al
+	# final. Antes se enganchaba primero y cada forma que se le añadía (cientos en un bosque) hacía
+	# que la física rehiciera el cuerpo: 20-30 ms de golpe = tirón al cruzar de parcela.
 	var cosas := _cosas_de(c)
 	if _tronco == null:
 		_tronco = CylinderShape3D.new()  # una forma para todos los troncos (antes, una por árbol)
@@ -1883,12 +1894,25 @@ func _crear_fisica(c: Vector2i) -> Node3D:
 	var orilla := StaticBody3D.new()
 	orilla.collision_layer = Agua.CAPA_ORILLA
 	cuerpo.add_child(orilla)
-	for r in _juntar_filas(_celdas_de_agua(origen, nueva)):
+	var agua: Dictionary = _cache_agua.get(c, {})
+	if agua.get("nueva") != nueva:
+		agua = _calcular_fisica_agua(origen)  # (no estaba calculado en el hilo de la parcela)
+	for r in agua["hondas"]:
 		cuerpo.add_child(_caja_agua(r))
-	if nueva:
-		for r in _juntar_filas(_mojadas(origen)):
-			orilla.add_child(_caja_agua(r))
+	for r in agua["mojadas"]:
+		orilla.add_child(_caja_agua(r))
+	add_child(cuerpo)
 	return cuerpo
+
+
+## Las cajas de choque del agua de una parcela (vale para un hilo aparte: no toca nodos).
+func _calcular_fisica_agua(origen: Vector3) -> Dictionary:
+	var nueva := Fisica.on("agua")
+	return {
+		"nueva": nueva,
+		"hondas": _juntar_filas(_celdas_de_agua(origen, nueva)),
+		"mojadas": _juntar_filas(_mojadas(origen)) if nueva else [],
+	}
 
 
 func _caja_agua(r: Rect2) -> CollisionShape3D:
@@ -1942,6 +1966,7 @@ func talar(q: Vector3) -> void:
 	var c := Vector2i(floori(q.x / TAM), floori(q.z / TAM))
 	_cache.erase(c)
 	_cache_piedras.erase(c)
+	_cache_agua.erase(c)
 	if ambiente: ambiente.olvidar(c)
 	_generacion += 1  # si la parcela se está calculando en un hilo, saldría con el árbol: otra vez
 	if parcelas.has(c) and parcelas[c] != null:
@@ -2135,6 +2160,7 @@ func reservar(zona: Rect2) -> void:
 	_generacion += 1
 	_cache.clear()
 	_cache_piedras.clear()
+	_cache_agua.clear()
 	if ambiente: ambiente.olvidar()
 
 
@@ -2188,6 +2214,7 @@ func poner_camino(puntos: PackedVector2Array) -> void:
 	bosques.append(Rect2(minimo, maximo - minimo).grow(45.0))
 	_cache.clear()
 	_cache_piedras.clear()
+	_cache_agua.clear()
 	if ambiente: ambiente.olvidar()
 	_olvidar_calculos()
 	relieve.olvidar_todo()

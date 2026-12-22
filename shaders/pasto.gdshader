@@ -126,56 +126,65 @@ void vertex() {
 	float mancha = tupido ? 1.0 : azar(floor(sitio / 3.1)) * 0.35 + 0.65;
 	bool existe = a3 < cuanto * mancha && borde > 0.02 && dentro > 0.02;
 	float escala = existe ? (0.2 + alto * 0.48) * (0.75 + a1 * 0.5) * tam_mata * min(borde, dentro) : 0.0;
+	// RENDIMIENTO (21/12/2026): si la mata no existe, se aplasta a un punto YA (el mismo punto en que
+	// terminaba antes) sin calcular viento, pisadas ni color: no se ve nada y la tarjeta se ahorra
+	// la mayor parte del trabajo en las calles, las casas y los claros.
+	if (escala <= 0.0) {
+		VERTEX = vec3(sitio.x - raiz.x, alto_suelo - 0.03 - raiz.y, sitio.y - raiz.z);
+		v_color = vec3(0.0);
+		v_alto = 0.0;
+		v_brillo = 0.0;
+	} else {
+		// Girar la mata (en el sitio) y escalarla
+		float giro = a2 * 6.2832;
+		mat2 r = mat2(vec2(cos(giro), sin(giro)), vec2(-sin(giro), cos(giro)));
+		vec3 v = VERTEX;
+		v.xz = r * v.xz;
+		float ancho = mix(0.8, escala, 0.5) * step(0.001, escala) * (1.0 + matorral * 1.3) * ancho_tipo;  // matorral y tipos anchos: tapan el suelo  // escala 0 = la mata no existe (se aplasta a un punto)
+		v *= vec3(ancho, escala, ancho);
+		float h = UV.y;  // 0 en la base de la brizna, 1 en la punta
 
-	// Girar la mata (en el sitio) y escalarla
-	float giro = a2 * 6.2832;
-	mat2 r = mat2(vec2(cos(giro), sin(giro)), vec2(-sin(giro), cos(giro)));
-	vec3 v = VERTEX;
-	v.xz = r * v.xz;
-	float ancho = mix(0.8, escala, 0.5) * step(0.001, escala) * (1.0 + matorral * 1.3) * ancho_tipo;  // matorral y tipos anchos: tapan el suelo  // escala 0 = la mata no existe (se aplasta a un punto)
-	v *= vec3(ancho, escala, ancho);
-	float h = UV.y;  // 0 en la base de la brizna, 1 en la punta
-
-	// Viento: olas que recorren el campo en la dirección del viento, más un temblor fino
-	vec2 dir = normalize(viento_direccion + vec2(0.0001));
-	float ola = sin(dot(sitio, dir) * 0.32 - viento_tiempo * 2.2) * 0.5 + 0.5;
-	float ola2 = sin(dot(sitio, dir.yx) * 0.9 + viento_tiempo * 4.7 + a1 * 6.0);
-	float empuje = (0.12 + viento_fuerza * (0.35 + ola * 0.85)) * h * h;
-	vec2 doblar = dir * empuje + vec2(ola2, -ola2) * 0.03 * h;
-	// Pisadas: el pasto se aparta y se acuesta alrededor de lo que pasa por encima
-	float aplastado = 0.0;
-	for (int i = 0; i < 8; i++) {
-		if (!con_pisadas || pisadas[i].w <= 0.0) continue;
-		vec2 hacia = sitio - pisadas[i].xz;
-		float dist = length(hacia);
-		float k = 1.0 - smoothstep(pisadas[i].w * 0.4, pisadas[i].w, dist);
-		k *= step(abs(pisadas[i].y - alto_suelo), 1.5);
-		if (k > 0.0) {
-			doblar += normalize(hacia + vec2(0.001)) * k * 0.6 * h;
-			aplastado = max(aplastado, k);
+		// Viento: olas que recorren el campo en la dirección del viento, más un temblor fino
+		vec2 dir = normalize(viento_direccion + vec2(0.0001));
+		float ola = sin(dot(sitio, dir) * 0.32 - viento_tiempo * 2.2) * 0.5 + 0.5;
+		float ola2 = sin(dot(sitio, dir.yx) * 0.9 + viento_tiempo * 4.7 + a1 * 6.0);
+		float empuje = (0.12 + viento_fuerza * (0.35 + ola * 0.85)) * h * h;
+		vec2 doblar = dir * empuje + vec2(ola2, -ola2) * 0.03 * h;
+		// Pisadas: el pasto se aparta y se acuesta alrededor de lo que pasa por encima
+		float aplastado = 0.0;
+		for (int i = 0; i < 8; i++) {
+			if (!con_pisadas || pisadas[i].w <= 0.0) continue;
+			vec2 hacia = sitio - pisadas[i].xz;
+			float dist = length(hacia);
+			float k = 1.0 - smoothstep(pisadas[i].w * 0.4, pisadas[i].w, dist);
+			k *= step(abs(pisadas[i].y - alto_suelo), 1.5);
+			if (k > 0.0) {
+				doblar += normalize(hacia + vec2(0.001)) * k * 0.6 * h;
+				aplastado = max(aplastado, k);
+			}
 		}
+		v.xz += doblar * escala;
+		v.y *= 1.0 - aplastado * 0.65;
+		v.y -= length(doblar) * h * 0.35 * escala;  // al doblarse, la punta baja
+
+		VERTEX = v + vec3(sitio.x - raiz.x, alto_suelo - 0.03 - raiz.y, sitio.y - raiz.z);
+		// Luz como el suelo (casi hacia arriba): así el pasto no se ve rayado
+		vec2 n_xz = r * NORMAL.xz;
+		NORMAL = normalize(mix(vec3(n_xz.x, NORMAL.y, n_xz.y), vec3(0.0, 1.0, 0.0), 0.75));
+
+		float tono = a1 * 0.25 - 0.1;
+		// Manchas grandes de tono (unas más tiernas, otras más secas), para que no sea una alfombra pareja
+		vec2 m = sitio / 9.0;
+		float mancha_tono = mix(mix(azar(floor(m)), azar(floor(m) + vec2(1, 0)), smoothstep(0.0, 1.0, fract(m.x))),
+			mix(azar(floor(m) + vec2(0, 1)), azar(floor(m) + vec2(1, 1)), smoothstep(0.0, 1.0, fract(m.x))), smoothstep(0.0, 1.0, fract(m.y)));
+		vec3 verde = mix(color_verde, color_tierno, mancha_tono);
+		vec3 punta = mix(verde, color_seco, clamp(seco + (a3 - 0.5) * 0.35 + (mancha_tono - 0.5) * 0.25, 0.0, 1.0)) * (1.0 + tono);
+		punta = mix(punta, color_trigo * (1.0 + tono), trigo);
+		punta *= tinte;  // cada tipo de pasto tiene su tono
+		v_color = punta;
+		v_alto = h;
+		v_brillo = ola * viento_fuerza * 0.35;  // las olas de viento brillan un poco (se ve el revés de las hojas)
 	}
-	v.xz += doblar * escala;
-	v.y *= 1.0 - aplastado * 0.65;
-	v.y -= length(doblar) * h * 0.35 * escala;  // al doblarse, la punta baja
-
-	VERTEX = v + vec3(sitio.x - raiz.x, alto_suelo - 0.03 - raiz.y, sitio.y - raiz.z);
-	// Luz como el suelo (casi hacia arriba): así el pasto no se ve rayado
-	vec2 n_xz = r * NORMAL.xz;
-	NORMAL = normalize(mix(vec3(n_xz.x, NORMAL.y, n_xz.y), vec3(0.0, 1.0, 0.0), 0.75));
-
-	float tono = a1 * 0.25 - 0.1;
-	// Manchas grandes de tono (unas más tiernas, otras más secas), para que no sea una alfombra pareja
-	vec2 m = sitio / 9.0;
-	float mancha_tono = mix(mix(azar(floor(m)), azar(floor(m) + vec2(1, 0)), smoothstep(0.0, 1.0, fract(m.x))),
-		mix(azar(floor(m) + vec2(0, 1)), azar(floor(m) + vec2(1, 1)), smoothstep(0.0, 1.0, fract(m.x))), smoothstep(0.0, 1.0, fract(m.y)));
-	vec3 verde = mix(color_verde, color_tierno, mancha_tono);
-	vec3 punta = mix(verde, color_seco, clamp(seco + (a3 - 0.5) * 0.35 + (mancha_tono - 0.5) * 0.25, 0.0, 1.0)) * (1.0 + tono);
-	punta = mix(punta, color_trigo * (1.0 + tono), trigo);
-	punta *= tinte;  // cada tipo de pasto tiene su tono
-	v_color = punta;
-	v_alto = h;
-	v_brillo = ola * viento_fuerza * 0.35;  // las olas de viento brillan un poco (se ve el revés de las hojas)
 }
 
 void fragment() {

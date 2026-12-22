@@ -96,4 +96,16 @@ func _hacer_uno() -> void:
 	var t: Array = _cola.pop_front()
 	var trabajo: Callable = t[2]
 	if trabajo.is_valid():
-		trabajo.call()
+		if _avisar_lentos:
+			var t0 := Time.get_ticks_usec()
+			trabajo.call()
+			var ms := (Time.get_ticks_usec() - t0) / 1000.0
+			if ms > 4.0:
+				var extra = trabajo.get_bound_arguments().back() if not trabajo.get_bound_arguments().is_empty() else ""
+				print("REPARTO LENTO %.1f ms: %s %s" % [ms, trabajo.get_method(), str(extra) if typeof(extra) in [TYPE_INT, TYPE_VECTOR2I] else ""])
+		else:
+			trabajo.call()
+
+
+## Para medir (POCALIPTO_REPARTO_LENTO=1): avisa en la consola de cada trabajo de más de 4 ms.
+var _avisar_lentos := OS.get_environment("POCALIPTO_REPARTO_LENTO") != ""

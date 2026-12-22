@@ -1937,6 +1937,10 @@ func aplicar_rendimiento() -> void:
 	# R-06: sombras de las esquinas (SSAO) en calidad "baja" en vez de "media" (lo de fábrica)
 	var ssao_bajo: bool = Ajustes.con_ahorro("ssao_bajo")
 	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_LOW if ssao_bajo else RenderingServer.ENV_SSAO_QUALITY_MEDIUM, true, 0.5, 2, 50, 300)
+	# 21/12/2026: desenfoque de lo lejano (DOF) en calidad baja. Es un desenfoque muy suave
+	# (dof_blur_amount 0,08): con menos muestras se ve igual y cuesta bastante menos.
+	var dof_bajo: bool = Ajustes.con_ahorro("dof_bajo")
+	RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_LOW if dof_bajo else RenderingServer.DOF_BLUR_QUALITY_MEDIUM, true)
 	var tope: bool = Ajustes.con_ahorro("tope_sombras")
 	vp.positional_shadow_atlas_quad_2 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_DISABLED if tope else Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_16
 	vp.positional_shadow_atlas_quad_3 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_DISABLED if tope else Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_64

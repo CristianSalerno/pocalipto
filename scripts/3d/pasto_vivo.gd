@@ -16,7 +16,7 @@ const SHADER := preload("res://shaders/pasto.gdshader")
 const LADO := 96  # píxeles de la textura de datos (3 parcelas de 32)
 
 var mg: Node  # mundo_grande.gd
-var _anillos: Array[MultiMeshInstance3D] = []
+var _anillos: Array[Node3D] = []
 var _material_cerca: ShaderMaterial
 var _material_lejos: ShaderMaterial
 var _otros_materiales: Array[ShaderMaterial] = []  # (pasto tupido: el anillo del medio)
@@ -44,12 +44,12 @@ func configurar(p_mg: Node) -> void:
 		# Medio: 5 briznas rectas cada 32 cm, de 10 a 24 m (unos 150.000)
 		var medio := _material(0.32 * f, 10.0, 24.0, 1.25)
 		medio.set_shader_parameter("con_pisadas", false)
-		_anillos.append(_anillo(_mata(5, 1, 0.15, 31), medio, 0.32 * f, 24.0))
+		_anillos.append(_anillo(_mata(5, 1, 0.15, 31), medio, 0.32 * f, 24.0, 10.0))
 		_otros_materiales.append(medio)
 		# Lejos: 4 briznas cada 60 cm, de 21 a 40 m (unos 75.000)
 		_material_lejos = _material(0.6 * f, 21.0, 40.0 if alta else 32.0, 1.6)
 		_material_lejos.set_shader_parameter("con_pisadas", false)
-		_anillos.append(_anillo(_mata(4, 1, 0.16, 7), _material_lejos, 0.6 * f, 40.0 if alta else 32.0))
+		_anillos.append(_anillo(_mata(4, 1, 0.16, 7), _material_lejos, 0.6 * f, 40.0 if alta else 32.0, 21.0))
 	else:
 		# Anillo cercano: matas de 6 briznas con curva cada 25 cm, hasta 11 m (unos 160.000 triángulos)
 		_material_cerca = _material(0.25 if alta else 0.32, 0.0, 11.0, 1.0)
@@ -57,7 +57,7 @@ func configurar(p_mg: Node) -> void:
 		# Anillo lejano: matas de 4 briznas rectas cada 60 cm, de 9 a 38 m (unos 150.000 triángulos)
 		_material_lejos = _material(0.6 if alta else 0.75, 9.0, 38.0 if alta else 30.0, 1.5)
 		_material_lejos.set_shader_parameter("con_pisadas", false)  # tan lejos nadie pisa lo que se ve
-		_anillos.append(_anillo(_mata(4, 1, 0.16, 7), _material_lejos, 0.6 if alta else 0.75, 38.0 if alta else 30.0))
+		_anillos.append(_anillo(_mata(4, 1, 0.16, 7), _material_lejos, 0.6 if alta else 0.75, 38.0 if alta else 30.0, 9.0))
 	for m in _todos_materiales():
 		m.set_shader_parameter("tupido", Fisica.on("pasto_tupido"))
 	_pisadas.resize(8)
@@ -86,37 +86,62 @@ func _material(paso: float, dentro: float, fuera: float, tam: float) -> ShaderMa
 
 
 ## Una rejilla cuadrada de matas de lado 2 × radio (las de las esquinas las descarta el shader).
-func _anillo(malla: Mesh, material: ShaderMaterial, paso: float, radio: float) -> MultiMeshInstance3D:
+## dentro: el radio del anillo de dentro (ahí el shader ya no dibuja nada). RENDIMIENTO (21/12/2026):
+## las matas que siempre caerían ahí ni se crean (antes se creaban y el shader las aplastaba a un
+## punto: gastaban la tarjeta igual). Se deja un margen de 2 pasos porque la rejilla se mueve a
+## saltos y cada mata se corre hasta medio paso: así se ve exactamente igual.
+func _anillo(malla: Mesh, material: ShaderMaterial, paso: float, radio: float, dentro := 0.0) -> Node3D:
 	var n := ceili(radio * 2.0 / paso) + 1
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = malla
 	var sitios: Array[Vector3] = []
 	for j in n:
 		for i in n:
 			var p := Vector3((i - n / 2) * paso, 0.0, (j - n / 2) * paso)
-			if Vector2(p.x, p.z).length() <= radio + paso:
+			var d := Vector2(p.x, p.z).length()
+			if d <= radio + paso and (dentro <= 0.0 or d >= dentro - paso * 2.0):
 				sitios.append(p)
-	mm.instance_count = sitios.size()
-	var buffer := PackedFloat32Array()
-	buffer.resize(sitios.size() * 12)
-	for k in sitios.size():
-		var o := k * 12
-		buffer[o] = 1.0
-		buffer[o + 3] = sitios[k].x
-		buffer[o + 5] = 1.0
-		buffer[o + 10] = 1.0
-		buffer[o + 11] = sitios[k].z
-	mm.buffer = buffer
-	var mmi := MultiMeshInstance3D.new()
-	mmi.multimesh = mm
-	mmi.material_override = material
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Caja grande: las matas suben y bajan con el relieve dentro del shader
-	mmi.custom_aabb = AABB(Vector3(-radio - 2.0, -2.0, -radio - 2.0), Vector3(radio * 2.0 + 4.0, 18.0, radio * 2.0 + 4.0))
-	mmi.set_meta("paso", paso)
-	add_child(mmi)
-	return mmi
+	var anillo := Node3D.new()
+	anillo.set_meta("paso", paso)
+	add_child(anillo)
+	# RENDIMIENTO (21/12/2026, mejora "pasto_trozos" de F2 → Rendimiento): el anillo en trozos
+	# cuadrados (unos 5 × 5), cada uno con su caja. Godot no dibuja los trozos que quedan fuera de la
+	# pantalla (detrás de la cámara o a los lados): antes la tarjeta calculaba todas las matas del
+	# círculo, también las que no se veían. Las matas son las mismas y en el mismo sitio.
+	var lado := radio * 2.0 / 5.0 if Ajustes.con_ahorro("pasto_trozos") else radio * 4.0
+	var trozos := {}
+	for p in sitios:
+		var c := Vector2i(floori(p.x / lado), floori(p.z / lado))
+		if not trozos.has(c):
+			trozos[c] = []
+		trozos[c].append(p)
+	for c in trozos:
+		var lista: Array = trozos[c]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = malla
+		mm.instance_count = lista.size()
+		var buffer := PackedFloat32Array()
+		buffer.resize(lista.size() * 12)
+		var caja := AABB(lista[0], Vector3.ZERO)
+		for k in lista.size():
+			var o := k * 12
+			var p: Vector3 = lista[k]
+			buffer[o] = 1.0
+			buffer[o + 3] = p.x
+			buffer[o + 5] = 1.0
+			buffer[o + 10] = 1.0
+			buffer[o + 11] = p.z
+			caja = caja.expand(p)
+		mm.buffer = buffer
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = material
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Caja con margen: cada mata se corre hasta medio paso, se dobla con el viento y crece hasta
+		# unos metros; en alto, lo mismo que antes (las matas suben y bajan con el relieve en el shader)
+		var margen := 3.0 + paso
+		mmi.custom_aabb = AABB(Vector3(caja.position.x - margen, -2.0, caja.position.z - margen), Vector3(caja.size.x + margen * 2.0, 18.0, caja.size.z + margen * 2.0))
+		anillo.add_child(mmi)
+	return anillo
 
 
 ## Una mata: "briznas" hojas finas en abanico, de 1 m de alto (el shader las achica).
@@ -153,6 +178,10 @@ func _mata(briznas: int, tramos: int, abierta: float, semilla: int) -> ArrayMesh
 		st.add_vertex(anterior[1])
 		st.set_uv(Vector2(0.5, 1.0))
 		st.add_vertex(punta)
+	# RENDIMIENTO (21/12/2026): juntar los vértices repetidos (los de un tramo de brizna y el
+	# siguiente son iguales: mismo sitio, normal y coordenadas). Se dibuja igual, pero la tarjeta
+	# calcula el viento, las pisadas y los datos del suelo la mitad de veces por mata.
+	st.index()
 	return st.commit()
 
 
