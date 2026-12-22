@@ -79,7 +79,7 @@ static func azar(rng: RandomNumberGenerator) -> Dictionary:
 	for lugar in ["espalda", "sombrero", "lentes"]:
 		r["color_" + lugar] = Catalogo.ROPA[lugar][rng.randi() % Catalogo.ROPA[lugar].size()]
 	r["estampa"] = ""
-	if r["torso"] == "remera" and (tipo.get("estampa", false) or rng.randf() < 0.35):
+	if r["torso"] in ["remera", "musculosa"] and (tipo.get("estampa", false) or rng.randf() < 0.35):
 		var dibujos := Catalogo.estampas()
 		r["estampa"] = dibujos[rng.randi() % dibujos.size()]
 	return r

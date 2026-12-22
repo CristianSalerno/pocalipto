@@ -224,7 +224,7 @@ func _sirve(clave: String) -> bool:
 		"nombre", "piel", "ojos": return true
 		"color_pelo": return true   # también tiñe las cejas
 		"color_barba": return receta.get("barba", "") != ""
-		"estampa": return receta.get("torso", "") == "remera" and Catalogo.estampas().size() > 1 and Catalogo.hay("torso", "remera", receta["cuerpo"])
+		"estampa": return receta.get("torso", "") in ["remera", "musculosa"] and Catalogo.estampas().size() > 1 and Catalogo.hay("torso", receta["torso"], receta["cuerpo"])
 	if clave.begins_with("color_"):
 		var lugar := clave.trim_prefix("color_")
 		return receta.get(lugar, "") != "" and Catalogo.hay(lugar, receta[lugar], receta["cuerpo"])

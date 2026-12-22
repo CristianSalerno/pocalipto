@@ -18,15 +18,17 @@ void fragment() {
 	vec3 tinte = mix(mix(color1, color2, z.r), color3, z.g);
 	if (estampa_caja.z > 0.0) {
 		vec2 p = (UV - estampa_caja.xy) / estampa_caja.zw;
-		if (p.x > 0.0 && p.x < 1.0 && p.y > 0.0 && p.y < 1.0) {
-			vec4 e = texture(estampa, p);
-			tinte = mix(tinte, e.rgb, e.a);
-		}
+		// se lee afuera del recorte: adentro, el borde de la caja tomaba el mipmap equivocado y dejaba rayitas
+		vec4 e = texture(estampa, p);
+		vec2 dentro = step(vec2(0.0), p) * step(p, vec2(1.0));
+		tinte = mix(tinte, e.rgb, e.a * dentro.x * dentro.y);
 	}
 	vec3 o = texture(orm, UV).rgb;
-	ALBEDO = d.rgb * mix(tinte, vec3(1.0), z.b);
+	// COLOR.r: oscuridad de los pliegues, hecha con la malla (las mallas sin color la traen en 1).
+	float pliegue = COLOR.r;
+	ALBEDO = d.rgb * mix(tinte, vec3(1.0), z.b) * mix(1.0, pliegue, 0.55);
 	NORMAL_MAP = texture(normal_tela, UV).rgb;
-	AO = o.r;
+	AO = o.r * pliegue;
 	AO_LIGHT_AFFECT = 0.4;
 	ROUGHNESS = o.g;
 	METALLIC = o.b;

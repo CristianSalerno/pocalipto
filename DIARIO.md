@@ -16,11 +16,14 @@ Las entradas nuevas van arriba.
 - **Cómo probar:** menú → "New game" → prueba el botón de azar y los cuerpos → empieza la partida y pasa a tercera persona con V. F9 enciende y apaga los interruptores.
 - **Probado:** con fotos (`_capturas_personajes/`) y cargando el menú y la partida. **Sin probar:** una partida jugada a mano, si las ventajas se notan jugando, y el rendimiento con mucha gente (`comprobar.sh` no se pasó, por pedido de Pablo).
 - **Detalles que se ven de muy cerca:** el bigote de la barba queda ralo de perfil, los pelos de los costados parecen rayitas, las correas de la mochila hacen una curva rara en los cuerpos gordos y al enano le cuelgan los pies en la bici.
+- **Ropa:** remera, musculosa, camisa hawaiana abierta, short, jean, jogging, zapatillas y botas, cada una hecha para los seis cuerpos, con dos estampas (`critical` y `siesta`) para remera y musculosa.
+- **Detalles de la ropa:** sentados, al flaco, la flaca y el enano se les ve un hueco en la entrepierna del pantalón; el dibujo de la camisa y las estampas se estiran o se angostan según el cuerpo, y en los flacos un pliegue tapa una letra; el jean tiene costura de bragueta también atrás; hay manchitas oscuras en los muslos de los flacos debajo de la camisa. No se fotografiaron todas las combinaciones (por ejemplo, camisa con botas).
 - **Dudas para Conie / Pablo:**
   1. ¿Está bien que cada elección traiga una ventaja y una desventaja? Lo hice así.
   2. El color de piel no cambia nada en el juego. No hay niños infectados. ¿De acuerdo?
   3. Los personajes baratos tienen entre 6 y 10 mil triángulos para que la ropa no se rompa de cerca. Si con mucha gente baja el rendimiento, es lo primero para bajar.
   4. Los modelos viejos siguen en el proyecto porque el interruptor los usa. Cuando digas que los nuevos quedan, los paso a `_a_borrar/` y quito el interruptor.
+  5. La estampa `siesta` está en español ("Torneo de siesta, segundo puesto") y los textos del juego están en inglés. ¿La dejo así, como chiste, o la paso a inglés?
 
 ## 22/12/2026 — P3-92 Los infectados se cuelgan del coche
 

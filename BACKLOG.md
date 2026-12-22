@@ -204,7 +204,7 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 
 ## Personajes nuevos (el detalle está en `PLAN_PERSONAJES.md`)
 - [x] PJ-01 Seis cuerpos desde cero (neutro, gordo, flaco, enano, gorda, flaca), caras, piel y brazos unidos al cuerpo
-- [~] PJ-02 Pelos, cejas, barbas, lentes, ropa, calzado y accesorios
+- [x] PJ-02 Pelos, cejas, barbas, lentes, ropa, calzado y accesorios
 - [x] PJ-03 Receta, catálogo y los dos armadores (detalle y barato)
 - [x] PJ-04 Editor de personajes con botón de azar y ventajas y desventajas a la vista
 - [x] PJ-05 Pasar el jugador, los sobrevivientes y los infectados al sistema nuevo
