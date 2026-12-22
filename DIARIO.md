@@ -8,6 +8,7 @@ Las entradas nuevas van arriba.
 
 - **Dónde:** menú → "New game". Lo que se elige ahí es el personaje con el que se juega.
 - **Cámara:** se acerca sola a lo que estás cambiando (nariz, zapatos, tatuaje, mochila...). Con el ratón se gira arrastrando y se acerca con la rueda. "Full body" (F) lo muestra entero.
+- **Cambio directo:** al elegir otra opción (pelo, ojos...) el personaje cambia en el acto, sin rebote, para comparar bien una con otra (pedido por Pablo).
 - **Opciones con foto:** siete pestañas con dibujo; cada opción muestra una miniatura de TU personaje con esa cosa puesta.
 - **Azar:** "RANDOM!" (R) cambia todo, también el nombre; "This tab" (T), solo la pestaña. El candado (K) deja fija una parte.
 - **Para mirarlo:** cinco poses (P), tres luces, una es una linterna que sigue al ratón (L), y "If bitten…" (I), que lo muestra convertido en infectado.

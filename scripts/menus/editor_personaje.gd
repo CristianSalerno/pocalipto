@@ -91,7 +91,6 @@ var _cadera_y := 0.0
 var _tiempo := 0.0
 var _arrastrando := false
 var _mirada := Vector2.ZERO
-var _salto := 1.0             # el rebote al cambiar algo (0 empieza, 1 quieto)
 var _rehacer := false         # el muñeco se rearma una vez por fotograma como mucho
 var _rehacer_filas := false
 var _ruleta := 0              # vueltas que le quedan a RANDOM
@@ -1079,7 +1078,6 @@ func _armar_muneco() -> void:
 	if vieja:
 		vieja.queue_free()
 		vieja.visible = false
-		_salto = 0.0
 
 
 func _mallas() -> Array[Node]:
@@ -1220,10 +1218,6 @@ func _animar(delta: float) -> void:
 		elif _entero and _pose == 3:
 			mas = Vector3(sin(_tiempo * 23.0), 0, sin(_tiempo * 19.0 + parte.length())) * 0.045
 		_rig[parte].rotation = base[parte] + suma + mas
-	# el rebote al cambiar algo
-	_salto = minf(1.0, _salto + delta * 2.6)
-	var r := sin(_salto * 13.0) * pow(1.0 - _salto, 2.0) * (0.045 if _entero else 0.014)
-	_raiz.scale = Vector3(1.0 - r * 0.6, 1.0 + r, 1.0 - r * 0.6)
 
 
 # ---------------------------------------------------------------- la cámara
