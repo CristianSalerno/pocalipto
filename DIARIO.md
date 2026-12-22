@@ -4,6 +4,20 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 22/12/2026 — PJ-08 Editor de personajes nuevo, con cámara que se acerca
+
+- **Dónde:** menú → "New game". Lo que se elige ahí es el personaje con el que se juega.
+- **Cámara:** se acerca sola a lo que estás cambiando (nariz, zapatos, tatuaje, mochila...). Con el ratón se gira arrastrando y se acerca con la rueda. "Full body" (F) lo muestra entero.
+- **Opciones con foto:** siete pestañas con dibujo; cada opción muestra una miniatura de TU personaje con esa cosa puesta.
+- **Azar:** "RANDOM!" (R) cambia todo; "This tab" (T), solo la pestaña. El candado (K) deja fija una parte.
+- **Para mirarlo:** cinco poses (P), tres luces, una es una linterna que sigue al ratón (L), y "If bitten…" (I), que lo muestra convertido en infectado.
+- **Guardados:** cinco lugares a la izquierda (teclas 1 a 5; clic derecho reemplaza). Están en `user://personajes_guardados.json`.
+- **Además:** deshacer (Z), nombre al azar con el dado y un apodo gracioso según cómo sea el personaje (textos en `datos/personajes/apodos.gd`).
+- **Sobrevivientes:** los seis tienen ahora cuerpo, cara y ropa bien distintos (`datos/supervivientes.gd`).
+- **Archivos:** `scripts/menus/editor_personaje.gd`, `encuadre_personaje.gd` (adónde mira la cámara), `fotos_personaje.gd` (miniaturas) e `iconos_editor.gd`.
+- **Probado:** por programa, con fotos de las siete pestañas, poses, luces, azar, candado, guardar y traer; los sobrevivientes en la calle; el menú y la partida cargan. **Sin probar:** usarlo a mano con ratón, teclado y mando; el online; el rendimiento (por pedido de Pablo).
+- **Se nota:** al cambiar de cuerpo o usar el azar hay un tironcito, porque se arma el personaje de nuevo (medido: entre 0,07 y 0,47 segundos). Solo pasa en el editor.
+
 ## 22/12/2026 — PJ-07 Más variedad: ropa, caras y tatuajes malísimos
 
 - **Ropa:** muchos más colores, combinados de a dos, y dibujos en la tela (liso, rayas, cuadros, lunares y otros). La camisa floreada, que salía demasiado, ahora es poco común. Hay ocho estampas nuevas de remera ("World's okayest dad", "Team building 2019, mandatory fun", el gato que dice "dog"...).

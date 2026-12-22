@@ -210,3 +210,4 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] PJ-05 Pasar el jugador, los sobrevivientes y los infectados al sistema nuevo
 - [x] PJ-06 Infectados que se notan: ojos que brillan de lejos, más podridos, racimos verdes en dos lugares, andares torcidos y vitrina para mirarlos (pedido por Pablo)
 - [x] PJ-07 Más variedad de ropa y caras, tatuajes malísimos (carpeta de imágenes) y heridas con vapor en los radiactivos (pedido por Pablo)
+- [x] PJ-08 Editor de personajes rehecho: cámara que se acerca a lo que cambias, miniaturas, poses, luces, "si te muerden", guardados y candados; los seis sobrevivientes, bien distintos entre sí (pedido por Pablo)

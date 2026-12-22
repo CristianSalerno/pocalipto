@@ -165,7 +165,7 @@ func _editor() -> void:
 	root.add_child(e)
 	mundo.visible = false
 	await _frames(40)
-	for p in 5:
+	for p in e.PESTANAS.size():
 		e.abrir_pestana(p)
 		await create_timer(0.9).timeout
 		_guardar("juego_editor_%d" % p)
