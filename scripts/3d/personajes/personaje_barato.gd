@@ -14,8 +14,8 @@ const LUGARES_PELO := ["pelo", "cejas", "barba"]                                
 const LUGARES_TELA := ["torso", "piernas", "pies", "espalda", "sombrero", "lentes"]  # número = UV2.x en barato_tela
 ## Triángulos que puede gastar cada cosa de cerca (se elige la versión más fina que entre)
 ## La ropa buena suele tener niveles de ~900 (torso) y ~1100-1210 (piernas); con menos cupo cae a uno que se agujerea.
-const ERROR_ROPA := 0.065   # m: una versión de la ropa más deformada que esto (bordes rotos) no se usa de cerca
-const CUPO := {"cuerpo": 1700, "manos": 560, "cabeza": 1250, "ojos": 140, "pelo": 540, "cejas": 240, "barba": 300,
+const ERROR_ROPA := 0.03   # m: una versión de la ropa más deformada que esto (bordes rotos) no se usa de cerca
+const CUPO := {"cuerpo": 1000, "manos": 560, "cabeza": 1250, "ojos": 140, "pelo": 540, "cejas": 240, "barba": 300,
 	"torso": 1050, "piernas": 1250, "pies": 440, "espalda": 600, "sombrero": 400, "lentes": 360}
 ## Error (metros) de las versiones para lejos; Godot elige según lo que mide en pantalla
 const LEJOS := [0.02, 0.045, 0.1, 0.22]
@@ -330,10 +330,10 @@ static func _parte_cuerpo(c: CuerpoPersonaje, tapado: Dictionary, prendas := {})
 	var clave := "cuerpo|%s|%s|%s" % [c.nombre, tapado, nombres]
 	if not _partes.has(clave):
 		var ver := c._visibles(tapado)
-		var niveles := []
-		for idx in _niveles(c.arreglos[Mesh.ARRAY_INDEX], c.lods, CUPO["cuerpo"]):
-			niveles.append(c._filtrar(idx, ver))
-		var p := _recortar(c.arreglos, niveles, 0.0)
+		# Primero se quita lo tapado y después se simplifica: así todos los triángulos se gastan en piel que se ve
+		var p := _recortar(c.arreglos, [c._filtrar(c.arreglos[Mesh.ARRAY_INDEX], ver)], 0.0)
+		if p["v"].size() > 0:
+			_simplificar(p, CUPO["cuerpo"])
 		for lugar in prendas:
 			if lugar != "espalda":
 				_meter_bajo(p, prendas[lugar])
@@ -364,7 +364,9 @@ static func _meter_bajo(p: Dictionary, prenda: Dictionary, cuanto := 1.0) -> voi
 						continue
 					for g: Vector3 in tela[k + Vector3i(x, y, z)]:
 						var d := g - v[i]
-						if d.dot(n) > 0.0 and d.length_squared() < 0.0022:
+						var alto := d.dot(n)
+						# al costado de la tela (justo debajo de una manga) la piel se queda en su sitio
+						if alto > 0.0 and d.length_squared() < 0.0022 and d.length_squared() - alto * alto < 0.0003:
 							tapada = true
 							break
 		if tapada:
@@ -420,16 +422,60 @@ static func _parte_prenda(prenda: Dictionary, lugar: String, marca: int, encima 
 		var n: int = prenda["partes"].size()
 		var trozos := []
 		for p in prenda["partes"]:
+			var a: Array = (p["arreglos"] as Array).duplicate()
+			var de_cerca := _sin(a[Mesh.ARRAY_INDEX], _vuelta(a))
+			a[Mesh.ARRAY_INDEX] = de_cerca
 			# el último nivel de la ropa ya no tiene forma (0,3 a 0,6 m de error): se usa, pero solo desde lejos
+			var hechos := _versiones(a)
 			var lods := {}
-			for d: float in p["lods"]:
-				lods[d if d < 0.2 else 0.2 + d * 0.01] = p["lods"][d]
-			trozos.append(_recortar(p["arreglos"], _niveles(p["arreglos"][Mesh.ARRAY_INDEX], lods, CUPO[lugar] / n, ERROR_ROPA), marca))
+			for d: float in hechos:
+				lods[d if d < 0.2 else 0.2 + d * 0.01] = hechos[d]
+			trozos.append(_recortar(a, _niveles(de_cerca, lods, CUPO[lugar] / n, ERROR_ROPA), marca))
 		if not encima.is_empty():   # el short va por debajo de la remera
 			for t in trozos:
 				_meter_bajo(t, encima, 0.5)
 		_partes[clave] = _juntar(trozos)
 	return _partes[clave]
+
+
+## Los dobladillos tienen una vuelta para adentro a 4 mm de la tela. Con pocos triángulos esa vuelta asoma por delante
+## (manchas oscuras en el borde), así que aquí se quita: 1 = punto con tela de espaldas a él, un poco más afuera.
+static func _vuelta(a: Array) -> PackedByteArray:
+	const CELDA := 0.008
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var s := PackedByteArray()
+	s.resize(v.size())
+	if a[Mesh.ARRAY_COLOR] == null:
+		return s
+	var sombra: PackedColorArray = a[Mesh.ARRAY_COLOR]   # la vuelta se pinta más oscura que la tela: así se reconoce
+	var celdas := {}
+	for i in v.size():
+		var k := Vector3i((v[i] / CELDA).floor())
+		if not celdas.has(k):
+			celdas[k] = PackedInt32Array()
+		celdas[k].append(i)
+	for i in v.size():
+		# el punto de tela que tapa a una vuelta está justo detrás de su normal
+		var k := Vector3i(((v[i] - n[i] * 0.004) / CELDA).floor())
+		for x in range(-1, 2):
+			for y in range(-1, 2):
+				for z in range(-1, 2):
+					if s[i] == 1 or not celdas.has(k + Vector3i(x, y, z)):
+						continue
+					for j: int in celdas[k + Vector3i(x, y, z)]:
+						if sombra[j].r > sombra[i].r * 1.3 and n[j].dot(n[i]) < -0.5 and (v[j] - v[i]).dot(n[j]) > 0.002 and v[j].distance_squared_to(v[i]) < 0.00015:
+							s[i] = 1
+							break
+	return s
+
+
+static func _sin(idx: PackedInt32Array, quitar: PackedByteArray) -> PackedInt32Array:
+	var s := PackedInt32Array()
+	for t in range(0, idx.size(), 3):
+		if quitar[idx[t]] + quitar[idx[t + 1]] + quitar[idx[t + 2]] == 0:
+			s.append_array(idx.slice(t, t + 3))
+	return s
 
 
 ## Pieza de cabeza: se mueve con la cabeza de este cuerpo y cara, igual que PersonajeDetalle.malla_acomodada.
@@ -787,6 +833,21 @@ static func _recortar(a: Array, niveles: Array, marca: float, extra := 0.0) -> D
 	return p
 
 
+## Versiones con menos triángulos: error en metros -> índices.
+static func _versiones(a: Array) -> Dictionary:
+	var solo := []
+	solo.resize(Mesh.ARRAY_MAX)
+	for q in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_INDEX]:
+		solo[q] = a[q]
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, solo)
+	im.generate_lods(25.0, 60.0, [])
+	var s := {}
+	for i in im.get_surface_lod_count(0):
+		s[im.get_surface_lod_size(0, i)] = im.get_surface_lod_indices(0, i)
+	return s
+
+
 ## Crea las versiones con menos triángulos de una parte que no las trae, y la deja dentro del cupo.
 static func _simplificar(p: Dictionary, cupo: int) -> void:
 	var a := []
@@ -795,12 +856,7 @@ static func _simplificar(p: Dictionary, cupo: int) -> void:
 	a[Mesh.ARRAY_NORMAL] = p["n"]
 	a[Mesh.ARRAY_TEX_UV] = p["uv"]
 	a[Mesh.ARRAY_INDEX] = p["niveles"][0]
-	var im := ImporterMesh.new()
-	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a)
-	im.generate_lods(25.0, 60.0, [])
-	var lods := {}
-	for i in im.get_surface_lod_count(0):
-		lods[im.get_surface_lod_size(0, i)] = im.get_surface_lod_indices(0, i)
+	var lods := _versiones(a)
 	a[Mesh.ARRAY_TANGENT] = p["t"]
 	a[Mesh.ARRAY_BONES] = p["b"]
 	a[Mesh.ARRAY_WEIGHTS] = p["w"]
