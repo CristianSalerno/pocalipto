@@ -60,7 +60,7 @@ medir() {  # $1 = caso, $2 = pasada, $3 = prefijo
 		touch "$marca.midiendo"
 		vigilar "$marca" &
 		FOTOS=$([ "$2" = 1 ] && [ -z "$SIN_FOTOS" ] && echo 1) CLIMA="$clima" QUIETO_MAX=$(( ${SEGUNDOS:-30} + 60 )) tools/rendimiento/godot_quieto.sh --disable-vsync --path . \
-			-s res://tools/rendimiento/medir_recorrido.gd -- "$ruta" "$hora" "$CARPETA/$nombre.json" 2>&1 | grep -E "SCRIPT ERROR|^ERROR" | grep -v "resources still" | head -3
+			-s res://tools/rendimiento/medir_recorrido.gd -- "$ruta" "$hora" "$CARPETA/$nombre.json" 2>&1 | grep -E "SCRIPT ERROR|SHADER ERROR|^ERROR" | grep -v "resources still" | head -3
 		rm -f "$marca.midiendo"
 		wait
 		if [ -f "$marca" ] && [ "$intento" = "${INTENTOS:-6}" ]; then
