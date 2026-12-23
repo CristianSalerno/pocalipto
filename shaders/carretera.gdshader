@@ -3,6 +3,8 @@ shader_type spatial;
 // parches más oscuros, tierra que invade por los lados y rayas gastadas.
 // UV.x = metros desde el centro (con signo), UV.y = metros a lo largo.
 
+global uniform float noche;
+#include "res://shaders/nieve.gdshaderinc"
 uniform sampler2D color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D relieve : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
@@ -45,8 +47,22 @@ void fragment() {
 	float linea = step(abs(lado - (medio - 0.55)), 0.055);
 	c = mix(c, vec3(0.62, 0.53, 0.26), raya * gasto * 0.9);
 	c = mix(c, vec3(0.6, 0.6, 0.57), linea * gasto * 0.55);
+	// Nieve: en las rodadas queda apretada y con hielo oscuro que brilla
+	float asp = mix(r.b, 0.75, parche * 0.5);
+	float cuanta = nieve_sitio(pos_mundo);
+	if (cuanta > 0.002) {
+		float rodada = exp(-pow((abs(lado - medio * 0.5) - 0.75) / 0.24, 2.0));
+		vec3 h = nieve_pisada(uv);
+		float k = nieve_tapa(pos_mundo, vec3(0.0, 1.0, 0.0), cuanta) * (1.0 - rodada * mix(0.9, 0.55, cuanta) * (0.6 + n_medio * 0.6));
+		float hielo = rodada * cuanta * smoothstep(0.35, 0.6, n_medio);
+		c = mix(c, vec3(0.22, 0.25, 0.29) * mix(1.0, 0.5, noche), hielo * 0.6);
+		asp = mix(asp, 0.12, hielo);
+		c = mix(c, nieve_color(pos_mundo, noche) * mix(1.0, 0.86, n_fino) * (1.0 - h.x * 0.4), k * (1.0 - h.x * 0.35));
+		asp = mix(asp, 0.85, k);
+		r.rg = mix(r.rg, vec2(0.5), k * 0.8) + h.yz * vec2(0.8, -0.8) * k;
+	}
 	ALBEDO = c;
-	ROUGHNESS = mix(r.b, 0.75, parche * 0.5);
+	ROUGHNESS = asp;
 	NORMAL_MAP = vec3(r.rg, 1.0);
 	NORMAL_MAP_DEPTH = 1.0 - parche * 0.6;
 }

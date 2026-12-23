@@ -14,7 +14,7 @@ const PELO_BASE := Color("#302321")
 ## Lugares de la receta: qué se pone y con qué color. El nombre del archivo es <lugar>_<opción>.res
 const LUGARES_PELO := {"pelo": "color_pelo", "cejas": "color_pelo", "barba": "color_barba"}
 const LUGARES_CABEZA := ["lentes", "sombrero"]
-const LUGARES_ROPA := ["torso", "piernas", "pies", "espalda"]
+const LUGARES_ROPA := ["torso", "piernas", "pies", "espalda", "cuello"]
 const CARA_DE := {"comun": "neutro", "redonda": "gordo", "huesuda": "flaco", "pera": "gorda", "caballo": "flaca", "frentudo": "enano"}
 const CARA_NORMAL := {"neutro": "comun", "gordo": "redonda", "flaco": "huesuda", "gorda": "pera", "flaca": "caballo", "enano": "frentudo"}
 
@@ -82,6 +82,7 @@ func _montar(rig: Dictionary, receta: Dictionary, capa: int) -> void:
 		var codo := ArmazonPersonaje.CODO_BRAZO * (Vector3(-1, 1, 1) if lado == "Izq" else Vector3.ONE)
 		b.transform = Transform3D(Basis.from_scale(Vector3.ONE * cuerpo.escala_brazo), -codo * cuerpo.escala_brazo)
 		enganche.add_child(b)
+		RopaInvierno.vestir_brazo(b, receta)
 		AgarreCelular.preparar(b)
 		if lado == "Izq":
 			brazo_izq = b
@@ -95,6 +96,10 @@ func _montar(rig: Dictionary, receta: Dictionary, capa: int) -> void:
 ## Ropa: una malla por cuerpo. Devuelve qué piel queda tapada (no se dibuja).
 func _vestir(receta: Dictionary) -> Dictionary:
 	var tapado := {}
+	var bota := 0.0   # la caña de una bota alta se come el pantalón hasta esta altura
+	var ruta_pies: String = PIEZAS + "pies_%s_%s.res" % [receta.get("pies", ""), cuerpo.nombre]
+	if ResourceLoader.exists(ruta_pies):
+		bota = (load(ruta_pies) as ArrayMesh).get_meta(&"datos", {}).get("tapado", {}).get("corta", 0.0)
 	for lugar in LUGARES_ROPA:
 		var op: String = receta.get(lugar, "")
 		var ruta: String = PIEZAS + "%s_%s_%s.res" % [lugar, op, cuerpo.nombre]
@@ -102,6 +107,11 @@ func _vestir(receta: Dictionary) -> Dictionary:
 			continue
 		var malla: ArrayMesh = load(ruta)
 		var datos: Dictionary = malla.get_meta(&"datos", {})
+		if lugar == "piernas" and bota > 0.0:
+			malla = RopaInvierno.cortada(malla, "%s_%s" % [op, cuerpo.nombre], bota)
+		var abrigo: String = PIEZAS + "torso_%s_%s.res" % [receta.get("torso", ""), cuerpo.nombre]
+		if lugar == "cuello" and ResourceLoader.exists(abrigo):
+			malla = RopaInvierno.sobre_abrigo(malla, "%s_%s@%s" % [op, cuerpo.nombre, receta["torso"]], load(abrigo))
 		var m := colgar(malla, lugar.capitalize())
 		_materiales_tela(m, lugar, op, receta, datos)
 		var t: Dictionary = datos.get("tapado", {})
@@ -117,13 +127,15 @@ func _vestir(receta: Dictionary) -> Dictionary:
 ## Pelo, cejas, barba, lentes y sombrero: modelados una vez, se acomodan a cada cuerpo y cara.
 func _poner_en_cabeza(receta: Dictionary, cara: String) -> void:
 	var forma_pelo := ""
+	var sin_barba := false   # el pasamontañas la aplasta entera
 	var som: String = receta.get("sombrero", "")
 	if som != "" and ResourceLoader.exists(PIEZAS + "sombrero_%s.res" % som):
 		forma_pelo = (load(PIEZAS + "sombrero_%s.res" % som) as PiezaPersonaje).datos.get("pelo", "aplastado")
+		sin_barba = (load(PIEZAS + "sombrero_%s.res" % som) as PiezaPersonaje).datos.get("barba", "") == "nada"
 	for lugar in LUGARES_PELO.keys() + LUGARES_CABEZA:
 		var op: String = receta.get(lugar, "")
 		var ruta: String = PIEZAS + "%s_%s.res" % [lugar, op]
-		if op == "" or not ResourceLoader.exists(ruta) or (lugar == "pelo" and forma_pelo == "nada"):
+		if op == "" or not ResourceLoader.exists(ruta) or (lugar == "pelo" and forma_pelo == "nada") or (lugar == "barba" and sin_barba):
 			continue
 		var pieza: PiezaPersonaje = load(ruta)
 		var m := colgar(malla_acomodada(pieza, cuerpo, cara, forma_pelo if lugar == "pelo" else ""), lugar.capitalize())
@@ -161,6 +173,8 @@ static func malla_acomodada(pieza: PiezaPersonaje, c: CuerpoPersonaje, cara: Str
 				s += dif[ancla[j]] * peso[j]
 				j += 1
 			d[i] = s
+		if pieza.nombre == "sombrero_pasamontanas":
+			RopaInvierno.despejar(parte, d, c, cara)
 		mover.append(d)
 	var m := pieza.malla(forma, mover)
 	_mallas_piezas[clave] = weakref(m)
@@ -292,5 +306,8 @@ func _poses_de_mano() -> void:
 		der = "pistola"
 	elif _dueno.get("lleva_pala"):
 		der = "pala_t"
+	elif _dueno.get("vicioso") and _dueno.vicioso.enciende > 0.1:
+		der = "puno"  # el mechero
 	brazo_der.poner_pose(der)
-	brazo_izq.poner_pose(AgarreCelular.POSE if con_celular and en_izq else "relajada")
+	var vicio = _dueno.get("pose_izq")  # cigarrillo o botella (scripts/3d/vicios/vicioso.gd)
+	brazo_izq.poner_pose(AgarreCelular.POSE if con_celular and en_izq else (vicio if vicio and brazo_izq.tiene_pose(vicio) else "relajada"))

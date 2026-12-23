@@ -339,6 +339,7 @@ func _fisica_nueva(delta: float) -> void:
 	_girar_antes = girar
 	_contra = move_toward(_contra, 0.0, 0.5 * delta)
 	var giro_obj := v_lon * tan(angulo_ruedas) / BATALLA
+	var hielo := Nevada.agarre(global_position + Vector3.UP * 0.1)  # nieve y hielo
 	var a_lat_max := 4.5 if Fisica.on("vehiculos_suaves") else 7.5  # rápido no se puede cerrar tanto la curva
 	if absf(v_lon * giro_obj) > a_lat_max and rapidez > 0.1:
 		giro_obj = signf(giro_obj) * a_lat_max / rapidez
@@ -350,7 +351,7 @@ func _fisica_nueva(delta: float) -> void:
 	adelante = -global_transform.basis.z
 	derecha = global_transform.basis.x
 	v_lon = en_mundo.dot(adelante)
-	v_lat = en_mundo.dot(derecha) * exp(-AGARRE * delta)
+	v_lat = en_mundo.dot(derecha) * exp(-AGARRE * hielo * delta)
 	vel = adelante * v_lon + derecha * v_lat
 	vel.y = 0.0
 	if not conducido and vel.length() < 0.03:

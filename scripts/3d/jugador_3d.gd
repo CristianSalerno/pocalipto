@@ -203,6 +203,9 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var agachado := puede_moverse and Input.is_action_pressed("agacharse")
+	if vicioso:
+		agachado = agachado or vicioso.cuclillas
+		direccion = vicioso.torcer(direccion, delta)
 	var quiere_correr := Input.is_action_pressed("correr") and direccion != Vector3.ZERO and not agachado and not mira_celular  # mirando el celular no se corre
 	var corre := quiere_correr and not agotado and _energia() > 0.0 and en_agua < Agua.PROFUNDIDAD_SIN_CORRER
 
@@ -252,6 +255,8 @@ func _physics_process(delta: float) -> void:
 	if puede_moverse and not primera_persona:
 		_mirar_hacia(direccion, delta)
 	_animar(delta, plano.length())
+	if vicioso:
+		vicioso.posar(_rig, delta)
 	if tiempo_golpe > 0.0:
 		_animar_golpe(delta)
 	if gesto_mano > 0.0 or _gesto_k > 0.0:
@@ -477,13 +482,27 @@ func morir() -> void:
 	t.parallel().tween_property(modelo, "position:y", 0.25, 0.8)
 
 
+## Lo que te hacen el frío, el alcohol y los vicios: cada módulo deja sus multiplicadores
+## (vel, correr, ruido, pulso, manos) con su nombre, y aquí se juntan todos.
+var efectos := {}
+var vicioso: Vicioso = null  # fumar, beber y la sentadilla (scripts/modulos/vicios.gd)
+var pose_izq := ""  # pose de la mano izquierda que piden los vicios ("" = la normal)
+
+
+func efecto(clave: String) -> float:
+	var x := 1.0
+	for quien in efectos:
+		x *= float(efectos[quien].get(clave, 1.0))
+	return x
+
+
 ## Velocidad de andar, correr y agachado (las nuevas, más lentas, o las de antes según "pasos" en F9).
 func vel_andar() -> float:
-	return (VELOCIDAD_ANDAR_NUEVA if Fisica.on("pasos") else VELOCIDAD_ANDAR) * Personajes.rasgo("velocidad")
+	return (VELOCIDAD_ANDAR_NUEVA if Fisica.on("pasos") else VELOCIDAD_ANDAR) * Personajes.rasgo("velocidad") * efecto("vel")
 
 
 func vel_correr() -> float:
-	return (VELOCIDAD_CORRER_NUEVA if Fisica.on("pasos") else VELOCIDAD_CORRER) * Personajes.rasgo("correr")
+	return (VELOCIDAD_CORRER_NUEVA if Fisica.on("pasos") else VELOCIDAD_CORRER) * Personajes.rasgo("correr") * efecto("correr")
 
 
 func vel_agachado() -> float:
@@ -495,8 +514,8 @@ func nivel_ruido() -> float:
 	if vehiculo:
 		return vehiculo.nivel_ruido()
 	if agua_comp:
-		return (_ruido_base() + agua_comp.ruido_extra()) * Personajes.rasgo("ruido")
-	return _ruido_base() * Personajes.rasgo("ruido")
+		return (_ruido_base() + agua_comp.ruido_extra()) * Personajes.rasgo("ruido") * efecto("ruido")
+	return _ruido_base() * Personajes.rasgo("ruido") * efecto("ruido")
 
 
 func _ruido_base() -> float:

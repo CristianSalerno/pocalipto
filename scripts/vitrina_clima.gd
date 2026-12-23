@@ -14,6 +14,7 @@ const MOJADO := preload("res://scripts/3d/mojado_3d.gd")
 const NOMBRES_EN := {
 	"despejado": "Clear", "nublado": "Cloudy", "niebla": "Fog", "niebla_densa": "Thick fog", "llovizna": "Drizzle",
 	"lluvia": "Rain", "tormenta": "Storm", "relampagos": "Dry lightning", "acida": "Acid rain",
+	"nevada": "Snow", "ventisca": "Blizzard",
 }
 const HORAS := [["Dawn", 6.5], ["Noon", 13.0], ["Dusk", 19.5], ["Night", 23.0], ["3 AM", 3.0]]
 const VERDE := Color(0.4, 1.0, 0.55)
@@ -115,6 +116,8 @@ func _ready() -> void:
 		col.add_child(b)
 		_botones_mojado[prop] = [b, o[1]]
 	col.add_child(_boton("Soak everything now / dry it", func(): mundo.mojado.mojado = 0.0 if mundo.mojado.mojado > 0.5 else 1.0))
+	col.add_child(_boton("Cover everything in snow / melt it", func():
+		if Nevada.actual: Nevada.actual.junta = 0.0 if Nevada.actual.junta > 0.5 else 1.0))
 	var vol := HBoxContainer.new()
 	col.add_child(vol)
 	var lbl := Label.new()

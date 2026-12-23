@@ -41,6 +41,17 @@ static func dibujar(l: CanvasItem, tipo: String, c: Vector2, t: float, col: Colo
 			l.draw_circle(c + Vector2(0, 3) * u, 5.5 * u, col)
 			l.draw_colored_polygon(PackedVector2Array([c + Vector2(-5.0, 1.0) * u, c + Vector2(0, -9) * u, c + Vector2(5.0, 1.0) * u]), col)
 			l.draw_arc(c + Vector2(0, 3) * u, 3.0 * u, 2.3, 3.3, 5, Color(1, 1, 1, 0.6 * col.a), 1.2 * u)
+		"cigarro":  # tabaco
+			l.draw_line(c + Vector2(-9, 5) * u, c + Vector2(4, 1) * u, col, g * 2.2, true)
+			l.draw_line(c + Vector2(5.5, 0.6) * u, c + Vector2(8.5, -0.4) * u, Color("#a8261c"), g * 2.2, true)
+			Estilo.trazo(l, c + Vector2(8, -3) * u, c + Vector2(6, -6) * u, col, g * 0.8, 0.4)
+			Estilo.trazo(l, c + Vector2(6, -6) * u, c + Vector2(8.5, -10) * u, col, g * 0.8, 0.4)
+		"botella":  # borrachera
+			var p := PackedVector2Array()
+			for q in [[-1.6, -10], [1.6, -10], [1.6, -4], [4.4, -1], [4.4, 10], [-4.4, 10], [-4.4, -1], [-1.6, -4]]:
+				p.append(c + Vector2(q[0], q[1]).rotated(0.22) * u)
+			Estilo.trazo_forma(l, p, col, g, true, 0.4)
+			l.draw_line(c + Vector2(-4.0, 4).rotated(0.22) * u, c + Vector2(4.0, 4).rotated(0.22) * u, col, g * 2.4, true)
 		"copo":  # frío
 			for k in 3:
 				var d := Vector2.from_angle(k * PI / 3.0) * 9.0 * u

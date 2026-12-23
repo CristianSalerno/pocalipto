@@ -6,6 +6,8 @@ shader_type spatial;
 //   - se deshagan en puntitos si tapan al jugador desde la cámara de arriba (como corte_camara.gd).
 render_mode cull_disabled;
 
+global uniform float noche;
+#include "res://shaders/nieve.gdshaderinc"
 global uniform vec2 viento_direccion;
 global uniform float viento_fuerza;
 global uniform float viento_tiempo;
@@ -180,7 +182,17 @@ void fragment() {
 		ALBEDO *= mix(vec3(g), t, 0.2) * 2.6;  // la foto es de roca rojiza: casi gris
 		ROUGHNESS = mix(0.75, 1.0, g);
 	}
-	BACKLIGHT = c.rgb * traslucidez;
+	float traslado = traslucidez;
+	float cuanta_nieve = nieve_sitio(pos_mundo);
+	if (cuanta_nieve > 0.002) {
+		vec3 nm = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+		nm.y = con_textura ? abs(nm.y) * 0.45 + 0.55 : nm.y;  // (las hojas son tarjetas: juntan nieve casi todas)
+		float k = nieve_tapa(pos_mundo, nm, cuanta_nieve * 0.95);
+		ALBEDO = mix(ALBEDO, nieve_color(pos_mundo, noche), k * 0.92);
+		ROUGHNESS = mix(ROUGHNESS, 0.85, k);
+		traslado *= 1.0 - k * 0.8;
+	}
+	BACKLIGHT = c.rgb * traslado;
 	float u = umbral(FRAGCOORD.xy);
 	if (desvanecer_cerca) {
 		float lejos = smoothstep(6.0, 11.0, distance(pos_mundo, pos_camara));

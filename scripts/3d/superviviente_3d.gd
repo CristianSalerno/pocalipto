@@ -78,6 +78,7 @@ var orden := "seguir"  # "seguir" o "vigilar"
 var punto_guardia := Vector3.ZERO
 var salud := 100.0
 var muerto := false
+var vicioso: Vicioso = null  # la sentadilla contigo (scripts/modulos/vicios.gd)
 var enemigo_objetivo: Node3D = null
 var espera_golpe := 0.0
 var espera_mordisco := 0.0
@@ -600,6 +601,8 @@ func _animar(_velocidad: float) -> void:
 	# Respirar parado
 	rig["pecho"].scale.y = 1.0 + sin(Time.get_ticks_msec() * 0.003) * 0.012 * (1.0 - paso)
 	_animar_gestos(delta, paso)
+	if vicioso:
+		vicioso.posar(rig, delta)
 
 
 ## Gestos (P3-56): mirarte, saludar con la mano, hablar con las manos, brazos cruzados,

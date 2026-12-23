@@ -66,6 +66,17 @@ func montar(capa: int, aspecto: Dictionary) -> void:
 	mano_izq = brazo_izq.get_child(0)
 
 
+## Otra ropa en los mismos brazos (guantes y mangas: scripts/3d/invierno/ropero.gd). No toca poses ni ángulos.
+func vestir(aspecto: Dictionary) -> void:
+	_aspecto = aspecto
+	for b in manos.values() + [mano_der, mano_izq]:
+		for m in b.encima:
+			m.queue_free()
+		b.encima.clear()
+		RopaInvierno.vestir_brazo(b, aspecto.get("receta", {}), true)
+		b.poner_capa(_capa, false)
+
+
 func _nodo(pose: String, nombre: String) -> Node3D:
 	return (poses[pose] as Node3D).find_child(nombre, false, false)
 
@@ -136,6 +147,7 @@ func _giros(t: Transform3D, voltear: bool) -> Array:
 func _mano(pose: String, lado: String, nombre_pose: String, opciones: Array) -> void:
 	var p: Node3D = poses[pose]
 	var b: Node3D = BrazoGuido.crear(lado, _capa, _aspecto)
+	RopaInvierno.vestir_brazo(b, _aspecto.get("receta", {}), true)
 	b.poner_capa(_capa, false)
 	p.add_child(b)
 	if nombre_pose == AgarreCelular.POSE:
@@ -161,6 +173,7 @@ func _brazo_suelto(lado: String) -> Node3D:
 	brazo.name = "Brazo" + lado + "Suelto"
 	add_child(brazo)
 	var b: Node3D = BrazoGuido.crear(lado, _capa, _aspecto)
+	RopaInvierno.vestir_brazo(b, _aspecto.get("receta", {}), true)
 	b.poner_capa(_capa, false)
 	brazo.add_child(b)
 	b.poner_pose("puno", true)
