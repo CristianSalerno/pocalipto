@@ -13,6 +13,8 @@ extends RefCounted
 ##
 ## Mismo mapa = mismo botín:  Botin.sortear(filas, azar)  tira SIEMPRE los mismos dados, salga lo que salga.
 
+const Equipo := preload("res://datos/equipo_botin.gd")  # mochilas, cinturones, chalecos y cascos: dónde sale cada uno
+
 const RAREZA := {
 	"raro": ["comisaria", "revolver", "doscanos", "cerrojo", "asalto", "tambor", "antibiotico", "k", "x", "z", "y", "q", "w", "d", "n",
 		"traje_plomo", "mascara_gas", "contador", "suero", "fusible", "tubo_cosmonauta", "zapador", "hacha", "tapado_piel"],
@@ -223,6 +225,8 @@ static func rareza(tipo: String) -> String:
 	for r in RAREZA:
 		if tipo in RAREZA[r]:
 			return r
+	if Equipo.LISTA.has(tipo):
+		return Equipo.LISTA[tipo]["rareza"]
 	return "comun"
 
 
@@ -266,9 +270,12 @@ static func filas(clase: String, lugar := "") -> Array:
 		if otros.has(clase):
 			pedidas.append([k] + otros[clase])
 	listas.append(pedidas)
-	var suma: Dictionary = LUGARES.get(LUGAR_COMO.get(lugar, lugar), {})
+	var como: String = LUGAR_COMO.get(lugar, lugar)
+	var suma: Dictionary = LUGARES.get(como, {})
 	listas.append(suma.get(clase, []))
 	listas.append(suma.get("*", []))
+	listas.append(Equipo.filas("SITIOS/" + clase))
+	listas.append(Equipo.filas("LUGARES/%s/%s" % [como, clase]))
 	_tablas[clave] = juntar(listas)
 	return _tablas[clave]
 
@@ -370,8 +377,8 @@ static func historia(modelo: String, semilla: int) -> String:
 static func baul(modelo: String, semilla: int, bultos: int, quemado: bool) -> Array:
 	var azar := _azar(semilla, "baul")
 	if quemado:
-		return sortear(juntar([VEHICULOS["quemado"]], false), azar, 0.0).slice(0, 2)
-	var l := juntar([HISTORIAS[historia(modelo, semilla)][2], VEHICULOS[clase_de_vehiculo(modelo)], ARMAS[ARMAS_DE_VEHICULO.get(modelo, "baul")]])
+		return sortear(juntar([VEHICULOS["quemado"], Equipo.filas("VEHICULOS/quemado")], false), azar, 0.0).slice(0, 2)
+	var l := juntar([HISTORIAS[historia(modelo, semilla)][2], VEHICULOS[clase_de_vehiculo(modelo)], Equipo.filas("VEHICULOS/" + clase_de_vehiculo(modelo)), ARMAS[ARMAS_DE_VEHICULO.get(modelo, "baul")]])
 	var sale := sortear(l, azar)
 	# Lo que sobra de la capacidad se queda fuera, al azar y no siempre lo último de la lista
 	while sale.size() > bultos + BULTOS_MAS:
@@ -419,7 +426,7 @@ static func encima(quien: String, azar: RandomNumberGenerator, verde := false, m
 	var rival := quien == "rival"
 	if azar.randf() < NADA_ENCIMA and not verde and not rival and quien != "recaudador":
 		return []
-	var l := [PERSONAS[quien]["filas"], extra]
+	var l := [PERSONAS[quien]["filas"], extra, Equipo.filas("PERSONAS/" + quien)]
 	if rival:
 		l.append(ARMAS["rival"])
 	if verde:

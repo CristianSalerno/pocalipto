@@ -34,7 +34,7 @@ static func poner(padre: Node3D, p_modulo: Node3D, p_cual: String, pos: Vector3,
 	n.cual = p_cual
 	n.modulo = p_modulo
 	n._clave = "botin:%d,%d" % [roundi(pos.x * 10.0), roundi(pos.z * 10.0)]
-	n.configurar("hallazgo", {"nombre": d["nombre"], "botin": Botin.ESCENAS[d["lleva"]]}, pos, giro)
+	n.configurar("hallazgo", {"nombre": d["nombre"], "botin": Botin.ESCENAS[d["lleva"]] + Botin.Equipo.filas("ESCENAS/" + d["lleva"])}, pos, giro)
 	n.set_meta("ladeo", ladeo)
 	padre.add_child(n)
 	return n

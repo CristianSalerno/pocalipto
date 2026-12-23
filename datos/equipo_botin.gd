@@ -1,6 +1,6 @@
 extends RefCounted
 ## DÓNDE APARECE EL EQUIPO (23/12/2026): lista aparte y simple, para enchufar a la tabla central del botín (datos/botin.gd).
-## Ningún otro guion la usa todavía. Las claves de "donde" son las mismas de esa tabla, "TABLA/fila":
+## La suma datos/botin.gd (Botin.Equipo). Las claves de "donde" son las mismas de esa tabla, "TABLA/fila":
 ##   SITIOS (mueble) · LUGARES (edificio/mueble) · VEHICULOS · PERSONAS (lo que lleva encima) · ESCENAS (contenedor suelto)
 ## y el número es la probabilidad de que salga UNO. Rareza: comun, util, raro (como RAREZA de botin.gd).
 ## Idea general: lo civil en casas y dachas, lo militar solo con soldados, milicia y camiones; una mochila grande es un premio.
