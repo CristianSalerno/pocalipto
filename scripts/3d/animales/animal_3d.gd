@@ -9,6 +9,7 @@ const Atropello := preload("res://scripts/3d/vehiculos/atropello.gd")
 const EfectosFisica := preload("res://scripts/3d/efectos_fisica.gd")
 const PIENSA := 0.25
 const LEJOS := 45.0  # más allá se mueve a saltitos de 0,2 s
+const MEDIO := 20.0  # más allá, un paso de física sí y otro no
 const CHOCA := 1 | 16 | 64
 const GRAVEDAD := 13.0
 const VOCES := {  # voz de cada uno: tranquilo, enfadado, dolor
@@ -133,15 +134,19 @@ func esta_vivo() -> bool:
 
 # ---------------------------------------------------------------- cada fotograma
 
+var _asentado := false
+var _quieto_t := 0.0
+
+
 func _physics_process(delta: float) -> void:
 	var lejos: float = global_position.distance_squared_to(mundo.jugador.global_position)
 	if estado == "muerto":
 		if _caida.is_empty():
 			set_physics_process(false)
 			return
-	elif lejos > LEJOS * LEJOS and estado != "caido" and not is_in_group("mascotas"):
+	elif lejos > MEDIO * MEDIO and _caida.is_empty() and _empujado <= 0.0 and not is_in_group("mascotas"):
 		_acumulado += delta
-		if _acumulado < 0.2:
+		if _acumulado < (0.2 if lejos > LEJOS * LEJOS else 0.03):
 			return
 		delta = _acumulado
 		_acumulado = 0.0
@@ -205,14 +210,15 @@ func _pensar() -> void:
 				_gesto("mugir")
 	match estado:
 		"pastar", "dormir":
-			var a := _amenaza()
-			if a != Vector3.INF:
-				_reaccionar(a)
-				return
+			# De noche el lobo no se asusta de ti: te busca
 			if especie == "lobo" and _de_noche():
 				_buscar_presa_salvaje()
 				if presa != null:
 					return
+			var a := _amenaza()
+			if a != Vector3.INF:
+				_reaccionar(a)
+				return
 			if estado == "dormir":
 				if not _toca_dormir():
 					_cambiar("pastar")
@@ -883,6 +889,19 @@ func _mover(delta: float) -> void:
 	var gira := clampf(9.0 * pow(30.0 / maxf(float(datos.masa), 3.0), 0.25), 2.6, 12.0)
 	var paso := clampf(falta, -gira * delta, gira * delta) * clampf(absf(falta) * 2.5, 0.15, 1.0)
 	rotation.y += paso
+	if quiero == 0.0 and absf(falta) < 0.03 and velocity.length_squared() < 0.0004:
+		# Quieto y ya encarado: no hay nada que mover (pastando son casi todos)
+		velocity = Vector3.ZERO
+		_atascado = 0.0
+		if _asentado:
+			if _t_gesto <= 0.0 and estado != "dormir":
+				_animar_quieto_o_andar(0.0)
+			return
+		_quieto_t += delta
+		_asentado = _quieto_t > 1.0  # un segundo para terminar de inclinarse con el suelo
+	else:
+		_asentado = false
+		_quieto_t = 0.0
 	if quiero > 0.0:
 		quiero *= clampf(1.25 - absf(falta) * 0.7, 0.15, 1.0)
 	var frente := Vector3(-sin(rotation.y), 0, -cos(rotation.y))
@@ -890,7 +909,7 @@ func _mover(delta: float) -> void:
 	velocity = velocity.move_toward(meta, (16.0 if quiero > velocity.length() else 11.0) * delta)
 	velocity.y = 0.0
 	var antes := global_position
-	if delta > 0.05:
+	if delta > 0.02:
 		move_and_collide(velocity * delta)
 	elif velocity.length() > 0.02:
 		move_and_slide()

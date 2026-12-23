@@ -60,6 +60,12 @@ func _process(delta: float) -> void:
 					n.add_to_group("interactuables")
 				else:
 					n.remove_from_group("interactuables")
+				# Apagada tampoco es presa de nadie
+				if n == perro or n == callejero:
+					if on and n.esta_vivo() and not n.en_coche:
+						n.add_to_group("mascotas")
+					elif n.is_in_group("mascotas"):
+						n.remove_from_group("mascotas")
 		_panel.perro = perro if on else null
 	if not on:
 		return
@@ -246,6 +252,9 @@ func silbar() -> void:
 
 func _acude() -> void:
 	if perro == null or not perro.esta_vivo() or perro.en_coche:
+		return
+	if perro.global_position.distance_to(mundo.jugador.global_position) < 20.0:
+		perro.venir()  # ya había vuelto solo
 		return
 	perro.estado = "viene"
 	if not perro.reaparecer(16.0, 30.0):
