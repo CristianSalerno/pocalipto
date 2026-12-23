@@ -16,6 +16,8 @@ const ALCANCE_ENCHUFE := 14.0
 const ROBUSTOS := ["lata", "vidrio", "loza"]  # los pequeños de esto son redondos: ruedan
 
 var mundo: Node3D
+const SIN_LUZ_PROPIA := ["deposito", "altillo", "establo"]  # quien levanta la casa no les pone lámpara: la ponemos aquí
+
 var habitaciones: Array[Node3D] = []
 var registrados := {}  # clave -> true
 var rotos := {}
@@ -53,9 +55,11 @@ func amueblar(hab: Dictionary) -> Array:
 	ModelosMuebles.preparar()
 	var h := Node3D.new()
 	h.set_script(Habitacion)
+	if not hab.has("lampara") and hab.get("tipo", "") in SIN_LUZ_PROPIA:
+		hab["lampara"] = true
 	h.configurar(self, hab)
 	padre.add_child(h)
-	habitaciones.append(h)
+	recordar(h)
 	return [h]
 
 
@@ -74,6 +78,7 @@ func crear(id: String, padre: Node3D, t: Transform3D) -> Node3D:
 	cuerpo.transform = t
 	var mi := MeshInstance3D.new()
 	mi.mesh = ModelosMuebles.dar(id)["malla"]
+	mi.visibility_range_end = 110.0
 	cuerpo.add_child(mi)
 	for c in MueblesNuevos.cajas(id, Transform3D()):
 		cuerpo.add_child(MueblesNuevos.forma(c[0], c[1]))
@@ -149,6 +154,11 @@ func nuevo_suelto(id: String, padre: Node3D, t: Transform3D, habitacion: Node3D,
 		s.global_transform = _de_lista(movidos[c])
 	_poner_partes(id, s, habitacion, semilla)
 	return s
+
+
+func recordar(h: Node3D) -> void:
+	if not habitaciones.has(h):
+		habitaciones.append(h)
 
 
 func olvidar(h: Node3D) -> void:
@@ -333,8 +343,9 @@ func soda(v: Node3D) -> void:
 		return
 	mundo.mochila.quitar(moneda, 1)
 	sonar("moneda", v.global_position, 0.8)
+	var pos := v.global_position
 	get_tree().create_timer(0.7).timeout.connect(func():
-		sonar("soda", v.global_position, 0.9)
+		sonar("soda", pos, 0.9)
 		mundo.supervivencia.sumar("sed", 12.0)
 		mundo.mostrar_mensaje(MueblesTextos.al_azar(MueblesTextos.SODA), 3.0))
 
@@ -608,7 +619,7 @@ func cargar(d: Dictionary) -> void:
 		movidos[k] = d["movidos"][k]
 	for k in d.get("bebidos", {}):
 		bebidos[k] = int(d["bebidos"][k])
-	for h in habitaciones:  # lo que ya se había puesto, de nuevo
+	for h in habitaciones.duplicate():  # lo que ya se había puesto, de nuevo
 		h.vaciar()
 	for v in get_tree().get_nodes_in_group("vivos_mueble"):
 		if v.guarda and not v.registrado and registrados.has(v.clave()):

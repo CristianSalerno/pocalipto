@@ -93,6 +93,8 @@ func correr(m) -> void:
 			m.jugador.visible = false
 			await t.q(4)
 			await t.foto("a_" + tipo)
+		if h.lampara:
+			h.lampara.encender(true)
 		if vista != "arriba":
 			cam.fov = 78
 			cam.global_position = o + Vector3(-tam.x / 6, 1.6, tam.y / 2 - 0.15)

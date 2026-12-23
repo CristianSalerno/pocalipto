@@ -56,9 +56,12 @@ func configurar(p_modulo: Node3D, p_hab: Dictionary) -> void:
 	set_meta("piso", hab.get("piso", 0))
 
 
+func _enter_tree() -> void:
+	modulo.recordar(self)
+
+
 func _exit_tree() -> void:
-	if is_queued_for_deletion() or get_parent() == null or get_parent().is_queued_for_deletion():
-		modulo.olvidar(self)
+	modulo.olvidar(self)
 
 
 ## ¿Está este punto (mundo) dentro del cuarto? (así no se usa un mueble a través de la pared)

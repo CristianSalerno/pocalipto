@@ -944,18 +944,24 @@ func _consultorio() -> void:
 	techo("lampara_techo")
 
 
-## Filas de góndolas paralelas en medio de la tienda, con pasillos de más de un metro.
+## Filas de góndolas en medio de la tienda: dobles (espalda con espalda), con pasillos de más de un metro.
 func _gondolas(ids: Array, l: String, desde: float) -> void:
 	var hondo := rect.size.y if l in ["n", "s"] else rect.size.x
 	var g: float = GIRO[l]
 	var d := desde
-	while d < hondo - 1.5:
+	while d < hondo - 1.35:
 		var a := _largo(l)
 		var n := maxi(1, int((a.y - a.x - 1.8) / 1.45))
 		for i in n:
 			var u := (a.x + a.y) / 2.0 + (i - (n - 1) / 2.0) * 1.42
-			centro(uno(ids), _punto(l, u, d), g + (PI if suerte(0.5) else 0.0))
-		d += 1.75
+			var j := centro(uno(ids), _punto(l, u, d), g)
+			if j < 0:
+				continue
+			# La otra mitad, justo detrás de donde haya quedado la primera
+			var id := uno(ids)
+			var fondo: float = (_mide(puestos[j]["id"]).z + _mide(id).z) / 2.0 + 0.01
+			centro(id, puestos[j]["pos"] - _rota(Vector2(0, fondo), g), g + PI)
+		d += 2.35
 
 
 func _tienda() -> void:
