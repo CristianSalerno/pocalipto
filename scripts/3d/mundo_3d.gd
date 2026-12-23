@@ -671,9 +671,7 @@ func _construir_mapa() -> void:
 			if i.end.x < r.end.x:
 				nuevos.append(Rect2(i.end.x, i.position.y, r.end.x - i.end.x, i.size.y))
 		trozos_suelo = nuevos
-	for r in trozos_suelo:
-		var suelo := _plano(Atrezo.mat("hierba", Color.WHITE, 0.22, true), Vector3(r.get_center().x, -0.01, r.get_center().y), r.size)
-		suelo.name = "Hierba"
+	SueloBarrio.cesped(self, trozos_suelo)
 
 	# Límites invisibles para no salir del mapa (con el mundo grande, el límite está a 5 km)
 	for r in ([] if MUNDO_GRANDE else [Rect2(-1, -1, ancho + 2, 1), Rect2(-1, alto, ancho + 2, 1), Rect2(-1, 0, 1, alto), Rect2(ancho, 0, 1, alto)]):
@@ -691,6 +689,7 @@ func _construir_mapa() -> void:
 	var sitios_hierba := []
 	sitios_hierba_barrio = sitios_hierba  # el pasto nuevo (scripts/3d/pasto_vivo.gd) crece en las mismas casillas
 	var semilla := 0
+	var suelo_barrio := SueloBarrio.new()
 	for y in range(-5, alto + 5):
 		for x in range(-5, ancho + 5):
 			var c := _letra(x, y)
@@ -698,6 +697,7 @@ func _construir_mapa() -> void:
 			semilla += 1
 			if c in INTERIOR:
 				_plano(mat_suelo, centro + Vector3(0, 0.002, 0))
+				suelo_barrio.casa(x, y)
 			match c:
 				"#":
 					_crear_pared(x, y)
@@ -708,11 +708,9 @@ func _construir_mapa() -> void:
 					if c == "P":
 						inicio = centro
 				"_":
-					_plano(mat_acera, centro + Vector3(0, 0.06, 0))
-					var bordillo := Atrezo.caja(self, Vector3(1, 0.06, 1), centro + Vector3(0, 0.03, 0), mat_acera)
-					bordillo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					suelo_barrio.vereda(x, y)
 				"=", "K":
-					_plano(mat_asfalto, centro + Vector3(0, 0.003, 0))
+					suelo_barrio.calle(x, y)
 					if c == "K":  # mirando hacia el este, a lo largo de la calle
 						crear_coche(centro, -PI / 2.0, Vector2i(x, y), false, "calle_%d_%d" % [x, y])
 				"D":
@@ -756,29 +754,17 @@ func _construir_mapa() -> void:
 			if c in "VXK":
 				var al_lado := _letra(x - 1, y) + _letra(x + 1, y)
 				if "_" in al_lado and c == "V":
-					_plano(mat_acera, centro + Vector3(0, 0.06, 0))
-					Atrezo.caja(self, Vector3(1, 0.06, 1), centro + Vector3(0, 0.03, 0), mat_acera).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					suelo_barrio.vereda(x, y)
 				elif "=" in al_lado and c == "X":
-					_plano(mat_asfalto, centro + Vector3(0, 0.003, 0))
+					suelo_barrio.calle(x, y)
 			if OBJETOS.has(c):
 				_crear_objeto(c, centro)
 			# La hierba crece en el exterior (no en caminos, acera ni carretera)
 			if c in " TbrGNUFI":
 				sitios_hierba.append(Vector2i(x, y))
 
-	# Caminos de tierra (estilo nuevo): una capa que se funde con el pasto, por debajo de la
-	# acera y del suelo de las casas (que tapan su final)
-	var caminos := CaminosTierra.crear(self, CaminosTierra.tramos_de_mapa(MAPA), 0.001, CaminosTierra.VEREDA)
-	if caminos:
-		caminos.visible = Ajustes.caminos_nuevos
-
-	# Línea discontinua pintada en medio de la carretera (carreteras de 2 casillas de ancho)
-	var pintura := Atrezo.color(Color(0.85, 0.75, 0.35), 0.7)
-	for y in alto:
-		for x in range(0, ancho, 3):
-			var es := func(dx: int, dy: int) -> bool: return _letra(x + dx, y + dy) in "=K"
-			if es.call(0, 0) and es.call(0, 1) and not es.call(0, -1) and not es.call(0, 2):
-				_plano(pintura, Vector3(x + 0.5, 0.006, y + 1.0), Vector2(1.4, 0.12))
+	# Calles, veredas y caminitos: una sola capa que se funde con el pasto (scripts/3d/suelos/)
+	suelo_barrio.tender(self, CaminosTierra.tramos_de_mapa(MAPA), huecos)
 
 	# Hierba en trozos de 8 x 8 casillas: cada trozo se oculta solo cuando está lejos
 	# de la cámara (visibility_range), así la hierba que no se ve no gasta.

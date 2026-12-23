@@ -131,6 +131,7 @@ func configurar(p_mundo: Node, p_semilla: int, tam_barrio: Vector2i) -> void:
 	_ruido_detalle.frequency = 0.05
 	_ruido_claros.seed = semilla + 31
 	_ruido_claros.frequency = 0.018
+	Trazado.quietos = []
 	relieve = Relieve.new()
 	relieve.configurar(self, semilla)
 	MundoVivo.relieve = relieve
@@ -188,6 +189,7 @@ func _materiales() -> void:
 	_mat_carretera.set_shader_parameter("color", load("res://assets/mundo/suelo/asfalto_color.jpg"))
 	_mat_carretera.set_shader_parameter("relieve", load("res://assets/mundo/suelo/asfalto_relieve.jpg"))
 	_mat_carretera.set_shader_parameter("ruido", Relieve.textura_ruido())
+	_mat_carretera.set_shader_parameter("mojado", 0.0)
 	_mat_carretera.set_shader_parameter("medio", ANCHO_CARRETERA / 2.0)
 	_ver_suelo_del_barrio()
 
@@ -229,11 +231,9 @@ func rehacer() -> void:
 	_ver_suelo_del_barrio()
 
 
-## Con el suelo nuevo, el plano de hierba del barrio sobra (el campo ya pasa por debajo).
+## Con el suelo nuevo, el pasto del barrio lleva el mismo material que el campo (scripts/3d/suelos/suelo_barrio.gd).
 func _ver_suelo_del_barrio() -> void:
-	var plano: Node3D = mundo.get_node_or_null("Hierba")
-	if plano:
-		plano.visible = not MundoVivo.on("suelo")
+	SueloBarrio.vestir_cesped(mundo, relieve, MundoVivo.on("suelo"))
 
 
 ## Altura del suelo en un punto (0 si el relieve está apagado).
@@ -1971,19 +1971,26 @@ func _tramo_nuevo(r: Rect2, este_oeste: bool) -> Array:
 	var eje: float = r.get_center().y if este_oeste else r.get_center().x
 	var desde: float = r.position.x if este_oeste else r.position.y
 	var pasos := maxi(1, ceili(largo / Relieve.PASO))
-	var a_lo_ancho: Array[float] = [-medio, -medio * 0.5, 0.0, medio * 0.5, medio]
+	var a_lo_ancho: Array[float] = [-Trazado.MEDIO_MALLA, -medio * 0.95, -medio * 0.5, 0.0, medio * 0.5, medio * 0.95, Trazado.MEDIO_MALLA]
 	var vertices := PackedVector3Array()
 	var normales := PackedVector3Array()
 	var uvs := PackedVector2Array()
+	var uvs2 := PackedVector2Array()  # metros hasta donde se corta la carretera, y hasta el cruce
 	var indices := PackedInt32Array()
+	var corta_antes := absf(desde - roundf(desde / TAM) * TAM) > 0.05
+	var corta_despues := absf(desde + largo - roundf((desde + largo) / TAM) * TAM) > 0.05
 	for k in pasos + 1:
 		var l := minf(k * Relieve.PASO, largo)
+		var corrido := Trazado.desvio(self, este_oeste, eje, desde + l)
+		var punta := minf(l if corta_antes else 99.0, largo - l if corta_despues else 99.0)
+		var cruce := Trazado.hasta_cruce(self, este_oeste, desde + l)
 		for a in a_lo_ancho:
 			var x: float = desde + l if este_oeste else eje + a
 			var z: float = eje + a if este_oeste else desde + l
 			vertices.append(Vector3(x, relieve.pisable(x, z) + SUELO_Y + 0.045, z))
 			normales.append(relieve.normal(x, z, 1.0))
-			uvs.append(Vector2(a, desde + l))
+			uvs.append(Vector2(a - corrido, desde + l))
+			uvs2.append(Vector2(punta, cruce))
 	var ancho := a_lo_ancho.size()
 	for k in pasos:
 		for j in ancho - 1:
@@ -1993,7 +2000,9 @@ func _tramo_nuevo(r: Rect2, este_oeste: bool) -> Array:
 				indices.append_array([v, v + ancho, v + 1, v + 1, v + ancho, v + ancho + 1])
 			else:
 				indices.append_array([v, v + 1, v + ancho, v + 1, v + ancho + 1, v + ancho])
-	return _arrays(vertices, normales, uvs, null, indices)
+	var arrays := _arrays(vertices, normales, uvs, null, indices)
+	arrays[Mesh.ARRAY_TEX_UV2] = uvs2
+	return arrays
 
 
 ## Cabaña en ruinas: cuatro paredes de tablas (una a medias) y un tejado hundido.

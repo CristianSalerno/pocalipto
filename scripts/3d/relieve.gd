@@ -61,6 +61,7 @@ func _crear_material() -> void:
 	material.set_shader_parameter("capas_color", load("res://assets/mundo/suelo/suelo_color.jpg"))
 	material.set_shader_parameter("capas_relieve", load("res://assets/mundo/suelo/suelo_relieve.jpg"))
 	material.set_shader_parameter("ruido", textura_ruido())
+	material.set_shader_parameter("mojado", 0.0)
 	# Cuántas veces se repite cada textura por metro (pasto, pasto seco, tierra, bosque, arena, secarral, grava, roca)
 	material.set_shader_parameter("escalas", PackedFloat32Array([0.42, 0.36, 0.4, 0.38, 0.45, 0.3, 0.36, 0.22]))
 
@@ -329,15 +330,16 @@ func mezcla(x: float, z: float) -> PackedFloat32Array:
 		tierra = maxf(tierra, smoothstep(0.024, 0.008, s))
 	if not Ajustes.caminos_nuevos and _zona_camino.has_point(Vector2(x, z)) and mg._en_camino(x, z, 2.4):
 		tierra = 1.0  # (con los caminos nuevos, el sendero lo pinta scripts/3d/caminos_tierra.gd)
-	if mg.barrio.has_point(Vector2(x, z)):
-		tierra = maxf(tierra, smoothstep(0.05, 0.35, _medio.get_noise_2d(x * 2.0, z * 2.0)))
+	# Alrededor de la gente el suelo está gastado: manchones que se van apagando, sin línea
+	var gente := 1.0 - smoothstep(-4.0, 16.0, _distancia(mg.barrio, x, z) + _medio.get_noise_2d(x * 1.5, z * 1.5) * 10.0)
+	if gente > 0.0:
+		tierra = maxf(tierra, smoothstep(0.05, 0.35, _medio.get_noise_2d(x * 2.0, z * 2.0)) * gente)
 	# Grava al borde de las carreteras
 	var grava := 0.0
 	var medio: float = mg.ANCHO_CARRETERA * 0.5
-	for cz in mg.carreteras_x:
-		grava = maxf(grava, 1.0 - smoothstep(medio - 0.6, medio + 3.4, absf(z - cz)))
-	for cx in mg.carreteras_z:
-		grava = maxf(grava, 1.0 - smoothstep(medio - 0.6, medio + 3.4, absf(x - cx)))
+	var a_calle: float = Trazado.distancia(mg, x, z)
+	if a_calle < 12.0:
+		grava = 1.0 - smoothstep(medio - 0.6, medio + 3.2, a_calle + _medio.get_noise_2d(x * 3.0, z * 3.0) * 2.6)
 	var v := PackedFloat32Array([seco, tierra, bosque, arena, secarral, grava, clampf(hum * 0.5 + 0.5, 0.0, 1.0)])
 	return mg.costa.mezclar(x, z, v) if mg.costa else v
 

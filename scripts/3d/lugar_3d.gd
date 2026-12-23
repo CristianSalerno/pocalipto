@@ -104,8 +104,9 @@ func _gasolinera() -> void:
 	var blanco := Atrezo.color(Color(0.78, 0.76, 0.7), 0.8)
 	var rojo := Atrezo.color(Color(0.62, 0.14, 0.1), 0.6, 0.2)
 	var gris := Atrezo.color(Color(0.3, 0.3, 0.32), 0.6, 0.5)
-	var asfalto := Atrezo.mat("asfalto", Color(0.9, 0.9, 0.9), 0.25, true)
-	Atrezo.caja(self, Vector3(34, 0.04, 26), Vector3(0, 0.0, 0), asfalto)
+	var manto := Manto.de(self)
+	manto.rect(Manto.ASFALTO, Rect2(-17, -13, 34, 26), 5.0)
+	manto.tender(self, 0.02)
 	# Marquesina sobre los surtidores
 	for x in [-7.0, 7.0]:
 		for z in [-2.5, 2.5]:
@@ -153,8 +154,12 @@ func _granja() -> void:
 	var granero := Atrezo.color(Color(0.48, 0.13, 0.1), 0.9)
 	var teja := Atrezo.color(Color(0.26, 0.22, 0.2), 0.9)
 	var piedra := Atrezo.color(Color(0.62, 0.58, 0.52), 0.95)
-	var tierra := Atrezo.mat("tierra", Color(0.85, 0.78, 0.66), 0.3, true)
-	Atrezo.caja(self, Vector3(44, 0.03, 36), Vector3(0, -0.005, 0), tierra)
+	# Tierra pisada: alrededor de la casa, del granero y de por donde se anda (no un rectángulo)
+	var manto := Manto.de(self)
+	manto.rect(Manto.TIERRA, Rect2(-17, -13, 34, 22), 8.0)
+	manto.disco(Manto.TIERRA, Vector2(-6, 9), 7.0)
+	manto.disco(Manto.TIERRA, Vector2(12, 7), 9.0)
+	manto.tender(self, 0.012)
 	# Casa de piedra (se puede entrar)
 	var casa := Vector3(-9, 0, -6)
 	_caseta(casa, 10.0, 8.0, 3.2, 1.6, piedra)
@@ -288,9 +293,12 @@ func _process(delta: float) -> void:
 func _pueblo() -> void:
 	var acera: Material = mundo.mat_acera if mundo.mat_acera else Atrezo.color(Color(0.6, 0.6, 0.58))
 	# Aceras a los dos lados de la carretera y una plaza al sur, en el centro
-	for lado in [-1.0, 1.0]:
-		Atrezo.caja(self, Vector3(76, 0.08, 3.4), Vector3(0, 0.02, lado * (3.5 + 1.7)), acera)
-	Atrezo.caja(self, Vector3(14, 0.06, 14), Vector3(0, 0.02, 14.0), acera)
+	var manto := Manto.de(self)
+	Trazado.quietos.append(Rect2(global_position.x - 40.0, global_position.z - 4.0, 80.0, 8.0))
+	manto.calle(Vector2(-38, 0), Vector2(38, 0), 3.6, 3.4)
+	manto.rect(Manto.BALDOSA, Rect2(-7.5, 5, 15, 17), 3.0)
+	manto.tender(self, 0.02)
+	Manto.cordones(self, manto.bordes_de_calles(), 0.0, acera)
 	# Fuente de la plaza
 	var piedra := Atrezo.color(Color(0.6, 0.57, 0.52), 0.95)
 	Atrezo.cilindro(self, 1.7, 1.8, 0.55, Vector3(0, 0.28, 17.0), piedra, Vector3.ZERO, 24)

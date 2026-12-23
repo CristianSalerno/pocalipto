@@ -8,6 +8,7 @@ global uniform float noche;
 uniform sampler2D color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D relieve : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
+uniform float mojado = 0.0;  // lluvia (0..1)
 uniform float medio = 3.5;  // medio ancho de la carretera
 
 varying vec3 pos_mundo;
@@ -28,12 +29,18 @@ void fragment() {
 	float n_medio = texture(ruido, uv * 0.023 + vec2(0.2, 0.6)).r;
 	float n_grande = texture(ruido, uv * 0.0071 + vec2(0.5, 0.1)).r;
 	// Borde roto: en algunos tramos el asfalto se comió más de un metro
-	float fin = medio - 0.1 - n_fino * 0.55 - smoothstep(0.52, 0.72, n_medio) * 1.1;
-	if (lado > fin) {
+	float n_grano = texture(ruido, uv * 2.1).r;
+	float fin = medio + 0.15 - n_fino * 0.55 - smoothstep(0.5, 0.7, n_medio) * 1.4 + (n_grano - 0.5) * 0.5;
+	fin += smoothstep(7.0, 2.5, UV2.y) * 1.1;              // en los cruces la esquina se abre
+	fin = min(fin, (UV2.x - 0.4 - n_fino * 2.6) * 2.2);    // donde se corta, se deshace en punta
+	float bache = smoothstep(0.71, 0.74, n_fino * 0.7 + texture(ruido, uv * 0.47 + vec2(0.3, 0.8)).r * 0.3) * smoothstep(1.2, 2.2, lado);
+	if (lado > fin || bache > 0.5) {
 		discard;
 	}
 	vec3 c = texture(color, uv * 0.3).rgb;
 	vec3 r = texture(relieve, uv * 0.3).rgb;
+	c = mix(c, texture(color, uv.yx * 0.13 + 0.4).rgb, smoothstep(0.35, 0.65, n_medio));   // que no se repita
+	c *= mix(0.85, 1.4, n_grande);
 	// Parches de arreglo (más oscuros y lisos) y desgaste general
 	float parche = smoothstep(0.6, 0.63, texture(ruido, uv * 0.031 + vec2(0.7, 0.3)).r);
 	c = mix(c, c * 0.6, parche * 0.85);
@@ -42,9 +49,9 @@ void fragment() {
 	float sucio = smoothstep(fin - 1.3, fin, lado) * (0.35 + n_fino * 0.65);
 	c = mix(c, vec3(0.2, 0.165, 0.12), sucio * 0.75);
 	// Pintura: raya del medio a trozos y líneas de los bordes, las dos comidas por el tiempo
-	float gasto = smoothstep(0.4, 0.62, texture(ruido, uv * 0.39).r) * (1.0 - parche);
+	float gasto = smoothstep(0.4, 0.62, texture(ruido, uv * 0.39).r) * (1.0 - parche) * smoothstep(3.2, 5.2, UV2.y) * smoothstep(0.5, 4.0, UV2.x);
 	float raya = step(lado, 0.075) * step(fract(UV.y / 7.0), 3.0 / 7.0);
-	float linea = step(abs(lado - (medio - 0.55)), 0.055);
+	float linea = step(abs(lado - (medio - 0.55)), 0.055) * step(lado, fin - 0.15);
 	c = mix(c, vec3(0.62, 0.53, 0.26), raya * gasto * 0.9);
 	c = mix(c, vec3(0.6, 0.6, 0.57), linea * gasto * 0.55);
 	// Nieve: en las rodadas queda apretada y con hielo oscuro que brilla
@@ -61,8 +68,8 @@ void fragment() {
 		asp = mix(asp, 0.85, k);
 		r.rg = mix(r.rg, vec2(0.5), k * 0.8) + h.yz * vec2(0.8, -0.8) * k;
 	}
-	ALBEDO = c;
-	ROUGHNESS = asp;
+	ALBEDO = c * (1.0 - 0.3 * mojado);
+	ROUGHNESS = mix(asp, 0.16, mojado * 0.9);
 	NORMAL_MAP = vec3(r.rg, 1.0);
 	NORMAL_MAP_DEPTH = 1.0 - parche * 0.6;
 }

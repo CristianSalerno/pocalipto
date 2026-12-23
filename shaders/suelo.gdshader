@@ -13,6 +13,7 @@ uniform sampler2DArray capas_relieve : filter_linear_mipmap_anisotropic, repeat_
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
 uniform float escalas[8];
 uniform float fuerza_relieve = 1.1;
+uniform float mojado = 0.0;  // lluvia (0..1)
 
 varying vec3 pos_mundo;
 varying vec3 normal_mundo;
@@ -39,6 +40,8 @@ void capa(int i, float peso, vec2 uv, vec2 dx, vec2 dy, inout vec3 color, inout 
 		return;
 	}
 	float e = escalas[i];
+	// (la textura va un poco estirada y corrida según el sitio: de lejos no se le ve la cuadrícula)
+	uv += 1.5 * sin(uv.yx * vec2(0.19, 0.23) + sin(uv * 0.11 + 1.3) * 2.0);
 	vec3 donde = vec3(uv * e, float(i));
 	color += textureGrad(capas_color, donde, dx * e, dy * e).rgb * w;
 	relieve += textureGrad(capas_relieve, donde, dx * e, dy * e).rgb * w;
@@ -75,10 +78,10 @@ void fragment() {
 	color *= mix(0.88, 1.1, n_grande);
 	color *= mix(vec3(1.03, 1.0, 0.88), vec3(0.9, 1.03, 0.88), mezcla_b.b);
 	// Tierra mojada junto al agua (lote 5): más oscura y brillante
-	float mojado = mezcla_b.a;
-	color = mix(color, color * vec3(0.45, 0.4, 0.36), mojado);
+	float barro = max(mezcla_b.a, mojado * 0.5);
+	color = mix(color, color * vec3(0.45, 0.4, 0.36), barro);
 	// Nieve: tapa el suelo; las pisadas la aprietan y dejan ver algo de tierra
-	float nevado = nieve_tapa(pos_mundo, normalize(normal_mundo), nieve_sitio(pos_mundo)) * (1.0 - mojado * 0.8);
+	float nevado = nieve_tapa(pos_mundo, normalize(normal_mundo), nieve_sitio(pos_mundo)) * (1.0 - barro * 0.8);
 	float fuerza = fuerza_relieve;
 	if (nevado > 0.0) {
 		vec3 h = nieve_pisada(uv);
@@ -88,7 +91,7 @@ void fragment() {
 		fuerza = mix(fuerza, 1.0, nevado);
 	}
 	ALBEDO = color;
-	ROUGHNESS = mix(relieve.b, 0.3, mojado);
+	ROUGHNESS = mix(relieve.b, 0.3, barro);
 	NORMAL_MAP = vec3(relieve.rg, 1.0);
 	NORMAL_MAP_DEPTH = fuerza;
 }

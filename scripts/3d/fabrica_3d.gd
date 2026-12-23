@@ -292,7 +292,10 @@ func _valla() -> void:
 		forma.rotation.y = giro
 		cuerpo.add_child(forma)
 	# Patio de tierra
-	Atrezo.caja(self, Vector3(x1 - x0, 0.02, z1), Vector3(0, -0.005, z1 / 2.0), Atrezo.mat("tierra", Color(0.75, 0.7, 0.62), 0.3, true))
+	var manto := Manto.de(self)
+	manto.rect(Manto.TIERRA, Rect2(x0 + 1.0, -2.0, x1 - x0 - 2.0, z1 + 1.0), 5.0)
+	manto.tramo(Manto.TIERRA, Vector2(0, z1 - 3.0), Vector2(0, z1 + 5.0), 3.0)
+	manto.tender(self, 0.012)
 
 
 func _textura_alambrada() -> Texture2D:

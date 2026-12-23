@@ -259,9 +259,13 @@ func cargar(d: Array) -> void:
 # ---------------------------------------------------------------- dibujo
 
 func _campamento() -> void:
-	var tierra := Atrezo.mat("tierra", Color(0.62, 0.55, 0.45), 0.3, true)
-	var suelo := Atrezo.cilindro(self, RADIO_CAMPAMENTO, RADIO_CAMPAMENTO, 0.02, Vector3(0, 0.012, 0), tierra, Vector3.ZERO, 40)
-	suelo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var manto := Manto.de(self)
+	manto.disco(Manto.TIERRA, Vector2.ZERO, RADIO_CAMPAMENTO * 0.72)
+	for i in 5:  # manchones pisados alrededor, para que no quede un círculo
+		var a := i * TAU / 5.0 + position.x
+		manto.disco(Manto.TIERRA, Vector2(cos(a), sin(a)) * RADIO_CAMPAMENTO * 0.6, RADIO_CAMPAMENTO * (0.3 + 0.12 * sin(a * 3.0)))
+	manto.parametros = {"tinte_tierra": Vector3(0.85, 0.82, 0.78)}
+	manto.tender(self, 0.012)
 	# Hacia dónde queda el barrio (ahí está la entrada)
 	var hacia_barrio: Vector3 = (mundo.refugio - global_position)
 	hacia_barrio.y = 0.0
