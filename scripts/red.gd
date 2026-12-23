@@ -25,7 +25,7 @@ signal jugadores_cambiados
 const Nombres := preload("res://datos/personajes/nombres.gd")
 const PUERTO := 24680
 const MAX_JUGADORES := 5
-const VERSION := 5  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
+const VERSION := 6  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
 const ENVIOS_POR_SEGUNDO := 15.0
 const ZOMBIS_POR_SEGUNDO := 10.0
 const ALFABETO := "0123456789ABCDEFGHJKMNPQRSTVWXYZ"  # sin I, L, O, U para no confundirse
@@ -198,6 +198,7 @@ func nombre_propio() -> String:
 
 
 func _al_conectar() -> void:
+	_paciencia(1, true)
 	_hola.rpc_id(1, _mi_nombre(), Ajustes.personaje, VERSION)
 
 
@@ -208,15 +209,35 @@ func _al_fallar() -> void:
 
 func _al_cortarse() -> void:
 	var habia_mundo := mundo != null
+	var planta: Node = mundo.modulo("planta") if habia_mundo and is_instance_valid(mundo) else null
 	salir()
+	if planta and planta.final:  # (MS-10c) el final ya es de todos: se acaba de ver aunque el anfitrión se vaya
+		planta.sin_anfitrion()
+		return
 	fallo.emit("The host closed the game.")
 	if habia_mundo:
 		get_tree().paused = false
 		get_tree().change_scene_to_file("res://escenas/menu_principal.tscn")
 
 
-func _al_conectarse_alguien(_id: int) -> void:
-	pass  # espera a su "hola" para saber cómo se llama
+func _al_conectarse_alguien(id: int) -> void:
+	_paciencia(id, true)  # y espera a su "hola" para saber cómo se llama
+
+
+## Cuánto se aguanta sin noticias de alguien antes de darlo por perdido. Mientras carga el mundo se queda
+## callado muchos segundos (de fábrica se le echaba a los 5); ya dentro, con 10 basta.
+func _paciencia(id: int, cargando: bool) -> void:
+	var enet := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if enet == null or not id in multiplayer.get_peers():
+		return
+	var ms := 90000 if cargando else 10000
+	enet.get_peer(id).set_timeout(32, ms, maxi(ms, 20000))
+
+
+@rpc("any_peer", "reliable")
+func _ya_dentro() -> void:
+	if es_anfitrion():
+		_paciencia(multiplayer.get_remote_sender_id(), false)
 
 
 func _al_irse_alguien(id: int) -> void:
@@ -320,7 +341,7 @@ func estado_del_mundo() -> Dictionary:
 	return {
 		"extra": extra.estado(),
 		"semilla": mundo.semilla_mapa, "mapa_aleatorio": mundo.MAPA_ALEATORIO,
-		"dia": mundo.reloj.dia, "minutos": mundo.reloj.minutos, "decreto": Ajustes.decreto,
+		"dia": mundo.reloj.dia, "minutos": mundo.reloj.minutos, "decreto": Decreto.activo(),
 		"parada": mundo.modulo("campana").sitio if mundo.modulo("campana") else Vector3.INF,
 		"clima": [mundo.clima.actual, mundo.clima.siguiente, mundo.clima.mezcla, mundo.clima.minutos_para_cambiar],
 		"construcciones": construidas, "objetos": objetos, "muebles": registrados, "puertas": abiertas,
@@ -348,6 +369,8 @@ func mundo_listo(el_mundo: Node) -> void:
 		for c in pendientes:  # lo que pasó mientras cargaba
 			c.call()
 		pendientes.clear()
+		get_tree().create_timer(3.0).timeout.connect(func(): _paciencia(1, false))  # (cuando ya se han puesto al día)
+		_ya_dentro.rpc_id(1)
 		if _cambio_de_nombre:
 			_cambio_de_nombre = false
 			mundo.mostrar_mensaje("Someone here is already called %s. Now you are %s" % [_mi_nombre(), nombre_propio()], 6.0)
@@ -542,6 +565,11 @@ func _process(delta: float) -> void:
 
 
 # ---------------------------------------------------------------- hora y clima
+
+## (anfitrión) La hora saltó (se durmió, el final de la planta): que llegue ya.
+func mandar_hora() -> void:
+	_t_reloj = 0.0
+
 
 @rpc("authority", "unreliable_ordered")
 func _reloj(dia: int, minutos: float, clima: Array) -> void:

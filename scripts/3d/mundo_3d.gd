@@ -906,7 +906,7 @@ func ruta(desde: Vector3, hasta: Vector3, romper := false) -> PackedVector3Array
 func guardar_partida() -> String:
 	if en_patio():
 		return "The vehicle yard is not saved"
-	if Red.es_cliente():
+	if Red.es_cliente() or (modulo("planta") and modulo("planta").de_otro):
 		return "In an online game only the host saves"
 	if supervivencia.esta_muerto:
 		return "Can't save: you're dead"

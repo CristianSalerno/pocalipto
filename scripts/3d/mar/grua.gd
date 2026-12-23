@@ -40,8 +40,19 @@ func texto_accion() -> String:
 
 
 func usar(mundo: Node) -> void:
-	_trabaja = 5.0
 	mundo.jugador.gesto_mano = 1.0
+	if Red.activa():
+		Red.extra.grua()  # que gire para todos y suelte la carga una sola vez
+	else:
+		girar(mundo)
+
+
+func ocupada() -> bool:
+	return _trabaja > 0.0
+
+
+func girar(mundo: Node) -> void:
+	_trabaja = 5.0
 	SonidoVivo.emitir("mar/grua", _giro.global_position, &"Pasos", 4.0, randf_range(0.9, 1.05), 60.0)
 	if mundo.energia_mundo:
 		mundo.energia_mundo.ruido(global_position, 45.0)
@@ -65,6 +76,8 @@ func _soltar(mundo: Node) -> void:
 		SonidoVivo.emitir("suspenso/madera", _carga.global_position, &"Pasos", 2.0, 0.6, 40.0)
 		_carga.visible = false
 		var s := global_position + Vector3(0, 0, 4.5)
+		if Red.es_cliente():
+			return  # la carga la reparte el anfitrión
 		for q in [["m", 3], ["h", 3], ["l", 2], ["c", 12]]:
 			mundo.soltar_en_suelo(q[0], q[1]) if s.distance_to(mundo.jugador.global_position) < 3.0 else mundo._crear_objeto(q[0], s + Vector3(randf_range(-1.2, 1.2), 0, randf_range(-1, 1)), q[1])
 		mundo.mostrar_mensaje("The crane drops its cargo. Forty years late, but delivered.", 3.5, "botin"))
