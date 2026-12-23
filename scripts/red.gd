@@ -447,6 +447,22 @@ func objetivos() -> Array:
 	return lista
 
 
+## (invierno) Te cambiaste de ropa: los demás te ven con ella.
+func cambio_de_ropa() -> void:
+	if activa():
+		jugadores.get(multiplayer.get_unique_id(), {})["eleccion"] = Ajustes.personaje
+		_ropa.rpc(Ajustes.personaje)
+
+
+@rpc("any_peer", "reliable")
+func _ropa(eleccion: Dictionary) -> void:
+	var quien := multiplayer.get_remote_sender_id()
+	if jugadores.has(quien):
+		jugadores[quien]["eleccion"] = eleccion
+	if remotos.has(quien) and is_instance_valid(remotos[quien]):
+		remotos[quien].vestir(eleccion)
+
+
 @rpc("any_peer", "unreliable_ordered")
 func _estado_jugador(datos: Array) -> void:
 	var quien := multiplayer.get_remote_sender_id()

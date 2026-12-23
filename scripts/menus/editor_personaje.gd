@@ -42,6 +42,7 @@ const PESTANAS := [
 		["dibujo_piernas", "Bottoms pattern"], ["color2_piernas", "Bottoms 2nd color"]]],
 	["Extras", [["sombrero", "Hat"], ["color_sombrero", "Hat color"], ["lentes", "Glasses"], ["color_lentes", "Frame color"],
 		["espalda", "Back"], ["color_espalda", "Bag color"]]],
+	["Winter", [["cuello", "Neck"], ["color_cuello", "Scarf color"], ["manos", "Hands"], ["color_manos", "Glove color"], ["color2_sombrero", "Hat fur"]]],
 ]
 ## Los números de rasgos.gd en pantalla: nombre, y si subir es bueno
 const NUMEROS := {"velocidad": ["Walk", true], "correr": ["Sprint", true], "cansancio": ["Fatigue", false], "recuperacion": ["Recovery", true],

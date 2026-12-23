@@ -68,20 +68,30 @@ const RASGOS := {
 	},
 	"sombrero": {
 		"gorra": [[true, "Shade for the face: harder to spot", {"visible": 0.95}], [false, "Sweaty forehead", {"sed": 1.05}]],
+		"ushanka": [[true, "Fur hat, approved by the committee", {"frio": 0.82}], [false, "Tall hat: hard to miss", {"visible": 1.05}]],
+		"ushanka_abajo": [[true, "Ears fully nationalized", {"frio": 0.76}], [false, "Hears nothing, chews louder", {"ruido": 1.06}]],
+		"pasamontanas": [[true, "Nobody you know", {"visible": 0.93}], [false, "Breathes own soup all day", {"recuperacion": 0.94}]],
 		"gorro": [[true, "Warm ears", {"frio": 0.85}], [false, "Warm everything: gets winded", {"recuperacion": 0.94}]],
 	},
 	"torso": {
 		"remera": [[true, "Breathable cotton", {"recuperacion": 1.05}], [false, "Zero protection against October", {"frio": 1.06}]],
 		"musculosa": [[true, "Sun's out, guns out", {"golpe": 1.08}], [false, "Nothing between you and the teeth", {"dano": 1.08}]],
+		"telogreika": [[true, "Quilted cotton: teeth get stuck", {"frio": 0.75, "dano": 0.95}], [false, "Built like a mattress", {"velocidad": 0.97}]],
+		"tapado": [[true, "Wool to the knees", {"frio": 0.75}], [false, "Flaps when you sprint", {"correr": 0.95}]],
+		"piel": [[true, "Three foxes and a cat", {"frio": 0.68}], [false, "Heavy. Moths included", {"cansancio": 1.08}]],
+		"deportiva": [[true, "Two stripes: legally faster", {"correr": 1.04}], [false, "Swishes", {"ruido": 1.06}]],
 		"camisa": [[true, "Long sleeves, fewer scratches", {"dano": 0.94}], [false, "Dressed for the office, not for cardio", {"cansancio": 1.06}]],
 	},
 	"piernas": {
 		"short": [[true, "Free knees", {"correr": 1.05}], [false, "Cold knees", {"frio": 1.08}]],
 		"jean": [[true, "Tough denim", {"dano": 0.95}], [false, "Chafing", {"velocidad": 0.97}]],
+		"acolchado": [[true, "Trousers with a duvet inside", {"frio": 0.85}], [false, "Knees do not fully bend", {"correr": 0.96}]],
 		"jogging": [[true, "Maximum comfort", {"recuperacion": 1.06}], [false, "Pockets? What pockets", {"carga": 0.95}]],
 	},
 	"pies": {
 		"zapatillas": [[true, "Soft soles", {"ruido": 0.92}], [false, "Kicks like a slipper", {"golpe": 0.96}]],
+		"valenki": [[true, "Pressed felt: warm and hushed", {"frio": 0.85, "ruido": 0.92}], [false, "Zero ankle", {"correr": 0.97}]],
+		"ojotas": [[true, "Peak comfort", {"recuperacion": 1.06}], [false, "Wet socks by noon", {"frio": 1.08}]],
 		"botas": [[true, "Steel toes", {"golpe": 1.08}], [false, "Clomp. Clomp. Clomp.", {"ruido": 1.1}]],
 	},
 	"espalda": {

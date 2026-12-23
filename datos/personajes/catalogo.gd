@@ -20,10 +20,14 @@ const OPCIONES := {
 	"cejas": [["finas", "Thin"], ["gruesas", "Bushy"], ["unicejo", "Unibrow"]],
 	"barba": [["", "None"], ["bigote", "Mustache"], ["barba", "Full beard"], ["chiva", "Goatee"]],
 	"lentes": [["", "None"], ["redondos", "Round"], ["cuadrados", "Square"]],
-	"sombrero": [["", "None"], ["gorra", "Cap"], ["gorro", "Beanie"]],
-	"torso": [["remera", "T-shirt"], ["musculosa", "Tank top"], ["camisa", "Shirt"]],
-	"piernas": [["short", "Shorts"], ["jean", "Jeans"], ["jogging", "Sweatpants"]],
-	"pies": [["zapatillas", "Sneakers"], ["botas", "Boots"]],
+	"sombrero": [["", "None"], ["gorra", "Cap"], ["gorro", "Beanie"],
+		["ushanka", "Ushanka"], ["ushanka_abajo", "Ushanka, flaps down"], ["pasamontanas", "Balaclava"]],
+	"torso": [["remera", "T-shirt"], ["musculosa", "Tank top"], ["camisa", "Shirt"],
+		["telogreika", "Telogreika"], ["tapado", "Long coat"], ["piel", "Moth-eaten fur"], ["deportiva", "Two-stripe jacket"]],
+	"piernas": [["short", "Shorts"], ["jean", "Jeans"], ["jogging", "Sweatpants"], ["acolchado", "Quilted pants"]],
+	"pies": [["zapatillas", "Sneakers"], ["botas", "Boots"], ["valenki", "Felt boots"], ["ojotas", "Socks and slides"]],
+	"cuello": [["", "Nothing"], ["bufanda", "Scarf"]],
+	"manos": [["", "Bare"], ["guantes", "Gloves"], ["mitones", "Fingerless"]],
 	"espalda": [["", "Nothing"], ["mochila", "Backpack"]],
 	# Dibujo de la tela (lo pinta el sombreador, sirve para cualquier prenda). "" = el que trae la prenda.
 	"dibujo_torso": DIBUJOS_TELA,
@@ -54,7 +58,7 @@ const ESTAMPAS := {"": "Plain", "critical": "Critical Miss", "siestas": "I love 
 
 const LUGARES_COLOR := ["piel", "ojos", "color_pelo", "color_barba"]
 ## Lugares de ropa: cada uno puede tener hasta tres colores (color_, color2_, color3_)
-const LUGARES_ROPA := ["torso", "piernas", "pies", "espalda", "sombrero", "lentes"]
+const LUGARES_ROPA := ["torso", "piernas", "pies", "espalda", "sombrero", "lentes", "cuello", "manos"]
 
 const PIEL := ["#f3d0b4", "#e8b896", "#dba178", "#c58a62", "#a5704b", "#7d5236", "#5a3a25"]
 const OJOS := ["#4d301a", "#2a1a10", "#7a5a2c", "#5b6e3a", "#3f6f8c", "#7e99a6", "#6b6f75"]
@@ -68,6 +72,21 @@ const ROPA := {
 	"espalda": ["#4a5a3c", "#2f3036", "#8c2f2a", "#2f5a8c", "#8a6a42", "#7a4c8c"],
 	"sombrero": ["#8c2f2a", "#2f3036", "#2f5a8c", "#3f6b3c", "#c9a33a", "#e0d1b3", "#d97a3a"],
 	"lentes": ["#1a1a1c", "#5a3826", "#8c2f2a", "#8f98a3", "#c9a33a"],
+	"cuello": ["#a8261c", "#e6d9b8", "#5f7a63", "#c98f2b", "#2f3036", "#3d5a78", "#7a4426", "#8d8a82"],
+	"manos": ["#2f3036", "#5a4030", "#a8261c", "#5f6142", "#8d8a82", "#3d5a78"],
+}
+## Ropa de invierno: con qué colores sale al azar (los de una remera no le quedan a una telogreika)
+const ROPA_INVIERNO := {
+	"torso_telogreika": ["#5f6142", "#4a4e3a", "#54565c", "#3c4658", "#6b5a40", "#7a4426"],
+	"torso_tapado": ["#4a4b50", "#5a4a3a", "#3a3f4c", "#6e6657", "#4c3532", "#2f3036"],
+	"torso_piel": ["#6b4f37", "#4a3a30", "#8a7358", "#3a3634", "#7d5a3e"],
+	"torso_deportiva": ["#27406b", "#a8261c", "#2f5a44", "#2b2c30", "#6b2a4a", "#c98f2b"],
+	"piernas_acolchado": ["#5a5b3e", "#44464c", "#4e4438", "#3a4252"],
+	"pies_valenki": ["#6f6a62", "#4d4a47", "#8a8172", "#3a3836"],
+	"pies_ojotas": ["#d8d4c8", "#c9c2ae", "#8d8a82"],
+	"sombrero_ushanka": ["#4d4b3c", "#4a4b50", "#5a3f2e", "#2f3036", "#5f6142"],
+	"sombrero_ushanka_abajo": ["#4d4b3c", "#4a4b50", "#5a3f2e", "#2f3036", "#5f6142"],
+	"sombrero_pasamontanas": ["#2b2b2e", "#4a4e3a", "#5a2a26", "#3c4658"],
 }
 
 
@@ -81,7 +100,8 @@ static func hay(lugar: String, id: String, cuerpo := "neutro") -> bool:
 		"tatuaje": return id in tatuajes()
 		"cara": return true   # todas las caras vienen dentro de cada cuerpo
 		"estampa": return ResourceLoader.exists(TEXTURAS + "estampa_%s.webp" % id)
-		"torso", "piernas", "pies", "espalda": return ResourceLoader.exists(PIEZAS + "%s_%s_%s.res" % [lugar, id, cuerpo])
+		"manos": return true   # se hacen con la malla de la mano (scripts/3d/personajes/ropa_manos.gd)
+		"torso", "piernas", "pies", "espalda", "cuello": return ResourceLoader.exists(PIEZAS + "%s_%s_%s.res" % [lugar, id, cuerpo])
 	return ResourceLoader.exists(PIEZAS + "%s_%s.res" % [lugar, id])
 
 

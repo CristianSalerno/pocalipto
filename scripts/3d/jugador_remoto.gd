@@ -47,12 +47,7 @@ func _ready() -> void:
 	forma.shape = capsula
 	forma.position.y = 0.85
 	add_child(forma)
-	modelo = Node3D.new()
-	add_child(modelo)
-	rig = Personajes.jugador(modelo, eleccion, 2)
-	_alto_cadera = rig.get("altura_cadera", 0.95)
-	if rig.has("mano_der"):
-		_celular_mano = CelularEnMano.crear(rig["mano_der"], 2)
+	vestir(eleccion)
 	etiqueta = Label3D.new()
 	etiqueta.text = nombre
 	etiqueta.position.y = 2.45
@@ -70,6 +65,21 @@ func _ready() -> void:
 	linterna.light_energy = 2.5
 	linterna.visible = false
 	add_child(linterna)
+
+
+## Su muñeco, con la ropa que lleva (se rehace si se cambia: scripts/red.gd _ropa).
+func vestir(ropa: Dictionary) -> void:
+	eleccion = ropa
+	var donde := Transform3D.IDENTITY
+	if modelo:
+		donde = modelo.transform
+		modelo.queue_free()
+	modelo = Node3D.new()
+	add_child(modelo)
+	modelo.transform = donde
+	rig = Personajes.jugador(modelo, eleccion, 2)
+	_alto_cadera = rig.get("altura_cadera", 0.95)
+	_celular_mano = CelularEnMano.crear(rig["mano_der"], 2) if rig.has("mano_der") else null
 
 
 func colocar_ya() -> void:

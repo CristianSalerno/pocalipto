@@ -41,6 +41,15 @@ func _draw() -> void:
 		"Extras":
 			_forma([5, 14, 6, 7, 10, 4, 14, 4, 18, 7, 19, 14])
 			_linea([2, 16, 22, 16])
+		"Winter":   # copo de nieve
+			for i in 3:
+				var h := Vector2.from_angle(PI / 6.0 + i * PI / 3.0)
+				_linea([12 - h.x * 10, 12 - h.y * 10, 12 + h.x * 10, 12 + h.y * 10])
+				for lado in [-1.0, 1.0]:
+					var p := Vector2(12, 12) + h * 6.0 * lado
+					for g in [-0.9, 0.9]:
+						var q: Vector2 = p + (h * lado).rotated(g) * 3.6
+						_linea([p.x, p.y, q.x, q.y])
 		"dado":
 			_linea([4, 4, 20, 4, 20, 20, 4, 20, 4, 4])
 			for p in [Vector2(8, 8), Vector2(16, 8), Vector2(12, 12), Vector2(8, 16), Vector2(16, 16)]:

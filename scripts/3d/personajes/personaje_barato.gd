@@ -17,7 +17,9 @@ const LUGARES_TELA := ["torso", "piernas", "pies", "espalda", "sombrero", "lente
 const ERROR_ROPA := 0.03   # m: una versión de la ropa más deformada que esto (bordes rotos) no se usa de cerca
 const ERROR_PIEL := 0.04   # m: lo mismo para la piel del cuerpo (con 28 cm de error desaparecía un brazo entero)
 const CUPO := {"cuerpo": 1000, "manos": 560, "cabeza": 1250, "ojos": 140, "pelo": 540, "cejas": 240, "barba": 300,
-	"torso": 1050, "piernas": 1250, "pies": 440, "espalda": 600, "sombrero": 400, "lentes": 360}
+	"torso": 1050, "piernas": 1250, "pies": 440, "espalda": 600, "sombrero": 400, "lentes": 360, "cuello": 420}
+## Sombreros que tapan media cabeza: con 400 se les notan las puntas
+const CUPO_DE := {"sombrero_ushanka": 760, "sombrero_ushanka_abajo": 820, "sombrero_pasamontanas": 720}
 ## Error (metros) de las versiones para lejos; Godot elige según lo que mide en pantalla
 const LEJOS := [0.02, 0.045, 0.1, 0.22]
 const RECIENTES := 72   # mallas que se guardan aunque nadie las esté usando
@@ -127,7 +129,8 @@ func poner_colores(r: Dictionary) -> void:
 	malla.set_instance_shader_parameter("colores_cuerpo", Vector4i(_n(r.get("piel", PersonajeDetalle.PIEL_BASE)),
 		_n(Color(String(z["iris"])) if z.has("iris") else r.get("ojos", Color(0.30, 0.19, 0.10))), _n(pelo), _n(r.get("color_barba", pelo))))
 	var t: Array[int] = []
-	for lugar in LUGARES_TELA:
+	for n_lugar in LUGARES_TELA.size():
+		var lugar := _lugar(n_lugar, r)
 		var fabrica: Array = _datos(lugar, r).get("colores", [])
 		for i in (1 if lugar == "lentes" else 3):
 			var c = r.get("color%s_%s" % [["", "2", "3"][i], lugar], Color(String(fabrica[i])) if i < fabrica.size() else Color.WHITE)
@@ -177,7 +180,7 @@ static func _material(superficie: String, r: Dictionary) -> ShaderMaterial:
 			for l in LUGARES_PELO:
 				clave += "|" + r.get(l, "")
 		"tela":
-			for l in LUGARES_TELA + ["estampa"]:
+			for l in LUGARES_TELA + ["estampa", "cuello"]:
 				clave += "|" + r.get(l, "")
 	if _materiales.has(clave):
 		return _materiales[clave]
@@ -200,7 +203,7 @@ static func _material(superficie: String, r: Dictionary) -> ShaderMaterial:
 		"tela":
 			m.shader = _s_tela
 			for i in 5:
-				var nombre := "%s_%s" % [LUGARES_TELA[i], r.get(LUGARES_TELA[i], "")]
+				var nombre := "%s_%s" % [_lugar(i, r), r.get(_lugar(i, r), "")]
 				_textura(m, "detalle_%d" % i, nombre + "_color")
 				_textura(m, "zonas_%d" % i, nombre + "_zonas")
 				_textura(m, "normal_%d" % i, nombre + "_normal")
@@ -217,6 +220,11 @@ static func _textura(m: ShaderMaterial, uniforme: String, nombre: String) -> boo
 		return false
 	m.set_shader_parameter(uniforme, load(ruta))
 	return true
+
+
+## La bufanda va en el sitio de la mochila (el material tiene 5 telas): quien lleva mochila no la muestra de lejos.
+static func _lugar(i: int, r: Dictionary) -> String:
+	return "cuello" if i == 3 and r.get("espalda", "") == "" else LUGARES_TELA[i]
 
 
 ## Los "datos" que trae la pieza elegida en un lugar ({} si no hay pieza).
@@ -236,7 +244,7 @@ static func _pieza(lugar: String, r: Dictionary) -> PiezaPersonaje:
 
 static func _clave(r: Dictionary) -> String:
 	var s: String = r.get("cuerpo", "neutro") + "|" + _cara(r)
-	for l in LUGARES_PELO + LUGARES_TELA:
+	for l in LUGARES_PELO + LUGARES_TELA + ["cuello"]:
 		s += "|" + r.get(l, "")
 	return s
 
@@ -266,6 +274,8 @@ static func _leer_prendas(r: Dictionary) -> Dictionary:
 	for lugar in PersonajeDetalle.LUGARES_ROPA:
 		var op: String = r.get(lugar, "")
 		var nombre := "%s_%s_%s" % [lugar, op, r.get("cuerpo", "neutro")]
+		if lugar == "cuello" and r.get("espalda", "") != "":
+			continue
 		if op == "" or not (_prendas.has(nombre) or ResourceLoader.exists(PIEZAS + nombre + ".res")):
 			continue
 		if not _prendas.has(nombre):
@@ -291,6 +301,31 @@ static func _leer_prendas(r: Dictionary) -> Dictionary:
 				partes.append({"arreglos": a, "lods": lods})
 			_prendas[nombre] = {"partes": partes, "datos": datos, "nombre": nombre}
 		s[lugar] = _prendas[nombre]
+	var bota: float = s.get("pies", {}).get("datos", {}).get("tapado", {}).get("corta", 0.0)
+	if bota > 0.0 and s.has("piernas"):   # el pantalón va adentro de la caña (igual que PersonajeDetalle._vestir)
+		var corto: String = s["piernas"]["nombre"] + "@corta"
+		if not _prendas.has(corto):
+			var partes := []
+			for p in s["piernas"]["partes"]:
+				var a: Array = (p["arreglos"] as Array).duplicate()
+				a[Mesh.ARRAY_INDEX] = RopaInvierno.sobre(a[Mesh.ARRAY_INDEX], a[Mesh.ARRAY_VERTEX], bota)
+				var lods := {}
+				for d in p["lods"]:
+					lods[d] = RopaInvierno.sobre(p["lods"][d], a[Mesh.ARRAY_VERTEX], bota)
+				partes.append({"arreglos": a, "lods": lods})
+			_prendas[corto] = {"partes": partes, "datos": s["piernas"]["datos"], "nombre": corto}
+		s["piernas"] = _prendas[corto]
+	if s.has("cuello") and s.has("torso"):   # la bufanda, por fuera del abrigo
+		var encima: String = "%s@%s" % [s["cuello"]["nombre"], s["torso"]["nombre"]]
+		if not _prendas.has(encima):
+			var telas: Array = s["torso"]["partes"].map(func(p): return p["arreglos"])
+			var partes := []
+			for p in s["cuello"]["partes"]:
+				var a: Array = (p["arreglos"] as Array).duplicate()
+				a[Mesh.ARRAY_VERTEX] = RopaInvierno.adelantar(a[Mesh.ARRAY_VERTEX], telas)
+				partes.append({"arreglos": a, "lods": p["lods"]})
+			_prendas[encima] = {"partes": partes, "datos": s["cuello"]["datos"], "nombre": encima}
+		s["cuello"] = _prendas[encima]
 	return s
 
 
@@ -313,16 +348,18 @@ static func _calcular(r: Dictionary, prendas: Dictionary, salida: Array) -> void
 	var pelos := []
 	var forma_pelo := ""
 	var som := _pieza("sombrero", r)
+	var sin_barba := false
 	if som != null:
 		forma_pelo = som.datos.get("pelo", "aplastado")
+		sin_barba = som.datos.get("barba", "") == "nada"
 	for i in 3:
 		var p := _pieza(LUGARES_PELO[i], r)
-		if p != null and not (i == 0 and forma_pelo == "nada"):
+		if p != null and not (i == 0 and forma_pelo == "nada") and not (i == 2 and sin_barba):
 			pelos.append(_parte_pieza(p, c, cara, forma_pelo if i == 0 else "", LUGARES_PELO[i], i, p.datos.get("corte", 0.0)))
 	_unir("pelo", pelos, true, salida)
 	var telas := []
 	for i in LUGARES_TELA.size():
-		var lugar: String = LUGARES_TELA[i]
+		var lugar := _lugar(i, r)
 		if prendas.has(lugar):
 			telas.append(_parte_prenda(prendas[lugar], lugar, i, prendas.get("torso", {}) if lugar == "piernas" else {}))
 		elif lugar in PersonajeDetalle.LUGARES_CABEZA:
@@ -523,6 +560,14 @@ static func _parte_pieza(pieza: PiezaPersonaje, c: CuerpoPersonaje, cara: String
 			for y in k:
 				v[x] += (hasta[ancla[j]] - desde[ancla[j]]) * peso[j]
 				j += 1
+		if pieza.nombre == "sombrero_pasamontanas":
+			var d := PackedVector3Array()
+			d.resize(v.size())
+			for x in v.size():
+				d[x] = v[x] - (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)[x]
+			RopaInvierno.despejar(parte, d, c, cara, 0.007)
+			for x in v.size():
+				v[x] = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)[x] + d[x]
 		if lugar == "sombrero":   # un poco más grande que en detalle: que el pelo simplificado no lo atraviese
 			var caja := AABB(v[0], Vector3.ZERO)
 			for x in v.size():
@@ -531,7 +576,7 @@ static func _parte_pieza(pieza: PiezaPersonaje, c: CuerpoPersonaje, cara: String
 			for x in v.size():
 				v[x] += (v[x] - centro).normalized() * 0.009
 		a[Mesh.ARRAY_VERTEX] = v
-		trozos.append(_recortar(a, _niveles(a[Mesh.ARRAY_INDEX], parte.get("lods", {}), 700 if chica else CUPO[lugar] / pieza.partes.size()), marca, corte * (0.45 if chica or not parte.has("casco") else (0.75 if lugar == "barba" else 1.0))))
+		trozos.append(_recortar(a, _niveles(a[Mesh.ARRAY_INDEX], parte.get("lods", {}), 700 if chica else CUPO_DE.get(pieza.nombre, CUPO[lugar]) / pieza.partes.size()), marca, corte * (0.45 if chica or not parte.has("casco") else (0.75 if lugar == "barba" else 1.0))))
 		if parte.has("casco"):
 			trozos.append(_casco(pieza, i, parte["casco"], c, cara, marca, corte))
 	_partes[clave] = _juntar(trozos)

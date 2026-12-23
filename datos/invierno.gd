@@ -17,3 +17,17 @@ static func abrigo_de(receta: Dictionary) -> float:
 	for lugar in ["sombrero", "torso", "piernas", "pies", "cuello", "manos"]:
 		suma += float(ABRIGA.get("%s_%s" % [lugar, receta.get(lugar, "")], 0.0))
 	return suma
+
+
+## Lo que además puede salir al registrar un mueble (mismo formato que "botin" en datos/muebles.gd). Se suma en mueble_3d.gd.
+const EN_MUEBLES := {
+	"armario": [["telogreika", 0.10, 1, 1], ["tapado", 0.09, 1, 1], ["tapado_piel", 0.04, 1, 1], ["campera", 0.09, 1, 1],
+		["ushanka", 0.10, 1, 1], ["acolchado", 0.09, 1, 1], ["valenki", 0.09, 1, 1], ["bufanda", 0.10, 1, 1], ["vodka", 0.10, 1, 1]],
+	"cajonera": [["gorro_lana", 0.11, 1, 1], ["pasamontanas", 0.07, 1, 1], ["guantes", 0.11, 1, 1], ["mitones", 0.09, 1, 1],
+		["bufanda", 0.09, 1, 1], ["medias_ojotas", 0.10, 1, 1], ["cigarrillos", 0.22, 2, 6]],
+}
+
+
+static func en_mueble(clase: String) -> Array:
+	var lista: Array = EN_MUEBLES.get(clase, [])
+	return lista.filter(func(e): return Fisica.on("vicios" if e[0] in ["vodka", "cigarrillos"] else "frio"))
