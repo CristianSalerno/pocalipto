@@ -1,6 +1,8 @@
 extends Node
 ## CLIMA: el tiempo que hace va cambiando solo cada pocas horas del juego,
-## pasando poco a poco de uno a otro (unos 40 minutos del juego).
+## pasando MUY poco a poco de uno a otro (4 horas del juego: unos 2 minutos de verdad), y por etapas:
+## primero se juntan las nubes, baja la luz y se levanta viento; recién después caen las primeras gotas,
+## y al final los rayos. Al despejar, al revés: primero afloja la lluvia y después se abre el cielo (ETAPAS).
 ##   Tranquilos: despejado · nublado
 ##   Niebla:     niebla · niebla espesa (casi no se ve a 15 metros)
 ##   Mojados:    llovizna · lluvia · tormenta (lluvia fuerte, viento y rayos) · lluvia ácida
@@ -49,8 +51,8 @@ const ORDEN := ["despejado", "nublado", "niebla", "niebla_densa", "llovizna", "l
 ## Cada fila suma 1. Para que llueva más o menos, mover números entre columnas de la misma fila.
 const FRENTES := [
 	# desp  nubl  nieb  densa llov  lluv  torm  relam acida
-	[0.30, 0.35, 0.15, 0.03, 0.07, 0.00, 0.03, 0.04, 0.03],  # despejado
-	[0.15, 0.08, 0.08, 0.02, 0.25, 0.20, 0.12, 0.07, 0.03],  # nublado
+	[0.30, 0.50, 0.15, 0.03, 0.00, 0.00, 0.00, 0.02, 0.00],  # despejado (para llover, antes se nubla)
+	[0.15, 0.05, 0.08, 0.02, 0.25, 0.20, 0.12, 0.07, 0.06],  # nublado
 	[0.30, 0.20, 0.10, 0.20, 0.15, 0.05, 0.00, 0.00, 0.00],  # niebla
 	[0.10, 0.15, 0.45, 0.05, 0.20, 0.05, 0.00, 0.00, 0.00],  # niebla espesa
 	[0.08, 0.17, 0.15, 0.05, 0.10, 0.30, 0.12, 0.00, 0.03],  # llovizna
@@ -59,11 +61,26 @@ const FRENTES := [
 	[0.15, 0.30, 0.00, 0.00, 0.05, 0.15, 0.35, 0.00, 0.00],  # relámpagos
 	[0.20, 0.40, 0.10, 0.00, 0.15, 0.15, 0.00, 0.00, 0.00],  # lluvia ácida
 ]
-const MINUTOS_TRANSICION := 40.0  # minutos del juego que tarda en pasar de un clima a otro
+const MINUTOS_TRANSICION := 240.0  # minutos del juego que tarda en pasar de un clima a otro
+## ETAPAS: en qué parte del cambio (0 = empieza, 1 = termina) se mueve cada cosa:
+## [empieza y termina si sube, empieza y termina si baja].
+const ETAPAS := {
+	"nubes": [0.0, 0.6, 0.35, 1.0],
+	"luz": [0.35, 1.0, 0.05, 0.75],  # (la luz baja con las nubes y vuelve cuando se abren)
+	"viento": [0.0, 0.85, 0.1, 1.0],
+	"bruma": [0.05, 1.0, 0.0, 0.95],
+	"bruma_suelo": [0.05, 1.0, 0.0, 0.95],
+	"lluvia": [0.35, 1.0, 0.0, 0.65],
+	"acido": [0.3, 0.7, 0.0, 0.65],
+	"rayos": [0.5, 1.0, 0.0, 0.5],
+	"rayos_cerca": [0.6, 1.0, 0.0, 0.5],
+}
 
 var actual := "despejado"
 var siguiente := "despejado"
 var mezcla := 1.0  # 0 = todavía "actual", 1 = ya es "siguiente"
+var minutos_cambio := MINUTOS_TRANSICION  # lo que dura el cambio que está pasando
+var _desde := {}  # los valores que se veían al empezar el cambio (vacío = los de "actual"): así nunca salta
 var minutos_para_cambiar := 300.0
 var destello := 0.0  # > 0 justo después de un relámpago (lo pone tormenta_3d.gd; el mundo ilumina con él)
 var fijo := false  # la vitrina puede dejar el clima quieto (no cambia solo)
@@ -80,9 +97,10 @@ func _ready() -> void:
 ## Pasan "minutos" del juego (lo llama el reloj).
 func avanzar(minutos: float) -> void:
 	if mezcla < 1.0:
-		mezcla = minf(1.0, mezcla + minutos / MINUTOS_TRANSICION)
+		mezcla = minf(1.0, mezcla + minutos / minutos_cambio)
 		if mezcla >= 1.0:
 			actual = siguiente
+			_desde = {}
 	if fijo:
 		return
 	minutos_para_cambiar -= minutos
@@ -118,14 +136,19 @@ func _duracion(nombre_clima: String) -> float:
 	return randf_range(d[0], d[1]) * 60.0
 
 
-## Empieza a cambiar a otro clima (poco a poco).
-func cambiar_a(nombre_clima: String) -> void:
-	if mezcla < 1.0:
-		# (si estaba a medio cambio, se arranca desde lo que más se ve ahora)
-		actual = siguiente if mezcla >= 0.5 else actual
-	siguiente = nombre_clima
-	mezcla = 0.0 if actual != siguiente else 1.0
-	minutos_para_cambiar = _duracion(nombre_clima)
+## Empieza a cambiar a otro clima (poco a poco, desde lo que se ve ahora aunque estuviera a medio cambio).
+## `minutos`: cuánto tarda el cambio (el menú de pruebas usa uno más corto).
+func cambiar_a(nombre_clima: String, minutos := MINUTOS_TRANSICION) -> void:
+	if nombre_clima != siguiente:
+		var foto := {}
+		for k in ETAPAS:
+			foto[k] = valor(k)
+		actual = clave()
+		siguiente = nombre_clima
+		_desde = foto
+		mezcla = 0.0
+		minutos_cambio = maxf(minutos, 1.0)
+	minutos_para_cambiar = _duracion(nombre_clima) + (1.0 - mezcla) * minutos_cambio
 	cambiado.emit(nombre_clima)
 
 
@@ -136,12 +159,19 @@ func poner(nombre_clima: String, minutos_restantes: float) -> void:
 	actual = nombre_clima
 	siguiente = nombre_clima
 	mezcla = 1.0
+	_desde = {}
 	minutos_para_cambiar = minutos_restantes
 
 
 ## Valor actual de algo ("bruma", "nubes", "luz", "lluvia", "viento", "rayos"...), mezclando los dos climas.
 func valor(clave_valor: String) -> float:
-	return lerpf(float(CLIMAS[actual].get(clave_valor, 0.0)), float(CLIMAS[siguiente].get(clave_valor, 0.0)), mezcla)
+	var hasta: float = CLIMAS[siguiente].get(clave_valor, 0.0)
+	if mezcla >= 1.0:
+		return hasta
+	var desde: float = _desde.get(clave_valor, CLIMAS[actual].get(clave_valor, 0.0))
+	var e: Array = ETAPAS.get(clave_valor, [0.0, 1.0, 0.0, 1.0])
+	var i := 0 if hasta > desde else 2
+	return lerpf(desde, hasta, smoothstep(e[i], e[i + 1], mezcla))
 
 
 func nombre() -> String:

@@ -6,6 +6,8 @@ extends Node3D
 ##   dentro de casa: madera que cruje, una puerta; si llueve, una gotera que no para (siempre en el mismo sitio)
 ##   muy de vez en cuando, en el barrio o en casa: una radio con estática
 ## De noche suenan el doble de seguido. Si te están persiguiendo de verdad, no suenan (ya hay bastante).
+## Con "presencia" (SO-10), el ruidito lo hace un infectado de verdad que anda por ahí sin haberte visto (6 a 45 m) y
+## suena donde está él. Si no hay nadie cerca, casi siempre silencio, o algo inofensivo y flojo.
 ## El director de tensión (lote 10) puede pedir uno con pedir().
 
 const POR_LUGAR := {
@@ -31,9 +33,34 @@ func _process(delta: float) -> void:
 	if _espera <= 0.0:
 		var noche := 1.0 - smoothstep(0.2, 0.7, sv.luz())
 		_espera = randf_range(25.0, 70.0) / (1.0 + noche)
+		if sv.on("presencia"):
+			_espera = randf_range(12.0, 30.0)
 		if sv.on("suspenso") and sv.persecucion < 0.3:
-			pedir()
+			if sv.on("presencia"):
+				_con_presencia()
+			else:
+				pedir()
 	_goteras(delta)
+
+
+func _con_presencia() -> void:
+	var sv := SonidoVivo
+	var yo: Vector3 = sv.mundo.jugador.global_position
+	var andan := []
+	for z: Node3D in get_tree().get_nodes_in_group("enemigos"):
+		var d := z.global_position.distance_to(yo)
+		if d > 6.0 and d < 45.0 and not z.get("muriendo") and not z.get("estado") in sv.ESTADOS_ALERTA:
+			andan.append(z)
+	if andan.is_empty():
+		if randf() < 0.35:
+			var p := _a_la_espalda(10.0, 24.0)
+			if p != Vector3.INF:
+				sv.emitir("suspenso/" + ("madera" if sv.lugar_guido in ["interior", "barrio"] else "hojas"), p, &"Suspenso", -11.0, 1.0, 26.0)
+		return
+	var quien: Node3D = andan.pick_random()
+	var lugar: String = sv.lugar(quien.global_position)  # el ruido es el de lo que pisa él, no el de donde estás tú
+	var que: String = POR_LUGAR.get(lugar, POR_LUGAR["pradera"]).pick_random()
+	sv.emitir("suspenso/" + que, quien.global_position + Vector3(0, 0.3, 0), &"Suspenso", -3.0, 1.0, 45.0)
 
 
 ## Suena un ruidito ya, a la espalda de Guido (lo usa también el director de tensión para los sustos falsos).

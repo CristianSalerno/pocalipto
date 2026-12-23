@@ -175,7 +175,7 @@ func elegir_clima(c: String) -> void:
 		mundo.clima.poner(c, mundo.clima._duracion(c))
 		mundo.clima.cambiado.emit(c)
 	else:
-		mundo.clima.cambiar_a(c)
+		mundo.clima.cambiar_a(c, 40.0)  # (aquí más rápido que en la partida, para verlo)
 	_refrescar()
 
 
@@ -222,7 +222,7 @@ func _refrescar() -> void:
 	for c in _botones_clima:
 		var b: Button = _botones_clima[c]
 		b.modulate = VERDE if c == ahora else Color.WHITE
-	_boton_cambio.text = "Change: " + ("instant" if de_golpe else "gradual (40 game min)")
+	_boton_cambio.text = "Change: " + ("instant" if de_golpe else "gradual (40 game min, in-game: 4 h)")
 	_boton_fijo.text = "Lock weather [P]: " + ("YES" if mundo.clima.fijo else "no")
 	_boton_quieto.text = "Freeze time: " + ("YES" if _vel_guardada >= 0.0 else "no")
 	for k in _botones_opcion:

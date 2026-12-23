@@ -207,3 +207,27 @@ Los de Freesound son todos CC0 (dominio público: no hace falta nombrar a nadie 
 | zombi/te_vio_4.ogg | ZAMN Scream | Beetlemuse | https://freesound.org/people/Beetlemuse/sounds/703317/ | CC0 |
 | zombi/te_vio_5.ogg | Monster scream 2 | giddster | https://freesound.org/people/giddster/sounds/416052/ | CC0 |
 | zombi/te_vio_6.ogg | Zombie Growl 2.wav | tonsil5 | https://freesound.org/people/tonsil5/sounds/555415/ | CC0 |
+| entorno/campana_1 a campana_2.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
+| entorno/canaleta.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
+| entorno/cano_1 a cano_2.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
+| entorno/cartel_1 a cartel_3.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
+| entorno/disparo_lejos_1 a disparo_lejos_2.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
+| entorno/golpe_lejos_1 a golpe_lejos_3.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
+| entorno/gota_hoja_1 a gota_hoja_4.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
+| entorno/lamento_1 a lamento_3.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
+| entorno/lluvia_calle.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
+| entorno/lluvia_chapa.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
+| entorno/lluvia_hojas.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
+| entorno/mano_chapa_1 a mano_chapa_5.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
+| entorno/mano_vidrio_1 a mano_vidrio_3.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
+| entorno/metal_lejos_1 a metal_lejos_3.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
+| entorno/orilla.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
+| entorno/papel_1 a papel_3.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
+| entorno/persiana_1 a persiana_3.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
+| entorno/pez_1 a pez_3.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
+| entorno/rasguno_1 a rasguno_4.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
+| entorno/silbido_1 a silbido_3.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
+| entorno/soplo_arboles_1 a soplo_arboles_4.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
+| entorno/soplo_pasto_1 a soplo_pasto_3.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
+| entorno/susto_1 a susto_4.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
+| entorno/tic_motor_1 a tic_motor_3.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
