@@ -53,11 +53,13 @@ func poner_lugares() -> void:
 	for k in Barrios.BARRIOS:
 		_poner_barrio(k, r)
 	_poner_salvajes(r)
+	if Fisica.on("tiendas") and mundo.modulo("tiendas"):
+		mundo.modulo("tiendas").levantar_en(self)
 	_precalentar()
 
 
 func tamano(planta: String) -> Vector2i:
-	var p: Array = Plantas.PLANTAS[planta]["pisos"][0]["plano"]
+	var p: Array = Edificio.Obra.plano_de(planta)["pisos"][0]["plano"]
 	return Vector2i(String(p[0]).length(), p.size())
 
 
@@ -76,7 +78,10 @@ func levantar_casa(planta: String, esquina: Vector2i, giro: int) -> Node3D:
 
 ## Sitio junto a una carretera que va de oeste a este: el barrio queda al norte y sale a ella.
 func _poner_barrio(clave: String, r: RandomNumberGenerator) -> void:
-	var plano: Dictionary = Barrios.BARRIOS[clave]
+	poner_barrio(clave, Barrios.BARRIOS[clave], r)
+
+
+func poner_barrio(clave: String, plano: Dictionary, r: RandomNumberGenerator) -> void:
 	var mg: Node3D = mundo.mundo_grande
 	var tam: Vector2 = plano["tam"]
 	var mejor := INF
@@ -103,7 +108,7 @@ func _poner_barrio(clave: String, r: RandomNumberGenerator) -> void:
 	b.position = Vector3(sitio.x, 0, sitio.y)
 	add_child(b)
 	var p := plano.duplicate(true)
-	var tipo: String = "asfalto" if clave == "microdistrito" else "tierra"
+	var tipo: String = "asfalto" if clave in ["microdistrito", "avenida"] else "tierra"
 	p["calles"].append([tipo, plano["salida"], tam.y, plano["salida"], carretera - sitio.y - 3.2, 6.0])
 	b.levantar(self, clave, p, r)
 	barrios.append(b)
@@ -292,6 +297,8 @@ func casa_montada(e: Node3D) -> void:
 				for z in range(floori(r.position.y), ceili(r.end.y)):
 					var g: Vector3 = e.transform * Vector3(x + 0.5, 0, z + 0.5)
 					mundo.luz_de_casilla[Vector2i(floori(g.x), floori(g.z))] = l
+	if mundo.modulo("tiendas"):
+		mundo.modulo("tiendas").casa_montada(e)
 	# inquilinos (una sola vez por partida; en red los pone el anfitrión)
 	if visitadas.has(e.indice) or (Red.activa() and not Red.es_anfitrion()):
 		return
@@ -309,6 +316,8 @@ func casa_montada(e: Node3D) -> void:
 
 
 func casa_desmontada(e: Node3D) -> void:
+	if mundo.modulo("tiendas"):
+		mundo.modulo("tiendas").casa_desmontada(e)
 	for c in mundo.luz_de_casilla.keys():
 		if mundo.luz_de_casilla[c] in e.luces:
 			mundo.luz_de_casilla.erase(c)
