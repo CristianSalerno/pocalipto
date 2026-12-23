@@ -52,6 +52,7 @@ const TECLAS := {
 	"cambiar_arma": [KEY_8],  # (mando: R1) nada → pistola → pala → nada
 	"ayuda": [KEY_H],  # enseñar u ocultar la lista de teclas
 	"mapa": [KEY_J],  # abrir y cerrar el mapa
+	"cuotas": [KEY_0],  # la cartilla de cuotas (campaña); con mando, desde la pausa
 	"reparar": [KEY_R],  # arreglar el coche que tienes al lado
 	"radio_coche": [KEY_B],  # conduciendo: encender y apagar Radio Unanimidad
 	"moneda": [KEY_3],  # tirar una moneda (distrae a los infectados)
@@ -97,6 +98,7 @@ const FILAS := [
 	["fabricar", "Craft", "pie"],
 	["movil", "Phone", "pie"],
 	["mapa", "Map", "pie"],
+	["cuotas", "Quotas", "pie"],
 	["vista", "First person view", "pie"],
 	["acercar", "Zoom in", "pie"],
 	["alejar", "Zoom out", "pie"],

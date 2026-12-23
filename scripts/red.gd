@@ -309,6 +309,7 @@ func estado_del_mundo() -> Dictionary:
 	return {
 		"semilla": mundo.semilla_mapa, "mapa_aleatorio": mundo.MAPA_ALEATORIO,
 		"dia": mundo.reloj.dia, "minutos": mundo.reloj.minutos, "decreto": Ajustes.decreto,
+		"parada": mundo.modulo("campana").sitio if mundo.modulo("campana") else Vector3.INF,
 		"clima": [mundo.clima.actual, mundo.clima.siguiente, mundo.clima.mezcla, mundo.clima.minutos_para_cambiar],
 		"construcciones": construidas, "objetos": objetos, "muebles": registrados, "puertas": abiertas,
 		"jugadores": jugadores, "posiciones": donde, "refugio": mundo.refugio,

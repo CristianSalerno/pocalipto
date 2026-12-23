@@ -421,7 +421,8 @@ func _ready() -> void:
 			farola.shadow_enabled = false  # calidad baja: menos sombras
 
 	# Partida nueva: infectados en la fábrica y, si toca, la intro en bici
-	var con_intro: bool = datos_cargados.is_empty() and fabrica != null and Ajustes.intro and not Red.activa()
+	var con_intro: bool = datos_cargados.is_empty() and fabrica != null and Ajustes.intro and not Red.activa() \
+			and not (modulo("campana") and modulo("campana").empieza_lejos())  # (la campaña empieza en la parada del autobús)
 	if datos_cargados.is_empty() and fabrica:
 		fabrica.crear_infectados()
 		for lugar in get_tree().get_nodes_in_group("lugares"):
@@ -4200,6 +4201,8 @@ func _colocar_camara(delta: float) -> void:
 	_poner_corte(false)
 	if mat_silueta:
 		mat_silueta.set_shader_parameter("activa", 0.0)
+	if modulo("campana") and modulo("campana").lleva_camara(camara, delta):
+		return  # la intro de la parada
 	if construccion and construccion.libre:
 		# Modo libre de construcción: cámara desde arriba que manejas con WASD y la rueda
 		if mundo_grande:

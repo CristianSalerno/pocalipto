@@ -152,6 +152,24 @@ def flecha(pz):
         tornillo(pz, (0.045, y, 0.066), "z", 0.01)
 
 
+def horario(pz):
+    """Tablón del horario: dos tubos, tablero de chapa con marco y tejadillo. La hoja va en (0, 1,45), z = 0,045; 0,62 x 0,8 m."""
+    with mover(rz=-1.5):
+        for x in (-0.4, 0.4):
+            tubo(pz, [(x, -0.05, 0), (x, 2.08, 0)], 0.028, "galvanizado", None, 10)
+            for y in (1.05, 1.85):
+                caja(pz, (x, y, 0.0), (0.075, 0.05, 0.075), "oxido", None, 0.006)
+                tornillo(pz, (x, y, 0.04), "z", 0.011)
+        caja(pz, (0, 1.45, 0.0), (0.74, 0.92, 0.03), "pintura_blanca", None, 0.006)
+        for y in (0.99, 1.91):
+            caja(pz, (0, y, 0.015), (0.8, 0.045, 0.06), "pintura_roja", None, 0.008)
+        for x in (-0.36, 0.36):
+            caja(pz, (x, 1.45, 0.015), (0.045, 0.92, 0.06), "pintura_roja", None, 0.008)
+        with mover(0, 2.1, 0.06, rx=14):
+            caja(pz, (0, 0, 0), (1.0, 0.03, 0.34), "pintura_roja", None, 0.008)
+        T.choque("tablon", (0, 1.05, 0), (0.86, 2.1, 0.12))
+
+
 def _cuerpo_buzon(pz, puerta):
     con = T.redondeo(0.46, 0.52, 0.05, 4) if puerta else None
     if puerta:
@@ -301,9 +319,9 @@ def maleta_tapa(pz):
 
 
 CLAVES = {"refugio": (refugio, 1.2, 0.55), "techo": (techo, 1.0, 0.5), "mastil": (mastil, 0.8, 0.5), "poste": (poste, 0.5, 0.6),
-          "flecha": (flecha, 0.3, 0.6), "buzon": (buzon, 0.4, 0.5), "buzon_puerta": (buzon_puerta, 0.1, 0.4), "sobres": (sobres, 0.05, 0.1),
+          "flecha": (flecha, 0.3, 0.6), "horario": (horario, 0.35, 0.6), "buzon": (buzon, 0.4, 0.5), "buzon_puerta": (buzon_puerta, 0.1, 0.4), "sobres": (sobres, 0.05, 0.1),
           "telefono": (telefono, 0.4, 0.5), "ciudadano": (ciudadano, 0.12, 0.35), "maleta": (maleta, 0.12, 0.4), "maleta_tapa": (maleta_tapa, 0.1, 0.4)}
-APOYADOS = {"refugio", "mastil", "poste", "buzon", "telefono", "maleta"}
+APOYADOS = {"refugio", "mastil", "poste", "buzon", "telefono", "maleta", "horario"}
 
 
 def ruta_texturas(clave):

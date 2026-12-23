@@ -87,11 +87,12 @@ const BANCO := ["You sit down. The bus is not coming, but now it is not coming c
 	"The bench belongs to everyone. It is very tired."]
 const BUZON_VACIO := ["Empty. The postman was also delivered.", "Nothing else. No news is approved news.", "A receipt for your previous summons."]
 const LETRERO := ["PLANT: %d km. Somebody has added: \"on foot\".", "The sign has been corrected four times. The Plant has not moved."]
+const CIUDADANO := ["He is holding number 4,111. You are next.", "He did not lose his place in the queue.", "His suitcase belongs to everyone. That includes you."]
 const TELEFONO := ["Your call is important. You are number 4,112 in the queue.", "\"The Committee is having lunch.\" It has been since the accident.",
 	"Somebody breathes. Then asks if you have any change."]
 
 ## Lo mínimo que hay en la parada. En el Invierno Eterno, además, ropa.
-const REGALO := [["w", 1], ["c", 1]]
+const REGALO := [["a", 1], ["l", 1]]
 const REGALO_FRIO := [["ushanka", 1], ["telogreika", 1]]
 
 ## CÓMO CAMBIA EL MUNDO CON LOS DÍAS. Infectados del campo: por cuánto se multiplica la probabilidad de cada trozo.

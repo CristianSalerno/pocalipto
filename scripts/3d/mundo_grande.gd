@@ -2366,6 +2366,8 @@ func _poner_gente(c: Vector2i, origen: Vector3) -> void:
 	var probabilidad: float = {"bosque": 0.45, "pradera": 0.3, "campo": 0.25, "secarral": 0.35, "lago": 0.0}[b]
 	if mundo.reloj.fase() == "Noche":
 		probabilidad *= 1.6
+	if mundo.modulo("campana"):
+		probabilidad *= mundo.modulo("campana").densidad(medio)  # más cerca de la planta y con los días
 	var en_campo := 0
 	for e in get_tree().get_nodes_in_group("enemigos"):
 		if e.has_meta("del_campo"):
