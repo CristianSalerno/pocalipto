@@ -178,6 +178,12 @@ func _tiendas() -> Node3D:
 	return modulo.mundo.modulo("tiendas") if Fisica.on("tiendas") else null
 
 
+## [[tipo, cantidad], ...] según el mueble, el cuarto y el edificio (datos/botin.gd). El mismo mapa da siempre lo mismo.
+func lo_que_hay() -> Array:
+	var hab: Dictionary = habitacion.hab if is_instance_valid(habitacion) else {}
+	return Botin.de_mueble(Botin.clase_de(id, String(hab.get("tipo", ""))), Botin.lugar_de(hab), modulo.mundo.semilla_mapa, clave())
+
+
 func _registrar(principal) -> void:
 	if _tiendas():
 		_tiendas().al_registrar(self)
@@ -186,14 +192,12 @@ func _registrar(principal) -> void:
 	_abrir()
 	var hallado := []
 	var sobra := false
-	for e in BotinArmas.sumar(MueblesNuevos.GUARDA[id], MueblesNuevos.botin(MueblesNuevos.GUARDA[id], principal.OBJETOS)):
-		if randf() < Decreto.suerte(e[0], e[1]):
-			var cantidad := randi_range(e[2], e[3])
-			var metidos: int = principal.recoger(e[0], cantidad)
-			if metidos < cantidad:
-				principal.soltar_en_suelo(e[0], cantidad - metidos)
-				sobra = true
-			hallado.append("%s x%d" % [principal.OBJETOS[e[0]]["nombre"], cantidad])
+	for e in lo_que_hay():
+		var metidos: int = principal.recoger(e[0], e[1])
+		if metidos < e[1]:
+			principal.soltar_en_suelo(e[0], e[1] - metidos)
+			sobra = true
+		hallado.append("%s x%d" % [principal.OBJETOS[e[0]]["nombre"], e[1]])
 	if hallado.is_empty():
 		principal.mostrar_mensaje(MueblesTextos.al_azar(MueblesTextos.NADA), 2.2)
 	elif sobra:
