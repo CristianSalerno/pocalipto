@@ -17,11 +17,12 @@ void vertex() {
 	float prende = max(smoothstep(0.35, 0.85, noche), datos.w * 0.35);
 	float encendido = UV2.x > 0.5 ? datos.y : datos.x;
 	fuerza = de_frente * prende * encendido * parpadeo(datos.z, TIME);
+	// se ven enteros hasta 22 m y se van apagando hasta 38 m
 	// de lejos la cámara desenfoca (mundo_3d.gd, desde 19 m): más grandes y más fuertes, para que la luz no se pierda
 	float borroso = smoothstep(17.0, 28.0, lejos);
 	float minimo = MINIMO * mix(1.0, 1.5, borroso) * lejos / PROJECTION_MATRIX[1][1];
 	float medida = max(TAMANO, minimo);
-	fuerza *= mix(0.55, 1.0, smoothstep(4.0, 14.0, lejos)) * (1.0 - smoothstep(70.0, 120.0, lejos)) * mix(1.0, 5.0, borroso);
+	fuerza *= mix(0.55, 1.0, smoothstep(4.0, 14.0, lejos)) * (1.0 - smoothstep(22.0, 38.0, lejos)) * mix(1.0, 5.0, borroso);
 	v.xy += UV * medida * step(0.01, fuerza);
 	v.xyz *= 1.0 - 0.05 / lejos;   // un poco hacia la cámara: que no lo tapen los párpados
 	POSITION = PROJECTION_MATRIX * v;

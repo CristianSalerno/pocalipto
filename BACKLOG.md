@@ -212,6 +212,7 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] PJ-07 Más variedad de ropa y caras, tatuajes malísimos (carpeta de imágenes) y heridas con vapor en los radiactivos (pedido por Pablo)
 - [x] PJ-08 Editor de personajes rehecho: cámara que se acerca a lo que cambias, miniaturas, poses, luces, "si te muerden", guardados y candados; los seis sobrevivientes, bien distintos entre sí (pedido por Pablo)
 - [x] AJ-01 Ajustes: nubes de noche, agarre y sonido de la bici, motor del auto, volantear con las manos y pasto más bajo (pedido por Pablo)
+- [x] AJ-02 Infectados con velocidades distintas y más lentos que tú, correr dura más, sin "!" ni "?" en la cabeza y ojos de noche a menos distancia
 
 ## Energía (pedido por Pablo, 22/12)
 - [x] EN-01 Nafta (tres gasolineras, surtidores, barriles, bidones) y electricidad (paneles, molinos, baterías de casa, enchufes, panel portátil)

@@ -5,8 +5,8 @@ extends "res://scripts/3d/enemigo_3d.gd"
 ## Va más rápido que un infectado, ve de más lejos y pega algo más fuerte.
 ##
 ## Hay dos clases:
-##   - GUARDIA: vigila el campamento de su grupo. Si entras en su territorio te mira y te avisa
-##     (te sale un "!" amarillo encima). Si no te vas, o si le pegas, todo el grupo va a por ti.
+##   - GUARDIA: vigila el campamento de su grupo. Si entras en su territorio te mira y te avisa.
+##     Si no te vas, o si le pegas, todo el grupo va a por ti.
 ##     Cuando te alejas mucho, vuelven a su sitio.
 ##   - ASALTANTE: viene a asaltar tu base. Va hacia tu casa rompiendo lo que haya en medio
 ##     (como la horda de infectados) y pelea contigo y con tus aliados. Si pasa un rato en tu
@@ -16,7 +16,7 @@ extends "res://scripts/3d/enemigo_3d.gd"
 const MODELO := "res://assets/personaje/personaje.glb"
 const VISTA_AVISO := 24.0  # metros a los que te ve (y te avisa) dentro de su territorio
 const SEGUNDOS_EN_TU_BASE := 100.0  # después, si no pelea con nadie, se retira
-const VELOCIDAD_RIVAL := 3.8  # persiguiendo (tú andas a 4,2 y corres más)
+const VELOCIDAD_RIVAL := 3.8  # persiguiendo (tú andas a 2,5 y corres a 5)
 
 var territorio: Node3D  # su territorio (scripts/3d/territorio_3d.gd)
 var datos_grupo := {}  # sus datos de datos/grupos_rivales.gd
@@ -84,7 +84,6 @@ func _patrullar(delta: float) -> void:
 				_ir_a(origen + Vector3(randf_range(-7, 7), 0, randf_range(-7, 7)), true)
 	_moverse(velocidad, delta)
 	_animar(delta)
-	_actualizar_aviso()
 
 
 ## Asaltante: cuando llega a tu base se queda rondando; si pasa mucho rato sin pelear, se va.
@@ -109,7 +108,6 @@ func _retirarse(delta: float) -> void:
 		_ir_a(objetivo, true)
 	_moverse(VELOCIDAD_INVESTIGAR, delta)
 	_animar(delta)
-	_actualizar_aviso()
 	# Cuando ya no le ves (lejos de ti), se ha ido a su campamento
 	if _plano(global_position).distance_to(_plano(jugador.global_position)) > 60.0:
 		remove_from_group("enemigos")
@@ -187,26 +185,6 @@ func _animar_golpe() -> void:
 
 
 # ---------------------------------------------------------------- aspecto
-
-func _actualizar_aviso() -> void:
-	if aviso == null:
-		return
-	match estado:
-		"perseguir", "atacar":
-			aviso.text = "!"
-			aviso.modulate = Color(1, 0.25, 0.2)
-			aviso.visible = true
-		"avisar":
-			aviso.text = "!"
-			aviso.modulate = Color(1, 0.85, 0.25)
-			aviso.visible = true
-		"investigar":
-			aviso.text = "?"
-			aviso.modulate = Color(1, 0.85, 0.3)
-			aviso.visible = true
-		_:
-			aviso.visible = false
-
 
 func _animar(delta: float) -> void:
 	if _rig.has("personaje"):
@@ -337,16 +315,6 @@ func _construir() -> void:
 		var esqueletos := pj.find_children("*", "Skeleton3D", true, false)
 		if not esqueletos.is_empty():
 			_equipar(esqueletos[0], panuelo)
-
-	aviso = Label3D.new()
-	aviso.text = "!"
-	aviso.font_size = 96
-	aviso.outline_size = 18
-	aviso.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	aviso.no_depth_test = true
-	aviso.position = Vector3(0, 2.4, 0)
-	aviso.visible = false
-	add_child(aviso)
 
 
 ## Pañuelo en la cara y bate en la mano derecha (van pegados a los huesos y se mueven con ellos).

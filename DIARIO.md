@@ -4,6 +4,17 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 23/12/2026 — AJ-02 Infectados más lentos, sin signos en la cabeza y ojos a menos distancia (pedido por Pablo)
+
+- **Velocidades:** cada infectado tiene la suya. De cada 10, unos 6 son lentos (1,7 a 2,2 m/s), 3 normales (2,2 a 2,7) y 1 rápido (3,2 a 3,7). Tú andas a 2,5 y corres a 5: corriendo no te alcanza ninguno. El radiactivo pasa de 2,9 a 2,2.
+- **Cansancio:** con la energía llena se corre unos 11 segundos seguidos (antes, 4,5).
+- **Signos:** se quitan el "!" y el "?" de encima de la cabeza, en infectados y en rivales humanos.
+- **Ojos de noche:** se ven enteros hasta 22 m y se apagan del todo a los 38 m (antes, 70 y 120).
+- **Cómo probarlo:** de noche, dejar que te persigan y correr con Shift.
+- **Comprobado:** reparto de velocidades, 11,3 s corriendo a 5 m/s y foto de los ojos a 12, 20, 28, 34 y 45 m. Sin medir rendimiento.
+- **Dudas:** los rivales humanos siguen a 3,8 m/s (más rápidos que tú andando). ¿Se dejan así? Siguen avisando con su mensaje en pantalla.
+- Para ajustar: `VELOCIDADES_PERSEGUIR` en `enemigo_3d.gd` y `ENERGIA_POR_SEGUNDO` en `jugador_3d.gd`.
+
 ## 23/12/2026 — SO-10 a SO-13 Sonido de ambiente nuevo y clima lento (pedido por Pablo)
 
 - **Clima lento:** un cambio tarda unos 2 minutos reales. Primero se nubla, después sopla el viento y al final llueve.
