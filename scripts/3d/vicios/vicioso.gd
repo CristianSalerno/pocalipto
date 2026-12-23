@@ -252,13 +252,18 @@ static func _quitar_tapon(b: Node3D) -> void:
 		t.visible = false
 
 
+## Dónde queda la mano, vista desde el codo. Los muñecos sencillos no la tienen aparte.
+static func _mano_en(rig: Dictionary, lado: String) -> Vector3:
+	var m: Variant = rig.get("mano_" + lado)
+	return (m as Node3D).position if is_instance_valid(m) else Vector3(0, -0.26, 0)
+
+
 ## Muñecos de lejos, sin dedos: la muñeca, a ojo.
 static func _muneca_simple(rig: Dictionary, lado: String) -> Transform3D:
-	var m: Node3D = rig["mano_" + lado]
 	var s := 1.0 if lado == "izq" else -1.0  # hacia dónde mira la palma
 	var y := Vector3.DOWN
 	var z := Vector3(s, 0, 0)
-	return Transform3D(Basis(y.cross(z), y, z), m.position + Vector3(0, 0.05, 0))
+	return Transform3D(Basis(y.cross(z), y, z), _mano_en(rig, lado) + Vector3(0, 0.05, 0))
 
 
 func ocupado() -> bool:
@@ -345,10 +350,9 @@ func _en_cuclillas(rig: Dictionary, k: float) -> void:
 		var rodilla: Vector3 = g.affine_inverse() * (rig["rodilla_" + l[0]] as Node3D).global_position
 		# la mano cuelga por delante de la rodilla; el antebrazo queda apoyado encima
 		var mano := Vector3(rodilla.x * 0.55, rodilla.y + 0.015, rodilla.z - 0.19)
-		var m: Node3D = rig["mano_" + l[0]]
 		var ocupada: bool = (l[0] == "der" and not derecha_libre) or (l[0] == "izq" and not izquierda_libre)
 		if not ocupada:
-			_miembro(rig["hombro_" + l[0]], rig["codo_" + l[0]], m.position, 0.0, g * mano, Vector3(1.3 * s, -0.5, 0.1), 1.0, k)
+			_miembro(rig["hombro_" + l[0]], rig["codo_" + l[0]], _mano_en(rig, l[0]), 0.0, g * mano, Vector3(1.3 * s, -0.5, 0.1), 1.0, k)
 
 
 func _tiritar(rig: Dictionary) -> void:
@@ -362,8 +366,7 @@ func _tiritar(rig: Dictionary) -> void:
 		rig["hombro_" + l[0]].rotation.z += a * 0.04 * l[1]
 		if k_cuclillas <= 0.0 and tirita > 0.4:  # se abraza
 			var base := (rig["pecho"] as Node3D).global_transform
-			var m: Node3D = rig["mano_" + l[0]]
-			_miembro(rig["hombro_" + l[0]], rig["codo_" + l[0]], m.position, 0.9 * l[1],
+			_miembro(rig["hombro_" + l[0]], rig["codo_" + l[0]], _mano_en(rig, l[0]), 0.9 * l[1],
 				base * Vector3(-0.13 * l[1], 0.1 + a * 0.01 + (0.05 if l[0] == "izq" else 0.0), -0.24), Vector3(l[1], -0.9, 0.2), 1.0, smoothstep(0.4, 0.7, tirita) * 0.85)
 
 
@@ -375,7 +378,7 @@ func _vomitar(rig: Dictionary, k: float) -> void:
 		return
 	for l in [["izq", -1.0], ["der", 1.0]]:
 		var rodilla := rig["rodilla_" + l[0]] as Node3D
-		_miembro(rig["hombro_" + l[0]], rig["codo_" + l[0]], rig["mano_" + l[0]].position, 0.0,
+		_miembro(rig["hombro_" + l[0]], rig["codo_" + l[0]], _mano_en(rig, l[0]), 0.0,
 			rodilla.global_transform * Vector3(0, 0.1, -0.1), Vector3(l[1], -0.2, 0.3), 1.0, k)
 
 
