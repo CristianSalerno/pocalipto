@@ -15,7 +15,7 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter
 from afiches import CREMA, LETRA, RAIZ, SALIDA
 from cirilico import mascara
 
-ELEGIDA = "placa"
+ELEGIDA = "estrella"
 W, H, K = 1400, 520, 3
 ROJO, NEGRO = (190, 40, 30), (24, 19, 18)
 G = 50                                   # grueso de los palos
