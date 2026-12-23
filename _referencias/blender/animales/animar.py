@@ -145,7 +145,8 @@ def todas(s):
     # ---------------- comer: baja el hocico hasta el suelo (se busca solo)
     def agacha(p, u, z=.03):
         def pon(q, k):
-            q.g("cuello", x=-1.05 * k).g("cuello2", x=-.45 * k).g("cabeza", x=.45 * k); q.g("cadera", x=-.30 * k * k * an.get("agacha", 1)).m("cadera", z=-.05 * k * k); return q
+            c1, c2, c3, c4 = an.get("comer", (1.05, .45, .45, .30))
+            q.g("cuello", x=-c1 * k).g("cuello2", x=-c2 * k).g("cabeza", x=c3 * k); q.g("cadera", x=-c4 * k * k * an.get("agacha", 1)).m("cadera", z=-.05 * k * k); return q
         lo, hi = 0.0, 1.5
         for _ in range(12):
             m = (lo + hi) / 2

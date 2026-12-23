@@ -137,27 +137,30 @@ func _foto() -> Control:
 	e.set_border_width_all(6)
 	marco.add_theme_stylebox_override("panel", e)
 	marco.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	var cont := SubViewportContainer.new()
-	cont.custom_minimum_size = Vector2(220, 260)
-	cont.stretch = true
-	marco.add_child(cont)
+	var foto := TextureRect.new()  # la foto se dibuja al triple y se achica: así el pelo queda suave
+	foto.custom_minimum_size = Vector2(220, 260)
+	foto.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	foto.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	marco.add_child(foto)
 	var vista := SubViewport.new()
 	vista.own_world_3d = true
-	vista.size = Vector2i(220, 260)
+	vista.size = Vector2i(660, 780)
 	vista.msaa_3d = Viewport.MSAA_4X
-	cont.add_child(vista)
+	vista.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	marco.add_child(vista)
+	foto.texture = vista.get_texture()
 	var amb := WorldEnvironment.new()
 	amb.environment = Environment.new()
 	amb.environment.background_mode = Environment.BG_COLOR
 	amb.environment.background_color = Color("8fb0b5")
 	amb.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	amb.environment.ambient_light_color = Color(0.8, 0.85, 0.9)
-	amb.environment.ambient_light_energy = 0.7
+	amb.environment.ambient_light_energy = 0.4
 	amb.environment.tonemap_mode = Environment.TONE_MAPPER_AGX
 	vista.add_child(amb)
 	var sol := DirectionalLight3D.new()
 	sol.rotation_degrees = Vector3(-38, 150, 0)
-	sol.light_energy = 1.7
+	sol.light_energy = 1.05
 	vista.add_child(sol)
 	var bicho := ModeloAnimal.new()
 	vista.add_child(bicho)
@@ -169,7 +172,7 @@ func _foto() -> Control:
 	bicho.gestos.cola = 0.6
 	var alto: float = bicho.medidas.alto
 	var cam := Camera3D.new()
-	cam.fov = 30
+	cam.fov = 25
 	vista.add_child(cam)
 	var h: Array = bicho.medidas.hocico
 	cam.look_at_from_position(Vector3(alto * 0.45, alto * 1.15, -float(bicho.medidas.largo) * 0.5 - alto * 2.1), Vector3(0, alto * 0.86, -absf(float(h[1])) * 0.55))

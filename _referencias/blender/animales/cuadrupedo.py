@@ -124,7 +124,7 @@ def _cabeza(s, e):
     (ay, az), (by, bz), ra, rb = e["mandibula"]; G = C(0, ay, az); s.hueso("mandibula", "cabeza", G); ab = e["boca"]
     J = lambda x, y, z: G + rx(e["cabeza_giro"] - ab) @ (V(x, y - ay, z - az) * L)
     s.J = J
-    s.cono("mandibula", J(0, ay + .12, az), J(0, by, bz), ra * L, rb * L, k=k * .35, ancho=1.15, pelo=.3, claro=.8)
+    s.cono("mandibula", J(0, ay + .12, az), J(0, by, bz), ra * L, rb * L, k=k * .35, ancho=1.15, pelo=.3, claro=e.get("mandibula_claro", .8))
     # la boca: una cuña vacía desde la comisura hasta la punta
     bo = e["boca_y"]; w = e["hocico"][1][2] * 1.35; fin = e["hocico"][-1][0]
     za = np.interp(bo, [t[0] for t in e["hocico"]], [t[1] - t[4] for t in e["hocico"]]) + .035
