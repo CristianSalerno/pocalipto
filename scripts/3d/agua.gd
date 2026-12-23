@@ -163,6 +163,12 @@ func _cascos() -> void:
 	if cam == null or barcos.is_empty():
 		material.set_shader_parameter("cuantos_cascos", 0)
 		return
+	# Con la pantalla de carga delante, los perfiles de todos los modelos: sacar uno cuesta 30-45 ms
+	# y a mitad de partida (al acercarse al primer barco de cada modelo) era un tirón
+	if mundo and mundo.has_method("precalentando") and mundo.precalentando():
+		for b in barcos:
+			if b.dibujo != null and not _perfiles.has(b.modelo):
+				_perfiles[b.modelo] = _perfil(b.dibujo)
 	var ojo := cam.global_position
 	barcos = barcos.filter(func(b: Node3D) -> bool: return b.global_position.distance_squared_to(ojo) < 10000.0)
 	barcos.sort_custom(func(a: Node3D, b: Node3D) -> bool:

@@ -53,6 +53,11 @@ var charcos: Node3D
 var mat_charco: ShaderMaterial
 var tension := 0.0  # 0 = tranquilo, 1 = un infectado encima
 var _espera_tension := 0.0
+## Metros a partir de los que ya no se dibuja nada de la lámpara de un cuarto (la bombilla llega a 70)
+const LAMPARA_LEJOS := 90.0
+var _lista_lamparas: Array = []  # ver _lamparas()
+var _casillas_vistas := -1
+var _espera_lamparas := 0.0
 
 # Sonido
 const ALCANCE_SONIDO := 14.0  # metros: más lejos, las luces no se oyen
@@ -145,38 +150,63 @@ func _process(delta: float) -> void:
 	var dia: float = mundo.reloj.luz_del_dia()
 	var t := Time.get_ticks_msec() / 1000.0
 	_actualizar_tension(delta)
-	# Lámparas de las habitaciones
-	for luz in mundo.luz_de_casilla.values():
-		if not luz.encendida:
+	var yo: Vector3 = mundo.jugador.global_position
+	var fallos := activa("fallos")
+	# Lámparas de las habitaciones (cada una una vez: en el mapa están repetidas por casilla)
+	for datos in _lamparas(delta):
+		if not is_instance_valid(datos[0]) or not datos[0].encendida:
 			continue
+		var luz: Node3D = datos[0]
+		var lejos: float = luz.pos_lampara.distance_to(yo)
+		if lejos > LAMPARA_LEJOS:
+			continue  # ni la luz ni la bombilla se dibujan desde aquí
 		var f := 1.0
-		if activa("fallos") or luz.rota:
-			var k: Vector2i = luz.clave
-			var tipo := ROTA if luz.rota else _tipo(k.x * 1.37, k.y * 0.71, ROTAS, MUEREN, TIEMBLAN)
-			f = _factor(tipo, _semilla(float(k.x), float(k.y)), t, _tension_en(luz.pos_lampara))
-			_anotar(luz, f, tipo, luz.pos_lampara + Vector3(0, 2.6, 0))
+		if fallos or luz.rota:
+			var tipo: int = ROTA if luz.rota else datos[1]
+			f = _factor(tipo, datos[2], t, _tension_en(luz.pos_lampara))
+			if lejos < ALCANCE_SONIDO + 8.0:
+				_anotar(luz, f, tipo, luz.pos_lampara + Vector3(0, 2.6, 0))
 		luz.brillo(f)
 	# Lámparas de los porches: solo de noche
 	if activa("mas_luces"):
 		for p in porches:
 			var pos := p.global_position
 			var f: float = mundo.luz_calle_encendida(pos, dia)  # de noche, o de día con el cielo oscuro
-			p.visible = f > 0.03
-			if not p.visible:
-				var apagada: StandardMaterial3D = p.get_meta("bombilla")
-				apagada.emission_energy_multiplier = 0.0
+			var b: StandardMaterial3D = p.get_meta("bombilla")
+			if f <= 0.03:
+				if p.visible or b.emission_energy_multiplier != 0.0:
+					p.visible = false
+					b.emission_energy_multiplier = 0.0
 				continue
-			if activa("fallos"):
+			p.visible = true
+			if fallos:
 				var tipo := _tipo(pos.x, pos.z, ROTAS, MUEREN, TIEMBLAN)
 				f *= _factor(tipo, _semilla(pos.x, pos.z), t, _tension_en(pos))
 				_anotar(p, f, tipo, pos)
 			p.light_energy = ENERGIA_PORCHE * f
-			var b: StandardMaterial3D = p.get_meta("bombilla")
 			b.emission_energy_multiplier = 5.0 * f
 	# Charcos: la luna en el agua
 	if charcos and activa("charcos"):
 		_actualizar_charcos(dia)
 	_actualizar_sonidos(delta)
+
+
+## Las lámparas del mapa sin repetir: [luz, tipo de fallo, semilla]. "luz_de_casilla" lleva la misma
+## lámpara en cada casilla de su cuarto, y antes se recorría entera cada fotograma.
+func _lamparas(delta: float) -> Array:
+	_espera_lamparas -= delta
+	if mundo.luz_de_casilla.size() != _casillas_vistas or _espera_lamparas <= 0.0:
+		_casillas_vistas = mundo.luz_de_casilla.size()
+		_espera_lamparas = 0.5
+		_lista_lamparas.clear()
+		var vistas := {}
+		for luz in mundo.luz_de_casilla.values():
+			if vistas.has(luz) or not is_instance_valid(luz):
+				continue
+			vistas[luz] = true
+			var k: Vector2i = luz.clave
+			_lista_lamparas.append([luz, _tipo(k.x * 1.37, k.y * 0.71, ROTAS, MUEREN, TIEMBLAN), _semilla(float(k.x), float(k.y))])
+	return _lista_lamparas
 
 
 # ---------------------------------------------------------------- fallos de las luces
