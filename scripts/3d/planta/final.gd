@@ -346,6 +346,7 @@ func _boton(padre: Control, txt: String, pos: Vector2, col: Color, accion: Calla
 
 
 func _cerrar() -> void:
+	set_process(false)  # (el clic llega antes que _process: una vuelta más te dejaría clavado para siempre)
 	mundo.reloj.minutos_por_segundo = _velocidad
 	mundo.hud.visible = true
 	mundo.jugador.puede_moverse = not mundo.supervivencia.esta_muerto

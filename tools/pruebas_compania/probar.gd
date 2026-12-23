@@ -499,6 +499,7 @@ func _final_planta(mod: Node3D) -> void:
 	await q(0.8)
 	print("[%s] hoja %s" % [rol, mod.final.datos])
 	await foto("planta_hoja_" + rol)
+	await process_frame  # (como un clic: antes de que el final dé su vuelta)
 	mod.final._seguir()
 	await q(0.5)
 	ok(mod.final == null and j.puede_moverse and mod.ganada, "seguimos jugando")
