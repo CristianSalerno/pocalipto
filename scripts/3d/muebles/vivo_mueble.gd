@@ -226,12 +226,21 @@ func distancia_a(pos: Vector3) -> float:
 
 ## El agua de este mueble, si la lleva el módulo "hogar" (interruptor "agua_casas").
 func _con_agua() -> bool:
-	return _fuente != null and _fuente.agua.activa() and (registrado or not guarda)
+	if _fuente == null or not _fuente.agua.activa():
+		return false
+	return registrado or not guarda or _fuente.agua.hay_balde()  # (con el balde en la mano, primero el agua)
+
+
+## La pileta con mueble sin registrar: E registra, R bebe.
+func _agua_segunda() -> bool:
+	return _fuente != null and _fuente.agua.activa() and not _con_agua()
 
 
 func pistas_accion() -> Array:
 	if _con_agua():
 		return _fuente.agua.pistas_de(_fuente)
+	if _agua_segunda():
+		return [modulo.mundo.hud.pistas.desde_frase("interactuar", texto_accion()), {"accion": "reparar", "texto": "Drink from the tap"}]
 	return [modulo.mundo.hud.pistas.desde_frase("interactuar", texto_accion())]
 
 
@@ -239,6 +248,9 @@ func pistas_accion() -> Array:
 func usar_segundo(_principal) -> bool:
 	if _con_agua():
 		_fuente.agua.segundo(_fuente)
+		return true
+	if _agua_segunda():
+		_fuente.agua.beber_de(_fuente)
 		return true
 	return false
 

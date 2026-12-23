@@ -147,6 +147,16 @@ func balde() -> Node:
 	return hogar.balde if hogar.balde and hogar.balde.en_mano() else null
 
 
+func hay_balde() -> bool:
+	return balde() != null
+
+
+## Beber ya, sin pasar por la tecla mantenida (la pileta que todavía no registraste).
+func beber_de(f: Node3D) -> void:
+	if not mundo.subir_bajar.ocupado:
+		_beber(f)
+
+
 func texto(f: Node3D) -> String:
 	var l := pistas_de(f)
 	return String(l[0]["texto"]).to_lower() if not l.is_empty() else ""

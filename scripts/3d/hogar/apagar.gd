@@ -79,7 +79,7 @@ func _process(delta: float) -> void:
 		m["queda"] -= delta
 		var d: Decal = m["nodo"]
 		var k: float = m["queda"] / SECA_EN
-		d.modulate.a = 0.55 * smoothstep(0.0, 0.7, k) * smoothstep(1.0, 0.99, k)
+		d.modulate.a = 0.4 * smoothstep(0.0, 0.7, k) * smoothstep(1.0, 0.99, k)
 		d.visible = m["queda"] > 0.0
 		queda = queda or d.visible
 	set_process(queda)
