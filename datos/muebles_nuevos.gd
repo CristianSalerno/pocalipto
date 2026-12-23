@@ -120,6 +120,9 @@ const SUELTO := {
 const NOMBRE := {
 	"gondola_vacia": "Empty shelves", "heladera_exhibicion_vacia": "Empty display fridge", "poste_cola": "Queue post", "ventanilla": "Service window", "pila_formularios": "Stack of forms", "pila_formularios_alta": "Tower of forms",
 	"persiana": "Shutter", "persiana_chica": "Shutter", "alarma": "Shop alarm", "camara_puerta": "Cold room door", "expendedora": "Vending machine", "piramide_latas": "Tower of cans", "tanque_kvas": "Kvas barrel", "estufa_burzhuika": "Iron stove", "medidor_luz": "Electricity meter", "cuna": "Crib",
+	"nota_carta": "Letter", "nota_27b": "Form 27-B", "nota_muerte": "Notice", "nota_cuota": "Quota notice", "nota_receta": "Recipe", "nota_cola": "Queue ticket", "diario": "Newspaper", "diario_bano": "Bathroom newspaper",
+	"libro_manual": "Manual", "libro_cocina": "Cookbook", "libro_paciencia": "Book of patience", "pizarron": "Blackboard", "tablon_anuncios": "Notice board", "carta_ojos": "Eye chart", "lamina_cuerpo": "Anatomy chart",
+	"diploma": "Diploma", "calendario": "Calendar", "mapa_pared": "Wall map", "mesa_mapa": "Map table", "cartel_agotado": "Sold out sign", "cartel_almuerzo": "Lunch break sign", "foto_familia": "Family photo",
 	"cocina_gas": "Gas stove", "cocina_gas_ocre": "Gas stove", "heladera": "ZIL fridge", "heladera_verde": "ZIL fridge", "heladera_crema": "ZIL fridge", "mesada_pileta": "Kitchen sink cabinet", "mesada_pileta_celeste": "Kitchen sink cabinet",
 	"mesada": "Kitchen cabinet", "mesada_celeste": "Kitchen cabinet", "mesada_chica": "Kitchen cabinet", "alacena": "Cupboard", "alacena_celeste": "Cupboard", "alacena_chica": "Cupboard", "alacena_vidrio": "Glass cupboard",
 	"aparador": "Sideboard", "estante_conservas": "Preserves shelf", "barrica": "Pickling barrel", "mueble_pared": "Wall unit (issued to every citizen)", "mueble_pared_chico": "Wall unit", "mesa_tele": "TV stand", "vitrina_cristal": "Good crystal (never used)",

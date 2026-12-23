@@ -493,11 +493,11 @@ func _derrumbar(v: Node3D, d: Dictionary) -> void:
 	v._partes["pila"].visible = false
 	v.remove_from_group("interactuables")
 	var muebles: Node3D = mundo.modulo("muebles")
-	var padre: Node3D = v.cuerpo.get_parent()
+	var padre: Node3D = v.get_parent()
 	for i in 7:
 		var capa := i / 3
 		var a := i * 2.1
-		var p: Vector3 = v.cuerpo.position + Vector3(cos(a) * 0.18, 0.35 + capa * 0.2, sin(a) * 0.18)
+		var p: Vector3 = v.position + Vector3(cos(a) * 0.18, 0.35 + capa * 0.2, sin(a) * 0.18)
 		var s: Node3D = muebles.nuevo_suelto(["lata_roja", "lata_azul"][i % 2], padre, Transform3D(Basis(), p), null, i)
 		if s:
 			s.set_meta("interior", true)
@@ -515,12 +515,14 @@ func _derrumbar(v: Node3D, d: Dictionary) -> void:
 const ESCONDITES := ["alacena", "ropero", "taquilla", "placard", "armario"]
 
 func al_registrar(v: Node3D) -> void:
+	var tope := 6
 	for e in _casas:
 		if is_instance_valid(e) and e.dentro(v.global_position):
+			tope = 30  # en las tiendas había más gente esperando
 			if randf() < 0.3 and _casas[e].has("alarma"):
 				sonar_alarma(e)
 			break
-	if (Red.activa() and not Red.es_anfitrion()) or hash(v.clave() + "dentro") % 100 >= 6:
+	if (Red.activa() and not Red.es_anfitrion()) or hash(v.clave() + "dentro") % 100 >= tope:
 		return
 	if not ESCONDITES.any(func(n): return v.id.begins_with(n)) or v._caja.size.y < 1.5:
 		return
@@ -631,7 +633,7 @@ func guardar() -> Dictionary:
 func cargar(d: Dictionary) -> void:
 	estado = d.get("aparatos", {}).duplicate(true)
 	for i in d.get("colas", []):
-		colas_hechas[i] = true
+		colas_hechas[int(i)] = true
 	cuerpo.cargar(d.get("cuerpo", {}))
 	for v in _de_vivo:  # lo que ya estaba montado al cargar
 		if is_instance_valid(v):

@@ -1115,6 +1115,7 @@ func _trastienda() -> void:
 	pared("estante_metal")
 	pared("estante_conservas")
 	pared("escritorio_chico")
+	pared("taquilla")
 	rellenar(["cajon_madera", "pila_cajas", "estante_metal_vacio", "harina", "cajon_ayuda", "cajon_verdura", "pila_cajas", "alacena", "barrica"], 0.32)
 	for id in ["caja_carton", "caja_abierta", "cajon_chico", "bolsa_papas", "nota_cola"]:
 		if suerte(0.6):
