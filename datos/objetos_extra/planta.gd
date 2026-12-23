@@ -15,8 +15,6 @@ static var LISTA := {
 		"modelo": "res://assets/planta/objetos/yodo.tscn", "peso": 0.1, "pila": 6, "modulo": "planta", "verbo": "Take"},
 	"suero": {"nombre": "Serum No. 5", "color": Color(0.36, 0.60, 0.42), "icono": "res://assets/objetos/suero.png",
 		"modelo": "res://assets/planta/objetos/suero.tscn", "peso": 0.2, "pila": 3, "modulo": "planta", "verbo": "Inject"},
-	"llave_director": {"nombre": "Director's key", "color": Color(0.72, 0.58, 0.28), "icono": "res://assets/objetos/llave_director.png",
-		"modelo": "res://assets/planta/objetos/llave.tscn", "peso": 0.2, "pila": 1},
 	"fusible": {"nombre": "Industrial fuse", "color": Color(0.80, 0.76, 0.66), "icono": "res://assets/objetos/fusible.png",
 		"modelo": "res://assets/planta/objetos/fusible.tscn", "peso": 0.6, "pila": 4},
 }

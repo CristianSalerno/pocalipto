@@ -137,6 +137,8 @@ func _process(delta: float) -> void:
 		var f: Array = FRASES[_dichas]
 		_dichas += 1
 		_frase.text = f[1] % datos["dias"] if "%d" in f[1] else f[1]
+		if datos["dias"] == 1:
+			_frase.text = _frase.text.replace("1 days", "a whole day")
 		_frase.modulate.a = 0.0
 		var tw := create_tween()
 		tw.tween_property(_frase, "modulate:a", 1.0, 0.5)
@@ -170,6 +172,7 @@ func _vaciar() -> void:
 func _a_las_cinco() -> void:
 	var faltan := fposmod(5.55 * 60.0 - mundo.reloj.minutos, 1440.0)
 	mundo.reloj.avanzar(faltan)
+	mundo.clima.poner("despejado", 600.0)  # el primer amanecer limpio
 	_a_salvo()
 	mundo.reloj.minutos_por_segundo = 9.5  # de 5:33 a 7:15 mientras sube la cámara
 

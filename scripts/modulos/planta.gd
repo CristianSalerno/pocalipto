@@ -60,6 +60,7 @@ var _espera_respira := 0.0
 var _diente := 0.0
 var _mentira := 0
 var _rumor_radio := false
+var _gente := 0  # compañeros que ayudan con la manivela
 var _azar := RandomNumberGenerator.new()
 var _capa: CanvasLayer
 var _letra: Label
@@ -101,6 +102,7 @@ func poner_lugares() -> void:
 		var e := sitio + CASA
 		edificio = casas.levantar_casa("planta_admin", Vector2i(int(e.x), int(e.z)), 0)
 		casas.visitadas[edificio.indice] = true  # sin inquilinos
+		recinto.oficinas = edificio
 
 
 func _buscar_sitio() -> Vector3:
@@ -269,8 +271,8 @@ func _un_arma() -> String:
 	return armas[Modulos.azar(mundo.semilla_mapa, "arma_planta").randi() % armas.size()]
 
 
-func _nota(clave: String, padre: Node3D, pos: Vector3, texto: String) -> void:
-	_usable(padre, pos, func() -> String: return texto, _leer.bind(clave))
+func _nota(clave: String, padre: Node3D, pos: Vector3, texto: String, margen := 0.0) -> void:
+	_usable(padre, pos, func() -> String: return texto, _leer.bind(clave), margen)
 
 
 func _leer(clave: String) -> void:
@@ -329,12 +331,10 @@ func _poner_pasos() -> void:
 	llave.name = "Llave"
 	_usable(arriba, p + Vector3(0, 0, 0.3), func() -> String: return "" if registrado.has("llave") else "Take the Director's key", func():
 		registrado["llave"] = true
-		if mundo.recoger("llave_director", 1) < 1:
-			mundo.soltar_en_suelo("llave_director", 1)
 		SonidoVivo.emitir("planta/palanca", p + sitio + Vector3.UP, &"Cuerpo", -6.0, 1.3, 14.0)
 		mundo.jugador.gesto_mano = 0.5
 		mundo.mostrar_mensaje("Director's key. It says: NOT FOR USE.", 3.0, "bien")
-		_al_dia())
+		_al_dia(), 0.7)
 	_nota("director", arriba, _en_oficina(1.4, 3.05, 1.0, Vector3(-1.4, 0.05, -7.4)), "Read the memo on the wall")
 	_hoja(arriba, _en_oficina(1.4, 4.5, 0.28, Vector3(-1.4, 1.5, -7.72)))
 	_nota("operador", arriba, _en_oficina(6.6, 3.05, 7.8, Vector3(1.0, 0.05, -7.4)), "Read the night shift notes")
@@ -424,13 +424,15 @@ func _poner_rumores() -> void:
 		recinto.colgar(m, n, "Postes")
 		recinto.letrero(n, Vector3(0, 1.75, 0), 0, "АЭС  %s" % ("→" if p.x < sitio.x and p.x < sitio.x - 60 else ("←" if p.x > sitio.x + 60 else "↑")),
 			"POWER PLANT %s\nCLOSED. INTACT. DO NOT LOOK." % ("AHEAD" if p.distance_to(sitio) < 200 else Datos.rumbo(mg.centro, sitio).to_upper()), Recinto.ROJO)
-		_nota("rumor", n, Vector3(0, 0, 0.4), "Read the newspaper pinned to the sign")
+		_nota("rumor", n, Vector3(0, 0, 0.4), "Read the newspaper pinned to the sign", 0.8)
 		_hoja(n, Vector3(0.7, 1.05, 0.02))
 
 
 # ------------------------------------------------------------------ los pasos
 
 func _tengo(tipo: String) -> int:
+	if tipo == "llave_director":  # va colgada del cuello: no ocupa mochila ni se puede perder
+		return 1 if registrado.has("llave") and not llave_puesta else 0
 	return mundo.mochila.cantidad(mundo.OBJETOS[tipo]["nombre"])
 
 
@@ -501,7 +503,8 @@ func encender() -> void:
 	SonidoVivo.emitir("planta/alarma", recinto.puerta.global_position + Vector3(0, 4, 0), &"Suspenso", 2.0, 1.0, 90.0)
 	SonidoVivo.emitir("planta/eje_1", recinto.puerta.global_position + Vector3(0, 2, 0), &"Suspenso", 4.0, 0.7, 60.0)
 	mundo.energia_mundo.ruido(recinto.generador.global_position, 60.0)
-	mundo.hud.rotulo("POWER", "The reactor door is opening. Everyone heard it.", 3.5, false)
+	_rotulo("POWER", "The reactor door is opening. Everyone heard it.", 3.5)
+	_callar = _t + 5.0
 	mundo.camara_arriba.sacudir(0.25)
 	_al_dia()
 	_autoguardar()
@@ -513,7 +516,6 @@ func _usar_consola() -> void:
 		return
 	if not _puedo():
 		return
-	mundo.mochila.quitar(mundo.OBJETOS["llave_director"]["nombre"], 1)
 	llave_puesta = true
 	mundo.jugador.gesto_mano = 0.6
 	SonidoVivo.emitir("planta/palanca", mundo.jugador.global_position + Vector3.UP, &"Cuerpo", 2.0, 1.0, 25.0)
@@ -536,12 +538,21 @@ func _agarrar() -> void:
 		_espera_voz = 1.5
 		_mentira = 0
 		_s_sirena.play()
-		mundo.hud.rotulo("LOWER THE LID", "Hold on. They are all coming.", 3.0, false)
+		_rotulo("LOWER THE LID", "Hold on. They are all coming.", 3.0)
+		_callar = _t + 5.0
 
 
 func _autoguardar() -> void:
 	if autoguardado and not Red.activa():
 		mundo.guardar_partida()
+
+
+## Rótulo grande que no pisa los iconos de arriba.
+func _rotulo(grande: String, pequeno: String, segundos: float) -> void:
+	mundo.hud.rotulo(grande, pequeno, segundos, false)
+	var r: Node = mundo.hud.get_child(-1)
+	if r.is_in_group("rotulos"):  # que baje desde su sitio y no pise el ojo de arriba
+		r.get_child(1).grow_vertical = Control.GROW_DIRECTION_END
 
 
 ## Lo pregunta el mundo al morir: a partir del arranque, morir aquí te devuelve a la última partida guardada.
@@ -573,6 +584,7 @@ func _seguir_ataque(delta: float) -> void:
 		girando = false
 		mundo.hud.poner_construccion("")
 	var gente := ayudantes()
+	_gente = gente
 	var ritmo := maxf(1.0 if girando else 0.0, Datos.BAJA_SOLA) + gente * Datos.AYUDA_COMPANERO
 	progreso = minf(1.0, progreso + ritmo * delta / Datos.SEGUNDOS_MANIVELA)
 	recinto.poner_tapa(progreso)
@@ -589,8 +601,6 @@ func _seguir_ataque(delta: float) -> void:
 		j.gesto_mano = 0.3
 		if fmod(_t, 0.7) < delta:
 			mundo.camara_arriba.sacudir(0.06)
-		var llenos := int(progreso * 24.0)
-		mundo.hud.poner_construccion("THE LID IS COMING DOWN%s\n[%s%s]  %d%%" % ["  ·  %d helping" % gente if gente > 0 else "", "|".repeat(llenos), ".".repeat(24 - llenos), int(progreso * 100)])
 	if not _s_cadena.playing:
 		_s_cadena.play()
 	_espera_ruido -= delta
@@ -778,7 +788,9 @@ func objetivo() -> String:
 	if _t < _callar:
 		return ""
 	if ataque:
-		return "LID %d%%  ·  hold the winch, or fight and let it sink slowly" % int(progreso * 100)
+		var barra := "█".repeat(int(progreso * 20.0)).rpad(20, "░")
+		var ayuda := "" if _gente == 0 else "\n%d comrade%s pushing with you" % [_gente, "" if _gente == 1 else "s"]
+		return "LID %s %d%%\nhold the winch, or fight and let it sink slowly%s" % [barra, int(progreso * 100), ayuda]
 	if not encendido:
 		var falta: Array[String] = ["fuses %d/%d" % [mini(fusibles + _tengo("fusible"), Datos.FUSIBLES), Datos.FUSIBLES],
 			"fuel " + ("ok" if gasolina or _tengo("n") > 0 else "missing"), "key " + ("ok" if _tengo("llave_director") > 0 else "missing")]
@@ -854,6 +866,10 @@ func _process(delta: float) -> void:
 		if _espera_respira <= 0.0:
 			_espera_respira = 3.6
 			SonidoVivo.emitir("planta/respira_%d" % randi_range(1, 2), j + Vector3(0, 1.6, 0), &"Cuerpo", -13.0, randf_range(0.96, 1.04), 6.0)
+	if d < 90.0 and not mundo.supervivencia.esta_muerto and recinto.fuego_a(j) < 0.9:
+		mundo.supervivencia.salud = maxf(0.0, mundo.supervivencia.salud - 12.0 * delta)
+		if mundo.supervivencia.salud <= 0.0:
+			mundo.supervivencia.sumar("salud", 0.0)
 	if mundo.nivel_radiacion > Datos.QUEMA_DESDE and not mundo.supervivencia.esta_muerto and _dentro(j):
 		mundo.supervivencia.salud = maxf(0.0, mundo.supervivencia.salud - 3.0 * delta)
 		if mundo.supervivencia.salud <= 0.0:

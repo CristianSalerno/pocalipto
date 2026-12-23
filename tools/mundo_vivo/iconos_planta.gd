@@ -4,7 +4,7 @@ extends SceneTree
 
 const GIROS := {"traje_plomo": ["traje", Vector3(0.5, 0.35, 0)], "mascara_gas": ["mascara", Vector3(0.35, 0.45, 0)],
 	"contador": ["contador", Vector3(0.6, 0.5, 0)], "yodo": ["yodo", Vector3(0.45, 3.44, 0)],
-	"suero": ["suero", Vector3(0.9, 0.4, 0.5)], "llave_director": ["llave", Vector3(1.2, 0.5, 0)],
+	"suero": ["suero", Vector3(0.9, 0.4, 0.5)],
 	"fusible": ["fusible", Vector3(0.6, 0.5, 0.3)]}
 
 

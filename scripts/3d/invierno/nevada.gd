@@ -240,7 +240,7 @@ func _mirar_cobijos(j: Vector3) -> void:
 			var p := Vector3(x + 0.5, 0.0, z + 0.5)
 			for l in cerca:
 				if l.a_cubierto(p):
-					alto = l.global_position.y + 2.4
+					alto = l.global_position.y + (l.alto_cobijo(p) if l.has_method("alto_cobijo") else 2.4)
 					break
 		if absf(_cobijos.get_pixel(ix, iz).r - alto) > 0.01:
 			_cobijos.set_pixel(ix, iz, Color(alto, 0, 0))

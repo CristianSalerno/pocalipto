@@ -13,6 +13,7 @@ const Mat = preload("res://scripts/3d/casas/materiales_casa.gd")
 const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
 
 const POZO := Vector3(36, 0, -5)
+const FUEGOS := [Vector3(-14.5, 0.05, 36), Vector3(47.5, 0.05, -14.5), Vector3(24.5, 0.05, 27)]
 const MANIVELA := Vector3(36.5, 0, 6.0)
 const ALTO_NAVE := 11.0
 const TAPA_ARRIBA := 7.4
@@ -39,6 +40,9 @@ var cuadro: Node3D
 var puerta: AnimatableBody3D
 var haz: MeshInstance3D
 var brasa: OmniLight3D
+var oficinas: Node3D  # el edificio de casas.gd, si está
+var halo: MeshInstance3D  # resplandor naranja detrás de las siluetas, de noche
+var luces_fuego: Array = []
 var humo: GPUParticles3D
 var escape: GPUParticles3D
 var luces_emergencia: Array = []
@@ -50,6 +54,8 @@ var _mat_piloto: StandardMaterial3D
 var _mat_foco: StandardMaterial3D
 var _mat_haz: ShaderMaterial
 var _mat_brasa: StandardMaterial3D
+var _mat_halo: ShaderMaterial
+var _mat_baliza: ShaderMaterial
 var _r := RandomNumberGenerator.new()
 var _t := 0.0
 var _cerca := false
@@ -144,6 +150,31 @@ void fragment() {
 """
 	_mat_haz = ShaderMaterial.new()
 	_mat_haz.shader = s
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+global uniform float noche;
+uniform vec3 color : source_color = vec3(1.0, 0.4, 0.12);
+uniform float fuerza = 1.0;
+uniform float cerca = 0.0;
+void vertex() {
+	// siempre de cara a la cámara
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+}
+void fragment() {
+	float d = clamp(1.0 - length(UV - 0.5) * 2.0, 0.0, 1.0);
+	// de cerca se apaga: solo es para verse desde lejos
+	float lejos = mix(1.0, smoothstep(cerca * 0.6, cerca * 1.4, distance(CAMERA_POSITION_WORLD, NODE_POSITION_WORLD)), step(0.1, cerca));
+	ALBEDO = color * d * d * fuerza * noche * lejos;
+}
+"""
+	_mat_halo = ShaderMaterial.new()
+	_mat_halo.shader = sh
+	_mat_halo.set_shader_parameter("cerca", 75.0)
+	_mat_baliza = ShaderMaterial.new()
+	_mat_baliza.shader = sh
+	_mat_baliza.set_shader_parameter("color", Color(1.0, 0.1, 0.05))
 
 
 ## Mancha redonda de tres colores (para lo que arde en el fondo del pozo).
@@ -186,14 +217,7 @@ func _suelos() -> void:
 	_losa(m, "hormigon", nave, 0.045, c(Color("b0a999")))
 	for z in [-7.0, 1.6, 10.8]:  # pasillos marcados en amarillo gastado
 		_losa(m, "liso", Rect2(-23, z, 42, 0.14), 0.052, c(OCRE, 0.55))
-	_losa(m, "hormigon", reactor, 0.045, c(Color("8a837a")))
-	for i in 26:  # quemado alrededor del pozo
-		var a := _r.randf() * TAU
-		var d := _r.randf_range(7.5, 13.0)
-		var t := _r.randf_range(1.0, 3.2)
-		var p := Vector2(POZO.x + cos(a) * d, POZO.z + sin(a) * d)
-		if reactor.grow(-t * 0.6).has_point(p):
-			_losa(m, "tierra", Rect2(p.x - t / 2, p.y - t / 2, t, t * 0.8), 0.05 + i * 0.0006, c(Color("35302b")))
+	_suelo_quemado(m)
 	var mi := colgar(m, self, "Suelos")
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for i in mi.mesh.get_surface_count():  # más claros que los de las casas: aquí llenan la pantalla
@@ -202,6 +226,26 @@ func _suelos() -> void:
 			var claro: BaseMaterial3D = mat.duplicate()
 			claro.albedo_color = Color(1.9, 1.85, 1.75)
 			mi.set_surface_override_material(i, claro)
+
+
+## El suelo del reactor en cuadros de un metro, más negro cuanto más cerca del pozo, con lenguas de hollín.
+func _suelo_quemado(m: RefCounted) -> void:
+	var ruido := FastNoiseLite.new()
+	ruido.seed = 7
+	ruido.frequency = 0.11
+	var limpio := c(Color("a8a094"))
+	var hollin := c(Color("241f1b"))
+	var tono := func(p: Vector3) -> Color:
+		var d := Vector2(p.x - POZO.x, p.z - POZO.z).length() + ruido.get_noise_2d(p.x, p.z) * 9.0
+		return hollin.lerp(limpio, smoothstep(6.0, 15.0, d))
+	var nx := int(ceilf(reactor.size.x))
+	var nz := int(ceilf(reactor.size.y))
+	var paso := Vector2(reactor.size.x / nx, reactor.size.y / nz)
+	for i in nx:
+		for j in nz:
+			var o := reactor.position + Vector2(i, j) * paso
+			var q := [Vector3(o.x, 0.045, o.y + paso.y), Vector3(o.x + paso.x, 0.045, o.y + paso.y), Vector3(o.x + paso.x, 0.045, o.y), Vector3(o.x, 0.045, o.y)]
+			m.plana("hormigon", q, Vector3.UP, q.map(tono))
 
 
 func _alambrada() -> void:
@@ -284,6 +328,15 @@ func _grandes() -> void:
 			b.position = Vector3(4 + lado * 3.4, y, -30.6)
 			b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(b)
+	var brillito := QuadMesh.new()
+	brillito.size = Vector2(9, 9)
+	brillito.material = _mat_baliza
+	for y in [62.5, 42.0, 22.0]:
+		_resplandor(brillito, Vector3(4, y, -28.5))
+	var grande := QuadMesh.new()
+	grande.size = Vector2(120, 84)
+	grande.material = _mat_halo
+	halo = _resplandor(grande, POZO + Vector3(0, 9, -6))
 	# haz pálido que sube del reactor
 	var cono := CylinderMesh.new()
 	cono.top_radius = 11.0
@@ -302,6 +355,66 @@ func _grandes() -> void:
 	add_child(haz)
 	humo = _humareda(POZO + Vector3(0, 9, 0), 34, 15.0, Vector2(9.0, 26.0), 3.6, Color(0.16, 0.15, 0.15, 0.5))
 	humo.name = "Humo"
+
+
+func _resplandor(malla: Mesh, pos: Vector3) -> MeshInstance3D:
+	var q := MeshInstance3D.new()
+	q.mesh = malla
+	q.position = pos
+	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(q)
+	return q
+
+
+## Focos que siguen ardiendo (dos planos cruzados con llamas, y una luz sin sombra).
+func _fuegos() -> void:
+	var s := Shader.new()
+	s.code = """
+shader_type spatial;
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+float azar(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float ruido(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(azar(i), azar(i + vec2(1, 0)), f.x), mix(azar(i + vec2(0, 1)), azar(i + vec2(1, 1)), f.x), f.y);
+}
+void fragment() {
+	float alto = 1.0 - UV.y;
+	vec2 p = vec2(UV.x * 5.0, UV.y * 4.0 + TIME * 2.6) + NODE_POSITION_WORLD.xz;
+	float n = ruido(p) * 0.65 + ruido(p * 2.3) * 0.35;
+	float ancho = 1.0 - abs(UV.x - 0.5) * 2.0;
+	float f = ancho * 1.25 * smoothstep(0.0, 0.08, alto) - alto * 0.95 + (n - 0.42) * 0.95;
+	f = smoothstep(0.05, 0.55, f);
+	ALBEDO = mix(vec3(0.75, 0.07, 0.0), vec3(1.0, 0.5, 0.06), f * f);
+	ALPHA = f * 0.85;
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = s
+	var q := QuadMesh.new()
+	q.size = Vector2(1.7, 2.1)
+	q.material = mat
+	for p in FUEGOS:
+		var n := Node3D.new()
+		n.name = "Fuego"
+		detalle.add_child(n)
+		n.position = p
+		for i in 3:
+			var h := MeshInstance3D.new()
+			h.mesh = q
+			h.position = Vector3(0, 0.95, 0)
+			h.rotation.y = i * PI / 3.0
+			h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			n.add_child(h)
+		_luz(p + Vector3(0, 1.5, 0), Color(1.0, 0.5, 0.18), 3.0, 13.0, luces_fuego)
+
+
+## Metros hasta el foco más cercano (para quemar a quien lo pise).
+func fuego_a(p: Vector3) -> float:
+	var l := to_local(p)
+	var m := INF
+	for f in FUEGOS:
+		m = minf(m, Vector2(l.x - f.x, l.z - f.z).length())
+	return m
 
 
 ## Humo barato: pocas partículas enormes y blandas.
@@ -730,7 +843,9 @@ func _luz(pos: Vector3, col: Color, fuerza: float, alcance: float, lista: Array)
 
 func _luces() -> void:
 	for x in [-18.0, 14.0]:
-		_luz(Vector3(x, 4.5, 1.8), Color(1.0, 0.16, 0.08), 1.6, 15.0, luces_emergencia)
+		_luz(Vector3(x, 4.5, 1.8), Color(1.0, 0.2, 0.1), 4.5, 21.0, luces_emergencia)
+	_luz(Vector3(5.2, 3.6, 51.5), Color(1.0, 0.2, 0.1), 3.0, 13.0, luces_emergencia)
+	_fuegos()
 	for x in [-17.0, -3.0, 11.0]:
 		_luz(Vector3(x, 7.5, 2.0), Color(1.0, 0.88, 0.66), 2.6, 17.0, luces_blancas)
 	_luz(Vector3(28, 6.0, 8.0), Color(1.0, 0.85, 0.6), 2.0, 15.0, luces_blancas)
@@ -740,10 +855,10 @@ func _luces() -> void:
 	for x in [-16.0, 6.0]:
 		_luz(Vector3(x, 8.0, 3.0), Color(0.78, 0.88, 1.0), 1.5, 19.0, luces_dia)
 	brasa = OmniLight3D.new()
-	brasa.position = POZO + Vector3(0, 3.0, 0)
+	brasa.position = POZO + Vector3(0, 4.5, 0)
 	brasa.light_color = Color(1.0, 0.5, 0.2)
 	brasa.light_energy = 5.0
-	brasa.omni_range = 24.0
+	brasa.omni_range = 34.0
 	brasa.omni_attenuation = 1.2
 	detalle.add_child(brasa)
 
@@ -772,7 +887,14 @@ func en_reactor(p: Vector3) -> bool:
 ## Bajo techo, o tan cerca del pozo que la nieve no llega al suelo (lo pregunta scripts/3d/invierno/nevada.gd).
 func a_cubierto(p: Vector3) -> bool:
 	var l := to_local(p)
-	return en_nave(l) or (brillo > 0.3 and Vector2(l.x - POZO.x, l.z - POZO.z).length() < 15.0)
+	return en_nave(l) or (oficinas != null and oficinas.dentro(p)) or (brillo > 0.3 and Vector2(l.x - POZO.x, l.z - POZO.z).length() < 15.0)
+
+
+## Hasta qué altura no nieva ahí (las oficinas tienen dos plantas y la nave es muy alta).
+func alto_cobijo(p: Vector3) -> float:
+	if en_nave(to_local(p)):
+		return 8.0
+	return 5.6 if oficinas != null and oficinas.dentro(p) else 2.4
 
 
 func actualizar(delta: float, d: float) -> void:
@@ -782,12 +904,17 @@ func actualizar(delta: float, d: float) -> void:
 		_cerca = cerca
 		detalle.visible = cerca
 	_mat_piloto.emission_energy_multiplier = 5.0 if fposmod(_t, 2.4) < 1.0 else 0.15
+	_mat_baliza.set_shader_parameter("fuerza", 1.6 if fposmod(_t, 2.4) < 1.0 else 0.0)
+	_mat_halo.set_shader_parameter("fuerza", brillo * (0.42 + 0.03 * sin(_t * 3.1)))
+	halo.visible = brillo > 0.01
+	for i in luces_fuego.size():
+		luces_fuego[i].light_energy = 3.0 + 0.6 * sin(_t * 11.0 + i * 2.0) + 0.4 * sin(_t * 17.3 + i)
 	_mat_haz.set_shader_parameter("fuerza", brillo)
 	haz.visible = brillo > 0.01
 	humo.emitting = brillo > 0.3
 	_mat_brasa.albedo_color = Color.WHITE * (0.12 + brillo * (0.95 + 0.12 * sin(_t * 3.1) + 0.06 * sin(_t * 7.7)))
-	brasa.light_energy = brillo * (4.6 + 0.7 * sin(_t * 3.1) + 0.4 * sin(_t * 7.7))
-	var claro: float = mundo.reloj.luz_del_dia() * 1.5
+	brasa.light_energy = brillo * (7.5 + 0.7 * sin(_t * 3.1) + 0.4 * sin(_t * 7.7))
+	var claro: float = mundo.reloj.luz_del_dia() * 2.6
 	for l in luces_dia:
 		l.light_energy = claro
 		l.visible = claro > 0.05
