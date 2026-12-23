@@ -2758,6 +2758,7 @@ func _especial_a_pie() -> bool:
 func _en_coche(delta: float) -> void:
 	var c := coche_actual
 	jugador.global_position = c.global_position
+	_pegar_dibujo(c, true)
 	if not c.conduzco:  # de acompañante, A y D miran a los lados
 		mirada_coche = wrapf(mirada_coche - Input.get_axis("mover_izquierda", "mover_derecha") * delta * 2.0, -PI, PI)
 	elif Time.get_ticks_msec() - _ultima_mirada_coche > 1200 and absf(c.velocidad) > 1.5:
@@ -3575,6 +3576,7 @@ func bajar_de_bici() -> void:
 	b.vel = Vector3.ZERO
 	b.add_to_group("interactuables")
 	bici_actual = null
+	_pegar_dibujo(null, false)
 	jugador.global_position = Vector3(sitio.x, 0, sitio.z)
 	jugador.puede_moverse = true
 	jugador.set_physics_process(true)
@@ -3588,6 +3590,7 @@ func bajar_de_bici() -> void:
 func _en_bici(delta: float) -> void:
 	var b := bici_actual
 	jugador.global_position = b.global_position
+	_pegar_dibujo(b, false)
 	jugador.mirando = b.rotation.y
 	jugador.modelo.rotation.y = b.rotation.y
 	jugador.modelo.rotation.z = b.rotation.z
@@ -4091,6 +4094,14 @@ func cambiar_vista() -> void:
 	_seguir_transicion(0.0)  # que este fotograma no se vea ya la vista nueva
 
 
+## Montado, tu personaje (y la cámara que lo sigue) se dibujan pegados al vehículo: sin temblar entre sí.
+func _pegar_dibujo(vehiculo: Node3D, ya_colocado: bool) -> void:
+	var s := SuavizadoVisual.de(jugador)
+	if s:
+		s.sigue = vehiculo
+		s.ya_colocado = ya_colocado
+
+
 ## Un transform "de verdad" llevado a donde se DIBUJA ese cuerpo (ver suavizado_visual.gd).
 ## La cámara tiene que seguir al dibujo, no al cuerpo de la física, o volvería el tirón.
 func _visual(cuerpo: Node, t: Transform3D) -> Transform3D:
@@ -4572,6 +4583,7 @@ func bajar_del_coche(forzado := false) -> void:
 	coche_actual = null
 	mi_asiento = 0
 	jugador.vehiculo = null
+	_pegar_dibujo(null, false)
 	if not _rig_sentado.is_empty():
 		PoseSentado.soltar(jugador.modelo, _rig_sentado)
 	jugador.modelo.position = Vector3.ZERO

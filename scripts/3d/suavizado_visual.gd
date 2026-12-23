@@ -13,7 +13,11 @@ const SALTO_MAXIMO := 3.0  # m: si en un paso se movió más, fue un teletranspo
 var cuerpo: Node3D
 var _antes: Transform3D
 var _ahora: Transform3D
-var _cuadro := -1
+var _paso := false  # hubo un paso de física desde el último cuadro dibujado
+## Montado en un vehículo: el dibujo va pegado al del vehículo (mismo punto intermedio), no al suyo propio.
+## Si cada uno se suaviza por su lado, uno avanza a 120 y el otro a 60 y se ven temblar entre sí.
+var sigue: Node3D = null
+var ya_colocado := false  # en los coches el muñeco ya se sienta sobre el dibujo (pose_sentado.gd): no se corre otra vez
 var _movidos: Array = []  # [nodo, transform local de verdad]
 
 
@@ -34,17 +38,16 @@ func _ready() -> void:
 	process_priority = 1000  # después de que todos movieron lo suyo en este cuadro
 	_antes = cuerpo.global_transform
 	_ahora = _antes
-	_cuadro = Engine.get_physics_frames()
 	# Antes de cualquier _process o _physics_process, todo vuelve a su sitio de verdad
 	get_tree().process_frame.connect(_deshacer)
-	get_tree().physics_frame.connect(_deshacer)
+	get_tree().physics_frame.connect(_antes_del_paso)
 
 
 func _exit_tree() -> void:
 	_deshacer()
 	if get_tree().process_frame.is_connected(_deshacer):
 		get_tree().process_frame.disconnect(_deshacer)
-		get_tree().physics_frame.disconnect(_deshacer)
+		get_tree().physics_frame.disconnect(_antes_del_paso)
 
 
 func _deshacer() -> void:
@@ -58,9 +61,20 @@ func _activo() -> bool:
 	return Fisica.on("suavizado") and cuerpo.visible
 
 
+## Lo que hay que correr el dibujo ahora mismo si vas montado (null: no vas montado).
+func _corrimiento_del_vehiculo() -> Variant:
+	if sigue == null or not is_instance_valid(sigue) or not sigue.is_inside_tree():
+		return null
+	var s := de(sigue)
+	return s.transform_visual() * sigue.global_transform.affine_inverse() if s else Transform3D()
+
+
 ## Dónde se DIBUJA el cuerpo ahora mismo (entre el paso de física anterior y el último).
 func transform_visual() -> Transform3D:
 	_registrar()
+	var c: Variant = _corrimiento_del_vehiculo()
+	if c != null:
+		return (c as Transform3D) * cuerpo.global_transform
 	if not _activo():
 		return cuerpo.global_transform
 	return _antes.interpolate_with(_ahora, Engine.get_physics_interpolation_fraction())
@@ -71,24 +85,32 @@ func a_visual(t: Transform3D) -> Transform3D:
 	return transform_visual() * _ahora.affine_inverse() * t
 
 
+## Justo antes de cada paso de física: de aquí sale. (Se apunta en CADA paso: si el juego va a menos de
+## 60 cuadros por segundo hay dos pasos en un cuadro, y contar desde el anteúltimo daba tirones.)
+func _antes_del_paso() -> void:
+	_deshacer()
+	_antes = cuerpo.global_transform
+	_paso = true
+
+
 func _registrar() -> void:
-	var cuadro := Engine.get_physics_frames()
-	if cuadro == _cuadro:
+	var t := cuerpo.global_transform
+	if _paso:
+		_paso = false
+		_ahora = t
+		if _antes.origin.distance_to(_ahora.origin) > SALTO_MAXIMO:
+			_antes = _ahora
+	elif not t.is_equal_approx(_ahora):
 		# Algo lo movió fuera de la física (subir a un vehículo, cargar partida...)
-		if not cuerpo.global_transform.is_equal_approx(_ahora):
-			_antes = cuerpo.global_transform
-			_ahora = _antes
-		return
-	_cuadro = cuadro
-	_antes = _ahora
-	_ahora = cuerpo.global_transform
-	if _antes.origin.distance_to(_ahora.origin) > SALTO_MAXIMO:
-		_antes = _ahora
+		_antes = t
+		_ahora = t
 
 
 func _process(_delta: float) -> void:
 	_registrar()
 	if not _activo():
+		return
+	if ya_colocado and sigue:
 		return
 	var d := transform_visual() * _ahora.affine_inverse()
 	if d.origin.length_squared() < 0.000001 and d.basis.is_equal_approx(Basis()):

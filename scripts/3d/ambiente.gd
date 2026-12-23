@@ -26,9 +26,6 @@ const COLORES_TELA := [Color(0.45, 0.13, 0.1), Color(0.15, 0.3, 0.5), Color(0.72
 
 ## nombre -> [modelo, alto en metros, color: "" normal, "oxido" o "gris"]
 const MODELOS := {
-	"auto_roto": ["broken_car_1", 1.5, "oxido"],
-	"auto_1": ["car_1", 1.35, "oxido"],
-	"auto_2": ["car_2", 1.3, "oxido"],
 	"tienda": ["tent_1", 2.1, ""],
 	"fogata": ["bonfire_1", 0.25, ""],
 	"troncos": ["logs_1", 0.35, ""],
@@ -91,7 +88,7 @@ func guardar(c: Vector2i, d: Dictionary) -> void:
 
 ## Lo mismo que datos(), sin tocar la caché (vale para un hilo aparte: no toca nodos).
 func calcular(c: Vector2i) -> Dictionary:
-	var d := {"postes": [], "cables": PackedVector3Array(), "manchas": [], "choques": [], "telas": []}
+	var d := {"postes": [], "cables": PackedVector3Array(), "manchas": [], "choques": [], "telas": [], "autos": []}
 	var telas: bool = MundoVivo.on("telas")
 	var rnd: RandomNumberGenerator = mg._azar_de(c, 606)
 	var zona := Rect2(c.x * MG.TAM, c.y * MG.TAM, MG.TAM, MG.TAM)
@@ -167,8 +164,8 @@ func calcular(c: Vector2i) -> Dictionary:
 		if _dist_rect(mg.barrio, zona.get_center().x, zona.get_center().y) < 40.0:
 			continue  # dentro del barrio, lo demás no
 		var centro := desde + MG.TAM * 0.5
-		# --- Auto oxidado en la cuneta
-		if rnd.randf() < 0.1:
+		# --- Vehículo en la cuneta (de los de verdad: se abren, se registran y algunos andan)
+		if rnd.randf() < 0.14:
 			var a := centro + rnd.randf_range(-24, 24)
 			var pos := _en_tramo(fijo, eo, a, (1.0 if rnd.randf() < 0.5 else -1.0) * (medio + 2.8))
 			if not _cruce(pos, eo) and _libre(pos):
@@ -181,8 +178,8 @@ func calcular(c: Vector2i) -> Dictionary:
 				var dir := 0.0 if eo else PI / 2.0
 				var y := _suelo(pos.x, pos.z) + 0.02
 				var base := Transform3D(Basis(Vector3.UP, dir + rnd.randf_range(0, TAU)), Vector3(pos.x, y, pos.z))
-				_auto(d, base * Transform3D(Basis(Vector3.UP, PI / 2.0 + 0.5), Vector3(0, 0, -2.4)), rnd, "auto_1")
-				_auto(d, base * Transform3D(Basis(Vector3.UP, 0.3), Vector3(0.8, 0, 2.2)), rnd, "auto_2")
+				_auto(d, base * Transform3D(Basis(Vector3.UP, PI / 2.0 + 0.5), Vector3(0, 0, -2.4)), rnd, true)
+				_auto(d, base * Transform3D(Basis(Vector3.UP, 0.3), Vector3(0.8, 0, 2.2)), rnd, true)
 				for i in 3:
 					var cono := base * Transform3D(Basis(), Vector3(rnd.randf_range(-6, 6), 0, rnd.randf_range(-6, 6)))
 					if rnd.randf() < 0.4:
@@ -270,7 +267,7 @@ func calcular(c: Vector2i) -> Dictionary:
 			if telas:
 				_tendedero(d, base, absi(hash(c)))
 		elif tirada < 0.04 and b in ["pradera", "secarral", "campo"]:
-			_auto(d, Transform3D(Basis(Vector3.UP, rnd.randf() * TAU) * Basis(Vector3.FORWARD, rnd.randf_range(-0.1, 0.1)), Vector3(p.x, _suelo(p.x, p.z) - 0.25, p.z)), rnd, "auto_roto")
+			_auto(d, Transform3D(Basis(Vector3.UP, rnd.randf() * TAU) * Basis(Vector3.FORWARD, rnd.randf_range(-0.1, 0.1)), Vector3(p.x, _suelo(p.x, p.z) - 0.25, p.z)), rnd)
 	return d
 
 
@@ -315,12 +312,11 @@ func _cables(lista: PackedVector3Array, a: Transform3D, b: Transform3D, semilla:
 			antes = q
 
 
-func _auto(d: Dictionary, t: Transform3D, rnd: RandomNumberGenerator, nombre := "") -> void:
-	if nombre == "":
-		nombre = ["auto_roto", "auto_1", "auto_2"][rnd.randi() % 3]
-	_poner(d, nombre, t)
-	d["choques"].append([t * Transform3D(Basis(), Vector3(0, 0.8, 0)), Vector3(1.9, 1.5, 4.4)])
-	d["manchas"].append(Transform3D(t.basis.orthonormalized().scaled(Vector3.ONE * rnd.randf_range(1.6, 2.6)), t.origin))
+## Un vehículo de verdad en ese sitio (antes eran mallas de utilería que no se podían ni abrir).
+## Lo crea mundo_grande.gd al enganchar la parcela. choque: pegado a otro a propósito.
+func _auto(d: Dictionary, t: Transform3D, rnd: RandomNumberGenerator, choque := false) -> void:
+	d["autos"].append([Vector3(t.origin.x, 0, t.origin.z), t.basis.get_euler().y, choque])
+	d["manchas"].append(Transform3D(Basis(Vector3.UP, t.basis.get_euler().y).scaled(Vector3.ONE * rnd.randf_range(1.6, 2.6)), t.origin))
 
 
 ## Una tela: t la pone (con su tamaño en la escala), semilla elige el color, bandera 1 = atada del costado.

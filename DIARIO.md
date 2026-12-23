@@ -4,6 +4,14 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 23/12/2026 — VH-10 Los vehículos nuevos en las rutas y la bici que vibraba (pedido por Pablo)
+
+- **Autos en las rutas:** los autos oxidados de utilería ya no están. En su lugar (cuneta, choques y campo) hay vehículos de verdad: se abren, se registran y algunos andan. Hay por lo menos uno al costado de la ruta en una de cada dos parcelas, y ahora también en las rutas norte-sur, que antes no tenían ninguno.
+- **La bici vibraba en tercera persona:** la bici y Guido se dibujaban con un pequeño desfase entre ellos. Ahora se suavizan juntos.
+- **Medido con programas:** a unos 6 m/s, la distancia entre la bici y Guido no cambia nada, ni a 66 ni a 47 fps. Al cargar el mundo aparecen unos 20 vehículos alrededor del inicio (los de ruta más cercanos, a unos 100 m).
+- **Sin comprobar:** la vibración a ojo, jugando; y lo mismo en autos y con otros jugadores online.
+- **Cómo probarlo:** partida normal, subir a la bici (E) en tercera persona y seguir la ruta.
+
 ## 23/12/2026 — VH-09 Patio de pruebas de vehículos, y SO-09 el gruñido que sonaba siempre (pedido por Pablo)
 
 - **Patio de pruebas:** en el menú principal, botón **Vehicle yard** (o `tools/patio_vehiculos.sh`). Es una explanada con todos los vehículos, cada uno con su cartel. No hay infectados, hambre ni daño, y la hora está quieta. No se guarda y no toca la partida guardada.
