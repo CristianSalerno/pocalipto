@@ -163,8 +163,7 @@ func _preparar(v: Node3D, e: Node3D) -> void:
 			if d.get("abierta", false):
 				_abrir_camara(v, false)
 		"piramide_latas":
-			if d.get("caida", false):
-				v._partes["pila"].visible = false
+			pila_montada(v)
 
 
 func _abierta(v: Node3D) -> bool:
@@ -502,11 +501,31 @@ func _dar(tipo: String) -> void:
 		mundo.soltar_en_suelo(tipo, 1)
 
 
+## Al montar el cuarto (o el lugar): si ya la tiraste, sigue caída.
+func pila_montada(v: Node3D) -> void:
+	if _datos(v).get("caida", false):
+		v._partes["pila"].visible = false
+		v.remove_from_group("interactuables")
+		_sin_choque(v)
+
+
+## La pirámide ya no está: se pasa por encima de la tarima. Su caja de choque vive con las de los demás muebles del cuarto.
+func _sin_choque(v: Node3D) -> void:
+	var medio: Vector3 = v.to_global(v._caja.get_center())
+	for cuerpo in [v.cuerpo] if is_instance_valid(v.cuerpo) else v.get_parent().get_children():
+		if not (cuerpo is StaticBody3D and (cuerpo == v.cuerpo or cuerpo.has_meta("mueble"))):
+			continue
+		for f in cuerpo.get_children():
+			if f is CollisionShape3D and f.global_position.distance_to(medio) < 0.15:
+				f.set_deferred("disabled", true)
+
+
 func _derrumbar(v: Node3D, d: Dictionary) -> void:
 	if d.get("caida", false):
 		return
 	d["caida"] = true
 	v._partes["pila"].visible = false
+	_sin_choque(v)
 	v.remove_from_group("interactuables")
 	var muebles: Node3D = mundo.modulo("muebles")
 	var padre: Node3D = v.get_parent()
@@ -517,8 +536,7 @@ func _derrumbar(v: Node3D, d: Dictionary) -> void:
 		var s: Node3D = muebles.nuevo_suelto(["lata_roja", "lata_azul"][i % 2], padre, Transform3D(Basis(), p), null, i)
 		if s:
 			s.set_meta("interior", true)
-			s.linear_velocity = Vector3(cos(a) * 1.4, 1.2, sin(a) * 1.4)
-			s.angular_velocity = Vector3(randf_range(-6, 6), 0, randf_range(-6, 6))
+			s.empujar(Vector3(cos(a) * 1.4, 1.2, sin(a) * 1.4))  # nacen quietas: hay que soltarlas
 	for i in 4:
 		get_tree().create_timer(i * 0.09).timeout.connect(func(): sonar_golpe("lata", v.global_position, 0.8, 0.9 + i * 0.1) if is_instance_valid(v) else null)
 	mundo.energia_mundo.ruido(v.global_position, 20.0)
@@ -654,3 +672,6 @@ func cargar(d: Dictionary) -> void:
 	for v in _de_vivo:  # lo que ya estaba montado al cargar
 		if is_instance_valid(v):
 			_preparar(v, _de_vivo[v])
+	for v in get_tree().get_nodes_in_group("vivos_mueble"):
+		if v.id == "piramide_latas":
+			pila_montada(v)

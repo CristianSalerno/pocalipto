@@ -16,6 +16,8 @@ var velocidad := Vector3.ZERO
 var parada := false
 var pelea := -1.0  # segundos que quedan de pelea (-1: todavía no llegó nadie)
 var edad := 0.0
+var ajena := false  # la tiró otro jugador
+var clave := ""  # su nombre en la red (scripts/red/red_limosna.gd)
 var _rebotes := 0
 var _cuerpo: Node3D
 var _sonido: AudioStreamPlayer3D

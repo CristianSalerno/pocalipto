@@ -36,8 +36,9 @@ var modelo: Node3D
 var rig := {}
 var linterna: OmniLight3D
 var etiqueta: Label3D
-var _arma := ""
-var _armas := {}
+var armas: RefCounted  # lo que lleva en la mano (scripts/red/armas_ajenas.gd)
+var _celular_izq: Node3D
+var _celular_lado := "Der"  # con un arma en la derecha, el celular va en la izquierda
 
 
 func _ready() -> void:
@@ -84,6 +85,14 @@ func vestir(ropa: Dictionary) -> void:
 	rig = Personajes.jugador(modelo, eleccion, 2)
 	_alto_cadera = rig.get("altura_cadera", 0.95)
 	_celular_mano = CelularEnMano.crear(rig["mano_der"], 2) if rig.has("mano_der") else null
+	if not rig.has("mano_izq") and rig.has("mano_der"):   # el espejo del enganche derecho (como en jugador_3d.gd)
+		var espejo := Node3D.new()
+		espejo.position = rig["mano_der"].position * Vector3(-1, 1, 1)
+		espejo.rotation = rig["mano_der"].rotation
+		rig["codo_izq"].add_child(espejo)
+		rig["mano_izq"] = espejo
+	_celular_izq = CelularEnMano.crear(rig["mano_izq"], 2, "Izq") if rig.has("mano_izq") else null
+	armas = preload("res://scripts/red/armas_ajenas.gd").new(self)
 
 
 func colocar_ya() -> void:
@@ -106,7 +115,7 @@ func recibir(d: Array) -> void:
 	linterna.visible = d[7]
 	mira_celular = d.size() > 9 and bool(d[9])
 	_vicios = int(d[12]) if d.size() > 12 else 0
-	_poner_arma(d[13] if d.size() > 13 and d[13] is String else "")
+	armas.poner(d[13] if d.size() > 13 and d[13] is String else "")
 	if muerto and not estaba:
 		var t := create_tween().set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		t.tween_property(modelo, "rotation:x", PI / 2.0, 0.8)
@@ -116,23 +125,6 @@ func recibir(d: Array) -> void:
 		modelo.rotation.x = 0.0
 		modelo.position.y = 0.0
 		etiqueta.text = nombre
-
-
-## El arma de época que lleva en la mano (MS-07).
-func _poner_arma(clave: String) -> void:
-	if clave == _arma:
-		return
-	_arma = clave
-	for c in _armas:
-		_armas[c].visible = false
-	var cual := "hoz" if clave == "hozymartillo" else clave
-	if not (Armas.ARMAS.has(cual) or Armas.GOLPE.has(cual) or Armas.TIRAR.has(cual)) or cual == "pistola":
-		_arma = ""
-		return
-	if not _armas.has(cual):
-		_armas[cual] = load("res://scripts/3d/armas/modelo_arma.gd").crear(cual, 2, true)
-		load("res://scripts/3d/armas/arsenal.gd").enganchar_en_mano(modelo, rig, _armas[cual])
-	_armas[cual].visible = true
 
 
 ## Lo usan los infectados (como con el jugador de verdad).
@@ -170,9 +162,15 @@ func _physics_process(delta: float) -> void:
 		return
 	_animar(delta)
 	var alumbra: bool = linterna.visible and not mira_celular   # su luz es la del celular: lo lleva alumbrando
-	celular_t = CelularEnMano.avanzar(celular_t, mira_celular or alumbra, delta)
-	CelularEnMano.posar(rig, celular_t, _celular_mano, 1.0 if alumbra else 0.0)
-	vicioso.derecha_libre = celular_t <= 0.0
+	var lado := "Izq" if armas.ocupada() and alumbra else "Der"
+	if lado != _celular_lado and celular_t <= 0.0:
+		_celular_lado = lado
+	celular_t = CelularEnMano.avanzar(celular_t, (mira_celular or alumbra) and lado == _celular_lado, delta)
+	var guardado := celular_t <= CelularEnMano.BOLSILLO
+	armas.posar(delta, guardado or _celular_lado == "Izq", guardado)
+	CelularEnMano.posar(rig, celular_t, _celular_izq if _celular_lado == "Izq" else _celular_mano, 1.0 if alumbra else 0.0,
+			0.0, 0.0, _celular_lado)
+	vicioso.derecha_libre = celular_t <= 0.0 and not armas.ocupada()
 	preload("res://scripts/modulos/vicios.gd").de_red(vicioso, _vicios, delta)
 	vicioso.posar(rig, delta)
 

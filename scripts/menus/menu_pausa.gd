@@ -37,6 +37,8 @@ func _ready() -> void:
 	var columna: VBoxContainer = partes[1]
 	boton_continuar = _boton(columna, "Resume", cerrar)
 	_boton(columna, "Save game", _guardar)
+	if mundo.modulo("campana") and mundo.modulo("campana").cuotas:
+		_boton(columna, "Quotas", _abrir_cuotas)
 	_boton(columna, "Options", _abrir_opciones)
 	_boton(columna, "Main menu", _ir_al_menu)
 	_boton(columna, "Quit game", func(): get_tree().quit())
@@ -92,6 +94,11 @@ func cerrar() -> void:
 func _guardar() -> void:
 	var problema: String = mundo.guardar_partida()
 	aviso_guardado.text = "Game saved" if problema == "" else problema
+
+
+func _abrir_cuotas() -> void:  # la cartilla de la campaña (scripts/3d/campana/cartilla.gd)
+	cerrar()
+	mundo.modulo("campana").cuotas.abrir()
 
 
 func _abrir_opciones() -> void:

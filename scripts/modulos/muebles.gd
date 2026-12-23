@@ -392,10 +392,22 @@ func sentar(v: Node3D) -> void:
 	if m[2].z > 0.55:  # un sofá tiene respaldo gordo: te sientas más adelante
 		local += frente * (m[2].z * 0.12)
 	var base := (v.global_transform * Transform3D(Basis(Vector3.UP, giro), local + Vector3(0, 0.1, 0))).orthonormalized()
-	_sentado = {"antes": j.global_position, "base": base, "capa": j.collision_layer, "t": 0.0, "vida": mundo.supervivencia.salud}
-	sentado_en = v
 	if v.cuerpo is RigidBody3D:
 		v.cuerpo.freeze = true
+	sentar_en(v, base)
+	if v.id.begins_with("sofa") or v.id.begins_with("sillon"):
+		sonar("resorte", v.global_position, 0.5)
+	else:
+		sonar_golpe("madera", v.global_position, 0.3, 0.9)
+	if randf() < 0.5:
+		mundo.mostrar_mensaje(MueblesTextos.al_azar(MueblesTextos.SENTARSE), 3.0)
+
+
+## Sienta al jugador en cualquier sitio (también el banco de la parada, scripts/3d/campana/). base: la cadera, mirando a -Z.
+func sentar_en(v: Node3D, base: Transform3D) -> void:
+	var j: Node3D = mundo.jugador
+	_sentado = {"antes": j.global_position, "base": base, "capa": j.collision_layer, "t": 0.0, "vida": mundo.supervivencia.salud}
+	sentado_en = v
 	j.puede_moverse = false
 	j.set_physics_process(false)
 	j.collision_layer = 0
@@ -403,12 +415,6 @@ func sentar(v: Node3D) -> void:
 	j.global_position = Vector3(base.origin.x, _sentado["antes"].y, base.origin.z)
 	var z := base.basis.z
 	j.mirando = atan2(z.x, z.z)
-	if v.id.begins_with("sofa") or v.id.begins_with("sillon"):
-		sonar("resorte", v.global_position, 0.5)
-	else:
-		sonar_golpe("madera", v.global_position, 0.3, 0.9)
-	if randf() < 0.5:
-		mundo.mostrar_mensaje(MueblesTextos.al_azar(MueblesTextos.SENTARSE), 3.0)
 
 
 func levantarse() -> void:

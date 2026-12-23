@@ -118,6 +118,8 @@ func avanzar(minutos: float) -> void:
 
 ## El clima que sigue, según el frente (FRENTES). La niebla, el doble de probable de noche y de madrugada.
 func _elegir_otro() -> String:
+	if Decreto.invierno():
+		return ["nublado", "nevada", "nevada", "ventisca"].pick_random()
 	var fila: Array = FRENTES[maxi(ORDEN.find(siguiente), 0)]
 	var pesos := []
 	var total := 0.0

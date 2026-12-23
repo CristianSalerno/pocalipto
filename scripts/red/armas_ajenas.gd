@@ -1,0 +1,201 @@
+## El arma en la mano de OTRO jugador (online, AR-03): la que lleva, la postura con que la sostiene, el brazo que
+## sube al tirar y el golpe cuerpo a cuerpo. Es la misma postura del jugador propio (scripts/3d/armas/arsenal.gd),
+## movida con lo poco que llega por la red. La usa scripts/3d/jugador_remoto.gd, uno por muñeco: al cambiar de
+## ropa se tira y se hace otro.
+extends RefCounted
+
+const Arsenal := preload("res://scripts/3d/armas/arsenal.gd")
+const ModeloArma := preload("res://scripts/3d/armas/modelo_arma.gd")
+const DURA_TIRO := 0.6
+const DURA_GOLPE := 0.45
+const CAPA := 2
+const ROTACION_PALA := Vector3(2.64, 0, 0)
+
+static var _mat_negro: StandardMaterial3D
+static var _mat_gris: StandardMaterial3D
+static var _mat_madera: StandardMaterial3D
+
+var arma := ""                 # la clave que lleva ("" = manos vacías)
+var _cuerpo: Node3D            # el jugador_remoto
+var _modelos := {}             # clave (o clave_izq) -> nodo
+var _tiro := 0.0
+var _patada := 0.0
+var _golpe := 0.0
+var _apunta := 0.0
+var _lado := 1.0
+
+
+func _init(cuerpo: Node3D) -> void:
+	_cuerpo = cuerpo
+
+
+## ¿Lleva algo en la derecha? (Entonces el celular va en la izquierda.)
+func ocupada() -> bool:
+	return arma != ""
+
+
+func poner(clave: String) -> void:
+	if clave == arma:
+		return
+	arma = clave if _vale(clave) else ""
+	for c in _modelos:
+		_modelos[c].visible = false
+
+
+static func _vale(clave: String) -> bool:
+	return clave == "pala" or Armas.ARMAS.has(clave) or Armas.GOLPE.has(clave) or Armas.TIRAR.has(clave)
+
+
+func tiro() -> void:
+	_tiro = DURA_TIRO
+	_patada = 1.0
+
+
+func golpe() -> void:
+	_golpe = DURA_GOLPE
+	_lado = -_lado
+
+
+## La punta del arma que se ve (para que el fogonazo salga de ahí y no del aire). INF si no se sabe.
+func boca() -> Vector3:
+	var n: Node3D = _modelos.get(arma)
+	if n == null or not n.is_visible_in_tree():
+		return Vector3.INF
+	var b := n.find_child("boca", true, false) as Node3D
+	return b.global_position if b else n.global_position
+
+
+func _modelo(clave: String, izquierda := false) -> Node3D:
+	var id := clave + ("_izq" if izquierda else "")
+	if not _modelos.has(id):
+		var n: Node3D
+		if clave == "pistola":
+			n = _pistola()
+		elif clave == "pala":
+			n = _pala()
+		else:
+			n = ModeloArma.crear(clave, CAPA, true)
+		Arsenal.enganchar_en_mano(_cuerpo.modelo, _cuerpo.rig, n, izquierda)
+		if clave in ["pistola", "pala"]:
+			var hd := Personajes.con_manos(_cuerpo.modelo)
+			if hd and hd.get("brazo_der"):
+				n.transform = Transform3D(Basis(), Vector3(0, 0.035, -0.01) if clave == "pistola" else Vector3(0, -0.13, 0))
+				if clave == "pala":
+					n.reparent(hd.brazo_der.agarre("pala_t"), false)
+			else:
+				n.position = Vector3(0, 0.09, 0.03)
+				n.rotation = Vector3(PI / 2, 0, 0) if clave == "pistola" else ROTACION_PALA
+		_modelos[id] = n
+	return _modelos[id]
+
+
+## Cada paso, después de la postura de andar. mano_libre: la derecha no está con el teléfono.
+func posar(delta: float, mano_libre: bool, izquierda_libre: bool) -> void:
+	_tiro = maxf(_tiro - delta, 0.0)
+	_patada = move_toward(_patada, 0.0, delta * 5.0)
+	_golpe = maxf(_golpe - delta, 0.0)
+	if arma == "":
+		return
+	var doble := arma == "hozymartillo"
+	var n := _modelo("hoz" if doble else arma)
+	n.visible = mano_libre
+	if doble:
+		_modelo("martillo", true).visible = mano_libre and izquierda_libre
+	if not mano_libre:
+		return
+	var rig: Dictionary = _cuerpo.rig
+	var fuego := Armas.es_fuego(arma) or arma == "pistola"
+	var larga := arma not in ["pistola", "pala"] and not doble and Armas.dos_manos(arma)
+	if not larga and _golpe <= 0.0:
+		if n.has_meta("suelta"):
+			n.basis = n.get_meta("suelta")
+		if fuego and _tiro > 0.0:   # una mano: el brazo estirado, como el propio
+			var patea := _patada * _patada
+			rig["hombro_der"].rotation = Vector3(1.5 + patea * 0.22, 0, 0)
+			rig["codo_der"].rotation.x = 0.05 + patea * 0.3
+			if izquierda_libre:
+				rig["hombro_izq"].rotation.x = 1.25 + patea * 0.18
+				rig["codo_izq"].rotation.x = 0.35 + patea * 0.2
+			rig["tronco"].rotation.y = -0.25 + patea * 0.09
+		else:
+			rig["hombro_der"].rotation = Vector3(rig["hombro_der"].rotation.x, 0, 0)
+			rig["tronco"].rotation.y = 0.0
+		return
+	if not n.has_meta("suelta"):
+		n.set_meta("suelta", n.basis)
+	_apunta = move_toward(_apunta, 1.0 if _tiro > 0.0 else 0.0, delta * 9.0)
+	var palma := Vector3(0.24, 1.0, -0.3)
+	var giro := Vector3(-0.35, 0.55, 0.0)
+	if fuego:
+		palma = palma.lerp(Vector3(0.2, 1.36, -0.34), _apunta) + Vector3(0, 0.02, 0.07) * _patada * _apunta
+		giro = giro.lerp(Vector3.ZERO, _apunta)
+		giro.x += 0.12 * _patada * _apunta
+	else:
+		giro = Vector3(0.1, 0.2, 0.75) if larga else Vector3(-0.2, 0, 0)
+	if _golpe > 0.0:
+		var k := clampf(1.0 - _golpe / DURA_GOLPE, 0.0, 1.0)
+		var s := smoothstep(0.15, 0.6, k)
+		var fin := smoothstep(0.75, 1.0, k)
+		palma = palma.lerp(Vector3(0.3, 1.6, -0.12).lerp(Vector3(0.02, 1.1, -0.62), s), 1.0 - fin)
+		giro = giro.lerp(Vector3(0.9, 0.0, -0.3 * _lado).lerp(Vector3(-1.5, 0.2 * _lado, 0.35 * _lado), s), 1.0 - fin)
+	var base := Basis.from_euler(giro)
+	Arsenal._alcanzar(rig["hombro_der"], rig["codo_der"], rig["mano_der"], palma, _cuerpo)
+	if arma not in ["pistola", "pala"]:
+		n.global_basis = (_cuerpo.modelo as Node3D).global_basis.orthonormalized() * base
+	if larga and izquierda_libre and rig.has("mano_izq"):
+		Arsenal._alcanzar(rig["hombro_izq"], rig["codo_izq"], rig["mano_izq"], palma + base * _apoyo(n), _cuerpo)
+
+
+func _apoyo(n: Node3D) -> Vector3:
+	var izq := n.find_child("mano_izq", true, false) as Node3D
+	if izq:
+		return Arsenal._dentro(n, izq)
+	return Vector3(0, -0.17, 0) if arma == "hacha" else Vector3(0, -0.13, 0)
+
+
+# ------------------------------------------------------------------ las dos de siempre, que no tienen modelo aparte
+
+static func _materiales() -> void:
+	if _mat_negro:
+		return
+	_mat_negro = _material(Color(0.07, 0.07, 0.08), 0.35, 0.0)
+	_mat_gris = _material(Color(0.36, 0.37, 0.4), 0.45, 0.6)
+	_mat_madera = _material(Color(0.5, 0.35, 0.2), 0.7, 0.0)
+
+
+static func _material(color: Color, rugoso: float, metal: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = rugoso
+	m.metallic = metal
+	return m
+
+
+static func _de_cajas(cajas: Array) -> Node3D:
+	var raiz := Node3D.new()
+	for p in cajas:
+		var mi := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = p[0]
+		mi.mesh = b
+		mi.position = p[1]
+		mi.material_override = p[2]
+		mi.layers = CAPA
+		raiz.add_child(mi)
+	return raiz
+
+
+static func _pistola() -> Node3D:
+	_materiales()
+	return _de_cajas([[Vector3(0.035, 0.05, 0.2), Vector3(0, 0.03, -0.06), _mat_negro],
+			[Vector3(0.03, 0.12, 0.05), Vector3(0, -0.035, 0.01), _mat_gris],
+			[Vector3(0.01, 0.035, 0.035), Vector3(0, -0.005, -0.03), _mat_negro]])
+
+
+static func _pala() -> Node3D:
+	_materiales()
+	return _de_cajas([[Vector3(0.036, 0.75, 0.036), Vector3(0, -0.255, 0), _mat_madera],
+			[Vector3(0.12, 0.03, 0.03), Vector3(0, 0.13, 0), _mat_madera],
+			[Vector3(0.05, 0.1, 0.05), Vector3(0, -0.64, 0), _mat_gris],
+			[Vector3(0.2, 0.25, 0.012), Vector3(0, -0.8, 0), _mat_gris],
+			[Vector3(0.21, 0.025, 0.03), Vector3(0, -0.685, 0), _mat_gris]])

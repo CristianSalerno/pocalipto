@@ -4,6 +4,26 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 23/12/2026 — MS-10 y MS-11: la planta nuclear, cómo se gana y un comienzo en el medio de la nada (pedido por Pablo)
+
+- **La central, a nivel del suelo.** Junto al mar el terreno subía unos 60 cm y tapaba el piso del reactor y las ruedas del camión. Ahora el prado de la central es llano (`costa.gd`). Probado: partida completa en la central, de la garita al resultado, sin errores.
+- **El comienzo:** una partida nueva empieza lejos de todo, en una parada de autobús soviética con mosaico y un horario absurdo. El humo de la planta en el horizonte marca adónde ir. La cartilla de cuotas (tecla 0) dice qué falta hacer. Por la mañana hay parte de radio, y con los días aparecen más infectados cerca de la planta.
+- **La planta:** una por partida, junto al mar: valla, garita, sala de turbinas, oficinas de dos pisos y el reactor abierto. La radiación baja con traje, máscara y pastillas de yodo. Ir el primer día es ir sin equipo; ir tarde es encontrarla llena (4 infectados el día 1, 21 el día 15).
+- **Cómo se gana:** 3 fusibles y combustible → generador → llave del director → consola → manivela (mantener E) → aguantar el ataque. Después hay amanecer, hoja de resultados y la opción de seguir jugando.
+- **Decretos:** cada victoria abre la dificultad siguiente (siete: solo gordos, infectados más rápidos, invierno, raciones…). Se eligen al crear la partida. Los infectados nunca corren más que tú.
+- **Arreglos:** el creador de personajes no abría en `main` desde la unión anterior. El armero de los guardias de la planta nunca daba un arma. Había dos objetos distintos llamados "yodo".
+- **Cómo probarlo:** New game → decreto → personaje. E en el buzón o el banco, WASD para levantarse, 0 para la cartilla. Para saber dónde está la planta, lee el periódico del tablón del pueblo. Interruptores "planta" y "campana" en F2.
+- **Sin comprobar:** la dificultad real (la prueba usó vida fija, poca radiación e infectados quietos), morir dentro de la planta, el online de la planta (el invitado no ve el progreso ni el final), el selector de decretos con ratón y mando, los sonidos y el rendimiento.
+- **Dudas:** ¿la tapa del reactor sigue bajando si sueltas la manivela? Encendido el generador, morir te devuelve a la última partida guardada; antes de eso, la borra: ¿lo dejamos así? ¿La planta está bien de distancia? ¿Los decretos se abren de a uno o todos desde el principio?
+
+## 23/12/2026 — MS-07b, AR-03, MS-15, MS-13, MS-07c y MS-05b: el mundo nuevo, con amigos (pedido por Pablo)
+
+- **Qué cambió:** jugando con amigos se ve el arma que lleva cada uno, sus disparos y sus botellas incendiarias, y el fuego quema de verdad. Los invitados ven moverse y morir a los animales y pueden cazarlos (la carne es de quien lo mata), y cada uno ve el perro del otro. Las monedas de los invitados cuentan, y el recaudador le puede cobrar a cualquiera; su maletín devuelve lo cobrado una sola vez.
+- **También jugando solo:** el recaudador cobraba y además pegaba (era un error); ahora solo cobra. Los armeros y el blindado llevan botín militar, y los comercios, botín de tienda. La pirámide de latas caída ya no estorba ni se vuelve a armar. El comedor tiene puerta trasera.
+- **Cómo probarlo:** los dos jugadores necesitan esta versión (el juego en línea pasa a la versión 5). Uno crea la partida y el otro entra con el código. Disparen (1), cacen un animal y denle una moneda (3) a un infectado. Prueba automática: `tools/pruebas_compania/probar.sh`.
+- **Sin comprobar:** lo del anfitrión visto por el invitado, los sonidos, tres o más jugadores, entrar con la partida empezada, cortes y conexión por internet (MS-17).
+- **Dudas:** ¿se guarda el perro del invitado en su propia partida? ¿El maletín le devuelve lo cobrado solo a su dueño (como ahora) o a quien lo abra?
+
 ## 23/12/2026 — MS-09 Mar, río, puerto y borde del mundo (pedido por Pablo)
 - **Qué cambió:** al norte hay un mar con playa, rocas, olas y la luna sobre el agua. Un río navegable llega hasta el barrio y pasa bajo dos puentes, que se cruzan a pie y en coche. Al final de la carretera norte hay un puerto con grúa que se usa, contenedores, galpón, faro y un barco varado. Hay botes para usar; se puede nadar, pescar y asar el pescado. El mundo ya tiene borde: en el mar, boyas del Estado, niebla, un altavoz que avisa y una corriente que te devuelve.
 - **Cómo probarlo:** E para subir a la lancha del embarcadero, al suroeste del barrio; río abajo hasta el mar y luego al norte hasta las boyas. J abre el mapa. Se apaga con el interruptor "mar" del menú F2.
