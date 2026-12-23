@@ -470,9 +470,254 @@ def arena():
         caja(p, (0, -.1, 0), (.22, .28, .02), "metal", GRIS, .004)
 
 
+# ---------------------------------------------------------------- la feria (los puestos miran a +Z)
+
+def pano(p, f, n, m, tono):
+    """Lona de dos caras: f(u, v) da el punto; tono(i, j) el color."""
+    for s in (1, -1):          # cada cara con sus vértices: comparten sitio, no normales
+        g = [[p.vert(f(i / n, j / m)) for i in range(n + 1)] for j in range(m + 1)]
+        for j in range(m):
+            for i in range(n):
+                t = tono(i, j)
+                if t is None:      # un agujero
+                    continue
+                p.cara([g[j][i], g[j][i + 1], g[j + 1][i + 1], g[j + 1][i]][::s], "liso", [(0, 0)] * 4, varia(t, .05))
+
+
+def armazon(p, mat, tinte, sin=()):
+    """Cuatro parantes y los largueros. El toldo baja hacia el comprador."""
+    for k, (x, z, h) in enumerate(((-1.25, -.75, 2.45), (1.25, -.75, 2.45), (-1.25, .75, 2.15), (1.25, .75, 2.15))):
+        if k not in sin:
+            tubo(p, [(x, 0, z), (x, h, z)], .03, mat, tinte, 7)
+    tubo(p, [(-1.35, 2.45, -.75), (1.35, 2.45, -.75)], .025, mat, tinte, 6)
+    if not sin:
+        tubo(p, [(-1.35, 2.15, .75), (1.35, 2.15, .75)], .025, mat, tinte, 6)
+    for x in (-1.25, 1.25):
+        if not sin or x < 0:
+            tubo(p, [(x, 2.45, -.75), (x, 2.15, .75)], .022, mat, tinte, 6)
+
+
+def toldo(p, tono, cae=.05, volado=.3, falda=True):
+    pano(p, lambda u, v: (-1.42 + 2.84 * u, 2.5 - .36 * v - cae * math.sin(math.pi * u) * (.4 + math.sin(math.pi * v)), -.82 + (1.57 + volado) * v), 14, 6, tono)
+    if falda:                  # el fleco de adelante
+        z = .75 + volado
+        pano(p, lambda u, v: (-1.42 + 2.84 * u, 2.14 - cae * .4 * math.sin(math.pi * u) - v * (.2 + .05 * math.cos(u * 14 * math.pi)), z + .02 * v), 14, 1, lambda i, j: tono(i, 0) or "8a8070")
+
+
+def mostrador(p, tela_t=None):
+    caja(p, (0, .82, .42), (2.4, .05, .8), "tabla", varia("a88a64", .1), .008, .7)
+    for x in (-1.08, 1.08):
+        for z in (.12, .72):
+            caja(p, (x, .4, z), (.07, .8, .07), "madera", MADERA2, .006)
+    if tela_t:
+        pano(p, lambda u, v: (-1.22 + 2.44 * u, .84 - .5 * v, .83 + .03 * math.sin(u * 22) * v), 12, 2, lambda i, j: tela_t)
+
+
+def cajoncito(p, x, y, z, que, inclina=0, tinte="b08a5a"):
+    """Cajón de feria lleno hasta el borde de una sola cosa."""
+    with mover(x, y, z, rx=inclina):
+        caja(p, (0, .02, 0), (.52, .03, .36), "madera", tinte, .003)
+        for s in (-1, 1):
+            for h in (.06, .14):
+                caja(p, (0, h, s * .18), (.54, .06, .015), "madera", varia(tinte, .1), .002)
+                caja(p, (s * .27, h, 0), (.015, .06, .36), "madera", varia(tinte, .1), .002)
+        color, r0, nx, nz, ach = {"papa": ("9a7a4c", .05, 6, 4, .8), "repollo": ("8aa860", .105, 3, 2, .9), "remolacha": ("6a1f35", .055, 5, 4, .9),
+                                  "manzana": ("b03a28", .045, 6, 4, .95), "cebolla": ("c08a3c", .045, 6, 4, .85), "tomate": ("c8402a", .048, 6, 4, .8)}[que]
+        for i in range(nx):
+            for j in range(nz):
+                bola(p, (-.25 + .5 * (i + .5) / nx + rng.uniform(-.012, .012), .15 + rng.uniform(0, .03), -.165 + .33 * (j + .5) / nz), r0, "liso", varia(color, .16), 6, 3 if r0 < .1 else 4, ach)
+
+
+def saco(p, x, z, que="9a7a4c", giro=0):
+    with mover(x, 0, z, ry=giro):
+        rev(p, (0, 0, 0), "y", [(0, 0), (.2, .01), (.25, .16), (.23, .36), (.2, .46), (.25, .5), (.2, .47), (0, .46)], "liso", varia("b09a70", .08), 11)
+        for k in range(9):
+            a = k * 2.4
+            bola(p, (.045 * math.sqrt(k) * math.cos(a), .48 + rng.uniform(0, .03), .045 * math.sqrt(k) * math.sin(a)), .05, "liso", varia(que, .15), 6, 4, .8)
+
+
+def balanza_feria(p, x, y, z):
+    caja(p, (x, y + .06, z), (.3, .12, .22), "pintura", "6f9aa0", .012)
+    caja(p, (x, y + .24, z - .06), (.07, .28, .06), "pintura", "6f9aa0", .008)
+    disco(p, (x, y + .36, z - .03), "z", .13, .04, "liso", BLANCO, 16)
+    caja(p, (x + .02, y + .39, z - .005), (.012, .1, .006), "liso", ROJO, .001)
+    disco(p, (x, y + .15, z + .03), "y", .15, .015, "metal", GRIS, 14)
+
+
+def puesto_verdura():
+    p = pieza("puesto_verdura")
+    armazon(p, "madera", MADERA)
+    toldo(p, lambda i, j: "a8342a" if i % 2 else "d8cdb0")
+    mostrador(p)
+    for k, q in enumerate(("papa", "tomate", "repollo")):
+        cajoncito(p, -.88 + k * .58, .87, .46, q, 14)
+    balanza_feria(p, .92, .845, .42)
+    for k, q in enumerate(("cebolla", "manzana", "remolacha")):   # delante, apoyados en el mostrador
+        cajoncito(p, -.85 + k * .6, .1, 1.0, q, 24)
+        caja(p, (-.85 + k * .6, .06, .9), (.5, .12, .16), "madera", MADERA2, .004)
+    saco(p, 1.05, 1.0)
+    saco(p, .85, -.5, "8aa860")
+    saco(p, 1.15, -.2)
+    for k in range(3):
+        caja(p, (-.95, .11 + k * .22, -.5), (.56, .2, .38), "madera", varia("b08a5a", .14), .006)
+
+
+def prenda(p, x, y, z, w, h, tono, mangas=True):
+    pano(p, lambda u, v: (x + .03 * math.sin(v * 5 + x * 9), y - h * v, z + (u - .5) * w * (.75 + .25 * v) + .01), 3, 4, lambda i, j: tono)
+    if mangas:
+        for s in (-1, 1):
+            tubo(p, [(x, y - .04, z + s * w * .36), (x + .02, y - h * .4, z + s * w * .62), (x, y - h * .72, z + s * w * .6)], [.045, .05, .045], "liso", varia(tono, .06), 6)
+
+
+def puesto_ropa():
+    p = pieza("puesto_ropa")
+    armazon(p, "oxido", OXIDO)
+    toldo(p, lambda i, j: "3f6a7c" if i not in (6, 7) else "4d7c8c", .09, .3)
+    mostrador(p, "7a3a34")
+    colores = ["7a6a4a", "3a4a5e", "8a3a30", "5a6a48", "b8a888", "4a3a48", "a8743a", "34404a", "6a5a50"]
+    tubo(p, [(-1.25, 1.85, -.7), (1.25, 1.85, -.7)], .016, "metal", GRIS, 6)
+    for k in range(9):        # los abrigos, colgados al fondo
+        x = -1.05 + k * .26
+        tubo(p, [(x, 1.86, -.7), (x, 1.8, -.7)], .006, "metal", GRIS, 4)
+        prenda(p, x, 1.8, -.7, .5, rng.uniform(.75, 1.1), varia(colores[k], .06))
+    for k in range(5):        # pilas dobladas
+        x = -.95 + k * .42
+        for h in range(2 + (k * 3) % 4):
+            with mover(x + rng.uniform(-.012, .012), .87 + h * .05, .42, ry=rng.uniform(-5, 5)):
+                caja(p, (0, 0, 0), (.32, .046, .4), "liso", varia(colores[(k * 2 + h) % 9], .08), .016)
+    for k in range(4):        # ushankas en fila y botas de fieltro delante
+        rev(p, (-.95 + k * .42 + .2, .845, .74), "y", [(0, 0), (.09, 0), (.1, .06), (.08, .11), (0, .13)], "liso", varia("5a4030", .15), 9)
+    for k in range(5):
+        for s in (-.07, .07):
+            x = -.95 + k * .42 + s
+            tubo(p, [(x, .36, 1.0), (x, .06, 1.0), (x, .055, 1.13)], [.062, .058, .052], "liso", varia("4a4642" if k % 2 else "8a8276", .06), 7)
+    for x, z, t in ((1.0, -.35, "7a6a4a"), (-1.0, -.35, "34404a")):   # los bolsos a cuadros
+        for i in range(4):
+            caja(p, (x - .225 + i * .15, .2, z), (.15, .4, .34), "liso", t if i % 2 else "b8b0a0", .01)
+
+
+def llanta(p, c, eje, r=.31):
+    rev(p, c, eje, [(r * .6, -.08), (r * .94, -.09), (r, -.05), (r, .05), (r * .94, .09), (r * .6, .08), (r * .6, -.08)], "liso", "242220", 16)
+
+
+def puesto_repuestos():
+    p = pieza("puesto_repuestos")
+    armazon(p, "madera", MADERA2)
+    toldo(p, lambda i, j: "59623f" if (i, j) != (9, 3) else "7a5a3a", .15, .12, False)   # lona del ejército, con un parche
+    mostrador(p)
+    with mover(-.88, .93, .42, ry=20):                                   # un motorcito
+        caja(p, (0, .06, 0), (.34, .24, .26), "metal", "7c7f7a", .02)
+        for k in range(3):
+            tubo(p, [(-.1 + k * .1, .17, 0), (-.1 + k * .1, .27, 0)], .032, "oxido", OXIDO, 8)
+        disco(p, (0, .05, .15), "z", .09, .03, "metal", GRIS, 12)
+    for k, (x, z) in enumerate(((-.42, .3), (-.38, .62), (-.12, .42))):  # engranajes y discos
+        disco(p, (x, .865, z), "y", .1 + k * .02, .035, "oxido" if k % 2 else "metal", OXIDO if k % 2 else GRIS, 12)
+        disco(p, (x, .89, z), "y", .04, .03, "metal", "5a5a58", 8)
+    for x in (.2, .52):                                                  # baterías
+        caja(p, (x, .94, .36), (.24, .18, .17), "liso", "2c2c2e", .008)
+        for s in (-.07, .07):
+            tubo(p, [(x + s, 1.02, .36), (x + s, 1.06, .36)], .015, "metal", ROJO if s > 0 else GRIS, 6)
+    for k in range(6):                                                   # llaves en fila, de mayor a menor
+        caja(p, (.12 + k * .085, .855, .66), (.022, .012, .3 - k * .03), "metal", GRIS, .003)
+    balanza_feria(p, .95, .845, .42)
+    for x in (-.8, -.3):                                                 # volantes colgados
+        rev(p, (x, 1.7, -.72), "z", [(.17, 0), (.185, .015), (.2, 0), (.185, -.015), (.17, 0)], "liso", "2a2624", 16)
+        for a in (90, 210, 330):
+            q = math.radians(a)
+            tubo(p, [(x, 1.7, -.72), (x + .18 * math.cos(q), 1.7 + .18 * math.sin(q), -.72)], .012, "metal", GRIS, 5)
+        tubo(p, [(x, 1.88, -.72), (x, 2.44, -.74)], .004, "liso", "3a3632", 3)
+    tubo(p, [(.2, 1.75, -.72), (.6, 1.75, -.72), (.75, 1.62, -.72), (1.1, 1.62, -.72)], .03, "oxido", OXIDO, 7)   # un escape
+    tubo(p, [(.55, 1.75, -.72), (.66, 1.68, -.72)], .07, "oxido", OXIDO, 8)
+    for x in (.3, 1.0):
+        tubo(p, [(x, 1.7, -.72), (x, 2.44, -.74)], .004, "liso", "3a3632", 3)
+    for k in range(3):
+        llanta(p, (-1.0, .1 + k * .19, -.4), "y")
+    for k in range(2):
+        with mover(.2 + k * .62, .31, .98, rx=-16):
+            llanta(p, (0, 0, 0), "z")
+    caja(p, (.75, .16, -.4), (.6, .3, .4), "madera", "7a6a4a", .01)
+    for k in range(5):
+        tubo(p, [(.55 + k * .1, .28, -.4), (.52 + k * .11, .5, -.36 + .03 * (k % 2))], .022, "oxido", OXIDO, 6)
+
+
+def puesto_trastos():
+    """El de los trastos viejos: una sábana atada. Lo que vende va suelto (son muebles que se tocan)."""
+    p = pieza("puesto_trastos")
+    armazon(p, "madera", "8a7355")
+    toldo(p, lambda i, j: None if (i, j) in ((10, 4), (11, 4)) else ("c9b88a" if (i + j) % 3 else "b86a4a"), .2, .05, False)
+    mostrador(p, "6a7458")
+    caja(p, (0, .3, .42), (2.2, .03, .6), "tabla", MADERA2, .005)
+    for x, w, h, t in ((-.8, .5, .3, "a88a5c"), (-.2, .42, .24, "8a6a48"), (.7, .6, .34, "9a8a70")):
+        caja(p, (x, .32 + h / 2, .4), (w, h, .4), "liso", t, .008)
+    caja(p, (-.95, .2, -.45), (.5, .4, .4), "liso", "a88a5c", .008)
+    caja(p, (-.95, .52, -.45), (.4, .24, .32), "liso", "8a6a48", .008)
+
+
+def puesto_volcado():
+    """El que se llevó por delante el auto: patas arriba hacia +Z, el toldo por el piso y la verdura rodando."""
+    p = pieza("puesto_volcado")
+    with mover(0, .42, .1, rx=82):                                        # el mostrador, de canto
+        caja(p, (0, 0, 0), (2.4, .05, .8), "tabla", "a88a64", .008, .7)
+        for x in (-1.08, 1.08):
+            caja(p, (x, -.35, .3), (.07, .68, .07), "madera", MADERA2, .006)
+        caja(p, (-1.08, -.35, -.3), (.07, .68, .07), "madera", MADERA2, .006)
+    tubo(p, [(-1.25, 0, -.7), (-1.05, 1.5, -.2)], .03, "madera", MADERA, 7)   # un parante que aguantó, torcido
+    tubo(p, [(-1.3, .06, .4), (.9, .1, 1.5)], .03, "madera", MADERA, 7)
+    tubo(p, [(1.2, .05, -.7), (1.5, .3, 1.2)], .03, "madera", MADERA, 7)
+    tubo(p, [(.6, .05, -.2), (.75, .06, -.7)], .03, "madera", MADERA, 7)
+
+    def cae(u, v):              # la lona cuelga del parante y se desparrama
+        x, z = -1.1 + 2.5 * u, -.35 + 2.0 * v
+        y = 1.5 * max(0, 1 - 1.5 * u - .9 * v) + .88 * max(0, 1 - abs(z - .1) * 1.5) * min(1, u * 2.2)
+        return (x + .12 * math.sin(v * 5), y + .05 + .05 * math.sin(u * 13 + v * 4) + .04 * math.sin(v * 15), z)
+    pano(p, cae, 16, 10, lambda i, j: "a8342a" if i % 2 else "d8cdb0")
+    with mover(1.0, .3, 1.75, rx=74, ry=25):
+        cajoncito(p, 0, 0, 0, "repollo")
+    with mover(-.9, .02, 1.6, ry=-30):
+        cajoncito(p, 0, 0, 0, "manzana")
+    for k in range(34):         # rueda hacia el paso, cada vez más rala
+        d = abs(rng.gauss(0, .55))
+        c, r0 = rng.choice((("8aa860", .1), ("b03a28", .045), ("b03a28", .045), ("9a7a4c", .05)))
+        bola(p, (rng.uniform(-1.0, 1.3), r0 * .85, 1.5 + d), r0, "liso", varia(c, .15), 7, 5, .9)
+
+
+# ---------------------------------------------------------------- el descampado
+
+def arco_futbol():
+    p = pieza("arco_futbol")
+    for x in (-1.5, 1.5):
+        tubo(p, [(x, 0, 0), (x, 2.0, 0)], .045, "pintura", BLANCO, 8)
+        tubo(p, [(x, 2.0, 0), (x, 0, -.9)], .025, "oxido", OXIDO, 6)
+    tubo(p, [(-1.54, 2.0, 0), (1.54, 2.0, 0)], .045, "pintura", BLANCO, 8)
+    tubo(p, [(-1.5, .03, -.9), (1.5, .03, -.9)], .02, "oxido", OXIDO, 6)
+    for i in range(16):         # la red, con un pedazo comido
+        x = -1.5 + i * .2
+        a = .55 if 9 < i < 13 else 0
+        tubo(p, [(x, 2.0 * (1 - a), -.9 * a), (x, .03, -.9)], .005, "liso", "b8b4a4", 3)
+    for j in range(1, 9):
+        t = j / 9
+        tubo(p, [(-1.5, 2 * (1 - t), -.9 * t), (.35 if t < .55 else 1.5, 2 * (1 - t), -.9 * t)], .005, "liso", "b8b4a4", 3)
+
+
+def alamo():
+    """Árbol de plaza: tronco encalado hasta la altura del pecho y copa alta."""
+    p = pieza("alamo")
+    tubo(p, [(0, -.1, 0), (.03, 1.2, 0)], [.17, .14], "liso", "d8d4c6", 9)
+    tubo(p, [(.03, 1.2, 0), (0, 2.6, .05), (.08, 4.6, 0)], [.14, .11, .05], "tronco", "8a8070", 8)
+    for a in range(5):
+        q = a * 2.5
+        tubo(p, [(.02, 2.2 + a * .3, 0), (.6 * math.cos(q), 3.0 + a * .35, .6 * math.sin(q))], [.05, .02], "tronco", "8a8070", 5)
+    for k in range(15):
+        y = 2.7 + 2.9 * k / 14
+        rad = .75 * math.sin(math.pi * min(1, .22 + .78 * k / 14)) + .1
+        q = k * 2.4
+        bola(p, (rad * math.cos(q) * .75, y, rad * math.sin(q) * .75), rng.uniform(.55, .75) * (1 - .35 * k / 14), "liso", varia("4a5c34" if k % 3 else "5c6a38", .14), 8, 6, .85)
+
+
 TODAS = [garage_casa_paredes, garage_casa_techo, garage_chapa_paredes, garage_chapa_techo, garage_coop_paredes, garage_coop_techo,
          garage_galpon_paredes, garage_galpon_techo, hoja_verde, armario, tacos, bicicletero, parada, poste, buzon, cantero, basura, barrera,
-         bloque, bolsas_arena, obra, tablas, gallinero, invernadero, pozo, mesa_patio, arena]
+         bloque, bolsas_arena, obra, tablas, gallinero, invernadero, pozo, mesa_patio, arena,
+         puesto_verdura, puesto_ropa, puesto_repuestos, puesto_trastos, puesto_volcado, arco_futbol, alamo]
 if __name__ == "__main__":
     pide = [a for a in sys.argv if a.startswith("solo=")]
     for f in TODAS:

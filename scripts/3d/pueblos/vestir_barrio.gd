@@ -262,6 +262,14 @@ func barrio(plano: Dictionary, d: Dictionary) -> void:
 			for i in r.randi_range(1, 3):
 				var p := Vector3(-0.8 + i * 0.75, 0, 0.1).rotated(Vector3.UP, a)
 				pueblos.pedir_bici(Vector3(q[1], 0, q[2]) + p + b.position, a + r.randf_range(-0.06, 0.06), 0.1, 0.0)
+	if d.has("feria"):
+		_feria(d["feria"])
+	for q in d.get("sueltos", []):  # muebles con su sitio exacto (bancos junto al sendero, etc.)
+		var m: Vector3 = MueblesMedidas.M[q[0]][2]
+		mueble(q[0], q[1], q[2], q[3])
+		ocupar(huella(q[1], q[2], Vector2(m.x, m.z), q[3]))
+	if d.has("sueltos"):
+		cerrar_patio(d["rect_sueltos"])
 	for q in d.get("autos", []):
 		if q.size() > 5 and r.randf() > float(q[5]):
 			continue
@@ -271,6 +279,79 @@ func barrio(plano: Dictionary, d: Dictionary) -> void:
 		bici(q[0], q[1], q[2], q[3], q[4] if q.size() > 4 else 1.0)
 	for q in d.get("zonas", []):
 		_zona(q[0], q[1])
+
+
+## LA FERIA: dos hileras de puestos a los lados de un sendero, mirando al paso y a la misma distancia unos de otros.
+## f: {"paso": [x, z, x, z...], "xs": [x de cada pareja], "norte": [rubros], "sur": [rubros], "choque": [auto, giro], "contenedor": [x, z, giro]}
+func _feria(f: Dictionary) -> void:
+	var paso: Array = f["paso"]
+	var zona := Rect2(paso[0], paso[1], 0, 0)
+	for fila in 2:
+		var lado := -1.0 if fila == 0 else 1.0
+		var rubros: Array = f["norte" if fila == 0 else "sur"]
+		for i in rubros.size():
+			var x: float = f["xs"][i]
+			for k in range(0, paso.size() - 2, 2):
+				var p := Vector2(paso[k], paso[k + 1])
+				var q := Vector2(paso[k + 2], paso[k + 3])
+				if x < minf(p.x, q.x) or x > maxf(p.x, q.x):
+					continue
+				var u := (p - q).normalized() * signf(p.x - q.x)  # siempre hacia el este
+				var fuera := Vector2(-u.y, u.x) * lado
+				var c := p.lerp(q, (x - p.x) / (q.x - p.x)) + fuera * 2.55
+				var giro := rad_to_deg(atan2(-fuera.x, -fuera.y))
+				_puesto(rubros[i], c, giro)
+				if rubros[i] == "volcado":  # el auto salió de la ruta y se lo llevó por delante
+					var a := deg_to_rad(giro + float(f["choque"][1]))
+					var frente := Vector2(sin(a), cos(a))
+					var ca := c - frente * 3.35
+					auto(f["choque"][0], ca.x, ca.y, giro + float(f["choque"][1]) + 180.0, "roto")
+					for s in [-0.7, 0.7]:
+						var hu := ca + Vector2(frente.y, -frente.x) * float(s)
+						b._sendas.append([hu + Vector2(b.position.x, b.position.z), hu - frente * 4.5 + Vector2(b.position.x, b.position.z)])
+				zona = zona.expand(c)
+				break
+	var t: Array = f["contenedor"]
+	mueble("contenedor", t[0], t[1], t[2])
+	ocupar(huella(t[0], t[1], Vector2(1.6, 1.3), t[2]))
+	for s in [-1.5, 1.5]:
+		b.poner("basura", t[0] + s, t[1] + 0.2, r.randf() * 360.0)
+	cerrar_patio(zona.grow(4.0))
+
+
+## Un puesto con lo suyo. La mercadería de cada rubro ya viene en la pieza; aquí va lo que se puede tocar y abrir.
+func _puesto(rubro: String, c: Vector2, giro: float) -> void:
+	b.poner("puesto_" + rubro, c.x, c.y, giro)
+	ocupar(huella(c.x, c.y, Vector2(2.9, 2.6), giro))
+	var a := deg_to_rad(giro)
+	var en := func(id: String, x: float, z: float, g := 0.0, y := 0.0) -> void:
+		var p := c + Vector2(x * cos(a) + z * sin(a), -x * sin(a) + z * cos(a))
+		mueble(id, p.x, p.y, giro + g + r.randf_range(-7, 7), y, y > 0.0)
+	if rubro == "volcado":  # lo que voló cayó al lado, no en la otra punta
+		en.call("cajon_verdura", 1.75, 0.9, 50.0)
+		en.call("taburete_madera", -1.75, -0.2, 30.0)
+		return
+	en.call("taburete_madera", 0.15, -0.35)  # el del vendedor, detrás del mostrador
+	match rubro:
+		"verdura":
+			en.call("cajon_verdura", 1.85, 0.5)
+			en.call("cajon_verdura", 1.85, 0.0)
+			en.call("bolsa_papas", 1.8, -0.5)
+		"ropa":
+			en.call("maniqui", 1.8, 0.65)
+			en.call("valija", 1.85, -0.1, 90.0)
+			en.call("caja_carton", 1.8, -0.6)
+		"repuestos":
+			en.call("caja_herramientas", 1.8, 0.6, 90.0)
+			en.call("neumaticos", 1.85, 0.0)
+			en.call("bidon", 1.8, -0.6)
+		"trastos":
+			var que := ENCIMA.duplicate()
+			for i in 6:  # sobre la mesa, en dos filas
+				var id: String = que.pop_at(r.randi() % que.size())
+				en.call(id, -0.95 + i * 0.38, 0.3 + 0.24 * (i % 2), 0.0, 0.85)
+			en.call(["televisor", "caballito"][r.randi() % 2], 1.9, 0.5)
+			en.call("caja_carton", 1.8, -0.35)
 
 
 func _zona(tipo: String, z: Rect2) -> void:
@@ -324,24 +405,6 @@ func _zona(tipo: String, z: Rect2) -> void:
 				if r.randf() < 0.7:
 					mueble_en(id, z, 0.0, 16)
 			pieza("cantero", z, Vector2(1.1, 1.1))
-		"mercadillo":  # la feria de los domingos: dos filas de mesas con lo que cada uno ya no quería
-			for fila in 2:
-				var x := z.position.x + 1.6
-				var y := z.position.y + 2.4 + fila * (z.size.y - 5.6)
-				while x < z.end.x - 1.4:
-					if r.randf() < 0.85 and cabe(huella(x, y, Vector2(2.0, 1.2))):
-						var mesa: String = ["mesa_plegable", "mesa_madera", "mesa_formica"][r.randi() % 3]
-						mueble(mesa, x, y, r.randf_range(-4, 4))
-						for s in [-0.22, 0.2]:  # lo que se vende, encima
-							if r.randf() < 0.85:
-								mueble(ENCIMA[r.randi() % ENCIMA.size()], x + s + r.randf_range(-0.03, 0.03), y + r.randf_range(-0.06, 0.06), r.randf_range(-40, 40), MueblesMedidas.M[mesa][1].y + MueblesMedidas.M[mesa][2].y + 0.01, true)
-						ocupar(huella(x, y, Vector2(2.0, 1.2)))
-					x += r.randf_range(2.7, 3.5)
-			for i in 16:
-				mueble_en(["cajon_madera", "cajon_verdura", "caja_carton", "taburete_madera", "silla_cocina", "bidon_leche", "valija", "bolsa_papas", "samovar", "televisor", "caballito", "maniqui"][r.randi() % 12], z, r.randf() * 360.0)
-			mueble_en("contenedor", z, 0.0, 16)
-			for i in 2:
-				pieza("basura", z, Vector2(1.3, 1.1), r.randf() * 360.0)
 		"huertas":  # la quinta de los vecinos
 			var gz := z.position.y + 1.0
 			while gz < z.end.y - 4.4:
