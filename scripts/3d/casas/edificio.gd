@@ -226,6 +226,18 @@ func _clave(j: int, p: int) -> Vector2i:
 	return Vector2i(100000 + indice * 100 + j, 100000 + p)
 
 
+## [modelo, tinte] de la hoja de una puerta.
+func hoja_de(d: Dictionary) -> Array:
+	if obra.piel["muro"] in ["panel"] and d["fuera"]:
+		return ["puerta_portal", Obra.col("6b4a34")]
+	if d["fuera"]:
+		return ["puerta_dermatina" if obra.piel["muro"] in ["revoque", "ladrillo"] else "puerta_madera",
+			[Obra.col("5f7a63"), Obra.col("7a3b2a"), Obra.col("6d8fa8"), Obra.col("8a6a3c")][semilla % 4]]
+	if d["bano"]:
+		return ["puerta_interior", Obra.col("a9bfb0")]
+	return ["puerta_dermatina" if obra.nombre_cuarto_pasillo(d) else "puerta_interior", Obra.col("d9cdb0")]
+
+
 func _montar_puerta(i: int) -> void:
 	var d: Dictionary = obra.puertas[i]
 	var q := StaticBody3D.new()
@@ -234,18 +246,9 @@ func _montar_puerta(i: int) -> void:
 	q.position = d["pos"]
 	q.rotation.y = GIROS[d["lado"]] if d["fuera"] else (0.0 if d["dir"] == "x" else PI / 2)
 	q.edificio = self
-	q.modelo_hoja = "puerta_interior"
-	q.tinte = Obra.col("d9cdb0")
-	if obra.piel["muro"] in ["panel"] and d["fuera"]:
-		q.modelo_hoja = "puerta_portal"
-		q.tinte = Obra.col("6b4a34")
-	elif d["fuera"]:
-		q.modelo_hoja = "puerta_dermatina" if obra.piel["muro"] in ["revoque", "ladrillo"] else "puerta_madera"
-		q.tinte = [Obra.col("5f7a63"), Obra.col("7a3b2a"), Obra.col("6d8fa8"), Obra.col("8a6a3c")][semilla % 4]
-	elif d["bano"]:
-		q.tinte = Obra.col("a9bfb0")
-	elif obra.nombre_cuarto_pasillo(d):
-		q.modelo_hoja = "puerta_dermatina"
+	var h := hoja_de(d)
+	q.modelo_hoja = h[0]
+	q.tinte = h[1]
 	pisos[d["piso"]].add_child(q)
 	puertas.append(q)
 	if guardado.is_empty():

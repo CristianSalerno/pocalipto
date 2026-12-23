@@ -453,6 +453,9 @@ func _process(_delta: float) -> void:
 					if repartir:
 						# Los choques son lo más urgente (que no atravieses un árbol), pero tampoco de golpe
 						con_fisica[c] = null
+						if Ajustes.con_ahorro("montaje_fino"):
+							_esperan_fisica[c] = true  # (en cuanto el hilo tenga sus choques: _atender_fisica)
+							continue
 						Reparto.encargar(_fisica_encargada.bind(c), Reparto.URGENTE + (dx * dx + dz * dz) * 0.01)
 					else:
 						con_fisica[c] = _crear_fisica(c)
@@ -465,6 +468,8 @@ func _process(_delta: float) -> void:
 					Reparto.encargar(_parcela_encargada.bind(c), Reparto.NORMAL + (c - aqui).length_squared() * 0.01)
 			_pendientes.clear()
 	_recoger_calculos()
+	if not _esperan_fisica.is_empty() or not _tareas_fisica.is_empty():
+		_atender_fisica()
 	# Una o dos parcelas por fotograma, para que no dé tirones (sin el reparto)
 	for i in 2:
 		if _pendientes.is_empty():
@@ -524,6 +529,11 @@ func _precargar_modelos() -> Array:
 		for nombre in ambiente.MODELOS:
 			var m: Array = ambiente.MODELOS[nombre]
 			mallas.append(ambiente._tenir(Flora.malla(m[0], m[1], 999.0, 0.0), m[2]))
+		# Lo que se dibuja por código (una vez): si no, lo paga la primera parcela que lo use
+		mallas.append(ambiente.malla_poste())
+		ambiente.textura_mancha()
+		ambiente._crear_telas([]).free()
+		mallas.append(ambiente._malla_tela)
 	var mats := []
 	for malla in mallas:
 		for s in malla.get_surface_count():
@@ -543,6 +553,8 @@ func crear_todo_ya() -> void:
 	_process(0.0)
 	while not _tareas.is_empty():
 		_recoger_calculos(true)
+	while not _esperan_fisica.is_empty():
+		_atender_fisica(true)
 	Reparto.terminar_todo()
 	while not _pendientes.is_empty():
 		var c: Vector2i = _pendientes.pop_front()
@@ -839,6 +851,8 @@ func _recoger_calculos(esperar := false) -> void:
 		if datos.get("generacion", -1) != _generacion:
 			_lanzar_calculo(c)  # se calculó antes de un cambio (un árbol talado...): otra vez
 			continue
+		if datos.has("fisica_agua"):
+			_cache_agua[c] = datos["fisica_agua"]  # (los choques no esperan a que se enganche la parcela)
 		Reparto.encargar(_parcela_encargada.bind(c, datos), Reparto.NORMAL + (c - _ultima).length_squared() * 0.01)
 
 
@@ -847,10 +861,78 @@ func _olvidar_calculos() -> void:
 	for c in _tareas:
 		WorkerThreadPool.wait_for_task_completion(_tareas[c])
 	_tareas.clear()
+	for c in _tareas_fisica:
+		WorkerThreadPool.wait_for_task_completion(_tareas_fisica[c][0])
+	_tareas_fisica.clear()
 	_candado.lock()
 	_hechos.clear()
 	_candado.unlock()
 	_generacion += 1
+
+
+# LOS CHOQUES, SIN TIRONES (MS-14, 23/12/2026; F2, "montaje_fino"). Lo caro no era crear los cuerpos
+# sino las cuentas (dónde hay piedras, a qué altura está cada tronco): 100-150 ms en el hilo principal
+# cuando la parcela aún no estaba calculada. Ahora las hace siempre un hilo, y las formas se crean
+# de a pocas por fotograma.
+const FORMAS_POR_VEZ := 45
+var _esperan_fisica := {}  # Vector2i -> true: parcelas cercanas a las que les falta el cuerpo de choques
+var _tareas_fisica := {}  # Vector2i -> [tarea, resultado, generación]
+
+
+## Encarga los cuerpos de choque que ya tienen sus cuentas hechas, y pide las que falten.
+func _atender_fisica(esperar := false) -> void:
+	for c in _tareas_fisica.keys():
+		var t: Array = _tareas_fisica[c]
+		if esperar or WorkerThreadPool.is_task_completed(t[0]):
+			WorkerThreadPool.wait_for_task_completion(t[0])
+			_tareas_fisica.erase(c)
+			if t[2] == _generacion:
+				_cache_agua[c] = t[1]
+	for c in _esperan_fisica.keys():
+		if not con_fisica.has(c) or con_fisica[c] != null:
+			_esperan_fisica.erase(c)
+		elif _cache_agua.get(c, {}).has("choques"):
+			_esperan_fisica.erase(c)
+			Reparto.encargar(_fisica_a_trozos.bind(c), Reparto.URGENTE + (c - _ultima).length_squared() * 0.01)
+		elif not _tareas.has(c) and not _tareas_fisica.has(c):
+			var res := {}
+			_tareas_fisica[c] = [WorkerThreadPool.add_task(_choques_en_hilo.bind(c, arboles_talados.duplicate(), res), true, "choques"), res, _generacion]
+
+
+## (En un hilo aparte: solo las cuentas de los choques, si la parcela ya estaba hecha.)
+func _choques_en_hilo(c: Vector2i, talados: Dictionary, res: Dictionary) -> void:
+	var cosas := _calcular_cosas(c, talados)
+	var piedras := _calcular_piedras(c, cosas) if MundoVivo.on("piedras") else {}
+	var amb: Dictionary = ambiente.calcular(c) if MundoVivo.on("ambiente") and ambiente else {}
+	res.merge(_calcular_fisica_agua(Vector3(c.x * TAM, 0, c.y * TAM)))
+	res["choques"] = _calcular_choques(cosas, piedras, amb)
+
+
+## Crea el cuerpo de choques de una parcela en varios fotogramas. Entra al mundo entero, al final.
+func _fisica_a_trozos(c: Vector2i, cuerpo: StaticBody3D = null, lista := [], desde := 0, generacion := -1) -> void:
+	var hace_falta: bool = con_fisica.has(c) and con_fisica[c] == null
+	if cuerpo == null:
+		if not hace_falta:
+			return
+		if not _cache_agua.get(c, {}).has("choques"):
+			_esperan_fisica[c] = true  # se vació la caché mientras esperaba
+			return
+		cuerpo = StaticBody3D.new()
+		lista = _cache_agua[c]["choques"]
+		generacion = _generacion
+	elif not hace_falta or generacion != _generacion:
+		cuerpo.free()  # te alejaste, o talaste un árbol mientras tanto
+		if hace_falta:
+			_esperan_fisica[c] = true
+		return
+	var hasta := mini(desde + FORMAS_POR_VEZ, lista.size())
+	for i in range(desde, hasta):
+		cuerpo.add_child(_forma_choque(lista[i]))
+	if hasta < lista.size():
+		Reparto.encargar(_fisica_a_trozos.bind(c, cuerpo, lista, hasta, generacion), Reparto.URGENTE + (c - _ultima).length_squared() * 0.01)
+	else:
+		_terminar_fisica(c, cuerpo)
+		con_fisica[c] = cuerpo
 
 
 func _exit_tree() -> void:
@@ -858,6 +940,9 @@ func _exit_tree() -> void:
 	for c in _tareas:
 		WorkerThreadPool.wait_for_task_completion(_tareas[c])
 	_tareas.clear()
+	for c in _tareas_fisica:
+		WorkerThreadPool.wait_for_task_completion(_tareas_fisica[c][0])
+	_tareas_fisica.clear()
 
 
 ## TODAS las cuentas de una parcela, sin tocar nodos ni cachés (vale para un hilo aparte).
@@ -888,6 +973,7 @@ func _calcular_parcela(c: Vector2i, talados: Dictionary, huecos: Array) -> Dicti
 	d["fisica_agua"] = _calcular_fisica_agua(origen)
 	if MundoVivo.on("ambiente") and ambiente:
 		d["ambiente"] = ambiente.calcular(c)
+	d["fisica_agua"]["choques"] = _calcular_choques(cosas, d.get("piedras", {}), d.get("ambiente", {}))
 	var del_suelo = d["suelo"]["datos"]
 	if MundoVivo.on("plantas") and del_suelo != null:
 		d["plantas"] = _calcular_plantas(c, del_suelo)
@@ -1925,9 +2011,65 @@ func _crear_cabana(nodo: Node3D, pos: Vector3, giro: float) -> void:
 
 # ---------------------------------------------------------------- choques (solo cerca)
 
-var _tronco: CylinderShape3D = null
-var _tronco_viejo: CylinderShape3D = null
+var _tronco := _cilindro(0.3, 3.0)  # una forma para todos los troncos
+var _tronco_viejo := _cilindro(0.55, 4.0)
 var _medidas_tronco := []  # [largo, radio] de cada variante del tronco caído grande
+
+
+## Los choques de una parcela: [forma o medidas de la caja o [radio, alto] del cilindro, sitio].
+## (Son cuentas: vale para un hilo aparte.)
+func _calcular_choques(cosas: Dictionary, piedras: Dictionary, amb: Dictionary) -> Array:
+	var lista := []
+	for tipo in ["pino", "arbol", "muerto", "sauce"]:
+		for p in cosas[tipo]:
+			lista.append([_tronco, Transform3D(Basis(), _en_el_suelo(p) + Vector3(0, 1.5, 0))])
+	# Piezas nuevas (interruptor "arboles_nuevos"): troncos caídos grandes (no se atraviesan; los
+	# más finos se pueden saltar) y árboles viejos. Las ramas del suelo no chocan.
+	for item in cosas.get("tronco_grande", []):
+		var v := _variante_pieza("tronco_grande", item[0])
+		var largo: float = _medidas_tronco[v][0]
+		var radio: float = _medidas_tronco[v][1]
+		var t := _sitio_pieza("tronco_grande", item, v)
+		lista.append([Vector3(largo * 0.92, radio * 1.6, radio * 1.6), Transform3D(t.basis, t.origin + Vector3(0, radio * 0.8, 0))])
+	for item in cosas.get("viejo", []):
+		lista.append([_tronco_viejo, Transform3D(Basis(), _en_el_suelo(item[0]) + Vector3(0, 2.0, 0))])
+	# Troncos caídos: se pueden saltar pero no atravesar. Solo el medio (la punta se puede pisar)
+	for caido in cosas["caido"]:
+		lista.append([Vector3(1.2, 0.5, 1.2), Transform3D(Basis(Vector3.UP, caido[1]), _en_el_suelo(caido[0]) + Vector3(0, 0.25, 0))])
+	for cabana in cosas["cabana"]:
+		var base := Transform3D(Basis(Vector3.UP, cabana[1]), _en_el_suelo(cabana[0]) - Vector3(0, 0.15, 0))
+		for pared in [[Vector3(5, 2.4, 0.2), Vector3(0, 1.2, -2)], [Vector3(0.2, 2.4, 4), Vector3(-2.5, 1.2, 0)], [Vector3(0.2, 1.3, 4), Vector3(2.5, 0.65, 0)], [Vector3(2.2, 2.4, 0.2), Vector3(-1.4, 1.2, 2)]]:
+			lista.append([pared[0], base * Transform3D(Basis(), pared[1])])
+	# Piedras grandes (lote 4): no se atraviesan
+	for ch in piedras.get("choques", []):
+		lista.append([[ch[1], ch[2]], Transform3D(Basis(), ch[0] + Vector3(0, ch[2] * 0.5, 0))])
+	for ch in amb.get("choques", []):
+		lista.append([ch[1], Transform3D(ch[0].basis.orthonormalized(), ch[0].origin)])
+	return lista
+
+
+func _forma_choque(d: Array) -> CollisionShape3D:
+	var forma := CollisionShape3D.new()
+	if d[0] is Vector3:
+		var caja := BoxShape3D.new()
+		caja.size = d[0]
+		forma.shape = caja
+	elif d[0] is Array:
+		var cil := CylinderShape3D.new()
+		cil.radius = d[0][0]
+		cil.height = d[0][1]
+		forma.shape = cil
+	else:
+		forma.shape = d[0]
+	forma.transform = d[1]
+	return forma
+
+
+static func _cilindro(radio: float, alto: float) -> CylinderShape3D:
+	var f := CylinderShape3D.new()
+	f.radius = radio
+	f.height = alto
+	return f
 
 
 func _crear_fisica(c: Vector2i) -> Node3D:
@@ -1936,68 +2078,16 @@ func _crear_fisica(c: Vector2i) -> Node3D:
 	# final. Antes se enganchaba primero y cada forma que se le añadía (cientos en un bosque) hacía
 	# que la física rehiciera el cuerpo: 20-30 ms de golpe = tirón al cruzar de parcela.
 	var cosas := _cosas_de(c)
-	if _tronco == null:
-		_tronco = CylinderShape3D.new()  # una forma para todos los troncos (antes, una por árbol)
-		_tronco.radius = 0.3
-		_tronco.height = 3.0
-	for tipo in ["pino", "arbol", "muerto", "sauce"]:
-		for p in cosas[tipo]:
-			var forma := CollisionShape3D.new()
-			forma.shape = _tronco
-			forma.position = _en_el_suelo(p) + Vector3(0, 1.5, 0)
-			cuerpo.add_child(forma)
-	# Piezas nuevas (interruptor "arboles_nuevos"): troncos caídos grandes (no se atraviesan; los
-	# más finos se pueden saltar) y árboles viejos. Las ramas del suelo no chocan.
-	for item in cosas.get("tronco_grande", []):
-		var v := _variante_pieza("tronco_grande", item[0])
-		var forma := CollisionShape3D.new()
-		var caja := BoxShape3D.new()
-		var largo: float = _medidas_tronco[v][0]
-		var radio: float = _medidas_tronco[v][1]
-		caja.size = Vector3(largo * 0.92, radio * 1.6, radio * 1.6)
-		forma.shape = caja
-		var t := _sitio_pieza("tronco_grande", item, v)
-		forma.transform = Transform3D(t.basis, t.origin + Vector3(0, radio * 0.8, 0))
-		cuerpo.add_child(forma)
-	if not cosas.get("viejo", []).is_empty():
-		if _tronco_viejo == null:
-			_tronco_viejo = CylinderShape3D.new()
-			_tronco_viejo.radius = 0.55
-			_tronco_viejo.height = 4.0
-		for item in cosas["viejo"]:
-			var forma := CollisionShape3D.new()
-			forma.shape = _tronco_viejo
-			forma.position = _en_el_suelo(item[0]) + Vector3(0, 2.0, 0)
-			cuerpo.add_child(forma)
-	# Troncos caídos: se pueden saltar pero no atravesar
-	for caido in cosas["caido"]:
-		var forma := CollisionShape3D.new()
-		var caja := BoxShape3D.new()
-		caja.size = Vector3(1.2, 0.5, 1.2)  # solo el medio (la punta del tronco se puede pisar)
-		forma.shape = caja
-		forma.transform = Transform3D(Basis(Vector3.UP, caido[1]), _en_el_suelo(caido[0]) + Vector3(0, 0.25, 0))
-		cuerpo.add_child(forma)
-	for cabana in cosas["cabana"]:
-		var base := Transform3D(Basis(Vector3.UP, cabana[1]), _en_el_suelo(cabana[0]) - Vector3(0, 0.15, 0))
-		for pared in [[Vector3(5, 2.4, 0.2), Vector3(0, 1.2, -2)], [Vector3(0.2, 2.4, 4), Vector3(-2.5, 1.2, 0)], [Vector3(0.2, 1.3, 4), Vector3(2.5, 0.65, 0)], [Vector3(2.2, 2.4, 0.2), Vector3(-1.4, 1.2, 2)]]:
-			var forma := CollisionShape3D.new()
-			var caja := BoxShape3D.new()
-			caja.size = pared[0]
-			forma.shape = caja
-			forma.transform = base * Transform3D(Basis(), pared[1])
-			cuerpo.add_child(forma)
-	# Piedras grandes (lote 4): no se atraviesan
-	if MundoVivo.on("piedras"):
-		for ch in _piedras_de(c)["choques"]:
-			var forma := CollisionShape3D.new()
-			var cil := CylinderShape3D.new()
-			cil.radius = ch[1]
-			cil.height = ch[2]
-			forma.shape = cil
-			forma.position = ch[0] + Vector3(0, ch[2] * 0.5, 0)
-			cuerpo.add_child(forma)
-	if MundoVivo.on("ambiente"):
-		ambiente.choques(cuerpo, c)
+	var piedras := _piedras_de(c) if MundoVivo.on("piedras") else {}
+	var amb: Dictionary = ambiente.datos(c) if MundoVivo.on("ambiente") else {}
+	for d in _calcular_choques(cosas, piedras, amb):
+		cuerpo.add_child(_forma_choque(d))
+	_terminar_fisica(c, cuerpo)
+	return cuerpo
+
+
+## Lo último de los choques de una parcela: el agua, y engancharlo al mundo.
+func _terminar_fisica(c: Vector2i, cuerpo: StaticBody3D) -> void:
 	# El agua. Con el agua nueva: lo hondo no lo pasa nadie, y la orilla solo frena a los
 	# infectados (y a los vehículos). Con la de antes, todo el lago es un muro.
 	var origen := Vector3(c.x * TAM, 0, c.y * TAM)
@@ -2021,7 +2111,6 @@ func _crear_fisica(c: Vector2i) -> Node3D:
 	for r in agua["mojadas"]:
 		orilla.add_child(_caja_agua(r))
 	add_child(cuerpo)
-	return cuerpo
 
 
 ## Las cajas de choque del agua de una parcela (vale para un hilo aparte: no toca nodos).

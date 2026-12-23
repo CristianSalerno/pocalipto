@@ -44,6 +44,14 @@ func _ready() -> void:
 	bisagra = Node3D.new()
 	bisagra.position = Vector3(-0.5, 0, 0)
 	add_child(bisagra)
+	_poner_hoja()
+	barra = Node3D.new()
+	barra.set_script(load("res://scripts/3d/barra_vida_3d.gd"))
+	add_child(barra)
+
+
+## La hoja con sus tablas y su pomo (las casas nuevas ponen la suya: puerta_casa.gd).
+func _poner_hoja() -> void:
 	var madera := StandardMaterial3D.new()
 	madera.albedo_color = Color(0.47, 0.31, 0.17)
 	madera.roughness = 0.8
@@ -72,9 +80,6 @@ func _ready() -> void:
 	pomo.material_override = dorado
 	pomo.position = Vector3(0.85, 0.95, GROSOR)
 	bisagra.add_child(pomo)
-	barra = Node3D.new()
-	barra.set_script(load("res://scripts/3d/barra_vida_3d.gd"))
-	add_child(barra)
 
 
 ## Un infectado la golpea.

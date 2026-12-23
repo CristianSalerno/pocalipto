@@ -9,6 +9,7 @@ const TEXTURAS := "res://assets/personajes/texturas/"
 
 ## lugar -> [[id, nombre en pantalla]...]. El id "" es "nada".
 static var _tatuajes: Array[String] = []
+static var _estampas: Array[String] = []
 
 const OPCIONES := {
 	"cuerpo": [["neutro", "Average Joe"], ["gordo", "Big Guy"], ["flaco", "Beanpole"], ["enano", "Short King"],
@@ -119,12 +120,14 @@ static func ids(lugar: String, cuerpo := "neutro") -> Array[String]:
 
 
 ## Los dibujos de remera que haya en la carpeta de texturas ("" = lisa).
+## Se mira una sola vez: listar la carpeta cuesta 10 ms y se pedía al crear la mitad de los infectados.
 static func estampas() -> Array[String]:
-	var s: Array[String] = [""]
-	for a in ResourceLoader.list_directory(TEXTURAS):
-		if a.begins_with("estampa_") and a.get_extension() == "webp":
-			s.append(a.trim_prefix("estampa_").get_basename())
-	return s
+	if _estampas.is_empty():
+		_estampas.append("")
+		for a in ResourceLoader.list_directory(TEXTURAS):
+			if a.begins_with("estampa_") and a.get_extension() == "webp":
+				_estampas.append(a.trim_prefix("estampa_").get_basename())
+	return _estampas
 
 
 ## Los tatuajes de la carpeta ("" = ninguno), por orden alfabético.

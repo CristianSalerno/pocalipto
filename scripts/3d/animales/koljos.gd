@@ -186,12 +186,18 @@ func _poblar() -> void:
 			var clave := "%s%d_%d" % [g[0], g[1], i]
 			if muertos.has(clave):
 				continue
-			var p := _libre(g[2])
-			if p == Vector3.INF:
-				continue
 			if not manadas.has(g[2]):
 				manadas[g[2]] = []
-			modulo._encargar(_nacer.bind(clave, g[0], g[1], g[2], p, manadas[g[2]]), p)
+			# Buscarle sitio a cada animal también va por la cola: todos de golpe eran unos 20 ms
+			modulo._encargar(_buscar_y_nacer.bind(clave, g[0], g[1], g[2], manadas[g[2]]), global_position)
+
+
+func _buscar_y_nacer(clave: String, especie: String, pelaje: int, corral: String, manada: Array) -> void:
+	if not _dentro or not _on:
+		return
+	var p := _libre(corral)
+	if p != Vector3.INF:
+		_nacer(clave, especie, pelaje, corral, p, manada)
 
 
 func _libre(corral: String) -> Vector3:

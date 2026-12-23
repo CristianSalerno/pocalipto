@@ -100,6 +100,20 @@ func vale() -> bool:
 	return _empezo and Fisica.on("animales") and not Red.es_cliente() and not mundo.en_patio()
 
 
+static var _modelos: Array = []  # los .glb de los animales, ya leídos del disco
+
+
+## Con la pantalla de carga: lee los modelos de todas las especies (el primero de cada una, a mitad
+## de partida, costaba más de 20 ms). No añade materiales a la muestra.
+func materiales_para_precalentar() -> Array:
+	if _modelos.is_empty():
+		for especie in Animal.DATOS.LISTA:
+			var ruta := "res://assets/animales/%s.glb" % Animal.DATOS.LISTA[especie].modelo
+			if ResourceLoader.exists(ruta):
+				_modelos.append(load(ruta))
+	return []
+
+
 func _process(delta: float) -> void:
 	_t -= delta
 	if _t > 0.0 or not _empezo:

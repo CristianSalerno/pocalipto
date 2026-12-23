@@ -29,7 +29,14 @@ var _mazo: Array = []
 var _rnd: RandomNumberGenerator
 
 
+## Vallas y pancartas salen a mitad de partida: sus materiales se preparan en la pantalla de carga.
+func materiales_para_precalentar() -> Array:
+	return Afiches.HOJAS.keys().map(func(h): return Afiches.material(h))
+
+
 func poner_lugares() -> void:
+	Afiches.precargar()
+	Atrezo.mat("madera_mueble", Color(0.5, 0.42, 0.36), 1.0)  # (los postes de las pancartas)
 	_rnd = Modulos.azar(mundo.semilla_mapa, "propaganda")
 	_barrio()
 	_junto_a_lugares()

@@ -331,6 +331,9 @@ func _precalentar() -> void:
 		Mat.pieza(n)
 	var hechas := {}
 	for e in edificios:
+		for d in e.obra.puertas:  # (el tinte cambia de una casa a otra)
+			var h: Array = e.hoja_de(d)
+			Edificio.PuertaCasa._malla_hoja(h[0], h[1])
 		if hechas.has(e.obra):
 			continue
 		hechas[e.obra] = true
