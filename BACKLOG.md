@@ -227,5 +227,6 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [ ] VH-07 Probar a mano, escuchar los sonidos, ajustar cuánto daño hacen los infectados por la ventana y pasar `comprobar.sh`
 - [ ] VH-08 Pendiente del plan: frenos gastados, cadena salida, charco de nafta, empujar entre dos
 - [x] VH-09 Patio de pruebas con todos los vehículos (menú > Vehicle yard)
+- [x] VH-10 Los vehículos nuevos en rutas, cunetas y choques del mapa (fuera los autos de utilería), y la bici sin vibrar en tercera persona
 - [x] SO-09 Quitar el zumbido, el jadeo y el latido que sonaban siempre aunque no hubiera infectados
 - [x] NM-01 "Guzman Barbato" de entrada, nombres con juegos de palabras y sin repetir en la partida online
