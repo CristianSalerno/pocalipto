@@ -38,6 +38,7 @@ extends "res://scripts/hud.gd"
 ##   lo que se puede hacer es hint; lo que cambia la partida es rótulo.
 
 const Estilo = preload("res://scripts/hud/estilo_papel.gd")
+const EstiloMenu = preload("res://scripts/menus/estilo_menu.gd")
 const RUTA_PISTAS := "res://scripts/hud/pistas_teclas.gd"
 const RUTA_MINIMAPA_PAPEL := "res://scripts/hud/minimapa_papel.gd"
 const MARGEN := 16.0
@@ -357,6 +358,8 @@ func rotulo(grande: String, pequeno: String, segundos := 4.0, negro := false) ->
 	t1.text = grande
 	t1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_estilo_texto(t1, 40 if negro else 30)
+	t1.add_theme_font_override("font", EstiloMenu.FUENTE_TITULO)  # letra de cartel (23/12/2026)
+	t1.add_theme_color_override("font_color", EstiloMenu.COLOR_CREMA)
 	t1.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
 	t1.add_theme_constant_override("shadow_offset_y", 2)
 	t1.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -364,15 +367,20 @@ func rotulo(grande: String, pequeno: String, segundos := 4.0, negro := false) ->
 	caja.add_child(t1)
 	# Raya a mano debajo del título (se dibuja de izquierda a derecha)
 	var raya := Control.new()
-	raya.custom_minimum_size = Vector2(820, 8)
+	raya.custom_minimum_size = Vector2(820, 16)
 	raya.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	raya.set_meta("avance", 0.0)
-	var ancho_titulo := minf(780.0, Estilo.fuente(Estilo.FUENTE_HUD).get_string_size(grande, HORIZONTAL_ALIGNMENT_LEFT, -1, 40 if negro else 30).x + 30.0)
+	var ancho_titulo := minf(780.0, EstiloMenu.FUENTE_TITULO.get_string_size(grande, HORIZONTAL_ALIGNMENT_LEFT, -1, 40 if negro else 30).x + 30.0)
 	var dibujar_raya := func():
 		var av: float = raya.get_meta("avance")
-		var a := Vector2((820.0 - ancho_titulo) * 0.5, 4.0)
-		if av > 0.01:
-			Estilo.trazo(raya, a, a + Vector2(ancho_titulo * av, 0.0), Color(Estilo.TINTA_CLARA, 0.7), 2.0, 1.4)
+		# Dos barras rojas que se abren desde una estrella
+		var medio := Vector2(410.0, 8.0)
+		var largo := ancho_titulo * 0.5 * av
+		if av > 0.05:
+			for lado: float in [-1.0, 1.0]:
+				raya.draw_colored_polygon(PackedVector2Array([medio + Vector2(16 * lado, -3), medio + Vector2((16 + largo) * lado, -3),
+					medio + Vector2((12 + largo) * lado, 3), medio + Vector2(12 * lado, 3)]), EstiloMenu.COLOR_ACENTO)
+			EstiloMenu.estrella(raya, medio, 9.0, EstiloMenu.COLOR_ACENTO)
 	raya.draw.connect(dibujar_raya)
 	caja.add_child(raya)
 	if pequeno != "":

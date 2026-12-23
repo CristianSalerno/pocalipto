@@ -14,7 +14,9 @@ const FUENTE_CARGA := preload("res://assets/fuentes/PressStart2P-Regular.ttf")
 
 const COLOR_TEXTO := Color(0.93, 0.87, 0.75)
 const COLOR_TEXTO_APAGADO := Color(0.62, 0.6, 0.55)
-const COLOR_ACENTO := Color(0.86, 0.32, 0.16)  # naranja óxido: el botón elegido
+const COLOR_ACENTO := Color(0.78, 0.19, 0.13)  # rojo de cartel viejo: el botón elegido
+const COLOR_ROJO := Color(0.66, 0.15, 0.11)
+const COLOR_CREMA := Color(0.9, 0.85, 0.72)
 const COLOR_PANEL := Color(0.08, 0.075, 0.07, 0.92)
 const COLOR_BORDE := Color(0.45, 0.36, 0.25)
 
@@ -47,7 +49,7 @@ static func boton(texto: String, ancho := 300) -> Button:
 	b.add_theme_color_override("font_pressed_color", Color.WHITE)
 	b.add_theme_color_override("font_hover_pressed_color", Color.WHITE)
 	var normal := caja(Color(0.1, 0.09, 0.085, 0.75), Color(0.3, 0.25, 0.2, 0.8), 1, 18, 6)
-	var elegido := caja(Color(0.32, 0.12, 0.06, 0.92), COLOR_ACENTO, 2, 18, 6)
+	var elegido := caja(Color(0.45, 0.09, 0.06, 0.94), COLOR_ACENTO, 2, 18, 6)
 	elegido.border_width_left = 6  # una barra a la izquierda marca el botón elegido
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", elegido)
@@ -82,7 +84,45 @@ static func panel_centrado(titulo: String) -> Array:
 	var columna := VBoxContainer.new()
 	columna.add_theme_constant_override("separation", 14)
 	panel.add_child(columna)
-	var t := etiqueta(titulo, 32, COLOR_TEXTO)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	columna.add_child(t)
+	columna.add_child(banda(titulo, 30))
 	return [centro, columna]
+
+
+## Título de aire soviético: banda roja inclinada con sombra negra, letra crema y una estrella a cada lado.
+static func banda(texto: String, tam := 30) -> Control:
+	var ancho := FUENTE_TITULO.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(ancho + tam * 4.2, tam * 1.75)
+	c.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func(): dibujar_banda(c, Rect2(Vector2.ZERO, c.size), texto, tam))
+	return c
+
+
+static func dibujar_banda(c: CanvasItem, r: Rect2, texto: String, tam: int, alfa := 1.0, avance := 1.0) -> void:
+	var sesgo := r.size.y * 0.32
+	var fin := lerpf(r.position.x, r.end.x, avance)
+	var forma := func(d: Vector2) -> PackedVector2Array:
+		return PackedVector2Array([Vector2(r.position.x + sesgo, r.position.y) + d, Vector2(fin, r.position.y) + d,
+			Vector2(fin - sesgo, r.end.y) + d, Vector2(r.position.x, r.end.y) + d])
+	if avance < 0.05:
+		return
+	c.draw_colored_polygon(forma.call(Vector2(5, 5)), Color(0.05, 0.04, 0.04, 0.85 * alfa))
+	c.draw_colored_polygon(forma.call(Vector2.ZERO), Color(COLOR_ROJO, alfa))
+	c.draw_line(Vector2(r.position.x + sesgo * 0.8 + 4, r.position.y + 4), Vector2(fin - 5, r.position.y + 4), Color(COLOR_CREMA, 0.55 * alfa), 1.5, true)
+	c.draw_line(Vector2(r.position.x + 5, r.end.y - 4), Vector2(fin - sesgo * 0.8 - 4, r.end.y - 4), Color(COLOR_CREMA, 0.55 * alfa), 1.5, true)
+	if avance < 0.98:
+		return
+	var ancho := FUENTE_TITULO.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
+	var base := Vector2(r.get_center().x - ancho / 2.0, r.get_center().y + tam * 0.36)
+	c.draw_string(FUENTE_TITULO, base + Vector2(2, 2), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color(0.1, 0.02, 0.02, 0.8 * alfa))
+	c.draw_string(FUENTE_TITULO, base, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color(COLOR_CREMA, alfa))
+	for lado: float in [-1.0, 1.0]:
+		estrella(c, Vector2(r.get_center().x + lado * (ancho / 2.0 + tam * 0.95), r.get_center().y), tam * 0.38, Color(COLOR_CREMA, alfa))
+
+
+static func estrella(c: CanvasItem, centro: Vector2, radio: float, color: Color) -> void:
+	var p := PackedVector2Array()
+	for i in 10:
+		p.append(centro + Vector2.UP.rotated(i * PI / 5.0) * radio * (1.0 if i % 2 == 0 else 0.42))
+	c.draw_colored_polygon(p, color)
