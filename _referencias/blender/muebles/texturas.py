@@ -45,6 +45,14 @@ nn = np.dstack([-gx * 0.035, gy * 0.035, np.ones((n, n))])
 nn /= np.linalg.norm(nn, axis=2, keepdims=True)
 guardar(nn * 127 + 128, "tela_relieve.jpg")
 
+# --- esmalte: la pintura blanca del juego (también nuestra) con el óxido más escaso, para lo que vivió bajo techo
+en = np.asarray(Image.open(os.path.join(R, "assets/energia/texturas/pintura_blanca.jpg")).convert("RGB")).astype(float)
+base = np.median(en.reshape(-1, 3), axis=0)
+lejos = np.clip(np.abs(en - base).sum(2) / 260.0, 0, 1)
+k = np.where(lejos > 0.62, 0.8, 0.45)[..., None]
+k = np.asarray(Image.fromarray((k[..., 0] * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(2))).astype(float)[..., None] / 255
+Image.fromarray(np.clip(base * (1 - k) + en * k, 0, 255).astype("uint8")).save(S + "esmalte.jpg", quality=90)
+
 # ---------------------------------------------------------------- impresos
 L = 4096
 ALTO = 3072
