@@ -46,7 +46,7 @@ func _ready() -> void:
 	columna.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	margen.add_child(columna)
 
-	# El título: POCALIPTO, el verdadero comunismo (dibujado por tools/propaganda/logo.py)
+	# El título: POCALIPTO, real communism (dibujado por tools/propaganda/logo.py)
 	var titulo := TextureRect.new()
 	titulo.texture = LOGO
 	titulo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
