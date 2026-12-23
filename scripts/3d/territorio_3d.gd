@@ -265,7 +265,7 @@ func _campamento() -> void:
 		var a := i * TAU / 5.0 + position.x
 		manto.disco(Manto.TIERRA, Vector2(cos(a), sin(a)) * RADIO_CAMPAMENTO * 0.6, RADIO_CAMPAMENTO * (0.3 + 0.12 * sin(a * 3.0)))
 	manto.parametros = {"tinte_tierra": Vector3(0.85, 0.82, 0.78)}
-	manto.tender(self, 0.012)
+	manto.tender_en(mundo, self, 0.012)
 	# Hacia dónde queda el barrio (ahí está la entrada)
 	var hacia_barrio: Vector3 = (mundo.refugio - global_position)
 	hacia_barrio.y = 0.0

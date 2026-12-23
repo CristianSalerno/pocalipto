@@ -83,6 +83,29 @@ func disco(material: int, centro: Vector2, radio: float) -> void:
 	tramo(material, centro, centro, radio)
 
 
+## Franja desigual a caballo del borde de un rectángulo (una losa o un piso de verdad que no se puede romper):
+## unas veces entra mucho y otras casi nada, así el canto recto deja de verse. "lados" = "nsoe" (z-, z+, x-, x+).
+func orla(material: int, r: Rect2, medio: float, lados := "nsoe") -> void:
+	var a := r.position
+	var b := r.end
+	var esquinas := {"n": [a, Vector2(b.x, a.y)], "s": [Vector2(a.x, b.y), b], "o": [a, Vector2(a.x, b.y)], "e": [Vector2(b.x, a.y), b]}
+	for lado: String in esquinas:
+		if not lados.contains(lado):
+			continue
+		var p: Vector2 = esquinas[lado][0]
+		var q: Vector2 = esquinas[lado][1]
+		var fuera := (q - p).orthogonal().normalized()
+		var n := maxi(ceili(p.distance_to(q) / 2.2), 1)
+		var antes := p
+		for i in n + 1:
+			var c := p.lerp(q, float(i) / n)
+			var w := sitio * c
+			var s := sin(w.x * 1.31 + w.y * 0.77) * 0.6 + sin(w.x * 0.43 - w.y * 0.59 + 1.7) * 0.4
+			c += fuera * s * medio * 0.6
+			tramo(material, antes, c, medio * (0.95 + 0.4 * sin(w.x * 0.9 + w.y * 1.13)))
+			antes = c
+
+
 ## Calle de asfalto con vereda a los lados: los cordones salen después con cordones_de_calles().
 func calle(a: Vector2, b: Vector2, medio: float, vereda := 1.8) -> void:
 	tramo(ASFALTO, a, b, medio)
@@ -139,6 +162,19 @@ func casillas(material: int, lista: Array) -> void:
 		hay[Vector2i(c)] = true
 		caja = caja.merge(Rect2(Vector2(c), Vector2.ONE))
 	formas.append([material, "casillas", hay, caja])
+
+
+## Lo mismo pero al terminar de colocar los lugares, pegado al relieve de verdad: los lugares se levantan antes
+## de reservar su sitio, y si cerca hay una laguna la orilla sube unos centímetros y cortaría el manto en recto.
+func tender_en(mundo: Node, padre: Node3D, alto: float) -> void:
+	_tender_luego.call_deferred(mundo, padre, alto)
+
+
+func _tender_luego(mundo: Node, padre: Node3D, alto: float) -> void:
+	if not is_instance_valid(padre) or not is_instance_valid(mundo):
+		return
+	var mg = mundo.get("mundo_grande")
+	tender(padre, alto, mg.relieve if mg and absf(padre.global_position.y) < 0.01 else null)
 
 
 ## Tiende la capa. "relieve" (o null) es el del mundo grande: con él la capa sigue las lomas.

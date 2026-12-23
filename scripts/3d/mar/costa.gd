@@ -35,6 +35,7 @@ var puentes: Array[Dictionary] = []  # {eo, fijo, a, b}: va de "a" a "b" a lo la
 var tableros: Array[Dictionary] = []
 var rampa_botes := Rect2()  # la rampa de hormigón del puerto que entra en el agua
 var espigon: PackedVector2Array = []  # rompeolas con el faro en la punta
+var llanos: Array[Rect2] = []  # lugares reservados después (los apunta mundo_grande.reservar)
 var zona_planta := Rect2()  # prado llano que se guarda para la central (MS-10)
 var _costa := FastNoiseLite.new()
 var _tipo := FastNoiseLite.new()
@@ -301,6 +302,11 @@ func altura(x: float, z: float, h: float) -> float:
 		p *= smoothstep(0.0, 14.0, _hasta(barrio, x, z))
 	# El prado de la central, a ras (altura 0): su piso y sus muros están hechos a esa altura
 	p *= smoothstep(4.0, 50.0, _hasta(zona_planta, x, z))
+	# Lo mismo los lugares hechos a altura 0 (si no, la gasolinera grande quedaba enterrada un metro)
+	for l in llanos:
+		var a := _hasta(l, x, z)
+		if a < 45.0:
+			p *= smoothstep(4.0, 45.0, a)
 	h += p
 	# Bajo las losas de hormigón el suelo queda justo debajo, y alrededor se acomoda
 	for t in tableros:

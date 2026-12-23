@@ -295,7 +295,7 @@ func _valla() -> void:
 	var manto := Manto.de(self)
 	manto.rect(Manto.TIERRA, Rect2(x0 + 1.0, -2.0, x1 - x0 - 2.0, z1 + 1.0), 5.0)
 	manto.tramo(Manto.TIERRA, Vector2(0, z1 - 3.0), Vector2(0, z1 + 5.0), 3.0)
-	manto.tender(self, 0.012)
+	manto.tender_en(mundo, self, 0.012)
 
 
 func _textura_alambrada() -> Texture2D:

@@ -175,7 +175,7 @@ func _suelo_quemado() -> void:
 		var a := i * TAU / 6.0 + position.x
 		manto.disco(Manto.TIERRA, Vector2(cos(a), sin(a)) * RADIO_VISIBLE * 0.65, RADIO_VISIBLE * (0.28 + 0.1 * sin(a * 3.0)))
 	manto.parametros = {"quemado": 1.0}
-	manto.tender(self, 0.012)
+	manto.tender_en(mundo, self, 0.012)
 
 
 func _charco(p: Vector3, r: float) -> void:
@@ -268,7 +268,7 @@ func _crater() -> void:
 	var manto := Manto.de(self)
 	manto.disco(Manto.TIERRA, Vector2.ZERO, 7.0)
 	manto.parametros = {"quemado": 1.0, "tinte_tierra": Vector3(0.6, 0.6, 0.55)}
-	manto.tender(self, 0.022)
+	manto.tender_en(mundo, self, 0.022)
 	_charco(Vector3(0, 0.02, 0), 3.2)
 	for i in 18:
 		var a := i * TAU / 18.0 + _rnd.randf_range(-0.1, 0.1)

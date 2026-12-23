@@ -2379,6 +2379,8 @@ func _malla_roca() -> Mesh:
 
 func reservar(zona: Rect2) -> void:
 	reservas.append(zona)
+	if costa and minf(zona.size.x, zona.size.y) > 10.0:
+		costa.llanos.append(zona)
 	_generacion += 1
 	_cache.clear()
 	_cache_piedras.clear()

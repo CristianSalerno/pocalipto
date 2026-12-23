@@ -360,6 +360,12 @@ func _imagen_pasto(c: Vector2i, vertices: PackedVector3Array, m: PackedFloat32Ar
 	var img := Image.create_empty(n_lado, n_lado, false, Image.FORMAT_RGBAF)
 	var x0: float = c.x * mg.TAM
 	var z0: float = c.y * mg.TAM
+	# Los sitios sin pasto alto que tocan la parcela: el pasto se va aclarando hacia ellos, sin línea recta
+	var parcela := Rect2(x0, z0, mg.TAM, mg.TAM).grow(10.0)
+	var limpios: Array[Rect2] = []
+	for r: Rect2 in mg.reservas + [mg.barrio]:
+		if r.intersects(parcela):
+			limpios.append(r)
 	for j in n_lado:
 		for i in n_lado:
 			var v := j * n + i
@@ -367,7 +373,13 @@ func _imagen_pasto(c: Vector2i, vertices: PackedVector3Array, m: PackedFloat32Ar
 			var x := x0 + i * PASO
 			var z := z0 + j * PASO
 			var d := cuanto_pasto(m, o, pendientes[v])
-			var fuera: bool = mg.en_carretera(x, z, 0.6) or mg.barrio.grow(1.0).has_point(Vector2(x, z)) or mg._reservado(x, z, 1.0) or (_zona_camino.has_point(Vector2(x, z)) and mg._en_camino(x, z, 1.6))
+			var libre := minf(Trazado.distancia(mg, x, z) - mg.ANCHO_CARRETERA / 2.0 - 0.6, 9.0)
+			for r in limpios:
+				libre = minf(libre, _distancia(r, x, z) - 1.0)
+			var fuera: bool = libre <= 0.0 or (_zona_camino.has_point(Vector2(x, z)) and mg._en_camino(x, z, 1.6))
+			if not fuera and libre < 9.0:
+				var ondas := _medio.get_noise_2d(x * 5.0, z * 5.0) * 4.0 + _manchas.get_noise_2d(x * 5.0, z * 5.0) * 2.0
+				d *= smoothstep(0.0, 4.0, libre - 2.0 + ondas)
 			var b: String = "" if fuera else mg.bioma(x, z)
 			if fuera or b == "lago":
 				d = 0.0
