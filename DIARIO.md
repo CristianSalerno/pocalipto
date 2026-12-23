@@ -4,6 +4,37 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 23/12/2026 — MS-22: casas que funcionan: agua, baños, piletas y ventanas (pedido por Pablo)
+- **Qué cambió:** las casas tienen cocina y baño que se usan. Cada casa tiene agua limitada (limpia, turbia o radiactiva): se puede beber, lavarse y llenar la bañera. Con un balde se apagan hornallas, fogatas y autos. Hay piletas cavadas, de lona y tanques australianos: se congelan, y los infectados se caen adentro. La tierra alrededor de las piletas se deshace en el pasto.
+- **Ventanas:** se entra por ellas. Romperlas hace ruido (llama infectados a 26 m con la mano, 22 m con herramienta) y a veces te cortas. Los infectados trepan por las rotas.
+- **Cómo probarlo:** ventana: E abrir, F romper, Espacio trepar. Canilla: toque de E bebe, E mantenida lava, R llena. Balde: E agarra o llena, F tira el agua, R lo deja. Cocina a gas: R (con fósforos). En F9, "Windows…" y "Water at home…".
+- **Sin comprobar:** el online con dos computadoras (el balde en la mano no lo ven los demás), los sonidos, los vehículos contra una pileta cavada, el hielo con frío de verdad y el rendimiento.
+- **Dudas:** ¿55 % de cortarse con el vidrio es mucho? ¿35 % de casas sin agua? ¿Queremos incendios de casas?
+
+## 23/12/2026 — MS-21: equipo y mochilas (pedido por Pablo)
+- **Qué cambió:** 19 piezas hechas en Blender (7 mochilas, 3 cinturones, 4 chalecos, 5 cascos). Se ponen en la ventana de equipo de Tab, se ven en el cuerpo, protegen y se gastan. Clic derecho emparcha (+35 %, con un trapo o chatarra). La partida nueva empieza con una mochila básica (25 kg, 12 huecos).
+- **Cómo probarlo:** Tab. Tecla 9 para los bolsillos del cinturón. En F2, "Gear: one of each piece…" y "Gear: take a test hit".
+- **Sin comprobar:** online, sonidos, la ventana con teclado o mando y el rendimiento. Con los personajes viejos no se ve el equipo.
+- **Dudas:** ¿todos arrancan con la mochila básica a la vista? El desgaste es por tipo de pieza, no por unidad. Nada hiere todavía al jugador con balas. Algunas texturas llevan letras Impact y Arial de macOS: revisar la licencia antes de Steam.
+
+## 23/12/2026 — MS-20: terreno orgánico (pedido por Pablo)
+- **Qué cambió:** calles, veredas, plazas, caminos, orillas, nieve, puerto, planta y zona radiactiva se funden con el campo: bordes irregulares, esquinas redondas y cordones gastados (`scripts/3d/suelos/manto.gd`). Las lagunas ya no tapan calles de los pueblos.
+- **Cómo probarlo:** caminar por un pueblo y salir a la carretera.
+- **Sin comprobar:** rendimiento, online, minimapa, noche y búnker cavado. Los muelles de hormigón siguen rectos a propósito.
+- **Dudas:** ¿más o menos desgaste en las veredas? ¿Los muelles, rectos o rotos?
+
+## 23/12/2026 — MS-19: pueblos con criterio, garajes y feria (pedido por Pablo)
+- **Qué cambió:** las casas tienen garaje con portón que se abre, auto adentro, banco de trabajo y un armario que guarda tus cosas. Autos y bicis ya no aparecen al azar: están donde hay gente, y los abandonados cuentan qué pasó. Barrios más tupidos, avenida con curvas, plaza con fuente, feria de 12 puestos y cancha de fútbol.
+- **Cómo probarlo:** el garaje cerca del comienzo. E abre; en el armario W/S elige, A/D cambia de lado, E pasa uno, R pasa todo. Seguir la avenida hasta la feria.
+- **Sin comprobar:** garajes y armario en online, y el rendimiento de la feria.
+
+## 23/12/2026 — MS-18: botín en todas partes, y textos y logo (pedido por Pablo)
+- **Botín:** casi no quedan muebles vacíos y los edificios dan entre 30 y 45 % más. Los autos tienen baúl, guantera y asientos según su historia. Los infectados y rivales muertos se revisan con E y llevan lo que les corresponde. En rutas y bosques hay valijas, campamentos y cajas de ayuda. La tabla está en `datos/botin.gd`.
+- **Textos y logo:** los textos del juego quedan en inglés (el ruso, solo de adorno). Logo nuevo: letras rectas y la A con estrella roja, con "REAL COMMUNISM". Las otras versiones están en `_referencias/logo/`.
+- **Cómo probarlo:** E sobre un infectado muerto, o en el baúl de un auto abandonado.
+- **Sin comprobar:** baúles y cabinas en online, y el rendimiento.
+- **Dudas:** ¿es mucho o poco botín? ¿Cuánto duran los cuerpos? ¿Qué objetos nuevos hacemos primero?
+
 ## 23/12/2026 — MS-10c, MS-09b y parte de MS-17: la partida entera entre dos (pedido por Pablo)
 - **Qué cambió:** el invitado hace todo en la planta igual que el anfitrión, y los dos ven el mismo avance, el mismo ataque, el amanecer y la hoja final. La partida usa el decreto del anfitrión sin tocar los ajustes del invitado. Los botes y la grúa funcionan entre dos. Se puede entrar con la partida empezada, y si uno se va no le rompe el juego al otro.
 - **Arreglado:** el botón KEEP PLAYING dejaba al jugador clavado, también jugando solo. Con nieve, las paredes y los techos que se vuelven transparentes dejaban manchas blancas en el aire: ahora pierden su nieve mientras no se ven y la recuperan después. Alrededor del reactor la nieve se derrite con un borde suave.

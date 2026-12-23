@@ -40,6 +40,9 @@ var fuente: Node3D
 var helada := false
 var forzar_hielo := false  # (para las pruebas)
 var _d: Dictionary
+## La tierra de alrededor: [medias medidas, radio de la esquina]
+const ORLA := {"cavada": [Vector2(4.5, 3.5), 1.6], "lona": [Vector2(2.1, 1.4), 0.7], "tanque": [Vector2(2.65, 2.65), 2.65]}
+const ANCHO_ORLA := 1.6
 var _poli := PackedVector2Array()
 var _agua: MeshInstance3D
 var _flota: Node3D
@@ -78,6 +81,7 @@ func _ready() -> void:
 	_d = DATOS[tipo]
 	_hacer_contorno()
 	_vestir(load("res://assets/casas/piscina_%s.glb" % tipo).instantiate())
+	_orla()
 	if con_pato:
 		_pato = load("res://assets/casas/piscina_pato.glb").instantiate()
 		_pintar(_pato)
@@ -188,9 +192,6 @@ static func _propio(nombre: String) -> Material:
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	m.roughness = 0.95
 	match nombre:
-		"tierra":
-			m.albedo_texture = load("res://assets/texturas/tierra.png")
-			m.uv1_scale = Vector3.ONE * 0.4
 		"hormigon", "galvanizado":
 			var r := "res://assets/energia/texturas/" + nombre
 			m.albedo_texture = load(r + ".jpg")
@@ -242,12 +243,67 @@ static func _nube(claro: float, oscuro: float) -> Texture2D:
 	return t
 
 
+## La tierra de alrededor: un material por tipo (cambia la forma en que se deshace).
+func _tierra() -> ShaderMaterial:
+	if not _mats.has("tierra_" + tipo):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/tierra_pileta.gdshader")
+		m.render_priority = -9  # encima del manto (-10) y debajo del agua
+		m.set_shader_parameter("medio", ORLA[tipo][0])
+		m.set_shader_parameter("esquina", ORLA[tipo][1])
+		m.set_shader_parameter("ancho", ANCHO_ORLA)
+		m.set_shader_parameter("ruido", Manto.ruido())
+		m.set_shader_parameter("capas_color", load("res://assets/mundo/suelo/suelo_color.jpg"))
+		m.set_shader_parameter("capas_relieve", load("res://assets/mundo/suelo/suelo_relieve.jpg"))
+		_mats["tierra_" + tipo] = m
+	return _mats["tierra_" + tipo]
+
+
+## El anillo donde la tierra se deshace en el pasto, por fuera de la malla de Blender.
+func _orla() -> void:
+	var medio: Vector2 = ORLA[tipo][0]
+	var r: float = ORLA[tipo][1]
+	var n := 48
+	var filas := []
+	for mas: float in [-0.35, 0.0, ANCHO_ORLA]:
+		var f := PackedVector3Array()
+		for i in n:
+			var a := TAU * (i + 0.5) / n
+			var u := Vector2(cos(a), sin(a))
+			var q := (medio - Vector2(r, r)) * u.sign() + u * (r + mas)
+			f.append(Vector3(q.x, 0.034 if mas <= 0.0 else 0.026, q.y))
+		filas.append(f)
+	var v := PackedVector3Array()
+	for j in filas.size() - 1:
+		for i in n:
+			var k := (i + 1) % n
+			v.append_array([filas[j][i], filas[j + 1][i], filas[j + 1][k], filas[j][i], filas[j + 1][k], filas[j][k]])
+	var nor := PackedVector3Array()
+	nor.resize(v.size())
+	nor.fill(Vector3.UP)
+	var l := []
+	l.resize(Mesh.ARRAY_MAX)
+	l[Mesh.ARRAY_VERTEX] = v
+	l[Mesh.ARRAY_NORMAL] = nor
+	var malla := ArrayMesh.new()
+	malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, l)
+	var mi := MeshInstance3D.new()
+	mi.name = "Orla"
+	mi.mesh = malla
+	mi.material_override = _tierra()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 190.0
+	add_child(mi)
+
+
 func _pintar(n: Node) -> void:
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
 			var viejo := mi.mesh.surface_get_material(i)
 			var c := String(viejo.resource_name) if viejo else ""
-			if c in ["tierra", "hormigon", "galvanizado", "lona", "hierba"]:
+			if c == "tierra":
+				mi.set_surface_override_material(i, _tierra())
+			elif c in ["hormigon", "galvanizado", "lona", "hierba"]:
 				mi.set_surface_override_material(i, _propio(c))
 			elif c != "agua":
 				mi.set_surface_override_material(i, Muebles.dar(c))
