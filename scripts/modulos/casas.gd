@@ -102,6 +102,7 @@ func poner_barrio(clave: String, plano: Dictionary, r: RandomNumberGenerator) ->
 	if mejor == INF:
 		push_warning("Casas: no hay sitio para el barrio " + clave)
 		return
+	if mg.costa: mg.costa.secos.append(Rect2(sitio, tam))
 	mg.reservar(Rect2(sitio, Vector2(tam.x, carretera - 3.0 - sitio.y)).grow_individual(5, 5, 5, 0))
 	var b := Node3D.new()
 	b.set_script(BarrioCasas)

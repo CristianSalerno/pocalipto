@@ -5,7 +5,6 @@ extends Node3D
 const Mat = preload("res://scripts/3d/casas/materiales_casa.gd")
 const Malla = preload("res://scripts/3d/casas/malla_casa.gd")
 const Obra = preload("res://scripts/3d/casas/obra_casa.gd")
-const CaminosTierra = preload("res://scripts/3d/caminos_tierra.gd")
 const CAPA_SOLO_JUGADOR := 4
 ## Lo que choca de cada pieza: [centro, tamaño]
 const CHOQUES := {
@@ -37,7 +36,7 @@ var lamparas: Array[Vector3] = []
 var _sitios := {}  # pieza -> [Transform3D]
 var _choques: Array = []
 var _choques_valla: Array = []
-var _suelo: Malla
+var _manto := Manto.new()  # todo el suelo del barrio
 var _tierra: Array = []  # tramos anchos (calles)
 var _sendas: Array = []
 var _huecos: Array = []  # tramos de x sin valla en la calle: entradas de los garages [[x0, x1]]
@@ -98,7 +97,6 @@ func levantar(p_modulo: Node3D, p_clave: String, p_plano: Dictionary, p_azar: Ra
 	plano = p_plano
 	azar = p_azar
 	name = "Barrio_" + clave
-	_suelo = Malla.new()
 	var pueblos: Node = modulo.mundo.modulo("pueblos")
 	if pueblos:
 		vestidor = Vestidor.new(self, pueblos, clave)
@@ -117,39 +115,28 @@ func levantar(p_modulo: Node3D, p_clave: String, p_plano: Dictionary, p_azar: Ra
 	terminar()
 
 
+## Calles, veredas, plazas y sendas van en una sola capa que se funde con el campo (scripts/3d/suelos/manto.gd).
 func _calle(c: Array) -> void:
-	var a := Vector2(c[1], c[2])
-	var b := Vector2(c[3], c[4])
+	var aqui := Vector2(position.x, position.z)
+	var a := Vector2(c[1], c[2]) + aqui
+	var b := Vector2(c[3], c[4]) + aqui
 	if c[0] == "tierra":
-		(_tierra if c[5] > 3 else _sendas).append([a + Vector2(position.x, position.z), b + Vector2(position.x, position.z)])
-		return
-	if a.x != b.x and a.y != b.y:  # tramo de una curva (con el Manto de ms-terreno esto sobra: ya acepta cualquier dirección)
-		var u := (b - a).normalized()
-		var n := Vector2(-u.y, u.x)
-		for q in [["baldosa", c[5] / 2.0 + 1.8, 0.022, Color(0.66, 0.64, 0.6)], ["asfalto", c[5] / 2.0, 0.03, Color(0.62, 0.61, 0.6)]]:
-			var esq := []
-			for e in [a - u * 0.3 - n * q[1], b + u * 0.3 - n * q[1], b + u * 0.3 + n * q[1], a - u * 0.3 + n * q[1]]:
-				esq.append(Vector3(e.x, q[2], e.y))
-			_suelo.plana(q[0], esq, Vector3.UP, [q[3]])
-		return
-	var r := Rect2(a, Vector2.ZERO).expand(b)
-	r = r.grow_individual(0, c[5] / 2.0, 0, c[5] / 2.0) if a.y == b.y else r.grow_individual(c[5] / 2.0, 0, c[5] / 2.0, 0)
-	_losa("asfalto", r, 0.03, Color(0.62, 0.61, 0.6))
-	for lado in [-1.0, 1.0]:  # aceras
-		if a.y == b.y:
-			_losa("baldosa", Rect2(r.position.x, (r.position.y - 1.8) if lado < 0 else r.end.y, r.size.x, 1.8), 0.025, Color(0.66, 0.64, 0.6))
-		else:
-			_losa("baldosa", Rect2((r.position.x - 1.8) if lado < 0 else r.end.x, r.position.y + 1.8, 1.8, r.size.y - 1.8), 0.02, Color(0.66, 0.64, 0.6))
-
-
-func _losa(mat: String, r: Rect2, y: float, color: Color) -> void:
-	_suelo.plana(mat, [Vector3(r.position.x, y, r.position.y), Vector3(r.end.x, y, r.position.y), Vector3(r.end.x, y, r.end.y), Vector3(r.position.x, y, r.end.y)], Vector3.UP, [color])
+		_manto.tramo(Manto.TIERRA, a, b, c[5] / 2.0)
+	else:
+		_manto.calle(a, b, c[5] / 2.0)
 
 
 func _plaza(r: Rect2) -> void:
-	_losa("baldosa", r, 0.035, Color(0.74, 0.7, 0.63))
-	for q in [Rect2(r.position, Vector2(r.size.x, 0.3)), Rect2(r.position.x, r.end.y - 0.3, r.size.x, 0.3), Rect2(r.position, Vector2(0.3, r.size.y)), Rect2(r.end.x - 0.3, r.position.y, 0.3, r.size.y)]:
-		_losa("hormigon", q, 0.045, Color(0.55, 0.53, 0.5))
+	# Un corazón firme y, alrededor, una orla que entra y sale: baldosas sueltas, nunca un borde recto
+	var suelo := Rect2(r.position + Vector2(position.x, position.z), r.size)
+	_manto.rect(Manto.BALDOSA, suelo.grow(-1.6), 4.0)
+	_manto.orla(Manto.BALDOSA, suelo.grow(-1.4), 1.9)
+
+
+## Un trozo de suelo pedido por su nombre, en metros del barrio ("asfalto", "baldosa", "hormigon" o "tierra").
+func _losa(mat: String, r: Rect2, _y := 0.0, _color := Color.WHITE) -> void:
+	var cual: int = {"asfalto": Manto.ASFALTO, "baldosa": Manto.BALDOSA, "hormigon": Manto.HORMIGON}.get(mat, Manto.TIERRA)
+	_manto.rect(cual, Rect2(r.position + Vector2(position.x, position.z), r.size), 1.0)
 
 
 ## Terreno de una casa: valla con portillo, caminito a la puerta, huerta detrás y sus trastos.
@@ -197,6 +184,9 @@ func _parcela(q: Array) -> void:
 				if vestidor:
 					vestidor.ocupar(Rect2(gx - 1.0, z - 0.6, 2.0, 1.2))
 			gx += 2.0
+	if filas > 0:  # la tierra removida de la huerta
+		var h0 := fondo + hacia * 1.0
+		_losa("tierra", Rect2(r.position.x + 1.8, minf(h0, h0 + hacia * filas * 1.2), r.size.x * 0.62, filas * 1.2 + 0.6))
 	poner("letrina", r.end.x - 2.0, fondo + hacia * 2.2, 0.0 if norte else 180.0)
 	poner("lena", hx + tam.x + 0.5 if hx + tam.x + 2.0 < r.end.x and not garage_este else hx - 0.6, hz + tam.y / 2.0, 90)
 	if azar.randf() < 0.6:
@@ -224,17 +214,13 @@ func _parcela(q: Array) -> void:
 
 ## Junta todo en pocas mallas.
 func terminar() -> void:
-	if _suelo != null and not _suelo.vacia():
-		var s := MeshInstance3D.new()
-		s.mesh = _suelo.hacer()
-		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		s.visibility_range_end = 500.0
-		add_child(s)
-	var calles := CaminosTierra.crear(modulo, _tierra, 0.016, CaminosTierra.SENDERO)
-	var sendas := CaminosTierra.crear(modulo, _sendas, 0.022, CaminosTierra.VEREDA)
-	for c in [calles, sendas]:
-		if c != null:
-			c.visibility_range_end = 400.0
+	for t in _tierra:
+		_manto.tramo(Manto.TIERRA, t[0], t[1], 3.0)
+	for t in _sendas:
+		_manto.tramo(Manto.TIERRA, t[0], t[1], 0.75)
+	_manto.parametros = {"rodada": 1.75}
+	_manto.tender(self, 0.02)
+	Manto.cordones(self, _manto.bordes_de_calles(), 0.02, Mat.mat("hormigon"))
 	for p in _sitios:
 		var malla := Mat.pieza(p)
 		if malla == null:
@@ -253,7 +239,7 @@ func terminar() -> void:
 	_cuerpo(_choques, 1, false)
 	_cuerpo(_choques_valla, CAPA_SOLO_JUGADOR, true)
 	_sitios = {}
-	_suelo = null
+	_manto = Manto.new()
 
 
 func _cuerpo(l: Array, capa: int, es_valla: bool) -> void:

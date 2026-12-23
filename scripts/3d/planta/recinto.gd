@@ -201,19 +201,23 @@ func _losa(m: RefCounted, material: String, r: Rect2, y: float, col: Color) -> v
 
 func _suelos() -> void:
 	var m := Malla.new()
-	# patio en losas de hormigón de tonos distintos (gastadas) y la calle de asfalto que sale a la carretera
-	var x := -72.0
-	while x < 72.0:
-		var z := 13.0
-		while z < 54.0:
-			if not Rect2(-62, 14, 20, 12).has_point(Vector2(x + 4, z + 4)):
-				_losa(m, "hormigon", Rect2(x + 0.04, z + 0.04, 7.92, 8.12), 0.035, c(GRIS, _r.randf_range(0.8, 1.08)))
-			z += 8.2
-		x += 8.0
-	_losa(m, "asfalto", Rect2(-6, 12.5, 8, 60), 0.05, c(Color("e8e2d6")))
-	_losa(m, "asfalto", Rect2(-42, 30, 84, 6), 0.045, c(Color("dcd6ca")))
-	for i in 7:  # raya discontinua
-		_losa(m, "liso", Rect2(-2.1, 18.0 + i * 5.0, 0.2, 2.4), 0.056, c(CREMA, 0.7))
+	# El patio y las calles van en un manto: losas que faltan, bordes comidos y tierra entre medio
+	Trazado.quietos.append(Rect2(global_position.x - 8.0, global_position.z + 66.0, 16.0, 16.0))
+	var manto := Manto.de(self)
+	manto.rect(Manto.HORMIGON, Rect2(-71, 26.5, 142, 26), 5.0)
+	manto.rect(Manto.HORMIGON, Rect2(-41, 11.5, 111, 18), 4.0)
+	manto.rect(Manto.TIERRA, nave.grow(2.2), 3.0)
+	manto.rect(Manto.TIERRA, reactor.grow(4.0), 6.0)
+	manto.tramo(Manto.ASFALTO, Vector2(-2, 14), Vector2(-2, 73.5), 3.9)
+	# Afuera el asfalto se acaba y sigue una huella de tierra que se pierde en el campo
+	manto.linea(Manto.TIERRA, PackedVector2Array([Vector2(-2, 68), Vector2(-3, 80), Vector2(-8, 90), Vector2(-17, 97)]), 2.6)
+	manto.tramo(Manto.ASFALTO, Vector2(-41, 33), Vector2(41, 33), 3.0)
+	manto.parametros = {"comido": 1.0, "tinte_hormigon": Vector3(1.0, 0.97, 0.9)}
+	manto.tender(self, 0.035)
+	var pintadas := []
+	for i in 10:
+		pintadas.append([manto.sitio * Vector2(-2, 18.0 + i * 5.0), manto.sitio * Vector2(-2, 20.4 + i * 5.0), 0.2])
+	Manto.rayas(self, pintadas, 0.042, CREMA)
 	_losa(m, "hormigon", nave, 0.045, c(Color("b0a999")))
 	for z in [-7.0, 1.6, 10.8]:  # pasillos marcados en amarillo gastado
 		_losa(m, "liso", Rect2(-23, z, 42, 0.14), 0.052, c(OCRE, 0.55))

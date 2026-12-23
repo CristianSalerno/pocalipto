@@ -35,6 +35,7 @@ var puentes: Array[Dictionary] = []  # {eo, fijo, a, b}: va de "a" a "b" a lo la
 var tableros: Array[Dictionary] = []
 var rampa_botes := Rect2()  # la rampa de hormigón del puerto que entra en el agua
 var espigon: PackedVector2Array = []  # rompeolas con el faro en la punta
+var llanos: Array[Rect2] = []  # lugares reservados después (los apunta mundo_grande.reservar)
 var zona_planta := Rect2()  # prado llano que se guarda para la central (MS-10)
 var _costa := FastNoiseLite.new()
 var _tipo := FastNoiseLite.new()
@@ -205,6 +206,9 @@ func hondura(x: float, z: float) -> float:
 	return h
 
 
+## Barrios de casas: si caen al borde de una laguna, la laguna se retira (si no, su orilla tapa la calle)
+var secos: Array[Rect2] = []
+
 ## Cuánto hay que secar los lagos del azar (0..1): pegados al mar, al río o en el prado de la
 ## central no puede haber ninguno (se suma al ruido que los hace, así encogen con suavidad).
 func secar(x: float, z: float) -> float:
@@ -212,6 +216,8 @@ func secar(x: float, z: float) -> float:
 	if _caja_rio.grow(60.0).has_point(Vector2(x, z)):
 		var dx := absf(x - rio(minf(z, z_darsena)).x) + maxf(z - z_darsena, 0.0) + maxf(_z0 - z, 0.0)
 		s = maxf(s, 1.0 - smoothstep(100.0, 160.0, dx))
+	for r in secos:
+		s = maxf(s, 1.0 - smoothstep(8.0, 50.0, _hasta(r, x, z)))
 	return maxf(s, 1.0 - smoothstep(20.0, 90.0, _hasta(zona_planta, x, z)))
 
 
@@ -271,8 +277,13 @@ func altura(x: float, z: float, h: float) -> float:
 	var r := rio_dentro(x, z)
 	if m <= -320.0 and r <= -70.0:
 		return h
-	if rampa_botes.has_point(Vector2(x, z)):
-		return _alto_rampa(z)
+	if rampa_botes.has_area():
+		var lejos := _hasta(rampa_botes, x, z)
+		if lejos <= 0.0:
+			return _alto_rampa(z)
+		# Los costados de la rampa bajan de a poco al fondo (si no, se veía un rectángulo claro bajo el agua)
+		if lejos < 5.0 and maxf(m, r) > 0.0 and not tableros.any(func(t): return t["tipo"] == "losa" and _hasta(t["r"], x, z) <= 0.0):
+			return lerpf(_alto_rampa(z), minf(h, NIVEL - hondura(x, z)), smoothstep(0.0, 5.0, lejos + _costa.get_noise_2d(x * 12.0, z * 12.0)))
 	# Bajo las losas el suelo queda justo debajo; su talud se esconde dentro del bloque
 	for t in tableros:
 		if t["tipo"] == "losa" and _hasta((t["r"] as Rect2).grow(-1.9), x, z) <= 0.0:
@@ -301,6 +312,11 @@ func altura(x: float, z: float, h: float) -> float:
 		p *= smoothstep(0.0, 14.0, _hasta(barrio, x, z))
 	# El prado de la central, a ras (altura 0): su piso y sus muros están hechos a esa altura
 	p *= smoothstep(4.0, 50.0, _hasta(zona_planta, x, z))
+	# Lo mismo los lugares hechos a altura 0 (si no, la gasolinera grande quedaba enterrada un metro)
+	for l in llanos:
+		var a := _hasta(l, x, z)
+		if a < 45.0:
+			p *= smoothstep(4.0, 45.0, a)
 	h += p
 	# Bajo las losas de hormigón el suelo queda justo debajo, y alrededor se acomoda
 	for t in tableros:
@@ -377,7 +393,9 @@ func mezclar(x: float, z: float, v: PackedFloat32Array) -> PackedFloat32Array:
 	if m < -90.0 and r < -16.0:
 		return v
 	var c := tipo_costa(x)
-	var arena := smoothstep(-44.0 - _costa.get_noise_2d(x * 9.0, z * 9.0) * 26.0, -30.0, m) * (1.0 - c.x * (0.85 if m < 0.0 else 0.3))
+	# (la franja donde la arena se funde corre entera con el ruido: siempre 18 m de ancho, nunca un corte)
+	var desde := -46.0 - _costa.get_noise_2d(x * 9.0, z * 9.0) * 26.0
+	var arena := smoothstep(desde, desde + 18.0, m) * (1.0 - c.x * (0.85 if m < 0.0 else 0.3))
 	var grava := smoothstep(-16.0, -4.0, m) * c.x * 0.8
 	var esp := _espigon(x, z)
 	if esp < 5.0:
@@ -387,8 +405,10 @@ func mezclar(x: float, z: float, v: PackedFloat32Array) -> PackedFloat32Array:
 	if r > -16.0:
 		tierra = smoothstep(-9.0, -1.0, r) * 0.8
 		arena = maxf(arena, smoothstep(0.5, 3.0, r) * 0.7)
-	if puentes.any(func(q): return absf((z if q["eo"] else x) - q["fijo"]) < 14.0 and absf((x if q["eo"] else z) - (q["a"] + q["b"]) / 2.0) < 60.0):
-		tierra *= 0.5
+	for q in puentes:  # (de a poco, sin que se vea un recuadro alrededor del puente)
+		var al_lado := absf((z if q["eo"] else x) - q["fijo"])
+		var a_lo_largo := absf((x if q["eo"] else z) - (q["a"] + q["b"]) / 2.0)
+		tierra *= 1.0 - 0.5 * (1.0 - smoothstep(8.0, 18.0, al_lado)) * (1.0 - smoothstep(48.0, 64.0, a_lo_largo))
 	var queda := 1.0 - maxf(maxf(arena, grava), tierra)
 	for i in [0, 2, 4]:
 		v[i] *= queda

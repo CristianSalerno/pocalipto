@@ -56,7 +56,9 @@ func construir(p_mundo: Node, p_tipo: String) -> void:
 	add_child(cuerpo)
 	if Gasolinera.es(tipo):
 		modelo_nuevo = Gasolinera.construir(self)
-		if not modelo_nuevo:
+		if modelo_nuevo:
+			_suelo_de_gasolinera()
+		else:
 			_gasolinera()
 	elif tipo == "pueblo":
 		_pueblo()
@@ -100,12 +102,33 @@ func _caseta(centro: Vector3, ancho: float, fondo: float, alto: float, puerta: f
 	_bloque(Vector3(g, alto, fondo), centro + Vector3(ancho / 2.0, alto / 2.0, 0), material)
 
 
+## Alrededor de la losa del modelo: tierra y grava que se le suben por los bordes, y las dos entradas
+## de asfalto roto que la unen con la carretera (que pasa por delante, hacia +Z).
+func _suelo_de_gasolinera() -> void:
+	var losa: Rect2 = {"gasolinera": Rect2(-13, -12.3, 26, 25), "gasolinera_media": Rect2(-9, -8, 18, 16), "gasolinera_chica": Rect2(-5, -3.6, 10, 8)}[tipo]
+	var calle: float = {"gasolinera": 21.0, "gasolinera_media": 20.5, "gasolinera_chica": 17.5}[tipo]
+	var manto := Manto.de(self)
+	manto.parametros = {"rodada": 1.0}
+	var lado := losa.size.x * 0.36
+	for s: float in [-1.0, 1.0]:
+		var boca := Vector2(s * (lado + 4.5), calle - 2.5)
+		var medio := Vector2(s * (lado + 0.8), (losa.end.y + calle) / 2.0)
+		var dentro := Vector2(s * lado, losa.end.y - 1.0)
+		manto.linea(Manto.ASFALTO, [boca, medio, dentro], 2.3 if tipo != "gasolinera_chica" else 1.4)
+		manto.linea(Manto.TIERRA, [boca, medio, dentro], 3.6 if tipo != "gasolinera_chica" else 2.6)
+	manto.orla(Manto.TIERRA, losa.grow(0.5), 1.5)
+	manto.disco(Manto.TIERRA, Vector2(losa.end.x + 1.5, 1.0), 3.2)
+	manto.disco(Manto.TIERRA, Vector2(losa.position.x - 1.0, losa.end.y - 2.0), 3.8)
+	manto.tender_en(mundo, self, 0.045)
+
+
 func _gasolinera() -> void:
 	var blanco := Atrezo.color(Color(0.78, 0.76, 0.7), 0.8)
 	var rojo := Atrezo.color(Color(0.62, 0.14, 0.1), 0.6, 0.2)
 	var gris := Atrezo.color(Color(0.3, 0.3, 0.32), 0.6, 0.5)
-	var asfalto := Atrezo.mat("asfalto", Color(0.9, 0.9, 0.9), 0.25, true)
-	Atrezo.caja(self, Vector3(34, 0.04, 26), Vector3(0, 0.0, 0), asfalto)
+	var manto := Manto.de(self)
+	manto.rect(Manto.ASFALTO, Rect2(-17, -13, 34, 26), 5.0)
+	manto.tender_en(mundo, self, 0.02)
 	# Marquesina sobre los surtidores
 	for x in [-7.0, 7.0]:
 		for z in [-2.5, 2.5]:
@@ -153,8 +176,12 @@ func _granja() -> void:
 	var granero := Atrezo.color(Color(0.48, 0.13, 0.1), 0.9)
 	var teja := Atrezo.color(Color(0.26, 0.22, 0.2), 0.9)
 	var piedra := Atrezo.color(Color(0.62, 0.58, 0.52), 0.95)
-	var tierra := Atrezo.mat("tierra", Color(0.85, 0.78, 0.66), 0.3, true)
-	Atrezo.caja(self, Vector3(44, 0.03, 36), Vector3(0, -0.005, 0), tierra)
+	# Tierra pisada: alrededor de la casa, del granero y de por donde se anda (no un rectángulo)
+	var manto := Manto.de(self)
+	manto.rect(Manto.TIERRA, Rect2(-17, -13, 34, 22), 8.0)
+	manto.disco(Manto.TIERRA, Vector2(-6, 9), 7.0)
+	manto.disco(Manto.TIERRA, Vector2(12, 7), 9.0)
+	manto.tender_en(mundo, self, 0.012)
 	# Casa de piedra (se puede entrar)
 	var casa := Vector3(-9, 0, -6)
 	_caseta(casa, 10.0, 8.0, 3.2, 1.6, piedra)
@@ -288,9 +315,12 @@ func _process(delta: float) -> void:
 func _pueblo() -> void:
 	var acera: Material = mundo.mat_acera if mundo.mat_acera else Atrezo.color(Color(0.6, 0.6, 0.58))
 	# Aceras a los dos lados de la carretera y una plaza al sur, en el centro
-	for lado in [-1.0, 1.0]:
-		Atrezo.caja(self, Vector3(76, 0.08, 3.4), Vector3(0, 0.02, lado * (3.5 + 1.7)), acera)
-	Atrezo.caja(self, Vector3(14, 0.06, 14), Vector3(0, 0.02, 14.0), acera)
+	var manto := Manto.de(self)
+	Trazado.quietos.append(Rect2(global_position.x - 40.0, global_position.z - 4.0, 80.0, 8.0))
+	manto.calle(Vector2(-38, 0), Vector2(38, 0), 3.6, 3.4)
+	manto.rect(Manto.BALDOSA, Rect2(-7.5, 5, 15, 17), 3.0)
+	manto.tender_en(mundo, self, 0.02)
+	Manto.cordones(self, manto.bordes_de_calles(), 0.0, acera)
 	# Fuente de la plaza
 	var piedra := Atrezo.color(Color(0.6, 0.57, 0.52), 0.95)
 	Atrezo.cilindro(self, 1.7, 1.8, 0.55, Vector3(0, 0.28, 17.0), piedra, Vector3.ZERO, 24)

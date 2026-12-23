@@ -61,6 +61,7 @@ func _crear_material() -> void:
 	material.set_shader_parameter("capas_color", load("res://assets/mundo/suelo/suelo_color.jpg"))
 	material.set_shader_parameter("capas_relieve", load("res://assets/mundo/suelo/suelo_relieve.jpg"))
 	material.set_shader_parameter("ruido", textura_ruido())
+	material.set_shader_parameter("mojado", 0.0)
 	# Cuántas veces se repite cada textura por metro (pasto, pasto seco, tierra, bosque, arena, secarral, grava, roca)
 	material.set_shader_parameter("escalas", PackedFloat32Array([0.42, 0.36, 0.4, 0.38, 0.45, 0.3, 0.36, 0.22]))
 
@@ -317,10 +318,10 @@ func mezcla(x: float, z: float) -> PackedFloat32Array:
 	var manchas := _manchas.get_noise_2d(x, z)
 	var bosque := smoothstep(0.1, 0.22, b)
 	for r in mg.bosques:
-		bosque = maxf(bosque, 1.0 - smoothstep(0.0, 8.0, _distancia(r.grow(-8.0), x, z)))
+		bosque = maxf(bosque, 1.0 - smoothstep(0.0, 12.0, _distancia(r.grow(-14.0), x, z) + _medio.get_noise_2d(x * 1.3, z * 1.3) * 12.0))
 	var secarral := smoothstep(-0.16, -0.3, hum) * (1.0 - bosque)
 	var campo := smoothstep(0.18, 0.26, hum) * smoothstep(0.09, 0.02, b)
-	var arena := smoothstep(-0.27, -0.4, b + (mg.costa.secar(x, z) if mg.costa else 0.0)) if lejos > 120.0 else 0.0
+	var arena := smoothstep(-0.27, -0.4, b + (mg.costa.secar(x, z) if mg.costa else 0.0)) * smoothstep(110.0, 135.0, lejos)
 	var seco := smoothstep(0.08, 0.45, manchas - hum * 0.6) * 0.75
 	# Tierra: cultivos, manchones pelados y senderos gastados (líneas que serpentean por el campo)
 	var tierra := maxf(campo * 0.85, smoothstep(0.3, 0.42, -manchas))
@@ -329,15 +330,16 @@ func mezcla(x: float, z: float) -> PackedFloat32Array:
 		tierra = maxf(tierra, smoothstep(0.024, 0.008, s))
 	if not Ajustes.caminos_nuevos and _zona_camino.has_point(Vector2(x, z)) and mg._en_camino(x, z, 2.4):
 		tierra = 1.0  # (con los caminos nuevos, el sendero lo pinta scripts/3d/caminos_tierra.gd)
-	if mg.barrio.has_point(Vector2(x, z)):
-		tierra = maxf(tierra, smoothstep(0.05, 0.35, _medio.get_noise_2d(x * 2.0, z * 2.0)))
+	# Alrededor de la gente el suelo está gastado: manchones que se van apagando, sin línea
+	var gente := 1.0 - smoothstep(-4.0, 16.0, _distancia(mg.barrio, x, z) + _medio.get_noise_2d(x * 1.5, z * 1.5) * 10.0)
+	if gente > 0.0:
+		tierra = maxf(tierra, smoothstep(0.05, 0.35, _medio.get_noise_2d(x * 2.0, z * 2.0)) * gente)
 	# Grava al borde de las carreteras
 	var grava := 0.0
 	var medio: float = mg.ANCHO_CARRETERA * 0.5
-	for cz in mg.carreteras_x:
-		grava = maxf(grava, 1.0 - smoothstep(medio - 0.6, medio + 3.4, absf(z - cz)))
-	for cx in mg.carreteras_z:
-		grava = maxf(grava, 1.0 - smoothstep(medio - 0.6, medio + 3.4, absf(x - cx)))
+	var a_calle: float = Trazado.distancia(mg, x, z)
+	if a_calle < 12.0:
+		grava = 1.0 - smoothstep(medio - 0.6, medio + 3.2, a_calle + _medio.get_noise_2d(x * 3.0, z * 3.0) * 2.6)
 	var v := PackedFloat32Array([seco, tierra, bosque, arena, secarral, grava, clampf(hum * 0.5 + 0.5, 0.0, 1.0)])
 	return mg.costa.mezclar(x, z, v) if mg.costa else v
 
@@ -358,6 +360,12 @@ func _imagen_pasto(c: Vector2i, vertices: PackedVector3Array, m: PackedFloat32Ar
 	var img := Image.create_empty(n_lado, n_lado, false, Image.FORMAT_RGBAF)
 	var x0: float = c.x * mg.TAM
 	var z0: float = c.y * mg.TAM
+	# Los sitios sin pasto alto que tocan la parcela: el pasto se va aclarando hacia ellos, sin línea recta
+	var parcela := Rect2(x0, z0, mg.TAM, mg.TAM).grow(10.0)
+	var limpios: Array[Rect2] = []
+	for r: Rect2 in mg.reservas + [mg.barrio]:
+		if r.intersects(parcela):
+			limpios.append(r)
 	for j in n_lado:
 		for i in n_lado:
 			var v := j * n + i
@@ -365,7 +373,14 @@ func _imagen_pasto(c: Vector2i, vertices: PackedVector3Array, m: PackedFloat32Ar
 			var x := x0 + i * PASO
 			var z := z0 + j * PASO
 			var d := cuanto_pasto(m, o, pendientes[v])
-			var fuera: bool = mg.en_carretera(x, z, 0.6) or mg.barrio.grow(1.0).has_point(Vector2(x, z)) or mg._reservado(x, z, 1.0) or (_zona_camino.has_point(Vector2(x, z)) and mg._en_camino(x, z, 1.6))
+			var libre := minf(Trazado.distancia(mg, x, z) - mg.ANCHO_CARRETERA / 2.0 - 0.6, 14.0)
+			for r in limpios:
+				libre = minf(libre, _distancia(r, x, z) - 1.0)
+			var fuera: bool = libre <= 0.0 or (_zona_camino.has_point(Vector2(x, z)) and mg._en_camino(x, z, 1.6))
+			if not fuera and libre < 14.0:
+				var ondas := _medio.get_noise_2d(x * 5.0, z * 5.0) * 4.0 + _manchas.get_noise_2d(x * 5.0, z * 5.0) * 2.0
+				ondas -= maxf(_medio.get_noise_2d(x * 1.7 + 300.0, z * 1.7), 0.0) * 14.0  # bahías largas: que no calque el rectángulo
+				d *= smoothstep(0.0, 4.0, libre - 2.0 + ondas)
 			var b: String = "" if fuera else mg.bioma(x, z)
 			if fuera or b == "lago":
 				d = 0.0

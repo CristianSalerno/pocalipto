@@ -89,15 +89,19 @@ func _buscar_materiales() -> void:
 	# El campo (mundo grande): suelo, carreteras, árboles
 	var mg: Node = mundo.mundo_grande
 	if mg:
-		for v in ["_mat_suelo", "_mat_asfalto", "_mat_raya", "_mat_madera", "_mat_teja"]:
+		for v in ["_mat_suelo", "_mat_asfalto", "_mat_carretera", "_mat_raya", "_mat_madera", "_mat_teja"]:
 			var mat = mg.get(v)
 			if mat is Material:
 				_guardar(mat, 1.0)
+		if mg.relieve:
+			_guardar(mg.relieve.material, 1.0)
 		for mm in mg.find_children("*", "MultiMeshInstance3D", true, false):
 			var malla: Mesh = (mm as MultiMeshInstance3D).multimesh.mesh if (mm as MultiMeshInstance3D).multimesh else null
 			if malla:
 				for i in malla.get_surface_count():
 					_guardar(malla.surface_get_material(i), 0.8)
+	for manto in get_tree().get_nodes_in_group("mantos"):  # calles, veredas y sendas (scripts/3d/suelos/manto.gd)
+		_guardar(manto.material_override, 1.0)
 	# Coches y bicis: brillan mucho mojados
 	for grupo in ["vehiculos", "bicis"]:
 		for v in get_tree().get_nodes_in_group(grupo):
