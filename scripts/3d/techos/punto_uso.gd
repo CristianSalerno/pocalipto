@@ -13,7 +13,8 @@ func _ready() -> void:
 
 func distancia_uso(p: Vector3) -> float:
 	var d := Vector2(p.x - global_position.x, p.z - global_position.z).length()
-	return INF if d > alcance or absf(p.y - global_position.y) > 1.7 or texto.call() == "" else d
+	# (se cuenta hasta el borde: al pie de una escalera, la escalera gana a los trastos de al lado)
+	return INF if d > alcance or absf(p.y - global_position.y) > 1.7 or texto.call() == "" else maxf(d - 0.45, 0.0)
 
 
 func texto_accion() -> String:

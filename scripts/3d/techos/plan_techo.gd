@@ -586,7 +586,7 @@ func _incendio(v: Dictionary) -> void:
 		var b := i * 3.0
 		var ida := i % 2 == 0
 		var falta: bool = i == 0 and v.get("rota", false)
-		var v0 := 0.0 if ida else 1.0
+		var v0 := 1.0 if (i % 2) == ((n - 1) % 2) else 0.0  # el último tramo va por el carril de fuera: el de la pared es para el paso del pretil
 		var u0 := 1.1 if ida else 4.7
 		var u1 := 4.7 if ida else 1.1
 		var rell := Transform3D(Basis.IDENTITY if ida else Basis.from_scale(Vector3(-1, 1, 1)), Vector3(4.7 if ida else 1.1, b + 3.0, 0))
@@ -594,10 +594,10 @@ func _incendio(v: Dictionary) -> void:
 		if not falta:
 			_poner("fuera", "incendio_tramo", t * tr)
 			_pisar("fuera", t, minf(u0, u1), v0, maxf(u0, u1), v0 + 0.95, b if ida else b + 3.0, b + 3.0 if ida else b)
-			for w in ([0.96] if ida else [0.96, 1.9]):
+			for w in ([0.96] if v0 < 0.5 else [0.96, 1.9]):
 				_tope("fuera", t * Vector3(u0, b, w), t * Vector3(u1, b + 3.0, w))
 			if i == 0:
-				_bajo_tramo(t, 1.1, 0.0, 4.7, 0.9, 3.0)
+				_bajo_tramo(t, 1.1, v0, 4.7, v0 + 0.9, 3.0)
 		else:  # el tramo caído, tirado al lado
 			var caido := Transform3D(Basis(Vector3.UP, 0.5) * Basis(Vector3(0, 0, 1), -atan2(3.0, 3.6)), Vector3(0.9, 0.12, 2.3))
 			_poner("fuera", "incendio_tramo", t * caido)
@@ -610,9 +610,7 @@ func _incendio(v: Dictionary) -> void:
 		_tope("fuera", t * Vector3(ru0, b + 3.0, 1.9), t * Vector3(ru0 + 1.1, b + 3.0, 1.9))
 		if i == n - 1:  # arriba: el otro carril se cierra
 			var uu := 4.68 if ida else 1.12
-			_baranda("fuera", t * Vector3(uu, b + 3.0, 0.98), t * Vector3(uu, b + 3.0, 1.88))
-			if not ida:
-				_baranda("fuera", t * Vector3(uu, b + 3.0, 0.02), t * Vector3(uu, b + 3.0, 0.02 + 0.05))
+			_baranda("fuera", t * Vector3(uu, b + 3.0, 0.02), t * Vector3(uu, b + 3.0, 0.92))
 		var a := _nodo(t * Vector3(u0 + (-0.45 if ida else 0.45), b, v0 + 0.47))
 		var c := _nodo(t * Vector3(u1 + (0.45 if ida else -0.45), b + 3.0, v0 + 0.47))
 		_unir([nodo_ant, a])
@@ -632,7 +630,7 @@ func _incendio(v: Dictionary) -> void:
 	for q in _anillo:  # la vuelta alrededor de la caseta de la escalera
 		if caja.intersects_segment(nodos[fin]["p"], nodos[q]["p"]) == null:
 			_unir([fin, q])
-	_unir([nodo_ant, _nodo(t * Vector3(cu, alto, 1.2)), fin])
+	_unir([nodo_ant, _nodo(t * Vector3(cu, alto, 1.4)), fin])
 	var p := t * Vector3(cu, 0, 0)
 	var u := p.x if lado in ["n", "s"] else p.z
 	_pretiles(lado, u - 0.46, u + 0.46)
