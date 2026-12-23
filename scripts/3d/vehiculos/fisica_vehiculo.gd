@@ -304,6 +304,8 @@ func _agua_debajo(delta: float) -> void:
 	var m := get_parent()
 	if m and "mundo_grande" in m and m.mundo_grande:
 		var aqui: Vector2 = m.mundo_grande.agua_en(global_position.x, global_position.z)
+		if m.mundo_grande.costa and global_position.y > 0.6:
+			aqui = Vector2.ZERO  # por encima del agua: un puente o un muelle
 		hondo_agua = aqui.x
 		if datos.agua:
 			_fondo = aqui.y if aqui.x > 0.0 else MundoVivo.altura(global_position)

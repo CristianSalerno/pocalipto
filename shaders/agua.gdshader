@@ -42,6 +42,10 @@ instance uniform float espuma = 1.0;
 instance uniform float ancho_espuma = 0.22;  // metros de agua en los que hay espuma de orilla
 
 varying vec3 pos_mundo;
+varying vec3 v_mar;  // MAR (MS-09; en lagos y fuentes, 0): cuánto es mar, metros a la orilla, cuánto rompe
+
+const vec3 MAR_CLARO = vec3(0.105, 0.27, 0.27);
+const vec3 MAR_HONDO = vec3(0.006, 0.030, 0.045);
 
 vec3 mundo_desde_profundidad(vec2 suv, float d, mat4 inv_proj, mat4 inv_vista) {
 	vec4 ndc = vec4(suv * 2.0 - 1.0, d, 1.0);
@@ -54,6 +58,24 @@ float altura_olas(vec2 p) {
 	return sin(p.x * 0.55 + t * 1.25) * 0.5
 		+ sin(p.y * 0.8 - t * 1.05) * 0.35
 		+ sin((p.x + p.y) * 1.6 + t * 2.0) * 0.15;
+}
+
+// Las olas del mar: LA MISMA cuenta que ola() en scripts/3d/mar/costa.gd (los barcos flotan con ella).
+// Devuelve la altura y, en yz, la pendiente en x y en z.
+vec3 ola_mar(vec2 p) {
+	float a = p.y * 0.2 + p.x * 0.05 + t * 0.9;
+	float b = p.x * 0.16 - p.y * 0.1 + t * 0.7;
+	float c = (p.x + p.y) * 0.31 + t * 1.3;
+	return vec3(sin(a) * 0.5 + sin(b) * 0.32 + sin(c) * 0.18,
+		cos(a) * 0.025 + cos(b) * 0.0512 + cos(c) * 0.0558,
+		cos(a) * 0.1 - cos(b) * 0.032 + cos(c) * 0.0558) * 0.24;
+}
+
+// La rompiente: crestas que vienen hacia la orilla (d = metros a la orilla). 0..1
+float rompiente(vec2 p, float d) {
+	float corre = sin(p.x * 0.045) * 1.3 + sin(p.x * 0.019 + 2.0) * 1.7;  // no llegan todas a la vez
+	float s = 0.5 + 0.5 * sin(d * 0.55 + t * 0.8 + corre);
+	return pow(s, 5.0) * smoothstep(26.0, 13.0, d) * smoothstep(-1.5, 2.5, d);
 }
 
 bool dentro_de_un_casco(vec2 p) {
@@ -76,6 +98,12 @@ void vertex() {
 	if (olas > 0.0) {
 		VERTEX.y += altura_olas(w.xz) * olas;
 	}
+	v_mar = vec3(UV, COLOR.r);
+	if (UV.x > 0.0) {
+		VERTEX.y += ola_mar(w.xz).x * smoothstep(2.0, 90.0, UV.y);
+		VERTEX.y += rompiente(w.xz, UV.y) * 0.24 * v_mar.z * UV.x;
+		VERTEX.y += (0.5 + 0.5 * sin(t * 0.8 + w.x * 0.045)) * 0.09 * UV.x * v_mar.z * smoothstep(16.0, 0.0, UV.y);  // el vaivén en la arena
+	}
 	pos_mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
@@ -90,6 +118,29 @@ void fragment() {
 	vec3 nb = texture(normal_b, uv * 2.3 - viento.yx * t * 1.6).rgb * 2.0 - 1.0;
 	vec2 inclinacion = (na.xy + nb.xy * 0.6) * fuerza_olas;
 	inclinacion *= mix(1.0, 0.35, smoothstep(10.0, 60.0, dist_camara));  // de lejos, más lisa
+
+	// --- El mar: olas grandes, y su color
+	vec3 claro = mix(color_claro, MAR_CLARO, v_mar.x);
+	vec3 oscuro = mix(color_hondo, MAR_HONDO, v_mar.x);
+	float absor = mix(absorcion, 0.75, v_mar.x);
+	float ancho_esp = mix(ancho_espuma, 0.2, v_mar.x);
+	float espuma_mar = 0.0;
+	if (v_mar.x > 0.0) {
+		float mar_abierto = smoothstep(2.0, 90.0, v_mar.y);
+		vec3 om = ola_mar(pos.xz);
+		inclinacion += om.yz * 2.2 * mar_abierto;
+		float ruido_g = texture(ruido_espuma, pos.xz * vec2(0.05, 0.11) + vec2(t * 0.012, t * 0.02)).r;
+		float ruido_f = texture(ruido_espuma, pos.xz * 0.33 + vec2(-t * 0.03, t * 0.05)).r;
+		// Borreguitos: espuma suelta en lo alto de algunas olas
+		espuma_mar = smoothstep(0.1, 0.24, om.x) * smoothstep(0.62, 0.8, ruido_g) * smoothstep(0.35, 0.7, ruido_f) * mar_abierto * 0.7;
+		// Rompiente: cresta blanca, y detrás un encaje que se deshace
+		float cresta = rompiente(pos.xz, v_mar.y);
+		float detras = rompiente(pos.xz, v_mar.y - 2.2);
+		float lamida = smoothstep(7.0, 0.0, v_mar.y) * (0.35 + 0.3 * sin(t * 0.8 + pos.x * 0.045 + 0.6));
+		espuma_mar += (smoothstep(0.3, 0.9, cresta) * smoothstep(0.2, 0.55, ruido_f + ruido_g * 0.4)
+			+ smoothstep(0.2, 0.8, detras) * smoothstep(0.5, 0.8, ruido_f) * 0.7
+			+ lamida * smoothstep(0.42, 0.72, ruido_f)) * v_mar.x * v_mar.z;
+	}
 
 	// --- Ondas (anillos que se abren)
 	float espuma_ondas = 0.0;
@@ -144,19 +195,19 @@ void fragment() {
 	visto += visto * caus * color_luz * 1.6 + caus * 0.05 * color_luz;
 
 	// --- Color del agua: el fondo se apaga y se tiñe cuanta más agua atraviesa
-	vec3 tinte = mix(color_hondo, color_claro, exp(-hondo * 0.9));
+	vec3 tinte = mix(oscuro, claro, exp(-hondo * mix(0.9, 0.55, v_mar.x)));
 	vec3 dispersa = tinte * mix(0.06, 1.0, luz_ambiente);
-	float pasa = exp(-camino * absorcion);
-	vec3 transm = mix(vec3(1.0), color_claro * 1.8, clamp(camino * 0.6, 0.0, 1.0));
+	float pasa = exp(-camino * absor);
+	vec3 transm = mix(vec3(1.0), mix(claro * 1.8, vec3(0.62, 0.95, 0.92), v_mar.x), clamp(camino * 0.6, 0.0, 1.0));
 	vec3 col = mix(dispersa, visto * transm, pasa);
 
 	// --- Espuma: donde el agua toca algo (y en las ondas)
 	float ruido = texture(ruido_espuma, pos.xz * 0.55 + vec2(t * 0.03, -t * 0.02)).r;
 	float ruido2 = texture(ruido_espuma, pos.xz * 1.7 - vec2(t * 0.05, t * 0.04)).r;
-	float borde = 1.0 - smoothstep(0.0, ancho_espuma, grosor_recto);
+	float borde = 1.0 - smoothstep(0.0, ancho_esp, grosor_recto);
 	float esp = smoothstep(0.35, 0.75, borde * (ruido * 0.8 + ruido2 * 0.6)) * espuma;
 	esp += smoothstep(0.1, 0.6, espuma_ondas * (0.6 + ruido2)) * espuma;
-	esp = clamp(esp, 0.0, 0.9);
+	esp = clamp(esp + espuma_mar, 0.0, 0.92);
 
 	ALBEDO = vec3(0.92, 0.95, 0.95) * esp;
 	EMISSION = col * (1.0 - esp);

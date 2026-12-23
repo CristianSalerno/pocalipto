@@ -111,6 +111,7 @@ var _mat_asfalto: Material
 var _mat_raya: StandardMaterial3D
 var _mat_madera: Material
 var _mat_teja: Material
+var costa: RefCounted  # el mar y el río (scripts/3d/mar/costa.gd); null con el interruptor "mar" apagado
 var relieve: RefCounted  # lomas, taludes y de qué está hecho el suelo (scripts/3d/relieve.gd)
 var _mat_carretera: ShaderMaterial
 
@@ -137,6 +138,10 @@ func configurar(p_mundo: Node, p_semilla: int, tam_barrio: Vector2i) -> void:
 	_materiales()
 	_mallas_de_arboles()
 	_buscar_carreteras(tam_barrio)
+	if Fisica.on("mar") and MundoVivo.on("relieve") and not mundo.en_patio():
+		costa = load("res://scripts/3d/mar/costa.gd").new()
+		costa.configurar(self, semilla)
+		reservas.append_array(costa.reservas())
 	_crear_bordes()
 	# Pasto 3D en todo el campo (lote 2)
 	var pasto := Node3D.new()
@@ -294,6 +299,8 @@ func _crear_bordes() -> void:
 		limite.add_child(forma)
 		var signo := -1.0 if lado % 2 == 0 else 1.0
 		limite.position = centro + (Vector3(0, 3, signo * MEDIO_MUNDO) if horizontal else Vector3(signo * MEDIO_MUNDO, 3, 0))
+		if lado == 0 and costa:
+			limite.position.z = costa.z_muro  # en el mar, mucho antes: justo detrás de las boyas
 		add_child(limite)
 
 
@@ -301,6 +308,10 @@ func _crear_bordes() -> void:
 
 ## El bioma de un punto: "bosque", "pradera", "campo", "secarral" o "lago".
 func bioma(x: float, z: float) -> String:
+	if costa:
+		var de_costa: String = costa.bioma(x, z)
+		if de_costa != "":
+			return de_costa
 	for r in bosques:
 		if r.has_point(Vector2(x, z)):
 			return "bosque"
@@ -309,7 +320,7 @@ func bioma(x: float, z: float) -> String:
 	var h := _ruido_humedad.get_noise_2d(x, z)
 	if lejos < 70.0:
 		b *= lejos / 70.0  # alrededor del barrio, campo abierto
-	if b < -0.42 and lejos > 120.0:
+	if b < -0.42 and lejos > 120.0 and (costa == null or b + costa.secar(x, z) < -0.42):
 		return "lago"
 	if b > 0.18:
 		return "bosque"
@@ -330,9 +341,15 @@ const LAGO_AGUA_Y := -0.1  # altura del agua de los lagos sin el relieve (algo p
 ## Profundidad del fondo del lago (0 fuera del lago). Sube suave hacia la orilla.
 ## (Sin el relieve; con el relieve, la orilla la hace relieve.gd con la misma hondura.)
 func hondura_lago(x: float, z: float) -> float:
+	if costa:
+		var h: float = costa.hondura(x, z)
+		if h > 0.0:
+			return h
 	if Vector2(x - centro.x, z - centro.z).length() <= 120.0:
 		return 0.0
 	var falta := -0.42 - _ruido_bioma.get_noise_2d(x, z)
+	if costa and falta > 0.0:
+		falta -= costa.secar(x, z)
 	if falta <= 0.0:
 		return 0.0
 	return LAGO_HONDO * smoothstep(0.0, LAGO_ORILLA, falta)
@@ -349,6 +366,8 @@ func agua_y() -> float:
 
 ## Para agua.gd: Vector2(profundidad del agua, altura del fondo). Sin agua: (0, 0).
 func agua_en(x: float, z: float) -> Vector2:
+	if costa and costa.losa(x, z):
+		return Vector2.ZERO
 	var fondo: float
 	if _con_relieve():
 		if relieve.orilla(x, z) > 0.02:
@@ -384,7 +403,7 @@ func en_carretera(x: float, z: float, margen := 0.0) -> bool:
 			return true
 	for cx in carreteras_z:
 		if absf(x - cx) < ANCHO_CARRETERA / 2.0 + margen:
-			return true
+			return costa == null or costa.con_carretera(z)
 	return false
 
 
@@ -662,7 +681,7 @@ func _calcular_cosas(c: Vector2i, talados: Dictionary) -> Dictionary:
 				var lado := 1.0 if rnd.randf() < 0.5 else -1.0
 				var lat: float = fijo + (ANCHO_CARRETERA / 2.0 - 1.0) * lado
 				var p := Vector2(a, lat) if eo else Vector2(lat, a)
-				if barrio.grow(12).has_point(p) or _reservado(p.x, p.y, 6.0) or _cerca_de_cruce(a, eo):
+				if barrio.grow(12).has_point(p) or _reservado(p.x, p.y, 6.0) or _cerca_de_cruce(a, eo) or (costa and costa.estorba(p.x, p.y)):
 					continue
 				# Mirando hacia donde iba (por la derecha), algo torcido
 				var rumbo := (-PI / 2.0 if lado > 0.0 else PI / 2.0) if eo else (0.0 if lado > 0.0 else PI)
@@ -1039,7 +1058,7 @@ func _acoplado_detras(tractor: Node3D, clave: String) -> void:
 func _barco_en_la_orilla(c: Vector2i) -> void:
 	var h := absi(hash(Vector2i(c.x * 7 + 3, c.y * 13 + 5)))
 	var clave := "barco_%d_%d" % [c.x, c.y]
-	if h % 3 != 0 or mundo.has_node(clave):
+	if h % 3 != 0 or mundo.has_node(clave) or (costa and costa.hondura(c.x * TAM + 32.0, c.y * TAM + 32.0) > 0.0):
 		return
 	for i in 49:
 		var n := (i * 18 + h / 3) % 49  # recorre la parcela salteado
@@ -1529,7 +1548,7 @@ func _calcular_orilla(c: Vector2i) -> Dictionary:
 		var giro := Basis(Vector3.UP, rnd.randf() * TAU)
 		var tipo := ""
 		var y: float = Relieve.AGUA_Y
-		if o < -0.004 and o > -0.04:
+		if o < -0.004 and o > -0.04 and (costa == null or costa.mar(px, pz) < -20.0):
 			if _ruido_detalle.get_noise_2d(px * 0.5, pz * 0.5) > 0.05 and tirada < 0.5:
 				tipo = "nenufar"  # en manchones
 				y += 0.005
@@ -1684,6 +1703,13 @@ func _hay_lago(origen: Vector3) -> bool:
 ## Casillas de 2 × 2 m con agua: Rect2 de cada una. "hondas": solo las que no se pueden pisar.
 func _celdas_de_agua(origen: Vector3, hondas := false) -> Array:
 	var celdas := []
+	if costa and costa.mar_abierto(origen, TAM):  # todo es mar: casillas grandes, sin mirar una por una
+		if hondas:
+			return [Rect2(origen.x, origen.z, TAM, TAM)]
+		for j in 16:
+			for i in 16:
+				celdas.append(Rect2(origen.x + i * 4.0, origen.z + j * 4.0, 4.0, 4.0))
+		return celdas
 	if not _hay_lago(origen):
 		return celdas
 	var n := 32
@@ -1692,6 +1718,8 @@ func _celdas_de_agua(origen: Vector3, hondas := false) -> Array:
 		for i in n:
 			var x0 := origen.x + i * paso
 			var z0 := origen.z + j * paso
+			if costa and hondas and costa.sobre_madera(x0 + paso / 2.0, z0 + paso / 2.0):
+				continue  # (debajo de un muelle: la caja llegaría más arriba que las tablas)
 			if hondas:
 				if agua_en(x0 + paso / 2.0, z0 + paso / 2.0).x > Agua.PROFUNDIDAD_MAX:
 					celdas.append(Rect2(x0, z0, paso, paso))
@@ -1738,16 +1766,27 @@ func _calcular_agua(origen: Vector3):
 		return null
 	var y := agua_y()
 	var va := PackedVector3Array()
+	var uv := PackedVector2Array()  # (solo con costa: ver shaders/agua.gdshader)
+	var col := PackedColorArray()
+	var sabidos := {}
 	for r in celdas:
 		var a := Vector3(r.position.x, y, r.position.y)
 		var b := a + Vector3(r.size.x, 0, 0)
 		var d := a + Vector3(0, 0, r.size.y)
 		var e := a + Vector3(r.size.x, 0, r.size.y)
 		va.append_array([a, b, d, b, e, d])
+		if costa:
+			for v in [a, b, d, b, e, d]:
+				var s = sabidos.get(v)
+				if s == null:
+					s = costa.para_agua(v.x, v.z)
+					sabidos[v] = s
+				uv.append(Vector2(s.x, s.y))
+				col.append(Color(s.z, 0, 0))
 	var na := PackedVector3Array()
 	na.resize(va.size())
 	na.fill(Vector3.UP)
-	return _arrays(va, na)
+	return _arrays(va, na, uv if costa else null, col if costa else null)
 
 
 func _poner_agua(nodo: Node3D, arrays: Array) -> void:
@@ -1831,7 +1870,7 @@ func _trozos_carretera(r: Rect2, este_oeste: bool) -> Array:
 	for t in trozos:
 		if t.size.x > 0.01 and t.size.y > 0.01:
 			buenos.append(t)
-	return buenos
+	return costa.cortar(buenos, este_oeste) if costa else buenos
 
 
 ## Un trozo de carretera que sigue el relieve: una tira de 2 m de largo por tramo, con cinco
@@ -2003,6 +2042,8 @@ func _caja_agua(r: Rect2) -> CollisionShape3D:
 ## Casillas con algo de agua donde se pisa (para que los infectados no entren).
 func _mojadas(origen: Vector3) -> Array:
 	var celdas := []
+	if costa and costa.mar_abierto(origen, TAM):
+		return [Rect2(origen.x, origen.z, TAM, TAM)]
 	if not _hay_lago(origen):
 		return celdas
 	var n := 32
@@ -2012,6 +2053,8 @@ func _mojadas(origen: Vector3) -> Array:
 			var x := origen.x + (i + 0.5) * paso
 			var z := origen.z + (j + 0.5) * paso
 			var hondo := agua_en(x, z).x
+			if costa and costa.sobre_madera(x, z):
+				continue
 			# (también la casilla justo antes del agua, para que no metan los pies)
 			if hondo > 0.0 or agua_en(x + paso * 0.5, z).x > 0.0 or agua_en(x - paso * 0.5, z).x > 0.0 \
 					or agua_en(x, z + paso * 0.5).x > 0.0 or agua_en(x, z - paso * 0.5).x > 0.0:
