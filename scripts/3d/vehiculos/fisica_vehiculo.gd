@@ -654,7 +654,7 @@ func _choques_nuevos(previa: Vector3, delta: float) -> void:
 		n = n.normalized()
 		var vn := previa.dot(n)  # negativa: vamos contra el obstáculo
 		var punto := choque.get_position()
-		if otro and otro.is_in_group("enemigos") and Fisica.on("atropellos"):
+		if otro and (otro.is_in_group("enemigos") and Fisica.on("atropellos") or otro.is_in_group("animales")):
 			_atropellar(otro, n, vn, previa, punto, ef)
 			continue
 		if otro and otro.is_in_group("enemigos"):

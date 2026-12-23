@@ -81,6 +81,9 @@ var mirando := 0.0  # ángulo hacia el que mira (en radianes)
 var raton_fp := false  # primera persona con el ratón atrapado (lo pone scripts/raton_fp.gd); A / D andan de lado siempre
 
 var espera_golpe := 0.0
+var gesto_mano := 0.0  # > 0: acariciar, dar de comer, ordeñar (scripts/3d/animales/)
+var gesto_abajo := true  # agachado (perro, gallina) o de pie (vaca, caballo)
+var _gesto_k := 0.0
 var tiempo_golpe := 0.0  # > 0 mientras dura la animación del puñetazo
 var muerto := false
 var vehiculo: Node = null  # el coche en el que va montado (o null)
@@ -251,6 +254,8 @@ func _physics_process(delta: float) -> void:
 	_animar(delta, plano.length())
 	if tiempo_golpe > 0.0:
 		_animar_golpe(delta)
+	if gesto_mano > 0.0 or _gesto_k > 0.0:
+		_animar_gesto_mano(delta)
 	golpe_arma = move_toward(golpe_arma, 0.0, delta * 5.5)
 	if tiempo_disparo > 0.0:
 		_animar_disparo(delta)
@@ -413,12 +418,12 @@ func _golpear() -> void:
 	var delante := Vector3(-sin(mirando), 0, -cos(mirando))
 	var alcance := (ALCANCE_PALA if lleva_pala else ALCANCE_GOLPE) * Personajes.rasgo("alcance")
 	var acertado := false
-	for enemigo in get_tree().get_nodes_in_group("enemigos"):
+	for enemigo in preload("res://scripts/3d/animales/blancos.gd").todos(get_tree()):
 		var hacia: Vector3 = enemigo.global_position - global_position
 		if absf(hacia.y) > 3.0:
 			continue  # está en otro piso (el búnker)
 		hacia.y = 0
-		if hacia.length() > alcance:
+		if hacia.length() > alcance + (enemigo.medidas_cuerpo().z * 0.6 if enemigo.is_in_group("animales") else 0.0):
 			continue
 		if rad_to_deg(delante.angle_to(hacia.normalized())) > ANGULO_GOLPE / 2.0 and hacia.length() > 0.5:
 			continue
@@ -437,6 +442,28 @@ func _animar_golpe(delta: float) -> void:
 	codo_der.rotation.x = lerpf(1.2, 0.05, fuerza)
 	tronco.rotation.y = -0.45 * fuerza
 	hombro_izq.rotation.x = 0.6 * fuerza
+
+
+## Se agacha (o no) y mueve la mano derecha adelante: acariciar, dar de comer, ordeñar, cavar.
+func _animar_gesto_mano(delta: float) -> void:
+	gesto_mano = maxf(0.0, gesto_mano - delta)
+	if modo != "parado" and modo != "agachado":
+		gesto_mano = 0.0
+	_gesto_k = move_toward(_gesto_k, 1.0 if gesto_mano > 0.0 else 0.0, delta * 3.5)
+	var k := smoothstep(0.0, 1.0, _gesto_k)
+	var vaiven := sin(Time.get_ticks_msec() * 0.0075)
+	if gesto_abajo:
+		cadera.position.y = lerpf(cadera.position.y, 0.56 * _alto_cadera / 0.95, k)
+		for lado in [[muslo_izq, rodilla_izq, 1.35, -2.0], [muslo_der, rodilla_der, 0.45, -1.9]]:
+			lado[0].rotation.x = lerpf(lado[0].rotation.x, lado[2], k)
+			lado[1].rotation.x = lerpf(lado[1].rotation.x, lado[3], k)
+	tronco.rotation.x = lerpf(tronco.rotation.x, -0.42 if gesto_abajo else -0.2, k)
+	hombro_der.rotation.x = lerpf(hombro_der.rotation.x, 1.15 + vaiven * 0.16, k)
+	hombro_der.rotation.z = lerpf(hombro_der.rotation.z, vaiven * 0.1, k)
+	codo_der.rotation.x = lerpf(codo_der.rotation.x, 0.4 - vaiven * 0.2, k)
+	hombro_izq.rotation.x = lerpf(hombro_izq.rotation.x, 0.7, k)
+	codo_izq.rotation.x = lerpf(codo_izq.rotation.x, 0.9, k)
+	cabeza.rotation.x = lerpf(cabeza.rotation.x, -0.2, k)
 
 
 ## Cae al suelo al morir.

@@ -1765,6 +1765,9 @@ func _seguir_tarea(delta: float) -> void:
 	jugador.mirando = atan2(-hacia.x, -hacia.z)
 	if espera_hachazo <= 0.0:
 		espera_hachazo = 0.6
+		if tarea.has("gesto"):  # ordeñar, faenar, cavar...: su propio gesto y sonido, sin astillas
+			tarea["gesto"].call()
+			return
 		jugador.tiempo_golpe = 0.3
 		Construccion.astillas(self, jugador.global_position + Vector3(0, 0.9, 0) + hacia.normalized() * 0.7)
 	var total: float = tarea["segundos"]
