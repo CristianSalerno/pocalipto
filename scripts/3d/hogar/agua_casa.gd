@@ -185,7 +185,7 @@ func pistas_de(f: Node3D) -> Array:
 		lista.append({"accion": "interactuar", "texto": "Try the tap", "detalle": "dry"})
 		return lista
 	lista.append({"accion": "interactuar", "texto": "Drink", "detalle": ("%s · hold to wash" % _como(f)) if conocida else "hold to wash"})
-	if f.t["litros"] > 0.0 and not f.t.has("pozo"):
+	if f.t["litros"] > 0.0 and not f.t.has("pozo") and f.tipo != "piscina":
 		if f.abierta():
 			lista.append({"accion": "reparar", "texto": "Close the tap"})
 		elif f.parte() > 0.1:

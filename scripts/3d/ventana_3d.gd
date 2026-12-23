@@ -319,7 +319,7 @@ func _sumar_pieza(n: Node3D) -> void:
 	var mallas: Array = n.find_children("*", "MeshInstance3D", true, false)
 	if n is MeshInstance3D:
 		mallas.append(n)
-	var lista = piezas_pared if piezas_pared != null else dibujo.get_meta("piezas_pared", null)
+	var lista = piezas_pared if piezas_pared != null else dibujo.get_meta("piezas_pared", [])
 	if lista == null or lista.is_empty():
 		return
 	for g in mallas:

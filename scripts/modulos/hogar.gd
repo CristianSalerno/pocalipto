@@ -9,6 +9,7 @@ extends Node3D
 const VentanaUso = preload("res://scripts/3d/hogar/ventana_uso.gd")
 const Balde = preload("res://scripts/3d/hogar/balde.gd")
 const Apagar = preload("res://scripts/3d/hogar/apagar.gd")
+const Piscinas = preload("res://scripts/3d/hogar/piscinas.gd")
 const AguaCasa = preload("res://scripts/3d/hogar/agua_casa.gd")
 
 var mundo: Node3D
@@ -16,6 +17,7 @@ var ventanas: Node  # ventana_uso.gd
 var agua: Node  # agua_casa.gd
 var balde: Node3D  # balde.gd
 var fuegos: Node3D  # apagar.gd
+var piscinas: Node3D  # piscinas.gd
 var estados := {}
 var _gotas: Array[CPUParticles3D] = []
 var _gota := 0
@@ -44,6 +46,16 @@ func _ready() -> void:
 	balde.mundo = mundo
 	balde.hogar = self
 	add_child(balde)
+
+
+## Cuando los barrios ya pusieron lo suyo.
+func poner_lugares() -> void:
+	piscinas = Piscinas.new()
+	piscinas.name = "Piscinas"
+	piscinas.mundo = mundo
+	piscinas.hogar = self
+	add_child(piscinas)
+	piscinas.poner()
 
 
 func empezar(_nueva: bool) -> void:
