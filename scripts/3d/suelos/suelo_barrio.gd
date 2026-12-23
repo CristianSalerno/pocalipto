@@ -65,11 +65,11 @@ static func empalmar(mundo: Node3D, mg: Node) -> void:
 	var nodo := Node3D.new()
 	nodo.name = "EmpalmeCarretera"
 	mundo.add_child(nodo)
-	var b: Rect2 = mg.barrio
 	var m := Manto.de(nodo)
 	for z: float in mg.carreteras_x:
 		for lado: float in [-1.0, 1.0]:
-			var x := b.end.x if lado > 0.0 else b.position.x
+			# (hasta la última casilla del mapa: mg.barrio es dos metros más grande por lado)
+			var x: float = str(mundo.MAPA[clampi(floori(z), 0, mundo.MAPA.size() - 1)]).length() if lado > 0.0 else 0.0
 			if mg._letra(mundo.MAPA, int(x) - (1 if lado > 0.0 else 0), floori(z)) != "=":
 				continue
 			var antes := Vector2(x - lado * 5.0, z)
