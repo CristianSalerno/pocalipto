@@ -160,6 +160,13 @@ func _rehacer() -> void:
 	for lugar in get_tree().get_nodes_in_group("lugares"):
 		var l: Node3D = lugar
 		opciones.append(["Go to: " + l.nombre().capitalize(), func(): teletransportar(l.global_position + l.global_basis.z * 14.0, l.nombre().capitalize())])
+	if mundo.modulo("techos") and mundo.modulo("techos").activo:
+		for par in [["incendio", "a block with a fire escape"], ["gato", "a building with a caged ladder"], ["madera", "a house with attic stairs"], ["mano", "a house with a leaning ladder"]]:
+			var q: Array = par
+			opciones.append(["Go to: " + q[1], func():
+				var p: Vector3 = mundo.modulo("techos").destino(q[0])
+				if p != Vector3.INF:
+					teletransportar(p, q[1])])
 	if mundo.mundo_grande:
 		for b in ["bosque", "lago", "campo", "secarral"]:
 			var bio: String = b

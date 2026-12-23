@@ -107,10 +107,12 @@ const NOMBRES := {
 	"mar": "Sea, river and docks; the world ends in water (needs restart)",
 	"planta": "The ruined nuclear plant: how the game is won (needs restart)",
 	"campana": "Wins unlock five-year-plan difficulties",
+	"techos": "Rooftops and attics: outside stairs, ladders, hatches (needs restart)",
 	"infectados_podridos": "Infected: rotten skin, torn clothes, eyes that glow at night, broken walks (look: new ones only)",
 }
 
 var activas := {
+	"techos": true,
 	"auto": true, "bici": true, "jugador": true, "objetos": true,
 	"camara": true, "sonido": true, "efectos": true, "suavizado": true, "subir_bajar": true,
 	"ciclista": true, "agua": true, "zombis_grupo": true, "zombis_andar": true, "pasos": true, "andar_suave": true, "paredes_fantasma": true, "pasto_tupido": true, "vehiculos_suaves": true, "cielo_noche_ff": true,

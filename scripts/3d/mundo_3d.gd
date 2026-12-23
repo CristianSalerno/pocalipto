@@ -866,6 +866,10 @@ func obstaculo_en(casilla: Vector2i) -> Node3D:
 ## Camino (lista de puntos) desde "desde" hasta "hasta" esquivando paredes y puertas cerradas.
 ## Con romper = true, el camino puede pasar por puertas y construcciones (habrá que romperlas).
 func ruta(desde: Vector3, hasta: Vector3, romper := false) -> PackedVector3Array:
+	if modulo("techos"):  # azoteas, áticos y escaleras de fuera (scripts/modulos/techos.gd)
+		var por_arriba: PackedVector3Array = modulo("techos").ruta(desde, hasta, romper)
+		if not por_arriba.is_empty():
+			return por_arriba
 	if modulo("casas"):  # casas nuevas: puertas, escaleras y rodeos (scripts/modulos/casas.gd)
 		var por_casa: PackedVector3Array = modulo("casas").ruta(desde, hasta, romper)
 		if not por_casa.is_empty():

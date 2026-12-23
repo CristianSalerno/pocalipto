@@ -641,9 +641,33 @@ func _moverse(velocidad: float, delta: float) -> void:
 		deseada += _apartarse()
 	velocity = velocity.move_toward(Vector3(deseada.x, 0, deseada.z), 12.0 * delta)
 	move_and_slide()
-	global_position.y = MundoVivo.altura(global_position)
+	global_position.y = _a_suelo(delta)
 	if direccion != Vector3.ZERO:
 		_mirar_hacia(direccion, delta, 6.0)
+
+
+## Altura de los pies: pegado al suelo, pero si se acaba el techo (o le abren la trampilla) cae, no se teletransporta.
+func _a_suelo(delta: float) -> float:
+	var h := MundoVivo.altura(global_position)
+	return h if global_position.y - h < 0.6 or not Fisica.on("techos") else maxf(h, global_position.y - 9.0 * delta)
+
+
+## (volando de un golpe o cayéndose) Lo que baja el suelo de golpe al pasar el borde de un techo.
+func _borde() -> float:
+	var h := MundoVivo.altura(global_position)
+	var baja := _suelo_antes - h if _sigue_en_el_aire() else 0.0
+	_suelo_antes = h
+	return baja if baja > 0.6 and Fisica.on("techos") else 0.0
+
+
+var _suelo_antes := 0.0
+var _borde_marco := -9
+
+func _sigue_en_el_aire() -> bool:
+	var f := Engine.get_physics_frames()
+	var si := f - _borde_marco <= 2
+	_borde_marco = f
+	return si
 
 
 ## El punto del camino que queda MIRA_ADELANTE metros por delante (o el objetivo si no hay camino).
@@ -1295,7 +1319,7 @@ func _fisica_empujado(delta: float) -> void:
 	velocity = velocity.move_toward(Vector3.ZERO, 3.5 * delta)
 	velocity.y = 0.0
 	move_and_slide()
-	global_position.y = MundoVivo.altura(global_position)
+	global_position.y = _a_suelo(delta)
 	_animar(delta)
 
 
@@ -1373,6 +1397,7 @@ func _seguir_golpe(delta: float) -> void:
 	_pred_alto = maxf(0.0, _pred_alto + _pred_vy * delta)
 	velocity = _pred_vel
 	move_and_slide()
+	_pred_alto += _borde()
 	global_position.y = MundoVivo.altura(global_position) + _pred_alto
 	if _rodando:
 		_estado_visto = "caido"
@@ -1432,6 +1457,7 @@ func _fisica_caido(delta: float) -> void:
 			_caida_t = 0.0
 	velocity.y = 0.0
 	move_and_slide()
+	_caida_alto += _borde()
 	global_position.y = MundoVivo.altura(global_position) + _caida_alto
 	var encima := false  # ¿tiene el coche encima?
 	# Ya se apartó del coche: vuelve a chocar con él (y se le puede atropellar)

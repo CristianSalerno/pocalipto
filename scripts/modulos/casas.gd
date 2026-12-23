@@ -192,7 +192,9 @@ func _trastos(b: Node3D, c: Node3D, r: RandomNumberGenerator) -> void:
 		return Vector2(g.x, g.z)
 	var gr := rad_to_deg(c.rotation.y)
 	var p: Vector2 = al.call(-0.6, o.fondo * 0.5)
-	b.poner("lena", p.x, p.y, gr + 90)
+	if Fisica.on("techos"):  # (ese lado es el de la escalera del ático)
+		p = al.call(o.ancho * 0.3, -0.6)
+	b.poner("lena", p.x, p.y, gr + (0.0 if Fisica.on("techos") else 90.0))
 	p = al.call(o.ancho - 1.5, -4.0)
 	b.poner("letrina", p.x, p.y, gr + r.randf_range(-20, 20))
 	p = al.call(o.ancho - 1.2, o.fondo + 0.7)
@@ -428,6 +430,10 @@ func _cruza(r: Rect2, a: Vector2, b: Vector2) -> bool:
 func obstaculo(pos: Vector3, siguiente: Vector3) -> Node3D:
 	if Vector2(pos.x - siguiente.x, pos.z - siguiente.z).length() > 1.15:
 		return null
+	if mundo.modulo("techos"):
+		var arriba: Node3D = mundo.modulo("techos").obstaculo(pos, siguiente)
+		if arriba != null:
+			return arriba
 	for e in edificios:
 		if e.rutas == null or not e.rect.grow(1.5).has_point(Vector2(pos.x, pos.z)):
 			continue
@@ -459,7 +465,10 @@ func trepando(p: Vector3) -> bool:
 
 # --- (grupo "techos": para la lluvia, el sonido, la cámara y la radio basta con saber si hay casa encima)
 func cubre(c: Vector2i) -> bool:
-	return de_casilla.has(c)
+	if not de_casilla.has(c):
+		return false
+	var t: Node3D = mundo.modulo("techos")  # encima de la azotea llueve
+	return t == null or not t.al_aire(en(mundo.jugador.global_position))
 
 
 func poner_visto(_visto: bool, _suave := false) -> void:
@@ -507,6 +516,8 @@ func _cada_poco(j: Vector3, cerca: Node3D) -> void:
 		if not mundo.primera_persona and q.global_position.y > 1.6:
 			var e: Node3D = en(q.global_position)
 			esconder = e != null and e.piso_oculto(floori((q.global_position.y + 0.45) / 3.0))
+			if e != null and e.alto != null:  # en el ático o en la azotea
+				esconder = esconder or e.alto.tapa_a(q.global_position)
 		if q in _escondidos and not esconder:
 			q.modelo.visible = true
 			_escondidos.erase(q)
