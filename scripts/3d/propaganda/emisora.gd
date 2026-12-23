@@ -162,7 +162,8 @@ func _llenar() -> void:
 	for i in _azar.randi_range(2, 3):
 		if _noticias.is_empty():
 			_noticias = _barajar(Textos.LOCUTOR)
-		var n: Dictionary = _noticias.pop_back()
+		# Con la campaña, lo primero es el parte del día
+		var n: Dictionary = Textos.parte(mundo.reloj.dia) if i == 0 and Fisica.on("campana") else _noticias.pop_back()
 		if int(n.get("dia", 1)) > mundo.reloj.dia:
 			continue
 		var ruta: String = VOZ + n.id + ".ogg"

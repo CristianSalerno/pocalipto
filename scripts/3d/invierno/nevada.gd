@@ -262,6 +262,7 @@ func _process(delta: float) -> void:
 		junta = move_toward(junta, 1.0, delta * SE_JUNTA * nevando)
 	else:
 		junta = move_toward(junta, 0.0, delta * SE_DERRITE * (1.0 + lluvia * 3.0))
+	junta = maxf(junta, Decreto.numero("nieve", 0.0))  # (Invierno Eterno)
 	if absf(junta - _nieve_vista) > 0.002 or (junta == 0.0) != (_nieve_vista == 0.0):
 		_nieve_vista = junta
 		RenderingServer.global_shader_parameter_set("nieve", junta)

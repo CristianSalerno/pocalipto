@@ -16,6 +16,40 @@ HZ = 22050
 PASO = 110  # muestras por tramo de control (5 ms)
 
 FONEMAS = dict(l.strip().split(None, 1) for l in """
+alive AH L AY1 V
+called K AO1 L D
+exceeded IH K S IY1 D IH D
+expected IH K S P EH1 K T IH D
+forgot F ER G AA1 T
+gate G EY1 T
+growth G R OW1 TH
+home HH OW1 M
+its IH T S
+lid L IH1 D
+long L AO1 NG
+medal M EH1 D AH L
+more M AO1 R
+problem P R AA1 B L AH M
+quota K W OW1 T AH
+reactor R IY AE1 K T ER
+receive R IH S IY1 V
+resting R EH1 S T IH NG
+same S EY1 M
+say S EY1
+seven S EH1 V AH N
+six S IH1 K S
+something S AH1 M TH IH NG
+still S T IH1 L
+thanks TH AE1 NG K S
+they DH EY
+those DH OW1 Z
+three TH R IY1
+walking W AO1 K IH NG
+week W IY1 K
+new N UW1
+check CH EH1 K
+missing M IH1 S IH NG
+that DH AE T
 a AH
 about AH B AW1 T
 accordingly AH K AO1 R D IH NG L IY
@@ -547,7 +581,10 @@ def zombi(texto, tono, semilla):
 
 if __name__ == "__main__":
     if sys.argv[1] == "radio":
+        solo = sys.argv[2:]   # (con ids detrás, solo esas voces)
         for k, (i, tx) in enumerate(leer("radio.gd")):
+            if solo and i not in solo:
+                continue
             mujer = k % 3 == 2  # dos locutores que se turnan
             y = decir(tx, 178 if mujer else 108, 0.94, 1.14 if mujer else 1.0, 0.03, 0.12, 40 + k, 1.25)
             guardar(os.path.join(RAIZ, "assets/audio/radio/voz", i + ".ogg"), radio_vieja(y, k))

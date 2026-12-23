@@ -256,16 +256,9 @@ func _registrar(clave: String, u: Node3D) -> void:
 		SonidoVivo.emitir("planta/fusible_%d" % randi_range(1, 3), u.global_position + Vector3.UP, &"Cuerpo", -10.0, randf_range(0.7, 0.9), 8.0)
 
 
-## Un arma del módulo de las armas soviéticas (MS-07), si existe.
+## El arma del armero de los guardias, según el mapa (datos/objetos_extra/armas.gd, MS-07).
 func _un_arma() -> String:
-	var ruta := "res://datos/objetos_extra/armas.gd"
-	if not ResourceLoader.exists(ruta):
-		return ""
-	var armas: Array = []
-	var lista: Dictionary = load(ruta).LISTA
-	for id in lista:
-		if mundo.OBJETOS.has(id) and (lista[id].has("arma") or lista[id].get("clase", "") == "arma"):
-			armas.append(id)
+	var armas: Array = ["comisaria", "cerrojo", "asalto", "tambor"].filter(func(id): return mundo.OBJETOS.has(id))
 	if armas.is_empty():
 		return ""
 	return armas[Modulos.azar(mundo.semilla_mapa, "arma_planta").randi() % armas.size()]

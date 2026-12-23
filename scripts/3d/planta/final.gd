@@ -1,7 +1,7 @@
 extends Node3D
 ## EL FINAL (MS-10): cae la tapa, silencio, amanece sobre la planta y la pantalla de resultado.
 ## Lo crea scripts/modulos/planta.gd al cerrar la tapa. Mientras existe, la cámara es suya y nadie puede hacerte daño.
-## Apunta la victoria en user://victorias.cfg (lista de resúmenes y decretos desbloqueados), que es de todas las partidas.
+## Apunta la victoria en user://victorias.cfg (lista de resúmenes), que es de todas las partidas.
 
 const Datos = preload("res://datos/planta.gd")
 const CAE := 1.1       # segundo en que la tapa toca
@@ -202,24 +202,17 @@ func colocar_camara(camara: Camera3D, _delta: float) -> bool:
 
 # ------------------------------------------------------------------ resultado
 
-func _apuntar() -> Array:
+## Apunta la victoria y abre el decreto siguiente (MS-11, scripts/3d/campana/decretos.gd). {} = no queda ninguno por abrir.
+func _apuntar() -> Dictionary:
+	datos["decreto"] = Decreto.activo()
+	datos["fecha"] = Time.get_datetime_string_from_system(false, true)
 	var cfg := ConfigFile.new()
 	cfg.load(ruta)
 	var lista: Array = cfg.get_value("victorias", "lista", [])
-	var suyos: Array = cfg.get_value("victorias", "decretos", [])
-	var nuevo: Array = []
-	for d in Datos.DECRETOS:
-		if not d[0] in suyos:
-			nuevo = d
-			suyos.append(d[0])
-			break
-	datos["decreto"] = nuevo[0] if nuevo else ""
-	datos["fecha"] = Time.get_datetime_string_from_system(false, true)
 	lista.append(datos)
 	cfg.set_value("victorias", "lista", lista)
-	cfg.set_value("victorias", "decretos", suyos)
 	cfg.save(ruta)
-	return nuevo
+	return Decreto.ganar(Decreto.activo()) if Fisica.on("campana") else {}
 
 
 func _resultado() -> void:
@@ -258,9 +251,9 @@ func _resultado() -> void:
 		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		v.clip_text = true
 		_en(hoja, v, Vector2(416, y - 3))
-	var d1 := _texto("UNLOCKED:  " + decreto[1] if decreto else "ALL DECREES ALREADY SIGNED", 22, crema, "RussoOne-Regular")
+	var d1 := _texto("UNLOCKED:  " + decreto.titulo if decreto else "ALL DECREES ALREADY SIGNED", 22, crema, "RussoOne-Regular")
 	_en(hoja, d1, Vector2(62, 378))
-	_en(hoja, _texto(decreto[2] if decreto else "The Plan has no more ideas. It is very proud.", 19, crema), Vector2(62, 412))
+	_en(hoja, _texto(decreto.efecto if decreto else "The Plan has no more ideas. It is very proud.", 19, crema), Vector2(62, 412))
 	_boton(hoja, "KEEP PLAYING", Vector2(44, 520), rojo, _seguir)
 	_boton(hoja, "MAIN MENU", Vector2(440, 520), Color("3a3330"), _al_menu)
 	hoja.modulate.a = 0.0

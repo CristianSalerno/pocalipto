@@ -320,7 +320,8 @@ func estado_del_mundo() -> Dictionary:
 	return {
 		"extra": extra.estado(),
 		"semilla": mundo.semilla_mapa, "mapa_aleatorio": mundo.MAPA_ALEATORIO,
-		"dia": mundo.reloj.dia, "minutos": mundo.reloj.minutos,
+		"dia": mundo.reloj.dia, "minutos": mundo.reloj.minutos, "decreto": Ajustes.decreto,
+		"parada": mundo.modulo("campana").sitio if mundo.modulo("campana") else Vector3.INF,
 		"clima": [mundo.clima.actual, mundo.clima.siguiente, mundo.clima.mezcla, mundo.clima.minutos_para_cambiar],
 		"construcciones": construidas, "objetos": objetos, "muebles": registrados, "puertas": abiertas,
 		"jugadores": jugadores, "posiciones": donde, "refugio": mundo.refugio,
@@ -395,6 +396,8 @@ func _aplicar_bienvenida() -> void:
 	if donde != Vector3.INF:
 		var a := randf() * TAU
 		mundo.jugador.global_position = donde + Vector3(cos(a), 0, sin(a)) * 1.6
+		if mundo.modulo("campana"):  # (en la parada del comienzo, delante: no detrás de su muro)
+			mundo.jugador.global_position = mundo.modulo("campana").sitio_invitado(mundo.jugador.global_position)
 		mundo.jugador.suelo_y = donde.y if donde.y < -1.0 else 0.0
 	extra.aplicar(d.get("extra", {}))
 	aplicando = false

@@ -169,10 +169,28 @@ func _nueva_partida() -> void:
 		ventana.set_script(load("res://scripts/menus/ventana_brillo.gd"))
 		ventana.listo.connect(func():
 			ventana = null
-			_abrir_creador(func(): _empezar_partida()))
+			_elegir_decreto(func(): _abrir_creador(func(): _empezar_partida())))
 		add_child(ventana)
 		return
-	_abrir_creador(func(): _empezar_partida())
+	_elegir_decreto(func(): _abrir_creador(func(): _empezar_partida()))
+
+
+## La campaña: antes del personaje se firma un decreto del Plan Quinquenal (la dificultad), scripts/menus/elegir_decreto.gd.
+func _elegir_decreto(despues: Callable) -> void:
+	Ajustes.decreto = "base"
+	if not Fisica.on("campana"):
+		despues.call()
+		return
+	ventana = Control.new()
+	ventana.set_script(load("res://scripts/menus/elegir_decreto.gd"))
+	ventana.elegido.connect(func():
+		ventana.queue_free()
+		ventana = null
+		despues.call())
+	ventana.cancelado.connect(func():
+		ventana.queue_free()
+		_al_cerrar_ventana())
+	add_child(ventana)
 
 
 ## Abre "Create your survivor" y, al pulsar Start, guarda lo elegido y llama a "despues".
@@ -224,7 +242,7 @@ func _montar_online(cargar: bool) -> void:
 		Ajustes.personaje = load("res://scripts/partida.gd").cargar().get("personaje", {})
 		montar.call()
 	else:
-		_abrir_creador(montar)
+		_elegir_decreto(func(): _abrir_creador(montar))
 
 
 ## Entras en la partida de otro: tu personaje, conectar con el código y esperar a que te deje entrar.

@@ -259,8 +259,10 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] MS-08 Cigarrillo, vodka y sentadilla
 - [x] MS-09 Mar, río, puerto, muelles y borde del mundo
 - [ ] MS-09b Repaso del mar: escuchar sonidos, mapa del teléfono, guardar y cargar una partida con mar, dos jugadores
-- [~] MS-10 La planta en ruinas y cómo se gana
-- [~] MS-11 Empezar en el medio de la nada y dificultades del Plan Quinquenal
+- [x] MS-10 La planta en ruinas y cómo se gana
+- [ ] MS-10b Jugar la planta de verdad y ajustar la dificultad; probar la muerte adentro con una copia de la partida
+- [ ] MS-10c La planta en online: progreso, tapa y final para los invitados
+- [x] MS-11 Empezar en el medio de la nada y dificultades del Plan Quinquenal (falta probar el online y el selector con ratón y mando)
 - [!] MS-12 Música con creadores de IA, con letra y voz, para radios y vehículos (falta que Pablo elija el creador; ver `PLAN_MUNDO.md`, punto 5)
 - [x] MS-13 Limosna online: monedas de los invitados y recaudador para todos
 - [~] MS-14 Rendimiento del mundo nuevo: buscar los parones al montar casas y desmontar las lejanas; medir los fps dentro de las casas amuebladas (se vieron 12 a 22)

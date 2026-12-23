@@ -5,7 +5,9 @@ extends Node
 
 signal cambiada  # se ha metido o sacado algo
 
-const HUECOS := 12  # huecos de la mochila
+var HUECOS: int:  # huecos de la mochila (un decreto de la campaña puede dejar menos)
+	get:
+		return int(Decreto.numero("huecos", 12))
 const PESO_MAXIMO := 25.0  # kilos que se pueden llevar
 
 const DatosObjetos = preload("res://datos/objetos.gd")

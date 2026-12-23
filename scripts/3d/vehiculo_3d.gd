@@ -931,7 +931,7 @@ func preparar_maletero() -> void:
 	for b in l:
 		if bultos >= int(datos.bultos):
 			break
-		if azar.randf() < float(b[1]):
+		if azar.randf() < Decreto.suerte(b[0], float(b[1])):
 			maletero[b[0]] = int(maletero.get(b[0], 0)) + azar.randi_range(int(b[2]), int(b[3]))
 			bultos += 1
 	avisar()

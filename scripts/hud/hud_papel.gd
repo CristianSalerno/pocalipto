@@ -352,7 +352,7 @@ func rotulo(grande: String, pequeno: String, segundos := 4.0, negro := false) ->
 		caja.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 		caja.offset_top = 96
 	caja.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	caja.grow_vertical = Control.GROW_DIRECTION_BOTH
+	caja.grow_vertical = Control.GROW_DIRECTION_BOTH if negro else Control.GROW_DIRECTION_END  # (que no suba a pisar el ojo)
 	capa.add_child(caja)
 	var t1 := Label.new()
 	t1.text = grande

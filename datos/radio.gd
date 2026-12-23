@@ -45,3 +45,27 @@ const LOCUTOR := [
 	{"id": "n34", "texto": "A worker lost his hand in the machine. The hand has been promoted.", "dia": 2},
 	{"id": "n36", "texto": "Bedtime, comrades. Dream only in the colours provided."},
 ]
+
+## EL PARTE DEL DÍA (campaña, 23/12/2026): lo primero que cuenta el locutor en cada tanda de noticias. El del día en
+## que estés o, si ese día no tiene, uno de los últimos (los que van con dia = 0), que valen siempre.
+const PARTES := [
+	{"id": "c01", "texto": "Day one of the new plan. The last plan is not missing. It is resting.", "dia": 1},
+	{"id": "c02", "texto": "Day two. The committee thanks those who are still alive. It was not expected.", "dia": 2},
+	{"id": "c03", "texto": "Day three. More comrades are walking to the plant. They say they forgot something.", "dia": 3},
+	{"id": "c04", "texto": "Day four. Radiation has exceeded its quota. Bread will be asked to do the same.", "dia": 4},
+	{"id": "c05", "texto": "Day five. The queue at the plant gate is long. Not everyone in it is waiting.", "dia": 5},
+	{"id": "c06", "texto": "Day six. The lid of the reactor is still missing. Please check at home.", "dia": 6},
+	{"id": "c07", "texto": "Day seven. The first week is completed. The week will receive a medal.", "dia": 7},
+	{"id": "c08", "texto": "There are more comrades near the plant again. This is called growth.", "dia": 0},
+	{"id": "c09", "texto": "The plant is still open. That is the problem.", "dia": 0},
+	{"id": "c10", "texto": "A form is waiting at the plant. It has been waiting for years. So have we.", "dia": 0},
+]
+
+
+static func parte(dia: int) -> Dictionary:
+	var siempre: Array = PARTES.filter(func(p): return p.dia == 0)
+	for p in PARTES:
+		if p.dia == dia:
+			return p
+	return siempre[dia % siempre.size()]
+

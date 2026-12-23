@@ -276,7 +276,7 @@ static func con_ropa_que_haya(r: Dictionary) -> Dictionary:
 
 ## Lista para PersonajeDetalle.construir / PersonajeBarato.construir. Acepta una receta nueva o una vieja.
 static func para_armar(receta: Dictionary) -> Dictionary:
-	var r := con_ropa_que_haya(de_texto(desde_vieja(receta)))
+	var r := con_ropa_que_haya(Decreto.igualar(de_texto(desde_vieja(receta))))
 	for clave in r:
 		if es_color(clave):
 			r[clave] = Color(String(r[clave]))

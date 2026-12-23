@@ -1,5 +1,5 @@
 extends RefCounted
-## DATOS DE LA PLANTA NUCLEAR (MS-10): lo que protege cada cosa, el botín, las notas, lo que mienten los altavoces y los decretos.
+## DATOS DE LA PLANTA NUCLEAR (MS-10): lo que protege cada cosa, el botín, las notas y lo que mienten los altavoces.
 ## Los números que cambian la dificultad están arriba, juntos.
 
 const FUSIBLES := 3  # los que pide el cuadro
@@ -65,16 +65,6 @@ const MENTIRAS := [
 const RUMORES_RADIO := [
 	"The plant, %s of town, did not explode. Do not go and look.",
 	"There is no lid at the plant. If there were, it could be lowered by hand.",
-]
-
-## Se desbloquea uno por victoria (el módulo "campana" los usará como dificultades).
-const DECRETOS := [
-	["bread", "DECREE No. 1: BREAD IS A STATE OF MIND", "Food shelves half empty. Morale: full."],
-	["night", "DECREE No. 2: THE NIGHT SHIFT IS NOW LONGER", "Nights last more. Overtime is not paid."],
-	["queue", "DECREE No. 3: FORM AN ORDERLY QUEUE", "Bigger hordes, better organised."],
-	["rain", "DECREE No. 4: THE RAIN IS PERFECTLY SAFE", "More acid rain. Umbrellas are forbidden."],
-	["coin", "DECREE No. 5: YOUR COINS ARE OUR COINS", "The dead smell money from farther away."],
-	["plan", "THE FIVE-YEAR PLAN IN FOUR DAYS", "Everything at once. Congratulations."],
 ]
 
 

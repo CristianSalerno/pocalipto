@@ -187,7 +187,7 @@ func _registrar(principal) -> void:
 	var hallado := []
 	var sobra := false
 	for e in BotinArmas.sumar(MueblesNuevos.GUARDA[id], MueblesNuevos.botin(MueblesNuevos.GUARDA[id], principal.OBJETOS)):
-		if randf() < e[1]:
+		if randf() < Decreto.suerte(e[0], e[1]):
 			var cantidad := randi_range(e[2], e[3])
 			var metidos: int = principal.recoger(e[0], cantidad)
 			if metidos < cantidad:
