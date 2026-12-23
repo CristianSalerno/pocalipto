@@ -2,9 +2,10 @@ extends Node
 ## La mochila va colgada de un resorte: al trotar llega un poquito tarde y salta, sin despegarse de la espalda.
 ## Hija de la malla de la espalda (que ya sigue al esqueleto); solo la corre unos milímetros.
 
-const TOPE := 0.022      # m que puede separarse
+const TOPE := 0.018      # m que puede separarse
 const RIGIDEZ := 210.0   # más alto = más pegada
 const FRENO := 11.0
+const CUANTO := 0.12     # cuánto del salto del pecho siente (1 = pega contra el tope a cada paso)
 const LEJOS := 22.0      # más allá no se nota
 
 @onready var _malla: MeshInstance3D = get_parent()
@@ -35,6 +36,8 @@ func _process(delta: float) -> void:
 	var tiron := clampf((subida - _subida) / delta, -45.0, 45.0)
 	_alto = alto
 	_subida = subida
-	_velocidad += (-tiron - _corrida * RIGIDEZ - _velocidad * FRENO) * paso
+	_velocidad += (-tiron * CUANTO - _corrida * RIGIDEZ - _velocidad * FRENO) * paso
 	_corrida = clampf(_corrida + _velocidad * paso, -TOPE, TOPE)
+	if absf(_corrida) >= TOPE:
+		_velocidad = 0.0
 	_malla.position.y = _corrida
