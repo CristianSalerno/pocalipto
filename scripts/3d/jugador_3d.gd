@@ -50,7 +50,8 @@ var supervivencia: Node  # la pone el mundo (para gastar energía)
 var camara: Camera3D  # la pone el mundo
 ## Primera persona (tecla V): W / S avanzan y retroceden hacia donde miras; A / D giran.
 var primera_persona := false
-var tiempo_disparo := 0.0  # > 0 mientras apunta y dispara (arma de pruebas)
+var tiempo_disparo := 0.0  # > 0 mientras apunta y dispara
+var golpe_arma := 0.0  # 1 al salir el tiro → 0: la patada del arma en los brazos
 var pistola: Node3D = null  # el arma en la mano derecha
 var suelo_y := 0.0  # altura del suelo que pisas: 0 arriba; negativo en el búnker
 
@@ -64,7 +65,9 @@ var alumbra_celular := false  # la pone el mundo: modo linterna (celular cerrado
 var _alumbra_k := 0.0
 var _corre_k := 0.0
 var celular_t := 0.0  # 0 guardado → 1 delante de la cara (scripts/celular/celular_en_mano.gd)
-var _celular_mano: Node3D = null
+var _celular_mano: Node3D = null  # el de la mano que lo lleva ahora
+var celular_lado := "Der"  # "Izq" cuando alumbra con la izquierda y lleva un arma de una mano en la derecha
+var _celulares := {}  # "Der" / "Izq" -> el teléfono de esa mano
 var _rig := {}
 var lleva_pala := false  # la pone el mundo (tecla 2): la pala en la mano (golpea más fuerte y cava)
 var pala: Node3D = null
@@ -248,12 +251,18 @@ func _physics_process(delta: float) -> void:
 	_animar(delta, plano.length())
 	if tiempo_golpe > 0.0:
 		_animar_golpe(delta)
+	golpe_arma = move_toward(golpe_arma, 0.0, delta * 5.5)
 	if tiempo_disparo > 0.0:
 		_animar_disparo(delta)
-	celular_t = CelularEnMano.avanzar(celular_t, (mira_celular or alumbra_celular) and not muerto, delta)
+	# Con el arma en la derecha, alumbra con la izquierda. Para cambiar de mano primero lo guarda.
+	var lado := "Izq" if lleva_pistola and alumbra_celular and not mira_celular else "Der"
+	if lado != celular_lado and celular_t <= 0.0:
+		celular_lado = lado
+		_celular_mano = _celulares[lado]
+	celular_t = CelularEnMano.avanzar(celular_t, (mira_celular or alumbra_celular) and not muerto and lado == celular_lado, delta)
 	_alumbra_k = move_toward(_alumbra_k, 1.0 if alumbra_celular and not mira_celular else 0.0, delta * 3.0)
 	_corre_k = move_toward(_corre_k, 1.0 if modo == "correr" else 0.0, delta * 2.5)
-	CelularEnMano.posar(_rig, celular_t, _celular_mano, _alumbra_k, fase_paso, _corre_k * _alumbra_k)
+	CelularEnMano.posar(_rig, celular_t, _celular_mano, _alumbra_k, fase_paso, _corre_k * _alumbra_k, celular_lado)
 	polvo.emitting = modo == "correr" and en_agua <= 0.0
 
 
@@ -758,7 +767,7 @@ func _postura_rodar(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	var mano_libre := celular_t <= CelularEnMano.BOLSILLO  # con el teléfono en la mano no lleva otra cosa
+	var mano_libre := celular_t <= CelularEnMano.BOLSILLO or celular_lado == "Izq"  # con el teléfono en la mano no lleva otra cosa
 	if pistola:
 		pistola.visible = lleva_pistola and mano_libre
 	if pala:
@@ -848,20 +857,29 @@ func _poner_pala(enganche: Node3D) -> void:
 ## Apuntar con el brazo derecho estirado hacia delante.
 func _animar_disparo(delta: float) -> void:
 	tiempo_disparo -= delta
-	var retroceso := maxf(0.0, tiempo_disparo - 0.25) * 3.0  # el arma sube un poco al disparar
-	hombro_der.rotation.x = 1.5 + retroceso * 0.3
-	codo_der.rotation.x = 0.05
-	hombro_izq.rotation.x = 1.25
-	codo_izq.rotation.x = 0.35
-	tronco.rotation.y = -0.25
+	var patea := golpe_arma * golpe_arma  # sube de golpe y baja despacio
+	hombro_der.rotation.x = 1.5 + patea * 0.22
+	codo_der.rotation.x = 0.05 + patea * 0.3  # el codo se dobla y se come el golpe
+	if celular_lado == "Der" or celular_t <= 0.0:  # (con el celular en la izquierda, ese brazo va a lo suyo)
+		hombro_izq.rotation.x = 1.25 + patea * 0.18
+		codo_izq.rotation.x = 0.35 + patea * 0.2
+	tronco.rotation.y = -0.25 + patea * 0.09
 
 
-## Punta del cañón (para el fogonazo y la estela de la bala).
+## De dónde sale la bala.
 func boca_del_arma() -> Vector3:
 	# Donde queda la pistola con el brazo estirado (delante del hombro derecho)
 	var delante := Vector3(-sin(mirando), 0, -cos(mirando))
 	var derecha := Vector3(-delante.z, 0, delante.x)
 	return global_position + delante * 0.95 + derecha * 0.18 + Vector3(0, 1.4, 0)
+
+
+## Dónde se ve la punta de la pistola con el brazo ya levantado (para el fogonazo). Medido en el muñeco:
+## no se lee del hueso porque en el primer fotograma del tiro el brazo todavía cuelga.
+func punta_del_arma() -> Vector3:
+	var delante := Vector3(-sin(mirando), 0, -cos(mirando))
+	var derecha := Vector3(-delante.z, 0, delante.x)
+	return global_position + delante * 0.62 + derecha * 0.385 + Vector3(0, 1.67, 0)
 
 
 ## Rehace el muñeco (al prender o apagar el Guido nuevo en el menú F2), mirando hacia el mismo lado.
@@ -902,7 +920,16 @@ func _construir_muneco() -> void:
 	_poner_pistola(rig.mano_der)
 	_poner_pala(rig.mano_der)
 	_rig = rig
-	_celular_mano = CelularEnMano.crear(rig.mano_der, CAPA_PERSONAJE)
+	if not rig.has("mano_izq"):   # los armazones solo traen el enganche de la derecha: el espejo, para el celular
+		var espejo := Node3D.new()
+		espejo.name = "EngancheManoIzq"
+		espejo.position = rig.mano_der.position * Vector3(-1, 1, 1)
+		espejo.rotation = rig.mano_der.rotation
+		rig.codo_izq.add_child(espejo)
+		rig["mano_izq"] = espejo
+	_celulares = {"Der": CelularEnMano.crear(rig.mano_der, CAPA_PERSONAJE),
+			"Izq": CelularEnMano.crear(rig.mano_izq, CAPA_PERSONAJE, "Izq")}
+	_celular_mano = _celulares[celular_lado]
 	_enganchar_manos_nuevas()
 
 

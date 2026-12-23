@@ -140,12 +140,11 @@ var _rig_sentado := {}
 var _espera_torreta := 0.0
 var mirada_vertical := -0.12  # primera persona: hacia arriba (+) o hacia abajo (-), en radianes (ratón)
 var raton_fp: Node  # atrapa el ratón en primera persona (scripts/raton_fp.gd)
-## ARMA DE PRUEBAS (pedida por Conie para probar el juego): con K se dispara hacia donde miras
-## y el infectado que esté delante (hasta 20 m) cae de un tiro. Balas infinitas.
-## Ponlo en false para quitarla. Las armas de verdad llegarán con la tarea P4-04.
+## LA PISTOLA DE INICIO (pedida por Conie para probar el juego): se empieza con ella, el cargador lleno y
+## otro de repuesto en la mochila, hasta que haya armas y balas para encontrar. En false, no hay pistola.
 const ARMA_DE_PRUEBAS := true
-const ALCANCE_DISPARO := 20.0
-var espera_disparo := 0.0
+var disparos: Node3D  # las armas de fuego (scripts/3d/armas/disparos.gd): balas, recarga y tiros
+var _clic_disparo := -1000  # cuándo se hizo clic para disparar (primera persona)
 var movil: CanvasLayer  # el celular (tecla M): scripts/celular/celular.gd, o el móvil viejo (scripts/movil.gd) si se apaga en F2
 var _mats_pantalla_movil: Array[StandardMaterial3D] = []  # las caras del móvil 3D de la mano (muestran su pantalla)
 var brazos_fp: Node3D  # brazos que se ven en primera persona
@@ -194,6 +193,8 @@ var foco_fp: Node3D  # punta de la linterna de la mano
 var _tiempo_brazos := 0.0
 var _mirando_antes := 0.0
 var _inercia_brazos := 0.0
+var _patada_fp := 0.0  # retroceso del arma, suavizado: sube en un par de fotogramas
+var _apunta_fp := 0.0  # 0 arma en reposo → 1 arma al centro
 ## Peso de los brazos (balanceo, atraso al girar, inercia): scripts/3d/peso_brazos.gd, interruptor "brazos_peso" en F9
 var _peso_brazos: RefCounted = preload("res://scripts/3d/peso_brazos.gd").new()
 var _ojos_fp := 0.0  # altura de los ojos sin el balanceo de la cámara (para el peso de los brazos)
@@ -293,6 +294,12 @@ func _ready() -> void:
 	mochila.set_script(load("res://scripts/mochila.gd"))
 	add_child(mochila)
 	inventario = mochila.contenido
+	disparos = Node3D.new()
+	disparos.name = "Disparos"
+	disparos.set_script(load("res://scripts/3d/armas/disparos.gd"))
+	disparos.mundo = self
+	add_child(disparos)
+	disparos.equipo_inicial()
 
 	Personajes.preparar_partida()  # infectados y supervivientes se van armando en otro hilo mientras carga
 	_elegir_mapa()
@@ -974,6 +981,7 @@ func guardar_partida() -> String:
 			encendidas.append(luz.clave)
 	d["luces_encendidas"] = encendidas
 	d["en_mano"] = [lleva_pistola, lleva_linterna, lleva_pala]
+	d["armas"] = disparos.guardar()
 	if movil and movil.has_method("guardar"):
 		d["celular"] = movil.guardar()
 	elif datos_cargados.has("celular"):
@@ -1076,6 +1084,7 @@ func _aplicar_partida(d: Dictionary) -> void:
 		clima.poner(d["clima"][0], d["clima"][1])
 	if radio and d.has("radio_oidas"):
 		radio.oidas = d["radio_oidas"]
+	disparos.cargar(d.get("armas", {}))  # (las partidas de antes no lo traen: arma llena y un cargador)
 	var en_mano: Array = d.get("en_mano", [false, false])
 	lleva_pistola = en_mano[0]
 	lleva_linterna = en_mano[1]
@@ -2599,8 +2608,7 @@ func _process(delta: float) -> void:
 	jugador.mira_celular = movil.abierto  # Guido saca el teléfono y lo mira (lo ven los demás)
 	# La única linterna es la del celular (tecla L): todo lo que miraba "lleva_linterna" (sigilo, red, HUD) lee su luz
 	lleva_linterna = bool(movil.get("luz_encendida")) and movil.funciona() and not supervivencia.esta_muerto
-	jugador.alumbra_celular = lleva_linterna and not lleva_pistola and not lleva_pala and coche_actual == null
-	espera_disparo -= delta
+	jugador.alumbra_celular = lleva_linterna and _mano_libre_para_alumbrar() and coche_actual == null
 	var teclas_al_celular: bool = movil.abierto and movil.has_method("red_recibir")  # 1-9 son del celular
 	if ARMA_DE_PRUEBAS and Input.is_action_just_pressed("pistola") and not construccion.activo and not teclas_al_celular:
 		alternar_pistola()
@@ -2614,10 +2622,12 @@ func _process(delta: float) -> void:
 	if lleva_pala and mochila.cantidad("Shovel") < 1:
 		lleva_pala = false  # la has tirado o la has dejado en un baúl
 		jugador.lleva_pala = false
-	if ARMA_DE_PRUEBAS and Input.is_action_just_pressed("disparar") and espera_disparo <= 0.0 and not construccion.activo:
+	var clic: bool = Time.get_ticks_msec() - _clic_disparo < 150
+	_clic_disparo = -1000
+	if ARMA_DE_PRUEBAS and (clic or Input.is_action_just_pressed("disparar")) and not construccion.activo and not movil.abierto:
 		if lleva_pistola:
 			disparar()
-		else:
+		elif not clic:
 			alternar_pistola()  # la primera vez la saca
 	if Input.is_action_just_pressed("fabricar") and not teclas_al_celular and not construccion.activo and _especial_a_pie():
 		pass
@@ -2693,6 +2703,8 @@ func _process(delta: float) -> void:
 		_talar_arbol_del_campo(arbol_campo)
 	if Input.is_action_just_pressed("reparar") and cosa_cercana and cosa_cercana.is_in_group("vehiculos"):
 		arreglar_coche(cosa_cercana)
+	elif Input.is_action_just_pressed("reparar") and lleva_pistola and not movil.abierto:
+		disparos.recargar()
 
 
 # ---------------------------------------------------------------- pistas de teclas (HUD nuevo)
@@ -2725,6 +2737,8 @@ func _pistas_a_pie(arbol_campo: Vector3) -> Array:
 		lista.append({"accion": "rodar", "texto": "Jump fence"})
 	if lleva_pistola:
 		lista.append({"accion": "disparar", "texto": "Shoot", "aprender": "disparar"})
+		if disparos.arma.balas == 0 and disparos.arma.repuesto(disparos.enteros()) > 0:
+			lista.append({"accion": "reparar", "texto": "Reload"})
 	elif lleva_pala:
 		lista.append({"accion": "golpear", "texto": "Hit", "aprender": "pala"})
 	if construccion.bajo_tierra():
@@ -2802,7 +2816,7 @@ func _disparar_torreta() -> void:
 		mostrar_mensaje("The turret is out of ammo", 1.2)
 		return
 	coche_actual.poner_extra("balas", balas - 1)
-	disparar()
+	disparos.torreta()
 
 
 ## Los números cambian de asiento (1 = el que conduce).
@@ -2866,6 +2880,10 @@ func _unhandled_input(evento: InputEvent) -> void:
 			and evento.physical_keycode >= KEY_1 and evento.physical_keycode <= KEY_9:
 		cambiar_asiento(evento.physical_keycode - KEY_0)
 		return
+	# Primera persona, a pie y con el arma en la mano: el clic izquierdo dispara
+	if evento is InputEventMouseButton and evento.pressed and evento.button_index == MOUSE_BUTTON_LEFT \
+			and primera_persona and lleva_pistola and coche_actual == null:
+		_clic_disparo = Time.get_ticks_msec()
 	# Rueda del ratón: acercar o alejar la cámara
 	if evento is InputEventMouseButton and evento.pressed and not primera_persona:
 		if evento.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -3750,8 +3768,10 @@ func _mover_brazos_fp() -> void:
 	_sacar_pistola = move_toward(_sacar_pistola, 1.0 if con_pistola else 0.0, delta * 4.0)
 	var con_movil: bool = movil.abierto
 	# Modo linterna: el celular cerrado con su luz prendida; Guido lo saca solo para alumbrar
-	# (si tiene la pistola o la pala en las manos, la luz sale de ahí, sin sacar el teléfono)
-	var alumbra: bool = lleva_linterna and not con_movil and not lleva_pistola and not lleva_pala
+	# (si tiene las dos manos ocupadas, la luz sale de ahí, sin sacar el teléfono)
+	# (con un arma de una mano, el celular alumbra en la izquierda y se dispara con la derecha)
+	var alumbra: bool = lleva_linterna and not con_movil and _mano_libre_para_alumbrar()
+	var una_mano: bool = alumbra and lleva_pistola
 	_sacar_movil = move_toward(_sacar_movil, 1.0 if con_movil or alumbra else 0.0, delta * 3.5)
 	_leer_movil = move_toward(_leer_movil, 1.0 if con_movil else 0.0, delta * 3.5)
 	_sacar_linterna = move_toward(_sacar_linterna, 1.0 if con_linterna else 0.0, delta * 4.0)
@@ -3760,11 +3780,14 @@ func _mover_brazos_fp() -> void:
 	# Golpe (F) o martillazos: el puño derecho sale hacia delante
 	var golpe: float = sin(clampf(1.0 - jugador.tiempo_golpe / 0.3, 0.0, 1.0) * PI) if jugador.tiempo_golpe > 0.0 else 0.0
 	# Disparo: la pistola da un culatazo hacia arriba
-	var retroceso: float = clampf((jugador.tiempo_disparo - 0.38) / 0.12, 0.0, 1.0)
-	var apunta: float = clampf(jugador.tiempo_disparo / 0.15, 0.0, 1.0)
+	_patada_fp = lerpf(_patada_fp, jugador.golpe_arma * (1.3 if una_mano else 1.0), 1.0 - exp(-40.0 * delta))
+	var retroceso := _patada_fp
+	_apunta_fp = lerpf(_apunta_fp, clampf(jugador.tiempo_disparo / 0.15, 0.0, 1.0), 1.0 - exp(-16.0 * delta))
+	var apunta := _apunta_fp
 	_sacar_pala = move_toward(_sacar_pala, 1.0 if lleva_pala else 0.0, delta * 3.5)
 	var pala_en_mano := _sacar_pala > 0.0 and _sacar_movil < 0.5
-	var pistola_en_mano := _sacar_pistola > 0.0 and golpe <= 0.01 and _sacar_movil < 0.5 and not pala_en_mano
+	var pistola_en_mano := _sacar_pistola > 0.0 and golpe <= 0.01 and _leer_movil < 0.5 and not pala_en_mano \
+			and (una_mano or _sacar_movil < 0.5)
 	# Los brazos viejos solo para el puñetazo (con la pala se golpea con la pala)
 	var punetazo := golpe > 0.01 and not pala_en_mano
 	if _manos_fp_son_nuevas():
@@ -3785,8 +3808,14 @@ func _mover_brazos_fp() -> void:
 	if pistola_en_mano:
 		var fuera := 1.0 - _sacar_pistola
 		# Al apuntar sube hacia el centro de la pantalla; al disparar, culatazo hacia arriba y atrás
-		var mover := Vector3(0.01, 0.03, -0.11).lerp(Vector3(-0.07, 0.085, -0.07), apunta) + Vector3(0, 0.008, 0.035) * retroceso
-		_poner_pose(pose_pistola, fuera, mover, Vector3(0.12 + 0.22 * retroceso, lerpf(0.12, 0.03, apunta), lerpf(-0.08, 0.0, apunta)))
+		var mover := Vector3(0.01, 0.03, -0.11).lerp(Vector3(-0.07, 0.085, -0.07), apunta) + Vector3(0, 0.008, 0.045) * retroceso
+		# Recargando, el arma baja y se ladea para cambiar el cargador
+		var recarga: float = disparos.arma.bajada_recarga()
+		mover += Vector3(-0.02, -0.13, 0.03) * recarga
+		if una_mano:
+			mover += Vector3(0.05, -0.01, 0.0)  # cada mano a su lado
+		_poner_pose(pose_pistola, fuera, mover, Vector3(0.12 + 0.14 * retroceso + 0.35 * recarga, lerpf(0.12, 0.03, apunta), lerpf(-0.08, 0.0, apunta) + 0.5 * recarga))
+		_mano_izq_del_arma(not una_mano)
 	# Pala con las dos manos: al golpear o cavar, la hoja sale hacia delante y abajo
 	if pose_pala:
 		pose_pala.visible = pala_en_mano
@@ -3825,6 +3854,18 @@ func _mover_brazos_fp() -> void:
 			pose_movil.transform = Transform3D(Basis.from_euler(giro), mover) * pose_movil.transform
 	# Luz de los brazos: la misma que da el personaje (de noche) y algo de día
 	luz_brazos.light_energy = 0.15 + jugador.factor_luz * 0.55 + (0.35 if lleva_linterna else 0.0)
+
+
+## ¿Le queda una mano para el celular? Con las manos vacías, o con un arma de una mano.
+func _mano_libre_para_alumbrar() -> bool:
+	return not lleva_pala and (not lleva_pistola or disparos.libre_la_izquierda())
+
+
+## La mano que sujeta el arma por debajo se esconde si está ocupada con el celular.
+func _mano_izq_del_arma(se_ve: bool) -> void:
+	var izq = manos_fp_nuevas.manos.get("Pose_Pistola/Izq") if manos_fp_nuevas and _manos_fp_son_nuevas() else null
+	if izq:
+		izq.visible = se_ve
 
 
 func _crear_poses_fp() -> void:
@@ -4156,7 +4197,8 @@ func _colocar_camara(delta: float) -> void:
 		camara.global_position = j + Vector3(0, altura, 0) + delante * 0.15
 		_ojos_fp = j.y + altura - balanceo
 		# Hacia donde miras: el giro del personaje y la inclinación del ratón (arriba / abajo)
-		var mira_v: float = mirada_vertical - 0.14 * ease(_leer_movil, 0.6)  # con el celular, la cabeza baja un poco a mirarlo
+		var mira_v: float = mirada_vertical - 0.14 * ease(_leer_movil, 0.6) + disparos.arma.patada.x  # con el celular, la cabeza baja un poco a mirarlo
+		delante = delante.rotated(Vector3.UP, disparos.arma.patada.y)  # la patada del arma también ladea
 		var mira := delante * cos(mira_v) + Vector3(0, sin(mira_v), 0)
 		camara.look_at(camara.global_position + mira)
 		camara.fov = Ajustes.fov
@@ -4675,44 +4717,9 @@ func consumir(nombre: String) -> void:
 	ventana_inventario.mostrar_nota("%s: %s" % [datos.get("verbo", "Use"), nombre])
 
 
-## Dispara el arma de pruebas: el infectado más cercano que esté delante cae de un tiro.
+## Un tiro con el arma que lleva en la mano (balas, dispersión y daño: scripts/3d/armas/disparos.gd).
 func disparar() -> void:
-	espera_disparo = 0.35
-	Mando.vibrar(0.2, 0.6, 0.12)
-	camara_arriba.sacudir(0.22)
-	jugador.tiempo_disparo = 0.5
-	var delante := Vector3(-sin(jugador.mirando), 0, -cos(jugador.mirando))
-	var boca: Vector3 = jugador.boca_del_arma()
-	if primera_persona and coche_actual == null and boca_fp:
-		boca = boca_fp.global_position
-	if coche_actual:  # la torreta del blindado
-		boca = coche_actual.to_global(coche_actual.ojos_de(mi_asiento)) + delante * 0.9 - Vector3(0, 0.25, 0)
-	var objetivo: Node3D = null
-	var mejor := ALCANCE_DISPARO
-	for e in get_tree().get_nodes_in_group("enemigos"):
-		var hacia: Vector3 = e.global_position - jugador.global_position
-		hacia.y = 0
-		var d := hacia.length()
-		if d > mejor or d < 0.1:
-			continue
-		if rad_to_deg(delante.angle_to(hacia.normalized())) > 14.0:
-			continue
-		# ¿Hay una pared en medio?
-		var rayo := PhysicsRayQueryParameters3D.create(jugador.global_position + Vector3(0, 1.2, 0), e.global_position + Vector3(0, 1.2, 0))
-		rayo.exclude = [jugador.get_rid(), e.get_rid()] + ([coche_actual.get_rid()] if coche_actual else [])
-		rayo.collision_mask = 1
-		if not get_world_3d().direct_space_state.intersect_ray(rayo).is_empty():
-			continue
-		if _loma_en_medio(jugador.global_position + Vector3(0, 1.2, 0), e.global_position + Vector3(0, 1.2, 0)):
-			continue
-		mejor = d
-		objetivo = e
-	var fin := boca + delante * ALCANCE_DISPARO
-	if objetivo:
-		fin = objetivo.global_position + Vector3(0, 1.2, 0)
-		objetivo.recibir_golpe(999.0, jugador.global_position)
-	fin = energia_mundo.disparo(jugador.global_position, delante, fin, mejor)  # ¿un barril de nafta?
-	_fogonazo(boca, fin)
+	disparos.gatillo()
 
 
 ## ¿Tapa una loma la línea entre dos puntos? (el suelo del campo no tiene choques: se mira su altura)
@@ -4725,37 +4732,6 @@ func _loma_en_medio(a: Vector3, b: Vector3) -> bool:
 		if MundoVivo.altura(p) > p.y + 0.15:
 			return true
 	return false
-
-
-func _fogonazo(desde: Vector3, hasta: Vector3) -> void:
-	var luz := OmniLight3D.new()
-	luz.light_color = Color(1.0, 0.8, 0.45)
-	luz.light_energy = 6.0
-	luz.omni_range = 5.0
-	luz.position = desde
-	add_child(luz)
-	var estela := MeshInstance3D.new()
-	var c := CylinderMesh.new()
-	c.top_radius = 0.008
-	c.bottom_radius = 0.008
-	c.height = desde.distance_to(hasta)
-	estela.mesh = c
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(1.0, 0.9, 0.6, 0.8)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	estela.material_override = m
-	estela.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(estela)
-	estela.global_position = (desde + hasta) / 2.0
-	var eje := (hasta - desde).normalized()
-	if absf(eje.dot(Vector3.UP)) < 0.99:
-		estela.global_basis = Basis(eje.cross(Vector3.UP).normalized(), eje, eje.cross(Vector3.UP).normalized().cross(eje)).orthonormalized()
-	var t := create_tween().set_parallel(true)
-	t.tween_property(luz, "light_energy", 0.0, 0.08)
-	t.tween_property(m, "albedo_color:a", 0.0, 0.12)
-	t.chain().tween_callback(luz.queue_free)
-	t.tween_callback(estela.queue_free)
 
 
 ## Abre el inventario (Tab, o E en una mesa de trabajo).

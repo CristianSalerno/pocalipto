@@ -41,3 +41,4 @@ Todos de Freesound con licencia CC0 (dominio público): no hace falta nombrar a 
 | rodar_ropa | Jacket/Cloth Rustle 3 | brandondelehoy | https://freesound.org/people/brandondelehoy/sounds/494789/ | CC0 |
 | rueda_libre | bike-wheel-free-looped.flac | yurkobb | https://freesound.org/people/yurkobb/sounds/274481/ | CC0 |
 | motor_bajo, motor_medio, motor_alto, motor_electrico_largo | hechos por nosotros | Pocalipto | tools/sonidos_fisica/motor_fluido.py | propio |
+| pistola_tiro_1..4, pistola_vacio, pistola_cargador_sale, pistola_cargador_entra, pistola_corredera, casquillo_1..4 | hechos por nosotros | Pocalipto | tools/mundo_vivo/sonido/armas.py | propio |
