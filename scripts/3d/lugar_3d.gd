@@ -14,9 +14,9 @@ const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
 const Gasolinera = preload("res://scripts/3d/energia/gasolinera.gd")  # las tres gasolineras (22/12/2026)
 const DATOS := {
-	"gasolinera": {"nombre": "THE NORTH GAS STATION", "frase": "They said there were people here. Nobody's left... or are they?", "radio": 22.0},
-	"gasolinera_media": {"nombre": "GAS & GO", "frase": "The neighborhood pump. Everyone fought over the last drops.", "radio": 20.0},
-	"gasolinera_chica": {"nombre": "LAST CHANCE FUEL", "frase": "One pump, one windmill, nobody around.", "radio": 17.0},
+	"gasolinera": {"nombre": "STATE GAS STATION No. 1", "frase": "They said there were people here. The queue says so too.", "radio": 22.0},
+	"gasolinera_media": {"nombre": "FUEL BY COUPON", "frase": "Gas and go. The going part was cancelled.", "radio": 20.0},
+	"gasolinera_chica": {"nombre": "LAST PUMP OF THE PLAN", "frase": "One pump, one windmill, 100% of the quota.", "radio": 17.0},
 	"granja": {"nombre": "ELM TREE FARM", "frase": "An abandoned farm. With luck, there's something left in the barn.", "radio": 26.0},
 	"pueblo": {"nombre": "THORNVILLE", "frase": "A whole village, empty. The houses are still locked... who could be inside?", "radio": 40.0},
 }

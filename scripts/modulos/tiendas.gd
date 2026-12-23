@@ -60,6 +60,8 @@ func _ready() -> void:
 
 func empezar(nueva: bool) -> void:
 	cuerpo.empezar(nueva)
+	mundo.ventana_inventario.nota_de = func(tipo: String) -> String:
+		return cuerpo.frescura(tipo) if Fisica.on("tiendas") else ""
 
 
 # ---------------------------------------------------------------- levantar (lo llama casas.gd, al final de lo suyo)
@@ -88,6 +90,20 @@ func levantar_en(casas: Node3D) -> void:
 			continue
 		mg.reservar(Rect2(sitio, tam + Vector2(0, 5)).grow(4))
 		casas.levantar_casa(q[0], Vector2i(sitio), 0)
+
+
+## Las gasolineras ya estaban hechas: aquí ganan máquina de talones, latas, caja fuerte y su cartel.
+func poner_lugares() -> void:
+	var muebles: Node3D = mundo.modulo("muebles")
+	if muebles == null or not Fisica.on("tiendas"):
+		return
+	for lugar in get_tree().get_nodes_in_group("lugares"):
+		for a in Plantas.EN_GASOLINERAS.get(lugar.tipo, []):
+			var c: Node3D = muebles.crear(a[0], lugar, Transform3D(Basis(Vector3.UP, deg_to_rad(a[4])), Vector3(a[1], a[2], a[3])))
+			for v in c.get_children() if c else []:
+				if v.is_in_group("vivos_mueble") and v.uso == "tienda":
+					_de_vivo[v] = lugar
+					_preparar(v, lugar)
 
 
 # ---------------------------------------------------------------- al montar y desmontar cada tienda

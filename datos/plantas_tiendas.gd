@@ -68,3 +68,11 @@ const EN_RUTAS := [["kiosco", 130], ["farmacia", 260], ["bar", 480], ["tienda", 
 
 static func lista() -> Dictionary:
 	return PLANTAS
+
+
+## Lo que se suma dentro de las tres gasolineras del campo: [mueble, x, y, z, giro en grados] en el sitio del lugar (lugar_3d.gd).
+const EN_GASOLINERAS := {
+	"gasolinera": [["expendedora", 0.4, 0.08, -10.7, 0.0], ["piramide_latas", 1.1, 0.08, -7.8, 0.0], ["caja_fuerte", 4.25, 0.08, -9.3, -90.0], ["cartel_agotado", 2.2, 0.08, -5.5, 0.0]],
+	"gasolinera_media": [["expendedora", -1.6, 0.08, -2.75, 180.0], ["piramide_latas", 0.8, 0.08, -5.5, 0.0], ["cartel_almuerzo", 1.1, 0.08, -2.95, 0.0]],
+	"gasolinera_chica": [["expendedora", 1.0, 0.15, -2.4, -90.0], ["cajon_chico", -0.7, 0.15, -3.75, 0.0]],
+}

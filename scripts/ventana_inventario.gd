@@ -30,6 +30,7 @@ var huecos_dibujados := []  # Panel de cada hueco, para marcar el elegido
 var caja_recetas: VBoxContainer
 var recetas_dibujadas := []  # PanelContainer de cada receta
 var abierta := false
+var nota_de := Callable()  # tiendas.gd: (tipo) -> "goes off in 5 h" o "" (lo fresco)
 var cerca_de_mesa := false  # lo pone el mundo al abrir la ventana
 var retrato: VBoxContainer  # el personaje dibujado (scripts/retrato_personaje.gd)
 var lleva_pistola := false  # lo pone el mundo al abrir (para dibujarla en la mano)
@@ -256,7 +257,8 @@ func _marcar_seleccion() -> void:
 	if datos.has("consumir") or datos.has("poner") or datos.has("modulo"):
 		texto += "   —   E: %s" % String(datos.get("verbo", "usar")).to_lower()
 	texto += "   ·   Q: drop"
-	_poner_seleccion(texto)
+	var nota: String = nota_de.call(mochila.tipo_de(nombre)) if nota_de.is_valid() else ""
+	_poner_seleccion(texto + ("   ·   " + nota if nota != "" else ""))
 
 
 func _crear_hueco(nombre: String, cantidad: int, datos: Dictionary) -> Control:
