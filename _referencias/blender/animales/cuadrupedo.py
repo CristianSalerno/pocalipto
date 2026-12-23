@@ -157,7 +157,7 @@ def _cabeza(s, e):
             jx = rb * .55; s.tubo("mandibula", [J(sg * jx, by - .01, bz + rb * .5), J(sg * jx, by + .0, bz + rb * .8 + .05 * cm), J(sg * jx, by - .01, bz + rb * .8 + .11 * cm)], [.02 * L, .016 * L, .003 * L], (.55, .47, .30), .55, 6)
             for i in range(5):
                 y_ = bo + .07 + i * (yy - bo - .12) / 5; x_ = np.interp(y_, [t[0] for t in e["hocico"]], [t[2] for t in e["hocico"]]) * .56; z_ = np.interp(y_, [t[0] for t in e["hocico"]], [t[1] - t[4] for t in e["hocico"]]) + .035
-                s.tubo("cabeza", [C(sg * x_, y_, z_), C(sg * x_, y_, z_ - .045)], [.024 * L, .005 * L], (.52, .44, .28), .5, 5)
+                s.tubo("cabeza", [C(sg * x_, y_, z_), C(sg * x_, y_, z_ - .10 * min(cm, .45))], [.02 * L, .005 * L], (.52, .44, .28), .5, 5)
     # ojos con iris, pupila y párpado propio
     x, y, z, r = e["ojo"]; r *= L
     for sg, l in ((-1, "_i"), (1, "_d")):

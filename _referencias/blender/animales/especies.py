@@ -4,11 +4,11 @@ import cuadrupedo as Q
 
 E = {}
 # ------------------------------------------------------------------ PERROS
-E["perro_mestizo"] = dict(perro=True, alto=.50, colores=((.10, .055, .03), (.34, .19, .09), (.62, .52, .38)))
-E["perro_laika"] = dict(perro=True, alto=.52, colores=((.06, .06, .065), (.22, .20, .19), (.66, .62, .55)),
+E["perro_mestizo"] = dict(perro=True, colmillos=.24, cierre=1.42, alto=.50, colores=((.10, .055, .03), (.34, .19, .09), (.62, .52, .38)))
+E["perro_laika"] = dict(perro=True, colmillos=.24, cierre=1.42, alto=.52, colores=((.06, .06, .065), (.22, .20, .19), (.66, .62, .55)),
     pechera=(.40, .90, .17), oreja=dict(tipo="punta", pos=(.17, .17, .22), largo=.34, ancho=.13, grueso=.03, abre=.22, adelante=.12),
     cola=dict(largo=.80, r=(.06, .075), alza=1.35, curva=1.25, pelo=1.5, punta_clara=True, esponja=.3), pelo=1.1)
-E["perro_salchicha"] = dict(perro=True, alto=.29, voxel=.0036, colores=((.05, .03, .02), (.26, .11, .05), (.42, .22, .10)), pelo=.45,
+E["perro_salchicha"] = dict(perro=True, colmillos=.24, cierre=1.42, alto=.29, voxel=.0036, colores=((.05, .03, .02), (.26, .11, .05), (.42, .22, .10)), pelo=.45,
     torso=[(-1.02, .84, .03, .03, .03), (-.90, .84, .19, .17, .22), (-.62, .85, .23, .19, .27), (-.12, .82, .225, .17, .25), (.32, .79, .25, .19, .30),
            (.58, .78, .27, .20, .33), (.78, .78, .21, .16, .24), (.92, .77, .03, .03, .03)],
     cuello=((.55, .86), (.88, 1.24), .20, .165), cabeza=(.95, 1.32), cabeza_l=.72, cabeza_giro=-.10,
@@ -74,7 +74,7 @@ def crin(c, f, r=.045, alto=.13):
         for i in range(n): s.cono("cuello" if i < 2 else "cuello2" if i < 4 else "cabeza", a + (b - a) * i / n, a + (b - a) * (i + 1.1) / n, alto * H, alto * H, k=.03 * H, ancho=r / alto, pelo=1.8, oscuro=1)
         s.elip("cabeza", s.C(0, .30, .17), (.07 * s.L, .13 * s.L, .06 * s.L), s.R, k=.03 * H, pelo=1.8, oscuro=1)
     return x
-PATA_P = dict(pecho_claro=0, calcetin_claro=.0, pie="hendida", colmillos=0, ceja=(.10, .42, .12, .05), pupila="barra", ojo_giro=1.05, boca=.17, boca_y=.62, hocico_claro=.5)
+PATA_P = dict(cierre=1.5, pecho_claro=0, calcetin_claro=.0, pie="hendida", colmillos=0, ceja=(.10, .42, .12, .05), pupila="barra", ojo_giro=1.05, boca=.17, boca_y=.62, hocico_claro=.5)
 E["vaca"] = dict(PATA_P, alto=1.36, colores=((.030, .020, .016), (.13, .055, .028), (.62, .57, .48)), cabeza=(.80, .98), cabeza_l=.42, cabeza_giro=-.62, cuello=((.38, .80), (.70, .94), .20, .135), cuello_ancho=.62,
     torso=[(-.74, .84, .04, .04, .04), (-.66, .84, .15, .11, .18), (-.48, .82, .215, .155, .30), (-.12, .78, .245, .165, .37), (.18, .77, .235, .18, .36), (.36, .77, .18, .18, .31), (.48, .75, .12, .13, .24), (.56, .74, .03, .03, .03)], torso_n=2.5,
     del_y=[(.30, .64), (.25, .43), (.29, .23), (.30, .085)], del_r=[.12, .07, .046, .040], del_x=(.13, .115), tras_y=[(-.50, .74), (-.38, .47), (-.58, .30), (-.53, .085)], tras_r=[.17, .09, .048, .042], tras_x=(.14, .125), pie_r=(.052, .068, .062),

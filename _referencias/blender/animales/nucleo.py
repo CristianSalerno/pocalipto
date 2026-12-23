@@ -227,7 +227,7 @@ class Escultura:
             if isinstance(h, tuple):  # capa de piel (párpado, ala): mismas máscaras que el pelo
                 h = h[0]; _pinta(m, x, np.concatenate([col[:, :3], np.array(bri)[:, None]], 1), np.zeros(len(x))); m.materials.append(m1)
             else:
-                _pinta(m, x, np.concatenate([col[:, :3], np.array(bri)[:, None]], 1), np.zeros(len(x))); m.materials.append(m2)
+                _pinta(m, x, np.concatenate([col[:, :3], np.array(bri)[:, None]], 1), np.full(len(x), float(h.startswith("ojo")))); m.materials.append(m2)  # UV2.y = 1: ojo
             for p in m.polygons: p.use_smooth = True
             o = bpy.data.objects.new("d", m); bpy.context.scene.collection.objects.link(o)
             g = o.vertex_groups.new(name=h); g.add(list(range(len(x))), 1.0, "REPLACE"); obs.append(o)
