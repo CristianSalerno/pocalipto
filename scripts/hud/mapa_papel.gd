@@ -470,7 +470,7 @@ func _buscar_tramos() -> void:
 	for cz in mg.carreteras_x:
 		_tramos_recta(func(t): return Vector2(o.x + t, cz), lado, paso, barrio, "carretera")
 	for cx in mg.carreteras_z:
-		_tramos_recta(func(t): return Vector2(cx, o.y + t), lado, paso, barrio, "carretera")
+		_tramos_recta(func(t): return Vector2(cx, maxf(o.y + t, mg.costa.fin_carretera() if mg.costa else -INF)), lado, paso, barrio, "carretera")
 	for i in range(1, mg.camino.size()):
 		var a: Vector2 = mg.camino[i - 1]
 		var b: Vector2 = mg.camino[i]

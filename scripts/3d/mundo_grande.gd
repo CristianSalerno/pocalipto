@@ -1607,7 +1607,7 @@ func _calcular_plantas(c: Vector2i, del_suelo: Dictionary) -> Dictionary:
 		var hum := m[o + 6]
 		var tipo := ""
 		if m[o + 3] > 0.25:  # orilla de lago: juncos (no dentro del agua)
-			if bioma(px, pz) != "lago" and tirada < 0.35:
+			if bioma(px, pz) != "lago" and tirada < 0.35 and (costa == null or costa.mar(px, pz) < -45.0):
 				tipo = "junco" if rnd.randf() < 0.6 else "junco_fino"
 		elif m[o + 2] > 0.5:  # bosque: helechos, hongos y plantitas de sombra
 			if tirada < 0.3:
@@ -2011,6 +2011,8 @@ func _crear_fisica(c: Vector2i) -> Node3D:
 	hondo.collision_layer = cuerpo.collision_layer
 	hondo.collision_mask = cuerpo.collision_mask
 	hondo.add_to_group("agua_honda")
+	if costa:
+		get_parent().jugador.add_collision_exception_with(hondo)  # sabe nadar (scripts/3d/mar/nado.gd)
 	cuerpo.add_child(hondo)
 	for r in agua["hondas"]:
 		hondo.add_child(_caja_agua(r))

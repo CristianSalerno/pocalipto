@@ -77,7 +77,7 @@ def extruir_lado(p, con, g, mat="hormigon", tinte=HORMIGON, b=.02):
 # ------------------------------------------------------------------ hormigón del muelle (y=0: lo que se pisa)
 def losa(p):
     """Placa de 4x4 m; en el juego se estira un poco para cuadrar."""
-    tin = varia("aaa598", .05)
+    tin = varia("e6e0d2", .05)
     caja(p, (0, -.09, 0), (3.97, .18, 3.97), "hormigon", tin, .03, 1.0)
 
 

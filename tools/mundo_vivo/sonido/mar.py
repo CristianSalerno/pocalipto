@@ -1,5 +1,5 @@
 """Sonidos del mar (MS-09): rompiente, oleaje, gaviotas, boya, bocina del puerto, casco, caña. Síntesis propia.
-Uso: python3 tools/mundo_vivo/sonido/mar.py   -> assets/audio/mar/*.ogg"""
+Uso: python3 tools/mundo_vivo/sonido/mar.py   -> assets/audio/mundo/mar/*.ogg"""
 import os
 
 import numpy as np

@@ -135,7 +135,7 @@ func _dibujar_capa() -> void:
 				_carretera(Vector3(j.x - alcance, 0, cz), Vector3(j.x + alcance, 0, cz), medio, mg.barrio)
 		for cx in mg.carreteras_z:
 			if absf(cx - j.x) < alcance:
-				_carretera(Vector3(cx, 0, j.z - alcance), Vector3(cx, 0, j.z + alcance), medio, mg.barrio)
+				_carretera(Vector3(cx, 0, maxf(j.z - alcance, mg.costa.fin_carretera() if mg.costa else -INF)), Vector3(cx, 0, j.z + alcance), medio, mg.barrio)
 		for i in range(1, mg.camino.size()):
 			var a: Vector2 = mg.camino[i - 1]
 			if absf(a.x - j.x) > alcance or absf(a.y - j.z) > alcance:

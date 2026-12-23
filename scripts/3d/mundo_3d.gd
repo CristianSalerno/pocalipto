@@ -4675,6 +4675,10 @@ func pie_al_bajar(coche: Node3D, lado: Vector3) -> Vector3:
 	var pos: Vector3 = coche.global_transform * lado
 	pos.y = MundoVivo.altura(pos) if coche.global_position.y > -1.0 else coche.global_position.y
 	if coche.datos.agua:
+		if MundoVivo.mar:  # amarrado a un muelle: se baja a las tablas
+			var muelle: float = MundoVivo.mar.tablero(pos.x, pos.z)
+			if muelle < 1.3:
+				pos.y = maxf(pos.y, muelle)
 		pos.y += 0.12  # el fondo está en cuesta: que los pies no empiecen metidos en él
 	return pos
 

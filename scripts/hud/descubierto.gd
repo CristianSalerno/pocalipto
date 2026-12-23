@@ -182,6 +182,8 @@ func _terreno(i: int, mg) -> int:
 	var z := origen.y + (i / LADO + 0.5) * CELDA
 	if mg == null:
 		return PRADERA
+	if mg.costa and mg.costa.agua(x, z) > 0.0 and not mg.costa.losa(x, z):
+		return LAGO  # mar y río, antes que las zonas reservadas del puerto
 	for r in mg.reservas:
 		if r.has_point(Vector2(x, z)):
 			return PELADO

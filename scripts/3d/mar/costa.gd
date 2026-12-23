@@ -388,8 +388,8 @@ func mezclar(x: float, z: float, v: PackedFloat32Array) -> PackedFloat32Array:
 func orilla(x: float, z: float) -> float:
 	var m := mar(x, z)
 	var r := rio_dentro(x, z)
-	if tablero(x, z) > -INF:
-		return 1.0
+	if tablero(x, z) > -INF and (maxf(m, r) <= 0.0 or losa(x, z)):
+		return 1.0  # (debajo de un puente o de un muelle de madera sí hay agua)
 	if m > 0.0:
 		return -0.05 - 0.03 * smoothstep(0.0, 1.0, hondura(x, z) / 3.5)  # (sin nenúfares en el mar)
 	if r > 0.0:
@@ -499,6 +499,37 @@ func estorba(x: float, z: float, margen := 2.0) -> bool:
 	return agua(x, z) > -margen or en_puente(x, z) or tablero(x, z) > -INF
 
 
+## Para lo que se pone a lo largo de las carreteras (postes, carteles, barriles): además de lo
+## anterior, nada al norte de donde la carretera se acaba.
+func impide(x: float, z: float, eo := true) -> bool:
+	return estorba(x, z, 1.5) or (not eo and not con_carretera(z - 6.0)) or z < par(z_costa) + 4.0
+
+
+## La z donde se acaban las carreteras que van al norte.
+func fin_carretera() -> float:
+	return par(z_costa) + 26.0
+
+
+## Color para los mapas (transparente = que lo pinte el mapa como siempre).
+func color_mapa(x: float, z: float) -> Color:
+	var m := mar(x, z)
+	var r := rio_dentro(x, z)
+	if m < -45.0 and r < -40.0:
+		return Color(0, 0, 0, 0)
+	var y := tablero(x, z)
+	if y > 3.0:
+		return Color(0.66, 0.64, 0.58)  # puente
+	if y > -INF:
+		return Color(0.5, 0.49, 0.46) if losa(x, z) else Color(0.5, 0.36, 0.22)
+	if m > 0.0:
+		return Color(0.2, 0.36, 0.48).lerp(Color(0.1, 0.2, 0.31), smoothstep(10.0, 260.0, m))
+	if r > 0.0:
+		return Color(0.2, 0.36, 0.48)
+	if m > -36.0:
+		return Color(0.4, 0.39, 0.36) if tipo_costa(x).x > 0.5 else Color(0.72, 0.64, 0.46)
+	return Color(0, 0, 0, 0)
+
+
 static func _hasta(r: Rect2, x: float, z: float) -> float:
 	var dx := maxf(maxf(r.position.x - x, x - r.end.x), 0.0)
 	var dz := maxf(maxf(r.position.y - z, z - r.end.y), 0.0)
@@ -514,3 +545,18 @@ func ola(x: float, z: float, t: float) -> float:
 		return 0.0
 	return ((sin(z * 0.2 + x * 0.05 + t * 0.9) * 0.5 + sin(x * 0.16 - z * 0.1 + t * 0.7) * 0.32
 		+ sin((x + z) * 0.31 + t * 1.3) * 0.18)) * 0.24 * fuerza
+
+
+## La ola bajo un barco: (altura, cabeceo, balanceo) para esa posición y ese tamaño.
+func ola_barco(donde: Transform3D, medio_largo: float, medio_ancho: float, agua_nodo: Node) -> Vector3:
+	if agua_nodo == null:
+		return Vector3.ZERO
+	var t: float = agua_nodo.t
+	var o := donde.origin
+	var proa := o - donde.basis.z.normalized() * medio_largo
+	var popa := o + donde.basis.z.normalized() * medio_largo
+	var der := o + donde.basis.x.normalized() * medio_ancho
+	var izq := o - donde.basis.x.normalized() * medio_ancho
+	return Vector3(ola(o.x, o.z, t),
+		atan2(ola(proa.x, proa.z, t) - ola(popa.x, popa.z, t), medio_largo * 2.0) * 1.6,
+		atan2(ola(der.x, der.z, t) - ola(izq.x, izq.z, t), medio_ancho * 2.0) * 1.6)
