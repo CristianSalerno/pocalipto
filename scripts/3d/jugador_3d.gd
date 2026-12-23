@@ -102,6 +102,7 @@ var _espera_polvo_giro := 0.0
 var fase_paso := 0.0  # avanza al caminar, para mover piernas y brazos
 var tiempo := 0.0
 var tiempo_respiracion := 0.0
+var ritmo_cuerpo := 1.0  # esguince, adrenalina... (scripts/3d/tiendas/cuerpo.gd)
 
 # Piezas del muñeco (cada una es un punto de giro, como una articulación)
 var modelo: Node3D  # todo el muñeco (gira hacia donde camina)
@@ -452,15 +453,15 @@ func morir() -> void:
 
 ## Velocidad de andar, correr y agachado (las nuevas, más lentas, o las de antes según "pasos" en F9).
 func vel_andar() -> float:
-	return (VELOCIDAD_ANDAR_NUEVA if Fisica.on("pasos") else VELOCIDAD_ANDAR) * Personajes.rasgo("velocidad")
+	return (VELOCIDAD_ANDAR_NUEVA if Fisica.on("pasos") else VELOCIDAD_ANDAR) * Personajes.rasgo("velocidad") * ritmo_cuerpo
 
 
 func vel_correr() -> float:
-	return (VELOCIDAD_CORRER_NUEVA if Fisica.on("pasos") else VELOCIDAD_CORRER) * Personajes.rasgo("correr")
+	return (VELOCIDAD_CORRER_NUEVA if Fisica.on("pasos") else VELOCIDAD_CORRER) * Personajes.rasgo("correr") * ritmo_cuerpo
 
 
 func vel_agachado() -> float:
-	return (VELOCIDAD_AGACHADO_NUEVA if Fisica.on("pasos") else VELOCIDAD_AGACHADO) * Personajes.rasgo("velocidad")
+	return (VELOCIDAD_AGACHADO_NUEVA if Fisica.on("pasos") else VELOCIDAD_AGACHADO) * Personajes.rasgo("velocidad") * ritmo_cuerpo
 
 
 ## Cuánto ruido hace: 0 = nada, 1 = andar, 2 = correr.
