@@ -38,6 +38,7 @@ var suerte := 0.0  # 0..1, decide cómo está al empezar
 var con_pato := false
 var fuente: Node3D
 var helada := false
+var forzar_hielo := false  # (para las pruebas)
 var _d: Dictionary
 var _poli := PackedVector2Array()
 var _agua: MeshInstance3D
@@ -218,6 +219,7 @@ static func _propio(nombre: String) -> Material:
 			m.uv1_scale = Vector3.ONE * 0.35
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.roughness = 0.16
+			m.render_priority = 2  # (si no, el agua se dibuja encima)
 			m.metallic_specular = 0.7
 	_mats[nombre] = m
 	return m
@@ -362,6 +364,8 @@ func _colocar() -> void:
 		_hielo.transparency = 1.0 - _hiela
 	if _trozos:
 		_trozos.position.y = _y
+		if not hay:
+			_trozos.visible = false
 
 
 func _process(delta: float) -> void:
@@ -400,7 +404,7 @@ func _mirar_frio() -> void:
 	if frio and Fisica.on("frio"):
 		hace = frio.grados_fuera(global_position)
 	var roto: bool = fuente.dato().get("hielo", 0.0) > _minutos()
-	var meta := 1.0 if hace < GRADOS_HIELO and not roto and fuente.litros() > _d["litros"] * 0.02 else 0.0
+	var meta := 1.0 if (hace < GRADOS_HIELO or forzar_hielo) and not roto and fuente.litros() > _d["litros"] * 0.02 else 0.0
 	_hiela = move_toward(_hiela, meta, 1.0 / SEG_HELAR) if _tiempo > 3.0 else meta
 	if _hiela > 0.0 and _hielo == null:
 		_hielo = MeshInstance3D.new()
@@ -438,6 +442,7 @@ func romper_hielo() -> void:
 	_encima = 0.0
 	_aguanta = randf_range(AGUANTA[0], AGUANTA[1])
 	fuente.dato()["hielo"] = _minutos() + REHIELA
+	fuente.dato()["tocada"] = true
 	hogar.agua.contar(fuente)
 	_romper_dibujo(true)
 
@@ -635,4 +640,4 @@ func pisar(e: Node3D, delta: float) -> Array:
 		freno = 0.0
 		var c := (Vector2(0.4, 0.0) - q).normalized() * delta * 0.8
 		e.global_position += global_basis * Vector3(c.x, 0, c.y)
-	return [freno, f]
+	return [freno, maxf(f, _y - 1.3 + 0.05 * sin(_tiempo * 2.0 + e.get_instance_id() % 7))]  # si es honda, asoma la cabeza
