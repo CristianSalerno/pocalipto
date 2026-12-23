@@ -127,6 +127,7 @@ func _barco() -> void:
 	Piezas.choque(self, pos + Vector3(0, 2, 0), Vector3(6.6, 8, 33), 0.5)
 	var t := Transform3D(Basis(Vector3.UP, 0.5), pos)
 	Lampara.farola(self, _al_suelo(t * Vector3(8.0, 0, 3.0)), 0.9, true)
+	Lampara.farola(self, _al_suelo(p(-80, 7)), -0.6)  # alumbra la popa y el nombre
 	for q in [["cajas_pila", Vector3(5.6, 0, 9), 0.7, [["k", 0.5, 1, 1], ["l", 1.0, 1, 3]]], ["redes", Vector3(-5.4, 0, 12), 0.2, []]]:
 		var lugar: Vector3 = t * q[1]
 		lugar.y = MundoVivo.altura(lugar)
