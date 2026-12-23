@@ -1,6 +1,7 @@
 """Tractor viejo con ruedas enormes, chimenea y pala: el Grumpy 44."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from grandes import *
+import letras_rusas; letras_rusas.instalar(globals())
 empezar(); pintar("2f7672", "e6d9ae")
 P1, P2, NEG, FE = "pintura", "pintura2", "plastico", "metal_osc"
 p = pieza("carroceria", oxido=.4); it = pieza("interior"); lu = pieza("luces")
@@ -11,7 +12,7 @@ cp = pieza("capo", V(0, 1.38, -.14), oxido=.4)
 loft(cp, [sec(-1.63, .262, .94, 1.345), sec(-1.2, .272, .94, 1.375), sec(-.6, .285, .94, 1.40), sec(-.14, .295, .94, 1.42)], P1, (True, True))
 for s in (1, -1):
     barrido(cp, [V(s * (.268 + .024 * (z + 1.6) / 1.45), 1.10 + .012 * (z + 1.6), z) for z in (-1.60, -.9, -.18)], .030, P2, 5, ovalo=(.14, 1), giro_ref=Y)
-    mallar_texto(cp, "GRUMPY 44", V(s * .2895, 1.215, -.60), V(-.022, 0, -s), Y, .13, P2, .003, ancho_max=.62)
+    mallar_texto(cp, "ТРУД-44", V(s * .2895, 1.215, -.60), V(-.022, 0, -s), Y, .13, P2, .003, ancho_max=.62)
     for i in range(6): bloque(cp, V(s * .281, 1.02, -.32 - .055 * i), (.006, .038, .013), "interior_negro")
     tubo(cp, V(s * .268, 1.06, -1.2), V(s * .285, .985, -1.2), .010, "metal", 5)
 barrido(cp, [V(0, 1.350, -1.62), V(0, 1.380, -1.2), V(0, 1.405, -.6), V(0, 1.425, -.15)], .014, "cromo", 6)
@@ -73,7 +74,7 @@ caja(p, V(0, 1.19, -.10), (.30, .235, .045), P1, .03)                           
 extruir(it, redondear([(-.25, -.10), (.25, -.10), (.23, .10), (-.23, .10)], .03, 3), V(0, 1.31, -.045), X, Y, .02, FE)
 for x, y, r_, v in ((0, 1.325, .062, .35), (-.145, 1.31, .038, .6), (.145, 1.31, .038, .2)): reloj(it, V(x, y, -.030), Z, Y, r_, v, 3, "cromo")
 for x in (-.08, .08): tubo(it, V(x, 1.24, -.04), V(x, 1.24, -.01), .012, color("a02018") if x < 0 else "metal", 7)
-mallar_texto(it, "NOPE         MAYBE", V(0, 1.219, -.0335), X, Y, .016, P2, .001)
+mallar_texto(it, "НЕТ         ЗАВТРА", V(0, 1.219, -.0335), X, Y, .016, P2, .001)
 vo = V(0, 1.655, .22); volante_fino(vo, 36, .20, "goma", FE, 3, .014, 22); tubo(it, vo + V(0, -.03, -.022), V(0, 1.36, -.06), .017, "metal", 8)
 tubo(it, V(-.03, 1.46, .00), V(-.17, 1.48, .06), .005, "metal", 5); bola(it, V(-.17, 1.48, .06), .013, color("a02018"), 6, 4)
 pedales_finos(it, .30, .70, .08, 2); pedales_finos(it, -.36, .70, .08, 2)
@@ -101,8 +102,8 @@ for s in (-1, 1):
     bloque(p, V(s * .07, .46, 1.0), (.012, .05, .30), FE)
 caja(p, V(0, .435, 1.35), (.05, .014, .36), FE, .004, pasos=1); caja(p, V(0, .50, 1.62), (.05, .012, .08), FE, .004, pasos=1); tubo(p, V(0, .39, 1.64), V(0, .56, 1.64), .016, "metal", 8); barrido(p, [V(.035 * math.cos(t), .575 + .035 * math.sin(t), 1.64) for t in [2 * math.pi * i / 8 for i in range(8)]], .007, "metal", 5, cerrado=True)
 marca("acople", V(0, .465, 1.64), Z)
-c = V(0, 1.03, 1.30); caja(p, c, (.20, .07, .08), color("a02018"), .010, pasos=1); bloque(p, c + V(0, .02, .082), (.03, .02, .004), "metal"); mallar_texto(p, "HAMMERS & LUNCH", c + V(0, -.035, .0815), X, Y, .035, P2, .001, ancho_max=.34)
-chapita(p, V(-.80, 1.10, ZT + R - .0), Z, "SLOW AF", .26, .09)
+c = V(0, 1.03, 1.30); caja(p, c, (.20, .07, .08), color("a02018"), .010, pasos=1); bloque(p, c + V(0, .02, .082), (.03, .02, .004), "metal"); mallar_texto(p, "SICKLES & LUNCH", c + V(0, -.035, .0815), X, Y, .035, P2, .001, ancho_max=.34)
+chapita(p, V(-.80, 1.10, ZT + R - .0), Z, "ПЛАН 104%", .26, .09)
 v0 = len(p.v); extruir(p, [(-.17, -.10), (.17, -.10), (.20, -.05), (.03, .22), (-.03, .22), (-.20, -.05)], V(.80, 1.16, ZT + R + .0), X, Y, .006, color("c42a18")); extruir(p, [(-.11, -.065), (.11, -.065), (0, .13)], V(.80, 1.16, ZT + R + .006), X, Y, .004, color("e8641c"))
 for x in (-.80, .80): tubo(p, V(x, 1.02, ZT + R - .01), V(x, 1.22, ZT + R - .01), .010, FE, 5)
 # ---------------------------------------------------------------- pala delantera
@@ -118,7 +119,7 @@ for s in (-1, 1):                                            # franjas de peligr
     for k in range(3):
         x = s * (.58 + .15 * k); u = [b.vert(V(x - .035 + .10 * (y - .42) / .33 * .8, y, zf(y) - .003)) for y in ys[1:8]]; w = [b.vert(V(x + .035 + .10 * (y - .42) / .33 * .8, y, zf(y) - .003)) for y in ys[1:8]]
         for i in range(6): b.cara([u[i], u[i + 1], w[i + 1], w[i]], "interior_negro")
-mallar_texto(b, "MOVE", V(0, .55, zf(.55) - .012), -X, V(0, 1, -.28), .16, color("22201c"), .002); mallar_texto(b, "OR BE MOVED", V(0, .345, zf(.345) - .010), -X, V(0, 1, .2), .10, color("22201c"), .002, ancho_max=.8)
+mallar_texto(b, "ВПЕРЁД", V(0, .55, zf(.55) - .012), -X, V(0, 1, -.28), .16, color("22201c"), .002); mallar_texto(b, "ИЛИ НАЗАД", V(0, .345, zf(.345) - .010), -X, V(0, 1, .2), .10, color("22201c"), .002, ancho_max=.8)
 for s in (-1, 1):
     cano(b, [V(s * .27, .56, -.42), V(s * .34, .50, -.70), V(s * .36, .42, -2.14)], .036, FE, .10, 8); tubo(b, V(s * .20, .56, -.42), V(s * .30, .56, -.42), .05, "metal", 10)
     a, d = V(s * .24, .78, -1.62), V(s * .36, .47, -2.08); tubo(p, a, a.lerp(d, .55), .030, P2, 8); tubo(b, a.lerp(d, .5), d, .016, "cromo", 7)

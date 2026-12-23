@@ -9,6 +9,7 @@ extends "res://scripts/3d/vehiculos/danos_vehiculo.gd"
 ## Antes de meterlo en el mundo: `modelo`, `semilla`, `mundo` y `name`.
 
 const Especial := preload("res://scripts/3d/vehiculos/especial_vehiculo.gd")
+const Genio := preload("res://scripts/3d/vehiculos/genio_vehiculo.gd")
 const Blindaje := preload("res://scripts/3d/vehiculos/blindaje_vehiculo.gd")
 const DatosObjetos := preload("res://datos/objetos.gd")
 const ENVIOS := 1.0 / 15.0
@@ -20,6 +21,7 @@ const CAJAS := {
 	"tractor": Vector3(0, 1.9, 0), "acoplado": Vector3(0, 1.86, 0), "buggy": Vector3(0, 1.75, 0),
 	"silla": Vector3(0, 1.2, 0), "supermercado": Vector3(0, 1.1, 0), "cisne": Vector3(0, 1.4, 0),
 	"lancha": Vector3(0, 1.4, 0), "cama": Vector3(0, 1.1, 0), "patrullero": Vector3(0, 1.6, 0),
+	"lata_cargada": Vector3(0, 1.6, 0),
 }
 
 var mi_asiento := 0  # dónde va sentada la persona de esta computadora (0 = no va)
@@ -418,6 +420,8 @@ func _paso_motor(delta: float) -> void:
 			salud = maxf(salud - vida_max * 0.006 * delta, vida_max * 0.04)
 		if datos.desventaja == "se_moja":
 			_mojar_bateria(delta)
+		if conduzco:
+			Genio.paso(self, delta)
 		var falla := porque_no_arranca()
 		if falla != "":
 			motor_encendido = false
@@ -445,6 +449,9 @@ func _paso_motor(delta: float) -> void:
 					_sonar("arranque", 0.8, clampf(datos.tono, 0.7, 1.5))
 			_arrancando += delta
 			if _arrancando > (0.55 if datos.energia == "nafta" else 0.1):
+				if Genio.no_quiso(self):
+					_arrancando = -0.9
+					return
 				_arrancando = 0.0
 				motor_encendido = true
 				_actualizar_estado()

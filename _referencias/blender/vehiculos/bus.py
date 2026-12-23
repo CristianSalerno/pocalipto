@@ -1,6 +1,7 @@
 """27 · Bus escolar con trompa: la escuela primaria No Brainer."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from grandes import *
+import letras_rusas; letras_rusas.instalar(globals())
 empezar(); pintar("e39a0c")
 P1, NEG, DEN = "pintura", "plastico", color("a9b3a0")
 PISO, ZA, ZT, RR = 1.0, -2.5, 2.5, .46
@@ -63,17 +64,17 @@ parrilla(p, c, par, "h", 7, NEG, .06, .02, "metal", grosor=.008)
 for s, l in lados:
     q = L(fa, s); g = pieza("lente_d" + l, f.punto_frente(s * .77, .935)[0]); faro(lu, f, q, lente=g, hondo=.06, focos=2, marco=.014, mat_marco="metal")
     luz(lu, *f.punto_frente(s * .90, 1.09), .035, "luz_giro"); g = c.punto_costado(-2.35, 1.62, s); caja(cp, g[0] + g[1] * .012, (.012, .05, .02), "goma", .008)
-mallar_texto(cp, "BRAINLINER", c.punto_frente(0, 1.485)[0] + V(0, 0, -.012), -X, V(0, 1, .3), .055, "cromo", .012)
+mallar_texto(cp, "ПРОГРЕСС", c.punto_frente(0, 1.485)[0] + V(0, 0, -.012), -X, V(0, 1, .3), .055, "cromo", .012)
 bu = pieza("paragolpes_del", V(0, .66, -3.5), oxido=.35)
 pts = [V(x, .66, -3.50 + .10 * abs(x / 1.16) ** 3) for x in [i * 1.16 / 8 for i in range(-8, 9)]]
 barrido(bu, [pts[0] + V(.0, 0, .28)] + pts + [pts[-1] + V(0, 0, .28)], .13, "metal_osc", 16, ovalo=(1, .30), giro_ref=Y)
 for s in (-1, 1): caja(bu, V(s * .42, .62, -3.38), (.05, .07, .16), "metal_osc", .01); revolucion(bu, V(s * .42, .66, -3.54), -Z, [(.022, 0), (.022, .012), (0, .016)], "cromo", 8)
-chapita(bu, V(0, .66, -3.545), -Z, "BUS 666", .34, .115)
+chapita(bu, V(0, .66, -3.545), -Z, "ЗВД 06-66", .34, .115)
 # ---------------------------------------------------------------- techo: cartel, luces de aviso, escotilla
 def cartel(z, s):
     q = k.punto_frente(0, 2.70, s > 0)[0]; n = V(0, .10, s).normalized(); e = X * s
     c0 = V(0, 2.71, q.z + s * .022)
-    extruir(p, rect(-.56, -.085, .56, .085, .03), c0, e, n.cross(e), .05, P1, .008); mallar_texto(p, "SCHOOL BUS", c0 + n * .025, e, n.cross(e), .115, "interior_negro", .004, ancho_max=1.0)
+    extruir(p, rect(-.56, -.085, .56, .085, .03), c0, e, n.cross(e), .05, P1, .008); mallar_texto(p, "НА РАБОТУ", c0 + n * .025, e, n.cross(e), .115, "interior_negro", .004, ancho_max=1.0)
     for sx in (-1, 1):
         for x, m in ((.70, "luz_giro"), (.92, "luz_trasera")):
             a, na = k.punto_frente(sx * x, 2.70, s > 0); na = V(0, 0, s); disco(p, a + na * .012, na, .088, .05, "interior_negro", 16); luz(lu, a + na * .035, na, .066, m)
@@ -93,7 +94,7 @@ for s, l in lados:
     for y, r, tr in ((1.66, .030, [(ini, 4.34)]), (1.18, .030, [(ini, 4.34)]), (.80, .030, [(ini, 2.05), (2.95, 4.34)])):
         for a, b in tr: qa, qb = k.punto_costado(a, y, s), k.punto_costado(b, y, s); recta(p, qa[0], qb[0], qa[1], r, .014, NEG)
     x = k.punto_costado(1.7, 1.42, s)[0].x + s * .002
-    mallar_texto(p, "NO BRAINER ELEMENTARY", V(x, 1.42, 1.72), -Z * s, Y, .24, "interior_negro", .004, ancho_max=3.7)
+    mallar_texto(p, "ЗАВОД № 4 — И ОБРАТНО", V(x, 1.42, 1.72), -Z * s, Y, .24, "interior_negro", .004, ancho_max=3.7)
     mallar_texto(p, "13", V(k.punto_costado(4.0, 1.0, s)[0].x + s * .002, .99, 3.98), -Z * s, Y, .20, "interior_negro", .004)
     for z in (-.95, 1.7, 4.25): a, n = k.punto_costado(z, 1.29, s); luz(lu, a, n, .022, "luz_giro" if z < 4 else "luz_trasera")
     e = pieza("espejo_" + l, V(s * 1.10, 1.95, -2.02)); q = V(s * 1.42, 2.02, -2.16)
@@ -105,21 +106,21 @@ for s, l in lados:
 # brazo de pare (gira en Y desde su bisagra)
 st = pieza("cartel_pare", V(-1.215, 1.42, -1.62)); oc = [(.21 * math.cos(math.pi / 8 + math.pi / 4 * i) / .924, .21 * math.sin(math.pi / 8 + math.pi / 4 * i) / .924) for i in range(8)]
 q = V(-1.262, 1.42, -1.30); caja(p, V(-1.205, 1.42, -1.62), (.02, .13, .035), "interior_negro", .01); caja(st, V(-1.235, 1.42, -1.56), (.012, .035, .09), "metal", .006)
-extruir(st, oc, q, Z, Y, .010, color("e8e6de"), .002); extruir(st, agrandar(oc, -.018), q, Z, Y, .014, color("b3150f"), .001); mallar_texto(st, "STOP", q - X * .007, Z, Y, .13, color("e8e6de"), .003, ancho_max=.32); mallar_texto(st, "STOP", q + X * .007, -Z, Y, .13, color("e8e6de"), .003, ancho_max=.32)
+extruir(st, oc, q, Z, Y, .010, color("e8e6de"), .002); extruir(st, agrandar(oc, -.018), q, Z, Y, .014, color("b3150f"), .001); mallar_texto(st, "СТОЙ", q - X * .007, Z, Y, .13, color("e8e6de"), .003, ancho_max=.32); mallar_texto(st, "СТОЙ", q + X * .007, -Z, Y, .13, color("e8e6de"), .003, ancho_max=.32)
 for sy in (-1, 1): luz(st, q + V(-.008, sy * .155, 0), -X, .022, "luz_trasera")
 # ---------------------------------------------------------------- cola
 for s, l in lados:
     g = pieza("lente_t" + l, V(s * .85, 1.35, 4.56))
     for x, y, r, m in ((.86, 1.42, .085, "luz_trasera"), (.60, 1.42, .085, "luz_giro"), (.86, 1.18, .045, "luz_atras")):
         a, _ = k.punto_frente(s * x, y, True); disco(p, a + Z * .004, Z, r * 1.25, .018, "interior_negro", 18); luz(g, a + Z * .016, Z, r, m, alto=.028)
-q = k.punto_frente(0, 1.63, True)[0]; mallar_texto(p, "EMERGENCY DOOR", q + Z * .006, X, Y, .07, color("a3140f"), .003, ancho_max=.62)
-q = k.punto_frente(0, 1.55, True)[0]; mallar_texto(p, "(WELDED. SORRY, KIDS)", q + Z * .006, X, Y, .035, "interior_negro", .003, ancho_max=.6)
+q = k.punto_frente(0, 1.63, True)[0]; mallar_texto(p, "ВЫХОДА НЕТ", q + Z * .006, X, Y, .07, color("a3140f"), .003, ancho_max=.62)
+q = k.punto_frente(0, 1.55, True)[0]; mallar_texto(p, "(WELDED FOR YOUR SAFETY)", q + Z * .006, X, Y, .035, "interior_negro", .003, ancho_max=.6)
 for y in (.98, 1.3, 1.72, 2.35): caja(p, k.punto_frente(.375, y, True)[0] + Z * .012, (.03, .035, .012), "metal", .005)
 for i in range(7): a = k.punto_frente(-.375, .9 + i * .25, True)[0]; caja(p, a + Z * .008, (.02, .045, .008), "oxido", .006, pasos=1)          # puntos de soldadura
-for s in (-1, 1): q = k.punto_frente(s * .74, .98, True)[0]; mallar_texto(p, "HONK IF UNDEAD" if s < 0 else "I BRAKE FOR BRAINS", q + Z * .007, X, Y, .075, "interior_negro", .003, ancho_max=.54)
+for s in (-1, 1): q = k.punto_frente(s * .74, .98, True)[0]; mallar_texto(p, "TODAY: WORK" if s < 0 else "TOMORROW: WORK", q + Z * .007, X, Y, .075, "interior_negro", .003, ancho_max=.54)
 bt = pieza("paragolpes_tras", V(0, .62, 4.64), oxido=.35)
 pts = [V(x, .62, 4.68 - .06 * abs(x / 1.18) ** 3) for x in [i * 1.18 / 8 for i in range(-8, 9)]]; barrido(bt, [pts[0] - V(0, 0, .42)] + pts + [pts[-1] - V(0, 0, .42)], .12, "metal_osc", 14, ovalo=(1, .28), giro_ref=Y)
-chapita(p, k.punto_frente(.0, .90, True)[0] + Z * .012, Z, "BUS 666")
+chapita(p, k.punto_frente(.0, .90, True)[0] + Z * .012, Z, "ЗВД 06-66")
 # ---------------------------------------------------------------- ruedas y chasis
 for s, l in lados:
     rueda("rueda_d" + l, (s * .97, RR, ZA), RR, .25, s, "utilitaria", .27, mat=color("d9d4c6"), seg=24)
@@ -188,7 +189,7 @@ for s in (-1, 1):
     cano(it, [V(s * .38, 2.80, -.6), V(s * .38, 2.72, -.52), V(s * .38, 2.72, 4.0), V(s * .38, 2.80, 4.08)], .013, "cromo", .04, 6)
     for z in (.4, 1.6, 2.8): tubo(it, V(s * .38, 2.72, z), V(s * .38, 2.87, z), .008, "cromo", 6)
 for z in (-.5, 1.1, 2.7): caja(it, V(0, 2.93, z), (.11, .012, .24), "plastico_claro", .008); caja(it, V(0, 2.918, z), (.09, .008, .22), color("e8e4d0"), .006)
-extruir(it, rect(-.62, -.075, .62, .075, .01), V(0, 2.66, -1.93), X, Y, .012, color("2b3a2e"), .002); mallar_texto(it, "NO EATING. NOT EVEN EACH OTHER.", V(0, 2.66, -1.923), X, Y, .06, color("e8e4d0"), .002, ancho_max=1.12)
+extruir(it, rect(-.62, -.075, .62, .075, .01), V(0, 2.66, -1.93), X, Y, .012, color("2b3a2e"), .002); mallar_texto(it, "ПАССАЖИР, УСТУПИ МЕСТО ПЛАНУ", V(0, 2.66, -1.923), X, Y, .06, color("e8e4d0"), .002, ancho_max=1.12)
 caja(it, V(0, 2.52, -1.90), (.27, .055, .012), NEG, .012); extruir(it, rect(-.255, -.044, .255, .044, .01), V(0, 2.52, -1.8865), X, Y, .001, "espejo")
 limpiaparabrisas(p, k, 0, 1.76, ((-.95, -.30), (.12, .78)))
 marcas_comunes(-3.65, 4.8, 1.25, (.77, .935, -3.42), V(0, 1.72, -2.7), V(-.62, .42, 4.75), V(1.21, 1.02, .55), .8)

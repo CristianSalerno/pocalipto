@@ -1,6 +1,7 @@
 """11 · Moto de motocross YEET 450, número 66. Dos plazas. La horquilla y la rueda delantera son hijas del manillar."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dosruedas import *
+import letras_rusas; letras_rusas.instalar(globals())
 empezar()
 rd, rt = .345, .335; cd, ct = V(0, rd, -.74), V(0, rt, .74)
 em = V(0, .891, .454).normalized(); H0 = V(0, .90, -.42); fm = V(0, em.z, -em.y)
@@ -39,7 +40,7 @@ a, b = V(.152, .652, .385), V(.166, .775, .80); d = (b - a).normalized()
 loft(p, [superelipse(a + d * k, X, d.cross(X), .044 * q, .056 * q, 2.6, 18) for k, q in ((0, .45), (.05, .95), (.07, 1), (.37, 1), (.39, .95), (.425, .62))], "aluminio")
 for k in (.075, .355): loft(p, [superelipse(a + d * (k + h), X, d.cross(X), .0465, .0585, 2.6, 18) for h in (-.009, .009)], "metal_osc")
 tubo(p, a + d * .41, a + d * .455, .020, "metal_osc", 12); disco(p, a + d * .456, d, .015, .002, "interior_negro", 12); tubo(p, a + d * .22, V(.045, .82, .56), .008, "metal_osc", 6)
-pintado(p, "LOUD", a + d * .215 + X * .0450, Z * -1 if False else -d, d.cross(X) * (1 if d.cross(X).y > 0 else -1), .045, "interior_negro", fuente="Bungee-Regular.ttf")
+pintado(p, "ГРОМ", a + d * .215 + X * .0450, Z * -1 if False else -d, d.cross(X) * (1 if d.cross(X).y > 0 else -1), .045, "interior_negro", fuente="Bungee-Regular.ttf")
 
 # --- cadena (izquierda)
 xc = -.062; corona(p, V(xc, .36, .165), .034, 11, "metal_osc", .005, 0); cadena(p, (.36, .165), .034, (ct.y, ct.z), .095, xc, .034)
@@ -54,13 +55,13 @@ for s in (-1, 1):
     al = forma(p, est, PT, 13, 12, x0=s * .132)
     pol = [(-.43, .735), (-.33, .655), (-.17, .69), (.00, .775), (-.11, .775), (-.22, .735), (-.33, .72)]
     calco(p, al, redondear(pol, .008, 2), AMA, [s], .0015)
-    c = V(s * .16, .838, -.215); g = V(0, .16, 1).normalized(); texto_en(p, al, "YEET", c, g * -s, V(0, 1, -.16).normalized(), .085, CR, ancho_max=.27)
-    texto_en(p, al, "450", V(s * .16, .765, -.13), g * -s, V(0, 1, -.16).normalized(), .036, NE, fuente="RussoOne-Regular.ttf")
+    c = V(s * .16, .838, -.215); g = V(0, .16, 1).normalized(); texto_en(p, al, "ПЧЕЛА", c, g * -s, V(0, 1, -.16).normalized(), .085, CR, ancho_max=.27)
+    texto_en(p, al, "125", V(s * .16, .765, -.13), g * -s, V(0, 1, -.16).normalized(), .036, NE, fuente="RussoOne-Regular.ttf")
 # --- asiento, laterales con número, cola
 sl = forma(p, [(-.17, .925, .035, .022, .03, 2.8), (-.10, .920, .062, .028, .04, 3.2), (.10, .895, .078, .032, .045, 3.6), (.32, .900, .088, .034, .045, 3.8), (.52, .920, .090, .034, .045, 3.8), (.68, .935, .070, .028, .03, 3.2), (.72, .938, .045, .015, .015, 2.8)], "tela", 14, 16)
 for z in (.24, .30, .36, .42, .48, .54): barrido(p, [sl.punto_arriba(x, z)[0] for x in (-.066, -.03, 0, .03, .066)], .0042, NE, 5)
 cola = forma(p, [(.40, .868, .085, .020, .035, 3.4), (.60, .895, .088, .016, .022, 3), (.80, .935, .080, .012, .010, 2.6), (.98, .985, .062, .009, .007, 2.6), (1.10, 1.020, .036, .006, .005, 2.4)], PT, 9, 14)
-c = V(0, .97, .90); texto_en(p, cola, "MOM SAID NO", c, X, V(0, .27, -.96), .030, CR, ancho_max=.12); caja(p, V(0, .984, 1.03), (.034, .012, .010), "luz_trasera", .005, (X, V(0, .96, -.27), V(0, .27, .96)))
+c = V(0, .97, .90); texto_en(p, cola, "COMMITTEE SAID NO", c, X, V(0, .27, -.96), .030, CR, ancho_max=.12); caja(p, V(0, .984, 1.03), (.034, .012, .010), "luz_trasera", .005, (X, V(0, .96, -.27), V(0, .27, .96)))
 for s in (-1, 1):
     la = forma(p, [(.16, .745, .010, .060, .080, 2.6), (.24, .750, .020, .095, .105, 3), (.42, .775, .022, .090, .095, 3), (.62, .845, .012, .040, .045, 2.6)], CR, 9, 12, x0=s * .102)
     texto_en(p, la, "66", V(s * .14, .760, .315), Z * -s, Y, .115, NE, fuente="RussoOne-Regular.ttf")
@@ -100,7 +101,7 @@ def B_(x, extra=0):
 barrido(m, [B_(x) for x in (-.41, -.30, -.23, -.19, -.17, -.08, -.06, 0, .06, .08, .17, .19, .23, .30, .41)], .0135, AMA, 11)
 tubo(m, B_(-.165), B_(.165), .0075, AMA, 9); q = (B_(-.165) + B_(.165)) / 2; ab = V(0, .70, .71).normalized(); aa = V(0, .71, -.70).normalized()
 dv, df = m.marca(); loft(m, [superelipse(q + X * x, V(0, 0, 1), Y, .026 * k, .026 * k, 2.6, 16) for x, k in ((-.118, .8), (-.112, 1), (.112, 1), (.118, .8))], PT); sp = sup_de(m, dv, df)
-d = len(m.v); pintado(m, "SEND IT", q + ab * .03, X, aa, .032, CR); pegar(m, d, sp, q + ab * .03, ab, .0015)
+d = len(m.v); pintado(m, "ВПЕРЁД", q + ab * .03, X, aa, .032, CR); pegar(m, d, sp, q + ab * .03, ab, .0015)
 for s in (-1, 1):
     puno(m, B_(s * .275), B_(s * .41), .0172, "goma", 7)
     fr = freno(m, B_(s * .238), V(s, 0, .28), V(s * .2, -.25, -1), .145, "aluminio"); cable(m, [fr, B_(s * .15) + V(0, .02, -.10), M(.12, s * .06, .062), M(.01, s * .035, .055)], .0036)

@@ -6,6 +6,7 @@ P1, P2, FE, MA, MB = "pintura", "pintura2", "metal_osc", "madera", color("7a5a3a
 p = pieza("carroceria", oxido=.4); it = pieza("interior"); lu = pieza("luces")
 R, YB, W, Z0, Z1 = .40, .92, .95, -1.50, 1.50                # rueda, piso, media anchura, frente y cola
 import random; az = random.Random(7)
+import letras_rusas; letras_rusas.instalar(globals())
 maderas = [MA, MB, color("8a6844"), color("6c5236")]
 def tabla(pz, c, m, mat=None, gy=0):
     """Tabla con cantos gastados, apenas torcida."""
@@ -33,7 +34,7 @@ for s in (-1, 1):
         caja(p, V(x + s * .045, YB + .26, z), (.012, .33, .030), P1, .004, pasos=1)
         for y, h in YS: revolucion(p, V(x + s * .057, y, z), X * s, [(.012, 0), (.010, .008), (0, .010)], "metal", 6)
     for y, h in YS: tabla(p, V(x + s * .012, y, 0), (.014, h, 1.49))
-    mallar_texto(p, "HAY RIDE OR DIE", V(x + s * .0275, 1.20, .375 * 0 + -.375), V(0, 0, -s), Y, .13, P2, .002, ancho_max=.66); mallar_texto(p, "4 SEATS, 0 BELTS", V(x + s * .0275, 1.20, .375), V(0, 0, -s), Y, .13, P2, .002, ancho_max=.62)
+    mallar_texto(p, "КУЛЬТУРНЫЙ ОТДЫХ", V(x + s * .0275, 1.20, .375 * 0 + -.375), V(0, 0, -s), Y, .13, P2, .002, ancho_max=.66); mallar_texto(p, "4 SEATS, 0 BELTS", V(x + s * .0275, 1.20, .375), V(0, 0, -s), Y, .13, P2, .002, ancho_max=.62)
     caja(p, V(x + s * .012, 1.50, 0), (.030, .014, 1.50), P1, .004, pasos=1)
 # frente alto con caño para agarrarse
 for y, h in YS + ((1.60, .085),): tabla(p, V(0, y, Z0 - .012), (W, h, .014))
@@ -68,7 +69,7 @@ for s, l in ((1, "d"), (-1, "i")):
     for z in (-1.1, 1.1): luz(lu, V(s * (W + .043), YB - .03, z), X * s, .022, "luz_giro")
     caja(p, V(s * .80, .50, .52), (.13, .17, .006), "goma", .003, pasos=1)
     bloque(p, V(s * .80, .75, .52), (.13, .09, .012), P1)
-chapita(p, V(0, YB - .15, Z1 + .03), Z, "BAIT 4U", .28, .09); bloque(p, V(0, YB - .12, Z1 + .015), (.16, .07, .008), FE)
+chapita(p, V(0, YB - .15, Z1 + .03), Z, "КЛХ 00-02", .28, .09); bloque(p, V(0, YB - .12, Z1 + .015), (.16, .07, .008), FE)
 # ---------------------------------------------------------------- bancos, almohadones de arpillera, fardos
 HY, XB = YB + .46, .64
 for s in (-1, 1):

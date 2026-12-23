@@ -2,7 +2,8 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from medianos import *
 from extras_autos import en_costado
-empezar(); colores("e6e5de", "c4402a")
+import letras_rusas; letras_rusas.instalar(globals())
+empezar(); colores("e6e2d2", "a8261c")
 RD, RT = (-1.85, .385, .455), (1.85, .385, .455)
 M0, M1, WM, YM, TM, YF = -.09, 3.12, 1.05, .46, 2.60, .62      # módulo: z, medio ancho, y de abajo y techo; YF = piso
 faro_ = redondear([(.56, .745), (.93, .755), (.93, .925), (.56, .905)], .025)
@@ -20,7 +21,7 @@ A = dict(
     parrillas=[(rect(-.50, .75, .50, .90, .02), dict(tipo="malla", n=4, fondo=.05, mat_marco="cromo", marco=.012)), (rect(-.55, .43, .55, .53, .02), dict(tipo="h", n=2))],
     del_paragolpes=dict(y0=.37, y1=.70, z=-2.28, mat="plastico", fuera=[rect(-.55, .43, .55, .53, .02)], franja=(.60, .635, "goma")),
     piso=.62, piso_atras=.30, cadera=(.46, .98, -.62), sin_palanca=True, automatico=True, tablero=dict(tipo="noventa"), volante=dict(centro=(-.46, 1.26, -1.12), r=.185), tela="tela", tapiz_puerta="plastico_claro",
-    patente="OUCH 11", patente_y=(.565, None), antena=False, y_motor=.76, motor="diesel", tapa_tanque=False, espejos="camion", mat_espejo="plastico", limpia=True)
+    patente="АЙЙ 00-03", patente_y=(.565, None), antena=False, y_motor=.76, motor="diesel", tapa_tanque=False, espejos="camion", mat_espejo="plastico", limpia=True)
 R = auto(A); p, it, c, k, lu = R.p, R.i, R.c, R.k, R.l
 # lo que auto() deja donde ahora va el módulo
 borrar(it, lambda v: v.z > -.05); borrar(p, lambda v: v.z > -.02 and v.y < .36 and abs(v.x) < .70 and v.y > .20, ("metal_osc",))
@@ -55,8 +56,8 @@ for s, l in ((1, "d"), (-1, "i")):
         if len(q) > 2 and area(q) > .0005 or len(q) > 2 and area(q) < -.0005: calco(d, m, [(s * x, y) for x, y in (q if s > 0 else q[::-1])], s, "pintura2" if i % 2 else AMA, "atras", .003)
     L = pieza("lente_t" + l, (s * .935, 1.26, M1)); f = lambda y0, y1: Prisma("z", rect(min(s * .8, s * 1.02), y0, max(s * .8, s * 1.02), y1), 2.9, 4)
     luz_trasera(L, m, Tl(s), [(f(1.02, 1.14), "luz_atras"), (f(1.14, 1.27), "luz_giro")], costillas=0, mat_marco="cromo", marco=.008)
-letrero(PT["i"], m, "KEEP BACK", -.40, 1.32, 1, .085, "pintura2", "ancha", .52, cara="atras"); letrero(PT["d"], m, "WE'RE LOST", .42, 1.32, 1, .085, "pintura2", "ancha", .52, cara="atras")
-letrero(p, m, "MEH-DICS", 0, 2.45, 1, .105, "pintura2", "ancha", cara="atras")
+letrero(PT["i"], m, "НЕ СПЕШИ", -.40, 1.32, 1, .085, "pintura2", "ancha", .52, cara="atras"); letrero(PT["d"], m, "МЫ ТОЖЕ", .42, 1.32, 1, .085, "pintura2", "ancha", .52, cara="atras")
+letrero(p, m, "СКОРАЯ", 0, 2.45, 1, .105, "pintura2", "ancha", cara="atras")
 # laterales: franja que sigue desde la cabina, logo, compartimientos, molduras de aluminio
 en_costado(R, A, [(-2.36, .985), (-1.75, 1.0), (-.12, 1.0), (-.12, 1.10), (-1.75, 1.10), (-2.30, 1.045)], "pintura2", .003, .003); en_costado(R, A, rect(-2.30, .955, -.12, .972), AZUL, .003, .003)
 def curita(q, s, z, y, ang, lar=.20, an=.062, h=.004):
@@ -66,8 +67,8 @@ def curita(q, s, z, y, ang, lar=.20, an=.062, h=.004):
         for j in range(4): u = V(s * (WM + h + .003), y, z) + e * i * (.105 + .028 * (j % 2)) + f * (-.036 + .024 * j); q.cara([q.vert(u + e * a_ * .005 + f * b_ * .005) for a_, b_ in ((-1, 0), (0, -1), (1, 0), (0, 1))], color("a8764f"))
 for s in (-1, 1):
     calco(p, m, rect(M0 + .05, 1.0, M1 - .05, 1.10), s, "pintura2"); calco(p, m, rect(M0 + .05, .955, M1 - .05, .972), s, AZUL)
-    letrero(p, m, "MEH-DICS", 1.80 if s > 0 else 1.62, 1.86, s, .25, "pintura2", "ancha", 1.28); letrero(p, m, "WE DO WHAT WE CAN", 1.80 if s > 0 else 1.62, 1.645, s, .075, AZUL, "ancha", 1.30)
-    letrero(p, m, "LAUGHTER WAS NOT THE BEST MEDICINE", 1.50, 1.045, s, .045, BLANCO, "ancha", 1.7, sale=.007)
+    letrero(p, m, "СКОРАЯ", 1.80 if s > 0 else 1.62, 1.86, s, .25, "pintura2", "ancha", 1.28); letrero(p, m, "ARRIVING WITHIN THE FIVE-YEAR PLAN", 1.80 if s > 0 else 1.62, 1.645, s, .075, AZUL, "ancha", 1.30)
+    letrero(p, m, "ILLNESS IS A FORM OF ABSENTEEISM", 1.50, 1.045, s, .045, BLANCO, "ancha", 1.7, sale=.007)
     disco(p, V(s * (WM + .002), 1.34, 2.72), X * s, .215, .004, AZUL, 32); curita(p, s, 2.72, 1.34, .72); curita(p, s, 2.72, 1.34, -.72, h=.011)
     marcos = [(.05, .56, .60, .93), (.66, .56, 1.28, .93), (2.42, .56, 3.02, .93), (.05, 1.17, .60, 1.52)] + ([(.05, 1.58, .60, 2.30)] if s < 0 else [])
     for z0, y0, z1, y1 in marcos:                              # tapas de compartimientos con su traba
@@ -85,8 +86,8 @@ caja(p, V(0, TM + .10, 1.0), (.42, .09, .36), "pintura", .03);
 for i in range(5): caja(p, V(0, TM + .05 + .022 * i, .635), (.34, .006, .008), "interior_negro", .002, pasos=1)
 revolucion(p, V(.35, TM + .01, 2.3), Y, [(.16, 0), (.15, .06), (.10, .085), (0, .09)], "plastico_claro", 18)
 # frente del módulo arriba de la cabina
-letrero(p, m, "AMBULANCE", 0, 2.43, 1, .14, "pintura2", "ancha", 1.45, cara="frente")
-d_ = len(R.capo.v); R.capo.trozo(); letras(R.capo, "PROBABLY FINE", V(0, 5, -2.18), -X, Z, .13, "pintura2", "ancha", .95); pegar(R.capo, c, d_, 1, "arriba")     # se lee de frente
+letrero(p, m, "ПОМОЩЬ", 0, 2.43, 1, .14, "pintura2", "ancha", 1.45, cara="frente")
+d_ = len(R.capo.v); R.capo.trozo(); letras(R.capo, "ЗДОРОВ", V(0, 5, -2.18), -X, Z, .13, "pintura2", "ancha", .95); pegar(R.capo, c, d_, 1, "arriba")     # se lee de frente
 # ---- sirenas: barra en la cabina y destelladores en las esquinas del módulo
 zt = -.62; S = barra_sirena(zt, k.techo(zt) + .022, .62, .15, .12)
 for z, e in ((M0, -1), (M1, 1)):
@@ -96,7 +97,7 @@ b = pieza("paragolpes_tras", (0, .45, M1), oxido=.5); caja(b, V(0, .45, M1 + .13
 for i in range(16):
     for j in (0, 1): caja(b, V(-.84 + .112 * i + .05 * j, .507, M1 + .085 + .08 * j), (.022, .003, .006), "metal_osc", 0, (V(1, 0, .6 - 1.2 * j).normalized(), Y, V(-.6 + 1.2 * j, 0, 1).normalized()), 1)
 for s in (-1, 1): caja(b, V(s * .72, .45, M1 + .265), (.10, .05, .02), "goma", .012); caja(p, V(s * .42, .44, M1 - .02), (.04, .04, .14), "metal_osc", .006, pasos=1)
-patente(b, V(0, .45, M1 + .264), Z, "OUCH 11", .32, .085)
+patente(b, V(0, .45, M1 + .264), Z, "АЙЙ 00-03", .32, .085)
 # ================================================================= adentro del módulo
 im = it; caja(im, V(0, YF - .022, (M0 + M1) / 2 + .02), (WM - .05, .02, (M1 - M0) / 2 - .05), color("5b6668"), .004, pasos=1); caja(p, V(0, YF - .06, (M0 + M1) / 2 + .02), (WM - .06, .016, (M1 - M0) / 2 - .06), "metal_osc", .004, pasos=1)
 for x in (-.75, 0): caja(im, V(x, 2.555, 1.5), (.05, .010, 1.0), "luz_atras", .006, pasos=1)
@@ -153,5 +154,5 @@ marca("camilla_cuerpo", V(cx, yc + .12, 1.75), V(0, 0, 1))
 marca("tanque", V(-WM, .74, .36), V(-1, 0, 0)); marca("escape", V(-WM + .05, .36, 1.12), V(-1, 0, 0)); marca("trepar_4", V(0, 0, M1 + .32), V(0, 0, -1))
 tubo(p, V(-.35, .37, .9), V(-1.02, .37, 1.10), .032, "metal", 10)
 disco(p, V(-WM - .002, .74, .36), X, .075, .004, "goma", 24); disco(p, V(-WM - .005, .74, .36), X, .068, .004, "pintura", 24)
-letrero(p, m, "DIESEL. NOT BLOOD.", .325, .61, -1, .026, AZUL, "ancha", .40)
+letrero(p, m, "DIESEL. NOT VODKA.", .325, .61, -1, .026, AZUL, "ancha", .40)
 fin("ambulancia", ((.55, 1.9, 5.4), (-.05, 1.35, 1.5), 26), ((3.2, 1.6, -4.4), (0, 1.2, -1.2), 40), ((-.46, 1.60, -.78), (-.46, 1.25, -1.7), 16), ((.75, 1.75, .25), (-.6, 1.2, 1.9), 18))

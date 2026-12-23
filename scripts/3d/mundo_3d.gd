@@ -1793,12 +1793,12 @@ func arreglar_coche(coche: Node3D) -> void:
 	if coche.explotado:
 		mostrar_mensaje("There's nothing left to fix", 1.5)
 		return
-	var kit: String = OBJETOS[DatosVehiculos.ARREGLO_CHAPA.pide]["nombre"]
+	var kit: String = OBJETOS[DatosVehiculos.chapa_de(coche.modelo).pide]["nombre"]
 	var faltan := false
 	for parte in coche.partes:
 		faltan = faltan or coche.le_falta(parte)
 	if coche.necesita_chapa() and mochila.cantidad(kit) > 0 and not faltan:
-		empezar_tarea(coche, "REPAIRING THE BODYWORK", DatosVehiculos.ARREGLO_CHAPA.segundos, func():
+		empezar_tarea(coche, "REPAIRING THE BODYWORK", DatosVehiculos.chapa_de(coche.modelo).segundos, func():
 			if mochila.quitar(kit, 1) > 0:
 				coche.arreglar_chapa()
 				mostrar_mensaje("Bodywork fixed", 2.0))

@@ -1,6 +1,6 @@
 extends Node3D
 ## PATIO DE PRUEBAS DE LOS VEHÍCULOS (menú principal > "Vehicle yard", o tools/patio_vehiculos.sh).
-## Una explanada de asfalto con los 32 vehículos, sin infectados, sin hambre y sin horas:
+## Una explanada de asfalto con los 35 vehículos, sin infectados, sin hambre y sin horas:
 ##   1. Dos filas con todos los de tierra, sanos y llenos.
 ##   2. Una fila de averiados: a cada uno le falta algo. Los repuestos están en el suelo, enfrente.
 ##   3. Surtidores, barriles y cargadores que nunca se acaban, con uno seco y dos descargados al lado.
@@ -24,22 +24,22 @@ const HORA_NOCHE := 23.0
 
 ## Los averiados: [modelo, x, z, estado, lo que pone el cartel]
 const AVERIADOS := [
-	["sedan", 14.0, 48.0, {"faltan": ["bateria"]}, "no battery"],
+	["lata", 14.0, 48.0, {"faltan": ["bateria"]}, "no battery"],
 	["patrullero", 22.0, 48.0, {"faltan": ["rueda"]}, "missing a wheel"],
 	["camioneta", 30.0, 48.0, {"faltan": ["motor"]}, "missing an engine part"],
 	["rural", 38.0, 48.0, {"faltan": ["radiador"]}, "no radiator"],
 	["tractor", 46.0, 48.0, {"faltan": ["bateria", "motor"]}, "no battery, no engine part"],
-	["cupe", 54.0, 48.0, {"estado": "golpeado", "salud": 0.35, "roto": 0.9}, "badly crashed: mechanic kit"],
+	["lata_cargada", 54.0, 48.0, {"estado": "golpeado", "salud": 0.35, "roto": 0.9}, "badly crashed: scrap will do"],
 	["ambulancia", 62.0, 48.0, {"estado": "golpeado", "salud": 0.6, "roto": 0.5, "energia": 0.1}, "crashed, almost out of fuel"],
 	["hatch", 24.0, 67.5, {"energia": 0.0}, "empty tank: use the pump"],
 	["electrico", 64.0, 65.5, {"energia": 0.0}, "flat battery: plug it in"],
 	["suv", 74.0, 65.5, {"energia": 0.05}, "almost flat: plug it in"],
-	["sedan", 96.0, 50.0, {"estado": "ardiendo", "salud": 0.0, "energia": 0.0, "roto": 1.0}, "on fire"],
+	["lata_familiar", 96.0, 50.0, {"estado": "ardiendo", "salud": 0.0, "energia": 0.0, "roto": 1.0}, "on fire"],
 	["bus", 108.0, 50.0, {"estado": "explotado", "salud": 0.0, "energia": 0.0, "roto": 1.0}, "blown up"],
 ]
 ## Lo que hay en el suelo, delante de los averiados: [letra del objeto, x, cantidad]
 const REPUESTOS := [["y", 14.0, 2], ["y", 16.0, 2], ["w", 22.0, 2], ["w", 24.0, 2], ["z", 30.0, 2], ["z", 32.0, 2],
-	["d", 38.0, 2], ["y", 44.0, 1], ["z", 46.0, 1], ["x", 52.0, 3], ["x", 54.0, 3], ["n", 60.0, 2], ["n", 62.0, 2], ["o", 64.0, 2], ["q", 68.0, 2]]
+	["d", 38.0, 2], ["y", 44.0, 1], ["z", 46.0, 1], ["h", 52.0, 6], ["h", 54.0, 6], ["n", 60.0, 2], ["n", 62.0, 2], ["o", 64.0, 2], ["q", 68.0, 2]]
 const Z_REPUESTOS := 42.5
 const SURTIDORES := [Vector3(20, 0, 64), Vector3(28, 0, 64)]
 const BARRILES := [Vector3(12, 0, 63), Vector3(13.2, 0, 63.4)]
