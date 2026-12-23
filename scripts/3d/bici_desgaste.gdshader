@@ -3,6 +3,8 @@ shader_type spatial;
 // metal, manchas de óxido, mugre y polvo abajo. No necesita coordenadas de textura: proyecta dos
 // texturas de ruido desde los tres lados ("triplanar") en las coordenadas de la propia pieza.
 
+global uniform float noche;
+#include "res://shaders/nieve.gdshaderinc"
 uniform vec3 color_base : source_color = vec3(0.33, 0.35, 0.18);
 uniform float metal_base : hint_range(0.0, 1.0) = 0.0;
 uniform float rugosidad_base : hint_range(0.0, 1.0) = 0.5;
@@ -68,6 +70,11 @@ void fragment() {
 	met = mix(met, 0.0, polvo);
 	col *= 1.0 - 0.28 * mojado;
 	rug = mix(rug, min(rug, 0.12), mojado);
+	vec3 pn = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float kn = nieve_tapa(pn, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), nieve_sitio(pn) * 0.8);
+	col = mix(col, nieve_color(pn, noche), kn);
+	rug = mix(rug, 0.85, kn);
+	met *= 1.0 - kn;
 	ALBEDO = col;
 	METALLIC = met;
 	ROUGHNESS = rug;

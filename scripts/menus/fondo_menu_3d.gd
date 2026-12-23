@@ -14,6 +14,7 @@ extends Node3D
 
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
 const Techo3D = preload("res://scripts/3d/techo_3d.gd")
+const Afiches = preload("res://scripts/3d/propaganda/afiches.gd")
 const ENEMIGO := "res://scripts/3d/enemigo_3d.gd"
 const SONIDOS_ZOMBI := ["deambula_3.ogg", "deambula_4.ogg", "deambula_5.ogg", "deambula_7.ogg", "deambula_8.ogg", "quieto_1.ogg", "quieto_2.ogg"]
 const VOLUMEN_ZOMBI := -17.0  # dB: muy bajito
@@ -336,11 +337,66 @@ func _crear_calle() -> void:
 	Atrezo.roca(self, Vector3(3.0, 0.0, -1.2), 6)
 	for i in 4:  # valla de madera (conectar: norte, sur, este, oeste)
 		Atrezo.valla(self, Vector3(10.0 + i, 0.0, -3.6), [false, false, i < 3, i > 0], i + 1)
+	_crear_propaganda()
 	# Los cuerpos de choque de las piezas no hacen falta en el menú
 	for cuerpo in find_children("*", "StaticBody3D", true, false):
 		cuerpo.queue_free()
 	for cuerpo in find_children("*", "RigidBody3D", true, false):
 		cuerpo.freeze = true  # barriles y neumáticos: quietos (aquí no hay suelo con física)
+
+
+## Valla iluminada, columna de afiches, altavoz, carteles en las fachadas y, al fondo, la planta que "no explotó".
+func _crear_propaganda() -> void:
+	var valla := Afiches.modelo(self, "valla", Vector3(11.5, 0.0, -14.6), -0.12)
+	Afiches.crear(valla, "vallas", 0, 4.0, 0.22, 0.5, 3.0, 0.75).position = Vector3(0, 4.5, 0.12)
+	var foco := SpotLight3D.new()
+	foco.position = Vector3(0, 2.4, 3.2)
+	foco.rotation.x = 0.55
+	foco.light_color = COLOR_FAROLA
+	foco.light_energy = 2.2
+	foco.spot_range = 9.0
+	foco.spot_angle = 55.0
+	valla.add_child(foco)
+	var columna := Afiches.modelo(self, "columna", Vector3(2.75, 0.14, -4.9), 0.0)
+	for i in 4:
+		var c := Afiches.crear_curvo(columna, [3, 19, 1, 22][i], 1.28, 0.612, 0.3, 5.0 + i)
+		c.position.y = 1.62 + (0.05 if i % 2 else 0.0)
+		c.rotation.y = -0.45 + i * 1.6
+	Afiches.modelo(self, "altavoz", Vector3(7.9, 0.14, -5.6), -0.35)
+	for d in [[0, -5.0], [2, -3.9], [10, 4.6], [13, 5.65], [8, 20.0], [11, 21.1]]:
+		Afiches.crear(self, "afiches", d[0], 1.35, 0.5, 0.6, float(d[1])).position = Vector3(d[1], 1.55, -14.93)
+	# La planta: torres de enfriamiento y el reactor roto con su resplandor verde
+	var hormigon := Atrezo.mat("hormigon", Color(0.34, 0.33, 0.36), 0.12, true)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in 13:
+		var h := j / 12.0
+		var r := 11.0 * sqrt(0.36 + pow((h - 0.72) * 1.15, 2.0))
+		for i in 29:
+			var a := TAU * i / 28.0
+			st.set_uv(Vector2(i / 28.0, h))
+			st.add_vertex(Vector3(cos(a) * r, h * 34.0, sin(a) * r))
+	for j in 12:
+		for i in 28:
+			var k := j * 29 + i
+			for n in [k, k + 29, k + 1, k + 1, k + 29, k + 30]:
+				st.add_index(n)
+	st.generate_normals()
+	var torre := st.commit()
+	for p in [Vector3(33, 0, -118), Vector3(72, 0, -128)]:
+		var t := MeshInstance3D.new()
+		t.mesh = torre
+		t.material_override = hormigon
+		t.position = p
+		add_child(t)
+	Atrezo.caja(self, Vector3(17, 15, 14), Vector3(52, 7.5, -122), hormigon)
+	Atrezo.caja(self, Vector3(7, 9, 12), Vector3(47, 19, -122), hormigon, Vector3(0, 0, 0.08))
+	Atrezo.cilindro(self, 0.9, 1.3, 42.0, Vector3(59.5, 21, -120), hormigon, Vector3.ZERO, 10)
+	var verde := ShaderMaterial.new()
+	verde.shader = load("res://scripts/menus/resplandor_planta.gdshader")
+	var halo := _plano(verde, Vector3(53, 30, -116), Vector2(70, 60))
+	halo.rotation = Vector3(PI / 2.0, 0, 0)
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _farola(pos: Vector3, giro: float, rota: bool) -> void:

@@ -51,6 +51,9 @@ var camara: Camera3D  # la pone el mundo
 ## Primera persona (tecla V): W / S avanzan y retroceden hacia donde miras; A / D giran.
 var primera_persona := false
 var tiempo_disparo := 0.0  # > 0 mientras apunta y dispara
+var golpe_propio := Callable()  # (arsenal, MS-07) da el golpe si llevas un arma de época; devuelve true
+var postura_arma := Callable()  # (arsenal) postura añadida para las armas de dos manos
+var pose_arma := ""  # (arsenal) cómo cierra la mano el muñeco; "" = lo de siempre
 var golpe_arma := 0.0  # 1 al salir el tiro → 0: la patada del arma en los brazos
 var pistola: Node3D = null  # el arma en la mano derecha
 var suelo_y := 0.0  # altura del suelo que pisas: 0 arriba; negativo en el búnker
@@ -81,6 +84,9 @@ var mirando := 0.0  # ángulo hacia el que mira (en radianes)
 var raton_fp := false  # primera persona con el ratón atrapado (lo pone scripts/raton_fp.gd); A / D andan de lado siempre
 
 var espera_golpe := 0.0
+var gesto_mano := 0.0  # > 0: acariciar, dar de comer, ordeñar (scripts/3d/animales/)
+var gesto_abajo := true  # agachado (perro, gallina) o de pie (vaca, caballo)
+var _gesto_k := 0.0
 var tiempo_golpe := 0.0  # > 0 mientras dura la animación del puñetazo
 var muerto := false
 var vehiculo: Node = null  # el coche en el que va montado (o null)
@@ -102,6 +108,7 @@ var _espera_polvo_giro := 0.0
 var fase_paso := 0.0  # avanza al caminar, para mover piernas y brazos
 var tiempo := 0.0
 var tiempo_respiracion := 0.0
+var ritmo_cuerpo := 1.0  # esguince, adrenalina... (scripts/3d/tiendas/cuerpo.gd)
 
 # Piezas del muñeco (cada una es un punto de giro, como una articulación)
 var modelo: Node3D  # todo el muñeco (gira hacia donde camina)
@@ -200,6 +207,9 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var agachado := puede_moverse and Input.is_action_pressed("agacharse")
+	if vicioso:
+		agachado = agachado or vicioso.cuclillas
+		direccion = vicioso.torcer(direccion, delta)
 	var quiere_correr := Input.is_action_pressed("correr") and direccion != Vector3.ZERO and not agachado and not mira_celular  # mirando el celular no se corre
 	var corre := quiere_correr and not agotado and _energia() > 0.0 and en_agua < Agua.PROFUNDIDAD_SIN_CORRER
 
@@ -249,13 +259,19 @@ func _physics_process(delta: float) -> void:
 	if puede_moverse and not primera_persona:
 		_mirar_hacia(direccion, delta)
 	_animar(delta, plano.length())
+	if vicioso:
+		vicioso.posar(_rig, delta)
 	if tiempo_golpe > 0.0:
 		_animar_golpe(delta)
+	if gesto_mano > 0.0 or _gesto_k > 0.0:
+		_animar_gesto_mano(delta)
 	golpe_arma = move_toward(golpe_arma, 0.0, delta * 5.5)
 	if tiempo_disparo > 0.0:
 		_animar_disparo(delta)
+	if postura_arma.is_valid():
+		postura_arma.call(delta)
 	# Con el arma en la derecha, alumbra con la izquierda. Para cambiar de mano primero lo guarda.
-	var lado := "Izq" if lleva_pistola and alumbra_celular and not mira_celular else "Der"
+	var lado := "Izq" if (lleva_pistola or pose_arma != "") and alumbra_celular and not mira_celular else "Der"
 	if lado != celular_lado and celular_t <= 0.0:
 		celular_lado = lado
 		_celular_mano = _celulares[lado]
@@ -404,6 +420,8 @@ func _seguir_saltando(delta: float) -> void:
 
 ## Puñetazo: daña a los enemigos que estén delante y cerca.
 func _golpear() -> void:
+	if golpe_propio.is_valid() and golpe_propio.call():
+		return
 	if supervivencia and supervivencia.energia < ENERGIA_GOLPE:
 		return
 	espera_golpe = ESPERA_GOLPE
@@ -413,12 +431,12 @@ func _golpear() -> void:
 	var delante := Vector3(-sin(mirando), 0, -cos(mirando))
 	var alcance := (ALCANCE_PALA if lleva_pala else ALCANCE_GOLPE) * Personajes.rasgo("alcance")
 	var acertado := false
-	for enemigo in get_tree().get_nodes_in_group("enemigos"):
+	for enemigo in preload("res://scripts/3d/animales/blancos.gd").todos(get_tree()):
 		var hacia: Vector3 = enemigo.global_position - global_position
 		if absf(hacia.y) > 3.0:
 			continue  # está en otro piso (el búnker)
 		hacia.y = 0
-		if hacia.length() > alcance:
+		if hacia.length() > alcance + (enemigo.medidas_cuerpo().z * 0.6 if enemigo.is_in_group("animales") else 0.0):
 			continue
 		if rad_to_deg(delante.angle_to(hacia.normalized())) > ANGULO_GOLPE / 2.0 and hacia.length() > 0.5:
 			continue
@@ -439,6 +457,28 @@ func _animar_golpe(delta: float) -> void:
 	hombro_izq.rotation.x = 0.6 * fuerza
 
 
+## Se agacha (o no) y mueve la mano derecha adelante: acariciar, dar de comer, ordeñar, cavar.
+func _animar_gesto_mano(delta: float) -> void:
+	gesto_mano = maxf(0.0, gesto_mano - delta)
+	if modo != "parado" and modo != "agachado":
+		gesto_mano = 0.0
+	_gesto_k = move_toward(_gesto_k, 1.0 if gesto_mano > 0.0 else 0.0, delta * 3.5)
+	var k := smoothstep(0.0, 1.0, _gesto_k)
+	var vaiven := sin(Time.get_ticks_msec() * 0.0075)
+	if gesto_abajo:
+		cadera.position.y = lerpf(cadera.position.y, 0.56 * _alto_cadera / 0.95, k)
+		for lado in [[muslo_izq, rodilla_izq, 1.35, -2.0], [muslo_der, rodilla_der, 0.45, -1.9]]:
+			lado[0].rotation.x = lerpf(lado[0].rotation.x, lado[2], k)
+			lado[1].rotation.x = lerpf(lado[1].rotation.x, lado[3], k)
+	tronco.rotation.x = lerpf(tronco.rotation.x, -0.42 if gesto_abajo else -0.2, k)
+	hombro_der.rotation.x = lerpf(hombro_der.rotation.x, 1.15 + vaiven * 0.16, k)
+	hombro_der.rotation.z = lerpf(hombro_der.rotation.z, vaiven * 0.1, k)
+	codo_der.rotation.x = lerpf(codo_der.rotation.x, 0.4 - vaiven * 0.2, k)
+	hombro_izq.rotation.x = lerpf(hombro_izq.rotation.x, 0.7, k)
+	codo_izq.rotation.x = lerpf(codo_izq.rotation.x, 0.9, k)
+	cabeza.rotation.x = lerpf(cabeza.rotation.x, -0.2, k)
+
+
 ## Cae al suelo al morir.
 func morir() -> void:
 	muerto = true
@@ -450,17 +490,31 @@ func morir() -> void:
 	t.parallel().tween_property(modelo, "position:y", 0.25, 0.8)
 
 
+## Lo que te hacen el frío, el alcohol y los vicios: cada módulo deja sus multiplicadores
+## (vel, correr, ruido, pulso, manos) con su nombre, y aquí se juntan todos.
+var efectos := {}
+var vicioso: Vicioso = null  # fumar, beber y la sentadilla (scripts/modulos/vicios.gd)
+var pose_izq := ""  # pose de la mano izquierda que piden los vicios ("" = la normal)
+
+
+func efecto(clave: String) -> float:
+	var x := 1.0
+	for quien in efectos:
+		x *= float(efectos[quien].get(clave, 1.0))
+	return x
+
+
 ## Velocidad de andar, correr y agachado (las nuevas, más lentas, o las de antes según "pasos" en F9).
 func vel_andar() -> float:
-	return (VELOCIDAD_ANDAR_NUEVA if Fisica.on("pasos") else VELOCIDAD_ANDAR) * Personajes.rasgo("velocidad")
+	return (VELOCIDAD_ANDAR_NUEVA if Fisica.on("pasos") else VELOCIDAD_ANDAR) * Personajes.rasgo("velocidad") * efecto("vel") * ritmo_cuerpo
 
 
 func vel_correr() -> float:
-	return (VELOCIDAD_CORRER_NUEVA if Fisica.on("pasos") else VELOCIDAD_CORRER) * Personajes.rasgo("correr")
+	return (VELOCIDAD_CORRER_NUEVA if Fisica.on("pasos") else VELOCIDAD_CORRER) * Personajes.rasgo("correr") * efecto("correr") * ritmo_cuerpo
 
 
 func vel_agachado() -> float:
-	return (VELOCIDAD_AGACHADO_NUEVA if Fisica.on("pasos") else VELOCIDAD_AGACHADO) * Personajes.rasgo("velocidad")
+	return (VELOCIDAD_AGACHADO_NUEVA if Fisica.on("pasos") else VELOCIDAD_AGACHADO) * Personajes.rasgo("velocidad") * ritmo_cuerpo
 
 
 ## Cuánto ruido hace: 0 = nada, 1 = andar, 2 = correr.
@@ -468,8 +522,8 @@ func nivel_ruido() -> float:
 	if vehiculo:
 		return vehiculo.nivel_ruido()
 	if agua_comp:
-		return (_ruido_base() + agua_comp.ruido_extra()) * Personajes.rasgo("ruido")
-	return _ruido_base() * Personajes.rasgo("ruido")
+		return (_ruido_base() + agua_comp.ruido_extra()) * Personajes.rasgo("ruido") * efecto("ruido")
+	return _ruido_base() * Personajes.rasgo("ruido") * efecto("ruido")
 
 
 func _ruido_base() -> float:
@@ -769,7 +823,7 @@ func _postura_rodar(delta: float) -> void:
 func _process(delta: float) -> void:
 	var mano_libre := celular_t <= CelularEnMano.BOLSILLO or celular_lado == "Izq"  # con el teléfono en la mano no lleva otra cosa
 	if pistola:
-		pistola.visible = lleva_pistola and mano_libre
+		pistola.visible = lleva_pistola and mano_libre and pose_arma == ""
 	if pala:
 		pala.visible = lleva_pala and mano_libre
 	tiempo += delta

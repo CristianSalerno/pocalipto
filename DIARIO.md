@@ -4,6 +4,78 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 23/12/2026 — MS-05 Tiendas, comida y curas (pedido por Pablo)
+- **Tiendas:** supermercado Abundancia Nº 4 (vacío, con una cola de infectados que todavía espera), farmacias, almacenes, panaderías, kioscos, bares y comedores. Persianas que se levantan a tirones, alarma, cámara frigorífica y talones de racionamiento: si enseñas uno, los infectados hacen fila.
+- **Comida y curas:** 34 objetos con efectos propios. Lo fresco se pudre y lo crudo se cocina en una fogata, una cocina de gas o la estufa de leña.
+- **Casas:** todos los pisos amueblados. Las radios de las casas emiten Radio Unanimity.
+- **Rendimiento:** al acercarse a las casas, el peor tirón bajó de unos 200 ms a 73 ms (medido con el ordenador ocupado). Siguen quedando tirones de más de 25 ms, así que todavía no se cumple la meta de `PLAN_RENDIMIENTO.md`. `comprobar.sh` no se corrió (Pablo pidió dejarlo para después).
+- **Cómo probarlo:** ve a (-255,-55), tira tres veces de la persiana y usa un talón desde la mochila. Se apaga en F2 con "tiendas".
+- **Sin comprobar:** los sonidos de oído y el online.
+- **Dudas:** ¿está bien la probabilidad de enemigo escondido en un mueble (30 % en tiendas, 6 % en casas)? ¿Gustan los nombres de las gasolineras (STATE GAS STATION No. 1, FUEL BY COUPON, LAST PUMP OF THE PLAN)?
+
+
+## 23/12/2026 — MS-07 Vehículos y armas de aire soviético (pedido por Pablo)
+- **Vehículos:** la calle se llenó de Latas (sedán, familiar y cargada), que arrancan cuando quieren. La policía ahora es МИЛИЦИЯ. También camioneta del kolkhoz, furgón ХЛЕБ, autobús de la fábrica y moto con sidecar.
+- **Armas:** seis de fuego, siete de golpe (la hoz y el martillo salen las dos) y la botella incendiaria. Las largas ocupan las dos manos: sin luz del teléfono. Hay poca munición.
+- **Dónde salen:** baúles, patrulleros, gente de otros grupos, muebles viejos y también los muebles nuevos (roperos, talleres, armeros, cajas fuertes).
+- **Tecla nueva:** 8 = siguiente arma.
+- **Cómo probarlo:** `tools/patio_vehiculos.sh`. Tab y usar el arma en la bolsa; clic o K para disparar o golpear.
+- **Sin comprobar:** online con dos jugadores (el fuego de la botella no se manda), los sonidos de oído, la primera persona real y el rendimiento.
+- **Dudas:** ¿el hacha que mata de un golpe es demasiado? ¿La Lata que no arranca 1 de cada 5 veces divierte o molesta? (`tose` en `datos/vehiculos.gd`)
+
+
+## 23/12/2026 — MS-06 y MS-08 Invierno, ropa de abrigo y vicios (pedido por Pablo)
+
+- **Nieve:** hay zonas nevadas y nevadas que entran poco a poco. La nieve se junta en suelo, tejados, árboles y autos, quedan huellas y el hielo resbala.
+- **Frío:** depende de la hora, el clima, el techo, el fuego, lo mojado y la ropa. Primero tiemblas, después corres menos y apuntas peor, y al final te hace daño.
+- **Ropa de invierno:** 13 prendas para encontrar y ponerse desde la mochila, y opciones nuevas en el editor de personajes. El pueblo y los infectados también van abrigados.
+- **Vicios:** fumar calma pero te delata; el vodka calienta y marea (hipo, vómito y desmayo corto); la sentadilla de barrio la copian los compañeros.
+- **Cómo probarlo:** 4 fumar, 5 vodka (mantener: tirar la botella vacía), 6 sentadilla. Se apaga en F2 con "frio" y "vicios".
+- **Sin comprobar:** la primera persona real con guantes y mangas, las teclas 4 y 5 pulsadas de verdad, la pestaña de invierno del editor, online, guardar y cargar desde el menú, los sonidos de oído y el rendimiento.
+- **Detalles:** queda un triangulito azul en el hombro de un cuerpo (flaca) y los guantes no se dibujan en los personajes lejanos.
+- **Dudas:** ¿el frío aprieta lo justo? (los números están en `datos/invierno.gd`). ¿Hay demasiada ropa y botellas por el suelo?
+
+## 23/12/2026 — MS-03 Animales y mascota (pedido por Pablo)
+
+- **Perro:** hay uno callejero cerca del inicio. Si le das de comer firmas su "Certificate of Comradeship", le pones nombre y es tuyo hasta la muerte. Te sigue, corre junto a la bici, viaja en el auto, avisa de los infectados y pelea. Si muere, lo puedes enterrar con su nombre.
+- **Loro:** va al hombro y repite consignas.
+- **Granja:** koljós "Bright Udder" con vacas, cerdos, gallinas, ovejas, cabras y caballo. Se ordeña y se juntan huevos.
+- **Salvajes e infectados:** ciervos y liebres que huyen; lobos de noche, jabalíes y osos que atacan; y cinco especies infectadas. Se cazan, se faenan y se asan en un fogón, que también espanta a los lobos.
+- **Cómo probarlo:** dale comida al perro (E). Después, E = acariciar, Y = sentarse o seguir, 7 = silbar. Se apaga en F2 con "animales" y "mascotas".
+- **Sin comprobar:** el rendimiento junto al koljós (se vieron unos 10 fps con animales y 17 sin ellos, con el ordenador saturado: no sirve como medida), los sonidos de oído, guardar y cargar desde el menú, y el hambre larga del perro. En online los invitados todavía no ven animales ni mascota.
+- **Detalle:** en el auto, el pecho del perro atraviesa un poco la puerta y el vidrio no baja.
+- **Dudas:** el oso mata en unos 4 s si te quedas quieto, ¿más suave? ¿El perro puede morir por un accidente tuyo (atropello o bala) o solo por infectados y fieras?
+
+## 23/12/2026 — MS-02 Muebles y objetos soviéticos (pedido por Pablo)
+
+- **305 piezas hechas en Blender** para 24 tipos de cuarto: cocina, sala, dormitorio, baño, taller, escuela, oficina, consultorio, comercio y más. Cada cuarto se arma solo con muebles que tienen sentido.
+- **Se usan:** roperos, heladeras y cajones se abren y guardan cosas. Te puedes sentar, prender la tele o la lámpara si hay corriente, abrir canillas, llamar por un teléfono que contesta tonterías y leer formularios.
+- **Físicas:** las botellas se rompen y las ollas ruedan. Hay 25 objetos nuevos de inventario con su icono.
+- **Cómo probarlo:** entra en las casas y la tienda del pueblo de Thornville y pulsa E en los muebles. Para levantarte, muévete. Se apaga en F2 con "casas nuevas" (pide reiniciar).
+- **Sin comprobar:** el rendimiento (en las fotos dentro de las casas el contador marcaba entre 12 y 22 fps, con otros programas trabajando a la vez: hay que medirlo bien), los sonidos de oído, dormir en las camas nuevas, guardar y cargar desde el menú, y online.
+- **Dudas:** ¿las cosas sueltas (botellas, sillas) deben verse igual para todos en online? Ahora cada jugador ve las suyas.
+
+## 23/12/2026 — MS-01 Casas y pueblos nuevos (pedido por Pablo)
+
+- **16 edificios distintos:** dachas, casa de dos pisos, casa doble, bloque de paneles, barraca, granja, garajes, escuela, casa de cultura, milicia, consultorio y tienda.
+- **Dos pisos de verdad:** la escalera se sube andando y la cámara oculta lo que queda por encima. Infectados y compañeros también suben.
+- **Tres pueblos ordenados** con plaza, fuente y monumentos, y casas sueltas por el campo. El barrio inicial estrena marcos de ventana tallados.
+- **Cómo probarlo:** ve a un pueblo, abre puertas con E y sube las escaleras. Se apaga en F2 con "casas_nuevas" (y partida nueva).
+- **Sin comprobar:** el rendimiento (se vieron parones en las pruebas, uno de 1,8 s en el barrio inicial, sin causa conocida; las casas montadas no se desmontan al alejarse), los sonidos de oído, cargar una partida desde el menú, primera persona dentro, online, y varias plantas recorridas por dentro (escuela, barraca y consultorio, entre otras).
+- **Dudas:** ¿el barrio inicial se queda de ladrillo o se cambia entero? ¿Más casas sueltas por el campo?
+
+## 23/12/2026 — MS-04 Propaganda, radio, título y zombies que piden monedas (pedido por Pablo)
+
+- **Menú:** título nuevo, POCALIPTO y debajo "El verdadero comunismo". La letra y los colores van también en tarjetas de día, pausa y pantalla de juego. Los textos cuentan la historia nueva.
+- **Carteles:** 24 afiches, 12 vallas y 4 pancartas propios, en paradas, postes, paredes y carreteras.
+- **Altavoces:** sueltan anuncios y atraen infectados. Se apagan o se rompen a tiros.
+- **Radio:** 6 canciones provisionales con letra y 36 textos de locutor, en casas y vehículos. Las definitivas se harán con creadores de IA (MS-12): se cambia el archivo y su ficha en `datos/radio_canciones.gd`.
+- **Monedas:** los infectados te piden una porque el dinero es de todos. Si tiras una, se pelean por ella.
+- **Recaudador de impuestos:** te roba y huye. Si lo matas, recuperas todo.
+- **Cómo probarlo:** 3 tira una moneda, B prende la radio del vehículo, E la de casa. En F2: "propaganda" y "limosna".
+- **Sin comprobar:** nadie escuchó el audio (solo se midió), la tecla B en un vehículo, romper un altavoz de un disparo, guardar y cargar con el maletín o un altavoz roto, y jugar online (las monedas de un invitado no distraen y el recaudador solo roba al anfitrión).
+- **Dudas:** ¿el recaudador sale demasiado o demasiado poco (primera vez entre los 4 y los 10 minutos)? Nunca se lleva la pala, ¿está bien? Si escapa, vuelve más tarde con lo robado, ¿o mejor que se pierda?
+
 ## 23/12/2026 — AR-01, AR-02, VH-14 y VH-15 Pistola de verdad y choques contra infectados (pedido por Pablo)
 
 - **Balas:** se empieza con 15 en el arma y un cargador en la mochila. Se recarga con R (2,15 s) y se guarda con la partida. Es provisional, hasta que haya balas para encontrar.

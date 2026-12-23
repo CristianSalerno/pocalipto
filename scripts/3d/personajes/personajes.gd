@@ -54,6 +54,7 @@ static func receta_infectado(semilla: int, radiactivo := false) -> Dictionary:
 	for clave in colores:
 		if Receta.es_color(clave) or clave in Receta.SOLO_PINTURA:
 			r[clave] = colores[clave]
+	Receta.colores_abrigo(r, rng)
 	r = Receta.para_armar(r)
 	var piel: Color = r["piel"]
 	piel.v = maxf(piel.v, 0.5)   # (la enfermedad ya oscurece: que no se pierdan los rasgos)
@@ -71,6 +72,7 @@ static func receta_rival(semilla: int, grupo: Dictionary) -> Dictionary:
 	for clave in colores:
 		if Receta.es_color(clave) or clave in Receta.SOLO_PINTURA:
 			r[clave] = colores[clave]
+	Receta.colores_abrigo(r, rng)
 	r.merge({"lentes": "", "barba": "", "estampa": "", "dibujo_torso": "", "dibujo_piernas": ""}, true)   # la cara va tapada
 	r = Receta.para_armar(r)
 	var ropa: Color = grupo.get("ropa", Color(0.2, 0.2, 0.2))
@@ -111,7 +113,7 @@ static func aspecto_fp(eleccion: Dictionary) -> Dictionary:
 	if not nuevos():
 		return _aspecto_viejo(eleccion)
 	var r: Dictionary = Receta.para_armar(eleccion)
-	return {"piel": r["piel"], "camiseta": r.get("color_torso", Color("#e0d1b3")),
+	return {"receta": r, "piel": r["piel"], "camiseta": r.get("color_torso", Color("#e0d1b3")),
 		"complexion": {"flaco": "delgado", "flaca": "delgado", "gordo": "fuerte", "gorda": "fuerte"}.get(r["cuerpo"], "normal")}
 
 

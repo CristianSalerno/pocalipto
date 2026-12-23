@@ -9,7 +9,7 @@ const DE_CABEZA := {
 	"cara": [0.115, 0.52, 0.35], "piel": [0.09, 0.62, 0.3], "ojos": [0.135, 0.30, 0.0], "forma_ojos": [0.135, 0.32, 0.0], "cejas": [0.155, 0.30, 0.2],
 	"marca": [0.115, 0.38, 0.3], "nariz": [0.105, 0.27, 0.8, 0.17], "orejas": [0.12, 0.44, 0.55], "boca": [0.075, 0.27, 0.35, 0.12], "menton": [0.06, 0.33, 0.95, 0.10],
 	"cachetes": [0.09, 0.38, 0.35], "pelo": [0.125, 0.48, 0.65], "color_pelo": [0.125, 0.48, 0.65], "barba": [0.06, 0.40, 0.4], "color_barba": [0.06, 0.40, 0.4],
-	"lentes": [0.13, 0.38, 0.4], "color_lentes": [0.13, 0.38, 0.4], "sombrero": [0.15, 0.52, 0.55], "color_sombrero": [0.15, 0.52, 0.55],
+	"lentes": [0.13, 0.38, 0.4], "color_lentes": [0.13, 0.38, 0.4], "sombrero": [0.15, 0.52, 0.55], "color_sombrero": [0.15, 0.52, 0.55], "color2_sombrero": [0.15, 0.52, 0.55],
 }
 
 
@@ -33,6 +33,11 @@ static func de(clave: String, r: Dictionary, art: Dictionary) -> Dictionary:
 			return {"punto": Vector3(0, rodilla + 0.08, 0), "alto": 1.2, "giro": 0.45}
 		"pies", "color_pies":
 			return {"punto": Vector3(0, 0.10, 0), "alto": 0.62, "giro": 0.75}
+		"cuello", "color_cuello":
+			return {"punto": Vector3(0, pecho + 0.16, 0), "alto": 0.7, "giro": 0.3}
+		"manos", "color_manos":
+			var codo: Vector3 = art["CodoDer"]
+			return {"punto": Vector3(codo.x, codo.y - 0.22, 0), "alto": 0.6, "giro": 0.8}
 		"espalda", "color_espalda":
 			return {"punto": Vector3(0, pecho + 0.05, 0), "alto": 1.15, "giro": PI - 0.55}
 		"tatuaje", "lugar_tatuaje":

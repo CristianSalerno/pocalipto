@@ -9,6 +9,7 @@ extends Control
 const Estilo = preload("res://scripts/menus/estilo_menu.gd")
 const ESCENA_JUEGO := "res://escenas/mundo_3d.tscn"
 const ESCENA_FONDO := preload("res://escenas/fondo_menu_3d.tscn")
+const LOGO := preload("res://assets/propaganda/logo.png")
 const VERSION := "version 0.1 · prototype"
 
 var fondo: Node3D  # la calle en 3D
@@ -36,8 +37,8 @@ func _ready() -> void:
 	# Título y botones, a la izquierda
 	var margen := MarginContainer.new()
 	margen.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margen.add_theme_constant_override("margin_left", 90)
-	margen.add_theme_constant_override("margin_top", 70)
+	margen.add_theme_constant_override("margin_left", 70)
+	margen.add_theme_constant_override("margin_top", 22)
 	add_child(margen)
 	var columna := VBoxContainer.new()
 	columna.add_theme_constant_override("separation", 6)
@@ -45,19 +46,21 @@ func _ready() -> void:
 	columna.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	margen.add_child(columna)
 
-	var titulo := Estilo.etiqueta("POCALIPTO", 92, Color(0.92, 0.84, 0.68))
-	titulo.add_theme_constant_override("shadow_offset_x", 4)
-	titulo.add_theme_constant_override("shadow_offset_y", 4)
-	titulo.add_theme_color_override("font_shadow_color", Color(0.45, 0.08, 0.03, 0.9))
-	titulo.add_theme_font_override("font", Estilo.FUENTE_LOGO)  # el logo, en Bungee
+	# El título: POCALIPTO, el verdadero comunismo (dibujado por tools/propaganda/logo.py)
+	var titulo := TextureRect.new()
+	titulo.texture = LOGO
+	titulo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	titulo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	titulo.custom_minimum_size = Vector2(610, 227)
+	titulo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	titulo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	columna.add_child(titulo)
-	columna.add_child(Estilo.etiqueta("Survive one more night.", 22, Estilo.COLOR_TEXTO_APAGADO))
 	var hueco := Control.new()
-	hueco.custom_minimum_size.y = 50
+	hueco.custom_minimum_size.y = 6
 	columna.add_child(hueco)
 
 	columna_botones = VBoxContainer.new()
-	columna_botones.add_theme_constant_override("separation", 12)
+	columna_botones.add_theme_constant_override("separation", 9)
 	columna_botones.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	columna.add_child(columna_botones)
 	# "Continuar partida" solo aparece si hay una partida guardada
@@ -73,7 +76,7 @@ func _ready() -> void:
 
 	var ayuda := Estilo.etiqueta("Arrows / W S: select    ·    Enter / Space / E: accept", 15, Estilo.COLOR_TEXTO_APAGADO)
 	ayuda.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	ayuda.offset_left = 90
+	ayuda.offset_left = 74
 	ayuda.offset_top = -46
 	add_child(ayuda)
 	var version := Estilo.etiqueta(VERSION, 14, Estilo.COLOR_TEXTO_APAGADO)

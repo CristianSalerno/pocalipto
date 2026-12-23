@@ -62,6 +62,7 @@ var mundo: Node  # lo pone el mundo (para pedir rutas y saber la hora)
 var radiactivo := false  # lo pone el mundo antes de añadirlo (ver arriba)
 var velocidad_perseguir := 2.2  # la elige _elegir_velocidad() al aparecer
 var dano_golpe := DANO_GOLPE
+var presa: Node3D  # el perro que lo distrae (scripts/3d/animales/perro_mascota.gd)
 var jugador: Node3D
 var salud := 100.0
 var estado := "deambular"
@@ -81,6 +82,7 @@ var mirando := 0.0
 var obstaculo: Node3D = null  # lo que está rompiendo
 # Sigilo (scripts/3d/sigilo.gd)
 const SIGILO := preload("res://scripts/3d/sigilo.gd")
+const RECAUDADOR := preload("res://scripts/3d/limosna/recaudador.gd")
 const ALCANCE_SIGILO := 15.0  # metros a los que te ve si se te ve del todo (visibilidad 1)
 var sospecha := 0.0  # 0..100: lo que lleva de descubrirte
 var _fuerza_vista := 0.0  # 0..1: lo bien que te ve ahora mismo (0 = nada)
@@ -105,6 +107,7 @@ var _destino_red := Vector3.INF
 var _mirando_red := 0.0
 var _espera_objetivo := 0.0
 var estado_antes := ""  # lo que hacía antes de ponerse a romper
+var encargo: Node = null  # quien manda sobre él un rato (scripts/modulos/limosna.gd: monedas y recaudador)
 
 var modelo: Node3D
 var cadera: Node3D
@@ -171,6 +174,8 @@ func _physics_process(delta: float) -> void:
 			_elegir_objetivo()
 		if jugador == null:
 			return
+	if presa != null and _cazar_presa(delta):
+		return
 	# R-07: los que pasean lejos de ti (a más de 45 m) piensan 5 veces por segundo, no 60.
 	# (Los de la horda, los que te persiguen o investigan siguen pensando en cada fotograma.)
 	if estado == "deambular" and Ajustes.con_ahorro("menos_trabajo") and not Red.activa():
@@ -182,6 +187,8 @@ func _physics_process(delta: float) -> void:
 		_dormido = 0.0
 	espera_golpe = max(0.0, espera_golpe - delta)
 	espera_ruta -= delta
+	if encargo and encargo.lleva(self, delta):
+		return
 	var ve := _percibir(delta) if Fisica.on("sigilo_sospecha") else _ve_al_jugador()
 	_reaccionar_grunido(delta)
 	var distancia := _plano(global_position).distance_to(_plano(jugador.global_position))
@@ -190,7 +197,7 @@ func _physics_process(delta: float) -> void:
 	if estado == "romper":
 		var roto: bool = not is_instance_valid(obstaculo) or obstaculo.get("roto") == true or obstaculo.get("rota") == true \
 				or (obstaculo.get("abierta") == true)
-		if ve and distancia < DISTANCIA_GOLPE and not _objetivo_muerto():
+		if ve and distancia < DISTANCIA_GOLPE and _mismo_piso() and not _objetivo_muerto():
 			estado = "atacar"
 		elif roto:
 			estado = estado_antes
@@ -216,7 +223,7 @@ func _physics_process(delta: float) -> void:
 					estado = "perseguir"
 					_ir_a(jugador.global_position, true)
 		if estado != "acechar":
-			estado = "atacar" if distancia < DISTANCIA_GOLPE else "perseguir"
+			estado = "atacar" if distancia < DISTANCIA_GOLPE and _mismo_piso() else "perseguir"
 		tiempo_sin_ver = 0.0
 	elif estado in ["perseguir", "atacar", "acechar"]:
 		tiempo_sin_ver += delta
@@ -692,10 +699,15 @@ func _apartarse() -> Vector3:
 	return empuje.limit_length(1.0) * 1.6
 
 
+## ¿El jugador está en su mismo piso? (en las casas de dos plantas no te pega a través del techo)
+func _mismo_piso() -> bool:
+	return absf(jugador.global_position.y - global_position.y) < 1.6
+
+
 ## Al pasar por una ventana rota, el muñeco sube como si trepara por el alféizar.
 func _trepar(delta: float) -> void:
 	var casilla := Vector2i(floori(global_position.x), floori(global_position.z))
-	var en_ventana: bool = mundo.ventanas.has(casilla)
+	var en_ventana: bool = mundo.ventanas.has(casilla) or (mundo.modulo("casas") != null and mundo.modulo("casas").trepando(global_position))
 	modelo.position.y = lerpf(modelo.position.y, 0.55 if en_ventana else 0.0, 1.0 - exp(-10.0 * delta))
 
 
@@ -727,6 +739,14 @@ func _buscar_obstaculo() -> void:
 ## Si al andar choca con algo que has construido (valla, muro, puerta cerrada...) y lo tiene
 ## delante, en vez de quedarse empujando se pone a romperlo.
 func _buscar_obstaculo_fuera() -> void:
+	if not ruta.is_empty() and estado in ["perseguir", "horda"] and mundo.modulo("casas"):
+		var paso: Node3D = mundo.modulo("casas").obstaculo(global_position, ruta[0])
+		if paso:  # puerta cerrada o ventana de una casa nueva
+			estado_antes = estado
+			estado = "romper"
+			obstaculo = paso
+			espera_golpe = maxf(espera_golpe, 0.4)
+			return
 	if not ruta.is_empty() or not estado in ["perseguir", "horda"]:
 		return  # dentro del barrio ya lo decide _buscar_obstaculo (con la rejilla)
 	var hacia := objetivo - global_position
@@ -772,7 +792,19 @@ func _golpear_obstaculo() -> void:
 
 
 func _golpear() -> void:
+	_zarpazo()
+	if jugador != mundo.jugador and jugador.get("peer") != null:
+		Red.herir(jugador.peer, dano_golpe, global_position, 8.0 if radiactivo else 0.0)  # a un invitado
+		return
+	mundo.jugador_herido(dano_golpe, global_position)
+	if radiactivo and absf(global_position.y - jugador.global_position.y) < 3.0:
+		mundo.supervivencia.sumar("radiacion", 8.0)
+
+
+func _zarpazo() -> void:
 	espera_golpe = ESPERA_GOLPE
+	if encargo and encargo.golpea(self):
+		return
 	# Animación de zarpazo: los brazos bajan de golpe
 	var t := create_tween().set_parallel(true)
 	for h in hombros:
@@ -780,12 +812,31 @@ func _golpear() -> void:
 	t.chain().tween_interval(0.05)
 	for h in hombros:
 		t.chain().tween_property(h, "rotation:x", 1.35, 0.3)
-	if jugador != mundo.jugador and jugador.get("peer") != null:
-		Red.herir(jugador.peer, dano_golpe, global_position, 8.0 if radiactivo else 0.0)  # a un invitado
-		return
-	mundo.jugador_herido(dano_golpe, global_position)
-	if radiactivo and absf(global_position.y - jugador.global_position.y) < 3.0:
-		mundo.supervivencia.sumar("radiacion", 8.0)
+
+
+## Va a por un animal (tu perro lo muerde o le ladra: lo distrae). false = deja la presa y vuelve a lo suyo.
+func _cazar_presa(delta: float) -> bool:
+	if not is_instance_valid(presa) or not presa.esta_vivo() or presa.get("en_coche") == true:
+		presa = null
+		return false
+	var hacia := presa.global_position - global_position
+	var d := Vector2(hacia.x, hacia.z).length()
+	if d > 14.0 or absf(hacia.y) > 3.0 or (jugador and d > 2.0 and global_position.distance_to(jugador.global_position) < 1.6):
+		presa = null
+		return false
+	espera_golpe = maxf(0.0, espera_golpe - delta)
+	espera_ruta -= delta
+	if d > 1.15:
+		_ir_a(presa.global_position)
+		_moverse(velocidad_perseguir, delta)
+	else:
+		_mirar_hacia(hacia, delta, 10.0)
+		if espera_golpe <= 0.0:
+			_zarpazo()
+			presa.recibir_golpe(dano_golpe, global_position)
+		_moverse(0.0, delta)
+	_animar(delta)
+	return true
 
 
 ## Para el combate (tarea P2-06): resta salud y lo empuja un poco hacia atrás.
@@ -847,6 +898,8 @@ func morir() -> void:
 	if _rig.has("personaje"):
 		OjosBrillantes.apagar(_rig)
 	Red.zombi_muerto(red_id)
+	if mundo and mundo.has_method("modulo") and mundo.modulo("limosna"):
+		mundo.modulo("limosna").al_morir(self)
 	var tirado := estado == "caido"  # se soltó de un coche y ya está en el suelo: no hace falta tumbarlo
 	if estado == "trepado":
 		soltarse_del_coche(Vector3.ZERO, true)
@@ -1753,7 +1806,10 @@ func _construir() -> void:
 	var rig: Dictionary
 	if nuevo:
 		var semilla: int = semilla_aspecto if semilla_aspecto != 0 else rnd.randi()
-		rig = Personajes.infectado(modelo, semilla, radiactivo)
+		if semilla == RECAUDADOR.SEMILLA:
+			rig = RECAUDADOR.construir(modelo)
+		else:
+			rig = Personajes.infectado(modelo, semilla, radiactivo)
 		if Fisica.on("infectados_podridos"):
 			_marcha = MarchaInfectado.new(semilla)
 	else:

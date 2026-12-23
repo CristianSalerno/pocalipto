@@ -2,7 +2,8 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from medianos import *
 from extras_autos import en_costado, enchufe
-empezar(); colores("d4664f", "f0e4c8")
+import letras_rusas; letras_rusas.instalar(globals())
+empezar(); colores("8fb0b5", "e6d9b8")
 RD, RT = (-1.62, .345, .415), (1.62, .345, .415)
 ZR, PI, YB, W0, W1, MT = 2.66, .56, .575, .755, .745, .17
 tubito = rect(-.42, .70, .42, .80, .045)
@@ -19,7 +20,7 @@ A = dict(
     parrillas=[(tubito, dict(tipo="h", n=2, mat="cromo", mat_marco="cromo", marco=.014, fondo=.05))],
     del_paragolpes=dict(y0=.35, y1=.575, z=-2.02, mat="plastico"), espejos="camion", mat_espejo="plastico",
     piso=PI, piso_atras=PI, cadera=(.46, .98, -.70), sin_palanca=True, automatico=True, tablero=dict(tipo="noventa"), volante=dict(centro=(-.46, 1.27, -1.21), r=.19), tela="tela", tapiz_puerta="plastico_claro", dentro="plastico", techo_dentro="plastico_claro",
-    patente="L8 AGN", patente_y=(.47, None), antena=False, motor="electrico", y_motor=.62, tapa_tanque=False, manivela=False)
+    patente="ХЛБ 04-15", patente_y=(.47, None), antena=False, motor="electrico", y_motor=.62, tapa_tanque=False, manivela=False)
 R = auto(A); p, it, c, k = R.p, R.i, R.c, R.k
 CART, CART2, CINTA, TINTA, GRIS, ROJO, AZUL = color("b98d5c"), color("a2774a"), color("dcc48e"), color("3a2f3f"), color("8d9698"), color("c23a2c"), color("2f7fa8")
 bandeja(R, -.70 - .86, c.hombro(-1.90) + .037, .86, y_vidrio=1.115)
@@ -39,8 +40,8 @@ for s, l in ((1, "d"), (-1, "i")):
     caja(d, V(s * .38, 1.24, 2.60), (.22, .015, .012), "cromo", .006)
     for y in (.71, 1.055): caja(d, V(s * .375, y, 2.605), (.355, .040, .026), "plastico_claro", .004, pasos=1)   # travesaños de adentro
     if s > 0: caja(d, V(0, 1.42, 2.628), (.022, .76, .008), "goma", .003, pasos=1)                              # burlete que tapa la rendija
-letrero(PIEZAS["puerta_tras_i"], k, "IF FOUND", -.365, 1.31, 1, .080, "pintura2", "ancha", .44, cara="atras", sale=.005); letrero(PIEZAS["puerta_tras_d"], k, "RETURN US", .365, 1.31, 1, .080, "pintura2", "ancha", .44, cara="atras", sale=.005)
-letrero(PIEZAS["puerta_tras_i"], c, "HONK ALL YOU WANT", -.40, .90, 1, .048, "pintura2", "ancha", .53, cara="atras"); letrero(PIEZAS["puerta_tras_d"], c, "WE'RE ON A BREAK", .40, .90, 1, .048, "pintura2", "ancha", .53, cara="atras")
+letrero(PIEZAS["puerta_tras_i"], k, "QUEUE", -.365, 1.31, 1, .080, "pintura2", "ancha", .44, cara="atras", sale=.005); letrero(PIEZAS["puerta_tras_d"], k, "STARTS HERE", .365, 1.31, 1, .080, "pintura2", "ancha", .44, cara="atras", sale=.005)
+letrero(PIEZAS["puerta_tras_i"], c, "BREAD TOMORROW", -.40, .90, 1, .048, "pintura2", "ancha", .53, cara="atras"); letrero(PIEZAS["puerta_tras_d"], c, "BREAD YESTERDAY", .40, .90, 1, .048, "pintura2", "ancha", .53, cara="atras")
 # ================================================================= pintura: panza crema, línea y mascota
 en_costado(R, A, [(-2.30, .33), (2.68, .33), (2.68, .70), (-2.30, .70)], "pintura2", .003, .003); en_costado(R, A, rect(-2.24, .735, 2.66, .760), "pintura2", .003, .003)
 for s in (-1, 1):                                              # cinta de aluminio en la unión de la caja con el techo alto
@@ -65,23 +66,23 @@ def mascota(q, s, z, y, h):
 for s in (-1, 1):
     zm, zt = (.33, 1.52) if s < 0 else (2.02, .82)
     mascota(p, s, zm, 1.70, .36)
-    letrero(p, k, "OOPS!", zt, 1.86, s, .36, "pintura2", "gorda", 1.36, sale=.005); letrero(p, k, "EXPRESS", zt, 1.575, s, .13, "pintura2", "ancha", 1.30, sale=.005)
-    letrero(p, k, "YOU WEREN'T HOME. NEITHER WERE WE.", zt, 1.34, s, .055, "pintura2", "ancha", 1.42, sale=.005)
-    letrero(p, c, "100% ELECTRIC - 0% IN A HURRY", .50, .53, s, .070, TINTA, "ancha", 1.30, sale=.006)
-letrero(p, k, "OOPS! EXPRESS", 0, 2.165, 1, .085, "pintura2", "ancha", .95, cara="frente", sale=.006); letrero(p, k, "OOPS! EXPRESS", 0, 2.325, 1, .075, "pintura2", "ancha", .95, cara="atras", sale=.006)
+    letrero(p, k, "ХЛЕБ", zt, 1.86, s, .36, "pintura2", "gorda", 1.36, sale=.005); letrero(p, k, "НАРОДУ", zt, 1.575, s, .13, "pintura2", "ancha", 1.30, sale=.005)
+    letrero(p, k, "ONE LOAF PER FAMILY. ONE FAMILY PER LOAF.", zt, 1.34, s, .055, "pintura2", "ancha", 1.42, sale=.005)
+    letrero(p, c, "100% FRESH IN THE REPORT", .50, .53, s, .070, TINTA, "ancha", 1.30, sale=.006)
+letrero(p, k, "ХЛЕБ", 0, 2.165, 1, .085, "pintura2", "ancha", .95, cara="frente", sale=.006); letrero(p, k, "ХЛЕБ", 0, 2.325, 1, .075, "pintura2", "ancha", .95, cara="atras", sale=.006)
 enchufe(R, 2.36, .87, -1); MARCAS[:] = [m for m in MARCAS if m[0] not in ("tanque", "escape", "trepar_4")]
 marca("tanque", c.punto_costado(2.36, .87, -1)[0], V(-1, 0, 0)); marca("trepar_4", V(0, 0, 3.0), V(0, 0, -1))
 # techo: luces de posición, tapa de ventilación y el paquete que nadie encontró
 for x in (-.55, 0, .55): q = V(x, k.punto_arriba(x, -1.30)[0].y, -1.30); caja(p, q, (.05, .022, .035), "plastico", .010, pasos=1); caja(R.l, q + V(0, .008, -.030), (.040, .016, .014), "luz_giro", .006, pasos=1)
 q = k.punto_arriba(0, .2)[0]; caja(p, q + Y * .03, (.26, .035, .26), "plastico_claro", .015); 
 q = k.punto_arriba(.28, 1.55)[0]; giro_ = .35; ej = (V(math.cos(giro_), 0, -math.sin(giro_)), Y, V(math.sin(giro_), 0, math.cos(giro_)))
-caja(p, q + Y * .13, (.24, .13, .19), CART, .008, ej, 1); caja(p, q + Y * .13, (.035, .133, .193), CINTA, 0, ej, 1); letras(p, "FRAGILE", q + Y * .13 + ej[2] * .195 + ej[0] * .0, ej[0], Y, .065, ROJO, "ancha", .36)
+caja(p, q + Y * .13, (.24, .13, .19), CART, .008, ej, 1); caja(p, q + Y * .13, (.035, .133, .193), CINTA, 0, ej, 1); letras(p, "STALE", q + Y * .13 + ej[2] * .195 + ej[0] * .0, ej[0], Y, .065, ROJO, "ancha", .36)
 for d in (-.13, .13): barrido(p, codos([V(-.05, q.y - .02, 1.55 + d) if False else q + ej[0] * -.27 + ej[2] * d - Y * .01, q + ej[0] * -.245 + ej[2] * d + Y * .264, q + ej[0] * .245 + ej[2] * d + Y * .264, q + ej[0] * .27 + ej[2] * d - Y * .01], .02, 2), .008, "goma", 4)
 # paragolpes de atrás: escalón
 b = pieza("paragolpes_tras", (0, .45, 2.70), oxido=.5); caja(b, V(0, .43, 2.80), (.93, .045, .11), "plastico", .018); caja(b, V(0, .478, 2.80), (.86, .006, .085), "aluminio", .003, pasos=1)
 for i in range(15): caja(b, V(-.77 + .11 * i, .485, 2.80), (.010, .003, .065), "metal_osc", 0, pasos=1)
 for s in (-1, 1): caja(b, V(s * .66, .43, 2.915), (.09, .05, .018), "goma", .012); caja(p, V(s * .42, .42, 2.62), (.04, .035, .12), "metal_osc", .006, pasos=1)
-patente(b, V(0, .43, 2.914), Z, "L8 AGN", .32, .085)
+patente(b, V(0, .43, 2.914), Z, "ХЛБ 04-15", .32, .085)
 # ================================================================= adentro: piso, estantes y paquetes
 Z0, Z1 = -.12, 2.56; caja(it, V(0, PI + .004, (Z0 + Z1) / 2), (.90, .010, (Z1 - Z0) / 2), color("77685a"), .002, pasos=1)
 for i in range(-3, 4): caja(it, V(i * .24, PI + .016, (Z0 + Z1) / 2), (.010, .004, (Z1 - Z0) / 2 - .02), "aluminio", 0, pasos=1)
@@ -118,6 +119,6 @@ for (x, z, a, h, l_, g, m_) in ((.70, 2.20, .15, .12, .20, .12, CART), (-.72, .2
 for x, z, r in ((-.70, 2.18, .15), (.40, -.02, .14)):
     revolucion(it, V(x, PI + .014, z), Y, [(r * .8, 0), (r, .06), (r * 1.02, .18), (r * .8, .27), (r * .35, .31), (r * .5, .36), (0, .33)], color("c9b48c"), 14); barrido(it, circulo3(V(x, PI + .322, z), Y, r * .38, 10) if "circulo3" in globals() else [V(x + r * .38 * math.cos(t), PI + .322, z + r * .38 * math.sin(t)) for t in [2 * math.pi * i / 10 for i in range(10)]], .008, ROJO, 4, cerrado=True)
 for s in (-1, 1): caja(it, V(s * .58, 2.40, 1.2), (.03, .010, .8), color("f4f0e0"), .004, pasos=1)
-q = V(0, 2.02, Z0 + .01); caja(it, q, (.54, .10, .008), "pintura2", .004, pasos=1); letras(it, "THROW GENTLY", q - Z * .010, -X, Y, .085, ROJO, "ancha", .92); letras(it, "NOT OUR STUFF. BE BRAVE.", q + Z * .010, X, Y, .055, TINTA, "ancha", .95)
+q = V(0, 2.02, Z0 + .01); caja(it, q, (.54, .10, .008), "pintura2", .004, pasos=1); letras(it, "THROW GENTLY", q - Z * .010, -X, Y, .085, ROJO, "ancha", .92); letras(it, "ALREADY COUNTED TWICE", q + Z * .010, X, Y, .055, TINTA, "ancha", .95)
 for s in (-1, 1): caja(it, V(s * .50, 2.24, Z0 + .01), (.010, .14, .010), GRIS, 0, pasos=1)
 fin("reparto", ((.9, 1.95, 5.6), (-.05, 1.25, 1.5), 28), ((3.4, 1.6, -4.4), (.2, 1.15, -.9), 34), ((-.46, 1.60, -.86), (-.46, 1.27, -1.7), 16), ((.0, 1.75, -.35), (.1, 1.2, 2.4), 16))

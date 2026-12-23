@@ -121,8 +121,15 @@ func _process(delta: float) -> void:
 			p.play(randf() * 10.0)
 		elif _pesos[nombre] <= 0.005 and p.playing:
 			p.stop()
-	sv.poner_tapado_ambiente(_dentro if sv.on("ambiente") else 0.0)
+	sv.poner_tapado_ambiente(maxf(_dentro if sv.on("ambiente") else 0.0, _nieve()))
 	_poner_eco(delta)
+
+
+## La nieve apaga el sonido (módulo "frio").
+func _nieve() -> float:
+	var m := get_tree().current_scene
+	var frio: Node = m.modulo("frio") if m and m.has_method("modulo") else null
+	return frio.apagado() if frio else 0.0
 
 
 ## Cada fondo natural suena 25 a 70 s y descansa 30 a 90 s, con entradas y salidas de unos 8 s.

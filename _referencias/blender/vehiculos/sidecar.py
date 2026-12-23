@@ -1,6 +1,7 @@
 """12 · Moto clásica pesada GRUDGE con sidecar DEAD WEIGHT. 3 plazas. Todo el sidecar cuelga de la pieza `sidecar` (con `rueda_s`, parabrisas y palanca)."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dosruedas import *
+import letras_rusas; letras_rusas.instalar(globals())
 empezar()
 r = .335; cd, ct = V(0, r, -.74), V(0, r, .74)
 em = V(0, .891, .454).normalized(); H0 = V(0, .88, -.40); fm = V(0, em.z, -em.y)
@@ -53,7 +54,7 @@ tk = forma(p, [(-.375, .845, .045, .050, .060, 2.4), (-.33, .845, .100, .088, .0
 revolucion(p, V(0, .945, -.235), Y, [(0, 0), (.036, 0), (.040, .005), (.040, .014), (.028, .022), (0, .024)], "cromo", 18)
 for s in (-1, 1):
     pol = [(-.335, .80), (-.27, .885), (-.17, .895), (-.06, .855), (.06, .775), (-.06, .795), (-.20, .790)]
-    calco(p, tk, redondear(pol, .012, 2), CR, [s], .0012); texto_en(p, tk, "GRUDGE", V(s * .16, .843, -.185), Z * -s, Y, .052, ROJ, .0026, fuente=BANG, ancho_max=.185)
+    calco(p, tk, redondear(pol, .012, 2), CR, [s], .0012); texto_en(p, tk, "ТОВАРИЩ", V(s * .16, .843, -.185), Z * -s, Y, .052, ROJ, .0026, fuente=BANG, ancho_max=.185)
 # --- monturas con resortes
 def montura(c, w, l):
     x, y, z = c; sup = forma(p, [(z - l * 1.0, y + .010, .026, .018, .018, 2.5), (z - l * .72, y + .004, .045, .024, .026, 2.6), (z - l * .30, y - .006, w * .62, .028, .030, 2.8), (z + l * .20, y - .006, w * .98, .032, .032, 2.8), (z + l * .60, y + .010, w, .036, .034, 2.8), (z + l * .90, y + .030, w * .75, .030, .030, 2.5), (z + l, y + .036, w * .45, .014, .018, 2.4)], "cuero", 10, 16)
@@ -71,7 +72,7 @@ for s in (-1, 1):
     barrido(p, codos([V(s * .100, .69, .56), V(s * .125, .80, .62), V(s * .115, .905, .80), V(0, .925, .835)], .05), .0085, "cromo", 8)
     barrido(p, [V(s * .088, r, .765), V(s * .092, .50, .98)], .006, "cromo", 6)
 q = V(0, .555, 1.105); caja(p, q + V(0, .055, -.015), (.034, .022, .035), "metal_osc", .008); revolucion(p, q + V(0, .06, .01), Z, [(0, -.02), (.040, -.02), (.043, .012), (.036, .016), (0, .016)], "cromo", 18); revolucion(p, q + V(0, .06, .024), Z, [(.036, 0), (.030, .012), (0, .017)][::1], "luz_trasera", 16)
-patente(p, q + V(0, -.040, .034), V(0, .10, 1), "OOPS 1", .17, .085)
+patente(p, q + V(0, -.040, .034), V(0, .10, 1), "ДВА 0-02", .17, .085)
 # --- alforja de cuero (izquierda) y caja de batería
 def alforja(s):
     c = V(s * .190, .575, .74); loft(p, [superelipse(c + X * s * h, Z, Y, .150 * a, .115 * a, 4, 20) for h, a in ((-.055, .93), (-.045, 1), (.035, 1), (.052, .93), (.056, .82))], "cuero")
@@ -184,8 +185,8 @@ for s in (-1, 1):
     for i in range(5):
         z = -.878 + .054 * i; w = .025; k.trozo(); pega([(z - w, lb(z - w)), (z, lb(z) + .030), (z + w, lb(z + w))], CR, .0032)
     for rr, mt, sa in ((.036, CR, .0015), (.017, "interior_negro", .0032)): k.trozo(); pega([(-.665 + rr * math.cos(t * math.pi / 8), .536 + rr * math.sin(t * math.pi / 8)) for t in range(16)], mt, sa, 8)
-    texto_en(k, casco, "DEAD WEIGHT", V(XS + s * .30, .470, -.235), Z * -s, Y, .100, CR, .0018, fuente=BANG, ancho_max=.50)
-texto_en(k, cubi, "PLEASE TIP DRIVER", V(XS, .75, -.50), X, -Z, .030, CR, .0018, ancho_max=.30, fuente=RUSO)
+    texto_en(k, casco, "ЗАМЕСТИТЕЛЬ", V(XS + s * .30, .470, -.235), Z * -s, Y, .100, CR, .0018, fuente=BANG, ancho_max=.50)
+texto_en(k, cubi, "SEAT RESERVED FOR THE INFORMANT", V(XS, .75, -.50), X, -Z, .030, CR, .0018, ancho_max=.30, fuente=RUSO)
 # --- chasis: dos largueros, travesaños, puntal y tres tomas a la moto
 for x in (XS - .20, XS + .20): barrido(k, codos([V(XS + (x - XS) * .55, .335, -.76), V(x, .205, -.56), V(x, .205, .56), V(XS + (x - XS) * .55, .345, .76)], .06, 3), .016, "metal_osc", 9)
 for z in (-.45, .02, .48): tubo(k, V(XS - .20, .205, z), V(XS + .20, .205, z), .014, "metal_osc", 8)
@@ -199,7 +200,7 @@ for c in (V(.112, .188, -.20), V(.112, .19, .30), V(.040, .67, .10)): caja(k, c,
 c = V(.36, .47, .06); caja(k, c, (.026, .030, .034), "metal", .008); pl = pieza("palanca_sidecar", c + V(0, .02, 0), "sidecar", oxido=.05)
 tubo(pl, c + V(-.030, .02, 0), c + V(.030, .02, 0), .013, "metal", 12); barrido(pl, [c + V(0, .025, 0), c + V(0, .12, .02), c + V(0, .20, .045)], .0085, "metal", 8); puno(pl, c + V(0, .175, .037), c + V(0, .265, .064), .014, ROJ, 5)
 # cartelito de la palanca
-extruir(k, rect(-.052, -.026, .052, .026, .006), V(XS - fw(.26) - .004, .56, .26), Z, Y, .003, AMA, .001); pintado(k, "PULL TO DUMP", V(XS - fw(.26) - .0058, .565, .26), Z, Y, .022, NE, ancho_max=.092, fuente=RUSO); pintado(k, "PASSENGER", V(XS - fw(.26) - .0058, .547, .26), Z, Y, .016, NE, ancho_max=.080, fuente=RUSO)
+extruir(k, rect(-.052, -.026, .052, .026, .006), V(XS - fw(.26) - .004, .56, .26), Z, Y, .003, AMA, .001); pintado(k, "PULL TO DUMP", V(XS - fw(.26) - .0058, .565, .26), Z, Y, .022, NE, ancho_max=.092, fuente=RUSO); pintado(k, "COMRADE", V(XS - fw(.26) - .0058, .547, .26), Z, Y, .016, NE, ancho_max=.080, fuente=RUSO)
 # --- rueda y guardabarros
 rueda_fina("rueda_s", V(XR, r, ZR), r, .105, "sidecar", "liso", "alambre", 18, mat="cromo", seg=26, blanca=True, cubo=.045, oxido=.15)
 guardabarros(k, V(XR, r, ZR), r + .030, .155, -92, 78, PT, .040, pasos=16, seg=8)

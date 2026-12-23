@@ -5,7 +5,7 @@ extends RefCounted
 ## para PersonajeDetalle / PersonajeBarato (colores como Color).
 
 const Catalogo := preload("res://datos/personajes/catalogo.gd")
-const LUGARES := ["cuerpo", "cara", "pelo", "cejas", "barba", "lentes", "sombrero", "torso", "estampa", "piernas", "pies", "espalda",
+const LUGARES := ["cuerpo", "cara", "pelo", "cejas", "barba", "lentes", "sombrero", "torso", "estampa", "piernas", "pies", "espalda", "cuello", "manos",
 	"dibujo_torso", "dibujo_piernas", "nariz", "orejas", "menton", "boca", "forma_ojos", "cachetes", "marca", "tatuaje", "lugar_tatuaje"]
 ## Lo que cambia el dibujo pero no la malla: un infectado puede cambiarlo sin gastar otra forma
 const SOLO_PINTURA := ["dibujo_torso", "dibujo_piernas", "marca", "tatuaje", "lugar_tatuaje"]
@@ -43,6 +43,7 @@ static func inicial() -> Dictionary:
 		"torso": "remera", "color_torso": "#e0d1b3", "estampa": "critical",
 		"piernas": "short", "color_piernas": "#424653", "pies": "zapatillas", "color_pies": "#61534c",
 		"espalda": "mochila", "color_espalda": "#4a5a3c",
+		"cuello": "", "color_cuello": "#a8261c", "manos": "", "color_manos": "#2f3036",
 		"dibujo_torso": "", "dibujo_piernas": "", "nariz": "", "orejas": "", "menton": "", "boca": "", "forma_ojos": "", "cachetes": "",
 		"marca": "", "tatuaje": "", "lugar_tatuaje": "antebrazo_izq",
 	}
@@ -86,7 +87,45 @@ static func azar(rng: RandomNumberGenerator) -> Dictionary:
 		r["estampa"] = dibujos[rng.randi() % dibujos.size()]
 	_rasgos(r, rng)
 	_tatuaje(r, rng)
+	_abrigar(r, rng)
 	return r
+
+
+## Hace un frío de planta explotada: casi todos llevan algo de invierno encima (y dos o tres salieron en ojotas).
+static func _abrigar(r: Dictionary, rng: RandomNumberGenerator) -> void:
+	if rng.randf() > 0.82:
+		return   # el que dice que no tiene frío
+	if rng.randf() < 0.72:
+		r["torso"] = _de(["telogreika", "telogreika", "telogreika", "tapado", "tapado", "piel", "deportiva", "deportiva"], rng)
+		r["estampa"] = ""
+	if rng.randf() < 0.65 or r["piernas"] == "short":
+		r["piernas"] = _de(["acolchado", "acolchado", "jean", "jogging"] if rng.randf() < 0.9 else ["short"], rng)
+	if rng.randf() < 0.6:
+		r["pies"] = _de(["valenki", "valenki", "valenki", "botas", "botas", "ojotas"], rng)
+	if r["torso"] == "deportiva" and rng.randf() < 0.6:   # el uniforme del barrio
+		r["piernas"] = "jogging"
+		r["pies"] = _de(["ojotas", "zapatillas"], rng)
+	if rng.randf() < 0.68:
+		r["sombrero"] = _de(["ushanka", "ushanka", "ushanka_abajo", "gorro", "gorro", "pasamontanas"], rng)
+	if rng.randf() < 0.4:
+		r["cuello"] = "bufanda"
+		r["espalda"] = ""
+	r["manos"] = _de(["", "", "guantes", "mitones", "mitones"], rng)
+	colores_abrigo(r, rng)
+
+
+## Los colores de la ropa de invierno que lleve puesta. Los segundos colores (cuello, vivos, piel) son los de fábrica.
+static func colores_abrigo(r: Dictionary, rng: RandomNumberGenerator) -> void:
+	for lugar in ["torso", "piernas", "pies", "sombrero"]:
+		var clave := "%s_%s" % [lugar, r.get(lugar, "")]
+		if Catalogo.ROPA_INVIERNO.has(clave):
+			r["color_" + lugar] = _de(Catalogo.ROPA_INVIERNO[clave], rng)
+			r.erase("color2_" + lugar)
+			r.erase("color3_" + lugar)
+			if lugar in ["torso", "piernas"]:
+				r["dibujo_" + lugar] = ""
+	r["color_cuello"] = _de(Catalogo.ROPA["cuello"], rng)
+	r["color_manos"] = _de(Catalogo.ROPA["manos"], rng)
 
 
 ## Ropa: a veces los colores típicos de su tipo o un conjunto que combina; si no, cualquiera, mientras se distingan.

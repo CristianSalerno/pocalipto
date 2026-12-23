@@ -1,0 +1,53 @@
+## Los modelos de las armas de época (assets/armas/*.glb, hechos en _referencias/blender/armas/).
+## Todas comparten dos materiales (uno opaco y uno de vidrio), creados una sola vez.
+## Medidas: el origen es el centro de la palma, el mango va hacia arriba (+Y) y el cañón hacia -Z.
+## Como escena suelta (assets/armas/suelo/*.tscn) es el arma tirada en el suelo.
+extends Node3D
+
+@export var clave := ""
+
+static var _opaco: ShaderMaterial
+static var _vidrio: StandardMaterial3D
+static var _escenas := {}
+
+## Cómo queda tirada en el suelo: de costado, a la altura de su medio grosor
+const ALTO_SUELO := {"balas_pistola": 0.0, "cartuchos": 0.0, "balas_fusil": 0.0, "botella": 0.045, "tambor": 0.05, "balalaika": 0.06}
+
+
+func _ready() -> void:
+	if clave == "":
+		return
+	var m := crear(clave)
+	add_child(m)
+	if ALTO_SUELO.get(clave, 1.0) > 0.0:
+		var es_golpe: bool = m.find_child("boca", true, false) == null
+		m.rotation = Vector3(-PI / 2, 0, 0) if es_golpe and clave == "balalaika" else Vector3(0, 0, PI / 2)
+		m.position.y = ALTO_SUELO.get(clave, 0.025)
+
+
+static func materiales() -> Array:
+	if _opaco == null:
+		_opaco = ShaderMaterial.new()
+		_opaco.shader = load("res://assets/shaders/arma_sovietica.gdshader")
+		_vidrio = StandardMaterial3D.new()
+		_vidrio.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_vidrio.albedo_color = Color(0.62, 0.8, 0.68, 0.34)
+		_vidrio.roughness = 0.06
+		_vidrio.metallic_specular = 0.8
+		_vidrio.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return [_opaco, _vidrio]
+
+
+static func crear(cual: String, capa := 1, sombra := true) -> Node3D:
+	if not _escenas.has(cual):
+		_escenas[cual] = load("res://assets/armas/%s.glb" % cual)
+	var n: Node3D = (_escenas[cual] as PackedScene).instantiate()
+	var mats := materiales()
+	for hijo in n.find_children("*", "MeshInstance3D", true, false):
+		var mi := hijo as MeshInstance3D
+		mi.layers = capa
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sombra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for s in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(s)
+			mi.set_surface_override_material(s, mats[1] if m and m.resource_name.contains("vidrio") else mats[0])
+	return n

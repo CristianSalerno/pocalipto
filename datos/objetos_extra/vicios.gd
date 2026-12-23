@@ -1,0 +1,12 @@
+extends RefCounted
+## VICIOS (MS-08, 23/12/2026). Se suma sola a datos/objetos.gd. Sátira para adultos: quitan el miedo y pasan factura.
+## Qué hacen: scripts/modulos/vicios.gd. Modelos: _referencias/blender/vicios/objetos.py
+
+static var LISTA := {
+	"cigarrillos": {"nombre": "Trud cigarettes", "color": Color(0.561, 0.69, 0.71), "icono": "res://assets/objetos/cigarrillos.png",
+		"modelo": "res://assets/vicios/cigarrillos.tscn", "peso": 0.01, "pila": 20, "modulo": "vicios", "verbo": "Smoke"},
+	"vodka": {"nombre": "Vodka Pueblo", "color": Color(0.659, 0.149, 0.11), "icono": "res://assets/objetos/vodka.png",
+		"modelo": "res://assets/vicios/vodka.tscn", "peso": 0.8, "pila": 3, "modulo": "vicios", "verbo": "Drink"},
+	"botella_vacia": {"nombre": "Empty bottle", "color": Color(0.62, 0.75, 0.70), "icono": "res://assets/objetos/botella_vacia.png",
+		"modelo": "res://assets/vicios/botella_vacia.tscn", "peso": 0.35, "pila": 5, "modulo": "vicios", "verbo": "Throw"},
+}

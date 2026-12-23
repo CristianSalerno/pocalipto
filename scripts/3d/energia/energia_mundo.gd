@@ -587,7 +587,7 @@ func ruido(pos: Vector3, radio: float) -> void:
 		Red.energia_cambiada("ruido", [pos, radio])
 		return
 	radio *= 1.0 - 0.3 * mundo.clima.valor("lluvia")
-	for e in get_tree().get_nodes_in_group("enemigos"):
+	for e in preload("res://scripts/3d/animales/blancos.gd").todos(get_tree()):
 		if e.get("remoto") or not e.has_method("oir_grunido"):
 			continue
 		var d := Vector2(e.global_position.x - pos.x, e.global_position.z - pos.z).length()
@@ -653,6 +653,7 @@ func explotar(pos: Vector3, origina: bool) -> void:
 	for r in get_tree().get_nodes_in_group("rivales"):
 		if not r in tocados:
 			tocados.append(r)
+	tocados.append_array(get_tree().get_nodes_in_group("animales") + get_tree().get_nodes_in_group("mascotas"))
 	for e in tocados:
 		var d: float = e.global_position.distance_to(pos)
 		if d < RADIO_EXPLOSION and e.has_method("recibir_golpe"):

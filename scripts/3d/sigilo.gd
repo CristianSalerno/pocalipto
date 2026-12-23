@@ -82,7 +82,7 @@ func visibilidad_de(objetivo: Node3D) -> float:
 
 
 func _calcular_visibilidad(j: Node3D) -> float:
-	var v := Personajes.rasgo("visible")
+	var v: float = Personajes.rasgo("visible") * j.efecto("visible")
 	if Fisica.on("sigilo_luz"):
 		v *= lerpf(0.4, 1.0, luz)
 		if mundo.get("lleva_linterna") and j.get("factor_luz") > 0.3:
@@ -117,6 +117,8 @@ func _calcular_luz(j: Node3D) -> float:
 	var cel = mundo.get("movil")
 	if cel and cel.get("luz_encendida") and j.get("factor_luz") > 0.3:
 		l = maxf(l, 0.75)
+	if mundo.modulo("vicios"):
+		l = maxf(l, mundo.modulo("vicios").delata())  # la brasa del cigarrillo
 	# En una habitación con la luz encendida (de noche): se te ve desde fuera
 	if mundo.get("jugador_iluminado"):
 		l = maxf(l, 0.9)

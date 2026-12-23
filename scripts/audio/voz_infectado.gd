@@ -72,7 +72,8 @@ func _process(delta: float) -> void:
 		elif salud < _salud_antes - 0.5:
 			_sonar("herido", 2.0)
 		elif golpe > _golpe_antes + 0.5 and estado in ["atacar", "romper", "trepado"]:
-			_sonar("ataca", 2.0)
+			if not _pide("ataca"):
+				_sonar("ataca", 2.0)
 	_salud_antes = salud
 	_golpe_antes = golpe
 	_estado_antes = estado
@@ -82,7 +83,7 @@ func _process(delta: float) -> void:
 		var que := _que_dice(estado)
 		var rango: Array = CADA.get(que, [5.0, 10.0])
 		_espera = randf_range(rango[0], rango[1])
-		if activo and not lejos:
+		if activo and not lejos and not _pide(que):
 			_sonar(que, 0.0 if que != "persigue" else 2.0)
 	# Detrás de una pared, apagado (se revisa mientras suena, porque se mueve)
 	if _voz.playing:
@@ -125,6 +126,30 @@ func _sonar(que: String, volumen_db: float, alcance := 25.0) -> void:
 	SonidoVivo.tapar_si_pared(_voz, _base_db)
 	_espera_pared = 0.3
 	_voz.play()
+
+
+## A veces, en vez de gruñir, pide una moneda (scripts/modulos/limosna.gd decide cuándo y qué).
+func _pide(que: String) -> bool:
+	var m: Node = infectado.get("mundo")
+	var limosna: Node = m.modulo("limosna") if m and m.has_method("modulo") else null
+	return limosna != null and limosna.ofrecer(infectado, self, que)
+
+
+## Una frase con su propia voz. false si estaba con algo más importante (un grito, un quejido).
+func decir(s: AudioStream, volumen_db: float, alcance: float) -> bool:
+	if not SonidoVivo.on("voces_zombi") or (_voz.playing and _prioridad_actual > 3):
+		return false
+	_prioridad_actual = 3
+	_base_db = volumen_db
+	_voz.stream = s
+	_voz.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_SQUARE_DISTANCE
+	_voz.unit_size = alcance / 4.0
+	_voz.max_distance = alcance
+	_voz.pitch_scale = randf_range(0.96, 1.04)  # (el tono ya viene en la grabación: hay cuatro)
+	SonidoVivo.tapar_si_pared(_voz, _base_db)
+	_espera_pared = 0.3
+	_voz.play()
+	return true
 
 
 ## Pasos arrastrados, solo de cerca (12 m): se oyen venir antes de verlos.

@@ -422,6 +422,7 @@ func transform_camara() -> Transform3D:
 
 
 func _mover(delta: float) -> void:
+	var hielo := 1.0 if datos.agua else Nevada.agarre(global_position + Vector3.UP * 0.1)  # nieve y hielo (MS-06)
 	_agua_debajo(delta)
 	var acelerar := gas if conducido else 0.0
 	var girar := giro_pedido if conducido else 0.0
@@ -464,7 +465,7 @@ func _mover(delta: float) -> void:
 			a_lon -= ACELERACION * 0.7 * -acelerar * hacia_atras
 	_presion_freno = move_toward(_presion_freno, 1.0 if frenando else 0.0, (7.0 if frenando else 12.0) * delta)
 	if _presion_freno > 0.0:
-		a_lon -= signf(v_lon) * float(datos.frenada) * _presion_freno * absf(acelerar)
+		a_lon -= signf(v_lon) * float(datos.frenada) * _presion_freno * absf(acelerar) * lerpf(0.35, 1.0, hielo)
 	var resistencia := 0.3 + 0.0065 * v_lon * v_lon  # rodadura + aire
 	if acelerar == 0.0:
 		resistencia += 0.8 * clampf(rapidez / 3.0, 0.0, 1.0)  # freno motor (suave: el coche sigue rodando)
@@ -502,7 +503,7 @@ func _mover(delta: float) -> void:
 		giro_objetivo = girar * datos.giro / 33.0 * (0.35 + 0.5 * clampf(rapidez / 3.0, 0.0, 1.0)) * (-1.0 if v_lon < -0.4 else 1.0)
 		if not puede_arrancar() or absf(acelerar) < 0.1 and rapidez < 0.4:
 			giro_objetivo *= 0.25
-	var acel_lateral_max := float(datos.lateral) * (0.55 if le_falta("rueda") else 1.0)
+	var acel_lateral_max := float(datos.lateral) * (0.55 if le_falta("rueda") else 1.0) * lerpf(0.45, 1.0, hielo)
 	if absf(v_lon * giro_objetivo) > acel_lateral_max and rapidez > 0.1:
 		giro_objetivo = signf(giro_objetivo) * acel_lateral_max / rapidez  # subviraje: no da más de sí
 	_mirar_vuelco(giro_objetivo * v_lon, delta)
@@ -527,6 +528,7 @@ func _mover(delta: float) -> void:
 	var agarre := lerpf(9.0 * datos.agarre, 1.3 * datos.derrape, _resbala) * lerpf(1.0, 0.8, clampf((rapidez - 12.0) / 8.0, 0.0, 1.0))
 	if not conducido:
 		agarre = 13.5 * datos.agarre
+	agarre *= hielo  # nieve y hielo
 	if datos.agua:
 		agarre = 1.1  # el agua deja resbalar de costado
 	var v_lat_nueva := v_lat * exp(-agarre * delta)
@@ -654,7 +656,7 @@ func _choques_nuevos(previa: Vector3, delta: float) -> void:
 		n = n.normalized()
 		var vn := previa.dot(n)  # negativa: vamos contra el obstáculo
 		var punto := choque.get_position()
-		if otro and otro.is_in_group("enemigos") and Fisica.on("atropellos"):
+		if otro and (otro.is_in_group("enemigos") and Fisica.on("atropellos") or otro.is_in_group("animales")):
 			_atropellar(otro, n, vn, previa, punto, ef)
 			continue
 		if otro and otro.is_in_group("enemigos"):

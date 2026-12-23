@@ -78,6 +78,7 @@ var orden := "seguir"  # "seguir" o "vigilar"
 var punto_guardia := Vector3.ZERO
 var salud := 100.0
 var muerto := false
+var vicioso: Vicioso = null  # la sentadilla contigo (scripts/modulos/vicios.gd)
 var enemigo_objetivo: Node3D = null
 var espera_golpe := 0.0
 var espera_mordisco := 0.0
@@ -458,7 +459,7 @@ func _perseguir_ladron(delta: float) -> void:
 	espera_golpe -= delta
 	var d := _plano(global_position).distance_to(_plano(jugador.global_position))
 	var velocidad := 0.0
-	if d > 30.0 or absf(jugador.global_position.y - global_position.y) > 3.0 or mundo.supervivencia.esta_muerto:
+	if d > 30.0 or absf(jugador.global_position.y - global_position.y) > 3.6 or mundo.supervivencia.esta_muerto:
 		furia = 0.0
 	elif d > 1.4 and not (atascado > 0.8 and d < 2.6):  # (si una pared no le deja llegar, te pega por encima)
 		if espera_ruta <= 0.0 or ruta.is_empty():
@@ -600,6 +601,8 @@ func _animar(_velocidad: float) -> void:
 	# Respirar parado
 	rig["pecho"].scale.y = 1.0 + sin(Time.get_ticks_msec() * 0.003) * 0.012 * (1.0 - paso)
 	_animar_gestos(delta, paso)
+	if vicioso:
+		vicioso.posar(rig, delta)
 
 
 ## Gestos (P3-56): mirarte, saludar con la mano, hablar con las manos, brazos cruzados,
@@ -829,13 +832,15 @@ func _pelear(enemigo: Node3D, delta: float) -> float:
 
 func _seguir(dist: float, delta: float) -> float:
 	# Si vas en coche o en bici, o estás en el búnker, te espera donde está
-	if mundo.get("coche_actual") or mundo.get("bici_actual") or absf(jugador.global_position.y - global_position.y) > 3.0:
+	if mundo.get("coche_actual") or mundo.get("bici_actual") or absf(jugador.global_position.y - global_position.y) > 3.6:
 		estado = "esperar"
 		ruta.clear()
 		return 0.0
 	if dist > DISTANCIA_TELETRANSPORTE or (atascado > 4.0 and dist > 6.0):
 		_ponerse_junto_a_ti()
 		return 0.0
+	if absf(jugador.global_position.y - global_position.y) > 1.0:
+		dist = maxf(dist, DISTANCIA_SEGUIR + 1.5)  # estás en otro piso: sube o baja contigo
 	if estado != "acercarse" and dist > DISTANCIA_SEGUIR + 1.0:
 		estado = "acercarse"
 	if estado == "acercarse":
@@ -886,8 +891,8 @@ func _ponerse_junto_a_ti() -> void:
 	var m: float = jugador.mirando
 	var detras := Vector3(sin(m), 0, cos(m))
 	for lado in [detras, detras.rotated(Vector3.UP, 1.2), detras.rotated(Vector3.UP, -1.2), -detras]:
-		var p: Vector3 = j + lado * 1.6
-		p.y = 0.0
+		var p: Vector3 = j + lado * (1.6 if j.y < 1.0 else 0.7)  # (en un piso de arriba, bien pegado a ti)
+		p.y = 0.0 if j.y < 1.0 else j.y
 		var casilla := Vector2i(floori(p.x), floori(p.z))
 		if mundo.rejilla.is_in_boundsv(casilla) and mundo.rejilla.is_point_solid(casilla):
 			continue

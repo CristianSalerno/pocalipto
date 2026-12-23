@@ -17,6 +17,8 @@ var modo := "parado"
 var factor_luz := 0.0
 var ruido := 0.0
 var muerto := false
+var vicioso := Vicioso.new()  # sentadilla, cigarrillo y botella
+var _vicios := 0  # lo que llega por la red
 var mira_celular := false  # está mirando el teléfono (lo ves sacarlo y mirarlo)
 var celular_t := 0.0
 var _celular_mano: Node3D
@@ -34,6 +36,8 @@ var modelo: Node3D
 var rig := {}
 var linterna: OmniLight3D
 var etiqueta: Label3D
+var _arma := ""
+var _armas := {}
 
 
 func _ready() -> void:
@@ -47,12 +51,7 @@ func _ready() -> void:
 	forma.shape = capsula
 	forma.position.y = 0.85
 	add_child(forma)
-	modelo = Node3D.new()
-	add_child(modelo)
-	rig = Personajes.jugador(modelo, eleccion, 2)
-	_alto_cadera = rig.get("altura_cadera", 0.95)
-	if rig.has("mano_der"):
-		_celular_mano = CelularEnMano.crear(rig["mano_der"], 2)
+	vestir(eleccion)
 	etiqueta = Label3D.new()
 	etiqueta.text = nombre
 	etiqueta.position.y = 2.45
@@ -70,6 +69,21 @@ func _ready() -> void:
 	linterna.light_energy = 2.5
 	linterna.visible = false
 	add_child(linterna)
+
+
+## Su muñeco, con la ropa que lleva (se rehace si se cambia: scripts/red.gd _ropa).
+func vestir(ropa: Dictionary) -> void:
+	eleccion = ropa
+	var donde := Transform3D.IDENTITY
+	if modelo:
+		donde = modelo.transform
+		modelo.queue_free()
+	modelo = Node3D.new()
+	add_child(modelo)
+	modelo.transform = donde
+	rig = Personajes.jugador(modelo, eleccion, 2)
+	_alto_cadera = rig.get("altura_cadera", 0.95)
+	_celular_mano = CelularEnMano.crear(rig["mano_der"], 2) if rig.has("mano_der") else null
 
 
 func colocar_ya() -> void:
@@ -91,6 +105,8 @@ func recibir(d: Array) -> void:
 	muerto = d[6]
 	linterna.visible = d[7]
 	mira_celular = d.size() > 9 and bool(d[9])
+	_vicios = int(d[12]) if d.size() > 12 else 0
+	_poner_arma(d[13] if d.size() > 13 and d[13] is String else "")
 	if muerto and not estaba:
 		var t := create_tween().set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		t.tween_property(modelo, "rotation:x", PI / 2.0, 0.8)
@@ -100,6 +116,23 @@ func recibir(d: Array) -> void:
 		modelo.rotation.x = 0.0
 		modelo.position.y = 0.0
 		etiqueta.text = nombre
+
+
+## El arma de época que lleva en la mano (MS-07).
+func _poner_arma(clave: String) -> void:
+	if clave == _arma:
+		return
+	_arma = clave
+	for c in _armas:
+		_armas[c].visible = false
+	var cual := "hoz" if clave == "hozymartillo" else clave
+	if not (Armas.ARMAS.has(cual) or Armas.GOLPE.has(cual) or Armas.TIRAR.has(cual)) or cual == "pistola":
+		_arma = ""
+		return
+	if not _armas.has(cual):
+		_armas[cual] = load("res://scripts/3d/armas/modelo_arma.gd").crear(cual, 2, true)
+		load("res://scripts/3d/armas/arsenal.gd").enganchar_en_mano(modelo, rig, _armas[cual])
+	_armas[cual].visible = true
 
 
 ## Lo usan los infectados (como con el jugador de verdad).
@@ -139,6 +172,9 @@ func _physics_process(delta: float) -> void:
 	var alumbra: bool = linterna.visible and not mira_celular   # su luz es la del celular: lo lleva alumbrando
 	celular_t = CelularEnMano.avanzar(celular_t, mira_celular or alumbra, delta)
 	CelularEnMano.posar(rig, celular_t, _celular_mano, 1.0 if alumbra else 0.0)
+	vicioso.derecha_libre = celular_t <= 0.0
+	preload("res://scripts/modulos/vicios.gd").de_red(vicioso, _vicios, delta)
+	vicioso.posar(rig, delta)
 
 
 ## Andar, correr y agacharse (igual que los supervivientes).

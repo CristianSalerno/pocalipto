@@ -2,6 +2,7 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from medianos import *
 from extras_autos import en_costado
+import letras_rusas; letras_rusas.instalar(globals())
 empezar(); colores("3d6b6e", "e2dac3")
 RU = [(-1.52, .37, .455), (1.50, .37, .445)]
 YP, W0 = .68, .835                                             # piso y medio ancho de la caja
@@ -20,7 +21,7 @@ A = dict(
     parrillas=[(rect(-.585, .70, .585, .92, .03), dict(tipo="h", n=5, mat="cromo", mat_marco="cromo", marco=.020, fondo=.07, grosor=.012))],
     del_paragolpes=dict(y0=.44, y1=.60, z=-1.98, tipo="cromado", mat="cromo", sale=.045), tras_paragolpes=dict(y0=.42, y1=.56, z=2.50, tipo="cromado", mat="cromo", sale=.045),
     piso=.50, piso_atras=.62, pintura_techo="pintura2", marco_puerta="pintura2", cadera=(.38, .85, .06), plazas_delante=0, sin_palanca=True, tablero=dict(tipo="clasico", mat="pintura", mat2="cromo", relojes_=3), volante=dict(centro=(-.38, 1.10, -.43), tipo="clasico", mat="plastico", r=.205, bocina_cromo=True),
-    tela="cuero", tapiz_puerta="pintura", cabezal=False, patente="HAY U", patente_y=(None, None), manijas="cromada", espejos="camion", mat_espejo="cromo", antena=False, y_motor=.70)
+    tela="cuero", tapiz_puerta="pintura", cabezal=False, patente="КЛХ 19-30", patente_y=(None, None), manijas="cromada", espejos="camion", mat_espejo="cromo", antena=False, y_motor=.70)
 R = auto(A); p, it, c, k = R.p, R.i, R.c, R.k
 for n_, r_ in PIEZAS.items():                                  # los tacos sobresalen 15 mm del radio: se sube el eje para que apoyen en y=0
     if n_.startswith("rueda_"): r_.origen = r_.origen + Y * .015; r_.v = [v + Y * .015 for v in r_.v]
@@ -33,7 +34,7 @@ en_costado(R, A, rect(.725, .40, .735, 1.2), "interior_negro", .0125, .004)     
 caja(p, V(0, 1.045, .73), (.93, .004, .008), "interior_negro", 0, pasos=1)
 for s, l in ((1, "d"), (-1, "i")):
     d = R.puertas["1" + l]
-    letrero(d, c, "CLEM'S", -.10, .755, s, .105, color("9c2f22"), "comic", .80, sale=.007); letrero(d, c, "TOWING & TURNIPS", -.10, .645, s, .062, color("2a2c2e"), "ancha", .86, sale=.007)
+    letrero(d, c, "КОЛХОЗ", -.10, .755, s, .105, color("9c2f22"), "comic", .80, sale=.007); letrero(d, c, "«ОБЕЩАНИЕ»", -.10, .645, s, .062, color("2a2c2e"), "ancha", .86, sale=.007)
     letrero(p, c, "V8-ISH", -1.04, .945, s, .040, "cromo", "ancha", .3)
     caja(p, V(s * .90, .405, -.10), (.085, .018, .86), "metal_osc", .012)            # estribo
     for i in range(6): caja(p, V(s * .905, .425, -.80 + .28 * i), (.065, .003, .09), "aluminio", .002, pasos=1)
@@ -72,14 +73,14 @@ t = rehacer("baul", (0, YP - .012, 2.665), None, .4)
 ab = [Prisma("z", rect(-W0 + .004, YP - .018, W0 - .004, 2.0), 2.60, 4)]
 c.panel(t, "pintura", ab, espesor=.030, mat_dentro="pintura")
 calco(t, c, rect(-.70, .765, .70, .955, .03), 1, "pintura2", "atras", .004)
-letrero(t, c, "YEEHAUL", 0, .86, 1, .125, color("9c2f22"), "gorda", 1.2, cara="atras", sale=.010)
+letrero(t, c, "УРОЖАЙ", 0, .86, 1, .125, color("9c2f22"), "gorda", 1.2, cara="atras", sale=.010)
 caja(t, V(0, .865, 2.632), (W0 - .01, .175, .012), "pintura", .004, pasos=1)
 for x in (-.55, 0, .55): caja(t, V(x, .865, 2.617), (.05, .15, .008), "pintura", .006, pasos=1)
 for s in (-1, 1): caja(t, V(s * .77, 1.0, 2.61), (.03, .022, .014), "cromo", .005, pasos=1); barrido(t, bezier(V(s * .815, .99, 2.60), V(s * .815, .80, 2.45), V(s * .815, .72, 2.60), 7), .006, "metal", 4)
 extruir(t, rect(-.09, -.018, .09, .018, .012), V(0, .985, 2.685), X, Y, .012, "cromo", .003)
 b = PIEZAS["paragolpes_tras"]; q = c.punto_frente(0, .49, True)[0]
-patente(b, V(-.42, .49, q.z + .075), V(0, 0, 1), "HAY U", .30, .13); f = PIEZAS["paragolpes_del"]; patente(f, V(0, .52, c.punto_frente(0, .52)[0].z - .125), V(0, 0, -1), "HAY U")
-extruir(b, rect(-.24, -.038, .24, .038, .006), V(.36, .49, q.z + .070), X, Y, .004, color("e8c22a")); letras(b, "HONK IF PARTS FALL OFF", V(.36, .49, q.z + .0735), X, Y, .030, color("1b1b1c"), "ancha", .45)
+patente(b, V(-.42, .49, q.z + .075), V(0, 0, 1), "КЛХ 19-30", .30, .13); f = PIEZAS["paragolpes_del"]; patente(f, V(0, .52, c.punto_frente(0, .52)[0].z - .125), V(0, 0, -1), "КЛХ 19-30")
+extruir(b, rect(-.24, -.038, .24, .038, .006), V(.36, .49, q.z + .070), X, Y, .004, color("e8c22a")); letras(b, "PARTS BELONG TO EVERYONE", V(.36, .49, q.z + .0735), X, Y, .030, color("1b1b1c"), "ancha", .45)
 caja(b, V(0, .455, q.z + .05), (.045, .03, .09), "metal_osc", .008); tubo(b, V(0, .47, q.z + .11), V(0, .53, q.z + .11), .014, "metal", 8); bola(b, V(0, .55, q.z + .11), .027, "cromo", 12, 8); marca("acople", V(0, .55, q.z + .11), V(0, 0, 1))
 # ---- cosas en la caja: fardo-asiento, rueda de auxilio, caja de herramientas y un enano
 F = V(0, YP + .185, 1.13); caja(p, F, (.44, .185, .20), PAJA, .03)

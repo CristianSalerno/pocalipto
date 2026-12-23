@@ -77,6 +77,8 @@ func _ready() -> void:
 	# xyz = dónde, w = radio (0 = nada). Las pone scripts/3d/pasto_vivo.gd; las usa shaders/planta.gdshader.
 	for i in 4:
 		RenderingServer.global_shader_parameter_add("pisada_%d" % i, RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
+	# La nieve (shaders/nieve.gdshaderinc): la mueve scripts/3d/invierno/nevada.gd
+	load("res://scripts/3d/invierno/nevada.gd").registrar()
 
 
 func _process(delta: float) -> void:
@@ -135,9 +137,16 @@ func alternar_todas() -> bool:
 	return nuevo
 
 
+var casas: Node3D = null  # módulo de casas nuevas (scripts/modulos/casas.gd), se apunta solo
+
+
 ## Altura del suelo en un punto del mundo (0 si no hay relieve). La usan el jugador, los
 ## infectados, los supervivientes y los vehículos para ir pegados al suelo.
 func altura(p: Vector3) -> float:
+	if casas != null:  # casas nuevas: p.y dice en qué piso estás
+		var h: float = casas.altura(p)
+		if h > -INF:
+			return h
 	return relieve.pisable(p.x, p.z) if relieve != null else 0.0
 
 

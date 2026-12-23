@@ -271,7 +271,7 @@ func _buscar_pisadas(p: Vector3) -> void:
 		var d: float = v.global_position.distance_to(p)
 		if d < 25.0:
 			lista.append([d, Vector4(v.global_position.x, v.global_position.y, v.global_position.z, 1.7)])
-	for grupo in ["enemigos", "supervivientes"]:
+	for grupo in ["enemigos", "supervivientes", "mascotas", "animales", "tumbas_mascota"]:
 		for e in get_tree().get_nodes_in_group(grupo):
 			var d: float = e.global_position.distance_to(p)
 			if d < 20.0:

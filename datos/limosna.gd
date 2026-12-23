@@ -1,0 +1,32 @@
+extends RefCounted
+## LO QUE PIDEN LOS INFECTADOS (23/12/2026). Idea de Pablo: el dinero es de todos, así que reclaman lo que "ya es suyo".
+## Voz: assets/audio/limosna/<id>_<tono 1-4>.ogg (tools/propaganda/locutor.py limosna). El tono 4 es el de los verdes.
+## peso = cuántas veces sale respecto a las demás.  cuando: "pide" (a distancia), "pega" (te está pegando),
+## "pelea" (se pelean por una moneda), "impuesto" (el recaudador).
+
+const FRASES := [
+	{"id": "coin", "texto": "A coin, comrade. Money belongs to everyone.", "cuando": "pide", "peso": 9},
+	{"id": "spare", "texto": "Spare change?", "cuando": "pide", "peso": 3},
+	{"id": "comrade", "texto": "Comrade... coin...", "cuando": "pide", "peso": 3},
+	{"id": "ours", "texto": "That's our coin.", "cuando": "pide", "peso": 3},
+	{"id": "pocket", "texto": "Your pocket is the people's pocket.", "cuando": "pide", "peso": 3},
+	{"id": "sharing", "texto": "Sharing is caring.", "cuando": "pide", "peso": 2},
+	{"id": "two", "texto": "You have two. We have none. Math.", "cuando": "pide", "peso": 2},
+	{"id": "bus", "texto": "It's for the bus.", "cuando": "pide", "peso": 2},
+	{"id": "queue", "texto": "I was first in the queue.", "cuando": "pide", "peso": 1},
+	{"id": "pension", "texto": "My pension is late.", "cuando": "pide", "peso": 1},
+	{"id": "everyone", "texto": "For everyone. So, for me.", "cuando": "pide", "peso": 2},
+	{"id": "tuesday", "texto": "I pay you back Tuesday.", "cuando": "pide", "peso": 1},
+	{"id": "lunch", "texto": "I skipped lunch. Since May.", "cuando": "pide", "peso": 1},
+	{"id": "plan", "texto": "Give. It is in the plan.", "cuando": "pide", "peso": 1},
+	{"id": "hoarder", "texto": "Hoarder!", "cuando": "pega", "peso": 6},
+	{"id": "half", "texto": "Half is mine!", "cuando": "pega", "peso": 2},
+	{"id": "shoes", "texto": "No change? Shoes, then.", "cuando": "pega", "peso": 2},
+	{"id": "brains", "texto": "Brains are taxed too.", "cuando": "pega", "peso": 1},
+	{"id": "wallet", "texto": "Property is theft. Wallet.", "cuando": "pega", "peso": 1},
+	{"id": "mine", "texto": "Mine! I mean, ours!", "cuando": "pelea", "peso": 2},
+	{"id": "saw", "texto": "I saw it first!", "cuando": "pelea", "peso": 2},
+	{"id": "letgo", "texto": "Let go, comrade!", "cuando": "pelea", "peso": 1},
+	{"id": "tax", "texto": "Productivity tax: forty percent.", "cuando": "impuesto", "peso": 1},
+	{"id": "receipt", "texto": "Receipt? There is no receipt.", "cuando": "impuesto", "peso": 1},
+]

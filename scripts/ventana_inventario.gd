@@ -30,6 +30,7 @@ var huecos_dibujados := []  # Panel de cada hueco, para marcar el elegido
 var caja_recetas: VBoxContainer
 var recetas_dibujadas := []  # PanelContainer de cada receta
 var abierta := false
+var nota_de := Callable()  # tiendas.gd: (tipo) -> "goes off in 5 h" o "" (lo fresco)
 var cerca_de_mesa := false  # lo pone el mundo al abrir la ventana
 var retrato: VBoxContainer  # el personaje dibujado (scripts/retrato_personaje.gd)
 var lleva_pistola := false  # lo pone el mundo al abrir (para dibujarla en la mano)
@@ -253,10 +254,11 @@ func _marcar_seleccion() -> void:
 		return
 	var datos: Dictionary = mochila.datos_de(nombre)
 	var texto := "%s x%d" % [nombre, mochila.cantidad(nombre)]
-	if datos.has("consumir") or datos.has("poner"):
+	if datos.has("consumir") or datos.has("poner") or datos.has("modulo"):
 		texto += "   —   E: %s" % String(datos.get("verbo", "usar")).to_lower()
 	texto += "   ·   Q: drop"
-	_poner_seleccion(texto)
+	var nota: String = nota_de.call(mochila.tipo_de(nombre)) if nota_de.is_valid() else ""
+	_poner_seleccion(texto + ("   ·   " + nota if nota != "" else ""))
 
 
 func _crear_hueco(nombre: String, cantidad: int, datos: Dictionary) -> Control:
@@ -279,7 +281,7 @@ func _crear_hueco(nombre: String, cantidad: int, datos: Dictionary) -> Control:
 		# El hueco responde al ratón: clic para usar (si se puede), clic derecho para tirar
 		hueco.mouse_filter = Control.MOUSE_FILTER_STOP
 		hueco.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		hueco.tooltip_text = ("Click: %s\n" % verbo.to_lower() if datos.has("consumir") or datos.has("poner") else "") + "Right click: drop one"
+		hueco.tooltip_text = ("Click: %s\n" % verbo.to_lower() if datos.has("consumir") or datos.has("poner") or datos.has("modulo") else "") + "Right click: drop one"
 		hueco.gui_input.connect(_al_pulsar_hueco.bind(nombre))
 		hueco.mouse_entered.connect(func(): hueco.modulate = Color(1.25, 1.2, 1.05))
 		hueco.mouse_exited.connect(func(): hueco.modulate = Color.WHITE)

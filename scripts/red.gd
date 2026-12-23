@@ -25,7 +25,7 @@ signal jugadores_cambiados
 const Nombres := preload("res://datos/personajes/nombres.gd")
 const PUERTO := 24680
 const MAX_JUGADORES := 5
-const VERSION := 3  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
+const VERSION := 4  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
 const ENVIOS_POR_SEGUNDO := 15.0
 const ZOMBIS_POR_SEGUNDO := 10.0
 const ALFABETO := "0123456789ABCDEFGHJKMNPQRSTVWXYZ"  # sin I, L, O, U para no confundirse
@@ -304,6 +304,8 @@ func estado_del_mundo() -> Dictionary:
 	var donde := {}
 	for id in jugadores:
 		donde[id] = _posicion_de(id)
+	if mundo.modulo("muebles"):
+		registrados.append_array(mundo.modulo("muebles").registrados.keys())  # (los de cuartos que no están puestos)
 	return {
 		"semilla": mundo.semilla_mapa, "mapa_aleatorio": mundo.MAPA_ALEATORIO,
 		"dia": mundo.reloj.dia, "minutos": mundo.reloj.minutos,
@@ -368,6 +370,8 @@ func _aplicar_bienvenida() -> void:
 		var p: Node3D = mundo.crear_construccion(c[0], c[1], c[2], c[3], c[4], c[6])
 		if c[5] and p.has_method("usar"):
 			p.usar(mundo)
+	if mundo.modulo("muebles"):
+		mundo.modulo("muebles").cargar({"registrados": d["muebles"]})
 	for m in get_tree().get_nodes_in_group("muebles"):
 		if m.clave() in d["muebles"]:
 			m.marcar_registrado()
@@ -447,11 +451,41 @@ func objetivos() -> Array:
 	return lista
 
 
+## (invierno) Te cambiaste de ropa: los demás te ven con ella.
+func cambio_de_ropa() -> void:
+	if activa():
+		jugadores.get(multiplayer.get_unique_id(), {})["eleccion"] = Ajustes.personaje
+		_ropa.rpc(Ajustes.personaje)
+
+
+@rpc("any_peer", "reliable")
+func _ropa(eleccion: Dictionary) -> void:
+	var quien := multiplayer.get_remote_sender_id()
+	if jugadores.has(quien):
+		jugadores[quien]["eleccion"] = eleccion
+	if remotos.has(quien) and is_instance_valid(remotos[quien]):
+		remotos[quien].vestir(eleccion)
+
+
 @rpc("any_peer", "unreliable_ordered")
 func _estado_jugador(datos: Array) -> void:
 	var quien := multiplayer.get_remote_sender_id()
 	if remotos.has(quien) and is_instance_valid(remotos[quien]):
 		remotos[quien].recibir(datos)
+
+
+## Un disparo mío: los demás lo ven y lo oyen (fogonazo, trazo e impacto). El daño va aparte, como siempre.
+func contar_disparo(clave: String, boca: Vector3, fin: Vector3) -> void:
+	if activa():
+		_disparo_ajeno.rpc(clave, boca, fin)
+
+
+@rpc("any_peer", "unreliable")
+func _disparo_ajeno(clave: String, boca: Vector3, fin: Vector3) -> void:
+	if mundo == null or not is_instance_valid(mundo) or not Armas.ARMAS.has(clave) or not boca.is_finite() or not fin.is_finite():
+		return
+	if remotos.has(multiplayer.get_remote_sender_id()) and mundo.disparos:
+		mundo.disparos.tiro_ajeno(clave, boca, fin)
 
 
 # ---------------------------------------------------------------- cada fotograma
@@ -468,7 +502,9 @@ func _process(delta: float) -> void:
 			j.factor_luz if mundo.get("lleva_linterna") else 0.0, j.nivel_ruido(), mundo.supervivencia.esta_muerto,
 			bool(mundo.get("lleva_linterna")), j.modelo.position.y, bool(j.get("mira_celular")),
 			String(mundo.coche_actual.name) if mundo.coche_actual else "",
-			mundo.coche_actual.mi_asiento if mundo.coche_actual else 0])
+			mundo.coche_actual.mi_asiento if mundo.coche_actual else 0,
+			mundo.modulo("vicios").para_red() if mundo.modulo("vicios") else 0,
+			mundo.arsenal.en_mano if mundo.arsenal else ""])
 	if es_anfitrion():
 		_enviar_zombis(delta)
 		_t_reloj -= delta
@@ -777,6 +813,8 @@ func mueble_registrado(clave: String) -> void:
 func _mueble(clave: String) -> void:
 	if _para_luego(_mueble.bind(clave)):
 		return
+	if mundo and mundo.modulo("muebles"):
+		mundo.modulo("muebles").registrado_por_otro(clave)
 	for m in get_tree().get_nodes_in_group("muebles"):
 		if m.clave() == clave:
 			m.marcar_registrado()

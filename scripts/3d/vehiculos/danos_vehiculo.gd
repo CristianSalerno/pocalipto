@@ -227,7 +227,7 @@ func _minimo(n: String) -> float:
 		return 4.0
 	if n.begins_with("vidrio_"):
 		return 5.0 if datos.golpes_vidrio > 0 else 1000.0
-	if n.begins_with("paragolpes") or n in ["banderin", "sirena", "cartel_pare"]:
+	if n.begins_with("paragolpes") or n in ["banderin", "sirena", "cartel_pare", "carga_techo", "portaequipajes"]:
 		return 7.0
 	if n in ["capo", "baul"] or n.begins_with("puerta_"):
 		return 9.0

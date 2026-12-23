@@ -6,7 +6,7 @@ const COMO := {"neutro": "Perfectly Average", "gordo": "Well-Fed", "flaco": "Str
 const OFICIO := [
 	["tatuaje", {"no_regerts": "Spelling Champion", "sopa": "Soup Enthusiast", "mama": "Mommy's Favorite", "ancla": "Sailor (Never Sailed)", "beso": "Hopeless Romantic",
 		"alambre": "Ex-Tough Guy", "delfin": "Spring Break Survivor", "leon": "Alpha (Self-Diagnosed)", "retrato": "Superfan"}],
-	["sombrero", {"gorra": "Assistant Coach", "gorro": "Indoor Camper"}],
+	["sombrero", {"gorra": "Assistant Coach", "gorro": "Indoor Camper", "ushanka": "Deputy Tractor Inspector", "ushanka_abajo": "Selective Listener", "pasamontanas": "Totally Innocent Bystander"}],
 	["marca", {"nariz_roja": "Wine Expert", "granos": "Pizza Tester", "ojeras": "Night Shift Legend", "cicatriz": "Cat Owner"}],
 	["pelo", {"costados": "Divorced Accountant", "melena": "Garage Band Bassist", "coleta": "Yoga Dropout", "rulos": "Home Chef", "rapado": "Retired Bouncer", "": "Shiny Philosopher"}],
 	["barba", {"bigote": "Neighborhood Watch", "barba": "Podcast Host", "chiva": "Amateur Magician"}],

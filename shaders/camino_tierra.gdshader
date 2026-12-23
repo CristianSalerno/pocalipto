@@ -12,6 +12,8 @@ shader_type spatial;
 //   - grumos de tierra derramada y un halo de pasto pisado que se funde con el suelo
 render_mode blend_mix, depth_draw_never, cull_back;
 
+global uniform float noche;
+#include "res://shaders/nieve.gdshaderinc"
 uniform sampler2D distancia : filter_linear, repeat_disable;  // R = distancia al centro / dist_max
 uniform vec2 origen;         // esquina del rectángulo del camino (x, z del mundo)
 uniform vec2 tamano;         // tamaño del rectángulo en metros
@@ -128,6 +130,13 @@ void fragment() {
 	vec3 col_pisado = col * vec3(0.7, 0.68, 0.55);  // tierra sucia de pasto
 	ALBEDO = mix(col_pisado, col, clamp(a_tierra / alfa, 0.0, 1.0));
 	ALPHA = alfa * opacidad;
+	vec3 aqui = vec3(q.x + origen.x, 0.0, q.y + origen.y);
+	float nevado = nieve_tapa(aqui, vec3(0.0, 1.0, 0.0), nieve_sitio(aqui));
+	if (nevado > 0.0) {
+		vec3 h = nieve_pisada(aqui.xz);
+		ALBEDO = mix(ALBEDO, nieve_color(aqui, noche) * (1.0 - h.x * 0.42 - rodada * tierra * 0.15), nevado * (1.0 - h.x * 0.3));
+		rel.rg = mix(rel.rg, vec2(0.5), nevado * 0.7) + h.yz * vec2(0.8, -0.8) * nevado;
+	}
 	ROUGHNESS = mix(aspereza, 0.72, rodada * tierra);
 	NORMAL_MAP = rel;
 	NORMAL_MAP_DEPTH = mix(0.9, 0.4, rodada);  // las rodadas están más lisas

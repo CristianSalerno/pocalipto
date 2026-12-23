@@ -44,6 +44,7 @@ var centro_mapa := Vector3(23, 0, 12)
 const DatosObjetos = preload("res://datos/objetos.gd")
 const DatosMuebles = preload("res://datos/muebles.gd")
 var OBJETOS: Dictionary = DatosObjetos.OBJETOS
+var modulos: Node3D  # las partes nuevas del mundo (scripts/modulos/modulos.gd)
 var MUEBLES: Dictionary = DatosMuebles.MUEBLES
 var MUEBLES_DESMONTAR: Dictionary = DatosMuebles.DESMONTAR
 const Construccion = preload("res://scripts/3d/construccion_3d.gd")
@@ -144,6 +145,7 @@ var raton_fp: Node  # atrapa el ratón en primera persona (scripts/raton_fp.gd)
 ## otro de repuesto en la mochila, hasta que haya armas y balas para encontrar. En false, no hay pistola.
 const ARMA_DE_PRUEBAS := true
 var disparos: Node3D  # las armas de fuego (scripts/3d/armas/disparos.gd): balas, recarga y tiros
+var arsenal = null  # armas de época (MS-07): scripts/3d/armas/arsenal.gd; lo pone el módulo «sovietico»
 var _clic_disparo := -1000  # cuándo se hizo clic para disparar (primera persona)
 var movil: CanvasLayer  # el celular (tecla M): scripts/celular/celular.gd, o el móvil viejo (scripts/movil.gd) si se apaga en F2
 var _mats_pantalla_movil: Array[StandardMaterial3D] = []  # las caras del móvil 3D de la mano (muestran su pantalla)
@@ -306,6 +308,11 @@ func _ready() -> void:
 	if Red.activa():
 		seed(semilla_mapa)  # (online) que el azar al construir el mundo sea igual en todos los ordenadores
 	_crear_materiales()
+	modulos = Node3D.new()
+	modulos.name = "Modulos"
+	modulos.set_script(load("res://scripts/modulos/modulos.gd"))
+	add_child(modulos)
+	modulos.preparar(self)
 	agua = Node3D.new()
 	agua.name = "Agua"
 	agua.set_script(load("res://scripts/3d/agua.gd"))
@@ -325,6 +332,7 @@ func _ready() -> void:
 			_crear_zonas_radiactivas()
 			_crear_territorios()
 			_crear_refugios()
+			modulos.llamar("poner_lugares")
 	_crear_techos()
 	_crear_luces()
 	energia_mundo = Node3D.new()
@@ -477,13 +485,16 @@ func _ready() -> void:
 	elif Red.es_anfitrion():
 		hud.rotulo("Online game ready", "Give your friends this code: " + Red.codigo, 6.0, false)
 	elif con_intro:
-		hud.rotulo("Today is day 1 since the world went to hell.",
-			"The bike's battery is almost dead. You need to find shelter.", 4.5, true)
+		hud.rotulo("Today is day 1\nsince the plant did not explode.",
+			"The bike's battery is almost dead. Shelter has been approved. Find it yourself.", 4.5, true)
 	elif datos_cargados.is_empty():
-		hud.rotulo("Today is day 1 since the world went to hell.",
-			"The radio at home still works. Maybe you're not alone.", 4.5, true)
+		hud.rotulo("Today is day 1\nsince the plant did not explode.",
+			"Everyone is equal now. The dead still clock in. The radio says it is a holiday.", 4.5, true)
 	else:
-		hud.rotulo("Day %d since the world went to hell." % reloj.dia, "You're still alive.", 3.0, true)
+		hud.rotulo("Day %d since the plant did not explode." % reloj.dia, "You're still alive. Productivity: acceptable.", 3.0, true)
+
+	modulos.llamar("empezar", [datos_cargados.is_empty()])
+	modulos.cargar(datos_cargados.get("modulos", {}))
 
 	# Menú de pausa (Esc). Ver scripts/menus/menu_pausa.gd
 	var pausa := CanvasLayer.new()
@@ -864,6 +875,10 @@ func obstaculo_en(casilla: Vector2i) -> Node3D:
 ## Camino (lista de puntos) desde "desde" hasta "hasta" esquivando paredes y puertas cerradas.
 ## Con romper = true, el camino puede pasar por puertas y construcciones (habrá que romperlas).
 func ruta(desde: Vector3, hasta: Vector3, romper := false) -> PackedVector3Array:
+	if modulo("casas"):  # casas nuevas: puertas, escaleras y rodeos (scripts/modulos/casas.gd)
+		var por_casa: PackedVector3Array = modulo("casas").ruta(desde, hasta, romper)
+		if not por_casa.is_empty():
+			return por_casa
 	var r: AStarGrid2D = rejilla_romper if romper else rejilla
 	var a := Vector2i(floori(desde.x), floori(desde.z))
 	var b := Vector2i(floori(hasta.x), floori(hasta.z))
@@ -952,6 +967,7 @@ func guardar_partida() -> String:
 	d["semillas_puestas"] = true
 	d["energia_puesta"] = true
 	d["energia_mundo"] = energia_mundo.guardar()
+	d["modulos"] = modulos.guardar()
 	var salud_puertas := {}  # solo las golpeadas o rotas
 	for puerta in get_tree().get_nodes_in_group("puertas"):
 		if puerta.salud < puerta.VIDA:
@@ -1487,6 +1503,7 @@ func jugador_herido(dano: float, desde: Vector3) -> void:
 	if supervivencia.esta_muerto or jugador.modo == "rodar" or coche_actual:
 		return  # rodando se esquivan los golpes, y dentro del coche no te alcanzan
 	supervivencia.sumar("salud", -dano * Personajes.rasgo("dano"))
+	modulos.llamar("al_herir", [dano * Personajes.rasgo("dano")])
 	hud.destello_dano()
 	camara_arriba.sacudir(clampf(0.25 + dano / 40.0, 0.3, 0.7))  # la cámara se sacude con el golpe
 	Mando.vibrar(0.5, 0.8, 0.3)  # el mando vibra al recibir un golpe
@@ -1750,6 +1767,9 @@ func _seguir_tarea(delta: float) -> void:
 	jugador.mirando = atan2(-hacia.x, -hacia.z)
 	if espera_hachazo <= 0.0:
 		espera_hachazo = 0.6
+		if tarea.has("gesto"):  # ordeñar, faenar, cavar...: su propio gesto y sonido, sin astillas
+			tarea["gesto"].call()
+			return
 		jugador.tiempo_golpe = 0.3
 		Construccion.astillas(self, jugador.global_position + Vector3(0, 0.9, 0) + hacia.normalized() * 0.7)
 	var total: float = tarea["segundos"]
@@ -1778,12 +1798,12 @@ func arreglar_coche(coche: Node3D) -> void:
 	if coche.explotado:
 		mostrar_mensaje("There's nothing left to fix", 1.5)
 		return
-	var kit: String = OBJETOS[DatosVehiculos.ARREGLO_CHAPA.pide]["nombre"]
+	var kit: String = OBJETOS[DatosVehiculos.chapa_de(coche.modelo).pide]["nombre"]
 	var faltan := false
 	for parte in coche.partes:
 		faltan = faltan or coche.le_falta(parte)
 	if coche.necesita_chapa() and mochila.cantidad(kit) > 0 and not faltan:
-		empezar_tarea(coche, "REPAIRING THE BODYWORK", DatosVehiculos.ARREGLO_CHAPA.segundos, func():
+		empezar_tarea(coche, "REPAIRING THE BODYWORK", DatosVehiculos.chapa_de(coche.modelo).segundos, func():
 			if mochila.quitar(kit, 1) > 0:
 				coche.arreglar_chapa()
 				mostrar_mensaje("Bodywork fixed", 2.0))
@@ -2332,6 +2352,7 @@ shader_type particles;
 uniform sampler2D techos : filter_nearest;  // blanco = casilla con tejado
 uniform vec2 tam_mapa;
 uniform vec3 caja = vec3(18.0, 0.5, 18.0);
+uniform vec4 casa = vec4(0.0);  // la casa nueva más cercana (x0, z0, x1, z1)
 uniform vec3 viento = vec3(1.2, 0.0, 0.6);  // lo que tuerce las gotas (lo pone el mundo según el clima)
 
 float azar(uint n) {
@@ -2341,6 +2362,7 @@ float azar(uint n) {
 }
 
 bool bajo_techo(vec3 p) {
+	if (p.x > casa.x && p.z > casa.y && p.x < casa.z && p.z < casa.w) return true;
 	vec2 c = floor(p.xz);
 	if (c.x < 0.0 || c.y < 0.0 || c.x >= tam_mapa.x || c.y >= tam_mapa.y) return false;
 	return texture(techos, (c + 0.5) / tam_mapa).r > 0.5;
@@ -2510,6 +2532,8 @@ func _al_cambiar_clima(nombre: String) -> void:
 		"tormenta": "A storm is coming",
 		"relampagos": "Lightning on the horizon...",
 		"acida": "ACID RAIN! Take cover: it burns your skin and gives you radiation",
+		"nevada": "It's starting to snow. Winter has been nationalised.",
+		"ventisca": "A blizzard is coming. Find a stove, a coat or a bottle.",
 	}
 	mostrar_mensaje(textos.get(nombre, ""), 3.0)
 	if nombre == "acida":
@@ -2519,13 +2543,15 @@ func _al_cambiar_clima(nombre: String) -> void:
 ## Una frase distinta cada mañana, para que se note el paso del tiempo.
 func _frase_del_dia() -> String:
 	var frases := [
-		"Another night. You're still here.",
-		"Gunshots in the distance last night. Someone else is holding out.",
-		"The morning silence is scarier than the night.",
-		"Today: reinforce the house.",
-		"The radio mentioned a camp up north...",
-		"Every day there are fewer cans left in the houses.",
-		"If someone sees you, let it be a friend.",
+		"Another night survived. It will be deducted from your holidays.",
+		"The green glow is a sunrise. There are two sunrises now. Production has doubled.",
+		"Gunshots last night. The queue for bread is getting longer.",
+		"Today's plan: board up the house. Yesterday's plan was the same. It was exceeded.",
+		"There are fewer cans every day. Hunger has been abolished by a show of hands.",
+		"The dead are back at work. They do not ask for a raise. They ask for a coin.",
+		"If someone sees you, let it be a comrade. If it bites you, it was a colleague.",
+		"The fire at the plant is out. It is a different fire now.",
+		"Nobody is in charge. This was always the goal.",
 	]
 	return frases[(reloj.dia - 2) % frases.size()]
 
@@ -2533,7 +2559,7 @@ func _frase_del_dia() -> String:
 func _al_cambiar_fase(fase: String) -> void:
 	match fase:
 		"Amanecer":
-			hud.rotulo("Day %d since the world went to hell" % reloj.dia, _frase_del_dia(), 3.5)
+			hud.rotulo("Day %d since the plant did not explode" % reloj.dia, _frase_del_dia(), 3.5)
 			# Guardado automático cada amanecer
 			if guardar_partida() == "":
 				mostrar_mensaje("Dawn... (game saved)", 3.0)
@@ -2624,7 +2650,10 @@ func _process(delta: float) -> void:
 		jugador.lleva_pala = false
 	var clic: bool = Time.get_ticks_msec() - _clic_disparo < 150
 	_clic_disparo = -1000
-	if ARMA_DE_PRUEBAS and (clic or Input.is_action_just_pressed("disparar")) and not construccion.activo and not movil.abierto:
+	if arsenal and arsenal.en_mano != "" and coche_actual == null:
+		if not construccion.activo and not movil.abierto:
+			arsenal.usar(clic)
+	elif ARMA_DE_PRUEBAS and (clic or Input.is_action_just_pressed("disparar")) and not construccion.activo and not movil.abierto:
 		if lleva_pistola:
 			disparar()
 		elif not clic:
@@ -2667,7 +2696,7 @@ func _process(delta: float) -> void:
 		cosa_cercana = null
 		var mejor := DISTANCIA_USO
 		for cosa in get_tree().get_nodes_in_group("interactuables"):
-			if cosa.is_queued_for_deletion() or absf(cosa.global_position.y - jugador.global_position.y) > 3.0:
+			if cosa.is_queued_for_deletion() or absf(cosa.global_position.y - jugador.global_position.y) > 2.4:  # (a menos de un piso de altura)
 				continue
 			var d := Vector2(cosa.global_position.x - jugador.global_position.x, cosa.global_position.z - jugador.global_position.z).length()
 			if d < 12.0 and cosa.has_method("distancia_a"):  # vehículos: hasta su borde
@@ -2748,6 +2777,7 @@ func _pistas_a_pie(arbol_campo: Vector3) -> Array:
 		if primera_persona:
 			lista.append({"accion": "@raton", "texto": "Look", "aprender": "mirar"})
 		lista.append({"accion": "vista", "texto": "Top view" if primera_persona else "First person", "aprender": "vista"})
+	lista.append_array(modulos.pistas())
 	return lista
 
 
@@ -2853,6 +2883,8 @@ func _pistas_en_coche() -> Array:
 			lista.append({"accion": "ayuda", "texto": "Horn", "detalle": "attracts zombies", "aprender": "bocina_coche"})
 		if c.datos.luz > 0.0:
 			lista.append({"accion": "linterna", "texto": "Lights", "aprender": "luces_coche"})
+		if modulo("propaganda") and modulo("propaganda").con_radio(c):
+			lista.append({"accion": "radio_coche", "texto": "Radio", "detalle": "attracts zombies", "aprender": "radio_coche"})
 	var especial := Especial.texto(c, true)
 	if especial != "":
 		lista.append({"accion": "fabricar", "texto": especial})
@@ -2882,7 +2914,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 		return
 	# Primera persona, a pie y con el arma en la mano: el clic izquierdo dispara
 	if evento is InputEventMouseButton and evento.pressed and evento.button_index == MOUSE_BUTTON_LEFT \
-			and primera_persona and lleva_pistola and coche_actual == null:
+			and primera_persona and (lleva_pistola or (arsenal and arsenal.en_mano != "")) and coche_actual == null:
 		_clic_disparo = Time.get_ticks_msec()
 	# Rueda del ratón: acercar o alejar la cámara
 	if evento is InputEventMouseButton and evento.pressed and not primera_persona:
@@ -3385,7 +3417,9 @@ func _poner_semillas() -> void:
 
 
 ## A medianoche, los huertos crecen (si se regaron) o se van secando (P4-01).
-func _al_nuevo_dia(_numero: int) -> void:
+func _al_nuevo_dia(numero: int) -> void:
+	if modulos:
+		modulos.llamar("al_nuevo_dia", [numero])
 	var secos := 0
 	var listos := 0
 	for p in get_tree().get_nodes_in_group("huertos"):
@@ -3854,11 +3888,13 @@ func _mover_brazos_fp() -> void:
 			pose_movil.transform = Transform3D(Basis.from_euler(giro), mover) * pose_movil.transform
 	# Luz de los brazos: la misma que da el personaje (de noche) y algo de día
 	luz_brazos.light_energy = 0.15 + jugador.factor_luz * 0.55 + (0.35 if lleva_linterna else 0.0)
+	if arsenal:
+		arsenal.mover_fp(golpe, retroceso, apunta, una_mano)
 
 
 ## ¿Le queda una mano para el celular? Con las manos vacías, o con un arma de una mano.
 func _mano_libre_para_alumbrar() -> bool:
-	return not lleva_pala and (not lleva_pistola or disparos.libre_la_izquierda())
+	return not lleva_pala and (not lleva_pistola or disparos.libre_la_izquierda()) and not (arsenal and arsenal.dos_manos())
 
 
 ## La mano que sujeta el arma por debajo se esconde si está ocupada con el celular.
@@ -4050,6 +4086,8 @@ func _mover_foco() -> void:
 
 
 func alternar_pistola() -> void:
+	if arsenal:
+		arsenal.guardar_arma(true)
 	lleva_pistola = not lleva_pistola
 	jugador.lleva_pistola = lleva_pistola
 	if lleva_pistola and lleva_pala:
@@ -4063,6 +4101,8 @@ func alternar_pistola() -> void:
 
 ## R1 del mando: va rotando nada → pistola → pala → nada (si no tienes pala, de la pistola a nada).
 func cambiar_arma() -> void:
+	if arsenal and arsenal.siguiente():
+		return
 	if lleva_pala:
 		alternar_pala()  # guardar la pala: manos vacías
 	elif lleva_pistola:
@@ -4082,6 +4122,8 @@ func alternar_pala() -> void:
 	if not lleva_pala and mochila.cantidad("Shovel") < 1:
 		mostrar_mensaje("You have no shovel (craft it at the workbench: 2 wood + 2 scrap)", 2.0)
 		return
+	if arsenal:
+		arsenal.guardar_arma(true)
 	lleva_pala = not lleva_pala
 	jugador.lleva_pala = lleva_pala
 	if lleva_pala and lleva_pistola:
@@ -4104,6 +4146,9 @@ func sacar_pala() -> void:
 func alternar_linterna() -> void:
 	if not movil.funciona():
 		mostrar_mensaje("The phone is dead: no light", 1.5)
+		return
+	if arsenal and arsenal.dos_manos() and not lleva_linterna:
+		mostrar_mensaje("Both hands are busy: put the weapon away to use the light", 2.0)
 		return
 	movil.alternar_luz()
 	lleva_linterna = movil.luz_encendida
@@ -4194,6 +4239,8 @@ func _colocar_camara(delta: float) -> void:
 		var altura: float = _altura_ojos + balanceo + jugador.modelo.position.y
 		if jugador.modo == "agachado":
 			altura -= 0.45
+		if modulo("vicios"):
+			altura -= modulo("vicios").baja_ojos()
 		camara.global_position = j + Vector3(0, altura, 0) + delante * 0.15
 		_ojos_fp = j.y + altura - balanceo
 		# Hacia donde miras: el giro del personaje y la inclinación del ratón (arriba / abajo)
@@ -4203,6 +4250,8 @@ func _colocar_camara(delta: float) -> void:
 		camara.look_at(camara.global_position + mira)
 		camara.fov = Ajustes.fov
 		camara_arriba.aplicar_temblor(camara, delta, false)  # en primera persona solo se ladea
+		if modulo("vicios"):
+			modulo("vicios").mover_camara(camara, true)  # borrachera, hipo y tiritona
 		if jugador.modelo.visible:
 			jugador.modelo.visible = false
 		brazos_fp.visible = not supervivencia.esta_muerto
@@ -4232,6 +4281,8 @@ func _colocar_camara(delta: float) -> void:
 	# delta grande (1 o 10) = "ponla ya en su sitio" (al empezar, al cambiar de vista, en el búnker)
 	camara_arriba.colocar(camara, pos_dibujada, jugador.mirando, lejos,
 		jugador.modo == "correr" and not en_vehiculo, en_vehiculo, delta, delta >= 0.5)
+	if modulo("vicios"):
+		modulo("vicios").mover_camara(camara, false)
 	_poner_corte(camara_arriba.nueva and camara_arriba.con_corte)
 	mat_silueta.set_shader_parameter("activa", 1.0 if camara_arriba.nueva and camara_arriba.con_silueta and jugador.modelo.visible else 0.0)
 	mat_silueta.set_shader_parameter("pos_jugador", pos_dibujada)
@@ -4701,6 +4752,12 @@ func consumir(nombre: String) -> void:
 	if datos.has("poner"):
 		energia_mundo.usar_objeto(datos["poner"])  # bidón de nafta o panel solar
 		return
+	if datos.has("modulo"):  # vodka, monedas, collar... (scripts/modulos/)
+		var parte: Node = modulo(datos["modulo"])
+		if parte and parte.usar_objeto(mochila.tipo_de(nombre), datos):
+			mochila.quitar(nombre, 1)
+			modulos.llamar("al_consumir", [mochila.tipo_de(nombre), datos])
+		return
 	if not datos.has("consumir"):
 		return
 	var hace_falta := false
@@ -4715,6 +4772,12 @@ func consumir(nombre: String) -> void:
 		supervivencia.sumar(barra, datos["consumir"][barra])
 	mochila.quitar(nombre, 1)
 	ventana_inventario.mostrar_nota("%s: %s" % [datos.get("verbo", "Use"), nombre])
+	modulos.llamar("al_consumir", [mochila.tipo_de(nombre), datos])
+
+
+## Una parte del mundo nuevo (scripts/modulos/), o null si no está.
+func modulo(nombre: String) -> Node:
+	return modulos.activos.get(nombre) if modulos else null
 
 
 ## Un tiro con el arma que lleva en la mano (balas, dispersión y daño: scripts/3d/armas/disparos.gd).

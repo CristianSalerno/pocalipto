@@ -5,6 +5,8 @@ render_mode cull_disabled;
 // abolladuras, mojado y las luces. Lo maneja scripts/3d/vehiculos/modelo_vehiculo.gd.
 #include "vehiculo_tabla.gdshaderinc"
 
+#include "res://shaders/nieve.gdshaderinc"
+uniform float nieve_quieta = 1.0;  // al andar rápido la nieve se vuela (nevada.gd)
 global uniform float noche;
 uniform sampler2D manchas : filter_linear_mipmap, repeat_enable;
 uniform vec3 color_pintura : source_color = vec3(0.5, 0.1, 0.1);
@@ -137,6 +139,14 @@ void fragment() {
 	rugoso = mix(rugoso, min(rugoso, 0.14 + m2 * 0.14), moja * 0.85);
 
 	color *= mix(0.45, 1.0, COLOR.g) * (0.94 + 0.12 * COLOR.b);
+	if (nieve_quieta > 0.0 && (chapa || techado < 0.5)) {  // (los asientos no: hay techo)
+		vec3 pn = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		vec3 nn = normalize((INV_VIEW_MATRIX * vec4(FRONT_FACING ? NORMAL : -NORMAL, 0.0)).xyz);
+		float kn = nieve_tapa(pn, nn, nieve_sitio(pn) * nieve_quieta) * (1.0 - quemado * 0.5);
+		color = mix(color, nieve_color(pn, noche), kn);
+		rugoso = mix(rugoso, 0.85, kn);
+		metal *= 1.0 - kn;
+	}
 	ALBEDO = color * (1.0 - 0.8 * techado * noche * (chapa ? 0.0 : 1.0));
 	ROUGHNESS = rugoso;
 	METALLIC = metal;

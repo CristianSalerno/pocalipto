@@ -29,6 +29,7 @@ const MUNECA_MAX := 0.9  # cuánto puede doblarse la muñeca para que el codo va
 var lado := "Der"
 var esqueleto: Skeleton3D
 var malla: MeshInstance3D
+var encima: Array[MeshInstance3D] = []   # guantes y mangas (personajes/ropa_invierno.gd): misma capa y sombra que la piel
 var pose := "relajada"
 var _nodo_glb: Node3D      # el nodo del esqueleto dentro del glb (con su giro de Y-arriba)
 var _indice := {}          # hueso -> índice en el esqueleto
@@ -236,5 +237,8 @@ func codo_global() -> Vector3:
 
 ## Capa de dibujo y sombra (primera persona: capa de los brazos y sin sombra).
 func poner_capa(capa: int, sombra := true) -> void:
+	for m in encima:
+		m.layers = capa
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sombra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	malla.layers = capa
 	malla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sombra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -47,6 +47,8 @@ func _process(delta: float) -> void:
 	esfuerzo = clampf(esfuerzo + delta * (0.07 if corriendo else -0.05), 0.0, 1.0)
 	var cansancio: float = 1.0 - smoothstep(10.0, 35.0, vida.energia) if vida else 0.0
 	var objetivo_miedo: float = sv.miedo if sv.miedo >= 0.0 else maxf(sv.persecucion, (1.0 - sv.calma) * 0.6)
+	if sv.mundo and sv.mundo.jugador:
+		objetivo_miedo *= sv.mundo.jugador.efecto("miedo")  # tabaco y vodka calman
 	miedo = move_toward(miedo, objetivo_miedo, delta * (0.8 if objetivo_miedo > miedo else 0.12))
 	_susto_maximo = maxf(_susto_maximo, miedo)
 	# Respiración (agotado: cansancio o esfuerzo de correr; con miedo de verdad).

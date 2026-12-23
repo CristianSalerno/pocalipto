@@ -30,6 +30,8 @@ const COLOR_SILUETA := Color(0.62, 0.7, 0.8, 0.3)
 const CODIGO_ARBOL := """
 shader_type spatial;
 render_mode cull_back;
+global uniform float noche;
+#include "res://shaders/nieve.gdshaderinc"
 
 uniform float rugosidad = 0.9;
 // Círculo transparente: dónde está la cámara y dónde el jugador (los pone el mundo cada fotograma)
@@ -63,6 +65,8 @@ void vertex() {
 void fragment() {
 	ALBEDO = COLOR.rgb;
 	ROUGHNESS = rugosidad;
+	float kn = nieve_tapa(pos_mundo, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), nieve_sitio(pos_mundo));
+	ALBEDO = mix(ALBEDO, nieve_color(pos_mundo, noche), kn);
 	float u = umbral(FRAGCOORD.xy);
 	if (desvanecer_cerca) {
 		float lejos = smoothstep(6.0, 11.0, distance(pos_mundo, pos_camara));
