@@ -30,6 +30,18 @@ const LISTAS := {
 }
 
 
+const DE_COCHE := {"patrullero": "milicia", "blindado": "militar"}  # los demás, "baul"
+const DE_MUEBLE := {"armero": "militar", "comercio": "tienda"}  # armeros de los cuarteles y mostradores de las tiendas
+
+
+## El botín de un mueble con su lista de aquí. Lo que ya traía el mueble de esa lista se cambia, no se sortea dos veces.
+static func sumar(clase: String, botin: Array) -> Array:
+	if not DE_MUEBLE.has(clase):
+		return botin
+	var mia: Array = LISTAS[DE_MUEBLE[clase]]
+	return botin.filter(func(e): return not mia.any(func(f): return f[0] == e[0])) + mia
+
+
 ## Tira los dados de una lista: devuelve [[tipo, cantidad], ...].
 static func sortear(lista: String, azar: RandomNumberGenerator) -> Array:
 	var sale := []

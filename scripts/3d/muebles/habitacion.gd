@@ -183,6 +183,8 @@ func _poner_vivos(donde: Node3D, lista: Array) -> void:
 		donde.add_child(v)
 		if v.uso == "techo":
 			lampara = v
+		elif v.id == "piramide_latas" and v._tiendas():
+			v._tiendas().pila_montada(v)
 
 
 func _poner_sueltos() -> void:
