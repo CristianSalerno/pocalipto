@@ -36,7 +36,7 @@ func _ready() -> void:
 	fondo.set_anchors_preset(Control.PRESET_FULL_RECT)
 	fondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(fondo)
-	var partes: Array = Estilo.panel_centrado("TRUNK")
+	var partes: Array = Estilo.panel_centrado(_dice("titulo_ventana", "TRUNK"))
 	add_child(partes[0])
 	var columna: VBoxContainer = partes[1]
 	titulo = _etiqueta("", 20, Estilo.COLOR_ACENTO)
@@ -76,9 +76,15 @@ func abrir(el_mundo: Node, el_vehiculo: Node3D) -> void:
 	titulo.text = String(vehiculo.datos.nombre)
 	for p in vehiculo.partes_del_baul():
 		vehiculo.mover_pieza(p, 1.0, 0.45)
-	_sonar("puerta_abre")
+	_sonar(_dice("sonido_abrir", "puerta_abre"))
 	lado = 0 if vehiculo.maletero.is_empty() else 1
 	_actualizar()
+
+
+## Lo que no es un vehículo (un cuerpo, por ejemplo) trae sus propias palabras y su sonido.
+func _dice(campo: String, normal: String) -> String:
+	var v: Variant = vehiculo.get(campo) if vehiculo else null
+	return v if v is String else normal
 
 
 func _sonar(cual: String) -> void:
@@ -110,7 +116,7 @@ func _actualizar() -> void:
 			montones[1].append_array(_partir(t, vehiculo.maletero[t]))
 	_firma = _huella()
 	titulos[0].text = "BACKPACK   %.1f / %d kg" % [mundo.mochila.peso_total(), int(mundo.mochila.peso_maximo())]
-	titulos[1].text = "TRUNK   %d / %d slots" % [vehiculo.maletero_usados(), vehiculo.huecos_maletero()]
+	titulos[1].text = _dice("titulo_ventana", "TRUNK") + "   %d / %d slots" % [vehiculo.maletero_usados(), vehiculo.huecos_maletero()]
 	for i in 2:
 		for h in rejas[i].get_children():
 			rejas[i].remove_child(h)
@@ -181,7 +187,7 @@ func _pasar(todos: bool) -> void:
 		if tipo in NO_SE_GUARDA:
 			nota.text = "You always keep the %s with you." % nombre.to_lower()
 		elif n == 0:
-			nota.text = "The trunk is full."
+			nota.text = _dice("texto_lleno", "The trunk is full.")
 		else:
 			nota.text = "Stored: %s x%d" % [nombre, n]
 			_sonar("golpe_seco")

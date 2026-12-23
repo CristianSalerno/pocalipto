@@ -1,6 +1,6 @@
 extends SceneTree
 ## Prueba del mundo nuevo en compañía: dos copias del juego en este ordenador (la lanza probar.sh).
-##   -- host|cliente  armas|animales|limosna|planta|tiros|entrar|corte|corte_final|corte_ataque|botes|cargar  <carpeta para las señales y las fotos>
+##   -- host|cliente  armas|animales|limosna|planta|tiros|entrar|corte|corte_final|corte_ataque|botes|botin|cargar  <carpeta para las señales y las fotos>
 ## Los dos guiones se esperan con archivos vacíos ("señales"). Cada uno escribe "ok" o "FALLA".
 
 var rol := "host"
@@ -397,6 +397,81 @@ func limosna_cliente() -> void:
 
 func _todo() -> int:
 	return cuantos("moneda") + cuantos("l") + cuantos("v")
+
+
+# ---------------------------------------------------------------- botín: revisar un cuerpo y un hallazgo
+
+func _hallazgo() -> Node3D:
+	var l := get_nodes_in_group("muebles").filter(func(x): return x.get("cual") != null)
+	l.sort_custom(func(a, b): return a.clave() < b.clave())
+	return l[0] if not l.is_empty() else null
+
+
+func botin_host() -> void:
+	var mod = m.modulo("botin")
+	var e: Node3D = m.crear_enemigo(claro(j, 4.0), false)
+	await q(1.5)
+	e.set_meta("bolsillo", 5)
+	e.morir()
+	await q(0.3)
+	ok(mod.cuerpos.size() == 1, "cae y deja un cuerpo para revisar")
+	if mod.cuerpos.is_empty():
+		return
+	var c: Node3D = mod.cuerpos[0]
+	print("[host] lleva ", c.datos.nombre, " ", c.maletero)
+	FileAccess.open(carpeta + "/lleva.txt", FileAccess.WRITE).store_var(c.maletero)
+	dar("cayo")
+	await senal("saco_dos")
+	ok(await hasta(func(): return int(c.maletero.get("moneda", 0)) == _de_la_carta("moneda") - 2, 4.0), "veo que sacó dos kopeks: quedan %d" % int(c.maletero.get("moneda", 0)))
+	# Los dos sacan a la vez las que quedan
+	var quedan := int(c.maletero.get("moneda", 0))
+	m.mochila.anadir("moneda", quedan)
+	c.maletero_cambia("moneda", -quedan)
+	dar("saque_todo")
+	await senal("revisado")
+	await q(0.5)
+	var h := _hallazgo()
+	ok(h != null and h.registrado, "el hallazgo que revisó el invitado también está abierto para mí")
+	mod._quitar(c)
+	dar("quitado")
+
+
+func _de_la_carta(tipo: String) -> int:
+	return int(FileAccess.open(carpeta + "/lleva.txt", FileAccess.READ).get_var().get(tipo, 0))
+
+
+func botin_cliente() -> void:
+	var mod = m.modulo("botin")
+	await senal("cayo")
+	ok(await hasta(func(): return mod.cuerpos.size() == 1, 5.0), "veo el cuerpo")
+	if mod.cuerpos.is_empty():
+		return
+	var c: Node3D = mod.cuerpos[0]
+	var carta: Dictionary = FileAccess.open(carpeta + "/lleva.txt", FileAccess.READ).get_var()
+	ok(c.maletero == carta, "lleva lo mismo: %s" % str(c.maletero))
+	ok(is_instance_valid(c.cuerpo), "va con el que vi caer")
+	j.global_position = c.global_position + Vector3(0.7, 0.2, 0)
+	await q(0.8)
+	c.usar(m)
+	await q(0.6)
+	await foto("bolsillos")
+	var antes := cuantos("moneda")
+	m.mochila.anadir("moneda", 2)
+	c.maletero_cambia("moneda", -2)
+	dar("saco_dos")
+	# El anfitrión acaba de vaciarlo y yo todavía creo que hay
+	await senal("saque_todo")
+	m.mochila.anadir("moneda", 3)
+	red.extra.botin.sacado(c, "moneda", 3)
+	await q(1.0)
+	ok(cuantos("moneda") == antes + 2, "lo que ya se había llevado el otro no se duplica: %d" % (cuantos("moneda") - antes))
+	var h := _hallazgo()
+	ok(h != null, "hay hallazgos en el barrio o cerca")
+	if h:
+		h.usar(m)
+	dar("revisado")
+	await senal("quitado")
+	ok(await hasta(func(): return mod.cuerpos.is_empty(), 4.0), "el cuerpo se va para los dos")
 
 
 # ---------------------------------------------------------------- planta

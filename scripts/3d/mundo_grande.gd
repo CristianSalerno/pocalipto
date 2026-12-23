@@ -1060,6 +1060,8 @@ func _armar_parcela(c: Vector2i, d: Dictionary) -> Node3D:
 			Reparto.encargar(_bici_abandonada.bind(b), Reparto.por_distancia(Reparto.NORMAL, b[0], mundo.jugador))
 		else:
 			_bici_abandonada(b)
+	if mundo.modulo("botin"):  # valijas del éxodo, cajones, campamentos...
+		mundo.modulo("botin").poner_en_parcela(nodo, c, d)
 	return nodo
 
 

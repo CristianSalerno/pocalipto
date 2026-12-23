@@ -507,6 +507,9 @@ func al_morir(e: Node3D) -> void:
 		n += 3
 	elif suerte < 0.28:
 		n += 1
+	if mundo.modulo("botin") and mundo.modulo("botin").activo():
+		e.set_meta("bolsillo", n)  # no se le caen: las lleva encima
+		return
 	if n > 0:
 		var p: Vector3 = e.global_position + Vector3(randf_range(-0.7, 0.7), 0, randf_range(-0.7, 0.7))
 		Reparto.encargar(_dejar_moneda.bind(p, n), Reparto.NORMAL)

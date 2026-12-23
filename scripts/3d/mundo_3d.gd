@@ -1900,6 +1900,7 @@ func abrir_maletero(v: Node3D) -> void:
 	v.preparar_maletero()
 	var ventana := CanvasLayer.new()
 	ventana.set_script(load("res://scripts/ventana_maletero.gd"))
+	ventana.vehiculo = v  # (el título de la ventana depende de qué se abre)
 	add_child(ventana)
 	ventana.abrir(self, v)
 
