@@ -231,6 +231,12 @@ func _hacer(v: Dictionary) -> void:
 		_suave(tejados[d["suave"]])
 	for a in d.get("atico", []):
 		_atico(tejados[a["t"]], a)
+		# las tejas de encima también son macizas (empinadas: te resbalas hasta el alero). Sin el vuelo de los
+		# lados, que ahí están las escaleras de fuera.
+		_suave(tejados[a["t"]])
+		var rt: Array = tejados[a["t"]]["r"]
+		var tejas: Dictionary = sups[-1]
+		tejas["r"] = Rect2(rt[0], tejas["r"].position.y, rt[2], tejas["r"].size.y)
 	match v["sub"]:
 		"incendio": _incendio(v)
 		"gato": _gato(v)
@@ -507,9 +513,10 @@ func _atico(t: Dictionary, a: Dictionary) -> void:
 		m.plana("madera_suelo", [Vector3(q.position.x, y, q.position.y), Vector3(q.end.x, y, q.position.y), Vector3(q.end.x, y, q.end.y), Vector3(q.position.x, y, q.end.y)], Vector3.UP, [Color(0.55, 0.47, 0.38)])
 	for q in _alrededor(Rect2(x0, bm - medio - 0.3, x1 - x0, medio * 2 + 0.6), hoyo):
 		_caja("atico", Vector3(q.get_center().x, y - 0.14, q.get_center().y), Vector3(q.size.x, 0.2, q.size.y))
-	# el faldón no deja arrimarse más
+	# el faldón no deja arrimarse más (sin asomar por encima de las tejas: al resbalar por fuera frenaría en seco)
+	var murete := maxf(0.5, 1.45 - 0.52 * pend)
 	for l in [-1.0, 1.0]:
-		_caja("atico", Vector3((x0 + x1) / 2, y + 0.9, bm + l * (medio + 0.42)), Vector3(x1 - x0, 1.8, 0.2))
+		_caja("atico", Vector3((x0 + x1) / 2, y + murete / 2, bm + l * (medio + 0.42)), Vector3(x1 - x0, murete, 0.2))
 	var i := _trampilla(c, y, y - 3.04, "trampilla_madera", "atico", s)
 	# frontones: chocan, menos en los huecos
 	for q in [["o", x0], ["e", x1]]:
