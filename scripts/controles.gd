@@ -93,7 +93,7 @@ const FILAS := [
 	["vista", "First person view", "pie"],
 	["acercar", "Zoom in", "pie"],
 	["alejar", "Zoom out", "pie"],
-	["reparar", "Fix car", "pie"],
+	["reparar", "Fix car / reload", "pie"],
 	["construir", "Build mode", "pie"],
 	["acelerar_tiempo", "Speed up time", "pie"],
 	["ayuda", "Show keys", "pie"],

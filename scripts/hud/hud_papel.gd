@@ -245,6 +245,9 @@ func actualizar_reloj(reloj: Node, clima: Node, pistola: bool, linterna: bool) -
 		lbl_rapido.text = rapido
 	var lleva_pala: bool = bool(mundo.get("lleva_pala")) if mundo else false
 	manos.poner_manos(pistola, linterna, lleva_pala)
+	var disparos = mundo.get("disparos") if mundo else null
+	if disparos:
+		manos.poner_balas(disparos.texto(), disparos.arma.balas <= 3)
 	etiqueta_reloj.text = reloj.texto() + "  ·  " + nombre_clima  # (por compatibilidad, escondida)
 
 

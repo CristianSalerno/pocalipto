@@ -18,6 +18,8 @@ var semilla := -1  # número del mapa (solo se enseña en modo desarrollo)
 var _cosas := {"pistola": 0.0, "linterna": 0.0, "pala": 0.0, "mochila": 0.0}  # alfa de cada una
 var _lleva := {"pistola": false, "linterna": false, "pala": false}
 var _texto_mochila := ""
+var _balas := ""  # "12 / 15": las del cargador y las de repuesto (vacío = sin arma)
+var _sin_balas := false
 var _mochila_llena := false
 var _mochila_hasta := -1.0
 var _dev := ""  # línea de desarrollo ("" = no se ve)
@@ -39,6 +41,14 @@ func poner_manos(pistola: bool, linterna: bool, pala: bool) -> void:
 	_lleva["pistola"] = pistola
 	_lleva["linterna"] = linterna
 	_lleva["pala"] = pala
+
+
+## Balas del arma que llevas. Se avisa en amarillo cuando quedan pocas.
+func poner_balas(texto: String, pocas: bool) -> void:
+	if texto != _balas or pocas != _sin_balas:
+		_balas = texto
+		_sin_balas = pocas
+		_sucio = true
 
 
 ## Lo llama el HUD cuando cambia la mochila.
@@ -91,7 +101,10 @@ func _draw() -> void:
 	for k in ["linterna", "pistola", "pala"]:
 		var a: float = _cosas[k]
 		if a > 0.01:
-			x -= PASO * a
+			var ancho := PASO
+			if k == "pistola" and _balas != "":
+				ancho += _fuente.get_string_size(_balas, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 6.0
+			x -= ancho * a
 			piezas.append([x, k, a])
 	var a_m: float = _cosas["mochila"]
 	var w_m := _fuente.get_string_size(_texto_mochila, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
@@ -118,6 +131,7 @@ func _draw() -> void:
 				_texto(Vector2(px + PASO, y + 5.0), _texto_mochila, 14, Color(col, a))
 			_:
 				Iconos.dibujar(self, "svg:" + str(p[1]), centro, ICONO, Color(1, 1, 1, a))
+				_texto(Vector2(px + PASO, y + 5.0), _balas, 14, Color(Estilo.AVISO if _sin_balas else Estilo.TINTA_CLARA, a))
 	if _dev != "":
 		var w := _fuente.get_string_size(_dev, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 		_texto(Vector2(size.x - w - 4.0, y - ICONO * 0.5 - 12.0), _dev, 13, Estilo.TINTA_TENUE)

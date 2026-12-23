@@ -1,0 +1,143 @@
+## Las balas de un arma y todo lo que le pasa entre tiro y tiro: cargador, recarga, dispersión y
+## retroceso. No sabe nada del mundo: lo mueve mundo_3d.gd (disparar, recargar).
+## Los números salen de datos/armas.gd.
+class_name ArmaEnMano
+extends RefCounted
+
+var clave := "pistola"
+var d: Dictionary
+var balas := 0
+var a_medias: Array = []  # cargadores empezados que se han guardado (balas de cada uno)
+var espera := 0.0
+var recargando := 0.0     # segundos que faltan (0 = no está recargando)
+var recarga_total := 1.0
+var calor := 0.0          # grados de más por disparar seguido
+# Patada de la cámara (radianes): x = arriba, y = a un lado. Golpea de golpe y vuelve sola.
+var patada := Vector2.ZERO
+var _empuje := Vector2.ZERO
+var corredera := 0.0      # 1 = atrás del todo (para el modelo)
+var _pasos_recarga: Array = []
+
+
+func _init(cual := "pistola") -> void:
+	clave = cual
+	d = Armas.de(cual)
+
+
+func avanzar(delta: float) -> void:
+	espera -= delta
+	calor = maxf(0.0, calor - float(d["desvio_baja"]) * delta)
+	corredera = move_toward(corredera, 1.0 if balas == 0 and recargando <= 0.0 else 0.0, delta * 14.0)
+	# La subida entra en unas centésimas y la mano la baja en un cuarto de segundo
+	patada += _empuje * minf(1.0, delta * 38.0)
+	_empuje -= _empuje * minf(1.0, delta * 38.0)
+	patada *= exp(-delta * 7.5)
+
+
+## La puntería de ahora mismo, en grados a cada lado.
+func desvio(velocidad: float, corriendo: bool, una_mano: bool) -> float:
+	var g: float = float(d["desvio"]) + calor
+	if corriendo:
+		g += float(d["desvio_corriendo"])
+	else:
+		g += float(d["desvio_andando"]) * clampf(velocidad / 2.0, 0.0, 1.0)
+	if una_mano:
+		g += float(d["desvio_una_mano"])
+	return g
+
+
+## Una dirección desviada al azar dentro del cono (más tiros cerca del centro que del borde).
+static func desviar(dir: Vector3, grados: float) -> Vector3:
+	var lado := dir.cross(Vector3.UP)
+	lado = Vector3.RIGHT if lado.length() < 0.01 else lado.normalized()
+	var arriba := lado.cross(dir).normalized()
+	var a := randf() * TAU
+	var r := tan(deg_to_rad(grados)) * randf()
+	return (dir + lado * cos(a) * r + arriba * sin(a) * r).normalized()
+
+
+func gastar(una_mano: bool) -> void:
+	balas -= 1
+	espera = float(d["espera"])
+	calor = minf(calor + float(d["desvio_por_tiro"]), float(d["desvio_tope"]))
+	corredera = 1.0
+	var k: float = float(d["una_mano_patea"]) if una_mano else 1.0
+	_empuje += Vector2(deg_to_rad(float(d["sube"]) + randfn(0.0, float(d["sube_varia"]))),
+			deg_to_rad(randf_range(-1.0, 1.0) * float(d["ladea"]))) * k
+
+
+func empezar_recarga() -> void:
+	recarga_total = float(d["recarga_vacia"] if balas == 0 else d["recarga"])
+	recargando = recarga_total
+	_pasos_recarga = [[0.12, "sacar"], [0.62, "meter"]]
+	if balas == 0:
+		_pasos_recarga.append([0.86, "corredera"])
+
+
+## Devuelve los sonidos que tocan en este fotograma; "lista" cuando ha terminado.
+func avanzar_recarga(delta: float) -> Array:
+	var tocan: Array = []
+	if recargando <= 0.0:
+		return tocan
+	recargando -= delta
+	var k := 1.0 - recargando / recarga_total
+	while not _pasos_recarga.is_empty() and k >= float(_pasos_recarga[0][0]):
+		tocan.append(_pasos_recarga.pop_front()[1])
+	if recargando <= 0.0:
+		recargando = 0.0
+		tocan.append("lista")
+	return tocan
+
+
+func cancelar_recarga() -> void:
+	recargando = 0.0
+	_pasos_recarga.clear()
+
+
+## 0 → 1 → 0 mientras se recarga: cuánto baja el arma.
+func bajada_recarga() -> float:
+	if recargando <= 0.0:
+		return 0.0
+	var k := 1.0 - recargando / recarga_total
+	return smoothstep(0.0, 0.16, k) * (1.0 - smoothstep(0.84, 1.0, k))
+
+
+## Balas de repuesto a mano: los cargadores enteros de la mochila y los empezados.
+func repuesto(enteros: int) -> int:
+	var n := enteros * int(d["cargador"])
+	for b in a_medias:
+		n += int(b)
+	return n
+
+
+## Cambia el cargador. `enteros` = cargadores llenos en la mochila. Devuelve si gastó uno de ellos.
+## El que sale, si tenía balas, se guarda para después. Nunca se mezclan balas de dos cargadores.
+func cambiar_cargador(enteros: int) -> bool:
+	var sale := balas
+	var entero := enteros > 0
+	if entero:
+		balas = int(d["cargador"])
+	else:
+		a_medias.sort()
+		if a_medias.is_empty() or int(a_medias.back()) <= balas:
+			return false
+		balas = int(a_medias.pop_back())
+	if sale > 0:
+		a_medias.append(sale)
+	return entero
+
+
+func a_datos() -> Dictionary:
+	return {"balas": balas, "a_medias": a_medias.duplicate()}
+
+
+func de_datos(g: Dictionary) -> void:
+	balas = clampi(int(g.get("balas", d["cargador"])), 0, int(d["cargador"]))
+	a_medias.clear()
+	for b in g.get("a_medias", []):
+		a_medias.append(clampi(int(b), 1, int(d["cargador"])))
+
+
+## Lo que se ve en pantalla: "15 / 15".
+func texto(enteros: int) -> String:
+	return "%d / %d" % [balas, repuesto(enteros)]

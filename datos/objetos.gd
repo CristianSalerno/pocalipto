@@ -26,6 +26,8 @@ const OBJETOS := {
 		"consumir": {"sed": 40.0}, "verbo": "Drink"},
 	"t": {"nombre": "Rag", "color": Color(0.85, 0.8, 0.7), "icono": "res://assets/objetos/trapo.png",
 		"peso": 0.1, "pila": 10},
+	"f": {"nombre": "Pistol magazine", "color": Color(0.35, 0.37, 0.42), "icono": "res://assets/objetos/cargador_pistola.png",
+		"peso": 0.3, "pila": 5},  # lleno: 15 balas (datos/armas.gd)
 	"h": {"nombre": "Scrap", "color": Color(0.55, 0.55, 0.6), "icono": "res://assets/objetos/chatarra.png",
 		"peso": 1.0, "pila": 5},
 	"v": {"nombre": "Bandage", "color": Color(0.95, 0.95, 0.95), "icono": "res://assets/objetos/venda.png",
