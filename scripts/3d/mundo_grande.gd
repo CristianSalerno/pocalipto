@@ -2500,6 +2500,8 @@ func cambiar_estilo_camino() -> void:
 ## Infectados (y alguna persona viva) por el campo. Salen al crear la parcela, lejos de ti,
 ## y se van cuando la parcela se borra (si no te están persiguiendo). No se guardan.
 func _poner_gente(c: Vector2i, origen: Vector3) -> void:
+	if not is_inside_tree():
+		return  # se está cambiando de escena (cargar partida, volver al menú)
 	var medio := origen + Vector3(TAM / 2.0, 0, TAM / 2.0)
 	if barrio.grow(60).has_point(Vector2(medio.x, medio.z)) or mundo.jugador == null:
 		return
