@@ -138,6 +138,7 @@ func alternar_todas() -> bool:
 
 
 var casas: Node3D = null  # módulo de casas nuevas (scripts/modulos/casas.gd), se apunta solo
+var tarima: Node3D = null  # la parada del principio (scripts/3d/campana/parada_inicio.gd): su plataforma levanta los pies
 
 
 ## Altura del suelo en un punto del mundo (0 si no hay relieve). La usan el jugador, los
@@ -147,7 +148,8 @@ func altura(p: Vector3) -> float:
 		var h: float = casas.altura(p)
 		if h > -INF:
 			return h
-	return relieve.pisable(p.x, p.z) if relieve != null else 0.0
+	var extra: float = tarima.alto_en(p) if is_instance_valid(tarima) else 0.0
+	return extra + (relieve.pisable(p.x, p.z) if relieve != null else 0.0)
 
 
 ## Hacia dónde mira el suelo en un punto (Vector3.UP si es llano). Para inclinar vehículos.

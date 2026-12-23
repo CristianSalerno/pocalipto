@@ -937,6 +937,8 @@ func _armar_parcela(c: Vector2i, d: Dictionary) -> Node3D:
 		for otro in d["ambiente"]["autos"]:
 			if coches.all(func(x): return x[0].distance_to(otro[0]) > (3.6 if otro[2] else 9.0)):
 				coches.append(otro)
+	if mundo.modulo("campana"):  # en mitad de la nada no hay coches a mano
+		coches = coches.filter(mundo.modulo("campana").coche_permitido)
 	for coche in coches:
 		if Reparto.activo():
 			Reparto.encargar(_coche_abandonado.bind(coche[0], coche[1]), Reparto.por_distancia(Reparto.NORMAL, coche[0], mundo.jugador))

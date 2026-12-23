@@ -384,6 +384,8 @@ func _aplicar_bienvenida() -> void:
 	if donde != Vector3.INF:
 		var a := randf() * TAU
 		mundo.jugador.global_position = donde + Vector3(cos(a), 0, sin(a)) * 1.6
+		if mundo.modulo("campana"):  # (en la parada del comienzo, delante: no detrás de su muro)
+			mundo.jugador.global_position = mundo.modulo("campana").sitio_invitado(mundo.jugador.global_position)
 		mundo.jugador.suelo_y = donde.y if donde.y < -1.0 else 0.0
 	aplicando = false
 

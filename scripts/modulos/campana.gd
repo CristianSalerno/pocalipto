@@ -190,6 +190,8 @@ func empezar(nueva: bool) -> void:
 		mundo.clima.poner("nevada", 200.0)
 	if nueva and empieza_lejos():
 		_aparecer()
+	if intro == null:  # (en línea o al cargar no hay intro que enseñe la cuota)
+		get_tree().create_timer(6.0).timeout.connect(cuotas.avisar)
 
 
 ## La propaganda de las carreteras se reparte antes que la parada: aquí no hace falta más.
@@ -215,6 +217,13 @@ func _aparecer() -> void:
 	intro.mundo = mundo
 	intro.modulo = self
 	add_child(intro)
+
+
+## (online) Quien entra aparece pegado al anfitrión; si es en la parada, en la parte libre de delante.
+func sitio_invitado(p: Vector3) -> Vector3:
+	if parada == null or p.distance_to(sitio) > 6.0:
+		return p
+	return parada.to_global(Vector3(randf_range(-1.5, 1.5), 0.2, randf_range(1.2, 2.2)))
 
 
 func _segun_interruptor() -> void:
@@ -266,6 +275,11 @@ func densidad(p: Vector3) -> float:
 func al_nuevo_dia(_dia: int) -> void:
 	if cuotas:
 		cuotas.parte_pendiente = true
+
+
+## Coches abandonados: ninguno a la vista de la parada (el primero hay que ganárselo andando).
+func coche_permitido(coche: Array) -> bool:
+	return parada == null or coche[0].distance_to(sitio) > Datos.SIN_COCHES
 
 
 func parte() -> void:

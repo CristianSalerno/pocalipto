@@ -37,6 +37,7 @@ var _parpadeo := 3.0
 func construir(p_modulo: Node3D) -> void:
 	modulo = p_modulo
 	mundo = modulo.mundo
+	MundoVivo.tarima = self
 	_mat_letras = StandardMaterial3D.new()
 	_mat_letras.albedo_texture = load(CARPETA + "letreros.jpg")
 	_mat_letras.roughness = 0.85
@@ -83,6 +84,20 @@ func _process(delta: float) -> void:
 		if _cerca(40.0):
 			_chirrido.stream = load(SONIDOS + "chirrido_%d.ogg" % randi_range(1, 3))
 			_chirrido.play()
+
+
+## Cuánto levanta los pies la plataforma en un punto (lo suma MundoVivo.altura). El canto sube en
+## una rampa corta, para que el paso no dé un salto. Medidas de refugio() en objetos.py.
+func alto_en(p: Vector3) -> float:
+	var x := p.x - global_position.x
+	var z := p.z - global_position.z
+	if absf(x) > 5.0 or absf(z) > 5.0:
+		return 0.0
+	var l := to_local(p)
+	var dentro := minf(3.6 - Vector2(l.x, l.z - 1.55).length(), 2.1 - l.z)
+	var losa := 0.16 * clampf(dentro / 0.2 + 0.5, 0.0, 1.0)
+	var paso := 0.1 * clampf(minf(2.7 - absf(l.x), 2.5 - l.z) / 0.15 + 0.5, 0.0, 1.0) if l.z > 1.9 else 0.0
+	return maxf(losa, paso)
 
 
 func _cerca(metros: float) -> bool:

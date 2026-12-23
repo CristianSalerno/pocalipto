@@ -97,6 +97,7 @@ const REGALO_FRIO := [["ushanka", 1], ["telogreika", 1]]
 
 ## CÓMO CAMBIA EL MUNDO CON LOS DÍAS. Infectados del campo: por cuánto se multiplica la probabilidad de cada trozo.
 const CALMA_RADIO := 170.0     # metros alrededor de la parada sin infectados sueltos...
+const SIN_COCHES := 110.0  # metros alrededor de la parada sin coches abandonados
 const CALMA_DIAS := 1          # ...mientras el día sea este o menos
 const PLANTA_RADIO := 750.0    # hasta aquí se nota la cercanía de la planta
 const PLANTA_PRIMER_DIA := 1.1
