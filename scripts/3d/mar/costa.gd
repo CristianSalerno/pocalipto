@@ -299,6 +299,8 @@ func altura(x: float, z: float, h: float) -> float:
 		p = lerpf(NIVEL + 0.5 * smoothstep(0.0, 4.5, tr), p, w)
 		h *= w
 		p *= smoothstep(0.0, 14.0, _hasta(barrio, x, z))
+	# El prado de la central, a ras (altura 0): su piso y sus muros están hechos a esa altura
+	p *= smoothstep(4.0, 50.0, _hasta(zona_planta, x, z))
 	h += p
 	# Bajo las losas de hormigón el suelo queda justo debajo, y alrededor se acomoda
 	for t in tableros:
