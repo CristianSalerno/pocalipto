@@ -1,6 +1,6 @@
 #!/bin/bash
 # El mundo nuevo entre dos: abre anfitrión e invitado en este ordenador (127.0.0.1) y prueba una parte.
-#   tools/pruebas_compania/probar.sh armas|animales|limosna|planta [carpeta] [foto: host|cliente]
+#   tools/pruebas_compania/probar.sh armas|animales|limosna|planta|tiros|entrar|corte|corte_final|botes|cargar [carpeta] [foto: host|cliente]
 # Sin ventana los dos, salvo el que haga fotos (ventana invisible). Se cierran solos a los TOPE segundos.
 cd "$(dirname "$0")/../.." || exit 1
 PARTE="${1:-armas}"

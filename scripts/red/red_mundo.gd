@@ -34,7 +34,7 @@ func limpiar() -> void:
 
 ## (anfitrión) Lo que hay que contarle a quien entra.
 func estado() -> Dictionary:
-	return {"animales": animales.estado(), "mascotas": mascotas.estado(), "limosna": limosna.estado(), "planta": planta.estado()}
+	return {"animales": animales.estado(), "mascotas": mascotas.estado(), "limosna": limosna.estado(), "planta": planta.estado(), "mar": Red.mundo.modulo("mar").guardar() if Red.mundo.modulo("mar") else {}}
 
 
 ## (invitado) Lo que ya había al entrar.
@@ -43,6 +43,31 @@ func aplicar(d: Dictionary) -> void:
 	mascotas.aplicar(d.get("mascotas", {}))
 	limosna.aplicar(d.get("limosna", {}))
 	planta.aplicar(d.get("planta", {}))
+	if Red.mundo.modulo("mar"):
+		Red.mundo.modulo("mar").cargar(d.get("mar", {}))
+
+
+## La grúa del puerto (MS-09b): la mueve cualquiera, gira para todos y la carga la suelta el anfitrión una sola vez.
+func grua() -> void:
+	if Red.es_cliente():
+		_pide_grua.rpc_id(1)
+	else:
+		_pide_grua()
+
+
+@rpc("any_peer", "reliable")
+func _pide_grua() -> void:
+	if not Red.es_anfitrion() or not en_marcha() or Red.mundo.modulo("mar") == null:
+		return
+	var g: Node3D = Red.mundo.modulo("mar")._grua
+	if g and not g.ocupada():
+		_gira_grua.rpc()
+
+
+@rpc("authority", "call_local", "reliable")
+func _gira_grua() -> void:
+	if en_marcha() and Red.mundo.modulo("mar") and Red.mundo.modulo("mar")._grua:
+		Red.mundo.modulo("mar")._grua.girar(Red.mundo)
 
 
 ## ¿Hay partida en compañía con el mundo ya puesto?

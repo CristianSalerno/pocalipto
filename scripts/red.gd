@@ -198,6 +198,7 @@ func nombre_propio() -> String:
 
 
 func _al_conectar() -> void:
+	_paciencia(1, true)
 	_hola.rpc_id(1, _mi_nombre(), Ajustes.personaje, VERSION)
 
 
@@ -219,8 +220,24 @@ func _al_cortarse() -> void:
 		get_tree().change_scene_to_file("res://escenas/menu_principal.tscn")
 
 
-func _al_conectarse_alguien(_id: int) -> void:
-	pass  # espera a su "hola" para saber cómo se llama
+func _al_conectarse_alguien(id: int) -> void:
+	_paciencia(id, true)  # y espera a su "hola" para saber cómo se llama
+
+
+## Cuánto se aguanta sin noticias de alguien antes de darlo por perdido. Mientras carga el mundo se queda
+## callado muchos segundos (de fábrica se le echaba a los 5); ya dentro, con 10 basta.
+func _paciencia(id: int, cargando: bool) -> void:
+	var enet := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if enet == null or not id in multiplayer.get_peers():
+		return
+	var ms := 90000 if cargando else 10000
+	enet.get_peer(id).set_timeout(32, ms, maxi(ms, 20000))
+
+
+@rpc("any_peer", "reliable")
+func _ya_dentro() -> void:
+	if es_anfitrion():
+		_paciencia(multiplayer.get_remote_sender_id(), false)
 
 
 func _al_irse_alguien(id: int) -> void:
@@ -352,6 +369,8 @@ func mundo_listo(el_mundo: Node) -> void:
 		for c in pendientes:  # lo que pasó mientras cargaba
 			c.call()
 		pendientes.clear()
+		get_tree().create_timer(3.0).timeout.connect(func(): _paciencia(1, false))  # (cuando ya se han puesto al día)
+		_ya_dentro.rpc_id(1)
 		if _cambio_de_nombre:
 			_cambio_de_nombre = false
 			mundo.mostrar_mensaje("Someone here is already called %s. Now you are %s" % [_mi_nombre(), nombre_propio()], 6.0)
