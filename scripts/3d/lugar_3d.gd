@@ -376,6 +376,8 @@ func _casa_pueblo(i: int, d: Array) -> void:
 	var tabique := x1 - 4.2
 	if clase == "grande":
 		_muro(casa, false, tabique, z0 + g / 2.0, z1 - g / 2.0, [[-0.4, 1.1, 0.0, alto_puerta]], dentro, null, 0.0)
+	for w in PuebloMueblado.paredes_bano(mundo, clase, ancho, fondo):  # (hogar) el baño, y en las chicas también el dormitorio
+		_muro(casa, w[0], w[1], w[2], w[3], w[4], dentro, null, 0.0)
 	# Suelo de madera
 	Atrezo.caja(casa, Vector3(ancho, 0.05, fondo), Vector3(0, 0.03, 0), mundo.mat_suelo)
 	# Puerta de verdad (se abre con E). Va en el mundo, para que se guarde abierta o cerrada.
