@@ -14,6 +14,7 @@ var costa: RefCounted
 var x := 0.0  # la carretera
 var b := 0.0  # la orilla
 var y := 1.0
+var relieve: RefCounted  # el del mundo grande: la entrada baja pegada al campo
 
 
 func levantar() -> void:
@@ -39,13 +40,20 @@ func _suelo() -> void:
 	manto.orla(Manto.TIERRA, losa.grow(0.4), 2.2, "s")
 	manto.orla(Manto.TIERRA, Rect2(x - 42.2, b + 9, 126.4, 17), 1.5, "oe")
 	var eje: float = costa.cx - x
-	manto.linea(Manto.ASFALTO, [Vector2(x + eje, b + 34), Vector2(x + eje, b + 22)], 3.4)
+	var entrada := Manto.de(self)
+	entrada.minimo = y + 0.034
+	entrada.losa = losa.grow(1.0)
+	entrada.linea(Manto.TIERRA, [Vector2(x + eje, b + 46), Vector2(x + eje + 0.8, b + 36), Vector2(x + eje, b + 25)], 6.0)
+	entrada.linea(Manto.ASFALTO, [Vector2(x + eje, b + 54), Vector2(x + eje + 0.5, b + 36), Vector2(x + eje - 0.6, b + 19)], 3.4)
+	entrada.tender(self, 0.02, relieve)
 	for dx: float in [-31.0, -9.0, 22.0, 51.0, 74.0]:
 		manto.linea(Manto.TIERRA, [Vector2(x + dx, b + 27), Vector2(x + dx + 2.0, b + 22.5)], 2.6)
 	# Manchas de tierra y arena que se juntan en el patio: que no sea una sola textura repetida
 	for m: Array in [[-34, 8, 3.0], [-22, 17, 2.2], [-12, -3, 2.6], [-4, 12, 1.8], [10, 3, 3.2], [33, 14, 3.4], [45, 1, 2.4], [58, 18, 2.8], [66, 6, 2.0], [78, -4, 2.6]]:
 		manto.linea(Manto.TIERRA, [Vector2(x + m[0], b + m[1]), Vector2(x + m[0] + m[2] * 1.6, b + m[1] + m[2] * 0.7)], m[2])
-	manto.tender(self, y + 0.03)
+	manto.minimo = y + 0.03
+	manto.losa = losa.grow(1.0)
+	manto.tender(self, 0.015, relieve)
 	var muros := []
 	for i in 32:
 		muros.append(Piezas.t(p(-42 + 126.0 * (i + 0.5) / 32.0, -14), PI, Vector3(126.0 / 32.0 / 4.0, 1, 1)))

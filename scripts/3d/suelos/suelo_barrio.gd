@@ -57,6 +57,30 @@ static func cesped(mundo: Node3D, trozos: Array[Rect2]) -> void:
 		suelo.add_to_group("cesped_barrio")
 
 
+## Donde la calle del barrio llega al borde del mapa y empieza la carretera del campo: un tramo de
+## asfalto que se va ensanchando, con tierra a los lados, tapa la junta.
+static func empalmar(mundo: Node3D, mg: Node) -> void:
+	if mundo.has_node("EmpalmeCarretera"):
+		return
+	var nodo := Node3D.new()
+	nodo.name = "EmpalmeCarretera"
+	mundo.add_child(nodo)
+	var b: Rect2 = mg.barrio
+	var m := Manto.de(nodo)
+	for z: float in mg.carreteras_x:
+		for lado: float in [-1.0, 1.0]:
+			var x := b.end.x if lado > 0.0 else b.position.x
+			if mg._letra(mundo.MAPA, int(x) - (1 if lado > 0.0 else 0), floori(z)) != "=":
+				continue
+			var antes := Vector2(x - lado * 5.0, z)
+			for paso: Array in [[1.0, 1.3, 2.9], [5.0, 2.1, 4.0], [9.0, 2.9, 4.6], [15.0, 3.3, 4.4]]:
+				var c := Vector2(x + lado * float(paso[0]), z)
+				m.tramo(Manto.TIERRA, antes.lerp(c, 0.4), c, paso[2])
+				m.tramo(Manto.ASFALTO, antes, c, paso[1])
+				antes = c
+	m.tender(nodo, 0.02, mg.relieve)
+
+
 ## (Lo llama el mundo grande cuando ya tiene el relieve listo, y al cambiar el interruptor "suelo".)
 static func vestir_cesped(mundo: Node3D, relieve, vivo: bool) -> void:
 	for suelo: MeshInstance3D in mundo.get_tree().get_nodes_in_group("cesped_barrio"):

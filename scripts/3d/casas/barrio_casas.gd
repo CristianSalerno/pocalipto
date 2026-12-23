@@ -106,7 +106,10 @@ func _calle(c: Array) -> void:
 
 
 func _plaza(r: Rect2) -> void:
-	_manto.rect(Manto.BALDOSA, Rect2(r.position + Vector2(position.x, position.z), r.size), 3.0)
+	# Un corazón firme y, alrededor, una orla que entra y sale: baldosas sueltas, nunca un borde recto
+	var suelo := Rect2(r.position + Vector2(position.x, position.z), r.size)
+	_manto.rect(Manto.BALDOSA, suelo.grow(-1.6), 4.0)
+	_manto.orla(Manto.BALDOSA, suelo.grow(-1.4), 1.9)
 
 
 ## Un trozo de suelo pedido por su nombre, en metros del barrio ("asfalto", "baldosa", "hormigon" o "tierra").

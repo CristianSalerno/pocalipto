@@ -318,10 +318,10 @@ func mezcla(x: float, z: float) -> PackedFloat32Array:
 	var manchas := _manchas.get_noise_2d(x, z)
 	var bosque := smoothstep(0.1, 0.22, b)
 	for r in mg.bosques:
-		bosque = maxf(bosque, 1.0 - smoothstep(0.0, 8.0, _distancia(r.grow(-8.0), x, z)))
+		bosque = maxf(bosque, 1.0 - smoothstep(0.0, 12.0, _distancia(r.grow(-14.0), x, z) + _medio.get_noise_2d(x * 1.3, z * 1.3) * 12.0))
 	var secarral := smoothstep(-0.16, -0.3, hum) * (1.0 - bosque)
 	var campo := smoothstep(0.18, 0.26, hum) * smoothstep(0.09, 0.02, b)
-	var arena := smoothstep(-0.27, -0.4, b + (mg.costa.secar(x, z) if mg.costa else 0.0)) if lejos > 120.0 else 0.0
+	var arena := smoothstep(-0.27, -0.4, b + (mg.costa.secar(x, z) if mg.costa else 0.0)) * smoothstep(110.0, 135.0, lejos)
 	var seco := smoothstep(0.08, 0.45, manchas - hum * 0.6) * 0.75
 	# Tierra: cultivos, manchones pelados y senderos gastados (líneas que serpentean por el campo)
 	var tierra := maxf(campo * 0.85, smoothstep(0.3, 0.42, -manchas))

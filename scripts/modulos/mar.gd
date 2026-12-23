@@ -31,9 +31,11 @@ func poner_lugares() -> void:
 	puentes.levantar(costa)
 	var rio := Muelles.new()
 	rio.costa = costa
+	rio.relieve = mundo.mundo_grande.relieve
 	add_child(rio)
 	rio.levantar()
 	puerto = Puerto.new()
+	puerto.relieve = mundo.mundo_grande.relieve
 	puerto.costa = costa
 	add_child(puerto)
 	puerto.levantar()

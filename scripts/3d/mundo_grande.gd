@@ -234,6 +234,7 @@ func rehacer() -> void:
 ## Con el suelo nuevo, el pasto del barrio lleva el mismo material que el campo (scripts/3d/suelos/suelo_barrio.gd).
 func _ver_suelo_del_barrio() -> void:
 	SueloBarrio.vestir_cesped(mundo, relieve, MundoVivo.on("suelo"))
+	SueloBarrio.empalmar(mundo, self)
 
 
 ## Altura del suelo en un punto (0 si el relieve está apagado).

@@ -26,6 +26,8 @@ var formas := []       # [material, clase, datos, caja]
 var sitio := Transform2D.IDENTITY  # de los metros en que se pide a los del mundo
 var huecos: Array[Rect2] = []  # donde no va manto (suelos de casas): solo cuadros enteros
 var vaiven := VAIVEN
+var minimo := -INF  # con relieve, sobre esta losa ("losa") la capa no baja de esta altura
+var losa := Rect2()
 var parametros := {}   # los del sombreador que cambian (rodada, tinte_tierra, quemado…)
 
 static var _ruido: Texture2D
@@ -167,10 +169,11 @@ func casillas(material: int, lista: Array) -> void:
 ## Lo mismo pero al terminar de colocar los lugares, pegado al relieve de verdad: los lugares se levantan antes
 ## de reservar su sitio, y si cerca hay una laguna la orilla sube unos centímetros y cortaría el manto en recto.
 func tender_en(mundo: Node, padre: Node3D, alto: float) -> void:
-	_tender_luego.call_deferred(mundo, padre, alto)
+	# "self" va atado a la llamada: si no, nadie sujeta el manto y se libera antes de tenderse
+	_tender_luego.bind(self).call_deferred(mundo, padre, alto)
 
 
-func _tender_luego(mundo: Node, padre: Node3D, alto: float) -> void:
+func _tender_luego(mundo: Node, padre: Node3D, alto: float, _yo: RefCounted) -> void:
 	if not is_instance_valid(padre) or not is_instance_valid(mundo):
 		return
 	var mg = mundo.get("mundo_grande")
@@ -350,7 +353,10 @@ func _malla(datos: PackedByteArray, ancho: int, caja: Rect2, alto: float, reliev
 					puestos[e] = vertices.size()
 					var x: float = o.x + e.x * lado
 					var z: float = o.y + e.y * lado
-					vertices.append(Vector3(x, alto + (relieve.pisable(x, z) if relieve != null else 0.0), z))
+					var h: float = alto + (relieve.pisable(x, z) if relieve != null else 0.0)
+					if h < minimo and losa.has_point(Vector2(x, z)):
+						h = minimo
+					vertices.append(Vector3(x, h, z))
 					normales.append(relieve.normal(x, z, 1.0) if relieve != null else Vector3.UP)
 				esquinas.append(puestos[e])
 			indices.append_array([esquinas[0], esquinas[1], esquinas[2], esquinas[1], esquinas[3], esquinas[2]])

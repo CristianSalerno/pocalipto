@@ -383,7 +383,9 @@ func mezclar(x: float, z: float, v: PackedFloat32Array) -> PackedFloat32Array:
 	if m < -90.0 and r < -16.0:
 		return v
 	var c := tipo_costa(x)
-	var arena := smoothstep(-44.0 - _costa.get_noise_2d(x * 9.0, z * 9.0) * 26.0, -30.0, m) * (1.0 - c.x * (0.85 if m < 0.0 else 0.3))
+	# (la franja donde la arena se funde corre entera con el ruido: siempre 18 m de ancho, nunca un corte)
+	var desde := -46.0 - _costa.get_noise_2d(x * 9.0, z * 9.0) * 26.0
+	var arena := smoothstep(desde, desde + 18.0, m) * (1.0 - c.x * (0.85 if m < 0.0 else 0.3))
 	var grava := smoothstep(-16.0, -4.0, m) * c.x * 0.8
 	var esp := _espigon(x, z)
 	if esp < 5.0:
@@ -393,8 +395,10 @@ func mezclar(x: float, z: float, v: PackedFloat32Array) -> PackedFloat32Array:
 	if r > -16.0:
 		tierra = smoothstep(-9.0, -1.0, r) * 0.8
 		arena = maxf(arena, smoothstep(0.5, 3.0, r) * 0.7)
-	if puentes.any(func(q): return absf((z if q["eo"] else x) - q["fijo"]) < 14.0 and absf((x if q["eo"] else z) - (q["a"] + q["b"]) / 2.0) < 60.0):
-		tierra *= 0.5
+	for q in puentes:  # (de a poco, sin que se vea un recuadro alrededor del puente)
+		var al_lado := absf((z if q["eo"] else x) - q["fijo"])
+		var a_lo_largo := absf((x if q["eo"] else z) - (q["a"] + q["b"]) / 2.0)
+		tierra *= 1.0 - 0.5 * (1.0 - smoothstep(8.0, 18.0, al_lado)) * (1.0 - smoothstep(48.0, 64.0, a_lo_largo))
 	var queda := 1.0 - maxf(maxf(arena, grava), tierra)
 	for i in [0, 2, 4]:
 		v[i] *= queda
