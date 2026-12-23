@@ -3,11 +3,11 @@ extends CharacterBody3D
 ##
 ## Cómo decide qué hacer (estados):
 ##   - "deambular": pasea despacio hacia puntos al azar cerca de donde apareció.
-##   - "investigar": ha oído algo y va a ver qué era (le sale un "?" encima).
-##   - "perseguir": te ha visto y va a por ti (le sale un "!" encima).
+##   - "investigar": ha oído algo y va a ver qué era.
+##   - "perseguir": te ha visto y va a por ti.
 ##   - "atacar": está pegado a ti y te golpea.
 ##   - "horda": de noche, va en grupo hacia tu refugio (la casa donde empezaste).
-##   - "sospechar": ha visto algo raro; se para y mira hacia allí (le sale un "?" que se va llenando).
+##   - "sospechar": ha visto algo raro; se para y mira hacia allí.
 ##   - "acechar": ya te ha visto, pero te persiguen demasiados a la vez: te ronda de lejos
 ##     hasta que haya hueco (ver MAXIMO_PERSIGUIENDO en scripts/3d/sigilo.gd).
 ##   - "romper": golpea una puerta cerrada, una valla, un muro o una barricada que le corta el paso.
@@ -18,10 +18,11 @@ extends CharacterBody3D
 ## Te VE si estás delante de él, a la distancia de visión y sin paredes en medio.
 ## SIGILO (interruptor "sigilo_sospecha", ver scripts/3d/sigilo.gd): no te descubre de golpe. Tiene un
 ## medidor de SOSPECHA (0 a 100) que se llena mientras te ve, más deprisa cuanto más cerca estés, más
-## de frente, más iluminado y menos tapado. A 30 se para a mirar ("?"), a 60 se acerca a ver y a 100
-## te persigue ("!") y GRUÑE: los infectados de alrededor van a mirar, cada uno a su ritmo, y se suman
+## de frente, más iluminado y menos tapado. A 30 se para a mirar, a 60 se acerca a ver y a 100
+## te persigue y GRUÑE: los infectados de alrededor van a mirar, cada uno a su ritmo, y se suman
 ## si te ven. Si te pierde, busca un rato por donde te vio y se rinde.
 ## Te OYE según el ruido que hagas: correr se oye de lejos, andar menos y agachado casi nada.
+## No lleva ningún signo encima de la cabeza: lo que piensa se nota por la postura y los sonidos.
 ## No sabe abrir puertas ni saltar vallas: las echa abajo a golpes.
 ##
 ## MONSTRUO RADIACTIVO (radiactivo = true): un infectado mutado por la radiación. Más grande,
@@ -35,7 +36,14 @@ extends CharacterBody3D
 
 const VELOCIDAD_PASEO := 1.1  # metros por segundo
 const VELOCIDAD_INVESTIGAR := 2.0
-const VELOCIDAD_PERSEGUIR := 3.3  # más lento que tú andando rápido o corriendo
+## Persiguiendo, cada infectado tiene su velocidad (tú: andando 2,5 y corriendo 5). La mayoría son más
+## lentos que tú andando; unos pocos te alcanzan si vas andando, pero ninguno si corres.
+const VELOCIDADES_PERSEGUIR := [
+	[0.60, 1.7, 2.2],  # lentos: parte del total, mínima y máxima
+	[0.28, 2.2, 2.7],  # normales
+	[0.12, 3.2, 3.7],  # rápidos
+]
+const VELOCIDAD_RADIACTIVO := 2.2
 const VISION_DIA := 11.0  # metros
 const VISION_NOCHE := 6.0  # de noche ve menos... salvo que lleves la linterna encendida cerca
 const ANGULO_VISION := 120.0  # grados
@@ -52,7 +60,7 @@ const MIRA_ADELANTE := 1.2  # metros por delante en su camino a los que apunta (
 
 var mundo: Node  # lo pone el mundo (para pedir rutas y saber la hora)
 var radiactivo := false  # lo pone el mundo antes de añadirlo (ver arriba)
-var velocidad_perseguir := VELOCIDAD_PERSEGUIR
+var velocidad_perseguir := 2.2  # la elige _elegir_velocidad() al aparecer
 var dano_golpe := DANO_GOLPE
 var jugador: Node3D
 var salud := 100.0
@@ -106,7 +114,6 @@ var muslos := []
 var rodillas := []
 var hombros := []
 var codos := []
-var aviso: Label3D  # "!" o "?" encima de la cabeza
 var forma: CollisionShape3D
 
 
@@ -121,10 +128,11 @@ func _ready() -> void:
 	origen = global_position
 	objetivo = origen
 	mirando = randf() * TAU
+	velocidad_perseguir = _elegir_velocidad()
 	if radiactivo:
 		add_to_group("radiactivos")
 		salud = 260.0
-		velocidad_perseguir = 2.9
+		velocidad_perseguir = VELOCIDAD_RADIACTIVO
 		dano_golpe = 22.0
 	fase_paso = randf() * TAU
 	tambaleo = randf() * TAU
@@ -191,7 +199,6 @@ func _physics_process(delta: float) -> void:
 				_golpear_obstaculo()
 			_moverse(0.0, delta)
 			_animar(delta)
-			_actualizar_aviso()
 			return
 
 	# --- Decidir el estado
@@ -235,7 +242,7 @@ func _physics_process(delta: float) -> void:
 					var al_azar := origen + Vector3(randf_range(-6, 6), 0, randf_range(-6, 6))
 					_ir_a(al_azar, true)
 		"investigar":
-			velocidad = VELOCIDAD_INVESTIGAR
+			velocidad = minf(VELOCIDAD_INVESTIGAR, velocidad_perseguir)
 			if _llego() and not Fisica.on("sigilo_sospecha"):
 				estado = "deambular"  # como antes: llega y vuelve a pasear
 				origen = global_position
@@ -263,7 +270,7 @@ func _physics_process(delta: float) -> void:
 				pausa = 1.0
 		"acechar":
 			# Te ronda a unos 5 m hasta que haya hueco para perseguirte
-			velocidad = VELOCIDAD_INVESTIGAR
+			velocidad = minf(VELOCIDAD_INVESTIGAR, velocidad_perseguir)
 			var lejos := _plano(global_position - jugador.global_position)
 			if lejos.length() < 0.1:
 				lejos = Vector2.RIGHT
@@ -274,7 +281,7 @@ func _physics_process(delta: float) -> void:
 				velocidad = VELOCIDAD_PASEO
 			_mirar_hacia(jugador.global_position - global_position, delta, 3.0)
 		"horda":
-			velocidad = VELOCIDAD_INVESTIGAR
+			velocidad = minf(VELOCIDAD_INVESTIGAR, velocidad_perseguir)
 			if espera_ruta <= 0.0 and ruta.is_empty() and _plano(global_position).distance_to(_plano(objetivo)) > 2.0:
 				_ir_a(objetivo, true)  # vuelve a buscar camino (por si algo le cortó el paso)
 			elif _llego():
@@ -296,7 +303,6 @@ func _physics_process(delta: float) -> void:
 	_buscar_obstaculo_fuera()
 	_trepar(delta)
 	_animar(delta)
-	_actualizar_aviso()
 
 
 # ---------------------------------------------------------------- online
@@ -338,7 +344,6 @@ func _seguir_red(delta: float) -> void:
 	mirando = lerp_angle(mirando, _mirando_red, 1.0 - exp(-12.0 * delta))
 	modelo.rotation.y = mirando
 	_animar(delta)
-	_actualizar_aviso()
 
 
 # ---------------------------------------------------------------- sentidos
@@ -481,7 +486,6 @@ func _empezar_persecucion() -> void:
 	sospecha = 100.0
 	var sigilo: Node = SIGILO.de(mundo)
 	sigilo.grunir(self, jugador.global_position)
-	_sacudir_aviso()
 	if sigilo.pedir_persecucion(self):
 		estado = "perseguir"
 		_ir_a(jugador.global_position, true)
@@ -523,12 +527,13 @@ func _reaccionar_grunido(delta: float) -> void:
 		_ir_a(_grunido_donde + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-1.5, 1.5)), true)
 
 
-## El "!" da un saltito al descubrirte.
-func _sacudir_aviso() -> void:
-	if aviso == null:
-		return
-	aviso.scale = Vector3.ONE * 1.8
-	create_tween().tween_property(aviso, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+func _elegir_velocidad() -> float:
+	var suerte := randf()
+	for clase in VELOCIDADES_PERSEGUIR:
+		suerte -= clase[0]
+		if suerte < 0.0:
+			return randf_range(clase[1], clase[2])
+	return 2.2
 
 
 ## Si el jugador hace ruido cerca, va a ver qué ha sido.
@@ -820,7 +825,6 @@ func morir() -> void:
 	set_physics_process(false)
 	remove_from_group("enemigos")
 	forma.set_deferred("disabled", true)
-	aviso.visible = false
 	var t := create_tween()
 	if not tirado:
 		t.tween_property(modelo, "rotation:x", PI / 2.0, 0.6).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
@@ -917,7 +921,6 @@ func _intentar_trepar(delta: float) -> bool:
 	espera_golpe = randf_range(0.5, 0.9)
 	_trepa_desde = _carroceria(true).affine_inverse() * modelo.global_transform
 	forma.set_deferred("disabled", true)  # colgado no choca con nada
-	aviso.visible = false
 	set_process(true)
 	return true
 
@@ -1215,31 +1218,6 @@ func _pose_trepado() -> Transform3D:
 
 # ---------------------------------------------------------------- aspecto
 
-func _actualizar_aviso() -> void:
-	match estado:
-		"horda", "romper":
-			aviso.visible = false
-		"perseguir", "atacar":
-			aviso.text = "!"
-			aviso.modulate = Color(1, 0.25, 0.2)
-			aviso.visible = true
-		"acechar":
-			aviso.text = "!"
-			aviso.modulate = Color(1, 0.6, 0.25, 0.6)
-			aviso.visible = true
-		"investigar":
-			aviso.text = "?"
-			aviso.modulate = Color(1, 0.85, 0.3)
-			aviso.visible = true
-		"sospechar":
-			# Un "?" que se va encendiendo a medida que se convence
-			aviso.text = "?"
-			aviso.modulate = Color(1, 0.85, 0.3, clampf(0.25 + sospecha / 80.0, 0.25, 1.0))
-			aviso.visible = true
-		_:
-			aviso.visible = false
-
-
 func _animar(delta: float) -> void:
 	var rapidez := _plano(velocity).length()
 	var s := 0.0
@@ -1491,13 +1469,3 @@ func _construir() -> void:
 	# R-04: de unas 70 piezas sueltas a unas 11 (ver fundir_personaje.gd)
 	if not nuevo and Ajustes.con_ahorro("personajes"):
 		load("res://scripts/3d/fundir_personaje.gd").fundir(modelo, rig.values())
-
-	aviso = Label3D.new()
-	aviso.text = "!"
-	aviso.font_size = 96
-	aviso.outline_size = 18
-	aviso.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	aviso.no_depth_test = true
-	aviso.position = Vector3(0, 3.3 if radiactivo else 2.6, 0)
-	aviso.visible = false
-	add_child(aviso)
