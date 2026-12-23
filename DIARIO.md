@@ -4,6 +4,18 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 23/12/2026 — MS-04 Propaganda, radio, título y zombies que piden monedas (pedido por Pablo)
+
+- **Menú:** título nuevo, POCALIPTO y debajo "El verdadero comunismo". La letra y los colores van también en tarjetas de día, pausa y pantalla de juego. Los textos cuentan la historia nueva.
+- **Carteles:** 24 afiches, 12 vallas y 4 pancartas propios, en paradas, postes, paredes y carreteras.
+- **Altavoces:** sueltan anuncios y atraen infectados. Se apagan o se rompen a tiros.
+- **Radio:** 6 canciones provisionales con letra y 36 textos de locutor, en casas y vehículos. Las definitivas se harán con creadores de IA (MS-12): se cambia el archivo y su ficha en `datos/radio_canciones.gd`.
+- **Monedas:** los infectados te piden una porque el dinero es de todos. Si tiras una, se pelean por ella.
+- **Recaudador de impuestos:** te roba y huye. Si lo matas, recuperas todo.
+- **Cómo probarlo:** 3 tira una moneda, B prende la radio del vehículo, E la de casa. En F2: "propaganda" y "limosna".
+- **Sin comprobar:** nadie escuchó el audio (solo se midió), la tecla B en un vehículo, romper un altavoz de un disparo, guardar y cargar con el maletín o un altavoz roto, y jugar online (las monedas de un invitado no distraen y el recaudador solo roba al anfitrión).
+- **Dudas:** ¿el recaudador sale demasiado o demasiado poco (primera vez entre los 4 y los 10 minutos)? Nunca se lleva la pala, ¿está bien? Si escapa, vuelve más tarde con lo robado, ¿o mejor que se pierda?
+
 ## 23/12/2026 — AR-01, AR-02, VH-14 y VH-15 Pistola de verdad y choques contra infectados (pedido por Pablo)
 
 - **Balas:** se empieza con 15 en el arma y un cargador en la mochila. Se recarga con R (2,15 s) y se guarda con la partida. Es provisional, hasta que haya balas para encontrar.
