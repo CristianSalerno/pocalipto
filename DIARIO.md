@@ -4,6 +4,15 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 23/12/2026 — MS-01 Casas y pueblos nuevos (pedido por Pablo)
+
+- **16 edificios distintos:** dachas, casa de dos pisos, casa doble, bloque de paneles, barraca, granja, garajes, escuela, casa de cultura, milicia, consultorio y tienda.
+- **Dos pisos de verdad:** la escalera se sube andando y la cámara oculta lo que queda por encima. Infectados y compañeros también suben.
+- **Tres pueblos ordenados** con plaza, fuente y monumentos, y casas sueltas por el campo. El barrio inicial estrena marcos de ventana tallados.
+- **Cómo probarlo:** ve a un pueblo, abre puertas con E y sube las escaleras. Se apaga en F2 con "casas_nuevas" (y partida nueva).
+- **Sin comprobar:** el rendimiento (se vieron parones en las pruebas, uno de 1,8 s en el barrio inicial, sin causa conocida; las casas montadas no se desmontan al alejarse), los sonidos de oído, cargar una partida desde el menú, primera persona dentro, online, y varias plantas recorridas por dentro (escuela, barraca y consultorio, entre otras).
+- **Dudas:** ¿el barrio inicial se queda de ladrillo o se cambia entero? ¿Más casas sueltas por el campo?
+
 ## 23/12/2026 — MS-04 Propaganda, radio, título y zombies que piden monedas (pedido por Pablo)
 
 - **Menú:** título nuevo, POCALIPTO y debajo "El verdadero comunismo". La letra y los colores van también en tarjetas de día, pausa y pantalla de juego. Los textos cuentan la historia nueva.
