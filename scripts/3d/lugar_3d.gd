@@ -444,15 +444,16 @@ func _casa_pueblo(i: int, d: Array) -> void:
 ## Cartel encima de la puerta de la tienda.
 func _rotulo_tienda(casa: Node3D, z1: float) -> void:
 	var rotulo := Label3D.new()
-	rotulo.text = "GROCERIES"
-	rotulo.font = load("res://assets/fuentes/Bangers.ttf")
-	rotulo.font_size = 96
-	rotulo.pixel_size = 0.006
-	rotulo.modulate = Color(0.85, 0.75, 0.35)
+	rotulo.text = "ГАСТРОНОМ\nGROCERIES · WHEN AVAILABLE"
+	rotulo.font = load("res://assets/fuentes/RussoOne-Regular.ttf")
+	rotulo.font_size = 52
+	rotulo.line_spacing = -10
+	rotulo.pixel_size = 0.0048
+	rotulo.modulate = Color("e6d9b8")
 	rotulo.position = Vector3(0, ALTO_CASA + 0.35, z1 + 0.2)
 	rotulo.shaded = true
 	casa.add_child(rotulo)
-	Atrezo.caja(casa, Vector3(4.6, 0.6, 0.08), Vector3(0, ALTO_CASA + 0.35, z1 + 0.15), Atrezo.color(Color(0.25, 0.12, 0.1), 0.7))
+	Atrezo.caja(casa, Vector3(4.6, 0.6, 0.08), Vector3(0, ALTO_CASA + 0.35, z1 + 0.15), Atrezo.color(Color("8c2a20"), 0.8))
 
 
 ## Pared recta con huecos (puertas y ventanas). "eje_x" = va a lo largo de X (en z = fijo);

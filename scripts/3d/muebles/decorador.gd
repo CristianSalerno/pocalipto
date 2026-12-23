@@ -478,7 +478,7 @@ func colgar(id: String, sube: float, op := {}) -> int:
 					break
 			if mal:
 				continue
-			var p := _punto(l, u, 0.012)
+			var p := _punto(l, u, 0.012 + maxf(0.0, -MueblesMedidas.M[id][1].z))  # (el fondo toca la pared, no la atraviesa)
 			var nota := r.randf() * 0.8 - absf(u - (a + b) / 2.0) * 0.15
 			if op.has("cerca"):
 				nota = r.randf() * 0.1 - p.distance_to(op["cerca"])
