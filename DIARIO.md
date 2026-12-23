@@ -4,6 +4,17 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 23/12/2026 — MS-03 Animales y mascota (pedido por Pablo)
+
+- **Perro:** hay uno callejero cerca del inicio. Si le das de comer firmas su "Certificate of Comradeship", le pones nombre y es tuyo hasta la muerte. Te sigue, corre junto a la bici, viaja en el auto, avisa de los infectados y pelea. Si muere, lo puedes enterrar con su nombre.
+- **Loro:** va al hombro y repite consignas.
+- **Granja:** koljós "Bright Udder" con vacas, cerdos, gallinas, ovejas, cabras y caballo. Se ordeña y se juntan huevos.
+- **Salvajes e infectados:** ciervos y liebres que huyen; lobos de noche, jabalíes y osos que atacan; y cinco especies infectadas. Se cazan, se faenan y se asan en un fogón, que también espanta a los lobos.
+- **Cómo probarlo:** dale comida al perro (E). Después, E = acariciar, Y = sentarse o seguir, 7 = silbar. Se apaga en F2 con "animales" y "mascotas".
+- **Sin comprobar:** el rendimiento junto al koljós (se vieron unos 10 fps con animales y 17 sin ellos, con el ordenador saturado: no sirve como medida), los sonidos de oído, guardar y cargar desde el menú, y el hambre larga del perro. En online los invitados todavía no ven animales ni mascota.
+- **Detalle:** en el auto, el pecho del perro atraviesa un poco la puerta y el vidrio no baja.
+- **Dudas:** el oso mata en unos 4 s si te quedas quieto, ¿más suave? ¿El perro puede morir por un accidente tuyo (atropello o bala) o solo por infectados y fieras?
+
 ## 23/12/2026 — MS-02 Muebles y objetos soviéticos (pedido por Pablo)
 
 - **305 piezas hechas en Blender** para 24 tipos de cuarto: cocina, sala, dormitorio, baño, taller, escuela, oficina, consultorio, comercio y más. Cada cuarto se arma solo con muebles que tienen sentido.
