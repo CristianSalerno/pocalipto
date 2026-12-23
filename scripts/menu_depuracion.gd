@@ -271,7 +271,7 @@ func _alternar_infinito() -> void:
 		for nombre in mundo.mochila.contenido.keys():
 			mundo.mochila.contenido[nombre] = mini(mundo.mochila.contenido[nombre], 5)
 		mundo.mochila.cambiada.emit()
-	_aviso("Infinite materials: " + ("activados" if mundo.mochila.infinito else "desactivados"))
+	_aviso("Infinite materials: " + ("on" if mundo.mochila.infinito else "off"))
 
 
 func _alternar_ahorro(cual: String) -> void:
