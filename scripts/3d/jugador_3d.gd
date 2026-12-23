@@ -200,6 +200,9 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var agachado := puede_moverse and Input.is_action_pressed("agacharse")
+	if vicioso:
+		agachado = agachado or vicioso.cuclillas
+		direccion = vicioso.torcer(direccion, delta)
 	var quiere_correr := Input.is_action_pressed("correr") and direccion != Vector3.ZERO and not agachado and not mira_celular  # mirando el celular no se corre
 	var corre := quiere_correr and not agotado and _energia() > 0.0 and en_agua < Agua.PROFUNDIDAD_SIN_CORRER
 
@@ -249,6 +252,8 @@ func _physics_process(delta: float) -> void:
 	if puede_moverse and not primera_persona:
 		_mirar_hacia(direccion, delta)
 	_animar(delta, plano.length())
+	if vicioso:
+		vicioso.posar(_rig, delta)
 	if tiempo_golpe > 0.0:
 		_animar_golpe(delta)
 	golpe_arma = move_toward(golpe_arma, 0.0, delta * 5.5)
@@ -453,6 +458,8 @@ func morir() -> void:
 ## Lo que te hacen el frío, el alcohol y los vicios: cada módulo deja sus multiplicadores
 ## (vel, correr, ruido, pulso, manos) con su nombre, y aquí se juntan todos.
 var efectos := {}
+var vicioso: Vicioso = null  # fumar, beber y la sentadilla (scripts/modulos/vicios.gd)
+var pose_izq := ""  # pose de la mano izquierda que piden los vicios ("" = la normal)
 
 
 func efecto(clave: String) -> float:

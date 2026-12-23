@@ -17,6 +17,8 @@ var modo := "parado"
 var factor_luz := 0.0
 var ruido := 0.0
 var muerto := false
+var vicioso := Vicioso.new()  # sentadilla, cigarrillo y botella
+var _vicios := 0  # lo que llega por la red
 var mira_celular := false  # está mirando el teléfono (lo ves sacarlo y mirarlo)
 var celular_t := 0.0
 var _celular_mano: Node3D
@@ -101,6 +103,7 @@ func recibir(d: Array) -> void:
 	muerto = d[6]
 	linterna.visible = d[7]
 	mira_celular = d.size() > 9 and bool(d[9])
+	_vicios = int(d[12]) if d.size() > 12 else 0
 	if muerto and not estaba:
 		var t := create_tween().set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		t.tween_property(modelo, "rotation:x", PI / 2.0, 0.8)
@@ -149,6 +152,9 @@ func _physics_process(delta: float) -> void:
 	var alumbra: bool = linterna.visible and not mira_celular   # su luz es la del celular: lo lleva alumbrando
 	celular_t = CelularEnMano.avanzar(celular_t, mira_celular or alumbra, delta)
 	CelularEnMano.posar(rig, celular_t, _celular_mano, 1.0 if alumbra else 0.0)
+	vicioso.derecha_libre = celular_t <= 0.0
+	preload("res://scripts/modulos/vicios.gd").de_red(vicioso, _vicios, delta)
+	vicioso.posar(rig, delta)
 
 
 ## Andar, correr y agacharse (igual que los supervivientes).

@@ -4212,6 +4212,8 @@ func _colocar_camara(delta: float) -> void:
 		var altura: float = _altura_ojos + balanceo + jugador.modelo.position.y
 		if jugador.modo == "agachado":
 			altura -= 0.45
+		if modulo("vicios"):
+			altura -= modulo("vicios").baja_ojos()
 		camara.global_position = j + Vector3(0, altura, 0) + delante * 0.15
 		_ojos_fp = j.y + altura - balanceo
 		# Hacia donde miras: el giro del personaje y la inclinación del ratón (arriba / abajo)
@@ -4221,6 +4223,8 @@ func _colocar_camara(delta: float) -> void:
 		camara.look_at(camara.global_position + mira)
 		camara.fov = Ajustes.fov
 		camara_arriba.aplicar_temblor(camara, delta, false)  # en primera persona solo se ladea
+		if modulo("vicios"):
+			modulo("vicios").mover_camara(camara, true)  # borrachera, hipo y tiritona
 		if jugador.modelo.visible:
 			jugador.modelo.visible = false
 		brazos_fp.visible = not supervivencia.esta_muerto
@@ -4250,6 +4254,8 @@ func _colocar_camara(delta: float) -> void:
 	# delta grande (1 o 10) = "ponla ya en su sitio" (al empezar, al cambiar de vista, en el búnker)
 	camara_arriba.colocar(camara, pos_dibujada, jugador.mirando, lejos,
 		jugador.modo == "correr" and not en_vehiculo, en_vehiculo, delta, delta >= 0.5)
+	if modulo("vicios"):
+		modulo("vicios").mover_camara(camara, false)
 	_poner_corte(camara_arriba.nueva and camara_arriba.con_corte)
 	mat_silueta.set_shader_parameter("activa", 1.0 if camara_arriba.nueva and camara_arriba.con_silueta and jugador.modelo.visible else 0.0)
 	mat_silueta.set_shader_parameter("pos_jugador", pos_dibujada)

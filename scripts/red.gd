@@ -484,7 +484,8 @@ func _process(delta: float) -> void:
 			j.factor_luz if mundo.get("lleva_linterna") else 0.0, j.nivel_ruido(), mundo.supervivencia.esta_muerto,
 			bool(mundo.get("lleva_linterna")), j.modelo.position.y, bool(j.get("mira_celular")),
 			String(mundo.coche_actual.name) if mundo.coche_actual else "",
-			mundo.coche_actual.mi_asiento if mundo.coche_actual else 0])
+			mundo.coche_actual.mi_asiento if mundo.coche_actual else 0,
+			mundo.modulo("vicios").para_red() if mundo.modulo("vicios") else 0])
 	if es_anfitrion():
 		_enviar_zombis(delta)
 		_t_reloj -= delta

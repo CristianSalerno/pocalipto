@@ -105,6 +105,8 @@ func _vestir() -> void:
 	mundo.jugador.rehacer_muneco()
 	if mundo.manos_fp_nuevas:
 		mundo.manos_fp_nuevas.vestir(Personajes.aspecto_fp(Ajustes.personaje))
+	if mundo.modulo("vicios"):
+		mundo.modulo("vicios").vestir(Personajes.aspecto_fp(Ajustes.personaje))
 	SonidoVivo.emitir("invierno/ropa", mundo.jugador.global_position + Vector3.UP, &"Cuerpo", -8.0, 1.0, 8.0)
 	Red.cambio_de_ropa()
 

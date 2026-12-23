@@ -9,6 +9,7 @@ extends Node3D
 ## La cuenta: temperatura del sitio (grados) + lo que abriga la ropa → NOTA. Con NOTA de 5 o más te
 ## calientas; por debajo te enfrías, más rápido cuanto más falte.
 
+const Modulos = preload("res://scripts/modulos/modulos.gd")
 const Ropero = preload("res://scripts/3d/invierno/ropero.gd")
 
 const DE_DIA := 11.0  # grados a mediodía, despejado, zona normal
@@ -66,6 +67,8 @@ func empezar(nueva: bool) -> void:
 	_poner(Fisica.on("frio"))
 	if nueva:
 		calor = 100.0
+		if not Red.activa() or Red.es_anfitrion():
+			_ropa_por_el_suelo.call_deferred()
 
 
 func _poner(si: bool) -> void:
@@ -323,3 +326,32 @@ func _texto_estado() -> String:
 
 func usar_objeto(tipo: String, datos: Dictionary) -> bool:
 	return ropero.usar(tipo, datos)
+
+
+## Partida nueva: algo de ropa de abrigo tirada por la zona y olvidada en las paradas de autobús.
+func _ropa_por_el_suelo() -> void:
+	var rnd: RandomNumberGenerator = Modulos.azar(mundo.semilla_mapa, "ropa_abrigo")
+	var cosas := ["bufanda", "gorro_lana", "mitones", "ushanka", "guantes", "telogreika", "valenki", "pasamontanas"]
+	var puestas := 0
+	for intento in 400:
+		if puestas >= 7:
+			break
+		var x := rnd.randi_range(1, mundo.tamano_mapa.x - 2)
+		var y := rnd.randi_range(1, mundo.tamano_mapa.y - 2)
+		if mundo._letra(x, y) in ["_", "="] and not mundo.rejilla.is_point_solid(Vector2i(x, y)):
+			_dejar_prenda(cosas[puestas], Vector3(x + 0.5, 0, y + 0.5))
+			puestas += 1
+	var propaganda: Node = mundo.modulo("propaganda")
+	if propaganda == null:
+		return
+	puestas = 0
+	for s in propaganda._sitios:
+		if s.tipo == "parada" and puestas < 12 and rnd.randf() < 0.45:
+			var lado := Vector3(cos(s.giro), 0, -sin(s.giro)) * rnd.randf_range(-1.0, 1.0)
+			_dejar_prenda(cosas[rnd.randi() % cosas.size()], s.pos + Vector3(sin(s.giro), 0, cos(s.giro)) * 0.7 + lado)
+			puestas += 1
+
+
+func _dejar_prenda(tipo: String, p: Vector3) -> void:
+	p.y = maxf(p.y, MundoVivo.altura(p))
+	mundo._crear_objeto(tipo, p, 1)

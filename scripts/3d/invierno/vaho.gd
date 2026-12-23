@@ -15,16 +15,9 @@ func _ready() -> void:
 	if _malla == null:
 		_malla = QuadMesh.new()
 		_malla.size = Vector2(0.16, 0.16)
-		var m := StandardMaterial3D.new()
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		m.vertex_color_use_as_albedo = true
-		m.roughness = 1.0
-		m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-		m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
-		m.proximity_fade_enabled = true
-		m.proximity_fade_distance = 0.12
-		m.albedo_texture = _mancha()
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://assets/shaders/humo.gdshader")
+		m.set_shader_parameter("mancha", _mancha())
 		_malla.material = m
 	var crece := Curve.new()
 	crece.max_value = 1.0
@@ -32,10 +25,9 @@ func _ready() -> void:
 	crece.add_point(Vector2(0.35, 0.62))
 	crece.add_point(Vector2(1, 1))
 	var tono := Gradient.new()
-	tono.set_color(0, Color(1, 1, 1, 0.0))
-	tono.add_point(0.12, Color(1, 1, 1, 1.0))
-	tono.add_point(0.5, Color(1, 1, 1, 0.45))
-	tono.set_color(tono.get_point_count() - 1, Color(1, 1, 1, 0.0))
+	# Los puntos, todos de una vez: con set_color y add_point mezclados quedaba uno negro y el humo salía negro.
+	tono.offsets = PackedFloat32Array([0.0, 0.12, 0.5, 1.0])
+	tono.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0.45), Color(1, 1, 1, 0)])
 	for i in CUANTAS:
 		var p := CPUParticles3D.new()
 		p.emitting = false
@@ -86,5 +78,19 @@ func soplar(boca: Vector3, hacia: Vector3, cuanto := 1.0, dura := 1.5, color := 
 	p.lifetime = dura
 	p.scale_amount_min = 1.1 * sqrt(cuanto)
 	p.scale_amount_max = 2.1 * sqrt(cuanto)
-	p.color = Color(color, clampf(0.17 * cuanto, 0.05, 0.42) * color.a)
+	var b := brillo()
+	p.color = Color(color.r * b, color.g * b, color.b * b, clampf(0.23 * cuanto, 0.05, 0.55) * color.a)
+	p.gravity = Vector3(0, 0.16, 0)
+	if lleva.y < -1.0:  # no es humo: cae
+		p.gravity = Vector3(0, -7.0, 0)
+		p.scale_amount_min = 0.35
+		p.scale_amount_max = 0.8
+		p.color.a = 0.95
 	p.restart()
+
+
+## Cuánta luz recibe el humo aquí (de noche casi nada, para que no brille solo).
+func brillo() -> float:
+	var m = get_parent().get("mundo")
+	var r = m.get("reloj") if m else null
+	return lerpf(0.09, 0.8, clampf(r.luz_del_dia(), 0.0, 1.0)) if r else 0.6

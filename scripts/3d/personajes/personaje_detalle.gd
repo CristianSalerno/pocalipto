@@ -306,5 +306,8 @@ func _poses_de_mano() -> void:
 		der = "pistola"
 	elif _dueno.get("lleva_pala"):
 		der = "pala_t"
+	elif _dueno.get("vicioso") and _dueno.vicioso.enciende > 0.1:
+		der = "puno"  # el mechero
 	brazo_der.poner_pose(der)
-	brazo_izq.poner_pose(AgarreCelular.POSE if con_celular and en_izq else "relajada")
+	var vicio = _dueno.get("pose_izq")  # cigarrillo o botella (scripts/3d/vicios/vicioso.gd)
+	brazo_izq.poner_pose(AgarreCelular.POSE if con_celular and en_izq else (vicio if vicio and brazo_izq.tiene_pose(vicio) else "relajada"))
