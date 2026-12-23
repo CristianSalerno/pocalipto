@@ -314,7 +314,7 @@ func _salida(c: Vector2, y: float, suelo: float, s: Dictionary) -> void:
 	_poner("techo", "brocal", Transform3D(Basis.IDENTITY, Vector3(c.x, y, c.y)))
 	pasos[i]["t"].origin.y += 0.26
 	_llano("techo", Rect2(c - Vector2(0.62, 0.62), Vector2(1.24, 1.24)), y + 0.27, "metal")["hoyos"] = [i]
-	var a := _nodo(Vector3(c.x, y, c.y - 1.2))
+	var a := _nodo(escalas[-1]["salida"])
 	nodos[a]["fin"] = true
 
 
@@ -326,7 +326,10 @@ func _trampilla(c: Vector2, y: float, suelo: float, hoja: String, zona: String, 
 		"t": Transform3D(Basis(Vector3.UP, PI / 2), Vector3(c.x - ancho / 2, y, c.y)),
 		"hoyo": Rect2(c - Vector2.ONE * (HOYO / 2 - 0.05), Vector2.ONE * (HOYO - 0.1))})
 	s["hoyos"] = [i]
-	escalas.append({"pie": Vector3(c.x, suelo, c.y + 0.35), "cima": Vector3(c.x, y, c.y - 0.35), "salida": Vector3(c.x, y, c.y - 0.95),
+	var sal := Vector3(c.x, y, c.y - 0.95)
+	if zona == "techo" and sal.z < 0.55:  # pegada al muro: se sale de lado, no por encima del pretil
+		sal = Vector3(c.x + (0.98 if c.x < obra.ancho / 2 else -0.98), y, maxf(c.y, 0.62))
+	escalas.append({"pie": Vector3(c.x, suelo, c.y + 0.35), "cima": Vector3(c.x, y, c.y - 0.35), "salida": sal,
 		"n": Vector3(0, 0, 1), "tipo": "madera" if zona == "atico" else "metal", "paso": i, "dentro": true})
 	# el marco del agujero (el grueso del techo)
 	var m := malla(zona)

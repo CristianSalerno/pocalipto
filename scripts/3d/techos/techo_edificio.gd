@@ -366,7 +366,7 @@ func _repartir(l: Vector3, romper: bool) -> Array:
 		if d < mejor:
 			mejor = d
 			cual = i
-	if cual < 0 or mejor > 14.0:
+	if cual < 0 or mejor > 45.0:  # (las azoteas grandes pasan de 20 m)
 		return [dist, viene, -1]
 	for k in 2:
 		var u: int = plan.tramos[cual][k]
