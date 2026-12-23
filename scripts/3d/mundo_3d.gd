@@ -843,7 +843,7 @@ func _actualizar_casilla(casilla: Vector2i) -> void:
 		obra = null  # suelo, pinchos, trampilla o una puerta tuya abierta: se puede pasar
 	var cerrada: bool = puerta != null and not puerta.abierta
 	var ventana := ventana_en(casilla)
-	var cristal: bool = ventana != null and not ventana.rota
+	var cristal: bool = ventana != null and not ventana.pasable()
 	rejilla.set_point_solid(casilla, cerrada or cristal or obra != null)
 	rejilla_romper.set_point_solid(casilla, cerrada and not LOS_INFECTADOS_ROMPEN_PUERTAS)
 	rejilla_romper.set_point_weight_scale(casilla, 1.0 + (PESO_PUERTA if cerrada else 0.0) + (PESO_VENTANA if cristal else 0.0) + (PESO_OBRA if obra else 0.0))
@@ -858,7 +858,7 @@ func obstaculo_en(casilla: Vector2i) -> Node3D:
 	if puerta and not puerta.abierta and LOS_INFECTADOS_ROMPEN_PUERTAS:
 		return puerta
 	var ventana := ventana_en(casilla)
-	if ventana and not ventana.rota:
+	if ventana and not ventana.pasable():
 		return ventana
 	return null
 
@@ -2734,6 +2734,8 @@ func _process(delta: float) -> void:
 		_talar_arbol_del_campo(arbol_campo)
 	if Input.is_action_just_pressed("reparar") and cosa_cercana and cosa_cercana.is_in_group("vehiculos"):
 		arreglar_coche(cosa_cercana)
+	elif Input.is_action_just_pressed("reparar") and cosa_cercana and cosa_cercana.has_method("usar_segundo") and cosa_cercana.usar_segundo(self):
+		pass  # (MS-20) llenar o vaciar la bañera, beber de la cisterna
 	elif Input.is_action_just_pressed("reparar") and lleva_pistola and not movil.abierto:
 		disparos.recargar()
 
@@ -4400,9 +4402,9 @@ func _poner_fantasma_pared(raiz: Node3D, cuanto: float) -> void:
 			piezas.append(raiz)
 		raiz.set_meta("piezas_pared", piezas)
 	for i in piezas.size():
+		if not is_instance_valid(piezas[i]):
+			continue  # (el vidrio de una ventana rota ya no está)
 		var g: GeometryInstance3D = piezas[i]
-		if not is_instance_valid(g):
-			continue
 		g.transparency = t
 		CorteCamara.sin_nieve(g, t > 0.0)
 		# Orden fijo entre las piezas de la pared (si no, al mover la cámara se turnan y "vibran")

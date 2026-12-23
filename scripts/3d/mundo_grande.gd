@@ -806,7 +806,10 @@ func _huecos_fuentes() -> Array:
 	var agua: Node = mundo.get("agua") if mundo else null
 	if agua:
 		for f in agua.fuentes:
-			if is_instance_valid(f):
+			if is_instance_valid(f) and f.has_method("hueco"):  # piscinas (scripts/3d/hogar/piscina.gd)
+				if f.hueco().has_area():
+					huecos.append(f.hueco())
+			elif is_instance_valid(f):
 				huecos.append(Rect2(f.global_position.x - 4.6, f.global_position.z - 4.6, 9.2, 9.2))
 	return huecos
 
@@ -1761,6 +1764,9 @@ func _calcular_plantas(c: Vector2i, del_suelo: Dictionary) -> Dictionary:
 func _suelo_plano(origen: Vector3, huecos: Array) -> Array:
 	var con_lago := _hay_lago(origen)
 	var n := 32 if con_lago else 16  # con lago, más detalle para que se vea la orilla bajar
+	for h in huecos:
+		if h.intersects(Rect2(origen.x, origen.z, TAM, TAM)):
+			n = 32  # (casillas de 2 m, para que el agujero quede justo)
 	var paso := TAM / n
 	var v := PackedVector3Array()
 	var nor := PackedVector3Array()

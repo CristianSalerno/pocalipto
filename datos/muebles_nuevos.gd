@@ -39,7 +39,7 @@ const USO := {
 	"televisor": "tele", "televisor_patas": "tele", "televisor_chico": "tele", "radio_valvulas": "radio", "radio_punto": "radio_punto", "tocadiscos": "tocadiscos",
 	"lampara_pie": "lampara", "lampara_mesa": "lampara", "lampara_escritorio": "lampara", "lampara_techo": "techo", "bombita_techo": "techo",
 	"mesada_pileta": "canilla", "mesada_pileta_celeste": "canilla", "lavabo_pie": "canilla", "lavabo_pared": "canilla", "banera_patas": "canilla", "ducha": "canilla",
-	"bomba_agua": "canilla", "inodoro_cadena": "inodoro", "inodoro_mochila": "inodoro", "cocina_dos_hornallas": "gas", "calefon": "gas",
+	"bomba_agua": "canilla", "inodoro_cadena": "inodoro", "inodoro_mochila": "inodoro", "cocina_dos_hornallas": "gas", "cocina_gas": "gas", "cocina_gas_ocre": "gas", "calefon": "gas",
 	"telefono_disco": "telefono", "telefono_rojo": "telefono", "telefono_verde": "telefono", "cabina_telefono": "telefono",
 	"maquina_soda": "soda", "tanque_kvas": "tocar", "piano": "tocar", "guitarra": "tocar", "acordeon": "tocar", "reloj_pie": "tocar", "reloj_pared": "tocar", "ajedrez": "ajedrez",
 	"balanza": "tocar", "balanza_medica": "tocar", "abaco": "tocar", "abaco_pie": "tocar", "globo_terraqueo": "tocar", "busto": "tocar", "sellos": "tocar",

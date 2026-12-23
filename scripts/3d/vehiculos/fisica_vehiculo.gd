@@ -151,6 +151,7 @@ func _preparar_fisica() -> void:
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	wall_min_slide_angle = 0.0
 	if not datos.agua:
+		collision_mask |= 128  # las piscinas cavadas (los infectados sí se caen)
 		collision_mask |= 64  # la orilla para a los de tierra
 
 

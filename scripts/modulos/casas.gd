@@ -357,6 +357,7 @@ func _precalentar() -> void:
 			v.bajo = d["bajo"]
 			v.alto = d["alto"]
 			v._malla_marco()
+			v._malla_marco("rota")  # (que romper el primer cristal no dé un tirón)
 			v.free()
 
 
@@ -432,7 +433,7 @@ func obstaculo(pos: Vector3, siguiente: Vector3) -> Node3D:
 		if e.rutas == null or not e.rect.grow(1.5).has_point(Vector2(pos.x, pos.z)):
 			continue
 		for c in e.rutas.pasos.values():
-			if c.rota or (c is StaticBody3D and c.abierta):
+			if c.rota or c.abierta:
 				continue
 			var g: Vector3 = c.global_position
 			if absf(g.y - pos.y) < 1.6 and Vector2(g.x - siguiente.x, g.z - siguiente.z).length() < 0.3:
@@ -452,7 +453,7 @@ func trepando(p: Vector3) -> bool:
 	if e == null or p.y > 1.0:
 		return false
 	for v in e.ventanas:
-		if v.piso == 0 and v.rota and Vector2(v.global_position.x - p.x, v.global_position.z - p.z).length() < 0.55:
+		if v.piso == 0 and v.pasable() and Vector2(v.global_position.x - p.x, v.global_position.z - p.z).length() < 0.55:
 			return true
 	return false
 

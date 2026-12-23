@@ -37,6 +37,7 @@ var _caja := AABB()
 var _ocupado := 0.0
 var _programa := 0.0
 var _tiempo := 0.0
+var _fuente: Node3D  # si da agua: scripts/3d/hogar/fuente_agua.gd
 
 
 func _ready() -> void:
@@ -53,6 +54,8 @@ func _ready() -> void:
 		add_to_group("interactuables")
 	_construir()
 	set_process(false)
+	if uso in ["canilla", "inodoro"] and modulo.mundo.modulo("hogar"):
+		_fuente = modulo.mundo.modulo("hogar").agua.montar(self, id, habitacion.get_parent().global_position if habitacion else (cuerpo.get_parent().get_meta("casa_agua") if cuerpo and cuerpo.get_parent().has_meta("casa_agua") else null))
 
 
 func clave() -> String:
@@ -225,7 +228,63 @@ func distancia_a(pos: Vector3) -> float:
 	return d - (0.06 if _caja.size.x < 0.5 and _caja.size.y < 0.6 else 0.0)
 
 
+## El agua de este mueble, si la lleva el módulo "hogar" (interruptor "agua_casas").
+func _con_agua() -> bool:
+	if _fuente == null or not _fuente.agua.activa():
+		return false
+	return registrado or not guarda or _fuente.agua.hay_balde()  # (con el balde en la mano, primero el agua)
+
+
+## La pileta con mueble sin registrar: E registra, R bebe.
+func _agua_segunda() -> bool:
+	return _fuente != null and _fuente.agua.activa() and not _con_agua()
+
+
+func pistas_accion() -> Array:
+	if _con_agua():
+		return _fuente.agua.pistas_de(_fuente)
+	if _agua_segunda():
+		return [modulo.mundo.hud.pistas.desde_frase("interactuar", texto_accion()), {"accion": "reparar", "texto": "Drink from the tap"}]
+	if _gas_segundo():
+		return [modulo.mundo.hud.pistas.desde_frase("interactuar", texto_accion()), {"accion": "reparar", "texto": "Turn off the gas" if encendido else "Light the burner"}]
+	return [modulo.mundo.hud.pistas.desde_frase("interactuar", texto_accion())]
+
+
+## La cocina con horno sin registrar: E registra, R prende o apaga la hornalla.
+func _gas_segundo() -> bool:
+	if uso != "gas" or not guarda or registrado:
+		return false
+	var hogar = modulo.mundo.modulo("hogar")
+	return hogar == null or hogar.balde == null or not hogar.balde.en_mano()  # (con el balde en la mano, R es dejarlo)
+
+
+func _tocar_gas(principal) -> void:
+	if not encendido and principal.mochila.cantidad(principal.OBJETOS["fosforos"]["nombre"]) == 0:
+		modulo.sonar("gas", global_position, 0.4)
+		principal.mostrar_mensaje("It hisses. You need matches to light it.", 2.5)
+	else:
+		encender(not encendido)
+
+
+## R: el segundo gesto (llenar, vaciar, beber de la cisterna).
+func usar_segundo(principal) -> bool:
+	if _con_agua():
+		_fuente.agua.segundo(_fuente)
+		return true
+	if _agua_segunda():
+		_fuente.agua.beber_de(_fuente)
+		return true
+	if _gas_segundo():
+		if _ocupado <= _ahora():
+			_ocupado = _ahora() + 0.35
+			_tocar_gas(principal)
+		return true
+	return false
+
+
 func texto_accion() -> String:
+	if _con_agua():
+		return _fuente.agua.texto(_fuente)
 	var n := MueblesNuevos.nombre(id)
 	if guarda and not registrado:
 		return "search " + n.to_lower()
@@ -255,6 +314,9 @@ func texto_accion() -> String:
 
 
 func usar(principal) -> void:
+	if _con_agua():
+		_fuente.agua.usar(_fuente)
+		return
 	if guarda and not registrado:
 		_registrar(principal)
 		return
@@ -283,18 +345,8 @@ func usar(principal) -> void:
 		"canilla": _canilla()
 		"inodoro":
 			_ocupado = _ahora() + 5.0
-			modulo.sonar("inodoro", global_position, 0.8)
-			if _partes.has("cadena"):
-				var t := create_tween()
-				t.tween_property(_partes["cadena"], "position:y", _partes["cadena"].position.y - 0.1, 0.12)
-				t.tween_property(_partes["cadena"], "position:y", _partes["cadena"].position.y, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-			principal.mostrar_mensaje(MueblesTextos.al_azar(MueblesTextos.TIRAR), 2.5)
-		"gas":
-			if not encendido and principal.mochila.cantidad(principal.OBJETOS["fosforos"]["nombre"]) == 0:
-				modulo.sonar("gas", global_position, 0.4)
-				principal.mostrar_mensaje("It hisses. You need matches to light it.", 2.5)
-			else:
-				encender(not encendido)
+			cadena(principal)
+		"gas": _tocar_gas(principal)
 		"estufa":
 			if not encendido and principal.mochila.cantidad(principal.OBJETOS["fosforos"]["nombre"]) == 0:
 				principal.mostrar_mensaje("Firewood, paper, a full stove. No matches. Of course.", 2.5)
@@ -325,6 +377,15 @@ func usar(principal) -> void:
 			if _tiendas():
 				_tiendas().usar_aparato(self, principal)
 		"tocar": _tocar(principal)
+
+
+func cadena(principal) -> void:
+	modulo.sonar("inodoro", global_position, 0.8)
+	if _partes.has("cadena"):
+		var t := create_tween()
+		t.tween_property(_partes["cadena"], "position:y", _partes["cadena"].position.y - 0.1, 0.12)
+		t.tween_property(_partes["cadena"], "position:y", _partes["cadena"].position.y, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	principal.mostrar_mensaje(MueblesTextos.al_azar(MueblesTextos.TIRAR), 2.5)
 
 
 func _ahora() -> float:
@@ -438,6 +499,8 @@ func encender(si: bool) -> void:
 		elif uso == "techo":
 			donde.y -= 0.12
 		donde.y = minf(donde.y, _caja.end.y + 0.1)
+		if id.begins_with("cocina_gas"):
+			donde.y = 0.97  # (sobre las hornallas, no sobre la tapa)
 		_luz.position = donde
 		add_child(_luz)
 	if _luz:
@@ -488,10 +551,12 @@ func _llamas(si: bool) -> void:
 		f = Node3D.new()
 		f.name = "llamas"
 		add_child(f)
-		for x in [-0.15, 0.15]:
+		# (la cocina con horno tiene la tapa levantada: las hornallas quedan más abajo que su caja)
+		var sitios: Array = [Vector3(-0.115, 0.875, 0.105), Vector3(0.115, 0.875, -0.125)] if id.begins_with("cocina_gas") else [Vector3(-0.15, _caja.end.y + 0.005, 0.0), Vector3(0.15, _caja.end.y + 0.005, 0.0)]
+		for sitio in sitios:
 			var mi := MeshInstance3D.new()
 			mi.mesh = modulo.malla_llama()
-			mi.position = Vector3(x, _caja.end.y + 0.005, 0.0)
+			mi.position = sitio
 			f.add_child(mi)
 	if f:
 		f.visible = si
@@ -534,6 +599,14 @@ func _decir_programa() -> void:
 func _canilla() -> void:
 	_ocupado = _ahora() + 3.0
 	modulo.sonar("bomba" if id == "bomba_agua" else "canilla", global_position, 0.7)
+	var c := chorro()
+	get_tree().create_timer(2.6).timeout.connect(func(): if is_instance_valid(c): c.emitting = false)
+	get_tree().create_timer(3.6).timeout.connect(func(): if is_instance_valid(c): c.queue_free())
+	modulo.beber(self)
+
+
+## El agua cayendo del grifo, hasta que alguien le ponga emitting = false.
+func chorro() -> CPUParticles3D:
 	var c := CPUParticles3D.new()
 	c.mesh = modulo.malla_gota()
 	c.amount = 40 if id != "ducha" else 90
@@ -546,6 +619,4 @@ func _canilla() -> void:
 	c.emission_sphere_radius = 0.008
 	c.position = CHORRO.get(id, Vector3(0, _caja.end.y, 0))
 	add_child(c)
-	get_tree().create_timer(2.6).timeout.connect(func(): if is_instance_valid(c): c.emitting = false)
-	get_tree().create_timer(3.6).timeout.connect(func(): if is_instance_valid(c): c.queue_free())
-	modulo.beber(self)
+	return c

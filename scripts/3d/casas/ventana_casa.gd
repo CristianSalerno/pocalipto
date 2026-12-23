@@ -2,15 +2,8 @@ extends "res://scripts/3d/ventana_3d.gd"
 ## VENTANA DE UNA CASA NUEVA: se comporta como las del barrio (se rompe, la saltan, te ven por ella),
 ## con marco de Blender y del tamaño que diga el edificio. Su eje +Z mira a la calle.
 
-const Mat = preload("res://scripts/3d/casas/materiales_casa.gd")
-const Malla = preload("res://scripts/3d/casas/malla_casa.gd")
-
 var modelo_marco := "ventana_simple"
 var tinte := Color.WHITE
-var ancho := 1.0
-var bajo := 0.95
-var alto := 2.3
-var piso := 0
 var muro := "tabla"
 var tinte_muro := Color.WHITE
 var edificio: Node3D
@@ -52,6 +45,7 @@ func _ready() -> void:
 	barra = Node3D.new()
 	barra.set_script(load("res://scripts/3d/barra_vida_3d.gd"))
 	add_child(barra)
+	_presentar.call_deferred()
 
 
 func _choque(tam: Vector3, y: float) -> CollisionShape3D:
@@ -65,13 +59,15 @@ func _choque(tam: Vector3, y: float) -> CollisionShape3D:
 	return f
 
 
-func _malla_marco() -> Mesh:
+func _malla_marco(como := "") -> Mesh:
 	var hueco := alto - bajo
-	var k := "%s/%s/%.2f/%.2f/%.2f" % [modelo_marco, tinte.to_html(), ancho, bajo, alto]
+	var k := "%s/%s/%.2f/%.2f/%.2f/%s" % [modelo_marco, tinte.to_html(), ancho, bajo, alto, como]
 	if _marcos.has(k):
 		return _marcos[k]
 	var m := Malla.new()
-	var p := Mat.pieza(modelo_marco)
+	var p := Mat.pieza(modelo_marco + ("_hueco" if como != "" else ""))
+	if como in ["rota", "limpia"]:
+		m.malla(malla_restos(ancho, bajo, alto, como == "rota", tinte), Transform3D.IDENTITY)
 	if p != null:
 		m.malla(p, Transform3D(Basis.from_scale(Vector3(ancho, hueco / 1.35, 1.0)), Vector3(0, bajo, 0)), tinte)
 	else:
@@ -79,16 +75,15 @@ func _malla_marco() -> Mesh:
 			m.caja("pintura", Vector3(x * (ancho / 2 - 0.03), bajo + hueco / 2, 0), Vector3(0.06, hueco, 0.12), tinte)
 		m.caja("pintura", Vector3(0, alto - 0.03, 0), Vector3(ancho, 0.06, 0.12), tinte)
 		m.caja("pintura", Vector3(0, bajo + 0.03, 0.05), Vector3(ancho, 0.06, 0.32), tinte)
-		m.caja("pintura", Vector3(0, bajo + hueco / 2, 0), Vector3(0.04, hueco, 0.06), tinte)
+		if como == "":
+			m.caja("pintura", Vector3(0, bajo + hueco / 2, 0), Vector3(0.04, hueco, 0.06), tinte)
 	_marcos[k] = m.hacer()
 	return _marcos[k]
 
 
-func romper(con_animacion := true) -> void:
-	if rota:
-		return
-	if con_animacion:
-		SonidoVivo.emitir("casas/cristal", global_position + Vector3(0, 1.5, 0), &"Suspenso", 2.0, randf_range(0.92, 1.1), 50.0)
-	super(con_animacion)
-	if piso > 0 or bajo > 1.2:
-		cuerpo_bajo.remove_from_group("valla")  # de arriba no se salta
+func _poner_marco(como: String) -> void:
+	(marco as MeshInstance3D).mesh = _malla_marco(como)
+
+
+func _tinte_hoja() -> Color:
+	return tinte
