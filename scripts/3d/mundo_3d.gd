@@ -4565,16 +4565,22 @@ func bajar_del_coche(forzado := false) -> void:
 	var tuyo: Vector3 = coche.lado_de(mi_asiento)
 	var ancho_c: float = coche.medio_ancho + 0.5
 	var largo_c: float = coche.medio_largo + 0.6
+	var lados: Array[Vector3] = [tuyo, Vector3(-tuyo.x, 0, tuyo.z), Vector3(-ancho_c, 0, 0), Vector3(ancho_c, 0, 0), Vector3(0, 0, largo_c), Vector3(0, 0, -largo_c),
+		Vector3(-ancho_c, 0, largo_c), Vector3(ancho_c, 0, largo_c), Vector3(-ancho_c, 0, -largo_c), Vector3(ancho_c, 0, -largo_c)]
+	if coche.datos.agua:  # de un bote se salta a donde hagas pie, aunque no sea justo al lado
+		for lejos in [0.8, 1.7, 2.6]:
+			for i in 12:
+				var hacia := Vector2.from_angle(TAU * i / 12.0)
+				lados.append(Vector3(hacia.x * (ancho_c + lejos), 0, hacia.y * (largo_c + lejos)))
 	var sitio := Vector3.INF
-	for lado in [tuyo, Vector3(-tuyo.x, 0, tuyo.z), Vector3(-ancho_c, 0, 0), Vector3(ancho_c, 0, 0), Vector3(0, 0, largo_c), Vector3(0, 0, -largo_c)]:
-		var pos: Vector3 = coche.global_transform * lado
-		pos.y = MundoVivo.altura(pos) if coche.global_position.y > -1.0 else coche.global_position.y
+	for lado in lados:
+		var pos := pie_al_bajar(coche, lado)
 		if _hay_sitio(pos):
 			sitio = pos
 			break
 	if sitio == Vector3.INF:
 		if not forzado:
-			mostrar_mensaje("There's no room to get out here", 1.5)
+			mostrar_mensaje("Too deep here. Get closer to the shore" if coche.datos.agua else "There's no room to get out here", 1.5)
 			return
 		sitio = coche.global_position + Vector3(0, coche.alto_caja() + 0.1, 0)
 	coche.poner_bocina(false)
@@ -4597,6 +4603,15 @@ func bajar_del_coche(forzado := false) -> void:
 	jugador.collision_mask = jugador.MASCARA
 
 
+## Dónde quedan tus pies si bajas por "lado" (en coordenadas del vehículo).
+func pie_al_bajar(coche: Node3D, lado: Vector3) -> Vector3:
+	var pos: Vector3 = coche.global_transform * lado
+	pos.y = MundoVivo.altura(pos) if coche.global_position.y > -1.0 else coche.global_position.y
+	if coche.datos.agua:
+		pos.y += 0.12  # el fondo está en cuesta: que los pies no empiecen metidos en él
+	return pos
+
+
 func _hay_sitio(pos: Vector3) -> bool:
 	var forma := PhysicsShapeQueryParameters3D.new()
 	var capsula := CapsuleShape3D.new()
@@ -4605,6 +4620,7 @@ func _hay_sitio(pos: Vector3) -> bool:
 	forma.shape = capsula
 	forma.transform = Transform3D(Basis(), pos + Vector3(0, 0.82, 0))
 	forma.exclude = [jugador.get_rid()]
+	forma.collision_mask = 0xFFFFFFFF & ~64  # la orilla del agua solo para a infectados y vehículos
 	return get_world_3d().direct_space_state.intersect_shape(forma, 1).is_empty()
 
 

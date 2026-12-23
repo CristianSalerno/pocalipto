@@ -228,5 +228,8 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [ ] VH-08 Pendiente del plan: frenos gastados, cadena salida, charco de nafta, empujar entre dos
 - [x] VH-09 Patio de pruebas con todos los vehículos (menú > Vehicle yard)
 - [x] VH-10 Los vehículos nuevos en rutas, cunetas y choques del mapa (fuera los autos de utilería), y la bici sin vibrar en tercera persona
+- [x] VH-11 Botes: vuelven solos al agua si la tocan en su mayor parte, no encallan del todo desde el agua y no se ve agua adentro
+- [x] VH-12 Subir y bajar con animación: ir a la puerta, abrir, sentarse, cerrar (y al revés para salir)
+- [x] VH-13 Menú del motor con el motor solo sobre un banco, sin un pedazo de auto alrededor
 - [x] SO-09 Quitar el zumbido, el jadeo y el latido que sonaban siempre aunque no hubiera infectados
 - [x] NM-01 "Guzman Barbato" de entrada, nombres con juegos de palabras y sin repetir en la partida online

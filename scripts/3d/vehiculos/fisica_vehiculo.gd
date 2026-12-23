@@ -27,7 +27,9 @@ var datos: Dictionary = {}
 var dibujo: ModeloVehiculo
 var cuerpo: Node3D  # lo que cabecea y se inclina (lleva el dibujo)
 var medio_ancho := 0.9  # medidas del choque
+const MOJADO_MINIMO := 0.55  # (barcos) lo menos que puede quedar en el agua al arrimarse a la orilla
 var medio_largo := 2.1
+var _caja := AABB()  # la caja del dibujo
 var alto_choque := 1.4
 
 var VELOCIDAD_MAX := 14.0
@@ -80,6 +82,11 @@ var _espera_agua := 0.0
 var _rozando_ahora := false
 var _roce_madera := false
 var _remada := 0.0
+var _agua_puntas := Vector2.ZERO  # (barcos) agua debajo de la proa y de la popa
+var _fondo := 0.0  # (barcos) altura del fondo debajo
+var _mojado := 1.0  # (barcos) qué parte del casco tiene agua debajo (0..1)
+var _saliendo := 0.0  # (barcos) 0..1: el envión para volver al agua desde la orilla
+var _hacia_agua := Vector3.ZERO
 var _hondos := {}  # (barcos) los cuerpos de agua honda que ya no me frenan
 
 var _snd_motor: AudioStreamPlayer3D
@@ -254,7 +261,7 @@ func _viaja_alguien_de_aca() -> bool:
 ## Fuera de la carretera cada vehículo pierde lo suyo (un tractor casi nada, un cupé muchísimo).
 func _factor_suelo() -> float:
 	if datos.agua:
-		return 1.0 if hondo_agua > 0.2 else 0.12
+		return 1.0 if not encallado() else 0.12
 	var m := get_parent()
 	if m and "mundo_grande" in m and m.mundo_grande:
 		var p := global_position
@@ -273,7 +280,16 @@ func _agua_debajo(delta: float) -> void:
 	hondo_agua = 0.0
 	var m := get_parent()
 	if m and "mundo_grande" in m and m.mundo_grande:
-		hondo_agua = m.mundo_grande.agua_en(global_position.x, global_position.z).x
+		var aqui: Vector2 = m.mundo_grande.agua_en(global_position.x, global_position.z)
+		hondo_agua = aqui.x
+		if datos.agua:
+			_fondo = aqui.y if aqui.x > 0.0 else MundoVivo.altura(global_position)
+			var punta := -global_transform.basis.z * medio_largo * 0.8
+			_agua_puntas = Vector2(m.mundo_grande.agua_en(global_position.x + punta.x, global_position.z + punta.z).x,
+					m.mundo_grande.agua_en(global_position.x - punta.x, global_position.z - punta.z).x)
+			_mojado = _parte_mojada(global_position)
+			if _mojado < 1.0 or _saliendo > 0.0:
+				_hacia_agua = _buscar_agua()
 	if datos.agua:  # lo hondo es un muro para los demás, no para un barco
 		for c in get_tree().get_nodes_in_group("agua_honda"):
 			if not _hondos.has(c.get_instance_id()):
@@ -281,12 +297,79 @@ func _agua_debajo(delta: float) -> void:
 				add_collision_exception_with(c)
 
 
+## (barcos) ¿Toca fondo? Con la quilla en la arena no se navega.
+func encallado() -> bool:
+	return datos.agua and hondo_agua < 0.25
+
+
+## (barcos) Qué parte del casco tendría agua debajo si estuviera en "donde": 7 puntos de proa a popa.
+func _parte_mojada(donde: Vector3) -> float:
+	var mg: Node = get_parent().mundo_grande
+	var largo := global_transform.basis.z * medio_largo * 0.95
+	var n := 0
+	for i in 7:
+		var p := donde + largo * (i / 3.0 - 1.0)
+		if mg.agua_en(p.x, p.z).x > 0.08:
+			n += 1
+	return n / 7.0
+
+
+## (barcos) Desde el agua se puede apoyar la punta en la orilla, pero no sacar el barco entero:
+## si el próximo paso lo deja con menos de la mitad larga en el agua, la arena lo para.
+func _no_salir_del_agua() -> void:
+	if _mojado >= 1.0 or _mojado < MOJADO_MINIMO or vel.length_squared() < 0.0001:
+		return
+	var luego := _parte_mojada(global_position + vel * 0.12)
+	if luego >= MOJADO_MINIMO:
+		return
+	if _hacia_agua != Vector3.ZERO:
+		vel -= _hacia_agua * minf(vel.dot(_hacia_agua), 0.0)  # solo se quita lo que va hacia tierra
+	if _parte_mojada(global_position + vel * 0.12) < MOJADO_MINIMO:
+		vel = Vector3.ZERO
+
+
+## (barcos) Hacia dónde está lo hondo: mira en 12 direcciones, cada vez más lejos.
+func _buscar_agua() -> Vector3:
+	var mg: Node = get_parent().mundo_grande
+	for lejos: float in [3.0, 6.0, 12.0, 24.0]:
+		var suma := Vector3.ZERO
+		for i in 12:
+			var d := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 12.0)
+			suma += d * minf(mg.agua_en(global_position.x + d.x * lejos, global_position.z + d.z * lejos).x, 1.5)
+		if suma.length() > 0.4:
+			return suma.normalized()
+	return Vector3.ZERO
+
+
+## (barcos) Trabado en la orilla pero con la mayor parte en el agua, y acelerando (para adelante o
+## para atrás): se arrastra despacio hacia el agua y va girando la punta, hasta que flota de verdad.
+## Si está en tierra (menos de la mitad mojado), no vuelve solo.
+func _desencallar(delta: float) -> void:
+	var empuja := conducido and _mojado >= 0.5 and absf(gas) > 0.1 and not volcado and _hacia_agua != Vector3.ZERO
+	var flota := hondo_agua > 0.55 and minf(_agua_puntas.x, _agua_puntas.y) > 0.12
+	if not empuja or flota or not (_mojado < 0.95 or encallado() or _saliendo > 0.0):
+		_saliendo = move_toward(_saliendo, 0.0, delta * 2.0)
+		return
+	_saliendo = move_toward(_saliendo, 1.0, delta * 0.6)
+	vel = vel.move_toward(_hacia_agua * 1.3 * _saliendo, 3.0 * delta)
+	var punta := _hacia_agua if gas > 0.0 else -_hacia_agua
+	var falta := angle_difference(rotation.y, atan2(-punta.x, -punta.z))
+	rotation.y += clampf(falta, -0.45 * delta, 0.45 * delta) * _saliendo
+
+
 ## Al suelo (o al agua, si flota)
 func _apoyar(delta: float) -> void:
-	if datos.agua and hondo_agua > 0.2:
-		global_position.y = lerpf(global_position.y, get_parent().mundo_grande.agua_y(), 1.0 - exp(-6.0 * delta))
-		rotation.x = lerpf(rotation.x, 0.0, 1.0 - exp(-5.0 * delta))
-		rotation.z = lerpf(rotation.z, 0.0, 1.0 - exp(-5.0 * delta))
+	if datos.agua and get_parent().mundo_grande:
+		# Flota, o descansa la quilla en la arena: lo que esté más alto. Siempre de a poco.
+		var quilla := maxf(-_caja.position.y, 0.0) * 0.7
+		var agua: float = get_parent().mundo_grande.agua_y()
+		var y := maxf(agua, _fondo + quilla) if hondo_agua > 0.0 else _fondo + quilla
+		global_position.y = lerpf(global_position.y, y, 1.0 - exp(-4.0 * delta))
+		if y > agua + 0.03:
+			MundoVivo.inclinar(self, delta)
+		else:
+			rotation.x = lerpf(rotation.x, 0.0, 1.0 - exp(-3.0 * delta))
+			rotation.z = lerpf(rotation.z, 0.0, 1.0 - exp(-3.0 * delta))
 		return
 	global_position.y = MundoVivo.altura(global_position)
 	MundoVivo.inclinar(self, delta)
@@ -368,8 +451,10 @@ func _mover(delta: float) -> void:
 		resistencia += 7.0
 	if not datos.agua and hondo_agua > 0.25:
 		resistencia += hondo_agua * 9.0 * clampf(rapidez / 3.0, 0.0, 1.0)  # el agua frena
-	elif datos.agua and hondo_agua < 0.2:
-		resistencia += 9.0  # encallado en la orilla
+	elif encallado():
+		resistencia += 5.0  # la arena lo frena; para volver al agua, _desencallar
+	elif datos.agua and rapidez > 1.5 and (_agua_puntas.x if v_lon > 0.0 else _agua_puntas.y) < 0.15:
+		resistencia += 4.0  # la punta ya toca la orilla
 	if freno_mano:
 		resistencia += 5.0 * clampf(rapidez, 0.0, 1.0)
 	var antes_signo := signf(v_lon)
@@ -426,6 +511,11 @@ func _mover(delta: float) -> void:
 	v_lat = v_lat_nueva
 	vel = adelante * v_lon + derecha * v_lat
 	vel.y = 0.0
+	if datos.agua:
+		if _mojado < 0.5 and encallado():
+			vel = Vector3.ZERO  # en tierra firme: de ahí no sale solo
+		_desencallar(delta)
+		_no_salir_del_agua()
 
 	# --- Marchas y revoluciones (para el sonido y el tirón del cambio)
 	_cambio -= delta
@@ -624,7 +714,7 @@ func _carroceria(delta: float, acelerar: float) -> void:
 		_ladeo = lerpf(_ladeo, acostar, 1.0 - exp(-7.0 * delta))
 	if datos.agua:  # mecerse en el agua
 		var t2 := Time.get_ticks_msec() * 0.001 + float(get_instance_id() % 97)
-		var ola := 1.0 if hondo_agua > 0.2 else 0.0
+		var ola := clampf((hondo_agua - 0.1) * 4.0, 0.0, 1.0)
 		bache = (sin(t2 * 1.1) * 0.035 + sin(t2 * 1.9) * 0.015) * ola
 		_ladeo = lerpf(_ladeo, (sin(t2 * 0.8) * 0.02 + a_lat * 0.02) * ola, 1.0 - exp(-3.0 * delta))
 	_tumbo = move_toward(_tumbo, 1.0 if volcado else 0.0, delta * 1.6)

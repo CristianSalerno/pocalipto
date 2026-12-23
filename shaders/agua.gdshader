@@ -28,6 +28,12 @@ uniform vec4 ondas[16];  // x, z, nacimiento (t), fuerza
 uniform vec4 estelas[2];  // x, z, fuerza, radio: lo que se mueve dentro del agua (el jugador)
 
 // Cada trozo de agua puede tener su carácter (la fuente, clara; el lago, turbio)
+// Los barcos: dentro del casco no se dibuja el agua (si no, se ve atravesando el piso)
+uniform int cuantos_cascos = 0;
+uniform vec4 cascos[4];  // x, z, seno y coseno del giro
+uniform vec4 cascos_z[4];  // principio y final a lo largo (z del barco)
+uniform float mangas[64];  // medio ancho del casco en 16 cortes, un barco detrás de otro
+
 instance uniform vec3 color_claro : source_color = vec3(0.30, 0.52, 0.46);
 instance uniform vec3 color_hondo : source_color = vec3(0.025, 0.10, 0.11);
 instance uniform float absorcion = 1.1;  // cuánto se apaga el fondo por cada metro de agua
@@ -50,6 +56,21 @@ float altura_olas(vec2 p) {
 		+ sin((p.x + p.y) * 1.6 + t * 2.0) * 0.15;
 }
 
+bool dentro_de_un_casco(vec2 p) {
+	for (int i = 0; i < cuantos_cascos; i++) {
+		vec2 d = p - cascos[i].xy;
+		float s = cascos[i].z;
+		float c = cascos[i].w;
+		float z = d.x * s + d.y * c;
+		float k = (z - cascos_z[i].x) / (cascos_z[i].y - cascos_z[i].x) * 15.0;
+		if (k <= 0.0 || k >= 15.0) { continue; }
+		int a = int(k);
+		float ancho = mix(mangas[i * 16 + a], mangas[i * 16 + a + 1], fract(k));
+		if (abs(d.x * c - d.y * s) < ancho) { return true; }
+	}
+	return false;
+}
+
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	if (olas > 0.0) {
@@ -60,6 +81,7 @@ void vertex() {
 
 void fragment() {
 	vec3 pos = pos_mundo;
+	if (dentro_de_un_casco(pos.xz)) { discard; }
 	float dist_camara = length(CAMERA_POSITION_WORLD - pos);
 
 	// --- Normal: dos capas de olitas que se mueven con el viento

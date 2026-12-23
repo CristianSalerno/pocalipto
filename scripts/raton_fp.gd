@@ -34,6 +34,8 @@ func _notification(que: int) -> void:
 
 ## ¿Toca tener el ratón atrapado ahora?
 func toca_atrapar() -> bool:
+	if OS.has_environment("POCALIPTO_QUIETO"):
+		return false  # pruebas automáticas: el ratón es de quien usa la compu
 	if not puede_mirar():
 		return false
 	if not (_foco or get_window().has_focus()):

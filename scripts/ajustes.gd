@@ -254,6 +254,8 @@ func aplicar() -> void:
 	_ajustar_3d()
 	if DisplayServer.get_name() == "headless":
 		return  # sin ventana (pruebas automáticas)
+	if OS.has_environment("POCALIPTO_QUIETO"):
+		return  # pruebas con la ventana escondida: nunca a pantalla completa
 	var sincronia := DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED
 	if DisplayServer.window_get_vsync_mode() != sincronia:
 		DisplayServer.window_set_vsync_mode(sincronia)
