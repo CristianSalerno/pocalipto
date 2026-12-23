@@ -3,6 +3,7 @@ extends Node3D
 ## Por encima se anda porque MundoVivo.altura() pregunta a costa.gd; aquí solo se ve y se choca.
 
 const Piezas = preload("res://scripts/3d/mar/piezas_mar.gd")
+const Lampara = preload("res://scripts/3d/mar/lampara.gd")
 
 
 func levantar(costa: RefCounted) -> void:
@@ -43,5 +44,8 @@ func _puente(costa: RefCounted, q: Dictionary) -> void:
 		z_pila += 11.0
 	Piezas.copias(p, "puente_pila", pilas, 320.0)
 	Piezas.copias(p, "puente_estribo", [Piezas.t(Vector3(0, 0, largo / 2.0)), Piezas.t(Vector3(0, 0, -largo / 2.0), PI)], 320.0)
+	# Una farola en cada punta, en lados contrarios
+	for s: float in [-1.0, 1.0]:
+		Lampara.farola(p, Vector3(4.35 * s, 0, (largo / 2.0 - 1.5) * s), PI / 2.0, s > 0.0)
 	for s: float in [-1.0, 1.0]:
 		Piezas.choque(p, Vector3(4.85 * s, 0.6, 0), Vector3(0.25, 1.3, largo + 1.0))

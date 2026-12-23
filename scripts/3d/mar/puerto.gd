@@ -4,6 +4,7 @@ extends Node3D
 ## faro, barco varado y cosas que registrar.
 
 const Piezas = preload("res://scripts/3d/mar/piezas_mar.gd")
+const Lampara = preload("res://scripts/3d/mar/lampara.gd")
 const Caja = preload("res://scripts/3d/mar/caja_mar.gd")
 const Muelles = preload("res://scripts/3d/mar/muelles_rio.gd")
 const Grua = preload("res://scripts/3d/mar/grua.gd")
@@ -13,8 +14,6 @@ var costa: RefCounted
 var x := 0.0  # la carretera
 var b := 0.0  # la orilla
 var y := 1.0
-var _lamparas: Array[OmniLight3D] = []
-var _mirar := 0.0
 
 
 func levantar() -> void:
@@ -117,12 +116,17 @@ func _cosas() -> void:
 
 
 ## El carguero que encalló en la playa, al oeste del puerto.
+func _al_suelo(q: Vector3) -> Vector3:
+	return Vector3(q.x, MundoVivo.altura(q), q.z)
+
+
 func _barco() -> void:
 	var pos := Vector3(x - 96, 0.0, b - 4)
 	var n := Piezas.poner(self, "barco_varado", pos, 0.5, 420.0)
 	n.rotation = Vector3(0.03, 0.5, 0.12)
 	Piezas.choque(self, pos + Vector3(0, 2, 0), Vector3(6.6, 8, 33), 0.5)
 	var t := Transform3D(Basis(Vector3.UP, 0.5), pos)
+	Lampara.farola(self, _al_suelo(t * Vector3(8.0, 0, 3.0)), 0.9, true)
 	for q in [["cajas_pila", Vector3(5.6, 0, 9), 0.7, [["k", 0.5, 1, 1], ["l", 1.0, 1, 3]]], ["redes", Vector3(-5.4, 0, 12), 0.2, []]]:
 		var lugar: Vector3 = t * q[1]
 		lugar.y = MundoVivo.altura(lugar)
@@ -144,37 +148,20 @@ func _plaza() -> void:
 	Piezas.choque(self, c + Vector3(-0.95, 0.45, 0), Vector3(0.7, 0.9, 1.7))
 	Caja.poner(self, "cajas_pila", c + Vector3(0.1, 0.19, -0.9), 0.1)
 	var postes := []
-	for q in [[-36, -11.5, 1], [-6, -11.5, 0], [38, -11.5, 1], [64, -11.5, 0], [12, 20, 1], [-12, 20, 0], [38, 20, 0], [76, 16, 1]]:
-		postes.append(Piezas.t(p(q[0], q[1]), 0.0 if q[2] else 0.35))
+	for q in [[-6, -11.5], [64, -11.5], [-12, 20], [38, 20]]:  # estas ya no encienden
+		postes.append(Piezas.t(p(q[0], q[1]), 0.35))
 		Piezas.choque(self, p(q[0], q[1], y + 1.5), Vector3(0.45, 3, 0.45))
-		if q[2]:
-			var l := OmniLight3D.new()
-			l.light_color = Color(1.0, 0.72, 0.4)
-			l.omni_range = 15.0
-			l.shadow_enabled = false
-			l.distance_fade_enabled = true
-			l.distance_fade_begin = 90.0
-			l.distance_fade_length = 30.0
-			l.position = p(q[0], q[1], y + 5.0)
-			l.visible = false
-			add_child(l)
-			_lamparas.append(l)
 	Piezas.copias(self, "farola", postes)
+	for q in [[-36, -11.5], [38, -11.5], [12, 20], [76, 16], [8, -11.5]]:
+		Lampara.farola(self, p(q[0], q[1]), 0.0, q[0] == 38)
+	# En el muelle: a media altura y en la punta
+	Lampara.farola(self, p(26.4, -28), PI / 2.0)
+	Lampara.farola(self, p(28, -65.4), 0.0, true)
+	Lampara.poner(self, c + Vector3(0.2, 2.3, 0.2), 2.2, 6.0)  # la caseta del práctico
+	Lampara.poner(self, p(50, 14, y + 4.4), 4.5, 15.0, true)  # el galpón
 	Piezas.copias(self, "bidones", [Piezas.t(p(-39, 4), 0.6), Piezas.t(p(39.5, 9.5), 2.4), Piezas.t(p(70, -8), 4.0), Piezas.t(p(-12, 13), 1.2)], 140.0)
 	Piezas.copias(self, "pales", [Piezas.t(p(-9, -9), 0.3), Piezas.t(p(-10.6, -8.4), 1.0), Piezas.t(p(38, 14), 0.1), Piezas.t(p(62, 9), 1.4)], 140.0)
 	for q in [[-39, 4], [39.5, 9.5], [70, -8], [-12, 13], [-9, -9], [-10.6, -8.4], [38, 14], [62, 9]]:
 		Piezas.choque(self, p(q[0], q[1], y + 0.4), Vector3(1.2, 0.8, 1.2))
 	Piezas.poner(self, "carretilla", p(56, 3), -0.7, 160.0)
 	Piezas.choque(self, p(56, 3, y + 0.9), Vector3(1.2, 1.8, 2.4), -0.7)
-
-
-func _process(delta: float) -> void:
-	_mirar -= delta
-	if _mirar > 0.0:
-		return
-	_mirar = 0.12
-	var noche := clampf(1.0 - SonidoVivo.luz() * 1.5, 0.0, 1.0)
-	for i in _lamparas.size():
-		_lamparas[i].visible = noche > 0.03
-		# La segunda falla: parpadea
-		_lamparas[i].light_energy = 2.6 * noche * (randf_range(0.1, 1.0) if i == 1 and randf() < 0.3 else 1.0)

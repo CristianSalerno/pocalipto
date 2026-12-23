@@ -9,6 +9,7 @@ const Puentes = preload("res://scripts/3d/mar/puentes_mar.gd")
 const Muelles = preload("res://scripts/3d/mar/muelles_rio.gd")
 const Borde = preload("res://scripts/3d/mar/borde.gd")
 const Vida = preload("res://scripts/3d/mar/vida_mar.gd")
+const Lampara = preload("res://scripts/3d/mar/lampara.gd")
 const Horizonte = preload("res://scripts/3d/mar/horizonte.gd")
 const Nado = preload("res://scripts/3d/mar/nado.gd")
 const Pesca = preload("res://scripts/3d/mar/pesca.gd")
@@ -62,6 +63,7 @@ func empezar(nueva: bool) -> void:
 	pesca = Pesca.new()
 	pesca.mundo = mundo
 	add_child(pesca)
+	mundo.luna.rotation_degrees.y = 192.0  # la luna, del lado del mar: su camino se ve en el agua
 	_barcos()
 	if nueva and mundo.has_method("crear_enemigo"):
 		for q in [Vector2(-10, 4), Vector2(28, -30), Vector2(48, 12), Vector2(-24, 20), Vector2(70, 2)]:
@@ -100,7 +102,7 @@ func sitio_planta() -> Vector3:
 
 func _barcos() -> void:
 	var y: float = mundo.mundo_grande.agua_y()
-	var lista := [["lancha_puerto", "lancha", puerto.p(32.6, -36, y), 0.0], ["bote_puerto", "bote", puerto.p(24.2, -50, y), 0.05]]
+	var lista := [["lancha_puerto", "lancha", puerto.p(31.45, -36, y), 0.0], ["bote_puerto", "bote", puerto.p(25.05, -50, y), 0.03]]
 	for t: Dictionary in costa.tableros:
 		var r: Rect2 = t["r"]
 		var c := r.get_center()
@@ -108,7 +110,7 @@ func _barcos() -> void:
 			"playa":
 				lista.append(["cisne_playa", "cisne", Vector3(r.end.x + 1.5, y, r.position.y + 6.0), 0.2])
 			"barrio":
-				lista.append(["lancha_barrio", "lancha", Vector3(r.position.x + 0.5, y, r.position.y - 3.4), 0.0])
+				lista.append(["lancha_barrio", "lancha", Vector3(r.position.x + 1.2, y, r.position.y - 1.55), PI / 2.0])
 			"pescadores":
 				lista.append(["bote_pescadores", "bote", Vector3(c.x - 3.0, y, r.position.y - 1.6), PI / 2.0])
 	for q in lista:
@@ -140,6 +142,8 @@ func _carteles() -> void:
 			var p := Vector3(t["r"].end.x + 3.0, 0, t["r"].end.y + 2.0)
 			p.y = MundoVivo.altura(p)
 			Piezas.poner(self, "cartel_playa", p, 0.2, 200.0)
+			var f := Vector3(t["r"].position.x - 3.5, 0, t["r"].end.y - 1.0)
+			Lampara.farola(self, Vector3(f.x, MundoVivo.altura(f), f.z))
 	var q: Vector3 = puerto.p(-8, 24)
 	Piezas.poner(self, "cartel_playa", q, 0.35, 200.0)
 

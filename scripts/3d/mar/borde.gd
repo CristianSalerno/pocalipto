@@ -184,7 +184,7 @@ func _por_tierra(p: Vector3) -> void:
 	_tierra.visible = true
 	# El padre mira hacia fuera con su -Z
 	var giro: float = {"sur": PI, "este": -PI / 2.0, "oeste": PI / 2.0}[cual]
-	var linea := medio - 4.0
+	var linea := medio - 0.5
 	_tierra.rotation.y = giro
 	_tierra.position = {"sur": Vector3(s, 0, c.z + linea), "este": Vector3(c.x + linea, 0, s), "oeste": Vector3(c.x - linea, 0, s)}[cual]
 	var nv := 0

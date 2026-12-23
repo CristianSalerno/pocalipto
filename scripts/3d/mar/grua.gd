@@ -31,8 +31,8 @@ func _ready() -> void:
 	_carga = Piezas.poner(_gancho, "cajas_pila", Vector3(0, -4.2, 0), 0.4, 200.0)
 
 
-func distancia_uso(p: Vector3) -> float:
-	return maxf(Vector2(p.x - global_position.x, p.z - global_position.z).length() - 3.0, 0.0)
+func distancia_a(p: Vector3) -> float:
+	return maxf(Vector2(p.x - global_position.x, p.z - global_position.z).length() - 4.5, 0.0)
 
 
 func texto_accion() -> String:

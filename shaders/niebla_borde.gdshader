@@ -15,6 +15,7 @@ void fragment() {
 	float alto = 1.0 - smoothstep(0.15, 1.0, (1.0 - UV.y) + (a - 0.5) * 0.7);
 	float lados = smoothstep(0.0, 0.16, UV.x) * smoothstep(1.0, 0.84, UV.x);
 	float cerca = smoothstep(3.0, 26.0, -VERTEX.z);
+	cerca *= smoothstep(0.05, 0.4, abs(dot(NORMAL, VIEW)));  // de canto se verían rayas
 	ALBEDO = mix(de_dia, de_noche, noche) * (0.88 + b * 0.24);
 	ALPHA = clamp(alto * lados * cerca * espesor * (0.55 + 0.75 * b), 0.0, 0.96);
 }

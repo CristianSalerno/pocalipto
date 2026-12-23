@@ -471,6 +471,9 @@ func _buscar_tramos() -> void:
 		_tramos_recta(func(t): return Vector2(o.x + t, cz), lado, paso, barrio, "carretera")
 	for cx in mg.carreteras_z:
 		_tramos_recta(func(t): return Vector2(cx, maxf(o.y + t, mg.costa.fin_carretera() if mg.costa else -INF)), lado, paso, barrio, "carretera")
+	for q in (mg.costa.pasarelas() if mg.costa else []):  # muelles de madera
+		if descubierto.visto(q[0].x, q[0].y) or descubierto.visto(q[1].x, q[1].y):
+			_tramos.append([q[0], q[1], "carretera"])
 	for i in range(1, mg.camino.size()):
 		var a: Vector2 = mg.camino[i - 1]
 		var b: Vector2 = mg.camino[i]

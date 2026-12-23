@@ -20,6 +20,7 @@ func _ready() -> void:
 
 func _process(_d: float) -> void:
 	var p: Vector3 = mundo.jugador.global_position
+	_luna()
 	visible = p.z < costa.z_costa + 700.0
 	if not visible:
 		return
@@ -29,6 +30,23 @@ func _process(_d: float) -> void:
 	if agua == null:
 		return
 	var m: ShaderMaterial = agua.material
-	for u in ["normal_a", "t", "luz_ambiente"]:
+	for u in ["normal_a", "t", "luz_ambiente", "luna_agua", "dir_luna"]:
 		_mat.set_shader_parameter(u, m.get_shader_parameter(u))
 	_mat.set_shader_parameter("jugador", Vector2(p.x, p.z))
+
+
+## La luna en toda el agua: mismo rumbo que la del cielo. Con la cámara alta el reflejo caería fuera
+## de la pantalla, así que su altura acompaña a la de la mirada (el truco de los charcos).
+func _luna() -> void:
+	var agua: Node = mundo.jugador.agua_comp.agua
+	var cam := get_viewport().get_camera_3d()
+	if agua == null or cam == null:
+		return
+	var real: Vector3 = mundo.luna.global_basis.z
+	var rumbo := Vector3(real.x, 0, real.z).normalized()
+	var baja := asin(clampf(cam.global_basis.z.y, -1.0, 1.0))  # cuánto mira hacia abajo
+	var alto := clampf(baja + 0.12, deg_to_rad(32.0), deg_to_rad(68.0))
+	var nubes: float = clampf(mundo.clima.valor("luz") * 1.4, 0.0, 1.0)
+	var fuerza: float = clampf(1.0 - SonidoVivo.luz() * 1.6, 0.0, 1.0) * lerpf(0.25, 1.0, nubes)
+	agua.material.set_shader_parameter("dir_luna", rumbo * cos(alto) + Vector3.UP * sin(alto))
+	agua.material.set_shader_parameter("luna_agua", fuerza)

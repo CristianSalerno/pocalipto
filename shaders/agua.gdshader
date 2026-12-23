@@ -44,6 +44,19 @@ instance uniform float ancho_espuma = 0.22;  // metros de agua en los que hay es
 varying vec3 pos_mundo;
 varying vec3 v_mar;  // MAR (MS-09; en lagos y fuentes, 0): cuánto es mar, metros a la orilla, cuánto rompe
 
+
+// LUNA EN EL AGUA (MS-09; 0 si no hay mar): el camino de destellos y un reflejo tenue del cielo
+uniform float luna_agua = 0.0;
+uniform vec3 dir_luna = vec3(0.0, 0.5, -0.86);
+
+vec3 brillo_luna(vec3 hacia_ojo, vec3 n) {
+	vec3 r = reflect(-hacia_ojo, n);
+	float d = max(dot(r, dir_luna), 0.0);
+	float fres = 0.04 + 0.96 * pow(1.0 - max(dot(hacia_ojo, n), 0.0), 5.0);
+	return vec3(0.62, 0.74, 1.0) * (pow(d, 9.0) * 0.045 + pow(d, 70.0) * 0.22 + pow(d, 700.0) * 1.6) * luna_agua
+		+ vec3(0.020, 0.032, 0.058) * (0.25 + fres) * luna_agua;
+}
+
 const vec3 MAR_CLARO = vec3(0.105, 0.27, 0.27);
 const vec3 MAR_HONDO = vec3(0.006, 0.030, 0.045);
 
@@ -211,6 +224,11 @@ void fragment() {
 
 	ALBEDO = vec3(0.92, 0.95, 0.95) * esp;
 	EMISSION = col * (1.0 - esp);
+	if (luna_agua > 0.0) {
+		vec3 n_luna = normalize(vec3(-inclinacion.x * 0.8, 1.0, -inclinacion.y * 0.8));
+		EMISSION += brillo_luna(normalize(CAMERA_POSITION_WORLD - pos), n_luna) * (1.0 - esp) * smoothstep(0.02, 0.5, grosor_recto);
+		EMISSION += vec3(0.045, 0.058, 0.085) * esp * luna_agua;
+	}
 	ROUGHNESS = mix(0.03, 0.55, esp);
 	SPECULAR = 0.55;
 	METALLIC = 0.0;

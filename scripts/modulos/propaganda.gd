@@ -264,7 +264,7 @@ func _process(delta: float) -> void:
 	_radios_de_vehiculos()
 
 
-func _levantar(s: Dictionary, n: Node3D) -> void:
+func _levantar(s: Dictionary, n) -> void:  # (n sin tipo: si ya se borró, un Node3D daría error)
 	if not is_instance_valid(n) or s.nodo != n:
 		return
 	n.position = s.pos

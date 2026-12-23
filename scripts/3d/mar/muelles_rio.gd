@@ -3,6 +3,7 @@ extends Node3D
 ## embarcaderos de madera y el de la playa. Las medidas salen de costa.tableros.
 
 const Piezas = preload("res://scripts/3d/mar/piezas_mar.gd")
+const Lampara = preload("res://scripts/3d/mar/lampara.gd")
 const Caja = preload("res://scripts/3d/mar/caja_mar.gd")
 const Escalera = preload("res://scripts/3d/mar/escalera_agua.gd")
 
@@ -36,7 +37,7 @@ func _madera(r: Rect2, y: float) -> void:
 	var punta := a if costa.agua(a.x, a.y) > costa.agua(b.x, b.y) else b
 	var hacia := (punta - medio).normalized()
 	escalera(self, Vector3(punta.x, y, punta.y), hacia)
-	Caja.poner(self, "nasa", Vector3(punta.x, y, punta.y) - Vector3(hacia.x, 0, hacia.y) * 1.2 + Vector3(hacia.y, 0, hacia.x) * 0.55, 0.3)
+	Caja.poner(self, "nasa", Vector3(punta.x, y, punta.y) - Vector3(hacia.x, 0, hacia.y) * 4.6 + Vector3(hacia.y, 0, hacia.x) * 0.55, 0.3)
 
 
 ## Lo que no deja pasar por debajo de un tablero: barcos y nadadores chocan; quien va encima, no.
@@ -48,10 +49,10 @@ static func muro(padre: Node3D, r: Rect2, y: float) -> void:
 static func escalera(padre: Node3D, borde: Vector3, hacia: Vector2) -> void:
 	var e := Escalera.new()
 	padre.add_child(e)
-	e.position = borde
+	e.position = borde - Vector3(0, 0.8, 0)  # (a media altura: se usa desde el agua)
 	e.rotation.y = atan2(hacia.x, hacia.y)
 	e.arriba = borde - Vector3(hacia.x, 0, hacia.y) * 0.9
-	Piezas.poner(e, "escalera", Vector3.ZERO, 0.0, 90.0)
+	Piezas.poner(e, "escalera", Vector3(0, 0.8, 0), 0.0, 90.0)
 
 
 ## Orilla de hormigón: losas encima, muro mirando al río (oeste) y en las dos puntas.
@@ -68,6 +69,9 @@ func _malecon(r: Rect2, y: float) -> void:
 	for i in roundi(r.size.y / 6.0):
 		bolardos.append(Piezas.t(Vector3(r.position.x + 0.7, y, r.position.y + 3.0 + i * 6.0)))
 	Piezas.copias(self, "bolardo", bolardos, 120.0)
+	var luces := maxi(roundi(r.size.y / 20.0), 1)
+	for i in luces:
+		Lampara.farola(self, Vector3(r.position.x + 1.6, y, r.position.y + r.size.y * (i + 0.5) / luces), 0.0, i % 3 == 1)
 	escalera(self, Vector3(r.position.x, y, r.position.y + r.size.y * 0.3), Vector2(-1, 0))
 	Caja.poner(self, "caja_pescado", Vector3(r.position.x + 2.2, y, r.end.y - 2.0), 0.4)
 

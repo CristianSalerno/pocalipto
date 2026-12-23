@@ -3,6 +3,7 @@ extends Node3D
 ## toca la bocina de tanto en tanto.
 
 const Piezas = preload("res://scripts/3d/mar/piezas_mar.gd")
+const Lampara = preload("res://scripts/3d/mar/lampara.gd")
 const VUELTA := 9.0  # segundos por vuelta
 const ALTO := 15.9
 
@@ -41,6 +42,8 @@ func _ready() -> void:
 		h.position = h.basis * Vector3(0, -55.6, 0)
 		_cabeza.add_child(h)
 		_haz.append(h)
+	Lampara.poner(self, Vector3(0, ALTO, 0), 6.0, 24.0, false, [Vector3.ZERO], 3.2)  # la linterna, que se vea de lejos
+	Lampara.poner(self, Vector3(2.6, 3.4, 2.6), 5.0, 14.0, true, [Vector3.ZERO], 0.6)  # la de la puerta
 	_foco = SpotLight3D.new()
 	_foco.spot_range = 130.0
 	_foco.spot_angle = 9.0

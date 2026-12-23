@@ -8,7 +8,8 @@ func _ready() -> void:
 	add_to_group("interactuables")
 
 
-func distancia_uso(p: Vector3) -> float:
+## Se llama como en los vehículos para que cuente desde más lejos y no estorbe cuando no dice nada.
+func distancia_a(p: Vector3) -> float:
 	return maxf(Vector2(p.x - global_position.x, p.z - global_position.z).length() - 0.9, 0.0)
 
 

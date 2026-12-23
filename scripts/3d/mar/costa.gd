@@ -337,6 +337,18 @@ func sobre_madera(x: float, z: float) -> bool:
 	return false
 
 
+## Los muelles de madera como rayas para los mapas: [punta, punta, ancho].
+func pasarelas() -> Array:
+	var sale := []
+	for t in tableros:
+		if t["tipo"] == "madera":
+			var r: Rect2 = t["r"]
+			var c := r.get_center()
+			var m := Vector2(r.size.x / 2.0, 0) if r.size.x > r.size.y else Vector2(0, r.size.y / 2.0)
+			sale.append([c - m, c + m, minf(r.size.x, r.size.y)])
+	return sale
+
+
 ## Altura de lo que se pisa por encima del suelo (puente, muelle), o -INF si ahí no hay nada.
 func tablero(x: float, z: float) -> float:
 	if tableros.is_empty() or (z > z_costa + 60.0 and not _caja_rio.has_point(Vector2(x, z))):

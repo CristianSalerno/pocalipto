@@ -46,7 +46,7 @@ func _guardar() -> void:
 	_cana.visible = false
 
 
-func distancia_uso(_p: Vector3) -> float:
+func distancia_a(_p: Vector3) -> float:
 	return 0.2
 
 
