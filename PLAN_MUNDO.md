@@ -49,3 +49,14 @@ Piezas ya decididas: radio **Radio Unanimidad**; canciones "Mi tractor no arranc
 | MS-09 | Mar, río por la ciudad, muelles y borde del mundo | `mar` |
 | MS-10 | La planta en ruinas y cómo se gana | `planta` |
 | MS-11 | Empezar en el medio de la nada y dificultades del Plan Quinquenal | `campana` |
+| MS-12 | Música con creadores de IA, con letra y voz, para radios y vehículos (ver punto 5) | `propaganda` |
+
+## 5. Música con creadores de música por IA (pedido por Pablo, 23/12)
+
+Las canciones del juego se van a hacer con creadores de música por IA, **con letra y voz cantada**, para que suenen en las **radios** de las casas y en los **vehículos**.
+
+- **Estilo:** aire soviético de radio vieja (coros, acordeón, metales, balalaika), con letra irónica en el tono de este plan. Canciones originales: nada de himnos ni melodías que ya existan, ni imitar a un artista real.
+- **Primeras canciones:** "Mi tractor no arranca (pero es nuestro)", "Marcha de los que ya volvían", "Vals de la fila", "Himno al turno de otro" y una sobre los zombies: "Una moneda (el dinero es de todos)".
+- **Pasos:** escribir las letras → generar varias versiones de cada una → Pablo elige → pasarlas a sonido de radio → ponerlas en el juego con la letra en subtítulos.
+- **Mientras tanto** suenan canciones provisionales hechas por código. Cada canción es un archivo que se cambia sin tocar el resto.
+- **Falta decidir (Pablo):** qué creador usar y con qué cuenta. Antes de generar, comprobar que su licencia permita vender el juego en Steam, y anotar cada canción en `CREDITOS.md`. Steam pide además declarar el contenido hecho con IA.
