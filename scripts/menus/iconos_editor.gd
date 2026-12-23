@@ -46,7 +46,7 @@ func _draw() -> void:
 				var h := Vector2.from_angle(PI / 6.0 + i * PI / 3.0)
 				_linea([12 - h.x * 10, 12 - h.y * 10, 12 + h.x * 10, 12 + h.y * 10])
 				for lado in [-1.0, 1.0]:
-					var p := Vector2(12, 12) + h * 6.0 * lado
+					var p: Vector2 = Vector2(12, 12) + h * 6.0 * lado
 					for g in [-0.9, 0.9]:
 						var q: Vector2 = p + (h * lado).rotated(g) * 3.6
 						_linea([p.x, p.y, q.x, q.y])

@@ -120,7 +120,10 @@ func _process(delta: float) -> void:
 	var j: Vector3 = mundo.jugador.global_position
 	_limpiar(j)
 	if koljos:
-		koljos.revisar(j)
+		koljos.revisar(_cerca_de(koljos.global_position) if Red.activa() else j)
+	if Red.activa():   # en compañía: también alrededor de los invitados que andan lejos
+		for r in Red.extra.animales.lejanos(j, 90.0):
+			_poblar(r.global_position)
 	if mundo.get("intro_activa") == true or j.y < -1.5:
 		return
 	_poblar(j)
@@ -132,16 +135,26 @@ func _limpiar(j: Vector3) -> void:
 		if not is_instance_valid(a):
 			salvajes.remove_at(i)
 			continue
-		var d: float = a.global_position.distance_to(j)
+		var d: float = a.global_position.distance_to(_cerca_de(a.global_position) if Red.activa() else j)
 		if d > FUERA or a.estado == "muerto" and d > 60.0:
 			salvajes.remove_at(i)
 			Reparto.borrar(a)
 
 
-func _vivos() -> int:
+## El jugador más cercano a un punto (con invitados, no siempre es el de aquí).
+func _cerca_de(p: Vector3) -> Vector3:
+	var mejor: Vector3 = mundo.jugador.global_position
+	for id in Red.remotos:
+		var r = Red.remotos[id]
+		if is_instance_valid(r) and r.global_position.distance_squared_to(p) < mejor.distance_squared_to(p):
+			mejor = r.global_position
+	return mejor
+
+
+func _vivos(alrededor := Vector3.INF) -> int:
 	var n := _en_camino
 	for a in salvajes:
-		if is_instance_valid(a) and a.esta_vivo():
+		if is_instance_valid(a) and a.esta_vivo() and (not Red.activa() or a.global_position.distance_to(alrededor) < FUERA):
 			n += 1
 	return n
 
@@ -152,7 +165,7 @@ func _poblar(j: Vector3) -> void:
 	var mg = mundo.mundo_grande
 	var ciudad: bool = mg == null or mg.barrio.grow(8).has_point(Vector2(j.x, j.z))
 	var tope := MAX_CIUDAD if ciudad else MAX_SALVAJES
-	if _vivos() >= tope or randf() > 0.5:
+	if _vivos(j) >= tope or randf() > 0.5:
 		return
 	var cam := get_viewport().get_camera_3d()
 	for intento in 6:

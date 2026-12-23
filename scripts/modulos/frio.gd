@@ -108,7 +108,7 @@ func grados_fuera(p: Vector3) -> float:
 	g += ZONA_NIEVE * nevada.zona(p)
 	g -= nevada.junta * 4.0 + float(c.valor("nieve")) * 6.0
 	g -= float(c.valor("viento")) * 6.0 + float(c.valor("lluvia")) * 3.0
-	return g
+	return g + float(Decreto.numero("grados", 0.0))
 
 
 func _medir() -> void:

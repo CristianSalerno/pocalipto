@@ -303,6 +303,7 @@ func _ready() -> void:
 	add_child(disparos)
 	disparos.equipo_inicial()
 
+	Decreto.preparar(self)  # (campaña) qué dificultad toca, antes de armar a nadie
 	Personajes.preparar_partida()  # infectados y supervivientes se van armando en otro hilo mientras carga
 	_elegir_mapa()
 	if Red.activa():
@@ -420,7 +421,8 @@ func _ready() -> void:
 			farola.shadow_enabled = false  # calidad baja: menos sombras
 
 	# Partida nueva: infectados en la fábrica y, si toca, la intro en bici
-	var con_intro: bool = datos_cargados.is_empty() and fabrica != null and Ajustes.intro and not Red.activa()
+	var con_intro: bool = datos_cargados.is_empty() and fabrica != null and Ajustes.intro and not Red.activa() \
+			and not (modulo("campana") and modulo("campana").empieza_lejos())  # (la campaña empieza en la parada del autobús)
 	if datos_cargados.is_empty() and fabrica:
 		fabrica.crear_infectados()
 		for lugar in get_tree().get_nodes_in_group("lugares"):
@@ -3481,6 +3483,8 @@ func _actualizar_radiacion(delta: float) -> void:
 			nivel += 0.5 * (1.0 - d / 7.0)
 	if coche_actual:
 		nivel *= 0.5  # la chapa del coche protege algo
+	if modulo("planta"):
+		nivel *= modulo("planta").proteccion()  # (MS-10) traje de plomo, máscara, yodo
 	nivel_radiacion = nivel
 	supervivencia.radiacion = clampf(supervivencia.radiacion + nivel * delta, 0.0, supervivencia.MAXIMO)
 	_espera_rad -= delta
@@ -4200,6 +4204,10 @@ func _colocar_camara(delta: float) -> void:
 	_poner_corte(false)
 	if mat_silueta:
 		mat_silueta.set_shader_parameter("activa", 0.0)
+	if modulo("planta") and modulo("planta").camara_propia(camara, delta):
+		return  # (MS-10) el final de la planta
+	if modulo("campana") and modulo("campana").lleva_camara(camara, delta):
+		return  # la intro de la parada
 	if construccion and construccion.libre:
 		# Modo libre de construcción: cámara desde arriba que manejas con WASD y la rueda
 		if mundo_grande:
@@ -4701,6 +4709,10 @@ func pie_al_bajar(coche: Node3D, lado: Vector3) -> Vector3:
 	var pos: Vector3 = coche.global_transform * lado
 	pos.y = MundoVivo.altura(pos) if coche.global_position.y > -1.0 else coche.global_position.y
 	if coche.datos.agua:
+		if MundoVivo.mar:  # amarrado a un muelle: se baja a las tablas
+			var muelle: float = MundoVivo.mar.tablero(pos.x, pos.z)
+			if muelle < 1.3:
+				pos.y = maxf(pos.y, muelle)
 		pos.y += 0.12  # el fondo está en cuesta: que los pies no empiecen metidos en él
 	return pos
 
@@ -4844,7 +4856,7 @@ func _al_morir() -> void:
 	if Red.activa():
 		_caer_online()
 		return
-	if Partida.BORRAR_AL_MORIR and not en_patio():
+	if Partida.BORRAR_AL_MORIR and not en_patio() and not (modulo("planta") and modulo("planta").protege_partida()):
 		Partida.borrar()
 	jugador.morir()
 	if ventana_inventario.abierta:

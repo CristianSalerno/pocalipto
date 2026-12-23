@@ -234,7 +234,7 @@ func _perdigonada(desde: Vector3, dir: Vector3) -> Vector3:
 
 ## Online: el tiro de otro jugador. Solo se ve y se oye (el daño ya lo contó él).
 func tiro_ajeno(clave: String, boca: Vector3, fin: Vector3) -> void:
-	var datos := Armas.de(clave)
+	var datos := TORRETA if clave == "torreta" else Armas.de(clave)
 	var dir := (fin - boca).normalized() if boca.distance_to(fin) > 0.1 else Vector3.FORWARD
 	efectos.tiro(datos, boca, dir, fin)
 	if boca.distance_to(fin) < float(datos["alcance"]) - 0.5:
@@ -462,4 +462,5 @@ func torreta() -> void:
 	var hacia := (fin - boca).normalized() if boca.distance_to(fin) > 0.3 else dir
 	efectos.tiro(TORRETA, boca, hacia, fin, 0.72)
 	efectos.casquillo(TORRETA, boca - hacia * 0.5, hacia, _suelo_bajo(boca))
+	Red.contar_disparo("torreta", boca, fin)
 	mundo.energia_mundo.ruido(j.global_position, 45.0)

@@ -10,6 +10,7 @@ const Atrezo = preload("res://scripts/3d/atrezo.gd")
 const EstiloLuces = preload("res://scripts/3d/estilo_luces.gd")
 const EfectosFisica = preload("res://scripts/3d/efectos_fisica.gd")
 const SuavizadoVisual = preload("res://scripts/3d/suavizado_visual.gd")
+const Agua_de_mar = preload("res://scripts/3d/agua.gd")
 
 const MARCHAS := [0.0, 0.24, 0.46, 0.7, 1.05]
 const CORTE_FUERA := 9000.0
@@ -304,6 +305,8 @@ func _agua_debajo(delta: float) -> void:
 	var m := get_parent()
 	if m and "mundo_grande" in m and m.mundo_grande:
 		var aqui: Vector2 = m.mundo_grande.agua_en(global_position.x, global_position.z)
+		if m.mundo_grande.costa and global_position.y > 0.6:
+			aqui = Vector2.ZERO  # por encima del agua: un puente o un muelle
 		hondo_agua = aqui.x
 		if datos.agua:
 			_fondo = aqui.y if aqui.x > 0.0 else MundoVivo.altura(global_position)
@@ -386,13 +389,18 @@ func _apoyar(delta: float) -> void:
 		# Flota, o descansa la quilla en la arena: lo que esté más alto. Siempre de a poco.
 		var quilla := maxf(-_caja.position.y, 0.0) * 0.7
 		var agua: float = get_parent().mundo_grande.agua_y()
+		var mar: RefCounted = get_parent().mundo_grande.costa
+		var olas := Vector3.ZERO  # (en el mar) altura de la ola y cuánto cabecea y se balancea
+		if mar and hondo_agua > 1.0:
+			olas = mar.ola_barco(global_transform, medio_largo, medio_ancho, Agua_de_mar.de(self))
+			agua += olas.x
 		var y := maxf(agua, _fondo + quilla) if hondo_agua > 0.0 else _fondo + quilla
 		global_position.y = lerpf(global_position.y, y, 1.0 - exp(-4.0 * delta))
 		if y > agua + 0.03:
 			MundoVivo.inclinar(self, delta)
 		else:
-			rotation.x = lerpf(rotation.x, 0.0, 1.0 - exp(-3.0 * delta))
-			rotation.z = lerpf(rotation.z, 0.0, 1.0 - exp(-3.0 * delta))
+			rotation.x = lerpf(rotation.x, olas.y, 1.0 - exp(-3.0 * delta))
+			rotation.z = lerpf(rotation.z, olas.z, 1.0 - exp(-3.0 * delta))
 		return
 	global_position.y = MundoVivo.altura(global_position)
 	MundoVivo.inclinar(self, delta)

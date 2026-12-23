@@ -108,7 +108,7 @@ func _fase_1() -> void:
 			j.global_position = m.refugio
 			var r: String = m.guardar_partida()
 			print("FUNCIONES: guardar → ", r)
-			_comprobar(FileAccess.file_exists("user://partida.cfg"), "guardar la partida")
+			_comprobar(load("res://scripts/partida.gd").existe(), "guardar la partida")
 			root.get_node("Ajustes").cargar_partida = true
 			fase = 2
 			cuadros = 0
