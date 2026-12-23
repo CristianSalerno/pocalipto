@@ -17,7 +17,7 @@ extends Node3D
 ## Desde fuera: mundo.modulo("animales") (null si no está).
 
 const LISTA := ["casas", "muebles", "tiendas", "animales", "mascota", "frio", "propaganda", "limosna",
-	"sovietico", "vicios", "mar", "planta", "campana", "interiores"]
+	"sovietico", "vicios", "mar", "planta", "campana", "interiores", "botin"]
 
 var mundo: Node3D
 var activos := {}

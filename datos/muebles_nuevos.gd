@@ -2,7 +2,7 @@ class_name MueblesNuevos
 extends RefCounted
 ## CATÁLOGO DE MUEBLES Y OBJETOS SOVIÉTICOS (módulo "muebles"). Las medidas salen de Blender (datos/muebles_medidas.gd).
 ## Para poner uno desde cualquier parte:  mundo.modulo("muebles").crear("samovar", padre, Transform3D(...))
-##   GUARDA:  los que se registran con E -> qué clase de cosas llevan dentro (tabla BOTIN)
+##   GUARDA:  los que se registran con E -> qué clase de cosas llevan dentro (SITIOS, en datos/botin.gd)
 ##   USO:     los que hacen algo con E (sentarse, dormir, encender, leer...) -> clase de uso
 ##   SUELTO:  los que se empujan y se caen -> [kilos, de qué suena, ¿se rompe?]
 
@@ -27,47 +27,6 @@ const GUARDA := {
 	"tacho": "basura", "tacho_cocina": "basura", "urna": "basura", "contenedor": "basura", "kiosco": "kiosco", "pesebre": "establo", "buzon_correo": "correo",
 	"maniqui": "ropero", "carrito": "deposito", "herramientas_jardin": "jardin", "palomar": "establo", "cucha": "establo",
 	"ganchos": "carniceria", "horno_pan": "panadero", "harina": "panadero", "olla_comedor": "olla", "linea_bandejas": "comedor", "caja_super": "registradora",
-}
-
-## [clave del objeto, probabilidad, mínimo, máximo]. Las claves que no existan (otro módulo que falte) se saltan solas.
-## Otro módulo puede sumar lo suyo poniendo en su objeto:  "en_muebles": {"heladera": [0.2, 1, 2]}
-const BOTIN := {
-	"horno": [["fosforos", 0.45, 1, 2], ["l", 0.12, 1, 1], ["o", 0.15, 1, 1], ["moneda", 0.1, 1, 2]],
-	"heladera": [["l", 0.3, 1, 1], ["a", 0.4, 1, 1], ["g", 0.3, 1, 2], ["leche", 0.12, 1, 1], ["huevo", 0.15, 1, 3], ["racion", 0.12, 1, 1]],
-	"cocina": [["l", 0.22, 1, 1], ["a", 0.2, 1, 1], ["t", 0.4, 1, 2], ["fosforos", 0.35, 1, 2], ["jabon", 0.3, 1, 1], ["moneda", 0.15, 1, 3]],
-	"alacena": [["l", 0.38, 1, 2], ["a", 0.2, 1, 1], ["g", 0.12, 1, 1], ["fosforos", 0.25, 1, 1], ["racion", 0.2, 1, 2], ["moneda", 0.15, 1, 4]],
-	"conservas": [["g", 0.7, 1, 3], ["l", 0.25, 1, 1], ["s", 0.2, 1, 3]],
-	"sala": [["moneda", 0.35, 1, 5], ["bombilla", 0.25, 1, 2], ["medalla", 0.12, 1, 1], ["insignia", 0.22, 1, 2], ["carnet", 0.15, 1, 1], ["cinta", 0.2, 1, 1], ["valvula", 0.15, 1, 2], ["fosforos", 0.2, 1, 1]],
-	"libros": [["manual", 0.4, 1, 1], ["papel", 0.5, 1, 4], ["periodico", 0.3, 1, 1], ["moneda", 0.12, 1, 2], ["racion", 0.08, 1, 1]],
-	"ropero": [["tela", 0.4, 1, 1], ["t", 0.45, 1, 2], ["moneda", 0.35, 1, 4], ["hilo", 0.2, 1, 1], ["insignia", 0.18, 1, 1], ["carnet", 0.12, 1, 1]],
-	"comoda": [["t", 0.45, 1, 2], ["hilo", 0.35, 1, 1], ["tela", 0.25, 1, 1], ["moneda", 0.3, 1, 5], ["medalla", 0.1, 1, 1], ["jabon", 0.15, 1, 1]],
-	"mesita": [["fosforos", 0.3, 1, 1], ["moneda", 0.35, 1, 3], ["despertador", 0.12, 1, 1], ["v", 0.15, 1, 1], ["periodico", 0.2, 1, 1]],
-	"escritorio": [["papel", 0.6, 1, 4], ["formulario", 0.4, 1, 2], ["tiza", 0.15, 1, 1], ["moneda", 0.2, 1, 3], ["pegamento", 0.2, 1, 1], ["cinta", 0.15, 1, 1]],
-	"botiquin": [["v", 0.55, 1, 2], ["k", 0.14, 1, 1], ["r", 0.14, 1, 1], ["jabon", 0.25, 1, 1]],
-	"bano": [["jabon", 0.55, 1, 2], ["t", 0.45, 1, 2], ["periodico", 0.3, 1, 1], ["v", 0.12, 1, 1], ["moneda", 0.15, 1, 2]],
-	"recibidor": [["moneda", 0.4, 1, 4], ["t", 0.25, 1, 1], ["carnet", 0.15, 1, 1], ["fosforos", 0.2, 1, 1], ["hilo", 0.1, 1, 1]],
-	"correo": [["periodico", 0.7, 1, 1], ["formulario", 0.5, 1, 2], ["racion", 0.25, 1, 1], ["moneda", 0.1, 1, 1]],
-	"taller": [["c", 0.55, 2, 6], ["tornillos", 0.4, 1, 1], ["alambre", 0.35, 1, 2], ["resorte", 0.3, 1, 2], ["engranaje", 0.3, 1, 2], ["cinta", 0.35, 1, 1], ["cobre", 0.2, 1, 1], ["h", 0.35, 1, 2], ["pegamento", 0.2, 1, 1], ["x", 0.08, 1, 1], ["z", 0.05, 1, 1]],
-	"deposito": [["m", 0.4, 1, 2], ["c", 0.3, 1, 4], ["l", 0.2, 1, 2], ["t", 0.25, 1, 1], ["bombilla", 0.25, 1, 2], ["alambre", 0.2, 1, 1], ["engranaje", 0.2, 1, 3], ["h", 0.25, 1, 1]],
-	"oficina": [["formulario", 0.7, 1, 4], ["papel", 0.6, 2, 6], ["sello", 0.15, 1, 1], ["moneda", 0.2, 1, 3], ["carnet", 0.15, 1, 1], ["racion", 0.15, 1, 2], ["pegamento", 0.12, 1, 1]],
-	"escuela": [["tiza", 0.6, 1, 3], ["papel", 0.5, 1, 3], ["pegamento", 0.25, 1, 1], ["insignia", 0.3, 1, 1], ["manual", 0.2, 1, 1]],
-	"caja_fuerte": [["moneda", 0.95, 8, 25], ["racion", 0.6, 2, 5], ["medalla", 0.4, 1, 2], ["sello", 0.4, 1, 1], ["f", 0.3, 1, 1], ["balas_pistola", 0.25, 3, 8]],
-	"taquilla": [["t", 0.35, 1, 1], ["jabon", 0.25, 1, 1], ["moneda", 0.3, 1, 3], ["insignia", 0.25, 1, 1], ["l", 0.15, 1, 1], ["v", 0.15, 1, 1], ["carnet", 0.15, 1, 1]],
-	"armero": [["f", 0.55, 1, 2], ["resorte", 0.35, 1, 1], ["t", 0.4, 1, 1], ["medalla", 0.1, 1, 1], ["cartuchos", 0.35, 2, 6], ["balas_pistola", 0.4, 4, 10], ["balas_fusil", 0.25, 2, 6]],
-	"comercio": [["moneda", 0.45, 1, 6], ["papel", 0.45, 1, 3], ["racion", 0.3, 1, 2], ["l", 0.2, 1, 1], ["o", 0.2, 1, 1], ["cigarrillos", 0.15, 1, 1]],
-	"registradora": [["moneda", 0.9, 3, 14], ["racion", 0.3, 1, 2]],
-	"gondola": [["l", 0.65, 1, 2], ["g", 0.25, 1, 2], ["jabon", 0.2, 1, 1], ["vodka", 0.08, 1, 1]],
-	"verdura": [["g", 0.75, 1, 3], ["s", 0.4, 1, 4]],
-	"bar": [["a", 0.5, 1, 2], ["moneda", 0.4, 1, 5], ["fosforos", 0.35, 1, 2], ["t", 0.3, 1, 1], ["vodka", 0.45, 1, 2], ["cigarrillos", 0.2, 1, 1]],
-	"kiosco": [["periodico", 0.95, 1, 3], ["fosforos", 0.5, 1, 2], ["moneda", 0.4, 1, 5], ["insignia", 0.35, 1, 2], ["cigarrillos", 0.5, 1, 2]],
-	"basura": [["o", 0.12, 1, 1], ["t", 0.3, 1, 1], ["h", 0.25, 1, 1], ["periodico", 0.35, 1, 1], ["alambre", 0.12, 1, 1], ["moneda", 0.06, 1, 1]],
-	# tiendas (MS-05): casi todo vacío, pero lo que hay es de lo que toca
-	"carniceria": [["carne_cruda", 0.75, 1, 3], ["salchicha", 0.5, 1, 2], ["tocino", 0.35, 1, 1], ["hueso", 0.3, 1, 2]],
-	"panadero": [["pan_negro", 0.6, 1, 2], ["harina", 0.5, 1, 2], ["fosforos", 0.2, 1, 1]],
-	"olla": [["sopa_repollo", 0.7, 1, 2], ["remolacha", 0.35, 1, 2], ["papa", 0.4, 1, 3]],
-	"comedor": [["te", 0.4, 1, 1], ["pan_negro", 0.35, 1, 1], ["kasha", 0.4, 1, 1], ["kvas", 0.25, 1, 1], ["moneda", 0.3, 1, 3]],
-	"establo": [["s", 0.5, 1, 4], ["huevo", 0.2, 1, 2], ["t", 0.2, 1, 1]],
-	"jardin": [["p", 0.18, 1, 1], ["s", 0.55, 1, 4], ["alambre", 0.2, 1, 1]],
 }
 
 const USO := {
@@ -180,24 +139,6 @@ static func material(id: String) -> String:
 
 static func nombre(id: String) -> String:
 	return NOMBRE.get(id, id.capitalize())
-
-
-static var _tablas := {}
-
-## Lo que puede haber dentro, con lo que otros módulos hayan sumado ("en_muebles" en sus objetos).
-static func botin(clase: String, objetos: Dictionary) -> Array:
-	if _tablas.has(clase):
-		return _tablas[clase]
-	var t := []
-	for e in BOTIN.get(clase, []):
-		if objetos.has(e[0]):
-			t.append(e)
-	for k in objetos:
-		var otros: Dictionary = objetos[k].get("en_muebles", {})
-		if otros.has(clase):
-			t.append([k] + otros[clase])
-	_tablas[clase] = t
-	return t
 
 
 ## ¿Tiene algo que tocar? (si no, se funde entero con los demás muebles del cuarto)

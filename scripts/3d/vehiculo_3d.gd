@@ -798,6 +798,8 @@ func _accion() -> String:
 		return "capo"
 	if z == "atras" and huecos_maletero() > 0:
 		return "baul"
+	if z == "lado" and to_local(mundo.jugador.global_position).x > 0.0 and hay_cabina():
+		return "cabina"
 	if datos.velocidad <= 0.0 and huecos_maletero() > 0 and z == "lado":
 		return "subir"
 	return "subir"
@@ -808,6 +810,7 @@ func texto_accion() -> String:
 		"enderezar": return "Flip it back"
 		"baul": return "Search the wreck" if explotado else "Open the trunk"
 		"capo": return "Open the hood" if dibujo.piezas.has("capo") else "Check the parts"
+		"cabina": return "Search the glovebox and seats"
 		"subir": return "Get in" if not datos.abierto else "Hop on"
 	return ""
 
@@ -860,6 +863,14 @@ func usar(principal: Node) -> void:
 			if Especial.antes_de_abrir(self):
 				return
 			principal.abrir_maletero(self)
+		"cabina":
+			if Especial.antes_de_abrir(self):
+				return
+			for p in puertas_del_acompanante():
+				mover_pieza(p, 1.0, 0.4)
+			_sonar("puerta_abre", 1.0)
+			principal.empezar_tarea(self, "Searching the glovebox...", 1.6, revisar_cabina)
+			principal.tarea["gesto"] = func(): principal.jugador.gesto_mano = 0.4
 		"subir":
 			if Especial.antes_de_abrir(self):
 				return
@@ -912,28 +923,46 @@ func partes_del_baul() -> Array:
 	return l
 
 
+## ¿Queda algo en la guantera y los asientos? Se mira desde el lado del acompañante; del otro se sube siempre.
+func hay_cabina() -> bool:
+	if datos.abierto or explotado or huecos_maletero() < 2 or extra.get("cabina", false) or not Botin.CABINA.has(_clase_cabina()):
+		return false
+	if absf(velocidad) > 0.5 or asiento_libre() != 1:
+		return false
+	return true
+
+
+func _clase_cabina() -> String:
+	var c := Botin.clase_de_vehiculo(modelo)
+	return "auto" if c in ["lata", "golosinas", "funebre"] else c
+
+
+func puertas_del_acompanante() -> Array:
+	return ["puerta_1d"].filter(func(n): return dibujo.piezas.has(n))
+
+
+func revisar_cabina() -> void:
+	if extra.get("cabina", false):
+		return
+	poner_extra("cabina", true)
+	for p in puertas_del_acompanante():
+		mover_pieza(p, 0.0, 0.5)
+	Botin.dar(mundo, Botin.cabina(modelo, semilla), "Nothing but the smell of a previous owner.")
+
+
 ## La primera vez que se abre se sortea lo que había dentro (siempre lo mismo para la misma partida).
 func preparar_maletero() -> void:
 	if maletero_listo:
 		return
 	maletero_listo = true
-	var azar := RandomNumberGenerator.new()
-	azar.seed = semilla * 31 + 9
-	var l: Array = datos.botin.duplicate()
-	if l.size() > 0:
-		l.append_array(BotinArmas.LISTAS[BotinArmas.DE_COCHE.get(modelo, "baul")])   # (MS-07)
-	for i in range(l.size() - 1, 0, -1):
-		var j := azar.randi_range(0, i)
-		var t = l[i]
-		l[i] = l[j]
-		l[j] = t
-	var bultos := 0
-	for b in l:
-		if bultos >= int(datos.bultos):
-			break
-		if azar.randf() < Decreto.suerte(b[0], float(b[1])):
-			maletero[b[0]] = int(maletero.get(b[0], 0)) + azar.randi_range(int(b[2]), int(b[3]))
-			bultos += 1
+	# (datos/botin.gd) según el modelo y de quién era; quemado, solo chatarra
+	for b in Botin.baul(modelo, semilla, int(datos.bultos), explotado) if not datos.botin.is_empty() else []:
+		if maletero_usados() + _huecos_de(b[0], b[1]) <= huecos_maletero():
+			maletero[b[0]] = int(maletero.get(b[0], 0)) + b[1]
+	if not explotado and not maletero.is_empty():
+		var h := String(Botin.HISTORIAS[Botin.historia(modelo, semilla)][1])
+		if h != "":
+			mundo.mostrar_mensaje(h, 3.5)
 	avisar()
 
 

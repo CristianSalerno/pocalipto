@@ -82,6 +82,7 @@ var mirando := 0.0
 var obstaculo: Node3D = null  # lo que está rompiendo
 # Sigilo (scripts/3d/sigilo.gd)
 const SIGILO := preload("res://scripts/3d/sigilo.gd")
+var semilla_ropa := 0  # la que eligió su ropa: de ahí sale quién era y qué lleva encima
 const RECAUDADOR := preload("res://scripts/3d/limosna/recaudador.gd")
 const ALCANCE_SIGILO := 15.0  # metros a los que te ve si se te ve del todo (visibilidad 1)
 var sospecha := 0.0  # 0..100: lo que lleva de descubrirte
@@ -914,6 +915,11 @@ func morir() -> void:
 	if not tirado:
 		t.tween_property(modelo, "rotation:x", PI / 2.0, 0.6).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		t.parallel().tween_property(modelo, "position:y", 0.2, 0.6)
+	if mundo and mundo.has_method("modulo") and mundo.modulo("botin") and mundo.modulo("botin").activo():
+		if tirado:
+			t.kill()
+		mundo.modulo("botin").al_morir(self)  # desde aquí el cuerpo lo cuida él: se puede revisar
+		return
 	t.tween_interval(20.0)
 	t.tween_callback(queue_free)
 
@@ -1808,6 +1814,7 @@ func _construir() -> void:
 	var rig: Dictionary
 	if nuevo:
 		var semilla: int = semilla_aspecto if semilla_aspecto != 0 else rnd.randi()
+		semilla_ropa = semilla
 		if semilla == RECAUDADOR.SEMILLA:
 			rig = RECAUDADOR.construir(modelo)
 		else:

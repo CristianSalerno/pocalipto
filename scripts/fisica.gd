@@ -102,6 +102,7 @@ const NOMBRES := {
 	"frio": "Cold: snow zones, snowfall, warmth and winter clothes",
 	"propaganda": "Propaganda: posters, loudspeakers and radio",
 	"limosna": "Infected beg for spare change; coins distract them",
+	"botin": "Loot: searchable bodies and finds along the road",
 	"vicios": "Smoke, vodka and slav squat",
 	"mar": "Sea, river and docks; the world ends in water (needs restart)",
 	"planta": "The ruined nuclear plant: how the game is won (needs restart)",
@@ -123,6 +124,7 @@ var activas := {
 	"trepados_sueltan": true,
 	"infectados_podridos": true,
 	"casas_nuevas": true, "tiendas": true, "animales": true, "mascotas": true, "frio": true, "propaganda": true, "limosna": true, "vicios": true, "mar": true, "planta": true, "campana": true,
+	"botin": true,
 	"personajes_nuevos": true,
 	"personajes_rasgos": true,
 }
