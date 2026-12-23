@@ -131,6 +131,16 @@ const PLANTAS := {
 			"cuartos": {"A": "garaje", "C": "taller", "D": "garaje", "F": "deposito"},
 			"puertas": ["12,3,o"], "portones": [[1, 5, "s", 2], [5, 5, "s", 2], [9, 5, "s", 2]]}],
 		"tejados": [{"r": [0, 0, 16, 6], "y": 3.0, "tipo": "agua_n", "alto": 0.7}], "piezas": []},
+	"planta_admin": {"nombre": "the plant offices", "pieles": ["panel"], "rotulo": ["УПРАВЛЕНИЕ", "Everything is normal. Please hurry."], "pisos": [{
+			"plano": ["AAAAAAAUUUUUUCCCCCCC", "AAAAAAAUUUUUUCCCCCCC", "AAAAAAAUUUUUUCCCCCCC", "AAAAAAAUUUUUUCCCCCCC", "AAAAAAAUUUUUUCCCCCCC", "HHHHHHHHHHHHHHHHHHHH", "HHHHHHHHHHHHHHHHHHHH", "OOOOBBBRRRRRRMMMMMMM", "OOOOBBBRRRRRRMMMMMMM", "OOOOBBBRRRRRRMMMMMMM", "OOOOBBBRRRRRRMMMMMMM", "OOOOBBBRRRRRRMMMMMMM"],
+			"cuartos": {"A": "vestuario", "U": "escalera", "C": "deposito", "H": "pasillo", "O": "consultorio", "B": "bano", "R": "recibidor", "M": "comedor"},
+			"puertas": ["9,11,s", "10,11,s", "3,5,n", "16,5,n", "2,6,s", "5,6,s", "19,5,e"], "arcos": ["8,5,n", "11,5,n", "9,7,n", "10,7,n", "15,6,s", "16,6,s"]},
+		{"plano": ["AAAAAAAUUUUUUCCCCCCC", "AAAAAAAUUUUUUCCCCCCC", "AAAAAAAUUUUUUCCCCCCC", "AAAAAAAUUUUUUCCCCCCC", "AAAAAAAUUUUUUCCCCCCC", "HHHHHHHHHHHHHHHHHHHH", "HHHHHHHHHHHHHHHHHHHH", "DDDDKKKKKKKKKKKKKKKK", "DDDDKKKKKKKKKKKKKKKK", "DDDDKKKKKKKKKKKKKKKK", "DDDDKKKKKKKKKKKKKKKK", "DDDDKKKKKKKKKKKKKKKK"],
+			"cuartos": {"A": "despacho", "U": "escalera", "C": "oficina", "H": "pasillo", "D": "deposito", "K": "control"},
+			"puertas": ["3,5,n", "16,5,n", "2,6,s", "5,6,s", "16,6,s"], "arcos": ["8,5,n", "12,5,n"]}],
+		"escaleras": [{"piso": 0, "material": "hormigon", "tramos": [{"r": [8, 0, 4, 2], "dir": "e", "de": 0.0, "a": 3.0}]}],
+		"tejados": [{"r": [0, 0, 20, 12], "y": 6.0, "tipo": "plano", "alto": 0.7}],
+		"piezas": [["portico", 10.0, 0, 12.0, 0, 9]]},
 	"cultura": {"nombre": "the House of Culture", "pieles": ["oficial"], "rotulo": ["ДОМ КУЛЬТУРЫ", "Fun is on Thursdays. It is Friday."], "pisos": [{
 			"plano": ["AAAAAAAUUUUUUCCCCCCC", "AAAAAAAUUUUUUCCCCCCC", "AAAAAAAUUUUUUCCCCCCC", "AAAAAAAUUUUUUCCCCCCC", "AAAAAAAUUUUUUCCCCCCC", "HHHHHHHHHHHHHHHHHHHH", "HHHHHHHHHHHHHHHHHHHH",
 				"OOOOBBBRRRRRRMMMMMMM", "OOOOBBBRRRRRRMMMMMMM", "OOOOBBBRRRRRRMMMMMMM", "OOOOBBBRRRRRRMMMMMMM", "OOOOBBBRRRRRRMMMMMMM"],

@@ -298,6 +298,8 @@ func _lanzar() -> void:
 	var j: Node3D = mundo.jugador
 	var frente := Vector3(-sin(j.mirando), 0, -cos(j.mirando))
 	lanzar_desde(j.global_position + Vector3(0, 1.35, 0) + frente * 0.45, frente * 5.6 + Vector3(0, 3.0, 0))
+	if mundo.modulo("planta"):
+		mundo.modulo("planta").moneda_dada()  # (MS-10) para el resumen de la victoria
 
 
 func lanzar_desde(pos: Vector3, velocidad: Vector3) -> Node3D:

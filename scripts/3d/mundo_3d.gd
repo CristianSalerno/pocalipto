@@ -3474,6 +3474,8 @@ func _actualizar_radiacion(delta: float) -> void:
 			nivel += 0.5 * (1.0 - d / 7.0)
 	if coche_actual:
 		nivel *= 0.5  # la chapa del coche protege algo
+	if modulo("planta"):
+		nivel *= modulo("planta").proteccion()  # (MS-10) traje de plomo, máscara, yodo
 	nivel_radiacion = nivel
 	supervivencia.radiacion = clampf(supervivencia.radiacion + nivel * delta, 0.0, supervivencia.MAXIMO)
 	_espera_rad -= delta
@@ -4182,6 +4184,8 @@ func _colocar_camara(delta: float) -> void:
 	_poner_corte(false)
 	if mat_silueta:
 		mat_silueta.set_shader_parameter("activa", 0.0)
+	if modulo("planta") and modulo("planta").camara_propia(camara, delta):
+		return  # (MS-10) el final de la planta
 	if construccion and construccion.libre:
 		# Modo libre de construcción: cámara desde arriba que manejas con WASD y la rueda
 		if mundo_grande:
@@ -4826,7 +4830,7 @@ func _al_morir() -> void:
 	if Red.activa():
 		_caer_online()
 		return
-	if Partida.BORRAR_AL_MORIR and not en_patio():
+	if Partida.BORRAR_AL_MORIR and not en_patio() and not (modulo("planta") and modulo("planta").protege_partida()):
 		Partida.borrar()
 	jugador.morir()
 	if ventana_inventario.abierta:
