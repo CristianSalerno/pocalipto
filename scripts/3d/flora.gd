@@ -145,6 +145,15 @@ static func _poner_corteza_a(m: ShaderMaterial, modo: int, relieve: float, si: b
 	m.set_shader_parameter("relieve_bump", relieve if si else 0.0)
 
 
+## Anota la copia de un material de aquí (scripts/3d/pueblos/alamo.gd), para que también le lleguen el
+## círculo transparente de la cámara y el interruptor de la corteza.
+static func sumar_copia(copia: ShaderMaterial, original: ShaderMaterial) -> void:
+	materiales.append(copia)
+	for t in _troncos.duplicate():
+		if t[0] == original:
+			_troncos.append([copia, t[1], t[2]])
+
+
 ## Interruptor "arboles_nuevos": pone o quita la corteza de todos los modelos de árboles.
 static func poner_corteza(si: bool) -> void:
 	for t in _troncos:

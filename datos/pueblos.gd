@@ -37,7 +37,7 @@ const CHOQUES := {
 	"puesto_verdura": PUESTO, "puesto_ropa": PUESTO, "puesto_repuestos": PUESTO, "puesto_trastos": PUESTO,
 	"puesto_volcado": [[Vector3(0, 0.4, 0.1), Vector3(2.4, 0.8, 0.8)]],
 	"arco_futbol": [[Vector3(-1.5, 1, 0), Vector3(0.12, 2, 0.12)], [Vector3(1.5, 1, 0), Vector3(0.12, 2, 0.12)]],
-	"alamo": [[Vector3(0, 1.5, 0), Vector3(0.4, 3, 0.4)]],
+	"alamo": [[Vector3(0, 1.5, 0), Vector3(0.5, 3, 0.5)]],
 }
 
 ## Lo común de cada barrio (metros del plano de datos/barrios.gd). Todo opcional:
