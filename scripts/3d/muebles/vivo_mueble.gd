@@ -231,6 +231,7 @@ func texto_accion() -> String:
 		"canilla": return "drink from the tap" if modulo.puede_beber(self) else "open the tap"
 		"inodoro": return "flush"
 		"gas": return "turn off the gas" if encendido else "light the burner"
+		"estufa": return "smother the stove" if encendido else "light the stove"
 		"telefono": return "pick up the phone"
 		"soda": return "buy a soda (1 kopeck)"
 		"ajedrez": return "make a move"
@@ -281,6 +282,13 @@ func usar(principal) -> void:
 				principal.mostrar_mensaje("It hisses. You need matches to light it.", 2.5)
 			else:
 				encender(not encendido)
+		"estufa":
+			if not encendido and principal.mochila.cantidad(principal.OBJETOS["fosforos"]["nombre"]) == 0:
+				principal.mostrar_mensaje("Firewood, paper, a full stove. No matches. Of course.", 2.5)
+			else:
+				encender(not encendido)
+				if encendido:
+					principal.mostrar_mensaje(MueblesTextos.al_azar(MueblesTextos.TOCAR["estufa_burzhuika"]), 4.0)
 		"telefono":
 			_ocupado = _ahora() + 6.0
 			modulo.sonar("telefono", global_position, 0.8)
@@ -363,6 +371,11 @@ func _electrico(principal) -> void:
 
 func encender(si: bool) -> void:
 	encendido = si
+	if uso == "gas" or uso == "estufa":  # quita el frío (ver frio.gd)
+		if si:
+			add_to_group("calor")
+		elif is_in_group("calor"):
+			remove_from_group("calor")
 	var parte: MeshInstance3D = _partes.get("luz")
 	var color := Color(1.0, 0.72, 0.4)
 	var fuerza := 2.2
@@ -381,6 +394,10 @@ func encender(si: bool) -> void:
 			color = Color(0.35, 0.6, 1.0)
 			alcance = 2.0
 			brillo = 0.7
+		"estufa":
+			color = Color(1.0, 0.5, 0.18)
+			alcance = 5.0
+			brillo = 1.6
 		"techo":
 			alcance = 7.5
 			brillo = 1.8
@@ -411,16 +428,16 @@ func encender(si: bool) -> void:
 		_luz.visible = si
 	if uso == "gas" and id != "calefon":
 		_llamas(si)
-	var son: String = {"tele": "tele_bucle", "radio": "radio_bucle", "radio_punto": "radio_voz_bucle", "tocadiscos": "tocadiscos_bucle", "gas": "gas"}.get(uso, "")
+	var son: String = {"tele": "tele_bucle", "radio": "radio_bucle", "radio_punto": "radio_voz_bucle", "tocadiscos": "tocadiscos_bucle", "gas": "gas", "estufa": "fuego"}.get(uso, "")
 	if son == "gas":
 		if si:
 			modulo.sonar("gas", global_position, 0.7)
 	elif son != "":
 		if _bucle == null:
-			_bucle = modulo.bucle(self, "mueble_" + son)
-		_bucle.volume_db = -4.0 if si else -80.0
+			_bucle = modulo.bucle(self, "fuego" if son == "fuego" else "mueble_" + son)
+		_bucle.volume_db = (-14.0 if son == "fuego" else -4.0) if si else -80.0
 	_tiempo = 0.0
-	set_process(si and uso != "lampara" and uso != "techo" and uso != "gas")
+	set_process(si and uso != "lampara" and uso != "techo" and uso != "gas" and uso != "estufa")
 
 
 func _llamas(si: bool) -> void:

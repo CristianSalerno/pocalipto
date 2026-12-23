@@ -79,7 +79,7 @@ const USO := {
 	"maquina_soda": "soda", "tanque_kvas": "tocar", "piano": "tocar", "guitarra": "tocar", "acordeon": "tocar", "reloj_pie": "tocar", "reloj_pared": "tocar", "ajedrez": "ajedrez",
 	"balanza": "tocar", "balanza_medica": "tocar", "abaco": "tocar", "abaco_pie": "tocar", "globo_terraqueo": "tocar", "busto": "tocar", "sellos": "tocar",
 	"maquina_escribir": "tocar", "medidor_luz": "tocar", "retrato_lider": "tocar", "oso_peluche": "tocar", "caballito": "tocar", "calesita": "girar", "subibaja": "tocar",
-	"espejo_pie": "tocar", "espejo_bano": "tocar", "espejo_recibidor": "tocar", "samovar": "tocar", "matrioshkas": "tocar", "despertador": "tocar", "estufa_burzhuika": "tocar",
+	"espejo_pie": "tocar", "espejo_bano": "tocar", "espejo_recibidor": "tocar", "samovar": "tocar", "matrioshkas": "tocar", "despertador": "tocar", "estufa_burzhuika": "estufa",
 	"gondola_vacia": "tocar", "heladera_exhibicion_vacia": "tocar", "poste_cola": "tocar", "ventanilla": "tocar", "tobogan": "tocar", "perekladina": "tocar", "cuna": "tocar", "potro": "tocar",
 	"pila_formularios": "tocar", "pila_formularios_alta": "tocar",
 	"nota_carta": "leer", "nota_27b": "leer", "nota_muerte": "leer", "nota_cuota": "leer", "nota_receta": "leer", "nota_cola": "leer", "diario": "leer", "diario_bano": "leer",
