@@ -913,10 +913,29 @@ func _tejados() -> void:
 				_extra[z[5]] = Malla.new()
 			m = _extra[z[5]]
 		m.malla(pieza, Transform3D(Basis(Vector3.UP, deg_to_rad(z[4])), Vector3(z[1], z[2], z[3] + (GRUESO / 2 if z[0] in ["porche", "portal", "portico", "balcon_madera", "balcon_cerrado", "balcon_abierto"] else 0.0))), tinte_marco)
+	_hojas_porton(porche)
 	malla_techo = techo.hacer()
 	malla_porche = porche.hacer() if not porche.vacia() else null
 	for p in _extra:
 		mallas_extra[p] = _extra[p].hacer()
+
+
+## Portones de garaje y granero: dos hojas abiertas contra la fachada (alguna, a medio cerrar).
+func _hojas_porton(m: Malla) -> void:
+	var pieza := Mat.pieza("hoja_porton" if piel["muro"] in ["chapa", "chapa_techo"] or planta.get("sin_ventanas", false) else "hoja_granero")
+	if pieza == null:
+		return
+	var colores := ["5f7a63", "7a3b2a", "8fb0b5", "8a6a3c"]
+	for i in portones.size():
+		var p: Dictionary = portones[i]
+		var giro: float = {"s": 0.0, "n": PI, "e": PI / 2, "o": -PI / 2}[p["lado"]]
+		var marco := Transform3D(Basis(Vector3.UP, giro), p["pos"])
+		var tinte := col(colores[azar.randi() % 4])
+		for lado in [-1.0, 1.0]:
+			var abre := deg_to_rad(azar.randf_range(158.0, 173.0))
+			var b := Basis(Vector3.UP, -abre) if lado < 0 else Basis(Vector3.UP, abre) * Basis(Vector3.UP, PI)
+			var t := Transform3D(b, Vector3(lado * p["ancho"] / 2.0, 0.02, GRUESO / 2 + 0.05)) * Transform3D(Basis.from_scale(Vector3(p["ancho"] / 2.0, 1, 1)), Vector3.ZERO)
+			m.malla(pieza, marco * t, tinte)
 
 
 func _tejado(m: Malla, t: Dictionary) -> void:

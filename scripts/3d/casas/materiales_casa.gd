@@ -29,11 +29,11 @@ const DATOS := {
 	"asfalto": [4.0, T + "asfalto.png", T + "asfalto_relieve.png", 0.97, 0.0, 0.9],
 	"metal": [0.9, E + "metal.jpg", "", 0.5, 0.45, 0.0],
 	"oxido": [1.2, E + "oxido.jpg", E + "oxido_relieve.jpg", 0.9, 0.2, 0.8],
-	"pintura": [1.5, E + "pintura_blanca.jpg", E + "pintura_relieve.jpg", 0.6, 0.0, 0.7],
-	"pintura_roja": [1.5, E + "pintura_roja.jpg", E + "pintura_relieve.jpg", 0.55, 0.0, 0.7],
+	"pintura": [1.5, C + "pintura.jpg", C + "pintura_relieve.jpg", 0.6, 0.0, 0.7],
+	"pintura_roja": [1.5, C + "pintura_roja.jpg", C + "pintura_roja_relieve.jpg", 0.55, 0.0, 0.7],
 	"brea": [1.0, "", "", 0.95, 0.0, 0.0],
 	"liso": [1.0, "", "", 0.85, 0.0, 0.0],
-	"bronce": [1.2, E + "hormigon.jpg", E + "hormigon_relieve.jpg", 0.45, 0.55, 0.5],
+	"bronce": [1.2, E + "hormigon.jpg", E + "hormigon_relieve.jpg", 0.5, 0.25, 0.4],
 }
 
 static var _mats := {}
@@ -87,7 +87,7 @@ static func mat(nombre: String) -> Material:
 	if nombre == "brea":
 		m.albedo_color = Color(0.13, 0.125, 0.12)
 	if nombre == "bronce":
-		m.albedo_color = Color(0.95, 0.82, 0.6)
+		m.albedo_color = Color(1.5, 1.4, 1.15)
 	if nombre == "lampara":
 		m.albedo_color = Color(0.9, 0.85, 0.7)
 	if nombre == "hierba":

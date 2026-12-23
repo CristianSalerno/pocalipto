@@ -103,7 +103,7 @@ const PLANTAS := {
 		"tejados": [{"r": [0, 0, 9, 6], "y": 3.0, "tipo": "dos_x", "alto": 2.1}, {"r": [9, 0, 7, 9], "y": 3.0, "tipo": "dos_z", "alto": 3.3}],
 		"piezas": [["porche", 4.5, 0, 6.0, 0, 0], ["chimenea", 2.6, 4.2, 2.0, 0, 9]]},
 	# ---------------------------------------------------------------- ciudad y servicios
-	"jruschovka": {"nombre": "a Khrushchyovka block", "pieles": ["panel"], "fachada_mas": 3, "pisos": [{
+	"jruschovka": {"nombre": "a Khrushchyovka block", "pieles": ["panel"], "rotulo": ["ПОДЪЕЗД №1", "Entrance no. 1. There is no no. 2."], "fachada_mas": 3, "pisos": [{
 			"plano": ["DDDSSSTTTsssddd", "DDDSSSTTTsssddd", "DDDSSSTTTsssddd", "DDDSSSEEEsssddd", "BBBSSSEEEsssbbb", "BBBPPPEEEpppbbb", "KKKPPPEEEpppkkk", "KKKPPPEEEpppkkk", "KKKNNNEEEnnnkkk", "KKKNNNEEEnnnkkk"],
 			"cuartos": {"D": "dormitorio", "S": "sala", "T": "deposito", "B": "bano", "P": "pasillo", "K": "cocina", "N": "dormitorio_ninos", "E": "escalera",
 				"d": "dormitorio", "s": "sala", "b": "bano", "p": "pasillo", "k": "cocina", "n": "dormitorio_ninos"},

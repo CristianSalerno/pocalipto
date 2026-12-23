@@ -91,14 +91,14 @@ def panel():
 def revoque():
     """Revoque pintado que se cae y deja ver ladrillo."""
     g, m, f = ruido(N, 2.3, 31), ruido(N, 1.2, 32), ruido(N, 0.6, 33)
-    caido = paso(0.865, 0.875, g * 0.86 + m * 0.14)
-    borde = paso(0.845, 0.865, g * 0.86 + m * 0.14) * (1 - caido)
+    caido = paso(0.90, 0.91, g * 0.86 + m * 0.14)
+    borde = paso(0.88, 0.90, g * 0.86 + m * 0.14) * (1 - caido)
     nf, nc = 26, 8
     fi = np.floor(Y * nf)
     u = (X * nc + (fi % 2) * 0.5) % 1.0
     v = (Y * nf) % 1.0
     lad = paso(0, 0.06, u) * (1 - paso(0.94, 1, u)) * paso(0, 0.16, v) * (1 - paso(0.84, 1, v))
-    ladr = mezcla(C("9c9384"), mezcla(C("7d3b28"), C("a5583b"), m), lad)
+    ladr = mezcla(C("9c9384"), mezcla(C("76503f"), C("96674f"), m), lad)
     col = np.ones((N, N, 3)) * k(0.82 + 0.10 * g + 0.10 * f)
     ch = chorrear(caido, 70, 0.97) * (1 - caido)
     col = mezcla(col, col * C("9c8a6e"), ch * 0.6 + paso(0.5, 1, ruido(N, 1.8, 34, ax=5, ay=0.6)) * 0.35)
@@ -126,13 +126,27 @@ def chapa_techo():
     u = (X * n) % 1.0
     pie = 1 - paso(0.015, 0.045, np.minimum(u, 1 - u))
     campo = ruido(N, 2.0, 51) * 0.6 + ruido(N, 1.1, 52) * 0.4
-    ox = paso(0.66, 0.74, campo + pie * 0.05)
+    ox = paso(0.74, 0.84, campo + pie * 0.06)
     ch = chorrear(ox, 60, 0.96) * (1 - ox)
     col = np.ones((N, N, 3)) * k(0.80 + 0.14 * ruido(N, 1.0, 53))
     col = mezcla(col, C("8a5a3a"), ch * 0.5)
     col = mezcla(col, tx.color_oxido(N, 54), ox)
     col *= k(1 - pie * 0.22)
     fin("chapa_techo", col, pie * 1.2 - ox * 0.12, 2.4)
+
+
+def pintura(nombre, base, sombra):
+    """Pintura de brocha sobre madera: gastada, con saltones pequeños que dejan ver madera gris. Sin óxido."""
+    veta = ruido(N, 1.1, 61, ax=.5, ay=9)
+    fino = ruido(N, 0.8, 62, ax=.6, ay=5)
+    g, m = ruido(N, 1.9, 63), ruido(N, 1.0, 64)
+    salto = paso(0.69, 0.725, g * 0.42 + veta * 0.30 + fino * 0.18 + m * 0.10)
+    borde = paso(0.665, 0.69, g * 0.42 + veta * 0.30 + fino * 0.18 + m * 0.10) * (1 - salto)
+    col = np.ones((N, N, 3)) * C(base) * k(0.88 + 0.10 * fino + 0.06 * m)
+    col = mezcla(col, C(sombra), paso(0.45, 1.0, ruido(N, 2.1, 65, ax=5, ay=.7)) * 0.45)
+    col = mezcla(col, col * 0.75, borde * 0.7)
+    col = mezcla(col, mezcla(C("63584a"), C("948672"), veta), salto)
+    fin(nombre, col, -salto * 0.8 + fino * 0.10 + veta * 0.08, 1.8)
 
 
 def papel(nombre, base, dib, tipo, s):
@@ -238,4 +252,5 @@ tabla(); tronco(); panel(); revoque(); pizarra(); chapa_techo()
 papel("papel_flor", "a89a6a", "7a3d2c", "flor", 100)
 papel("papel_rayas", "8f9c82", "5f7a63", "rayas", 110)
 papel("papel_rombo", "b08e58", "7d5a34", "rombo", 120)
+pintura("pintura", "f2eee4", "b9ab90"); pintura("pintura_roja", "a8261c", "6f1a14")
 azulejo(); linoleo(); parque(); baldosa()
