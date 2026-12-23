@@ -161,7 +161,7 @@ func _sonido_abrir() -> String:
 		return "heladera"
 	if id == "caja_fuerte":
 		return "caja_fuerte"
-	if id == "registradora":
+	if id in ["registradora", "caja_super"]:
 		return "registradora"
 	var chapa := MueblesNuevos.material(id) == "chapa"
 	for n in _partes:
@@ -173,7 +173,14 @@ func _sonido_abrir() -> String:
 	return "carton" if MueblesNuevos.material(id) in ["papel", "blando"] else "cajon"
 
 
+## Módulo de las tiendas (o null si está apagado).
+func _tiendas() -> Node3D:
+	return modulo.mundo.modulo("tiendas") if Fisica.on("tiendas") else null
+
+
 func _registrar(principal) -> void:
+	if _tiendas():
+		_tiendas().al_registrar(self)
 	get_node("/root/Red").mueble_registrado(clave())
 	_dar_por_registrado()
 	_abrir()
@@ -237,6 +244,7 @@ func texto_accion() -> String:
 		"ajedrez": return "make a move"
 		"girar": return "give it a spin"
 		"leer": return "read " + n.to_lower()
+		"tienda": return _tiendas().texto_aparato(self) if _tiendas() else ""
 		"tocar": return VERBOS.get(id, "touch " + n.to_lower())
 	return ""
 
@@ -301,6 +309,9 @@ func usar(principal) -> void:
 		"leer":
 			modulo.sonar_golpe("papel", global_position, 0.6)
 			modulo.leer(MueblesTextos.nota(id, semilla))
+		"tienda":
+			if _tiendas():
+				_tiendas().usar_aparato(self, principal)
 		"tocar": _tocar(principal)
 
 

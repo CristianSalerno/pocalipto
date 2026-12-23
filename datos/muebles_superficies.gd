@@ -58,6 +58,8 @@ const APOYO := {
 	"heladera_exhibicion_vacia": [1.240, Rect2(-0.85, -0.41, 1.68, 0.45)],
 	"barril_200": [0.865, Rect2(-0.20, -0.21, 0.42, 0.42)],
 	"banco_espera": [0.478, Rect2(-1.03, -0.14, 0.48, 0.36)],
+	"mesa_formica": [0.750, Rect2(-0.61, -0.36, 1.20, 0.33)],
+	"horno_pan": [1.600, Rect2(-0.92, -0.54, 1.38, 1.11)],
 }
 
 # asiento: altura a la que cae la cadera
