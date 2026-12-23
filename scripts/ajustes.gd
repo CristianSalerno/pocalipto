@@ -91,6 +91,8 @@ var ahorro := {
 	"pasto_trozos": true,  # el pasto en trozos: no se calcula el que queda fuera de la pantalla. Cuenta al empezar partida
 	"dof_bajo": true,  # desenfoque de lo lejano en calidad baja (es muy suave: se ve igual)
 	"lods": true,  # árboles, plantas y piezas con versiones más simples para lejos (LOD). Cuenta al empezar partida
+	# Fluidez del mundo nuevo (MS-14, 23/12/2026)
+	"montaje_fino": true,  # choques del campo calculados en otro hilo y creados de a pocos; casas en pasos más chicos
 }
 const NOMBRES_AHORRO := {
 	"general": "Performance savings (all)",
@@ -112,6 +114,7 @@ const NOMBRES_AHORRO := {
 	"pasto_trozos": "Grass in chunks, off-screen skipped (next game)",
 	"dof_bajo": "Far blur (DOF) low quality",
 	"lods": "Simpler trees/plants far away, LOD (next game)",
+	"montaje_fino": "Smoother world streaming (collisions, houses)",
 }
 
 

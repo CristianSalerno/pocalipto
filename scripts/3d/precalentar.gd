@@ -284,7 +284,8 @@ func _process(_delta: float) -> void:
 	if terminado or _vitrina == null:
 		return
 	_cuadros += 1
-	if _cuadros < CUADROS:
+	# (con tope, por si algún cuerpo no llegara nunca: la partida empieza igual)
+	if _cuadros < CUADROS or (not Personajes.formas_subidas() and _cuadros < CUADROS + 300):
 		return
 	# Listo: se quita todo y se enseña el juego
 	_vitrina.queue_free()
