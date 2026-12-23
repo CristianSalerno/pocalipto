@@ -72,7 +72,7 @@ const BARRIOS := {
 	"avenida": {
 		"cooperativas": [[62.5, 68, 0, 5]],
 		"piezas": [["poste", 20, 31.4, 0], ["poste", 78, 31.4, 0], ["poste", 58.4, 48, 0], ["poste", 45.4, 64, 0], ["parada", 61.6, 42.6, 180], ["parada", 40, 80.4, 0], ["bicicletero", 36.5, 25, 90], ["bicicletero", 24.5, 25.6, 0],
-			["bicicletero", 78, 43, 0], ["bicicletero", 43, 42.8, 0], ["bicicletero", 46.8, 77.6, -90],
+			["bicicletero", 78, 43, 0], ["bicicletero", 43, 42.8, 0], ["bicicletero", 46.3, 79.6, -90],
 			["arco_futbol", 18.6, 65, 90], ["arco_futbol", 29, 65, -90], ["alamo", 33.8, 66.6, 20], ["alamo", 37.8, 68, 140], ["alamo", 41.7, 68.6, 250], ["alamo", 45.6, 69, 70]],
 		"autos": [["ambulancia", 16, 33.4, 90, "calle", 0.8], [COMUNES, 24, 33.4, 90, "calle", 0.7], [COMUNES, 32, 33.4, 90, "calle", 0.7], [COMUNES, 72, 33.4, 90, "calle", 0.7], [COMUNES, 80, 33.4, 90, "roto", 0.8],
 			["bus", 64, 38.4, -90, "calle", 0.8], [COMUNES, 20, 38.6, -90, "calle", 0.7], [COMUNES, 43, 38.6, -90, "calle", 0.7], [COMUNES, 76, 38.6, -90, "calle", 0.6], ["reparto", 65.2, 14, 8, "calle"], ["camioneta", 82, 69.4, 82, "calle", 0.8],
