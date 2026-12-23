@@ -42,6 +42,7 @@ instance uniform float espuma = 1.0;
 instance uniform float ancho_espuma = 0.22;  // metros de agua en los que hay espuma de orilla
 
 varying vec3 pos_mundo;
+varying float v_fuera;  // metros tierra adentro (0..4; solo junto al mar): ahí la lámina se apaga
 varying vec3 v_mar;  // MAR (MS-09; en lagos y fuentes, 0): cuánto es mar, metros a la orilla, cuánto rompe
 
 
@@ -112,6 +113,7 @@ void vertex() {
 		VERTEX.y += altura_olas(w.xz) * olas;
 	}
 	v_mar = vec3(UV, COLOR.r);
+	v_fuera = UV.x > 0.0 ? COLOR.g * 4.0 : 0.0;
 	if (UV.x > 0.0) {
 		VERTEX.y += ola_mar(w.xz).x * smoothstep(2.0, 90.0, UV.y);
 		VERTEX.y += rompiente(w.xz, UV.y) * 0.24 * v_mar.z * UV.x;
@@ -237,4 +239,6 @@ void fragment() {
 	METALLIC = 0.0;
 	// Borde suave donde el agua corta el suelo (sin dientes de sierra)
 	ALPHA = smoothstep(0.0, mix(0.09, 0.012, v_mar.x), grosor_recto + (ruido - 0.5) * 0.04 * (1.0 - v_mar.x));
+	// En la arena muy llana la ola llegaba al final de la malla y se veían sus casillas: se apaga antes
+	ALPHA *= 1.0 - smoothstep(0.7, 1.9, v_fuera + (ruido - 0.5) * 0.8);
 }

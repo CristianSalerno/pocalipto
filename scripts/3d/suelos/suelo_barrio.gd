@@ -60,7 +60,7 @@ static func cesped(mundo: Node3D, trozos: Array[Rect2]) -> void:
 ## Donde la calle del barrio llega al borde del mapa y empieza la carretera del campo: un tramo de
 ## asfalto que se va ensanchando, con tierra a los lados, tapa la junta.
 static func empalmar(mundo: Node3D, mg: Node) -> void:
-	if mundo.has_node("EmpalmeCarretera"):
+	if mundo.has_node("EmpalmeCarretera") or mg.carreteras_x.is_empty():  # (o aún no se sabe por dónde salen)
 		return
 	var nodo := Node3D.new()
 	nodo.name = "EmpalmeCarretera"

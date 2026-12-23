@@ -373,12 +373,13 @@ func _imagen_pasto(c: Vector2i, vertices: PackedVector3Array, m: PackedFloat32Ar
 			var x := x0 + i * PASO
 			var z := z0 + j * PASO
 			var d := cuanto_pasto(m, o, pendientes[v])
-			var libre := minf(Trazado.distancia(mg, x, z) - mg.ANCHO_CARRETERA / 2.0 - 0.6, 9.0)
+			var libre := minf(Trazado.distancia(mg, x, z) - mg.ANCHO_CARRETERA / 2.0 - 0.6, 14.0)
 			for r in limpios:
 				libre = minf(libre, _distancia(r, x, z) - 1.0)
 			var fuera: bool = libre <= 0.0 or (_zona_camino.has_point(Vector2(x, z)) and mg._en_camino(x, z, 1.6))
-			if not fuera and libre < 9.0:
+			if not fuera and libre < 14.0:
 				var ondas := _medio.get_noise_2d(x * 5.0, z * 5.0) * 4.0 + _manchas.get_noise_2d(x * 5.0, z * 5.0) * 2.0
+				ondas -= maxf(_medio.get_noise_2d(x * 1.7 + 300.0, z * 1.7), 0.0) * 14.0  # bahías largas: que no calque el rectángulo
 				d *= smoothstep(0.0, 4.0, libre - 2.0 + ondas)
 			var b: String = "" if fuera else mg.bioma(x, z)
 			if fuera or b == "lago":

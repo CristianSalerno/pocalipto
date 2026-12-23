@@ -140,6 +140,7 @@ func configurar(p_mundo: Node, p_semilla: int, tam_barrio: Vector2i) -> void:
 	_materiales()
 	_mallas_de_arboles()
 	_buscar_carreteras(tam_barrio)
+	_ver_suelo_del_barrio.call_deferred()  # (cuando ya están el mar, los puentes y los lugares)
 	if Fisica.on("mar") and MundoVivo.on("relieve") and not mundo.en_patio():
 		costa = load("res://scripts/3d/mar/costa.gd").new()
 		costa.configurar(self, semilla)
@@ -191,7 +192,6 @@ func _materiales() -> void:
 	_mat_carretera.set_shader_parameter("ruido", Relieve.textura_ruido())
 	_mat_carretera.set_shader_parameter("mojado", 0.0)
 	_mat_carretera.set_shader_parameter("medio", ANCHO_CARRETERA / 2.0)
-	_ver_suelo_del_barrio()
 
 
 ## Al encender o apagar una mejora del mundo (menú F2), el campo se vuelve a crear.
@@ -1872,7 +1872,7 @@ func _calcular_agua(origen: Vector3):
 					s = costa.para_agua(v.x, v.z)
 					sabidos[v] = s
 				uv.append(Vector2(s.x, s.y))
-				col.append(Color(s.z, 0, 0))
+				col.append(Color(s.z, clampf(-costa.agua(v.x, v.z) / 4.0, 0.0, 1.0), 0))
 	var na := PackedVector3Array()
 	na.resize(va.size())
 	na.fill(Vector3.UP)

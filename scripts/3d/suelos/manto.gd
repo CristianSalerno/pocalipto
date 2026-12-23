@@ -454,19 +454,3 @@ static func cordones(padre: Node3D, tramos: Array, alto: float, material: Materi
 	if mi.is_inside_tree():
 		mi.global_transform = Transform3D(Basis(), Vector3(0, padre.global_position.y, 0))
 	return mi
-
-
-## Un charco o una mancha: chata, de borde ondulado (nunca un círculo).
-static func mancha(radio: float, suerte: float) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_normal(Vector3.UP)
-	var orilla := func(i: int) -> Vector3:
-		var a := i * TAU / 36.0
-		var k := 0.84 + 0.1 * sin(a * 2.0 + suerte) + 0.08 * sin(a * 3.0 + suerte * 2.3) + 0.05 * sin(a * 7.0 + suerte * 5.1)
-		return Vector3(cos(a), 0, sin(a)) * radio * k
-	for i in 36:
-		for v: Vector3 in [Vector3.ZERO, orilla.call(i), orilla.call(i + 1)]:
-			st.set_uv(Vector2(v.x, v.z) / radio * 0.5 + Vector2(0.5, 0.5))
-			st.add_vertex(v)
-	return st.commit()

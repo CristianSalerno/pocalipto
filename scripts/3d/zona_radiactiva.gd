@@ -26,6 +26,7 @@ var _espera := 0.0
 var _mat_pintura: Material
 var _mat_trebol: StandardMaterial3D
 var _mat_verde: StandardMaterial3D
+var _mat_charco: ShaderMaterial  # el charco: caldo verde que se pierde en el barro, sin canto
 var _rnd := RandomNumberGenerator.new()
 
 
@@ -46,6 +47,9 @@ func construir(p_mundo: Node, p_tipo: String) -> void:
 	_mat_verde.emission = Color(0.4, 1.0, 0.2)
 	_mat_verde.emission_energy_multiplier = 1.6
 	_mat_verde.roughness = 0.1
+	_mat_charco = ShaderMaterial.new()
+	_mat_charco.shader = load("res://shaders/charco_toxico.gdshader")
+	_mat_charco.set_shader_parameter("ruido", Manto.ruido())
 	_suelo_quemado()
 	match tipo:
 		"vertedero":
@@ -180,8 +184,11 @@ func _suelo_quemado() -> void:
 
 func _charco(p: Vector3, r: float) -> void:
 	var c := MeshInstance3D.new()
-	c.mesh = Manto.mancha(r, _rnd.randf() * 100.0)
-	c.material_override = _mat_verde
+	var q := PlaneMesh.new()
+	q.size = Vector2.ONE * r * 2.6
+	c.mesh = q
+	c.material_override = _mat_charco
+	c.set_instance_shader_parameter("radio", r)
 	c.position = p + Vector3(0, 0.04, 0)
 	add_child(c)
 	c.scale = Vector3(1.0, 1.0, _rnd.randf_range(0.55, 0.9))

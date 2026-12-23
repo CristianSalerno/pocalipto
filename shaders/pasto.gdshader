@@ -70,6 +70,15 @@ void vertex() {
 		alto_suelo = -0.01;
 		seco = 0.25;
 		alto = 0.3;
+	} else if (con_barrio) {
+		// Alrededor del barrio el pasto sigue de largo y se va perdiendo a manchas: no se corta en el límite del mapa
+		vec2 lejania = max(max(-sitio, sitio - barrio_tam), vec2(0.0));
+		float sigue = step(length(lejania), 11.0 * azar(celda + 5.7) * (0.5 + 0.5 * sin(sitio.x * 0.7 + 1.3) * sin(sitio.y * 0.6)) + 1.5);  // cada mata, su propio límite
+		if (sigue > 0.0) {
+			float del_barrio = texture(barrio, clamp(sitio, vec2(0.5), barrio_tam - 0.5) / barrio_tam).r * sigue;
+			alto = max(alto, 0.3 * step(0.01, del_barrio));
+			cuanto = max(cuanto, del_barrio);
+		}
 	}
 	float matorral = 0.0;  // 0..1: cuánto de "pasto alto y espeso" hay aquí (solo con tupido)
 	float ancho_tipo = 1.0;  // tipos de pasto: cuánto más anchas son las briznas
