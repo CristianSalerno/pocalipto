@@ -70,11 +70,18 @@ var _excepto_t := 0.0
 var _alto_vuelo := 0.0
 var _azar := RandomNumberGenerator.new()
 var _cuerpo := Vector3(0.3, 0.6, 0.5)
+# En compañía (scripts/red/red_animales.gd)
+var red_id := 0  # su número en la red (0 = no viaja)
+var aspecto: Array = [0, 0]  # pelaje y semilla: con eso los demás lo dibujan igual
+var _j: Node3D = null  # el jugador que tiene más cerca (jugando solo, siempre tú)
+var _repartido := false  # ya lo faenó alguien
 
 
 ## Antes de add_child.
 func preparar(p_mundo: Node3D, p_especie: String, pelaje := 0, p_infectado := false, semilla := 0) -> void:
 	mundo = p_mundo
+	_j = mundo.jugador
+	aspecto = [pelaje, semilla]
 	especie = p_especie
 	infectado = p_infectado
 	datos = DATOS.LISTA[especie]
@@ -139,7 +146,9 @@ var _quieto_t := 0.0
 
 
 func _physics_process(delta: float) -> void:
-	var lejos: float = global_position.distance_squared_to(mundo.jugador.global_position)
+	if not is_instance_valid(_j):
+		_j = mundo.jugador
+	var lejos: float = global_position.distance_squared_to(_j.global_position)
 	if estado == "muerto":
 		if _caida.is_empty():
 			set_physics_process(false)
@@ -184,9 +193,28 @@ func _physics_process(delta: float) -> void:
 			_clavar()
 	if _t_piensa <= 0.0:
 		_t_piensa = PIENSA
+		if Red.activa():
+			_j = Red.extra.animales.mas_cercano(self)
 		_mirar_coches()
 		_pensar()
 	_mover(delta)
+
+
+## ¿Es un jugador, el de aquí u otro?
+func _es_jugador(c) -> bool:
+	return c == mundo.jugador or "peer" in c
+
+
+## ¿Ese jugador está vivo y a pie?
+func _a_tiro(c: Node3D) -> bool:
+	if c == mundo.jugador:
+		return mundo.coche_actual == null and not mundo.supervivencia.esta_muerto
+	return not c.muerto and c.vehiculo == null
+
+
+## Todos los que están en la partida, para elegir a quién perseguir.
+func _jugadores() -> Array:
+	return Red.objetivos() if Red.activa() else [mundo.jugador]
 
 
 func _cambiar(nuevo: String) -> void:
@@ -279,9 +307,9 @@ func _pastar() -> void:
 
 ## Qué le da miedo ahora mismo (o INF). Oye según cómo te mueves y ve lo que tiene delante.
 func _amenaza() -> Vector3:
-	var j: Node3D = mundo.jugador
+	var j: Node3D = _j
 	var manso: bool = datos.caracter == "manso" or corral.has_area()
-	if mundo.coche_actual == null and not mundo.supervivencia.esta_muerto:
+	if _a_tiro(j):
 		var d := global_position.distance_to(j.global_position)
 		var factor: float = {"parado": 0.3, "agachado": 0.22, "andar": 0.6, "correr": 1.0, "rodar": 1.0}.get(j.modo, 0.6)
 		var oye := float(datos.oido) * factor
@@ -348,8 +376,9 @@ func _reaccionar(donde: Vector3) -> void:
 
 
 func _quien_hay_en(p: Vector3) -> Node3D:
-	if mundo.jugador.global_position.distance_to(p) < 1.0:
-		return mundo.jugador
+	for c in _jugadores():
+		if c.global_position.distance_to(p) < 1.0:
+			return c
 	for e in get_tree().get_nodes_in_group("enemigos"):
 		if e.global_position.distance_to(p) < 1.0:
 			return e
@@ -360,7 +389,7 @@ func _alerta() -> void:
 	modelo.gestos.orejas = 1.0
 	modelo.gestos.mira = _susto + Vector3(0, 1.2, 0)
 	_encarar(_susto)
-	var j: Node3D = mundo.jugador
+	var j: Node3D = _j
 	if datos.caracter == "embiste":
 		if presa != null and is_instance_valid(presa):
 			_susto = presa.global_position
@@ -467,16 +496,17 @@ func _buscar_presa_salvaje() -> void:
 	var mejor := float(datos.vista)
 	var candidata: Node3D = null
 	var lista: Array = get_tree().get_nodes_in_group("mascotas")
-	if mundo.coche_actual == null and not mundo.a_cubierto():
-		lista.append(mundo.jugador)
+	for q in _jugadores():
+		if (mundo.coche_actual == null and not mundo.a_cubierto()) if q == mundo.jugador else _a_tiro(q):
+			lista.append(q)
 	for a in get_tree().get_nodes_in_group("animales"):
 		if a.especie in ["ciervo", "liebre", "oveja"] and not a.infectado and not a.corral.has_area():
 			lista.append(a)
 	for c in lista:
-		if c != mundo.jugador and not c.esta_vivo():
+		if not _es_jugador(c) and not c.esta_vivo():
 			continue
 		var d := global_position.distance_to(c.global_position)
-		if c == mundo.jugador and mundo.jugador.modo == "agachado":
+		if _es_jugador(c) and c.modo == "agachado":
 			d *= 2.0
 		if d < mejor:
 			mejor = d
@@ -507,8 +537,8 @@ func _hay_fuego_junto_a(p: Vector3) -> bool:
 func _presa_vale(hasta: float) -> bool:
 	if presa == null or not is_instance_valid(presa) or not presa.is_inside_tree():
 		return false
-	if presa == mundo.jugador:
-		if mundo.supervivencia.esta_muerto or mundo.coche_actual != null:
+	if _es_jugador(presa):
+		if not _a_tiro(presa):
 			return false
 	elif presa.has_method("esta_vivo") and not presa.esta_vivo():
 		return false
@@ -578,6 +608,8 @@ func _clavar() -> void:
 	SonidoVivo.emitir("animales/mordida", modelo.hocico(), &"Bichos", 0.0, _azar.randf_range(0.9, 1.1), 25.0)
 	if presa == mundo.jugador:
 		mundo.jugador_herido(datos.dano, global_position)
+	elif "peer" in presa:
+		Red.herir(presa.peer, datos.dano, global_position, 0.0)
 	elif presa.has_method("recibir_golpe"):
 		presa.recibir_golpe(datos.dano, global_position)
 	if especie == "lobo" and not infectado:
@@ -603,13 +635,14 @@ func _pensar_infectado() -> void:
 		_dejar_presa()
 	var mejor := float(datos.vista) * 0.8
 	var lista: Array = get_tree().get_nodes_in_group("mascotas")
-	if mundo.coche_actual == null and not mundo.supervivencia.esta_muerto:
-		lista.append(mundo.jugador)
+	for q in _jugadores():
+		if _a_tiro(q):
+			lista.append(q)
 	for c in lista:
 		var d := global_position.distance_to(c.global_position)
-		if c == mundo.jugador and mundo.jugador.modo in ["agachado", "parado"]:
+		if _es_jugador(c) and c.modo in ["agachado", "parado"]:
 			d *= 1.6
-		if d < mejor and (c == mundo.jugador or c.esta_vivo()) and _ve(c):
+		if d < mejor and (_es_jugador(c) or c.esta_vivo()) and _ve(c):
 			mejor = d
 			presa = c
 	if presa != null:
@@ -644,6 +677,8 @@ func recibir_golpe(dano: float, desde: Vector3) -> void:
 	if estado == "muerto":
 		return
 	vida -= dano
+	if red_id > 0:
+		Red.extra.animales.golpeado(self, desde)
 	modelo.rojo()
 	modelo.herir(clampf(1.0 - vida / vida_max, 0.0, 0.3))
 	_sangre(desde)
@@ -664,8 +699,9 @@ func recibir_golpe(dano: float, desde: Vector3) -> void:
 func _al_dolor(desde: Vector3) -> void:
 	var quien := _quien_hay_en(desde)
 	if infectado or (datos.caracter in ["embiste", "caza"] and vida > vida_max * 0.3):
-		if quien == null and mundo.jugador.global_position.distance_to(desde) < 3.0:
-			quien = mundo.jugador
+		for c in _jugadores():
+			if quien == null and c.global_position.distance_to(desde) < 3.0:
+				quien = c
 		if quien != null:
 			presa = quien
 			_cambiar("embestir" if datos.caracter == "embiste" and not infectado else "cazar")
@@ -702,6 +738,8 @@ func morir() -> void:
 		remove_from_group("interactuables")
 	else:
 		add_to_group("interactuables")
+	if red_id > 0:
+		Red.extra.animales.muerto(self)
 	ha_muerto.emit(self)
 
 
@@ -744,6 +782,8 @@ func atropellado(previa: Vector3, n: Vector3, golpe: float, vehiculo: Node3D, pu
 	_t_mordida = -1.0
 	_caida = {"vy": 2.2 if nivel == "medio" else clampf(golpe * 0.42, 3.0, 6.0) * ligero, "giro": 0.0,
 		"eje": Vector3.UP.cross(velocity).normalized() if velocity.length() > 0.2 else Vector3.RIGHT, "fase": "aire", "t": 0.0}
+	if red_id > 0:
+		Red.extra.animales.tumbado(self, velocity, _caida["vy"], _caida["eje"])
 	vida -= golpe * (5.0 if nivel == "medio" else 17.0)
 	modelo.rojo()
 	modelo.herir(0.28)
@@ -1047,6 +1087,8 @@ func _volar(delta: float) -> void:
 func _gesto(cual: String, vel := 1.0) -> float:
 	var d := modelo.gesto(cual, 0.1, vel)
 	_t_gesto = d
+	if red_id > 0:
+		Red.extra.animales.gesto(self, cual, vel)
 	return d
 
 
@@ -1059,6 +1101,8 @@ func _hablar(cual: int, db: float, alcance: float) -> void:
 	var nombre: String = VOCES[datos.voz][cual]
 	if infectado:
 		nombre = "infectado_ataque" if cual > 0 else "infectado_grunido"
+	if red_id > 0:
+		Red.extra.animales.voz(self, cual, db, alcance)
 	if nombre != "":
 		SonidoVivo.emitir("animales/" + nombre, global_position + Vector3(0, _cuerpo.y, 0), &"Bichos", db, _tono(), alcance)
 
@@ -1120,6 +1164,9 @@ func _ordenar() -> void:
 
 
 func _faenar() -> void:
+	if _repartido:   # en compañía, otro acabó antes
+		return
+	_repartido = true
 	for k in datos.da:
 		_dar(k, datos.da[k])
 	for i in 3:

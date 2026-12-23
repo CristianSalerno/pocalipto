@@ -792,6 +792,9 @@ func _golpear_obstaculo() -> void:
 
 
 func _golpear() -> void:
+	if encargo and encargo.golpea(self):   # el recaudador cobra en vez de pegar
+		espera_golpe = ESPERA_GOLPE
+		return
 	_zarpazo()
 	if jugador != mundo.jugador and jugador.get("peer") != null:
 		Red.herir(jugador.peer, dano_golpe, global_position, 8.0 if radiactivo else 0.0)  # a un invitado
@@ -803,8 +806,6 @@ func _golpear() -> void:
 
 func _zarpazo() -> void:
 	espera_golpe = ESPERA_GOLPE
-	if encargo and encargo.golpea(self):
-		return
 	# Animación de zarpazo: los brazos bajan de golpe
 	var t := create_tween().set_parallel(true)
 	for h in hombros:

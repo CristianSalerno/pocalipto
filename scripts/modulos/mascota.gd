@@ -2,7 +2,7 @@ extends Node3D
 ## MASCOTAS: el perro abandonado que se vuelve tuyo si le das de comer, y el loro de la jaula.
 ## 7 = silbar (llega de donde esté)   Y = siéntate / vamos   E = dar de comer, acariciar, enterrar.
 ## El perro vive en scripts/3d/animales/perro_mascota.gd; aquí se reparte, se guarda y se recuerda.
-## Online: solo lo lleva el anfitrión y los demás no lo ven (pendiente).
+## Online: cada uno lleva el suyo en su ordenador y los demás lo ven (scripts/red/red_animales.gd).
 
 const Perro := preload("res://scripts/3d/animales/perro_mascota.gd")
 const Loro := preload("res://scripts/3d/animales/loro_mascota.gd")
@@ -43,7 +43,7 @@ func empezar(_nueva: bool) -> void:
 
 
 func _vale() -> bool:
-	return _empezo and Fisica.on("mascotas") and not Red.es_cliente()
+	return _empezo and Fisica.on("mascotas")
 
 
 func _process(delta: float) -> void:
@@ -93,6 +93,8 @@ func _repartir_callejero() -> void:
 	if perro != null or mundo.en_patio() or mundo.get("intro_activa") == true or mundo.reloj.dia < _dia_luto + 1:
 		return
 	var j: Node3D = mundo.jugador
+	if Red.activa() and callejero == null and Red.extra.animales.hay_callejero(j.global_position):
+		return   # ya hay uno por aquí, lo lleva otro jugador
 	if callejero != null and is_instance_valid(callejero):
 		if callejero.global_position.distance_to(j.global_position) < 130.0 or not _hay_gente_cerca(j.global_position):
 			return
@@ -368,7 +370,9 @@ func _enterrado(p: Node3D) -> void:
 		return
 	var pos := p.global_position
 	var h: Vector3 = mundo.jugador.global_position - pos
-	_poner_tumba({"nombre": p.nombre, "dia": mundo.reloj.dia, "x": pos.x, "z": pos.z, "giro": atan2(h.x, h.z)})
+	var d := {"nombre": p.nombre, "dia": mundo.reloj.dia, "x": pos.x, "z": pos.z, "giro": atan2(h.x, h.z)}
+	_poner_tumba(d)
+	Red.extra.mascotas.tumba(d)
 	var n: String = p.nombre
 	p.queue_free()
 	if n != "":

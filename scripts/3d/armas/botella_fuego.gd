@@ -91,8 +91,8 @@ static func _material_mancha() -> StandardMaterial3D:
 	return m
 
 
-## Tira una botella desde un punto con una velocidad.
-func tirar(desde: Vector3, velocidad: Vector3) -> void:
+## Tira una botella desde un punto con una velocidad. En compañía, "de" es el muñeco de quien la tiró (null = yo).
+func tirar(desde: Vector3, velocidad: Vector3, de: Node3D = null) -> void:
 	for v in _vuelos:
 		if v["vuela"]:
 			continue
@@ -100,6 +100,7 @@ func tirar(desde: Vector3, velocidad: Vector3) -> void:
 		v["pos"] = desde
 		v["vel"] = velocidad
 		v["edad"] = 0.0
+		v["de"] = de
 		var n: Node3D = v["nodo"]
 		n.global_position = desde
 		n.visible = true
@@ -124,7 +125,8 @@ func _volar(v: Dictionary, delta: float) -> void:
 	v["vel"] += Vector3.DOWN * GRAVEDAD * delta
 	v["edad"] += delta
 	var ahora: Vector3 = antes + v["vel"] * delta
-	var fuera: Array[RID] = [mundo.jugador.get_rid()]
+	var quien = v.get("de")
+	var fuera: Array[RID] = [(quien if is_instance_valid(quien) else mundo.jugador).get_rid()]
 	var toca := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(antes, ahora, 1 | 16, fuera))
 	var donde := Vector3.INF
 	if not toca.is_empty():
@@ -147,7 +149,9 @@ func _volar(v: Dictionary, delta: float) -> void:
 		v["vuela"] = false
 		n.visible = false
 		(v["llama"] as CPUParticles3D).emitting = false
-		romper(donde)
+		if not Red.es_cliente():   # en compañía, dónde se rompe lo dice el anfitrión
+			romper(donde)
+			Red.extra.botella_rota(donde)
 
 
 ## Se rompe aquí: cristales, llamarada y charco de fuego.
@@ -178,7 +182,7 @@ func romper(donde: Vector3) -> void:
 
 
 func _blancos() -> Array:
-	return get_tree().get_nodes_in_group("enemigos") + get_tree().get_nodes_in_group("rivales")
+	return get_tree().get_nodes_in_group("enemigos") + get_tree().get_nodes_in_group("rivales") + get_tree().get_nodes_in_group("animales")
 
 
 func _arder(c: Dictionary, delta: float) -> void:
@@ -207,6 +211,8 @@ func _arder(c: Dictionary, delta: float) -> void:
 			prender(e)
 	if _cerca(mundo.jugador.global_position, pos, radio) and mundo.coche_actual == null:
 		mundo.jugador_herido(dano * 0.5, pos)
+	if Red.es_cliente():   # el resto del daño lo cuenta el anfitrión
+		return
 	for v in get_tree().get_nodes_in_group("vehiculos"):
 		if _cerca(v.global_position, pos, radio + 1.2):
 			v.recibir_dano(dano * 0.4, pos)
@@ -232,6 +238,8 @@ func prender(quien: Node3D) -> void:
 			return
 		if a["queda"] <= 0.0 and libre.is_empty():
 			libre = a
+	if libre.is_empty() and Red.es_cliente():
+		return
 	if libre.is_empty():
 		quien.recibir_golpe(float(_d["dano"]) * CADA, quien.global_position)
 		return
@@ -254,4 +262,6 @@ func _antorcha(a: Dictionary, delta: float) -> void:
 	a["toca"] -= delta
 	if a["toca"] <= 0.0:
 		a["toca"] = CADA
+		if Red.es_cliente():
+			return
 		quien.recibir_golpe(float(_d["dano"]) * CADA, quien.global_position)

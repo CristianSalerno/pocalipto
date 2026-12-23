@@ -1,0 +1,129 @@
+## Lo del mundo nuevo jugando en compañía (MS-07b, MS-13 y MS-15). Cuelga del autoload Red con el mismo nombre en
+## todos los ordenadores, así sus mensajes se entienden. Aquí van las armas y la botella; los animales, las mascotas
+## y la limosna tienen cada uno su archivo en esta misma carpeta.
+## Regla de siempre: el anfitrión decide el daño, el botín y quién muere; los demás lo ven.
+extends Node
+
+const PARTES := {"Animales": "res://scripts/red/red_animales.gd", "Mascotas": "res://scripts/red/red_mascotas.gd",
+		"Limosna": "res://scripts/red/red_limosna.gd"}
+
+var animales: Node
+var mascotas: Node
+var limosna: Node
+var _golpe_antes := 0.0
+
+
+func _ready() -> void:
+	name = "RedMundo"
+	for cual in PARTES:
+		var n: Node = load(PARTES[cual]).new()
+		n.name = cual
+		add_child(n)
+	animales = get_node("Animales")
+	mascotas = get_node("Mascotas")
+	limosna = get_node("Limosna")
+
+
+## La partida se cerró.
+func limpiar() -> void:
+	for n in get_children():
+		n.limpiar()
+
+
+## (anfitrión) Lo que hay que contarle a quien entra.
+func estado() -> Dictionary:
+	return {"animales": animales.estado(), "mascotas": mascotas.estado(), "limosna": limosna.estado()}
+
+
+## (invitado) Lo que ya había al entrar.
+func aplicar(d: Dictionary) -> void:
+	animales.aplicar(d.get("animales", {}))
+	mascotas.aplicar(d.get("mascotas", {}))
+	limosna.aplicar(d.get("limosna", {}))
+
+
+## ¿Hay partida en compañía con el mundo ya puesto?
+static func en_marcha() -> bool:
+	return Red.activa() and Red.mundo != null and is_instance_valid(Red.mundo) and Red.mundo.jugador != null
+
+
+## El muñeco de otro jugador (o null).
+static func remoto(id: int) -> Node3D:
+	var r = Red.remotos.get(id)
+	return r if is_instance_valid(r) else null
+
+
+## Los demás jugadores que están a menos de tantos metros de un punto.
+static func invitados_cerca(p: Vector3, radio: float) -> Array[int]:
+	var hay: Array[int] = []
+	for id in Red.remotos:
+		var r = Red.remotos[id]
+		if is_instance_valid(r) and Vector2(r.global_position.x - p.x, r.global_position.z - p.z).length() < radio:
+			hay.append(id)
+	return hay
+
+
+func _process(_delta: float) -> void:
+	if not en_marcha():
+		return
+	var j: Node3D = Red.mundo.jugador
+	if j.tiempo_golpe > _golpe_antes + 0.05:
+		_golpe_ajeno.rpc()
+	_golpe_antes = j.tiempo_golpe
+
+
+# ---------------------------------------------------------------- golpes y disparos de los demás
+
+@rpc("any_peer", "unreliable")
+func _golpe_ajeno() -> void:
+	var r := remoto(multiplayer.get_remote_sender_id())
+	if r and r.armas:
+		r.armas.golpe()
+
+
+## Llega el tiro de otro (scripts/red.gd): sube el brazo, el fogonazo sale de su arma y, en el anfitrión, se oye.
+func tiro_de(id: int, clave: String, boca: Vector3) -> Vector3:
+	var r := remoto(id)
+	if r == null:
+		return boca
+	if Red.es_anfitrion():
+		Red.mundo.energia_mundo.ruido(r.global_position, 45.0 if clave == "torreta" else float(Armas.de(clave)["ruido"]))
+	if r.armas == null or clave == "torreta":
+		return boca
+	r.armas.tiro()
+	var punta: Vector3 = r.armas.boca()
+	# (solo si el arma ya apunta: en el primer tiro el brazo todavía cuelga)
+	return punta if punta.is_finite() and punta.distance_to(boca) < 0.45 else boca
+
+
+# ---------------------------------------------------------------- botella incendiaria
+
+## Tiré una botella: los demás la ven volar.
+func botella_tirada(desde: Vector3, velocidad: Vector3) -> void:
+	if en_marcha():
+		_botella_vuela.rpc(desde, velocidad)
+
+
+@rpc("any_peer", "reliable")
+func _botella_vuela(desde: Vector3, velocidad: Vector3) -> void:
+	var r := remoto(multiplayer.get_remote_sender_id())
+	if not en_marcha() or r == null or Red.mundo.arsenal == null or not desde.is_finite() or not velocidad.is_finite():
+		return
+	if desde.distance_to(r.global_position) > 12.0:
+		return
+	if r.armas:
+		r.armas.golpe()
+	Red.mundo.arsenal.botellas.tirar(desde, velocidad.limit_length(40.0), r)
+	Red.mundo.disparos.efectos.sonar("aire_pesado", desde, -6.0, 1.15)
+
+
+## (anfitrión) Dónde se rompió: el charco arde en el mismo sitio para todos.
+func botella_rota(donde: Vector3) -> void:
+	if en_marcha() and Red.es_anfitrion():
+		_botella_arde.rpc(donde)
+
+
+@rpc("authority", "reliable")
+func _botella_arde(donde: Vector3) -> void:
+	if en_marcha() and Red.mundo.arsenal:
+		Red.mundo.arsenal.botellas.romper(donde)

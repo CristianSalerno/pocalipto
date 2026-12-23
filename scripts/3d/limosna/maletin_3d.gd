@@ -6,6 +6,8 @@ const Afiches = preload("res://scripts/3d/propaganda/afiches.gd")
 
 var contenido := {}  # clave del objeto -> cuántos (ojo: no llamarlo "cantidad": eso es de los objetos sueltos)
 
+var numero := 0  # el mismo en todos los ordenadores (scripts/red/red_limosna.gd)
+
 
 func _ready() -> void:
 	add_to_group("interactuables")
@@ -18,6 +20,9 @@ func texto_accion() -> String:
 
 
 func usar(principal) -> void:
+	if Red.es_cliente():   # lo reparte el anfitrión
+		Red.extra.limosna.abrir(numero)
+		return
 	var lista: Array[String] = []
 	for tipo: String in contenido.keys():
 		var metidos: int = principal.recoger(tipo, contenido[tipo])
