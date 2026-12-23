@@ -7,7 +7,8 @@ extends Node3D
 ##   4. Girar la manivela (mantener E) mientras vienen todos. La tapa baja. Los compañeros ayudan.
 ##   5. Tapa cerrada: final (scripts/3d/planta/final.gd) y se avisa con la señal partida_ganada.
 ## Lo que se ve: scripts/3d/planta/recinto.gd. Los números y los textos: datos/planta.gd.
-## Online: manda el anfitrión (los invitados ven el sitio, pero no hacen los pasos).
+## Online (MS-10c): cualquiera da los pasos y todos ven lo mismo, pero los apunta el anfitrión (scripts/red/red_planta.gd).
+## Cada paso va en dos mitades: atender() lo apunta (solo el anfitrión) y respuesta() es lo que nota quien lo hizo.
 
 signal partida_ganada(resumen: Dictionary)
 
@@ -61,6 +62,8 @@ var _diente := 0.0
 var _mentira := 0
 var _rumor_radio := false
 var _gente := 0  # compañeros que ayudan con la manivela
+var _ritmo := 0.0  # (invitado) a qué ritmo baja la tapa, según el anfitrión
+var de_otro := false  # la partida era de un anfitrión que ya se fue: aquí no se guarda
 var _azar := RandomNumberGenerator.new()
 var _capa: CanvasLayer
 var _letra: Label
@@ -236,24 +239,27 @@ func _cajon(clave: String, padre: Node3D, pos: Vector3, margen := 0.0) -> void:
 
 func _registrar(clave: String, u: Node3D) -> void:
 	mundo.empezar_tarea(u, "Searching...", 1.8, func():
-		if registrado.has(clave):
-			return
-		registrado[clave] = true
-		var lista: Array[String] = []
-		for q in Datos.BOTIN[clave][1]:
-			var tipo: String = q[0]
-			if tipo == "@arma":
-				tipo = _un_arma()
-			if tipo == "":
-				continue
-			var n: int = mundo.recoger(tipo, q[1])
-			if n < q[1]:
-				mundo.soltar_en_suelo(tipo, q[1] - n)
-			lista.append("%s x%d" % [mundo.OBJETOS[tipo]["nombre"], q[1]])
-		mundo.mostrar_mensaje("Found: " + ", ".join(lista), 3.5, "bien"))
+		if not registrado.has(clave):
+			_hacer("cajon", clave))
 	mundo.tarea["gesto"] = func():
 		mundo.jugador.gesto_mano = 0.4
 		SonidoVivo.emitir("planta/fusible_%d" % randi_range(1, 3), u.global_position + Vector3.UP, &"Cuerpo", -10.0, randf_range(0.7, 0.9), 8.0)
+
+
+## Lo que había en el cajón, a la mochila (y lo que no cabe, al suelo).
+func _cobrar_cajon(clave: String) -> void:
+	var lista: Array[String] = []
+	for q in Datos.BOTIN[clave][1]:
+		var tipo: String = q[0]
+		if tipo == "@arma":
+			tipo = _un_arma()
+		if tipo == "":
+			continue
+		var n: int = mundo.recoger(tipo, q[1])
+		if n < q[1]:
+			mundo.soltar_en_suelo(tipo, q[1] - n)
+		lista.append("%s x%d" % [mundo.OBJETOS[tipo]["nombre"], q[1]])
+	mundo.mostrar_mensaje("Found: " + ", ".join(lista), 3.5, "bien")
 
 
 ## El arma del armero de los guardias, según el mapa (datos/objetos_extra/armas.gd, MS-07).
@@ -322,12 +328,7 @@ func _poner_pasos() -> void:
 	mi.position = p
 	var llave := Piezas.poner("llave", arriba, p + Vector3(0, 1.4, 0.1), 0, 1.6)
 	llave.name = "Llave"
-	_usable(arriba, p + Vector3(0, 0, 0.3), func() -> String: return "" if registrado.has("llave") else "Take the Director's key", func():
-		registrado["llave"] = true
-		SonidoVivo.emitir("planta/palanca", p + sitio + Vector3.UP, &"Cuerpo", -6.0, 1.3, 14.0)
-		mundo.jugador.gesto_mano = 0.5
-		mundo.mostrar_mensaje("Director's key. It says: NOT FOR USE.", 3.0, "bien")
-		_al_dia(), 0.7)
+	_usable(arriba, p + Vector3(0, 0, 0.3), func() -> String: return "" if registrado.has("llave") else "Take the Director's key", _hacer.bind("llave"), 0.7)
 	_nota("director", arriba, _en_oficina(1.4, 3.05, 1.0, Vector3(-1.4, 0.05, -7.4)), "Read the memo on the wall")
 	_hoja(arriba, _en_oficina(1.4, 4.5, 0.28, Vector3(-1.4, 1.5, -7.72)))
 	_nota("operador", arriba, _en_oficina(6.6, 3.05, 7.8, Vector3(1.0, 0.05, -7.4)), "Read the night shift notes")
@@ -429,49 +430,139 @@ func _tengo(tipo: String) -> int:
 	return mundo.mochila.cantidad(mundo.OBJETOS[tipo]["nombre"])
 
 
-func _puedo() -> bool:
-	if Red.es_cliente():
-		mundo.mostrar_mensaje("Only the host can sign for this", 2.0)
-		return false
-	return true
-
-
 func _negar() -> void:
 	SonidoVivo.emitir("planta/negado", mundo.jugador.global_position + Vector3.UP, &"Cuerpo", -6.0, 1.0, 14.0)
 
 
+## Alguien de aquí da un paso: se lo pide al anfitrión o, si lo es (o juega solo), lo hace ya.
+func _hacer(que: String, clave := "") -> void:
+	if Red.es_cliente():
+		Red.extra.planta.pedir(que, clave)
+	else:
+		respuesta(que, clave, atender(que, clave))
+
+
+## (anfitrión o partida sola) Apunta un paso, lo haya dado quien lo haya dado. false = no tocaba, o alguien llegó antes.
+func atender(que: String, clave := "") -> bool:
+	if ganada:
+		return false
+	var guarda := false
+	match que:
+		"fusible":
+			if encendido or fusibles >= Datos.FUSIBLES:
+				return false
+			fusibles += 1
+		"gasolina":
+			if gasolina or encendido:
+				return false
+			gasolina = true
+		"arranque":
+			if encendido or not gasolina or fusibles < Datos.FUSIBLES:
+				return false
+			encender()
+			return true
+		"cajon":
+			if not Datos.BOTIN.has(clave) or registrado.has(clave):
+				return false
+			registrado[clave] = true
+		"llave":
+			if registrado.has("llave"):
+				return false
+			registrado["llave"] = true
+		"consola":
+			if not encendido or llave_puesta or not registrado.has("llave"):
+				return false
+			llave_puesta = true
+			_se_suelta()
+			guarda = true
+		"agarrar":
+			if not llave_puesta:
+				return false
+			if not ataque:
+				_autoguardar()
+				_empezar_ataque()
+		_:
+			return false
+	_al_dia()
+	Red.extra.planta.repartir()
+	if guarda:
+		_autoguardar()
+	return true
+
+
+## Lo que nota quien dio el paso: el gesto, el botín, o que le devuelvan lo que había puesto.
+func respuesta(que: String, clave: String, bien: bool) -> void:
+	var j: Node3D = mundo.jugador
+	match que:
+		"fusible":
+			if bien:
+				j.gesto_mano = 0.5
+				SonidoVivo.emitir("planta/fusible_%d" % randi_range(1, 3), recinto.cuadro.global_position + Vector3.UP, &"Cuerpo", 0.0, 1.0, 20.0)
+				mundo.mostrar_mensaje("Fuse fitted  (%d/%d)" % [fusibles, Datos.FUSIBLES], 1.8)
+			else:
+				_devolver("fusible")
+		"gasolina":
+			if bien:
+				_dar("o")
+				mundo.mostrar_mensaje("The tank is full. The gauge says: patriotic.", 2.5)
+			else:
+				_devolver("n")
+		"cajon":
+			if bien:
+				_cobrar_cajon(clave)
+			else:
+				mundo.mostrar_mensaje("Empty. A comrade was faster.", 2.0)
+		"llave":
+			if bien:
+				SonidoVivo.emitir("planta/palanca", j.global_position + Vector3.UP, &"Cuerpo", -6.0, 1.3, 14.0)
+				j.gesto_mano = 0.5
+				mundo.mostrar_mensaje("Director's key. It says: NOT FOR USE.", 3.0, "bien")
+		"consola":
+			if bien:
+				j.gesto_mano = 0.6
+			else:
+				_negar()
+		"agarrar":
+			if bien:
+				girando = true
+			else:
+				_negar()
+
+
+func _dar(tipo: String) -> void:
+	if mundo.recoger(tipo, 1) < 1:
+		mundo.soltar_en_suelo(tipo, 1)
+
+
+func _devolver(tipo: String) -> void:
+	_dar(tipo)
+	_negar()
+
+
 func _poner_fusible() -> void:
-	if _tengo("fusible") < 1 or not _puedo():
+	if _tengo("fusible") < 1:
 		_negar()
 		return
 	mundo.mochila.quitar(mundo.OBJETOS["fusible"]["nombre"], 1)
-	fusibles += 1
-	mundo.jugador.gesto_mano = 0.5
-	SonidoVivo.emitir("planta/fusible_%d" % randi_range(1, 3), recinto.cuadro.global_position + Vector3.UP, &"Cuerpo", 0.0, 1.0, 20.0)
-	mundo.mostrar_mensaje("Fuse fitted  (%d/%d)" % [fusibles, Datos.FUSIBLES], 1.8)
-	_al_dia()
+	_hacer("fusible")
 
 
 func _usar_generador() -> void:
-	if not _puedo():
-		return
 	if not gasolina:
 		if _tengo("n") < 1:
 			_negar()
 			return
 		mundo.empezar_tarea(_cerca_de(Vector3(-17, 0.05, -4.2)), "Pouring fuel...", 2.5, func():
-			if _tengo("n") < 1:
+			if _tengo("n") < 1 or gasolina:
 				return
 			mundo.mochila.quitar(mundo.OBJETOS["n"]["nombre"], 1)
-			mundo.recoger("o", 1)
-			gasolina = true
-			mundo.mostrar_mensaje("The tank is full. The gauge says: patriotic.", 2.5))
+			_hacer("gasolina"))
 		mundo.tarea["gesto"] = func(): mundo.jugador.gesto_mano = 0.6
 		return
 	if fusibles < Datos.FUSIBLES:
 		_negar()
 		return
-	mundo.empezar_tarea(_cerca_de(Vector3(-17, 0.05, -4.2)), "Cranking the engine...", 3.0, encender)
+	mundo.empezar_tarea(_cerca_de(Vector3(-17, 0.05, -4.2)), "Cranking the engine...", 3.0, _hacer.bind("arranque"))
 	var toses := [0]
 	mundo.tarea["gesto"] = func():
 		mundo.jugador.gesto_mano = 0.6
@@ -490,53 +581,120 @@ func _cerca_de(p: Vector3) -> Node3D:
 
 func encender() -> void:
 	encendido = true
+	_se_enciende()
+	mundo.energia_mundo.ruido(recinto.generador.global_position, 60.0)
+	_al_dia()
+	Red.extra.planta.repartir()
+	_autoguardar()
+
+
+## Vuelve la luz y se abre la puerta (se ve igual en todas las pantallas).
+func _se_enciende() -> void:
 	recinto.poner_corriente(true)
 	recinto.abrir_puerta()
 	zona.puerta_abierta = true
 	SonidoVivo.emitir("planta/alarma", recinto.puerta.global_position + Vector3(0, 4, 0), &"Suspenso", 2.0, 1.0, 90.0)
 	SonidoVivo.emitir("planta/eje_1", recinto.puerta.global_position + Vector3(0, 2, 0), &"Suspenso", 4.0, 0.7, 60.0)
-	mundo.energia_mundo.ruido(recinto.generador.global_position, 60.0)
-	_rotulo("POWER", "The reactor door is opening. Everyone heard it.", 3.5)
-	_callar = _t + 5.0
-	mundo.camara_arriba.sacudir(0.25)
-	_al_dia()
-	_autoguardar()
+	if _estoy_cerca():
+		_rotulo("POWER", "The reactor door is opening. Everyone heard it.", 3.5)
+		_callar = _t + 5.0
+		mundo.camara_arriba.sacudir(0.25)
+	elif Red.activa():
+		mundo.mostrar_mensaje("The plant has power again. Officially it always did.", 3.5)
 
 
 func _usar_consola() -> void:
 	if not encendido or _tengo("llave_director") < 1:
 		_negar()
 		return
-	if not _puedo():
-		return
-	llave_puesta = true
-	mundo.jugador.gesto_mano = 0.6
-	SonidoVivo.emitir("planta/palanca", mundo.jugador.global_position + Vector3.UP, &"Cuerpo", 2.0, 1.0, 25.0)
+	_hacer("consola")
+
+
+func _se_suelta() -> void:
+	SonidoVivo.emitir("planta/palanca", arriba.get_node("Tablero").global_position + Vector3.UP, &"Cuerpo", 2.0, 1.0, 25.0)
 	mundo.mostrar_mensaje("WINCH RELEASED. The panel adds: THERE IS NO WINCH.", 3.5, "bien")
-	_al_dia()
-	_autoguardar()
 
 
 func _agarrar() -> void:
 	if not llave_puesta:
 		_negar()
 		return
-	if not _puedo():
-		return
-	girando = true
-	if not ataque:
-		_autoguardar()
-		ataque = true
-		_espera_oleada = 4.0
-		_espera_voz = 1.5
-		_mentira = 0
+	_hacer("agarrar")
+
+
+func _empezar_ataque() -> void:
+	ataque = true
+	_espera_oleada = 4.0
+	_espera_voz = 1.5
+	_mentira = 0
+	if _estoy_cerca():
 		_s_sirena.play()
 		_rotulo("LOWER THE LID", "Hold on. They are all coming.", 3.0)
 		_callar = _t + 5.0
+	else:
+		mundo.mostrar_mensaje("Someone is lowering the lid at the plant. The siren calls you.", 4.0)
+
+
+func _estoy_cerca() -> bool:
+	return not Red.activa() or mundo.jugador.global_position.distance_to(sitio) < 160.0
+
+
+# ------------------------------------------------------------------ en compañía
+
+## (anfitrión) Cómo está todo, para los demás.
+func estado_red() -> Dictionary:
+	return {"registrado": registrado.duplicate(), "fusibles": fusibles, "gasolina": gasolina, "encendido": encendido,
+		"llave": llave_puesta, "progreso": progreso, "ganada": ganada, "ataque": ataque}
+
+
+## (invitado) Lo que dice el anfitrión. "de_golpe": al entrar, sin rótulos ni sonidos por lo que ya pasó.
+func poner_estado(d: Dictionary, de_golpe: bool) -> void:
+	var luz: bool = d["encendido"] and not encendido
+	var suelta: bool = d["llave"] and not llave_puesta
+	registrado = d["registrado"].duplicate()
+	fusibles = d["fusibles"]
+	gasolina = d["gasolina"]
+	encendido = d["encendido"]
+	llave_puesta = d["llave"]
+	progreso = d["progreso"]
+	ganada = d["ganada"]
+	if luz and de_golpe:
+		_encendida_ya()
+	elif luz:
+		_se_enciende()
+	if suelta and not de_golpe:
+		_se_suelta()
+	if d["ataque"] and not ataque:
+		_empezar_ataque()
+	elif ataque and not d["ataque"]:
+		_parar_ataque()
+	if final == null:
+		recinto.poner_tapa(1.0 if ganada else progreso)
+	_al_dia()
+
+
+## (invitado) Por dónde va la tapa. Entre aviso y aviso sigue bajando sola a ese ritmo.
+func poner_avance(p: float, ritmo: float, gente: int) -> void:
+	if ataque and final == null:
+		progreso = p
+		_ritmo = ritmo
+		_gente = maxi(0, gente - (1 if girando else 0))
+
+
+func junto_a_la_manivela(p: Vector3, de_mas := 0.0) -> bool:
+	var man: Vector3 = sitio + Recinto.MANIVELA + Vector3(0, 0, 0.9)
+	return Vector2(p.x - man.x, p.z - man.z).length() <= ALCANCE_MANIVELA + de_mas
+
+
+## Quién sigue de pie: tú y, si hay compañía, los demás.
+func _vivos() -> Array:
+	if Red.activa():
+		return Red.objetivos()
+	return [] if mundo.supervivencia.esta_muerto else [mundo.jugador]
 
 
 func _autoguardar() -> void:
-	if autoguardado and not Red.activa():
+	if autoguardado and not Red.es_cliente():
 		mundo.guardar_partida()
 
 
@@ -572,14 +730,21 @@ func ayudantes() -> int:
 func _seguir_ataque(delta: float) -> void:
 	var j: Node3D = mundo.jugador
 	var man: Vector3 = sitio + Recinto.MANIVELA + Vector3(0, 0, 0.9)
-	var plano := Vector2(j.global_position.x - man.x, j.global_position.z - man.z).length()
-	if girando and (not Input.is_action_pressed("interactuar") or plano > ALCANCE_MANIVELA or j.muerto):
+	var manda := not Red.es_cliente()
+	if girando and (not Input.is_action_pressed("interactuar") or not junto_a_la_manivela(j.global_position) or j.muerto):
 		girando = false
 		mundo.hud.poner_construccion("")
-	var gente := ayudantes()
-	_gente = gente
-	var ritmo := maxf(1.0 if girando else 0.0, Datos.BAJA_SOLA) + gente * Datos.AYUDA_COMPANERO
-	progreso = minf(1.0, progreso + ritmo * delta / Datos.SEGUNDOS_MANIVELA)
+	var ritmo := _ritmo
+	if manda:
+		var manos: int = Red.extra.planta.manos() + (1 if girando else 0)  # la primera mano gira; las demás ayudan
+		var gente := ayudantes()
+		_gente = gente + manos - (1 if girando else 0)
+		ritmo = maxf(1.0 if manos > 0 else 0.0, Datos.BAJA_SOLA) + (gente + maxi(0, manos - 1)) * Datos.AYUDA_COMPANERO
+		Red.extra.planta.avance(delta, progreso, ritmo, gente + manos)
+	else:
+		Red.extra.planta.girar(girando, delta)
+	# (el invitado no la cierra por su cuenta: espera a que lo diga el anfitrión)
+	progreso = minf(1.0 if manda else maxf(progreso, 0.995), progreso + ritmo * delta / Datos.SEGUNDOS_MANIVELA)
 	recinto.poner_tapa(progreso)
 	var rueda := Piezas.parte(recinto.malacate, "Rueda")
 	if rueda:
@@ -596,6 +761,8 @@ func _seguir_ataque(delta: float) -> void:
 			mundo.camara_arriba.sacudir(0.06)
 	if not _s_cadena.playing:
 		_s_cadena.play()
+	if not manda:
+		return
 	_espera_ruido -= delta
 	if _espera_ruido <= 0.0:
 		_espera_ruido = 2.0
@@ -613,9 +780,16 @@ func _seguir_ataque(delta: float) -> void:
 
 
 func _mentir() -> void:
-	SonidoVivo.emitir("planta/carillon", sitio + Vector3(30, 9, 10), &"Radio", 0.0, 1.0, 120.0)
-	var texto: String = Datos.MENTIRAS[_mentira % Datos.MENTIRAS.size()]
+	Red.extra.planta.voz(_mentira)
+	decir_mentira(_mentira)
 	_mentira += 1
+
+
+func decir_mentira(i: int) -> void:
+	if not _estoy_cerca():
+		return
+	SonidoVivo.emitir("planta/carillon", sitio + Vector3(30, 9, 10), &"Radio", 0.0, 1.0, 120.0)
+	var texto: String = Datos.MENTIRAS[posmod(i, Datos.MENTIRAS.size())]
 	var p: Node = mundo.modulo("propaganda")
 	if p and p.get("emisora"):
 		p.emisora.subtitulo_calle(texto, 5.0)
@@ -635,7 +809,7 @@ func _nacer(local: Vector3, furioso := false) -> void:
 	_pendientes += 1
 	Reparto.encargar(func():
 		_pendientes -= 1
-		if mundo.supervivencia.esta_muerto or ganada:
+		if _vivos().is_empty() or ganada:
 			return
 		var e: Node3D = mundo.crear_enemigo(sitio + local, true)
 		e.set_meta("de_zona", true)
@@ -653,6 +827,11 @@ const NIDOS := [Vector3(-14, 0, 1.5), Vector3(-6, 0, 1.8), Vector3(8, 0, 1.8), V
 
 
 func _vivientes(d: float) -> void:
+	if Red.es_cliente():
+		return  # los pone el anfitrión, también alrededor de los invitados
+	var gente := _vivos()
+	for g in gente:
+		d = minf(d, g.global_position.distance_to(sitio))
 	var quedan: Array = []
 	for b in _bichos:
 		if is_instance_valid(b) and not b.get("muriendo"):
@@ -665,14 +844,14 @@ func _vivientes(d: float) -> void:
 			Reparto.borrar(b)
 		_bichos.clear()
 		return
-	if ataque or ganada or d > 110.0 or mundo.intro_activa or Red.es_cliente():
+	if ataque or ganada or d > 110.0 or mundo.intro_activa:
 		return
 	var quiero := maxi(0, Datos.infectados(mundo.reloj.dia) - _muertos)
 	if _bichos.size() + _pendientes >= quiero:
 		return
 	for intento in 5:
 		var p: Vector3 = NIDOS[_azar.randi() % NIDOS.size()] + Vector3(_azar.randf_range(-1, 1), 0.1, _azar.randf_range(-1, 1))
-		if (sitio + p).distance_to(mundo.jugador.global_position) > 24.0:
+		if gente.all(func(g): return (sitio + p).distance_to(g.global_position) > 24.0):
 			_nacer(p)
 			return
 
@@ -845,11 +1024,12 @@ func _process(delta: float) -> void:
 	_yodo = maxf(0.0, _yodo - delta)
 	var j: Vector3 = mundo.jugador.global_position
 	var d := j.distance_to(sitio)
-	recinto.actualizar(delta, d)
+	recinto.actualizar(delta, 0.0 if final else d)  # (el final se ve entero aunque estés en otra parte)
 	if ataque and not final:
 		_seguir_ataque(delta)
-		if mundo.supervivencia.esta_muerto:
+		if ataque and not Red.es_cliente() and _vivos().is_empty():
 			_parar_ataque()
+			Red.extra.planta.repartir()
 	if fmod(_t, 0.5) < delta:
 		_cada_medio(d)
 	var enm: bool = _llevo("mascara_gas") and not mundo.supervivencia.esta_muerto and final == null
@@ -913,13 +1093,42 @@ func _parar_ataque() -> void:
 # ------------------------------------------------------------------ ganar
 
 func _ganar() -> void:
+	var d := resumen()
+	d["decreto"] = Decreto.activo()
+	var nombres := {}
+	for id in Red.jugadores:
+		nombres[id] = String(Red.jugadores[id].get("nombre", "Someone"))
+	d["jugadores"] = nombres
+	Red.extra.planta.ganar(d)
+	ganar_de_red(d)
+	Red.extra.planta.repartir()
+
+
+## Empieza el final con la hoja del anfitrión. En la de cada uno, los otros jugadores son los camaradas.
+func ganar_de_red(d: Dictionary) -> void:
+	if final:
+		return
+	d = d.duplicate(true)
+	var otros: Array = []
+	for id in d["jugadores"]:
+		if id != Red.mi_id():
+			otros.append(d["jugadores"][id])
+	d["companeros"] = otros + d["companeros"]
+	d.erase("jugadores")
 	_parar_ataque()
 	ganada = true
 	final = Node3D.new()
 	final.set_script(Final)
 	final.planta = self
 	final.mundo = mundo
+	final.datos = d
 	add_child(final)
+
+
+## (invitado) El anfitrión cerró la partida en pleno final: se acaba de ver, y después solo queda el menú.
+func sin_anfitrion() -> void:
+	de_otro = true
+	final.sin_anfitrion()
 
 
 ## Lo que se cuenta en la pantalla final (y lo que recibe el módulo "campana").
@@ -934,12 +1143,17 @@ func resumen() -> Dictionary:
 		if m and is_instance_valid(m.get(q)):
 			var n = m.get(q).get("nombre")
 			mascotas.append(str(n) if n is String and n != "" else ("the dog" if q == "perro" else "the parrot"))
+	for d in Red.extra.animales.ajenos.values():  # los perros de los otros jugadores
+		for a in d.values():
+			if is_instance_valid(a) and a.es_mascota and a.estado != "muerto":
+				mascotas.append(a.nombre if a.nombre != "" else "the dog")
 	return {"dias": mundo.reloj.dia, "monedas": monedas_dadas, "companeros": companeros, "mascotas": mascotas, "semilla": mundo.semilla_mapa}
 
 
 ## (scripts/modulos/limosna.gd) Cada moneda que tiras a los infectados.
 func moneda_dada() -> void:
-	monedas_dadas += 1
+	if not Red.es_cliente():  # (las de los invitados las cuenta el anfitrión)
+		monedas_dadas += 1
 
 
 ## La cámara es del final mientras dura (la pregunta el mundo en _colocar_camara).
@@ -978,8 +1192,13 @@ func cargar(d: Dictionary) -> void:
 	if recinto == null:
 		return
 	if encendido:
-		recinto.poner_corriente(true)
-		recinto.abrir_puerta(true)
-		zona.puerta_abierta = true
+		_encendida_ya()
 	recinto.poner_tapa(1.0 if ganada else progreso)
 	_al_dia()
+
+
+## Con luz y la puerta abierta desde antes (al cargar o al entrar con la partida empezada).
+func _encendida_ya() -> void:
+	recinto.poner_corriente(true)
+	recinto.abrir_puerta(true)
+	zona.puerta_abierta = true

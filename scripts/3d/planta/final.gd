@@ -14,7 +14,7 @@ const FRASES := [
 	[12.4, "The State congratulates itself on closing a lid that never existed.", 4.4],
 ]
 
-static var ruta := "user://victorias.cfg"  # (las pruebas usan otra)
+static var ruta := "user://victorias_prueba.cfg" if preload("res://scripts/partida.gd").es_prueba() else "user://victorias.cfg"
 
 var planta: Node3D
 var mundo: Node3D
@@ -36,10 +36,13 @@ func _ready() -> void:
 	for b in ["salud", "hambre", "sed", "energia"]:
 		_barras[b] = s.get(b)
 	_velocidad = mundo.reloj.minutos_por_segundo
-	mundo.jugador.puede_moverse = false
+	_soltar_todo()
 	if mundo.primera_persona:
 		mundo.cambiar_vista()
-	datos = planta.resumen()
+	if datos.is_empty():
+		datos = planta.resumen()
+	if mundo.jugador.global_position.distance_to(planta.sitio) > 120.0:
+		mundo.mundo_grande.foco = planta.sitio  # que haya campo alrededor de la planta
 	mundo.hud.visible = false
 	_capa = CanvasLayer.new()
 	_capa.layer = 60
@@ -64,6 +67,19 @@ func _ready() -> void:
 	_capa.add_child(_frase)
 	SonidoVivo.emitir("planta/tapa_cierra", planta.sitio + planta.Recinto.POZO + Vector3.UP, &"Suspenso", 6.0, 1.0, 200.0)
 	_polvo()
+
+
+## (online) A quien está en otra parte el final le llega conduciendo, con la mochila abierta...
+func _soltar_todo() -> void:
+	if mundo.coche_actual:
+		mundo.bajar_del_coche(true)
+	if mundo.bici_actual:
+		mundo.bajar_de_bici()
+	if mundo.ventana_inventario.abierta:
+		mundo.ventana_inventario.alternar()
+	if mundo.construccion.activo:
+		mundo.construccion.salir()
+	mundo.jugador.puede_moverse = false
 
 
 func _polvo() -> void:
@@ -152,13 +168,16 @@ func _process(delta: float) -> void:
 
 func _a_salvo() -> void:
 	var s: Node = mundo.supervivencia
+	mundo.jugador.puede_moverse = false
+	if s.esta_muerto:
+		return  # (online) caído: ya se levanta solo
 	for b in _barras:
 		s.set(b, maxf(_barras[b], 20.0) if b == "salud" else _barras[b])
 
 
 ## Los infectados se apagan: caen donde estaban, sin nadie que les pague el turno.
 func _vaciar() -> void:
-	for e in get_tree().get_nodes_in_group("enemigos"):
+	for e in get_tree().get_nodes_in_group("enemigos"):  # (en el invitado, los muñecos)
 		if e.global_position.distance_to(planta.sitio) < 170.0:
 			e.set_process(false)
 			e.set_physics_process(false)
@@ -166,14 +185,18 @@ func _vaciar() -> void:
 			tw.tween_interval(randf_range(0.1, 1.4))
 			tw.tween_property(e, "rotation:x", -PI / 2.0, 0.55).set_ease(Tween.EASE_IN)
 			tw.tween_interval(2.6)
-			tw.tween_callback(func(): Reparto.borrar(e))
+			tw.tween_callback(func():
+				if not Red.es_cliente():  # (los del invitado se quitan solos cuando el anfitrión deja de mandarlos)
+					Reparto.borrar(e))
 
 
 func _a_las_cinco() -> void:
-	var faltan := fposmod(5.55 * 60.0 - mundo.reloj.minutos, 1440.0)
-	mundo.reloj.avanzar(faltan)
-	mundo.clima.poner("despejado", 600.0)  # el primer amanecer limpio
-	_a_salvo()
+	if not Red.es_cliente():  # (al invitado la hora y el cielo le llegan del anfitrión)
+		var faltan := fposmod(5.55 * 60.0 - mundo.reloj.minutos, 1440.0)
+		mundo.reloj.avanzar(faltan)
+		mundo.clima.poner("despejado", 600.0)  # el primer amanecer limpio
+		Red.mandar_hora()
+		_a_salvo()
 	mundo.reloj.minutos_por_segundo = 9.5  # de 5:33 a 7:15 mientras sube la cámara
 
 
@@ -204,7 +227,6 @@ func colocar_camara(camara: Camera3D, _delta: float) -> bool:
 
 ## Apunta la victoria y abre el decreto siguiente (MS-11, scripts/3d/campana/decretos.gd). {} = no queda ninguno por abrir.
 func _apuntar() -> Dictionary:
-	datos["decreto"] = Decreto.activo()
 	datos["fecha"] = Time.get_datetime_string_from_system(false, true)
 	var cfg := ConfigFile.new()
 	cfg.load(ruta)
@@ -212,7 +234,7 @@ func _apuntar() -> Dictionary:
 	lista.append(datos)
 	cfg.set_value("victorias", "lista", lista)
 	cfg.save(ruta)
-	return Decreto.ganar(Decreto.activo()) if Fisica.on("campana") else {}
+	return Decreto.ganar(datos["decreto"]) if Fisica.on("campana") or Decreto.de_red != "" else {}
 
 
 func _resultado() -> void:
@@ -254,7 +276,8 @@ func _resultado() -> void:
 	var d1 := _texto("UNLOCKED:  " + decreto.titulo if decreto else "ALL DECREES ALREADY SIGNED", 22, crema, "RussoOne-Regular")
 	_en(hoja, d1, Vector2(62, 378))
 	_en(hoja, _texto(decreto.efecto if decreto else "The Plan has no more ideas. It is very proud.", 19, crema), Vector2(62, 412))
-	_boton(hoja, "KEEP PLAYING", Vector2(44, 520), rojo, _seguir)
+	if not planta.de_otro:
+		_boton(hoja, "KEEP PLAYING", Vector2(44, 520), rojo, _seguir)
 	_boton(hoja, "MAIN MENU", Vector2(440, 520), Color("3a3330"), _al_menu)
 	hoja.modulate.a = 0.0
 	hoja.position.y += 40
@@ -325,9 +348,17 @@ func _boton(padre: Control, txt: String, pos: Vector2, col: Color, accion: Calla
 func _cerrar() -> void:
 	mundo.reloj.minutos_por_segundo = _velocidad
 	mundo.hud.visible = true
-	mundo.jugador.puede_moverse = true
+	mundo.jugador.puede_moverse = not mundo.supervivencia.esta_muerto
+	mundo.mundo_grande.foco = Vector3.INF
 	mundo.supervivencia.cambiado.emit()
 	planta.acabar_final()
+
+
+## (invitado) El anfitrión se fue: ya no hay partida que seguir, solo el menú.
+func sin_anfitrion() -> void:
+	if fase >= 3 and _botones.size() > 1:
+		_botones.pop_front().queue_free()
+		_botones[0].grab_focus()
 
 
 func _seguir() -> void:

@@ -99,6 +99,7 @@ var _ruido_bioma := FastNoiseLite.new()
 var _ruido_humedad := FastNoiseLite.new()
 var _ruido_detalle := FastNoiseLite.new()
 var _ruido_claros := FastNoiseLite.new()  # claros del bosque (lote 3)
+var foco := Vector3.INF  # si se pone, el campo se crea ahí y no alrededor del jugador (el final de la planta visto desde lejos)
 var _ultima := Vector2i(999999, 999999)
 var _pendientes: Array[Vector2i] = []
 var _mallas := {}
@@ -412,7 +413,7 @@ func en_carretera(x: float, z: float, margen := 0.0) -> bool:
 func _process(_delta: float) -> void:
 	if mundo == null or mundo.jugador == null:
 		return
-	var p: Vector3 = mundo.jugador.global_position
+	var p: Vector3 = foco if foco.is_finite() else mundo.jugador.global_position
 	var aqui := Vector2i(floori(p.x / TAM), floori(p.z / TAM))
 	if aqui != _ultima:
 		_ultima = aqui

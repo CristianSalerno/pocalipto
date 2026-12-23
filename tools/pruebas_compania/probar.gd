@@ -1,6 +1,6 @@
 extends SceneTree
 ## Prueba del mundo nuevo en compañía: dos copias del juego en este ordenador (la lanza probar.sh).
-##   -- host|cliente  armas|animales|limosna  <carpeta para las señales y las fotos>
+##   -- host|cliente  armas|animales|limosna|planta  <carpeta para las señales y las fotos>
 ## Los dos guiones se esperan con archivos vacíos ("señales"). Cada uno escribe "ok" o "FALLA".
 
 var rol := "host"
@@ -26,7 +26,10 @@ func _initialize() -> void:
 	ajustes.mapa_aleatorio = false
 	ajustes.intro = false
 	ajustes.hora_inicio = 12
+	ajustes.decretos_ganados = []
 	ajustes.personaje = {"nombre": "Host" if rol == "host" else "Guest"}
+	if parte == "planta" and rol == "host":
+		ajustes.decreto = "estajanov"
 
 
 func _process(delta: float) -> bool:
@@ -382,3 +385,108 @@ func limosna_cliente() -> void:
 
 func _todo() -> int:
 	return cuantos("moneda") + cuantos("l") + cuantos("v")
+
+
+# ---------------------------------------------------------------- planta
+
+func _en_planta(p: Vector3) -> void:
+	j.global_position = m.modulo("planta").sitio + p + Vector3(0, 0.3, 0)
+	await q(0.8)
+
+
+func _resumen_planta() -> String:
+	var d: Dictionary = m.modulo("planta").estado_red()
+	return "fusibles %d gasolina %s luz %s llave %s tapa %.2f ataque %s ganada %s" % [d.fusibles, d.gasolina, d.encendido, d.llave, d.progreso, d.ataque, d.ganada]
+
+
+func planta_cliente() -> void:
+	var mod = m.modulo("planta")
+	var aj = root.get_node("Ajustes")
+	var Dec = load("res://scripts/3d/campana/decretos.gd")
+	ok(Dec.activo() == "estajanov" and aj.decreto == "base", "juego con el decreto del anfitrión (%s) y el mío sigue en %s" % [Dec.activo(), aj.decreto])
+	await _en_planta(Vector3(-17, 0, -3.2))
+	m.recoger("fusible", 3)
+	m.recoger("n", 1)
+	var f := cuantos("fusible")
+	mod._poner_fusible()
+	mod._poner_fusible()
+	ok(await hasta(func(): return mod.fusibles == 2, 3.0), "pongo dos fusibles")
+	dar("dos")
+	await senal("tres")
+	ok(await hasta(func(): return mod.fusibles == 3, 3.0), "veo el tercero, que lo puso el anfitrión")
+	mod._poner_fusible()
+	await q(0.6)
+	ok(cuantos("fusible") == f - 2 and mod.fusibles == 3, "el que sobra vuelve: tenía %d, tengo %d" % [f, cuantos("fusible")])
+	mod._hacer("gasolina")
+	ok(await hasta(func(): return mod.gasolina, 3.0), "lleno el tanque")
+	mod._hacer("arranque")
+	ok(await hasta(func(): return mod.encendido and mod.zona.puerta_abierta, 3.0), "arranco: hay luz y se abre la puerta")
+	dar("luz")
+	await senal("cajon")
+	var clave: String = mod.Datos.BOTIN.keys()[0]
+	var antes: int = m.mochila.espacios.size() if m.mochila.get("espacios") is Array else 0
+	mod._hacer("cajon", clave)
+	await q(0.6)
+	ok(mod.registrado.has(clave), "el cajón ya estaba vacío (%d)" % antes)
+	mod._hacer("llave")
+	ok(await hasta(func(): return mod.registrado.has("llave"), 3.0), "cojo la llave")
+	mod._usar_consola()
+	ok(await hasta(func(): return mod.llave_puesta, 3.0), "uso la consola")
+	await _en_planta(mod.Recinto.MANIVELA + Vector3(0, 0, 0.9))
+	Input.action_press("interactuar")
+	mod._agarrar()
+	ok(await hasta(func(): return mod.ataque and mod.girando, 3.0), "agarro la manivela y empieza el ataque")
+	dar("giro")
+	await q(3.0)
+	print("[cliente] ", _resumen_planta())
+	ok(mod.girando and mod.progreso > 0.04, "la tapa baja con mi mano")
+	await foto("planta_ataque")
+	await senal("casi", 15.0)
+	await _final_planta(mod)
+	ok(aj.decreto == "base" and "estajanov" in aj.decretos_ganados, "mi decreto elegido no cambió y gané el del anfitrión: %s" % [aj.decretos_ganados])
+
+
+func planta_host() -> void:
+	var mod = m.modulo("planta")
+	await _en_planta(Vector3(-15, 0, -3.2))
+	await senal("dos")
+	ok(mod.fusibles == 2, "cuento sus dos fusibles")
+	m.recoger("fusible", 1)
+	mod._poner_fusible()
+	dar("tres")
+	await senal("luz")
+	ok(mod.encendido and mod.fusibles == 3, _resumen_planta())
+	mod._hacer("cajon", mod.Datos.BOTIN.keys()[0])
+	await q(0.3)
+	dar("cajon")
+	await senal("giro", 20.0)
+	ok(mod.ataque and not mod.girando, "gira el invitado, yo no")
+	await q(1.0)
+	ok(red.extra.planta.manos() == 1, "cuento su mano")
+	await _en_planta(mod.Recinto.MANIVELA + Vector3(0.8, 0, 0.9))
+	Input.action_press("interactuar")
+	mod._agarrar()
+	await q(1.5)
+	ok(mod.girando and mod._gente >= 1, "giramos los dos: %d de ayuda" % mod._gente)
+	print("[host] ", _resumen_planta(), "  infectados ", mod._bichos.size())
+	mod.progreso = 0.97
+	dar("casi")
+	await _final_planta(mod)
+
+
+func _final_planta(mod: Node3D) -> void:
+	ok(await hasta(func(): return mod.final != null, 12.0), "empieza el final")
+	Input.action_release("interactuar")
+	if mod.final == null:
+		return
+	await hasta(func(): return mod.final.t > 11.0, 14.0)
+	print("[%s] amanecer: hora %.2f, decreto %s" % [rol, m.reloj.minutos / 60.0, mod.final.datos["decreto"]])
+	ok(m.reloj.minutos > 5.4 * 60.0 and m.reloj.minutos < 8.0 * 60.0, "amanece")
+	await foto("planta_amanecer")
+	ok(await hasta(func(): return mod.final.fase == 3, 10.0), "sale la hoja")
+	await q(0.8)
+	print("[%s] hoja %s" % [rol, mod.final.datos])
+	await foto("planta_hoja_" + rol)
+	mod.final._seguir()
+	await q(0.5)
+	ok(mod.final == null and j.puede_moverse and mod.ganada, "seguimos jugando")

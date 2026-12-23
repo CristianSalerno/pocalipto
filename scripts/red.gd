@@ -25,7 +25,7 @@ signal jugadores_cambiados
 const Nombres := preload("res://datos/personajes/nombres.gd")
 const PUERTO := 24680
 const MAX_JUGADORES := 5
-const VERSION := 5  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
+const VERSION := 6  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
 const ENVIOS_POR_SEGUNDO := 15.0
 const ZOMBIS_POR_SEGUNDO := 10.0
 const ALFABETO := "0123456789ABCDEFGHJKMNPQRSTVWXYZ"  # sin I, L, O, U para no confundirse
@@ -208,7 +208,11 @@ func _al_fallar() -> void:
 
 func _al_cortarse() -> void:
 	var habia_mundo := mundo != null
+	var planta: Node = mundo.modulo("planta") if habia_mundo and is_instance_valid(mundo) else null
 	salir()
+	if planta and planta.final:  # (MS-10c) el final ya es de todos: se acaba de ver aunque el anfitrión se vaya
+		planta.sin_anfitrion()
+		return
 	fallo.emit("The host closed the game.")
 	if habia_mundo:
 		get_tree().paused = false
@@ -320,7 +324,7 @@ func estado_del_mundo() -> Dictionary:
 	return {
 		"extra": extra.estado(),
 		"semilla": mundo.semilla_mapa, "mapa_aleatorio": mundo.MAPA_ALEATORIO,
-		"dia": mundo.reloj.dia, "minutos": mundo.reloj.minutos, "decreto": Ajustes.decreto,
+		"dia": mundo.reloj.dia, "minutos": mundo.reloj.minutos, "decreto": Decreto.activo(),
 		"parada": mundo.modulo("campana").sitio if mundo.modulo("campana") else Vector3.INF,
 		"clima": [mundo.clima.actual, mundo.clima.siguiente, mundo.clima.mezcla, mundo.clima.minutos_para_cambiar],
 		"construcciones": construidas, "objetos": objetos, "muebles": registrados, "puertas": abiertas,
@@ -542,6 +546,11 @@ func _process(delta: float) -> void:
 
 
 # ---------------------------------------------------------------- hora y clima
+
+## (anfitrión) La hora saltó (se durmió, el final de la planta): que llegue ya.
+func mandar_hora() -> void:
+	_t_reloj = 0.0
+
 
 @rpc("authority", "unreliable_ordered")
 func _reloj(dia: int, minutos: float, clima: Array) -> void:
