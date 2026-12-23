@@ -1,0 +1,352 @@
+{
+"abaco": {
+"caja": [
+-0.15,
+0.002,
+-0.209,
+0.3,
+0.035,
+0.418
+],
+"partes": {},
+"tema": "comercio",
+"tri": 2344
+},
+"balanza": {
+"caja": [
+-0.257,
+0.005,
+-0.13,
+0.495,
+0.385,
+0.3
+],
+"partes": {
+"aguja": [
+0.0,
+0.21,
+0.03
+]
+},
+"tema": "comercio",
+"tri": 562
+},
+"barra_bar": {
+"caja": [
+-0.95,
+0.0,
+-0.31,
+1.9,
+1.463,
+0.62
+],
+"partes": {
+"botin": [
+0.0,
+0.7,
+-0.1
+]
+},
+"tema": "comercio",
+"tri": 1926
+},
+"cajon_verdura": {
+"caja": [
+-0.3,
+0.0,
+-0.196,
+0.6,
+0.3,
+0.395
+],
+"partes": {
+"botin": [
+0.0,
+0.15,
+0.0
+]
+},
+"tema": "comercio",
+"tri": 2036
+},
+"carrito": {
+"caja": [
+-0.275,
+0.001,
+-0.476,
+0.55,
+0.975,
+0.883
+],
+"partes": {},
+"tema": "comercio",
+"tri": 1196
+},
+"cartel_agotado": {
+"caja": [
+-0.3,
+0.04,
+-0.195,
+0.6,
+0.84,
+0.391
+],
+"partes": {},
+"tema": "comercio",
+"tri": 92
+},
+"cartel_almuerzo": {
+"caja": [
+-0.3,
+0.04,
+-0.195,
+0.6,
+0.84,
+0.391
+],
+"partes": {},
+"tema": "comercio",
+"tri": 92
+},
+"estante_bar": {
+"caja": [
+-0.93,
+0.0,
+-0.21,
+1.86,
+2.0,
+0.42
+],
+"partes": {
+"botin": [
+0.0,
+1.2,
+0.0
+]
+},
+"tema": "comercio",
+"tri": 4550
+},
+"estante_pan": {
+"caja": [
+-0.7,
+0.0,
+-0.21,
+1.4,
+1.8,
+0.426
+],
+"partes": {
+"botin": [
+0.0,
+1.0,
+0.0
+]
+},
+"tema": "comercio",
+"tri": 2514
+},
+"gondola_frascos": {
+"caja": [
+-0.7,
+0.0,
+-0.25,
+1.4,
+1.8,
+0.539
+],
+"partes": {
+"botin": [
+0.0,
+0.8,
+0.0
+]
+},
+"tema": "comercio",
+"tri": 3082
+},
+"gondola_latas": {
+"caja": [
+-0.7,
+0.0,
+-0.25,
+1.4,
+1.8,
+0.539
+],
+"partes": {
+"botin": [
+0.0,
+0.8,
+0.0
+]
+},
+"tema": "comercio",
+"tri": 5116
+},
+"gondola_vacia": {
+"caja": [
+-0.7,
+0.0,
+-0.25,
+1.4,
+1.8,
+0.539
+],
+"partes": {},
+"tema": "comercio",
+"tri": 850
+},
+"heladera_exhibicion": {
+"caja": [
+-0.85,
+0.0,
+-0.41,
+1.7,
+1.24,
+0.814
+],
+"partes": {
+"botin": [
+0.0,
+0.7,
+0.0
+],
+"luz": [
+0.0,
+1.19,
+0.0
+]
+},
+"tema": "comercio",
+"tri": 1678
+},
+"heladera_exhibicion_vacia": {
+"caja": [
+-0.85,
+0.0,
+-0.41,
+1.7,
+1.24,
+0.814
+],
+"partes": {
+"luz": [
+0.0,
+1.19,
+0.0
+]
+},
+"tema": "comercio",
+"tri": 704
+},
+"maniqui": {
+"caja": [
+-0.304,
+0.0,
+-0.16,
+0.608,
+1.505,
+0.32
+],
+"partes": {},
+"tema": "comercio",
+"tri": 732
+},
+"mostrador": {
+"caja": [
+-0.83,
+0.0,
+-0.28,
+1.66,
+0.97,
+0.56
+],
+"partes": {
+"botin": [
+0.0,
+0.6,
+0.0
+]
+},
+"tema": "comercio",
+"tri": 854
+},
+"mostrador_vidrio": {
+"caja": [
+-0.76,
+0.0,
+-0.28,
+1.52,
+0.965,
+0.56
+],
+"partes": {
+"botin": [
+0.0,
+0.5,
+0.0
+]
+},
+"tema": "comercio",
+"tri": 1190
+},
+"pan": {
+"caja": [
+-0.12,
+0.0,
+-0.05,
+0.24,
+0.112,
+0.1
+],
+"partes": {},
+"tema": "comercio",
+"tri": 214
+},
+"poste_cola": {
+"caja": [
+-0.146,
+0.0,
+-0.15,
+1.392,
+0.97,
+0.3
+],
+"partes": {},
+"tema": "comercio",
+"tri": 556
+},
+"registradora": {
+"caja": [
+-0.22,
+0.0,
+-0.21,
+0.488,
+0.505,
+0.454
+],
+"partes": {
+"cj1": [
+0.0,
+0.05,
+0.21
+]
+},
+"tema": "comercio",
+"tri": 1721
+},
+"taburete_bar": {
+"caja": [
+-0.2,
+0.0,
+-0.2,
+0.4,
+0.79,
+0.4
+],
+"partes": {},
+"tema": "comercio",
+"tri": 472
+}
+}

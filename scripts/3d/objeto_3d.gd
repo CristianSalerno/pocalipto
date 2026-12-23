@@ -33,8 +33,10 @@ func _ready() -> void:
 	if ruta != "" and ResourceLoader.exists(ruta):
 		icono.texture = load(ruta)
 	icono.pixel_size = 0.028  # 16 píxeles = 0,45 metros
+	if icono.texture and icono.texture.get_width() > 64:  # los iconos grandes (256), a su tamaño
+		icono.pixel_size = 0.42 / icono.texture.get_width()
 	icono.axis = Vector3.AXIS_Y  # tumbado en el suelo
-	icono.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	icono.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST if icono.pixel_size > 0.02 else BaseMaterial3D.TEXTURE_FILTER_LINEAR
 	icono.shaded = true
 	icono.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD  # para que proyecte sombra
 	add_child(icono)

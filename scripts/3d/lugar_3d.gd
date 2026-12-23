@@ -338,6 +338,7 @@ func _pueblo() -> void:
 	# Las casas
 	for i in CASAS_PUEBLO.size():
 		_casa_pueblo(i, CASAS_PUEBLO[i])
+	PuebloMueblado.plaza(mundo, self, CASAS_PUEBLO, FRENTE_PUEBLO)
 
 
 ## Una casa del pueblo. Se construye mirando a +Z (la carretera) y luego se gira si está al sur.
@@ -407,6 +408,10 @@ func _casa_pueblo(i: int, d: Array) -> void:
 	casas.append([casa, ancho, fondo, tejado])
 	# Muebles
 	var semilla := i * 31 + 7
+	if clase == "tienda":
+		_rotulo_tienda(casa, z1)
+	if PuebloMueblado.amueblar(mundo, casa, clase, ancho, fondo, semilla):  # muebles nuevos (módulo "muebles")
+		return
 	match clase:
 		"casa":
 			_mueble(casa, "A", Vector3(x0 + 1.0, 0, z0 + g / 2.0 + 0.26), 0.0)
@@ -426,7 +431,7 @@ func _casa_pueblo(i: int, d: Array) -> void:
 			Atrezo.alfombra(casa, Vector3(x0 + 2.5, 0, 0.8), 0.0)
 			Atrezo.mesa(casa, Vector3(x0 + 3.4, 0, -1.6), 0.0, semilla)
 		"tienda":
-			# Estanterías en filas, mostrador y un rótulo encima de la puerta
+			# Estanterías en filas y mostrador
 			for fila in 2:
 				for k in 3:
 					Atrezo.estanteria(casa, Vector3(x0 + 1.4 + k * 1.05, 0, z0 + 1.5 + fila * 2.3), 0.0, semilla + fila * 3 + k)
@@ -434,16 +439,20 @@ func _casa_pueblo(i: int, d: Array) -> void:
 			_mueble(casa, "J", Vector3(x1 - g / 2.0 - 0.24, 0, -1.4), -PI / 2.0)
 			_mueble(casa, "A", Vector3(x1 - 1.0, 0, z0 + g / 2.0 + 0.26), 0.0)
 			Atrezo.cajas(casa, Vector3(x0 + 0.8, 0, z1 - 1.0), semilla)
-			var rotulo := Label3D.new()
-			rotulo.text = "GROCERIES"
-			rotulo.font = load("res://assets/fuentes/Bangers.ttf")
-			rotulo.font_size = 96
-			rotulo.pixel_size = 0.006
-			rotulo.modulate = Color(0.85, 0.75, 0.35)
-			rotulo.position = Vector3(0, ALTO_CASA + 0.35, z1 + 0.2)
-			rotulo.shaded = true
-			casa.add_child(rotulo)
-			Atrezo.caja(casa, Vector3(4.6, 0.6, 0.08), Vector3(0, ALTO_CASA + 0.35, z1 + 0.15), Atrezo.color(Color(0.25, 0.12, 0.1), 0.7))
+
+
+## Cartel encima de la puerta de la tienda.
+func _rotulo_tienda(casa: Node3D, z1: float) -> void:
+	var rotulo := Label3D.new()
+	rotulo.text = "GROCERIES"
+	rotulo.font = load("res://assets/fuentes/Bangers.ttf")
+	rotulo.font_size = 96
+	rotulo.pixel_size = 0.006
+	rotulo.modulate = Color(0.85, 0.75, 0.35)
+	rotulo.position = Vector3(0, ALTO_CASA + 0.35, z1 + 0.2)
+	rotulo.shaded = true
+	casa.add_child(rotulo)
+	Atrezo.caja(casa, Vector3(4.6, 0.6, 0.08), Vector3(0, ALTO_CASA + 0.35, z1 + 0.15), Atrezo.color(Color(0.25, 0.12, 0.1), 0.7))
 
 
 ## Pared recta con huecos (puertas y ventanas). "eje_x" = va a lo largo de X (en z = fijo);

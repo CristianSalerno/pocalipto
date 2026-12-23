@@ -4,6 +4,15 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 23/12/2026 — MS-02 Muebles y objetos soviéticos (pedido por Pablo)
+
+- **305 piezas hechas en Blender** para 24 tipos de cuarto: cocina, sala, dormitorio, baño, taller, escuela, oficina, consultorio, comercio y más. Cada cuarto se arma solo con muebles que tienen sentido.
+- **Se usan:** roperos, heladeras y cajones se abren y guardan cosas. Te puedes sentar, prender la tele o la lámpara si hay corriente, abrir canillas, llamar por un teléfono que contesta tonterías y leer formularios.
+- **Físicas:** las botellas se rompen y las ollas ruedan. Hay 25 objetos nuevos de inventario con su icono.
+- **Cómo probarlo:** entra en las casas y la tienda del pueblo de Thornville y pulsa E en los muebles. Para levantarte, muévete. Se apaga en F2 con "casas nuevas" (pide reiniciar).
+- **Sin comprobar:** el rendimiento (en las fotos dentro de las casas el contador marcaba entre 12 y 22 fps, con otros programas trabajando a la vez: hay que medirlo bien), los sonidos de oído, dormir en las camas nuevas, guardar y cargar desde el menú, y online.
+- **Dudas:** ¿las cosas sueltas (botellas, sillas) deben verse igual para todos en online? Ahora cada jugador ve las suyas.
+
 ## 23/12/2026 — MS-01 Casas y pueblos nuevos (pedido por Pablo)
 
 - **16 edificios distintos:** dachas, casa de dos pisos, casa doble, bloque de paneles, barraca, granja, garajes, escuela, casa de cultura, milicia, consultorio y tienda.

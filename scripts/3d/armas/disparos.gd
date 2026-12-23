@@ -261,6 +261,8 @@ func _bala(desde: Vector3, dir: Vector3, datos: Dictionary) -> Vector3:
 			con_bala = con_bala.get_parent()
 		if con_bala:
 			con_bala.recibir_bala(fin)
+		if cosa and cosa.has_method("al_tiro"):  # botellas, sillas... (módulo muebles)
+			cosa.al_tiro(fin, dir)
 	return fin
 
 

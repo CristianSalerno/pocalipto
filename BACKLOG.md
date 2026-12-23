@@ -247,10 +247,10 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 ## Mundo soviético (pedido por Pablo, 23/12; el detalle está en `PLAN_MUNDO.md`)
 - [x] MS-00 Base común: módulos, objetos extra, teclas e interruptores
 - [x] MS-01 Casas y bloques nuevos de 1 y 2 pisos, barrios, monumentos, fuentes
-- [~] MS-02 Cientos de muebles y objetos en Blender, con inventario
+- [x] MS-02 Cientos de muebles y objetos en Blender, con inventario
 - [~] MS-03 Animales de granja, salvajes e infectados; perro y loro
 - [x] MS-04 Propaganda, radio, zombies que piden monedas, título y letra
-- [ ] MS-05 Tiendas, farmacias, supermercado; comida y curas
+- [~] MS-05 Tiendas, farmacias, supermercado; comida y curas
 - [~] MS-06 Nieve, frío, ropa de invierno
 - [~] MS-07 Vehículos y armas de aire soviético ("Lata")
 - [~] MS-08 Cigarrillo, vodka y sentadilla
@@ -259,4 +259,4 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [ ] MS-11 Empezar en el medio de la nada y dificultades del Plan Quinquenal
 - [!] MS-12 Música con creadores de IA, con letra y voz, para radios y vehículos (falta que Pablo elija el creador; ver `PLAN_MUNDO.md`, punto 5)
 - [ ] MS-13 Limosna online: monedas de los invitados y recaudador para todos
-- [ ] MS-14 Rendimiento del mundo nuevo: buscar los parones al montar casas y desmontar las lejanas
+- [ ] MS-14 Rendimiento del mundo nuevo: buscar los parones al montar casas y desmontar las lejanas; medir los fps dentro de las casas amuebladas (se vieron 12 a 22)
