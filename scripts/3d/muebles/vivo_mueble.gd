@@ -55,7 +55,7 @@ func _ready() -> void:
 	_construir()
 	set_process(false)
 	if uso in ["canilla", "inodoro"] and modulo.mundo.modulo("hogar"):
-		_fuente = modulo.mundo.modulo("hogar").agua.montar(self, id, habitacion.get_parent().global_position if habitacion else null)
+		_fuente = modulo.mundo.modulo("hogar").agua.montar(self, id, habitacion.get_parent().global_position if habitacion else (cuerpo.get_parent().get_meta("casa_agua") if cuerpo and cuerpo.get_parent().has_meta("casa_agua") else null))
 
 
 func clave() -> String:

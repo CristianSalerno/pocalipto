@@ -10,6 +10,7 @@ const VentanaUso = preload("res://scripts/3d/hogar/ventana_uso.gd")
 const Balde = preload("res://scripts/3d/hogar/balde.gd")
 const Apagar = preload("res://scripts/3d/hogar/apagar.gd")
 const Piscinas = preload("res://scripts/3d/hogar/piscinas.gd")
+const CasaInicial = preload("res://scripts/3d/hogar/casa_inicial.gd")
 const AguaCasa = preload("res://scripts/3d/hogar/agua_casa.gd")
 
 var mundo: Node3D
@@ -18,6 +19,7 @@ var agua: Node  # agua_casa.gd
 var balde: Node3D  # balde.gd
 var fuegos: Node3D  # apagar.gd
 var piscinas: Node3D  # piscinas.gd
+var casa_inicial: Node3D  # casa_inicial.gd
 var estados := {}
 var _gotas: Array[CPUParticles3D] = []
 var _gota := 0
@@ -56,9 +58,17 @@ func poner_lugares() -> void:
 	piscinas.hogar = self
 	add_child(piscinas)
 	piscinas.poner()
+	if Fisica.on("casas_nuevas"):
+		casa_inicial = CasaInicial.new()
+		casa_inicial.name = "CasaInicial"
+		casa_inicial.mundo = mundo
+		add_child(casa_inicial)
+		casa_inicial.poner()
 
 
 func empezar(_nueva: bool) -> void:
+	if casa_inicial:
+		casa_inicial.ocupar()
 	for v in get_tree().get_nodes_in_group("ventanas"):  # las que se montaron antes que este módulo
 		al_montar(v)
 
