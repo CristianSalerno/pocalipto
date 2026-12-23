@@ -6,6 +6,8 @@ extends RefCounted
 
 const Datos = preload("res://datos/pueblos.gd")
 const Tiendas = preload("res://datos/plantas_tiendas.gd")
+## Lo que la gente vende en las mesas de la feria.
+const ENCIMA := ["samovar", "matrioshkas", "matrioshkas", "tetera_roja", "olla", "frasco_pepinos", "frasco_remolacha", "globo_terraqueo", "oso_peluche", "camion_juguete", "telefono_verde", "despertador", "valenki", "planta_geranio", "radio_punto", "ajedrez", "vaso_podstakan"]
 
 var b: Node3D  # el barrio (barrio_casas.gd)
 var pueblos: Node3D
@@ -328,7 +330,11 @@ func _zona(tipo: String, z: Rect2) -> void:
 				var y := z.position.y + 2.4 + fila * (z.size.y - 5.6)
 				while x < z.end.x - 1.4:
 					if r.randf() < 0.85 and cabe(huella(x, y, Vector2(2.0, 1.2))):
-						mueble(["mesa_plegable", "mesa_madera", "mesa_formica"][r.randi() % 3], x, y, r.randf_range(-6, 6))
+						var mesa: String = ["mesa_plegable", "mesa_madera", "mesa_formica"][r.randi() % 3]
+						mueble(mesa, x, y, r.randf_range(-4, 4))
+						for s in [-0.22, 0.2]:  # lo que se vende, encima
+							if r.randf() < 0.85:
+								mueble(ENCIMA[r.randi() % ENCIMA.size()], x + s + r.randf_range(-0.03, 0.03), y + r.randf_range(-0.06, 0.06), r.randf_range(-40, 40), MueblesMedidas.M[mesa][1].y + MueblesMedidas.M[mesa][2].y + 0.01, true)
 						ocupar(huella(x, y, Vector2(2.0, 1.2)))
 					x += r.randf_range(2.7, 3.5)
 			for i in 16:
