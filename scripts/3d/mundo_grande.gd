@@ -529,6 +529,11 @@ func _precargar_modelos() -> Array:
 		for nombre in ambiente.MODELOS:
 			var m: Array = ambiente.MODELOS[nombre]
 			mallas.append(ambiente._tenir(Flora.malla(m[0], m[1], 999.0, 0.0), m[2]))
+		# Lo que se dibuja por código (una vez): si no, lo paga la primera parcela que lo use
+		mallas.append(ambiente.malla_poste())
+		ambiente.textura_mancha()
+		ambiente._crear_telas([]).free()
+		mallas.append(ambiente._malla_tela)
 	var mats := []
 	for malla in mallas:
 		for s in malla.get_surface_count():
