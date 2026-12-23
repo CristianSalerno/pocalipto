@@ -397,7 +397,7 @@ func _choques_nuevos(previa: Vector3) -> void:
 		n = n.normalized()
 		var vn := previa.dot(n)
 		var punto := choque.get_position()
-		if otro and otro.is_in_group("enemigos") and Fisica.on("atropellos"):
+		if otro and (otro.is_in_group("enemigos") and Fisica.on("atropellos") or otro.is_in_group("animales")):
 			if vn > 0.1:
 				continue
 			var golpe_i := Atropello.golpe(previa, vn, MASA_BICI, 1.0)

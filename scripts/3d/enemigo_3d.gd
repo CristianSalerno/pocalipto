@@ -62,6 +62,7 @@ var mundo: Node  # lo pone el mundo (para pedir rutas y saber la hora)
 var radiactivo := false  # lo pone el mundo antes de añadirlo (ver arriba)
 var velocidad_perseguir := 2.2  # la elige _elegir_velocidad() al aparecer
 var dano_golpe := DANO_GOLPE
+var presa: Node3D  # el perro que lo distrae (scripts/3d/animales/perro_mascota.gd)
 var jugador: Node3D
 var salud := 100.0
 var estado := "deambular"
@@ -171,6 +172,8 @@ func _physics_process(delta: float) -> void:
 			_elegir_objetivo()
 		if jugador == null:
 			return
+	if presa != null and _cazar_presa(delta):
+		return
 	# R-07: los que pasean lejos de ti (a más de 45 m) piensan 5 veces por segundo, no 60.
 	# (Los de la horda, los que te persiguen o investigan siguen pensando en cada fotograma.)
 	if estado == "deambular" and Ajustes.con_ahorro("menos_trabajo") and not Red.activa():
@@ -772,6 +775,16 @@ func _golpear_obstaculo() -> void:
 
 
 func _golpear() -> void:
+	_zarpazo()
+	if jugador != mundo.jugador and jugador.get("peer") != null:
+		Red.herir(jugador.peer, dano_golpe, global_position, 8.0 if radiactivo else 0.0)  # a un invitado
+		return
+	mundo.jugador_herido(dano_golpe, global_position)
+	if radiactivo and absf(global_position.y - jugador.global_position.y) < 3.0:
+		mundo.supervivencia.sumar("radiacion", 8.0)
+
+
+func _zarpazo() -> void:
 	espera_golpe = ESPERA_GOLPE
 	# Animación de zarpazo: los brazos bajan de golpe
 	var t := create_tween().set_parallel(true)
@@ -780,12 +793,31 @@ func _golpear() -> void:
 	t.chain().tween_interval(0.05)
 	for h in hombros:
 		t.chain().tween_property(h, "rotation:x", 1.35, 0.3)
-	if jugador != mundo.jugador and jugador.get("peer") != null:
-		Red.herir(jugador.peer, dano_golpe, global_position, 8.0 if radiactivo else 0.0)  # a un invitado
-		return
-	mundo.jugador_herido(dano_golpe, global_position)
-	if radiactivo and absf(global_position.y - jugador.global_position.y) < 3.0:
-		mundo.supervivencia.sumar("radiacion", 8.0)
+
+
+## Va a por un animal (tu perro lo muerde o le ladra: lo distrae). false = deja la presa y vuelve a lo suyo.
+func _cazar_presa(delta: float) -> bool:
+	if not is_instance_valid(presa) or not presa.esta_vivo() or presa.get("en_coche") == true:
+		presa = null
+		return false
+	var hacia := presa.global_position - global_position
+	var d := Vector2(hacia.x, hacia.z).length()
+	if d > 14.0 or absf(hacia.y) > 3.0 or (jugador and d > 2.0 and global_position.distance_to(jugador.global_position) < 1.6):
+		presa = null
+		return false
+	espera_golpe = maxf(0.0, espera_golpe - delta)
+	espera_ruta -= delta
+	if d > 1.15:
+		_ir_a(presa.global_position)
+		_moverse(velocidad_perseguir, delta)
+	else:
+		_mirar_hacia(hacia, delta, 10.0)
+		if espera_golpe <= 0.0:
+			_zarpazo()
+			presa.recibir_golpe(dano_golpe, global_position)
+		_moverse(0.0, delta)
+	_animar(delta)
+	return true
 
 
 ## Para el combate (tarea P2-06): resta salud y lo empuja un poco hacia atrás.

@@ -9,6 +9,7 @@ const EfectosFisica = preload("res://scripts/3d/efectos_fisica.gd")
 
 const AYUDA_GRADOS := 14.0   # vista de arriba: el tiro busca al infectado que tengas delante…
 const AYUDA_METROS := 24.0   # …hasta esta distancia (más lejos sale recto)
+const Blancos := preload("res://scripts/3d/animales/blancos.gd")  # infectados y animales
 const RADIO_CUERPO := 0.3
 const ALTO_CUERPO := 1.75
 
@@ -157,8 +158,12 @@ func _apuntar_solo(desde: Vector3) -> Vector3:
 	var delante := Vector3(-sin(j.mirando), 0, -cos(j.mirando))
 	var mejor := INF
 	var sale := delante
-	for e in get_tree().get_nodes_in_group("enemigos"):
+	for e in Blancos.todos(get_tree()):
 		var pecho: Vector3 = e.global_position + Vector3(0, 0.35 if e.get("estado") == "caido" else 1.25, 0)
+		if Blancos.es_animal(e):
+			if e.corral.has_area() and not e.infectado:
+				continue  # la puntería no se va sola a la vaca de la granja
+			pecho = Blancos.pecho(e)
 		var hacia := pecho - desde
 		var plano := Vector3(hacia.x, 0, hacia.z)
 		var d := plano.length()
@@ -179,7 +184,7 @@ func _excluidos() -> Array[RID]:
 	var fuera: Array[RID] = [mundo.jugador.get_rid()]
 	if mundo.coche_actual:
 		fuera.append(mundo.coche_actual.get_rid())
-	for e in get_tree().get_nodes_in_group("enemigos"):
+	for e in Blancos.todos(get_tree()):
 		fuera.append(e.get_rid())
 	return fuera
 
@@ -221,13 +226,18 @@ func _bala(desde: Vector3, dir: Vector3, datos: Dictionary) -> Vector3:
 	# ¿Un infectado antes? Se mira el cuerpo entero como una cápsula, también si está trepado o caído
 	var dado: Node3D = null
 	var punto := Vector3.ZERO
-	for e in get_tree().get_nodes_in_group("enemigos"):
+	for e in Blancos.todos(get_tree()):
 		var pie: Vector3 = e.global_position + Vector3(0, 0.15, 0)
 		var cabeza: Vector3 = pie + e.global_basis.y.normalized() * (ALTO_CUERPO - 0.3)
 		var radio := RADIO_CUERPO
 		if e.get("estado") == "caido":
 			cabeza = pie + Vector3(0, 0.3, 0)
 			radio = 0.55
+		if Blancos.es_animal(e):  # acostada a lo largo del lomo
+			var c: Array = Blancos.capsula(e)
+			pie = c[0]
+			cabeza = c[1]
+			radio = c[2]
 		var pares := Geometry3D.get_closest_points_between_segments(desde, desde + dir * (hasta + 0.3), pie, cabeza)
 		if pares[0].distance_to(pares[1]) > radio:
 			continue
@@ -264,6 +274,8 @@ func _herir(e: Node3D, punto: Vector3, desde: Vector3, datos: Dictionary) -> voi
 	var zona := "cuerpo"
 	if e.get("estado") != "caido":
 		zona = "cabeza" if alto > 0.83 else ("piernas" if alto < 0.42 else "cuerpo")
+	if Blancos.es_animal(e):
+		zona = Blancos.zona(e, punto)
 	var dano: float = datos["dano"][zona]
 	var lejos := clampf(inverse_lerp(float(datos["cae_desde"]), float(datos["alcance"]), desde.distance_to(punto)), 0.0, 1.0)
 	dano *= lerpf(1.0, float(datos["dano_lejos"]), lejos)

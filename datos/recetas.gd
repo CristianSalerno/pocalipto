@@ -37,4 +37,14 @@ const RECETAS := [
 		"descripcion": "Mix a bag of cement with water and pour it into moulds: 6 concrete blocks.",
 		"mesa": true,
 	},
+	{
+		"resultado": "fogon", "cantidad": 1,
+		"ingredientes": {"m": 3, "h": 1},
+		"descripcion": "A campfire: light, warmth and roast meat. Wolves keep their distance.",
+	},
+	{
+		"resultado": "collar", "cantidad": 1,
+		"ingredientes": {"cuero": 1, "h": 1},
+		"descripcion": "A leather collar with a tin star, for a deserving dog.",
+	},
 ]
