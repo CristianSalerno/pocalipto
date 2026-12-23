@@ -478,7 +478,7 @@ func colgar(id: String, sube: float, op := {}) -> int:
 					break
 			if mal:
 				continue
-			var p := _punto(l, u, 0.012)
+			var p := _punto(l, u, 0.012 + maxf(0.0, -MueblesMedidas.M[id][1].z))  # (el fondo toca la pared, no la atraviesa)
 			var nota := r.randf() * 0.8 - absf(u - (a + b) / 2.0) * 0.15
 			if op.has("cerca"):
 				nota = r.randf() * 0.1 - p.distance_to(op["cerca"])
@@ -1007,6 +1007,9 @@ func _mostrador(l: String, ids: Array, tras := ["estante_pan", "gondola_frascos"
 func _supermercado() -> void:
 	var lp := _lado_de(puerta())
 	var l: String = OPUESTO[lp]
+	if area() > 120.0:
+		_supermercado_grande(lp, l)
+		return
 	_mostrador(l, ["mostrador", "mostrador_vidrio"], ["heladera_exhibicion", "estante_pan"])
 	_gondolas(["gondola_vacia", "gondola_vacia", "gondola_latas", "gondola_frascos"], l, 3.6)
 	for id in ["heladera_exhibicion_vacia", "heladera_exhibicion", "gondola_vacia", "estante_pan", "cajon_verdura", "cajon_verdura"]:
@@ -1016,6 +1019,123 @@ func _supermercado() -> void:
 	tirado("cartel_agotado")
 	tirado("cartel_almuerzo")
 	_tienda_paredes()
+
+
+## Abundancia Nº 4: cajas en fila junto a la salida, pasillos enormes y casi nada en ellos.
+func _supermercado_grande(lp: String, l: String) -> void:
+	var a := _largo(lp)
+	var up := _u(lp, puerta())
+	for i in 6:  # cajas a los dos lados de la puerta, de canto a la fachada
+		var u := up + (2.7 + (i >> 1) * 2.3) * (1.0 if i % 2 == 0 else -1.0)
+		if u > a.x + 1.2 and u < a.y - 1.2:
+			centro("caja_super", _punto(lp, u, 2.3), GIRO[lp] + PI / 2)
+	centro("piramide_latas", _punto(lp, up + 0.6, 4.1), GIRO[lp] + PI)
+	_gondolas(["gondola_vacia", "gondola_vacia", "gondola_vacia", "gondola_latas", "gondola_vacia", "gondola_frascos"], l, 2.6)
+	pared("expendedora", {"cerca": puerta()})
+	for i in 3:
+		pared("carrito", {"cerca": puerta()})
+	for id in ["heladera_exhibicion_vacia", "heladera_exhibicion_vacia", "heladera_exhibicion", "estante_pan", "gondola_vacia", "cajon_verdura", "cajon_verdura", "gondola_vacia", "estante_pan", "balanza_medica", "heladera_exhibicion_vacia"]:
+		pared(id)
+	for id in ["cartel_agotado", "cartel_agotado", "cartel_almuerzo", "carrito", "caja_abierta", "lata_azul", "lata_roja", "caja_carton", "poste_cola"]:
+		tirado(id, id == "carrito")
+	adornar(9, ["cartel_cola", "cartel_papa", "cartel_formulario", "cartel_moneda", "reloj_pared", "retrato_lider", "cartel_calla", "cartel_planta"])
+	for k in [Vector2(0.2, 0.3), Vector2(0.5, 0.3), Vector2(0.8, 0.3), Vector2(0.2, 0.75), Vector2(0.5, 0.75), Vector2(0.8, 0.75)]:
+		techo("lampara_techo", rect.position + rect.size * k)
+
+
+func _panaderia() -> void:
+	var l: String = OPUESTO[_lado_de(puerta())]
+	_mostrador(l, ["mostrador_vidrio", "mostrador"], ["estante_pan", "estante_pan"])
+	for id in ["estante_pan", "gondola_vacia", "banco_espera", "estante_pan", "harina"]:
+		pared(id)
+	pared("poste_cola", {"cerca": rect.get_center()})
+	tirado("cartel_agotado")
+	_tienda_paredes()
+
+
+func _obrador() -> void:
+	pared("horno_pan", {"frente": 1.0})
+	var m := centro("mesa_madera")
+	varios_sobre(m, ["pan", "pan", "olla", "balanza", "nota_cuota"], 4)
+	pared("harina")
+	pared("mesada_pileta")
+	rellenar(["harina", "estante_pan", "mesada", "estante_metal_vacio"], 0.3)
+	tirado("balde")
+	tirado("cajon_chico")
+	adornar(2, ["reloj_pared", "cartel_planta", "calendario"])
+	techo("bombita_techo")
+
+
+func _comedor_popular() -> void:
+	var l: String = OPUESTO[_lado_de(puerta())]
+	var a := _largo(l)
+	for i in 4:  # la línea de bandejas, atravesada delante de la cocina
+		centro("linea_bandejas", _punto(l, a.x + 4.2 + i * 1.86, 1.75), GIRO[l])
+	for fila in 2:
+		for i in int((a.y - a.x - 1.0) / 2.5):
+			var m := centro("mesa_formica", _punto(l, a.x + 1.6 + i * 2.5, 3.35 + fila * 1.75), GIRO[l])
+			sillas(m, ["silla_cocina", "taburete_madera"], 3)
+			varios_sobre(m, ["plato", "vaso_podstakan", "taza", "plato", "pan", "nota_cola"], 2)
+	pared("gondola_vacia")
+	pared("banco_espera")
+	pared("poste_cola")
+	tirado("cartel_almuerzo")
+	adornar(6, ["cartel_cola", "cartel_papa", "cartel_calla", "reloj_pared", "retrato_lider", "cartel_planta", "cartel_dientes"])
+	techo("lampara_techo", rect.position + rect.size * Vector2(0.27, 0.6))
+	techo("lampara_techo", rect.position + rect.size * Vector2(0.73, 0.6))
+
+
+func _cocina_popular() -> void:
+	pared("olla_comedor", {"frente": 0.8})
+	pared("olla_comedor", {"frente": 0.8})
+	pared("cocina_dos_hornallas")
+	pared("mesada_pileta")
+	var m := centro("mesada")
+	varios_sobre(m, ["olla", "plato", "plato", "bolsa_papas"], 3)
+	rellenar(["mesada", "estante_metal", "heladera", "cajon_verdura", "harina"], 0.3)
+	tirado("balde")
+	tirado("bolsa_papas")
+	adornar(2, ["reloj_pared", "cartel_papa", "cartel_dientes"])
+	techo("bombita_techo")
+
+
+## Cámara frigorífica: ganchos, cajones y nada colgado que convenga mirar mucho.
+func _frigorifica() -> void:
+	for k in [0.3, 0.7]:
+		if rect.size.x >= rect.size.y:
+			centro("ganchos", Vector2(rect.get_center().x, lerpf(rect.position.y, rect.end.y, k)), 0.0)
+		else:
+			centro("ganchos", Vector2(lerpf(rect.position.x, rect.end.x, k), rect.get_center().y), PI / 2)
+	rellenar(["estante_metal", "cajon_verdura", "estante_metal_vacio", "cajon_madera"], 0.24)
+	tirado("cajon_chico")
+	techo("bombita_techo")
+
+
+func _trastienda() -> void:
+	pared("estante_metal")
+	pared("estante_conservas")
+	pared("escritorio_chico")
+	pared("taquilla")
+	rellenar(["cajon_madera", "pila_cajas", "estante_metal_vacio", "harina", "cajon_ayuda", "cajon_verdura", "pila_cajas", "alacena", "barrica"], 0.32)
+	for id in ["caja_carton", "caja_abierta", "cajon_chico", "bolsa_papas", "nota_cola"]:
+		if suerte(0.6):
+			tirado(id)
+	adornar(2, ["cartel_calla", "calendario", "cartel_cola"])
+	techo("bombita_techo")
+
+
+func _kiosco() -> void:
+	var l: String = OPUESTO[_lado_de(puerta())]
+	var a := _largo(l)
+	var m := centro("mostrador_vidrio", _punto(l, a.x + 0.9, 1.45), GIRO[l])
+	sobre(m, "registradora", {"suelto": false, "x": 0.2, "giro": PI})
+	varios_sobre(m, ["lata_roja", "nota_cola"], 2)
+	pared("gondola_latas", {"lados": [l]})
+	pared("gondola_vacia")
+	pared("taburete_madera")
+	tirado("caja_carton")
+	adornar(3, ["cartel_cola", "cartel_moneda", "retrato_lider", "cartel_calla"])
+	techo("bombita_techo")
 
 
 func _farmacia() -> void:

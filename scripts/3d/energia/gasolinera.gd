@@ -9,9 +9,9 @@ const PREFIJOS := ["surtidor", "objeto", "barril", "luz", "puerta"]
 
 ## Botín de cada una, por orden de sus marcadores objeto_N (los que sobren se repiten en los mismos sitios).
 const BOTIN := {
-	"gasolinera": [["l", 2], ["a", 2], ["n", 1], ["o", 1], ["x", 1], ["k", 1], ["w", 1], ["y", 1], ["d", 1], ["t", 2], ["h", 2], ["l", 1], ["z", 1]],
-	"gasolinera_media": [["o", 1], ["l", 1], ["w", 1], ["a", 1], ["x", 1], ["t", 2], ["h", 2]],
-	"gasolinera_chica": [["o", 1], ["n", 1], ["a", 1], ["z", 1], ["h", 1]],
+	"gasolinera": [["l", 2], ["a", 2], ["n", 1], ["o", 1], ["x", 1], ["k", 1], ["w", 1], ["y", 1], ["d", 1], ["t", 2], ["h", 2], ["l", 1], ["z", 1], ["kvas", 1], ["galletas", 1], ["analgesico", 1]],
+	"gasolinera_media": [["o", 1], ["l", 1], ["w", 1], ["a", 1], ["x", 1], ["t", 2], ["h", 2], ["kilka", 1], ["yoduro", 1]],
+	"gasolinera_chica": [["o", 1], ["n", 1], ["a", 1], ["z", 1], ["h", 1], ["caramelos", 1]],
 }
 
 

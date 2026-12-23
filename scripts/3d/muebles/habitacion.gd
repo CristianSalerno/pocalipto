@@ -76,6 +76,7 @@ func mirar(d: float) -> void:
 		fase = "pensando"
 		trabajo = Trabajo.new()
 		trabajo.hab = hab.duplicate()
+		trabajo.hab.erase("edificio")
 		trabajo.hab.erase("padre")  # (los nodos no se tocan desde otro hilo)
 		modulo.en_otro_hilo(trabajo.hacer, _montar)
 	elif fase == "puesta":
@@ -129,7 +130,18 @@ func _montar() -> void:
 				_encargar(_poner_vivos.bind(contenido, grupo))
 				grupo = []
 	_encargar(_poner_vivos.bind(contenido, grupo))
-	_encargar(func(): fase = "puesta" if fase == "montando" else fase)
+	_encargar(_listo)
+
+
+func _listo() -> void:
+	if fase != "montando":
+		return
+	fase = "puesta"
+	await get_tree().physics_frame  # (los choques nuevos tardan un paso en contar)
+	await get_tree().physics_frame
+	var e = hab.get("edificio")
+	if is_inside_tree() and fase == "puesta" and is_instance_valid(e):
+		e.cuarto_amueblado(hab)
 
 
 func _encargar(c: Callable) -> void:

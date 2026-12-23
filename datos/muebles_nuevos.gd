@@ -26,6 +26,7 @@ const GUARDA := {
 	"heladera_exhibicion": "heladera", "estante_pan": "gondola", "cajon_verdura": "verdura", "barra_bar": "bar", "estante_bar": "bar",
 	"tacho": "basura", "tacho_cocina": "basura", "urna": "basura", "contenedor": "basura", "kiosco": "kiosco", "pesebre": "establo", "buzon_correo": "correo",
 	"maniqui": "ropero", "carrito": "deposito", "herramientas_jardin": "jardin", "palomar": "establo", "cucha": "establo",
+	"ganchos": "carniceria", "horno_pan": "panadero", "harina": "panadero", "olla_comedor": "olla", "linea_bandejas": "comedor", "caja_super": "registradora",
 }
 
 ## [clave del objeto, probabilidad, mínimo, máximo]. Las claves que no existan (otro módulo que falte) se saltan solas.
@@ -50,16 +51,21 @@ const BOTIN := {
 	"deposito": [["m", 0.4, 1, 2], ["c", 0.3, 1, 4], ["l", 0.2, 1, 2], ["t", 0.25, 1, 1], ["bombilla", 0.25, 1, 2], ["alambre", 0.2, 1, 1], ["engranaje", 0.2, 1, 3], ["h", 0.25, 1, 1]],
 	"oficina": [["formulario", 0.7, 1, 4], ["papel", 0.6, 2, 6], ["sello", 0.15, 1, 1], ["moneda", 0.2, 1, 3], ["carnet", 0.15, 1, 1], ["racion", 0.15, 1, 2], ["pegamento", 0.12, 1, 1]],
 	"escuela": [["tiza", 0.6, 1, 3], ["papel", 0.5, 1, 3], ["pegamento", 0.25, 1, 1], ["insignia", 0.3, 1, 1], ["manual", 0.2, 1, 1]],
-	"caja_fuerte": [["moneda", 0.95, 8, 25], ["racion", 0.6, 2, 5], ["medalla", 0.4, 1, 2], ["sello", 0.4, 1, 1], ["f", 0.3, 1, 1]],
+	"caja_fuerte": [["moneda", 0.95, 8, 25], ["racion", 0.6, 2, 5], ["medalla", 0.4, 1, 2], ["sello", 0.4, 1, 1], ["f", 0.3, 1, 1], ["balas_pistola", 0.25, 3, 8]],
 	"taquilla": [["t", 0.35, 1, 1], ["jabon", 0.25, 1, 1], ["moneda", 0.3, 1, 3], ["insignia", 0.25, 1, 1], ["l", 0.15, 1, 1], ["v", 0.15, 1, 1], ["carnet", 0.15, 1, 1]],
-	"armero": [["f", 0.55, 1, 2], ["resorte", 0.35, 1, 1], ["t", 0.4, 1, 1], ["medalla", 0.1, 1, 1]],
-	"comercio": [["moneda", 0.45, 1, 6], ["papel", 0.45, 1, 3], ["racion", 0.3, 1, 2], ["l", 0.2, 1, 1], ["o", 0.2, 1, 1]],
+	"armero": [["f", 0.55, 1, 2], ["resorte", 0.35, 1, 1], ["t", 0.4, 1, 1], ["medalla", 0.1, 1, 1], ["cartuchos", 0.35, 2, 6], ["balas_pistola", 0.4, 4, 10], ["balas_fusil", 0.25, 2, 6]],
+	"comercio": [["moneda", 0.45, 1, 6], ["papel", 0.45, 1, 3], ["racion", 0.3, 1, 2], ["l", 0.2, 1, 1], ["o", 0.2, 1, 1], ["cigarrillos", 0.15, 1, 1]],
 	"registradora": [["moneda", 0.9, 3, 14], ["racion", 0.3, 1, 2]],
-	"gondola": [["l", 0.65, 1, 2], ["g", 0.25, 1, 2], ["jabon", 0.2, 1, 1]],
+	"gondola": [["l", 0.65, 1, 2], ["g", 0.25, 1, 2], ["jabon", 0.2, 1, 1], ["vodka", 0.08, 1, 1]],
 	"verdura": [["g", 0.75, 1, 3], ["s", 0.4, 1, 4]],
-	"bar": [["a", 0.5, 1, 2], ["moneda", 0.4, 1, 5], ["fosforos", 0.35, 1, 2], ["t", 0.3, 1, 1]],
-	"kiosco": [["periodico", 0.95, 1, 3], ["fosforos", 0.5, 1, 2], ["moneda", 0.4, 1, 5], ["insignia", 0.35, 1, 2]],
+	"bar": [["a", 0.5, 1, 2], ["moneda", 0.4, 1, 5], ["fosforos", 0.35, 1, 2], ["t", 0.3, 1, 1], ["vodka", 0.45, 1, 2], ["cigarrillos", 0.2, 1, 1]],
+	"kiosco": [["periodico", 0.95, 1, 3], ["fosforos", 0.5, 1, 2], ["moneda", 0.4, 1, 5], ["insignia", 0.35, 1, 2], ["cigarrillos", 0.5, 1, 2]],
 	"basura": [["o", 0.12, 1, 1], ["t", 0.3, 1, 1], ["h", 0.25, 1, 1], ["periodico", 0.35, 1, 1], ["alambre", 0.12, 1, 1], ["moneda", 0.06, 1, 1]],
+	# tiendas (MS-05): casi todo vacío, pero lo que hay es de lo que toca
+	"carniceria": [["carne_cruda", 0.75, 1, 3], ["salchicha", 0.5, 1, 2], ["tocino", 0.35, 1, 1], ["hueso", 0.3, 1, 2]],
+	"panadero": [["pan_negro", 0.6, 1, 2], ["harina", 0.5, 1, 2], ["fosforos", 0.2, 1, 1]],
+	"olla": [["sopa_repollo", 0.7, 1, 2], ["remolacha", 0.35, 1, 2], ["papa", 0.4, 1, 3]],
+	"comedor": [["te", 0.4, 1, 1], ["pan_negro", 0.35, 1, 1], ["kasha", 0.4, 1, 1], ["kvas", 0.25, 1, 1], ["moneda", 0.3, 1, 3]],
 	"establo": [["s", 0.5, 1, 4], ["huevo", 0.2, 1, 2], ["t", 0.2, 1, 1]],
 	"jardin": [["p", 0.18, 1, 1], ["s", 0.55, 1, 4], ["alambre", 0.2, 1, 1]],
 }
@@ -85,6 +91,7 @@ const USO := {
 	"nota_carta": "leer", "nota_27b": "leer", "nota_muerte": "leer", "nota_cuota": "leer", "nota_receta": "leer", "nota_cola": "leer", "diario": "leer", "diario_bano": "leer",
 	"libro_manual": "leer", "libro_cocina": "leer", "libro_paciencia": "leer", "pizarron": "leer", "tablon_anuncios": "leer", "carta_ojos": "leer", "lamina_cuerpo": "leer",
 	"diploma": "leer", "calendario": "leer", "mapa_pared": "leer", "mesa_mapa": "leer", "cartel_agotado": "leer", "cartel_almuerzo": "leer", "foto_familia": "leer",
+	"persiana": "tienda", "persiana_chica": "tienda", "alarma": "tienda", "camara_puerta": "tienda", "expendedora": "tienda", "piramide_latas": "tienda",
 }
 
 const SUELTO := {
@@ -111,6 +118,11 @@ const SUELTO := {
 
 ## Nombres para el jugador que no salen bien del id
 const NOMBRE := {
+	"gondola_vacia": "Empty shelves", "heladera_exhibicion_vacia": "Empty display fridge", "poste_cola": "Queue post", "ventanilla": "Service window", "pila_formularios": "Stack of forms", "pila_formularios_alta": "Tower of forms",
+	"persiana": "Shutter", "persiana_chica": "Shutter", "alarma": "Shop alarm", "camara_puerta": "Cold room door", "expendedora": "Vending machine", "piramide_latas": "Tower of cans", "tanque_kvas": "Kvas barrel", "estufa_burzhuika": "Iron stove", "medidor_luz": "Electricity meter", "cuna": "Crib",
+	"nota_carta": "Letter", "nota_27b": "Form 27-B", "nota_muerte": "Notice", "nota_cuota": "Quota notice", "nota_receta": "Recipe", "nota_cola": "Queue ticket", "diario": "Newspaper", "diario_bano": "Bathroom newspaper",
+	"libro_manual": "Manual", "libro_cocina": "Cookbook", "libro_paciencia": "Book of patience", "pizarron": "Blackboard", "tablon_anuncios": "Notice board", "carta_ojos": "Eye chart", "lamina_cuerpo": "Anatomy chart",
+	"diploma": "Diploma", "calendario": "Calendar", "mapa_pared": "Wall map", "mesa_mapa": "Map table", "cartel_agotado": "Sold out sign", "cartel_almuerzo": "Lunch break sign", "foto_familia": "Family photo",
 	"cocina_gas": "Gas stove", "cocina_gas_ocre": "Gas stove", "heladera": "ZIL fridge", "heladera_verde": "ZIL fridge", "heladera_crema": "ZIL fridge", "mesada_pileta": "Kitchen sink cabinet", "mesada_pileta_celeste": "Kitchen sink cabinet",
 	"mesada": "Kitchen cabinet", "mesada_celeste": "Kitchen cabinet", "mesada_chica": "Kitchen cabinet", "alacena": "Cupboard", "alacena_celeste": "Cupboard", "alacena_chica": "Cupboard", "alacena_vidrio": "Glass cupboard",
 	"aparador": "Sideboard", "estante_conservas": "Preserves shelf", "barrica": "Pickling barrel", "mueble_pared": "Wall unit (issued to every citizen)", "mueble_pared_chico": "Wall unit", "mesa_tele": "TV stand", "vitrina_cristal": "Good crystal (never used)",
@@ -124,9 +136,10 @@ const NOMBRE := {
 	"heladera_exhibicion": "Display fridge", "estante_pan": "Bread shelf", "cajon_verdura": "Vegetable crate", "barra_bar": "Bar", "estante_bar": "Bar shelf", "tacho": "Trash can", "tacho_cocina": "Kitchen bin", "urna": "Street bin", "contenedor": "Dumpster",
 	"kiosco": "News kiosk", "pesebre": "Manger", "buzon_correo": "Mailbox", "maniqui": "Mannequin", "carrito": "Shopping cart", "herramientas_jardin": "Garden tools", "palomar": "Dovecote", "cucha": "Dog house",
 	"samovar": "Samovar", "globo_terraqueo": "Globe", "retrato_lider": "Portrait of the Leader", "busto": "Bust of the Leader", "piano": "Piano", "guitarra": "Guitar", "acordeon": "Accordion",
+	"ganchos": "Meat hooks", "horno_pan": "Bread oven", "harina": "Flour sacks", "olla_comedor": "Canteen soup pot", "linea_bandejas": "Canteen line", "caja_super": "Checkout (closed since opening day)",
 }
 
-const DUROS := ["chapa", "bidon", "archiv", "taquill", "caja_fuerte", "barril", "cocina_", "lavarropas", "contenedor", "radiador", "estufa", "heladera", "calefon", "banera", "kiosco", "tacho", "urna", "estante_metal", "escritorio_metal", "escritorio_vacio", "camilla", "botiquin", "buzon", "vitrina_medica", "registradora", "armero", "cama_hierro", "mesada_pileta", "cabina", "maquina"]
+const DUROS := ["chapa", "bidon", "archiv", "taquill", "caja_fuerte", "barril", "cocina_", "lavarropas", "contenedor", "radiador", "estufa", "heladera", "calefon", "banera", "kiosco", "tacho", "urna", "estante_metal", "escritorio_metal", "escritorio_vacio", "camilla", "botiquin", "buzon", "vitrina_medica", "registradora", "armero", "cama_hierro", "mesada_pileta", "cabina", "maquina", "persiana", "alarma", "camara", "expendedora", "olla_comedor", "caja_super", "ganchos", "linea_bandejas"]
 
 
 static func existe(id: String) -> bool:

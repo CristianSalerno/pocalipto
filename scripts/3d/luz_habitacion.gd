@@ -36,22 +36,24 @@ func _ready() -> void:
 	add_to_group("interactuables")
 	add_to_group("luces")
 	# Interruptor: placa blanca con una palanquita
-	var plastico := Atrezo.color(Color(0.88, 0.86, 0.8), 0.5)
-	Atrezo.caja(self, Vector3(0.08, 0.12, 0.015), Vector3(0, 0, 0), plastico)
+	_malla_quieta(self, "placa", func(n):
+		Atrezo.caja(n, Vector3(0.08, 0.12, 0.015), Vector3(0, 0, 0), Atrezo.color(Color(0.88, 0.86, 0.8), 0.5)), 25.0)
 	palanca = Atrezo.caja(self, Vector3(0.025, 0.045, 0.02), Vector3(0, 0, 0.014), Atrezo.color(Color(0.7, 0.68, 0.62), 0.5))
+	_de_cerca(palanca, 25.0)
 
 	# Lámpara en el centro de la habitación, colgando del techo
 	var lampara := Node3D.new()
 	lampara.top_level = true
 	add_child(lampara)
 	lampara.global_position = pos_lampara
-	var metal := Atrezo.color(Color(0.25, 0.25, 0.27), 0.5, 0.6)
-	Atrezo.cilindro(lampara, 0.006, 0.006, 0.25, Vector3(0, 2.875, 0), metal, Vector3.ZERO, 6)  # cable
-	Atrezo.cilindro(lampara, 0.05, 0.2, 0.13, Vector3(0, 2.7, 0), metal)  # pantalla
+	_malla_quieta(lampara, "pantalla", func(n):
+		var metal := Atrezo.color(Color(0.25, 0.25, 0.27), 0.5, 0.6)
+		Atrezo.cilindro(n, 0.006, 0.006, 0.25, Vector3(0, 2.875, 0), metal, Vector3.ZERO, 6)  # cable
+		Atrezo.cilindro(n, 0.05, 0.2, 0.13, Vector3(0, 2.7, 0), metal), 45.0)  # pantalla
 	bombilla = StandardMaterial3D.new()
 	bombilla.albedo_color = Color(0.9, 0.88, 0.8)
 	bombilla.emission = COLOR_LUZ
-	Atrezo.esfera(lampara, 0.05, Vector3(0, 2.63, 0), bombilla)
+	_de_cerca(Atrezo.esfera(lampara, 0.05, Vector3(0, 2.63, 0), bombilla), 70.0)
 	luz = OmniLight3D.new()
 	luz.position = Vector3(0, 2.58, 0)
 	luz.light_color = COLOR_LUZ
@@ -62,6 +64,33 @@ func _ready() -> void:
 	Atrezo.luz_cercana(luz, 35.0, 18.0)
 	lampara.add_child(luz)
 	_aplicar()
+
+
+static var _quietas := {}  # nombre -> Mesh: la misma malla para todas las lámparas del mundo
+
+
+# Lo que no se mueve: se arma una vez, se funde en una sola malla y la comparten todas las lámparas.
+func _malla_quieta(padre: Node3D, nombre: String, armar: Callable, hasta: float) -> void:
+	if not _quietas.has(nombre):
+		var taller := Node3D.new()
+		armar.call(taller)
+		var st := SurfaceTool.new()
+		var mat: Material = null
+		for mi in taller.find_children("*", "MeshInstance3D", true, false):
+			st.append_from(mi.mesh, 0, mi.transform)
+			mat = mi.material_override if mi.material_override else mi.get_active_material(0)
+		st.set_material(mat)
+		_quietas[nombre] = st.commit()
+		taller.free()
+	var m := MeshInstance3D.new()
+	m.mesh = _quietas[nombre]
+	padre.add_child(m)
+	_de_cerca(m, hasta)
+
+
+func _de_cerca(m: MeshInstance3D, hasta: float) -> void:
+	m.visibility_range_end = hasta
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func texto_accion() -> String:

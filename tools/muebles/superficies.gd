@@ -7,7 +7,7 @@ const MESAS := ["mesada", "mesada_chica", "mesada_celeste", "mesada_pileta", "me
 	"comoda", "comoda_clara", "mesita", "mesita_blanca", "escritorio_chico", "mesa_telefono", "banco_taller", "banco_carpintero", "escritorio_maestro",
 	"escritorio_oficina", "escritorio_metal", "escritorio_vacio", "archivador_bajo", "mesa_mapa", "mostrador", "mostrador_vidrio", "barra_bar",
 	"taburete", "taburete_madera", "cajon_madera", "cajon_ayuda", "baul", "heladera", "heladera_verde", "heladera_crema", "lavarropas", "caja_fuerte", "zapatero", "mueble_pared", "mueble_pared_chico", "pupitre", "ventanilla", "cocina_dos_hornallas",
-	"kiosco", "heladera_exhibicion_vacia", "barril_200", "banco_espera"]
+	"kiosco", "heladera_exhibicion_vacia", "barril_200", "banco_espera", "mesa_formica", "horno_pan"]
 const ASIENTOS := ["taburete", "taburete_madera", "silla_cocina", "silla_roja", "silla_tapizada", "sofa_cama", "sofa_verde", "sofa_rojo", "sillon",
 	"sillon_verde", "sillon_rojo", "mecedora", "pupitre", "silla_escolar", "silla_oficina", "banco_espera", "taburete_bar", "sillon_dentista",
 	"banco_plaza", "columpio", "banco_gimnasia", "inodoro_cadena", "inodoro_mochila", "camilla", "cama_hierro", "cama_madera", "cama_doble", "mesa_ajedrez", "trineo", "fardo", "cama_soldado", "litera", "cama_doble_hierro"]

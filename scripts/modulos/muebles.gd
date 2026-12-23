@@ -552,6 +552,8 @@ func _luces_de_techo(j: Node3D) -> void:
 
 func usar_objeto(tipo: String, _datos: Dictionary) -> bool:
 	var aqui: Vector3 = mundo.jugador.global_position + Vector3(0, 1.0, 0)
+	if tipo == "racion" and mundo.modulo("tiendas") and mundo.modulo("tiendas").mostrar_talon():
+		return true  # con infectados cerca, se ponen a la cola detrás de ti
 	match tipo:
 		"formulario", "periodico", "manual", "racion", "carnet":
 			sonar_golpe("papel", aqui, 0.6)

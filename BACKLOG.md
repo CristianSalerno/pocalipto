@@ -250,7 +250,8 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] MS-02 Cientos de muebles y objetos en Blender, con inventario
 - [x] MS-03 Animales de granja, salvajes e infectados; perro y loro
 - [x] MS-04 Propaganda, radio, zombies que piden monedas, título y letra
-- [~] MS-05 Tiendas, farmacias, supermercado; comida y curas
+- [x] MS-05 Tiendas, comida y curas: 17 tiendas de 7 tipos, botín en gasolineras, 34 alimentos y medicinas, casas y muebles unidos, casas que se montan con menos tirones
+- [ ] MS-05b Repasar las tiendas: escuchar sonidos, probar online, quitar el choque de la pirámide de latas caída
 - [x] MS-06 Nieve, frío, ropa de invierno
 - [x] MS-07 Vehículos y armas de aire soviético ("Lata")
 - [ ] MS-07b Armas y botella incendiaria online (que los demás vean disparos y fuego), probado con dos jugadores

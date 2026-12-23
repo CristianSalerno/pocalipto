@@ -1503,6 +1503,7 @@ func jugador_herido(dano: float, desde: Vector3) -> void:
 	if supervivencia.esta_muerto or jugador.modo == "rodar" or coche_actual:
 		return  # rodando se esquivan los golpes, y dentro del coche no te alcanzan
 	supervivencia.sumar("salud", -dano * Personajes.rasgo("dano"))
+	modulos.llamar("al_herir", [dano * Personajes.rasgo("dano")])
 	hud.destello_dano()
 	camara_arriba.sacudir(clampf(0.25 + dano / 40.0, 0.3, 0.7))  # la cámara se sacude con el golpe
 	Mando.vibrar(0.5, 0.8, 0.3)  # el mando vibra al recibir un golpe

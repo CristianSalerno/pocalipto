@@ -5,6 +5,7 @@ extends RefCounted
 ## Medidas en metros, locales al edificio: x hacia el este, z hacia el sur, (0,0) = esquina noroeste.
 
 const Plantas = preload("res://datos/plantas_casas.gd")
+const PlantasTiendas = preload("res://datos/plantas_tiendas.gd")
 const Mat = preload("res://scripts/3d/casas/materiales_casa.gd")
 const Malla = preload("res://scripts/3d/casas/malla_casa.gd")
 
@@ -52,10 +53,15 @@ var _extra := {}
 static var _hechas := {}
 
 
+## Planta por su nombre: casas o tiendas.
+static func plano_de(nombre: String) -> Dictionary:
+	return PlantasTiendas.PLANTAS[nombre] if PlantasTiendas.PLANTAS.has(nombre) else Plantas.PLANTAS[nombre]
+
+
 static func pedir(nombre: String, semilla: int) -> RefCounted:
 	var r := RandomNumberGenerator.new()
 	r.seed = semilla
-	var pl: Dictionary = Plantas.PLANTAS[nombre]
+	var pl: Dictionary = plano_de(nombre)
 	var n_piel: String = pl["pieles"][r.randi() % pl["pieles"].size()]
 	var p: Dictionary = Plantas.PIELES[n_piel]
 	var a: int = r.randi() % p["tintes"].size()
@@ -149,14 +155,13 @@ func enlaza(a: Dictionary, b: Dictionary, lado: String) -> bool:
 
 
 var _juntas := {}
+var _por_juntar := {}  # piso -> Malla con todas sus paredes (se llena al levantar la obra)
 
 ## Todas las paredes de un piso en una sola malla (de lejos y en primera persona se dibuja esta).
 func junta(p: int) -> ArrayMesh:
 	if not _juntas.has(p):
-		var m := Malla.new()
-		for w in paredes[p]:
-			m.malla(w["malla"], Transform3D.IDENTITY)
-		_juntas[p] = m.hacer()
+		_juntas[p] = _por_juntar[p].hacer()
+		_por_juntar.erase(p)
 	return _juntas[p]
 
 
@@ -389,6 +394,9 @@ func _pared(p: int, t: Dictionary, lista: Array) -> void:
 			for q in ([m, _lejos] if p < pisos - 1 else []):
 				var tam := Vector3(b + eb - a + ea, 0.16, 0.08)
 				q.caja("yeso", _punto(t, (a - ea + b + eb) / 2, alto - 0.02, s * (g / 2 + 0.03)), tam if t["dir"] == "x" else Vector3(tam.z, tam.y, tam.x), tinte_marco)
+		if not _por_juntar.has(p):
+			_por_juntar[p] = Malla.new()
+		_por_juntar[p].sumar(m)
 		lista.append({"malla": m.hacer(), "centro": _punto(t, (a + b) / 2, y0, 0.0), "dir": t["dir"], "largo": b - a, "fuera": fuera, "a": a, "b": b, "k": t["k"]})
 	_choques_pared(p, t, huecos, g)
 
@@ -399,7 +407,7 @@ func _ventanas(p: int, t: Dictionary, huecos: Array) -> void:
 		return
 	var dentro: String = t["a"] if t["b"] == "." else t["b"]
 	var tipo := tipo_de(p, dentro)
-	if tipo in ["deposito", "garaje"] and azar.randf() < 0.35:
+	if tipo == "frigorifica" or (tipo in ["deposito", "garaje", "trastienda"] and azar.randf() < 0.35):
 		return
 	var libres := []
 	for u in range(t["u0"], t["u1"]):
@@ -504,9 +512,9 @@ func _forro(tipo: String, l: String) -> Array:
 				return [[0.0, 0.9, "tabla", col("6b4a2e"), col("a87f52")], [0.9, 0.97, "madera", zocalo, zocalo], arriba.call("yeso", crema, 0.97)]
 	# lo oficial: pintura verde o celeste hasta el pecho, raya roja y cal
 	var v := col("5f7a63")
-	if tipo in ["consultorio", "farmacia"]:
+	if tipo in ["consultorio", "farmacia", "frigorifica", "obrador", "cocina_popular"]:
 		v = col("8fb0b5")
-	elif tipo in ["aula", "tienda"]:
+	elif tipo in ["aula", "tienda", "supermercado", "panaderia", "comedor_popular", "kiosco"]:
 		v = [col("7f9a86"), col("a7b08a"), col("8fb0b5")][h]
 	return [[0.0, 0.1, "liso", col("4a2f26"), col("4a2f26")], [0.1, 1.45, "pintura", v * 0.6, v], [1.45, 1.49, "liso", col("8c2a20"), col("8c2a20")], arriba.call("yeso", crema, 1.49)]
 
@@ -644,11 +652,11 @@ func _suelo_de(tipo: String) -> Array:
 	var madera: bool = piel["muro"] in ["tabla", "tronco", "ladrillo", "revoque"]
 	match tipo:
 		"sala", "comedor", "despacho": return ["parque", Color(0.95, 0.9, 0.85)]
-		"dormitorio", "dormitorio_ninos", "altillo", "cuartel": return ["madera_suelo", Color(0.9, 0.82, 0.74)]
-		"cocina", "tienda": return ["linoleo", Color(1, 1, 1)]
-		"bano", "consultorio", "farmacia", "lavadero": return ["azulejo", Color(0.8, 0.86, 0.84)]
+		"dormitorio", "dormitorio_ninos", "altillo", "cuartel", "bar": return ["madera_suelo", Color(0.9, 0.82, 0.74)]
+		"cocina", "tienda", "supermercado", "panaderia", "comedor_popular", "kiosco": return ["linoleo", Color(1, 1, 1)]
+		"bano", "consultorio", "farmacia", "lavadero", "frigorifica", "obrador", "cocina_popular": return ["azulejo", Color(0.8, 0.86, 0.84)]
 		"establo": return ["tierra", Color(0.85, 0.72, 0.55)]
-		"garaje", "taller", "deposito": return ["hormigon", Color(0.62, 0.6, 0.57)]
+		"garaje", "taller", "deposito", "trastienda": return ["hormigon", Color(0.62, 0.6, 0.57)]
 		"recibidor", "pasillo": return ["madera_suelo", Color(0.8, 0.68, 0.56)] if madera and piel != Plantas.PIELES["oficial"] else ["linoleo", Color(0.85, 0.78, 0.66)]
 	return ["linoleo" if tipo != "escalera" else "baldosa", Color(0.82, 0.78, 0.7)]
 
@@ -829,7 +837,7 @@ func _habitaciones(p: int) -> void:
 					x1 = maxi(x1, x + 1)
 					y1 = maxi(y1, y + 1)
 		var r := Rect2(x0, y0, x1 - x0, y1 - y0)
-		var h := {"tipo": d["cuartos"][l], "rect": r.grow(-0.12), "y": p * ALTO + 0.02, "alto": (p + 1) * ALTO - 0.2, "piso": p, "puertas": [], "ventanas": [], "huecos": [], "letra": l}
+		var h := {"tipo": d["cuartos"][l], "rect": r.grow(-0.12), "y": p * ALTO + 0.02, "alto": ALTO - 0.22, "piso": p, "puertas": [], "ventanas": [], "huecos": [], "letra": l}
 		for q in puertas:
 			if q["piso"] == p:
 				_al_cuarto(h["puertas"], r, q["pos"], {"ancho": 1.0})

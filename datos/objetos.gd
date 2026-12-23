@@ -37,7 +37,7 @@ const BASE := {
 		"peso": 0.02, "pila": 50},
 	"l": {"nombre": "Can of food", "color": Color(0.85, 0.25, 0.2), "icono": "res://assets/objetos/lata.png",
 		"peso": 0.4, "pila": 5,
-		"consumir": {"hambre": 35.0}, "verbo": "Eat"},
+		"consumir": {"hambre": 35.0}, "verbo": "Eat", "modulo": "tiendas"},  # se abre con abrelatas o a golpes (MS-05)
 	"a": {"nombre": "Water", "color": Color(0.3, 0.6, 0.95), "icono": "res://assets/objetos/agua.png",
 		"peso": 1.0, "pila": 5,
 		"consumir": {"sed": 40.0}, "verbo": "Drink"},

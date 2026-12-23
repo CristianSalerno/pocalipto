@@ -41,6 +41,8 @@ var juntas: Array = []  # por piso: MeshInstance de todas las paredes fundidas
 var _sueltas := false
 var _inv: Transform3D
 var _pasos_pendientes := 0
+var _tarea := -1  # las rutas se calculan en otro hilo
+var _rutas_nuevas: RefCounted
 
 
 ## p_rect: hueco que ocupa en el mundo (esquina entera). giro: cuartos de vuelta (0 = la puerta mira al sur).
@@ -302,14 +304,61 @@ func _cambio(_c) -> void:
 
 func _terminar_casa() -> void:
 	montada = true
-	rutas = load("res://scripts/3d/casas/rutas_casa.gd").new()
-	rutas.preparar(self)
+	_rutas_nuevas = load("res://scripts/3d/casas/rutas_casa.gd").new()
+	_tarea = WorkerThreadPool.add_task(_rutas_nuevas.preparar.bind(self), false, "rutas de casa")
 	callado = false
+
+
+## Recoge las rutas cuando el otro hilo termina.
+func _recoger_rutas(esperar := false) -> void:
+	if _tarea < 0 or not (esperar or WorkerThreadPool.is_task_completed(_tarea)):
+		return
+	WorkerThreadPool.wait_for_task_completion(_tarea)
+	_tarea = -1
+	rutas = _rutas_nuevas
+	_rutas_nuevas = null
+	for h in cuartos:
+		if h.has("con_muebles"):
+			rutas.mirar_muebles(h["piso"], h["rect"])
+
+
+func _exit_tree() -> void:
+	_recoger_rutas(true)
+
+
+## Los muebles de un cuarto ya chocan: los infectados los rodean.
+func cuarto_amueblado(h: Dictionary) -> void:
+	h["con_muebles"] = true
+	if rutas != null and is_inside_tree():
+		rutas.mirar_muebles(h["piso"], h["rect"])
+
+
+## Quita el interior de una casa que quedó lejos (lo cambiado se recuerda en "guardado").
+func desmontar() -> void:
+	if not montada or _pasos_pendientes > 0 or _tarea >= 0:
+		return
+	guardado = guardar()
+	montada = false
+	pedida = false
+	rutas = null
+	modulo.casa_desmontada(self)
+	for n in pisos + [techo]:
+		for h in n.get_children():
+			if h.name != "Extra" and h.has_meta("interior"):
+				for g in ["puertas", "ventanas", "luces", "interactuables"]:
+					if h.is_in_group(g):
+						h.remove_from_group(g)
+				Reparto.borrar(h)
+	for l in [puertas, ventanas, luces, cuartos, muros, juntas]:
+		l.clear()
+	_sueltas = false
+	callado = true
 
 
 func _montar_cuarto(i: int) -> void:
 	var h: Dictionary = obra.cuartos[i].duplicate(true)
 	h["padre"] = pisos[h["piso"]]
+	h["edificio"] = self
 	h["semilla"] = semilla * 31 + i
 	h["riqueza"] = riqueza
 	h["estado"] = estado
@@ -353,12 +402,11 @@ func _montar_luz(i: int, h: Dictionary) -> void:
 
 
 func _terminar() -> void:
+	for n in pisos + [techo]:  # lo que se quita al desmontar (no lo de fuera: Extra, tejado, letrero)
+		for h in n.get_children():
+			if n != techo or h.name.begins_with("Cielo"):
+				h.set_meta("interior", true)
 	modulo.casa_montada(self)
-	# (los muebles tardan un fotograma en tener choque)
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	if is_inside_tree() and rutas != null:
-		rutas.mirar_muebles()
 
 
 func guardar() -> Dictionary:
@@ -398,6 +446,7 @@ func aplicar(d: Dictionary) -> void:
 
 ## d: distancia del jugador al borde de la casa.
 func actualizar(j: Vector3, cam: Vector3, d: float, primera: bool, delta: float) -> void:
+	_recoger_rutas()
 	var cerca := montada and d < DE_CERCA + (8.0 if not lejos.visible else 0.0)
 	if lejos.visible == cerca:
 		lejos.visible = not cerca

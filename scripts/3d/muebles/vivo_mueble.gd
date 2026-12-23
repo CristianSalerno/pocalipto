@@ -31,6 +31,7 @@ var _cerrado: MeshInstance3D
 var _botin: MeshInstance3D
 var _luz: Light3D
 var _bucle: AudioStreamPlayer3D
+var _receptor: AudioStreamPlayer3D  # radio encendida con Radio Unanimidad
 var _clave := ""
 var _caja := AABB()
 var _ocupado := 0.0
@@ -160,7 +161,7 @@ func _sonido_abrir() -> String:
 		return "heladera"
 	if id == "caja_fuerte":
 		return "caja_fuerte"
-	if id == "registradora":
+	if id in ["registradora", "caja_super"]:
 		return "registradora"
 	var chapa := MueblesNuevos.material(id) == "chapa"
 	for n in _partes:
@@ -172,7 +173,14 @@ func _sonido_abrir() -> String:
 	return "carton" if MueblesNuevos.material(id) in ["papel", "blando"] else "cajon"
 
 
+## Módulo de las tiendas (o null si está apagado).
+func _tiendas() -> Node3D:
+	return modulo.mundo.modulo("tiendas") if Fisica.on("tiendas") else null
+
+
 func _registrar(principal) -> void:
+	if _tiendas():
+		_tiendas().al_registrar(self)
 	get_node("/root/Red").mueble_registrado(clave())
 	_dar_por_registrado()
 	_abrir()
@@ -237,6 +245,7 @@ func texto_accion() -> String:
 		"ajedrez": return "make a move"
 		"girar": return "give it a spin"
 		"leer": return "read " + n.to_lower()
+		"tienda": return _tiendas().texto_aparato(self) if _tiendas() else ""
 		"tocar": return VERBOS.get(id, "touch " + n.to_lower())
 	return ""
 
@@ -308,6 +317,9 @@ func usar(principal) -> void:
 		"leer":
 			modulo.sonar_golpe("papel", global_position, 0.6)
 			modulo.leer(MueblesTextos.nota(id, semilla))
+		"tienda":
+			if _tiendas():
+				_tiendas().usar_aparato(self, principal)
 		"tocar": _tocar(principal)
 
 
@@ -428,6 +440,10 @@ func encender(si: bool) -> void:
 		_luz.visible = si
 	if uso == "gas" and id != "calefon":
 		_llamas(si)
+	if uso in ["radio", "radio_punto"] and _unanimidad(si):
+		_tiempo = 0.0
+		set_process(si)
+		return
 	var son: String = {"tele": "tele_bucle", "radio": "radio_bucle", "radio_punto": "radio_voz_bucle", "tocadiscos": "tocadiscos_bucle", "gas": "gas", "estufa": "fuego"}.get(uso, "")
 	if son == "gas":
 		if si:
@@ -438,6 +454,28 @@ func encender(si: bool) -> void:
 		_bucle.volume_db = (-14.0 if son == "fuego" else -4.0) if si else -80.0
 	_tiempo = 0.0
 	set_process(si and uso != "lampara" and uso != "techo" and uso != "gas" and uso != "estufa")
+
+
+# Con "propaganda", todas las radios del mundo son la misma: sintonizan Radio Unanimidad (que pone voz,
+# canciones y subtítulos). Sin ella, el murmullo y los textos propios de siempre. Devuelve si la hay.
+func _unanimidad(si: bool) -> bool:
+	var prop: Node = modulo.mundo.modulo("propaganda") if Fisica.on("propaganda") else null
+	var emisora: Node = prop.emisora if prop else null
+	if is_instance_valid(_receptor):
+		if not si and emisora:
+			emisora.apagar(_receptor)
+			_receptor = null
+		return true
+	if emisora == null:
+		return false
+	if si:
+		_receptor = emisora.encender(self, _caja.get_center(), 9.0, -7.0 if uso == "radio_punto" else -4.0)
+	return true
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_receptor) and is_queued_for_deletion():
+		_unanimidad(false)
 
 
 func _llamas(si: bool) -> void:
@@ -475,6 +513,8 @@ func _process(delta: float) -> void:
 
 
 func _decir_programa() -> void:
+	if is_instance_valid(_receptor):
+		return  # ya habla la emisora
 	if _programa <= 0.0:
 		_programa = 13.0
 	var m = modulo.mundo

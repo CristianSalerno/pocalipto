@@ -4,6 +4,16 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 23/12/2026 — MS-05 Tiendas, comida y curas (pedido por Pablo)
+- **Tiendas:** supermercado Abundancia Nº 4 (vacío, con una cola de infectados que todavía espera), farmacias, almacenes, panaderías, kioscos, bares y comedores. Persianas que se levantan a tirones, alarma, cámara frigorífica y talones de racionamiento: si enseñas uno, los infectados hacen fila.
+- **Comida y curas:** 34 objetos con efectos propios. Lo fresco se pudre y lo crudo se cocina en una fogata, una cocina de gas o la estufa de leña.
+- **Casas:** todos los pisos amueblados. Las radios de las casas emiten Radio Unanimity.
+- **Rendimiento:** al acercarse a las casas, el peor tirón bajó de unos 200 ms a 73 ms (medido con el ordenador ocupado). Siguen quedando tirones de más de 25 ms, así que todavía no se cumple la meta de `PLAN_RENDIMIENTO.md`. `comprobar.sh` no se corrió (Pablo pidió dejarlo para después).
+- **Cómo probarlo:** ve a (-255,-55), tira tres veces de la persiana y usa un talón desde la mochila. Se apaga en F2 con "tiendas".
+- **Sin comprobar:** los sonidos de oído y el online.
+- **Dudas:** ¿está bien la probabilidad de enemigo escondido en un mueble (30 % en tiendas, 6 % en casas)? ¿Gustan los nombres de las gasolineras (STATE GAS STATION No. 1, FUEL BY COUPON, LAST PUMP OF THE PLAN)?
+
+
 ## 23/12/2026 — MS-07 Vehículos y armas de aire soviético (pedido por Pablo)
 - **Vehículos:** la calle se llenó de Latas (sedán, familiar y cargada), que arrancan cuando quieren. La policía ahora es МИЛИЦИЯ. También camioneta del kolkhoz, furgón ХЛЕБ, autobús de la fábrica y moto con sidecar.
 - **Armas:** seis de fuego, siete de golpe (la hoz y el martillo salen las dos) y la botella incendiaria. Las largas ocupan las dos manos: sin luz del teléfono. Hay poca munición.

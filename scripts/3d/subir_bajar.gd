@@ -387,6 +387,7 @@ func _tirarse(vehiculo: Node3D) -> void:
 	# Duele un poco (más cuanto más rápido)
 	if mundo.supervivencia and rapidez > 6.0:
 		mundo.supervivencia.sumar("salud", -(rapidez - 6.0) * 1.5)
+		mundo.modulos.llamar("al_caer", [rapidez])  # tobillo torcido (MS-05)
 		mundo.hud.destello_dano()
 	await _esperar(0.8)
 	ocupado = false
