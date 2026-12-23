@@ -1499,11 +1499,12 @@ func crear_enemigo(pos: Vector3, radiactivo := false) -> CharacterBody3D:
 
 
 ## Un enemigo ha golpeado al jugador.
-func jugador_herido(dano: float, desde: Vector3) -> void:
+func jugador_herido(dano: float, desde: Vector3, tipo := "mordida") -> void:
 	if absf(desde.y - jugador.global_position.y) > 3.0:
 		return  # uno está en el búnker y el otro arriba
 	if supervivencia.esta_muerto or jugador.modo == "rodar" or coche_actual:
 		return  # rodando se esquivan los golpes, y dentro del coche no te alcanzan
+	dano = modulo("equipo").amortiguar(dano, tipo) if modulo("equipo") else dano  # casco y chaleco
 	supervivencia.sumar("salud", -dano * Personajes.rasgo("dano"))
 	modulos.llamar("al_herir", [dano * Personajes.rasgo("dano")])
 	hud.destello_dano()

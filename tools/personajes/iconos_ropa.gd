@@ -4,6 +4,9 @@ extends SceneTree
 
 const ROPA := ["ushanka", "gorro_lana", "pasamontanas", "telogreika", "tapado", "tapado_piel", "campera", "bufanda",
 	"guantes", "mitones", "valenki", "acolchado", "medias_ojotas"]
+const EQUIPO := ["avoska", "mochila_vieja", "mochila_pionero", "bolso_cartero", "veshmeshok", "mochila_militar", "mochila_liquidador",
+	"cinturon_conscripto", "cinturon_herramientas", "canana", "chaleco_diarios", "chaleco_alfombra", "chaleco_cartel",
+	"chaleco_miliciano", "casco_obrero", "casco_acero", "casco_moto", "casco_olla", "casco_colador"]
 const VICIOS := ["cigarrillos", "vodka", "botella_vacia"]
 
 
@@ -40,11 +43,11 @@ func _sacar() -> void:
 	sv.add_child(cam)
 	cam.current = true
 	var pedidos := OS.get_cmdline_user_args()
-	for nombre in ROPA + VICIOS:
+	for nombre in ROPA + EQUIPO + VICIOS:
 		if not pedidos.is_empty() and not nombre in pedidos:
 			continue
-		var ropa: bool = nombre in ROPA
-		var n: Node3D = load("res://assets/%s/%s.tscn" % ["invierno" if ropa else "vicios", nombre]).instantiate()
+		var ropa: bool = nombre in ROPA or nombre in EQUIPO
+		var n: Node3D = load("res://assets/%s/%s.tscn" % ["equipo" if nombre in EQUIPO else ("invierno" if ropa else "vicios"), nombre]).instantiate()
 		if ropa:
 			n.parada = true
 		if nombre == "botella_vacia":
@@ -53,7 +56,10 @@ func _sacar() -> void:
 		var eje := Node3D.new()
 		sv.add_child(eje)
 		eje.add_child(n)
-		if ropa:
+		if nombre in EQUIPO:  # las mochilas, de espaldas; los cinturones y cascos, un poco desde arriba
+			var donde: String = n.lugar
+			eje.rotation = Vector3({"cintura": 0.45, "sombrero": 0.16}.get(donde, 0.0), (0.0 if donde == "espalda" else PI) + (0.12 if donde == "cintura" else 0.45), 0.0)
+		elif ropa:
 			eje.rotation = Vector3(0.0, PI + (0.0 if nombre in ["guantes", "mitones"] else 0.45), 0.0)
 		elif nombre == "cigarrillos":
 			eje.rotation = Vector3(deg_to_rad(68), 0, 0) * 1.0

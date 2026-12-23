@@ -19,9 +19,11 @@ const ERROR_PIEL := 0.04   # m: lo mismo para la piel del cuerpo (con 28 cm de e
 const CUPO := {"cuerpo": 1000, "manos": 560, "cabeza": 1250, "ojos": 140, "pelo": 540, "cejas": 240, "barba": 300,
 	"torso": 1050, "piernas": 1250, "pies": 440, "espalda": 600, "sombrero": 400, "lentes": 360, "cuello": 420}
 ## Sombreros que tapan media cabeza: con 400 se les notan las puntas
-const CUPO_DE := {"sombrero_ushanka": 760, "sombrero_ushanka_abajo": 820, "sombrero_pasamontanas": 720}
+const CUPO_DE := {"sombrero_ushanka": 760, "sombrero_ushanka_abajo": 820, "sombrero_pasamontanas": 720,
+	"sombrero_obrero": 700, "sombrero_casco_acero": 700, "sombrero_motociclista": 900, "sombrero_olla": 700, "sombrero_colador": 800}
 ## Error (metros) de las versiones para lejos; Godot elige según lo que mide en pantalla
 const LEJOS := [0.02, 0.045, 0.1, 0.22]
+const EquipoPuesto := preload("res://scripts/3d/equipo/equipo_puesto.gd")   # el equipo va colgado aparte
 const RECIENTES := 72   # mallas que se guardan aunque nadie las esté usando
 
 static var _s_piel: Shader = preload("res://scripts/3d/personajes/barato_piel.gdshader")
@@ -45,7 +47,8 @@ var _turno := int(get_instance_id() / 2) % 4   # (sin randi: no hay que gastar e
 
 # ---------------------------------------------------------------- lo que se usa desde fuera
 
-static func construir(raiz: Node3D, receta_: Dictionary, capa := 1) -> Dictionary:
+static func construir(raiz: Node3D, completa: Dictionary, capa := 1) -> Dictionary:
+	var receta_ := EquipoPuesto.sin_equipo(completa)
 	var p := PersonajeBarato.new()
 	p.name = "Personaje"
 	p.receta = receta_
@@ -66,6 +69,7 @@ static func construir(raiz: Node3D, receta_: Dictionary, capa := 1) -> Dictionar
 	for i in p.malla.mesh.get_surface_count():
 		p.malla.set_surface_override_material(i, _material(p.malla.mesh.surface_get_name(i), receta_))
 	p.poner_colores(receta_)
+	EquipoPuesto.colgar(p, completa, capa)
 	ArmazonPersonaje.copiar(p.esqueleto, p._nodos)
 	rig["personaje"] = p
 	return rig
@@ -89,6 +93,7 @@ static func malla_de(r: Dictionary) -> ArrayMesh:
 
 ## Empieza a armarla en otro hilo (llamar desde el hilo principal). También carga sus materiales.
 static func preparar(r: Dictionary) -> void:
+	r = EquipoPuesto.sin_equipo(r)
 	var clave := _clave(r)
 	if _tareas.has(clave) or _guardada(clave) != null:
 		return
@@ -100,6 +105,7 @@ static func preparar(r: Dictionary) -> void:
 
 
 static func esta_lista(r: Dictionary) -> bool:
+	r = EquipoPuesto.sin_equipo(r)
 	var clave := _clave(r)
 	if _tareas.has(clave):
 		if not WorkerThreadPool.is_task_completed(_tareas[clave][0]):
@@ -116,13 +122,14 @@ static func esta_lista(r: Dictionary) -> bool:
 static func precargar() -> void:
 	for c in PersonajeDetalle.CARA_NORMAL:
 		for lugar in PersonajeDetalle.LUGARES_ROPA:
-			for o in CatalogoPersonajes.OPCIONES[lugar]:
+			for o in CatalogoPersonajes.OPCIONES.get(lugar, []):
 				_leer_prendas({"cuerpo": c, lugar: o[0]})
 		_cuerpo({"cuerpo": c})
 
 
 ## Cambia los colores (y la infección, si la receta trae "zombi") sin rehacer nada.
 func poner_colores(r: Dictionary) -> void:
+	r = EquipoPuesto.sin_equipo(r)
 	receta = r
 	var z: Dictionary = r.get("zombi", {})
 	var pelo: Color = r.get("color_pelo", PersonajeDetalle.PELO_BASE)

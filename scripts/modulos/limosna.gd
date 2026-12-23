@@ -625,7 +625,7 @@ func _gravable() -> int:
 	var n := 0
 	for nombre in mundo.mochila.contenido:
 		if not nombre in NO_COBRA:
-			n += mundo.mochila.cantidad(nombre)
+			n += mundo.mochila.sueltos(nombre)
 	return n
 
 
@@ -644,7 +644,7 @@ func quitar_parte() -> Dictionary:
 	var bolsa: Array[String] = []
 	for nombre in mundo.mochila.contenido:
 		if not nombre in NO_COBRA:
-			for i in mundo.mochila.cantidad(nombre):
+			for i in mundo.mochila.sueltos(nombre):  # (lo puesto no se cobra)
 				bolsa.append(nombre)
 	bolsa.shuffle()
 	var quitado := {}

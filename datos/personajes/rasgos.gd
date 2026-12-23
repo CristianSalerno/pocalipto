@@ -14,7 +14,7 @@ extends RefCounted
 ##   hambre        scripts/supervivencia.gd:57 HAMBRE_POR_HORA -> multiplicar
 ##   sed           scripts/supervivencia.gd:58 SED_POR_HORA -> multiplicar
 ##   frio          scripts/3d/jugador_agua.gd:177 FRIO_POR_HORA -> multiplicar
-##   carga         scripts/mochila.gd:29 PESO_MAXIMO -> multiplicar
+##   carga         scripts/mochila.gd peso_maximo() -> multiplicar
 ##   ruido         scripts/3d/jugador_3d.gd:466 _ruido_base() (lo oye enemigo_3d.gd:534) -> multiplicar
 ##   visible       scripts/3d/sigilo.gd:85 (lo usa enemigo_3d.gd:417) -> multiplicar antes del clampf
 ##   golpe         scripts/3d/jugador_3d.gd:416 DANO_PALA / DANO_GOLPE -> multiplicar
@@ -72,6 +72,11 @@ const RASGOS := {
 		"ushanka_abajo": [[true, "Ears fully nationalized", {"frio": 0.76}], [false, "Hears nothing, chews louder", {"ruido": 1.06}]],
 		"pasamontanas": [[true, "Nobody you know", {"visible": 0.93}], [false, "Breathes own soup all day", {"recuperacion": 0.94}]],
 		"gorro": [[true, "Warm ears", {"frio": 0.85}], [false, "Warm everything: gets winded", {"recuperacion": 0.94}]],
+		"obrero": [[false, "Bright yellow: visible from the next shift", {"visible": 1.06}]],
+		"casco_acero": [[false, "Ears of ice, neck of iron", {"frio": 1.05, "cansancio": 1.05}]],
+		"motociclista": [[false, "Fogged up from the inside", {"recuperacion": 0.90}]],
+		"olla": [[false, "Rings like a school bell", {"ruido": 1.10}]],
+		"colador": [[false, "Excellent ventilation", {"frio": 1.04}]],
 	},
 	"torso": {
 		"remera": [[true, "Breathable cotton", {"recuperacion": 1.05}], [false, "Zero protection against October", {"frio": 1.06}]],
@@ -97,6 +102,24 @@ const RASGOS := {
 	"espalda": {
 		"mochila": [[true, "Room for bad decisions", {"carga": 1.12}], [false, "Big, bouncy and easy to spot", {"visible": 1.05}]],
 		"": [[true, "Travels light", {"velocidad": 1.03}], [false, "Everything goes in the pockets", {"carga": 0.92}]],
+		# Equipo (datos/objetos_extra/equipo.gd): cuánto cargan va allí; aquí, lo que tienen de malo y de bueno
+		"avoska": [[true, "Weighs nothing", {"velocidad": 1.02}], [false, "Everybody sees your groceries", {"visible": 1.10}]],
+		"pionero": [[false, "Red: always ready to be seen", {"visible": 1.08}]],
+		"cartero": [[false, "Swings when you swing", {"golpe": 0.95}]],
+		"veshmeshok": [[false, "Ropes for straps", {"recuperacion": 0.95}]],
+		"militar": [[false, "A wardrobe with straps", {"cansancio": 1.15, "visible": 1.10, "velocidad": 0.96}]],
+		"liquidador": [[false, "Clanks and clicks", {"ruido": 1.12}]],
+	},
+	"pecho": {
+		"diarios": [[true, "Insulated with good news", {"frio": 0.95}]],
+		"alfombra": [[true, "Warm as a living room", {"frio": 0.90}], [false, "It is a carpet", {"velocidad": 0.98, "recuperacion": 0.93}]],
+		"cartel": [[false, "Rattles like a tram", {"ruido": 1.12}]],
+		"miliciano": [[false, "Steel plates, regulation weight", {"velocidad": 0.97, "cansancio": 1.08}]],
+	},
+	"cintura": {
+		"conscripto": [[false, "Shiny buckle", {"visible": 1.02}]],
+		"herramientas": [[false, "Jingles", {"ruido": 1.08}]],
+		"canana": [[false, "Bandolier bounce", {"correr": 0.97}]],
 	},
 }
 

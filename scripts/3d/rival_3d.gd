@@ -167,7 +167,7 @@ func _soltar_botin() -> void:
 func _golpear() -> void:
 	espera_golpe = ESPERA_GOLPE
 	_animar_golpe()
-	mundo.jugador_herido(dano_golpe, global_position)
+	mundo.jugador_herido(dano_golpe, global_position, "golpe")
 
 
 func _golpear_obstaculo() -> void:
