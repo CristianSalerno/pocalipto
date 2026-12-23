@@ -4,6 +4,12 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 23/12/2026 — MS-14 y MS-16 (en curso): menos tirones al moverse por el mundo nuevo (pedido por Pablo)
+- **Qué cambió:** los choques de los árboles y las piedras se calculan en otro hilo y se crean de a pocos; las puertas, las lámparas, los animales y los afiches preparan sus cosas en la pantalla de carga. Se ve igual que antes.
+- **Medido** (3 pares con el mismo mapa, 20 segundos de viaje): los tirones de más de 25 ms bajan de 63–100 a 14–27, el peor baja de 114–136 a 54–60 ms, y los fps suben de 66–76 a 81–85.
+- **Cómo probarlo:** caminar o conducir lejos. En F2, "Smoother world streaming" apaga la parte de los choques y las casas, para comparar.
+- **Falta:** no se llega a la meta de la regla 8 (peor 1 % por encima de 80 fps y ningún tirón de más de 25 ms): quedan tirones de 25 a 60 ms al moverse. No se pasó `comprobar.sh`. Sin medir: tiendas, fps junto al koljós, más casas de noche, online y Windows.
+
 ## 23/12/2026 — MS-10 y MS-11: la planta nuclear, cómo se gana y un comienzo en el medio de la nada (pedido por Pablo)
 
 - **La central, a nivel del suelo.** Junto al mar el terreno subía unos 60 cm y tapaba el piso del reactor y las ruedas del camión. Ahora el prado de la central es llano (`costa.gd`). Probado: partida completa en la central, de la garita al resultado, sin errores.
