@@ -9,6 +9,8 @@ const Edificio = preload("res://scripts/3d/casas/edificio.gd")
 const BarrioCasas = preload("res://scripts/3d/casas/barrio_casas.gd")
 const LugarCasas = preload("res://scripts/3d/casas/lugar_casas.gd")
 const MueblesBasicos = preload("res://scripts/3d/casas/muebles_basicos.gd")
+const Malla = preload("res://scripts/3d/casas/malla_casa.gd")
+const Mat = preload("res://scripts/3d/casas/materiales_casa.gd")
 const MONTAR_A := 110.0
 
 var mundo: Node3D
@@ -186,6 +188,8 @@ func _trastos(b: Node3D, c: Node3D, r: RandomNumberGenerator) -> void:
 
 
 func empezar(nueva: bool) -> void:
+	if activo:
+		_vestir_barrio()
 	if not activo:
 		return
 	_nueva = nueva
@@ -489,3 +493,25 @@ func cargar(d: Dictionary) -> void:
 		if int(i) < edificios.size():
 			tocadas[int(i)] = true
 			edificios[int(i)].aplicar(c[i])
+
+
+## Las casas del barrio inicial (mapa de texto) estrenan marcos tallados por fuera, un color por casa.
+func _vestir_barrio() -> void:
+	var pieza: Mesh = Mat.pieza("ventana_tallada")
+	if pieza == null:
+		return
+	var colores := [Color("8fb0b5"), Color("e6d9b8"), Color("5f7a63"), Color("c98f2b"), Color("a8261c")]
+	var mallas := []
+	for c in colores:
+		var m := Malla.new()
+		m.malla(pieza, Transform3D(Basis.IDENTITY, Vector3(0, 0.95, 0)), c)
+		mallas.append(m.hacer())
+	for v in mundo.ventanas.values():
+		if v.lados_con_yeso.size() != 1:  # (las que dan a dos cuartos se quedan como estaban)
+			continue
+		var n := MeshInstance3D.new()
+		n.mesh = mallas[absi(hash(Vector2i(v.casilla.x / 14, v.casilla.y / 14))) % mallas.size()]
+		if v.lados_con_yeso[0] > 0:
+			n.rotation.y = PI  # la talla mira a la calle
+		v.dibujo.add_child(n)
+		v.marco.visible = false
