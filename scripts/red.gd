@@ -25,7 +25,7 @@ signal jugadores_cambiados
 const Nombres := preload("res://datos/personajes/nombres.gd")
 const PUERTO := 24680
 const MAX_JUGADORES := 5
-const VERSION := 3  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
+const VERSION := 4  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
 const ENVIOS_POR_SEGUNDO := 15.0
 const ZOMBIS_POR_SEGUNDO := 10.0
 const ALFABETO := "0123456789ABCDEFGHJKMNPQRSTVWXYZ"  # sin I, L, O, U para no confundirse
@@ -454,6 +454,20 @@ func _estado_jugador(datos: Array) -> void:
 		remotos[quien].recibir(datos)
 
 
+## Un disparo mío: los demás lo ven y lo oyen (fogonazo, trazo e impacto). El daño va aparte, como siempre.
+func contar_disparo(clave: String, boca: Vector3, fin: Vector3) -> void:
+	if activa():
+		_disparo_ajeno.rpc(clave, boca, fin)
+
+
+@rpc("any_peer", "unreliable")
+func _disparo_ajeno(clave: String, boca: Vector3, fin: Vector3) -> void:
+	if mundo == null or not is_instance_valid(mundo) or not Armas.ARMAS.has(clave) or not boca.is_finite() or not fin.is_finite():
+		return
+	if remotos.has(multiplayer.get_remote_sender_id()) and mundo.disparos:
+		mundo.disparos.tiro_ajeno(clave, boca, fin)
+
+
 # ---------------------------------------------------------------- cada fotograma
 
 func _process(delta: float) -> void:
@@ -468,7 +482,8 @@ func _process(delta: float) -> void:
 			j.factor_luz if mundo.get("lleva_linterna") else 0.0, j.nivel_ruido(), mundo.supervivencia.esta_muerto,
 			bool(mundo.get("lleva_linterna")), j.modelo.position.y, bool(j.get("mira_celular")),
 			String(mundo.coche_actual.name) if mundo.coche_actual else "",
-			mundo.coche_actual.mi_asiento if mundo.coche_actual else 0])
+			mundo.coche_actual.mi_asiento if mundo.coche_actual else 0,
+			mundo.arsenal.en_mano if mundo.arsenal else ""])
 	if es_anfitrion():
 		_enviar_zombis(delta)
 		_t_reloj -= delta

@@ -39,7 +39,125 @@ const ARMAS := {
 			"meter": "pistola_cargador_entra", "corredera": "pistola_corredera", "casquillo": ["casquillo", 4],
 		},
 	},
+	# ------------------------------------------------ armas de época (MS-07): las encuentra, no las trae
+	# Son objetos de la mochila (datos/objetos_extra/armas.gd); el tipo del objeto es la misma clave.
+	# Campos de más: "epoca" (usa arma_epoca.gd), "recarga_por" ("cargador", "peine" o "suelta": bala a bala),
+	# "cada_bala" (segundos por bala suelta), "auto" (mantener apretado), "perdigones", "atasco" (probabilidad
+	# por tiro con el arma sucia del todo), "ensucia" (cuánto se ensucia con cada tiro, de 0 a 1),
+	# "casquillo_al" ("tiro", "abrir" o "cerrojo"), "larga" (se sujeta con las dos manos) y "fp" (dónde se lleva
+	# en primera persona: descansando y apuntando).
+	"comisaria": {
+		"nombre": "Kommissarka pistol", "epoca": true, "recarga_por": "cargador", "cargador": 8, "objeto_cargador": "Pistol rounds",
+		"repuestos_al_empezar": 0, "una_mano": true, "espera": 0.2, "alcance": 40.0, "recarga": 1.8, "recarga_vacia": 2.2,
+		"dano": {"cabeza": 145.0, "cuerpo": 48.0, "piernas": 30.0}, "cae_desde": 13.0, "dano_lejos": 0.55,
+		"desvio": 0.7, "desvio_andando": 1.5, "desvio_corriendo": 3.4, "desvio_una_mano": 0.6, "desvio_por_tiro": 0.8,
+		"desvio_tope": 4.0, "desvio_baja": 4.0, "sube": 1.6, "sube_varia": 0.45, "ladea": 0.7, "una_mano_patea": 1.3,
+		"temblor": 0.17, "luz": 7.5, "luz_radio": 13.0, "llama": 0.2, "ruido": 33.0, "casquillo": 0.018, "casquillo_al": "tiro",
+		"atasco": 0.05, "ensucia": 0.012,
+		"fp": {"pos": Vector3(0.13, -0.17, -0.42), "apunta": Vector3(0.035, -0.125, -0.42)},
+		"sonidos": {"tiro": ["comisaria_tiro", 3], "vacio": "pistola_vacio", "sacar": "pistola_cargador_sale",
+			"meter": "pistola_cargador_entra", "corredera": "pistola_corredera", "casquillo": ["casquillo", 4],
+			"atasco": "arma_atasco", "destraba": "arma_destraba"},
+	},
+	"revolver": {
+		"nombre": "Nadezhda revolver", "epoca": true, "recarga_por": "suelta", "cargador": 7, "objeto_cargador": "Pistol rounds",
+		"repuestos_al_empezar": 0, "una_mano": true, "espera": 0.42, "alcance": 45.0, "recarga": 1.0, "recarga_vacia": 1.0, "cada_bala": 0.34,
+		"dano": {"cabeza": 240.0, "cuerpo": 82.0, "piernas": 50.0}, "cae_desde": 16.0, "dano_lejos": 0.6,
+		"desvio": 0.6, "desvio_andando": 1.5, "desvio_corriendo": 3.6, "desvio_una_mano": 0.9, "desvio_por_tiro": 1.4,
+		"desvio_tope": 4.5, "desvio_baja": 3.6, "sube": 3.1, "sube_varia": 0.6, "ladea": 1.0, "una_mano_patea": 1.35,
+		"temblor": 0.24, "luz": 9.0, "luz_radio": 14.0, "llama": 0.26, "ruido": 40.0, "casquillo": 0.02, "casquillo_al": "abrir",
+		"atasco": 0.0, "ensucia": 0.0,
+		"fp": {"pos": Vector3(0.13, -0.18, -0.42), "apunta": Vector3(0.035, -0.135, -0.42)},
+		"sonidos": {"tiro": ["revolver_tiro", 3], "vacio": "pistola_vacio", "sacar": "revolver_abre", "bala": "revolver_bala",
+			"corredera": "revolver_cierra", "casquillo": ["casquillo", 4]},
+	},
+	"doscanos": {
+		"nombre": "Babushka double-barrel", "epoca": true, "larga": true, "recarga_por": "suelta", "cargador": 2, "objeto_cargador": "Shotgun shells",
+		"repuestos_al_empezar": 0, "una_mano": false, "espera": 0.38, "alcance": 24.0, "recarga": 1.2, "recarga_vacia": 1.2, "cada_bala": 0.5,
+		"perdigones": 9, "abanico": 3.6,
+		"dano": {"cabeza": 42.0, "cuerpo": 24.0, "piernas": 15.0}, "cae_desde": 5.0, "dano_lejos": 0.25,
+		"desvio": 0.5, "desvio_andando": 1.0, "desvio_corriendo": 2.6, "desvio_una_mano": 0.0, "desvio_por_tiro": 2.0,
+		"desvio_tope": 4.0, "desvio_baja": 4.0, "sube": 5.2, "sube_varia": 0.8, "ladea": 1.6, "una_mano_patea": 1.0,
+		"temblor": 0.42, "luz": 13.0, "luz_radio": 17.0, "llama": 0.42, "ruido": 55.0, "casquillo": 0.03, "casquillo_al": "abrir", "cartucho": true,
+		"atasco": 0.0, "ensucia": 0.0,
+		"fp": {"pos": Vector3(0.13, -0.2, -0.33), "apunta": Vector3(0.02, -0.135, -0.3)},
+		"sonidos": {"tiro": ["escopeta_tiro", 3], "vacio": "pistola_vacio", "sacar": "escopeta_abre", "bala": "escopeta_cartucho",
+			"corredera": "escopeta_cierra", "casquillo": ["casquillo_carton", 3]},
+	},
+	"cerrojo": {
+		"nombre": "Terpenie bolt rifle", "epoca": true, "larga": true, "recarga_por": "peine", "cargador": 5, "objeto_cargador": "Rifle rounds",
+		"repuestos_al_empezar": 0, "una_mano": false, "espera": 1.25, "alcance": 95.0, "recarga": 2.6, "recarga_vacia": 2.6,
+		"dano": {"cabeza": 420.0, "cuerpo": 135.0, "piernas": 78.0}, "cae_desde": 50.0, "dano_lejos": 0.75,
+		"desvio": 0.18, "desvio_andando": 1.6, "desvio_corriendo": 5.0, "desvio_una_mano": 0.0, "desvio_por_tiro": 2.0,
+		"desvio_tope": 3.0, "desvio_baja": 2.4, "sube": 4.2, "sube_varia": 0.5, "ladea": 1.0, "una_mano_patea": 1.0,
+		"temblor": 0.36, "luz": 11.0, "luz_radio": 16.0, "llama": 0.32, "ruido": 60.0, "casquillo": 0.034, "casquillo_al": "cerrojo",
+		"atasco": 0.06, "ensucia": 0.02,
+		"fp": {"pos": Vector3(0.13, -0.2, -0.3), "apunta": Vector3(0.02, -0.13, -0.26)},
+		"sonidos": {"tiro": ["cerrojo_tiro", 3], "vacio": "pistola_vacio", "sacar": "cerrojo_abre", "meter": "peine_entra",
+			"corredera": "cerrojo_cierra", "casquillo": ["casquillo", 4], "atasco": "arma_atasco", "destraba": "cerrojo_abre"},
+	},
+	"asalto": {
+		"nombre": "Edinstvo assault rifle", "epoca": true, "larga": true, "auto": true, "recarga_por": "cargador", "cargador": 30, "objeto_cargador": "Rifle rounds",
+		"repuestos_al_empezar": 0, "una_mano": false, "espera": 0.105, "alcance": 70.0, "recarga": 2.1, "recarga_vacia": 2.7,
+		"dano": {"cabeza": 170.0, "cuerpo": 52.0, "piernas": 32.0}, "cae_desde": 28.0, "dano_lejos": 0.6,
+		"desvio": 0.45, "desvio_andando": 1.4, "desvio_corriendo": 4.0, "desvio_una_mano": 0.0, "desvio_por_tiro": 0.5,
+		"desvio_tope": 4.2, "desvio_baja": 4.6, "sube": 1.0, "sube_varia": 0.35, "ladea": 0.7, "una_mano_patea": 1.0,
+		"temblor": 0.14, "luz": 9.0, "luz_radio": 15.0, "llama": 0.28, "ruido": 52.0, "casquillo": 0.029, "casquillo_al": "tiro",
+		"atasco": 0.008, "ensucia": 0.004,
+		"fp": {"pos": Vector3(0.13, -0.2, -0.32), "apunta": Vector3(0.02, -0.14, -0.28)},
+		"sonidos": {"tiro": ["asalto_tiro", 3], "vacio": "pistola_vacio", "sacar": "fusil_cargador_sale", "meter": "fusil_cargador_entra",
+			"corredera": "fusil_cerrojo", "casquillo": ["casquillo", 4], "atasco": "arma_atasco", "destraba": "arma_destraba"},
+	},
+	"tambor": {
+		"nombre": "Pyatiletka drum gun", "epoca": true, "larga": true, "auto": true, "recarga_por": "cargador", "cargador": 71, "objeto_cargador": "Pistol rounds",
+		"repuestos_al_empezar": 0, "una_mano": false, "espera": 0.075, "alcance": 38.0, "recarga": 3.0, "recarga_vacia": 3.6,
+		"dano": {"cabeza": 95.0, "cuerpo": 32.0, "piernas": 20.0}, "cae_desde": 11.0, "dano_lejos": 0.5,
+		"desvio": 1.0, "desvio_andando": 1.2, "desvio_corriendo": 3.0, "desvio_una_mano": 0.0, "desvio_por_tiro": 0.35,
+		"desvio_tope": 4.6, "desvio_baja": 4.6, "sube": 0.7, "sube_varia": 0.3, "ladea": 0.8, "una_mano_patea": 1.0,
+		"temblor": 0.11, "luz": 7.5, "luz_radio": 13.0, "llama": 0.22, "ruido": 42.0, "casquillo": 0.018, "casquillo_al": "tiro",
+		"atasco": 0.03, "ensucia": 0.005,
+		"fp": {"pos": Vector3(0.13, -0.2, -0.32), "apunta": Vector3(0.02, -0.135, -0.28)},
+		"sonidos": {"tiro": ["tambor_tiro", 3], "vacio": "pistola_vacio", "sacar": "fusil_cargador_sale", "meter": "fusil_cargador_entra",
+			"corredera": "fusil_cerrojo", "casquillo": ["casquillo", 4], "atasco": "arma_atasco", "destraba": "arma_destraba"},
+	},
 }
+
+## Cuerpo a cuerpo de época. "espera" entre golpes, "angulo" que barre, "varios": a cuántos puede pegar de una vez,
+## "manos" que ocupa, "energia" que gasta (el puñetazo gasta 8), "largo": dónde se agarra más arriba (metros sobre la palma).
+const GOLPE := {
+	"hoz": {"nombre": "Sickle", "dano": 42.0, "alcance": 1.7, "angulo": 140.0, "espera": 0.42, "energia": 7.0, "varios": 3, "manos": 1,
+		"aire": "aire_filo", "sonidos": ["filo_1", "filo_2", "filo_3"]},
+	"martillo": {"nombre": "Hammer", "dano": 52.0, "alcance": 1.55, "angulo": 80.0, "espera": 0.55, "energia": 9.0, "varios": 1, "manos": 1,
+		"aire": "aire_pesado", "sonidos": ["mazazo_1", "mazazo_2"]},
+	"hozymartillo": {"nombre": "Sickle and hammer", "dano": 56.0, "alcance": 1.7, "angulo": 150.0, "espera": 0.3, "energia": 7.0, "varios": 4, "manos": 2,
+		"aire": "aire_filo", "sonidos": ["mazazo_1", "filo_1", "mazazo_2", "filo_2"]},
+	"llave": {"nombre": "Pipe wrench", "dano": 46.0, "alcance": 1.6, "angulo": 90.0, "espera": 0.55, "energia": 9.0, "varios": 1, "manos": 1,
+		"aire": "aire_pesado", "sonidos": ["mazazo_cano", "mazazo_1"]},
+	"zapador": {"nombre": "Sapper spade", "dano": 50.0, "alcance": 1.65, "angulo": 110.0, "espera": 0.46, "energia": 8.0, "varios": 2, "manos": 1,
+		"aire": "aire_filo", "sonidos": ["filo_1", "mazazo_cano"]},
+	"hacha": {"nombre": "Axe", "dano": 88.0, "alcance": 1.95, "angulo": 95.0, "espera": 0.85, "energia": 14.0, "varios": 2, "manos": 2,
+		"aire": "aire_pesado", "sonidos": ["filo_2", "filo_3"]},
+	"cano": {"nombre": "Heating pipe", "dano": 38.0, "alcance": 1.95, "angulo": 120.0, "espera": 0.6, "energia": 9.0, "varios": 3, "manos": 1,
+		"aire": "aire_pesado", "sonidos": ["mazazo_cano"]},
+	"balalaika": {"nombre": "Balalaika", "dano": 34.0, "alcance": 1.9, "angulo": 130.0, "espera": 0.62, "energia": 8.0, "varios": 3, "manos": 2,
+		"aire": "aire_pesado", "sonidos": ["balalaika_1", "balalaika_2", "balalaika_3", "balalaika_4"], "ruido": 16.0},
+}
+
+## Se tiran.
+const TIRAR := {
+	"botella": {"nombre": "Fire bottle", "manos": 1, "espera": 0.9, "fuerza": 13.0, "dura": 9.0, "radio": 2.6, "dano": 26.0, "ruido": 20.0},
+}
+
+
+static func es_fuego(clave: String) -> bool:
+	return ARMAS.has(clave)
+
+
+## ¿Ocupa las dos manos? (entonces no queda ninguna para alumbrar con el teléfono)
+static func dos_manos(clave: String) -> bool:
+	if ARMAS.has(clave):
+		return not ARMAS[clave]["una_mano"]
+	return int(GOLPE.get(clave, TIRAR.get(clave, {})).get("manos", 1)) == 2
 
 
 static func de(clave: String) -> Dictionary:

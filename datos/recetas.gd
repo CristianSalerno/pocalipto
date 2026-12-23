@@ -37,4 +37,9 @@ const RECETAS := [
 		"descripcion": "Mix a bag of cement with water and pour it into moulds: 6 concrete blocks.",
 		"mesa": true,
 	},
+	{
+		"resultado": "botella", "cantidad": 2,
+		"ingredientes": {"n": 1, "t": 2},
+		"descripcion": "Two bottles of fuel with a rag in the neck. Throw them. Then step back.",
+	},
 ]

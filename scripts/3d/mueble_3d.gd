@@ -107,7 +107,10 @@ func usar(principal) -> void:
 
 	var encontrado := []
 	var sobra := false
-	for entrada in datos.get("botin", []):
+	var hay: Array = datos.get("botin", [])
+	if not hay.is_empty():
+		hay = hay + BotinArmas.LISTAS["casa"]   # armas de época, muy de vez en cuando (MS-07)
+	for entrada in hay:
 		if randf() < entrada[1]:
 			var cantidad := randi_range(entrada[2], entrada[3])
 			var metidos: int = principal.recoger(entrada[0], cantidad)

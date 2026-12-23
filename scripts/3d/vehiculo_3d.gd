@@ -920,6 +920,8 @@ func preparar_maletero() -> void:
 	var azar := RandomNumberGenerator.new()
 	azar.seed = semilla * 31 + 9
 	var l: Array = datos.botin.duplicate()
+	if l.size() > 0:
+		l.append_array(BotinArmas.LISTAS["milicia" if modelo == "patrullero" else "baul"])   # (MS-07)
 	for i in range(l.size() - 1, 0, -1):
 		var j := azar.randi_range(0, i)
 		var t = l[i]

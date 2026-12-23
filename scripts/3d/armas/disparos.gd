@@ -14,6 +14,8 @@ const ALTO_CUERPO := 1.75
 
 var mundo: Node3D
 var arma := ArmaEnMano.new("pistola")
+var armas := {"pistola": arma}  # todas las que has tenido en la mano (cada una con sus balas)
+var _juntar: Variant = null     # perdigones: daño de cada infectado, para herirlo una sola vez
 var efectos: EfectosDisparo
 var ultimo := {}             # qué hizo el último tiro (para probar): {"pega", "zona", "fin", "desvio"}
 
@@ -25,23 +27,44 @@ func _ready() -> void:
 
 ## Partida nueva o guardada de antes de que hubiera balas: el arma llena y un cargador en la mochila.
 func equipo_inicial() -> void:
-	arma.de_datos({})
-	var nombre: String = arma.d["objeto_cargador"]
-	var n: int = arma.d["repuestos_al_empezar"]
+	var suya: ArmaEnMano = armas["pistola"]
+	suya.de_datos({})
+	var nombre: String = suya.d["objeto_cargador"]
+	var n: int = suya.d["repuestos_al_empezar"]
 	if mundo.mochila.anadir(mundo.mochila.tipo_de(nombre), n) < n:
 		mundo.mochila.contenido[nombre] = maxi(n, mundo.mochila.cantidad(nombre))  # mochila llena: entra igual
 		mundo.mochila.cambiada.emit()
 
 
 func guardar() -> Dictionary:
-	return {arma.clave: arma.a_datos()}
+	var g := {}
+	for clave in armas:
+		g[clave] = armas[clave].a_datos()
+	return g
 
 
 func cargar(d: Dictionary) -> void:
-	if d.has(arma.clave):
-		arma.de_datos(d[arma.clave])
-	else:
+	for clave in d:
+		if Armas.ARMAS.has(clave):
+			de_clave(clave).de_datos(d[clave])
+	if not d.has("pistola"):
 		equipo_inicial()
+
+
+## Las balas de un arma (la crea la primera vez).
+func de_clave(clave: String) -> ArmaEnMano:
+	if not armas.has(clave):
+		var nueva := ArmaEpoca.new(clave)
+		nueva.de_datos({})
+		armas[clave] = nueva
+	return armas[clave]
+
+
+## Cambia el arma que se dispara ("pistola" es la de siempre).
+func poner_arma(clave: String) -> void:
+	arma.cancelar_recarga()
+	arma = de_clave(clave)
+	arma.espera = 0.3
 
 
 func enteros() -> int:
@@ -69,21 +92,62 @@ func _process(delta: float) -> void:
 			arma.cancelar_recarga()
 			return
 		for paso in arma.avanzar_recarga(delta):
-			if paso == "lista":
+			if arma is ArmaEpoca:
+				_paso_epoca(paso)
+			elif paso == "lista":
 				if arma.cambiar_cargador(enteros()):
 					mundo.mochila.quitar(arma.d["objeto_cargador"], 1)
 			else:
 				_sonido(paso, -4.0)
+	elif arma is ArmaEpoca:
+		var toca: String = (arma as ArmaEpoca).toca_ciclo()
+		if toca != "":
+			_sonido(toca, -5.0)
+			if toca == "sacar":
+				_vaina()
+
+
+## Recarga de las armas de época: bala a bala, por peine o por cargador.
+func _paso_epoca(paso: String) -> void:
+	var a := arma as ArmaEpoca
+	var gasta := a.al_paso(paso, enteros())
+	if gasta > 0:
+		mundo.mochila.quitar(a.d["objeto_cargador"], gasta)
+	if paso == "sacar":
+		for i in a.gastadas:
+			_vaina(0.5)
+		a.gastadas = 0
+	if paso != "lista" and (paso != "bala" or gasta > 0):
+		_sonido(paso, -4.0)
+
+
+## Una vaina vacía sale del arma (al abrirla o al mover el cerrojo).
+func _vaina(fuerza := 1.0) -> void:
+	var j: Node3D = mundo.jugador
+	var hacia := Vector3(-sin(j.mirando), 0, -cos(j.mirando))
+	var donde: Vector3 = _boca() - hacia * (0.6 if arma.d.get("larga") else 0.15)
+	efectos.casquillo(arma.d, donde, hacia, _suelo_bajo(donde), Vector3(j.velocity.x, 0, j.velocity.z) - Vector3.UP * (1.0 - fuerza) * 1.6)
 
 
 func _sonido(cual: String, db: float) -> void:
-	efectos.sonar(arma.d["sonidos"][cual], _boca(), db, randf_range(0.97, 1.03))
+	if arma.d["sonidos"].has(cual):
+		efectos.sonar(arma.d["sonidos"][cual], _boca(), db, randf_range(0.97, 1.03))
 
 
 func recargar() -> void:
 	if arma.recargando > 0.0 or mundo.coche_actual:
 		return
+	var epoca := arma as ArmaEpoca
+	if epoca and epoca.trabada:
+		epoca.empezar_destrabe()
+		return
 	if arma.balas >= int(arma.d["cargador"]):
+		return
+	if epoca:
+		if enteros() <= 0:
+			mundo.mostrar_mensaje("No %s left" % String(arma.d["objeto_cargador"]).to_lower(), 1.4)
+		else:
+			epoca.empezar_con(enteros())
 		return
 	var mejor_a_medias: int = 0 if arma.a_medias.is_empty() else int(arma.a_medias.max())
 	if enteros() <= 0 and mejor_a_medias <= arma.balas:
@@ -94,9 +158,19 @@ func recargar() -> void:
 
 ## Aprieta el gatillo (una bala por vez). Devuelve si salió el tiro.
 func gatillo() -> bool:
+	var epoca := arma as ArmaEpoca
+	if epoca and epoca.se_puede_cortar():  # con la escopeta a medio cargar: la cierras y sales tirando
+		epoca.cancelar_recarga()
+		_sonido("corredera", -4.0)
+		arma.espera = 0.28
 	if arma.espera > 0.0 or arma.recargando > 0.0:
 		return false
 	var j: Node3D = mundo.jugador
+	if epoca and epoca.trabada:
+		arma.espera = 0.35
+		_sonido("atasco", -2.0)
+		mundo.mostrar_mensaje("Jammed: reload to clear it", 1.4)
+		return false
 	if arma.balas <= 0:
 		arma.espera = 0.25
 		_sonido("vacio", -2.0)
@@ -127,17 +201,50 @@ func gatillo() -> bool:
 	j.tiempo_disparo = 0.6
 	j.golpe_arma = 1.0
 	var boca := _boca()
-	var fin := _bala(desde, dir, arma.d)
+	var fin := _bala(desde, dir, arma.d) if not arma.d.has("perdigones") else _perdigonada(desde, dir)
 	ultimo["desvio"] = grados
 	var hacia := (fin - boca).normalized() if boca.distance_to(fin) > 0.3 else dir
 	efectos.tiro(arma.d, _boca_a_la_vista(), hacia, fin, 1.0, _boca_a_la_vista)
-	var recamara := boca - hacia * 0.13 + Vector3(0, 0.02, 0)
-	efectos.casquillo(arma.d, recamara, hacia, _suelo_bajo(recamara), Vector3(j.velocity.x, 0, j.velocity.z))
+	var recamara := boca - hacia * (0.45 if arma.d.get("larga") else 0.13) + Vector3(0, 0.02, 0)
+	if arma.d.get("casquillo_al", "tiro") == "tiro":
+		efectos.casquillo(arma.d, recamara, hacia, _suelo_bajo(recamara), Vector3(j.velocity.x, 0, j.velocity.z))
+	if Red.activa():
+		Red.contar_disparo(arma.clave, boca, fin)
 	mundo.energia_mundo.ruido(j.global_position, float(arma.d["ruido"]))
 	return true
 
 
+## Escopeta: varios perdigones en abanico. A cada infectado se le hiere una sola vez, con todo junto.
+func _perdigonada(desde: Vector3, dir: Vector3) -> Vector3:
+	_juntar = {}
+	var fin := _bala(desde, dir, arma.d)
+	var pega := ultimo.duplicate()
+	for i in int(arma.d["perdigones"]) - 1:
+		_bala(desde, ArmaEnMano.desviar(dir, float(arma.d["abanico"]) * 1.4), arma.d)
+	var heridos: Dictionary = _juntar
+	_juntar = null
+	ultimo = pega
+	ultimo["heridos"] = heridos.values()
+	for e in heridos:
+		if is_instance_valid(e):
+			e.recibir_golpe(heridos[e], desde)
+	return fin
+
+
+## Online: el tiro de otro jugador. Solo se ve y se oye (el daño ya lo contó él).
+func tiro_ajeno(clave: String, boca: Vector3, fin: Vector3) -> void:
+	var datos := Armas.de(clave)
+	var dir := (fin - boca).normalized() if boca.distance_to(fin) > 0.1 else Vector3.FORWARD
+	efectos.tiro(datos, boca, dir, fin)
+	if boca.distance_to(fin) < float(datos["alcance"]) - 0.5:
+		efectos.impacto(fin, -dir, false, false)
+
+
 func _boca() -> Vector3:
+	if mundo.arsenal and mundo.arsenal.en_mano != "":
+		var punta = mundo.arsenal.boca()
+		if punta != null:
+			return punta
 	if mundo.primera_persona and mundo.coche_actual == null and mundo.boca_fp:
 		return mundo.boca_fp.global_position
 	return mundo.jugador.boca_del_arma()
@@ -145,7 +252,7 @@ func _boca() -> Vector3:
 
 ## Dónde se ve la punta del cañón (el fogonazo va pegado al arma, también con la patada).
 func _boca_a_la_vista() -> Vector3:
-	if mundo.primera_persona:
+	if mundo.primera_persona or (mundo.arsenal and mundo.arsenal.en_mano != ""):
 		return _boca()
 	return mundo.jugador.punta_del_arma()
 
@@ -277,6 +384,9 @@ func _herir(e: Node3D, punto: Vector3, desde: Vector3, datos: Dictionary) -> voi
 	ultimo["dano"] = dano
 	if mundo.efectos:
 		mundo.efectos.polvo(punto, 0.3, Color(0.22, 0.015, 0.015))
+	if _juntar != null:
+		_juntar[e] = float(_juntar.get(e, 0.0)) + dano
+		return
 	e.recibir_golpe(dano, desde)
 
 

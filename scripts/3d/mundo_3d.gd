@@ -145,6 +145,7 @@ var raton_fp: Node  # atrapa el ratón en primera persona (scripts/raton_fp.gd)
 ## otro de repuesto en la mochila, hasta que haya armas y balas para encontrar. En false, no hay pistola.
 const ARMA_DE_PRUEBAS := true
 var disparos: Node3D  # las armas de fuego (scripts/3d/armas/disparos.gd): balas, recarga y tiros
+var arsenal = null  # armas de época (MS-07): scripts/3d/armas/arsenal.gd; lo pone el módulo «sovietico»
 var _clic_disparo := -1000  # cuándo se hizo clic para disparar (primera persona)
 var movil: CanvasLayer  # el celular (tecla M): scripts/celular/celular.gd, o el móvil viejo (scripts/movil.gd) si se apaga en F2
 var _mats_pantalla_movil: Array[StandardMaterial3D] = []  # las caras del móvil 3D de la mano (muestran su pantalla)
@@ -2643,7 +2644,10 @@ func _process(delta: float) -> void:
 		jugador.lleva_pala = false
 	var clic: bool = Time.get_ticks_msec() - _clic_disparo < 150
 	_clic_disparo = -1000
-	if ARMA_DE_PRUEBAS and (clic or Input.is_action_just_pressed("disparar")) and not construccion.activo and not movil.abierto:
+	if arsenal and arsenal.en_mano != "" and coche_actual == null:
+		if not construccion.activo and not movil.abierto:
+			arsenal.usar(clic)
+	elif ARMA_DE_PRUEBAS and (clic or Input.is_action_just_pressed("disparar")) and not construccion.activo and not movil.abierto:
 		if lleva_pistola:
 			disparar()
 		elif not clic:
@@ -2904,7 +2908,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 		return
 	# Primera persona, a pie y con el arma en la mano: el clic izquierdo dispara
 	if evento is InputEventMouseButton and evento.pressed and evento.button_index == MOUSE_BUTTON_LEFT \
-			and primera_persona and lleva_pistola and coche_actual == null:
+			and primera_persona and (lleva_pistola or (arsenal and arsenal.en_mano != "")) and coche_actual == null:
 		_clic_disparo = Time.get_ticks_msec()
 	# Rueda del ratón: acercar o alejar la cámara
 	if evento is InputEventMouseButton and evento.pressed and not primera_persona:
@@ -3876,11 +3880,13 @@ func _mover_brazos_fp() -> void:
 			pose_movil.transform = Transform3D(Basis.from_euler(giro), mover) * pose_movil.transform
 	# Luz de los brazos: la misma que da el personaje (de noche) y algo de día
 	luz_brazos.light_energy = 0.15 + jugador.factor_luz * 0.55 + (0.35 if lleva_linterna else 0.0)
+	if arsenal:
+		arsenal.mover_fp(golpe, retroceso, apunta, una_mano)
 
 
 ## ¿Le queda una mano para el celular? Con las manos vacías, o con un arma de una mano.
 func _mano_libre_para_alumbrar() -> bool:
-	return not lleva_pala and (not lleva_pistola or disparos.libre_la_izquierda())
+	return not lleva_pala and (not lleva_pistola or disparos.libre_la_izquierda()) and not (arsenal and arsenal.dos_manos())
 
 
 ## La mano que sujeta el arma por debajo se esconde si está ocupada con el celular.
@@ -4072,6 +4078,8 @@ func _mover_foco() -> void:
 
 
 func alternar_pistola() -> void:
+	if arsenal:
+		arsenal.guardar_arma(true)
 	lleva_pistola = not lleva_pistola
 	jugador.lleva_pistola = lleva_pistola
 	if lleva_pistola and lleva_pala:
@@ -4085,6 +4093,8 @@ func alternar_pistola() -> void:
 
 ## R1 del mando: va rotando nada → pistola → pala → nada (si no tienes pala, de la pistola a nada).
 func cambiar_arma() -> void:
+	if arsenal and arsenal.siguiente():
+		return
 	if lleva_pala:
 		alternar_pala()  # guardar la pala: manos vacías
 	elif lleva_pistola:
@@ -4104,6 +4114,8 @@ func alternar_pala() -> void:
 	if not lleva_pala and mochila.cantidad("Shovel") < 1:
 		mostrar_mensaje("You have no shovel (craft it at the workbench: 2 wood + 2 scrap)", 2.0)
 		return
+	if arsenal:
+		arsenal.guardar_arma(true)
 	lleva_pala = not lleva_pala
 	jugador.lleva_pala = lleva_pala
 	if lleva_pala and lleva_pistola:
@@ -4126,6 +4138,9 @@ func sacar_pala() -> void:
 func alternar_linterna() -> void:
 	if not movil.funciona():
 		mostrar_mensaje("The phone is dead: no light", 1.5)
+		return
+	if arsenal and arsenal.dos_manos() and not lleva_linterna:
+		mostrar_mensaje("Both hands are busy: put the weapon away to use the light", 2.0)
 		return
 	movil.alternar_luz()
 	lleva_linterna = movil.luz_encendida

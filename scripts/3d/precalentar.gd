@@ -92,6 +92,12 @@ func _crear_muestras() -> void:
 	for clase in ["blanco", "negro", "fuego"]:
 		var col: Node3D = Efectos.columna(mundo, lejos, clase)
 		_apartar(col)
+	# Armas de época (MS-07): todas comparten material; el fuego de la botella es el de los vehículos
+	for cual in ["asalto", "botella"]:
+		var arma: Node3D = load("res://scripts/3d/armas/modelo_arma.gd").crear(cual, 1, true)
+		arma.position = lejos
+		mundo.add_child(arma)
+		_apartar(arma)
 	# Astillas (al romper puertas, vallas y muebles)
 	load("res://scripts/3d/construccion_3d.gd").astillas(mundo, Vector3(0, -50, 0))
 	for n in mundo.get_children():
