@@ -263,6 +263,6 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [~] MS-11 Empezar en el medio de la nada y dificultades del Plan Quinquenal
 - [!] MS-12 Música con creadores de IA, con letra y voz, para radios y vehículos (falta que Pablo elija el creador; ver `PLAN_MUNDO.md`, punto 5)
 - [~] MS-13 Limosna online: monedas de los invitados y recaudador para todos
-- [ ] MS-14 Rendimiento del mundo nuevo: buscar los parones al montar casas y desmontar las lejanas; medir los fps dentro de las casas amuebladas (se vieron 12 a 22)
+- [~] MS-14 Rendimiento del mundo nuevo: buscar los parones al montar casas y desmontar las lejanas; medir los fps dentro de las casas amuebladas (se vieron 12 a 22)
 - [~] MS-15 Animales y mascota visibles para los invitados en online
-- [ ] MS-16 Medir y, si hace falta, bajar el costo de los animales junto al koljós
+- [~] MS-16 Medir y, si hace falta, bajar el costo de los animales junto al koljós
