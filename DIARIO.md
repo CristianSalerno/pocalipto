@@ -6,6 +6,7 @@ Las entradas nuevas van arriba.
 
 ## 23/12/2026 — MS-10 y MS-11: la planta nuclear, cómo se gana y un comienzo en el medio de la nada (pedido por Pablo)
 
+- **La central, a nivel del suelo.** Junto al mar el terreno subía unos 60 cm y tapaba el piso del reactor y las ruedas del camión. Ahora el prado de la central es llano (`costa.gd`). Probado: partida completa en la central, de la garita al resultado, sin errores.
 - **El comienzo:** una partida nueva empieza lejos de todo, en una parada de autobús soviética con mosaico y un horario absurdo. El humo de la planta en el horizonte marca adónde ir. La cartilla de cuotas (tecla 0) dice qué falta hacer. Por la mañana hay parte de radio, y con los días aparecen más infectados cerca de la planta.
 - **La planta:** una por partida, junto al mar: valla, garita, sala de turbinas, oficinas de dos pisos y el reactor abierto. La radiación baja con traje, máscara y pastillas de yodo. Ir el primer día es ir sin equipo; ir tarde es encontrarla llena (4 infectados el día 1, 21 el día 15).
 - **Cómo se gana:** 3 fusibles y combustible → generador → llave del director → consola → manivela (mantener E) → aguantar el ataque. Después hay amanecer, hoja de resultados y la opción de seguir jugando.
