@@ -45,6 +45,14 @@ const OPCIONES := {
 	"lugar_tatuaje": [["antebrazo_izq", "Left forearm"], ["antebrazo_der", "Right forearm"], ["hombro_izq", "Left shoulder"],
 		["hombro_der", "Right shoulder"], ["pierna_izq", "Left calf"], ["pierna_der", "Right calf"], ["cachete", "Cheek"], ["frente", "Forehead"]],
 }
+## Equipo que se encuentra en el mundo (datos/objetos_extra/equipo.gd). Va aparte de OPCIONES a propósito: no se elige al
+## crear el personaje y no cambia a la gente que sale al azar con cada semilla.
+const EQUIPO := {
+	"espalda": ["avoska", "pionero", "cartero", "veshmeshok", "militar", "liquidador"],
+	"pecho": ["diarios", "alfombra", "cartel", "miliciano"],
+	"cintura": ["conscripto", "herramientas", "canana"],
+	"sombrero": ["obrero", "casco_acero", "motociclista", "olla", "colador"],
+}
 const DIBUJOS_TELA := [["", "Original"], ["liso", "Plain"], ["rayas", "Stripes"], ["rayas_v", "Pinstripes"], ["cuadros", "Checks"],
 	["camuflado", "Camo"], ["dos_tonos", "Two-tone"], ["batik", "Tie-dye"], ["lunares", "Polka dots"]]
 ## Los rasgos que deforman la cara, en el orden en que se escriben en su nombre ("redonda~102030")
@@ -92,6 +100,11 @@ const ROPA_INVIERNO := {
 
 
 ## ¿Existe el archivo de esta opción? (la ropa tiene un archivo por cuerpo)
+## Si esa opción existe en ese lugar, sea ropa del armario o equipo del mundo
+static func vale(lugar: String, id: String) -> bool:
+	return OPCIONES.get(lugar, [["", ""]]).any(func(o): return o[0] == id) or id in EQUIPO.get(lugar, [])
+
+
 static func hay(lugar: String, id: String, cuerpo := "neutro") -> bool:
 	if id == "":
 		return true
@@ -102,7 +115,7 @@ static func hay(lugar: String, id: String, cuerpo := "neutro") -> bool:
 		"cara": return true   # todas las caras vienen dentro de cada cuerpo
 		"estampa": return ResourceLoader.exists(TEXTURAS + "estampa_%s.webp" % id)
 		"manos": return true   # se hacen con la malla de la mano (scripts/3d/personajes/ropa_manos.gd)
-		"torso", "piernas", "pies", "espalda", "cuello": return ResourceLoader.exists(PIEZAS + "%s_%s_%s.res" % [lugar, id, cuerpo])
+		"torso", "piernas", "pies", "espalda", "cuello", "pecho", "cintura": return ResourceLoader.exists(PIEZAS + "%s_%s_%s.res" % [lugar, id, cuerpo])
 	return ResourceLoader.exists(PIEZAS + "%s_%s.res" % [lugar, id])
 
 

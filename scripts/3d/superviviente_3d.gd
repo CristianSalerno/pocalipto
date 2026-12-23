@@ -472,7 +472,7 @@ func _perseguir_ladron(delta: float) -> void:
 		if espera_golpe <= 0.0:
 			espera_golpe = 1.1
 			_animar_golpe()
-			mundo.jugador_herido(8.0, global_position)
+			mundo.jugador_herido(8.0, global_position, "golpe")
 	if furia <= 0.0:
 		estado = "rebuscar"
 		pausa = 2.0

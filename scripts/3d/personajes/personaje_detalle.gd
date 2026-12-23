@@ -14,7 +14,8 @@ const PELO_BASE := Color("#302321")
 ## Lugares de la receta: qué se pone y con qué color. El nombre del archivo es <lugar>_<opción>.res
 const LUGARES_PELO := {"pelo": "color_pelo", "cejas": "color_pelo", "barba": "color_barba"}
 const LUGARES_CABEZA := ["lentes", "sombrero"]
-const LUGARES_ROPA := ["torso", "piernas", "pies", "espalda", "cuello"]
+const LUGARES_ROPA := ["torso", "piernas", "pies", "pecho", "cintura", "espalda", "cuello"]
+const EquipoPuesto := preload("res://scripts/3d/equipo/equipo_puesto.gd")
 const CARA_DE := {"comun": "neutro", "redonda": "gordo", "huesuda": "flaco", "pera": "gorda", "caballo": "flaca", "frentudo": "enano"}
 const CARA_NORMAL := {"neutro": "comun", "gordo": "redonda", "flaco": "huesuda", "gorda": "pera", "flaca": "caballo", "enano": "frentudo"}
 
@@ -112,8 +113,12 @@ func _vestir(receta: Dictionary) -> Dictionary:
 		var abrigo: String = PIEZAS + "torso_%s_%s.res" % [receta.get("torso", ""), cuerpo.nombre]
 		if lugar == "cuello" and ResourceLoader.exists(abrigo):
 			malla = RopaInvierno.sobre_abrigo(malla, "%s_%s@%s" % [op, cuerpo.nombre, receta["torso"]], load(abrigo))
+		if lugar in EquipoPuesto.LUGARES:
+			malla = EquipoPuesto.acomodada(malla, "%s_%s_%s" % [lugar, op, cuerpo.nombre], lugar, receta)
 		var m := colgar(malla, lugar.capitalize())
 		_materiales_tela(m, lugar, op, receta, datos)
+		if lugar == "espalda":
+			EquipoPuesto.con_rebote(m)
 		var t: Dictionary = datos.get("tapado", {})
 		tapado["manga"] = maxf(tapado.get("manga", 0.0), t.get("manga", 0.0))
 		tapado["pierna"] = maxf(tapado.get("pierna", 0.0), t.get("pierna", 0.0))
@@ -184,6 +189,9 @@ static func malla_acomodada(pieza: PiezaPersonaje, c: CuerpoPersonaje, cara: Str
 func _materiales_tela(m: MeshInstance3D, lugar: String, op: String, receta: Dictionary, datos: Dictionary) -> void:
 	for i in m.mesh.get_surface_count():
 		var parte: String = m.mesh.surface_get_name(i)
+		if parte == "equipo":   # no se tiñe: un material por pieza, el mismo para todos
+			m.set_surface_override_material(i, EquipoPuesto.material("%s_%s" % [lugar, op], datos))
+			continue
 		m.set_surface_override_material(i, material_tela("%s_%s" % [lugar, op], parte, lugar, receta, datos))
 
 

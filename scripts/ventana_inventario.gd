@@ -33,6 +33,8 @@ var abierta := false
 var nota_de := Callable()  # tiendas.gd: (tipo) -> "goes off in 5 h" o "" (lo fresco)
 var cerca_de_mesa := false  # lo pone el mundo al abrir la ventana
 var retrato: VBoxContainer  # el personaje dibujado (scripts/retrato_personaje.gd)
+var panel_equipo: VBoxContainer  # lo que llevas puesto, alrededor del retrato (scripts/hud/panel_equipo.gd)
+var rollo_recetas: ScrollContainer
 var lleva_pistola := false  # lo pone el mundo al abrir (para dibujarla en la mano)
 var fotograma_abierta := -1  # la tecla que abrió la ventana no debe usar nada
 
@@ -64,16 +66,19 @@ func _ready() -> void:
 	panel.add_child(dos_lados)
 	retrato = VBoxContainer.new()
 	retrato.set_script(load("res://scripts/retrato_personaje.gd"))
-	dos_lados.add_child(retrato)
+	panel_equipo = load("res://scripts/hud/panel_equipo.gd").new()
+	dos_lados.add_child(panel_equipo)
+	panel_equipo.armar(self, retrato)
 	var columna := VBoxContainer.new()
-	columna.add_theme_constant_override("separation", 12)
+	columna.add_theme_constant_override("separation", 7)
+	columna.custom_minimum_size.x = 800
 	dos_lados.add_child(columna)
 
 	var titulo := Label.new()
 	var quien := Red.nombre_propio() if Red.activa() else String(Ajustes.personaje.get("nombre", "")).strip_edges()
 	titulo.text = ("%s'S BACKPACK" % quien.to_upper()) if quien != "" else "INVENTORY"
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	titulo.add_theme_font_size_override("font_size", 32)
+	titulo.add_theme_font_size_override("font_size", 28)
 	titulo.add_theme_color_override("font_color", Color(0.93, 0.85, 0.7))
 	columna.add_child(titulo)
 
@@ -82,6 +87,7 @@ func _ready() -> void:
 	etiqueta_carga.add_theme_font_size_override("font_size", 20)
 	etiqueta_carga.add_theme_color_override("font_color", Color(0.75, 0.75, 0.7))
 	columna.add_child(etiqueta_carga)
+	columna.add_child(panel_equipo.barra)
 
 	rejilla = GridContainer.new()
 	rejilla.columns = COLUMNAS
@@ -97,7 +103,10 @@ func _ready() -> void:
 	columna.add_child(titulo_recetas)
 	caja_recetas = VBoxContainer.new()
 	caja_recetas.add_theme_constant_override("separation", 4)
-	columna.add_child(caja_recetas)
+	rollo_recetas = ScrollContainer.new()  # con una mochila grande, las recetas se deslizan
+	rollo_recetas.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rollo_recetas.add_child(caja_recetas)
+	columna.add_child(rollo_recetas)
 
 	etiqueta_seleccion = Label.new()
 	etiqueta_seleccion.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -109,6 +118,7 @@ func _ready() -> void:
 	nota.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nota.add_theme_font_size_override("font_size", 20)
 	nota.add_theme_color_override("font_color", Color(0.95, 0.85, 0.55))
+	nota.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	columna.add_child(nota)
 
 	var ayuda := Label.new()
@@ -136,6 +146,7 @@ func configurar(p_mochila: Node, p_supervivencia: Node = null) -> void:
 	mochila = p_mochila
 	retrato.supervivencia = p_supervivencia
 	mochila.cambiada.connect(func(): if abierta: actualizar())
+	(func(): if get_parent().modulo("equipo"): get_parent().modulo("equipo").cambio.connect(func(): if abierta: panel_equipo.actualizar())).call_deferred()
 
 
 ## Muestra un mensajito dentro de la ventana.
@@ -149,6 +160,7 @@ func actualizar() -> void:
 		rejilla.remove_child(hijo)
 		hijo.queue_free()
 	huecos_dibujados.clear()
+	rejilla.columns = columnas()
 
 	var pilas: Array = mochila.pilas()
 	for i in mochila.HUECOS:
@@ -173,7 +185,14 @@ func actualizar() -> void:
 	recetas_dibujadas.clear()
 	for i in DatosRecetas.RECETAS.size():
 		caja_recetas.add_child(_crear_fila_receta(i))
+	rollo_recetas.custom_minimum_size.y = {1: 340.0, 2: 236.0}.get(ceili(mochila.HUECOS / float(columnas())), 122.0)
+	panel_equipo.actualizar()
 	_marcar_seleccion()
+
+
+## Con más huecos, más columnas: así la ventana no se sale de la pantalla.
+func columnas() -> int:
+	return COLUMNAS if mochila.HUECOS <= COLUMNAS * 2 else 10
 
 
 ## Teclado: mover la selección, usar y tirar.
@@ -182,7 +201,9 @@ func _process(_delta: float) -> void:
 		etiqueta_ayuda_inv.text = AYUDA_MANDO if Ajustes.usando_mando else AYUDA_TECLADO
 	if not abierta or Engine.get_process_frames() == fotograma_abierta:
 		return
-	var columnas := COLUMNAS
+	if panel_equipo.teclas():
+		return
+	var columnas := columnas()
 	var total: int = mochila.HUECOS
 	var n_recetas: int = DatosRecetas.RECETAS.size()
 	var antes := seleccion
@@ -190,6 +211,10 @@ func _process(_delta: float) -> void:
 		# En los huecos de la mochila
 		if Input.is_action_just_pressed("mover_derecha"):
 			seleccion = (seleccion + 1) % total
+		if Input.is_action_just_pressed("mover_izquierda") and seleccion % columnas == 0:
+			panel_equipo.entrar(seleccion / columnas)
+			_marcar_seleccion()
+			return
 		if Input.is_action_just_pressed("mover_izquierda"):
 			seleccion = (seleccion - 1 + total) % total
 		if Input.is_action_just_pressed("mover_abajo"):
@@ -232,20 +257,26 @@ func _nombre_seleccionado() -> String:
 
 ## Marca con un borde claro el hueco elegido y explica qué se puede hacer con él.
 func _marcar_seleccion() -> void:
+	var elegido: int = seleccion if panel_equipo.foco < 0 else -1  # (con el cursor en el equipo, ninguno)
 	for i in huecos_dibujados.size():
 		var hueco: Panel = huecos_dibujados[i]
 		var estilo: StyleBoxFlat = hueco.get_theme_stylebox("panel").duplicate()
-		estilo.border_color = Color(0.98, 0.85, 0.45) if i == seleccion else Color(0.32, 0.28, 0.22)
-		estilo.set_border_width_all(3 if i == seleccion else 2)
+		estilo.border_color = Color(0.98, 0.85, 0.45) if i == elegido else Color(0.32, 0.28, 0.22)
+		estilo.set_border_width_all(3 if i == elegido else 2)
 		hueco.add_theme_stylebox_override("panel", estilo)
 	for i in recetas_dibujadas.size():
 		var fila: PanelContainer = recetas_dibujadas[i]
-		var elegida: bool = seleccion == mochila.HUECOS + i
+		var elegida: bool = elegido == mochila.HUECOS + i
 		var estilo: StyleBoxFlat = fila.get_theme_stylebox("panel").duplicate()
 		estilo.border_color = Color(0.98, 0.85, 0.45) if elegida else Color(0.32, 0.28, 0.22)
 		estilo.set_border_width_all(3 if elegida else 1)
 		fila.add_theme_stylebox_override("panel", estilo)
+	if elegido < 0:
+		return
+	panel_equipo.mirar(mochila.tipo_de(_nombre_seleccionado()))
 	if seleccion >= mochila.HUECOS:
+		if seleccion - mochila.HUECOS < recetas_dibujadas.size():
+			rollo_recetas.ensure_control_visible.call_deferred(recetas_dibujadas[seleccion - mochila.HUECOS])
 		_poner_seleccion(_texto_receta(seleccion - mochila.HUECOS))
 		return
 	var nombre := _nombre_seleccionado()
@@ -285,11 +316,12 @@ func _crear_hueco(nombre: String, cantidad: int, datos: Dictionary) -> Control:
 		hueco.gui_input.connect(_al_pulsar_hueco.bind(nombre))
 		hueco.mouse_entered.connect(func(): hueco.modulate = Color(1.25, 1.2, 1.05))
 		hueco.mouse_exited.connect(func(): hueco.modulate = Color.WHITE)
+		panel_equipo.preparar(hueco, mochila.tipo_de(nombre))
 
 	if lleno and ruta_icono != "" and ResourceLoader.exists(ruta_icono):
 		var icono := TextureRect.new()
 		icono.texture = load(ruta_icono)
-		icono.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST  # píxeles nítidos
+		icono.texture_filter = panel_equipo.filtro(icono.texture)  # los de 16 px, nítidos
 		icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icono.size = Vector2(TAM_ICONO, TAM_ICONO)
 		icono.position = Vector2(TAM_HUECO - TAM_ICONO, TAM_HUECO - TAM_ICONO) / 2.0
@@ -308,6 +340,8 @@ func _crear_hueco(nombre: String, cantidad: int, datos: Dictionary) -> Control:
 	etiqueta.custom_minimum_size = Vector2(TAM_HUECO, 0)
 	etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD
+	etiqueta.max_lines_visible = 2
+	etiqueta.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	etiqueta.add_theme_font_size_override("font_size", 16)
 	etiqueta.add_theme_color_override("font_color", Color(0.85, 0.82, 0.75))
 	caja.add_child(etiqueta)
@@ -390,7 +424,7 @@ func _crear_fila_receta(indice: int) -> Control:
 	linea.add_child(icono)
 	var nombre := Label.new()
 	nombre.text = datos["nombre"] + ("  x%d" % receta["cantidad"] if receta["cantidad"] > 1 else "")
-	nombre.custom_minimum_size = Vector2(130, 0)
+	nombre.custom_minimum_size = Vector2(190, 0)
 	nombre.add_theme_font_size_override("font_size", 22)
 	nombre.add_theme_color_override("font_color", Color(0.95, 0.9, 0.8) if se_puede else Color(0.6, 0.58, 0.55))
 	linea.add_child(nombre)
@@ -403,23 +437,30 @@ func _crear_fila_receta(indice: int) -> Control:
 	ingredientes.custom_minimum_size = Vector2(220, 0)
 	ingredientes.add_theme_font_size_override("font_size", 19)
 	ingredientes.add_theme_color_override("font_color", Color(0.55, 0.85, 0.5) if faltan_para(indice).is_empty() else Color(0.85, 0.5, 0.4))
-	linea.add_child(ingredientes)
+	var textos := VBoxContainer.new()  # la descripción debajo: así ninguna receta ensancha la ventana
+	textos.add_theme_constant_override("separation", 0)
+	textos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	textos.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	textos.add_child(ingredientes)
+	linea.add_child(textos)
 	var descripcion := Label.new()
 	descripcion.text = receta.get("descripcion", "")
 	if receta.get("mesa", false):
 		descripcion.text += "  (workbench)"
-	descripcion.add_theme_font_size_override("font_size", 18)
+	descripcion.add_theme_font_size_override("font_size", 16)
 	descripcion.add_theme_color_override("font_color", Color(0.6, 0.6, 0.58))
-	linea.add_child(descripcion)
+	descripcion.clip_text = true
+	descripcion.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	textos.add_child(descripcion)
 	recetas_dibujadas.append(fila)
 	return fila
 
 
 func _al_pulsar_hueco(evento: InputEvent, nombre: String) -> void:
-	if evento is InputEventMouseButton and evento.pressed:
-		if evento.button_index == MOUSE_BUTTON_LEFT:
+	if evento is InputEventMouseButton:
+		if evento.button_index == MOUSE_BUTTON_LEFT and not evento.pressed:  # al soltar: si se arrastra, no se usa
 			objeto_pulsado.emit(nombre)
-		elif evento.button_index == MOUSE_BUTTON_RIGHT:
+		elif evento.button_index == MOUSE_BUTTON_RIGHT and evento.pressed:
 			objeto_soltado.emit(nombre)
 
 

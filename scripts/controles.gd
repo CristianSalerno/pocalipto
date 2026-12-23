@@ -60,6 +60,7 @@ const TECLAS := {
 	"vodka": [KEY_5],
 	"cuclillas": [KEY_6],  # la sentadilla de barrio
 	"llamar_mascota": [KEY_7],  # silbar
+	"bolsillo": [KEY_9],  # usar lo que llevas en los bolsillos del cinturón
 	"mascota_orden": [KEY_Y],  # sentado / vamos
 	"movil_siguiente": [KEY_N],  # siguiente mensaje del móvil
 	"construir": [KEY_B],  # entrar y salir del modo construcción
@@ -112,6 +113,7 @@ const FILAS := [
 	["vodka", "Drink vodka", "pie"],
 	["cuclillas", "Slav squat", "pie"],
 	["llamar_mascota", "Whistle for your pet", "pie"],
+	["bolsillo", "Belt pouch", "pie"],
 	["mascota_orden", "Pet: sit / follow", "pie"],
 	["inv_usar", "Inventory: use item", "inventario"],
 	["inv_tirar", "Inventory: drop item", "inventario"],

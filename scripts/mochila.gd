@@ -5,10 +5,15 @@ extends Node
 
 signal cambiada  # se ha metido o sacado algo
 
+## Los kilos y los huecos los da la mochila que lleves puesta y el cinturón (scripts/modulos/equipo.gd).
+var kilos := 25.0
+var huecos_equipo := 12
+var peso_municion := 1.0  # parte del peso de las balas que cuenta (con canana, la mitad)
+var puestos := {}  # nombre -> parte de su peso que cuenta: lo que llevas puesto no ocupa hueco (lo pone ropero.gd)
+const MUNICION := ["balas_pistola", "cartuchos", "balas_fusil"]
 var HUECOS: int:  # huecos de la mochila (un decreto de la campaña puede dejar menos)
 	get:
-		return int(Decreto.numero("huecos", 12))
-const PESO_MAXIMO := 25.0  # kilos que se pueden llevar
+		return mini(huecos_equipo, int(Decreto.numero("huecos", huecos_equipo)))
 
 const DatosObjetos = preload("res://datos/objetos.gd")
 
@@ -28,7 +33,7 @@ const CANTIDAD_INFINITA := 99
 
 ## Los kilos que aguanta quien juega (cambia con su cuerpo y su ropa: datos/personajes/rasgos.gd).
 func peso_maximo() -> float:
-	return PESO_MAXIMO * Personajes.rasgo("carga")
+	return kilos * Personajes.rasgo("carga")
 
 
 ## Los nombres de antes (en castellano), para las partidas guardadas antes de pasar el juego a inglés.
@@ -73,15 +78,49 @@ func cantidad(nombre: String) -> int:
 func peso_total() -> float:
 	var total := 0.0
 	for nombre in contenido:
-		total += contenido[nombre] * float(datos_de(nombre).get("peso", 0.0))
+		total += (contenido[nombre] - (1.0 - puestos[nombre] if puestos.has(nombre) else 0.0)) * peso_de(nombre)
 	return total
+
+
+func peso_de(nombre: String) -> float:
+	return float(datos_de(nombre).get("peso", 0.0)) * (peso_municion if tipo_de(nombre) in MUNICION else 1.0)
+
+
+## Cuántas unidades van dentro de la mochila (sin contar la que llevas puesta).
+func sueltos(nombre: String) -> int:
+	return maxi(0, cantidad(nombre) - (1 if puestos.has(nombre) else 0))
+
+
+## Lo que no cabe si los límites cambian: [[nombre, cuántos], ...], empezando por lo último que entró.
+func sobrante(max_kilos: float, max_huecos: int) -> Array:
+	var fuera := []
+	if infinito:
+		return fuera
+	var peso := peso_total()
+	var lista := pilas()
+	var usados := lista.size()
+	for i in range(lista.size() - 1, -1, -1):
+		if peso <= max_kilos + 0.001 and usados <= max_huecos:
+			break
+		var nombre: String = lista[i][0]
+		var n: int = lista[i][1]
+		var uno := peso_de(nombre)
+		if usados <= max_huecos:  # solo sobra peso: basta con parte del montón
+			if uno <= 0.0:
+				continue
+			n = mini(n, ceili((peso - max_kilos) / uno - 0.001))
+		if n == lista[i][1]:
+			usados -= 1
+		peso -= n * uno
+		fuera.append([nombre, n])
+	return fuera
 
 
 ## Huecos ocupados.
 func huecos_usados() -> int:
 	var total := 0
 	for nombre in contenido:
-		total += ceili(contenido[nombre] / float(_pila(nombre)))
+		total += ceili(sueltos(nombre) / float(_pila(nombre)))
 	return total
 
 
@@ -94,13 +133,13 @@ func cuanto_cabe(tipo: String) -> int:
 	var pila := _pila(nombre)
 
 	# Por peso
-	var peso: float = datos.get("peso", 0.0)
+	var peso := peso_de(nombre)
 	var por_peso := 1000000
 	if peso > 0.0:
 		por_peso = floori((peso_maximo() - peso_total()) / peso + 0.0001)
 
 	# Por huecos: lo que falta para llenar el último hueco de ese objeto + huecos libres
-	var hueco_a_medias := (pila - cantidad(nombre) % pila) % pila
+	var hueco_a_medias := (pila - sueltos(nombre) % pila) % pila
 	var por_huecos := hueco_a_medias + (HUECOS - huecos_usados()) * pila
 
 	return max(0, min(por_peso, por_huecos))
@@ -108,7 +147,7 @@ func cuanto_cabe(tipo: String) -> int:
 
 ## Explica por qué no cabe un objeto (para el mensaje en pantalla).
 func motivo_lleno(tipo: String) -> String:
-	var peso: float = DatosObjetos.OBJETOS[tipo].get("peso", 0.0)
+	var peso := peso_de(DatosObjetos.OBJETOS[tipo]["nombre"])
 	if peso_total() + peso > peso_maximo() + 0.0001:
 		return "You're carrying too much weight"
 	return "There's no room left in your backpack"
@@ -146,7 +185,7 @@ func pilas() -> Array:
 			lista.append([nombre, contenido[nombre]])
 		return lista
 	for nombre in contenido:
-		var resto: int = contenido[nombre]
+		var resto := sueltos(nombre)
 		var pila := _pila(nombre)
 		while resto > 0:
 			lista.append([nombre, min(resto, pila)])

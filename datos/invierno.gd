@@ -9,12 +9,13 @@ const ABRIGA := {
 	"piernas_short": 0.0, "piernas_jean": 1.5, "piernas_jogging": 2.0, "piernas_acolchado": 6.0,
 	"pies_zapatillas": 0.5, "pies_botas": 1.5, "pies_valenki": 4.5, "pies_ojotas": 0.0,
 	"cuello_bufanda": 2.5, "manos_guantes": 2.0, "manos_mitones": 3.0,
+	"pecho_diarios": 2.0, "pecho_alfombra": 4.5, "sombrero_motociclista": 2.0,
 }
 
 
 static func abrigo_de(receta: Dictionary) -> float:
 	var suma := 0.0
-	for lugar in ["sombrero", "torso", "piernas", "pies", "cuello", "manos"]:
+	for lugar in ["sombrero", "torso", "piernas", "pies", "cuello", "manos", "pecho"]:
 		suma += float(ABRIGA.get("%s_%s" % [lugar, receta.get(lugar, "")], 0.0))
 	return suma
 

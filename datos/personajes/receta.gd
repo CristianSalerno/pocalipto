@@ -5,7 +5,7 @@ extends RefCounted
 ## para PersonajeDetalle / PersonajeBarato (colores como Color).
 
 const Catalogo := preload("res://datos/personajes/catalogo.gd")
-const LUGARES := ["cuerpo", "cara", "pelo", "cejas", "barba", "lentes", "sombrero", "torso", "estampa", "piernas", "pies", "espalda", "cuello", "manos",
+const LUGARES := ["cuerpo", "cara", "pelo", "cejas", "barba", "lentes", "sombrero", "torso", "estampa", "piernas", "pies", "espalda", "cuello", "manos", "pecho", "cintura",
 	"dibujo_torso", "dibujo_piernas", "nariz", "orejas", "menton", "boca", "forma_ojos", "cachetes", "marca", "tatuaje", "lugar_tatuaje"]
 ## Lo que cambia el dibujo pero no la malla: un infectado puede cambiarlo sin gastar otra forma
 const SOLO_PINTURA := ["dibujo_torso", "dibujo_piernas", "marca", "tatuaje", "lugar_tatuaje"]
@@ -43,6 +43,7 @@ static func inicial() -> Dictionary:
 		"torso": "remera", "color_torso": "#e0d1b3", "estampa": "critical",
 		"piernas": "short", "color_piernas": "#424653", "pies": "zapatillas", "color_pies": "#61534c",
 		"espalda": "mochila", "color_espalda": "#4a5a3c",
+		"pecho": "", "cintura": "",
 		"cuello": "", "color_cuello": "#a8261c", "manos": "", "color_manos": "#2f3036",
 		"dibujo_torso": "", "dibujo_piernas": "", "nariz": "", "orejas": "", "menton": "", "boca": "", "forma_ojos": "", "cachetes": "",
 		"marca": "", "tatuaje": "", "lugar_tatuaje": "antebrazo_izq",
@@ -259,7 +260,7 @@ static func de_texto(texto: Dictionary) -> Dictionary:
 			var base: String = v.get_slice("~", 0)   # sin los rasgos: van aparte, en sus claves
 			if base in CARA_DE.values():
 				r[clave] = base
-		elif clave in LUGARES and v is String and Catalogo.OPCIONES[clave].any(func(o): return o[0] == v):
+		elif clave in LUGARES and v is String and Catalogo.vale(clave, v):
 			r[clave] = v
 	return r
 

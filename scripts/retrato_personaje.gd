@@ -55,7 +55,7 @@ func _ready() -> void:
 	add_child(marco)
 	var contenedor := SubViewportContainer.new()
 	contenedor.stretch = true
-	contenedor.custom_minimum_size = Vector2(230, 330)
+	contenedor.custom_minimum_size = Vector2(230, 304)
 	marco.add_child(contenedor)
 	visor = SubViewport.new()
 	visor.own_world_3d = true  # un mundo aparte: solo el muñeco y sus luces
@@ -65,11 +65,11 @@ func _ready() -> void:
 	contenedor.add_child(visor)
 	_montar_escena()
 	estados = VBoxContainer.new()
-	estados.add_theme_constant_override("separation", 2)
+	estados.add_theme_constant_override("separation", -2)
 	add_child(estados)
 	for clave in ["salud", "hambre", "sed", "energia"]:
 		var l := Label.new()
-		l.add_theme_font_size_override("font_size", 19)
+		l.add_theme_font_size_override("font_size", 16)
 		estados.add_child(l)
 		_filas[clave] = l
 
@@ -112,15 +112,34 @@ func _montar_escena() -> void:
 	visor.add_child(suelo)
 	pivote = Node3D.new()
 	visor.add_child(pivote)
+	_montar_muneco()
+
+
+## Al ponerte o sacarte algo con la ventana abierta. Con mochila nueva, el muñeco se da vuelta para que se vea.
+func rehacer(de_espaldas := false) -> void:
+	var con_venda := venda.visible
+	var con_pistola := pistola_retrato.visible
+	var inclinado := cuerpo.rotation.x
+	cuerpo.queue_free()
+	_montar_muneco()
+	venda.visible = con_venda
+	pistola_retrato.visible = con_pistola
+	cuerpo.rotation.x = inclinado
+	if de_espaldas:
+		pivote.rotation.y = PI - 0.9
+
+
+func _montar_muneco() -> void:
 	cuerpo = Node3D.new()
 	cuerpo.name = "GuidoCaricatura"
 	cuerpo.rotation.y = PI # el retrato empieza con la cara hacia la cámara
 	pivote.add_child(cuerpo)
 	var rig := Personajes.jugador(cuerpo, Ajustes.personaje, 1)
 	_cuerpo_pecho = rig.pecho
-	material_sangre = ShaderMaterial.new()
-	material_sangre.shader = Shader.new()
-	material_sangre.shader.code = SANGRE
+	if material_sangre == null:
+		material_sangre = ShaderMaterial.new()
+		material_sangre.shader = Shader.new()
+		material_sangre.shader.code = SANGRE
 	for n in cuerpo.find_children("*", "MeshInstance3D", true, false):
 		if n.has_meta(&"heridas_guido"):
 			n.material_overlay = material_sangre

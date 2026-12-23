@@ -210,7 +210,7 @@ func _arder(c: Dictionary, delta: float) -> void:
 		if _cerca(e.global_position, pos, radio):
 			prender(e)
 	if _cerca(mundo.jugador.global_position, pos, radio) and mundo.coche_actual == null:
-		mundo.jugador_herido(dano * 0.5, pos)
+		mundo.jugador_herido(dano * 0.5, pos, "fuego")
 	if Red.es_cliente():   # el resto del daño lo cuenta el anfitrión
 		return
 	for v in get_tree().get_nodes_in_group("vehiculos"):
