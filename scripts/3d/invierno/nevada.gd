@@ -225,6 +225,9 @@ func _mirar_cobijos(j: Vector3) -> void:
 	for l in get_tree().get_nodes_in_group("lugares"):
 		if l is Node3D and l.has_method("a_cubierto") and Vector2(l.global_position.x - j.x, l.global_position.z - j.z).length() < 130.0:
 			cerca.append(l)
+	var planta: Node = mundo.modulo("planta")  # (MS-10)
+	if planta and planta.recinto and planta.sitio.distance_to(j) < 200.0:
+		cerca.append(planta.recinto)
 	for n in 220:
 		_i_cobijo = (_i_cobijo + 1) % (COBIJOS * COBIJOS)
 		var ix := _i_cobijo % COBIJOS
@@ -237,7 +240,7 @@ func _mirar_cobijos(j: Vector3) -> void:
 			var p := Vector3(x + 0.5, 0.0, z + 0.5)
 			for l in cerca:
 				if l.a_cubierto(p):
-					alto = l.global_position.y + 2.4
+					alto = l.global_position.y + (l.alto_cobijo(p) if l.has_method("alto_cobijo") else 2.4)
 					break
 		if absf(_cobijos.get_pixel(ix, iz).r - alto) > 0.01:
 			_cobijos.set_pixel(ix, iz, Color(alto, 0, 0))
