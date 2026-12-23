@@ -180,6 +180,7 @@ func _probar(v: Node3D) -> void:
 
 func _dar_golpe(v: Node3D) -> void:
 	var con := con_herramienta()
+	_encarar_ya(v)
 	await get_tree().create_timer(0.12, false).timeout
 	if not is_instance_valid(v) or v.pasable():
 		return
@@ -393,3 +394,5 @@ func _encarar_ya(v: Node3D) -> void:
 	var d: Vector3 = v.global_position - j.global_position
 	var n: Vector3 = v.global_basis.z * signf(d.dot(v.global_basis.z))
 	j.mirando = atan2(-n.x, -n.z)
+	var a: float = j.modelo.rotation.y
+	create_tween().tween_property(j.modelo, "rotation:y", a + wrapf(j.mirando - a, -PI, PI), 0.12)
