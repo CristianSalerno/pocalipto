@@ -4,6 +4,20 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 23/12/2026 — AR-01, AR-02, VH-14 y VH-15 Pistola de verdad y choques contra infectados (pedido por Pablo)
+
+- **Balas:** se empieza con 15 en el arma y un cargador en la mochila. Se recarga con R (2,15 s) y se guarda con la partida. Es provisional, hasta que haya balas para encontrar.
+- **Disparo:** tirar seguido abre la puntería. Hay retroceso, fogonazo que alumbra, humo, casquillo que cae y ruido que se oye a 34 m.
+- **Celular:** alumbra en la mano izquierda mientras la derecha dispara, solo con armas de una mano.
+- **Más armas:** cada una es una ficha en `datos/armas.gd`.
+- **Atropellos:** según la velocidad y el peso, el infectado trastabilla, cae y se levanta, o sale despedido y muere. El vehículo pierde velocidad. Con golpe sonoro, sangre y polvo.
+- **Trepados:** un frenazo los suelta en menos de medio segundo y zigzaguear, en unos 2. Con la ventana sana se quedan por fuera.
+- Los sonidos los hicimos nosotros por código (`armas.py` y `atropellos.py` en `tools/mundo_vivo/sonido/`).
+- **Cómo probarlo:** 1 saca la pistola, K dispara (o clic en primera persona), R recarga, L prende la luz. Los choques se apagan en F2 ("atropellos" y "trepados_sueltan").
+- **Comprobado con todo junto:** tiros, recarga, guardado, puntería y choques de sedán, bus y bici. Sin errores.
+- **Sin comprobar:** cómo suena, que los infectados vengan al oír un tiro, las teclas a mano y el rendimiento. Online, los demás todavía no ven tus tiros (AR-03).
+- **Dudas:** la bici tira pero nunca mata, ¿está bien? En primera persona el celular se ve grande y casi no se ve la mano que lo sostiene. El infectado tirado en el capó queda un poco en el aire.
+
 ## 23/12/2026 — AJ-02 Infectados más lentos, sin signos en la cabeza y ojos a menos distancia (pedido por Pablo)
 
 - **Velocidades:** cada infectado tiene la suya. De cada 10, unos 6 son lentos (1,7 a 2,2 m/s), 3 normales (2,2 a 2,7) y 1 rápido (3,2 a 3,7). Tú andas a 2,5 y corres a 5: corriendo no te alcanza ninguno. El radiactivo pasa de 2,9 a 2,2.
