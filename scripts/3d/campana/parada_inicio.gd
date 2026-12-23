@@ -6,10 +6,12 @@ extends Node3D
 const Datos = preload("res://datos/campana.gd")
 const Cosa = preload("res://scripts/3d/campana/cosa_parada.gd")
 const Lectura = preload("res://scripts/3d/muebles/lectura.gd")
+const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
 const CARPETA := "res://assets/campana/"
 const SONIDOS := "res://assets/audio/mundo/campana/"
 const R_MURO := 3.325       # el muro curvo: su centro está en (0, 1.7)
 const R_ASIENTO := 2.98
+const LUZ := 1.5
 const ASIENTO_JUGADOR := 14.0   # grados sobre el muro
 const ASIENTO_CIUDADANO := -20.0
 
@@ -22,11 +24,14 @@ var _sobres: Node3D
 var _tapa: Node3D
 var _mat_letras: StandardMaterial3D
 var _banco: Node3D
+var _techo: Node3D
+var _luz: OmniLight3D
 var _voz: AudioStreamPlayer3D
 var _chirrido: AudioStreamPlayer3D
 var _viento: AudioStreamPlayer3D
 var _espera_chirrido := 4.0
 var _turno := {}
+var _parpadeo := 3.0
 
 
 func construir(p_modulo: Node3D) -> void:
@@ -36,9 +41,10 @@ func construir(p_modulo: Node3D) -> void:
 	_mat_letras.albedo_texture = load(CARPETA + "letreros.jpg")
 	_mat_letras.roughness = 0.85
 	_pieza("refugio", Vector3.ZERO)
-	_pieza("techo", Vector3.ZERO)
+	_techo = _pieza("techo", Vector3.ZERO)
 	_mosaico()
-	_letras(self, Rect2(0, 0, 1024, 96), Vector2(6.5, 0.61), Vector3(0, 3.98, 2.875))
+	_bombilla()
+	_letras(_techo, Rect2(0, 0, 1024, 96), Vector2(6.5, 0.61), Vector3(0, 3.98, 2.875))
 	# El mástil con el nombre y la hoja del horario
 	var mastil := _pieza("mastil", Vector3(-5.6, 0, 1.6), 0.12)
 	_letras(mastil, Rect2(410, 104, 100, 800), Vector2(0.4, 3.2), Vector3(0, 2.9, 0.352))
@@ -61,6 +67,16 @@ func construir(p_modulo: Node3D) -> void:
 
 
 func _process(delta: float) -> void:
+	if not _cerca(60.0):
+		return
+	# Desde arriba, el tejado se quita cuando estás debajo o detrás (como en las casas)
+	var l: Vector3 = to_local(mundo.jugador.global_position)
+	var tapa: bool = absf(l.x) < 4.6 and l.z > -5.0 and l.z < 3.2 and not mundo.primera_persona and modulo.intro == null
+	CorteCamara.fundir(_techo, not tapa, delta)
+	_parpadeo -= delta
+	if _parpadeo < 0.0:  # la bombilla del pueblo
+		_luz.light_energy = LUZ if _luz.light_energy < LUZ or randf() < 0.6 else LUZ * 0.35
+		_parpadeo = randf_range(0.03, 0.1) if _luz.light_energy < LUZ else randf_range(0.1, 7.0)
 	_espera_chirrido -= delta
 	if _espera_chirrido < 0.0:
 		_espera_chirrido = randf_range(5.0, 14.0)
@@ -146,10 +162,38 @@ func _mosaico() -> void:
 	mat.normal_scale = 0.8
 	mat.roughness = 0.42
 	mat.metallic_specular = 0.6
+	mat.emission_enabled = true  # (a la sombra del tejado, que las teselas se lean)
+	mat.emission_texture = mat.albedo_texture
+	mat.emission_energy_multiplier = 0.1
 	var m := MeshInstance3D.new()
 	m.mesh = st.commit()
 	m.material_override = mat
 	add_child(m)
+
+
+func _bombilla() -> void:
+	_luz = OmniLight3D.new()
+	_luz.light_color = Color("ffd9a0")
+	_luz.light_energy = LUZ
+	_luz.omni_range = 5.5
+	_luz.position = Vector3(0, 3.0, 0.4)
+	_luz.distance_fade_enabled = true
+	_luz.distance_fade_begin = 45.0
+	_luz.distance_fade_length = 10.0
+	add_child(_luz)
+	var cristal := SphereMesh.new()
+	cristal.radius = 0.055
+	cristal.height = 0.13
+	var m := StandardMaterial3D.new()
+	m.emission_enabled = true
+	m.emission = _luz.light_color
+	m.emission_energy_multiplier = 2.5
+	cristal.material = m
+	var b := MeshInstance3D.new()
+	b.mesh = cristal
+	b.position = Vector3(0, 3.25, 0.4)
+	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_techo.add_child(b)
 
 
 func _poste() -> void:

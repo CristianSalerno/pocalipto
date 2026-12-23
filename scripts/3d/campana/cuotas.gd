@@ -14,6 +14,7 @@ var mundo: Node3D
 var modulo: Node3D
 var hechas := {}  # id -> día en que se cumplió
 var parte_pendiente := false
+var de_serie := []  # lo que ya traías en la mochila: no cuenta como conseguido
 var _espera := 1.0
 var _cola: Array = []
 var _renglon: Control
@@ -150,6 +151,8 @@ func _mirar() -> void:
 		cumplir("noche")
 	if not hechas.has("arma") or not hechas.has("abrigo"):
 		for nombre in mundo.mochila.contenido:
+			if nombre in de_serie:
+				continue
 			var tipo: String = mundo.mochila.tipo_de(nombre)
 			if tipo in Datos.PROTECCION:
 				cumplir("abrigo")
@@ -179,10 +182,11 @@ func abrir() -> void:
 
 
 func guardar() -> Dictionary:
-	return {"hechas": hechas, "parte": parte_pendiente}
+	return {"hechas": hechas, "parte": parte_pendiente, "de_serie": de_serie}
 
 
 func cargar(d: Dictionary) -> void:
 	hechas = d.get("hechas", {}).duplicate()
 	parte_pendiente = d.get("parte", false)
+	de_serie = d.get("de_serie", [])
 	avisar()

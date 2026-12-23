@@ -174,6 +174,7 @@ func empezar(nueva: bool) -> void:
 	cuotas.mundo = mundo
 	cuotas.modulo = self
 	add_child(cuotas)
+	_despejar_vallas()
 	humo = MeshInstance3D.new()
 	humo.set_script(Humo)
 	humo.mundo = mundo
@@ -183,10 +184,20 @@ func empezar(nueva: bool) -> void:
 	var planta: Node = mundo.modulo("planta")
 	if planta and planta.has_signal("partida_ganada"):
 		planta.connect("partida_ganada", al_ganar)
+	if nueva:
+		cuotas.de_serie = mundo.mochila.contenido.keys()
 	if nueva and Decretos.invierno() and not Red.es_cliente():
 		mundo.clima.poner("nevada", 200.0)
 	if nueva and empieza_lejos():
 		_aparecer()
+
+
+## La propaganda de las carreteras se reparte antes que la parada: aquí no hace falta más.
+func _despejar_vallas() -> void:
+	var propaganda: Node = mundo.modulo("propaganda")
+	if parada and propaganda and propaganda.get("_sitios") is Array:
+		var z := _zona(sitio).grow(5.0)
+		propaganda._sitios = propaganda._sitios.filter(func(s): return not z.has_point(Vector2(s.pos.x, s.pos.z)))
 
 
 func _aparecer() -> void:
@@ -195,6 +206,7 @@ func _aparecer() -> void:
 	if mundo.reloj.hora_inicio == 16.0:  # (si en Opciones se eligió otra hora, se respeta)
 		mundo.reloj.minutos = 7.4 * 60.0
 	mundo.mundo_grande.crear_todo_ya()
+	mundo.vinetas_vistas.append("lugar_parada_nada")  # (que su cartel no pise el del primer día)
 	if Red.activa():
 		return
 	parada.sentarse(true)

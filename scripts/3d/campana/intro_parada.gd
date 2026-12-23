@@ -17,7 +17,7 @@ var _banda_a: ColorRect
 var _banda_b: ColorRect
 var _letra: Label
 var _saltar: Label
-var _hud_visible := true
+var _minutos := 0.0
 
 
 func _ready() -> void:
@@ -26,6 +26,7 @@ func _ready() -> void:
 	for r in get_tree().get_nodes_in_group("rotulos"):
 		r.queue_free()
 	mundo.hud.visible = false
+	_minutos = mundo.reloj.minutos
 	_banda_a = _rect(Color.BLACK)
 	_banda_b = _rect(Color.BLACK)
 	_letra = Label.new()
@@ -52,6 +53,7 @@ func _rect(c: Color) -> ColorRect:
 
 
 func _process(delta: float) -> void:
+	mundo.reloj.minutos = _minutos  # el turno no empieza hasta que se te ve la cara
 	t += minf(delta, 0.05)  # (los primeros fotogramas de la partida tardan: que no se coman la intro)
 	var v := get_viewport().get_visible_rect().size
 	var alto := v.y * 0.115
