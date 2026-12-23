@@ -2521,6 +2521,8 @@ func _al_cambiar_clima(nombre: String) -> void:
 		"tormenta": "A storm is coming",
 		"relampagos": "Lightning on the horizon...",
 		"acida": "ACID RAIN! Take cover: it burns your skin and gives you radiation",
+		"nevada": "It's starting to snow. Winter has been nationalised.",
+		"ventisca": "A blizzard is coming. Find a stove, a coat or a bottle.",
 	}
 	mostrar_mensaje(textos.get(nombre, ""), 3.0)
 	if nombre == "acida":

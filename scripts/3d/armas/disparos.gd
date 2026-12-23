@@ -117,7 +117,7 @@ func gatillo() -> bool:
 		dir = _apuntar_solo(desde)
 		j.mirando = atan2(-dir.x, -dir.z)  # se encara a lo que le tira
 	var plano := Vector2(j.velocity.x, j.velocity.z).length()
-	var grados := arma.desvio(plano, j.modo == "correr", una_mano)
+	var grados: float = arma.desvio(plano, j.modo == "correr", una_mano) * j.efecto("pulso") + maxf(j.efecto("pulso") - 1.0, 0.0)  # frío y vodka
 	dir = ArmaEnMano.desviar(dir, grados)
 	arma.gastar(una_mano)
 	Mando.vibrar(0.2, 0.6, 0.12)

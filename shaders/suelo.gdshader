@@ -6,6 +6,8 @@ shader_type spatial;
 // - Solo se leen las texturas de las capas que hay en ese punto (normalmente dos o tres).
 // En las texturas de relieve, rojo y verde son el mapa de normales y azul es la aspereza.
 
+global uniform float noche;
+#include "res://shaders/nieve.gdshaderinc"
 uniform sampler2DArray capas_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray capas_relieve : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
@@ -75,8 +77,18 @@ void fragment() {
 	// Tierra mojada junto al agua (lote 5): más oscura y brillante
 	float mojado = mezcla_b.a;
 	color = mix(color, color * vec3(0.45, 0.4, 0.36), mojado);
+	// Nieve: tapa el suelo; las pisadas la aprietan y dejan ver algo de tierra
+	float nevado = nieve_tapa(pos_mundo, normalize(normal_mundo), nieve_sitio(pos_mundo)) * (1.0 - mojado * 0.8);
+	float fuerza = fuerza_relieve;
+	if (nevado > 0.0) {
+		vec3 h = nieve_pisada(uv);
+		color = mix(color, nieve_color(pos_mundo, noche) * (1.0 - h.x * 0.42), nevado * (1.0 - h.x * 0.3));
+		relieve = mix(relieve, vec3(0.5 + (n_fino - 0.5) * 0.35, 0.5, 0.85), nevado * 0.85);
+		relieve.rg += h.yz * vec2(0.8, -0.8) * nevado;
+		fuerza = mix(fuerza, 1.0, nevado);
+	}
 	ALBEDO = color;
 	ROUGHNESS = mix(relieve.b, 0.3, mojado);
 	NORMAL_MAP = vec3(relieve.rg, 1.0);
-	NORMAL_MAP_DEPTH = fuerza_relieve;
+	NORMAL_MAP_DEPTH = fuerza;
 }

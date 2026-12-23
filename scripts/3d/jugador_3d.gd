@@ -450,13 +450,25 @@ func morir() -> void:
 	t.parallel().tween_property(modelo, "position:y", 0.25, 0.8)
 
 
+## Lo que te hacen el frío, el alcohol y los vicios: cada módulo deja sus multiplicadores
+## (vel, correr, ruido, pulso, manos) con su nombre, y aquí se juntan todos.
+var efectos := {}
+
+
+func efecto(clave: String) -> float:
+	var x := 1.0
+	for quien in efectos:
+		x *= float(efectos[quien].get(clave, 1.0))
+	return x
+
+
 ## Velocidad de andar, correr y agachado (las nuevas, más lentas, o las de antes según "pasos" en F9).
 func vel_andar() -> float:
-	return (VELOCIDAD_ANDAR_NUEVA if Fisica.on("pasos") else VELOCIDAD_ANDAR) * Personajes.rasgo("velocidad")
+	return (VELOCIDAD_ANDAR_NUEVA if Fisica.on("pasos") else VELOCIDAD_ANDAR) * Personajes.rasgo("velocidad") * efecto("vel")
 
 
 func vel_correr() -> float:
-	return (VELOCIDAD_CORRER_NUEVA if Fisica.on("pasos") else VELOCIDAD_CORRER) * Personajes.rasgo("correr")
+	return (VELOCIDAD_CORRER_NUEVA if Fisica.on("pasos") else VELOCIDAD_CORRER) * Personajes.rasgo("correr") * efecto("correr")
 
 
 func vel_agachado() -> float:
@@ -468,8 +480,8 @@ func nivel_ruido() -> float:
 	if vehiculo:
 		return vehiculo.nivel_ruido()
 	if agua_comp:
-		return (_ruido_base() + agua_comp.ruido_extra()) * Personajes.rasgo("ruido")
-	return _ruido_base() * Personajes.rasgo("ruido")
+		return (_ruido_base() + agua_comp.ruido_extra()) * Personajes.rasgo("ruido") * efecto("ruido")
+	return _ruido_base() * Personajes.rasgo("ruido") * efecto("ruido")
 
 
 func _ruido_base() -> float:

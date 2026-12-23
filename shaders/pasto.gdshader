@@ -10,6 +10,8 @@ shader_type spatial;
 // - pisadas: hasta 8 cosas (jugador, vehículos, infectados) que aplastan el pasto al pasar.
 render_mode cull_disabled, specular_schlick_ggx;
 
+global uniform float noche;
+#include "res://shaders/nieve.gdshaderinc"
 global uniform vec2 viento_direccion;
 global uniform float viento_fuerza;
 global uniform float viento_tiempo;
@@ -137,6 +139,13 @@ void vertex() {
 	if (trigo > 0.5) tope = 1.0;
 	else if (azar(floor(sitio / 2.6) + vec2(31.0, 7.0)) > 0.984) tope += 0.35;
 	float metros = libre <= 0.4 ? libre : 0.4 + (tope - 0.4) * (1.0 - exp(-(libre - 0.4) / 0.6));
+	// Nieve: tapa el pasto bajo; el alto asoma, con la punta blanca
+	float nevado = nieve_sitio(vec3(sitio.x, alto_suelo, sitio.y));
+	if (nevado > 0.0) {
+		float hondo = nevado * mix(0.2, 0.42, azar(celda + 63.1));
+		metros = max(metros - hondo, 0.0);
+		if (metros < 0.05 || azar(celda + 9.7) < nevado * 0.6) existe = false;
+	}
 	float escala = existe ? metros * tam_mata * min(borde, dentro) : 0.0;
 	// RENDIMIENTO (21/12/2026): si la mata no existe, se aplasta a un punto YA (el mismo punto en que
 	// terminaba antes) sin calcular viento, pisadas ni color: no se ve nada y la tarjeta se ahorra
@@ -193,7 +202,7 @@ void vertex() {
 		vec3 punta = mix(verde, color_seco, clamp(seco + (a3 - 0.5) * 0.35 + (mancha_tono - 0.5) * 0.25, 0.0, 1.0)) * (1.0 + tono);
 		punta = mix(punta, color_trigo * (1.0 + tono), trigo);
 		punta *= tinte;  // cada tipo de pasto tiene su tono
-		v_color = punta;
+		v_color = mix(punta, vec3(0.70, 0.74, 0.80) * mix(1.0, 0.42, noche), nevado * 0.75);
 		v_alto = h;
 		v_brillo = ola * viento_fuerza * 0.35;  // las olas de viento brillan un poco (se ve el revés de las hojas)
 	}

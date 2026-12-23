@@ -44,22 +44,29 @@ const CLIMAS := {
 		"viento": 0.6, "rayos": 0.55, "rayos_cerca": 0.15, "duracion": [1.5, 3.0]},
 	"acida": {"nombre": "Lluvia ácida", "bruma": 0.014, "bruma_suelo": 0.12, "nubes": 1.0, "luz": 0.34, "lluvia": 1.0, "acido": 1.0,
 		"viento": 0.4, "rayos": 0.15, "rayos_cerca": 0.3, "duracion": [1.0, 2.5]},
+	# Nieve (MS-06): se junta de a poco en todo (scripts/3d/invierno/nevada.gd)
+	"nevada": {"nombre": "Nevada", "bruma": 0.011, "bruma_suelo": 0.05, "nubes": 0.95, "luz": 0.5, "lluvia": 0.0, "acido": 0.0,
+		"nieve": 0.55, "viento": 0.22, "rayos": 0.0, "rayos_cerca": 0.0, "duracion": [3.0, 6.0]},
+	"ventisca": {"nombre": "Ventisca", "bruma": 0.034, "bruma_suelo": 0.2, "nubes": 1.0, "luz": 0.36, "lluvia": 0.0, "acido": 0.0,
+		"nieve": 1.0, "viento": 0.95, "rayos": 0.0, "rayos_cerca": 0.0, "duracion": [1.5, 3.0]},
 }
 ## El orden en que salen en la vitrina y en FRENTES.
-const ORDEN := ["despejado", "nublado", "niebla", "niebla_densa", "llovizna", "lluvia", "tormenta", "relampagos", "acida"]
+const ORDEN := ["despejado", "nublado", "niebla", "niebla_densa", "llovizna", "lluvia", "tormenta", "relampagos", "acida", "nevada", "ventisca"]
 ## FRENTES: de cada clima (fila, en el orden de ORDEN), qué chance hay de pasar a cada uno (columnas).
-## Cada fila suma 1. Para que llueva más o menos, mover números entre columnas de la misma fila.
+## Cada fila suma más o menos 1 (da igual: se reparte). Para que llueva más o menos, mover números entre columnas de la misma fila.
 const FRENTES := [
-	# desp  nubl  nieb  densa llov  lluv  torm  relam acida
-	[0.30, 0.50, 0.15, 0.03, 0.00, 0.00, 0.00, 0.02, 0.00],  # despejado (para llover, antes se nubla)
-	[0.15, 0.05, 0.08, 0.02, 0.25, 0.20, 0.12, 0.07, 0.06],  # nublado
-	[0.30, 0.20, 0.10, 0.20, 0.15, 0.05, 0.00, 0.00, 0.00],  # niebla
-	[0.10, 0.15, 0.45, 0.05, 0.20, 0.05, 0.00, 0.00, 0.00],  # niebla espesa
-	[0.08, 0.17, 0.15, 0.05, 0.10, 0.30, 0.12, 0.00, 0.03],  # llovizna
-	[0.05, 0.15, 0.05, 0.00, 0.20, 0.15, 0.35, 0.00, 0.05],  # lluvia
-	[0.10, 0.20, 0.05, 0.00, 0.15, 0.30, 0.15, 0.05, 0.00],  # tormenta
-	[0.15, 0.30, 0.00, 0.00, 0.05, 0.15, 0.35, 0.00, 0.00],  # relámpagos
-	[0.20, 0.40, 0.10, 0.00, 0.15, 0.15, 0.00, 0.00, 0.00],  # lluvia ácida
+	# desp  nubl  nieb  densa llov  lluv  torm  relam acida nevad venti
+	[0.30, 0.50, 0.15, 0.03, 0.00, 0.00, 0.00, 0.02, 0.00, 0.00, 0.00],  # despejado (para llover, antes se nubla)
+	[0.15, 0.05, 0.08, 0.02, 0.25, 0.20, 0.12, 0.07, 0.06, 0.13, 0.00],  # nublado
+	[0.30, 0.20, 0.10, 0.20, 0.15, 0.05, 0.00, 0.00, 0.00, 0.05, 0.00],  # niebla
+	[0.10, 0.15, 0.45, 0.05, 0.20, 0.05, 0.00, 0.00, 0.00, 0.04, 0.00],  # niebla espesa
+	[0.08, 0.17, 0.15, 0.05, 0.10, 0.30, 0.12, 0.00, 0.03, 0.05, 0.00],  # llovizna
+	[0.05, 0.15, 0.05, 0.00, 0.20, 0.15, 0.35, 0.00, 0.05, 0.03, 0.00],  # lluvia
+	[0.10, 0.20, 0.05, 0.00, 0.15, 0.30, 0.15, 0.05, 0.00, 0.00, 0.00],  # tormenta
+	[0.15, 0.30, 0.00, 0.00, 0.05, 0.15, 0.35, 0.00, 0.00, 0.00, 0.00],  # relámpagos
+	[0.20, 0.40, 0.10, 0.00, 0.15, 0.15, 0.00, 0.00, 0.00, 0.00, 0.00],  # lluvia ácida
+	[0.15, 0.35, 0.05, 0.00, 0.05, 0.00, 0.00, 0.00, 0.00, 0.20, 0.20],  # nevada
+	[0.10, 0.25, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.60, 0.05],  # ventisca
 ]
 const MINUTOS_TRANSICION := 240.0  # minutos del juego que tarda en pasar de un clima a otro
 ## ETAPAS: en qué parte del cambio (0 = empieza, 1 = termina) se mueve cada cosa:
@@ -71,6 +78,7 @@ const ETAPAS := {
 	"bruma": [0.05, 1.0, 0.0, 0.95],
 	"bruma_suelo": [0.05, 1.0, 0.0, 0.95],
 	"lluvia": [0.35, 1.0, 0.0, 0.65],
+	"nieve": [0.35, 1.0, 0.0, 0.65],
 	"acido": [0.3, 0.7, 0.0, 0.65],
 	"rayos": [0.5, 1.0, 0.0, 0.5],
 	"rayos_cerca": [0.6, 1.0, 0.0, 0.5],
@@ -121,6 +129,8 @@ func _elegir_otro() -> String:
 		var p: float = fila[i]
 		if madrugada and ORDEN[i] in ["niebla", "niebla_densa"]:
 			p *= 2.0
+		if ORDEN[i] in ["nevada", "ventisca"] and not Fisica.on("frio"):
+			p = 0.0
 		pesos.append(p)
 		total += p
 	var tirada := randf() * total

@@ -173,7 +173,7 @@ func _secarse() -> void:
 				s.altura_mojado = maxf(s.altura_mojado, 1.8)  # la lluvia moja de arriba abajo
 		s.mojado = maxf(0.0, s.mojado - ritmo * minutos)
 	# Frío: empapado, de noche y sin techo
-	if s.mojado > 0.4 and noche and not techo:
+	if s.mojado > 0.4 and noche and not techo and not Fisica.on("frio"):  # (con "frio", lo lleva scripts/modulos/frio.gd)
 		s.sumar("salud", -FRIO_POR_HORA * Personajes.rasgo("frio") * s.mojado * minutos / 60.0)
 		if not _avisado_frio:
 			_avisado_frio = true

@@ -28,6 +28,7 @@ const PARTES := {"Ambiente": "res://scripts/audio/ambiente_vivo.gd", "Fauna": "r
 		"Suspenso": "res://scripts/audio/suspenso.gd", "Cuerpo": "res://scripts/audio/cuerpo_guido.gd",
 		"Tension": "res://scripts/audio/director_tension.gd",
 		"Entorno": "res://scripts/audio/entorno_vivo.gd", "SustoLinterna": "res://scripts/audio/susto_linterna.gd"}
+const Nevada := preload("res://scripts/3d/invierno/nevada.gd")
 const VOZ_INFECTADO := preload("res://scripts/audio/voz_infectado.gd")
 const ESTADOS_ALERTA := ["investigar", "perseguir", "atacar", "romper", "horda"]
 
@@ -454,6 +455,8 @@ func suelo(p: Vector3) -> String:
 		return "piedra"  # el búnker
 	if bajo_techo(p):
 		return "madera"
+	if Nevada.en(p) > 0.35:
+		return "nieve"
 	var mg: Node = mundo.get("mundo_grande")
 	if mg == null:
 		return "piedra"
