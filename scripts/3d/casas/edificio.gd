@@ -1,0 +1,489 @@
+extends Node3D
+## UN EDIFICIO puesto en el mundo. El modelo (mallas, choques, habitaciones) lo calcula obra_casa.gd y se
+## comparte entre casas iguales; aquí van las cosas propias: puertas, ventanas, luces, muebles y lo que está roto.
+##   Lejos   fachada barata (hasta 430 m)          Piso0, Piso1…  casa de verdad, se construye al acercarte
+##   Techo   tejado (siempre el mismo)             Porche         porche o portal
+
+const Obra = preload("res://scripts/3d/casas/obra_casa.gd")
+const Mat = preload("res://scripts/3d/casas/materiales_casa.gd")
+const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
+const PuertaCasa = preload("res://scripts/3d/casas/puerta_casa.gd")
+const VentanaCasa = preload("res://scripts/3d/casas/ventana_casa.gd")
+const VISTA := 430.0
+const DE_CERCA := 60.0
+const GIROS := {"s": 0.0, "n": PI, "e": PI / 2, "o": -PI / 2}
+
+var modulo: Node3D
+var mundo: Node3D
+var obra: RefCounted
+var nombre := ""
+var indice := 0
+var semilla := 0
+var rect: Rect2  # en el mundo
+var riqueza := 0.4
+var estado := 0.4  # 0 intacta .. 1 arrasada
+var callado := true  # sin sonidos mientras se monta
+
+var pisos: Array[Node3D] = []
+var techo: Node3D
+var porche: MeshInstance3D
+var lejos: MeshInstance3D
+var puertas: Array = []
+var ventanas: Array = []
+var luces: Array = []
+var montada := false  # ya tiene interior
+var pedida := false
+var cuartos: Array = []
+var rutas: RefCounted
+var guardado := {}  # lo que cambió (de una partida guardada)
+var muros: Array = []  # por piso: [{nodo, dir, k, a, b}]
+var juntas: Array = []  # por piso: MeshInstance de todas las paredes fundidas
+var _sueltas := false
+var _inv: Transform3D
+var _pasos_pendientes := 0
+
+
+## p_rect: hueco que ocupa en el mundo (esquina entera). giro: cuartos de vuelta (0 = la puerta mira al sur).
+func configurar(p_modulo: Node3D, p_nombre: String, esquina: Vector2i, giro: int, p_semilla: int, p_indice: int) -> void:
+	modulo = p_modulo
+	mundo = modulo.mundo
+	nombre = p_nombre
+	indice = p_indice
+	semilla = p_semilla
+	obra = Obra.pedir(nombre, semilla)
+	var tam := Vector2(obra.ancho, obra.fondo) if giro % 2 == 0 else Vector2(obra.fondo, obra.ancho)
+	rect = Rect2(Vector2(esquina), tam)
+	var base := Basis(Vector3.UP, giro * PI / 2)
+	var c := rect.get_center()
+	transform = Transform3D(base.orthonormalized(), Vector3(c.x, 0, c.y) - base * Vector3(obra.ancho / 2.0, 0, obra.fondo / 2.0))
+	_inv = transform.affine_inverse()
+	var r := RandomNumberGenerator.new()
+	r.seed = semilla + 5
+	riqueza = r.randf_range(0.15, 0.8)
+	estado = r.randf_range(0.1, 0.75)
+
+
+func _ready() -> void:
+	name = "Casa%d_%s" % [indice, nombre]
+	lejos = _dibujo(obra.malla_lejos, self, "Lejos")
+	for p in obra.pisos:
+		var n := Node3D.new()
+		n.name = "Piso%d" % p
+		add_child(n)
+		pisos.append(n)
+	techo = Node3D.new()
+	techo.name = "Techo"
+	add_child(techo)
+	_dibujo(obra.malla_techo, techo, "Tejado")
+	for p in obra.mallas_extra:
+		_dibujo(obra.mallas_extra[p], pisos[p], "Extra")
+	if obra.malla_porche != null:
+		porche = _dibujo(obra.malla_porche, self, "Porche")
+	_rotulo()
+
+
+func _dibujo(malla: Mesh, padre: Node, n: String) -> MeshInstance3D:
+	var d := MeshInstance3D.new()
+	d.name = n
+	d.mesh = malla
+	d.visibility_range_end = VISTA
+	d.visibility_range_end_margin = 20.0
+	padre.add_child(d)
+	return d
+
+
+## Letrero ruso y, debajo, lo que de verdad quiere decir.
+func _rotulo() -> void:
+	var t: Array = obra.planta.get("rotulo", [])
+	if t.is_empty():
+		return
+	var z: Array = obra.planta["piezas"][0]
+	var lugar := Vector3(z[1], 3.16, z[3] + 1.42)
+	var tam := 0.36
+	if z[0] == "portico":
+		lugar = Vector3(z[1], 5.42, z[3] + 2.2)
+		tam = 0.62
+	elif z[0] == "porche":
+		lugar = Vector3(z[1] - 2.2, 2.62, z[3] + 0.2)
+		tam = 0.3
+	for i in 2:
+		var l := Label3D.new()
+		l.text = t[i]
+		l.font = load("res://assets/fuentes/RussoOne-Regular.ttf")
+		l.font_size = 96
+		l.pixel_size = (tam if i == 0 else tam * 0.36) / 96.0
+		l.outline_size = 0
+		l.modulate = Color("8f1f17") if i == 0 else Color("3a332a")
+		l.shaded = true
+		l.position = lugar + Vector3(0, 0.0 if i == 0 else -tam * 0.78, 0)
+		l.visibility_range_end = 140.0 if i == 0 else 40.0
+		(porche if porche != null and z[0] != "portico" else techo).add_child(l)
+
+
+# ---------------------------------------------------------------- interior (al acercarse)
+
+func a_local(p: Vector3) -> Vector3:
+	return _inv * p
+
+
+func dentro(p: Vector3) -> bool:
+	if not rect.has_point(Vector2(p.x, p.z)):
+		return false
+	var l := _inv * p
+	return obra.letra(0, floori(l.x), floori(l.z)) != "."
+
+
+## Construye el interior por partes (cola Reparto), empezando por lo que choca.
+func montar(prioridad := 1) -> void:
+	if pedida:
+		return
+	pedida = true
+	var pasos: Array[Callable] = []
+	for p in obra.pisos:
+		pasos.append(_montar_choques.bind(p))
+	for p in obra.pisos:
+		pasos.append(_montar_mallas.bind(p))
+	for i in obra.puertas.size():
+		pasos.append(_montar_puerta.bind(i))
+	for i in obra.ventanas.size():
+		pasos.append(_montar_ventana.bind(i))
+	pasos.append(_terminar_casa)
+	for i in obra.cuartos.size():
+		pasos.append(_montar_cuarto.bind(i))
+	pasos.append(_terminar)
+	_pasos_pendientes = pasos.size()
+	for c in pasos:
+		Reparto.encargar(_paso.bind(c), prioridad)
+
+
+func _paso(c: Callable) -> void:
+	if is_inside_tree():
+		c.call()
+	_pasos_pendientes -= 1
+
+
+func _montar_choques(p: int) -> void:
+	var cuerpo := StaticBody3D.new()
+	cuerpo.name = "Choques"
+	for c in obra.cajas[p]:
+		cuerpo.add_child(_forma(c[1], c[0]))
+	if p > 0:  # suelo de arriba (para lo que cae; quien anda usa altura())
+		for c in _losas(p):
+			cuerpo.add_child(_forma(c[1], c[0]))
+	pisos[p].add_child(cuerpo)
+
+
+func _forma(tam: Vector3, centro: Vector3) -> CollisionShape3D:
+	var f := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = tam
+	f.shape = b
+	f.position = centro
+	return f
+
+
+func _losas(p: int) -> Array:
+	var r := []
+	for z in obra.fondo:
+		var ini := -1
+		for x in obra.ancho + 1:
+			var hay := false
+			for i in obra.de_casilla.get(Vector2i(x, z), []):
+				var s: Dictionary = obra.superficies[i]
+				if s["piso"] == p and not s["rampa"]:
+					hay = true
+			for d in Obra.DIR.values():  # junto a la escalera no: se engancharía quien sube
+				for i in obra.de_casilla.get(Vector2i(x, z) + d, []):
+					if obra.superficies[i]["rampa"] and obra.superficies[i]["piso"] == p - 1:
+						hay = false
+			if hay and ini < 0:
+				ini = x
+			elif not hay and ini >= 0:
+				r.append([Vector3((ini + x) / 2.0, p * 3.0 - 0.1, z + 0.5), Vector3(x - ini, 0.2, 1.0)])
+				ini = -1
+	return r
+
+
+func _montar_mallas(p: int) -> void:
+	var n := pisos[p]
+	n.visible = true
+	_dibujo(obra.suelos[p], n, "Suelo")
+	_dibujo(obra.cielos[p], pisos[p + 1] if p + 1 < pisos.size() else techo, "Cielo")
+	var junta := _dibujo(obra.junta(p), n, "Paredes")
+	juntas.append(junta)
+	var l := []
+	for w in obra.paredes[p]:
+		var d := _dibujo(w["malla"], n, "Pared")
+		d.visible = false
+		d.set_meta("piezas_pared", [d])
+		l.append({"nodo": d, "dir": w["dir"], "k": w["k"], "a": w["a"], "b": w["b"]})
+	muros.append(l)
+
+
+func _clave(j: int, p: int) -> Vector2i:
+	return Vector2i(100000 + indice * 100 + j, 100000 + p)
+
+
+func _montar_puerta(i: int) -> void:
+	var d: Dictionary = obra.puertas[i]
+	var q := StaticBody3D.new()
+	q.set_script(PuertaCasa)
+	q.configurar(_clave(i, d["piso"]), true)
+	q.position = d["pos"]
+	q.rotation.y = GIROS[d["lado"]] if d["fuera"] else (0.0 if d["dir"] == "x" else PI / 2)
+	q.edificio = self
+	q.modelo_hoja = "puerta_interior"
+	q.tinte = Obra.col("d9cdb0")
+	if obra.piel["muro"] in ["panel"] and d["fuera"]:
+		q.modelo_hoja = "puerta_portal"
+		q.tinte = Obra.col("6b4a34")
+	elif d["fuera"]:
+		q.modelo_hoja = "puerta_dermatina" if obra.piel["muro"] in ["revoque", "ladrillo"] else "puerta_madera"
+		q.tinte = [Obra.col("5f7a63"), Obra.col("7a3b2a"), Obra.col("6d8fa8"), Obra.col("8a6a3c")][semilla % 4]
+	elif d["bano"]:
+		q.tinte = Obra.col("a9bfb0")
+	elif obra.nombre_cuarto_pasillo(d):
+		q.modelo_hoja = "puerta_dermatina"
+	pisos[d["piso"]].add_child(q)
+	puertas.append(q)
+	if guardado.is_empty():
+		var r := RandomNumberGenerator.new()
+		r.seed = semilla + 31 * i
+		if r.randf() < (0.2 if d["fuera"] else 0.45):
+			_abrir(q)
+	else:
+		if q.casilla in guardado.get("rotas", []):
+			q.romper(false)
+		elif q.casilla in guardado.get("abiertas", []):
+			_abrir(q)
+	q.cambiada.connect(_cambio)
+
+
+func _abrir(q: Node3D) -> void:
+	q.abierta = true
+	q.forma.disabled = true
+	q.bisagra.rotation.y = -PI / 2
+
+
+func _montar_ventana(i: int) -> void:
+	var d: Dictionary = obra.ventanas[i]
+	var v := Node3D.new()
+	v.set_script(VentanaCasa)
+	v.casilla = _clave(i, 100 + d["piso"])
+	v.modelo_marco = obra.piel["ventana"]
+	v.tinte = obra.tinte_marco
+	v.ancho = d["ancho"]
+	v.bajo = d["bajo"]
+	v.alto = d["alto"]
+	v.piso = d["piso"]
+	v.edificio = self
+	v.position = d["pos"]
+	v.rotation.y = GIROS[d["lado"]]
+	pisos[d["piso"]].add_child(v)
+	ventanas.append(v)
+	var r := RandomNumberGenerator.new()
+	r.seed = semilla + 97 * i
+	if v.casilla in guardado.get("cristales", []) or (guardado.is_empty() and r.randf() < estado * 0.22):
+		v.romper(false)
+	v.cambiada.connect(_cambio)
+	# se vuelve transparente con su pared
+	var k: float = d["pos"].z if d["dir"] == "x" else d["pos"].x
+	var u: float = d["pos"].x if d["dir"] == "x" else d["pos"].z
+	for w in muros[d["piso"]]:
+		if w["dir"] == d["dir"] and absf(w["k"] - k) < 0.1 and u > w["a"] and u < w["b"]:
+			w["nodo"].get_meta("piezas_pared").append_array([v.marco, v.cristal])
+
+
+func _cambio(_c) -> void:
+	if rutas != null:
+		rutas.sucia = true
+	modulo.tocadas[indice] = true
+
+
+func _terminar_casa() -> void:
+	montada = true
+	rutas = load("res://scripts/3d/casas/rutas_casa.gd").new()
+	rutas.preparar(self)
+	callado = false
+
+
+func _montar_cuarto(i: int) -> void:
+	var h: Dictionary = obra.cuartos[i].duplicate(true)
+	h["padre"] = pisos[h["piso"]]
+	h["semilla"] = semilla * 31 + i
+	h["riqueza"] = riqueza
+	h["estado"] = estado
+	cuartos.append(h)
+	_montar_luz(i, h)
+	modulo.amueblar(h)
+
+
+## Lámpara en medio del cuarto e interruptor junto a la primera puerta.
+func _montar_luz(i: int, h: Dictionary) -> void:
+	if h["puertas"].is_empty() or h["tipo"] in ["deposito", "altillo", "establo"] or Fisica.on("casas_nuevas") == false:
+		return
+	var r: Rect2 = h["rect"]
+	var q: Dictionary = h["puertas"][0]
+	var hacia: Vector3 = {"n": Vector3(0, 0, 1), "s": Vector3(0, 0, -1), "e": Vector3(-1, 0, 0), "o": Vector3(1, 0, 0)}[q["lado"]]
+	var lat := Vector3(hacia.z, 0, -hacia.x)
+	var pos := Vector3(q["pos"].x, h["y"] + 1.25, q["pos"].y) + hacia * 0.14
+	var s := 0.78
+	var prueba := pos + lat * s + hacia * 0.2
+	if not r.has_point(Vector2(prueba.x, prueba.z)):
+		s = -s
+	pos += lat * s
+	var c := r.get_center()
+	for z in h["huecos"]:
+		if z.grow(0.2).has_point(c) and not h.has("movida"):
+			h["movida"] = true
+			c = r.position + Vector2(1.0, 1.0) if not z.has_point(r.position + Vector2(1.0, 1.0)) else r.end - Vector2(1.0, 1.0)
+	var luz := Node3D.new()
+	luz.set_script(load("res://scripts/3d/luz_habitacion.gd"))
+	var casillas := {}
+	var l := transform * Vector3(c.x, h["piso"] * 3.0 - 0.2, c.y)
+	luz.configurar(casillas, Vector2i(100000 + indice * 100 + i, 99990), pos, atan2(hacia.x, hacia.z), l, clampf(r.size.length() * 0.75, 3.5, 9.0), h["piso"] == 0)
+	pisos[h["piso"]].add_child(luz)
+	luces.append(luz)
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = semilla + 13 * i
+	var on: bool = luz.clave in guardado["luces"] if guardado.has("luces") else rnd.randf() < 0.14
+	if on and not luz.encendida:
+		luz.encendida_al_empezar = true
+		luz.alternar()
+
+
+func _terminar() -> void:
+	modulo.casa_montada(self)
+	# (los muebles tardan un fotograma en tener choque)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if is_inside_tree() and rutas != null:
+		rutas.mirar_muebles()
+
+
+func guardar() -> Dictionary:
+	if not montada:
+		return guardado
+	return {"abiertas": puertas.filter(func(p): return p.abierta and not p.rota).map(func(p): return p.casilla),
+		"rotas": puertas.filter(func(p): return p.rota).map(func(p): return p.casilla),
+		"cristales": ventanas.filter(func(v): return v.rota).map(func(v): return v.casilla),
+		"luces": luces.filter(func(l): return l.encendida).map(func(l): return l.clave)}
+
+
+## Aplica lo guardado a una casa ya montada (la que está al lado al cargar).
+func aplicar(d: Dictionary) -> void:
+	guardado = d
+	if not montada:
+		return
+	callado = true
+	for p in puertas:
+		if p.casilla in d["rotas"]:
+			if not p.rota:
+				p.romper(false)
+		elif p.abierta != (p.casilla in d["abiertas"]) and not p.rota:
+			p.abierta = not p.abierta
+			p.forma.disabled = p.abierta
+	for v in ventanas:
+		if v.casilla in d["cristales"] and not v.rota:
+			v.romper(false)
+	for l in luces:
+		if l.encendida != (l.clave in d["luces"]):
+			l.alternar()
+	if rutas != null:
+		rutas.sucia = true
+	callado = false
+
+
+# ---------------------------------------------------------------- cada fotograma
+
+## d: distancia del jugador al borde de la casa.
+func actualizar(j: Vector3, cam: Vector3, d: float, primera: bool, delta: float) -> void:
+	var cerca := montada and d < DE_CERCA + (8.0 if not lejos.visible else 0.0)
+	if lejos.visible == cerca:
+		lejos.visible = not cerca
+		for n in pisos:
+			for h in n.get_children():
+				if h.name != "Extra" and h is Node3D:
+					h.visible = cerca
+		if cerca:
+			_sueltas = true
+			_soltar(false)
+	if not cerca:
+		if techo.get_meta("fundido", 0.0) > 0.0:
+			_fundir(techo, true, delta)
+			for n in pisos:
+				_fundir(n, true, delta)
+		return
+	var tapa := not primera and d < 45.0 and _tapa(j, cam)
+	var soltar := not primera and (d < 6.0 or tapa)
+	if soltar != _sueltas:
+		_soltar(soltar)
+	var en := dentro(j)
+	var piso := 0
+	if en:
+		piso = clampi(floori((j.y + 0.45) / 3.0), 0, pisos.size() - 1)
+	elif tapa:
+		piso = 0
+	_fundir(techo, not tapa and (primera or not en), delta)
+	for p in range(1, pisos.size()):
+		_fundir(pisos[p], primera or p <= piso if en else not tapa, delta)
+	if porche != null:
+		_fundir(porche, primera or not (en or _bajo_porche(j)), delta)
+	if soltar:
+		_muros(j, cam, piso, delta)
+
+
+func _fundir(n: Node3D, se_ve: bool, delta: float) -> void:
+	CorteCamara.fundir(n, se_ve, delta)
+
+
+func _bajo_porche(j: Vector3) -> bool:
+	var l := _inv * j
+	return l.z > obra.fondo - 0.2 and l.z < obra.fondo + 2.4 and l.x > 0 and l.x < obra.ancho
+
+
+func _soltar(si: bool) -> void:
+	_sueltas = si
+	for p in juntas.size():
+		juntas[p].visible = not si
+		for w in muros[p]:
+			w["nodo"].visible = si
+			if not si and w["nodo"].get_meta("fantasma_pared", 0.0) > 0.0:
+				mundo._poner_fantasma_pared(w["nodo"], 0.0)
+
+
+## ¿El edificio queda entre la cámara y el jugador?
+func _tapa(j: Vector3, cam: Vector3) -> bool:
+	var a := _inv * (j + Vector3(0, 1.0, 0))
+	var b := _inv * cam
+	return AABB(Vector3(-0.3, 0, -0.3), Vector3(obra.ancho + 0.6, obra.alto_total, obra.fondo + 0.6)).intersects_segment(a, b) != null
+
+
+## Paredes del piso en el que estás: transparentes solo las que cruzan la línea cámara-jugador.
+func _muros(j: Vector3, cam: Vector3, piso: int, delta: float) -> void:
+	var a := _inv * j
+	var b := _inv * cam
+	for p in muros.size():
+		var suelo := p * 3.0
+		for w in muros[p]:
+			var tapa := false
+			if p <= piso:
+				var x: bool = w["dir"] == "x"
+				var da: float = a.z if x else a.x
+				var db: float = b.z if x else b.x
+				var lat: float = absf(b.x - a.x) if x else absf(b.z - a.z)
+				if absf(db - da) > 0.4 and lat < absf(db - da) * 4.0:
+					var t := (float(w["k"]) - da) / (db - da)
+					if t > 0.0 and t < 1.0:
+						var u := lerpf(a.x if x else a.z, b.x if x else b.z, t)
+						var h := lerpf(a.y + 0.6, b.y, t)
+						tapa = u > w["a"] - 0.9 and u < w["b"] + 0.9 and h < suelo + 3.1 and (p == piso or h > suelo)
+			var actual: float = w["nodo"].get_meta("fantasma_pared", 0.0)
+			var nuevo := move_toward(actual, 1.0 if tapa else 0.0, delta / 0.25)
+			if nuevo != actual:
+				mundo._poner_fantasma_pared(w["nodo"], nuevo)
+
+
+## ¿Está ahora mismo escondido ese piso? (para no dibujar infectados flotando)
+func piso_oculto(p: int) -> bool:
+	return p > 0 and p < pisos.size() and pisos[p].get_meta("fundido", 0.0) > 0.5

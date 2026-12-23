@@ -1,0 +1,486 @@
+extends Node3D
+## MÓDULO CASAS (MS-01): pueblos, bloques y casas sueltas, de uno y dos pisos, que se recorren enteras.
+## Las plantas están en datos/plantas_casas.gd, los barrios en datos/barrios.gd y el constructor en scripts/3d/casas/.
+## Interruptor "casas_nuevas" del menú F2 (al apagarlo hay que empezar partida: ese terreno queda como campo).
+
+const Plantas = preload("res://datos/plantas_casas.gd")
+const Barrios = preload("res://datos/barrios.gd")
+const Edificio = preload("res://scripts/3d/casas/edificio.gd")
+const BarrioCasas = preload("res://scripts/3d/casas/barrio_casas.gd")
+const LugarCasas = preload("res://scripts/3d/casas/lugar_casas.gd")
+const MueblesBasicos = preload("res://scripts/3d/casas/muebles_basicos.gd")
+const MONTAR_A := 110.0
+
+var mundo: Node3D
+var edificios: Array = []
+var barrios: Array = []
+var de_casilla := {}  # Vector2i del mundo -> edificio
+var vallas := {}
+var tocadas := {}  # edificios con algo cambiado por el jugador
+var visitadas := {}
+var casillas := {}  # (grupo "techos")
+var interior := {}
+var activo := false
+var _guardado := {}
+var _nueva := false
+var _luces_calle: Array = []
+var _chorros: Array = []
+var _cuenta := 0
+var _escondidos: Array = []
+
+
+func _ready() -> void:
+	MundoVivo.casas = self
+
+
+func _exit_tree() -> void:
+	if MundoVivo.casas == self:
+		MundoVivo.casas = null
+
+
+# ---------------------------------------------------------------- levantar el mundo
+
+func poner_lugares() -> void:
+	if not Fisica.on("casas_nuevas"):
+		return
+	activo = true
+	add_to_group("techos")
+	var r: RandomNumberGenerator = mundo.modulos.azar(mundo.semilla_mapa, "casas")
+	for k in Barrios.BARRIOS:
+		_poner_barrio(k, r)
+	_poner_salvajes(r)
+
+
+func tamano(planta: String) -> Vector2i:
+	var p: Array = Plantas.PLANTAS[planta]["pisos"][0]["plano"]
+	return Vector2i(String(p[0]).length(), p.size())
+
+
+func levantar_casa(planta: String, esquina: Vector2i, giro: int) -> Node3D:
+	var e := Node3D.new()
+	e.set_script(Edificio)
+	e.configurar(self, planta, esquina, giro, hash("%d_%d_%d" % [mundo.semilla_mapa, esquina.x, esquina.y]) & 0xffffff, edificios.size())
+	add_child(e)
+	edificios.append(e)
+	for x in range(esquina.x, esquina.x + int(e.rect.size.x)):
+		for z in range(esquina.y, esquina.y + int(e.rect.size.y)):
+			if e.dentro(Vector3(x + 0.5, 0, z + 0.5)):
+				de_casilla[Vector2i(x, z)] = e
+	return e
+
+
+## Sitio junto a una carretera que va de oeste a este: el barrio queda al norte y sale a ella.
+func _poner_barrio(clave: String, r: RandomNumberGenerator) -> void:
+	var plano: Dictionary = Barrios.BARRIOS[clave]
+	var mg: Node3D = mundo.mundo_grande
+	var tam: Vector2 = plano["tam"]
+	var mejor := INF
+	var sitio := Vector2.ZERO
+	var carretera := 0.0
+	for cz in mg.carreteras_x:
+		for lado in [-1, 1]:
+			for paso in 70:
+				var x: float = roundf(mg.centro.x + lado * (60.0 + paso * 20.0) - tam.x / 2)
+				var z: float = roundf(cz - 16.0 - tam.y)
+				var zona := Rect2(x, z, tam.x, tam.y + 12.0)
+				var d := zona.get_center().distance_to(Vector2(mg.centro.x, mg.centro.z))
+				var nota := absf(d - float(plano["lejos"]))
+				if nota < mejor and _zona_libre(zona):
+					mejor = nota
+					sitio = Vector2(x, z)
+					carretera = cz
+	if mejor == INF:
+		push_warning("Casas: no hay sitio para el barrio " + clave)
+		return
+	mg.reservar(Rect2(sitio, Vector2(tam.x, carretera - 3.0 - sitio.y)).grow_individual(5, 5, 5, 0))
+	var b := Node3D.new()
+	b.set_script(BarrioCasas)
+	b.position = Vector3(sitio.x, 0, sitio.y)
+	add_child(b)
+	var p := plano.duplicate(true)
+	var tipo: String = "asfalto" if clave == "microdistrito" else "tierra"
+	p["calles"].append([tipo, plano["salida"], tam.y, plano["salida"], carretera - sitio.y - 3.2, 6.0])
+	b.levantar(self, clave, p, r)
+	barrios.append(b)
+	vallas.merge(b.vallas)
+	var l := Node3D.new()
+	l.set_script(LugarCasas)
+	b.add_child(l)
+	l.position = Vector3(tam.x / 2, 0, tam.y / 2)
+	l.configurar(clave, plano["nombre"], plano["frase"], maxf(tam.x, tam.y) * 0.55)
+
+
+func _zona_libre(z: Rect2) -> bool:
+	var mg: Node3D = mundo.mundo_grande
+	if mg.barrio.grow(25).intersects(z):
+		return false
+	for r in mg.reservas:
+		if r.grow(18).intersects(z):
+			return false
+	for x in mg.carreteras_z:
+		if x > z.position.x - 14 and x < z.end.x + 14:
+			return false
+	for cz in mg.carreteras_x:
+		if cz > z.position.y - 8 and cz < z.end.y:
+			return false
+	for i in 5:
+		for j in 5:
+			if mg.bioma(z.position.x + z.size.x * i / 4.0, z.position.y + z.size.y * j / 4.0) == "lago":
+				return false
+	return true
+
+
+func _poner_salvajes(r: RandomNumberGenerator) -> void:
+	var mg: Node3D = mundo.mundo_grande
+	for i in Barrios.SALVAJES.size():
+		var q: Array = Barrios.SALVAJES[i]
+		var tam := tamano(q[0])
+		for intento in 40:
+			var giro := r.randi() % 4
+			var t := Vector2(tam) if giro % 2 == 0 else Vector2(tam.y, tam.x)
+			var a := r.randf() * TAU
+			var d: float = q[1] * r.randf_range(0.9, 1.15) + 40.0
+			var e := (Vector2(mg.centro.x, mg.centro.z) + Vector2(cos(a), sin(a)) * d).round()
+			var zona := Rect2(e, t).grow(9)
+			if not _zona_libre(zona) or mg.en_carretera(e.x, e.y, 24.0):
+				continue
+			mg.reservar(Rect2(e, t).grow(6))
+			var b := Node3D.new()
+			b.set_script(BarrioCasas)
+			b.position = Vector3(e.x, 0, e.y)
+			add_child(b)
+			b.modulo = self
+			b.azar = r
+			b.name = "Salvaje%d" % i
+			var c := levantar_casa(q[0], Vector2i(e), giro)
+			_trastos(b, c, r)
+			b.terminar()
+			vallas.merge(b.vallas)
+			barrios.append(b)
+			break
+
+
+## Lo que rodea a una casa perdida en el campo: leña, letrina, banco y restos de valla.
+func _trastos(b: Node3D, c: Node3D, r: RandomNumberGenerator) -> void:
+	var o: RefCounted = c.obra
+	var al := func(x: float, z: float) -> Vector2:
+		var g: Vector3 = c.transform * Vector3(x, 0, z) - b.position
+		return Vector2(g.x, g.z)
+	var gr := rad_to_deg(c.rotation.y)
+	var p: Vector2 = al.call(-0.6, o.fondo * 0.5)
+	b.poner("lena", p.x, p.y, gr + 90)
+	p = al.call(o.ancho - 1.5, -4.0)
+	b.poner("letrina", p.x, p.y, gr + r.randf_range(-20, 20))
+	p = al.call(o.ancho - 1.2, o.fondo + 0.7)
+	b.poner("banco", p.x, p.y, gr)
+	if r.randf() < 0.6:
+		p = al.call(-3.5, 2.0)
+		b.poner("tendedero", p.x, p.y, gr + 90)
+	if r.randf() < 0.5:
+		p = al.call(o.ancho + 3.0, o.fondo - 1.0)
+		b.poner("bomba", p.x, p.y, gr)
+	b.valla(al.call(-4.0, o.fondo + 5.0), al.call(o.ancho * 0.5 - 2.0, o.fondo + 5.0), 0.35)
+	b.valla(al.call(o.ancho * 0.5 + 2.0, o.fondo + 5.0), al.call(o.ancho + 4.0, o.fondo + 5.0), 0.35)
+	b.valla(al.call(-4.0, o.fondo + 5.0), al.call(-4.0, 0.0), 0.45)
+
+
+func empezar(nueva: bool) -> void:
+	if not activo:
+		return
+	_nueva = nueva
+	_poner_calle_viva()
+	# lo que está al lado, ya montado al empezar
+	for e in edificios:
+		if _lejos_de(e, mundo.jugador.global_position) < 45.0:
+			e.montar(0)
+
+
+## Agua de las fuentes y farolas encendidas (pocas: la red está como está).
+func _poner_calle_viva() -> void:
+	var agua := StandardMaterial3D.new()
+	agua.albedo_color = Color(0.16, 0.24, 0.2, 0.82)
+	agua.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	agua.roughness = 0.06
+	agua.metallic = 0.25
+	var gota := StandardMaterial3D.new()
+	gota.albedo_color = Color(0.75, 0.85, 0.88, 0.5)
+	gota.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gota.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	gota.roughness = 0.1
+	for b in barrios:
+		for f in b.fuentes:
+			var d := MeshInstance3D.new()
+			var c := CylinderMesh.new()
+			c.top_radius = 2.75
+			c.bottom_radius = 2.75
+			c.height = 0.04
+			c.radial_segments = 16
+			c.material = agua
+			d.mesh = c
+			d.position = f + Vector3(0, 0.42, 0)
+			d.visibility_range_end = 160.0
+			b.add_child(d)
+			var ch := GPUParticles3D.new()
+			ch.amount = 90
+			ch.lifetime = 0.95
+			var pm := ParticleProcessMaterial.new()
+			pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+			pm.emission_sphere_radius = 0.05
+			pm.direction = Vector3.UP
+			pm.spread = 16.0
+			pm.initial_velocity_min = 2.4
+			pm.initial_velocity_max = 3.4
+			pm.scale_min = 0.5
+			pm.scale_max = 1.2
+			ch.process_material = pm
+			var q := QuadMesh.new()
+			q.size = Vector2(0.05, 0.09)
+			q.material = gota
+			ch.draw_pass_1 = q
+			ch.position = f + Vector3(0, 2.75, 0)
+			ch.visibility_range_end = 60.0
+			ch.emitting = false
+			b.add_child(ch)
+			var s := AudioStreamPlayer3D.new()
+			s.stream = SonidoVivo.en_bucle(SonidoVivo.uno("casas/fuente")) if SonidoVivo.uno("casas/fuente") != null else null
+			s.bus = &"Suspenso"
+			s.unit_size = 3.0
+			s.max_distance = 32.0
+			s.volume_db = -8.0
+			s.position = f + Vector3(0, 0.6, 0)
+			b.add_child(s)
+			_chorros.append([ch, s])
+		for i in b.lamparas.size():
+			if i % 2 == 1:
+				continue
+			var l := OmniLight3D.new()
+			l.light_color = Color(1.0, 0.72, 0.4)
+			l.light_energy = 1.7
+			l.omni_range = 11.0
+			l.position = b.lamparas[i]
+			l.distance_fade_enabled = true
+			l.distance_fade_begin = 70.0
+			l.distance_fade_length = 20.0
+			l.visible = false
+			b.add_child(l)
+			_luces_calle.append(l)
+
+
+# ---------------------------------------------------------------- lo que llaman los edificios
+
+func amueblar(h: Dictionary) -> void:
+	var m: Node = mundo.modulo("muebles")
+	if m != null and m.has_method("amueblar"):
+		m.amueblar(h)
+	else:
+		MueblesBasicos.amueblar(mundo, h)
+
+
+func casa_montada(e: Node3D) -> void:
+	for l in e.luces:
+		if l.clave.y == 99990 and l.global_position.y < 2.0:
+			var i: int = l.clave.x - 100000 - e.indice * 100
+			var r: Rect2 = e.cuartos[i]["rect"]
+			for x in range(floori(r.position.x), ceili(r.end.x)):
+				for z in range(floori(r.position.y), ceili(r.end.y)):
+					var g: Vector3 = e.transform * Vector3(x + 0.5, 0, z + 0.5)
+					mundo.luz_de_casilla[Vector2i(floori(g.x), floori(g.z))] = l
+	# inquilinos (una sola vez por partida; en red los pone el anfitrión)
+	if visitadas.has(e.indice) or (Red.activa() and not Red.es_anfitrion()):
+		return
+	visitadas[e.indice] = true
+	var r2: RandomNumberGenerator = mundo.modulos.azar(e.semilla, "inquilinos")
+	var j: Vector3 = mundo.jugador.global_position
+	for n in ([0, 0, 1, 1, 2][r2.randi() % 5] + (1 if e.obra.pisos > 1 and r2.randf() < 0.5 else 0)):
+		var c: Dictionary = e.cuartos[r2.randi() % e.cuartos.size()]
+		if c["tipo"] in ["bano", "escalera"] or not c["huecos"].is_empty():
+			continue
+		var p: Vector2 = c["rect"].get_center()
+		var g: Vector3 = e.transform * Vector3(p.x, c["y"] + 0.05, p.y)
+		if g.distance_to(j) > 14.0:
+			mundo.crear_enemigo(g)
+
+
+func _lejos_de(e: Node3D, p: Vector3) -> float:
+	var q := Vector2(p.x, p.z)
+	return q.distance_to(q.clamp(e.rect.position, e.rect.end))
+
+
+## Edificio en ese punto (null si no hay).
+func en(p: Vector3) -> Node3D:
+	return de_casilla.get(Vector2i(floori(p.x), floori(p.z)))
+
+
+## Altura del suelo de una casa en ese punto (p.y dice en qué piso estás). -INF = aquí no hay casa.
+func altura(p: Vector3) -> float:
+	var e: Node3D = de_casilla.get(Vector2i(floori(p.x), floori(p.z)))
+	if e == null:
+		return -INF
+	var l: Vector3 = e.a_local(p)
+	var i: int = e.obra.superficie(l.x, l.z, l.y)
+	return e.obra.altura_en(e.obra.superficies[i], l.x, l.z) if i >= 0 else 0.0
+
+
+## Camino que pasa por una casa (o la rodea). Vacío = que lo decida el juego de siempre.
+func ruta(desde: Vector3, hasta: Vector3, romper: bool) -> PackedVector3Array:
+	var nada := PackedVector3Array()
+	if not activo:
+		return nada
+	var a := Vector2(desde.x, desde.z)
+	var b := Vector2(hasta.x, hasta.z)
+	var e: Node3D = en(desde)
+	if e == null:
+		e = en(hasta)
+		if e != null and a.distance_to(b) > 70.0:
+			return nada
+	if e == null:
+		var mejor := 40.0
+		for q in edificios:
+			if q.rutas == null:
+				continue
+			var d := _lejos_de(q, desde)
+			if d < mejor and _cruza(q.rect.grow(0.25), a, b):
+				mejor = d
+				e = q
+	if e == null or e.rutas == null:
+		return nada
+	return e.rutas.camino(desde, hasta, romper)
+
+
+func _cruza(r: Rect2, a: Vector2, b: Vector2) -> bool:
+	if r.has_point(a) and r.has_point(b):
+		return false
+	var t0 := 0.0
+	var t1 := 1.0
+	var d := b - a
+	for k in 2:
+		if absf(d[k]) < 0.001:
+			if a[k] < r.position[k] or a[k] > r.end[k]:
+				return false
+			continue
+		var u := (r.position[k] - a[k]) / d[k]
+		var v := (r.end[k] - a[k]) / d[k]
+		t0 = maxf(t0, minf(u, v))
+		t1 = minf(t1, maxf(u, v))
+	return t0 < t1
+
+
+## Puerta cerrada o ventana entera que un infectado tiene justo delante en su camino (null si nada).
+func obstaculo(pos: Vector3, siguiente: Vector3) -> Node3D:
+	if Vector2(pos.x - siguiente.x, pos.z - siguiente.z).length() > 1.15:
+		return null
+	for e in edificios:
+		if e.rutas == null or not e.rect.grow(1.5).has_point(Vector2(pos.x, pos.z)):
+			continue
+		for c in e.rutas.pasos.values():
+			if c.rota or (c is StaticBody3D and c.abierta):
+				continue
+			var g: Vector3 = c.global_position
+			if absf(g.y - pos.y) < 1.6 and Vector2(g.x - siguiente.x, g.z - siguiente.z).length() < 0.3:
+				return c
+	return null
+
+
+## ¿Está trepando por una ventana rota o una valla?
+func trepando(p: Vector3) -> bool:
+	if vallas.has(Vector2i(floori(p.x), floori(p.z))):
+		return true
+	var e: Node3D = null
+	for q in edificios:
+		if q.montada and q.rect.grow(0.6).has_point(Vector2(p.x, p.z)):
+			e = q
+			break
+	if e == null or p.y > 1.0:
+		return false
+	for v in e.ventanas:
+		if v.piso == 0 and v.rota and Vector2(v.global_position.x - p.x, v.global_position.z - p.z).length() < 0.55:
+			return true
+	return false
+
+
+# --- (grupo "techos": para la lluvia, el sonido, la cámara y la radio basta con saber si hay casa encima)
+func cubre(c: Vector2i) -> bool:
+	return de_casilla.has(c)
+
+
+func poner_visto(_visto: bool, _suave := false) -> void:
+	pass
+
+
+func rectangulos() -> Array:
+	return []
+
+
+# ---------------------------------------------------------------- cada fotograma
+
+func _process(delta: float) -> void:
+	if not activo or mundo.jugador == null:
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var j: Vector3 = mundo.jugador.global_position
+	var cerca: Node3D = null
+	var dc := 40.0
+	for e in edificios:
+		var d := _lejos_de(e, j)
+		if d < MONTAR_A and not e.pedida:
+			e.montar(1)
+		if d < dc:
+			dc = d
+			cerca = e
+		e.actualizar(j, cam.global_position, d, mundo.primera_persona, delta)
+	_cuenta += 1
+	if _cuenta % 10 == 0:
+		_cada_poco(j, cerca)
+
+
+func _cada_poco(j: Vector3, cerca: Node3D) -> void:
+	# infectados en un piso que ahora no se dibuja
+	for q in get_tree().get_nodes_in_group("enemigos"):
+		var esconder := false
+		if not mundo.primera_persona and q.global_position.y > 1.6:
+			var e: Node3D = en(q.global_position)
+			esconder = e != null and e.piso_oculto(floori((q.global_position.y + 0.45) / 3.0))
+		if q in _escondidos and not esconder:
+			q.modelo.visible = true
+			_escondidos.erase(q)
+		elif esconder and not q in _escondidos:
+			q.modelo.visible = false
+			_escondidos.append(q)
+	_escondidos = _escondidos.filter(func(q): return is_instance_valid(q))
+	if mundo.lluvia != null and mundo.lluvia.process_material is ShaderMaterial:
+		var v := Vector4(0, 0, 0, 0)
+		if cerca != null:
+			v = Vector4(cerca.rect.position.x - 0.4, cerca.rect.position.y - 0.4, cerca.rect.end.x + 0.4, cerca.rect.end.y + 0.4)
+		mundo.lluvia.process_material.set_shader_parameter("casa", v)
+	var noche: bool = SonidoVivo.luz() < 0.35
+	for l in _luces_calle:
+		l.visible = noche and l.global_position.distance_to(j) < 90.0
+	for c in _chorros:
+		var d: float = c[0].global_position.distance_to(j)
+		c[0].emitting = d < 60.0
+		if c[1].stream != null and c[1].playing != (d < 36.0):
+			c[1].playing = d < 36.0
+
+
+# ---------------------------------------------------------------- guardar y cargar
+
+func guardar() -> Dictionary:
+	var d := {}
+	for e in edificios:
+		if tocadas.has(e.indice) or e.montada or not e.guardado.is_empty():
+			var g: Dictionary = e.guardar()
+			if not g.is_empty():
+				d[e.indice] = g
+	return {"casas": d, "visitadas": visitadas.keys()} if activo else {}
+
+
+func cargar(d: Dictionary) -> void:
+	for i in d.get("visitadas", []):
+		visitadas[int(i)] = true
+	var c: Dictionary = d.get("casas", {})
+	for i in c:
+		if int(i) < edificios.size():
+			tocadas[int(i)] = true
+			edificios[int(i)].aplicar(c[i])

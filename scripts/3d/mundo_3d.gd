@@ -874,6 +874,10 @@ func obstaculo_en(casilla: Vector2i) -> Node3D:
 ## Camino (lista de puntos) desde "desde" hasta "hasta" esquivando paredes y puertas cerradas.
 ## Con romper = true, el camino puede pasar por puertas y construcciones (habrá que romperlas).
 func ruta(desde: Vector3, hasta: Vector3, romper := false) -> PackedVector3Array:
+	if modulo("casas"):  # casas nuevas: puertas, escaleras y rodeos (scripts/modulos/casas.gd)
+		var por_casa: PackedVector3Array = modulo("casas").ruta(desde, hasta, romper)
+		if not por_casa.is_empty():
+			return por_casa
 	var r: AStarGrid2D = rejilla_romper if romper else rejilla
 	var a := Vector2i(floori(desde.x), floori(desde.z))
 	var b := Vector2i(floori(hasta.x), floori(hasta.z))
@@ -2343,6 +2347,7 @@ shader_type particles;
 uniform sampler2D techos : filter_nearest;  // blanco = casilla con tejado
 uniform vec2 tam_mapa;
 uniform vec3 caja = vec3(18.0, 0.5, 18.0);
+uniform vec4 casa = vec4(0.0);  // la casa nueva más cercana (x0, z0, x1, z1)
 uniform vec3 viento = vec3(1.2, 0.0, 0.6);  // lo que tuerce las gotas (lo pone el mundo según el clima)
 
 float azar(uint n) {
@@ -2352,6 +2357,7 @@ float azar(uint n) {
 }
 
 bool bajo_techo(vec3 p) {
+	if (p.x > casa.x && p.z > casa.y && p.x < casa.z && p.z < casa.w) return true;
 	vec2 c = floor(p.xz);
 	if (c.x < 0.0 || c.y < 0.0 || c.x >= tam_mapa.x || c.y >= tam_mapa.y) return false;
 	return texture(techos, (c + 0.5) / tam_mapa).r > 0.5;
@@ -2678,7 +2684,7 @@ func _process(delta: float) -> void:
 		cosa_cercana = null
 		var mejor := DISTANCIA_USO
 		for cosa in get_tree().get_nodes_in_group("interactuables"):
-			if cosa.is_queued_for_deletion() or absf(cosa.global_position.y - jugador.global_position.y) > 3.0:
+			if cosa.is_queued_for_deletion() or absf(cosa.global_position.y - jugador.global_position.y) > 2.4:  # (a menos de un piso de altura)
 				continue
 			var d := Vector2(cosa.global_position.x - jugador.global_position.x, cosa.global_position.z - jugador.global_position.z).length()
 			if d < 12.0 and cosa.has_method("distancia_a"):  # vehículos: hasta su borde
