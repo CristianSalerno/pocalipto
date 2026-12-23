@@ -251,11 +251,11 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] MS-03 Animales de granja, salvajes e infectados; perro y loro
 - [x] MS-04 Propaganda, radio, zombies que piden monedas, título y letra
 - [~] MS-05 Tiendas, farmacias, supermercado; comida y curas
-- [~] MS-06 Nieve, frío, ropa de invierno
+- [x] MS-06 Nieve, frío, ropa de invierno
 - [~] MS-07 Vehículos y armas de aire soviético ("Lata")
-- [~] MS-08 Cigarrillo, vodka y sentadilla
+- [x] MS-08 Cigarrillo, vodka y sentadilla
 - [~] MS-09 Mar, río por la ciudad, muelles y borde del mundo
-- [ ] MS-10 La planta en ruinas y cómo se gana
+- [~] MS-10 La planta en ruinas y cómo se gana
 - [ ] MS-11 Empezar en el medio de la nada y dificultades del Plan Quinquenal
 - [!] MS-12 Música con creadores de IA, con letra y voz, para radios y vehículos (falta que Pablo elija el creador; ver `PLAN_MUNDO.md`, punto 5)
 - [ ] MS-13 Limosna online: monedas de los invitados y recaudador para todos

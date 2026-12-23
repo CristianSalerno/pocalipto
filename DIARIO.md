@@ -4,6 +4,17 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 23/12/2026 — MS-06 y MS-08 Invierno, ropa de abrigo y vicios (pedido por Pablo)
+
+- **Nieve:** hay zonas nevadas y nevadas que entran poco a poco. La nieve se junta en suelo, tejados, árboles y autos, quedan huellas y el hielo resbala.
+- **Frío:** depende de la hora, el clima, el techo, el fuego, lo mojado y la ropa. Primero tiemblas, después corres menos y apuntas peor, y al final te hace daño.
+- **Ropa de invierno:** 13 prendas para encontrar y ponerse desde la mochila, y opciones nuevas en el editor de personajes. El pueblo y los infectados también van abrigados.
+- **Vicios:** fumar calma pero te delata; el vodka calienta y marea (hipo, vómito y desmayo corto); la sentadilla de barrio la copian los compañeros.
+- **Cómo probarlo:** 4 fumar, 5 vodka (mantener: tirar la botella vacía), 6 sentadilla. Se apaga en F2 con "frio" y "vicios".
+- **Sin comprobar:** la primera persona real con guantes y mangas, las teclas 4 y 5 pulsadas de verdad, la pestaña de invierno del editor, online, guardar y cargar desde el menú, los sonidos de oído y el rendimiento.
+- **Detalles:** queda un triangulito azul en el hombro de un cuerpo (flaca) y los guantes no se dibujan en los personajes lejanos.
+- **Dudas:** ¿el frío aprieta lo justo? (los números están en `datos/invierno.gd`). ¿Hay demasiada ropa y botellas por el suelo?
+
 ## 23/12/2026 — MS-03 Animales y mascota (pedido por Pablo)
 
 - **Perro:** hay uno callejero cerca del inicio. Si le das de comer firmas su "Certificate of Comradeship", le pones nombre y es tuyo hasta la muerte. Te sigue, corre junto a la bici, viaja en el auto, avisa de los infectados y pelea. Si muere, lo puedes enterrar con su nombre.
