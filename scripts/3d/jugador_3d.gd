@@ -97,6 +97,8 @@ var _bici_parado := 0.0  # 0..1: pie al suelo con la bici parada (postura_bici)
 var tiempo_saltando := 0.0  # > 0 mientras salta una valla
 var salto_desde := Vector3.ZERO
 var salto_hasta := Vector3.ZERO
+var trepador := Callable()  # Espacio ante una ventana rota o abierta (scripts/3d/hogar/ventana_uso.gd)
+var ventana_delante := false
 var valla_cerca := false  # hay una valla justo delante (para el aviso en pantalla)
 var tiempo_rodando := 0.0
 var espera_rodar := 0.0
@@ -193,9 +195,11 @@ func _physics_process(delta: float) -> void:
 	espera_golpe = max(0.0, espera_golpe - delta)
 	if puede_moverse and Input.is_action_just_pressed("golpear") and espera_golpe <= 0.0 and tiempo_rodando <= 0.0:
 		_golpear()
-	valla_cerca = _hueco_tras_valla() != Vector3.INF
+	valla_cerca = not ventana_delante and _hueco_tras_valla() != Vector3.INF
 	espera_rodar = max(0.0, espera_rodar - delta)
 	if puede_moverse and Input.is_action_just_pressed("rodar"):
+		if trepador.is_valid() and trepador.call():
+			return
 		if valla_cerca:
 			_empezar_a_saltar()
 			if tiempo_saltando > 0.0:

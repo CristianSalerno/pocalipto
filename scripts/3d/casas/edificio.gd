@@ -297,6 +297,7 @@ func _montar_ventana(i: int) -> void:
 	for w in muros[d["piso"]]:
 		if w["dir"] == d["dir"] and absf(w["k"] - k) < 0.1 and u > w["a"] and u < w["b"]:
 			w["nodo"].get_meta("piezas_pared").append_array([v.marco, v.cristal])
+			v.piezas_pared = w["nodo"].get_meta("piezas_pared")
 
 
 func _cambio(_c) -> void:

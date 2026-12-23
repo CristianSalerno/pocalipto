@@ -708,7 +708,8 @@ func _mismo_piso() -> bool:
 ## Al pasar por una ventana rota, el muñeco sube como si trepara por el alféizar.
 func _trepar(delta: float) -> void:
 	var casilla := Vector2i(floori(global_position.x), floori(global_position.z))
-	var en_ventana: bool = mundo.ventanas.has(casilla) or (mundo.modulo("casas") != null and mundo.modulo("casas").trepando(global_position))
+	var en_ventana: bool = mundo.ventanas.has(casilla) or (mundo.modulo("casas") != null and mundo.modulo("casas").trepando(global_position)) \
+			or (mundo.modulo("hogar") != null and mundo.modulo("hogar").trepando(global_position))
 	modelo.position.y = lerpf(modelo.position.y, 0.55 if en_ventana else 0.0, 1.0 - exp(-10.0 * delta))
 
 
@@ -757,6 +758,13 @@ func _buscar_obstaculo_fuera() -> void:
 	hacia = hacia.normalized()
 	for i in get_slide_collision_count():
 		var cosa := get_slide_collision(i).get_collider() as Node3D
+		if cosa and cosa.get_parent().is_in_group("ventanas") and not cosa.get_parent().pasable() \
+				and hacia.dot(-get_slide_collision(i).get_normal()) > 0.6:  # una ventana de Thornville: la rompe
+			estado_antes = estado
+			estado = "romper"
+			obstaculo = cosa.get_parent()
+			espera_golpe = maxf(espera_golpe, 0.4)
+			return
 		if cosa == null or not cosa.is_in_group("construcciones") or cosa.is_queued_for_deletion():
 			continue
 		if cosa.get("roto") == true or not cosa.bloquea() or absf(cosa.global_position.y - global_position.y) > 1.0:

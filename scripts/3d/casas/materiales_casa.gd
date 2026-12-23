@@ -40,6 +40,7 @@ static var _mats := {}
 static var _mallas := {}
 static var _ventana_lejos: ShaderMaterial
 static var _vidrio: StandardMaterial3D
+static var _vidrio_roto: StandardMaterial3D
 
 ## Ventanas vistas de lejos: oscuras de día; de noche, algunas con luz (color.a = 1).
 const SHADER_VENTANA := """
@@ -68,6 +69,8 @@ static func mat(nombre: String) -> Material:
 		return _mats[nombre]
 	if nombre == "vidrio":
 		return vidrio()
+	if nombre == "vidrio_roto":
+		return vidrio_roto()
 	if nombre == "ventana_lejos":
 		return ventana_lejos()
 	var d: Array = DATOS.get(nombre, DATOS["liso"])
@@ -113,6 +116,19 @@ static func vidrio() -> StandardMaterial3D:
 		_vidrio.roughness = 0.08
 		_vidrio.metallic = 0.3
 	return _vidrio
+
+
+## Cristal partido: se ve más que el entero (los cantos brillan). También las grietas y los añicos.
+static func vidrio_roto() -> StandardMaterial3D:
+	if _vidrio_roto == null:
+		_vidrio_roto = StandardMaterial3D.new()
+		_vidrio_roto.resource_name = "vidrio_roto"
+		_vidrio_roto.albedo_color = Color(0.8, 0.9, 0.92, 0.55)
+		_vidrio_roto.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_vidrio_roto.roughness = 0.12
+		_vidrio_roto.metallic = 0.25
+		_vidrio_roto.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _vidrio_roto
 
 
 ## Malla de una pieza de Blender (assets/casas/<nombre>.glb) con los materiales de arriba. null si no está.

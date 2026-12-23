@@ -106,6 +106,8 @@ const NOMBRES := {
 	"mar": "Sea, river and docks; the world ends in water (needs restart)",
 	"planta": "The ruined nuclear plant: how the game is won (needs restart)",
 	"campana": "Wins unlock five-year-plan difficulties",
+	"ventanas_entrar": "Windows: break, open, clear and climb in (noise, random cuts)",
+	"agua_casas": "Water at home: sinks, baths, pools and the bucket that puts out fires",
 	"infectados_podridos": "Infected: rotten skin, torn clothes, eyes that glow at night, broken walks (look: new ones only)",
 }
 
@@ -122,6 +124,7 @@ var activas := {
 	"atropellos": true,
 	"trepados_sueltan": true,
 	"infectados_podridos": true,
+	"ventanas_entrar": true, "agua_casas": true,
 	"casas_nuevas": true, "tiendas": true, "animales": true, "mascotas": true, "frio": true, "propaganda": true, "limosna": true, "vicios": true, "mar": true, "planta": true, "campana": true,
 	"personajes_nuevos": true,
 	"personajes_rasgos": true,

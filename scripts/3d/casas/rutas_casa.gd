@@ -109,7 +109,7 @@ func _poner_pesos(romper: bool) -> void:
 		var peso := 1.0
 		if c.is_in_group("ventanas"):
 			libre = romper
-			peso = 6.0 if c.rota else 12.0
+			peso = 6.0 if c.pasable() else 12.0
 		elif not c.abierta:
 			libre = romper
 			peso = 18.0

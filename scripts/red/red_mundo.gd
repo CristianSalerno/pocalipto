@@ -5,12 +5,14 @@
 extends Node
 
 const PARTES := {"Animales": "res://scripts/red/red_animales.gd", "Mascotas": "res://scripts/red/red_mascotas.gd",
-		"Limosna": "res://scripts/red/red_limosna.gd", "Planta": "res://scripts/red/red_planta.gd"}
+		"Limosna": "res://scripts/red/red_limosna.gd", "Planta": "res://scripts/red/red_planta.gd",
+		"Hogar": "res://scripts/red/red_hogar.gd"}
 
 var animales: Node
 var mascotas: Node
 var limosna: Node
 var planta: Node
+var hogar: Node
 var _golpe_antes := 0.0
 
 
@@ -24,6 +26,7 @@ func _ready() -> void:
 	mascotas = get_node("Mascotas")
 	limosna = get_node("Limosna")
 	planta = get_node("Planta")
+	hogar = get_node("Hogar")
 
 
 ## La partida se cerró.
@@ -34,7 +37,7 @@ func limpiar() -> void:
 
 ## (anfitrión) Lo que hay que contarle a quien entra.
 func estado() -> Dictionary:
-	return {"animales": animales.estado(), "mascotas": mascotas.estado(), "limosna": limosna.estado(), "planta": planta.estado(), "mar": Red.mundo.modulo("mar").guardar() if Red.mundo.modulo("mar") else {}}
+	return {"animales": animales.estado(), "mascotas": mascotas.estado(), "limosna": limosna.estado(), "planta": planta.estado(), "hogar": hogar.estado(), "mar": Red.mundo.modulo("mar").guardar() if Red.mundo.modulo("mar") else {}}
 
 
 ## (invitado) Lo que ya había al entrar.
@@ -43,6 +46,7 @@ func aplicar(d: Dictionary) -> void:
 	mascotas.aplicar(d.get("mascotas", {}))
 	limosna.aplicar(d.get("limosna", {}))
 	planta.aplicar(d.get("planta", {}))
+	hogar.aplicar(d.get("hogar", {}))
 	if Red.mundo.modulo("mar"):
 		Red.mundo.modulo("mar").cargar(d.get("mar", {}))
 
