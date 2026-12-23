@@ -31,5 +31,4 @@ const LISTA := {
 	"medalla": {"nombre": "Medal for Patience, 3rd class", "color": Color(0.85, 0.65, 0.2), "icono": I + "medalla.png", "peso": 0.05, "pila": 5, "modulo": "muebles", "verbo": "Admire"},
 	"insignia": {"nombre": "Enamel star pin", "color": Color(0.75, 0.13, 0.1), "icono": I + "insignia.png", "peso": 0.01, "pila": 10, "modulo": "muebles", "verbo": "Admire"},
 	"despertador": {"nombre": "Alarm clock", "color": Color(0.4, 0.6, 0.55), "icono": I + "despertador.png", "peso": 0.4, "pila": 3, "modulo": "muebles", "verbo": "Set off"},
->>>>>>> ms-muebles
 }
