@@ -101,8 +101,13 @@ func olvidar_todo() -> void:
 func altura(x: float, z: float) -> float:
 	if not MundoVivo.on("relieve"):
 		return 0.0
+	var h := _altura_tierra(x, z)
+	return mg.costa.altura(x, z, h) if mg.costa else h
+
+
+func _altura_tierra(x: float, z: float) -> float:
 	var k := _cuanto_relieve(x, z)
-	var o := orilla(x, z)
+	var o := _orilla_lago(x, z)
 	if o < 0.2:
 		return altura_campo(x, z, k) * (1.0 - _borde_lago(o)) + _perfil_orilla(o)
 	return altura_campo(x, z, k)
@@ -115,12 +120,19 @@ const AGUA_Y := 0.03  # altura del agua de los lagos (la de _crear_agua)
 ## Qué tan lejos del borde del lago (en "ruido", no en metros): < 0 dentro del agua, 0 en la orilla.
 ## Lejos de los lagos devuelve 1.
 func orilla(x: float, z: float) -> float:
+	var o := _orilla_lago(x, z)
+	return minf(o, mg.costa.orilla(x, z)) if mg.costa else o
+
+
+func _orilla_lago(x: float, z: float) -> float:
 	if not MundoVivo.on("orillas"):
 		return 1.0
 	var lejos := Vector2(x - mg.centro.x, z - mg.centro.z).length()
 	if lejos < 110.0:
 		return 1.0
 	var b: float = mg._ruido_bioma.get_noise_2d(x, z)
+	if mg.costa and b < 0.0:
+		b += mg.costa.secar(x, z)
 	return clampf(b + 0.42 + smoothstep(125.0, 110.0, lejos), -1.0, 1.0)
 
 
@@ -210,6 +222,8 @@ func _cuanto_relieve(x: float, z: float) -> float:
 	var lejos := Vector2(x - mg.centro.x, z - mg.centro.z).length()
 	if lejos > 95.0:
 		var b: float = mg._ruido_bioma.get_noise_2d(x, z)
+		if mg.costa and b < 0.0:
+			b += mg.costa.secar(x, z)
 		k *= lerpf(1.0, smoothstep(-0.42, -0.2, b), smoothstep(95.0, 125.0, lejos))
 	return k
 
@@ -306,7 +320,7 @@ func mezcla(x: float, z: float) -> PackedFloat32Array:
 		bosque = maxf(bosque, 1.0 - smoothstep(0.0, 8.0, _distancia(r.grow(-8.0), x, z)))
 	var secarral := smoothstep(-0.16, -0.3, hum) * (1.0 - bosque)
 	var campo := smoothstep(0.18, 0.26, hum) * smoothstep(0.09, 0.02, b)
-	var arena := smoothstep(-0.27, -0.4, b) if lejos > 120.0 else 0.0
+	var arena := smoothstep(-0.27, -0.4, b + (mg.costa.secar(x, z) if mg.costa else 0.0)) if lejos > 120.0 else 0.0
 	var seco := smoothstep(0.08, 0.45, manchas - hum * 0.6) * 0.75
 	# Tierra: cultivos, manchones pelados y senderos gastados (líneas que serpentean por el campo)
 	var tierra := maxf(campo * 0.85, smoothstep(0.3, 0.42, -manchas))
@@ -324,7 +338,8 @@ func mezcla(x: float, z: float) -> PackedFloat32Array:
 		grava = maxf(grava, 1.0 - smoothstep(medio - 0.6, medio + 3.4, absf(z - cz)))
 	for cx in mg.carreteras_z:
 		grava = maxf(grava, 1.0 - smoothstep(medio - 0.6, medio + 3.4, absf(x - cx)))
-	return PackedFloat32Array([seco, tierra, bosque, arena, secarral, grava, clampf(hum * 0.5 + 0.5, 0.0, 1.0)])
+	var v := PackedFloat32Array([seco, tierra, bosque, arena, secarral, grava, clampf(hum * 0.5 + 0.5, 0.0, 1.0)])
+	return mg.costa.mezclar(x, z, v) if mg.costa else v
 
 
 ## Cuánto pasto hay en un punto según su mezcla y su pendiente (0 = nada, 1 = pradera tupida).

@@ -130,7 +130,7 @@ func calcular(c: Vector2i) -> Dictionary:
 			largo += 30.0
 			var pos := _en_tramo(fijo, eo, a, -lado * (medio + 1.6))
 			var cerca: float = _dist_rect(mg.barrio, pos.x, pos.z)
-			if cerca < 6.0 or cerca > 170.0 or not zona.has_point(Vector2(pos.x, pos.z)) or mg._reservado(pos.x, pos.z, 2.0) or _cruce(pos, eo):
+			if cerca < 6.0 or cerca > 170.0 or not zona.has_point(Vector2(pos.x, pos.z)) or mg._reservado(pos.x, pos.z, 2.0) or _cruce(pos, eo) or (mg.costa and mg.costa.impide(pos.x, pos.z, eo)):
 				continue
 			var giro := (0.0 if eo else PI / 2.0) + (PI if lado > 0 else 0.0)
 			var t := Transform3D(Basis(Vector3.UP, giro), Vector3(pos.x, _suelo(pos.x, pos.z), pos.z))
@@ -275,7 +275,7 @@ func calcular(c: Vector2i) -> Dictionary:
 func _poste_en(fijo: float, eo: bool, lado: float, k: int) -> Dictionary:
 	var a := k * SEPARACION_POSTES
 	var pos := _en_tramo(fijo, eo, a, lado * (MG.ANCHO_CARRETERA * 0.5 + 4.2))
-	if mg.barrio.grow(15.0).has_point(Vector2(pos.x, pos.z)) or mg._reservado(pos.x, pos.z, 3.0) or mg.bioma(pos.x, pos.z) == "lago" or _cruce(pos, eo, 6.0):
+	if mg.barrio.grow(15.0).has_point(Vector2(pos.x, pos.z)) or mg._reservado(pos.x, pos.z, 3.0) or mg.bioma(pos.x, pos.z) == "lago" or _cruce(pos, eo, 6.0) or (mg.costa and mg.costa.impide(pos.x, pos.z, eo)):
 		return {}
 	var h := absi(hash(Vector3i(k, int(fijo), 7))) % 1000 / 1000.0
 	var giro := 0.0 if eo else PI / 2.0  # el travesaño, cruzado a la carretera
@@ -371,7 +371,7 @@ func _cruce(p: Vector3, eo: bool, margen := 9.0) -> bool:
 
 
 func _libre(p: Vector3) -> bool:
-	return not (mg.barrio.grow(4.0).has_point(Vector2(p.x, p.z)) or mg._reservado(p.x, p.z, 3.0) or mg.bioma(p.x, p.z) == "lago")
+	return not (mg.barrio.grow(4.0).has_point(Vector2(p.x, p.z)) or mg._reservado(p.x, p.z, 3.0) or mg.bioma(p.x, p.z) == "lago" or (mg.costa and mg.costa.impide(p.x, p.z)))
 
 
 func _dist_rect(r: Rect2, x: float, z: float) -> float:

@@ -283,7 +283,7 @@ func _poner_barriles_camino() -> void:
 			continue
 		if p.x > -4 and p.z > -4 and p.x < mundo.tamano_mapa.x + 4 and p.z < mundo.tamano_mapa.y + 4:
 			continue  # dentro del barrio, no
-		if mg.bioma(p.x, p.z) == "lago" or mg._reservado(p.x, p.z, 4.0) or mg.en_carretera(p.x, p.z, 0.6):
+		if mg.bioma(p.x, p.z) == "lago" or mg._reservado(p.x, p.z, 4.0) or mg.en_carretera(p.x, p.z, 0.6) or (mg.costa and mg.costa.impide(p.x, p.z)):
 			continue
 		p.y = mg.altura(p.x, p.z)
 		_barril(p, "camino_barril_%d" % puestos, 0.0, 35.0)

@@ -198,7 +198,7 @@ func _junto_a_lugares() -> void:
 
 func _libre(x: float, z: float, r: float) -> bool:
 	var mg: Node3D = mundo.mundo_grande
-	if mg.barrio.grow(3.0).has_point(Vector2(x, z)) or mg.en_carretera(x, z, r) or mg._reservado(x, z, r):
+	if mg.barrio.grow(3.0).has_point(Vector2(x, z)) or mg.en_carretera(x, z, r) or mg._reservado(x, z, r) or (mg.costa and mg.costa.impide(x, z)):
 		return false
 	for d in [Vector2.ZERO, Vector2(r, 0), Vector2(-r, 0), Vector2(0, r), Vector2(0, -r)]:
 		if mg.agua_en(x + d.x, z + d.y) != Vector2.ZERO:
@@ -226,7 +226,7 @@ func _carreteras() -> void:
 					lejos = 6.0  # a lo largo de la carretera, entre dos postes
 				var p := Vector2(a, eje + lado * lejos) if eo else Vector2(eje + lado * lejos, a)
 				if tipo == "pancarta":
-					if mg.barrio.grow(4.0).has_point(p):
+					if mg.barrio.grow(4.0).has_point(p) or (mg.costa and mg.costa.impide(p.x, p.y, eo)):
 						continue
 				elif not _libre(p.x, p.y, 1.4 if tipo != "valla" else 4.2):
 					continue
@@ -264,7 +264,7 @@ func _process(delta: float) -> void:
 	_radios_de_vehiculos()
 
 
-func _levantar(s: Dictionary, n: Node3D) -> void:
+func _levantar(s: Dictionary, n) -> void:  # (n sin tipo: si ya se borró, un Node3D daría error)
 	if not is_instance_valid(n) or s.nodo != n:
 		return
 	n.position = s.pos

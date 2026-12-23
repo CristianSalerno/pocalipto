@@ -133,9 +133,11 @@ func _zona_libre(z: Rect2) -> bool:
 	for cz in mg.carreteras_x:
 		if cz > z.position.y - 8 and cz < z.end.y:
 			return false
-	for i in 5:
-		for j in 5:
-			if mg.bioma(z.position.x + z.size.x * i / 4.0, z.position.y + z.size.y * j / 4.0) == "lago":
+	var nx := maxi(4, ceili(z.size.x / 9.0))  # (una muestra cada 9 m: el río es angosto y cabía entre dos)
+	var nz := maxi(4, ceili(z.size.y / 9.0))
+	for i in nx + 1:
+		for j in nz + 1:
+			if mg.bioma(z.position.x + z.size.x * i / nx, z.position.y + z.size.y * j / nz) == "lago":
 				return false
 	return true
 

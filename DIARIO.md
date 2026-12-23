@@ -4,6 +4,14 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 23/12/2026 — MS-09 Mar, río, puerto y borde del mundo (pedido por Pablo)
+- **Qué cambió:** al norte hay un mar con playa, rocas, olas y la luna sobre el agua. Un río navegable llega hasta el barrio y pasa bajo dos puentes, que se cruzan a pie y en coche. Al final de la carretera norte hay un puerto con grúa que se usa, contenedores, galpón, faro y un barco varado. Hay botes para usar; se puede nadar, pescar y asar el pescado. El mundo ya tiene borde: en el mar, boyas del Estado, niebla, un altavoz que avisa y una corriente que te devuelve.
+- **Cómo probarlo:** E para subir a la lancha del embarcadero, al suroeste del barrio; río abajo hasta el mar y luego al norte hasta las boyas. J abre el mapa. Se apaga con el interruptor "mar" del menú F2.
+- **Sin comprobar:** los sonidos (nadie los escuchó), el mapa del teléfono, guardar y cargar una partida entera, jugar con otros y el rendimiento.
+- **Dudas:** ¿está bien el mar al norte? Con el mar encendido, la luna pasa a ese lado para reflejarse. ¿Gustan la voz del altavoz y el volumen del mar?
+
+---
+
 ## 23/12/2026 — MS-05 Tiendas, comida y curas (pedido por Pablo)
 - **Tiendas:** supermercado Abundancia Nº 4 (vacío, con una cola de infectados que todavía espera), farmacias, almacenes, panaderías, kioscos, bares y comedores. Persianas que se levantan a tirones, alarma, cámara frigorífica y talones de racionamiento: si enseñas uno, los infectados hacen fila.
 - **Comida y curas:** 34 objetos con efectos propios. Lo fresco se pudre y lo crudo se cocina en una fogata, una cocina de gas o la estufa de leña.

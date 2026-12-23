@@ -16,7 +16,7 @@ extends RefCounted
 ## Los objetos nuevos (23/12/2026) van en datos/objetos_extra/<tema>.gd, cada uno con su
 ## "const LISTA := {...}" y claves de palabra entera ("vodka", "ushanka"...), y se suman aquí solos.
 
-const EXTRA := ["comida", "medicinas", "abrigo", "vicios", "animales", "armas", "planta", "varios"]
+const EXTRA := ["comida", "medicinas", "abrigo", "vicios", "animales", "armas", "planta", "varios", "mar"]
 
 static var OBJETOS: Dictionary = _juntar()
 

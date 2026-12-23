@@ -460,6 +460,8 @@ func suelo(p: Vector3) -> String:
 	var mg: Node = mundo.get("mundo_grande")
 	if mg == null:
 		return "piedra"
+	if mg.costa and mg.costa.tablero(p.x, p.z) > -100.0 and p.y > 0.3:
+		return "madera" if mg.costa.sobre_madera(p.x, p.z) else "piedra"
 	if mg.en_carretera(p.x, p.z, 0.3):
 		return "piedra"
 	var lluvia_ahora := lluvia()

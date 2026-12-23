@@ -5,6 +5,11 @@ extends Node3D
 const Atrezo := preload("res://scripts/3d/atrezo.gd")
 const POR_LENO := 300.0
 const MAXIMO := 900.0
+## Lo que se puede asar: qué sale, cómo se ve en la parrilla y qué se lee.
+const ASADOS := {
+	"carne_cruda": {"sale": "carne_asada", "modelo": "res://assets/animales/objetos/carne_cruda.glb", "accion": "Roast the meat", "listo": "+1 Roast meat. Smells like before."},
+	"pescado": {"sale": "pescado_asado", "modelo": "res://assets/mar/pescado.glb", "accion": "Roast the fish", "listo": "+1 Roast fish. It belonged to the people."},
+}
 
 static var _mat_llama: StandardMaterial3D
 static var _mat_humo: StandardMaterial3D
@@ -16,6 +21,7 @@ var _luz: OmniLight3D
 var _particulas: Array[GPUParticles3D] = []
 var _ruido: AudioStreamPlayer3D
 var _asando: Node3D
+var _que_aso := ""
 
 
 func preparar(p_mundo: Node3D, segundos := POR_LENO) -> void:
@@ -147,11 +153,19 @@ func _tiene(tipo: String) -> bool:
 	return mundo.mochila.cantidad(mundo.OBJETOS[tipo]["nombre"]) > 0
 
 
+## Lo primero que haya en la mochila para asar ("" = nada).
+func _crudo() -> String:
+	for tipo in ASADOS:
+		if mundo.OBJETOS.has(tipo) and _tiene(tipo):
+			return tipo
+	return ""
+
+
 func texto_accion() -> String:
 	if _asando:
 		return ""
-	if encendida and _tiene("carne_cruda"):
-		return "Roast the meat"
+	if encendida and _crudo() != "":
+		return ASADOS[_crudo()]["accion"]
 	if queda < MAXIMO - POR_LENO:
 		return "Add wood" if _tiene("m") else "It needs wood"
 	return "Warm your hands"
@@ -162,8 +176,9 @@ func usar(_m: Node) -> void:
 		return
 	var j: Node3D = mundo.jugador
 	j.gesto_abajo = true
-	if encendida and _tiene("carne_cruda"):
-		_asando = load("res://assets/animales/objetos/carne_cruda.glb").instantiate()
+	if encendida and _crudo() != "":
+		_que_aso = _crudo()
+		_asando = load(ASADOS[_que_aso]["modelo"]).instantiate()
 		add_child(_asando)
 		var marca: Node3D = find_child("parrilla*", true, false)
 		_asando.position = marca.position if marca else Vector3(0, 0.27, 0)
@@ -192,13 +207,14 @@ func _asada() -> void:
 	if _asando:
 		_asando.queue_free()
 		_asando = null
-	if mundo.mochila.quitar(mundo.OBJETOS["carne_cruda"]["nombre"], 1) < 1:
+	if mundo.mochila.quitar(mundo.OBJETOS[_que_aso]["nombre"], 1) < 1:
 		return
-	var n: int = mundo.recoger("carne_asada", 1)
+	var sale: String = ASADOS[_que_aso]["sale"]
+	var n: int = mundo.recoger(sale, 1)
 	if n < 1:
-		mundo.soltar_en_suelo("carne_asada", 1)
+		mundo.soltar_en_suelo(sale, 1)
 	else:
-		mundo.mostrar_mensaje("+1 Roast meat. Smells like before.", 2.0, "botin")
+		mundo.mostrar_mensaje(ASADOS[_que_aso]["listo"], 2.0, "botin")
 
 
 ## Si te vas a mitad del asado, la carne vuelve (nunca salió de la mochila).

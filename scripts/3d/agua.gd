@@ -74,6 +74,8 @@ func en(p: Vector3) -> Vector2:
 			if r.x > 0.0:
 				return r
 	if mundo_grande and is_instance_valid(mundo_grande):
+		if mundo_grande.costa and p.y > 0.6:
+			return Vector2.ZERO  # encima de un puente o de un muelle
 		return mundo_grande.agua_en(p.x, p.z)
 	return Vector2.ZERO
 

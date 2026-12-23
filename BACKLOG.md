@@ -257,7 +257,8 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [~] MS-07b Armas y botella incendiaria online (que los demás vean disparos y fuego), probado con dos jugadores
 - [~] MS-07c Usar las listas de botín "tienda", "planta" y "militar" (`datos/botin_armas.gd`)
 - [x] MS-08 Cigarrillo, vodka y sentadilla
-- [~] MS-09 Mar, río por la ciudad, muelles y borde del mundo
+- [x] MS-09 Mar, río, puerto, muelles y borde del mundo
+- [ ] MS-09b Repaso del mar: escuchar sonidos, mapa del teléfono, guardar y cargar una partida con mar, dos jugadores
 - [~] MS-10 La planta en ruinas y cómo se gana
 - [~] MS-11 Empezar en el medio de la nada y dificultades del Plan Quinquenal
 - [!] MS-12 Música con creadores de IA, con letra y voz, para radios y vehículos (falta que Pablo elija el creador; ver `PLAN_MUNDO.md`, punto 5)

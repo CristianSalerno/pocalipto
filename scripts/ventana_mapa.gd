@@ -133,7 +133,9 @@ func _redibujar(forzar := false) -> void:
 				c = colores["pradera"]
 			else:
 				c = colores[mg.bioma(x, z)]
-			if mg and (absf(x - mg.centro.x) > 5000.0 or absf(z - mg.centro.z) > 5000.0):
+				if mg.costa and mg.costa.color_mapa(x, z).a > 0.0:
+					c = mg.costa.color_mapa(x, z)
+			if mg and (absf(x - mg.centro.x) > 5000.0 or absf(z - mg.centro.z) > 5000.0 or (mg.costa and z < mg.costa.z_muro)):
 				c = Color(0.1, 0.1, 0.11)  # fuera del mundo
 			img.set_pixel(px, py, c)
 	dibujo.texture = ImageTexture.create_from_image(img)
@@ -170,12 +172,17 @@ func _dibujar_capa() -> void:
 		for cz in mg.carreteras_x:
 			capa.draw_line(_a_mapa(Vector3(mg.centro.x - lejos, 0, cz)), _a_mapa(Vector3(mg.centro.x + lejos, 0, cz)), Color(0.75, 0.75, 0.75, 0.55), 2.0)
 		for cx in mg.carreteras_z:
-			capa.draw_line(_a_mapa(Vector3(cx, 0, mg.centro.z - lejos)), _a_mapa(Vector3(cx, 0, mg.centro.z + lejos)), Color(0.75, 0.75, 0.75, 0.55), 2.0)
+			capa.draw_line(_a_mapa(Vector3(cx, 0, mg.costa.fin_carretera() if mg.costa else mg.centro.z - lejos)), _a_mapa(Vector3(cx, 0, mg.centro.z + lejos)), Color(0.75, 0.75, 0.75, 0.55), 2.0)
 		for i in range(1, mg.camino.size()):
 			capa.draw_line(_a_mapa(Vector3(mg.camino[i - 1].x, 0, mg.camino[i - 1].y)), _a_mapa(Vector3(mg.camino[i].x, 0, mg.camino[i].y)), Color(0.8, 0.65, 0.45, 0.7), 2.0)
 	_marca(Vector3(mundo.tamano_mapa.x / 2.0, 0, mundo.tamano_mapa.y / 2.0), "Neighbourhood (your house)", Color(0.85, 0.75, 0.3))
 	if mundo.fabrica:
 		_marca(mundo.fabrica.global_position, "Factory", Color(0.7, 0.3, 0.2), true)
+	if mg and mg.costa:
+		for q in mg.costa.puentes:
+			var ejes := [Vector3(q["a"], 0, q["fijo"]), Vector3(q["b"], 0, q["fijo"])] if q["eo"] else [Vector3(q["fijo"], 0, q["a"]), Vector3(q["fijo"], 0, q["b"])]
+			capa.draw_line(_a_mapa(ejes[0]), _a_mapa(ejes[1]), Color(0.92, 0.9, 0.82), 5.0)
+		_marca(Vector3(mg.costa.cx, 0, mg.costa.z_costa + 20.0), "Harbour", Color(0.56, 0.69, 0.71))
 	for lugar in get_tree().get_nodes_in_group("lugares"):
 		if "lugar_" + lugar.tipo in mundo.vinetas_vistas:
 			_marca(lugar.global_position, lugar.nombre().capitalize(), Color(0.3, 0.55, 0.8))
