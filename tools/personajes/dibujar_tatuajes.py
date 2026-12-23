@@ -75,8 +75,8 @@ def mama(l):
     l.corazon(50, 40, 34)
     l.relleno([(8, 42), (92, 36), (94, 58), (10, 64)], (214, 196, 160, 255))
     l.linea([(8, 42), (92, 36), (94, 58), (10, 64), (8, 42)], g=2)
-    l.letras("MAMÁ", 50, 50, 25, "Bangers.ttf", torcido=10)
-    l.letras("(la mejor)", 52, 85, 13)
+    l.letras("MOM", 50, 50, 27, "Bangers.ttf", torcido=10)
+    l.letras("(the best)", 52, 85, 13)
 
 
 def beso(l):

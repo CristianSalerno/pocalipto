@@ -1,6 +1,6 @@
 extends RefCounted
 ## El generador de nombres tontos. Tres recetas:
-##   1. Juego de palabras ("Justin Case", "Elba Lazo"), solo o con un título o un remate.
+##   1. Juego de palabras ("Justin Case", "Ivan Offlunch"), solo o con un título o un remate.
 ##   2. Nombre común + apellido inventado de dos pedazos ("Brenda Butterpants").
 ##   3. Nombre común + apodo + apellido corto ("Gary 'Wet Socks' Mudd").
 ## Hay millones de combinaciones y, además, recuerda los últimos que dio (en user://) para no
@@ -11,7 +11,7 @@ const LARGO_MAX := 26
 const RECUERDO := "user://nombres_usados.txt"
 const RECUERDA := 400  # cuántos nombres y chistes recuerda
 
-## Nombre y apellido que juntos dicen otra cosa. En inglés y en español.
+## Nombre y apellido que juntos dicen otra cosa. En inglés (todo el juego lo está), con algún guiño ruso.
 const CHISTES := [
 	"Justin Case", "Barb Dwyer", "Anita Nap", "Al Dente", "Paige Turner", "Rick O'Shea", "Sue Flay", "Stu Pidd", "Chris P. Bacon", "Ella Vader",
 	"Terry Bull", "Warren Peace", "Phil Mypants", "Bea O'Problem", "Ida Know", "Noah Clue", "Dinah Sore", "Hugh Mungus", "Bill Board",
@@ -28,20 +28,20 @@ const CHISTES := [
 	"Rod Tenn", "Rusty Carr", "Sam Ammich", "Scott Free", "Shirley Dead", "Sid Down", "Skip Dinner", "Stan Dingby", "Theo Retical",
 	"Tom Foolery", "Tommy Gunn-Jammed", "Trudy Window", "Tucker Out", "Walter Melon", "Wendy House", "Winnie Bago", "Wyatt Smells", "Xavier Breath", "Yul B. Next",
 	"Gene Pool-Closed", "Cliff Hanger", "Denise N. Defoot", "Hal Itosis", "Holly Peno", "Kay Oss", "Lynn Oleum", "Myles Behind", "Rich Kidd-Not", "Rose Ted",
-	"Elba Lazo", "Elsa Pato", "Elsa Pallo", "Esteban Quito", "Armando Paredes", "Armando Bronca", "Aquiles Bailo", "Aquiles Traigo", "Zoila Vaca", "Zoila Cerda",
-	"Elena Nito", "Elvis Tek", "Elvis Cocho", "Susana Oria", "Susana Horia", "Benito Camelo", "Elmer Curio", "Elmer Melada", "Dolores Fuertes", "Dolores Delano",
-	"Alan Brado", "Alan Gosta", "Alma Marcela", "Ana Tomia", "Ana Conda", "Andres Trozado", "Aitor Tilla", "Aitor Menta", "Elton Tito",
-	"Elton Elada", "Enrique Cido", "Estela Gartija", "Guillermo Nigote", "Inés Table", "Inés Perada", "Jorge Nitales", "Juan Peroverde", "Kevin Oloco", "Lola Mento",
-	"Luz Rojas", "Mario Neta", "Marcos Tilla", "Mercedes Pido", "Omar Ciano", "Omar Mota", "Oscar Nicero", "Paco Merlo", "Paco Jones", "Paca Garse",
-	"Pepe Lotas", "Pere Gil", "Perla Boca", "Ricardo Lor", "Rita Lina", "Roque Fort", "Sevelinda Parada", "Tomas Leche",
-	"Ulises Tornudo", "Yola Prieto", "Igor Dito", "Igor Dote", "Helen Chufe", "Elio Trope", "Felipe Leas", "Leandro Gado", "Matias Queroso", "Simon Tañoso",
-	"Débora Dora", "Débora Cerebros", "Mónica Galindo", "Lucas Cado", "Cindy Entes", "Cindy Nero", "Encarna Vales", "Francisco Mida", "Bruno Ticia", "Zacarias Flores",
+	"Ivan Offlunch", "Boris Yawnski", "Vlad Tosleep", "Dmitri Less", "Olga Way", "Igor Beaver", "Natasha Nuff", "Anton O'Rust", "Yuri Nit", "Yuri Diculous",
+	"Sasha Mess", "Ivana Nap", "Ivana Gohome", "Ivana Sandwich", "Vera Tired", "Vera Late", "Nikita Break", "Misha Bus", "Misha Turn", "Lena Wall",
+	"Lenny Nade", "Stalin Fortime", "Trotsky Trot", "Karl Marxdown", "Lada Trouble", "Petr Out", "Tanya Hide", "Katya Later", "Galina Mess", "Alexei Couch",
+	"Mischa Lunch", "Rasputin Socks", "Leon Mee", "Gorby Bagoff", "Zoya Beans", "Ludmilla Lunch", "Oleg Broken", "Pavel Ment", "Sergei Tape", "Svetlana Sweat",
+	"Vladimir Putter", "Tolstoy Story", "Chekhov Listov", "Bea Rocrat", "Marx Downe", "Comrade Rie", "Red Tapeworth", "Cy Beria", "Gus Lag", "Paul Itburo",
+	"Prol E. Tariat", "Sue Viet", "Hammer N. Pickle", "Rhea Actor", "Gammy Rays", "Chernob Bill", "Isa Tope", "Ray Dyashun", "Adam Bomb", "Geiger Counts",
+	"Nick Lear", "Mel Tdown", "Ura Nium", "Bob Shevik", "Manny Festo", "Ration Al", "Quincy Quota", "Colin Sick", "Potato Lee", "Cabba Jess",
+	"Barry Tone", "Bess Twishes", "Cara Van", "Dill Pickles", "Eve Ning", "Hans Off", "Jay Walker", "Luke Warm", "Nora Bone", "Otto Parts",
 ]
 
 const DELANTE := ["Dr.", "Coach", "Uncle", "Aunt", "Big", "Lil", "Sir", "Captain", "Sad", "Wet", "Chef", "DJ", "Professor", "Cousin", "Tiny", "Moist",
-	"Judge", "Pastor", "Old", "Baby", "Greasy", "Ex-Mayor", "Tío", "Don", "Doña", "Sweaty", "Lord", "Nurse", "Not", "Just", "Sleepy", "Mister"]
+	"Judge", "Pastor", "Old", "Baby", "Greasy", "Ex-Mayor", "Comrade", "Deputy", "Citizen", "Sweaty", "Lord", "Nurse", "Not", "Just", "Sleepy", "Mister"]
 const DETRAS := ["Jr.", "III", "2", "Esq.", "PhD-ish", "(Unpaid)", "Again", "& Sons", "MD?", "Lite", "XL", "Deluxe", "the 4th", "(Real)", "Sr.", "of Ohio",
-	"Pro Max", "(Damp)", "y Ya", "Tercero", "the Late", "Inc.", "Remix", "v1.0", "(Divorced)", "No Refunds"]
+	"Pro Max", "(Damp)", "(On Loan)", "of the People", "the Late", "Inc.", "Remix", "v1.0", "(Divorced)", "No Refunds"]
 
 const NOMBRES := ["Gary", "Kevin", "Debra", "Rick", "Dave", "Brenda", "Harold", "Todd", "Lou", "Mildred", "Steve", "Nacho", "Agnes", "Carl", "Doris", "Chad",
 	"Linda", "Beto", "Norma", "Bob", "Gladys", "Hugo", "Paul", "Pam", "Rogelio", "Barb", "Vic", "Pete", "Karen", "Walter", "Earl", "Fabio", "Tina", "Guzman",
@@ -60,13 +60,13 @@ const APE_B := ["pants", "bottom", "worth", "sworth", "ton", "berg", "stein", "m
 	"son", "ski", "opoulos", "escu", "ini", "ez", "elli", "etti", "oni", "ovich", "ham", "wick", "wood", "brook", "shire", "knees", "neck", "cheeks", "foot",
 	"beard", "waffle", "kins", "smith", "monger", "sniffer", "licker", "wrangler", "puncher", "lord", "breath", "hands", "tooth", "socks", "azo", "ucci", "bato"]
 
-const APODOS := ["Wet Socks", "Two Lunches", "No Plan", "Soup", "The Smell", "Leftovers", "Half Tank", "Nap Time", "Extra Cheese", "Bad Knees", "Siesta", "Dos Panchos",
+const APODOS := ["Wet Socks", "Two Lunches", "No Plan", "Soup", "The Smell", "Leftovers", "Half Tank", "Nap Time", "Extra Cheese", "Bad Knees", "Siesta", "Two Hotdogs",
 	"Oops", "Free Wifi", "Mild Salsa", "One Shoe", "Cold Fries", "Meatball", "Loud Eater", "Voicemail", "Refund", "Low Battery", "Crocs", "Mostly Bald", "Gluten",
-	"Tax Fraud", "Buffet", "Beep Beep", "Maybe", "The Couch", "Turbo", "El Tibio", "Sudden Fart", "Coupon", "Wrong Bus", "Plan B", "Mayonesa", "Chancleta",
+	"Tax Fraud", "Buffet", "Beep Beep", "Maybe", "The Couch", "Turbo", "Lukewarm", "Sudden Fart", "Coupon", "Wrong Bus", "Plan B", "Warm Mayo", "Flip-Flop",
 	"Reply All", "Big Sneeze", "Elbows", "Lost Keys", "Decaf", "Karaoke", "Side Quest", "Expired", "Backup", "Wifi", "Tuna", "Not It"]
 const CORTOS := ["Mudd", "Plop", "Gunk", "Pitts", "Stump", "Fudge", "Botch", "Clump", "Grubb", "Hogg", "Klutz", "Lumpkin", "Munch", "Nubb", "Oof", "Pugh", "Quack",
-	"Rump", "Spatz", "Tubbs", "Ugh", "Vomero", "Wimp", "Yikes", "Zitt", "Blob", "Crumpet", "Dregs", "Flop", "Gulp", "Panza", "Moco", "Pelusa", "Tripa", "Bobo",
-	"Queso", "Pancho", "Barriga", "Pavada", "Chicle", "Sapo", "Papada", "Gomez", "Smith?", "Bjork", "Schmutz", "Dorkins", "Bloop", "Ñoqui", "Zapallo"]
+	"Rump", "Spatz", "Tubbs", "Ugh", "Vomero", "Wimp", "Yikes", "Zitt", "Blob", "Crumpet", "Dregs", "Flop", "Gulp", "Paunch", "Borsch", "Lint", "Tripe", "Dumpling",
+	"Turnipov", "Blinsky", "Gutt", "Nonsuch", "Gumm", "Toad", "Chinn", "Gomez", "Smith?", "Bjork", "Schmutz", "Dorkins", "Bloop", "Pelmeni", "Squash"]
 
 static var _usados: PackedStringArray = []
 static var _leido := false

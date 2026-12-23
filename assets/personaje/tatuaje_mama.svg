@@ -4,8 +4,8 @@
   <path d="M38 31c-5 2-9 5-11 10m64-9 4 3M65 82l9-8" stroke="#d78a72" stroke-width="4" stroke-linecap="round"/>
   <path d="m13 57-10 6 13 8 4 10 16-5 55 2 17 4 3-10 14-9-13-7" fill="#946345" stroke="#382c2a" stroke-width="4.3" stroke-linejoin="round"/>
   <path d="M17 51 24 72c21-6 59-6 80 0l7-21c-30-10-64-10-94 0Z" fill="#dca681" stroke="#382c2a" stroke-width="4.5" stroke-linejoin="round"/>
-  <!-- MAMÁ dibujado en trazos: no depende de fuentes ni del importador de texto SVG. -->
-  <path d="m31 62-2-9 7 4 5-6 2 10m7-1 4-11 5 10m-7-3h5m8 3v-10l6 6 6-5v10m6 0 6-10 5 12m-9-5 7 1m-2-10 4-3"
+  <!-- MOM dibujado en trazos: no depende de fuentes ni del importador de texto SVG. -->
+  <path d="m36 63-1-13 7 8 6-9 3 13m14-13c-7 0-9 12-1 13 8 0 9-13 1-13m13 13 2-13 6 8 7-8 1 13"
         stroke="#302524" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="m60 7 4-4 4 4-4 5Zm-41 15 3-5 4 3-3 5Zm90 0-3-5-4 3 3 5Z" fill="#392f30"/>
 </svg>

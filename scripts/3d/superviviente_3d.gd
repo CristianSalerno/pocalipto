@@ -1132,7 +1132,7 @@ func _tumbarse() -> void:
 			rig["codo_" + lado].rotation.x = 0.9
 		rig["tronco"].rotation.x = 0.0
 		rig["cadera"].position.y = _alto_cadera
-	etiqueta.text = nombre + " · durmiendo"
+	etiqueta.text = nombre + " · sleeping"
 
 
 func _dormir(delta: float) -> void:
@@ -1157,7 +1157,7 @@ func _levantarse() -> void:
 	modelo.position = Vector3.ZERO
 	if is_instance_valid(cama):
 		global_position = _junto_a(cama)
-	etiqueta.text = nombre + (" · contigo" if aliado else "")
+	etiqueta.text = nombre + (" · with you" if aliado else "")
 
 
 ## "¿Cómo va la base?" (en la conversación): almacén, cama y defensas.

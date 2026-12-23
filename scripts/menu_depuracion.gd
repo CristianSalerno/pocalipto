@@ -66,7 +66,7 @@ func _asalto(t: Node3D) -> void:
 		_aviso(t.nombre() + " no longer exist")
 		return
 	t.lanzar_asalto()
-	_aviso("¡" + t.nombre() + " are coming for your base!")
+	_aviso(t.nombre() + " are coming for your base!")
 
 
 func activo() -> bool:
