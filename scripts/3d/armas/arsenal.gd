@@ -339,7 +339,7 @@ func _modelo(clave: String, capa: int, sombra: bool) -> Dictionary:
 func _apoyo(clave: String, m: Dictionary) -> Vector3:
 	if m["izq"]:
 		return _dentro(m["nodo"], m["izq"])
-	return Vector3(0, -0.2, 0) if clave == "hacha" else Vector3(0, 0.3, 0)
+	return Vector3(0, -0.17, 0) if clave == "hacha" else Vector3(0, -0.13, 0)   # la balalaika, por el mástil, como un garrote
 
 
 static func _dentro(raiz: Node3D, n: Node3D) -> Vector3:
@@ -362,7 +362,8 @@ func _poner_fp(clave: String) -> void:
 	var m := _fp_de(es)
 	(m["nodo"] as Node3D).visible = true
 	(m["nodo"] as Node3D).transform = Transform3D()
-	_fp.transform = Transform3D(Basis(), _reposo())
+	# las manos se ponen con el arma ya inclinada como se lleva: si no, el codo gira con ella y sube
+	_fp.transform = Transform3D(Basis.from_euler(_inclinada()), _reposo())
 	var cam: Transform3D = mundo.brazos_fp.global_transform
 	var codo_d: Vector3 = cam * Vector3(0.27, -0.5, 0.0)
 	var codo_i: Vector3 = cam * Vector3(-0.26, -0.5, -0.05)
@@ -418,6 +419,15 @@ func _agarrar(b: Node3D, pose: String, opciones: Array, codo: Vector3) -> void:
 	b.colocar_agarre(_fp.global_transform * mejor, codo)
 
 
+## Cómo va inclinada en reposo (en radianes)
+func _inclinada() -> Vector3:
+	if de_fuego():
+		return Vector3(0.05, 0.05, -0.03)
+	if Armas.TIRAR.has(en_mano):
+		return Vector3(-0.1, 0.0, -0.15)
+	return Vector3(-0.3, 0.1, 0.28) if dos_manos() and en_mano != "hozymartillo" else Vector3(-0.42, 0.12, -0.1)
+
+
 func _reposo() -> Vector3:
 	if de_fuego():
 		return datos()["fp"]["pos"]
@@ -425,8 +435,8 @@ func _reposo() -> Vector3:
 		"hozymartillo":
 			return Vector3(0.18, -0.2, -0.42)
 		"balalaika":
-			return Vector3(0.14, -0.25, -0.42)
-	return Vector3(0.17, -0.22, -0.42) if not dos_manos() else Vector3(0.12, -0.24, -0.4)
+			return Vector3(0.13, -0.17, -0.5)
+	return Vector3(0.17, -0.22, -0.42) if not dos_manos() else Vector3(0.13, -0.14, -0.46)
 
 
 ## La punta del cañón que se ve ahora mismo (null si no hay).
@@ -493,7 +503,7 @@ func mover_fp(golpe: float, retroceso: float, apunta: float, una_mano: bool) -> 
 		var carga := Animar.bulto(k, 0.0, 0.42, 0.2)
 		var baja := Animar.bulto(k, 0.2, 1.0, 0.24)
 		var alterna := 1.0 if en_mano != "hozymartillo" or _golpe_que % 2 == 0 else -1.0
-		giro = Vector3(-0.42, 0.12, -0.1)
+		giro = _inclinada()
 		if tira:
 			giro = Vector3(-0.1, 0.0, -0.15) + Vector3(0.9, 0, 0) * carga + Vector3(-1.0, 0, 0) * baja
 			pos += Vector3(0.0, 0.16, 0.08) * carga + Vector3(-0.08, 0.1, -0.3) * baja

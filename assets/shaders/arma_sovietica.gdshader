@@ -40,6 +40,7 @@ void fragment() {
 	float canto = COLOR.r;
 	float grano = ruido(v_lugar * 90.0);
 	float mancha = ruido(v_lugar * 24.0 + 7.0);
+	float lejos = smoothstep(0.7, 2.2, -VERTEX.z);   // de lejos el desgaste se ve parejo, sin motas
 	if (t.z > 0.5 && t.z < 2.5) {
 		// madera: la veta corre a lo largo de la pieza
 		vec3 q = t.z < 1.5 ? v_lugar : v_lugar.xzy;
@@ -50,12 +51,12 @@ void fragment() {
 		rug += 0.2 * (veta - 0.5);
 	} else if (t.z > 2.5 && t.z < 3.5) {
 		// acero: canto pulido por el uso y óxido en manchas
-		color = mix(color, vec3(0.52, 0.51, 0.49), canto * 0.7 * smoothstep(0.25, 0.7, grano));
+		color = mix(color, vec3(0.27, 0.265, 0.25), canto * mix(0.55 * smoothstep(0.15, 0.85, grano), 0.28, lejos));
 		rug = mix(rug + (grano - 0.5) * 0.12, 0.24, canto * 0.6);
 		float oxido = smoothstep(0.66, 0.86, mancha + (grano - 0.5) * 0.35) * (1.0 - canto * 0.5);
-		color = mix(color, vec3(0.20, 0.066, 0.02), oxido * 0.75);
-		metal = mix(metal, 0.1, oxido * 0.75);
-		rug = mix(rug, 0.9, oxido * 0.75);
+		color = mix(color, vec3(0.20, 0.066, 0.02), oxido * mix(0.75, 0.45, lejos));
+		metal = mix(metal, 0.1, oxido * mix(0.75, 0.45, lejos));
+		rug = mix(rug, 0.9, oxido * mix(0.75, 0.45, lejos));
 	} else if (t.z > 3.5 && t.z < 4.5) {
 		float trama = 0.5 + 0.5 * sin(v_lugar.x * 2600.0) * sin((v_lugar.y + v_lugar.z) * 2600.0);
 		color *= 0.8 + 0.25 * trama;
