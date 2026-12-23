@@ -53,6 +53,12 @@ const TECLAS := {
 	"ayuda": [KEY_H],  # enseñar u ocultar la lista de teclas
 	"mapa": [KEY_J],  # abrir y cerrar el mapa
 	"reparar": [KEY_R],  # arreglar el coche que tienes al lado
+	"moneda": [KEY_3],  # tirar una moneda (distrae a los infectados)
+	"fumar": [KEY_4],
+	"vodka": [KEY_5],
+	"cuclillas": [KEY_6],  # la sentadilla de barrio
+	"llamar_mascota": [KEY_7],  # silbar
+	"mascota_orden": [KEY_Y],  # sentado / vamos
 	"movil_siguiente": [KEY_N],  # siguiente mensaje del móvil
 	"construir": [KEY_B],  # entrar y salir del modo construcción
 	"construir_libre": [KEY_O],  # modo libre ("obra"): construir desde arriba con el ratón
@@ -97,6 +103,12 @@ const FILAS := [
 	["construir", "Build mode", "pie"],
 	["acelerar_tiempo", "Speed up time", "pie"],
 	["ayuda", "Show keys", "pie"],
+	["moneda", "Throw a coin", "pie"],
+	["fumar", "Smoke", "pie"],
+	["vodka", "Drink vodka", "pie"],
+	["cuclillas", "Slav squat", "pie"],
+	["llamar_mascota", "Whistle for your pet", "pie"],
+	["mascota_orden", "Pet: sit / follow", "pie"],
 	["inv_usar", "Inventory: use item", "inventario"],
 	["inv_tirar", "Inventory: drop item", "inventario"],
 	["construir_pieza", "Build: next piece", "construir"],

@@ -13,7 +13,24 @@ extends RefCounted
 ##   al_mojarse (opcional): si el agua llega a la mochila (al meterte hondo en una fuente o un
 ##                          lago), se convierte en el objeto de esa letra, o se pierde si es "".
 
-const OBJETOS := {
+## Los objetos nuevos (23/12/2026) van en datos/objetos_extra/<tema>.gd, cada uno con su
+## "const LISTA := {...}" y claves de palabra entera ("vodka", "ushanka"...), y se suman aquí solos.
+
+const EXTRA := ["comida", "medicinas", "abrigo", "vicios", "animales", "armas", "planta", "varios"]
+
+static var OBJETOS: Dictionary = _juntar()
+
+
+static func _juntar() -> Dictionary:
+	var todos := BASE.duplicate()
+	for tema in EXTRA:
+		var ruta := "res://datos/objetos_extra/%s.gd" % tema
+		if ResourceLoader.exists(ruta):
+			todos.merge(load(ruta).LISTA)
+	return todos
+
+
+const BASE := {
 	"m": {"nombre": "Wood", "color": Color(0.55, 0.35, 0.15), "icono": "res://assets/objetos/madera.png",
 		"peso": 1.5, "pila": 10},
 	"c": {"nombre": "Nails", "color": Color(0.7, 0.7, 0.75), "icono": "res://assets/objetos/clavos.png",

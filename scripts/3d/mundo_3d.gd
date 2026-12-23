@@ -44,6 +44,7 @@ var centro_mapa := Vector3(23, 0, 12)
 const DatosObjetos = preload("res://datos/objetos.gd")
 const DatosMuebles = preload("res://datos/muebles.gd")
 var OBJETOS: Dictionary = DatosObjetos.OBJETOS
+var modulos: Node3D  # las partes nuevas del mundo (scripts/modulos/modulos.gd)
 var MUEBLES: Dictionary = DatosMuebles.MUEBLES
 var MUEBLES_DESMONTAR: Dictionary = DatosMuebles.DESMONTAR
 const Construccion = preload("res://scripts/3d/construccion_3d.gd")
@@ -306,6 +307,11 @@ func _ready() -> void:
 	if Red.activa():
 		seed(semilla_mapa)  # (online) que el azar al construir el mundo sea igual en todos los ordenadores
 	_crear_materiales()
+	modulos = Node3D.new()
+	modulos.name = "Modulos"
+	modulos.set_script(load("res://scripts/modulos/modulos.gd"))
+	add_child(modulos)
+	modulos.preparar(self)
 	agua = Node3D.new()
 	agua.name = "Agua"
 	agua.set_script(load("res://scripts/3d/agua.gd"))
@@ -325,6 +331,7 @@ func _ready() -> void:
 			_crear_zonas_radiactivas()
 			_crear_territorios()
 			_crear_refugios()
+			modulos.llamar("poner_lugares")
 	_crear_techos()
 	_crear_luces()
 	energia_mundo = Node3D.new()
@@ -484,6 +491,9 @@ func _ready() -> void:
 			"The radio at home still works. Maybe you're not alone.", 4.5, true)
 	else:
 		hud.rotulo("Day %d since the world went to hell." % reloj.dia, "You're still alive.", 3.0, true)
+
+	modulos.llamar("empezar", [datos_cargados.is_empty()])
+	modulos.cargar(datos_cargados.get("modulos", {}))
 
 	# Menú de pausa (Esc). Ver scripts/menus/menu_pausa.gd
 	var pausa := CanvasLayer.new()
@@ -952,6 +962,7 @@ func guardar_partida() -> String:
 	d["semillas_puestas"] = true
 	d["energia_puesta"] = true
 	d["energia_mundo"] = energia_mundo.guardar()
+	d["modulos"] = modulos.guardar()
 	var salud_puertas := {}  # solo las golpeadas o rotas
 	for puerta in get_tree().get_nodes_in_group("puertas"):
 		if puerta.salud < puerta.VIDA:
@@ -2748,6 +2759,7 @@ func _pistas_a_pie(arbol_campo: Vector3) -> Array:
 		if primera_persona:
 			lista.append({"accion": "@raton", "texto": "Look", "aprender": "mirar"})
 		lista.append({"accion": "vista", "texto": "Top view" if primera_persona else "First person", "aprender": "vista"})
+	lista.append_array(modulos.pistas())
 	return lista
 
 
@@ -4701,6 +4713,12 @@ func consumir(nombre: String) -> void:
 	if datos.has("poner"):
 		energia_mundo.usar_objeto(datos["poner"])  # bidón de nafta o panel solar
 		return
+	if datos.has("modulo"):  # vodka, monedas, collar... (scripts/modulos/)
+		var parte: Node = modulo(datos["modulo"])
+		if parte and parte.usar_objeto(mochila.tipo_de(nombre), datos):
+			mochila.quitar(nombre, 1)
+			modulos.llamar("al_consumir", [mochila.tipo_de(nombre), datos])
+		return
 	if not datos.has("consumir"):
 		return
 	var hace_falta := false
@@ -4715,6 +4733,12 @@ func consumir(nombre: String) -> void:
 		supervivencia.sumar(barra, datos["consumir"][barra])
 	mochila.quitar(nombre, 1)
 	ventana_inventario.mostrar_nota("%s: %s" % [datos.get("verbo", "Use"), nombre])
+	modulos.llamar("al_consumir", [mochila.tipo_de(nombre), datos])
+
+
+## Una parte del mundo nuevo (scripts/modulos/), o null si no está.
+func modulo(nombre: String) -> Node:
+	return modulos.activos.get(nombre) if modulos else null
 
 
 ## Un tiro con el arma que lleva en la mano (balas, dispersión y daño: scripts/3d/armas/disparos.gd).

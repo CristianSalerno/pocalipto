@@ -53,6 +53,9 @@ extends Node
 ##                  tres rayos, luz y oscuridad, arbustos y quedarse quieto, aviso en cadena y el ojo.
 ##   - "infectados_podridos": infectados con heridas, ropa rota, ojos que brillan de noche y cada uno con su
 ##                  forma de moverse (ver zombificar.gd, ojos_brillantes.gd y marcha_infectado.gd).
+##   - Mundo soviético (23/12/2026, ver PLAN_MUNDO.md): "casas_nuevas", "tiendas", "animales", "mascotas",
+##                  "frio", "propaganda", "limosna", "vicios", "mar", "planta" y "campana"; cada una vive en
+##                  scripts/modulos/ y sin ella el juego queda como antes.
 
 signal cambiada(clave: String, valor: bool)
 
@@ -92,6 +95,17 @@ const NOMBRES := {
 	"infectados_trepan": "Infected climb onto your car (max 2); braking throws them off",
 	"atropellos": "Hitting infected with any vehicle: push, knock down or kill (weight, sound, blood)",
 	"trepados_sueltan": "Climbers: swerving or braking shakes them off; they stay outside the glass",
+	"casas_nuevas": "World: new houses and Soviet blocks, 1 and 2 floors (needs restart)",
+	"tiendas": "World: shops, pharmacies and supermarkets (needs restart)",
+	"animales": "Animals: farm, wild and infected ones",
+	"mascotas": "Pets: dog and parrot that stay with you",
+	"frio": "Cold: snow zones, snowfall, warmth and winter clothes",
+	"propaganda": "Propaganda: posters, loudspeakers and radio",
+	"limosna": "Infected beg for spare change; coins distract them",
+	"vicios": "Smoke, vodka and slav squat",
+	"mar": "Sea, river and docks; the world ends in water (needs restart)",
+	"planta": "The ruined nuclear plant: how the game is won (needs restart)",
+	"campana": "Wins unlock five-year-plan difficulties",
 	"infectados_podridos": "Infected: rotten skin, torn clothes, eyes that glow at night, broken walks (look: new ones only)",
 }
 
@@ -108,6 +122,7 @@ var activas := {
 	"atropellos": true,
 	"trepados_sueltan": true,
 	"infectados_podridos": true,
+	"casas_nuevas": true, "tiendas": true, "animales": true, "mascotas": true, "frio": true, "propaganda": true, "limosna": true, "vicios": true, "mar": true, "planta": true, "campana": true,
 	"personajes_nuevos": true,
 	"personajes_rasgos": true,
 }
