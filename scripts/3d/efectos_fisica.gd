@@ -24,6 +24,8 @@ var _sonidos := {}  # nombre -> AudioStream (cargados una vez)
 var _voces: Array[AudioStreamPlayer3D] = []  # reproductores reutilizables para golpes
 var _chispas: Array[GPUParticles3D] = []
 var _polvos: Array[GPUParticles3D] = []
+var _sangres: Array[GPUParticles3D] = []
+var _siguiente_sangre := 0
 var _siguiente_chispa := 0
 var _siguiente_polvo := 0
 var _marcas_malla: ImmediateMesh
@@ -50,6 +52,9 @@ func _ready() -> void:
 	for i in 6:
 		_chispas.append(_crear_chispas())
 		_polvos.append(_crear_polvo())
+	var gota := _malla_gota()
+	for i in 5:
+		_sangres.append(_crear_sangre(gota))
 	var mi := MeshInstance3D.new()
 	_marcas_malla = ImmediateMesh.new()
 	mi.mesh = _marcas_malla
@@ -200,6 +205,33 @@ func choque_vehiculo(quien: String, material: String, impacto: float, punto: Vec
 			sonar_uno("bici_choque", 2, punto, (0.25 + 0.6 * f) * capa, 1.05)
 
 
+## Un vehículo ("auto" o "bici") contra un infectado: el cuerpo (golpe sordo) más la chapa que se hunde
+## (o el cuadro de la bici), y sangre y polvo. nivel: "suave", "medio", "fuerte" o "pisado" (ver enemigo_3d.gd).
+func atropello(quien: String, nivel: String, golpe: float, punto: Vector3, hacia: Vector3) -> void:
+	var f := clampf(golpe / 12.0, 0.0, 1.0)
+	match nivel:
+		"suave":
+			sonar_uno("atropello_suave", 2, punto, 0.6 + f)
+		"medio":
+			sonar_uno("atropello_medio", 2, punto, 0.95 + 0.4 * f)
+			sangre(punto, hacia, 0.35)
+			polvo(Vector3(punto.x, punto.y - 0.5, punto.z), 0.5)
+		"fuerte":
+			sonar_uno("atropello_fuerte", 2, punto, 1.2 + 0.3 * f, 1.0 - 0.08 * f)
+			sangre(punto, hacia, 1.0)
+			polvo(Vector3(punto.x, punto.y - 0.5, punto.z), 1.0)
+		"pisado":
+			sonar("atropello_pisado", punto, 0.7 + 0.4 * f)
+			sangre(punto, hacia, 0.3)
+	if quien == "bici":
+		if nivel == "medio" or nivel == "fuerte":
+			sonar_uno("bici_choque", 2, punto, 0.5 + 0.4 * f, 1.05)
+	elif nivel == "medio":
+		sonar_uno("choque_auto_leve", 2, punto, 0.5 + 0.3 * f, 0.9)
+	elif nivel == "fuerte":
+		sonar_uno("choque_auto_medio", 2, punto, 0.55 + 0.3 * f, 0.92)
+
+
 ## Un bucle (motor, ruedas, viento...) pegado a un nodo. Empieza en silencio.
 static func crear_bucle(padre: Node3D, nombre: String, alcance := 40.0, bus := &"Master") -> AudioStreamPlayer3D:
 	return crear_bucle_de(padre, CARPETA_SFX + nombre + ".wav", alcance, bus)
@@ -285,6 +317,58 @@ func polvo(punto: Vector3, fuerza: float, color := Color(0.45, 0.4, 0.33)) -> vo
 	(p.process_material as ParticleProcessMaterial).color = Color(color, 0.35)
 	p.amount_ratio = clampf(fuerza, 0.2, 1.0)
 	p.restart()
+
+
+## Gotas que saltan en la dirección del golpe (a es fuerza 0..1).
+func sangre(punto: Vector3, hacia: Vector3, a: float) -> void:
+	if not Fisica.on("efectos"):
+		return
+	var p := _sangres[_siguiente_sangre]
+	_siguiente_sangre = (_siguiente_sangre + 1) % _sangres.size()
+	p.global_position = punto
+	var mat := p.process_material as ParticleProcessMaterial
+	mat.direction = (Vector3(hacia.x, 0.0, hacia.z).normalized() + Vector3.UP * 0.7).normalized()
+	var v := Vector2(hacia.x, hacia.z).length()
+	mat.initial_velocity_min = 1.0 + v * 0.3
+	mat.initial_velocity_max = 2.5 + v * 0.9
+	p.amount_ratio = clampf(a, 0.15, 1.0)
+	p.restart()
+
+
+## La gota: una malla y un material para todas (se crean al cargar).
+func _malla_gota() -> Mesh:
+	var malla := SphereMesh.new()
+	malla.radius = 0.028
+	malla.height = 0.056
+	malla.radial_segments = 6
+	malla.rings = 3
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.27, 0.015, 0.012)
+	m.roughness = 0.35
+	malla.material = m
+	return malla
+
+
+func _crear_sangre(malla: Mesh) -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.one_shot = true
+	p.emitting = false
+	p.amount = 46
+	p.lifetime = 0.8
+	p.explosiveness = 0.97
+	p.local_coords = false
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := ParticleProcessMaterial.new()
+	m.spread = 38.0
+	m.gravity = Vector3(0, -11.0, 0)
+	m.scale_min = 0.35
+	m.scale_max = 1.3
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	m.emission_sphere_radius = 0.15
+	p.process_material = m
+	p.draw_pass_1 = malla
+	add_child(p)
+	return p
 
 
 func _crear_chispas() -> GPUParticles3D:

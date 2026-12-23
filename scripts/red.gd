@@ -538,7 +538,7 @@ func _enviar_zombis(delta: float) -> void:
 				importa = true
 				break
 		if importa:
-			lista.append([id, p, e.mirando, e.estado, e.radiactivo, e.semilla_aspecto])
+			lista.append([id, p, e.mirando, e.estado_para_red(), e.radiactivo, e.semilla_aspecto])
 	_zombis.rpc(lista)
 
 
@@ -592,6 +592,21 @@ func _golpe_zombi(id: int, dano: float, desde: Vector3) -> void:
 	var e = zombis.get(id)
 	if es_anfitrion() and e and is_instance_valid(e) and e.is_in_group("enemigos"):
 		e.recibir_golpe(dano, desde)
+
+
+## (invitado) Ha atropellado a un infectado: el anfitrión lo tira, lo mata o lo empuja.
+func atropello_a_zombi(id: int, lanzada: Vector3, golpe: float, vehiculo: String) -> void:
+	_atropello_zombi.rpc_id(1, id, lanzada, golpe, vehiculo)
+
+
+@rpc("any_peer", "reliable")
+func _atropello_zombi(id: int, lanzada: Vector3, golpe: float, vehiculo: String) -> void:
+	var e = zombis.get(id)
+	if not es_anfitrion() or not e or not is_instance_valid(e) or not e.is_in_group("enemigos"):
+		return
+	if not lanzada.is_finite() or not is_finite(golpe):
+		return
+	e.atropello_de_red(lanzada.limit_length(45.0), clampf(golpe, 0.0, 60.0), _vehiculo(vehiculo))
 
 
 ## (anfitrión) Un infectado ha muerto: los demás lo ven caer.
