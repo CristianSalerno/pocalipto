@@ -70,14 +70,15 @@ func _ready() -> void:
 	dos_lados.add_child(panel_equipo)
 	panel_equipo.armar(self, retrato)
 	var columna := VBoxContainer.new()
-	columna.add_theme_constant_override("separation", 12)
+	columna.add_theme_constant_override("separation", 7)
+	columna.custom_minimum_size.x = 800
 	dos_lados.add_child(columna)
 
 	var titulo := Label.new()
 	var quien := Red.nombre_propio() if Red.activa() else String(Ajustes.personaje.get("nombre", "")).strip_edges()
 	titulo.text = ("%s'S BACKPACK" % quien.to_upper()) if quien != "" else "INVENTORY"
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	titulo.add_theme_font_size_override("font_size", 32)
+	titulo.add_theme_font_size_override("font_size", 28)
 	titulo.add_theme_color_override("font_color", Color(0.93, 0.85, 0.7))
 	columna.add_child(titulo)
 
@@ -117,6 +118,7 @@ func _ready() -> void:
 	nota.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nota.add_theme_font_size_override("font_size", 20)
 	nota.add_theme_color_override("font_color", Color(0.95, 0.85, 0.55))
+	nota.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	columna.add_child(nota)
 
 	var ayuda := Label.new()
@@ -183,14 +185,14 @@ func actualizar() -> void:
 	recetas_dibujadas.clear()
 	for i in DatosRecetas.RECETAS.size():
 		caja_recetas.add_child(_crear_fila_receta(i))
-	rollo_recetas.custom_minimum_size.y = {1: 320.0, 2: 270.0}.get(ceili(mochila.HUECOS / float(columnas())), 170.0)
+	rollo_recetas.custom_minimum_size.y = {1: 340.0, 2: 236.0}.get(ceili(mochila.HUECOS / float(columnas())), 122.0)
 	panel_equipo.actualizar()
 	_marcar_seleccion()
 
 
 ## Con más huecos, más columnas: así la ventana no se sale de la pantalla.
 func columnas() -> int:
-	return COLUMNAS if mochila.HUECOS <= COLUMNAS * 2 else 9
+	return COLUMNAS if mochila.HUECOS <= COLUMNAS * 2 else 10
 
 
 ## Teclado: mover la selección, usar y tirar.
@@ -422,7 +424,7 @@ func _crear_fila_receta(indice: int) -> Control:
 	linea.add_child(icono)
 	var nombre := Label.new()
 	nombre.text = datos["nombre"] + ("  x%d" % receta["cantidad"] if receta["cantidad"] > 1 else "")
-	nombre.custom_minimum_size = Vector2(130, 0)
+	nombre.custom_minimum_size = Vector2(190, 0)
 	nombre.add_theme_font_size_override("font_size", 22)
 	nombre.add_theme_color_override("font_color", Color(0.95, 0.9, 0.8) if se_puede else Color(0.6, 0.58, 0.55))
 	linea.add_child(nombre)
@@ -435,14 +437,21 @@ func _crear_fila_receta(indice: int) -> Control:
 	ingredientes.custom_minimum_size = Vector2(220, 0)
 	ingredientes.add_theme_font_size_override("font_size", 19)
 	ingredientes.add_theme_color_override("font_color", Color(0.55, 0.85, 0.5) if faltan_para(indice).is_empty() else Color(0.85, 0.5, 0.4))
-	linea.add_child(ingredientes)
+	var textos := VBoxContainer.new()  # la descripción debajo: así ninguna receta ensancha la ventana
+	textos.add_theme_constant_override("separation", 0)
+	textos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	textos.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	textos.add_child(ingredientes)
+	linea.add_child(textos)
 	var descripcion := Label.new()
 	descripcion.text = receta.get("descripcion", "")
 	if receta.get("mesa", false):
 		descripcion.text += "  (workbench)"
-	descripcion.add_theme_font_size_override("font_size", 18)
+	descripcion.add_theme_font_size_override("font_size", 16)
 	descripcion.add_theme_color_override("font_color", Color(0.6, 0.6, 0.58))
-	linea.add_child(descripcion)
+	descripcion.clip_text = true
+	descripcion.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	textos.add_child(descripcion)
 	recetas_dibujadas.append(fila)
 	return fila
 

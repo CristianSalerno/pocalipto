@@ -15,7 +15,7 @@ const LUGARES := ["espalda", "cintura", "pecho", "sombrero"]
 ## Dónde cae cada golpe: probabilidad de que dé en la cabeza o en el pecho (el resto, brazos y piernas).
 const ZONAS := {"mordida": [0.25, 0.55], "golpe": [0.25, 0.55], "bala": [0.15, 0.60], "explosion": [0.4, 0.6]}
 const SEGUNDOS_INSISTIR := 5.0
-const DE_SERIE := ["v", "botiquin"]  # lo que hay en un bolsillo al que no le has puesto nada
+const DE_SERIE := ["v", "k"]  # lo que hay en un bolsillo al que no le has puesto nada
 
 signal cambio
 
