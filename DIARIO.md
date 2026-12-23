@@ -4,6 +4,15 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 23/12/2026 — VH-11, VH-12 y VH-13 Botes, subir y bajar, y el menú del motor (pedido por Pablo)
+
+- **Botes:** si el bote toca agua en su mayor parte y aceleras, vuelve despacio al lago. Si está del todo en tierra, no vuelve. Desde el agua ya no puede encallar entero: siempre queda una parte mojada. Ya no se ve agua dentro, y se puede bajar cerca de la orilla.
+- **Subir y bajar:** el personaje va hasta la puerta, la abre, se sienta mirando hacia adelante y la cierra. Para bajar hace lo contrario. En bicis, motos y botes sube por el costado. La cabeza ya no atraviesa el techo.
+- **Menú del motor:** se ve solo el motor, sobre un banco de taller, con la batería, el radiador y la rueda al lado. Hay tres motores (de nafta, eléctrico y chico) y sirven para cualquier vehículo. El ratón lo hace girar.
+- **Pruebas:** las ventanas de prueba ahora son invisibles: no ocupan la pantalla, no roban el foco ni agarran el ratón (`tools/capturas_luz/godot_quieto.sh`).
+- **Cómo probarlo:** menú > Vehicle yard. E para subir y bajar; en el frente del auto, abrir el capó; en el poste, ir al lago de los barcos.
+- **Sin comprobar:** jugarlo a mano; subir y bajar en primera persona; los asientos de atrás. Online, los demás solo ven al personaje deslizarse y aparecer sentado.
+
 ## 23/12/2026 — VH-10 Los vehículos nuevos en las rutas y la bici que vibraba (pedido por Pablo)
 
 - **Autos en las rutas:** los autos oxidados de utilería ya no están. En su lugar (cuneta, choques y campo) hay vehículos de verdad: se abren, se registran y algunos andan. Hay por lo menos uno al costado de la ruta en una de cada dos parcelas, y ahora también en las rutas norte-sur, que antes no tenían ninguno.

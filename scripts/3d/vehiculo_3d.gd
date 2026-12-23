@@ -38,7 +38,6 @@ var bocina := false
 var tomado := false  # alguien lo usó: hay que guardarlo aunque sea de los de la calle
 var piezas_blindaje: Node3D
 
-var _caja := AABB()
 var _ang_volante := 0.0
 var _arrancando := 0.0
 var _giro_ruedas := {}  # rueda → [radio, ángulo]
@@ -72,6 +71,8 @@ func _ready() -> void:
 	cuerpo.add_child(dibujo)
 	dibujo.armar(modelo, semilla)
 	_medidas()
+	if datos.agua:
+		add_to_group("barcos")
 	_preparar_fisica()
 	for p in DATOS.partes_de(modelo):
 		partes[p] = true

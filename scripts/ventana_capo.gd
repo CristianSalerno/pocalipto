@@ -19,6 +19,8 @@ const ORDEN := ["rueda", "motor", "radiador", "bateria"]  # de izquierda a derec
 const CHAPA := "chapa"
 const VERDE := Color(0.5, 0.82, 0.42)
 const ROJO := Color(0.95, 0.3, 0.2)
+const FONDO := Color(0.03, 0.033, 0.038)
+const PISO := -0.69  # donde apoyan las ruedas del banco (igual que en vano.py)
 const AMARILLO := Color(0.98, 0.76, 0.3)
 
 var mundo: Node
@@ -95,17 +97,8 @@ func _montar_escena() -> void:
 	_vista.add_child(_escena)
 	var amb := WorldEnvironment.new()
 	var e := Environment.new()
-	e.background_mode = Environment.BG_SKY
-	var cielo := ProceduralSkyMaterial.new()  # un taller en penumbra, no un negro pelado
-	cielo.sky_top_color = Color(0.02, 0.024, 0.03)
-	cielo.sky_horizon_color = Color(0.16, 0.13, 0.1)
-	cielo.ground_horizon_color = Color(0.16, 0.13, 0.1)
-	cielo.ground_bottom_color = Color(0.025, 0.024, 0.024)
-	cielo.ground_curve = 0.35
-	cielo.sky_curve = 0.3
-	cielo.sun_angle_max = 0.0
-	e.sky = Sky.new()
-	e.sky.sky_material = cielo
+	e.background_mode = Environment.BG_COLOR  # solo el motor sobre un fondo oscuro: vale para cualquier vehículo
+	e.background_color = FONDO
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.55, 0.62, 0.75)
 	e.ambient_light_energy = 0.45
@@ -125,6 +118,7 @@ func _montar_escena() -> void:
 		cual = "vano_chico"
 	var vano: Node3D = load("res://assets/energia/%s.glb" % cual).instantiate()
 	_escena.add_child(vano)
+	_poner_piso()
 	_fantasma = StandardMaterial3D.new()
 	_fantasma.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_fantasma.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -141,6 +135,18 @@ func _montar_escena() -> void:
 	_escena.add_child(_camara)
 	_camara.look_at_from_position(_ojo, _mira)
 	_camara.current = true
+
+
+func _poner_piso() -> void:
+	var piso := MeshInstance3D.new()
+	var plano := PlaneMesh.new()
+	plano.size = Vector2(6, 6)
+	piso.mesh = plano
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/piso_taller.gdshader")
+	piso.material_override = m
+	piso.position = Vector3(0.15, PISO, 0)
+	_escena.add_child(piso)
 
 
 func _foco(desde: Vector3, hacia: Vector3, fuerza: float, color: Color, sombra: bool) -> SpotLight3D:
@@ -494,23 +500,24 @@ func _negar(p: String) -> void:
 
 
 func _mover_camara(delta: float) -> void:
-	var mira := Vector3(0, -0.24, -0.02)
-	var ojo := Vector3(0, 1.3, -1.0)
+	var mira := Vector3(0.15, -0.50, -0.02)
+	var ojo := Vector3(0.5, 0.85, -1.85)
 	var p := lista[elegida]
 	if p != CHAPA:
 		var h: Vector3 = _huecos[p].global_position
 		if p == "rueda":
-			mira = h + Vector3(-0.05, 0.08, 0)
-			ojo = h + Vector3(0.75, 0.95, -0.95)
+			mira = h + Vector3(-0.05, 0.04, 0)
+			ojo = h + Vector3(0.6, 0.75, -1.05)
 		else:
-			mira = mira.lerp(h, 0.55)
-			ojo = mira + Vector3(h.x * 0.25, 1.32, -0.62 if p == "radiador" else -0.82)
+			mira = mira.lerp(h, 0.6) - Vector3(0, 0.09, 0)
+			ojo = mira + Vector3(h.x * 0.5 + 0.18, 1.1, -1.3)
 	if _trabajando != "":
 		ojo = ojo.lerp(mira, 0.14)
 	var raton := _dibujo.get_local_mouse_position() / Vector2(maxf(_dibujo.size.x, 1.0), maxf(_dibujo.size.y, 1.0)) - Vector2(0.5, 0.5)
 	raton = raton.clamp(Vector2(-0.5, -0.5), Vector2(0.5, 0.5))
-	ojo += Vector3(-raton.x * 0.16, 0, -raton.y * 0.1)
-	ojo += Vector3(sin(_tiempo * 0.7), sin(_tiempo * 0.9), 0) * 0.008  # respiras
+	# el motor se mira como un objeto: gira apenas solo, y el ratón lo hace girar más
+	var vuelta := sin(_tiempo * 0.35) * 0.07 - raton.x * 0.9
+	ojo = mira + (ojo - mira).rotated(Vector3.UP, vuelta) + Vector3(0, -raton.y * 0.45, 0)
 	var k := 1.0 - exp(-delta * 5.0)
 	_mira = _mira.lerp(mira, k)
 	_ojo = _ojo.lerp(ojo, k)

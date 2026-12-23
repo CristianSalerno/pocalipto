@@ -29,6 +29,7 @@ var _estelas: Array[Vector4] = [Vector4.ZERO, Vector4.ZERO]
 var _gotas: Array[GPUParticles3D] = []
 var _siguiente_gota := 0
 var _voces: Array[AudioStreamPlayer3D] = []
+var _perfiles := {}  # modelo de barco → {z0, z1, mangas}
 
 
 func _ready() -> void:
@@ -150,6 +151,80 @@ func _process(delta: float) -> void:
 	material.set_shader_parameter("color_luz", color_luz)
 	material.set_shader_parameter("ondas", _ondas)
 	material.set_shader_parameter("estelas", _estelas)
+	_cascos()
+
+
+## Le dice al agua dónde están los (hasta 4) barcos más cercanos, para que no se vea dentro de ellos.
+func _cascos() -> void:
+	var cam := get_viewport().get_camera_3d()
+	var barcos := get_tree().get_nodes_in_group("barcos")
+	if cam == null or barcos.is_empty():
+		material.set_shader_parameter("cuantos_cascos", 0)
+		return
+	var ojo := cam.global_position
+	barcos = barcos.filter(func(b: Node3D) -> bool: return b.global_position.distance_squared_to(ojo) < 10000.0)
+	barcos.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+		return a.global_position.distance_squared_to(ojo) < b.global_position.distance_squared_to(ojo))
+	var donde: Array[Vector4] = [Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]
+	var largo: Array[Vector4] = [Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]
+	var mangas := PackedFloat32Array()
+	mangas.resize(64)
+	var n := mini(barcos.size(), 4)
+	for i in n:
+		var b: Node3D = barcos[i]
+		if not _perfiles.has(b.modelo):
+			_perfiles[b.modelo] = _perfil(b.dibujo)
+		var p: Dictionary = _perfiles[b.modelo]
+		var tr: Transform3D = b.get_global_transform_interpolated()
+		var g := tr.basis.get_euler().y
+		donde[i] = Vector4(tr.origin.x, tr.origin.z, sin(g), cos(g))
+		largo[i] = Vector4(p.z0, p.z1, 0, 0)
+		for k in 16:
+			mangas[i * 16 + k] = p.mangas[k]
+	material.set_shader_parameter("cuantos_cascos", n)
+	material.set_shader_parameter("cascos", donde)
+	material.set_shader_parameter("cascos_z", largo)
+	material.set_shader_parameter("mangas", mangas)
+
+
+## El contorno del casco a la altura del agua: corta la malla del barco con un plano y apunta el
+## medio ancho en 16 cortes a lo largo. Se calcula una vez por modelo.
+func _perfil(dibujo: Node3D) -> Dictionary:
+	const ALTO := 0.04
+	var tramos: Array[PackedVector2Array] = []
+	var z0 := INF
+	var z1 := -INF
+	for nombre in dibujo.piezas:
+		var pieza: MeshInstance3D = dibujo.piezas[nombre]
+		var tr: Transform3D = dibujo.global_transform.affine_inverse() * pieza.global_transform
+		var v := pieza.mesh.get_faces()
+		for i in range(0, v.size(), 3):
+			var t3 := [tr * v[i], tr * v[i + 1], tr * v[i + 2]]
+			var corte := PackedVector2Array()
+			for k in 3:
+				var a: Vector3 = t3[k]
+				var b: Vector3 = t3[(k + 1) % 3]
+				if (a.y < ALTO) != (b.y < ALTO):
+					var q := a.lerp(b, (ALTO - a.y) / (b.y - a.y))
+					corte.append(Vector2(absf(q.x), q.z))
+			if corte.size() == 2:
+				tramos.append(corte)
+				z0 = minf(z0, minf(corte[0].y, corte[1].y))
+				z1 = maxf(z1, maxf(corte[0].y, corte[1].y))
+	var mangas := PackedFloat32Array()
+	mangas.resize(16)
+	if tramos.is_empty():
+		return {"z0": 0.0, "z1": 1.0, "mangas": mangas}
+	for c in tramos:
+		for paso in 9:
+			var q := c[0].lerp(c[1], paso / 8.0)
+			var k := (q.y - z0) / maxf(z1 - z0, 0.01) * 15.0
+			for j: int in [int(k), mini(int(k) + 1, 15)]:
+				if absf(k - j) < 0.55:
+					mangas[j] = maxf(mangas[j], q.x)
+	for j in 16:
+		mangas[j] = maxf(mangas[j] - 0.025, 0.0)  # un pelo hacia adentro, tapado por el borde
+	return {"z0": z0, "z1": z1, "mangas": mangas}
 
 
 # ---------------------------------------------------------------- texturas (se fabrican al empezar)

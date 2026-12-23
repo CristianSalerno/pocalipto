@@ -14,11 +14,23 @@ static func piezas_de(j: Node) -> Dictionary:
 	return r
 
 
+## Lo que ocupa una persona sentada, de la cadera a la punta del pelo (metros).
+const CABE_SENTADO := 0.97
+
+
+## Dónde va la cadera. En los autos bajos te hundes un poco en el asiento para no asomar por el techo.
+static func sitio(coche: Node3D, asiento: int) -> Transform3D:
+	var s: Transform3D = coche.sitio(asiento)
+	if not coche.datos.abierto and not coche.va_de_pie():
+		s.origin.y -= clampf(CABE_SENTADO - (coche.alto_caja() - s.origin.y), 0.0, 0.14)
+	return s
+
+
 ## donde: cómo se ve el vehículo ahora (mundo). asiento: número de asiento.
 ## mira: hacia dónde mira la cabeza respecto al asiento (radianes). delta: para que no dé saltos.
 static func sentar(modelo: Node3D, rig: Dictionary, coche: Node3D, donde: Transform3D, asiento: int, delta: float, mira := 0.0) -> void:
 	var d: ModeloVehiculo = coche.dibujo
-	var local: Transform3D = coche.sitio(asiento)
+	var local := sitio(coche, asiento)
 	var de_pie: bool = coche.va_de_pie()
 	var conduce := asiento == 1
 	var moto: bool = conduce and (d.tiene("manillar") and not de_pie)
