@@ -1,6 +1,6 @@
 extends SceneTree
 ## Prueba del mundo nuevo en compañía: dos copias del juego en este ordenador (la lanza probar.sh).
-##   -- host|cliente  armas|animales|limosna|planta|tiros|entrar|corte|corte_final|botes|cargar  <carpeta para las señales y las fotos>
+##   -- host|cliente  armas|animales|limosna|planta|tiros|entrar|corte|corte_final|corte_ataque|botes|cargar  <carpeta para las señales y las fotos>
 ## Los dos guiones se esperan con archivos vacíos ("señales"). Cada uno escribe "ok" o "FALLA".
 
 var rol := "host"
@@ -820,3 +820,34 @@ func _mirar_carga() -> void:
 	print("[%s] %s" % [rol, _resumen_planta()])
 	ok(m.modulo("planta").fusibles == 2 and m.modulo("planta").gasolina, "la planta sigue a medias")
 	print("[%s] cañas de pescar en el suelo: %d" % [rol, get_nodes_in_group("interactuables").filter(func(c): return c.get("tipo") == "cana").size()])
+
+
+# ---------------------------------------------------------------- el anfitrión se va en pleno ataque
+
+func corte_ataque_host() -> void:
+	var pl = m.modulo("planta")
+	pl.registrado["llave"] = true
+	pl.fusibles = 3
+	pl.gasolina = true
+	pl.encender()
+	pl.atender("consola")
+	pl.progreso = 0.3
+	pl.atender("agarrar")
+	dar("ataque")
+	await senal("giro")
+	await q(1.0)
+	print("[host] me voy")
+
+
+func corte_ataque_cliente() -> void:
+	var pl = m.modulo("planta")
+	await senal("ataque")
+	await _en_planta(pl.Recinto.MANIVELA + Vector3(0, 0, 0.9))
+	Input.action_press("interactuar")
+	pl._agarrar()
+	ok(await hasta(func(): return pl.girando, 3.0), "giro")
+	dar("giro")
+	ok(await hasta(func(): return current_scene != null and current_scene.scene_file_path.ends_with("menu_principal.tscn"), 30.0), "sin anfitrión vuelvo al menú")
+	Input.action_release("interactuar")
+	await q(1.0)
+	ok(not red.activa(), "y la conexión queda cerrada")
