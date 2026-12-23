@@ -194,7 +194,7 @@ func _physics_process(delta: float) -> void:
 	if estado == "romper":
 		var roto: bool = not is_instance_valid(obstaculo) or obstaculo.get("roto") == true or obstaculo.get("rota") == true \
 				or (obstaculo.get("abierta") == true)
-		if ve and distancia < DISTANCIA_GOLPE and not _objetivo_muerto():
+		if ve and distancia < DISTANCIA_GOLPE and _mismo_piso() and not _objetivo_muerto():
 			estado = "atacar"
 		elif roto:
 			estado = estado_antes
@@ -220,7 +220,7 @@ func _physics_process(delta: float) -> void:
 					estado = "perseguir"
 					_ir_a(jugador.global_position, true)
 		if estado != "acechar":
-			estado = "atacar" if distancia < DISTANCIA_GOLPE else "perseguir"
+			estado = "atacar" if distancia < DISTANCIA_GOLPE and _mismo_piso() else "perseguir"
 		tiempo_sin_ver = 0.0
 	elif estado in ["perseguir", "atacar", "acechar"]:
 		tiempo_sin_ver += delta
@@ -696,10 +696,15 @@ func _apartarse() -> Vector3:
 	return empuje.limit_length(1.0) * 1.6
 
 
+## ¿El jugador está en su mismo piso? (en las casas de dos plantas no te pega a través del techo)
+func _mismo_piso() -> bool:
+	return absf(jugador.global_position.y - global_position.y) < 1.6
+
+
 ## Al pasar por una ventana rota, el muñeco sube como si trepara por el alféizar.
 func _trepar(delta: float) -> void:
 	var casilla := Vector2i(floori(global_position.x), floori(global_position.z))
-	var en_ventana: bool = mundo.ventanas.has(casilla)
+	var en_ventana: bool = mundo.ventanas.has(casilla) or (mundo.modulo("casas") != null and mundo.modulo("casas").trepando(global_position))
 	modelo.position.y = lerpf(modelo.position.y, 0.55 if en_ventana else 0.0, 1.0 - exp(-10.0 * delta))
 
 
@@ -731,6 +736,14 @@ func _buscar_obstaculo() -> void:
 ## Si al andar choca con algo que has construido (valla, muro, puerta cerrada...) y lo tiene
 ## delante, en vez de quedarse empujando se pone a romperlo.
 func _buscar_obstaculo_fuera() -> void:
+	if not ruta.is_empty() and estado in ["perseguir", "horda"] and mundo.modulo("casas"):
+		var paso: Node3D = mundo.modulo("casas").obstaculo(global_position, ruta[0])
+		if paso:  # puerta cerrada o ventana de una casa nueva
+			estado_antes = estado
+			estado = "romper"
+			obstaculo = paso
+			espera_golpe = maxf(espera_golpe, 0.4)
+			return
 	if not ruta.is_empty() or not estado in ["perseguir", "horda"]:
 		return  # dentro del barrio ya lo decide _buscar_obstaculo (con la rejilla)
 	var hacia := objetivo - global_position
