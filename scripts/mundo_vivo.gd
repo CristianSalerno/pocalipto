@@ -139,12 +139,17 @@ func alternar_todas() -> bool:
 
 var mar: RefCounted = null  # la costa (scripts/3d/mar/costa.gd): puentes, muelles y nadar; la apunta scripts/modulos/mar.gd
 var casas: Node3D = null  # módulo de casas nuevas (scripts/modulos/casas.gd), se apunta solo
+var techos: Node3D = null  # escaleras de fuera, áticos y azoteas (scripts/modulos/techos.gd), se apunta solo
 var tarima: Node3D = null  # la parada del principio (scripts/3d/campana/parada_inicio.gd): su plataforma levanta los pies
 
 
 ## Altura del suelo en un punto del mundo (0 si no hay relieve). La usan el jugador, los
 ## infectados, los supervivientes y los vehículos para ir pegados al suelo.
 func altura(p: Vector3) -> float:
+	if techos != null:  # lo de arriba manda: si ahí no hay nada que pisar, sigue lo de siempre
+		var arriba: float = techos.altura(p)
+		if arriba > -INF:
+			return arriba
 	if casas != null:  # casas nuevas: p.y dice en qué piso estás
 		var h: float = casas.altura(p)
 		if h > -INF:

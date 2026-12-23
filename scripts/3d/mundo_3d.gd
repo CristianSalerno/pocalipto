@@ -866,6 +866,10 @@ func obstaculo_en(casilla: Vector2i) -> Node3D:
 ## Camino (lista de puntos) desde "desde" hasta "hasta" esquivando paredes y puertas cerradas.
 ## Con romper = true, el camino puede pasar por puertas y construcciones (habrá que romperlas).
 func ruta(desde: Vector3, hasta: Vector3, romper := false) -> PackedVector3Array:
+	if modulo("techos"):  # azoteas, áticos y escaleras de fuera (scripts/modulos/techos.gd)
+		var por_arriba: PackedVector3Array = modulo("techos").ruta(desde, hasta, romper)
+		if not por_arriba.is_empty():
+			return por_arriba
 	if modulo("casas"):  # casas nuevas: puertas, escaleras y rodeos (scripts/modulos/casas.gd)
 		var por_casa: PackedVector3Array = modulo("casas").ruta(desde, hasta, romper)
 		if not por_casa.is_empty():
@@ -2697,8 +2701,9 @@ func _process(delta: float) -> void:
 		_espera_cercana = 0.1
 		cosa_cercana = null
 		var mejor := DISTANCIA_USO
+		var de_alto: float = 1.6 if MundoVivo.techos and jugador.global_position.y > 2.5 and MundoVivo.techos._arriba(jugador.global_position) else 2.4  # (en el techo no se toca lo de la habitación de abajo)
 		for cosa in get_tree().get_nodes_in_group("interactuables"):
-			if cosa.is_queued_for_deletion() or absf(cosa.global_position.y - jugador.global_position.y) > 2.4:  # (a menos de un piso de altura)
+			if cosa.is_queued_for_deletion() or absf(cosa.global_position.y - jugador.global_position.y) > de_alto:  # (a menos de un piso de altura)
 				continue
 			var d := Vector2(cosa.global_position.x - jugador.global_position.x, cosa.global_position.z - jugador.global_position.z).length()
 			if d < 12.0 and cosa.has_method("distancia_a"):  # vehículos: hasta su borde

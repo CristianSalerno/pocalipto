@@ -192,6 +192,9 @@ func _physics_process(delta: float) -> void:
 	if tiempo_saltando > 0.0:
 		_seguir_saltando(delta)
 		return
+	if trepando != null:  # agarrado a una escalera (scripts/3d/techos/trepar.gd)
+		trepando.seguir(delta, entrada)
+		return
 	espera_golpe = max(0.0, espera_golpe - delta)
 	if puede_moverse and Input.is_action_just_pressed("golpear") and espera_golpe <= 0.0 and tiempo_rodando <= 0.0:
 		_golpear()
@@ -228,6 +231,13 @@ func _physics_process(delta: float) -> void:
 		vel *= lerpf(0.85, 0.4, clampf(en_agua / Agua.PROFUNDIDAD_MAX, 0.0, 1.0))
 
 	var objetivo := direccion * vel
+	if MundoVivo.techos != null:
+		objetivo = MundoVivo.techos.en_cuesta(global_position, objetivo)  # tejados y escaleras frenan (o te resbalas)
+	if borde_trepado != Vector3.ZERO:  # recién subido con la tecla aún pulsada: no se vuelve a caer por el hueco
+		if entrada.length() < 0.2:
+			borde_trepado = Vector3.ZERO
+		elif objetivo.dot(borde_trepado) > 0.0:
+			objetivo -= borde_trepado * objetivo.dot(borde_trepado)
 	var plano := Vector3(velocity.x, 0, velocity.z)
 	if Fisica.on("jugador"):
 		plano = _mover_con_peso(plano, objetivo, corre, delta)
@@ -236,7 +246,7 @@ func _physics_process(delta: float) -> void:
 	velocity = Vector3(plano.x, 0, plano.z)
 	var previa := velocity
 	move_and_slide()
-	global_position.y = _altura_suelo()  # siempre pegado al suelo (bajo tierra, al del búnker)
+	_pegar_al_suelo(delta)  # siempre pegado al suelo (bajo tierra, al del búnker)
 	if Fisica.on("objetos"):
 		_empujar_objetos(objetivo)
 	_inclinar_cuerpo(plano, delta)
@@ -284,6 +294,28 @@ func _physics_process(delta: float) -> void:
 	_corre_k = move_toward(_corre_k, 1.0 if modo == "correr" else 0.0, delta * 2.5)
 	CelularEnMano.posar(_rig, celular_t, _celular_mano, _alumbra_k, fase_paso, _corre_k * _alumbra_k, celular_lado)
 	polvo.emitting = modo == "correr" and en_agua <= 0.0
+
+
+var trepando: RefCounted = null  # la escalera a la que vas agarrado
+var borde_trepado := Vector3.ZERO  # hacia dónde queda la escalera que acabas de dejar arriba (hasta soltar la tecla)
+var _cae_vy := 0.0
+var _cae_desde := 0.0
+
+
+## Los pies en el suelo. Si el suelo está bastante más abajo (te saliste de un techo), se cae de verdad.
+func _pegar_al_suelo(delta: float) -> void:
+	var h := _altura_suelo()
+	if suelo_y < -1.0 or MundoVivo.techos == null or (_cae_vy == 0.0 and global_position.y - h < 0.6):
+		global_position.y = h
+		_cae_vy = 0.0
+		return
+	if _cae_vy == 0.0:
+		_cae_desde = global_position.y
+	_cae_vy -= 17.0 * delta
+	global_position.y = maxf(h, global_position.y + _cae_vy * delta)
+	if global_position.y <= h:
+		_cae_vy = 0.0
+		MundoVivo.techos.al_caer(self, _cae_desde - h)
 
 
 ## El personaje se gira solo hacia donde camina (no hace falta el ratón).
@@ -343,7 +375,7 @@ func _seguir_rodando(delta: float) -> void:
 	var avance := 1.0 - tiempo_rodando / _duracion_rodar
 	velocity = direccion_rodar * _vel_rodar * (1.0 - avance * 0.6)
 	move_and_slide()
-	global_position.y = _altura_suelo()
+	_pegar_al_suelo(delta)
 	# Voltereta: el muñeco se hace una bola y da una vuelta hacia delante
 	_postura_rodar(delta)
 	cadera.rotation.x = -TAU * avance * _vueltas_rodar
@@ -536,7 +568,7 @@ func _ruido_base() -> float:
 	match modo:
 		"correr": return 2.0
 		"rodar": return 1.5
-		"andar": return 1.0
+		"andar", "trepar": return 1.0
 		"agachado":
 			# Agachado casi no se oye (con "pasos", al ir tan despacio, todavía menos: oyen a medio metro)
 			if Vector3(velocity.x, 0, velocity.z).length() <= 0.3:
