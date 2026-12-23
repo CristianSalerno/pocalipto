@@ -85,6 +85,7 @@ func seguir(delta: float, entrada: Vector2) -> void:
 			_paso_borde(minf(t / 0.75, 1.0), _punto(tope), salida)
 			if t >= 0.75:
 				j.global_position = salida
+				j.borde_trepado = (Vector3(cima.x, 0, cima.z) - Vector3(salida.x, 0, salida.z)).normalized()
 				soltar(false)
 				return
 		"arriba":

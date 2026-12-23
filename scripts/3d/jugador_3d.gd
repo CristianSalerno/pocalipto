@@ -229,6 +229,11 @@ func _physics_process(delta: float) -> void:
 	var objetivo := direccion * vel
 	if MundoVivo.techos != null:
 		objetivo = MundoVivo.techos.en_cuesta(global_position, objetivo)  # tejados y escaleras frenan (o te resbalas)
+	if borde_trepado != Vector3.ZERO:  # recién subido con la tecla aún pulsada: no se vuelve a caer por el hueco
+		if entrada.length() < 0.2:
+			borde_trepado = Vector3.ZERO
+		elif objetivo.dot(borde_trepado) > 0.0:
+			objetivo -= borde_trepado * objetivo.dot(borde_trepado)
 	var plano := Vector3(velocity.x, 0, velocity.z)
 	if Fisica.on("jugador"):
 		plano = _mover_con_peso(plano, objetivo, corre, delta)
@@ -288,6 +293,7 @@ func _physics_process(delta: float) -> void:
 
 
 var trepando: RefCounted = null  # la escalera a la que vas agarrado
+var borde_trepado := Vector3.ZERO  # hacia dónde queda la escalera que acabas de dejar arriba (hasta soltar la tecla)
 var _cae_vy := 0.0
 var _cae_desde := 0.0
 
