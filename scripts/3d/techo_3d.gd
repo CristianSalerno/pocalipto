@@ -118,6 +118,7 @@ func _aplicar(f: float) -> void:
 		mi.layers = CAPA_OCULTA if escondido and fantasma <= 0.0 else 1
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if escondido else s[1]
 		mi.transparency = 0.0 if escondido and fantasma <= 0.0 else t
+		CorteCamara.sin_nieve(mi, t > 0.0)
 	for oc in oclusores:
 		oc.visible = not escondido  # tejado escondido: deja de tapar (se ve el interior)
 

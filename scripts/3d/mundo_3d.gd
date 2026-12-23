@@ -4404,6 +4404,7 @@ func _poner_fantasma_pared(raiz: Node3D, cuanto: float) -> void:
 		if not is_instance_valid(g):
 			continue
 		g.transparency = t
+		CorteCamara.sin_nieve(g, t > 0.0)
 		# Orden fijo entre las piezas de la pared (si no, al mover la cámara se turnan y "vibran")
 		g.sorting_use_aabb_center = false
 		g.sorting_offset = float(i) * 0.05

@@ -884,10 +884,16 @@ func en_reactor(p: Vector3) -> bool:
 	return reactor.has_point(Vector2(p.x, p.z))
 
 
-## Bajo techo, o tan cerca del pozo que la nieve no llega al suelo (lo pregunta scripts/3d/invierno/nevada.gd).
+## Bajo techo: la nieve no llega al suelo (lo pregunta scripts/3d/invierno/nevada.gd).
 func a_cubierto(p: Vector3) -> bool:
 	var l := to_local(p)
-	return en_nave(l) or (oficinas != null and oficinas.dentro(p)) or (brillo > 0.3 and Vector2(l.x - POZO.x, l.z - POZO.z).length() < 15.0)
+	return en_nave(l) or (oficinas != null and oficinas.dentro(p))
+
+
+## Alrededor del pozo abierto la nieve se derrite: centro x, centro z, radio, borde (radio 0 = nada).
+func deshielo() -> Vector4:
+	var c := to_global(POZO)
+	return Vector4(c.x, c.z, 17.0 * smoothstep(0.0, 0.6, brillo), 6.0)
 
 
 ## Hasta qué altura no nieva ahí (las oficinas tienen dos plantas y la nave es muy alta).

@@ -45,6 +45,7 @@ func poner_visto(si: bool) -> void:
 		var fantasma := CorteCamara.cuanto_fantasma()
 		mi.layers = 1 if si or fantasma > 0.0 else CAPA_OCULTA
 		mi.transparency = 0.0 if si else 1.0 - fantasma
+		CorteCamara.sin_nieve(mi, not si)
 		mi.cast_shadow = s[1] if si else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
