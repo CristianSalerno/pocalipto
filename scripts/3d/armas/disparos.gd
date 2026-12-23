@@ -256,6 +256,11 @@ func _bala(desde: Vector3, dir: Vector3, datos: Dictionary) -> Vector3:
 		var quieto: bool = cosa == null or cosa is StaticBody3D
 		var metal: bool = cosa != null and EfectosFisica.material_de(cosa) in ["auto", "bici", "objeto"]
 		efectos.impacto(fin, normal, quieto, metal)
+		var con_bala := cosa as Node  # lo que se rompe a tiros (altavoces de propaganda)
+		while con_bala and not con_bala.has_method("recibir_bala"):
+			con_bala = con_bala.get_parent()
+		if con_bala:
+			con_bala.recibir_bala(fin)
 	return fin
 
 

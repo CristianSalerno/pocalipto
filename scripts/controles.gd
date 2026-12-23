@@ -53,6 +53,7 @@ const TECLAS := {
 	"ayuda": [KEY_H],  # enseñar u ocultar la lista de teclas
 	"mapa": [KEY_J],  # abrir y cerrar el mapa
 	"reparar": [KEY_R],  # arreglar el coche que tienes al lado
+	"radio_coche": [KEY_B],  # conduciendo: encender y apagar Radio Unanimidad
 	"moneda": [KEY_3],  # tirar una moneda (distrae a los infectados)
 	"fumar": [KEY_4],
 	"vodka": [KEY_5],
@@ -104,6 +105,7 @@ const FILAS := [
 	["acelerar_tiempo", "Speed up time", "pie"],
 	["ayuda", "Show keys", "pie"],
 	["moneda", "Throw a coin", "pie"],
+	["radio_coche", "Vehicle radio", "coche"],
 	["fumar", "Smoke", "pie"],
 	["vodka", "Drink vodka", "pie"],
 	["cuclillas", "Slav squat", "pie"],

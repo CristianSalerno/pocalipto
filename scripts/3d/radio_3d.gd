@@ -1,7 +1,9 @@
 extends Node3D
 ## RADIO de pilas, en la casa más cercana a donde empiezas, sobre una mesita.
-## Con E se enciende y se escucha (en texto) lo que dicen: noticias, avisos y voces
-## de otros supervivientes. Cada día hay emisiones nuevas; si ya las has oído, solo hay ruido.
+## Con el interruptor "propaganda" sintoniza Radio Unanimidad (scripts/3d/propaganda/emisora.gd): E la
+## enciende y la apaga, suena de verdad y el ruido atrae infectados.
+## Con el interruptor apagado, como antes: con E se escucha (en texto) lo que dicen, y cada día hay
+## emisiones nuevas; si ya las has oído, solo hay ruido.
 
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
 const EMISIONES := [
@@ -25,6 +27,8 @@ const EMISIONES := [
 
 var oidas := {}  # "dia_indice" -> true
 var lista := []
+var receptor: AudioStreamPlayer3D  # encendida: por aquí suena la emisora
+var _espera_ruido := 0.0
 
 
 func _ready() -> void:
@@ -53,11 +57,36 @@ func _ready() -> void:
 	cuerpo.add_child(forma)
 
 
+func _process(delta: float) -> void:
+	if receptor == null:
+		return
+	_espera_ruido -= delta
+	if _espera_ruido <= 0.0:
+		_espera_ruido = 6.0
+		get_parent().energia_mundo.ruido(global_position, 9.0)
+
+
+func apagar(emisora: Node) -> void:
+	if receptor:
+		emisora.apagar(receptor)
+		receptor = null
+
+
 func texto_accion() -> String:
+	if Fisica.on("propaganda"):
+		return "turn off the radio" if receptor else "turn on the radio"
 	return "listen to the radio"
 
 
 func usar(principal) -> void:
+	var propaganda: Node = principal.modulo("propaganda")
+	if propaganda and Fisica.on("propaganda"):
+		if receptor:
+			apagar(propaganda.emisora)
+		else:
+			receptor = propaganda.emisora.encender(self, Vector3(0, 0.75, 0), 11.0, 0.0)
+			_espera_ruido = 2.0
+		return
 	var dia: int = principal.reloj.dia
 	var bloque: Array = EMISIONES[mini(dia, EMISIONES.size()) - 1]
 	for i in bloque.size():
