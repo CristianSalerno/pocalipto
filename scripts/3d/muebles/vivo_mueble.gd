@@ -241,16 +241,39 @@ func pistas_accion() -> Array:
 		return _fuente.agua.pistas_de(_fuente)
 	if _agua_segunda():
 		return [modulo.mundo.hud.pistas.desde_frase("interactuar", texto_accion()), {"accion": "reparar", "texto": "Drink from the tap"}]
+	if _gas_segundo():
+		return [modulo.mundo.hud.pistas.desde_frase("interactuar", texto_accion()), {"accion": "reparar", "texto": "Turn off the gas" if encendido else "Light the burner"}]
 	return [modulo.mundo.hud.pistas.desde_frase("interactuar", texto_accion())]
 
 
+## La cocina con horno sin registrar: E registra, R prende o apaga la hornalla.
+func _gas_segundo() -> bool:
+	if uso != "gas" or not guarda or registrado:
+		return false
+	var hogar = modulo.mundo.modulo("hogar")
+	return hogar == null or hogar.balde == null or not hogar.balde.en_mano()  # (con el balde en la mano, R es dejarlo)
+
+
+func _tocar_gas(principal) -> void:
+	if not encendido and principal.mochila.cantidad(principal.OBJETOS["fosforos"]["nombre"]) == 0:
+		modulo.sonar("gas", global_position, 0.4)
+		principal.mostrar_mensaje("It hisses. You need matches to light it.", 2.5)
+	else:
+		encender(not encendido)
+
+
 ## R: el segundo gesto (llenar, vaciar, beber de la cisterna).
-func usar_segundo(_principal) -> bool:
+func usar_segundo(principal) -> bool:
 	if _con_agua():
 		_fuente.agua.segundo(_fuente)
 		return true
 	if _agua_segunda():
 		_fuente.agua.beber_de(_fuente)
+		return true
+	if _gas_segundo():
+		if _ocupado <= _ahora():
+			_ocupado = _ahora() + 0.35
+			_tocar_gas(principal)
 		return true
 	return false
 
@@ -319,12 +342,7 @@ func usar(principal) -> void:
 		"inodoro":
 			_ocupado = _ahora() + 5.0
 			cadena(principal)
-		"gas":
-			if not encendido and principal.mochila.cantidad(principal.OBJETOS["fosforos"]["nombre"]) == 0:
-				modulo.sonar("gas", global_position, 0.4)
-				principal.mostrar_mensaje("It hisses. You need matches to light it.", 2.5)
-			else:
-				encender(not encendido)
+		"gas": _tocar_gas(principal)
 		"estufa":
 			if not encendido and principal.mochila.cantidad(principal.OBJETOS["fosforos"]["nombre"]) == 0:
 				principal.mostrar_mensaje("Firewood, paper, a full stove. No matches. Of course.", 2.5)
@@ -477,6 +495,8 @@ func encender(si: bool) -> void:
 		elif uso == "techo":
 			donde.y -= 0.12
 		donde.y = minf(donde.y, _caja.end.y + 0.1)
+		if id.begins_with("cocina_gas"):
+			donde.y = 0.97  # (sobre las hornallas, no sobre la tapa)
 		_luz.position = donde
 		add_child(_luz)
 	if _luz:
@@ -527,10 +547,12 @@ func _llamas(si: bool) -> void:
 		f = Node3D.new()
 		f.name = "llamas"
 		add_child(f)
-		for x in [-0.15, 0.15]:
+		# (la cocina con horno tiene la tapa levantada: las hornallas quedan más abajo que su caja)
+		var sitios: Array = [Vector3(-0.115, 0.875, 0.105), Vector3(0.115, 0.875, -0.125)] if id.begins_with("cocina_gas") else [Vector3(-0.15, _caja.end.y + 0.005, 0.0), Vector3(0.15, _caja.end.y + 0.005, 0.0)]
+		for sitio in sitios:
 			var mi := MeshInstance3D.new()
 			mi.mesh = modulo.malla_llama()
-			mi.position = Vector3(x, _caja.end.y + 0.005, 0.0)
+			mi.position = sitio
 			f.add_child(mi)
 	if f:
 		f.visible = si
