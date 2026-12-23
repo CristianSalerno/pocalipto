@@ -23,6 +23,8 @@ const CHOQUES := {
 	"alfombrero": [[Vector3(0, 0.9, 0), Vector3(2.2, 1.8, 0.14)]], "columpio": [[Vector3(-1.5, 1, 0), Vector3(0.14, 2, 1.4)], [Vector3(1.5, 1, 0), Vector3(0.14, 2, 1.4)]],
 	"cohete_juego": [[Vector3(0, 1.5, 0), Vector3(1.4, 3, 1.4)]], "pacas": [[Vector3(0, 0.6, 0), Vector3(2.2, 1.2, 1.6)]], "lena": [[Vector3(0, 0.5, 0), Vector3(2.0, 1.0, 0.5)]],
 }
+const Vestidor = preload("res://scripts/3d/pueblos/vestir_barrio.gd")
+const DatosPueblos = preload("res://datos/pueblos.gd")
 const LEJOS := ["estatua", "cohete", "tractor", "arco", "mosaico"]  # se ven desde muy lejos
 
 var modulo: Node3D
@@ -38,6 +40,8 @@ var _choques_valla: Array = []
 var _suelo: Malla
 var _tierra: Array = []  # tramos anchos (calles)
 var _sendas: Array = []
+var _huecos: Array = []  # tramos de x sin valla en la calle: entradas de los garages [[x0, x1]]
+var vestidor: RefCounted  # scripts/3d/pueblos/vestir_barrio.gd: garages y trastos
 
 
 func poner(pieza: String, x: float, z: float, giro := 0.0, y := 0.0, esc := 1.0) -> void:
@@ -45,7 +49,7 @@ func poner(pieza: String, x: float, z: float, giro := 0.0, y := 0.0, esc := 1.0)
 	if not _sitios.has(pieza):
 		_sitios[pieza] = []
 	_sitios[pieza].append(t)
-	for c in CHOQUES.get(pieza, []):
+	for c in CHOQUES.get(pieza, DatosPueblos.CHOQUES.get(pieza, [])):
 		_choques.append([t * Transform3D(Basis(), c[0]), c[1]])
 	if pieza == "fuente":
 		fuentes.append(Vector3(x, 0, z))
@@ -64,15 +68,27 @@ func valla(a: Vector2, b: Vector2, faltan := 0.07) -> void:
 	for i in n:
 		if azar.randf() < faltan:
 			continue
-		var c := a + d * (i + 0.5)
-		var t := Transform3D(Basis(Vector3.UP, deg_to_rad(giro)).scaled_local(Vector3(d.length() / 2.0, 1, 1)), Vector3(c.x, 0, c.y))
 		var p := "valla" if azar.randf() < 0.75 else "valla_rota"
+		var de := a + d * i
+		var hasta := a + d * (i + 1)
+		if a.y == b.y:  # la entrada del garage corta la valla de la calle
+			for h in _huecos:
+				if de.x < h[1] and hasta.x > h[0]:
+					if h[0] - de.x > hasta.x - h[1]:
+						hasta.x = h[0]
+					else:
+						de.x = h[1]
+		if hasta.x - de.x < 0.35 and a.y == b.y:
+			continue
+		var tramo := hasta - de
+		var c := (de + hasta) / 2.0
+		var t := Transform3D(Basis(Vector3.UP, deg_to_rad(giro)).scaled_local(Vector3(tramo.length() / 2.0, 1, 1)), Vector3(c.x, 0, c.y))
 		if not _sitios.has(p):
 			_sitios[p] = []
 		_sitios[p].append(t)
-		_choques_valla.append([Transform3D(Basis(Vector3.UP, deg_to_rad(giro)), Vector3(c.x, 0.55, c.y)), Vector3(d.length(), 1.1, 0.12)])
+		_choques_valla.append([Transform3D(Basis(Vector3.UP, deg_to_rad(giro)), Vector3(c.x, 0.55, c.y)), Vector3(tramo.length(), 1.1, 0.12)])
 		for k in 3:
-			var q := a + d * (i + k / 2.0)
+			var q := de + tramo * (k / 2.0)
 			vallas[Vector2i(floori(position.x + q.x), floori(position.z + q.y))] = true
 
 
@@ -83,6 +99,9 @@ func levantar(p_modulo: Node3D, p_clave: String, p_plano: Dictionary, p_azar: Ra
 	azar = p_azar
 	name = "Barrio_" + clave
 	_suelo = Malla.new()
+	var pueblos: Node = modulo.mundo.modulo("pueblos")
+	if pueblos:
+		vestidor = Vestidor.new(self, pueblos, clave)
 	for c in plano["casas"]:
 		modulo.levantar_casa(c[0], Vector2i(roundi(position.x + c[1]), roundi(position.z + c[2])), c[3])
 	for q in plano["parcelas"]:
@@ -93,6 +112,8 @@ func levantar(p_modulo: Node3D, p_clave: String, p_plano: Dictionary, p_azar: Ra
 		_calle(c)
 	for p in plano["piezas"]:
 		poner(p[0], p[1], p[2], p[3])
+	if vestidor:
+		vestidor.barrio(plano, DatosPueblos.BARRIOS.get(clave, {}))
 	terminar()
 
 
@@ -140,11 +161,15 @@ func _parcela(q: Array) -> void:
 			porton.append(g.x)
 			_sendas.append([Vector2(g.x + position.x, g.z + position.z + hacia * 1.2), Vector2(g.x + position.x, frente + position.z + hacia * 1.6)])
 	porton.sort()
+	var rc := Rect2(hx, hz, tam.x, tam.y)
+	_huecos = vestidor.garage_de(r, rc, frente, hacia) if vestidor else []
+	var garage_este: bool = not _huecos.is_empty() and _huecos[0][0] > rc.get_center().x
 	var x := r.position.x
 	for g in porton:
 		valla(Vector2(x, frente), Vector2(g - 0.8, frente))
 		x = g + 0.8
 	valla(Vector2(x, frente), Vector2(r.end.x, frente))
+	_huecos = []
 	valla(Vector2(r.position.x, frente), Vector2(r.position.x, fondo))
 	valla(Vector2(r.end.x, frente), Vector2(r.end.x, fondo))
 	valla(Vector2(r.position.x, fondo), Vector2(r.end.x, fondo), 0.2)
@@ -156,15 +181,36 @@ func _parcela(q: Array) -> void:
 		var z := fondo + hacia * (1.8 + i * 1.2)
 		var gx := r.position.x + 3.0
 		while gx < r.position.x + r.size.x * 0.62:
-			poner("huerta" if azar.randf() < 0.6 else "huerta_seca", gx, z, 0.0 if azar.randf() < 0.5 else 180.0)
+			var fila := "huerta" if azar.randf() < 0.6 else "huerta_seca"
+			var vuelta := 0.0 if azar.randf() < 0.5 else 180.0
+			if vestidor == null or vestidor.cabe(Rect2(gx - 1.0, z - 0.6, 2.0, 1.2)):
+				poner(fila, gx, z, vuelta)
+				if vestidor:
+					vestidor.ocupar(Rect2(gx - 1.0, z - 0.6, 2.0, 1.2))
 			gx += 2.0
 	poner("letrina", r.end.x - 2.0, fondo + hacia * 2.2, 0.0 if norte else 180.0)
-	poner("lena", hx + tam.x + 0.5 if hx + tam.x + 2.0 < r.end.x else hx - 0.6, hz + tam.y / 2.0, 90)
+	poner("lena", hx + tam.x + 0.5 if hx + tam.x + 2.0 < r.end.x and not garage_este else hx - 0.6, hz + tam.y / 2.0, 90)
 	if azar.randf() < 0.6:
 		poner("tendedero", r.end.x - 4.5, fondo + hacia * 5.5, azar.randf_range(-15, 15))
 	poner("banco", porton[0] + 2.4, frente + hacia * 0.8, 0.0 if norte else 180.0)
 	if azar.randf() < 0.5:
-		poner("bomba", r.position.x + 1.6, frente - hacia * 2.5, azar.randf_range(0, 360))
+		var bx := r.position.x + 1.6
+		if vestidor and not vestidor.cabe(Rect2(bx - 0.5, frente - hacia * 2.5 - 0.5, 1, 1)):
+			bx = r.end.x - 1.6
+		poner("bomba", bx, frente - hacia * 2.5, azar.randf_range(0, 360))
+		if vestidor:
+			vestidor.ocupar(Rect2(bx - 0.6, frente - hacia * 2.5 - 0.6, 1.2, 1.2))
+	if vestidor:
+		vestidor.ocupar(Rect2(r.end.x - 2.8, fondo + hacia * 2.2 - 1.2, 1.6, 2.4))  # letrina
+		vestidor.ocupar(Rect2(r.end.x - 6.8, fondo + hacia * 5.5 - 0.9, 4.6, 1.8))  # tendedero
+		vestidor.ocupar(Rect2(hx + tam.x if not garage_este else hx - 1.1, hz + tam.y / 2.0 - 1.1, 1.1, 2.2))  # leña
+		vestidor.ocupar(Rect2(porton[0] + 1.4, frente + hacia * 0.8 - 0.4, 2.0, 0.8))  # banco
+		var todas: Array = []
+		for p in casa.obra.puertas:
+			if p["fuera"]:
+				var g: Vector3 = casa.transform * p["pos"] - position
+				todas.append(Vector2(g.x, g.z))
+		vestidor.parcela(r, rc, frente, hacia, porton, todas)
 
 
 ## Junta todo en pocas mallas.

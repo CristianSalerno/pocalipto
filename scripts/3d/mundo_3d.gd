@@ -3451,7 +3451,7 @@ func a_cubierto() -> bool:
 	for lugar in get_tree().get_nodes_in_group("lugares"):
 		if lugar.has_method("a_cubierto") and lugar.a_cubierto(p):
 			return true
-	return false
+	return modulo("pueblos") != null and modulo("pueblos").a_cubierto(p)  # (garages)
 
 
 ## Radiación: la lluvia ácida (si no estás a cubierto), las zonas radiactivas y los monstruos.
