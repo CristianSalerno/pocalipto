@@ -232,4 +232,8 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] VH-12 Subir y bajar con animación: ir a la puerta, abrir, sentarse, cerrar (y al revés para salir)
 - [x] VH-13 Menú del motor con el motor solo sobre un banco, sin un pedazo de auto alrededor
 - [x] SO-09 Quitar el zumbido, el jadeo y el latido que sonaban siempre aunque no hubiera infectados
+- [x] SO-10 Ambiente que cambia: cosas del lugar que suenan (árboles, pasto, carteles, persianas, peces, ruidos raros a lo lejos), pausas, y ruidos cercanos según haya alguien o no
+- [x] SO-11 La lluvia suena según dónde caiga (hojas, calle, chapa del auto) y las manos de los infectados sobre el auto
+- [x] SO-12 Susto al alumbrar de cerca a un infectado de noche
+- [x] SO-13 El clima cambia despacio (unos 2 minutos reales) en vez de golpe
 - [x] NM-01 "Guzman Barbato" de entrada, nombres con juegos de palabras y sin repetir en la partida online

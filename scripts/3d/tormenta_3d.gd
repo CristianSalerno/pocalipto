@@ -150,8 +150,15 @@ func _sonidos(lluvia: float, viento: float, delta: float) -> void:
 	var fuera := (1.0 - _techo) * (1.0 - _bajo_tierra)
 	var dentro := _techo * (1.0 - _bajo_tierra * 0.8)
 	var on := 1.0 if activo.sonido_lluvia else 0.0
-	_poner_volumen(_snd_lluvia, lluvia * fuera * on, DB_LLUVIA)
-	_poner_volumen(_snd_techo, lluvia * dentro * on, DB_LLUVIA_TECHO)
+	# El sonido vivo ya pone la lluvia de cada lugar (hojas, calle, techo del auto): esta queda por debajo
+	var propia := 1.0
+	var techo_propio := 1.0
+	if SonidoVivo.on("ambiente") and SonidoVivo.on("lluvia_lugar"):
+		propia = 0.45
+		if mundo != null and mundo.get("coche_actual") != null:
+			techo_propio = 0.3
+	_poner_volumen(_snd_lluvia, lluvia * fuera * on * propia, DB_LLUVIA)
+	_poner_volumen(_snd_techo, lluvia * dentro * on * techo_propio, DB_LLUVIA_TECHO)
 	# El viento de fondo: se oye con viento fuerte (dentro, apagado)
 	var v := clampf((viento - 0.25) / 0.75, 0.0, 1.0)
 	_poner_volumen(_snd_viento, v * lerpf(1.0, 0.35, _techo) * (1.0 - _bajo_tierra) * on, DB_VIENTO)

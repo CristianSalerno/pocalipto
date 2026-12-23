@@ -26,7 +26,8 @@ const PANEO := 1.6  # cuánto se separa izquierda y derecha (Godot trae 1 × 0,5
 const VOCES := 28  # reproductores para sonidos sueltos (se reciclan)
 const PARTES := {"Ambiente": "res://scripts/audio/ambiente_vivo.gd", "Fauna": "res://scripts/audio/fauna.gd",
 		"Suspenso": "res://scripts/audio/suspenso.gd", "Cuerpo": "res://scripts/audio/cuerpo_guido.gd",
-		"Tension": "res://scripts/audio/director_tension.gd"}
+		"Tension": "res://scripts/audio/director_tension.gd",
+		"Entorno": "res://scripts/audio/entorno_vivo.gd", "SustoLinterna": "res://scripts/audio/susto_linterna.gd"}
 const VOZ_INFECTADO := preload("res://scripts/audio/voz_infectado.gd")
 const ESTADOS_ALERTA := ["investigar", "perseguir", "atacar", "romper", "horda"]
 
@@ -43,11 +44,18 @@ const NOMBRES := {
 	"pasos_suelo": "Footsteps by ground (grass, dirt, gravel, sand, stone, wood, mud, water)",
 	"tension": "Tension director: layers, silences, false scares, relief",
 	"prioridad": "Danger lowers ambience, animals, small noises and music",
+	"respira": "Nature comes and goes (sounds a while, rests a while) instead of a constant jungle",
+	"entorno": "Things around you: gusts in trees and grass, creaking signs, shutters, fish, far mysterious sounds",
+	"presencia": "Suspense noises come from a real infected nearby; softer ones if nobody is around",
+	"lluvia_lugar": "Rain by surface (leaves, street, car roof, gutters)",
+	"manos_auto": "Infected hands on your car (sheet metal, glass, scratches)",
+	"susto_linterna": "Jump scare when your flashlight finds an infected up close at night",
 }
 
 var activas := {"oidos": true, "fauna": true, "mosquitos": true, "ambiente": true, "eco": true, "fauna_calla": true,
 		"voces_zombi": true, "suspenso": true, "cuerpo": true, "pasos_suelo": true,
-		"tension": true, "prioridad": true}
+		"tension": true, "prioridad": true, "respira": true, "entorno": true, "presencia": true,
+		"lluvia_lugar": true, "manos_auto": true, "susto_linterna": true}
 
 ## 1 = tranquilo; baja a 0 cuando hay infectados en alerta cerca (lo calcula _medir_peligro)
 var calma := 1.0

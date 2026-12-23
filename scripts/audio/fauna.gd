@@ -20,7 +20,7 @@ var _posaderos: Array = []  # {pos, hasta, proximo}
 var _coros: Array = []  # {p, tipo, vol, base, callado, sobra, tapado, espera_pared}
 var _zumbido: Dictionary = {}  # el mosquito o la mosca que da vueltas ahora
 var _cuerpos := {}  # infectados vistos → ya tienen enjambre (true/false)
-var _cuando := {"cuervo": 20.0, "lechuza": 25.0, "perro": 40.0, "zumbido": 25.0, "revisar": 0.0, "posaderos": 2.0}
+var _cuando := {"cuervo": 20.0, "lechuza": 25.0, "perro": 40.0, "zumbido": 25.0, "revisar": 0.0, "infectados": 0.0, "posaderos": 2.0}
 var _ruido := FastNoiseLite.new()
 var _t := 0.0
 
@@ -92,13 +92,20 @@ func _pajaros() -> void:
 		"pradera", "campo", "lago": cuantos = 3
 		"barrio", "secarral": cuantos = 1
 		"interior": cuantos = 1
+	if sv.on("respira"):  # menos pájaros a la vez (23/12: sonaba a selva)
+		cuantos = {"bosque": 3, "pradera": 2, "campo": 2, "lago": 2}.get(lugar, cuantos)
 	cuantos = int(round(cuantos * dia * (1.0 - sv.lluvia() * 0.6)))
 	var susto := _distancia_susto()
+	var mirar_infectados := false
+	if _cuando["infectados"] <= 0.0:
+		_cuando["infectados"] = 0.5
+		mirar_infectados = sv.on("respira")
 	for i in range(_posaderos.size() - 1, -1, -1):
 		var p: Dictionary = _posaderos[i]
 		var d := Vector2(p.pos.x - yo.x, p.pos.z - yo.z).length()
 		# Se espanta: si te acercas, o si hay peligro cerca (a veces solo se calla)
-		if d < susto or (sv.calma < 0.35 and randf() < 0.01):
+		# ...o si un infectado pasa por debajo, aunque tú no lo hayas visto: es una pista de por dónde anda
+		if d < susto or (sv.calma < 0.35 and randf() < 0.01) or (mirar_infectados and _infectado_cerca(p.pos, 8.0)):
 			sv.emitir("pajaros/aleteo", p.pos, &"Bichos", -3.0, 1.0, 30.0)
 			_posaderos.remove_at(i)
 			continue
@@ -106,7 +113,7 @@ func _pajaros() -> void:
 			_posaderos.remove_at(i)
 			continue
 		if _t > p.proximo:
-			p.proximo = _t + randf_range(2.5, 9.0)
+			p.proximo = _t + (randf_range(8.0, 25.0) if sv.on("respira") else randf_range(2.5, 9.0))
 			if sv.calma > 0.6:
 				sv.emitir("pajaros/canto", p.pos, &"Bichos", -9.0 + randf() * 3.0, p.tono, 35.0)
 	if _cuando["posaderos"] <= 0.0 and _posaderos.size() < cuantos and sv.calma > 0.7:
@@ -115,6 +122,13 @@ func _pajaros() -> void:
 		if pos != Vector3.INF:
 			_posaderos.append({"pos": pos, "hasta": _t + randf_range(30.0, 120.0), "proximo": _t + randf() * 3.0,
 					"tono": randf_range(0.92, 1.1)})
+
+
+func _infectado_cerca(p: Vector3, metros: float) -> bool:
+	for z in get_tree().get_nodes_in_group("enemigos"):
+		if not z.get("muriendo") and Vector2(z.global_position.x - p.x, z.global_position.z - p.z).length() < metros:
+			return true
+	return false
 
 
 ## Cuervos, lechuza y perro: sonidos sueltos de vez en cuando, lejos.
@@ -158,7 +172,7 @@ func _coros_que_tocan() -> Dictionary:
 		return quiere
 	var en_barrio := lugar in ["barrio", "interior"]
 	if luz < 0.35 and lluvia < 0.5:
-		quiere["grillos"] = 2 if en_barrio else 4
+		quiere["grillos"] = 2 if en_barrio or sv.on("respira") else 4
 	var h: float = sv.hora()
 	var nubes: float = sv.mundo.clima.valor("nubes") if sv.mundo.get("clima") else 0.0
 	if luz > 0.85 and h > 11.0 and h < 18.5 and lluvia < 0.1 and nubes < 0.7 and lugar in ["bosque", "pradera", "secarral", "campo"]:
@@ -206,7 +220,7 @@ func _nuevo_coro(tipo: String) -> void:
 	p.volume_db = -80.0
 	p.play(randf() * 4.0)
 	_coros.append({"p": p, "tipo": tipo, "vol": 0.0, "base": datos[1] + randf_range(-3.0, 2.0), "callado": 0.0,
-			"sobra": false, "tapado": false, "espera_pared": randf()})
+			"sobra": false, "canta": randf_range(15.0, 40.0), "tapado": false, "espera_pared": randf()})
 
 
 func _mover_coros(delta: float) -> void:
@@ -220,6 +234,11 @@ func _mover_coros(delta: float) -> void:
 		if d < susto:
 			c.callado = randf_range(6.0, 12.0)  # te acercaste: se calla un rato
 		c.callado = maxf(0.0, c.callado - delta)
+		if c.callado <= 0.0 and sv.on("respira"):  # canta un rato y descansa otro, cada uno a su ritmo
+			c.canta -= delta
+			if c.canta <= 0.0:
+				c.canta = randf_range(15.0, 40.0)
+				c.callado = randf_range(20.0, 60.0)
 		var objetivo: float = 0.0 if (c.sobra or c.callado > 0.0) else sv.calma
 		# Callarse de golpe (como los grillos de verdad) y volver poco a poco
 		c.vol = move_toward(c.vol, objetivo, delta * (2.5 if objetivo < c.vol else 0.25))

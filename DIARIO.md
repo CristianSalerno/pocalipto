@@ -4,6 +4,22 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 23/12/2026 — SO-10 a SO-13 Sonido de ambiente nuevo y clima lento (pedido por Pablo)
+
+- **Clima lento:** un cambio tarda unos 2 minutos reales. Primero se nubla, después sopla el viento y al final llueve.
+- **Ambiente menos selvático:** hay menos pájaros y grillos, y paran y vuelven. Los pájaros se van si pasa un infectado cerca.
+- **Sonidos del lugar:** ráfagas en árboles y pasto, carteles, persianas, papeles, caños, peces, orilla y canaletas en las casas cuando llueve. No se repiten seguido.
+- **Misteriosos:** cada 1,5 a 4 minutos, algo a lo lejos (un golpe, metal, un lamento, una campana, un disparo). De noche, más seguido.
+- **¿Hay alguien?:** si hay un infectado cerca que no te vio, el ruido sale de donde está. Si no hay nadie, casi siempre hay silencio.
+- **Lluvia:** suena distinta entre hojas, en la calle y dentro del auto (sobre la chapa).
+- **Autos:** los infectados golpean la chapa, el vidrio y rasguñan. El motor recién apagado hace "tic" mientras se enfría.
+- **Susto:** de noche, con la luz del celular, alumbrar de golpe a un infectado cerca. El primero de cada noche siempre suena; después, a veces.
+- Los 65 sonidos los fabricamos nosotros por código (`tools/mundo_vivo/sonido/entorno.py`).
+- **Cómo probarlo:** F2, lista de sonido: cada parte nueva se prende y se apaga ahí. El clima también se cambia desde F2.
+- **Comprobado:** que cada sonido salta cuando debe, salvo los peces, los pájaros que se van y el ruido según haya alguien.
+- **Sin comprobar:** cómo suena de oído (volúmenes y gusto) y el rendimiento.
+- **Para Conie y Pablo:** ¿qué sonido molesta o sobra? Diciendo el nombre se saca.
+
 ## 23/12/2026 — VH-11, VH-12 y VH-13 Botes, subir y bajar, y el menú del motor (pedido por Pablo)
 
 - **Botes:** si el bote toca agua en su mayor parte y aceleras, vuelve despacio al lago. Si está del todo en tierra, no vuelve. Desde el agua ya no puede encallar entero: siempre queda una parte mojada. Ya no se ve agua dentro, y se puede bajar cerca de la orilla.
