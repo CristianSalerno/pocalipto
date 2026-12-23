@@ -252,11 +252,13 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] MS-04 Propaganda, radio, zombies que piden monedas, título y letra
 - [~] MS-05 Tiendas, farmacias, supermercado; comida y curas
 - [x] MS-06 Nieve, frío, ropa de invierno
-- [~] MS-07 Vehículos y armas de aire soviético ("Lata")
+- [x] MS-07 Vehículos y armas de aire soviético ("Lata")
+- [ ] MS-07b Armas y botella incendiaria online (que los demás vean disparos y fuego), probado con dos jugadores
+- [ ] MS-07c Usar las listas de botín "tienda", "planta" y "militar" (`datos/botin_armas.gd`)
 - [x] MS-08 Cigarrillo, vodka y sentadilla
 - [~] MS-09 Mar, río por la ciudad, muelles y borde del mundo
 - [~] MS-10 La planta en ruinas y cómo se gana
-- [ ] MS-11 Empezar en el medio de la nada y dificultades del Plan Quinquenal
+- [~] MS-11 Empezar en el medio de la nada y dificultades del Plan Quinquenal
 - [!] MS-12 Música con creadores de IA, con letra y voz, para radios y vehículos (falta que Pablo elija el creador; ver `PLAN_MUNDO.md`, punto 5)
 - [ ] MS-13 Limosna online: monedas de los invitados y recaudador para todos
 - [ ] MS-14 Rendimiento del mundo nuevo: buscar los parones al montar casas y desmontar las lejanas; medir los fps dentro de las casas amuebladas (se vieron 12 a 22)

@@ -598,7 +598,7 @@ static func arbusto(padre: Node3D, pos: Vector3, semilla: int) -> void:
 
 
 ## Coche abandonado de adorno (no se maneja): uno de los nuevos, oxidado y sin una rueda buena.
-static func coche(padre: Node3D, pos: Vector3, giro: float, modelo := "sedan") -> void:
+static func coche(padre: Node3D, pos: Vector3, giro: float, modelo := "lata") -> void:
 	var r := raiz(padre, pos, giro)
 	var dibujo := ModeloVehiculo.new()
 	r.add_child(dibujo)

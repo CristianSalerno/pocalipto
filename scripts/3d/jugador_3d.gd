@@ -51,6 +51,9 @@ var camara: Camera3D  # la pone el mundo
 ## Primera persona (tecla V): W / S avanzan y retroceden hacia donde miras; A / D giran.
 var primera_persona := false
 var tiempo_disparo := 0.0  # > 0 mientras apunta y dispara
+var golpe_propio := Callable()  # (arsenal, MS-07) da el golpe si llevas un arma de época; devuelve true
+var postura_arma := Callable()  # (arsenal) postura añadida para las armas de dos manos
+var pose_arma := ""  # (arsenal) cómo cierra la mano el muñeco; "" = lo de siempre
 var golpe_arma := 0.0  # 1 al salir el tiro → 0: la patada del arma en los brazos
 var pistola: Node3D = null  # el arma en la mano derecha
 var suelo_y := 0.0  # altura del suelo que pisas: 0 arriba; negativo en el búnker
@@ -264,8 +267,10 @@ func _physics_process(delta: float) -> void:
 	golpe_arma = move_toward(golpe_arma, 0.0, delta * 5.5)
 	if tiempo_disparo > 0.0:
 		_animar_disparo(delta)
+	if postura_arma.is_valid():
+		postura_arma.call(delta)
 	# Con el arma en la derecha, alumbra con la izquierda. Para cambiar de mano primero lo guarda.
-	var lado := "Izq" if lleva_pistola and alumbra_celular and not mira_celular else "Der"
+	var lado := "Izq" if (lleva_pistola or pose_arma != "") and alumbra_celular and not mira_celular else "Der"
 	if lado != celular_lado and celular_t <= 0.0:
 		celular_lado = lado
 		_celular_mano = _celulares[lado]
@@ -414,6 +419,8 @@ func _seguir_saltando(delta: float) -> void:
 
 ## Puñetazo: daña a los enemigos que estén delante y cerca.
 func _golpear() -> void:
+	if golpe_propio.is_valid() and golpe_propio.call():
+		return
 	if supervivencia and supervivencia.energia < ENERGIA_GOLPE:
 		return
 	espera_golpe = ESPERA_GOLPE
@@ -815,7 +822,7 @@ func _postura_rodar(delta: float) -> void:
 func _process(delta: float) -> void:
 	var mano_libre := celular_t <= CelularEnMano.BOLSILLO or celular_lado == "Izq"  # con el teléfono en la mano no lleva otra cosa
 	if pistola:
-		pistola.visible = lleva_pistola and mano_libre
+		pistola.visible = lleva_pistola and mano_libre and pose_arma == ""
 	if pala:
 		pala.visible = lleva_pala and mano_libre
 	tiempo += delta

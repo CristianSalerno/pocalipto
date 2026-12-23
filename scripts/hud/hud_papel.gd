@@ -248,7 +248,7 @@ func actualizar_reloj(reloj: Node, clima: Node, pistola: bool, linterna: bool) -
 	manos.poner_manos(pistola, linterna, lleva_pala)
 	var disparos = mundo.get("disparos") if mundo else null
 	if disparos:
-		manos.poner_balas(disparos.texto(), disparos.arma.balas <= 3)
+		manos.poner_balas(disparos.texto(), disparos.arma.balas <= mini(3, int(disparos.arma.d["cargador"]) / 3))
 	etiqueta_reloj.text = reloj.texto() + "  ·  " + nombre_clima  # (por compatibilidad, escondida)
 
 

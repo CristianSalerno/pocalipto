@@ -4,6 +4,16 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 23/12/2026 — MS-07 Vehículos y armas de aire soviético (pedido por Pablo)
+- **Vehículos:** la calle se llenó de Latas (sedán, familiar y cargada), que arrancan cuando quieren. La policía ahora es МИЛИЦИЯ. También camioneta del kolkhoz, furgón ХЛЕБ, autobús de la fábrica y moto con sidecar.
+- **Armas:** seis de fuego, siete de golpe (la hoz y el martillo salen las dos) y la botella incendiaria. Las largas ocupan las dos manos: sin luz del teléfono. Hay poca munición.
+- **Dónde salen:** baúles, patrulleros, gente de otros grupos, muebles viejos y también los muebles nuevos (roperos, talleres, armeros, cajas fuertes).
+- **Tecla nueva:** 8 = siguiente arma.
+- **Cómo probarlo:** `tools/patio_vehiculos.sh`. Tab y usar el arma en la bolsa; clic o K para disparar o golpear.
+- **Sin comprobar:** online con dos jugadores (el fuego de la botella no se manda), los sonidos de oído, la primera persona real y el rendimiento.
+- **Dudas:** ¿el hacha que mata de un golpe es demasiado? ¿La Lata que no arranca 1 de cada 5 veces divierte o molesta? (`tose` en `datos/vehiculos.gd`)
+
+
 ## 23/12/2026 — MS-06 y MS-08 Invierno, ropa de abrigo y vicios (pedido por Pablo)
 
 - **Nieve:** hay zonas nevadas y nevadas que entran poco a poco. La nieve se junta en suelo, tejados, árboles y autos, quedan huellas y el hielo resbala.

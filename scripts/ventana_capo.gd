@@ -267,7 +267,7 @@ func _texto(padre: Node, tam: int, color: Color) -> Label:
 
 
 func _pide(p: String) -> String:
-	return DatosVehiculos.ARREGLO_CHAPA.pide if p == CHAPA else DatosVehiculos.PARTES[p].pide
+	return DatosVehiculos.chapa_de(vehiculo.modelo).pide if p == CHAPA else DatosVehiculos.PARTES[p].pide
 
 
 func _tengo(p: String) -> int:
@@ -286,7 +286,7 @@ func _que_hacer(p: String) -> String:
 
 
 func _segundos(p: String) -> float:
-	var s: float = DatosVehiculos.ARREGLO_CHAPA.segundos if p == CHAPA else DatosVehiculos.PARTES[p].segundos
+	var s: float = DatosVehiculos.chapa_de(vehiculo.modelo).segundos if p == CHAPA else DatosVehiculos.PARTES[p].segundos * vehiculo.datos.arreglo
 	return s * (0.6 if _que_hacer(p) == "sacar" else 1.0)
 
 

@@ -36,6 +36,8 @@ var modelo: Node3D
 var rig := {}
 var linterna: OmniLight3D
 var etiqueta: Label3D
+var _arma := ""
+var _armas := {}
 
 
 func _ready() -> void:
@@ -104,6 +106,7 @@ func recibir(d: Array) -> void:
 	linterna.visible = d[7]
 	mira_celular = d.size() > 9 and bool(d[9])
 	_vicios = int(d[12]) if d.size() > 12 else 0
+	_poner_arma(d[13] if d.size() > 13 and d[13] is String else "")
 	if muerto and not estaba:
 		var t := create_tween().set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		t.tween_property(modelo, "rotation:x", PI / 2.0, 0.8)
@@ -113,6 +116,23 @@ func recibir(d: Array) -> void:
 		modelo.rotation.x = 0.0
 		modelo.position.y = 0.0
 		etiqueta.text = nombre
+
+
+## El arma de época que lleva en la mano (MS-07).
+func _poner_arma(clave: String) -> void:
+	if clave == _arma:
+		return
+	_arma = clave
+	for c in _armas:
+		_armas[c].visible = false
+	var cual := "hoz" if clave == "hozymartillo" else clave
+	if not (Armas.ARMAS.has(cual) or Armas.GOLPE.has(cual) or Armas.TIRAR.has(cual)) or cual == "pistola":
+		_arma = ""
+		return
+	if not _armas.has(cual):
+		_armas[cual] = load("res://scripts/3d/armas/modelo_arma.gd").crear(cual, 2, true)
+		load("res://scripts/3d/armas/arsenal.gd").enganchar_en_mano(modelo, rig, _armas[cual])
+	_armas[cual].visible = true
 
 
 ## Lo usan los infectados (como con el jugador de verdad).

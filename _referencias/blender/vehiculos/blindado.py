@@ -1,6 +1,7 @@
 """28 · Camión militar blindado 4x4 con torreta: el Hugs-4-All."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from grandes import *
+import letras_rusas; letras_rusas.instalar(globals())
 empezar(); pintar("6b6440", "4a4630")
 P1, NEG, DEN, GRU = "pintura", "plastico", color("b9bca8"), .055
 p = pieza("carroceria", oxido=.3); it = pieza("interior"); lu = pieza("luces")
@@ -106,7 +107,7 @@ for s in (1, -1):
     cano(cp, [qh.P(*H(s * .40, -2.36)), qh.P(*H(s * .40, -2.36), .05), qh.P(*H(s * .22, -2.36), .05), qh.P(*H(s * .22, -2.36))], .009, "metal", .02, 6)
     tubo(cp, V(s * .80, 1.25, -1.9), V(s * .80, 1.12, -1.9), .012, "metal", 6)
 nh = qh.P(*H(.34, -1.55), .05); caja(cp, nh, (.17, .05, .26), P1, .02, (qh.ea, qh.n, -qh.eb), 2, (.85, .8)); caja(cp, nh + V(0, .03, -.245), (.13, .022, .02), "interior_negro", .005, pasos=1)
-mallar_texto(cp, "HUGS 4 ALL", qh.P(*H(-.26, -1.62), .001), X, -qh.eb if qh.eb.z > 0 else qh.eb, .17, color("d8d2b0"), .003, ancho_max=.58)
+mallar_texto(cp, "МИР ВСЕМ", qh.P(*H(-.26, -1.62), .001), X, -qh.eb if qh.eb.z > 0 else qh.eb, .17, color("d8d2b0"), .003, ancho_max=.58)
 # frente: parrilla blindada de tablillas y faros
 q = Plano(V(0, 1.14, ZN), -X, Y)
 fr = [(-1.16, -.24), (1.16, -.24), (1.16, .04), (.66, .16), (-.66, .16), (-1.16, .04)]; ph = rect(-.50, -.16, .50, .11, .03, 2); fh = [circulo(s * .86, -.10, .105, 24) for s in (-1, 1)]
@@ -150,7 +151,7 @@ for s in (-1, 1): cano(b, [V(s * .60, .90, ZN - .14), V(s * .60, 1.36, ZN - .10)
 cano(b, [V(-1.06, .90, ZN - .14), V(-1.06, 1.20, ZN - .10), V(-.60, 1.20, ZN - .10)], .022, "metal_osc", .09, 8); cano(b, [V(1.06, .90, ZN - .14), V(1.06, 1.20, ZN - .10), V(.60, 1.20, ZN - .10)], .022, "metal_osc", .09, 8)
 b = pieza("paragolpes_tras", V(0, .80, ZR + .02), oxido=.4); caja(b, V(0, .80, ZR), (1.08, .10, .06), "metal_osc", .02); caja(b, V(0, .92, ZR + .02), (.42, .012, .10), "metal_osc", .005, pasos=1)
 for x in (-.35, .35): cano(b, [V(x, .74, ZR + .02), V(x, .50, ZR + .05), V(0, .50, ZR + .05)], .015, "metal_osc", .05, 7)
-chapita(b, V(-.74, .80, ZR + .062), Z, "HUGZ 01")
+chapita(b, V(-.74, .80, ZR + .062), Z, "МИР 00-01")
 # ---------------------------------------------------------------- cola: luces, rueda de auxilio, bidones
 for s, l in lados:
     c = V(s * .98, 1.24, ZR - .035); g = pieza("lente_t" + l, c); caja(p, c, (.075, .17, .045), "metal_osc", .012)
@@ -189,8 +190,8 @@ for x, h in ((-.86, 1.5), (.86, 1.1)): disco(p, V(x, YT + .03, 2.40), Y, .035, .
 caja(p, V(0, YT + .09, ZFT + .10), (.62, .012, .03), "metal_osc", .005, pasos=1)
 for x in (-.48, -.16, .16, .48): c = V(x, YT + .10, ZFT + .06); revolucion(p, c, -Z, [(0, -.07), (.055, -.05), (.072, .0), (.072, .018)], NEG, 14); revolucion(lu, c, -Z, [(.068, .012), (.04, .022), (0, .026)], "luz_delantera", 14); tubo(p, V(x, YT, ZFT + .10), V(x, YT + .05, ZFT + .09), .01, "metal_osc", 6)
 for s in (-1, 1): cano(p, [V(s * .92, YT, -.35), V(s * .92, YT + .09, -.35), V(s * .92, YT + .09, .35), V(s * .92, YT, .35)], .012, "metal_osc", .04, 6)
-mallar_texto(p, "FREE HUGS", V(x_(1.68) + .006, 1.66, 1.98), -Z, V(-.2075, 1, 0), .13, color("d8d2b0"), .002, ancho_max=.62)
-mallar_texto(p, "UNIT 13", V(-x_(1.74) - .006, 1.74, 1.98), Z, V(.2075, 1, 0), .11, color("d8d2b0"), .002, ancho_max=.6)
+mallar_texto(p, "ДРУЖБА", V(x_(1.68) + .006, 1.66, 1.98), -Z, V(-.2075, 1, 0), .13, color("d8d2b0"), .002, ancho_max=.62)
+mallar_texto(p, "13", V(-x_(1.74) - .006, 1.74, 1.98), Z, V(.2075, 1, 0), .11, color("d8d2b0"), .002, ancho_max=.6)
 # ---------------------------------------------------------------- torreta (gira en Y)
 t = pieza("torreta", V(0, YT + .035, ZTO), oxido=.3); O = V(0, YT + .035, ZTO)
 revolucion(t, O, Y, [(RT - .03, -.06), (RT + .04, -.06), (RT + .045, .0), (RT + .04, .05), (RT - .03, .05)], "metal_osc", 36)
@@ -220,7 +221,7 @@ for i in range(5):
     for k in range(6): a = 2 * math.pi * k / 6 + i * .5; d = V(math.cos(a), math.sin(a), 0); revolucion(ar_, g + V(0, 0, -.235 - .05 * i) + d * .0345, d, [(.010, 0), (0, .003)], "interior_negro", 6)
 for s in (-1, 1): tubo(ar_, g + V(s * .055, -.03, .37), g + V(s * .055, .07, .37), .013, "goma", 8); tubo(ar_, g + V(s * .03, .0, .34), g + V(s * .055, -.0, .37), .008, "metal", 6)
 tubo(ar_, g + V(0, .07, -.02), g + V(0, .10, -.02), .005, "metal", 6); tubo(ar_, g + V(0, .06, .24), g + V(0, .11, .24), .006, "metal", 6)
-caja(ar_, g + V(-.13, -.03, .10), (.07, .085, .13), color("4c5030"), .010); mallar_texto(ar_, "HUGS", g + V(-.2005, -.03, .10), Z, Y, .05, color("d8d2b0"), .002)
+caja(ar_, g + V(-.13, -.03, .10), (.07, .085, .13), color("4c5030"), .010); mallar_texto(ar_, "МИР", g + V(-.2005, -.03, .10), Z, Y, .05, color("d8d2b0"), .002)
 for i in range(7): a = i / 6; c = g + V(-.045 - .07 * a, .055 + .025 * math.sin(a * math.pi), .10); tubo(ar_, c - Z * .055, c + Z * .035, .008, color("b08830"), 6); tubo(ar_, c - Z * .055, c - Z * .08, .006, "oxido", 6, r2=.002)
 c = O + V(.30, .40, -.44); revolucion(t, c, -Z, [(0, -.06), (.05, -.045), (.066, 0), (.066, .02)], NEG, 14); revolucion(t, c, -Z, [(.062, .012), (.035, .022), (0, .026)], "luz_delantera", 14); tubo(t, c - Y * .06, c - V(0, .16, -.02), .01, "metal_osc", 6)
 # ---------------------------------------------------------------- adentro

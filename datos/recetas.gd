@@ -47,4 +47,9 @@ const RECETAS := [
 		"ingredientes": {"cuero": 1, "h": 1},
 		"descripcion": "A leather collar with a tin star, for a deserving dog.",
 	},
+	{
+		"resultado": "botella", "cantidad": 2,
+		"ingredientes": {"n": 1, "t": 2},
+		"descripcion": "Two bottles of fuel with a rag in the neck. Throw them. Then step back.",
+	},
 ]

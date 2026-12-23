@@ -49,7 +49,7 @@ const TECLAS := {
 	"pistola": [KEY_1],  # sacar o guardar la pistola
 	"linterna": [KEY_L],  # encender o apagar la linterna
 	"pala": [KEY_2],  # sacar o guardar la pala
-	"cambiar_arma": [],  # (mando: R1) nada → pistola → pala → nada
+	"cambiar_arma": [KEY_8],  # (mando: R1) nada → pistola → pala → nada
 	"ayuda": [KEY_H],  # enseñar u ocultar la lista de teclas
 	"mapa": [KEY_J],  # abrir y cerrar el mapa
 	"reparar": [KEY_R],  # arreglar el coche que tienes al lado

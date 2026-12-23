@@ -376,7 +376,9 @@ func _poses_de_mano() -> void:
 		var en_izq: bool = _dueno.get("celular_lado") == "Izq"  # alumbra con la izquierda y el arma va en la derecha
 		if con_celular and en_izq:
 			izq = AgarreCelular.POSE
-		if _dueno.get("tiempo_golpe") and float(_dueno.get("tiempo_golpe")) > 0.0 and not _dueno.get("lleva_pala"):
+		if _dueno.get("pose_arma") and not (con_celular and not en_izq):
+			der = _dueno.get("pose_arma")
+		elif _dueno.get("tiempo_golpe") and float(_dueno.get("tiempo_golpe")) > 0.0 and not _dueno.get("lleva_pala"):
 			der = "puno"
 		elif con_celular and not en_izq:
 			der = AgarreCelular.POSE   # el celular en la mano (P3-84), con los dedos de scripts/celular/agarre_celular.gd

@@ -1,0 +1,656 @@
+## EL ARSENAL (MS-07): las armas de época que se encuentran (de fuego, de golpe y de tirar). Se equipan desde
+## el inventario ("Equip"), con R1 del mando o con la rueda en primera persona. La pistola y la pala de siempre
+## siguen siendo cosa de mundo_3d.gd: aquí solo se añade. Los números, en datos/armas.gd.
+## - De fuego: dispara scripts/3d/armas/disparos.gd (se le cambia el arma); aquí van el modelo y las posturas.
+## - De golpe y de tirar: todo está aquí.
+extends Node3D
+
+const ModeloArma := preload("res://scripts/3d/armas/modelo_arma.gd")
+const Animar := preload("res://scripts/3d/armas/animar_arma.gd")
+const BotellaFuego := preload("res://scripts/3d/armas/botella_fuego.gd")
+const BrazoGuido := preload("res://scripts/3d/brazo_guido.gd")
+const CelularEnMano := preload("res://scripts/celular/celular_en_mano.gd")
+const Mando := preload("res://scripts/mando.gd")
+const CAPA_FP := 1 << 18
+const CAPA_CUERPO := 2
+const ORDEN := ["comisaria", "revolver", "doscanos", "cerrojo", "asalto", "tambor", "hozymartillo", "hoz", "martillo",
+	"llave", "zapador", "hacha", "cano", "balalaika", "botella"]
+const PEGA_A := 0.11   # segundos entre empezar el golpe y que llegue
+const TIEMPO_GOLPE := 0.3
+
+var mundo: Node3D
+var en_mano := ""
+var botellas: Node3D
+var _golpe_que := 0
+var _guardadas := []
+var _pega_en := 0.0
+var _tira_en := 0.0
+var _luz_apagada := false     # la luz del teléfono la apagó el arma larga: al guardarla vuelve
+
+# Primera persona
+var _fp: Node3D
+var _fp_modelos := {}         # clave -> {"nodo", "piezas", "boca", "izq"}
+var _der: Node3D
+var _izq: Node3D
+var _izq_base := Transform3D()
+var _sacar := 0.0
+var _ve_izq := false
+var _visto_fp := ""
+
+# Tercera persona (el muñeco)
+var _cuerpo: Node3D           # con qué modelo se enganchó (si el muñeco se rehace, se vuelve a enganchar)
+var _tp_modelos := {}
+var _tp: Node3D
+var _tp_izq: Node3D
+var _apunta_tp := 0.0
+
+
+func preparar(p_mundo: Node3D) -> void:
+	mundo = p_mundo
+	process_priority = 50     # después del muñeco
+	botellas = BotellaFuego.new()
+	botellas.mundo = mundo
+	add_child(botellas)
+	var efectos = mundo.disparos.efectos
+	for d in Armas.GOLPE.values():
+		efectos._cargar(d["aire"])
+		for s in d["sonidos"]:
+			efectos._cargar(s)
+	for s in ["vidrio_roto_1", "vidrio_roto_2", "vidrio_roto_3", "botella_incendio", "botella_mecha", "sarten_hoz_martillo"]:
+		efectos._cargar(s)
+	mundo.jugador.golpe_propio = _golpear
+	mundo.jugador.postura_arma = _postura
+	mundo.mochila.cambiada.connect(_mirar_mochila)
+	_crear_fp()
+	for clave in ORDEN:   # se cargan ahora para que sacarlas no dé un tirón
+		if clave != "hozymartillo":
+			_guardadas.append(load("res://assets/armas/%s.glb" % clave))
+
+
+# ------------------------------------------------------------------ sacar y guardar
+
+## Qué objeto de la mochila es cada arma ("hozymartillo" son dos).
+func _nombre_objeto(clave: String) -> String:
+	return String(mundo.mochila.datos_de_tipo(clave)["nombre"])
+
+
+func tiene(clave: String) -> bool:
+	if clave == "hozymartillo":
+		return tiene("hoz") and tiene("martillo")
+	return mundo.mochila.cantidad(_nombre_objeto(clave)) > 0
+
+
+func datos() -> Dictionary:
+	if Armas.ARMAS.has(en_mano):
+		return Armas.ARMAS[en_mano]
+	return Armas.GOLPE.get(en_mano, Armas.TIRAR.get(en_mano, {}))
+
+
+func de_fuego() -> bool:
+	return en_mano != "" and Armas.es_fuego(en_mano)
+
+
+func de_golpe() -> bool:
+	return Armas.GOLPE.has(en_mano)
+
+
+func dos_manos() -> bool:
+	return en_mano != "" and Armas.dos_manos(en_mano)
+
+
+## Desde el inventario: la saca, o la guarda si ya la llevaba.
+func alternar(clave: String) -> void:
+	if clave in ["hoz", "martillo"] and tiene("hoz") and tiene("martillo"):
+		clave = "hozymartillo"
+	if en_mano == clave:
+		guardar_arma()
+	else:
+		equipar(clave)
+
+
+func equipar(clave: String, callado := false) -> void:
+	if not tiene(clave):
+		return
+	if mundo.lleva_pala:
+		mundo.lleva_pala = false
+		mundo.jugador.lleva_pala = false
+	var tenia_luz: bool = _luz_apagada
+	en_mano = clave
+	_sacar = 0.0
+	_pega_en = 0.0
+	_tira_en = 0.0
+	var fuego := Armas.es_fuego(clave)
+	mundo.lleva_pistola = fuego
+	mundo.jugador.lleva_pistola = fuego
+	mundo.jugador.pose_arma = "pistola" if fuego else "pala"
+	mundo.disparos.poner_arma(clave if fuego else "pistola")
+	_poner_fp(clave)
+	_poner_tp(clave)
+	if callado:
+		return
+	var texto := "You take out the %s" % String(datos()["nombre"]).trim_suffix(" pistol").to_lower() if not fuego else String(datos()["nombre"])
+	if clave == "hozymartillo":
+		texto = "Sickle AND hammer. The workers are united, comrade"
+		mundo.disparos.efectos.sonar("sarten_hoz_martillo", mundo.jugador.global_position + Vector3.UP, 0.0)
+	elif clave == "botella":
+		mundo.disparos.efectos.sonar("botella_mecha", mundo.jugador.global_position + Vector3.UP, -4.0)
+	if dos_manos() and mundo.lleva_linterna and not mundo.movil.abierto:
+		mundo.alternar_linterna()
+		_luz_apagada = true
+		texto = "Two-handed: you put the phone light away"
+	elif tenia_luz and not dos_manos():
+		_volver_la_luz()
+	mundo.mostrar_mensaje(texto, 2.0)
+
+
+func guardar_arma(callado := false) -> void:
+	if en_mano == "":
+		return
+	var era: String = datos()["nombre"]
+	en_mano = ""
+	mundo.lleva_pistola = false
+	mundo.jugador.lleva_pistola = false
+	mundo.jugador.pose_arma = ""
+	mundo.disparos.poner_arma("pistola")
+	_poner_fp("")
+	_poner_tp("")
+	_volver_la_luz()
+	if not callado:
+		mundo.mostrar_mensaje("You put away the %s" % era.to_lower(), 1.4)
+
+
+func _volver_la_luz() -> void:
+	if _luz_apagada and not mundo.lleva_linterna and mundo.movil.funciona():
+		mundo.alternar_linterna()
+	_luz_apagada = false
+
+
+## R1 y rueda: manos vacías → pistola → pala → lo que haya en la mochila → manos vacías.
+## Devuelve false si no hay armas de época (entonces manda lo de siempre).
+func siguiente(paso := 1) -> bool:
+	var fila := [""]
+	fila.append("pistola")
+	if mundo.mochila.cantidad("Shovel") > 0:
+		fila.append("pala")
+	var hay := false
+	for clave in ORDEN:
+		if clave in ["hoz", "martillo"] and tiene("hozymartillo"):
+			continue
+		if tiene(clave):
+			fila.append(clave)
+			hay = true
+	if not hay:
+		return false
+	var ahora := en_mano
+	if en_mano == "":
+		ahora = "pala" if mundo.lleva_pala else ("pistola" if mundo.lleva_pistola else "")
+	var va: String = fila[posmod(fila.find(ahora) + paso, fila.size())]
+	guardar_arma(true)
+	match va:
+		"":
+			if mundo.lleva_pala:
+				mundo.alternar_pala()
+			elif mundo.lleva_pistola:
+				mundo.alternar_pistola()
+			else:
+				mundo.mostrar_mensaje("Empty hands", 1.0)
+		"pistola":
+			if not mundo.lleva_pistola:
+				mundo.alternar_pistola()
+		"pala":
+			if not mundo.lleva_pala:
+				mundo.alternar_pala()
+		_:
+			equipar(va)
+	return true
+
+
+## Si la tiras, la vendes o se gasta, deja de estar en la mano.
+func _mirar_mochila() -> void:
+	if en_mano == "" or tiene(en_mano):
+		return
+	if en_mano == "hozymartillo" and (tiene("hoz") or tiene("martillo")):
+		equipar("hoz" if tiene("hoz") else "martillo", true)
+	else:
+		guardar_arma(true)
+
+
+# ------------------------------------------------------------------ usar
+
+## Lo llama el mundo en cada fotograma con un arma de época en la mano. `clic` = acaba de hacer clic (o tocar).
+func usar(clic: bool) -> void:
+	var ya: bool = clic or Input.is_action_just_pressed("disparar")
+	if de_fuego():
+		if datos().get("auto"):
+			var pulsa: bool = Input.is_action_pressed("disparar") \
+					or (mundo.primera_persona and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
+			# (trabada o vacía, un aviso por apretón y no una ristra)
+			if ya or (pulsa and mundo.disparos.arma.balas > 0 and not mundo.disparos.arma.trabada):
+				mundo.disparar()
+		elif ya:
+			mundo.disparar()
+	elif ya and mundo.jugador.espera_golpe <= 0.0 and mundo.jugador.puede_moverse:
+		mundo.jugador._golpear()
+
+
+## Lo llama el muñeco al golpear (tecla F o el clic). Devuelve true si el golpe lo da el arsenal.
+func _golpear() -> bool:
+	if en_mano == "" or de_fuego():
+		return false
+	var j: Node3D = mundo.jugador
+	var d := datos()
+	if Armas.TIRAR.has(en_mano):
+		j.espera_golpe = float(d["espera"])
+		j.tiempo_golpe = TIEMPO_GOLPE
+		_tira_en = 0.14
+		return true
+	if j.supervivencia and j.supervivencia.energia < float(d["energia"]):
+		return true
+	j.espera_golpe = float(d["espera"])
+	j.tiempo_golpe = TIEMPO_GOLPE
+	if j.supervivencia:
+		j.supervivencia.gastar_energia(float(d["energia"]) * Personajes.rasgo("cansancio"))
+	_pega_en = PEGA_A
+	_golpe_que += 1
+	mundo.disparos.efectos.sonar(d["aire"], j.global_position + Vector3(0, 1.3, 0), -6.0, randf_range(0.92, 1.08))
+	return true
+
+
+## El golpe llega: hiere a los que estén delante, los más cercanos primero.
+func _pegar() -> void:
+	if not de_golpe():
+		return
+	var d := datos()
+	var j: Node3D = mundo.jugador
+	var delante := Vector3(-sin(j.mirando), 0, -cos(j.mirando))
+	var alcance: float = float(d["alcance"]) * Personajes.rasgo("alcance")
+	var cerca := []
+	for e in get_tree().get_nodes_in_group("enemigos") + get_tree().get_nodes_in_group("rivales"):
+		var hacia: Vector3 = e.global_position - j.global_position
+		if absf(hacia.y) > 3.0:
+			continue
+		hacia.y = 0
+		var lejos := hacia.length()
+		if lejos > alcance or (lejos > 0.5 and rad_to_deg(delante.angle_to(hacia.normalized())) > float(d["angulo"]) / 2.0):
+			continue
+		cerca.append([lejos, e])
+	cerca.sort_custom(func(a, b): return a[0] < b[0])
+	var dados := 0
+	for par in cerca:
+		if dados >= int(d["varios"]):
+			break
+		par[1].recibir_golpe(float(d["dano"]) * Personajes.rasgo("golpe") * (1.0 if dados == 0 else 0.6), j.global_position)
+		dados += 1
+	if dados == 0:
+		return
+	var punto: Vector3 = cerca[0][1].global_position + Vector3(0, 1.2, 0)
+	var suenan: Array = d["sonidos"]
+	mundo.disparos.efectos.sonar(suenan[_golpe_que % suenan.size()] if en_mano != "balalaika" else suenan.pick_random(),
+			punto, 0.0, randf_range(0.94, 1.06))
+	if mundo.efectos:
+		mundo.efectos.polvo(punto, 0.35, Color(0.22, 0.015, 0.015))
+	if d.has("ruido"):
+		mundo.energia_mundo.ruido(j.global_position, float(d["ruido"]))
+	Mando.vibrar(0.35, 0.2, 0.1)
+	j.golpe_acertado.emit()
+
+
+func _tirar() -> void:
+	var nombre := _nombre_objeto(en_mano)
+	if not Armas.TIRAR.has(en_mano) or mundo.mochila.cantidad(nombre) < 1:
+		return
+	var j: Node3D = mundo.jugador
+	var dir := Vector3(-sin(j.mirando), 0, -cos(j.mirando))
+	var desde: Vector3 = j.global_position + Vector3(0, 1.55, 0) + dir * 0.5
+	var fuerza: float = datos()["fuerza"]
+	if mundo.primera_persona:
+		var b: Basis = mundo.camara.global_basis
+		desde = mundo.camara.global_position - b.z * 0.45 + b.x * 0.18
+		dir = -b.z
+	else:
+		fuerza *= 0.72
+	botellas.tirar(desde, (dir + Vector3.UP * 0.32).normalized() * fuerza + j.velocity * 0.5)
+	mundo.disparos.efectos.sonar("aire_pesado", desde, -6.0, 1.15)
+	mundo.mochila.quitar(nombre, 1)
+
+
+# ------------------------------------------------------------------ primera persona
+
+func _crear_fp() -> void:
+	_fp = Node3D.new()
+	_fp.name = "Pose_Arsenal"
+	_fp.visible = false
+	mundo.brazos_fp.add_child(_fp)
+	var aspecto := Personajes.aspecto_fp(Ajustes.personaje)
+	_der = BrazoGuido.crear("Der", CAPA_FP, aspecto)
+	_izq = BrazoGuido.crear("Izq", CAPA_FP, aspecto)
+	for b in [_der, _izq]:
+		b.poner_capa(CAPA_FP, false)
+		_fp.add_child(b)
+
+
+func _modelo(clave: String, capa: int, sombra: bool) -> Dictionary:
+	var n := ModeloArma.crear(clave, capa, sombra)
+	return {"nodo": n, "piezas": Animar.preparar(n), "boca": n.find_child("boca", true, false),
+			"izq": n.find_child("mano_izq", true, false), "llama": n.find_child("llama", true, false)}
+
+
+## Dónde va la mano izquierda sobre el arma (en el espacio del arma).
+func _apoyo(clave: String, m: Dictionary) -> Vector3:
+	if m["izq"]:
+		return _dentro(m["nodo"], m["izq"])
+	return Vector3(0, -0.17, 0) if clave == "hacha" else Vector3(0, -0.13, 0)   # la balalaika, por el mástil, como un garrote
+
+
+static func _dentro(raiz: Node3D, n: Node3D) -> Vector3:
+	var t := Transform3D()
+	while n != raiz:
+		t = n.transform * t
+		n = n.get_parent() as Node3D
+	return t.origin
+
+
+## Pone el modelo y las dos manos agarrándolo (se calcula una vez, al sacarla).
+func _poner_fp(clave: String) -> void:
+	for c in _fp_modelos:
+		_fp_modelos[c]["nodo"].visible = false
+	_visto_fp = clave
+	if clave == "":
+		_fp.visible = false
+		return
+	var es := "hoz" if clave == "hozymartillo" else clave
+	var m := _fp_de(es)
+	(m["nodo"] as Node3D).visible = true
+	(m["nodo"] as Node3D).transform = Transform3D()
+	# las manos se ponen con el arma ya inclinada como se lleva: si no, el codo gira con ella y sube
+	_fp.transform = Transform3D(Basis.from_euler(_inclinada()), _reposo())
+	var cam: Transform3D = mundo.brazos_fp.global_transform
+	var codo_d: Vector3 = cam * Vector3(0.27, -0.5, 0.0)
+	var codo_i: Vector3 = cam * Vector3(-0.26, -0.5, -0.05)
+	if Armas.es_fuego(clave):
+		_agarrar(_der, "pistola", [Transform3D()], codo_d)
+	else:
+		_agarrar(_der, "pala", _giros(Transform3D()), codo_d)
+	_ve_izq = true
+	if clave == "hozymartillo":
+		var otro := _fp_de("martillo")
+		(otro["nodo"] as Node3D).visible = true
+		var sitio := Transform3D(Basis.from_euler(Vector3(0, 0, 0.25)), Vector3(-0.36, 0.0, 0.0))
+		(otro["nodo"] as Node3D).transform = sitio
+		_agarrar(_izq, "pala", _giros(sitio), codo_i)
+	elif Armas.es_fuego(clave) and not Armas.dos_manos(clave):
+		_agarrar(_izq, "apoyo", [Transform3D(Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)), Vector3(-0.004, -0.012, -0.012))], codo_i)
+	elif Armas.es_fuego(clave):   # la palma por debajo del guardamanos
+		var a := _apoyo(clave, m)
+		_agarrar(_izq, "pala", _giros(Transform3D(Basis(Vector3.RIGHT, -PI / 2), a)), codo_i)
+	elif Armas.dos_manos(clave):
+		_agarrar(_izq, "pala", _giros(Transform3D(Basis(), _apoyo(clave, m))), codo_i)
+	else:
+		_ve_izq = false
+	_izq_base = _izq.transform
+
+
+func _fp_de(clave: String) -> Dictionary:
+	if not _fp_modelos.has(clave):
+		_fp_modelos[clave] = _modelo(clave, CAPA_FP, false)
+		_fp.add_child(_fp_modelos[clave]["nodo"])
+	return _fp_modelos[clave]
+
+
+func _giros(t: Transform3D) -> Array:
+	var res := []
+	for v in [false, true]:
+		var base := t * Transform3D(Basis(Vector3.RIGHT, PI), Vector3.ZERO) if v else t
+		for k in 24:
+			res.append(base * Transform3D(Basis(Vector3.UP, TAU * k / 24.0), Vector3.ZERO))
+	return res
+
+
+func _agarrar(b: Node3D, pose: String, opciones: Array, codo: Vector3) -> void:
+	b.poner_pose(pose, true)
+	var mejor: Transform3D = opciones[0]
+	var menos := INF
+	if opciones.size() > 1:
+		for o in opciones:
+			b.colocar_agarre(_fp.global_transform * (o as Transform3D), codo)
+			if b.doblez_pedido < menos:
+				menos = b.doblez_pedido
+				mejor = o
+	b.colocar_agarre(_fp.global_transform * mejor, codo)
+
+
+## Cómo va inclinada en reposo (en radianes)
+func _inclinada() -> Vector3:
+	if de_fuego():
+		return Vector3(0.05, 0.05, -0.03)
+	if Armas.TIRAR.has(en_mano):
+		return Vector3(-0.1, 0.0, -0.15)
+	return Vector3(-0.3, 0.1, 0.28) if dos_manos() and en_mano != "hozymartillo" else Vector3(-0.42, 0.12, -0.1)
+
+
+func _reposo() -> Vector3:
+	if de_fuego():
+		return datos()["fp"]["pos"]
+	match en_mano:
+		"hozymartillo":
+			return Vector3(0.18, -0.2, -0.42)
+		"balalaika":
+			return Vector3(0.13, -0.17, -0.5)
+	return Vector3(0.17, -0.22, -0.42) if not dos_manos() else Vector3(0.13, -0.14, -0.46)
+
+
+## La punta del cañón que se ve ahora mismo (null si no hay).
+func boca() -> Variant:
+	if mundo.primera_persona and _fp.visible and _visto_fp == en_mano:
+		var m: Dictionary = _fp_modelos.get(en_mano, {})
+		if m.get("boca"):
+			return (m["boca"] as Node3D).global_position
+	return boca_tp()
+
+
+## La punta del cañón con el arma levantada en tercera persona (calculada, no leída del brazo).
+func boca_tp() -> Vector3:
+	var j: Node3D = mundo.jugador
+	var m: Dictionary = _tp_modelos.get(en_mano, {})
+	var punta := Vector3(0, 0.07, -0.3)
+	if m.get("boca"):
+		punta = _dentro(m["nodo"], m["boca"])
+	if not dos_manos():
+		return j.punta_del_arma() + Vector3(-sin(j.mirando), 0, -cos(j.mirando)) * 0.05
+	return j.global_transform.origin + Basis(Vector3.UP, j.mirando) * (_palma_apuntando() + punta)
+
+
+## Lo llama el mundo al final de colocar los brazos de primera persona.
+func mover_fp(golpe: float, retroceso: float, apunta: float, una_mano: bool) -> void:
+	if en_mano == "":
+		return
+	var delta := get_process_delta_time()
+	_sacar = move_toward(_sacar, 1.0, delta * 3.6)
+	mundo.pose_pistola.visible = false
+	mundo.brazo_der_fp.visible = mundo.brazo_der_fp.visible and de_fuego()
+	var tapa: bool = mundo._sacar_movil >= 0.5 and (dos_manos() or not mundo.lleva_linterna or mundo._leer_movil > 0.5)
+	_fp.visible = not tapa and not (de_fuego() and golpe > 0.01)
+	if not _fp.visible:
+		return
+	var fuera := ease(1.0 - _sacar, 1.8)
+	var pos := _reposo()
+	var giro := Vector3.ZERO
+	if de_fuego():
+		var arma := mundo.disparos.arma as ArmaEpoca
+		var d := datos()
+		var fuerte: float = clampf(float(d["sube"]) / 2.2, 0.45, 1.9)
+		var corre: float = 1.0 if mundo.jugador.modo == "correr" and apunta < 0.3 else 0.0
+		pos = pos.lerp(d["fp"]["apunta"], apunta) + Vector3(0, 0.006, 0.036) * retroceso * fuerte
+		giro = Vector3(0.05 * (1.0 - apunta) + 0.075 * retroceso * fuerte, 0.05 * (1.0 - apunta), -0.03 * (1.0 - apunta))
+		giro += Vector3(-0.25, 0.3, 0.0) * corre * (0.6 if dos_manos() else 0.3)
+		if una_mano:
+			pos += Vector3(0.05, -0.01, 0.0)
+		var baja := arma.bajada_recarga()
+		pos += Vector3(-0.03, -0.035, 0.02) * baja
+		giro += Vector3(0.22, 0.1, -0.35 if dos_manos() else 0.4) * baja
+		# el cerrojo a mano: el fusil se ladea un poco
+		if arma.ciclo > 0.0 and d["casquillo_al"] == "cerrojo":
+			var c := Animar.bulto(1.0 - arma.ciclo, 0.12, 0.9, 0.16)
+			giro += Vector3(0.06, 0.0, 0.14) * c
+			pos += Vector3(0.0, -0.02, 0.02) * c
+		var m: Dictionary = _fp_modelos[en_mano]
+		Animar.mover(m["piezas"], arma)
+		_izq.visible = not una_mano
+		_izq.transform = Transform3D(_izq_base.basis, _izq_base.origin + Animar.mano_izquierda(arma, _apoyo(en_mano, m)))
+	else:
+		var tira := Armas.TIRAR.has(en_mano)
+		var k := clampf(1.0 - mundo.jugador.tiempo_golpe / TIEMPO_GOLPE, 0.0, 1.0) if mundo.jugador.tiempo_golpe > 0.0 else 0.0
+		var carga := Animar.bulto(k, 0.0, 0.42, 0.2)
+		var baja := Animar.bulto(k, 0.2, 1.0, 0.24)
+		var alterna := 1.0 if en_mano != "hozymartillo" or _golpe_que % 2 == 0 else -1.0
+		giro = _inclinada()
+		if tira:
+			giro = Vector3(-0.1, 0.0, -0.15) + Vector3(0.9, 0, 0) * carga + Vector3(-1.0, 0, 0) * baja
+			pos += Vector3(0.0, 0.16, 0.08) * carga + Vector3(-0.08, 0.1, -0.3) * baja
+			_fp.visible = k <= 0.6   # ya voló; la siguiente sale después
+		else:
+			giro += Vector3(0.75, -0.1, -0.25 * alterna) * carga + Vector3(-0.85, 0.35 * alterna, 0.55 * alterna) * baja
+			pos += Vector3(0.05 * alterna, 0.15, 0.05) * carga + Vector3(-0.15 * alterna, 0.05, -0.2) * baja
+		_izq.visible = _ve_izq
+	giro += Vector3(-0.9, 0, 0.25) * fuera
+	pos += Vector3(0.03, -0.34, 0.08) * fuera
+	_fp.transform = Transform3D(Basis.from_euler(giro), pos)
+
+
+# ------------------------------------------------------------------ el muñeco (tercera persona)
+
+func _poner_tp(clave: String) -> void:
+	_enganchar()
+	for c in _tp_modelos:
+		_tp_modelos[c]["nodo"].visible = false
+	_tp = null
+	_tp_izq = null
+	if clave == "":
+		return
+	var es := "hoz" if clave == "hozymartillo" else clave
+	_tp = _tp_de(es, false)
+	if clave == "hozymartillo":
+		_tp_izq = _tp_de("martillo", true)
+
+
+func _enganchar() -> void:
+	if is_instance_valid(_cuerpo) and _cuerpo == mundo.jugador.modelo:
+		return
+	_cuerpo = mundo.jugador.modelo
+	_tp_modelos = {}
+
+
+## El arma del muñeco cuelga de su mano: va con ella en todas las posturas.
+func _tp_de(clave: String, izquierda: bool) -> Node3D:
+	var id := clave + ("_izq" if izquierda else "")
+	if not _tp_modelos.has(id):
+		_tp_modelos[id] = _modelo(clave, CAPA_CUERPO, true)
+		enganchar_en_mano(_cuerpo, mundo.jugador._rig, _tp_modelos[id]["nodo"], izquierda)
+	var n: Node3D = _tp_modelos[id]["nodo"]
+	n.visible = true
+	return n
+
+
+## Cuelga un arma de la mano de un muñeco (el propio o el de otro jugador).
+static func enganchar_en_mano(cuerpo: Node3D, rig: Dictionary, arma: Node3D, izquierda := false) -> void:
+	var hd := Personajes.con_manos(cuerpo)
+	var brazo: Node3D = null
+	if hd:
+		brazo = hd.get("brazo_izq" if izquierda else "brazo_der")
+	if brazo and brazo.agarre("pistola"):
+		brazo.agarre("pistola").add_child(arma)
+	else:
+		(rig["mano_izq" if izquierda else "mano_der"] as Node3D).add_child(arma)
+
+
+## Dónde queda la palma derecha (visto desde el muñeco, mirando a -Z) al apuntar un arma larga.
+func _palma_apuntando() -> Vector3:
+	return Vector3(0.2, 1.36, -0.34)
+
+
+## Postura con las dos manos: se añade encima de la de andar. La de la pistola y la del teléfono no se tocan.
+## La llama el muñeco en cada paso de física, después de las suyas.
+func _postura(delta: float) -> void:
+	var j: Node3D = mundo.jugador
+	if en_mano == "" or j.muerto or j.tiempo_rodando > 0.0 or j.vehiculo or not is_instance_valid(_tp):
+		return
+	var larga := dos_manos() and en_mano != "hozymartillo"
+	var golpeando: bool = j.tiempo_golpe > 0.0 and not de_fuego()
+	if not larga and not golpeando:
+		return
+	_apunta_tp = move_toward(_apunta_tp, 1.0 if j.tiempo_disparo > 0.0 else 0.0, delta * 9.0)
+	var palma := Vector3(0.24, 1.0, -0.3)
+	var giro := Vector3(-0.35, 0.55, 0.0)     # cruzada delante del pecho, hacia abajo
+	if de_fuego():
+		palma = palma.lerp(_palma_apuntando(), _apunta_tp)
+		giro = giro.lerp(Vector3.ZERO, _apunta_tp)
+		palma += Vector3(0, 0.02, 0.07) * j.golpe_arma * _apunta_tp
+		giro.x += 0.12 * j.golpe_arma * _apunta_tp
+		giro.x += 0.3 * mundo.disparos.arma.bajada_recarga()
+	else:
+		giro = Vector3(0.1, 0.2, 0.75) if larga else Vector3(-0.2, 0, 0)
+	if golpeando:
+		var k := clampf(1.0 - j.tiempo_golpe / TIEMPO_GOLPE, 0.0, 1.0)
+		var s := smoothstep(0.15, 0.6, k)
+		var fin := smoothstep(0.75, 1.0, k)
+		var lado := 1.0 if _golpe_que % 2 == 0 else -1.0
+		palma = palma.lerp(Vector3(0.3, 1.6, -0.12).lerp(Vector3(0.02, 1.1, -0.62), s), 1.0 - fin)
+		giro = giro.lerp(Vector3(0.9, 0.0, -0.3 * lado).lerp(Vector3(-1.5, 0.2 * lado, 0.35 * lado), s), 1.0 - fin)
+	var base := Basis.from_euler(giro)
+	_alcanzar(j.hombro_der, j.codo_der, j._rig["mano_der"], palma, j)
+	_orientar(_tp, base, j)
+	if larga:
+		var m: Dictionary = _tp_modelos[en_mano]
+		var apoyo := _apoyo(en_mano, m)
+		if de_fuego():
+			apoyo += Animar.mano_izquierda(mundo.disparos.arma as ArmaEpoca, apoyo)
+		_alcanzar(j.hombro_izq, j.codo_izq, j._rig["mano_izq"], palma + base * apoyo, j)
+
+
+## Gira el arma hacia donde dice la postura (la mano solo la sostiene).
+func _orientar(arma: Node3D, base: Basis, j: Node3D) -> void:
+	arma.set_meta("base", (j.modelo as Node3D).basis.orthonormalized() * base)
+
+
+## Dos huesos: lleva la mano a un punto (espacio del muñeco) doblando el codo hacia abajo.
+func _alcanzar(hombro: Node3D, codo: Node3D, mano: Node3D, punto: Vector3, j: Node3D) -> void:
+	var padre := hombro.get_parent() as Node3D
+	var meta: Vector3 = padre.global_transform.affine_inverse() * ((j.modelo as Node3D).global_transform * punto) - hombro.position
+	var largo := clampf(meta.length(), 0.12, codo.position.length() + mano.position.length() - 0.005)
+	var a := codo.position.length()
+	var b := mano.position.length()
+	var dobla := PI - acos(clampf((a * a + b * b - largo * largo) / (2.0 * a * b), -1.0, 1.0))
+	codo.rotation = Vector3(dobla, 0, 0)
+	var va := (codo.position + Basis(Vector3.RIGHT, dobla) * mano.position).normalized()
+	var quiere := meta.normalized()
+	var previo := Basis.from_euler(Vector3(0.2, 0, 0))
+	hombro.basis = Basis(Quaternion((previo * va).normalized(), quiere)) * previo
+
+
+func _process(delta: float) -> void:
+	if _pega_en > 0.0:
+		_pega_en -= delta
+		if _pega_en <= 0.0:
+			_pegar()
+	if _tira_en > 0.0:
+		_tira_en -= delta
+		if _tira_en <= 0.0:
+			_tirar()
+	if en_mano == "":
+		return
+	if not is_instance_valid(_tp) or _cuerpo != mundo.jugador.modelo:
+		_poner_tp(en_mano)   # el muñeco se rehízo
+	var j: Node3D = mundo.jugador
+	var mano_libre: bool = j.celular_t <= CelularEnMano.BOLSILLO or j.celular_lado == "Izq"
+	var volando: bool = Armas.TIRAR.has(en_mano) and j.espera_golpe > 0.15 and _tira_en <= 0.0
+	_tp.visible = mano_libre and not volando and j.vehiculo == null
+	if is_instance_valid(_tp_izq):
+		_tp_izq.visible = _tp.visible and j.celular_t <= CelularEnMano.BOLSILLO
+	if _tp.has_meta("base") and _tp.is_visible_in_tree():
+		if (dos_manos() and en_mano != "hozymartillo") or (j.tiempo_golpe > 0.0 and not de_fuego()):
+			_tp.global_basis = (j.modelo.get_parent() as Node3D).global_basis.orthonormalized() * (_tp.get_meta("base") as Basis)
+		else:
+			_tp.basis = Basis()
+			_tp.remove_meta("base")
+	if de_fuego() and not mundo.primera_persona and _tp.visible:
+		Animar.mover(_tp_modelos[en_mano]["piezas"], mundo.disparos.arma as ArmaEpoca)

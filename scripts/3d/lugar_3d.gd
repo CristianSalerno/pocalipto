@@ -329,7 +329,7 @@ func _pueblo() -> void:
 			letras.shaded = true
 			add_child(letras)
 	# Un coche abandonado en medio de la calle, contenedores y barriles
-	Atrezo.coche(self, Vector3(-3.0, 0, 1.4), 0.25, "rural")
+	Atrezo.coche(self, Vector3(-3.0, 0, 1.4), 0.25, "lata_familiar")
 	Atrezo.contenedor(self, Vector3(18.0, 0, -5.6), PI, 3)
 	Atrezo.contenedor(self, Vector3(-14.0, 0, 5.6), 0.0, 4)
 	Atrezo.barril(self, Vector3(31.0, 0, 6.0), 7)
