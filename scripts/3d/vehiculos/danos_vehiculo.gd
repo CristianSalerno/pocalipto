@@ -276,10 +276,8 @@ func _sonar(nombre: String, volumen: float, tono := 1.0) -> void:
 		ef.sonar(nombre, global_position + Vector3.UP * 0.6, volumen, tono)
 
 
-## Un infectado colgado golpea: primero raja el vidrio, después lo rompe y al final te alcanza a ti.
-func golpe_de_infectado(hueco: String) -> void:
-	if _delego("golpe_de_infectado", [hueco]) or explotado:
-		return
+## El vidrio que tiene delante el colgado de ese hueco ("" si solo hay chapa).
+func _vidrio_de(hueco: String) -> String:
 	var donde := ancla_trepar(hueco)
 	var cual := ""
 	var mejor := 1.7
@@ -289,6 +287,23 @@ func golpe_de_infectado(hueco: String) -> void:
 			if d < mejor:
 				mejor = d
 				cual = n
+	return cual
+
+
+## ¿Está roto el vidrio de ese hueco? (Entonces el colgado mete los brazos.)
+func ventana_rota(hueco: String) -> bool:
+	if datos.abierto:
+		return false
+	var cual := _vidrio_de(hueco)
+	return cual != "" and not dibujo.tiene(cual)
+
+
+## Un infectado colgado golpea: primero raja el vidrio, después lo rompe y al final te alcanza a ti.
+func golpe_de_infectado(hueco: String) -> void:
+	if _delego("golpe_de_infectado", [hueco]) or explotado:
+		return
+	var donde := ancla_trepar(hueco)
+	var cual := _vidrio_de(hueco)
 	if not datos.abierto and cual == "":
 		return  # solo hay chapa: hace ruido y nada más
 	if datos.abierto or not dibujo.tiene(cual):

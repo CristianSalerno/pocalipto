@@ -213,6 +213,9 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] PJ-08 Editor de personajes rehecho: cámara que se acerca a lo que cambias, miniaturas, poses, luces, "si te muerden", guardados y candados; los seis sobrevivientes, bien distintos entre sí (pedido por Pablo)
 - [x] AJ-01 Ajustes: nubes de noche, agarre y sonido de la bici, motor del auto, volantear con las manos y pasto más bajo (pedido por Pablo)
 - [x] AJ-02 Infectados con velocidades distintas y más lentos que tú, correr dura más, sin "!" ni "?" en la cabeza y ojos de noche a menos distancia
+- [x] AR-01 Pistola de verdad: balas, cargador, recarga, puntería, retroceso, fogonazo que alumbra, sonido y casquillo
+- [x] AR-02 Celular alumbrando en la mano izquierda con armas de una mano
+- [ ] AR-03 Online: que los demás vean tus tiros, el fogonazo y el celular en la izquierda
 
 ## Energía (pedido por Pablo, 22/12)
 - [x] EN-01 Nafta (tres gasolineras, surtidores, barriles, bidones) y electricidad (paneles, molinos, baterías de casa, enchufes, panel portátil)
@@ -232,6 +235,8 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] VH-11 Botes: vuelven solos al agua si la tocan en su mayor parte, no encallan del todo desde el agua y no se ve agua adentro
 - [x] VH-12 Subir y bajar con animación: ir a la puerta, abrir, sentarse, cerrar (y al revés para salir)
 - [x] VH-13 Menú del motor con el motor solo sobre un banco, sin un pedazo de auto alrededor
+- [x] VH-14 Chocar infectados con cualquier vehículo: empuja, tira o mata según el peso y la velocidad, con ruido
+- [x] VH-15 Los infectados trepados se sueltan al frenar o sacudir el volante, y no atraviesan el auto si la ventana está sana
 - [x] SO-09 Quitar el zumbido, el jadeo y el latido que sonaban siempre aunque no hubiera infectados
 - [x] SO-10 Ambiente que cambia: cosas del lugar que suenan (árboles, pasto, carteles, persianas, peces, ruidos raros a lo lejos), pausas, y ruidos cercanos según haya alguien o no
 - [x] SO-11 La lluvia suena según dónde caiga (hojas, calle, chapa del auto) y las manos de los infectados sobre el auto

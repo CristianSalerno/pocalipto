@@ -24,6 +24,8 @@ const Atrezo = preload("res://scripts/3d/atrezo.gd")
 const EstiloLuces = preload("res://scripts/3d/estilo_luces.gd")
 const EfectosFisica = preload("res://scripts/3d/efectos_fisica.gd")
 const SuavizadoVisual = preload("res://scripts/3d/suavizado_visual.gd")
+const Atropello := preload("res://scripts/3d/vehiculos/atropello.gd")
+const MASA_BICI := 20.0
 const BiciHD = preload("res://scripts/3d/bici_hd.gd")
 const BiciPanel = preload("res://scripts/3d/bici_panel.gd")
 
@@ -395,6 +397,19 @@ func _choques_nuevos(previa: Vector3) -> void:
 		n = n.normalized()
 		var vn := previa.dot(n)
 		var punto := choque.get_position()
+		if otro and otro.is_in_group("enemigos") and Fisica.on("atropellos"):
+			if vn > 0.1:
+				continue
+			var golpe_i := Atropello.golpe(previa, vn, MASA_BICI, 1.0)
+			var nivel: String = otro.atropellado(previa, n, golpe_i, self, punto)
+			vel -= n * minf(vn, 0.0) * Atropello.frena(MASA_BICI, nivel)
+			if nivel == "medio" or nivel == "fuerte":
+				_tambaleo = 1.0
+				if ef and conducido:
+					ef.sacudir(clampf(golpe_i / 12.0, 0.15, 0.45))
+			elif nivel == "suave":
+				_tambaleo = maxf(_tambaleo, 0.4)
+			continue
 		if otro and otro.is_in_group("enemigos"):
 			var imp := maxf(-vn, 0.0)
 			if imp > 2.5 and _espera_golpe <= 0.0:

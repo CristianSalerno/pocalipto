@@ -282,13 +282,15 @@ func _poses_de_mano() -> void:
 	if _dueno == null:
 		return
 	var der := "relajada"
+	var con_celular: bool = _dueno.get("celular_t") != null and float(_dueno.get("celular_t")) > 0.3
+	var en_izq: bool = _dueno.get("celular_lado") == "Izq"  # alumbra con la izquierda y el arma va en la derecha
 	if _dueno.get("tiempo_golpe") and float(_dueno.get("tiempo_golpe")) > 0.0 and not _dueno.get("lleva_pala"):
 		der = "puno"
-	elif _dueno.get("celular_t") and float(_dueno.get("celular_t")) > 0.3:
+	elif con_celular and not en_izq:
 		der = AgarreCelular.POSE
 	elif _dueno.get("lleva_pistola"):
 		der = "pistola"
 	elif _dueno.get("lleva_pala"):
 		der = "pala_t"
 	brazo_der.poner_pose(der)
-	brazo_izq.poner_pose("relajada")
+	brazo_izq.poner_pose(AgarreCelular.POSE if con_celular and en_izq else "relajada")

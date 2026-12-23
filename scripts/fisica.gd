@@ -40,6 +40,12 @@ extends Node
 ##                  como mucho): uno en el capó, golpeando el parabrisas, y otro en un costado o detrás.
 ##                  Aguantan unos segundos; un frenazo, una curva cerrada o un choque los tira
 ##                  (ver "trepar a los coches" en scripts/3d/enemigo_3d.gd).
+##   - "atropellos": chocar a un infectado con cualquier vehículo: despacio solo lo empuja, más fuerte lo
+##                  tira al suelo y a buena velocidad sale despedido y muere. Cuenta el peso del vehículo,
+##                  que pierde algo de velocidad. Con sonido de cuerpo y chapa, sangre y polvo.
+##                  Apagado: el golpe de antes (ver scripts/3d/vehiculos/atropello.gd).
+##   - "trepados_sueltan": a los colgados los suelta un frenazo o sacudir el volante a los lados, y se
+##                  quedan por fuera de la chapa y el cristal mientras esa ventana no esté rota.
 ##   - "arboles_nuevos": todos los troncos con corteza (textura y relieve), troncos hechos por código
 ##                  más redondos y torcidos, troncos caídos grandes, árboles viejos, ramas grandes en el
 ##                  suelo y bosquecitos tan cerrados que casi no se pasa (ver scripts/3d/corteza.gd).
@@ -84,6 +90,8 @@ const NOMBRES := {
 	"personajes_nuevos": "New characters: six bodies, faces, hair and clothes (off: old ones)",
 	"personajes_rasgos": "Character perks: what you wear and look like changes your numbers",
 	"infectados_trepan": "Infected climb onto your car (max 2); braking throws them off",
+	"atropellos": "Hitting infected with any vehicle: push, knock down or kill (weight, sound, blood)",
+	"trepados_sueltan": "Climbers: swerving or braking shakes them off; they stay outside the glass",
 	"infectados_podridos": "Infected: rotten skin, torn clothes, eyes that glow at night, broken walks (look: new ones only)",
 }
 
@@ -97,6 +105,8 @@ var activas := {
 	"plantas_se_apartan": true,
 	"arboles_nuevos": true,
 	"infectados_trepan": true,
+	"atropellos": true,
+	"trepados_sueltan": true,
 	"infectados_podridos": true,
 	"personajes_nuevos": true,
 	"personajes_rasgos": true,

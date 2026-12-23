@@ -104,6 +104,8 @@ var vel_medida := Vector3.ZERO
 var acel_local := Vector3.ZERO
 var tiron := Vector3.ZERO
 var _anclas := {}
+var _anclas_fuera := false  # calculadas con "trepados_sueltan"
+var capo_plano := false  # frente plano, sin capó (lo mira enemigo_3d.gd)
 
 # --- Lo que completa vehiculo_3d.gd -------------------------------------------------
 
@@ -218,7 +220,9 @@ func hueco_para(punto: Vector3) -> String:
 
 ## Dónde apoya el pecho el infectado de ese hueco (coordenadas de la carrocería).
 func ancla_trepar(hueco: String) -> Vector3:
-	if _anclas.is_empty():
+	var por_fuera := Fisica.on("trepados_sueltan")
+	if _anclas.is_empty() or _anclas_fuera != por_fuera:
+		_anclas_fuera = por_fuera
 		var cintura := clampf(ojos.y - 0.25, 0.8, 1.7)
 		var frente := -medio_largo * 0.6 if datos.abierto else minf(ojos.z - 0.95, -0.3)
 		_anclas = {
@@ -227,7 +231,26 @@ func ancla_trepar(hueco: String) -> Vector3:
 			"der": Vector3(medio_ancho + 0.2, maxf(cintura + 0.2, 1.15), ojos.z - 0.15),
 			"atras": Vector3(0.0, cintura + 0.2, medio_largo - 0.15),
 		}
+		if por_fuera and not datos.abierto:
+			_sacar_anclas(cintura)
 	return _anclas[hueco]
+
+
+## Con el cristal sano nadie entra en la cabina: el del capó se queda delante del parabrisas y los de los
+## lados, por fuera de la puerta. Si el frente es plano (bus, furgón) no hay capó donde echarse: se cuelga
+## de pie por delante del parabrisas.
+func _sacar_anclas(cintura: float) -> void:
+	for lado in ["izq", "der"]:
+		_anclas[lado].x = signf(_anclas[lado].x) * (medio_ancho + 0.36)
+	var m = dibujo.piezas.get("vidrio_parabrisas") if dibujo else null
+	if m == null or not is_instance_valid(m):
+		return
+	var caja: AABB = (dibujo.global_transform.affine_inverse() * m.global_transform) * m.get_aabb()
+	capo_plano = caja.position.z + medio_largo < 0.75
+	if capo_plano:
+		_anclas["capo"] = Vector3(ojos.x * 0.55, maxf(cintura + 0.2, 1.15), -medio_largo - 0.36)
+	else:
+		_anclas["capo"].z = minf(_anclas["capo"].z, caja.position.z - 0.62)
 
 
 ## Todos los colgados se sueltan sin salir volando (te bajaste, o el coche desaparece).
@@ -582,6 +605,41 @@ func _mover(delta: float) -> void:
 
 
 
+const Atropello := preload("res://scripts/3d/vehiculos/atropello.gd")
+
+
+## Choca a un infectado: él decide si se aparta, cae o sale volando; el vehículo pierde algo de velocidad.
+func _atropellar(otro: Node3D, n: Vector3, vn: float, previa: Vector3, punto: Vector3, ef: Node) -> void:
+	if vn > 0.1:
+		return  # ya se aleja de él
+	var golpe := Atropello.golpe(previa, vn, masa, datos.atropello)
+	var nivel: String = otro.atropellado(previa, n, golpe, self, punto)
+	vel -= n * minf(vn, 0.0) * Atropello.frena(masa, nivel)
+	if nivel == "medio" or nivel == "fuerte":
+		if ef:
+			_sacudir(ef, clampf(golpe / 24.0, 0.12, 0.5))
+			if nivel == "fuerte":
+				_pausa(ef, 0.045)
+		_cab.y -= golpe * 0.05
+		if _espera_golpe <= 0.0:
+			_espera_golpe = 0.3
+			recibir_dano(golpe * (0.3 if blindaje >= 1 else 0.7) * datos.fragil, punto)
+			if nivel == "fuerte":
+				romper_por_golpe(golpe * 0.55, punto)
+	elif nivel == "suave" and ef:
+		_sacudir(ef, 0.05)
+
+
+## Las ruedas pasan por encima de uno tirado en el suelo: un bote.
+func pisar_cuerpo(rapidez: float) -> void:
+	var bote := clampf(rapidez * 0.05, 0.08, 0.4) * clampf(1000.0 / maxf(masa, 1.0), 0.15, 1.2)
+	_cab.y += bote
+	_bal.y += bote * (0.6 if randf() < 0.5 else -0.6)
+	var ef := EfectosFisica.de(self)
+	if ef:
+		_sacudir(ef, clampf(bote * 0.6, 0.04, 0.2))
+
+
 func _choques_nuevos(previa: Vector3, delta: float) -> void:
 	var ef := EfectosFisica.de(self)
 	var pared_hecha := false
@@ -596,6 +654,9 @@ func _choques_nuevos(previa: Vector3, delta: float) -> void:
 		n = n.normalized()
 		var vn := previa.dot(n)  # negativa: vamos contra el obstáculo
 		var punto := choque.get_position()
+		if otro and otro.is_in_group("enemigos") and Fisica.on("atropellos"):
+			_atropellar(otro, n, vn, previa, punto, ef)
+			continue
 		if otro and otro.is_in_group("enemigos"):
 			var imp := maxf(-vn, previa.length() * 0.5)
 			if imp > 2.0:
