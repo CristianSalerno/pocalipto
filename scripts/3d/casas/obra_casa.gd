@@ -720,6 +720,9 @@ func _escaleras(p: int, m: Malla) -> void:
 		for t in e["tramos"]:
 			var r: Array = t["r"]
 			var y0 := p * ALTO
+			if t["de"] > 0.0:  # lo que se ve por debajo de un tramo que no llega al suelo
+				var bs := _suelo_de("escalera")
+				m.plana(bs[0], [Vector3(r[0], y0 + 0.015, r[1]), Vector3(r[0] + r[2], y0 + 0.015, r[1]), Vector3(r[0] + r[2], y0 + 0.015, r[1] + r[3]), Vector3(r[0], y0 + 0.015, r[1] + r[3])], Vector3.UP, [bs[1] * 0.55])
 			if t["de"] == t["a"]:
 				m.caja(mat, Vector3(r[0] + r[2] / 2.0, y0 + t["de"] - 0.1, r[1] + r[3] / 2.0), Vector3(r[2], 0.22, r[3]), color)
 				continue

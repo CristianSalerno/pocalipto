@@ -27,6 +27,7 @@ var _luces_calle: Array = []
 var _chorros: Array = []
 var _cuenta := 0
 var _escondidos: Array = []
+var _escalon := 0.0  # altura del último peldaño que crujió
 
 
 func _ready() -> void:
@@ -430,6 +431,10 @@ func _process(delta: float) -> void:
 			dc = d
 			cerca = e
 		e.actualizar(j, cam.global_position, d, mundo.primera_persona, delta)
+	if cerca != null and dc <= 0.0 and absf(j.y - _escalon) > 0.42:  # las escaleras viejas crujen
+		_escalon = j.y
+		if j.y > 0.1 and cerca.dentro(j):
+			SonidoVivo.emitir("casas/escalon", j, &"Pasos", -4.0, randf_range(0.85, 1.15), 12.0)
 	_cuenta += 1
 	if _cuenta % 10 == 0:
 		_cada_poco(j, cerca)

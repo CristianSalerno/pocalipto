@@ -424,17 +424,22 @@ func actualizar(j: Vector3, cam: Vector3, d: float, primera: bool, delta: float)
 		piso = clampi(floori((j.y + 0.45) / 3.0), 0, pisos.size() - 1)
 	elif tapa:
 		piso = 0
-	_fundir(techo, not tapa and (primera or not en), delta)
+	# el tejado deja su fantasma solo en el último piso; los pisos de encima se van del todo (si no, se amontonan)
+	_fundir(techo, not tapa and (primera or not en), delta, piso == pisos.size() - 1)
 	for p in range(1, pisos.size()):
-		_fundir(pisos[p], primera or p <= piso if en else not tapa, delta)
+		_fundir(pisos[p], primera or p <= piso if en else not tapa, delta, false)
 	if porche != null:
 		_fundir(porche, primera or not (en or _bajo_porche(j)), delta)
 	if soltar:
 		_muros(j, cam, piso, delta)
 
 
-func _fundir(n: Node3D, se_ve: bool, delta: float) -> void:
+func _fundir(n: Node3D, se_ve: bool, delta: float, con_fantasma := true) -> void:
 	CorteCamara.fundir(n, se_ve, delta)
+	if not con_fantasma and n.get_meta("fundido", 0.0) >= 1.0:
+		n.visible = false
+	elif not n.visible and (n.get_meta("fundido", 0.0) < 1.0 or CorteCamara.cuanto_fantasma() > 0.0):
+		n.visible = true
 
 
 func _bajo_porche(j: Vector3) -> bool:
