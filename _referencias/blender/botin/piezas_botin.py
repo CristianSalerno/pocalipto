@@ -87,7 +87,7 @@ def cajon_tapa(p, w, h, d, fn_tapa, fn_caja, dentro):
 
 def valija(p):
     w, h, d, e, y0 = .66, .15, .42, .012, .008
-    col = CUERO
+    col = "9a5f34"
 
     def media(z, alto, y, techo):
         con = redondeo(w, d, .045, 4)
@@ -100,7 +100,7 @@ def valija(p):
                 f = [z.vert((a[0], y, a[1])), z.vert((b[0], y, b[1])), z.vert((b[0], y + alto, b[1])), z.vert((a[0], y + alto, a[1]))]
                 if not dentro:
                     f.reverse()
-                z.cara(f, "brea" if not dentro else "liso", [(i * .1, 0), (i * .1 + .1, 0), (i * .1 + .1, alto), (i * .1, alto)], T.lin(col if not dentro else "b9a37c"))
+                z.cara(f, "liso" if not dentro else "liso", [(i * .1, 0), (i * .1 + .1, 0), (i * .1 + .1, alto), (i * .1, alto)], T.lin(col if not dentro else "b9a37c"))
         yb = y + alto if techo else y
         ye = yb - e if techo else yb + e
         for (yy, cara_arriba, c2, tin) in ((yb, techo, con, col), (ye, not techo, ch, "b9a37c")):
@@ -108,7 +108,7 @@ def valija(p):
             uv = [(x, k) for (x, k) in c2]
             if cara_arriba:
                 f.reverse(); uv.reverse()
-            z.cara(f, "brea" if tin == col else "liso", uv, T.lin(tin))
+            z.cara(f, "liso" if tin == col else "liso", uv, T.lin(tin))
         ym = y if techo else y + alto
         f = [(z.vert((a[0], ym, a[1])), z.vert((b[0], ym, b[1]))) for (a, b) in zip(con, ch)]
         for i in range(n):
@@ -118,15 +118,15 @@ def valija(p):
                 q.reverse()
             z.cara(q, "metal", [(0, 0), (.1, 0), (.1, .1), (0, .1)], T.lin(CROMO))
         for (sx, sz) in ((1, 1), (-1, 1), (1, -1), (-1, -1)):   # cantoneras
-            bola(z, (sx * (w / 2 - .032), yb + (-.024 if techo else .024), sz * (d / 2 - .032)), .038, "brea", CUERO2, 10, 6, 1.0)
+            bola(z, (sx * (w / 2 - .032), yb + (-.024 if techo else .024), sz * (d / 2 - .032)), .038, "liso", CUERO2, 10, 6, 1.0)
         for x in (-.17, .17):                       # cinchos
-            caja(z, (x, y + alto / 2, d / 2 + .003), (.036, alto, .008), "brea", CUERO2, .002)
-            caja(z, (x, yb + (.002 if techo else 0), 0), (.036, .007, d - .02), "brea", CUERO2, .002)
+            caja(z, (x, y + alto / 2, d / 2 + .003), (.036, alto, .008), "liso", CUERO2, .002)
+            caja(z, (x, yb + (.002 if techo else 0), 0), (.036, .007, d - .02), "liso", CUERO2, .002)
     media(p, h * .62, y0, False)
     tapa = pieza("tapa", (0, y0 + h * .62, -d / 2))
     media(tapa, h * .38, y0 + h * .62 + .001, True)
     yb = y0 + h * .62
-    tubo(p, [(-.075, yb - .03, d / 2), (-.07, yb - .03, d / 2 + .035), (0, yb - .032, d / 2 + .045), (.07, yb - .03, d / 2 + .035), (.075, yb - .03, d / 2)], .011, "brea", CUERO2, 8)
+    tubo(p, [(-.075, yb - .03, d / 2), (-.07, yb - .03, d / 2 + .035), (0, yb - .032, d / 2 + .045), (.07, yb - .03, d / 2 + .035), (.075, yb - .03, d / 2)], .011, "liso", CUERO2, 8)
     for x in (-.23, .23):
         caja(tapa, (x, yb + .008, d / 2 + .006), (.045, .034, .012), "metal", CROMO, .003)
         caja(p, (x, yb - .022, d / 2 + .005), (.036, .024, .01), "metal", CROMO, .003)
@@ -167,10 +167,11 @@ def tapa_tablas(q, w, h, d, col, e=.022):
 
 def cajon_militar(p):
     w, h, d = .92, .34, .42
-    tablas(p, w, h, d, OLIVA, tabla=.17)
+    VERDE = "b4c07c"   # (la madera lo oscurece)
+    tablas(p, w, h, d, VERDE, tabla=.17)
     for x in (-w * .36, w * .36):
         for s in (-1, 1):
-            caja(p, (x, h / 2, s * (d / 2 + .009)), (.06, h, .02), "madera", varia(OLIVA), .004)
+            caja(p, (x, h / 2, s * (d / 2 + .009)), (.06, h, .02), "madera", varia(VERDE), .004)
             for y in (.05, h - .05):
                 disco(p, (x, y, s * (d / 2 + .02)), "z", .008, .006, "oxido", None, 8)
     for s in (-1, 1):
@@ -178,7 +179,7 @@ def cajon_militar(p):
     letras(p, "БОЕПРИПАСЫ", (0, .22, d / 2 + .003), .07, "liso", "d9c9a0", 0, .004, .56)
     letras(p, "GOST 1961  DO NOT DROP", (0, .1, d / 2 + .003), .034, "liso", "d9c9a0", 0, .004, .5)
     q = pieza("tapa", (0, h, -d / 2))
-    tapa_tablas(q, w, h, d, OLIVA)
+    tapa_tablas(q, w, h, d, VERDE)
     with mover(0, h + .025, 0, rx=-90):
         extruir(q, estrella(.11), 0, .004, "liso", "a8261c", .001)
     for x in (-.25, .25):
@@ -347,9 +348,9 @@ def esqueleto_sentado(p):
         hueso(p, (ro[0] + s * .02, ro[1], ro[2]), (pi[0] + s * .022, pi[1], pi[2]), .007, HUESO2)
         # Botas, que es lo único que duró
         with mover(pi[0], 0, pi[2] + .0, ry=s * 12):
-            tubo(p, [(0, .02, 0), (0, .12, -.005), (0, .24, -.012)], [.048, .046, .056], "brea", "3a3029", 12)
-            almohadon(p, (0, .045, .07), (.1, .09, .23), "3a3029", "brea", .7, 8, .004)
-            caja(p, (0, .008, .055), (.1, .018, .27), "brea", "1e1a17", .008)
+            tubo(p, [(0, .02, 0), (0, .12, -.005), (0, .24, -.012)], [.048, .046, .056], "liso", "3a3029", 12)
+            almohadon(p, (0, .045, .07), (.1, .09, .23), "3a3029", "liso", .7, 8, .004)
+            caja(p, (0, .008, .055), (.1, .018, .27), "liso", "1e1a17", .008)
     for (s, co, mu) in ((-1, (-.3, .28, .05), (-.33, .05, .24)), (1, (.28, .3, .06), (.12, .37, .25))):
         hueso(p, (s * .165, .5, -.14), co, .014)
         hueso(p, co, mu, .01)
@@ -458,9 +459,9 @@ def ropa(p):
         pano(p, .36, .2, .05, "4a4338", semilla=9, n=8, m=5)
     for (x, z, ry) in ((.3, .85, 20), (-.15, .95, 80)):                              # un zapato de cada
         with mover(x, 0, z, ry=ry):
-            almohadon(p, (0, .04, .03), (.095, .075, .26), CUERO2, "brea", .75, 8, .004)
-            tubo(p, [(0, .05, -.05), (0, .1, -.055)], [.045, .04], "brea", CUERO2, 10)
-            caja(p, (0, .007, .03), (.09, .014, .26), "brea", "1e1a17", .006)
+            almohadon(p, (0, .04, .03), (.095, .075, .26), CUERO2, "liso", .75, 8, .004)
+            tubo(p, [(0, .05, -.05), (0, .1, -.055)], [.045, .04], "liso", CUERO2, 10)
+            caja(p, (0, .007, .03), (.09, .014, .26), "liso", "1e1a17", .006)
 
 
 def latas(p):
