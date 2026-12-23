@@ -6,7 +6,7 @@ Plan del mundo grande (pedido por Pablo, 23/12/2026). Todo lo nuevo sigue esta g
 
 - La central nuclear **ya explotó**. La partida pasa después. El jugador **aparece en el medio de la nada**.
 - Es un post-apocalipsis, pero en realidad es **"el verdadero comunismo"**: todo es de todos, y por eso no queda nada.
-- Los infectados **son zombies de verdad**: vienen, **piden monedas** ("Spare change, comrade?") y te pegan. No hay giro.
+- Los infectados **son zombies de verdad**: vienen, **piden monedas** ("Spare change, comrade?") y te pegan. No hay giro. **La razón (frase de Pablo): te piden una moneda porque el dinero es de todos.**
 - Los **verdes que intoxican** son los mismos, pero más peligrosos.
 - El Estado sigue funcionando solo: altavoces, radio y carteles con propaganda falsa. Nadie los apagó.
 - **Tono:** ironía exagerada, doble sentido, la burla típica del ancap al comunista. Se ríe del sistema, las filas, los formularios, las cuotas y la escasez; nunca de una etnia o un país real. Sin líderes reales.
