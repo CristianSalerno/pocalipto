@@ -10,9 +10,19 @@ extends RefCounted
 ## Al morir se borra (como en los juegos de supervivencia "de una sola vida"):
 ## cambia BORRAR_AL_MORIR a false si prefieres poder volver a la última partida guardada.
 
-const RUTA := "user://partida.cfg"
+## Las pruebas (guiones con -s, o sin pantalla) guardan aparte: así nunca pisan ni borran la partida de verdad.
+static var RUTA := "user://partida_prueba.cfg" if es_prueba() else "user://partida.cfg"
 const BORRAR_AL_MORIR := true
 const VERSION := 1
+
+
+static func es_prueba() -> bool:
+	if DisplayServer.get_name() == "headless":
+		return true
+	for a in OS.get_cmdline_args():
+		if a == "-s" or a == "--script":
+			return true
+	return false
 
 
 static func existe() -> bool:
