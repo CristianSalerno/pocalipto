@@ -3,8 +3,10 @@ extends Node3D
 ## El cuerpo quieto del mueble no está aquí (va fundido con los demás del cuarto); aquí solo cuelga lo que se mueve o brilla.
 
 const GIRO_PUERTA := 1.75
-const CHORRO := {"mesada_pileta": Vector3(0, 1.0, -0.06), "mesada_pileta_celeste": Vector3(0, 1.0, -0.06), "lavabo_pie": Vector3(0, 0.93, -0.06),
+const CHORRO := {"mesada_pileta": Vector3(-0.24, 1.0, -0.055), "mesada_pileta_celeste": Vector3(-0.29, 1.0, -0.055), "lavabo_pie": Vector3(0, 0.93, -0.06),
 	"lavabo_pared": Vector3(0, 0.95, 0.0), "banera_patas": Vector3(0, 0.9, -0.62), "ducha": Vector3(0, 1.95, 0.3), "bomba_agua": Vector3(0, 0.72, 0.42)}
+# Cuánto vive cada gota: lo justo para llegar al fondo de la pileta y no atravesarla.
+const CAE := {"mesada_pileta": 0.17, "mesada_pileta_celeste": 0.17, "lavabo_pie": 0.13, "lavabo_pared": 0.13, "banera_patas": 0.28, "ducha": 0.6, "bomba_agua": 0.24}
 const VERBOS := {"piano": "play the piano", "guitarra": "play the guitar", "acordeon": "play the accordion", "busto": "salute the bust", "sellos": "stamp something",
 	"maquina_escribir": "type something", "globo_terraqueo": "spin the globe", "espejo_pie": "look in the mirror", "espejo_bano": "look in the mirror", "espejo_recibidor": "look in the mirror",
 	"oso_peluche": "hug the bear", "caballito": "rock the horse", "subibaja": "push the seesaw", "perekladina": "do a pull-up", "tanque_kvas": "open the tap", "ventanilla": "knock on the window",
@@ -45,6 +47,7 @@ func _ready() -> void:
 	if guarda:
 		add_to_group("muebles")
 		registrado = modulo.registrados.has(clave())
+		abierto = abierto or registrado
 	if uso != "techo" and (uso != "" or not registrado):
 		add_to_group("interactuables")
 	_construir()
@@ -473,7 +476,7 @@ func _canilla() -> void:
 	var c := CPUParticles3D.new()
 	c.mesh = modulo.malla_gota()
 	c.amount = 40 if id != "ducha" else 90
-	c.lifetime = 0.35 if id != "ducha" else 0.6
+	c.lifetime = CAE.get(id, 0.3)
 	c.direction = Vector3.DOWN
 	c.spread = 3.0 if id != "ducha" else 22.0
 	c.initial_velocity_min = 0.8
