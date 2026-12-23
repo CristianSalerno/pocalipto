@@ -1,0 +1,21 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/propaganda/moneda.glb" id="1"]
+[ext_resource type="Shader" path="res://scripts/3d/limosna/destello.gdshader" id="2"]
+
+[sub_resource type="ShaderMaterial" id="mat"]
+shader = ExtResource("2")
+
+[sub_resource type="QuadMesh" id="quad"]
+material = SubResource("mat")
+size = Vector2(0.42, 0.42)
+
+[node name="Moneda" type="Node3D"]
+
+[node name="Cuerpo" parent="." instance=ExtResource("1")]
+transform = Transform3D(2.2, 0, 0, 0, 2.2, 0, 0, 0, 2.2, 0, 0.02, 0)
+
+[node name="Destello" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0)
+cast_shadow = 0
+mesh = SubResource("quad")

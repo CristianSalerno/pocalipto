@@ -81,6 +81,7 @@ var mirando := 0.0
 var obstaculo: Node3D = null  # lo que está rompiendo
 # Sigilo (scripts/3d/sigilo.gd)
 const SIGILO := preload("res://scripts/3d/sigilo.gd")
+const RECAUDADOR := preload("res://scripts/3d/limosna/recaudador.gd")
 const ALCANCE_SIGILO := 15.0  # metros a los que te ve si se te ve del todo (visibilidad 1)
 var sospecha := 0.0  # 0..100: lo que lleva de descubrirte
 var _fuerza_vista := 0.0  # 0..1: lo bien que te ve ahora mismo (0 = nada)
@@ -105,6 +106,7 @@ var _destino_red := Vector3.INF
 var _mirando_red := 0.0
 var _espera_objetivo := 0.0
 var estado_antes := ""  # lo que hacía antes de ponerse a romper
+var encargo: Node = null  # quien manda sobre él un rato (scripts/modulos/limosna.gd: monedas y recaudador)
 
 var modelo: Node3D
 var cadera: Node3D
@@ -182,6 +184,8 @@ func _physics_process(delta: float) -> void:
 		_dormido = 0.0
 	espera_golpe = max(0.0, espera_golpe - delta)
 	espera_ruta -= delta
+	if encargo and encargo.lleva(self, delta):
+		return
 	var ve := _percibir(delta) if Fisica.on("sigilo_sospecha") else _ve_al_jugador()
 	_reaccionar_grunido(delta)
 	var distancia := _plano(global_position).distance_to(_plano(jugador.global_position))
@@ -773,6 +777,8 @@ func _golpear_obstaculo() -> void:
 
 func _golpear() -> void:
 	espera_golpe = ESPERA_GOLPE
+	if encargo and encargo.golpea(self):
+		return
 	# Animación de zarpazo: los brazos bajan de golpe
 	var t := create_tween().set_parallel(true)
 	for h in hombros:
@@ -847,6 +853,8 @@ func morir() -> void:
 	if _rig.has("personaje"):
 		OjosBrillantes.apagar(_rig)
 	Red.zombi_muerto(red_id)
+	if mundo and mundo.has_method("modulo") and mundo.modulo("limosna"):
+		mundo.modulo("limosna").al_morir(self)
 	var tirado := estado == "caido"  # se soltó de un coche y ya está en el suelo: no hace falta tumbarlo
 	if estado == "trepado":
 		soltarse_del_coche(Vector3.ZERO, true)
@@ -1753,7 +1761,10 @@ func _construir() -> void:
 	var rig: Dictionary
 	if nuevo:
 		var semilla: int = semilla_aspecto if semilla_aspecto != 0 else rnd.randi()
-		rig = Personajes.infectado(modelo, semilla, radiactivo)
+		if semilla == RECAUDADOR.SEMILLA:
+			rig = RECAUDADOR.construir(modelo)
+		else:
+			rig = Personajes.infectado(modelo, semilla, radiactivo)
 		if Fisica.on("infectados_podridos"):
 			_marcha = MarchaInfectado.new(semilla)
 	else:
