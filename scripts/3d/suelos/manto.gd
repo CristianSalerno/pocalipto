@@ -21,6 +21,7 @@ const PX := 0.5       # metros por píxel de la textura de distancias
 const ALCANCE := 4.0  # metros que se guardan a cada lado del borde
 const CELDA := 2.0    # cuadros de la malla (los mismos triángulos que el suelo del campo)
 const VAIVEN := 0.85  # metros que se tuerce el trazado, como mucho
+const ESQUINA := 3.4  # radio con que se redondea el cordón en los cruces
 
 var formas := []       # [material, clase, datos, caja]
 var sitio := Transform2D.IDENTITY  # de los metros en que se pide a los del mundo
@@ -32,6 +33,8 @@ var parametros := {}   # los del sombreador que cambian (rodada, tinte_tierra, q
 
 static var _ruido: Texture2D
 static var _serpentea: FastNoiseLite
+static var _ondas: FastNoiseLite
+static var _roturas: FastNoiseLite
 static var _pinturas := {}
 
 
@@ -49,7 +52,23 @@ static func desvio(x: float, z: float) -> Vector2:
 		r.frequency = 0.034
 		r.fractal_octaves = 2
 		_serpentea = r
-	return Vector2(clampf(_serpentea.get_noise_2d(x, z) * 2.0, -1.0, 1.0), clampf(_serpentea.get_noise_2d(x + 517.0, z - 211.0) * 2.0, -1.0, 1.0))
+		_ondas = FastNoiseLite.new()  # la ondulación corta del cordón: unos 20 cm cada 6 u 8 metros
+		_ondas.seed = 58
+		_ondas.frequency = 0.1
+		_ondas.fractal_type = FastNoiseLite.FRACTAL_NONE
+	var largo := Vector2(_serpentea.get_noise_2d(x, z), _serpentea.get_noise_2d(x + 517.0, z - 211.0)) * 2.0
+	var corto := Vector2(_ondas.get_noise_2d(x, z), _ondas.get_noise_2d(x - 133.0, z + 341.0)) * 0.42
+	return (largo + corto).clamp(-Vector2.ONE, Vector2.ONE)
+
+
+## Dónde está vencido el cordón (0 = sano, 1 = comido por la tierra y el pasto).
+static func roto(x: float, z: float) -> float:
+	if _roturas == null:
+		_roturas = FastNoiseLite.new()
+		_roturas.seed = 77
+		_roturas.frequency = 0.075
+		_roturas.fractal_octaves = 2
+	return smoothstep(0.12, 0.42, _roturas.get_noise_2d(x, z))
 
 
 ## Un manto que se dibuja con las medidas del nodo (sus metros locales, con su giro), y no con las del mundo.
@@ -122,6 +141,9 @@ func dentro_de(material: int, p: Vector2, salvo := -1) -> float:
 		var f: Array = formas[i]
 		if f[0] != material or i == salvo or f[1] == "casillas":
 			continue
+		if f[1] == "filete":
+			d = maxf(d, _en_filete(p - f[2][0], f[2]))
+			continue
 		var a: Vector2 = f[2][0]
 		var b: Vector2 = f[2][1]
 		var m: float = f[2][2]
@@ -135,6 +157,7 @@ func dentro_de(material: int, p: Vector2, salvo := -1) -> float:
 
 ## Los trozos [desde, hasta] donde el asfalto toca la vereda (sin los que cruzan otra calle).
 func bordes_de_calles() -> Array:
+	redondear()
 	var lista := []
 	for i in formas.size():
 		var f: Array = formas[i]
@@ -151,7 +174,142 @@ func bordes_de_calles() -> Array:
 				var medio := (p + q) / 2.0
 				if dentro_de(ASFALTO, medio, i) < -0.3 and dentro_de(BALDOSA, medio + l.normalized() * lado * 0.5) > 0.3:
 					lista.append([p, q])
+	for i in formas.size():
+		var f: Array = formas[i]
+		if f[0] == ASFALTO and f[1] == "filete" and f[2][5]:
+			for t in _arco(f[2]):
+				var medio: Vector2 = (t[0] + t[1]) / 2.0
+				if dentro_de(ASFALTO, medio, i) < -0.15:
+					lista.append(t)
 	return lista
+
+
+## Redondea las esquinas donde se cruzan calles: en cada rincón pone un "filete", que es el asfalto que
+## queda fuera de un círculo apoyado en las dos orillas. La vereda dobla con el mismo centro.
+func redondear() -> void:
+	formas = formas.filter(func(f): return f[1] != "filete" or f[2][6])
+	var ejes := []  # [desde, hasta, medio ancho, ancho de la vereda]
+	for i in formas.size():
+		var f: Array = formas[i]
+		if f[0] != ASFALTO:
+			continue
+		if f[1] == "tramo" and f[2][0].distance_to(f[2][1]) > 0.1:
+			var vereda := 0.0
+			if i + 1 < formas.size():
+				var g: Array = formas[i + 1]
+				if g[0] == BALDOSA and g[1] == "tramo" and g[2][0] == f[2][0] and g[2][1] == f[2][1]:
+					vereda = g[2][2] - f[2][2]
+			ejes.append([f[2][0], f[2][1], f[2][2], vereda])
+		elif f[1] == "rect":
+			var c: Vector2 = f[2][0]
+			var h: Vector2 = f[2][1]
+			ejes.append([c - Vector2(h.x, 0), c + Vector2(h.x, 0), h.y, 0.0])
+			ejes.append([c - Vector2(0, h.y), c + Vector2(0, h.y), h.x, 0.0])
+	for i in ejes.size():
+		for j in range(i + 1, ejes.size()):
+			var a: Array = ejes[i]
+			var b: Array = ejes[j]
+			var da: Vector2 = (a[1] - a[0]).normalized()
+			var db: Vector2 = (b[1] - b[0]).normalized()
+			if absf(da.cross(db)) < 0.35:
+				continue
+			for lado: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
+				var na := da.orthogonal() * lado.x
+				var nb := db.orthogonal() * lado.y
+				for radio: float in [ESQUINA, 2.6, 1.8]:
+					# El centro está a "radio" de las dos orillas
+					var pa: Vector2 = a[0] + na * (a[2] + radio)
+					var pb: Vector2 = b[0] + nb * (b[2] + radio)
+					var o := pa + da * ((pb - pa).cross(db) / da.cross(db))
+					var sa: float = (o - a[0]).dot(da)
+					var sb: float = (o - b[0]).dot(db)
+					if sa < -0.5 or sb < -0.5 or sa > a[0].distance_to(a[1]) + 0.5 or sb > b[0].distance_to(b[1]) + 0.5:
+						continue
+					if dentro_de(ASFALTO, o) > -radio * 0.7:
+						continue
+					var vereda := minf(a[3], b[3])
+					_filete(ASFALTO, o, na, nb, radio, minf(a[2], b[2]), vereda > 0.0)
+					if vereda > 0.0 and radio - vereda > 0.3:
+						_filete(BALDOSA, o, na, nb, radio - vereda, minf(a[2], b[2]) + vereda, false)
+					break
+
+
+func _filete(material: int, o: Vector2, na: Vector2, nb: Vector2, radio: float, medio: float, cordon: bool, fijo := false) -> void:
+	formas.append([material, "filete", [o, na, nb, radio, medio, cordon, fijo], Rect2(o, Vector2.ZERO).grow(radio * 1.5 + 1.0)])
+
+
+## Lo que mete un filete en el punto "q" (contado desde el centro del círculo); -INF fuera de su rincón.
+static func _en_filete(q: Vector2, f: Array) -> float:
+	var na: Vector2 = f[1]
+	var nb: Vector2 = f[2]
+	var cruz := na.cross(nb)
+	if q.cross(nb) / cruz > 0.0 or na.cross(q) / cruz > 0.0:
+		return -INF
+	var tope: float = f[3] + f[4]
+	if -q.dot(na) > tope or -q.dot(nb) > tope:
+		return -INF
+	return minf(q.length() - f[3], minf(f[4], 2.0))
+
+
+## Los trozos de cordón que siguen la curva de un filete.
+static func _arco(f: Array) -> Array:
+	var desde := (-(f[1] as Vector2)).angle()
+	var giro := (-(f[1] as Vector2)).angle_to(-(f[2] as Vector2))
+	var radio: float = f[3] - 0.05
+	var n := maxi(roundi(absf(giro) * radio / 0.8), 2)
+	var lista := []
+	for k in n:
+		lista.append([f[0] + Vector2.from_angle(desde + giro * k / n) * radio, f[0] + Vector2.from_angle(desde + giro * (k + 1) / n) * radio])
+	return lista
+
+
+## Calles y veredas hechas con casillas: pone las dos, les redondea las esquinas y devuelve los cordones.
+func calles_de_casillas(calle_de: Dictionary, vereda_de: Dictionary) -> Array:
+	casillas(ASFALTO, calle_de.keys())
+	casillas(BALDOSA, vereda_de.keys())
+	var filetes := []
+	for c: Vector2i in vereda_de:
+		for s: Vector2i in [Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
+			# "s" va de la esquina hacia dentro de la vereda: las otras tres casillas son calle
+			var dx := Vector2i(s.x, 0)
+			var dz := Vector2i(0, s.y)
+			if not (calle_de.has(c - dx) and calle_de.has(c - dz) and calle_de.has(c - s)):
+				continue
+			var radio := minf(3.0, minf(_orilla(calle_de, c, dx, dz), _orilla(calle_de, c, dz, dx)))
+			if radio < 0.9:
+				continue
+			var esquina := Vector2(c) + Vector2(0.5, 0.5) - Vector2(s) * 0.5
+			var o := esquina + Vector2(s) * radio
+			_filete(ASFALTO, o, Vector2(dx), Vector2(dz), radio, 1.0, true, true)
+			filetes.append(formas.back()[2])
+			var ancho := 0
+			while ancho < 4 and vereda_de.has(c + s * ancho):
+				ancho += 1
+			if radio - ancho > 0.3:
+				_filete(BALDOSA, o, Vector2(dx), Vector2(dz), radio - ancho, ancho + 1.0, false, true)
+	var bordes := []
+	for c: Vector2i in calle_de:
+		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			if not vereda_de.has(c + d):
+				continue
+			var medio := Vector2(c) + Vector2(0.5, 0.5) + Vector2(d) * 0.5
+			if filetes.any(func(f): return _en_filete(medio - f[0], f) > -0.02):
+				continue
+			var l := Vector2(d).orthogonal() * 0.5
+			bordes.append([medio - l, medio + l] if (l.x + l.y) > 0.0 else [medio + l, medio - l])
+	for f in filetes:
+		bordes.append_array(_arco(f))
+	return bordes
+
+
+## Metros de orilla recta desde la casilla "c" hacia "paso" (la mitad si al final hay otra esquina igual).
+static func _orilla(calle_de: Dictionary, c: Vector2i, paso: Vector2i, dentro: Vector2i) -> float:
+	for k in range(1, 7):
+		if calle_de.has(c + paso * k):
+			return k / 2.0
+		if not calle_de.has(c + paso * k - dentro):
+			return k
+	return 7.0
 
 
 ## Casillas de un metro sueltas (el mapa de texto del barrio): se funden en una sola forma.
@@ -184,6 +342,7 @@ func _tender_luego(mundo: Node, padre: Node3D, alto: float, _yo: RefCounted) -> 
 func tender(padre: Node3D, alto: float, relieve = null, lejos := 420.0) -> MeshInstance3D:
 	if formas.is_empty():
 		return null
+	redondear()
 	var caja: Rect2 = formas[0][3]
 	for f in formas:
 		caja = caja.merge(f[3])
@@ -206,9 +365,16 @@ func tender(padre: Node3D, alto: float, relieve = null, lejos := 420.0) -> MeshI
 		else:
 			datos = _pintar(datos, torcidos, ancho, alto_px, o, f)
 	# La calle manda: la vereda llega hasta el asfalto y no lo pisa (así los cruces salen solos)
+	# Donde el cordón está vencido, tierra y pasto se comen un poco de las dos
 	for k in range(0, datos.size(), 4):
 		if datos[k] > 0 and datos[k + 1] > 255 - datos[k]:
 			datos[k + 1] = 255 - datos[k]
+			var cerca := 1.0 - absf(datos[k] - 127.5) / 48.0  # (a metro y medio ya no se nota)
+			if cerca > 0.0:
+				var p := o + Vector2((k / 4) % ancho + 0.5, (k / 4) / ancho + 0.5) * PX
+				var menos := int(roto(p.x, p.y) * cerca * 20.0)
+				datos[k] = maxi(datos[k] - menos, 0)
+				datos[k + 1] = maxi(datos[k + 1] - menos, 0)
 	var malla := _malla(datos, ancho, caja, alto, relieve, padre.global_position if padre.is_inside_tree() else Vector3.ZERO)
 	if malla == null:
 		return null
@@ -251,6 +417,14 @@ func _pintar(datos: PackedByteArray, torcidos: PackedVector2Array, ancho: int, a
 	var i1 := clampi(ceili((zona.end.x - o.x) / PX), 0, ancho)
 	var j0 := clampi(floori((zona.position.y - o.y) / PX), 0, alto)
 	var j1 := clampi(ceili((zona.end.y - o.y) / PX), 0, alto)
+	if f[1] == "filete":
+		for j in range(j0, j1):
+			for i in range(i0, i1):
+				var k := j * ancho + i
+				var d := _en_filete(torcidos[k] - f[2][0], f[2])
+				if d > -ALCANCE:
+					datos[k * 4 + canal] = maxi(datos[k * 4 + canal], mini(int((d / ALCANCE + 1.0) * 127.5), 255))
+		return datos
 	var es_tramo: bool = f[1] == "tramo"
 	var a: Vector2 = f[2][0]
 	var b: Vector2 = f[2][1]  # (punta del tramo, o medio tamaño del rectángulo)
@@ -431,9 +605,13 @@ static func cordones(padre: Node3D, tramos: Array, alto: float, material: Materi
 			var p := torcer(a.lerp(b, float(i) / piezas), cuanto)
 			var q := torcer(a.lerp(b, float(i + 1) / piezas), cuanto)
 			var medio := (p + q) / 2.0
-			var giro := Basis(Vector3.UP, -(q - p).angle() + azar.randf_range(-0.035, 0.035))
-			giro = giro * Basis(Vector3(0, 0, 1), azar.randf_range(-0.02, 0.02)) * Basis(Vector3(1, 0, 0), azar.randf_range(-0.07, 0.07))
-			var hundido := azar.randf_range(0.0, 0.03) + (0.05 if azar.randf() < 0.08 else 0.0)
+			var mal := roto(medio.x, medio.y)  # tramos vencidos: piezas perdidas, tumbadas y medio enterradas
+			if azar.randf() < mal * 0.6:
+				continue
+			var suelta := 1.0 + mal * 3.0
+			var giro := Basis(Vector3.UP, -(q - p).angle() + azar.randf_range(-0.035, 0.035) * suelta)
+			giro = giro * Basis(Vector3(0, 0, 1), azar.randf_range(-0.02, 0.02) * suelta) * Basis(Vector3(1, 0, 0), azar.randf_range(-0.07, 0.07) * suelta)
+			var hundido := azar.randf_range(0.0, 0.03) + (0.05 if azar.randf() < 0.08 else 0.0) + mal * azar.randf_range(0.02, 0.07)
 			sitios.append(Transform3D(giro.scaled_local(Vector3(p.distance_to(q) * azar.randf_range(0.93, 0.985), 1, 1)), Vector3(medio.x, alto - hundido, medio.y)))
 	if sitios.is_empty():
 		return null

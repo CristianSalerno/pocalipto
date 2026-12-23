@@ -24,21 +24,12 @@ func casa(x: int, y: int) -> void:
 
 func tender(mundo: Node3D, caminos: Array, fuentes: Array[Rect2]) -> void:
 	var m := Manto.new()
-	m.casillas(Manto.ASFALTO, _calle.keys())
-	m.casillas(Manto.BALDOSA, _vereda.keys())
+	var bordes := m.calles_de_casillas(_calle, _vereda)
 	for t in caminos:
 		m.tramo(Manto.TIERRA, t[0], t[1], 0.8)
 	m.huecos = _casas
 	m.huecos.append_array(fuentes)
 	m.tender(mundo, ALTO)
-	# Cordones: donde una casilla de calle toca una de vereda
-	var bordes := []
-	for c: Vector2i in _calle:
-		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			if _vereda.has(c + d):
-				var medio := Vector2(c) + Vector2(0.5, 0.5) + Vector2(d) * 0.5
-				var l := Vector2(d).orthogonal() * 0.5
-				bordes.append([medio - l, medio + l] if (l.x + l.y) > 0.0 else [medio + l, medio - l])
 	Manto.cordones(mundo, bordes, 0.0, mundo.mat_acera)
 	# Raya discontinua en el medio de las calles de dos casillas de ancho
 	var rayas := []

@@ -136,16 +136,23 @@ void fragment() {
 	// --- asfalto
 	if (d.r > -1.6) {
 		float ad = d.r + mueve * 0.75 - smoothstep(0.55, 0.72, n1) * 0.9 * (1.0 - junta) + (gr - 0.5) * 0.4;
-		float bache = smoothstep(0.7, 0.74, n2 * 0.75 + n3 * 0.25) * smoothstep(3.2, 0.6, d.r);
+		vec2 g1 = vec2(p.x * 0.819 - p.y * 0.574, p.x * 0.574 + p.y * 0.819);
+		vec2 g2 = vec2(p.x * 0.454 + p.y * 0.891, p.y * 0.454 - p.x * 0.891);
+		float bache = smoothstep(0.68, 0.72, texture(ruido, g2 * 0.083 + 0.3).r * 0.6 + n1 * 0.15 + n3 * 0.25) * smoothstep(3.2, 0.6, d.r);
 		float grieta = (1.0 - smoothstep(0.004, 0.014, abs(texture(ruido, p * 0.057 + vec2(0.1, 0.7)).r - 0.5))) * smoothstep(0.5, 0.62, n1 * 0.5 + n3 * 0.5);
 		float hay = smoothstep(-0.06, 0.06, ad) * (1.0 - bache);
 		if (hay > 0.003) {
+			// Dos capas giradas y manchas de dos ruidos girados distinto: así no se ve repetir nada
+			vec2 gx = vec2(dx.x * 0.819 - dx.y * 0.574, dx.x * 0.574 + dx.y * 0.819);
+			vec2 gy = vec2(dy.x * 0.819 - dy.y * 0.574, dy.x * 0.574 + dy.y * 0.819);
+			float m1 = texture(ruido, g1 * 0.0127 + 0.2).r;
+			float m2 = texture(ruido, g2 * 0.0391 + 0.6).r;
 			vec3 ca = textureGrad(asfalto, p * 0.25, dx * 0.25, dy * 0.25).rgb;
-			ca = mix(ca, textureGrad(asfalto, p.yx * 0.11 + 0.4, dx.yx * 0.11, dy.yx * 0.11).rgb, smoothstep(0.35, 0.65, n1));
+			ca = mix(ca, textureGrad(asfalto, g1 * 0.171 + 0.4, gx * 0.171, gy * 0.171).rgb, 0.3 + 0.4 * m2);
 			vec3 ra = textureGrad(asfalto_r, p * 0.25, dx * 0.25, dy * 0.25).rgb;
-			float parche = smoothstep(0.6, 0.62, texture(ruido, p * 0.031 + vec2(0.7, 0.3)).r);
-			ca *= mix(0.8, 1.45, n0) * mix(1.0, 0.68, parche);
-			ca = mix(ca, vec3(0.16, 0.15, 0.13), 0.35 * smoothstep(0.45, 0.65, n2) * (1.0 - parche));   // polvo
+			float parche = smoothstep(0.58, 0.7, m1 * 0.45 + m2 * 0.55 + (n3 - 0.5) * 0.08);
+			ca *= mix(0.98, 1.22, m1 * 0.6 + m2 * 0.4) * mix(1.0, 0.86, parche);
+			ca = mix(ca, vec3(0.16, 0.15, 0.13), 0.28 * smoothstep(0.4, 0.75, n2 * 0.6 + n3 * 0.4));   // polvo
 			float sucio = smoothstep(1.7, 0.0, ad) * (0.3 + n3 * 0.7) * (1.0 - junta * 0.6);
 			ca = mix(ca, vec3(0.2, 0.165, 0.12), sucio * 0.75);
 			ca = mix(ca, mix(vec3(0.05, 0.045, 0.04), vec3(0.09, 0.13, 0.045), pasto), grieta * 0.85);

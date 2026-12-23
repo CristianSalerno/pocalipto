@@ -272,8 +272,13 @@ func altura(x: float, z: float, h: float) -> float:
 	var r := rio_dentro(x, z)
 	if m <= -320.0 and r <= -70.0:
 		return h
-	if rampa_botes.has_point(Vector2(x, z)):
-		return _alto_rampa(z)
+	if rampa_botes.has_area():
+		var lejos := _hasta(rampa_botes, x, z)
+		if lejos <= 0.0:
+			return _alto_rampa(z)
+		# Los costados de la rampa bajan de a poco al fondo (si no, se veía un rectángulo claro bajo el agua)
+		if lejos < 5.0 and maxf(m, r) > 0.0 and not tableros.any(func(t): return t["tipo"] == "losa" and _hasta(t["r"], x, z) <= 0.0):
+			return lerpf(_alto_rampa(z), minf(h, NIVEL - hondura(x, z)), smoothstep(0.0, 5.0, lejos + _costa.get_noise_2d(x * 12.0, z * 12.0)))
 	# Bajo las losas el suelo queda justo debajo; su talud se esconde dentro del bloque
 	for t in tableros:
 		if t["tipo"] == "losa" and _hasta((t["r"] as Rect2).grow(-1.9), x, z) <= 0.0:
