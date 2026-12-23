@@ -323,7 +323,7 @@ func sacar_del_bolsillo() -> void:
 
 
 func _unhandled_input(evento: InputEvent) -> void:
-	if not evento.is_action_pressed("bolsillo") or mundo.jugador == null or mundo.supervivencia.esta_muerto \
+	if not evento.is_action_pressed("bolsillo") or mundo.jugador == null or mundo.supervivencia.esta_muerto or mundo.coche_actual != null \
 			or (mundo.get("movil") != null and mundo.movil.abierto):
 		return
 	get_viewport().set_input_as_handled()
