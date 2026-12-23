@@ -130,10 +130,10 @@ static func altura_ojos(eleccion: Dictionary, de_siempre: float) -> float:
 static func rasgo(clave: String) -> float:
 	if not Fisica.on("personajes_rasgos") or not nuevos():
 		return 1.0
-	var de := Ajustes.personaje.hash()
+	var de := hash([Ajustes.personaje, Decreto.activo()])
 	if _rasgos.is_empty() or de != _rasgos_de:
 		_rasgos_de = de
-		_rasgos = Rasgos.numeros(Receta.de_texto(Receta.desde_vieja(Ajustes.personaje)))
+		_rasgos = Rasgos.numeros(Decreto.igualar(Receta.de_texto(Receta.desde_vieja(Ajustes.personaje))))
 	return _rasgos.get(clave, 1.0)
 
 

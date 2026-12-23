@@ -137,6 +137,7 @@ func _ready() -> void:
 		salud = 260.0
 		velocidad_perseguir = VELOCIDAD_RADIACTIVO
 		dano_golpe = 22.0
+	velocidad_perseguir = Decreto.apurar(velocidad_perseguir)  # (Turno Estajanovista)
 	fase_paso = randf() * TAU
 	tambaleo = randf() * TAU
 	ritmo = randf_range(0.86, 1.1)

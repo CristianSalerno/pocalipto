@@ -303,6 +303,7 @@ func _ready() -> void:
 	add_child(disparos)
 	disparos.equipo_inicial()
 
+	Decreto.preparar(self)  # (campaña) qué dificultad toca, antes de armar a nadie
 	Personajes.preparar_partida()  # infectados y supervivientes se van armando en otro hilo mientras carga
 	_elegir_mapa()
 	if Red.activa():

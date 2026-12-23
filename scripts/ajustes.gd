@@ -162,6 +162,9 @@ var teclas_a_la_vista := true
 var celular_nuevo := OS.get_environment("POCALIPTO_CELULAR_VIEJO") == ""
 ## Partida nueva con la intro en bici y el tutorial (las pruebas automáticas la quitan)
 var intro := OS.get_environment("POCALIPTO_SIN_INTRO") == ""
+## Campaña: el decreto (dificultad) de la partida y con cuáles se ha ganado ya (scripts/3d/campana/decretos.gd)
+var decreto := "base"
+var decretos_ganados := []
 ## Duración de un día entero: 0 = corto (8 min), 1 = normal (12 min), 2 = largo (24 min)
 var duracion_dia := 1
 const DURACIONES := ["Short (8 min)", "Normal (12 min)", "Long (24 min)"]
@@ -404,6 +407,7 @@ func guardar() -> void:
 	cfg.set_value("partida", "nombre_de_fabrica_nuevo", true)
 	cfg.set_value("pantalla", "brillo", brillo)
 	cfg.set_value("pantalla", "brillo_calibrado", brillo_calibrado)
+	cfg.set_value("campana", "ganados", decretos_ganados)
 	cfg.save(ARCHIVO)
 
 
@@ -421,6 +425,7 @@ func cargar() -> void:
 	limite_fps = maxi(LIMITES_FPS.find(cfg.get_value("pantalla", "limite_fps", 0)), 0)
 	sombras = clampi(cfg.get_value("pantalla", "sombras", sombras), 0, 2)
 	fov = clampf(cfg.get_value("pantalla", "fov", fov), 60.0, 100.0)
+	decretos_ganados = Array(cfg.get_value("campana", "ganados", []))
 	sens_raton = clampf(cfg.get_value("controles", "sens_raton", sens_raton), 0.2, 3.0)
 	sens_stick = clampf(cfg.get_value("controles", "sens_stick", sens_stick), 0.2, 3.0)
 	invertir_y = cfg.get_value("controles", "invertir_y", invertir_y)
