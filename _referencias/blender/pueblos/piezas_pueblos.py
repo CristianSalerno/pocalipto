@@ -8,6 +8,15 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from taller_casas import *  # noqa: E402,F401,F403
 
 T.SALIDA = os.path.join(REPO, "assets", "pueblos")
+
+
+def bola(p, *a, **k):
+    """La bola del taller, anotada para que se sombree lisa aunque tenga pocos lados."""
+    desde = len(p.f)
+    T.bola(p, *a, **k)
+    p.suaves = getattr(p, "suaves", set()) | {i for f in p.f[desde:] for i in f[0]}
+
+
 G = .16  # grueso de las paredes
 
 
@@ -699,25 +708,10 @@ def arco_futbol():
         tubo(p, [(-1.5, 2 * (1 - t), -.9 * t), (.35 if t < .55 else 1.5, 2 * (1 - t), -.9 * t)], .005, "liso", "b8b4a4", 3)
 
 
-def alamo():
-    """Árbol de plaza: tronco encalado hasta la altura del pecho y copa alta."""
-    p = pieza("alamo")
-    tubo(p, [(0, -.1, 0), (.03, 1.2, 0)], [.17, .14], "liso", "d8d4c6", 9)
-    tubo(p, [(.03, 1.2, 0), (0, 2.6, .05), (.08, 4.6, 0)], [.14, .11, .05], "tronco", "8a8070", 8)
-    for a in range(5):
-        q = a * 2.5
-        tubo(p, [(.02, 2.2 + a * .3, 0), (.6 * math.cos(q), 3.0 + a * .35, .6 * math.sin(q))], [.05, .02], "tronco", "8a8070", 5)
-    for k in range(15):
-        y = 2.7 + 2.9 * k / 14
-        rad = .75 * math.sin(math.pi * min(1, .22 + .78 * k / 14)) + .1
-        q = k * 2.4
-        bola(p, (rad * math.cos(q) * .75, y, rad * math.sin(q) * .75), rng.uniform(.55, .75) * (1 - .35 * k / 14), "liso", varia("4a5c34" if k % 3 else "5c6a38", .14), 8, 6, .85)
-
-
 TODAS = [garage_casa_paredes, garage_casa_techo, garage_chapa_paredes, garage_chapa_techo, garage_coop_paredes, garage_coop_techo,
          garage_galpon_paredes, garage_galpon_techo, hoja_verde, armario, tacos, bicicletero, parada, poste, buzon, cantero, basura, barrera,
          bloque, bolsas_arena, obra, tablas, gallinero, invernadero, pozo, mesa_patio, arena,
-         puesto_verdura, puesto_ropa, puesto_repuestos, puesto_trastos, puesto_volcado, arco_futbol, alamo]
+         puesto_verdura, puesto_ropa, puesto_repuestos, puesto_trastos, puesto_volcado, arco_futbol]
 if __name__ == "__main__":
     pide = [a for a in sys.argv if a.startswith("solo=")]
     for f in TODAS:

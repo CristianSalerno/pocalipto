@@ -119,6 +119,9 @@ static func vidrio() -> StandardMaterial3D:
 static func pieza(nombre: String) -> Mesh:
 	if _mallas.has(nombre):
 		return _mallas[nombre]
+	if nombre == "alamo":  # (no sale de Blender: es un árbol del bosque con otra silueta)
+		_mallas[nombre] = load("res://scripts/3d/pueblos/alamo.gd").malla()
+		return _mallas[nombre]
 	var ruta := "res://assets/casas/%s.glb" % nombre
 	if not ResourceLoader.exists(ruta):
 		ruta = "res://assets/pueblos/%s.glb" % nombre
