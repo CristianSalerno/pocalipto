@@ -215,7 +215,7 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] AJ-02 Infectados con velocidades distintas y más lentos que tú, correr dura más, sin "!" ni "?" en la cabeza y ojos de noche a menos distancia
 - [x] AR-01 Pistola de verdad: balas, cargador, recarga, puntería, retroceso, fogonazo que alumbra, sonido y casquillo
 - [x] AR-02 Celular alumbrando en la mano izquierda con armas de una mano
-- [ ] AR-03 Online: que los demás vean tus tiros, el fogonazo y el celular en la izquierda
+- [~] AR-03 Online: que los demás vean tus tiros, el fogonazo y el celular en la izquierda
 
 ## Energía (pedido por Pablo, 22/12)
 - [x] EN-01 Nafta (tres gasolineras, surtidores, barriles, bidones) y electricidad (paneles, molinos, baterías de casa, enchufes, panel portátil)
@@ -251,17 +251,17 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] MS-03 Animales de granja, salvajes e infectados; perro y loro
 - [x] MS-04 Propaganda, radio, zombies que piden monedas, título y letra
 - [x] MS-05 Tiendas, comida y curas: 17 tiendas de 7 tipos, botín en gasolineras, 34 alimentos y medicinas, casas y muebles unidos, casas que se montan con menos tirones
-- [ ] MS-05b Repasar las tiendas: escuchar sonidos, probar online, quitar el choque de la pirámide de latas caída
+- [~] MS-05b Repasar las tiendas: escuchar sonidos, probar online, quitar el choque de la pirámide de latas caída
 - [x] MS-06 Nieve, frío, ropa de invierno
 - [x] MS-07 Vehículos y armas de aire soviético ("Lata")
-- [ ] MS-07b Armas y botella incendiaria online (que los demás vean disparos y fuego), probado con dos jugadores
-- [ ] MS-07c Usar las listas de botín "tienda", "planta" y "militar" (`datos/botin_armas.gd`)
+- [~] MS-07b Armas y botella incendiaria online (que los demás vean disparos y fuego), probado con dos jugadores
+- [~] MS-07c Usar las listas de botín "tienda", "planta" y "militar" (`datos/botin_armas.gd`)
 - [x] MS-08 Cigarrillo, vodka y sentadilla
 - [~] MS-09 Mar, río por la ciudad, muelles y borde del mundo
 - [~] MS-10 La planta en ruinas y cómo se gana
 - [~] MS-11 Empezar en el medio de la nada y dificultades del Plan Quinquenal
 - [!] MS-12 Música con creadores de IA, con letra y voz, para radios y vehículos (falta que Pablo elija el creador; ver `PLAN_MUNDO.md`, punto 5)
-- [ ] MS-13 Limosna online: monedas de los invitados y recaudador para todos
+- [~] MS-13 Limosna online: monedas de los invitados y recaudador para todos
 - [ ] MS-14 Rendimiento del mundo nuevo: buscar los parones al montar casas y desmontar las lejanas; medir los fps dentro de las casas amuebladas (se vieron 12 a 22)
-- [ ] MS-15 Animales y mascota visibles para los invitados en online
+- [~] MS-15 Animales y mascota visibles para los invitados en online
 - [ ] MS-16 Medir y, si hace falta, bajar el costo de los animales junto al koljós
