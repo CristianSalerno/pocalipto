@@ -65,11 +65,16 @@ const BARRIOS := {
 		"zonas": [["granja", Rect2(59.6, 55.4, 10.5, 10)], ["granja", Rect2(32, 6, 13, 13)], ["patio_bloque", Rect2(2, 57, 34, 8)], ["contenedores", Rect2(20, 47, 3.4, 8)]],
 	},
 	"avenida": {
-		"piezas": [["poste", 20, 31.4, 0], ["poste", 78, 31.4, 0], ["parada", 52, 42.4, 180], ["bicicletero", 36.5, 25, 90], ["bicicletero", 24.5, 25.6, 0], ["bicicletero", 78, 42.6, 0]],
-		"autos": [["ambulancia", 14, 33.4, 90, "calle", 0.8], [COMUNES, 24, 33.4, 90, "calle", 0.7], [COMUNES, 32, 33.4, 90, "calle", 0.7], [COMUNES, 72, 33.4, 90, "calle", 0.7], [COMUNES, 80, 33.4, 90, "roto", 0.8],
-			["bus", 47, 38.4, -90, "calle", 0.8], [COMUNES, 20, 38.6, -90, "calle", 0.7], [COMUNES, 70, 38.6, -90, "calle", 0.7], [COMUNES, 77, 38.6, -90, "calle", 0.5], ["reparto", 64.6, 14, 0, "calle"]],
-		"zonas": [["fondo_tienda", Rect2(40, 1, 20, 6.4)], ["fondo_tienda", Rect2(13, 53, 12, 6)], ["fondo_tienda", Rect2(66, 53, 11, 5)], ["fondo_tienda", Rect2(75, 8, 12, 6.4)], ["contenedores", Rect2(24, 14, 3.4, 8)],
-			["contenedores", Rect2(62, 45, 3, 7)], ["vereda", Rect2(25, 27, 8, 3.6)], ["vereda", Rect2(67, 27, 6, 3.6)], ["kvas", Rect2(35, 28, 8, 3.4)], ["juegos", Rect2(28, 50, 16, 14)], ["patio_bloque", Rect2(80, 46, 18, 20)], ["obra", Rect2(52, 52, 8, 9)]],
+		"cooperativas": [[62.5, 68, 0, 5]],
+		"piezas": [["poste", 20, 31.4, 0], ["poste", 78, 31.4, 0], ["poste", 58.4, 48, 0], ["poste", 45.4, 64, 0], ["parada", 61.6, 42.6, 180], ["parada", 40, 80.4, 0], ["bicicletero", 36.5, 25, 90], ["bicicletero", 24.5, 25.6, 0],
+			["bicicletero", 78, 43, 0], ["bicicletero", 43, 42.8, 0]],
+		"autos": [["ambulancia", 16, 33.4, 90, "calle", 0.8], [COMUNES, 24, 33.4, 90, "calle", 0.7], [COMUNES, 32, 33.4, 90, "calle", 0.7], [COMUNES, 72, 33.4, 90, "calle", 0.7], [COMUNES, 80, 33.4, 90, "roto", 0.8],
+			["bus", 64, 38.4, -90, "calle", 0.8], [COMUNES, 20, 38.6, -90, "calle", 0.7], [COMUNES, 43, 38.6, -90, "calle", 0.7], [COMUNES, 76, 38.6, -90, "calle", 0.6], ["reparto", 65.2, 14, 8, "calle"], ["camioneta", 82, 69.4, 82, "calle", 0.8],
+			[COMUNES, 21, 79.6, 84, "calle", 0.7], [COMUNES, 28, 80, 93, "calle", 0.6]],
+		"zonas": [["vereda", Rect2(25, 28.6, 9, 3)], ["vereda", Rect2(67, 28.4, 7, 3)], ["vereda", Rect2(25, 41.4, 10, 4)], ["vereda", Rect2(41, 41.4, 7.6, 4)], ["kvas", Rect2(35, 28, 8, 3.4)],
+			["mercadillo", Rect2(18, 69, 27, 11)], ["fondo_tienda", Rect2(40, 1, 20, 6.4)], ["fondo_tienda", Rect2(12, 53, 13, 6)], ["fondo_tienda", Rect2(65, 53, 13, 5.4)], ["fondo_tienda", Rect2(75, 8, 12, 6.4)], ["fondo_tienda", Rect2(35, 47.6, 7, 4)],
+			["contenedores", Rect2(23, 14, 3.4, 8)], ["contenedores", Rect2(61.6, 45, 3.4, 7)], ["contenedores", Rect2(80, 62, 3.6, 7)], ["juegos", Rect2(30, 51, 17, 12)], ["patio_bloque", Rect2(80, 44.4, 14, 12)], ["patio_bloque", Rect2(4, 5, 18, 10)],
+			["patio_bloque", Rect2(56, 75.4, 32, 6)], ["huertas", Rect2(83, 58, 9, 12)], ["huertas", Rect2(2, 44, 10, 14)], ["obra", Rect2(3, 61, 10, 10)]],
 	},
 }
 

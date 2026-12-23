@@ -688,6 +688,9 @@ func _construir_mapa() -> void:
 
 	var inicio := Vector3(ancho / 2.0, 0, alto - 2)
 	tamano_mapa = Vector2i(ancho, alto)
+	var pueblos: Node = null if en_patio() else modulo("pueblos")
+	if pueblos:
+		MAPA = pueblos.buscar_garage(MAPA)  # (donde va el garage del barrio no crece pasto)
 	var sitios_hierba := []
 	sitios_hierba_barrio = sitios_hierba  # el pasto nuevo (scripts/3d/pasto_vivo.gd) crece en las mismas casillas
 	var semilla := 0
@@ -763,7 +766,7 @@ func _construir_mapa() -> void:
 			if OBJETOS.has(c):
 				_crear_objeto(c, centro)
 			# La hierba crece en el exterior (no en caminos, acera ni carretera)
-			if c in " TbrGNUFI":
+			if c in " TbrGNUFI" and not (pueblos and pueblos.en_garage_inicial(Vector2i(x, y))):
 				sitios_hierba.append(Vector2i(x, y))
 
 	# Caminos de tierra (estilo nuevo): una capa que se funde con el pasto, por debajo de la
@@ -1827,7 +1830,7 @@ func liberar_celdas(celdas: Array) -> void:
 
 ## Vehículo nuevo: modelo y estado según la casilla (siempre el mismo en el mismo mapa).
 ## modelo: "" = al azar (en el barrio, solo los que entran en la calle).
-func crear_coche(pos: Vector3, giro: float, casilla: Vector2i, abandonado: bool, nombre := "", modelo := "") -> Node3D:
+func crear_coche(pos: Vector3, giro: float, casilla: Vector2i, abandonado: bool, nombre := "", modelo := "", estado := {}) -> Node3D:
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = semilla_mapa * 7919 + casilla.x * 131 + casilla.y * 17
 	var cual := modelo
@@ -1837,7 +1840,7 @@ func crear_coche(pos: Vector3, giro: float, casilla: Vector2i, abandonado: bool,
 			cual = DatosVehiculos.al_azar(rnd)
 	var coche := _vehiculo_vacio(cual, rnd.randi(), pos, giro, nombre)
 	add_child(coche)
-	coche.empezar_en_la_calle(DatosVehiculos.estado_al_azar(cual, rnd))
+	coche.empezar_en_la_calle(DatosVehiculos.estado_al_azar(cual, rnd) if estado.is_empty() else estado)
 	coche.reset_physics_interpolation()
 	Red.vehiculo_creado(coche)
 	return coche
@@ -1974,13 +1977,22 @@ func _poner_bicis_barrio(ancho: int, alto: int) -> void:
 				var izquierda := Vector3(-cos(giro), 0, sin(giro))
 				b.apoyar(0.3 * signf(izquierda.dot(hacia)))
 				hecho = true
-			if not hecho and tirada < 0.006:
+			if not hecho and tirada < 0.006 and _junto_a_casa(x, y):
 				# tirada en el suelo, en medio del camino o del jardín
 				var b := crear_bici(Vector3(x + 0.5, 0, y + 0.5), rnd.randf_range(0.0, TAU), "bici_%d_%d" % [x, y])
 				b.tirar_quieta(1.0 if rnd.randf() < 0.5 else -1.0)
 				hecho = true
 			if hecho:
 				puestas.append(Vector2(x, y))
+
+
+## Donde alguien dejaría una bici tirada: a dos pasos de una pared, una valla o la vereda.
+func _junto_a_casa(x: int, y: int) -> bool:
+	for dy in range(-2, 3):
+		for dx in range(-2, 3):
+			if _letra(x + dx, y + dy) in ["#", "F", "_", "D"]:
+				return true
+	return false
 
 
 func desmontar_mueble(nodo: Node3D) -> void:

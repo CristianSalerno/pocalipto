@@ -144,6 +144,7 @@ func _zona_libre(z: Rect2) -> bool:
 
 func _poner_salvajes(r: RandomNumberGenerator) -> void:
 	var mg: Node3D = mundo.mundo_grande
+	var galpones: Array[Rect2] = []  # (se reservan al final, para no mover el sitio de las demás casas)
 	for i in Barrios.SALVAJES.size():
 		var q: Array = Barrios.SALVAJES[i]
 		var tam := tamano(q[0])
@@ -166,10 +167,20 @@ func _poner_salvajes(r: RandomNumberGenerator) -> void:
 			b.name = "Salvaje%d" % i
 			var c := levantar_casa(q[0], Vector2i(e), giro)
 			_trastos(b, c, r)
+			if mundo.modulo("pueblos"):  # garage y patio (scripts/3d/pueblos/vestir_barrio.gd, con su propia tirada)
+				var clase: String = ["chapa", "", "casa", "", "galpon", "chapa", "", "galpon", "casa", "", "chapa", "casa", "galpon", ""][i % 14]
+				if clase == "galpon":
+					galpones.append(Rect2(e, t).grow(9))
+				var al := func(x: float, z: float) -> Vector2:
+					var g: Vector3 = c.transform * Vector3(x, 0, z) - b.position
+					return Vector2(g.x, g.z)
+				BarrioCasas.Vestidor.new(b, mundo.modulo("pueblos"), "salvaje%d" % i).salvaje(c.obra, al, rad_to_deg(c.rotation.y), clase)
 			b.terminar()
 			vallas.merge(b.vallas)
 			barrios.append(b)
 			break
+	for g in galpones:
+		mg.reservar(g)
 
 
 ## Lo que rodea a una casa perdida en el campo: leña, letrina, banco y restos de valla.

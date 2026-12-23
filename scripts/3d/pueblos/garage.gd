@@ -157,6 +157,8 @@ func poner_auto() -> void:
 	v.empezar_en_la_calle(e)
 	if dentro_hay == "taller":
 		v.dibujo.abrir("capo", 1.0)
+		var t := _malla("tacos", 60.0)  # los tacos de madera donde falta la rueda
+		t.global_position = pos
 	v.reset_physics_interpolation()
 	mundo.get_node("/root/Red").vehiculo_creado(v)
 

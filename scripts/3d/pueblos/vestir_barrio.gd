@@ -233,6 +233,13 @@ func barrio(plano: Dictionary, d: Dictionary) -> void:
 		var suyo := Rect2(Vector2(q[1], q[2]), t).grow(0.5)
 		ocupar(suyo)
 		ocupar(Rect2(suyo.get_center() - Vector2(1.6, 1.6) + sale * t / 2.0, Vector2(3.2, 3.2)).expand(suyo.get_center() + sale * (t / 2.0 + Vector2(2.6, 2.6))))
+	for c in plano["calles"]:  # por donde se camina y se maneja no se deja nada tirado
+		var de := Vector2(c[1], c[2])
+		var hasta := Vector2(c[3], c[4])
+		var medio: float = c[5] / 2.0 + 0.15
+		var n := maxi(1, ceili(de.distance_to(hasta) / 2.5)) if de.x != hasta.x and de.y != hasta.y else 1
+		for i in n:
+			ocupar(Rect2(de.lerp(hasta, float(i) / n), Vector2.ZERO).expand(de.lerp(hasta, float(i + 1) / n)).grow(medio))
 	for q in d.get("cooperativas", []):
 		pueblos.poner_cooperativa(Vector3(q[0], 0, q[1]) + b.position, deg_to_rad(q[2]), q[3])
 		var dir := Vector2(cos(deg_to_rad(q[2])), -sin(deg_to_rad(q[2])))
@@ -315,8 +322,205 @@ func _zona(tipo: String, z: Rect2) -> void:
 				if r.randf() < 0.7:
 					mueble_en(id, z, 0.0, 16)
 			pieza("cantero", z, Vector2(1.1, 1.1))
+		"mercadillo":  # la feria de los domingos: dos filas de mesas con lo que cada uno ya no quería
+			for fila in 2:
+				var x := z.position.x + 1.6
+				var y := z.position.y + 2.4 + fila * (z.size.y - 5.6)
+				while x < z.end.x - 1.4:
+					if r.randf() < 0.85 and cabe(huella(x, y, Vector2(2.0, 1.2))):
+						mueble(["mesa_plegable", "mesa_madera", "mesa_formica"][r.randi() % 3], x, y, r.randf_range(-6, 6))
+						ocupar(huella(x, y, Vector2(2.0, 1.2)))
+					x += r.randf_range(2.7, 3.5)
+			for i in 16:
+				mueble_en(["cajon_madera", "cajon_verdura", "caja_carton", "taburete_madera", "silla_cocina", "bidon_leche", "valija", "bolsa_papas", "samovar", "televisor", "caballito", "maniqui"][r.randi() % 12], z, r.randf() * 360.0)
+			mueble_en("contenedor", z, 0.0, 16)
+			for i in 2:
+				pieza("basura", z, Vector2(1.3, 1.1), r.randf() * 360.0)
+		"huertas":  # la quinta de los vecinos
+			var gz := z.position.y + 1.0
+			while gz < z.end.y - 4.4:
+				for gx in range(int(z.position.x) + 1, int(z.end.x) - 1, 2):
+					if cabe(huella(gx, gz, Vector2(1.9, 1.0))):
+						b.poner("huerta" if r.randf() < 0.55 else "huerta_seca", gx, gz, 0.0 if r.randf() < 0.5 else 180.0)
+						ocupar(huella(gx, gz, Vector2(1.9, 1.0)))
+				gz += 1.5
+			pieza("invernadero", z, Vector2(2.8, 4.0), 0.0, 26)
+			for id in ["balde", "herramientas_jardin", "barril_200", "cajon_verdura"]:
+				mueble_en(id, z, r.randf() * 360.0)
 		"kvas":
 			mueble_en("tanque_kvas", z, 0.0, 20)
 			mueble_en("cajon_madera", z)
 			mueble_en("urna", z)
 	cerrar_patio(z.grow(1.0))
+
+
+# ---------------------------------------------------------------- una casa perdida en el campo
+
+## o: medidas de la casa (obra). al: pasa de metros de la casa a metros del barrio. gr: giro de la casa en grados.
+func salvaje(o: RefCounted, al: Callable, gr: float, clase: String) -> void:
+	var an: float = o.ancho
+	var fo: float = o.fondo
+	var zona := func(x0: float, z0: float, x1: float, z1: float) -> Rect2:
+		return Rect2(al.call(x0, z0), Vector2.ZERO).expand(al.call(x1, z1))
+	ocupar(zona.call(-0.9, -0.3, an + 0.3, fo + 0.3))
+	ocupar(zona.call(an / 2 - 1.6, fo, an / 2 + 1.6, fo + 6.0))  # la entrada de la gente
+	ocupar(zona.call(an / 2 - 1.2, -2.2, an / 2 + 1.2, 0.0))
+	ocupar(zona.call(an - 2.4, -4.9, an - 0.6, -2.2))  # la letrina
+	ocupar(zona.call(-4.5, -0.4, -2.7, 4.4))  # la soga
+	ocupar(zona.call(an + 2.4, fo - 1.6, an + 3.6, fo - 0.4))  # la bomba de agua
+	if clase != "":
+		var g: Dictionary = Datos.GARAGES[clase]
+		var medio: float = float(g["ancho"]) / 2.0 + 0.16
+		var p: Vector2 = al.call(an + 1.0 + medio, fo - 0.6)
+		pueblos.poner_garage(clase, Vector3(p.x, 0, p.y) + b.position, deg_to_rad(gr))
+		ocupar(zona.call(an + 0.7, fo - 1.1 - float(g["fondo"]), an + 1.3 + medio * 2.0, fo + 6.0))
+		_abrir_valla(zona.call(an + 1.0, fo + 4.0, an + 1.0 + medio * 2.0, fo + 6.0))
+		for s in [-0.75, 0.75]:
+			var a: Vector2 = al.call(an + 1.0 + medio + s, fo - 0.6)
+			var c: Vector2 = al.call(an + 1.0 + medio + s * 1.3, fo + 6.5)
+			b._sendas.append([a + Vector2(b.position.x, b.position.z), c + Vector2(b.position.x, b.position.z)])
+	var jardin: Rect2 = zona.call(-4.0, fo + 0.8, an + 4.0, fo + 4.4)
+	var atras: Rect2 = zona.call(-4.0, -5.6, an + 4.0, -0.9)
+	var recto := int(roundf(gr / 90.0)) % 2 == 0
+	if r.randf() < 0.55:
+		pieza("pozo", jardin, Vector2(1.7, 1.7))
+	if r.randf() < 0.5:
+		pieza("mesa_patio", jardin, Vector2(1.9, 1.9), r.randf_range(-25, 25))
+	if r.randf() < 0.5:
+		pieza("gallinero", atras, Vector2(5.0, 1.9), 0.0 if recto else 90.0, 26)
+	if r.randf() < 0.35:
+		pieza("invernadero", atras, Vector2(2.8, 4.0), 90.0 if recto else 0.0, 26)
+	if r.randf() < 0.7:
+		pieza("tablas", atras, Vector2(1.1, 2.9), 90.0 if recto else 0.0)
+	var tronco := mueble_en("tronco_hacha", atras)
+	if tronco != Vector2.INF:
+		mueble_en("lena", Rect2(tronco - Vector2(2, 2), Vector2(4, 4)), r.randf() * 180.0)
+	for i in r.randi_range(4, 7):
+		mueble_en(["palangana", "neumatico", "balde", "cajon_madera", "silla_cocina", "bidon", "herramientas_jardin", "fardo", "barril_200"][r.randi() % 9], atras if r.randf() < 0.65 else jardin, r.randf() * 360.0)
+	if r.randf() < 0.45:
+		mueble_en("cucha", jardin, gr + r.randf_range(-30, 30))
+	if r.randf() < 0.5:  # la bici, tirada donde se bajaron
+		var p := hueco(jardin, Vector2(1.9, 1.9))
+		if p != Vector2.INF:
+			bici(p.x, p.y, r.randf() * 360.0, "tirada")
+	cerrar_patio(jardin.merge(atras))
+
+
+## Quita los trozos de valla que cierran una entrada de autos.
+func _abrir_valla(q: Rect2) -> void:
+	for p in ["valla", "valla_rota"]:
+		if b._sitios.has(p):
+			b._sitios[p] = b._sitios[p].filter(func(t: Transform3D) -> bool: return not q.has_point(Vector2(t.origin.x, t.origin.z)))
+	b._choques_valla = b._choques_valla.filter(func(c: Array) -> bool: return not q.has_point(Vector2(c[0].origin.x, c[0].origin.z)))
+	for c in b.vallas.keys():
+		if q.has_point(Vector2(c.x + 0.5 - b.position.x, c.y + 0.5 - b.position.z)):
+			b.vallas.erase(c)
+
+
+# ---------------------------------------------------------------- el barrio donde se empieza (mapa de letras)
+
+## Contra las paredes, trastos; en los jardines, lo de todos los días; en la vereda, lo de la calle.
+func mapa_de_letras(mapa: Array, garage: Dictionary) -> void:
+	var alto := mapa.size()
+	var ancho := 0
+	for f in mapa:
+		ancho = maxi(ancho, String(f).length())
+	var letra := func(x: int, y: int) -> String:
+		return mapa[y][x] if y >= 0 and y < alto and x >= 0 and x < String(mapa[y]).length() else " "
+	for y in alto:  # todo lo dibujado está ocupado, y delante de puertas y ventanas no se pone nada
+		var desde := -1
+		for x in ancho + 1:
+			var c: String = letra.call(x, y)
+			if x < ancho and c != " ":
+				if desde < 0:
+					desde = x
+				if c in "DO":
+					ocupar(Rect2(x - 0.4, y - (1.6 if c == "D" else 0.8), 1.8, 4.2 if c == "D" else 2.6))
+					ocupar(Rect2(x - (1.6 if c == "D" else 0.8), y - 0.4, 4.2 if c == "D" else 2.6, 1.8))
+			elif desde >= 0:
+				ocupar(Rect2(desde, y, x - desde, 1))
+				desde = -1
+	if not garage.is_empty():
+		pueblos.poner_garage(garage["clase"], garage["pos"], garage["giro"], {"hay": "auto", "modelo": "lata_familiar"})
+		var z: Rect2i = garage["zona"]
+		ocupar(Rect2(z))
+	var base := ocupado.size()
+	# contra las paredes de afuera
+	var trastos := ["barril_200", "neumaticos", "cajon_madera", "bolsas_cemento", "lena", "balde", "bidon", "caja_carton", "tacho", "palangana", "herramientas_jardin"]
+	for cy in range(0, alto, 16):
+		for cx in range(0, ancho, 16):
+			for y in range(cy, mini(cy + 16, alto)):
+				for x in range(cx, mini(cx + 16, ancho)):
+					if letra.call(x, y) != " ":
+						continue
+					for d in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]:
+						if letra.call(x + d.x, y + d.y) != "#" or r.randf() > 0.3:
+							continue
+						var id: String = trastos[r.randi() % trastos.size()]
+						var m: Vector3 = MueblesMedidas.M[id][2]
+						var p := Vector2(x + 0.5, y + 0.5) + Vector2(d) * (0.42 - m.z / 2.0)
+						var giro := 0.0 if d.x == 0 else 90.0
+						var h := huella(p.x, p.y, Vector2(m.x, m.z), giro)
+						if cabe(h):
+							mueble(id, p.x, p.y, giro + r.randf_range(-10, 10))
+							ocupar(h)
+						break
+			# el jardín: solo donde hay casa cerca
+			var zona := Rect2(cx, cy, 16, 16).intersection(Rect2(0, 0, ancho, alto)).grow(-0.4)
+			for i in 26:
+				var p := Vector2(r.randf_range(zona.position.x, zona.end.x), r.randf_range(zona.position.y, zona.end.y))
+				var n := r.randf()
+				if not _casa_cerca(letra, Vector2i(p), 4):
+					continue
+				var aqui := Rect2(p - Vector2(2.6, 2.6), Vector2(5.2, 5.2)).intersection(zona)
+				if n < 0.05:
+					pieza("gallinero", aqui, Vector2(5.0, 1.9), 0.0, 8)
+				elif n < 0.1:
+					pieza("pozo", aqui, Vector2(1.7, 1.7), 0.0, 6)
+				elif n < 0.17:
+					pieza("mesa_patio", aqui, Vector2(1.9, 1.9), r.randf_range(-25, 25), 6)
+				elif n < 0.25:
+					pieza("tablas", aqui, Vector2(1.1, 2.9), r.randf_range(-20, 20), 6)
+				elif n < 0.32:
+					mueble_en("tendedero", aqui, 90.0 * (r.randi() % 2), 8)
+				elif n < 0.4:
+					pieza("cantero", aqui, Vector2(1.1, 1.1), r.randf() * 90.0, 6)
+				else:
+					mueble_en(["palangana", "neumatico", "balde", "cajon_madera", "silla_cocina", "bidon", "herramientas_jardin", "pelota", "banco_plaza", "tronco_hacha", "lena", "cucha", "fardo"][r.randi() % 13], aqui, r.randf() * 360.0, 5)
+			cerrar_patio(zona)
+	# el cordón: buzón, basura sin retirar, postes de luz
+	for y in alto:
+		var pasto: int = -1 if letra.call(0, y) == "_" and letra.call(0, y + 1) == "=" else (1 if letra.call(0, y) == "_" and letra.call(0, y - 1) == "=" else 0)
+		if pasto == 0:
+			continue
+		var zc := y + 0.5 + pasto * 0.95
+		for x in range(3, ancho - 2, 5):
+			var n := r.randf()
+			var que := "buzon" if n < 0.2 else ("basura" if n < 0.5 else ("cantero" if n < 0.62 else ""))
+			var px := x + r.randf_range(-1.0, 1.0)
+			if que != "" and cabe(huella(px, zc, Vector2(1.2, 0.8))):
+				b.poner(que, px, zc, 0.0 if pasto < 0 else 180.0)
+				ocupar(huella(px, zc, Vector2(1.2, 0.8)))
+	# los infectados dan la vuelta a lo que pesa
+	for i in range(base, ocupado.size()):
+		var o := ocupado[i]
+		if o.size.x < 0.9 and o.size.y < 0.9:
+			continue
+		for y in range(floori(o.position.y + 0.3), ceili(o.end.y - 0.3)):
+			for x in range(floori(o.position.x + 0.3), ceili(o.end.x - 0.3)):
+				tapar(Vector2i(x, y))
+
+
+func tapar(c: Vector2i) -> void:
+	for q in [pueblos.mundo.rejilla, pueblos.mundo.rejilla_romper]:
+		if q.is_in_boundsv(c):
+			q.set_point_solid(c, true)
+
+
+static func _casa_cerca(letra: Callable, c: Vector2i, r_max: int) -> bool:
+	for y in range(-r_max, r_max + 1, 2):
+		for x in range(-r_max, r_max + 1, 2):
+			for d in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(0, 1)]:
+				if letra.call(c.x + x + d.x, c.y + y + d.y) in ["#", "F"]:
+					return true
+	return false

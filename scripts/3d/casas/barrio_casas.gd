@@ -123,6 +123,15 @@ func _calle(c: Array) -> void:
 	if c[0] == "tierra":
 		(_tierra if c[5] > 3 else _sendas).append([a + Vector2(position.x, position.z), b + Vector2(position.x, position.z)])
 		return
+	if a.x != b.x and a.y != b.y:  # tramo de una curva (con el Manto de ms-terreno esto sobra: ya acepta cualquier dirección)
+		var u := (b - a).normalized()
+		var n := Vector2(-u.y, u.x)
+		for q in [["baldosa", c[5] / 2.0 + 1.8, 0.022, Color(0.66, 0.64, 0.6)], ["asfalto", c[5] / 2.0, 0.03, Color(0.62, 0.61, 0.6)]]:
+			var esq := []
+			for e in [a - u * 0.3 - n * q[1], b + u * 0.3 - n * q[1], b + u * 0.3 + n * q[1], a - u * 0.3 + n * q[1]]:
+				esq.append(Vector3(e.x, q[2], e.y))
+			_suelo.plana(q[0], esq, Vector3.UP, [q[3]])
+		return
 	var r := Rect2(a, Vector2.ZERO).expand(b)
 	r = r.grow_individual(0, c[5] / 2.0, 0, c[5] / 2.0) if a.y == b.y else r.grow_individual(c[5] / 2.0, 0, c[5] / 2.0, 0)
 	_losa("asfalto", r, 0.03, Color(0.62, 0.61, 0.6))
