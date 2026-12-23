@@ -149,14 +149,13 @@ func enlaza(a: Dictionary, b: Dictionary, lado: String) -> bool:
 
 
 var _juntas := {}
+var _por_juntar := {}  # piso -> Malla con todas sus paredes (se llena al levantar la obra)
 
 ## Todas las paredes de un piso en una sola malla (de lejos y en primera persona se dibuja esta).
 func junta(p: int) -> ArrayMesh:
 	if not _juntas.has(p):
-		var m := Malla.new()
-		for w in paredes[p]:
-			m.malla(w["malla"], Transform3D.IDENTITY)
-		_juntas[p] = m.hacer()
+		_juntas[p] = _por_juntar[p].hacer()
+		_por_juntar.erase(p)
 	return _juntas[p]
 
 
@@ -389,6 +388,9 @@ func _pared(p: int, t: Dictionary, lista: Array) -> void:
 			for q in ([m, _lejos] if p < pisos - 1 else []):
 				var tam := Vector3(b + eb - a + ea, 0.16, 0.08)
 				q.caja("yeso", _punto(t, (a - ea + b + eb) / 2, alto - 0.02, s * (g / 2 + 0.03)), tam if t["dir"] == "x" else Vector3(tam.z, tam.y, tam.x), tinte_marco)
+		if not _por_juntar.has(p):
+			_por_juntar[p] = Malla.new()
+		_por_juntar[p].sumar(m)
 		lista.append({"malla": m.hacer(), "centro": _punto(t, (a + b) / 2, y0, 0.0), "dir": t["dir"], "largo": b - a, "fuera": fuera, "a": a, "b": b, "k": t["k"]})
 	_choques_pared(p, t, huecos, g)
 
@@ -829,7 +831,7 @@ func _habitaciones(p: int) -> void:
 					x1 = maxi(x1, x + 1)
 					y1 = maxi(y1, y + 1)
 		var r := Rect2(x0, y0, x1 - x0, y1 - y0)
-		var h := {"tipo": d["cuartos"][l], "rect": r.grow(-0.12), "y": p * ALTO + 0.02, "alto": (p + 1) * ALTO - 0.2, "piso": p, "puertas": [], "ventanas": [], "huecos": [], "letra": l}
+		var h := {"tipo": d["cuartos"][l], "rect": r.grow(-0.12), "y": p * ALTO + 0.02, "alto": ALTO - 0.22, "piso": p, "puertas": [], "ventanas": [], "huecos": [], "letra": l}
 		for q in puertas:
 			if q["piso"] == p:
 				_al_cuarto(h["puertas"], r, q["pos"], {"ancho": 1.0})

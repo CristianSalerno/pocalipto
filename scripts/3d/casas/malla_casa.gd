@@ -135,6 +135,24 @@ func malla(m: Mesh, t: Transform3D, tinte := Color.WHITE) -> void:
 			k.i.append(base + ix[j + (1 if reves else 2)])
 
 
+## Añade otro constructor entero, tal cual (sin leer nada de la tarjeta gráfica: rapidísimo).
+func sumar(otro: RefCounted) -> void:
+	for nombre in otro.capas:
+		var o: Capa = otro.capas[nombre]
+		var k := capa(nombre)
+		var base := k.v.size()
+		k.v.append_array(o.v)
+		k.n.append_array(o.n)
+		k.t.append_array(o.t)
+		k.c.append_array(o.c)
+		k.uv.append_array(o.uv)
+		var ini := k.i.size()
+		k.i.append_array(o.i)
+		if base > 0:
+			for j in range(ini, k.i.size()):
+				k.i[j] += base
+
+
 func vacia() -> bool:
 	return capas.is_empty()
 

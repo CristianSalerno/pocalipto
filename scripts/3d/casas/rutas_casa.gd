@@ -95,7 +95,7 @@ func _medio(d: Dictionary, cosa: Node3D, n: int) -> void:
 	# la obra guarda la casilla de la pared (puertas) o la de dentro (ventanas)
 	var c: Vector2i = d["casilla"]
 	var k: Vector3i
-	if cosa.is_in_group("ventanas"):
+	if n >= 500:  # ventana (se mira el número: esto corre en otro hilo y no se tocan nodos)
 		k = obra.clave_borde(c.x, c.y, d["lado"])
 	else:
 		k = Vector3i(c.x, c.y, 0 if d["dir"] == "x" else 1)
@@ -148,7 +148,7 @@ func camino(desde: Vector3, hasta: Vector3, romper: bool) -> PackedVector3Array:
 
 
 ## Las casillas con un mueble en medio cuestan más: los infectados las rodean.
-func mirar_muebles() -> void:
+func mirar_muebles(p := -1, r := Rect2()) -> void:
 	var espacio: PhysicsDirectSpaceState3D = casa.get_world_3d().direct_space_state
 	var bola := SphereShape3D.new()
 	bola.radius = 0.22
@@ -157,7 +157,7 @@ func mirar_muebles() -> void:
 	q.collision_mask = 1
 	for i in obra.superficies.size():
 		var s: Dictionary = obra.superficies[i]
-		if s["rampa"]:
+		if s["rampa"] or (p >= 0 and (s["piso"] != p or not r.has_point(Vector2(s["c"]) + Vector2(0.5, 0.5)))):
 			continue
 		q.transform = Transform3D(Basis.IDENTITY, casa.transform * Vector3(s["c"].x + 0.5, s["h0"] + 0.45, s["c"].y + 0.5))
 		var hay := false

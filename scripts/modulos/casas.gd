@@ -12,6 +12,7 @@ const MueblesBasicos = preload("res://scripts/3d/casas/muebles_basicos.gd")
 const Malla = preload("res://scripts/3d/casas/malla_casa.gd")
 const Mat = preload("res://scripts/3d/casas/materiales_casa.gd")
 const MONTAR_A := 110.0
+const DESMONTAR_A := 170.0  # más lejos que esto el interior se quita (lo cambiado se recuerda)
 
 var mundo: Node3D
 var edificios: Array = []
@@ -52,6 +53,7 @@ func poner_lugares() -> void:
 	for k in Barrios.BARRIOS:
 		_poner_barrio(k, r)
 	_poner_salvajes(r)
+	_precalentar()
 
 
 func tamano(planta: String) -> Vector2i:
@@ -303,7 +305,33 @@ func casa_montada(e: Node3D) -> void:
 		var p: Vector2 = c["rect"].get_center()
 		var g: Vector3 = e.transform * Vector3(p.x, c["y"] + 0.05, p.y)
 		if g.distance_to(j) > 14.0:
-			mundo.crear_enemigo(g)
+			Reparto.encargar(mundo.crear_enemigo.bind(g))  # (cada uno en su fotograma)
+
+
+func casa_desmontada(e: Node3D) -> void:
+	for c in mundo.luz_de_casilla.keys():
+		if mundo.luz_de_casilla[c] in e.luces:
+			mundo.luz_de_casilla.erase(c)
+
+
+## Deja hechas al cargar las piezas que comparten todas las casas (marcos y hojas de puerta).
+func _precalentar() -> void:
+	for n in ["puerta_interior", "puerta_portal", "puerta_dermatina", "puerta_madera"]:
+		Mat.pieza(n)
+	var hechas := {}
+	for e in edificios:
+		if hechas.has(e.obra):
+			continue
+		hechas[e.obra] = true
+		for d in e.obra.ventanas:
+			var v := Edificio.VentanaCasa.new()
+			v.modelo_marco = e.obra.piel["ventana"]
+			v.tinte = e.obra.tinte_marco
+			v.ancho = d["ancho"]
+			v.bajo = d["bajo"]
+			v.alto = d["alto"]
+			v._malla_marco()
+			v.free()
 
 
 func _lejos_de(e: Node3D, p: Vector3) -> float:
@@ -431,6 +459,8 @@ func _process(delta: float) -> void:
 		var d := _lejos_de(e, j)
 		if d < MONTAR_A and not e.pedida:
 			e.montar(1)
+		elif d > DESMONTAR_A and e.montada and not Red.activa():
+			e.desmontar()
 		if d < dc:
 			dc = d
 			cerca = e
