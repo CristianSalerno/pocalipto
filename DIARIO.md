@@ -4,6 +4,14 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 23/12/2026 — MS-07b, AR-03, MS-15, MS-13, MS-07c y MS-05b: el mundo nuevo, con amigos (pedido por Pablo)
+
+- **Qué cambió:** jugando con amigos se ve el arma que lleva cada uno, sus disparos y sus botellas incendiarias, y el fuego quema de verdad. Los invitados ven moverse y morir a los animales y pueden cazarlos (la carne es de quien lo mata), y cada uno ve el perro del otro. Las monedas de los invitados cuentan, y el recaudador le puede cobrar a cualquiera; su maletín devuelve lo cobrado una sola vez.
+- **También jugando solo:** el recaudador cobraba y además pegaba (era un error); ahora solo cobra. Los armeros y el blindado llevan botín militar, y los comercios, botín de tienda. La pirámide de latas caída ya no estorba ni se vuelve a armar. El comedor tiene puerta trasera.
+- **Cómo probarlo:** los dos jugadores necesitan esta versión (el juego en línea pasa a la versión 5). Uno crea la partida y el otro entra con el código. Disparen (1), cacen un animal y denle una moneda (3) a un infectado. Prueba automática: `tools/pruebas_compania/probar.sh`.
+- **Sin comprobar:** lo del anfitrión visto por el invitado, los sonidos, tres o más jugadores, entrar con la partida empezada, cortes y conexión por internet (MS-17).
+- **Dudas:** ¿se guarda el perro del invitado en su propia partida? ¿El maletín le devuelve lo cobrado solo a su dueño (como ahora) o a quien lo abra?
+
 ## 23/12/2026 — MS-09 Mar, río, puerto y borde del mundo (pedido por Pablo)
 - **Qué cambió:** al norte hay un mar con playa, rocas, olas y la luna sobre el agua. Un río navegable llega hasta el barrio y pasa bajo dos puentes, que se cruzan a pie y en coche. Al final de la carretera norte hay un puerto con grúa que se usa, contenedores, galpón, faro y un barco varado. Hay botes para usar; se puede nadar, pescar y asar el pescado. El mundo ya tiene borde: en el mar, boyas del Estado, niebla, un altavoz que avisa y una corriente que te devuelve.
 - **Cómo probarlo:** E para subir a la lancha del embarcadero, al suroeste del barrio; río abajo hasta el mar y luego al norte hasta las boyas. J abre el mapa. Se apaga con el interruptor "mar" del menú F2.

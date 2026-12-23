@@ -25,7 +25,7 @@ signal jugadores_cambiados
 const Nombres := preload("res://datos/personajes/nombres.gd")
 const PUERTO := 24680
 const MAX_JUGADORES := 5
-const VERSION := 4  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
+const VERSION := 5  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
 const ENVIOS_POR_SEGUNDO := 15.0
 const ZOMBIS_POR_SEGUNDO := 10.0
 const ALFABETO := "0123456789ABCDEFGHJKMNPQRSTVWXYZ"  # sin I, L, O, U para no confundirse
@@ -151,6 +151,16 @@ func unirse(texto_codigo: String) -> String:
 	return ""
 
 
+## Botella, animales, mascotas y limosna en compañía: cada cosa en su archivo de scripts/red/
+var extra: Node
+
+
+func _ready() -> void:
+	extra = load("res://scripts/red/red_mundo.gd").new()
+	extra.name = "RedMundo"
+	add_child(extra)
+
+
 ## Cerrar la conexión y olvidarlo todo (al volver al menú).
 func salir() -> void:
 	for s in [multiplayer.peer_connected, multiplayer.peer_disconnected, multiplayer.server_disconnected]:
@@ -161,6 +171,7 @@ func salir() -> void:
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	modo = ""
 	codigo = ""
+	extra.limpiar()
 	jugadores.clear()
 	bienvenida.clear()
 	vehiculos = {}
@@ -307,6 +318,7 @@ func estado_del_mundo() -> Dictionary:
 	if mundo.modulo("muebles"):
 		registrados.append_array(mundo.modulo("muebles").registrados.keys())  # (los de cuartos que no están puestos)
 	return {
+		"extra": extra.estado(),
 		"semilla": mundo.semilla_mapa, "mapa_aleatorio": mundo.MAPA_ALEATORIO,
 		"dia": mundo.reloj.dia, "minutos": mundo.reloj.minutos,
 		"clima": [mundo.clima.actual, mundo.clima.siguiente, mundo.clima.mezcla, mundo.clima.minutos_para_cambiar],
@@ -384,6 +396,7 @@ func _aplicar_bienvenida() -> void:
 		var a := randf() * TAU
 		mundo.jugador.global_position = donde + Vector3(cos(a), 0, sin(a)) * 1.6
 		mundo.jugador.suelo_y = donde.y if donde.y < -1.0 else 0.0
+	extra.aplicar(d.get("extra", {}))
 	aplicando = false
 
 
@@ -433,6 +446,7 @@ func _poner_remoto(id: int) -> void:
 
 
 func _quitar_remoto(id: int) -> void:
+	extra.animales.se_fue(id)
 	if remotos.has(id):
 		if is_instance_valid(remotos[id]):
 			remotos[id].queue_free()
@@ -474,6 +488,13 @@ func _estado_jugador(datos: Array) -> void:
 		remotos[quien].recibir(datos)
 
 
+## Lo que llevo en la mano (las armas de época las sabe el arsenal; la pistola y la pala de siempre, el mundo).
+func _arma_en_mano() -> String:
+	if mundo.arsenal and mundo.arsenal.en_mano != "":
+		return mundo.arsenal.en_mano
+	return "pala" if mundo.lleva_pala else ("pistola" if mundo.lleva_pistola else "")
+
+
 ## Un disparo mío: los demás lo ven y lo oyen (fogonazo, trazo e impacto). El daño va aparte, como siempre.
 func contar_disparo(clave: String, boca: Vector3, fin: Vector3) -> void:
 	if activa():
@@ -482,10 +503,10 @@ func contar_disparo(clave: String, boca: Vector3, fin: Vector3) -> void:
 
 @rpc("any_peer", "unreliable")
 func _disparo_ajeno(clave: String, boca: Vector3, fin: Vector3) -> void:
-	if mundo == null or not is_instance_valid(mundo) or not Armas.ARMAS.has(clave) or not boca.is_finite() or not fin.is_finite():
+	if mundo == null or not is_instance_valid(mundo) or not (Armas.ARMAS.has(clave) or clave == "torreta") or not boca.is_finite() or not fin.is_finite():
 		return
 	if remotos.has(multiplayer.get_remote_sender_id()) and mundo.disparos:
-		mundo.disparos.tiro_ajeno(clave, boca, fin)
+		mundo.disparos.tiro_ajeno(clave, extra.tiro_de(multiplayer.get_remote_sender_id(), clave, boca), fin)
 
 
 # ---------------------------------------------------------------- cada fotograma
@@ -504,7 +525,7 @@ func _process(delta: float) -> void:
 			String(mundo.coche_actual.name) if mundo.coche_actual else "",
 			mundo.coche_actual.mi_asiento if mundo.coche_actual else 0,
 			mundo.modulo("vicios").para_red() if mundo.modulo("vicios") else 0,
-			mundo.arsenal.en_mano if mundo.arsenal else ""])
+			_arma_en_mano()])
 	if es_anfitrion():
 		_enviar_zombis(delta)
 		_t_reloj -= delta

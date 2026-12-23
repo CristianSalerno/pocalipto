@@ -49,6 +49,8 @@ var _huye := false
 var _t_huye := 0.0
 var _botin := {}  # lo que lleva encima el recaudador (si escapa, vuelve con ello)
 var _maletines: Array[Node3D] = []
+var _deudor: Node3D  # a quién vino a cobrarle (en compañía puede ser otro jugador)
+var _n_maletin := 0
 
 
 func empezar(nueva: bool) -> void:
@@ -110,7 +112,7 @@ func guardar() -> Dictionary:
 	for c in _maletines:
 		if is_instance_valid(c) and not c.is_queued_for_deletion():
 			m.append({"pos": c.global_position, "contenido": c.contenido.duplicate()})
-	return {"en_el_aire": _monedas.size(), "botin": _botin.duplicate(), "maletines": m}
+	return {"en_el_aire": _monedas.filter(func(x): return not x.ajena).size(), "botin": _botin.duplicate(), "maletines": m}
 
 
 func cargar(d: Dictionary) -> void:
@@ -167,7 +169,10 @@ func _apagar() -> void:
 	for l in _letras:
 		l.visible = false
 	for m in _monedas:
-		mundo.mochila.anadir("moneda", 1)
+		if m.ajena:
+			_dejar_moneda(m.global_position, 1)
+		elif not Red.es_cliente():   # (la de un invitado la lleva el anfitrión)
+			mundo.mochila.anadir("moneda", 1)
 		m.queue_free()
 	_monedas.clear()
 	for e in _tareas.keys():
@@ -229,6 +234,7 @@ func _decir_frase(e: Node3D, voz: Node3D, frase: Dictionary) -> bool:
 	var s: AudioStream = load("res://assets/audio/limosna/%s_%d.ogg" % [frase.id, tono])
 	if s == null or not voz.decir(s, 3.0, 13.0):
 		return false
+	Red.extra.limosna.frase(e, frase)
 	_callados = maxf(_callados, randf_range(ENTRE_FRASES[0], ENTRE_FRASES[1]))
 	_hablo[e.get_instance_id()] = _reloj
 	if _hablo.size() > 60:
@@ -297,7 +303,7 @@ func _puede_tirar() -> bool:
 func _lanzar() -> void:
 	var j: Node3D = mundo.jugador
 	var frente := Vector3(-sin(j.mirando), 0, -cos(j.mirando))
-	lanzar_desde(j.global_position + Vector3(0, 1.35, 0) + frente * 0.45, frente * 5.6 + Vector3(0, 3.0, 0))
+	Red.extra.limosna.tirada(lanzar_desde(j.global_position + Vector3(0, 1.35, 0) + frente * 0.45, frente * 5.6 + Vector3(0, 3.0, 0)))
 
 
 func lanzar_desde(pos: Vector3, velocidad: Vector3) -> Node3D:
@@ -331,11 +337,17 @@ func _cayo(m: Node3D) -> void:
 func _seguir_moneda(m: Node3D, delta: float) -> void:
 	if not m.parada:
 		return
+	if Red.es_cliente():   # lo que pasa con ella lo dice el anfitrión
+		if m.edad > 45.0:
+			_monedas.erase(m)
+			m.queue_free()
+		return
 	var gente := _gente_de(m)
 	if gente.is_empty():
 		if m.edad > 2.5:  # no vino nadie: queda en el suelo para quien la quiera
 			_monedas.erase(m)
 			_dejar_moneda(m.global_position, 1)
+			Red.extra.limosna.acaba(m, false)
 			m.queue_free()
 		return
 	if m.pelea < 0.0:
@@ -356,6 +368,7 @@ func _seguir_moneda(m: Node3D, delta: float) -> void:
 		d.t = 0.0
 		d.gana = gana
 	_monedas.erase(m)
+	Red.extra.limosna.acaba(m, true)
 	m.visible = false
 	get_tree().create_timer(1.5).timeout.connect(m.queue_free)  # que acabe de tintinear
 	if gente.size() > 1:
@@ -507,6 +520,8 @@ func _turno_recaudador(delta: float) -> void:
 	if _t_recaudador > 0.0:
 		return
 	_t_recaudador = 20.0  # si ahora no se puede, prueba en un rato
+	if Red.activa() and Red.extra.limosna.le_toca_a_otro():
+		return
 	if mundo.coche_actual or mundo.bici_actual or mundo.en_patio() or mundo.supervivencia.esta_muerto or mundo.get("intro_activa") \
 			or SonidoVivo.bajo_techo(mundo.jugador.global_position) or _gravable() < 6:
 		return
@@ -514,10 +529,11 @@ func _turno_recaudador(delta: float) -> void:
 
 
 ## Sale lejos y por la espalda, nunca dentro de una pared.
-func aparecer_recaudador() -> bool:
-	var j: Node3D = mundo.jugador
-	for i in 14:
-		var a: float = j.mirando + randf_range(-1.3, 1.3)
+func aparecer_recaudador(a_quien: Node3D = null) -> bool:
+	var j: Node3D = a_quien if a_quien else mundo.jugador
+	for i in 26:
+		var abre := minf(1.3 + maxf(i - 8, 0) * 0.13, PI)  # si por la espalda no hay sitio, mira más alrededor
+		var a: float = (j.mirando if j == mundo.jugador else j._mirando) + randf_range(-abre, abre)
 		var p := j.global_position + Vector3(sin(a), 0, cos(a)) * randf_range(20.0, 27.0)
 		var casilla := Vector2i(floori(p.x), floori(p.z))
 		if mundo.rejilla.is_in_boundsv(casilla):
@@ -538,6 +554,7 @@ func aparecer_recaudador() -> bool:
 		e.salud = 130.0
 		e.encargo = self
 		_recaudador = e
+		_deudor = j
 		_huye = false
 		_t_huye = 0.0
 		_perseguir()
@@ -553,11 +570,13 @@ func _perseguir() -> void:
 
 
 func _vigilar_recaudador(delta: float) -> void:
-	var lejos := _recaudador.global_position.distance_to(mundo.jugador.global_position)
+	if not is_instance_valid(_deudor):
+		_deudor = mundo.jugador
+	var lejos := _recaudador.global_position.distance_to(_deudor.global_position)
 	_t_huye += delta
 	if _huye:
 		if lejos > 60.0 or (_t_huye > 40.0 and lejos > 30.0):
-			mundo.mostrar_mensaje("The inspector got away. Your things have been filed. He will be back with them.", 4.5)
+			Red.extra.limosna.avisar(_deudor, "The inspector got away. Your things have been filed. He will be back with them.", 4.5)
 			_recaudador.queue_free()
 			_recaudador = null
 			_t_recaudador = randf_range(OTRAS_VECES[0], OTRAS_VECES[1]) * 0.6
@@ -576,7 +595,7 @@ func _lleva_recaudador(delta: float) -> bool:
 	if e.estado != "investigar":
 		e.estado = "investigar"  # ni a golpes se da vuelta: solo corre
 	if e.espera_ruta <= 0.0 or e._llego():
-		var afuera: Vector3 = e.global_position - mundo.jugador.global_position
+		var afuera: Vector3 = e.global_position - (_deudor if is_instance_valid(_deudor) else mundo.jugador).global_position
 		afuera.y = 0.0
 		afuera = afuera.normalized().rotated(Vector3.UP, randf_range(-0.5, 0.5))
 		e._ir_a(e.global_position + afuera * 14.0, true)
@@ -587,11 +606,16 @@ func _lleva_recaudador(delta: float) -> bool:
 
 ## (enemigo_3d.gd) Va a pegar. true = en vez de pegar, cobra.
 func golpea(e: Node3D) -> bool:
-	if e != _recaudador or e.jugador != mundo.jugador:
+	if e != _recaudador:
 		return false
 	if _huye:
 		return true
-	_cobrar()
+	_deudor = e.jugador
+	if _deudor == mundo.jugador:
+		_cobrar()
+	else:
+		Red.extra.limosna.cobrar_a(_deudor)
+	_escapa()
 	return true
 
 
@@ -604,6 +628,17 @@ func _gravable() -> int:
 
 
 func _cobrar() -> void:
+	guardar_botin(quitar_parte())
+
+
+func guardar_botin(quitado: Dictionary) -> void:
+	for tipo in quitado:
+		_botin[tipo] = _botin.get(tipo, 0) + quitado[tipo]
+
+
+## Te quita el 40 % de lo que llevas y te lo cuenta. Devuelve qué fue: {tipo: cuántos}.
+func quitar_parte() -> Dictionary:
+	var cobrado := {}
 	var bolsa: Array[String] = []
 	for nombre in mundo.mochila.contenido:
 		if not nombre in NO_COBRA:
@@ -618,15 +653,19 @@ func _cobrar() -> void:
 		var tipo: String = mundo.mochila.tipo_de(nombre)
 		var n: int = mundo.mochila.quitar(nombre, quitado[nombre])
 		if n > 0:
-			_botin[tipo] = _botin.get(tipo, 0) + n
+			cobrado[tipo] = cobrado.get(tipo, 0) + n
 			lista.append("%s x%d" % [nombre, n])
 	if lista.size() > 5:
 		lista = lista.slice(0, 5) + (["and more"] as Array[String])
+	mundo.mostrar_mensaje("Productivity tax: 40%. " + (", ".join(lista) if not lista.is_empty() else "You had nothing. That is also taxed."), 6.0)
+	return cobrado
+
+
+func _escapa() -> void:
 	_huye = true
 	_t_huye = 0.0
 	_recaudador.estado = "investigar"
 	_recaudador.espera_ruta = 0.0
-	mundo.mostrar_mensaje("Productivity tax: 40%. " + (", ".join(lista) if not lista.is_empty() else "You had nothing. That is also taxed."), 6.0)
 	for f in Datos.FRASES:
 		if f.cuando == "impuesto" and (f.id == "tax" or randf() < 0.3):
 			_decir_frase(_recaudador, _voz_de(_recaudador), f)
@@ -644,11 +683,12 @@ func _muere_recaudador() -> void:
 		mano.visible = false
 	_poner_maletin(p, dentro)
 	mundo.mostrar_mensaje("The inspector has been audited.", 3.0)
+	Red.extra.limosna.auditado()
 	_recaudador = null
 	_t_recaudador = randf_range(OTRAS_VECES[0], OTRAS_VECES[1])
 
 
-func _poner_maletin(p: Vector3, dentro: Dictionary) -> void:
+func _poner_maletin(p: Vector3, dentro: Dictionary) -> Node3D:
 	var m := Node3D.new()
 	m.set_script(Maletin)
 	m.contenido = dentro.duplicate()
@@ -656,4 +696,11 @@ func _poner_maletin(p: Vector3, dentro: Dictionary) -> void:
 	m.rotation.y = randf() * TAU
 	add_child(m)
 	_maletines.append(m)
-	m.tree_exited.connect(func(): _maletines.erase(m))
+	_n_maletin += 1
+	m.numero = _n_maletin
+	var n := _n_maletin
+	m.tree_exited.connect(func():
+		_maletines.erase(m)
+		Red.extra.limosna.sin_maletin(n))
+	Red.extra.limosna.hay_maletin(m)
+	return m

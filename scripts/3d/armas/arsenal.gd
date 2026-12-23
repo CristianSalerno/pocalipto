@@ -265,7 +265,7 @@ func _pegar() -> void:
 	var delante := Vector3(-sin(j.mirando), 0, -cos(j.mirando))
 	var alcance: float = float(d["alcance"]) * Personajes.rasgo("alcance")
 	var cerca := []
-	for e in get_tree().get_nodes_in_group("enemigos") + get_tree().get_nodes_in_group("rivales"):
+	for e in get_tree().get_nodes_in_group("enemigos") + get_tree().get_nodes_in_group("rivales") + get_tree().get_nodes_in_group("animales"):
 		var hacia: Vector3 = e.global_position - j.global_position
 		if absf(hacia.y) > 3.0:
 			continue
@@ -309,7 +309,9 @@ func _tirar() -> void:
 		dir = -b.z
 	else:
 		fuerza *= 0.72
-	botellas.tirar(desde, (dir + Vector3.UP * 0.32).normalized() * fuerza + j.velocity * 0.5)
+	var vel: Vector3 = (dir + Vector3.UP * 0.32).normalized() * fuerza + j.velocity * 0.5
+	botellas.tirar(desde, vel)
+	Red.extra.botella_tirada(desde, vel)
 	mundo.disparos.efectos.sonar("aire_pesado", desde, -6.0, 1.15)
 	mundo.mochila.quitar(nombre, 1)
 
@@ -613,7 +615,7 @@ func _orientar(arma: Node3D, base: Basis, j: Node3D) -> void:
 
 
 ## Dos huesos: lleva la mano a un punto (espacio del muñeco) doblando el codo hacia abajo.
-func _alcanzar(hombro: Node3D, codo: Node3D, mano: Node3D, punto: Vector3, j: Node3D) -> void:
+static func _alcanzar(hombro: Node3D, codo: Node3D, mano: Node3D, punto: Vector3, j: Node3D) -> void:
 	var padre := hombro.get_parent() as Node3D
 	var meta: Vector3 = padre.global_transform.affine_inverse() * ((j.modelo as Node3D).global_transform * punto) - hombro.position
 	var largo := clampf(meta.length(), 0.12, codo.position.length() + mano.position.length() - 0.005)

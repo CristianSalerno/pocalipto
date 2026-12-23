@@ -166,6 +166,8 @@ func revisar(j: Vector3) -> void:
 	elif _dentro and d > 170.0:
 		_dentro = false
 		_vaciar()
+	if Red.activa():   # el rótulo, solo si quien llega eres tú
+		d = global_position.distance_to(mundo.jugador.global_position)
 	if d < 26.0 and not _saludado and mundo.coche_actual == null:
 		_saludado = true
 		mundo.hud.rotulo("KOLKHOZ \"BRIGHT UDDER\"", "Production is up 300%. Nobody has told the cows.", 5.0)
@@ -293,6 +295,9 @@ class Nido extends Node3D:
 	func usar(_m: Node) -> void:
 		if not koljos.huevos[numero]:
 			return
+		if Red.es_cliente():   # los reparte el anfitrión
+			Red.extra.animales.pedir_huevos(numero)
+			return
 		var m: Node3D = koljos.mundo
 		m.jugador.gesto_abajo = false
 		m.jugador.gesto_mano = 0.8
@@ -322,6 +327,7 @@ class Tranquera extends Node3D:
 		for c in hoja.find_children("*", "StaticBody3D", true, false):
 			c.free()
 		var cuerpo := StaticBody3D.new()
+		add_to_group("tranqueras")
 		_forma = CollisionShape3D.new()
 		var b := BoxShape3D.new()
 		b.size = Vector3(2.9, 1.2, 0.1)
@@ -339,12 +345,16 @@ class Tranquera extends Node3D:
 		return "Close the gate" if abierta else "Open the gate"
 
 	func usar(_m: Node) -> void:
-		abierta = not abierta
 		mundo.jugador.gesto_abajo = false
 		mundo.jugador.gesto_mano = 0.6
-		SonidoVivo.paso(global_position, 0.7, 0.55)
-		var local := to_local(mundo.jugador.global_position)
-		var t := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		t.tween_property(_hoja, "rotation:y", (1.65 if local.z > 0.0 else -1.65) if abierta else 0.0, 0.9)
+		mover(not abierta, mundo.jugador.global_position)
+		Red.extra.animales.tranquera(self, mundo.jugador.global_position)
 		if abierta and randf() < 0.3:
 			mundo.mostrar_mensaje("The animals look at the open gate. They were told it's a trap.", 3.0)
+
+	func mover(abrir: bool, desde: Vector3) -> void:
+		abierta = abrir
+		SonidoVivo.paso(global_position, 0.7, 0.55)
+		var local := to_local(desde)
+		var t := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		t.tween_property(_hoja, "rotation:y", (1.65 if local.z > 0.0 else -1.65) if abierta else 0.0, 0.9)

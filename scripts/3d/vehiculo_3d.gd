@@ -921,7 +921,7 @@ func preparar_maletero() -> void:
 	azar.seed = semilla * 31 + 9
 	var l: Array = datos.botin.duplicate()
 	if l.size() > 0:
-		l.append_array(BotinArmas.LISTAS["milicia" if modelo == "patrullero" else "baul"])   # (MS-07)
+		l.append_array(BotinArmas.LISTAS[BotinArmas.DE_COCHE.get(modelo, "baul")])   # (MS-07)
 	for i in range(l.size() - 1, 0, -1):
 		var j := azar.randi_range(0, i)
 		var t = l[i]
