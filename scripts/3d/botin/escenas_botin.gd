@@ -40,6 +40,7 @@ const MONTE_CERCA := 0.3
 const MONTE_LEJOS := 0.11
 
 var modulo: Node3D
+var _claros := {}  # parcela -> {posición: radio}: dónde va el pasto pisado (una escena puede tocar dos parcelas)
 
 
 func _sortear(tabla: Dictionary, azar: RandomNumberGenerator) -> String:
@@ -124,7 +125,50 @@ func en_parcela(nodo: Node3D, c: Vector2i, d: Dictionary) -> void:
 	var mg = modulo.mundo.mundo_grande
 	for s in de_parcela(c, d["cosas"]):
 		var sigue := func() -> bool: return is_instance_valid(nodo) and mg.parcelas.get(c, nodo) == nodo
+		_apuntar_claro(mg, s[2], s[1][s[0]], s[3])
 		montar(nodo, s[1][s[0]], s[2], s[3], sigue)
+	for p: Vector2 in _claros.get(c, {}):
+		_aplastar_pasto(mg, c, p, _claros[c][p])
+
+
+## Alrededor de una escena el pasto está pisado: si no, la hierba alta la tapa entera.
+func _apuntar_claro(mg, p: Vector2, e: Dictionary, giro: float) -> void:
+	var radio: float = e["radio"]
+	if e.has("atras"):
+		p -= Vector2(sin(giro), cos(giro)) * float(e["atras"]) * 0.7
+	var t: float = mg.TAM
+	var orilla := Vector2.ONE * (radio + 3.0)
+	var desde := Vector2i(((p - orilla) / t).floor())
+	var hasta := Vector2i(((p + orilla) / t).floor())
+	for y in range(desde.y, hasta.y + 1):
+		for x in range(desde.x, hasta.x + 1):
+			var c := Vector2i(x, y)
+			if not _claros.has(c):
+				_claros[c] = {}
+			if not _claros[c].has(p):
+				_claros[c][p] = radio
+				_aplastar_pasto(mg, c, p, radio)  # por si esa parcela ya estaba puesta
+
+
+## Baja "cuánto pasto hay" en los datos de la parcela (un cuadro cada 2 m), con el borde suave.
+func _aplastar_pasto(mg, c: Vector2i, p: Vector2, radio: float) -> void:
+	if not mg.relieve.datos.has(c):
+		return
+	var img: Image = mg.relieve.datos[c]["imagen"]
+	var paso: float = mg.TAM / img.get_width()
+	var local := p - Vector2(c.x, c.y) * float(mg.TAM)
+	var r := ceili((radio + 3.0) / paso) + 1
+	var medio := Vector2i((local / paso).floor())
+	for j in range(maxi(medio.y - r, 0), mini(medio.y + r + 1, img.get_height())):
+		for i in range(maxi(medio.x - r, 0), mini(medio.x + r + 1, img.get_width())):
+			var lejos := local.distance_to(Vector2(i, j) * paso)
+			var queda := smoothstep(radio + 0.8, radio + 3.0, lejos)
+			var color := img.get_pixel(i, j)
+			color.g *= queda
+			img.set_pixel(i, j, color)
+	var pasto: Node = mg.get_node_or_null("PastoVivo")
+	if pasto:
+		pasto._con_datos = -1  # que vuelva a leerlos
 
 
 ## Pone una escena pieza por pieza (cada una en su fotograma).
