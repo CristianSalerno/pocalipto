@@ -304,6 +304,8 @@ func estado_del_mundo() -> Dictionary:
 	var donde := {}
 	for id in jugadores:
 		donde[id] = _posicion_de(id)
+	if mundo.modulo("muebles"):
+		registrados.append_array(mundo.modulo("muebles").registrados.keys())  # (los de cuartos que no están puestos)
 	return {
 		"semilla": mundo.semilla_mapa, "mapa_aleatorio": mundo.MAPA_ALEATORIO,
 		"dia": mundo.reloj.dia, "minutos": mundo.reloj.minutos,
@@ -368,6 +370,8 @@ func _aplicar_bienvenida() -> void:
 		var p: Node3D = mundo.crear_construccion(c[0], c[1], c[2], c[3], c[4], c[6])
 		if c[5] and p.has_method("usar"):
 			p.usar(mundo)
+	if mundo.modulo("muebles"):
+		mundo.modulo("muebles").cargar({"registrados": d["muebles"]})
 	for m in get_tree().get_nodes_in_group("muebles"):
 		if m.clave() in d["muebles"]:
 			m.marcar_registrado()
@@ -777,6 +781,8 @@ func mueble_registrado(clave: String) -> void:
 func _mueble(clave: String) -> void:
 	if _para_luego(_mueble.bind(clave)):
 		return
+	if mundo and mundo.modulo("muebles"):
+		mundo.modulo("muebles").registrado_por_otro(clave)
 	for m in get_tree().get_nodes_in_group("muebles"):
 		if m.clave() == clave:
 			m.marcar_registrado()

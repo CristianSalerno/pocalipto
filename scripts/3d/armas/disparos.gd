@@ -256,6 +256,8 @@ func _bala(desde: Vector3, dir: Vector3, datos: Dictionary) -> Vector3:
 		var quieto: bool = cosa == null or cosa is StaticBody3D
 		var metal: bool = cosa != null and EfectosFisica.material_de(cosa) in ["auto", "bici", "objeto"]
 		efectos.impacto(fin, normal, quieto, metal)
+		if cosa and cosa.has_method("al_tiro"):  # botellas, sillas... (módulo muebles)
+			cosa.al_tiro(fin, dir)
 	return fin
 
 
