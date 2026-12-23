@@ -14,6 +14,7 @@ const FORMAS_INFECTADOS := 40     # infectados distintos en forma y ropa (se com
 const FORMAS_RIVALES := 8
 
 static var _rasgos := {}      # los multiplicadores del personaje de quien juega...
+static var _por_subir: Array[Dictionary] = []   # recetas preparadas al cargar cuya malla falta subir
 static var _rasgos_de := 0    # ...y de qué receta son
 
 
@@ -87,19 +88,41 @@ static func receta_rival(semilla: int, grupo: Dictionary) -> Dictionary:
 static func preparar_partida() -> void:
 	if not nuevos():
 		return
+	_por_subir.clear()
 	PersonajeBarato.precargar()
 	TatuajesPersonaje.textura()
 	for i in FORMAS_INFECTADOS:
-		PersonajeBarato.preparar(receta_infectado(i))
+		_preparar(receta_infectado(i))
 	for i in FORMAS_RIVALES:
 		var rival := receta_rival(i, {})
-		PersonajeBarato.preparar(rival)
+		_preparar(rival)
 		PanueloRival.de_cuerpo(load("res://assets/personajes/cuerpos/%s.res" % rival["cuerpo"]), rival["cara"])
 	for c in Receta.CARA_DE:
 		Brotes.preparar(load("res://assets/personajes/cuerpos/%s.res" % c), Receta.CARA_DE[c])
 	for p in load("res://datos/supervivientes.gd").LISTA:
 		if p.has("receta"):
-			PersonajeBarato.preparar(Receta.para_armar(p["receta"]))
+			_preparar(Receta.para_armar(p["receta"]))
+
+
+static func _preparar(r: Dictionary) -> void:
+	PersonajeBarato.preparar(r)
+	_por_subir.append(r)
+
+
+## Lo que el hilo no puede hacer (subir la malla a la tarjeta gráfica, el resplandor de los ojos). Lo llama la
+## pantalla de carga en cada fotograma hasta que devuelve true. Si no, lo pagaba el primer infectado de cada forma.
+static func formas_subidas() -> bool:
+	var t0 := Time.get_ticks_msec()
+	while not _por_subir.is_empty():
+		var r: Dictionary = _por_subir.back()
+		if not PersonajeBarato.esta_lista(r):
+			return false
+		if r.has("zombi"):
+			OjosBrillantes._malla(PersonajeBarato._cuerpo(r), PersonajeBarato._cara(r))
+		_por_subir.pop_back()
+		if Time.get_ticks_msec() - t0 > 12:
+			return false
+	return true
 
 
 ## El nodo que tiene las manos con dedos (brazo_der, brazo_izq) debajo de esta raíz, o null.

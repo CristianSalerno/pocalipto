@@ -15,17 +15,21 @@ static var _hojas := {}
 
 func _ready() -> void:
 	super()
-	var malla := _malla_hoja(modelo_hoja, tinte)
-	if malla != null:
-		for h in bisagra.get_children():
-			if h != hoja:
-				bisagra.remove_child(h)
-				h.queue_free()
-		hoja.mesh = malla
-		hoja.material_override = null
-		hoja.position = Vector3(0.5, 0, 0)
 	cambiada.connect(_sonar)
 	_lista = true
+
+
+## Solo la hoja de Blender: antes se armaba además la puerta de tablas del barrio (con sus mallas y
+## materiales) para tirarla enseguida, y eran 10-25 ms por puerta (MS-14).
+func _poner_hoja() -> void:
+	var malla := _malla_hoja(modelo_hoja, tinte)
+	if malla == null:
+		super()
+		return
+	hoja = MeshInstance3D.new()
+	hoja.mesh = malla
+	hoja.position = Vector3(0.5, 0, 0)
+	bisagra.add_child(hoja)
 
 
 static func _malla_hoja(nombre: String, t: Color) -> Mesh:

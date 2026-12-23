@@ -160,6 +160,46 @@ static func cuanto_fantasma() -> float:
 	return FANTASMA if Fisica.on("camara_fantasma") else 0.0
 
 
+## Lo que se desvanece suelta la nieve: la capa de nieve (shaders/nieve_encima.gdshader) no sabe volverse
+## transparente y quedaba flotando como placas blancas. Mientras tanto usa una copia pelada del material
+## (una sola por material, guardada en él mismo).
+static func sin_nieve(g: GeometryInstance3D, si: bool) -> void:
+	if si == g.has_meta("de_nieve"):
+		return
+	if si:
+		var antes := []
+		if g.material_override:
+			antes.append(g.material_override)
+			g.material_override = _pelado(g.material_override)
+		elif g is MeshInstance3D and g.mesh:
+			for i in g.mesh.get_surface_count():
+				antes.append(g.get_surface_override_material(i))
+				g.set_surface_override_material(i, _pelado(g.get_active_material(i)))
+		g.set_meta("de_nieve", antes)
+		return
+	var antes: Array = g.get_meta("de_nieve")
+	g.remove_meta("de_nieve")
+	if g.material_override:
+		if not antes.is_empty():
+			g.material_override = antes[0]
+	elif g is MeshInstance3D and g.mesh:
+		for i in mini(antes.size(), g.mesh.get_surface_count()):
+			g.set_surface_override_material(i, antes[i])
+
+
+static func _pelado(m: Material) -> Material:
+	if not (m is StandardMaterial3D) or m.has_meta("es_pelado") or m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		return m
+	if m.next_pass != null and not (m.next_pass is ShaderMaterial and m.next_pass.shader == load("res://shaders/nieve_encima.gdshader")):
+		return m
+	if not m.has_meta("pelado"):
+		var copia: StandardMaterial3D = m.duplicate()
+		copia.next_pass = null
+		copia.set_meta("es_pelado", true)
+		m.set_meta("pelado", copia)
+	return m.get_meta("pelado")
+
+
 ## Desvanece (o hace aparecer) un nodo y todo lo que lleva dentro, en vez de
 ## esconderlo de golpe. Llamar cada fotograma con lo que se quiere.
 ## `suave` = false lo hace de golpe (como antes).
@@ -183,6 +223,7 @@ static func fundir(nodo: Node3D, querer_visible: bool, delta: float, suave := tr
 		piezas.append(nodo)
 	for g in piezas:
 		g.transparency = t
+		sin_nieve(g, t > 0.0)
 		# El fantasma no hace sombra: con el tejado oculto, el sol entra como antes
 		if not g.has_meta("sombra_original"):
 			g.set_meta("sombra_original", g.cast_shadow)

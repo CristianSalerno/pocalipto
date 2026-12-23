@@ -65,6 +65,8 @@ func _vuela(n: int, pos: Vector3, vel: Vector3) -> void:
 	var m: Node3D = _modulo().lanzar_desde(pos, vel.limit_length(12.0))
 	m.ajena = true
 	m.clave = clave
+	if Red.es_anfitrion() and Red.mundo.modulo("planta"):
+		Red.mundo.modulo("planta").moneda_dada()  # la hoja del final cuenta las de todos
 
 
 func _moneda(clave: String) -> Node3D:

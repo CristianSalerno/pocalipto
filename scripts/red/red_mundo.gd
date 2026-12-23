@@ -1,15 +1,16 @@
 ## Lo del mundo nuevo jugando en compañía (MS-07b, MS-13 y MS-15). Cuelga del autoload Red con el mismo nombre en
-## todos los ordenadores, así sus mensajes se entienden. Aquí van las armas y la botella; los animales, las mascotas
-## y la limosna tienen cada uno su archivo en esta misma carpeta.
+## todos los ordenadores, así sus mensajes se entienden. Aquí van las armas y la botella; los animales, las mascotas,
+## la limosna y la planta tienen cada uno su archivo en esta misma carpeta.
 ## Regla de siempre: el anfitrión decide el daño, el botín y quién muere; los demás lo ven.
 extends Node
 
 const PARTES := {"Animales": "res://scripts/red/red_animales.gd", "Mascotas": "res://scripts/red/red_mascotas.gd",
-		"Limosna": "res://scripts/red/red_limosna.gd"}
+		"Limosna": "res://scripts/red/red_limosna.gd", "Planta": "res://scripts/red/red_planta.gd"}
 
 var animales: Node
 var mascotas: Node
 var limosna: Node
+var planta: Node
 var _golpe_antes := 0.0
 
 
@@ -22,6 +23,7 @@ func _ready() -> void:
 	animales = get_node("Animales")
 	mascotas = get_node("Mascotas")
 	limosna = get_node("Limosna")
+	planta = get_node("Planta")
 
 
 ## La partida se cerró.
@@ -32,7 +34,7 @@ func limpiar() -> void:
 
 ## (anfitrión) Lo que hay que contarle a quien entra.
 func estado() -> Dictionary:
-	return {"animales": animales.estado(), "mascotas": mascotas.estado(), "limosna": limosna.estado()}
+	return {"animales": animales.estado(), "mascotas": mascotas.estado(), "limosna": limosna.estado(), "planta": planta.estado(), "mar": Red.mundo.modulo("mar").guardar() if Red.mundo.modulo("mar") else {}}
 
 
 ## (invitado) Lo que ya había al entrar.
@@ -40,6 +42,32 @@ func aplicar(d: Dictionary) -> void:
 	animales.aplicar(d.get("animales", {}))
 	mascotas.aplicar(d.get("mascotas", {}))
 	limosna.aplicar(d.get("limosna", {}))
+	planta.aplicar(d.get("planta", {}))
+	if Red.mundo.modulo("mar"):
+		Red.mundo.modulo("mar").cargar(d.get("mar", {}))
+
+
+## La grúa del puerto (MS-09b): la mueve cualquiera, gira para todos y la carga la suelta el anfitrión una sola vez.
+func grua() -> void:
+	if Red.es_cliente():
+		_pide_grua.rpc_id(1)
+	else:
+		_pide_grua()
+
+
+@rpc("any_peer", "reliable")
+func _pide_grua() -> void:
+	if not Red.es_anfitrion() or not en_marcha() or Red.mundo.modulo("mar") == null:
+		return
+	var g: Node3D = Red.mundo.modulo("mar")._grua
+	if g and not g.ocupada():
+		_gira_grua.rpc()
+
+
+@rpc("authority", "call_local", "reliable")
+func _gira_grua() -> void:
+	if en_marcha() and Red.mundo.modulo("mar") and Red.mundo.modulo("mar")._grua:
+		Red.mundo.modulo("mar")._grua.girar(Red.mundo)
 
 
 ## ¿Hay partida en compañía con el mundo ya puesto?

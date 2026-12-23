@@ -258,14 +258,14 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] MS-07c Listas de botín "tienda" y "militar" en su sitio ("planta" va con la planta, MS-10)
 - [x] MS-08 Cigarrillo, vodka y sentadilla
 - [x] MS-09 Mar, río, puerto, muelles y borde del mundo
-- [ ] MS-09b Repaso del mar: escuchar sonidos, mapa del teléfono, guardar y cargar una partida con mar, dos jugadores
+- [x] MS-09b Repaso del mar: escuchar sonidos, mapa del teléfono, guardar y cargar una partida con mar, dos jugadores (botes y grúa entre dos y guardar con mar: hechos; los sonidos y el mapa del teléfono quedan en MS-17)
 - [x] MS-10 La planta en ruinas y cómo se gana
 - [ ] MS-10b Jugar la planta de verdad y ajustar la dificultad; probar la muerte adentro con una copia de la partida
-- [ ] MS-10c La planta en online: progreso, tapa y final para los invitados
+- [x] MS-10c La planta en online: progreso, tapa y final para los invitados
 - [x] MS-11 Empezar en el medio de la nada y dificultades del Plan Quinquenal (falta probar el online y el selector con ratón y mando)
 - [!] MS-12 Música con creadores de IA, con letra y voz, para radios y vehículos (falta que Pablo elija el creador; ver `PLAN_MUNDO.md`, punto 5)
 - [x] MS-13 Limosna online: monedas de los invitados y recaudador para todos
-- [~] MS-14 Rendimiento del mundo nuevo: buscar los parones al montar casas y desmontar las lejanas; medir los fps dentro de las casas amuebladas (se vieron 12 a 22)
+- [~] MS-14 Rendimiento del mundo nuevo: buscar los parones al montar casas y desmontar las lejanas; medir los fps dentro de las casas amuebladas (se vieron 12 a 22; no se pudo repetir). Hecho: choques en otro hilo y menos trabajo de golpe; quedan tirones de 25 a 60 ms al moverse
 - [x] MS-15 Animales y mascota visibles para los invitados en online (el perro del invitado no se guarda; los loros de los demás no se ven)
 - [~] MS-16 Medir y, si hace falta, bajar el costo de los animales junto al koljós
-- [ ] MS-17 Repaso del online: tiros, botella y monedas del anfitrión vistos por el invitado, sonidos, tres o más jugadores, entrar con la partida empezada, desconexión a mitad y conexión por internet
+- [~] MS-17 Repaso del online: tiros, botella y monedas del anfitrión vistos por el invitado, sonidos, tres o más jugadores, entrar con la partida empezada, desconexión a mitad y conexión por internet. Hecho entre dos copias en la misma Mac: tiros, botella, monedas, entrar a media partida y desconexiones. Falta: dos computadoras por internet, corte brusco, tres jugadores, escuchar los sonidos y el mapa del teléfono en el mar

@@ -53,6 +53,7 @@ var _con_nieve := {}  # materiales con la segunda pasada puesta
 var _copos: GPUParticles3D
 var _mat_copos: ShaderMaterial
 var _nieve_vista := -1.0
+var _deshielo := Vector4.ZERO
 
 
 ## Los valores globales de los sombreadores (lo llama MundoVivo al arrancar, antes de cargar nada).
@@ -71,6 +72,7 @@ static func registrar() -> void:
 	rs.global_shader_parameter_add("nieve_cobijos", rs.GLOBAL_VAR_TYPE_SAMPLER2D, _lejos)
 	rs.global_shader_parameter_add("nieve_huellas", rs.GLOBAL_VAR_TYPE_SAMPLER2D, _negra)
 	rs.global_shader_parameter_add("nieve_huellas_en", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
+	rs.global_shader_parameter_add("nieve_deshielo", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 
 
 ## Cuánta nieve hay en un punto (0..1). Bajo techo, nada. Sirve para los pasos, el hielo y el frío.
@@ -80,6 +82,9 @@ static func en(p: Vector3) -> float:
 	var k := maxf(actual.junta, actual.zona(p))
 	if k > 0.0 and actual._techado(p):
 		return 0.0
+	var h: Vector4 = actual._deshielo
+	if k > 0.0 and h.z > 0.1:
+		k *= smoothstep(h.z - h.w, h.z + h.w, Vector2(p.x - h.x, p.z - h.y).length())
 	return k
 
 
@@ -130,6 +135,7 @@ func _exit_tree() -> void:
 	rs.global_shader_parameter_set("nieve_techos", _negra)
 	rs.global_shader_parameter_set("nieve_techos_tam", Vector2.ZERO)
 	rs.global_shader_parameter_set("nieve_cobijos", _lejos)
+	rs.global_shader_parameter_set("nieve_deshielo", Vector4.ZERO)
 	rs.global_shader_parameter_set("nieve_huellas", _negra)
 	rs.global_shader_parameter_set("nieve_huellas_en", Vector4.ZERO)
 
@@ -228,6 +234,9 @@ func _mirar_cobijos(j: Vector3) -> void:
 	var planta: Node = mundo.modulo("planta")  # (MS-10)
 	if planta and planta.recinto and planta.sitio.distance_to(j) < 200.0:
 		cerca.append(planta.recinto)
+		_poner_deshielo(planta.recinto.deshielo())
+	else:
+		_poner_deshielo(Vector4.ZERO)
 	for n in 220:
 		_i_cobijo = (_i_cobijo + 1) % (COBIJOS * COBIJOS)
 		var ix := _i_cobijo % COBIJOS
@@ -248,6 +257,12 @@ func _mirar_cobijos(j: Vector3) -> void:
 	if _i_cobijo < 220 and _cobijos_sucios:
 		_cobijos_sucios = false
 		_tex_cobijos.update(_cobijos)
+
+
+func _poner_deshielo(d: Vector4) -> void:
+	if not d.is_equal_approx(_deshielo):
+		_deshielo = d
+		RenderingServer.global_shader_parameter_set("nieve_deshielo", d)
 
 
 # ---------------------------------------------------------------- cada fotograma
@@ -317,7 +332,7 @@ func _poner_encima() -> void:
 
 
 func _encimar(m) -> void:
-	if not (m is StandardMaterial3D) or _con_nieve.has(m) or m.next_pass != null:
+	if not (m is StandardMaterial3D) or m.has_meta("es_pelado") or _con_nieve.has(m) or m.next_pass != null:
 		return
 	if m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED or m.emission_enabled:
 		return

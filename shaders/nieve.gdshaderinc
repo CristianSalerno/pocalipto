@@ -10,6 +10,8 @@ global uniform sampler2D nieve_cobijos; // casas y gasolineras del campo cerca d
 global uniform sampler2D nieve_huellas; // pisadas y rodadas alrededor del jugador (se repite cada 51,2 m)
 global uniform vec4 nieve_huellas_en;   // centro x, z, radio, 0 = apagado
 
+global uniform vec4 nieve_deshielo;     // el pozo del reactor derrite la suya: centro x, z, radio, borde
+
 float nieve_azar(vec2 p) {
 	return fract(sin(dot(p, vec2(41.31, 289.17))) * 43758.5453);
 }
@@ -29,6 +31,10 @@ float nieve_sitio(vec3 p) {
 		k *= 1.0 - step(0.5, texelFetch(nieve_techos, ivec2(floor(p.xz)), 0).r);
 	}
 	if (k > 0.0) k *= step(texelFetch(nieve_cobijos, ivec2(mod(floor(p.xz), 128.0)), 0).r, p.y);
+	if (k > 0.0 && nieve_deshielo.z > 0.1) {
+		float d = distance(p.xz, nieve_deshielo.xy) + (nieve_ruido(p.xz * 0.45) - 0.5) * 6.0;
+		k *= smoothstep(nieve_deshielo.z - nieve_deshielo.w, nieve_deshielo.z + nieve_deshielo.w, d);
+	}
 	return k;
 }
 

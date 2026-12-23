@@ -2,15 +2,19 @@ class_name Decreto
 extends RefCounted
 ## El decreto que manda en esta partida (Ajustes.decreto) y sus números (datos/campana.gd).
 ## Con el interruptor "campana" apagado no manda ninguno: todo queda como siempre.
+## Online manda el del anfitrión (de_red), también si el invitado tiene el interruptor apagado.
 
 const Datos = preload("res://datos/campana.gd")
 const GORDOS := {"flaco": "gordo", "neutro": "gordo", "gordo": "gordo", "flaca": "gorda", "enano": "gorda", "gorda": "gorda"}
 
 static var _numeros := {}
 static var _de := ""
+static var de_red := ""  # (invitado) el del anfitrión: manda mientras dura su partida y no toca lo elegido aquí
 
 
 static func activo() -> String:
+	if de_red != "":
+		return de_red
 	return Ajustes.decreto if Fisica.on("campana") else "base"
 
 
@@ -29,10 +33,11 @@ static func numero(clave: String, defecto: Variant) -> Variant:
 
 ## Se llama una sola vez, antes de armar personajes: qué decreto toca en esta partida.
 static func preparar(mundo: Node) -> void:
-	if mundo.en_patio():
+	de_red = ""
+	if Red.es_cliente():
+		de_red = String(Red.bienvenida.get("decreto", "base"))
+	elif mundo.en_patio():
 		Ajustes.decreto = "base"
-	elif Red.es_cliente():
-		Ajustes.decreto = String(Red.bienvenida.get("decreto", "base"))
 	elif Ajustes.cargar_partida:
 		var modulos: Dictionary = load("res://scripts/partida.gd").cargar().get("modulos", {})
 		Ajustes.decreto = String(modulos.get("campana", {}).get("decreto", "base"))

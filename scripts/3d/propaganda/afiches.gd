@@ -13,6 +13,7 @@ const CUANTOS := {"afiches": 24, "vallas": 12, "pancartas": 4}
 
 static var _materiales := {}
 static var _mallas := {}
+static var _modelos := {}
 
 
 static func material(hoja: String) -> ShaderMaterial:
@@ -73,9 +74,24 @@ static func _poner(padre: Node3D, malla: Mesh, hoja: String, cual: int, desgaste
 	return m
 
 
+## En la pantalla de carga: hojas y modelos ya leídos, para que la primera valla que aparece en la
+## carretera no congele la partida (eran unos 125 ms; MS-14).
+static func precargar() -> void:
+	for hoja in HOJAS:
+		material(hoja)
+	for clave in ["valla", "parada", "columna", "tablon"]:
+		_escena(clave)
+
+
+static func _escena(clave: String) -> PackedScene:
+	if not _modelos.has(clave):
+		_modelos[clave] = load(CARPETA + clave + ".glb")
+	return _modelos[clave]
+
+
 ## Un modelo de Blender (assets/propaganda/<clave>.glb).
 static func modelo(padre: Node3D, clave: String, pos := Vector3.ZERO, giro := 0.0) -> Node3D:
-	var n: Node3D = load(CARPETA + clave + ".glb").instantiate()
+	var n: Node3D = _escena(clave).instantiate()
 	n.position = pos
 	n.rotation.y = giro
 	padre.add_child(n)

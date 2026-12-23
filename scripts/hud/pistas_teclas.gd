@@ -30,6 +30,7 @@ const VECES_LECCION := 3  # cuántas veces se enseña una lección antes de darl
 const SEGUNDOS_LECCION := 8.0  # cuánto se ve cada vez
 const SEGUNDOS_IRSE := 0.22  # fundido de salida de una pista (más rápido que el del HUD)
 const ARCHIVO := "user://pistas.cfg"
+const ARCHIVO_PRUEBA := "user://pistas_prueba.cfg"  # las pruebas no tocan las pistas del jugador
 
 ## Altura (desde el borde de abajo de la pantalla) de la línea de las pistas. El HUD la puede cambiar.
 var margen_abajo := 110.0
@@ -193,7 +194,7 @@ func _esta_usando(accion: String) -> bool:
 
 func _cargar() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(ARCHIVO) != OK:
+	if cfg.load(_archivo()) != OK:
 		return
 	for l in cfg.get_section_keys("aprendido") if cfg.has_section("aprendido") else []:
 		_veces[l] = int(cfg.get_value("aprendido", l, 0))
@@ -203,7 +204,7 @@ func _guardar() -> void:
 	var cfg := ConfigFile.new()
 	for l in _veces:
 		cfg.set_value("aprendido", l, _veces[l])
-	cfg.save(ARCHIVO)
+	cfg.save(_archivo())
 
 
 # ---------------------------------------------------------------- colocar y animar
@@ -426,3 +427,7 @@ func _dibujar_tapa(r: Rect2, tapa: String, a: float) -> void:
 
 static func _con_alfa(c: Color, a: float) -> Color:
 	return Color(c.r, c.g, c.b, c.a * a)
+
+
+func _archivo() -> String:
+	return ARCHIVO_PRUEBA if preload("res://scripts/partida.gd").es_prueba() else ARCHIVO

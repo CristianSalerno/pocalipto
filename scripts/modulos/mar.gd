@@ -18,7 +18,7 @@ var mundo: Node3D
 var costa: RefCounted
 var puerto: Node3D
 var pesca: Node3D
-var _grua: Node3D
+var _grua: Node3D  # (también la usa scripts/red/red_mundo.gd)
 
 
 func poner_lugares() -> void:
