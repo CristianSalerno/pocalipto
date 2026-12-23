@@ -4402,9 +4402,9 @@ func _poner_fantasma_pared(raiz: Node3D, cuanto: float) -> void:
 			piezas.append(raiz)
 		raiz.set_meta("piezas_pared", piezas)
 	for i in piezas.size():
+		if not is_instance_valid(piezas[i]):
+			continue  # (el vidrio de una ventana rota ya no está)
 		var g: GeometryInstance3D = piezas[i]
-		if not is_instance_valid(g):
-			continue
 		g.transparency = t
 		CorteCamara.sin_nieve(g, t > 0.0)
 		# Orden fijo entre las piezas de la pared (si no, al mover la cámara se turnan y "vibran")

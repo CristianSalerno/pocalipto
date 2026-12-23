@@ -640,4 +640,4 @@ func pisar(e: Node3D, delta: float) -> Array:
 		freno = 0.0
 		var c := (Vector2(0.4, 0.0) - q).normalized() * delta * 0.8
 		e.global_position += global_basis * Vector3(c.x, 0, c.y)
-	return [freno, maxf(f, _y - 1.3 + 0.05 * sin(_tiempo * 2.0 + e.get_instance_id() % 7))]  # si es honda, asoma la cabeza
+	return [freno, maxf(f, _y - 1.05 + 0.05 * sin(_tiempo * 2.0 + e.get_instance_id() % 7))]  # si es honda, asoma la cabeza
