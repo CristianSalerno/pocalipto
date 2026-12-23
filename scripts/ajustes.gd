@@ -170,6 +170,9 @@ const MINUTOS_POR_SEGUNDO := [3.0, 2.0, 1.0]  # minutos de juego por cada segund
 var mapa_aleatorio := true
 ## Lo pone el menú principal al pulsar "Continuar partida" (no se guarda en el archivo)
 var cargar_partida := false
+## Lo pone el menú con "Vehicle yard": el patio de pruebas con todos los vehículos y sin infectados
+## (scripts/3d/patio_vehiculos.gd). No se guarda en el archivo.
+var patio_vehiculos := false
 ## El personaje que has creado (nombre, cuerpo, piel, pelo, ropa...): ver datos/personaje.gd.
 ## Lo pone la pantalla de crear personaje; se guarda aquí y en la partida guardada.
 var personaje := {}

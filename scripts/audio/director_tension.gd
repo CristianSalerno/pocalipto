@@ -1,13 +1,14 @@
 extends Node
 ## DIRECTOR DE TENSIÓN (sonido vivo, lote 10). Como en una película: mide cuánto PELIGRO hay y mezcla capas de
 ## sonido de tensión (assets/audio/mundo/tension/, hechas por síntesis):
-##   fondo       base inquietante que casi siempre está, muy bajita (con SILENCIOS de vez en cuando)
+##   fondo       base grave e inquietante: SOLO con peligro de verdad (23/12: antes sonaba siempre, y ese
+##               ronquido grave parecía un infectado al lado aunque no hubiera ninguno)
 ##   inquietud   notas agudas que tiemblan: algo no va bien (peligro medio, o un susto falso)
 ##   pulso       golpe grave como un corazón grande (peligro alto: te buscan cerca)
 ##   persecución tambores y bajo (te están persiguiendo)
 ## Lo que hace que no canse:
 ##   - Silencios: cada 1–3 minutos de calma, el fondo se va del todo durante 10–25 s.
-##   - Sustos falsos: cada 1,5–4 minutos de calma (más de noche) la inquietud sube con una "subida", a veces con
+##   - Sustos falsos: cada 4–8 minutos de calma (más de noche) la inquietud sube con una "subida", a veces con
 ##     un ruidito a tu espalda... y no pasa nada.
 ##   - Alivio: al escapar de una persecución, un acorde suave, las capas se van y la naturaleza vuelve antes.
 ## Peligro (0 a 1) = infectados persiguiendo cerca, en alerta cerca, el más cercano, la noche y la salud baja.
@@ -45,7 +46,7 @@ func _ready() -> void:
 	_suelto.bus = &"Tension"
 	add_child(_suelto)
 	_hasta_silencio = randf_range(60.0, 180.0)
-	_hasta_susto = randf_range(90.0, 240.0)
+	_hasta_susto = randf_range(240.0, 480.0)
 
 
 func _process(delta: float) -> void:
@@ -71,7 +72,8 @@ func _medir() -> float:
 	var herido: float = 1.0 - smoothstep(20.0, 50.0, vida.salud) if vida else 0.0
 	var p: float = maxf(sv.persecucion, sv.alerta_cerca * 0.65)
 	p = maxf(p, cerca * 0.35)
-	return clampf(p + noche * 0.1 + herido * 0.3, 0.0, 1.0)
+	# La noche y las heridas suman miedo solo si hay algún infectado cerca: a solas, silencio
+	return clampf(p + (noche * 0.1 + herido * 0.3) * cerca, 0.0, 1.0)
 
 
 func _cambiar(nueva: String, duracion := 0.0) -> void:
@@ -113,7 +115,7 @@ func _decidir_fase(delta: float, activo: bool) -> void:
 		_hasta_silencio = randf_range(60.0, 180.0)
 		_cambiar("silencio", randf_range(10.0, 25.0))
 	elif _hasta_susto <= 0.0:
-		_hasta_susto = randf_range(90.0, 240.0)
+		_hasta_susto = randf_range(240.0, 480.0)
 		_cambiar("susto_falso", 11.0)
 		if activo:
 			_soltar("tension/subida", -8.0)
@@ -132,7 +134,7 @@ func probar_susto() -> void:
 func _mezclar(delta: float, activo: bool) -> void:
 	var sv := SonidoVivo
 	var noche: float = 1.0 - smoothstep(0.2, 0.7, sv.luz())
-	var meta := {"fondo": 0.35 + noche * 0.2, "inquietud": smoothstep(0.15, 0.5, peligro) * 0.8,
+	var meta := {"fondo": smoothstep(0.08, 0.4, peligro) * (0.4 + noche * 0.15), "inquietud": smoothstep(0.15, 0.5, peligro) * 0.8,
 			"pulso": smoothstep(0.35, 0.75, peligro), "persecucion": smoothstep(0.45, 0.85, sv.persecucion)}
 	match fase:
 		"silencio":
@@ -141,7 +143,7 @@ func _mezclar(delta: float, activo: bool) -> void:
 			var t := _tiempo_fase
 			meta["inquietud"] = maxf(meta["inquietud"], smoothstep(0.0, 5.0, t) * (1.0 - smoothstep(5.0, 11.0, t)))
 		"alivio":
-			meta["fondo"] = 0.15
+			meta["fondo"] = 0.0
 		"persecucion":
 			meta["fondo"] = 0.2
 	for nombre in CAPAS:

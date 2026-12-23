@@ -365,6 +365,34 @@ func poner_objetos(nueva: bool) -> void:
 			mundo._crear_objeto(cosas[i], p, 1)
 
 
+## El patio de pruebas (scripts/3d/patio_vehiculos.gd): surtidores, cargadores y barriles donde diga.
+## Devuelve la instalación que les da corriente.
+func poner_patio(surtidores: Array, enchufes: Array, molino: Vector3) -> Node3D:
+	var inst := _instalacion(molino, "casa_patio", true, true)
+	for i in surtidores.size():
+		var s := StaticBody3D.new()
+		s.set_script(Surtidor)
+		_apuntar(s, "patio_surtidor_%d" % i)
+		s.instalacion = inst
+		s.position = surtidores[i]
+		add_child(s)
+		s.preparar(false, false)
+	for i in enchufes.size():
+		_enchufe(enchufes[i], 0.0, "patio_enchufe_%d" % i, inst, "cargador_pared")
+	_molino(molino, 0.0)
+	rellenar_patio(surtidores.size())
+	return inst
+
+
+## Todo lleno otra vez (el patio lo pide cada poco: ahí la nafta y la corriente no se acaban).
+func rellenar_patio(cuantos: int) -> void:
+	nodos["casa_patio"].bateria = 100.0
+	for i in cuantos:
+		var s: Node = nodos.get("patio_surtidor_%d" % i)
+		if is_instance_valid(s):
+			s.litros = 90.0
+
+
 # ---------------------------------------------------------------- cada segundo
 
 func sol() -> float:

@@ -25,6 +25,7 @@ var _esperando: Label = null  # "Connecting to the host..." mientras se entra en
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	get_tree().paused = false
+	Ajustes.patio_vehiculos = false
 	if Red.activa():
 		Red.salir()  # al volver al menú se acaba la partida online
 
@@ -65,6 +66,7 @@ func _ready() -> void:
 		boton_continuar = _anadir_boton("Continue   (%s)" % Partida.resumen(), _continuar_partida)
 	boton_nueva = _anadir_boton("New game", _nueva_partida)
 	_anadir_boton("Play online", _abrir_online)
+	_anadir_boton("Vehicle yard", _abrir_patio)
 	_anadir_boton("Options", _abrir_opciones)
 	_anadir_boton("Credits", _abrir_creditos)
 	_anadir_boton("Quit", _salir)
@@ -145,6 +147,14 @@ func _continuar_partida() -> void:
 
 
 ## "New game": primero se crea el personaje (scripts/menus/editor_personaje.gd).
+## El patio de pruebas: todos los vehículos juntos, sin infectados (scripts/3d/patio_vehiculos.gd)
+func _abrir_patio() -> void:
+	if empezando or ventana != null:
+		return
+	Ajustes.patio_vehiculos = true
+	_empezar_partida("Parking all the vehicles...")
+
+
 func _nueva_partida() -> void:
 	if empezando or ventana != null:
 		return

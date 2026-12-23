@@ -4,6 +4,18 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 23/12/2026 — VH-09 Patio de pruebas de vehículos, y SO-09 el gruñido que sonaba siempre (pedido por Pablo)
+
+- **Patio de pruebas:** en el menú principal, botón **Vehicle yard** (o `tools/patio_vehiculos.sh`). Es una explanada con todos los vehículos, cada uno con su cartel. No hay infectados, hambre ni daño, y la hora está quieta. No se guarda y no toca la partida guardada.
+  - Al norte, dos filas con todos los de tierra, sanos y llenos.
+  - Al sur, los averiados: sin batería, sin rueda, sin pieza de motor, sin radiador, chocados, uno en llamas y uno explotado. Los repuestos están en el suelo, delante de ellos.
+  - Más al sur, surtidores y cargadores que no se acaban, con un auto sin nafta y dos eléctricos descargados al lado.
+  - Tres postes donde empiezas (tecla E): devolver todos los vehículos a su sitio, cambiar de día a noche, e ir al lago de los barcos.
+  - Para cambiar qué hay, se tocan las listas del principio de `scripts/3d/patio_vehiculos.gd`.
+- **Gruñido constante:** no era un infectado. Era el zumbido grave de "tensión", que nunca bajaba del todo, sumado al jadeo y al latido de Guido, que sonaban solo por estar a oscuras. Ahora solo suenan si hay infectados a menos de unos 30 m, si corriste o si estás herido. También bajaron dos ruidos graves de fondo (barrio e interior) y los sustos falsos son menos frecuentes.
+- **Probado con programas y fotos:** entrar al patio desde el menú, enchufar un auto, restaurar los vehículos e ir al lago. El sonido se midió de día y de noche sin infectados: el zumbido, el jadeo y el latido ya no suenan de fondo.
+- **Sin probar:** jugarlo a mano (cargar nafta con E, poner repuestos, volver del lago), escuchar los sonidos de verdad y comprobar que la tensión vuelve a subir cuando se acercan infectados.
+
 ## 22/12/2026 — VH-01 a VH-06 Vehículos nuevos, y NM-01 nombres (pedido por Pablo)
 
 - **32 vehículos nuevos**, hechos en Blender, con interior: autos normales, motos, bus, blindado, barcos y los tontos (inodoro, carrito de súper, cama, zapatilla gigante, auto salchicha, cisne...). Los autos viejos se sacaron y están en `_a_borrar/coches_viejos/`.

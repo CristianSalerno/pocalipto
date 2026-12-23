@@ -88,10 +88,10 @@ func _process(delta: float) -> void:
 		objetivos[n] *= lerpf(0.15, 1.0, calma) * fuera  # con infectados en alerta, la naturaleza se calla
 	var viento: float = MundoVivo.viento_fuerza * (0.5 + MundoVivo.viento_rafaga * 0.8) if MundoVivo.on("viento") else 0.15
 	objetivos["viento"] = clampf(viento * 1.4, 0.0, 1.0) * fuera * (1.0 - lluvia * 0.3)
-	objetivos["barrio"] *= fuera
+	objetivos["barrio"] *= fuera * 0.45  # rumor grave: muy de fondo (23/12)
 	objetivos["lluvia"] = lluvia * (1.0 - tormenta) * lerpf(1.0, 0.6, _dentro)
 	objetivos["tormenta"] = lluvia * tormenta * lerpf(1.0, 0.6, _dentro)
-	objetivos["interior"] = _dentro
+	objetivos["interior"] = _dentro * 0.45
 	if not sv.on("ambiente"):
 		for n in objetivos:
 			objetivos[n] = 0.0

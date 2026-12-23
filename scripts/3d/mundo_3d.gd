@@ -6,6 +6,7 @@ extends Node3D
 
 ## Mapa: si MAPA_ALEATORIO es true, cada partida inventa un barrio nuevo
 ## (scripts/3d/generador_mapa.gd). Si es false, se usa el mapa fijo de datos/mapa.gd.
+var patio: Node3D  # el patio de pruebas de los vehículos (null en una partida normal)
 var MAPA_ALEATORIO := true  # se elige en el menú: Opciones → Mapa
 ## Para repetir un mapa concreto, pon aquí su número (se ve abajo a la derecha). 0 = al azar.
 const SEMILLA_FIJA := 0
@@ -311,11 +312,12 @@ func _ready() -> void:
 		add_child(mundo_grande)
 		mundo_grande.configurar(self, semilla_mapa, tamano_mapa)
 		agua.mundo_grande = mundo_grande
-		_crear_fabrica()
-		_crear_lugares()
-		_crear_zonas_radiactivas()
-		_crear_territorios()
-		_crear_refugios()
+		if not en_patio():  # (el patio de pruebas no tiene lugares, bandas ni radiación)
+			_crear_fabrica()
+			_crear_lugares()
+			_crear_zonas_radiactivas()
+			_crear_territorios()
+			_crear_refugios()
 	_crear_techos()
 	_crear_luces()
 	energia_mundo = Node3D.new()
@@ -460,7 +462,9 @@ func _ready() -> void:
 	if con_intro:
 		_empezar_intro()
 	# Rótulo de entrada
-	if Red.es_cliente():
+	if en_patio():
+		hud.rotulo("Vehicle yard", "Every vehicle, no infected. Nothing here is saved.", 4.5, true)
+	elif Red.es_cliente():
 		var anfitrion: String = Red.jugadores.get(1, {}).get("nombre", "the host")
 		hud.rotulo("You joined %s's game" % anfitrion, "Day %d. Stick together." % Red.bienvenida.get("dia", 1), 3.5, false)
 	elif Red.es_anfitrion():
@@ -496,6 +500,12 @@ func _ready() -> void:
 				Fundir.fundir_dentro(d)  # estanterías, camas, sofás...: se quitan enteros al desmontarlos
 		var cuenta: Array = Fundir.fundir(self, raices_paredes)
 		print("BARRIO FUNDIDO: %d piezas → %d (%d ms)" % [cuenta[0], cuenta[1], (Time.get_ticks_usec() - t0) / 1000])
+	if en_patio():
+		patio = Node3D.new()
+		patio.name = "Patio"
+		patio.set_script(load("res://scripts/3d/patio_vehiculos.gd"))
+		add_child(patio)
+		patio.montar(self)
 	# R-02: con la pantalla de carga delante, se preparan los sombreadores de todo lo que puede salir
 	if Ajustes.con_ahorro("precalentar") and DisplayServer.get_name() != "headless":
 		precalentador = Node3D.new()
@@ -509,8 +519,21 @@ func precalentando() -> bool:
 	return is_instance_valid(precalentador) and not precalentador.terminado
 
 
+## true = no es una partida: es el patio de pruebas de los vehículos (scripts/3d/patio_vehiculos.gd)
+func en_patio() -> bool:
+	return Ajustes.patio_vehiculos and not Red.activa()
+
+
 func _elegir_mapa() -> void:
 	MAPA_ALEATORIO = Ajustes.mapa_aleatorio
+	if en_patio():
+		var Patio = load("res://scripts/3d/patio_vehiculos.gd")
+		Ajustes.cargar_partida = false
+		MAPA_ALEATORIO = false
+		semilla_mapa = Patio.SEMILLA
+		MAPA = Patio.mapa()
+		centro_mapa = Vector3(Patio.ANCHO / 2.0, 0, Patio.ALTO / 2.0)
+		return
 	if Red.es_cliente():  # (online) el mismo barrio que el anfitrión
 		Ajustes.cargar_partida = false
 		MAPA_ALEATORIO = Red.bienvenida["mapa_aleatorio"]
@@ -857,6 +880,8 @@ func ruta(desde: Vector3, hasta: Vector3, romper := false) -> PackedVector3Array
 
 ## Guarda la partida. Devuelve "" si ha ido bien, o el motivo por el que no se pudo.
 func guardar_partida() -> String:
+	if en_patio():
+		return "The vehicle yard is not saved"
 	if Red.es_cliente():
 		return "In an online game only the host saves"
 	if supervivencia.esta_muerto:
@@ -1133,6 +1158,8 @@ func _aplicar_partida(d: Dictionary) -> void:
 
 ## Al caer la noche aparece una horda por los bordes del mapa y va hacia el refugio.
 func _lanzar_horda() -> void:
+	if en_patio():
+		return
 	if tutorial and tutorial.activo:
 		return  # durante el tutorial no hay hordas
 	noches_con_horda += 1
@@ -1386,7 +1413,7 @@ func puerta_en(casilla: Vector2i) -> Node3D:
 
 ## Otras personas vivas (Fase 3B): salen fuera, lejos de ti, y pasean buscando comida.
 func _crear_supervivientes() -> void:
-	if Red.activa():
+	if Red.activa() or en_patio():
 		return  # (online, fase 1) todavía sin supervivientes
 	var datos = load("res://datos/supervivientes.gd")
 	var rnd := RandomNumberGenerator.new()
@@ -4750,7 +4777,7 @@ func _al_morir() -> void:
 	if Red.activa():
 		_caer_online()
 		return
-	if Partida.BORRAR_AL_MORIR:
+	if Partida.BORRAR_AL_MORIR and not en_patio():
 		Partida.borrar()
 	jugador.morir()
 	if ventana_inventario.abierta:

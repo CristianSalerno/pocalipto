@@ -13,7 +13,6 @@ var _latido: AudioStreamPlayer
 var _suelto: AudioStreamPlayer
 var _vol_respiracion := 0.0
 var _hasta_latido := 0.0
-var oscuro := 0.0  # 0..1: cuánto lleva Guido a oscuras (de noche, sin luz)
 var _modo_antes := ""
 var _susto_maximo := 0.0
 
@@ -50,12 +49,9 @@ func _process(delta: float) -> void:
 	var objetivo_miedo: float = sv.miedo if sv.miedo >= 0.0 else maxf(sv.persecucion, (1.0 - sv.calma) * 0.6)
 	miedo = move_toward(miedo, objetivo_miedo, delta * (0.8 if objetivo_miedo > miedo else 0.12))
 	_susto_maximo = maxf(_susto_maximo, miedo)
-	# A oscuras: de noche, sin luz cerca y sin linterna, el cuerpo se pone alerta (latido y respiración muy leves)
-	var noche: float = 1.0 - sv.mundo.reloj.luz_del_dia() if sv.mundo.get("reloj") else 0.0
-	var sin_luz: bool = not bool(sv.mundo.get("jugador_iluminado")) and not bool(sv.mundo.get("lleva_linterna"))
-	oscuro = move_toward(oscuro, smoothstep(0.6, 0.95, noche) if sin_luz else 0.0, delta * 0.15)
-	# Respiración (agotado: cansancio o esfuerzo de correr; con miedo; un poco a oscuras)
-	var resp := clampf(maxf(esfuerzo, cansancio) * 0.9 + miedo * 0.45 + oscuro * 0.18, 0.0, 1.0)
+	# Respiración (agotado: cansancio o esfuerzo de correr; con miedo de verdad).
+	# 23/12: a oscuras ya no jadea ni le late el corazón: sonaba toda la noche y parecía un infectado
+	var resp := clampf(maxf(esfuerzo, cansancio) * 0.9 + smoothstep(0.3, 0.9, miedo) * 0.45, 0.0, 1.0)
 	if not activo:
 		resp = 0.0
 	_vol_respiracion = lerpf(_vol_respiracion, resp, 1.0 - exp(-delta * 2.0))
@@ -71,7 +67,7 @@ func _process(delta: float) -> void:
 	_modo_antes = modo
 	# Latidos
 	var herido: float = 1.0 - smoothstep(15.0, 40.0, vida.salud) if vida else 0.0
-	var pulso := maxf(maxf(miedo, herido), oscuro * 0.42)  # a oscuras: un latido lento y bajito, de fondo
+	var pulso := maxf(miedo, herido)
 	_hasta_latido -= delta
 	if activo and pulso > 0.3 and _hasta_latido <= 0.0:
 		var por_minuto := lerpf(70.0, 140.0, pulso)

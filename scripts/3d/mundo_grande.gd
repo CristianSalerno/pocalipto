@@ -2329,6 +2329,8 @@ func _poner_gente(c: Vector2i, origen: Vector3) -> void:
 	var medio := origen + Vector3(TAM / 2.0, 0, TAM / 2.0)
 	if barrio.grow(60).has_point(Vector2(medio.x, medio.z)) or mundo.jugador == null:
 		return
+	if mundo.en_patio():
+		return  # el patio de pruebas de los vehículos: sin infectados
 	if mundo.get("intro_activa"):
 		return  # mientras vas en bici por el sendero, el bosque está tranquilo
 	var rnd := RandomNumberGenerator.new()
