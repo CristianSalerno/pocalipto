@@ -348,6 +348,7 @@ func estado_del_mundo() -> Dictionary:
 		"jugadores": jugadores, "posiciones": donde, "refugio": mundo.refugio,
 		"energia": mundo.energia_mundo.guardar() if mundo.energia_mundo else {},
 		"vehiculos": _vehiculos_para_enviar(),
+		"pueblos": mundo.modulo("pueblos").guardar() if mundo.modulo("pueblos") else {},
 	}
 
 
@@ -391,6 +392,8 @@ func _aplicar_bienvenida() -> void:
 	if mundo.energia_mundo:
 		mundo.energia_mundo.cargar(d.get("energia", {}), false)
 	_poner_vehiculos(d.get("vehiculos", {}))
+	if mundo.modulo("pueblos"):
+		mundo.modulo("pueblos").cargar(d.get("pueblos", {}))
 	# Infectados: los del invitado no existen (llegan del anfitrión)
 	for e in get_tree().get_nodes_in_group("enemigos"):
 		e.remove_from_group("enemigos")
@@ -827,6 +830,22 @@ func _energia(clave: String, estado: Variant) -> void:
 	aplicando = true
 	if mundo.energia_mundo:
 		mundo.energia_mundo.recibir(clave, estado)
+	aplicando = false
+
+
+## Portones y armarios de los garages (scripts/modulos/pueblos.gd). Del armario viaja lo que entra o sale.
+func pueblo_cambiado(que: String, clave: String, tipo: String, valor: int) -> void:
+	if activa() and mundo and not aplicando:
+		_pueblo.rpc(que, clave, tipo, valor)
+
+
+@rpc("any_peer", "reliable")
+func _pueblo(que: String, clave: String, tipo: String, valor: int) -> void:
+	if _para_luego(_pueblo.bind(que, clave, tipo, valor)):
+		return
+	aplicando = true
+	if mundo.modulo("pueblos"):
+		mundo.modulo("pueblos").recibir(que, clave, tipo, valor)
 	aplicando = false
 
 

@@ -698,7 +698,9 @@ func _calcular_cosas(c: Vector2i, talados: Dictionary) -> Dictionary:
 					continue
 				# Mirando hacia donde iba (por la derecha), algo torcido
 				var rumbo := (-PI / 2.0 if lado > 0.0 else PI / 2.0) if eo else (0.0 if lado > 0.0 else PI)
-				cosas["coche"].append([Vector3(p.x, 0, p.y), rumbo + rnd.randf_range(-0.25, 0.25)])
+				var torcido := rnd.randf_range(-0.25, 0.25)
+				if not MundoVivo.on("ambiente"):  # con la ambientación, cada uno tiene su historia (escenas_ruta.gd)
+					cosas["coche"].append([Vector3(p.x, 0, p.y), rumbo + torcido])
 				break
 	# Bicis abandonadas: tiradas en el arcén, o apoyadas contra la pared de atrás de una cabaña.
 	# Cada una: [posición, giro, apoyada (ángulo), tirada (lado)]
@@ -707,7 +709,9 @@ func _calcular_cosas(c: Vector2i, talados: Dictionary) -> Dictionary:
 			var bx := origen.x + rnd.randf_range(6, TAM - 6)
 			var bz := cz + (ANCHO_CARRETERA / 2.0 + 0.9) * (1 if rnd.randf() < 0.5 else -1)
 			if not barrio.grow(12).has_point(Vector2(bx, bz)) and not _reservado(bx, bz, 4.0) and bioma(bx, bz) != "lago":
-				cosas["bici"].append([Vector3(bx, 0, bz), rnd.randf_range(0, TAU), 0.0, 1.0 if rnd.randf() < 0.5 else -1.0])
+				var tirada_en := [Vector3(bx, 0, bz), rnd.randf_range(0, TAU), 0.0, 1.0 if rnd.randf() < 0.5 else -1.0]
+				if not MundoVivo.on("ambiente"):  # sueltas en la nada ya no: las bicis están donde vive (o vivía) gente
+					cosas["bici"].append(tirada_en)
 	for cabana in cosas["cabana"]:
 		if rnd.randf() < 0.5:
 			var giro_c: float = cabana[1]
@@ -1039,7 +1043,9 @@ func _armar_parcela(c: Vector2i, d: Dictionary) -> Node3D:
 	_poner_gente(c, origen)
 	# Los coches abandonados se quedan aunque te alejes (por si te llevas uno)
 	var coches: Array = cosas["coche"].duplicate()
-	if d.has("ambiente"):  # los de la cuneta, los choques y los del campo (ambiente.gd)
+	if d.has("ambiente"):  # los de las escenas de carretera (ambiente.gd)
+		if mundo.modulo("pueblos"):
+			mundo.modulo("pueblos").escenas(d["ambiente"]["escenas"])
 		for otro in d["ambiente"]["autos"]:
 			if coches.all(func(x): return x[0].distance_to(otro[0]) > (3.6 if otro[2] else 9.0)):
 				coches.append(otro)
@@ -1047,9 +1053,9 @@ func _armar_parcela(c: Vector2i, d: Dictionary) -> Node3D:
 		coches = coches.filter(mundo.modulo("campana").coche_permitido)
 	for coche in coches:
 		if Reparto.activo():
-			Reparto.encargar(_coche_abandonado.bind(coche[0], coche[1]), Reparto.por_distancia(Reparto.NORMAL, coche[0], mundo.jugador))
+			Reparto.encargar(_coche_abandonado.bind(coche[0], coche[1], coche[3] if coche.size() > 3 else {}), Reparto.por_distancia(Reparto.NORMAL, coche[0], mundo.jugador))
 		else:
-			_coche_abandonado(coche[0], coche[1])
+			_coche_abandonado(coche[0], coche[1], coche[3] if coche.size() > 3 else {})
 	if Reparto.activo():
 		Reparto.encargar(_barco_en_la_orilla.bind(c), Reparto.NORMAL + 1.0)
 	else:
@@ -1119,10 +1125,13 @@ func _cerca_de_cruce(a: float, eo: bool) -> bool:
 	return false
 
 
-func _coche_abandonado(pos: Vector3, giro: float) -> void:
+func _coche_abandonado(pos: Vector3, giro: float, extra := {}) -> void:
 	var clave := "coche_%d_%d" % [roundi(pos.x), roundi(pos.z)]
 	if not mundo.has_node(clave):
-		var v: Node3D = mundo.crear_coche(_en_el_suelo(pos), giro, Vector2i(roundi(pos.x), roundi(pos.z)), true, clave)
+		var v: Node3D = mundo.crear_coche(_en_el_suelo(pos), giro, Vector2i(roundi(pos.x), roundi(pos.z)), true, clave, extra.get("modelo", ""), extra.get("estado", {}))
+		for p in extra.get("abrir", []):
+			if v.dibujo.tiene(p):
+				v.dibujo.abrir(p, 1.0)
 		if v.modelo == "tractor":
 			_acoplado_detras(v, clave + "_acoplado")
 

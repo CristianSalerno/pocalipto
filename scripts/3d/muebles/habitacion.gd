@@ -30,7 +30,10 @@ class Trabajo:
 	var cajas: Array = []  # [Transform3D, tamaño]
 
 	func hacer() -> void:
-		puestos = DecoradorMuebles.new().planear(hab)
+		if hab.has("puestos"):  # (patios de los pueblos: ya viene pensado, scripts/3d/pueblos/vestir_barrio.gd)
+			puestos.assign(hab["puestos"])
+		else:
+			puestos = DecoradorMuebles.new().planear(hab)
 		var f := ModelosMuebles.Fundidor.new()
 		for p in puestos:
 			if p["suelto"]:
@@ -72,6 +75,7 @@ func dentro(p: Vector3) -> bool:
 
 ## La llama el módulo de vez en cuando con la distancia al jugador.
 func mirar(d: float) -> void:
+	d -= float(hab.get("mas_lejos", 0.0))  # (al aire libre se ve de más lejos que en un cuarto)
 	if fase == "nada" and d < CERCA:
 		fase = "pensando"
 		trabajo = Trabajo.new()
@@ -154,7 +158,7 @@ func _poner_fijo(donde: Node3D) -> void:
 	if trabajo.malla:
 		var mi := MeshInstance3D.new()
 		mi.mesh = trabajo.malla
-		mi.visibility_range_end = 48.0
+		mi.visibility_range_end = 48.0 + float(hab.get("mas_lejos", 0.0))
 		donde.add_child(mi)
 	var cuerpo := StaticBody3D.new()
 	cuerpo.collision_layer = 1

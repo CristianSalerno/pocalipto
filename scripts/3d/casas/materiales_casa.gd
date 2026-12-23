@@ -120,6 +120,8 @@ static func pieza(nombre: String) -> Mesh:
 	if _mallas.has(nombre):
 		return _mallas[nombre]
 	var ruta := "res://assets/casas/%s.glb" % nombre
+	if not ResourceLoader.exists(ruta):
+		ruta = "res://assets/pueblos/%s.glb" % nombre
 	var malla: Mesh = null
 	if ResourceLoader.exists(ruta):
 		var escena: Node = (load(ruta) as PackedScene).instantiate()
