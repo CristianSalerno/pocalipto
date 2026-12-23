@@ -206,6 +206,9 @@ func hondura(x: float, z: float) -> float:
 	return h
 
 
+## Barrios de casas: si caen al borde de una laguna, la laguna se retira (si no, su orilla tapa la calle)
+var secos: Array[Rect2] = []
+
 ## Cuánto hay que secar los lagos del azar (0..1): pegados al mar, al río o en el prado de la
 ## central no puede haber ninguno (se suma al ruido que los hace, así encogen con suavidad).
 func secar(x: float, z: float) -> float:
@@ -213,6 +216,8 @@ func secar(x: float, z: float) -> float:
 	if _caja_rio.grow(60.0).has_point(Vector2(x, z)):
 		var dx := absf(x - rio(minf(z, z_darsena)).x) + maxf(z - z_darsena, 0.0) + maxf(_z0 - z, 0.0)
 		s = maxf(s, 1.0 - smoothstep(100.0, 160.0, dx))
+	for r in secos:
+		s = maxf(s, 1.0 - smoothstep(8.0, 50.0, _hasta(r, x, z)))
 	return maxf(s, 1.0 - smoothstep(20.0, 90.0, _hasta(zona_planta, x, z)))
 
 

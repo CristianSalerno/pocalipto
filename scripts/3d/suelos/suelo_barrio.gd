@@ -64,7 +64,7 @@ static func empalmar(mundo: Node3D, mg: Node) -> void:
 			if mg._letra(mundo.MAPA, int(x) - (1 if lado > 0.0 else 0), floori(z)) != "=":
 				continue
 			var antes := Vector2(x - lado * 5.0, z)
-			for paso: Array in [[1.0, 1.3, 2.9], [5.0, 2.1, 4.0], [9.0, 2.9, 4.6], [15.0, 3.3, 4.4]]:
+			for paso: Array in [[1.0, 1.3, 2.9], [5.0, 2.1, 4.0], [9.0, 2.9, 4.6], [15.0, 3.2, 4.4], [20.5, 2.4, 4.0]]:
 				var c := Vector2(x + lado * float(paso[0]), z)
 				m.tramo(Manto.TIERRA, antes.lerp(c, 0.4), c, paso[2])
 				m.tramo(Manto.ASFALTO, antes, c, paso[1])
