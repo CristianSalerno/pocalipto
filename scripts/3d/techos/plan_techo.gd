@@ -30,6 +30,7 @@ var pasos: Array = []
 var nodos: Array = []
 var tramos: Array = []
 var ocupa: Array[Rect2] = []  # lo que ocupan las escaleras fuera de la casa (para no pisar a la vecina)
+var _anillo: Array = []  # nodos que rodean la caseta en la azotea
 var atico := {}  # {r: Rect2 por donde se anda, y, bm, alto, pend, largo: [x0, x1]}
 var azotea := {}  # {r: Rect2, y, pretil}
 var caseton := Rect2()
@@ -165,10 +166,17 @@ func _caja_en(zona: String, t: Transform3D, centro: Vector3, tam: Vector3) -> vo
 
 ## Barandilla que solo choca, entre dos puntos (puede ir inclinada).
 func _tope(zona: String, a: Vector3, b: Vector3, alto := 1.25, bajo := 0.1) -> void:
-	var eje := (b - a).normalized()
-	var lat := eje.cross(Vector3.UP).normalized()
-	var base := Basis(eje, lat.cross(eje).normalized(), lat)
-	_choque(zona, Transform3D(base, (a + b) / 2 + Vector3(0, (alto - bajo) / 2, 0)), Vector3(a.distance_to(b), alto + bajo, 0.06))
+	var plano := Vector3(b.x - a.x, 0, b.z - a.z)
+	var eje := plano.normalized()
+	var base := Basis(eje, Vector3.UP, eje.cross(Vector3.UP))
+	# en cuesta: trozos de pie, en escalera (uno solo inclinado asomaría por encima del rellano y no dejaría dar la vuelta)
+	var n := 1 if absf(b.y - a.y) < 0.2 else 4
+	for i in n:
+		var p := a.lerp(b, float(i) / n)
+		var q := a.lerp(b, float(i + 1) / n)
+		var y0 := minf(p.y, q.y) - bajo
+		var y1 := maxf(p.y, q.y) + alto
+		_choque(zona, Transform3D(base, Vector3((p.x + q.x) / 2, (y0 + y1) / 2, (p.z + q.z) / 2)), Vector3(plano.length() / n, y1 - y0, 0.06))
 
 
 ## Barandilla que se ve y choca.
@@ -384,6 +392,7 @@ func _bloque(y: float) -> void:
 	for q in [Vector2(5.2, 9.25), Vector2(5.2, 2.2), Vector2(9.8, 2.2), Vector2(9.8, 9.25)]:
 		e.append(_nodo(Vector3(q.x, y, q.y)))
 	_unir([f, e[0], e[1], e[2], e[3], f])
+	_anillo = e + [f]
 
 
 ## Paredes por dentro (de una sola cara: desde fuera no estorban a la cámara), puertas clausuradas y cartel.
@@ -619,6 +628,10 @@ func _incendio(v: Dictionary) -> void:
 	_paso_pretil(t, cu, alto)
 	var fin := _nodo(t * Vector3(cu, azotea["y"], -1.5))
 	nodos[fin]["fin"] = true
+	var caja := AABB(Vector3(caseton.position.x, -1, caseton.position.y), Vector3(caseton.size.x, 99, caseton.size.y)).grow(0.25)
+	for q in _anillo:  # la vuelta alrededor de la caseta de la escalera
+		if caja.intersects_segment(nodos[fin]["p"], nodos[q]["p"]) == null:
+			_unir([fin, q])
 	_unir([nodo_ant, _nodo(t * Vector3(cu, alto, 1.2)), fin])
 	var p := t * Vector3(cu, 0, 0)
 	var u := p.x if lado in ["n", "s"] else p.z

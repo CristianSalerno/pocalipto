@@ -280,6 +280,35 @@ func poner_botin(t: Node3D) -> void:
 
 # ---------------------------------------------------------------- pisar
 
+# ---------------------------------------------------------------- a cubierto (la nieve no entra en las casas)
+
+func a_cubierto(p: Vector3) -> bool:
+	return mundo.modulo("casas").en(p) != null
+
+
+## Hasta qué altura no nieva en esa casilla de una casa: bajo el faldón del ático, bajo la caseta de la azotea
+## o, si no hay nada de eso, bajo el tejado (la azotea y las tejas sí se nievan).
+func alto_cobijo(p: Vector3) -> float:
+	var e: Node3D = mundo.modulo("casas").en(p)
+	var l: Vector3 = e.a_local(p)
+	var suelo: float = e.global_position.y
+	for t in _cerca(p):
+		if t.edificio != e:
+			continue
+		if not t.plan.atico.is_empty():
+			var a: Dictionary = t.plan.atico
+			var teja: float = a["y"] - 0.04 + a["alto"] - (absf(l.z - a["bm"]) + 0.5) * a["pend"]
+			return suelo + maxf(a["y"] + 0.1, teja - 0.1)
+		if t.plan.caseton.has_point(Vector2(l.x, l.z)):
+			return suelo + t.plan.azotea["y"] + 2.2
+	var alto := INF
+	for q in e.obra.planta["tejados"]:
+		var r := Rect2(q["r"][0], q["r"][1], q["r"][2], q["r"][3])
+		if r.has_point(Vector2(l.x, l.z)):
+			alto = minf(alto, q["y"] - 0.1)
+	return suelo + (alto if alto < INF else 2.4)
+
+
 func _cerca(p: Vector3) -> Array:
 	return _de_casilla.get(Vector2i(floori(p.x), floori(p.z)), [])
 

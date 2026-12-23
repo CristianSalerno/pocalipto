@@ -240,6 +240,9 @@ func _mirar_cobijos(j: Vector3) -> void:
 	var pueblos: Node = mundo.modulo("pueblos")  # (garages)
 	if pueblos and pueblos.hay_cerca():
 		cerca.append(pueblos)
+	var techos: Node = mundo.modulo("techos")  # (casas de los pueblos, con sus áticos y casetas)
+	if techos:
+		cerca.append(techos)
 	for n in 220:
 		_i_cobijo = (_i_cobijo + 1) % (COBIJOS * COBIJOS)
 		var ix := _i_cobijo % COBIJOS
