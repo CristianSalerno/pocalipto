@@ -276,3 +276,6 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] MS-21 Equipo y mochilas
 - [x] MS-22 Casas que funcionan: agua, baños, piletas y ventanas para entrar
 - [ ] MS-24 Repaso de MS-18 a MS-23: online (garajes, armario, baúles, equipo, balde), sonidos, noche, minimapa y rendimiento
+- [x] **MS-23 Escaleras por fuera, techos y áticos** en los pueblos.
+- [ ] **MS-23b Techos, remates:** probar online con dos jugadores, primera persona, sonido y una partida vieja; revisar la bombilla del ático y el gesto de entrar por la ventana.
+- [!] **MS-23c Techos en el barrio inicial:** hay que rehacer su techo; decide Pablo.

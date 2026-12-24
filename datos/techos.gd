@@ -10,7 +10,7 @@ extends RefCounted
 ## Con el interruptor "techos" apagado (menú F2) nada de esto se construye y las casas quedan como antes.
 
 const CASAS := {
-	"cabana": {"altos": {0: 2.9}, "atico": [{"t": 0, "puerta": "o", "ventana": "e", "trampilla": [5, 3]}], "subidas": {"madera": 40, "mano": 30, "nada": 30}},
+	"cabana": {"altos": {0: 2.9}, "atico": [{"t": 0, "puerta": "o", "ventana": "e", "trampilla": [4, 3]}], "subidas": {"madera": 40, "mano": 30, "nada": 30}},
 	"dacha": {"altos": {0: 3.0}, "atico": [{"t": 0, "puerta": "o", "ventana": "e", "trampilla": [4, 3]}], "subidas": {"madera": 45, "mano": 30, "nada": 25}},
 	"dacha_galeria": {"altos": {0: 3.3}, "atico": [{"t": 0, "puerta": "o", "ventana": "e", "trampilla": [3, 4]}], "subidas": {"madera": 50, "mano": 20, "nada": 30}},
 	"casa_doble": {"altos": {0: 3.0}, "atico": [{"t": 0, "puerta": "o", "ventana": "e", "trampilla": [3, 3]}], "subidas": {"madera": 60, "mano": 25, "nada": 15}},

@@ -323,7 +323,7 @@ func casa_montada(e: Node3D) -> void:
 	var j: Vector3 = mundo.jugador.global_position
 	for n in ([0, 0, 1, 1, 2][r2.randi() % 5] + (1 if e.obra.pisos > 1 and r2.randf() < 0.5 else 0)):
 		var c: Dictionary = e.cuartos[r2.randi() % e.cuartos.size()]
-		if c["tipo"] in ["bano", "escalera"] or not c["huecos"].is_empty():
+		if c["tipo"] in ["bano", "escalera"] or c["huecos"].size() > (1 if c.has("trampilla") else 0):
 			continue
 		var p: Vector2 = c["rect"].get_center()
 		var g: Vector3 = e.transform * Vector3(p.x, c["y"] + 0.05, p.y)

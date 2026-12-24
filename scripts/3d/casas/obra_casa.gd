@@ -868,6 +868,12 @@ func _habitaciones(p: int) -> void:
 		for c: Vector2i in tapar:
 			if letra(p, c.x, c.y) == l:
 				h["huecos"].append(Rect2(c.x, c.y, 1, 1))
+		# la escalera de la trampilla del techo: su casilla y el sitio de delante, sin muebles
+		if p == pisos - 1 and planta.has("cielo_abierto") and planta["cielo_abierto"].size == Vector2i.ONE:
+			var c: Vector2i = planta["cielo_abierto"].position
+			if letra(p, c.x, c.y) == l:
+				h["huecos"].append(Rect2(c.x, c.y, 1.0, 1.6))
+				h["trampilla"] = true
 		cuartos.append(h)
 
 

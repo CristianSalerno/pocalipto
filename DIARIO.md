@@ -4,6 +4,17 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 23/12/2026 — MS-23 Escaleras por fuera, techos y áticos (pedido por Pablo)
+- **Escaleras por fuera** en parte de los edificios de los pueblos: de incendios en zigzag, de hierro pegada a la pared, de madera hasta el ático y de mano apoyada. Alguna está rota. Por las de escalones se camina; las de mano se trepan con manos y pies.
+- **Techos:** se anda por las azoteas (depósito, ventilación, tumbonas, carteles). En los tejados suaves se va despacio y en los empinados se resbala hasta el alero. Caer hace daño según la altura (3 m nada, 5 m bastante, 8 m mata).
+- **Entrar y salir por arriba:** trampillas, caseta de azotea, puerta y ventana de ático, y escalera plegable. Algunas están trabadas y se fuerzan haciendo ruido.
+- **Áticos** con trastos, botín y a veces un infectado. Los infectados suben por los escalones, pero no por las escaleras de mano. Todo se guarda con la partida.
+- De paso: ya no nieva dentro de las casas de los pueblos.
+- Al unirlo con los baños: en la cabaña la escalera del ático caía delante de la puerta de la cocina, se corrió; y ya no se ponen muebles al pie de ninguna escalera de trampilla.
+- **Cómo probarlo:** menú de depuración, "Go to: a block with a fire escape" (y los de caged ladder, attic stairs y leaning ladder). E para agarrarse o abrir, arriba y abajo para trepar, correr para ir más rápido, rodar para soltarse. Se apaga en F2, "techos" (hay que reiniciar).
+- **Sin probar:** online con dos jugadores, primera persona, cómo suena, partidas viejas y rendimiento (en las fotos de prueba, saltando de casa en casa, se vieron 10-14 fps: hay que medirlo). Detalles por revisar: la bombilla del ático parece flotar cuando se esconde el tejado, y el gesto de entrar por la ventana.
+- **Dudas para Pablo:** el barrio inicial no lleva escaleras, porque su techo es de otra clase y habría que rehacerlo, ¿lo quiere? ¿Está bien que un 30-40 % de los pasos estén trabados y que un 18 % de los techos tengan un infectado?
+
 ## 23/12/2026 — MS-22: casas que funcionan: agua, baños, piletas y ventanas (pedido por Pablo)
 - **Qué cambió:** las casas tienen cocina y baño que se usan. Cada casa tiene agua limitada (limpia, turbia o radiactiva): se puede beber, lavarse y llenar la bañera. Con un balde se apagan hornallas, fogatas y autos. Hay piletas cavadas, de lona y tanques australianos: se congelan, y los infectados se caen adentro. La tierra alrededor de las piletas se deshace en el pasto.
 - **Ventanas:** se entra por ellas. Romperlas hace ruido (llama infectados a 26 m con la mano, 22 m con herramienta) y a veces te cortas. Los infectados trepan por las rotas.
