@@ -29,17 +29,13 @@ static var _mallas := {}      # cuerpo|cara|tipo -> {lugar: malla}
 static var _material: ShaderMaterial
 static var _vapor: ShaderMaterial
 static var _malla_vapor: ArrayMesh
+static var _tareas := {}   # las que se están calculando en otro hilo: clave -> [tarea, {lugar: [arreglos, centro]}]
 
 
 ## pareja: cuál de PAREJAS; si no se dice, sale de la semilla del infectado (igual en todos los ordenadores).
 static func poner(rig: Dictionary, tipo: String, capa := 1, pareja := -1) -> void:
 	var p = rig["personaje"]
-	if _material == null:
-		_material = ShaderMaterial.new()
-		_material.shader = preload("res://scripts/3d/personajes/brotes.gdshader")
-		_vapor = ShaderMaterial.new()
-		_vapor.shader = preload("res://scripts/3d/personajes/brotes_vapor.gdshader")
-		_malla_vapor = _hacer_vapor()
+	_materiales()
 	if pareja < 0:
 		pareja = int(round(float(p.receta.get("zombi", {}).get("semilla", 0.0)) * 1000.0))
 	var mallas := de_cuerpo(p.cuerpo, String(p.receta.get("cara", "")).get_slice("~", 0), tipo)
@@ -72,16 +68,50 @@ static func poner(rig: Dictionary, tipo: String, capa := 1, pareja := -1) -> voi
 			hueso.add_child(humo)
 
 
+static func _materiales() -> void:
+	if _material == null:
+		_material = ShaderMaterial.new()
+		_material.shader = preload("res://scripts/3d/personajes/brotes.gdshader")
+		_vapor = ShaderMaterial.new()
+		_vapor.shader = preload("res://scripts/3d/personajes/brotes_vapor.gdshader")
+		_malla_vapor = _hacer_vapor()
+
+
 ## Qué le toca a este infectado: casi siempre la herida con vapor. Sale de su semilla: es igual en todos los ordenadores.
 static func tipo_de(rig: Dictionary) -> String:
 	var n := int(round(float(rig["personaje"].receta.get("zombi", {}).get("semilla", 0.0)) * 7919.0)) % 10
 	return "tumor" if n == 0 else ("hongos" if n == 1 else "herida")
 
 
-## Se llama al cargar la partida, para que no se hagan en mitad del juego.
-static func preparar(c: CuerpoPersonaje, cara: String) -> void:
+## Empieza a calcularlos en otro hilo (al cargar la partida, para que no se hagan en mitad del juego).
+static func pedir(c: CuerpoPersonaje, cara: String) -> void:
 	for tipo in TIPOS:
-		de_cuerpo(c, cara, tipo)
+		for k in ["", cara]:
+			var clave := _clave(c, k, tipo)
+			if not _mallas.has(clave) and not _tareas.has(clave):
+				var datos := {}
+				_tareas[clave] = [WorkerThreadPool.add_task(_calcular.bind(c, k, tipo, datos), false, "brotes"), datos]
+
+
+## Sube a la tarjeta gráfica los que ya estén calculados, hasta "tope" ms. Devuelve true cuando no queda ninguno.
+static func subidos(tope: int) -> bool:
+	var t0 := Time.get_ticks_msec()
+	for clave in _tareas.keys():
+		if Time.get_ticks_msec() - t0 >= tope:
+			return false
+		if WorkerThreadPool.is_task_completed(_tareas[clave][0]):
+			_terminar(clave)
+	return _tareas.is_empty()
+
+
+static func _terminar(clave: String) -> void:
+	WorkerThreadPool.wait_for_task_completion(_tareas[clave][0])
+	_a_mallas(clave, _tareas[clave][1])
+	_tareas.erase(clave)
+
+
+static func _clave(c: CuerpoPersonaje, cara: String, tipo: String) -> String:
+	return c.nombre + "|" + cara + "|" + tipo
 
 
 ## Las del cuerpo son iguales con cualquier cara; las de la cabeza dependen de la cara.
@@ -90,40 +120,58 @@ static func de_cuerpo(c: CuerpoPersonaje, cara: String, tipo: String) -> Diction
 
 
 static func _lista(c: CuerpoPersonaje, cara: String, tipo: String) -> Dictionary:
-	var clave := c.nombre + "|" + cara + "|" + tipo
-	if not _mallas.has(clave):
-		var lista := {}
-		var v: PackedVector3Array
-		var idx: PackedInt32Array
-		var brazo := PackedByteArray()
-		if cara == "":
-			v = c.arreglos[Mesh.ARRAY_VERTEX]
-			idx = c.arreglos[Mesh.ARRAY_INDEX].duplicate()
-			idx.append_array(c.indices_manos)
-			var col: PackedColorArray = c.arreglos[Mesh.ARRAY_COLOR]
-			brazo.resize(v.size())
-			for i in v.size():
-				brazo[i] = 1 if col[i].r >= 0.3 else 0
-		else:
-			v = c.cabeza.vertices(0, cara)
-			idx = c.cabeza.partes[0]["arreglos"][Mesh.ARRAY_INDEX]
-		for lugar in LUGARES:
-			var l: Array = LUGARES[lugar]
-			if (l[0] == "Cabeza") != (cara != ""):
-				continue
-			var desde: Vector3 = c.art[l[0]]
-			if l[1] != "":
-				desde = desde.lerp(c.art[l[1]], l[2])
-			else:
-				desde.y += l[2]
-			var en_brazo: bool = l[0].ends_with("Der")
-			lista[lugar] = _brote(v, idx, PackedByteArray() if en_brazo else brazo, desde, l, c.art[l[0]], en_brazo, tipo, hash(c.nombre + cara + lugar) % 1000)
-		_mallas[clave] = lista
+	var clave := _clave(c, cara, tipo)
+	if _tareas.has(clave):
+		_terminar(clave)
+	elif not _mallas.has(clave):
+		var datos := {}
+		_calcular(c, cara, tipo, datos)
+		_a_mallas(clave, datos)
 	return _mallas[clave]
 
 
+static func _a_mallas(clave: String, datos: Dictionary) -> void:
+	var lista := {}
+	for lugar in datos:
+		var malla := ArrayMesh.new()
+		malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, datos[lugar][0])
+		malla.set_meta("centro", datos[lugar][1])
+		lista[lugar] = malla
+	_mallas[clave] = lista
+
+
+## Solo cuentas: puede ir en otro hilo.
+static func _calcular(c: CuerpoPersonaje, cara: String, tipo: String, lista: Dictionary) -> void:
+	var v: PackedVector3Array
+	var idx: PackedInt32Array
+	var brazo := PackedByteArray()
+	if cara == "":
+		v = c.arreglos[Mesh.ARRAY_VERTEX]
+		idx = c.arreglos[Mesh.ARRAY_INDEX].duplicate()
+		idx.append_array(c.indices_manos)
+		var col: PackedColorArray = c.arreglos[Mesh.ARRAY_COLOR]
+		brazo.resize(v.size())
+		for i in v.size():
+			brazo[i] = 1 if col[i].r >= 0.3 else 0
+	else:
+		v = c.cabeza.vertices(0, cara)
+		idx = c.cabeza.partes[0]["arreglos"][Mesh.ARRAY_INDEX]
+	for lugar in LUGARES:
+		var l: Array = LUGARES[lugar]
+		if (l[0] == "Cabeza") != (cara != ""):
+			continue
+		var desde: Vector3 = c.art[l[0]]
+		if l[1] != "":
+			desde = desde.lerp(c.art[l[1]], l[2])
+		else:
+			desde.y += l[2]
+		var en_brazo: bool = l[0].ends_with("Der")
+		lista[lugar] = _brote(v, idx, PackedByteArray() if en_brazo else brazo, desde, l, c.art[l[0]], en_brazo, tipo, hash(c.nombre + cara + lugar) % 1000)
+
+
+## [arreglos de la malla, el centro del brote]
 static func _brote(v: PackedVector3Array, idx: PackedInt32Array, brazo: PackedByteArray, desde: Vector3, l: Array,
-		origen: Vector3, en_brazo: bool, tipo: String, semilla: int) -> ArrayMesh:
+		origen: Vector3, en_brazo: bool, tipo: String, semilla: int) -> Array:
 	var hacia: Vector3 = l[3].normalized()
 	var radio: float = l[4]
 	var alto: float = l[5]
@@ -240,10 +288,7 @@ static func _brote(v: PackedVector3Array, idx: PackedInt32Array, brazo: PackedBy
 	a[Mesh.ARRAY_NORMAL] = finales
 	a[Mesh.ARRAY_COLOR] = colores
 	a[Mesh.ARRAY_INDEX] = tris
-	var malla := ArrayMesh.new()
-	malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	malla.set_meta("centro", centro + hacia * alto * 0.35 - origen)
-	return malla
+	return [a, centro + hacia * alto * 0.35 - origen]
 
 
 static func _normales(p: PackedVector3Array, tris: PackedInt32Array) -> PackedVector3Array:

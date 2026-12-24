@@ -145,7 +145,11 @@ func montar(prioridad := 1) -> void:
 	for p in obra.pisos:
 		pasos.append(_montar_choques.bind(p))
 	for p in obra.pisos:
-		pasos.append(_montar_mallas.bind(p))
+		if Ajustes.con_ahorro("creacion_fina"):
+			pasos.append(_montar_suelos.bind(p))
+			pasos.append(_montar_paredes.bind(p))
+		else:
+			pasos.append(_montar_mallas.bind(p))
 	for i in obra.puertas.size():
 		pasos.append(_montar_puerta.bind(i))
 	for i in obra.ventanas.size():
@@ -208,12 +212,21 @@ func _losas(p: int) -> Array:
 
 
 func _montar_mallas(p: int) -> void:
+	_montar_suelos(p)
+	_montar_paredes(p)
+
+
+func _montar_suelos(p: int) -> void:
 	var n := pisos[p]
 	n.visible = true
 	_dibujo(obra.suelos[p], n, "Suelo")
 	_dibujo(obra.cielos[p], pisos[p + 1] if p + 1 < pisos.size() else techo, "Cielo")
 	var junta := _dibujo(obra.junta(p), n, "Paredes")
 	juntas.append(junta)
+
+
+func _montar_paredes(p: int) -> void:
+	var n := pisos[p]
 	var l := []
 	for w in obra.paredes[p]:
 		var d := _dibujo(w["malla"], n, "Pared")
@@ -324,7 +337,15 @@ func _recoger_rutas(esperar := false) -> void:
 	_rutas_nuevas = null
 	for h in cuartos:
 		if h.has("con_muebles"):
-			rutas.mirar_muebles(h["piso"], h["rect"])
+			if esperar or not Ajustes.con_ahorro("creacion_fina"):
+				rutas.mirar_muebles(h["piso"], h["rect"])
+			else:  # un cuarto por encargo (todos de golpe era un tirón)
+				Reparto.encargar(_mirar_cuarto.bind(rutas, h), Reparto.URGENTE)
+
+
+func _mirar_cuarto(de: RefCounted, h: Dictionary) -> void:
+	if rutas == de and is_inside_tree():
+		rutas.mirar_muebles(h["piso"], h["rect"])
 
 
 func _exit_tree() -> void:

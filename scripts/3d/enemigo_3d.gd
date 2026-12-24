@@ -1760,17 +1760,30 @@ static func _esfera_sangre() -> SphereMesh:
 	return _sangre_comun
 
 
+## El verde que brilla y la mota que se desprende: los mismos para todos los radiactivos (nadie los cambia).
+static var _brillo_mutado: StandardMaterial3D
+static var _mota_mutada: SphereMesh
+
+
 ## El monstruo radiactivo: más grande y encorvado, con bultos verdes que brillan por todo el cuerpo,
 ## un brazo enorme, ojos verdes, una luz verde alrededor y motas que se le desprenden.
 func _mutar(rnd: RandomNumberGenerator) -> void:
 	modelo.scale = Vector3(1.32, 1.3, 1.32)
 	tronco.rotation.x = 0.28  # encorvado
-	var brillo := StandardMaterial3D.new()
-	brillo.albedo_color = Color(0.45, 1.0, 0.25)
-	brillo.emission_enabled = true
-	brillo.emission = Color(0.4, 1.0, 0.2)
-	brillo.emission_energy_multiplier = 2.2
-	brillo.roughness = 0.2
+	if _brillo_mutado == null:
+		_brillo_mutado = StandardMaterial3D.new()
+		_brillo_mutado.albedo_color = Color(0.45, 1.0, 0.25)
+		_brillo_mutado.emission_enabled = true
+		_brillo_mutado.emission = Color(0.4, 1.0, 0.2)
+		_brillo_mutado.emission_energy_multiplier = 2.2
+		_brillo_mutado.roughness = 0.2
+		_mota_mutada = SphereMesh.new()
+		_mota_mutada.radius = 0.025
+		_mota_mutada.height = 0.05
+		_mota_mutada.radial_segments = 6
+		_mota_mutada.rings = 3
+		_mota_mutada.material = _brillo_mutado
+	var brillo := _brillo_mutado
 	var sitios := [[tronco, Vector3(0.12, 0.45, 0.12)], [tronco, Vector3(-0.15, 0.3, 0.14)], [tronco, Vector3(0.05, 0.55, -0.12)],
 		[tronco, Vector3(-0.1, 0.18, -0.15)], [cabeza, Vector3(0.09, 0.2, 0.04)], [cabeza, Vector3(-0.07, 0.08, 0.1)],
 		[hombros[1], Vector3(0.04, -0.1, 0.03)], [codos[1], Vector3(-0.03, -0.12, 0.04)], [muslos[0], Vector3(0.05, -0.2, -0.06)]]
@@ -1811,13 +1824,7 @@ func _mutar(rnd: RandomNumberGenerator) -> void:
 	motas.gravity = Vector3(0, 0.4, 0)
 	motas.initial_velocity_min = 0.1
 	motas.initial_velocity_max = 0.3
-	var punto := SphereMesh.new()
-	punto.radius = 0.025
-	punto.height = 0.05
-	punto.radial_segments = 6
-	punto.rings = 3
-	punto.material = brillo
-	motas.mesh = punto
+	motas.mesh = _mota_mutada
 	add_child(motas)
 
 

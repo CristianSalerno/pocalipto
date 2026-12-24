@@ -87,6 +87,24 @@ func _crear_muestras() -> void:
 			c.abollar_al_azar()
 		for f in c.get("faros"):
 			f.visible = true
+	# Una bici de cada clase (la primera que aparecía en el campo daba un tirón)
+	var azar := RandomNumberGenerator.new()
+	azar.seed = 1
+	for tipo in ["ebike", "clasica"]:
+		var b := CharacterBody3D.new()
+		b.set_script(load("res://scripts/3d/bici_3d.gd"))
+		b.tipo = tipo
+		b.color_cuadro = b.color_al_azar(azar)
+		b.position = lejos
+		mundo.add_child(b)
+		_apartar(b)
+	# Las hojas de las puertas de cada casa, con su color
+	if mundo.modulo("casas"):
+		var Puerta = load("res://scripts/3d/casas/puerta_casa.gd")
+		for e in mundo.modulo("casas").edificios:
+			for d in e.obra.puertas:
+				var h: Array = e.hoja_de(d)
+				Puerta._malla_hoja(h[0], h[1])
 	# Humo, fuego y vidrios rotos de los vehículos (el primer incendio daba un tirón)
 	var Efectos = load("res://scripts/3d/vehiculos/efectos_vehiculo.gd")
 	for clase in ["blanco", "negro", "fuego"]:

@@ -10,6 +10,7 @@ const Mat = preload("res://scripts/3d/casas/materiales_casa.gd")
 const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
 const PuertaCasa = preload("res://scripts/3d/casas/puerta_casa.gd")
 const CHOCA_A := 45.0
+const MONTAR_YA := 12.0  # m: si llegas tan cerca y no terminó de montarse, se termina de golpe
 
 var modulo: Node3D
 var edificio: Node3D
@@ -29,22 +30,64 @@ var _hallazgos := false
 var hallazgos: Array = []  # [mochila o valija, altura]: se ven solo cuando se ve su sitio
 
 
+var de_golpe := true  # false: se monta por trozos, uno por encargo (interruptor "creacion_fina")
+var _faltan: Array[Callable] = []  # lo que queda por montar
+
+
 func _ready() -> void:
 	name = "Alto"
 	for k in plan.mallas:
-		_dibujo(plan.mallas[k], k)
+		_faltan.append(_dibujo.bind(plan.mallas[k], k))
 	for k in ["atico", "techo"]:
 		if trastos.has(k):
-			_dibujo(trastos[k], k)
+			_faltan.append(_dibujo.bind(trastos[k], k))
 	if trastos.has("cartel"):
-		_cartel = _dibujo(trastos["cartel"], "cartel")
+		_faltan.append(func(): _cartel = _dibujo(trastos["cartel"], "cartel"))
 	for i in plan.pasos.size():
-		_poner_paso(i)
-	edificio.techo.set_meta("fantasma", -1.0)  # (si el tejado ya estaba escondido, que esconda también lo nuevo)
+		_faltan.append(_poner_paso.bind(i))
 	for x in plan.escalas:
 		if not x["dentro"]:
-			_punto(x["pie"] + x["n"] * 0.4, _texto_pie.bind(x), _subir.bind(x, false))
-			_punto(x["salida"], _texto_cima.bind(x), _subir.bind(x, true))
+			_faltan.append(_puntos_escala.bind(x))
+	_faltan.append(_poner_ambiente)
+	if de_golpe:
+		terminar_ya()
+	else:
+		Reparto.encargar(_seguir, 1)
+
+
+## Alrededor de 1 ms de montaje; lo demás, en otro encargo.
+func _seguir() -> void:
+	if not is_inside_tree() or _faltan.is_empty():
+		return
+	var t0 := Time.get_ticks_usec()
+	while not _faltan.is_empty() and Time.get_ticks_usec() - t0 < 1000:
+		_un_trozo()
+	if not _faltan.is_empty():
+		Reparto.encargar(_seguir, 1)
+
+
+func _un_trozo() -> void:
+	(_faltan.pop_front() as Callable).call()
+	edificio.techo.set_meta("fantasma", -1.0)  # (si el tejado ya estaba escondido, que esconda también lo nuevo)
+
+
+## Lo que falte, ahora mismo (el jugador ya está al lado).
+func terminar_ya() -> void:
+	while not _faltan.is_empty():
+		_un_trozo()
+
+
+func _puntos_escala(x: Dictionary) -> void:
+	_punto(x["pie"] + x["n"] * 0.4, _texto_pie.bind(x), _subir.bind(x, false))
+	_punto(x["salida"], _texto_cima.bind(x), _subir.bind(x, true))
+
+
+## Cómo está un paso, aunque su hoja todavía no esté montada.
+func _estado(i: int) -> int:
+	return pasos[i].estado if i < pasos.size() else modulo.estado_inicial(self, i)
+
+
+func _poner_ambiente() -> void:
 	if trastos.get("luz", Vector3.INF) != Vector3.INF:
 		_luz = OmniLight3D.new()
 		_luz.light_color = Color(1.0, 0.7, 0.4)
@@ -254,6 +297,10 @@ func abrir_para(i: int, por_fuera := false) -> bool:
 # ---------------------------------------------------------------- cada fotograma
 
 func actualizar(j: Vector3, cam: Vector3, d: float, primera: bool, delta: float) -> void:
+	if not _faltan.is_empty():
+		if d > MONTAR_YA:
+			return
+		terminar_ya()
 	var l: Vector3 = edificio.a_local(j)
 	_mirar_sitio(l, d)
 	if d < CHOCA_A and _cuerpo == null and not _pedido:
@@ -381,7 +428,7 @@ func _repartir(l: Vector3, romper: bool) -> Array:
 				continue
 			var w: int = t[1] if u == t[0] else t[0]
 			var mas := 0.0
-			if t[2] >= 0 and pasos[t[2]].estado < PasoTecho.ABIERTA:
+			if t[2] >= 0 and _estado(t[2]) < PasoTecho.ABIERTA:
 				if not romper:
 					continue
 				mas = 8.0

@@ -195,10 +195,11 @@ func _poner_sueltos() -> void:
 	cosas = Node3D.new()
 	add_child(cosas)
 	var grupo: Array = []
+	var por_vez := 1 if Ajustes.con_ahorro("creacion_fina") else 4
 	for i in trabajo.puestos.size():
 		if trabajo.puestos[i]["suelto"]:
 			grupo.append(i)
-			if grupo.size() == 4:
+			if grupo.size() == por_vez:
 				_encargar(_poner_grupo.bind(cosas, grupo))
 				grupo = []
 	_encargar(_poner_grupo.bind(cosas, grupo))
