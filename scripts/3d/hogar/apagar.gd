@@ -41,7 +41,7 @@ func _ready() -> void:
 		d.modulate = Color(0.06, 0.07, 0.08, 0.0)
 		d.size = Vector3(1.9, 0.5, 1.5)
 		d.visible = false
-		d.cull_mask = 1
+		d.cull_mask = 1 | (1 << 2)  # (capa 3: muebles bajo techo)
 		add_child(d)
 		_manchas.append({"nodo": d, "queda": 0.0})
 	set_process(false)

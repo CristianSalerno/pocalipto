@@ -206,7 +206,7 @@ func _cielo_noche_ff(con_cielo: bool, dia: float, luz_clima: float) -> void:
 	mat_cielo.set_shader_parameter("estrellas", smoothstep(0.3, 0.85, noche) * FF_ESTRELLAS)
 	# ¿Una nube del cielo tapa la luna? La misma cuenta que hace el shader en ese punto del cielo.
 	var tapa := _nube_en(dir)
-	tapa_luna = lerpf(tapa_luna, tapa, minf(1.0, get_process_delta_time() * 1.2))
+	tapa_luna = lerpf(tapa_luna, tapa, minf(1.0, mundo._delta_dia * 1.2))
 	# Se suma a la baja por clima que ya hizo mundo_3d (luz_clima): solo baja, nunca sube.
 	mundo.luna.light_energy *= lerpf(1.0, LUNA_TAPADA, tapa_luna)
 

@@ -30,6 +30,8 @@ var _paso_contado := 0
 var _espera_pared := 0.0
 var _base_db := 0.0
 var _t := 0.0
+var _sin_mirar := 0.0
+var _descanso := 0.0
 
 
 func _ready() -> void:
@@ -49,12 +51,21 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	# Lejos no suena nada: descansa un rato (menos cuanto más cerca, para que nunca llegue tarde)
+	_sin_mirar += delta
+	if _sin_mirar < _descanso and not _voz.playing:
+		return
+	delta = _sin_mirar
+	_sin_mirar = 0.0
 	var sv := SonidoVivo
 	if sv.raiz == null or get_tree().paused:
 		return
 	_t += delta
 	var activo := sv.on("voces_zombi")
-	var lejos: bool = global_position.distance_to(sv.cabeza()) > LEJOS
+	var distancia: float = global_position.distance_to(sv.cabeza())
+	var lejos := distancia > LEJOS
+	# (a 40 m/s, lo más rápido que te puedes acercar)
+	_descanso = clampf((distancia - LEJOS) / 40.0, 0.0, 0.5) if lejos and Ajustes.con_ahorro("calculo_fino") else 0.0
 	# Muere: una vez, y nada más
 	if infectado.get("muriendo"):
 		if not _muerto:

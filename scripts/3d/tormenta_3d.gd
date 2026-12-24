@@ -315,7 +315,7 @@ func _impacto(suelo: Vector3, distancia: float) -> void:
 	marca.texture_albedo = _textura_quemadura()
 	marca.size = Vector3(3.0, 2.0, 3.0)
 	marca.modulate = Color(1, 1, 1, 0.9)
-	marca.cull_mask = 1
+	marca.cull_mask = 1 | (1 << 2)  # (capa 3: muebles bajo techo)
 	get_parent().add_child(marca)
 	marca.global_position = suelo + Vector3.UP * 0.5
 	var t := marca.create_tween()

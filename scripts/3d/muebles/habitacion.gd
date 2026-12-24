@@ -9,6 +9,7 @@ const LEJOS := 62.0
 const SUELTOS := 15.0
 const SIN_SUELTOS := 24.0
 const CAPA_SUELO := 32
+const CAPA_BAJO_TECHO := 1 << 2  # capa de dibujo 3
 
 var modulo: Node3D
 var hab: Dictionary
@@ -176,6 +177,20 @@ func _poner_fijo(donde: Node3D) -> void:
 	suelo.add_child(MueblesNuevos.forma(Transform3D(Basis(), centro - Vector3(0, 0.1, 0)), Vector3(r.size.x + 0.3, 0.2, r.size.y + 0.3)))
 
 
+## Bajo techo, los muebles van en la capa 3: el sol y la luna no los cuentan en su sombra
+## (no les llega la luz), y las lámparas y la linterna sí. Al aire, en la capa 1, como todo.
+func poner_sombra() -> void:
+	var e = hab.get("edificio")
+	if not is_instance_valid(e):
+		return
+	var capa := 1 if e.al_aire(int(hab.get("piso", 0))) else CAPA_BAJO_TECHO
+	for raiz in [contenido, cosas]:
+		if is_instance_valid(raiz):
+			for g in raiz.find_children("*", "GeometryInstance3D", true, false):
+				if g.layers == 1 or g.layers == CAPA_BAJO_TECHO:
+					g.layers = capa
+
+
 func _poner_vivos(donde: Node3D, lista: Array) -> void:
 	if not is_instance_valid(donde) or donde != contenido:
 		return
@@ -189,16 +204,18 @@ func _poner_vivos(donde: Node3D, lista: Array) -> void:
 			lampara = v
 		elif v.id == "piramide_latas" and v._tiendas():
 			v._tiendas().pila_montada(v)
+	poner_sombra()
 
 
 func _poner_sueltos() -> void:
 	cosas = Node3D.new()
 	add_child(cosas)
 	var grupo: Array = []
+	var por_vez := 1 if Ajustes.con_ahorro("creacion_fina") else 4
 	for i in trabajo.puestos.size():
 		if trabajo.puestos[i]["suelto"]:
 			grupo.append(i)
-			if grupo.size() == 4:
+			if grupo.size() == por_vez:
 				_encargar(_poner_grupo.bind(cosas, grupo))
 				grupo = []
 	_encargar(_poner_grupo.bind(cosas, grupo))
@@ -210,3 +227,4 @@ func _poner_grupo(donde: Node3D, lista: Array) -> void:
 	for i in lista:
 		var p := trabajo.puestos[i]
 		modulo.nuevo_suelto(p["id"], donde, p["t"], self, int(hab.get("semilla", 0)) + i)
+	poner_sombra()

@@ -4,6 +4,15 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 24/12/2026 — MS-14 y MS-16: más fluidez con el mismo aspecto (pedido por Pablo)
+- **Menos dibujo en las casas:** cada piso hace su sombra de una sola pieza, y los muebles bajo techo ya no hacen sombra de luna (el techo la tapaba igual). En un recorrido por 12 casas de los pueblos, cerca de un 20 % menos de órdenes de dibujo; cambia mucho según la casa. En las fotos de control la diferencia es de 0,1 % o menos.
+- **Menos parones al crear cosas:** casas, techos, parcelas del campo e infectados se arman en trocitos o en otro hilo. En el mismo paseo por el mismo mapa (una pasada de cada uno), los trabajos de más de 4 ms bajaron de 38 a 5, y el peor de 96 a 12 ms.
+- **Infectados más baratos:** entre un 25 y un 45 % menos de cálculo. Los que están lejos y tranquilos se duermen, y los que no se ven se animan menos veces. Las bicis quietas también se duermen.
+- **De paso:** las nubes tapan la luna a su velocidad de siempre (con el cambio iba a la mitad), y se quitó un aviso de error al borrar cosas ya borradas.
+- **Cómo probarlo:** pasear por los pueblos y entrar a las casas, de día y de noche. Son cuatro ahorros que se apagan por separado: `sombra_unida`, `sombra_muebles`, `creacion_fina` y `calculo_fino` (en `scripts/ajustes.gd`).
+- **Sin comprobar:** Los fps totales no se pudieron medir: la computadora estaba muy cargada con otros trabajos y los tiempos salían distintos en cada pasada (MS-27). Tampoco el online con dos computadoras, Windows, los sonidos, las partidas viejas, un auto chocando una bici dormida, cuánto tarda ahora la pantalla de carga, ni la luna con nubes vista en el juego. El cartel de "usar" puede tardar unos fotogramas más en salir.
+- **Dudas y pendientes:** en el barrio inicial no baja nada el dibujo (sombras de piezas sueltas, interfaz y bicis): es el paso siguiente, MS-25. En la dacha con torre los infectados se traban contra una pieza de la casa; ya pasaba antes (MS-26).
+
 ## 23/12/2026 — MS-23 Escaleras por fuera, techos y áticos (pedido por Pablo)
 - **Escaleras por fuera** en parte de los edificios de los pueblos: de incendios en zigzag, de hierro pegada a la pared, de madera hasta el ático y de mano apoyada. Alguna está rota. Por las de escalones se camina; las de mano se trepan con manos y pies.
 - **Techos:** se anda por las azoteas (depósito, ventilación, tumbonas, carteles). En los tejados suaves se va despacio y en los empinados se resbala hasta el alero. Caer hace daño según la altura (3 m nada, 5 m bastante, 8 m mata).

@@ -225,6 +225,16 @@ static func fundir(nodo: Node3D, querer_visible: bool, delta: float, suave := tr
 		g.transparency = t
 		sin_nieve(g, t > 0.0)
 		# El fantasma no hace sombra: con el tejado oculto, el sol entra como antes
-		if not g.has_meta("sombra_original"):
-			g.set_meta("sombra_original", g.cast_shadow)
-		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if actual >= 1.0 else g.get_meta("sombra_original")
+		apagar_sombra(g, actual >= 1.0)
+
+
+## Quita (o devuelve) la sombra de una pieza. Las que son "solo sombra" (ver edificio.gd, _dibujo) se
+## esconden: si se les quitara la sombra pasarían a dibujarse.
+static func apagar_sombra(g: GeometryInstance3D, si: bool) -> void:
+	if not g.has_meta("sombra_original"):
+		g.set_meta("sombra_original", g.cast_shadow)
+	var original: int = g.get_meta("sombra_original")
+	if original == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+		g.visible = not si
+	else:
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if si else original

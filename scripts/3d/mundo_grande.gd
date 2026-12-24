@@ -485,7 +485,7 @@ func _process(_delta: float) -> void:
 ## (si vas muy rápido, puede que ya te hayas alejado).
 func _parcela_encargada(c: Vector2i, datos := {}) -> void:
 	if parcelas.has(c) and parcelas[c] == null:
-		parcelas[c] = _crear_parcela(c, datos)
+		parcelas[c] = _crear_parcela(c, datos, Ajustes.con_ahorro("creacion_fina") and Reparto.activo())
 
 
 func _fisica_encargada(c: Vector2i) -> void:
@@ -536,6 +536,12 @@ func _precargar_modelos() -> Array:
 		ambiente.textura_mancha()
 		ambiente._crear_telas([]).free()
 		mallas.append(ambiente._malla_tela)
+	# Las cajas de las cabañas y casas en ruinas (cada tamaño se hace una vez y cuesta)
+	var suelta := Node3D.new()
+	_crear_cabana(suelta, Vector3.ZERO, 0.0)
+	if MundoVivo.on("ambiente") and ambiente:
+		ambiente.pasos_casa(suelta, Vector3.ZERO, 0.0, 1)
+	suelta.free()
 	var mats := []
 	for malla in mallas:
 		for s in malla.get_surface_count():
@@ -793,10 +799,10 @@ func _bosquecitos(c: Vector2i, cosas: Dictionary, talados: Dictionary) -> void:
 			cosas["rama"].append([Vector3(p.x, 0, p.y), rnd.randf_range(0, TAU)])
 
 
-func _crear_parcela(c: Vector2i, datos := {}) -> Node3D:
+func _crear_parcela(c: Vector2i, datos := {}, por_partes := false) -> Node3D:
 	if datos.is_empty():
 		datos = _calcular_parcela(c, arboles_talados, _huecos_fuentes())
-	return _armar_parcela(c, datos)
+	return _armar_parcela(c, datos, por_partes)
 
 
 ## Debajo de las fuentes del barrio no hay suelo (se vería tapando el fondo del estanque).
@@ -989,8 +995,30 @@ func _calcular_parcela(c: Vector2i, talados: Dictionary, huecos: Array) -> Dicti
 	return d
 
 
+const TROZO_US := 1500  # lo que trabaja de seguido cada encargo de una parcela (creacion_fina)
+
+## Hace los pasos uno tras otro hasta gastar TROZO_US y encarga el resto para otro momento.
+func _por_trozos(nodo, c: Vector2i, pasos: Array, i := 0) -> void:
+	if not is_instance_valid(nodo) or parcelas.get(c) != nodo:
+		return  # la parcela ya se borró (te alejaste) o se rehízo
+	var t0 := Time.get_ticks_usec()
+	while i < pasos.size():
+		(pasos[i] as Callable).call()
+		i += 1
+		if Time.get_ticks_usec() - t0 > TROZO_US:
+			break
+	if i < pasos.size():
+		_encargar_trozos(nodo, c, pasos, i)
+
+
+func _encargar_trozos(nodo: Node3D, c: Vector2i, pasos: Array, i := 0) -> void:
+	if i < pasos.size():
+		Reparto.encargar(_por_trozos.bind(nodo, c, pasos, i), Reparto.NORMAL + (c - _ultima).length_squared() * 0.01)
+
+
 ## Engancha en el árbol de nodos lo que _calcular_parcela() dejó listo (hilo principal).
-func _armar_parcela(c: Vector2i, d: Dictionary) -> Node3D:
+## por_partes: el suelo ya; el agua, las carreteras y la gente, en otros fotogramas (parcelas nuevas, lejos).
+func _armar_parcela(c: Vector2i, d: Dictionary, por_partes := false) -> Node3D:
 	var nodo := Node3D.new()
 	nodo.name = "Parcela_%d_%d" % [c.x, c.y]
 	add_child(nodo)
@@ -1011,25 +1039,24 @@ func _armar_parcela(c: Vector2i, d: Dictionary) -> Node3D:
 	nodo.add_child(suelo)
 	if s["datos"] != null:
 		relieve.datos[c] = s["datos"]  # para el pasto 3D y las plantas
+	var pasos: Array[Callable] = []
 	# Agua
 	if d["agua"] != null:
-		_poner_agua(nodo, d["agua"])
-	if d.has("orilla"):
-		_poner_orilla(nodo, d["orilla"])
+		pasos.append(_poner_agua.bind(nodo, d["agua"]))
+	for tipo in d.get("orilla", {}):
+		pasos.append(_poner_orilla.bind(nodo, {tipo: d["orilla"][tipo]}))
 	# Carreteras
 	for t in d.get("asfalto", []):
-		var mi := MeshInstance3D.new()
-		var plano := PlaneMesh.new()
-		plano.size = t.size
-		mi.mesh = plano
-		mi.material_override = _mat_asfalto
-		mi.position = Vector3(t.get_center().x, 0.0, t.get_center().y)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		nodo.add_child(mi)
+		pasos.append(_poner_asfalto.bind(nodo, t))
 	if d.get("rayas") != null:
-		_poner_malla(nodo, d["rayas"], _mat_raya)
+		pasos.append(_poner_malla.bind(nodo, d["rayas"], _mat_raya))
 	for arrays in d.get("tramos", []):
-		_poner_malla(nodo, arrays, _mat_carretera)
+		pasos.append(_poner_malla.bind(nodo, arrays, _mat_carretera))
+	if por_partes:
+		_encargar_trozos(nodo, c, pasos)
+	else:
+		for paso in pasos:
+			paso.call()
 	# Lo que ya está calculado queda a mano para los choques (que pueden salir antes)
 	if d.has("piedras"):
 		_cache_piedras[c] = d["piedras"]
@@ -1044,12 +1071,18 @@ func _armar_parcela(c: Vector2i, d: Dictionary) -> Node3D:
 			Reparto.encargar(_etapa_parcela.bind(nodo, c, d, etapa), Reparto.NORMAL + (c - _ultima).length_squared() * 0.01)
 		else:
 			_etapa_parcela(nodo, c, d, etapa, false)
-	_poner_gente(c, origen)
+	if por_partes:
+		_encargar_trozos(nodo, c, [_poner_gente.bind(c, origen)])
+	else:
+		_poner_gente(c, origen)
 	# Los coches abandonados se quedan aunque te alejes (por si te llevas uno)
 	var coches: Array = cosas["coche"].duplicate()
 	if d.has("ambiente"):  # los de las escenas de carretera (ambiente.gd)
 		if mundo.modulo("pueblos"):
-			mundo.modulo("pueblos").escenas(d["ambiente"]["escenas"])
+			if por_partes:
+				_encargar_trozos(nodo, c, [mundo.modulo("pueblos").escenas.bind(d["ambiente"]["escenas"])])
+			else:
+				mundo.modulo("pueblos").escenas(d["ambiente"]["escenas"])
 		for otro in d["ambiente"]["autos"]:
 			if coches.all(func(x): return x[0].distance_to(otro[0]) > (3.6 if otro[2] else 9.0)):
 				coches.append(otro)
@@ -1071,23 +1104,37 @@ func _armar_parcela(c: Vector2i, d: Dictionary) -> Node3D:
 		else:
 			_bici_abandonada(b)
 	if mundo.modulo("botin"):  # valijas del éxodo, cajones, campamentos...
-		mundo.modulo("botin").poner_en_parcela(nodo, c, d)
+		if por_partes:
+			_encargar_trozos(nodo, c, [mundo.modulo("botin").poner_en_parcela.bind(nodo, c, d)])
+		else:
+			mundo.modulo("botin").poner_en_parcela(nodo, c, d)
 	return nodo
+
+
+func _poner_asfalto(nodo: Node3D, t: Rect2) -> void:
+	var mi := MeshInstance3D.new()
+	var plano := PlaneMesh.new()
+	plano.size = t.size
+	mi.mesh = plano
+	mi.material_override = _mat_asfalto
+	mi.position = Vector3(t.get_center().x, 0.0, t.get_center().y)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	nodo.add_child(mi)
 
 
 func _etapa_parcela(nodo: Node3D, c: Vector2i, d: Dictionary, etapa: int, mirar := true) -> void:
 	if mirar and (not is_instance_valid(nodo) or parcelas.get(c) != nodo):
 		return  # la parcela ya se borró (te alejaste) o se rehízo
 	var cosas: Dictionary = d["cosas"]
+	if mirar and Ajustes.con_ahorro("creacion_fina"):
+		_por_trozos(nodo, c, _trozos_etapa(nodo, c, d, etapa))
+		return
 	match etapa:
 		0:  # árboles
 			if d.has("arboles"):
 				_poner_arboles(nodo, d["arboles"])
 			for tipo in d["simples"]:
-				var buf: PackedFloat32Array = d["simples"][tipo]
-				var mmi := _copias(_mallas[tipo], buf, tipo != "arbusto", TAM * (RADIO + 0.5))
-				mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
-				nodo.add_child(mmi)
+				_poner_simple(nodo, tipo, d["simples"][tipo])
 		1:  # piedras y cabañas
 			if d.has("piedras"):
 				_crear_piedras(nodo, c)
@@ -1104,10 +1151,55 @@ func _etapa_parcela(nodo: Node3D, c: Vector2i, d: Dictionary, etapa: int, mirar 
 		3:  # plantas bajas
 			if d.has("plantas"):
 				for tipo in d["plantas"]:
-					var datos: Array = PLANTAS[tipo]
-					var mmi := _copias(Flora.malla(datos[0], datos[1], datos[2]), d["plantas"][tipo], false, datos[3])
-					mmi.name = "Plantas_" + tipo
-					nodo.add_child(mmi)
+					_poner_planta(nodo, tipo, d["plantas"][tipo])
+
+
+## Lo mismo que cada etapa de arriba, en trozos cortos (creacion_fina): se hacen de a poco con _por_trozos().
+func _trozos_etapa(nodo: Node3D, c: Vector2i, d: Dictionary, etapa: int) -> Array[Callable]:
+	var pasos: Array[Callable] = []
+	match etapa:
+		0:
+			if d.has("arboles"):
+				for clase in ["modelos", "simples", "propios"]:
+					for m in d["arboles"].get(clase, []):
+						var uno := {"modelos": [], "simples": []}
+						uno[clase] = [m]
+						pasos.append(_poner_arboles.bind(nodo, uno))
+			for tipo in d["simples"]:
+				pasos.append(_poner_simple.bind(nodo, tipo, d["simples"][tipo]))
+		1:
+			if d.has("piedras"):
+				var piedras := _piedras_de(c)
+				for clave in piedras:
+					if clave != "choques":
+						pasos.append(_poner_piedra.bind(nodo, clave, piedras[clave]))
+			for cabana in d["cosas"]["cabana"]:
+				var donde := _en_el_suelo(cabana[0]) - Vector3(0, 0.15, 0)
+				var h := absi(hash(Vector2i(roundi(cabana[0].x), roundi(cabana[0].z))))
+				if MundoVivo.on("ambiente") and h % 2 == 0:
+					pasos.append(func(): _encargar_trozos(nodo, c, ambiente.pasos_casa(nodo, donde, cabana[1], h)))
+				else:
+					pasos.append(_crear_cabana.bind(nodo, donde, cabana[1]))
+		2:
+			if d.has("ambiente"):
+				pasos = ambiente.pasos_crear(nodo, c)
+		3:
+			for tipo in d.get("plantas", {}):
+				pasos.append(_poner_planta.bind(nodo, tipo, d["plantas"][tipo]))
+	return pasos
+
+
+func _poner_simple(nodo: Node3D, tipo: String, buf: PackedFloat32Array) -> void:
+	var mmi := _copias(_mallas[tipo], buf, tipo != "arbusto", TAM * (RADIO + 0.5))
+	mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+	nodo.add_child(mmi)
+
+
+func _poner_planta(nodo: Node3D, tipo: String, buf: PackedFloat32Array) -> void:
+	var datos: Array = PLANTAS[tipo]
+	var mmi := _copias(Flora.malla(datos[0], datos[1], datos[2]), buf, false, datos[3])
+	mmi.name = "Plantas_" + tipo
+	nodo.add_child(mmi)
 
 
 ## b = [posición, giro, apoyada (ángulo), tirada (lado)]
@@ -1536,19 +1628,22 @@ func _calcular_piedras(c: Vector2i, cosas: Dictionary) -> Dictionary:
 func _crear_piedras(nodo: Node3D, c: Vector2i) -> void:
 	var datos := _piedras_de(c)
 	for clave in datos:
-		if clave == "choques":
-			continue
-		var partes: PackedStringArray = clave.split("|")
-		var tipo: String = partes[0]
-		var malla: Mesh
-		if tipo == "monton":
-			malla = _malla_monton()
-		else:
-			var d: Array = PIEDRAS[tipo][int(partes[1])]
-			malla = _piedra_gris(Flora.malla(d[0], d[1], 999.0, 0.0), tipo != "escombro")
-		var mmi := Flora.copias(malla, datos[clave], tipo == "grande", HASTA_PIEDRAS[tipo])
-		mmi.name = "Piedra_" + clave.replace("|", "_")
-		nodo.add_child(mmi)
+		if clave != "choques":
+			_poner_piedra(nodo, clave, datos[clave])
+
+
+func _poner_piedra(nodo: Node3D, clave: String, sitios: Array) -> void:
+	var partes: PackedStringArray = clave.split("|")
+	var tipo: String = partes[0]
+	var malla: Mesh
+	if tipo == "monton":
+		malla = _malla_monton()
+	else:
+		var d: Array = PIEDRAS[tipo][int(partes[1])]
+		malla = _piedra_gris(Flora.malla(d[0], d[1], 999.0, 0.0), tipo != "escombro")
+	var mmi := Flora.copias(malla, sitios, tipo == "grande", HASTA_PIEDRAS[tipo])
+	mmi.name = "Piedra_" + clave.replace("|", "_")
+	nodo.add_child(mmi)
 
 
 ## Las piedras de los modelos vienen marrones o anaranjadas: las paso a gris piedra (una vez por malla).

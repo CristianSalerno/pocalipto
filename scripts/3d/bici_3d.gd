@@ -226,7 +226,34 @@ func usar(principal) -> void:
 	principal.subir_bajar.subir_a_bici(self)
 
 
+var _dormida := false
+var _quieta := 0.0  # segundos seguidos parada y sin nadie
+var _como_estaba := []
+
+## Estacionada (interruptor "calculo_fino"): a los 3 s quieta deja de calcular. Si la montan, la empujan,
+## la tumban, la mueven, la cargan o le cambian algo, despierta en ese mismo paso.
+func _duerme(delta: float) -> bool:
+	if conducido or freno_forzado or vel != Vector3.ZERO or velocidad != 0.0 or not Fisica.on("bici") \
+			or not Ajustes.con_ahorro("calculo_fino"):
+		_quieta = 0.0
+	else:
+		_quieta += delta
+	if _dormida:
+		if _quieta > 0.0 and _como_estaba == [global_transform, tumbada, apoyada, bateria]:
+			return true
+		_quieta = 0.0
+	var toca := _quieta > 3.0
+	if toca:
+		_como_estaba = [global_transform, tumbada, apoyada, bateria]
+	if toca != _dormida:
+		_dormida = toca
+		SuavizadoVisual.de(self).descansar(toca)
+	return toca
+
+
 func _physics_process(delta: float) -> void:
+	if _duerme(delta):
+		return
 	_espera_golpe -= delta
 	_mirar_suelo(delta)
 	if Fisica.on("bici"):

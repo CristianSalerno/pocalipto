@@ -265,9 +265,9 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] MS-11 Empezar en el medio de la nada y dificultades del Plan Quinquenal (falta probar el online y el selector con ratón y mando)
 - [!] MS-12 Música con creadores de IA, con letra y voz, para radios y vehículos (falta que Pablo elija el creador; ver `PLAN_MUNDO.md`, punto 5)
 - [x] MS-13 Limosna online: monedas de los invitados y recaudador para todos
-- [~] MS-14 Rendimiento del mundo nuevo: buscar los parones al montar casas y desmontar las lejanas; medir los fps dentro de las casas amuebladas (se vieron 12 a 22; no se pudo repetir). Hecho: choques en otro hilo y menos trabajo de golpe; quedan tirones de 25 a 60 ms al moverse
+- [x] MS-14 Rendimiento del mundo nuevo: buscar los parones al montar casas y desmontar las lejanas; medir los fps dentro de las casas amuebladas (se vieron 12 a 22; no se pudo repetir). Hecho: choques en otro hilo y menos trabajo de golpe; quedaban tirones de 25 a 60 ms al moverse. 24/12: creación por trozos, sombras unidas y cálculo más barato (`PLAN_RENDIMIENTO.md`, punto 8)
 - [x] MS-15 Animales y mascota visibles para los invitados en online (el perro del invitado no se guarda; los loros de los demás no se ven)
-- [~] MS-16 Medir y, si hace falta, bajar el costo de los animales junto al koljós
+- [ ] MS-16 Medir y, si hace falta, bajar el costo de los animales junto al koljós (el 24/12 se abarataron los infectados y las bicis, pero los animales no se midieron)
 - [~] MS-17 Repaso del online: tiros, botella y monedas del anfitrión vistos por el invitado, sonidos, tres o más jugadores, entrar con la partida empezada, desconexión a mitad y conexión por internet. Hecho entre dos copias en la misma Mac: tiros, botella, monedas, entrar a media partida y desconexiones. Falta: dos computadoras por internet, corte brusco, tres jugadores, escuchar los sonidos y el mapa del teléfono en el mar
 - [x] MS-18 Botín en todas partes (muebles, autos, cuerpos, rutas), textos en inglés y logo nuevo
 - [!] MS-18b Objetos nuevos: Pablo elige por cuál categoría seguir
@@ -276,6 +276,9 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] MS-21 Equipo y mochilas
 - [x] MS-22 Casas que funcionan: agua, baños, piletas y ventanas para entrar
 - [ ] MS-24 Repaso de MS-18 a MS-23: online (garajes, armario, baúles, equipo, balde), sonidos, noche, minimapa y rendimiento
+- [ ] MS-25 Fluidez del barrio inicial: juntar las sombras de luna de las piezas sueltas (~540 órdenes de dibujo), la interfaz (~480) y las bicis aparcadas (150 a 390)
+- [ ] MS-26 Infectados que se traban en la dacha con torre (contra una pieza de `Barrio_dachas`) y, visto una sola vez, contra un mueble del pasillo de arriba en otra casa
+- [ ] MS-27 Medir los fps con la computadora tranquila: `tools/rendimiento/comprobar.sh`
 - [x] **MS-23 Escaleras por fuera, techos y áticos** en los pueblos.
 - [ ] **MS-23b Techos, remates:** probar online con dos jugadores, primera persona, sonido y una partida vieja; revisar la bombilla del ático y el gesto de entrar por la ventana.
 - [!] **MS-23c Techos en el barrio inicial:** hay que rehacer su techo; decide Pablo.

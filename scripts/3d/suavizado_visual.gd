@@ -43,6 +43,22 @@ func _ready() -> void:
 	get_tree().physics_frame.connect(_antes_del_paso)
 
 
+## El cuerpo está quieto y dormido (una bici estacionada): deja de mirarlo hasta que despierte.
+func descansar(si: bool) -> void:
+	if si == not is_processing():
+		return
+	_deshacer()
+	set_process(not si)
+	if si:
+		get_tree().process_frame.disconnect(_deshacer)
+		get_tree().physics_frame.disconnect(_antes_del_paso)
+	else:
+		_antes = cuerpo.global_transform
+		_ahora = _antes
+		get_tree().process_frame.connect(_deshacer)
+		get_tree().physics_frame.connect(_antes_del_paso)
+
+
 func _exit_tree() -> void:
 	_deshacer()
 	if get_tree().process_frame.is_connected(_deshacer):

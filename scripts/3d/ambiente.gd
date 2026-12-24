@@ -357,53 +357,78 @@ func _dist_rect(r: Rect2, x: float, z: float) -> float:
 # ---------------------------------------------------------------- dibujar
 
 func crear(nodo: Node3D, c: Vector2i) -> void:
+	for paso in pasos_crear(nodo, c):
+		paso.call()
+
+
+## Lo de crear(), en trozos cortos (para hacerlos en varios fotogramas).
+func pasos_crear(nodo: Node3D, c: Vector2i) -> Array[Callable]:
 	var d := datos(c)
+	var pasos: Array[Callable] = []
 	for nombre in d:
-		if not MODELOS.has(nombre):
-			continue
-		var m: Array = MODELOS[nombre]
-		var malla := _tenir(Flora.malla(m[0], m[1], 999.0, 0.0), m[2])
-		var grande: bool = m[1] > 1.2
-		var mmi := Flora.copias(malla, d[nombre], grande, 160.0 if grande else 70.0)
-		mmi.name = "Ambiente_" + nombre
-		nodo.add_child(mmi)
+		if MODELOS.has(nombre):
+			pasos.append(_poner_modelo.bind(nodo, nombre, d[nombre]))
 	for nombre in d["pueblos"]:
-		nodo.add_child(Flora.copias(MatCasa.pieza(nombre), d["pueblos"][nombre], true, 140.0))
+		pasos.append(func(): nodo.add_child(Flora.copias(MatCasa.pieza(nombre), d["pueblos"][nombre], true, 140.0)))
 	if not d["postes"].is_empty():
-		var mmi := Flora.copias(malla_poste(), d["postes"], true, 200.0)  # como los cables: más lejos la bruma ya los tapa
-		mmi.name = "Ambiente_postes"
-		nodo.add_child(mmi)
+		pasos.append(_poner_postes.bind(nodo, d["postes"]))
 	if not d["cables"].is_empty():
-		var arr := []
-		arr.resize(Mesh.ARRAY_MAX)
-		arr[Mesh.ARRAY_VERTEX] = d["cables"]
-		var malla := ArrayMesh.new()
-		malla.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, arr)
-		if _mat_cable == null:
-			_mat_cable = StandardMaterial3D.new()
-			_mat_cable.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			_mat_cable.albedo_color = Color(0.08, 0.08, 0.08)
-		malla.surface_set_material(0, _mat_cable)
-		var mi := MeshInstance3D.new()
-		mi.mesh = malla
-		mi.name = "Ambiente_cables"
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.visibility_range_end = 200.0
-		nodo.add_child(mi)
+		pasos.append(_poner_cables.bind(nodo, d["cables"]))
 	if not d["telas"].is_empty():
-		nodo.add_child(_crear_telas(d["telas"]))
-	for t in d["manchas"] + d["sangre"]:
-		var decal := Decal.new()
-		decal.texture_albedo = textura_mancha()
-		decal.modulate = Color(0.05, 0.045, 0.04, 0.85) if t in d["manchas"] else Color(0.17, 0.02, 0.015, 0.9)
-		decal.size = Vector3(1.0, 1.2, 1.0)
-		decal.transform = t
-		decal.position.y = _suelo(t.origin.x, t.origin.z)
-		decal.distance_fade_enabled = true
-		decal.distance_fade_begin = 45.0
-		decal.distance_fade_length = 15.0
-		decal.cull_mask = 1
-		nodo.add_child(decal)
+		pasos.append(func(): nodo.add_child(_crear_telas(d["telas"])))
+	for t in d["manchas"]:
+		pasos.append(_poner_mancha.bind(nodo, t, Color(0.05, 0.045, 0.04, 0.85)))
+	for t in d["sangre"]:
+		pasos.append(_poner_mancha.bind(nodo, t, Color(0.05, 0.045, 0.04, 0.85) if t in d["manchas"] else Color(0.17, 0.02, 0.015, 0.9)))
+	return pasos
+
+
+func _poner_modelo(nodo: Node3D, nombre: String, sitios: Array) -> void:
+	var m: Array = MODELOS[nombre]
+	var malla := _tenir(Flora.malla(m[0], m[1], 999.0, 0.0), m[2])
+	var grande: bool = m[1] > 1.2
+	var mmi := Flora.copias(malla, sitios, grande, 160.0 if grande else 70.0)
+	mmi.name = "Ambiente_" + nombre
+	nodo.add_child(mmi)
+
+
+func _poner_postes(nodo: Node3D, sitios: Array) -> void:
+	var mmi := Flora.copias(malla_poste(), sitios, true, 200.0)  # como los cables: más lejos la bruma ya los tapa
+	mmi.name = "Ambiente_postes"
+	nodo.add_child(mmi)
+
+
+func _poner_cables(nodo: Node3D, puntos) -> void:
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = puntos
+	var malla := ArrayMesh.new()
+	malla.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, arr)
+	if _mat_cable == null:
+		_mat_cable = StandardMaterial3D.new()
+		_mat_cable.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_mat_cable.albedo_color = Color(0.08, 0.08, 0.08)
+	malla.surface_set_material(0, _mat_cable)
+	var mi := MeshInstance3D.new()
+	mi.mesh = malla
+	mi.name = "Ambiente_cables"
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 200.0
+	nodo.add_child(mi)
+
+
+func _poner_mancha(nodo: Node3D, t: Transform3D, color: Color) -> void:
+	var decal := Decal.new()
+	decal.texture_albedo = textura_mancha()
+	decal.modulate = color
+	decal.size = Vector3(1.0, 1.2, 1.0)
+	decal.transform = t
+	decal.position.y = _suelo(t.origin.x, t.origin.z)
+	decal.distance_fade_enabled = true
+	decal.distance_fade_begin = 45.0
+	decal.distance_fade_length = 15.0
+	decal.cull_mask = 1 | (1 << 2)  # (capa 3: muebles bajo techo)
+	nodo.add_child(decal)
 
 
 func _crear_telas(lista: Array) -> MultiMeshInstance3D:
@@ -522,6 +547,13 @@ func textura_mancha() -> ImageTexture:
 ## Casa de material en ruinas: mismas paredes (y mismos choques) que la cabaña de madera, pero de
 ## revoque y ladrillo, con ventanas rotas, el techo de chapa caído hacia dentro, chimenea y cascotes.
 func casa(nodo: Node3D, pos: Vector3, giro: float, semilla: int) -> void:
+	for paso in pasos_casa(nodo, pos, giro, semilla):
+		paso.call()
+
+
+## Lo mismo en trozos: las paredes ahora (sus cajas se hacen al cargar) y cada cascote aparte (cada uno
+## tiene su tamaño, y hacer una caja redondeada nueva cuesta).
+func pasos_casa(nodo: Node3D, pos: Vector3, giro: float, semilla: int) -> Array[Callable]:
 	var Atrezo = load("res://scripts/3d/atrezo.gd")
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = semilla
@@ -551,6 +583,8 @@ func casa(nodo: Node3D, pos: Vector3, giro: float, semilla: int) -> void:
 	# Chimenea
 	Atrezo.caja(r, Vector3(0.6, 1.3, 0.6), Vector3(-1.8, 3.0, -1.6), ladrillo)
 	# Cascotes dentro y fuera
+	var pasos: Array[Callable] = []
 	for i in 6:
 		var t := rnd.randf_range(0.2, 0.5)
-		Atrezo.caja(r, Vector3(t, t * 0.6, t * 0.8), Vector3(rnd.randf_range(-2, 3.5), t * 0.25, rnd.randf_range(-1.5, 3.2)), revoque if i % 2 == 0 else ladrillo, Vector3(rnd.randf(), rnd.randf(), rnd.randf()))
+		pasos.append(Atrezo.caja.bind(r, Vector3(t, t * 0.6, t * 0.8), Vector3(rnd.randf_range(-2, 3.5), t * 0.25, rnd.randf_range(-1.5, 3.2)), revoque if i % 2 == 0 else ladrillo, Vector3(rnd.randf(), rnd.randf(), rnd.randf())))
+	return pasos

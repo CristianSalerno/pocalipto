@@ -92,13 +92,16 @@ static func preparar_partida() -> void:
 	PersonajeBarato.precargar()
 	TatuajesPersonaje.textura()
 	for i in FORMAS_INFECTADOS:
-		_preparar(receta_infectado(i))
+		var forma := receta_infectado(i)
+		_preparar(forma)
+		if Ajustes.con_ahorro("creacion_fina"):   # los radiactivos: sus brotes dependen de la cara de cada forma
+			Brotes.pedir(PersonajeBarato._cuerpo(forma), String(forma.get("cara", "")).get_slice("~", 0))
 	for i in FORMAS_RIVALES:
 		var rival := receta_rival(i, {})
 		_preparar(rival)
 		PanueloRival.de_cuerpo(load("res://assets/personajes/cuerpos/%s.res" % rival["cuerpo"]), rival["cara"])
 	for c in Receta.CARA_DE:
-		Brotes.preparar(load("res://assets/personajes/cuerpos/%s.res" % c), Receta.CARA_DE[c])
+		Brotes.pedir(load("res://assets/personajes/cuerpos/%s.res" % c), Receta.CARA_DE[c])
 	for p in load("res://datos/supervivientes.gd").LISTA:
 		if p.has("receta"):
 			_preparar(Receta.para_armar(p["receta"]))
@@ -122,7 +125,7 @@ static func formas_subidas() -> bool:
 		_por_subir.pop_back()
 		if Time.get_ticks_msec() - t0 > 12:
 			return false
-	return true
+	return Brotes.subidos(12)
 
 
 ## El nodo que tiene las manos con dedos (brazo_der, brazo_izq) debajo de esta raíz, o null.

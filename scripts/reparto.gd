@@ -17,9 +17,10 @@ const URGENTE := 0.0  # choques cerca del jugador
 const NORMAL := 1.0  # parcelas, gente
 const BORRAR := 5.0  # borrar cosas lejanas (no corre prisa)
 
+## Montículo (el primero es siempre el más urgente): encargar y sacar cuestan casi nada aunque haya
+## miles de trabajos. Antes se reordenaba la cola entera cada vez que entraba algo.
 var _cola: Array = []  # [prioridad, orden, Callable]
 var _orden := 0
-var _desordenada := false
 ## Cuánto trabajo quedó en la cola en el último fotograma (para F3 y las mediciones)
 var pendientes := 0
 
@@ -38,8 +39,43 @@ func encargar(trabajo: Callable, prioridad := NORMAL) -> void:
 		trabajo.call()
 		return
 	_orden += 1
-	_cola.append([prioridad, _orden, trabajo])
-	_desordenada = true
+	var nuevo := [prioridad, _orden, trabajo]
+	var i := _cola.size()
+	_cola.append(nuevo)
+	while i > 0:  # sube hasta su sitio
+		var padre := (i - 1) >> 1
+		if not _antes(nuevo, _cola[padre]):
+			break
+		_cola[i] = _cola[padre]
+		i = padre
+	_cola[i] = nuevo
+
+
+## ¿Va a antes que b? Por prioridad y, si es la misma, por orden de llegada.
+func _antes(a: Array, b: Array) -> bool:
+	return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1])
+
+
+## Saca el más urgente.
+func _sacar() -> Array:
+	var primero: Array = _cola[0]
+	var ultimo: Array = _cola.pop_back()
+	var n := _cola.size()
+	if n == 0:
+		return primero
+	var i := 0
+	while true:  # el último baja desde arriba hasta su sitio
+		var hijo := i * 2 + 1
+		if hijo >= n:
+			break
+		if hijo + 1 < n and _antes(_cola[hijo + 1], _cola[hijo]):
+			hijo += 1
+		if not _antes(_cola[hijo], ultimo):
+			break
+		_cola[i] = _cola[hijo]
+		i = hijo
+	_cola[i] = ultimo
+	return primero
 
 
 ## Borra un nodo más tarde, sin prisa (los nodos con muchas piezas tardan en borrarse).
@@ -53,9 +89,14 @@ func borrar(nodo: Node) -> void:
 	if nodo is Node3D:
 		nodo.visible = false
 	nodo.process_mode = Node.PROCESS_MODE_DISABLED
-	encargar(func():
-		if is_instance_valid(nodo):
-			nodo.queue_free(), BORRAR)
+	encargar(_borrar_ya.bind(nodo.get_instance_id()), BORRAR)
+
+
+## (por su número y no por el nodo: si algo lo borró antes, Godot avisaría de un error)
+func _borrar_ya(id: int) -> void:
+	var nodo := instance_from_id(id) as Node
+	if nodo:
+		nodo.queue_free()
 
 
 ## Prioridad según lo lejos que está algo del jugador (más cerca = antes).
@@ -90,10 +131,7 @@ func _process(_delta: float) -> void:
 
 
 func _hacer_uno() -> void:
-	if _desordenada:
-		_cola.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
-		_desordenada = false
-	var t: Array = _cola.pop_front()
+	var t := _sacar()
 	var trabajo: Callable = t[2]
 	if trabajo.is_valid():
 		if _avisar_lentos:

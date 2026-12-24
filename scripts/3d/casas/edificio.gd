@@ -17,6 +17,7 @@ var modulo: Node3D
 var mundo: Node3D
 var obra: RefCounted
 var nombre := ""
+const TODOS := 99
 var indice := 0
 var semilla := 0
 var rect: Rect2  # en el mundo
@@ -40,6 +41,7 @@ var guardado := {}  # lo que cambió (de una partida guardada)
 var muros: Array = []  # por piso: [{nodo, dir, k, a, b}]
 var juntas: Array = []  # por piso: MeshInstance de todas las paredes fundidas
 var _sueltas := false
+var _aire := -1  # piso con el sol o la luna a la vista (ver _poner_al_aire)
 var _inv: Transform3D
 var _pasos_pendientes := 0
 var _tarea := -1  # las rutas se calculan en otro hilo
@@ -92,6 +94,16 @@ func _dibujo(malla: Mesh, padre: Node, n: String) -> MeshInstance3D:
 	d.visibility_range_end = VISTA
 	d.visibility_range_end_margin = 20.0
 	padre.add_child(d)
+	if malla != null and malla.has_meta("sombra") and Ajustes.con_ahorro("sombra_unida"):
+		# Su sombra la hace una hija de una sola pieza: se esconde y se funde con ella
+		var s := MeshInstance3D.new()
+		s.name = "Sombra"
+		s.mesh = malla.get_meta("sombra")
+		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		s.visibility_range_end = VISTA
+		s.visibility_range_end_margin = 20.0
+		d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		d.add_child(s)
 	return d
 
 
@@ -145,7 +157,11 @@ func montar(prioridad := 1) -> void:
 	for p in obra.pisos:
 		pasos.append(_montar_choques.bind(p))
 	for p in obra.pisos:
-		pasos.append(_montar_mallas.bind(p))
+		if Ajustes.con_ahorro("creacion_fina"):
+			pasos.append(_montar_suelos.bind(p))
+			pasos.append(_montar_paredes.bind(p))
+		else:
+			pasos.append(_montar_mallas.bind(p))
 	for i in obra.puertas.size():
 		pasos.append(_montar_puerta.bind(i))
 	for i in obra.ventanas.size():
@@ -208,17 +224,26 @@ func _losas(p: int) -> Array:
 
 
 func _montar_mallas(p: int) -> void:
+	_montar_suelos(p)
+	_montar_paredes(p)
+
+
+func _montar_suelos(p: int) -> void:
 	var n := pisos[p]
 	n.visible = true
 	_dibujo(obra.suelos[p], n, "Suelo")
 	_dibujo(obra.cielos[p], pisos[p + 1] if p + 1 < pisos.size() else techo, "Cielo")
 	var junta := _dibujo(obra.junta(p), n, "Paredes")
 	juntas.append(junta)
+
+
+func _montar_paredes(p: int) -> void:
+	var n := pisos[p]
 	var l := []
 	for w in obra.paredes[p]:
 		var d := _dibujo(w["malla"], n, "Pared")
 		d.visible = false
-		d.set_meta("piezas_pared", [d])
+		d.set_meta("piezas_pared", [d] + d.get_children())  # (con su sombra)
 		l.append({"nodo": d, "dir": w["dir"], "k": w["k"], "a": w["a"], "b": w["b"]})
 	muros.append(l)
 
@@ -324,7 +349,15 @@ func _recoger_rutas(esperar := false) -> void:
 	_rutas_nuevas = null
 	for h in cuartos:
 		if h.has("con_muebles"):
-			rutas.mirar_muebles(h["piso"], h["rect"])
+			if esperar or not Ajustes.con_ahorro("creacion_fina"):
+				rutas.mirar_muebles(h["piso"], h["rect"])
+			else:  # un cuarto por encargo (todos de golpe era un tirón)
+				Reparto.encargar(_mirar_cuarto.bind(rutas, h), Reparto.URGENTE)
+
+
+func _mirar_cuarto(de: RefCounted, h: Dictionary) -> void:
+	if rutas == de and is_inside_tree():
+		rutas.mirar_muebles(h["piso"], h["rect"])
 
 
 func _exit_tree() -> void:
@@ -463,6 +496,7 @@ func actualizar(j: Vector3, cam: Vector3, d: float, primera: bool, delta: float)
 			_sueltas = true
 			_soltar(false)
 	if not cerca:
+		_poner_al_aire(-1)
 		if techo.get_meta("fundido", 0.0) > 0.0:
 			_fundir(techo, true, delta)
 			for n in pisos:
@@ -487,6 +521,28 @@ func actualizar(j: Vector3, cam: Vector3, d: float, primera: bool, delta: float)
 		_fundir(porche, primera or not (en or _bajo_porche(j)), delta)
 	if soltar:
 		_muros(j, cam, piso, delta)
+	# ¿A qué piso le puede entrar el sol o la luna de forma que se note? (tejado quitado, o mirando por dentro)
+	if primera and d < 10.0:
+		_poner_al_aire(TODOS)
+	elif en or tapa or techo.get_meta("fundido", 0.0) > 0.0:
+		_poner_al_aire(piso)
+	else:
+		_poner_al_aire(-1)
+
+
+## Piso cuyos muebles hacen sombra con el sol y la luna (-1 ninguno, TODOS todos).
+func _poner_al_aire(p: int) -> void:
+	if p == _aire:
+		return
+	_aire = p
+	for n in pisos:
+		for h in n.get_children():
+			if h.has_method("poner_sombra"):
+				h.poner_sombra()
+
+
+func al_aire(p: int) -> bool:
+	return _aire == TODOS or p == _aire
 
 
 func _fundir(n: Node3D, se_ve: bool, delta: float, con_fantasma := true) -> void:
