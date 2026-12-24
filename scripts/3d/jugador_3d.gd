@@ -1043,7 +1043,7 @@ func _crear_linterna() -> void:
 	linterna.light_color = Color(1.0, 0.82, 0.55)
 	linterna.light_energy = LUZ_ENERGIA
 	linterna.shadow_enabled = true  # las paredes tapan la luz de verdad
-	linterna.shadow_caster_mask = 1  # pero el muñeco (capa 2) no hace sombra con ella
+	linterna.shadow_caster_mask = 1 | (1 << 2)  # (capa 3: muebles bajo techo) pero el muñeco (capa 2) no hace sombra con ella
 	linterna.light_cull_mask = 0xFFFFF & ~(1 << 18)  # no ilumina los brazos de primera persona (tienen su luz)
 	add_child(linterna)
 	relleno = OmniLight3D.new()

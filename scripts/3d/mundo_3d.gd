@@ -2096,6 +2096,11 @@ func aplicar_rendimiento() -> void:
 	var tope: bool = Ajustes.con_ahorro("tope_sombras")
 	vp.positional_shadow_atlas_quad_2 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_DISABLED if tope else Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_16
 	vp.positional_shadow_atlas_quad_3 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_DISABLED if tope else Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_64
+	# Muebles bajo techo (capa 3): ni el sol ni la luna les llegan, así que no se calculan en su sombra.
+	# Las lámparas y la linterna sí les sacan sombra. Quién está bajo techo lo dice edificio.gd (al_aire).
+	var quien := 0xFFFFF & ~(1 << 2) if Ajustes.con_ahorro("sombra_muebles") else 0xFFFFF
+	sol.shadow_caster_mask = quien
+	luna.shadow_caster_mask = quien
 	luna.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if Ajustes.con_ahorro("luna_2") else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	for luz in get_tree().get_nodes_in_group("luces_cercanas"):
 		luz.distance_fade_enabled = Ajustes.con_ahorro("luces_lejos")
@@ -2128,7 +2133,7 @@ func _crear_nubes() -> void:
 	nubes.position = centro_mapa + Vector3(0, 10, 0)
 	nubes.albedo_mix = 1.0
 	nubes.modulate = Color(1, 1, 1, 0.35)
-	nubes.cull_mask = 1  # el muñeco (capa 2) no se oscurece raro
+	nubes.cull_mask = 1 | (1 << 2)  # (capa 3: muebles bajo techo) el muñeco (capa 2) no se oscurece raro
 	add_child(nubes)
 
 

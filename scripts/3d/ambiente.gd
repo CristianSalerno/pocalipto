@@ -402,7 +402,7 @@ func crear(nodo: Node3D, c: Vector2i) -> void:
 		decal.distance_fade_enabled = true
 		decal.distance_fade_begin = 45.0
 		decal.distance_fade_length = 15.0
-		decal.cull_mask = 1
+		decal.cull_mask = 1 | (1 << 2)  # (capa 3: muebles bajo techo)
 		nodo.add_child(decal)
 
 

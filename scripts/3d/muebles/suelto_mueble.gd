@@ -76,6 +76,9 @@ func empujar(v: Vector3, punto := Vector3.INF) -> void:
 		return
 	freeze = false
 	sleeping = false
+	for h in get_children():  # puede salir a la calle: vuelve a tener sombra del sol y de la luna
+		if h is GeometryInstance3D:
+			h.layers = 1
 	var donde := (punto - global_position) if punto != Vector3.INF else Vector3(0, 0.06, 0)
 	apply_impulse(v * mass, donde.limit_length(0.2))
 	if v.length() < 0.9:
