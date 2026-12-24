@@ -82,6 +82,7 @@ var mirando := 0.0
 var obstaculo: Node3D = null  # lo que está rompiendo
 # Sigilo (scripts/3d/sigilo.gd)
 const SIGILO := preload("res://scripts/3d/sigilo.gd")
+var semilla_ropa := 0  # la que eligió su ropa: de ahí sale quién era y qué lleva encima
 const RECAUDADOR := preload("res://scripts/3d/limosna/recaudador.gd")
 const ALCANCE_SIGILO := 15.0  # metros a los que te ve si se te ve del todo (visibilidad 1)
 var sospecha := 0.0  # 0..100: lo que lleva de descubrirte
@@ -617,7 +618,13 @@ func _llego() -> bool:
 	return true
 
 
+var _hoyo := [1.0, 0.0]  # si se cayó en una piscina: [cuánto lo frena, a qué altura pisa]
+
+
 func _moverse(velocidad: float, delta: float) -> void:
+	if mundo.modulo("hogar") and mundo.modulo("hogar").piscinas:
+		_hoyo = mundo.modulo("hogar").piscinas.pisar(self, delta)
+		velocidad *= _hoyo[0]
 	var andar := Fisica.on("zombis_andar")
 	var direccion := Vector3.ZERO
 	# Va tachando los puntos del camino por los que ya pasó (andando natural, un poco antes)
@@ -640,9 +647,33 @@ func _moverse(velocidad: float, delta: float) -> void:
 		deseada += _apartarse()
 	velocity = velocity.move_toward(Vector3(deseada.x, 0, deseada.z), 12.0 * delta)
 	move_and_slide()
-	global_position.y = MundoVivo.altura(global_position)
+	global_position.y = _a_suelo(delta)
 	if direccion != Vector3.ZERO:
 		_mirar_hacia(direccion, delta, 6.0)
+
+
+## Altura de los pies: pegado al suelo, pero si se acaba el techo (o le abren la trampilla) cae, no se teletransporta.
+func _a_suelo(delta: float) -> float:
+	var h := MundoVivo.altura(global_position)
+	return h if global_position.y - h < 0.6 or not Fisica.on("techos") else maxf(h, global_position.y - 9.0 * delta)
+
+
+## (volando de un golpe o cayéndose) Lo que baja el suelo de golpe al pasar el borde de un techo.
+func _borde() -> float:
+	var h := MundoVivo.altura(global_position)
+	var baja := _suelo_antes - h if _sigue_en_el_aire() else 0.0
+	_suelo_antes = h
+	return baja if baja > 0.6 and Fisica.on("techos") else 0.0
+
+
+var _suelo_antes := 0.0
+var _borde_marco := -9
+
+func _sigue_en_el_aire() -> bool:
+	var f := Engine.get_physics_frames()
+	var si := f - _borde_marco <= 2
+	_borde_marco = f
+	return si
 
 
 ## El punto del camino que queda MIRA_ADELANTE metros por delante (o el objetivo si no hay camino).
@@ -708,8 +739,9 @@ func _mismo_piso() -> bool:
 ## Al pasar por una ventana rota, el muñeco sube como si trepara por el alféizar.
 func _trepar(delta: float) -> void:
 	var casilla := Vector2i(floori(global_position.x), floori(global_position.z))
-	var en_ventana: bool = mundo.ventanas.has(casilla) or (mundo.modulo("casas") != null and mundo.modulo("casas").trepando(global_position))
-	modelo.position.y = lerpf(modelo.position.y, 0.55 if en_ventana else 0.0, 1.0 - exp(-10.0 * delta))
+	var en_ventana: bool = mundo.ventanas.has(casilla) or (mundo.modulo("casas") != null and mundo.modulo("casas").trepando(global_position)) \
+			or (mundo.modulo("hogar") != null and mundo.modulo("hogar").trepando(global_position))
+	modelo.position.y = lerpf(modelo.position.y, 0.55 if en_ventana else _hoyo[1], 1.0 - exp(-10.0 * delta))
 
 
 func _mirar_hacia(direccion: Vector3, delta: float, rapidez: float) -> void:
@@ -757,6 +789,13 @@ func _buscar_obstaculo_fuera() -> void:
 	hacia = hacia.normalized()
 	for i in get_slide_collision_count():
 		var cosa := get_slide_collision(i).get_collider() as Node3D
+		if cosa and cosa.get_parent().is_in_group("ventanas") and not cosa.get_parent().pasable() \
+				and hacia.dot(-get_slide_collision(i).get_normal()) > 0.6:  # una ventana de Thornville: la rompe
+			estado_antes = estado
+			estado = "romper"
+			obstaculo = cosa.get_parent()
+			espera_golpe = maxf(espera_golpe, 0.4)
+			return
 		if cosa == null or not cosa.is_in_group("construcciones") or cosa.is_queued_for_deletion():
 			continue
 		if cosa.get("roto") == true or not cosa.bloquea() or absf(cosa.global_position.y - global_position.y) > 1.0:
@@ -914,6 +953,11 @@ func morir() -> void:
 	if not tirado:
 		t.tween_property(modelo, "rotation:x", PI / 2.0, 0.6).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		t.parallel().tween_property(modelo, "position:y", 0.2, 0.6)
+	if mundo and mundo.has_method("modulo") and mundo.modulo("botin") and mundo.modulo("botin").activo():
+		if tirado:
+			t.kill()
+		mundo.modulo("botin").al_morir(self)  # desde aquí el cuerpo lo cuida él: se puede revisar
+		return
 	t.tween_interval(20.0)
 	t.tween_callback(queue_free)
 
@@ -1289,7 +1333,7 @@ func _fisica_empujado(delta: float) -> void:
 	velocity = velocity.move_toward(Vector3.ZERO, 3.5 * delta)
 	velocity.y = 0.0
 	move_and_slide()
-	global_position.y = MundoVivo.altura(global_position)
+	global_position.y = _a_suelo(delta)
 	_animar(delta)
 
 
@@ -1367,6 +1411,7 @@ func _seguir_golpe(delta: float) -> void:
 	_pred_alto = maxf(0.0, _pred_alto + _pred_vy * delta)
 	velocity = _pred_vel
 	move_and_slide()
+	_pred_alto += _borde()
 	global_position.y = MundoVivo.altura(global_position) + _pred_alto
 	if _rodando:
 		_estado_visto = "caido"
@@ -1426,6 +1471,7 @@ func _fisica_caido(delta: float) -> void:
 			_caida_t = 0.0
 	velocity.y = 0.0
 	move_and_slide()
+	_caida_alto += _borde()
 	global_position.y = MundoVivo.altura(global_position) + _caida_alto
 	var encima := false  # ¿tiene el coche encima?
 	# Ya se apartó del coche: vuelve a chocar con él (y se le puede atropellar)
@@ -1808,6 +1854,7 @@ func _construir() -> void:
 	var rig: Dictionary
 	if nuevo:
 		var semilla: int = semilla_aspecto if semilla_aspecto != 0 else rnd.randi()
+		semilla_ropa = semilla
 		if semilla == RECAUDADOR.SEMILLA:
 			rig = RECAUDADOR.construir(modelo)
 		else:

@@ -153,6 +153,8 @@ func nuevo_suelto(id: String, padre: Node3D, t: Transform3D, habitacion: Node3D,
 	if movidos.has(c):
 		s.global_transform = _de_lista(movidos[c])
 	_poner_partes(id, s, habitacion, semilla)
+	if id == "balde" and mundo.modulo("hogar"):  # (MS-20) se puede coger, llenar y tirar
+		mundo.modulo("hogar").balde.hacer_cogible(s)
 	return s
 
 
@@ -298,6 +300,10 @@ func malla_llama() -> Mesh:
 		t.material = m
 		_llama = t
 	return _llama
+
+
+func malla_balde() -> Mesh:
+	return ModelosMuebles.dar("balde")["malla"]
 
 
 func malla_gota() -> Mesh:

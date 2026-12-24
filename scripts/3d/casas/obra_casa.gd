@@ -11,6 +11,7 @@ const Malla = preload("res://scripts/3d/casas/malla_casa.gd")
 
 const ALTO := 3.0
 const GRUESO := 0.24  # paredes de fuera
+const Techos = preload("res://datos/techos.gd")
 const FINO := 0.16  # paredes de dentro
 const ALERO := 0.45
 const DIR := {"n": Vector2i(0, -1), "s": Vector2i(0, 1), "e": Vector2i(1, 0), "o": Vector2i(-1, 0)}
@@ -20,6 +21,7 @@ const CORTE := Color(0.035, 0.03, 0.026)  # lo que se ve al cortar una pared por
 enum { LIBRE, PARED, PUERTA, HUECO, VENTANA }
 
 var clave := ""
+var nombre_planta := ""
 var planta: Dictionary
 var piel: Dictionary
 var azar := RandomNumberGenerator.new()
@@ -62,6 +64,8 @@ static func pedir(nombre: String, semilla: int) -> RefCounted:
 	var r := RandomNumberGenerator.new()
 	r.seed = semilla
 	var pl: Dictionary = plano_de(nombre)
+	if Fisica.on("techos"):  # tejados con ático de verdad y huecos para subir (datos/techos.gd)
+		pl = Techos.ajustar(nombre, pl)
 	var n_piel: String = pl["pieles"][r.randi() % pl["pieles"].size()]
 	var p: Dictionary = Plantas.PIELES[n_piel]
 	var a: int = r.randi() % p["tintes"].size()
@@ -72,6 +76,7 @@ static func pedir(nombre: String, semilla: int) -> RefCounted:
 		var o = load("res://scripts/3d/casas/obra_casa.gd").new()
 		o.clave = k
 		o.planta = pl
+		o.nombre_planta = nombre
 		o.piel = p
 		o.tinte = col(p["tintes"][a])
 		o.tinte_marco = col(p["marco"][b])
@@ -770,6 +775,8 @@ func _barandas(p: int, m: Malla) -> void:
 			var v: Vector2i = s["c"] + DIR[l]
 			if letra(p, v.x, v.y) == ".":
 				continue  # portón a la calle
+			if [p, s["c"].x, s["c"].y, l] in planta.get("sin_baranda", []):
+				continue  # por aquí sigue la escalera hacia la azotea
 			var unido := false
 			var rampa_al_lado := false
 			for i in de_casilla.get(v, []):
@@ -811,6 +818,8 @@ func _cielo(p: int) -> ArrayMesh:
 		var ini := -1
 		for x in ancho + 1:
 			var hay := letra(p, x, z) != "." and not hoyos.has(Vector2i(x, z))
+			if p == pisos - 1 and hay and planta.has("cielo_abierto") and planta["cielo_abierto"].has_point(Vector2i(x, z)):
+				hay = false  # trampilla o escalera que sigue hacia arriba
 			if hay and ini < 0:
 				ini = x
 			elif not hay and ini >= 0:
@@ -859,6 +868,12 @@ func _habitaciones(p: int) -> void:
 		for c: Vector2i in tapar:
 			if letra(p, c.x, c.y) == l:
 				h["huecos"].append(Rect2(c.x, c.y, 1, 1))
+		# la escalera de la trampilla del techo: su casilla y el sitio de delante, sin muebles
+		if p == pisos - 1 and planta.has("cielo_abierto") and planta["cielo_abierto"].size == Vector2i.ONE:
+			var c: Vector2i = planta["cielo_abierto"].position
+			if letra(p, c.x, c.y) == l:
+				h["huecos"].append(Rect2(c.x, c.y, 1.0, 1.6))
+				h["trampilla"] = true
 		cuartos.append(h)
 
 
@@ -956,7 +971,7 @@ func _tejado(m: Malla, t: Dictionary) -> void:
 	var h: float = t["alto"]
 	var tx: String = piel["techo"]
 	if tipo == "plano":
-		_azotea(m, r, y, h)
+		_azotea(m, r, y, h, t.get("hoyo", Rect2()))
 		return
 	# "giro": se dibuja siempre como si la cumbre fuera a lo largo de x y luego se cambian x y z
 	var cambia: bool = tipo in ["dos_z", "agua_e", "agua_o"] or (tipo == "cuatro" and r[3] > r[2])
@@ -976,7 +991,19 @@ func _tejado(m: Malla, t: Dictionary) -> void:
 			_faldon(m, v, tx, [[a0 - g - al, y + h, bm], [a1 + g + al, y + h, bm], [a1 + g + al, baja, be], [a0 - g - al, baja, be]], s)
 		for s in [-1.0, 1.0]:
 			var a: float = a0 - g if s < 0.0 else a1 + g
-			_fronton(m, v, a, s, [[y, b0 - g], [y + h - 0.02, bm], [y, b1 + g]], cambia)
+			var vano: Array = t.get("vanos", {}).get("o" if s < 0.0 else "e", [])
+			if vano.is_empty():
+				_fronton(m, v, a, s, [[y, b0 - g], [y + h - 0.02, bm], [y, b1 + g]], cambia)
+			else:  # frontón con puerta o ventana de ático: [medio ancho, desde, hasta]
+				var c: float = vano[0]
+				var y0: float = y + vano[1]
+				var y1: float = y + vano[2]
+				var ch: float = y + (h - 0.02) * (1.0 - c / (bm - b0 + g))  # alto del tejado justo encima del canto
+				_fronton(m, v, a, s, [[y, b0 - g], [ch, bm - c], [y, bm - c]], cambia)
+				_fronton(m, v, a, s, [[y, bm + c], [ch, bm + c], [y, b1 + g]], cambia)
+				_fronton(m, v, a, s, [[y1, bm - c], [ch, bm - c], [y + h - 0.02, bm], [ch, bm + c], [y1, bm + c]], cambia)
+				if y0 > y + 0.05:
+					_fronton(m, v, a, s, [[y, bm - c], [y0, bm - c], [y0, bm + c], [y, bm + c]], cambia)
 			# tablas del borde del frontón
 			for q in [-1.0, 1.0]:
 				var be: float = (b0 - g - al) if q < 0.0 else (b1 + g + al)
@@ -1091,13 +1118,19 @@ func _adorno(m: Malla, pos: Vector3, hacia: Vector3) -> void:
 		m.malla(pieza, Transform3D(Basis(Vector3.UP, atan2(hacia.x, hacia.z)), pos), tinte_marco)
 
 
-func _azotea(m: Malla, r: Array, y: float, h: float) -> void:
+func _azotea(m: Malla, r: Array, y: float, h: float, hoyo := Rect2()) -> void:
 	var g := GRUESO / 2.0
 	var x0: float = r[0] - g
 	var z0: float = r[1] - g
 	var x1: float = r[0] + r[2] + g
 	var z1: float = r[1] + r[3] + g
-	m.plana("brea", [Vector3(x0, y + 0.08, z0), Vector3(x1, y + 0.08, z0), Vector3(x1, y + 0.08, z1), Vector3(x0, y + 0.08, z1)], Vector3.UP, [Color(1, 1, 1)])
+	var trozos := [Rect2(x0, z0, x1 - x0, z1 - z0)]
+	if hoyo.size != Vector2.ZERO:  # la brea rodea el agujero
+		var a := hoyo.position
+		var b := hoyo.end
+		trozos = [Rect2(x0, z0, x1 - x0, a.y - z0), Rect2(x0, b.y, x1 - x0, z1 - b.y), Rect2(x0, a.y, a.x - x0, b.y - a.y), Rect2(b.x, a.y, x1 - b.x, b.y - a.y)]
+	for q: Rect2 in trozos:
+		m.plana("brea", [Vector3(q.position.x, y + 0.08, q.position.y), Vector3(q.end.x, y + 0.08, q.position.y), Vector3(q.end.x, y + 0.08, q.end.y), Vector3(q.position.x, y + 0.08, q.end.y)], Vector3.UP, [Color(1, 1, 1)])
 	for q in [[Vector3((x0 + x1) / 2, 0, z0 + g), Vector3(x1 - x0, 0, 2 * g)], [Vector3((x0 + x1) / 2, 0, z1 - g), Vector3(x1 - x0, 0, 2 * g)],
 			[Vector3(x0 + g, 0, (z0 + z1) / 2), Vector3(2 * g, 0, z1 - z0)], [Vector3(x1 - g, 0, (z0 + z1) / 2), Vector3(2 * g, 0, z1 - z0)]]:
 		m.caja(piel["muro"], q[0] + Vector3(0, y + h / 2, 0), q[1] + Vector3(0, h, 0), tinte * 0.95, true)

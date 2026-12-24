@@ -177,6 +177,9 @@ func _physics_process(delta: float) -> void:
 
 ## Andar, correr y agacharse (igual que los supervivientes).
 func _animar(delta: float) -> void:
+	if modo == "trepar":  # agarrado a una escalera: brazos y piernas se alternan con la altura
+		_trepar()
+		return
 	var corre := _rapidez > 5.0 or modo == "correr"
 	_fase += delta * _rapidez * (1.9 if corre else 2.6)
 	var paso := clampf(_rapidez / 3.0, 0.0, 1.0) * (1.3 if corre else 1.0)
@@ -201,3 +204,13 @@ func _animar(delta: float) -> void:
 	rig["hombro_der"].rotation.x = vaiven * 0.8
 	rig["codo_izq"].rotation.x = 0.25 + (0.6 if corre else 0.15) * paso
 	rig["codo_der"].rotation.x = 0.25 + (0.6 if corre else 0.15) * paso
+
+
+func _trepar() -> void:
+	var s := sin(global_position.y / 0.6 * PI)
+	rig["tronco"].rotation.x = -0.1
+	for l in [["izq", s], ["der", -s]]:
+		rig["hombro_" + l[0]].rotation.x = 2.35 + l[1] * 0.4
+		rig["codo_" + l[0]].rotation.x = 0.65 - l[1] * 0.35
+		rig["muslo_" + l[0]].rotation.x = 0.85 - l[1] * 0.45
+		rig["rodilla_" + l[0]].rotation.x = -1.15 + l[1] * 0.5

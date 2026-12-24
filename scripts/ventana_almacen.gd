@@ -19,6 +19,7 @@ const DISTANCIA_MAXIMA := 3.5  # si te alejas más de la caja, se cierra
 
 var mundo: Node
 var caja: Node3D
+var deposito: Node  # quién lleva la cuenta: el mundo (almacén de la base) o la propia caja (armario de un garage)
 var lado := 0  # 0 = mochila, 1 = almacén
 var elegido := [0, 0]  # objeto elegido en cada lado
 var listas: Array[VBoxContainer] = []
@@ -70,8 +71,15 @@ func _ready() -> void:
 func abrir(el_mundo: Node, la_caja: Node3D) -> void:
 	mundo = el_mundo
 	caja = la_caja
+	deposito = caja if caja.has_method("almacen_cuantos") else mundo
 	mundo.jugador.puede_moverse = false
-	if mundo.notas_almacen.is_empty():
+	if caja.get("TITULO") != null:  # el armario de un garage tiene su propio letrero
+		var viejo := etiqueta_notas.get_parent().get_child(0)
+		var letrero := Estilo.banda(caja.TITULO, 30)
+		viejo.add_sibling(letrero)
+		viejo.free()
+		etiqueta_notas.text = caja.NOTA
+	elif mundo.notas_almacen.is_empty():
 		etiqueta_notas.text = "Allies guarding the base will leave what they find here, and every morning they'll take 1 can and 1 water."
 	else:
 		etiqueta_notas.text = "Latest news:  " + "   ·   ".join(PackedStringArray(mundo.notas_almacen.slice(0, 3)))
@@ -92,10 +100,10 @@ func _actualizar() -> void:
 			tipos[0].append(t)
 	tipos[1] = []
 	for t in DatosObjetos.OBJETOS:  # siempre en el mismo orden
-		if mundo.almacen_cuantos(t) > 0:
+		if deposito.almacen_cuantos(t) > 0:
 			tipos[1].append(t)
 	titulos[0].text = "YOUR BACKPACK  (%d/%d slots · %.1f/%d kg)" % [mundo.mochila.huecos_usados(), mundo.mochila.HUECOS, mundo.mochila.peso_total(), int(mundo.mochila.peso_maximo())]
-	titulos[1].text = "STORAGE  (%d items)" % mundo.almacen_total()
+	titulos[1].text = "STORAGE  (%d items)" % deposito.almacen_total()
 	for i in 2:
 		elegido[i] = clampi(elegido[i], 0, maxi(0, tipos[i].size() - 1))
 		for hijo in listas[i].get_children():
@@ -108,7 +116,7 @@ func _actualizar() -> void:
 
 func _fila(i: int, j: int) -> Control:
 	var tipo: String = tipos[i][j]
-	var cuantos: int = mundo.mochila.cantidad(_nombre(tipo)) if i == 0 else mundo.almacen_cuantos(tipo)
+	var cuantos: int = mundo.mochila.cantidad(_nombre(tipo)) if i == 0 else deposito.almacen_cuantos(tipo)
 	var marcado: bool = i == lado and j == elegido[i]
 	var panel := PanelContainer.new()
 	if marcado:
@@ -157,12 +165,12 @@ func _pasar(todos: bool) -> void:
 			nota.text = "You always keep the %s with you." % nombre.to_lower()
 			return
 		var n: int = mundo.mochila.quitar(nombre, mundo.mochila.cantidad(nombre) if todos else 1)
-		mundo.almacen_meter(tipo, n)
+		deposito.almacen_meter(tipo, n)
 		nota.text = "You store: %s x%d" % [nombre, n]
 	else:
-		var quiere: int = mundo.almacen_cuantos(tipo) if todos else 1
+		var quiere: int = deposito.almacen_cuantos(tipo) if todos else 1
 		var n: int = mundo.mochila.anadir(tipo, quiere)
-		mundo.almacen_sacar(tipo, n)
+		deposito.almacen_sacar(tipo, n)
 		if n == 0:
 			nota.text = mundo.mochila.motivo_lleno(tipo)
 		elif n < quiere:

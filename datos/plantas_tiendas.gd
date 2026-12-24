@@ -50,11 +50,17 @@ const COLA := {"supermercado": [11.0, 15.5, -1.0, 0.0, 7], "panaderia": [4.5, 10
 const AVENIDA := {"nombre": "Abundance Avenue", "frase": "Everything for the citizen. The citizen is still waiting.", "tam": Vector2(100, 70), "lejos": 300.0,
 	"parcelas": [],
 	"casas": [["farmacia", 12, 17, 0], ["supermercado", 39, 8, 0], ["comedor", 74, 15, 0], ["panaderia", 14, 43, 2], ["kiosco", 36, 43, 2], ["bar", 66, 43, 2]],
-	"calles": [["asfalto", 0, 36, 100, 36, 7]],
+	"calles": [["asfalto", 9, 36, 91, 36, 7]],
+	# Lo que dobla: [suelo, ancho, puntos]. Avenida, entrada y ruta son una sola red; la punta del oeste se pierde en el campo.
+	"curvas": [["asfalto", 6, [54, 37, 54.4, 44, 54.6, 52, 52.8, 61, 50, 70, 50, 74]],
+		["tierra", 5, [88, 36, 93, 37.2, 96, 41, 97, 48, 96, 58, 93, 67, 91.5, 75, 92, 83.5]], ["tierra", 5, [12, 36, 5, 36.4, -1, 38.6]], ["tierra", 1.5, [-1, 38.6, -6, 41.5, -9, 46]],
+		["tierra", 4, [51, 73.5, 60, 72.6, 72, 73.4, 82, 72.4, 92, 73]], ["tierra", 3.4, [63.5, 7, 65.4, 15, 68.6, 24, 69, 32]],
+		["tierra", 1.5, [51, 66, 41, 65.6, 32, 62, 27.4, 55, 27, 48, 29, 40.5]], ["tierra", 1.5, [49, 75, 38, 74.6, 27, 75, 17, 72, 14, 64]], ["tierra", 1.5, [55, 57, 62, 60, 71, 59.6, 79, 57, 86, 54, 96, 55]],
+		["tierra", 1.5, [78.6, 41, 79.4, 47, 79, 57]], ["tierra", 1.5, [16.5, 24.6, 17.4, 28, 17, 32]], ["tierra", 1.5, [81, 25, 80.4, 28, 81, 32]], ["tierra", 1.5, [17, 28, 25, 28.6, 35, 27.6]], ["tierra", 1.5, [65, 27.6, 73, 28.6, 81, 27.6]]],
 	"plazas": [[34, 23, 32, 9]],
 	"salida": 50.0,
-	"piezas": [["mosaico", 86, 48, 0], ["busto", 37, 27, 0], ["banco", 63, 25, 0], ["banco", 63, 29, 180], ["farola", 35.5, 31.4, 0], ["farola", 64.5, 31.4, 0], ["farola", 10, 31.4, 0], ["farola", 90, 31.4, 0], ["farola", 30, 40.6, 180], ["farola", 60, 40.6, 180],
-		["tablon", 25, 27, 0], ["buzones", 71, 30, 0], ["fuente", 88, 58, 0]]}
+	"piezas": [["mosaico", 86, 43.4, 0], ["busto", 37, 27, 0], ["banco", 63, 25, 0], ["banco", 63, 29, 180], ["farola", 35.5, 31.4, 0], ["farola", 64.5, 31.4, 0], ["farola", 10, 31.4, 0], ["farola", 90, 31.4, 0], ["farola", 30, 40.6, 180], ["farola", 60, 40.6, 180],
+		["tablon", 25, 27, 0], ["buzones", 71, 30, 0], ["fuente", 57.6, 27.4, 0], ["farola", 50.2, 52, 90], ["farola", 57.4, 60, -90], ["farola", 45.8, 71, 90]]}
 
 ## Tiendas sueltas dentro de los pueblos que ya había: barrio -> [[planta, x, z, giro]]
 const EN_BARRIOS := {
@@ -76,3 +82,22 @@ const EN_GASOLINERAS := {
 	"gasolinera_media": [["expendedora", -1.6, 0.08, -2.75, 180.0], ["piramide_latas", 0.8, 0.08, -5.5, 0.0], ["cartel_almuerzo", 1.1, 0.08, -2.95, 0.0]],
 	"gasolinera_chica": [["expendedora", 1.0, 0.15, -2.4, -90.0], ["cajon_chico", -0.7, 0.15, -3.75, 0.0]],
 }
+
+
+## La avenida con sus curvas partidas en tramos cortos: el mismo pedido de calles rectas que usan los demás barrios.
+static func avenida() -> Dictionary:
+	var p := AVENIDA.duplicate(true)
+	for q in AVENIDA["curvas"]:
+		var c := Curve2D.new()
+		var pts: Array[Vector2] = []
+		for i in range(0, q[2].size(), 2):
+			pts.append(Vector2(q[2][i], q[2][i + 1]))
+		for i in pts.size():
+			var t := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]) / 6.0
+			c.add_point(pts[i], -t, t)
+		var n := maxi(2, roundi(c.get_baked_length() / 2.5))
+		for i in n:
+			var a := c.sample_baked(c.get_baked_length() * i / n)
+			var b := c.sample_baked(c.get_baked_length() * (i + 1) / n)
+			p["calles"].append([q[0], a.x, a.y, b.x, b.y, q[1]])
+	return p

@@ -5,6 +5,7 @@ extends SceneTree
 ##   probar <nombre> clave=valor ...   la receta en los seis cuerpos: <nombre>_{frente,lado,espalda,andando}.png
 ##   cabezas <nombre> clave=valor ...  de cerca, en las seis caras: <nombre>_{frente,lado,espalda}.png
 ##   solo <nombre> clave=valor ...     un personaje grande (cuerpo=gordo ...): <nombre>_{frente,lado,espalda,pose}.png
+##   fila <nombre> clave=a,b,c ...     una persona por valor (se repiten en orden): <nombre>_{frente,lado,espalda,andando}.png
 ## (los colores van como #rrggbb; varias recetas en una sola corrida: separarlas con "--y")
 
 const CUERPOS := ["neutro", "gordo", "flaco", "enano", "gorda", "flaca"]
@@ -55,7 +56,7 @@ func _armar() -> void:
 		n.visible = false
 	root.msaa_3d = Viewport.MSAA_4X
 	var modo: String = (OS.get_cmdline_user_args() + PackedStringArray(["cuerpos"]))[0]
-	if modo in ["probar", "cabezas", "solo"]:
+	if modo in ["probar", "fila", "cabezas", "solo"]:
 		var grupo := PackedStringArray()
 		for a in OS.get_cmdline_user_args().slice(1) + PackedStringArray(["--y"]):
 			if a != "--y":
@@ -101,6 +102,27 @@ func _probar(nombre: String, receta: Dictionary) -> void:
 			if v[0] == "andando":
 				_posar(r)
 		await _foto("%s_%s" % [nombre, v[0]], Vector3(0, 1.25, -8.5), Vector3(0, 0.92, 0), 23)
+
+
+func _fila(nombre: String, receta: Dictionary) -> void:
+	var n := 1
+	for c in receta:
+		if receta[c] is String:
+			n = maxi(n, String(receta[c]).split(",").size())
+	for i in n:
+		var r := receta.duplicate()
+		for c in r:
+			if r[c] is String and "," in r[c]:
+				var v: PackedStringArray = String(r[c]).split(",")
+				r[c] = v[i % v.size()]
+		_poner(r, ((n - 1) * 0.5 - i) * 0.95)
+	await _frames(8)
+	for v in [["frente", 0.3], ["lado", -1.4], ["espalda", PI - 0.45], ["andando", -2.2]]:
+		for r in rigs:
+			r.raiz.rotation.y = v[1]
+			if v[0] == "andando":
+				_posar(r)
+		await _foto("%s_%s" % [nombre, v[0]], Vector3(0, 1.3, -8.5), Vector3(0, 0.95, 0), 23)
 
 
 func _cabezas(nombre: String, receta: Dictionary) -> void:

@@ -49,16 +49,17 @@ const BASE := {
 	"color2": Color(0.85, 0.85, 0.82),
 }
 
-const BOTIN_AUTO := [["o", 0.16, 1, 1], ["x", 0.12, 1, 1], ["w", 0.14, 1, 1], ["y", 0.08, 1, 1], ["d", 0.07, 1, 1], ["t", 0.4, 1, 2], ["a", 0.3, 1, 1], ["l", 0.25, 1, 2], ["h", 0.35, 1, 2], ["n", 0.07, 1, 1]]
-const BOTIN_CHICO := [["a", 0.4, 1, 1], ["l", 0.3, 1, 1], ["t", 0.3, 1, 1], ["v", 0.15, 1, 1]]
-const BOTIN_MEDICO := [["v", 0.9, 1, 3], ["k", 0.55, 1, 1], ["r", 0.4, 1, 2], ["a", 0.4, 1, 2]]
-const BOTIN_CARGA := [["l", 0.5, 1, 3], ["a", 0.5, 1, 2], ["m", 0.4, 1, 3], ["c", 0.5, 2, 6], ["t", 0.4, 1, 3], ["h", 0.4, 1, 3], ["q", 0.05, 1, 1], ["z", 0.12, 1, 1], ["d", 0.1, 1, 1], ["y", 0.1, 1, 1], ["s", 0.3, 1, 3]]
-const BOTIN_MILITAR := [["k", 0.8, 1, 2], ["l", 0.9, 2, 4], ["a", 0.9, 1, 3], ["x", 0.6, 1, 1], ["r", 0.6, 1, 3], ["n", 0.6, 1, 1]]
+# Qué hay en el baúl y en la guantera: la clase, de datos/botin.gd (VEHICULOS y CABINA)
+const BOTIN_AUTO := "auto"
+const BOTIN_CHICO := "chico"
+const BOTIN_MEDICO := "medico"
+const BOTIN_CARGA := "carga"
+const BOTIN_MILITAR := "militar"
 
 const PASTEL := [Color(0.85, 0.45, 0.5), Color(0.45, 0.7, 0.72), Color(0.9, 0.75, 0.35), Color(0.5, 0.68, 0.45), Color(0.85, 0.85, 0.82)]
 
 const LATA_COLORES := [Color(0.56, 0.69, 0.71), Color(0.90, 0.85, 0.72), Color(0.66, 0.15, 0.11), Color(0.79, 0.56, 0.17), Color(0.37, 0.48, 0.39), Color(0.81, 0.80, 0.76), Color(0.25, 0.37, 0.49), Color(0.42, 0.29, 0.21)]
-const BOTIN_LATA := [["h", 0.6, 1, 3], ["t", 0.5, 1, 2], ["l", 0.3, 1, 2], ["a", 0.25, 1, 1], ["x", 0.14, 1, 1], ["o", 0.16, 1, 1], ["y", 0.08, 1, 1], ["w", 0.16, 1, 1], ["m", 0.2, 1, 2], ["g", 0.15, 1, 3]]
+const BOTIN_LATA := "lata"
 
 const LISTA := {
 	# ------------------------------------------------------------ la Lata (MS-07): la mitad de los coches de la calle

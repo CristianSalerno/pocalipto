@@ -645,7 +645,7 @@ func explotar(pos: Vector3, origina: bool) -> void:
 	if lejos < 40.0:
 		mundo.camara_arriba.sacudir(clampf(1.0 - lejos / 40.0, 0.1, 0.9))
 	if lejos < RADIO_EXPLOSION:
-		mundo.jugador_herido(80.0 * (1.0 - lejos / RADIO_EXPLOSION), pos)
+		mundo.jugador_herido(80.0 * (1.0 - lejos / RADIO_EXPLOSION), pos, "explosion")
 	if not origina:
 		return
 	ruido(pos, 50.0)

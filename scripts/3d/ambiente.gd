@@ -5,8 +5,8 @@ extends RefCounted
 ##     algunos torcidos, alguno caído (sin cables) o cortado
 ##   - farolas, contenedores y papeleras en las carreteras cerca del barrio (hasta 170 m)
 ##   - cartel grande de pueblo donde cada carretera sale del barrio (a 140 m)
-##   - autos oxidados en la cuneta (10 % de los tramos) y alguno perdido en el campo
-##   - escenas: CHOQUE (dos autos, conos, basura y manchas; 4 % de los tramos), BARRICADA (vallas,
+##   - vehículos parados en la ruta, siempre con una historia (scripts/3d/pueblos/escenas_ruta.gd)
+##   - escenas: BARRICADA (vallas,
 ##     cajas, bidones y neumáticos cortando un carril; 3 %) y CAMPAMENTO (tienda, fogata apagada,
 ##     troncos para sentarse, cajas; 2,5 % de las parcelas de campo, lejos de la carretera)
 ##   - cercas de madera rotas paralelas a la carretera en pradera y campo de cultivo (a tramos)
@@ -20,6 +20,8 @@ extends RefCounted
 
 const Flora = preload("res://scripts/3d/flora.gd")
 const MG = preload("res://scripts/3d/mundo_grande.gd")
+const EscenasRuta = preload("res://scripts/3d/pueblos/escenas_ruta.gd")
+const MatCasa = preload("res://scripts/3d/casas/materiales_casa.gd")
 const SEPARACION_POSTES := 38.0
 ## Colores de las telas: rojo desteñido, lona azul, blanco sucio, verde oliva, amarillo gastado
 const COLORES_TELA := [Color(0.45, 0.13, 0.1), Color(0.15, 0.3, 0.5), Color(0.72, 0.7, 0.64), Color(0.3, 0.33, 0.18), Color(0.62, 0.5, 0.2)]
@@ -47,6 +49,7 @@ const MODELOS := {
 	"caja": ["crate_2", 0.8, ""],
 	"bolsas": ["trash_bags_1", 0.5, ""],
 	"neumatico": ["tires_1", 1.0, ""],
+	"arbol_seco": ["dead_tree_3", 6.0, ""],
 }
 
 var mg: Node
@@ -88,7 +91,7 @@ func guardar(c: Vector2i, d: Dictionary) -> void:
 
 ## Lo mismo que datos(), sin tocar la caché (vale para un hilo aparte: no toca nodos).
 func calcular(c: Vector2i) -> Dictionary:
-	var d := {"postes": [], "cables": PackedVector3Array(), "manchas": [], "choques": [], "telas": [], "autos": []}
+	var d := {"postes": [], "cables": PackedVector3Array(), "manchas": [], "choques": [], "telas": [], "autos": [], "sangre": [], "pueblos": {}, "escenas": []}
 	var telas: bool = MundoVivo.on("telas")
 	var rnd: RandomNumberGenerator = mg._azar_de(c, 606)
 	var zona := Rect2(c.x * MG.TAM, c.y * MG.TAM, MG.TAM, MG.TAM)
@@ -164,33 +167,13 @@ func calcular(c: Vector2i) -> Dictionary:
 		if _dist_rect(mg.barrio, zona.get_center().x, zona.get_center().y) < 40.0:
 			continue  # dentro del barrio, lo demás no
 		var centro := desde + MG.TAM * 0.5
-		# --- Vehículo en la cuneta (de los de verdad: se abren, se registran y algunos andan)
-		if rnd.randf() < 0.14:
-			var a := centro + rnd.randf_range(-24, 24)
-			var pos := _en_tramo(fijo, eo, a, (1.0 if rnd.randf() < 0.5 else -1.0) * (medio + 2.8))
-			if not _cruce(pos, eo) and _libre(pos):
-				var t := Transform3D(Basis(Vector3.UP, (0.0 if eo else PI / 2.0) + PI / 2.0 + rnd.randf_range(-0.5, 0.5)) * Basis(Vector3.FORWARD, rnd.randf_range(-0.18, 0.18)), Vector3(pos.x, _suelo(pos.x, pos.z) - 0.15, pos.z))
-				_auto(d, t, rnd)
-		# --- Escena: choque
-		if rnd.randf() < 0.04:
-			var pos := _en_tramo(fijo, eo, centro, rnd.randf_range(-1.5, 1.5))
-			if not _cruce(pos, eo):
-				var dir := 0.0 if eo else PI / 2.0
-				var y := _suelo(pos.x, pos.z) + 0.02
-				var base := Transform3D(Basis(Vector3.UP, dir + rnd.randf_range(0, TAU)), Vector3(pos.x, y, pos.z))
-				_auto(d, base * Transform3D(Basis(Vector3.UP, PI / 2.0 + 0.5), Vector3(0, 0, -2.4)), rnd, true)
-				_auto(d, base * Transform3D(Basis(Vector3.UP, 0.3), Vector3(0.8, 0, 2.2)), rnd, true)
-				for i in 3:
-					var cono := base * Transform3D(Basis(), Vector3(rnd.randf_range(-6, 6), 0, rnd.randf_range(-6, 6)))
-					if rnd.randf() < 0.4:
-						cono.basis = Basis(Vector3.UP, rnd.randf() * TAU) * Basis(Vector3.FORWARD, PI / 2.0)
-						cono.origin.y += 0.25
-					_poner(d, "cono", cono)
-				_poner(d, "neumatico", base * Transform3D(Basis(Vector3.UP, 1.0), Vector3(-3.5, 0, 1.5)))
-				for i in 3:
-					d["manchas"].append(base * Transform3D(Basis(Vector3.UP, rnd.randf() * TAU).scaled(Vector3.ONE * rnd.randf_range(1.5, 3.0)), Vector3(rnd.randf_range(-3, 3), 0, rnd.randf_range(-3, 3))))
+		# --- Un vehículo con su historia: sin nafta, atacado, éxodo, choque en cadena, control... (escenas_ruta.gd,
+		# con su propia tirada). En una de cada dos parcelas hay uno seguro: ~130 m sin ver ninguno como mucho.
+		if fijo >= (zona.position.y if eo else zona.position.x) and fijo < (zona.end.y if eo else zona.end.x):
+			var azar: RandomNumberGenerator = mg._azar_de(c, 7031 + int(fijo) + (1 if eo else 0))
+			EscenasRuta.poner(self, d, azar, fijo, eo, desde, posmod(c.x + c.y, 2) == 0)
 		# --- Escena: barricada cortando un carril
-		elif rnd.randf() < 0.03:
+		if d["escenas"].is_empty() and rnd.randf() < 0.03:
 			var carril := 1.0 if rnd.randf() < 0.5 else -1.0
 			var pos := _en_tramo(fijo, eo, centro, carril * medio * 0.5)
 			if not _cruce(pos, eo):
@@ -266,8 +249,6 @@ func calcular(c: Vector2i) -> Dictionary:
 			_poner(d, "cajas", base * Transform3D(Basis(Vector3.UP, 1.0), Vector3(2.5, 0, 0.4)))
 			if telas:
 				_tendedero(d, base, absi(hash(c)))
-		elif tirada < 0.04 and b in ["pradera", "secarral", "campo"]:
-			_auto(d, Transform3D(Basis(Vector3.UP, rnd.randf() * TAU) * Basis(Vector3.FORWARD, rnd.randf_range(-0.1, 0.1)), Vector3(p.x, _suelo(p.x, p.z) - 0.25, p.z)), rnd)
 	return d
 
 
@@ -310,13 +291,6 @@ func _cables(lista: PackedVector3Array, a: Transform3D, b: Transform3D, semilla:
 			lista.append(antes)
 			lista.append(q)
 			antes = q
-
-
-## Un vehículo de verdad en ese sitio (antes eran mallas de utilería que no se podían ni abrir).
-## Lo crea mundo_grande.gd al enganchar la parcela. choque: pegado a otro a propósito.
-func _auto(d: Dictionary, t: Transform3D, rnd: RandomNumberGenerator, choque := false) -> void:
-	d["autos"].append([Vector3(t.origin.x, 0, t.origin.z), t.basis.get_euler().y, choque])
-	d["manchas"].append(Transform3D(Basis(Vector3.UP, t.basis.get_euler().y).scaled(Vector3.ONE * rnd.randf_range(1.6, 2.6)), t.origin))
 
 
 ## Una tela: t la pone (con su tamaño en la escala), semilla elige el color, bandera 1 = atada del costado.
@@ -393,6 +367,8 @@ func crear(nodo: Node3D, c: Vector2i) -> void:
 		var mmi := Flora.copias(malla, d[nombre], grande, 160.0 if grande else 70.0)
 		mmi.name = "Ambiente_" + nombre
 		nodo.add_child(mmi)
+	for nombre in d["pueblos"]:
+		nodo.add_child(Flora.copias(MatCasa.pieza(nombre), d["pueblos"][nombre], true, 140.0))
 	if not d["postes"].is_empty():
 		var mmi := Flora.copias(malla_poste(), d["postes"], true, 200.0)  # como los cables: más lejos la bruma ya los tapa
 		mmi.name = "Ambiente_postes"
@@ -416,10 +392,10 @@ func crear(nodo: Node3D, c: Vector2i) -> void:
 		nodo.add_child(mi)
 	if not d["telas"].is_empty():
 		nodo.add_child(_crear_telas(d["telas"]))
-	for t in d["manchas"]:
+	for t in d["manchas"] + d["sangre"]:
 		var decal := Decal.new()
 		decal.texture_albedo = textura_mancha()
-		decal.modulate = Color(0.05, 0.045, 0.04, 0.85)
+		decal.modulate = Color(0.05, 0.045, 0.04, 0.85) if t in d["manchas"] else Color(0.17, 0.02, 0.015, 0.9)
 		decal.size = Vector3(1.0, 1.2, 1.0)
 		decal.transform = t
 		decal.position.y = _suelo(t.origin.x, t.origin.z)

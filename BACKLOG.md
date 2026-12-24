@@ -269,3 +269,13 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] MS-15 Animales y mascota visibles para los invitados en online (el perro del invitado no se guarda; los loros de los demás no se ven)
 - [~] MS-16 Medir y, si hace falta, bajar el costo de los animales junto al koljós
 - [~] MS-17 Repaso del online: tiros, botella y monedas del anfitrión vistos por el invitado, sonidos, tres o más jugadores, entrar con la partida empezada, desconexión a mitad y conexión por internet. Hecho entre dos copias en la misma Mac: tiros, botella, monedas, entrar a media partida y desconexiones. Falta: dos computadoras por internet, corte brusco, tres jugadores, escuchar los sonidos y el mapa del teléfono en el mar
+- [x] MS-18 Botín en todas partes (muebles, autos, cuerpos, rutas), textos en inglés y logo nuevo
+- [!] MS-18b Objetos nuevos: Pablo elige por cuál categoría seguir
+- [x] MS-19 Pueblos con criterio: garajes con armario, autos y bicis donde hay gente, feria
+- [x] MS-20 Terreno orgánico: todo lo que toca el campo se funde con él
+- [x] MS-21 Equipo y mochilas
+- [x] MS-22 Casas que funcionan: agua, baños, piletas y ventanas para entrar
+- [ ] MS-24 Repaso de MS-18 a MS-23: online (garajes, armario, baúles, equipo, balde), sonidos, noche, minimapa y rendimiento
+- [x] **MS-23 Escaleras por fuera, techos y áticos** en los pueblos.
+- [ ] **MS-23b Techos, remates:** probar online con dos jugadores, primera persona, sonido y una partida vieja; revisar la bombilla del ático y el gesto de entrar por la ventana.
+- [!] **MS-23c Techos en el barrio inicial:** hay que rehacer su techo; decide Pablo.

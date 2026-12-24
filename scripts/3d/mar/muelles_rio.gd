@@ -8,6 +8,7 @@ const Caja = preload("res://scripts/3d/mar/caja_mar.gd")
 const Escalera = preload("res://scripts/3d/mar/escalera_agua.gd")
 
 var costa: RefCounted
+var relieve: RefCounted
 
 
 func levantar() -> void:
@@ -58,6 +59,15 @@ static func escalera(padre: Node3D, borde: Vector3, hacia: Vector2) -> void:
 ## Orilla de hormigón: losas encima, muro mirando al río (oeste) y en las dos puntas.
 func _malecon(r: Rect2, y: float) -> void:
 	losas(self, r, y)
+	# Del lado de tierra el hormigón se pierde bajo la grava y el pasto
+	var manto := Manto.de(self)
+	manto.orla(Manto.TIERRA, r.grow(0.3), 1.4, "e")
+	for i in roundi(r.size.y / 9.0):
+		var c := Vector2(r.position.x + 3.0 + fmod(i * 3.7, 5.0), r.position.y + 4.0 + i * 9.0)
+		manto.linea(Manto.TIERRA, [c, c + Vector2(1.2, 2.4)], 1.2 + fmod(i * 0.7, 1.1))
+	manto.minimo = y + 0.03
+	manto.losa = r.grow(1.0)
+	manto.tender(self, 0.015, relieve)
 	var muros := []
 	var n := ceili(r.size.y / 4.0)
 	var ancho := r.size.y / n
@@ -84,5 +94,7 @@ static func losas(padre: Node3D, r: Rect2, y: float) -> void:
 	for i in nx:
 		for j in nz:
 			var p := Vector3(r.position.x + r.size.x * (i + 0.5) / nx, y, r.position.y + r.size.y * (j + 0.5) / nz)
-			lista.append(Piezas.t(p, 0.0, e))
+			# Cada losa girada a su manera: si no, el mismo dibujo se repite en todo el patio
+			var cuarto := absi(hash(Vector2i(i * 7 + 3, j * 13 + 5))) % 4
+			lista.append(Piezas.t(p, PI / 2.0 * cuarto, e if cuarto % 2 == 0 else Vector3(e.z, 1, e.x)))
 	Piezas.copias(padre, "losa", lista, 260.0, false)

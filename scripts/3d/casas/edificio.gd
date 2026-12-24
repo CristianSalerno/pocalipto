@@ -27,6 +27,7 @@ var callado := true  # sin sonidos mientras se monta
 var pisos: Array[Node3D] = []
 var techo: Node3D
 var porche: MeshInstance3D
+var alto: Node3D = null  # áticos, azotea y escaleras de fuera (techos/techo_edificio.gd)
 var lejos: MeshInstance3D
 var puertas: Array = []
 var ventanas: Array = []
@@ -297,6 +298,7 @@ func _montar_ventana(i: int) -> void:
 	for w in muros[d["piso"]]:
 		if w["dir"] == d["dir"] and absf(w["k"] - k) < 0.1 and u > w["a"] and u < w["b"]:
 			w["nodo"].get_meta("piezas_pared").append_array([v.marco, v.cristal])
+			v.piezas_pared = w["nodo"].get_meta("piezas_pared")
 
 
 func _cambio(_c) -> void:
@@ -466,11 +468,12 @@ func actualizar(j: Vector3, cam: Vector3, d: float, primera: bool, delta: float)
 			for n in pisos:
 				_fundir(n, true, delta)
 		return
-	var tapa := not primera and d < 45.0 and _tapa(j, cam)
+	var sitio: String = alto.sitio if alto != null else ""  # subido al techo, en el ático o en la escalera de arriba
+	var tapa := not primera and d < 45.0 and sitio != "techo" and _tapa(j, cam)
 	var soltar := not primera and (d < 6.0 or tapa)
 	if soltar != _sueltas:
 		_soltar(soltar)
-	var en := dentro(j)
+	var en := sitio in ["atico", "hueco"] or (sitio != "techo" and dentro(j))
 	var piso := 0
 	if en:
 		piso = clampi(floori((j.y + 0.45) / 3.0), 0, pisos.size() - 1)

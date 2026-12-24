@@ -275,7 +275,7 @@ static func _paso_cuchillas(v: Node3D, delta: float) -> void:
 	# los amigos también se cortan: cada computadora mira a su propia persona
 	var j: Node3D = v.mundo.jugador
 	if v.mundo.coche_actual == null and j.global_position.distance_squared_to(centro) < 1.3:
-		v.mundo.jugador_herido(9.0, centro)
+		v.mundo.jugador_herido(9.0, centro, "golpe")
 
 
 ## Piezas propias que se mueven (remos, paletas, cuchillas, torreta...).

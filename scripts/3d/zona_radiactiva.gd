@@ -26,6 +26,7 @@ var _espera := 0.0
 var _mat_pintura: Material
 var _mat_trebol: StandardMaterial3D
 var _mat_verde: StandardMaterial3D
+var _mat_charco: ShaderMaterial  # el charco: caldo verde que se pierde en el barro, sin canto
 var _rnd := RandomNumberGenerator.new()
 
 
@@ -46,6 +47,9 @@ func construir(p_mundo: Node, p_tipo: String) -> void:
 	_mat_verde.emission = Color(0.4, 1.0, 0.2)
 	_mat_verde.emission_energy_multiplier = 1.6
 	_mat_verde.roughness = 0.1
+	_mat_charco = ShaderMaterial.new()
+	_mat_charco.shader = load("res://shaders/charco_toxico.gdshader")
+	_mat_charco.set_shader_parameter("ruido", Manto.ruido())
 	_suelo_quemado()
 	match tipo:
 		"vertedero":
@@ -169,19 +173,24 @@ func _choque(tam: Vector3, centro: Vector3, giro := Vector3.ZERO) -> void:
 
 
 func _suelo_quemado() -> void:
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = load("res://assets/texturas/tierra.png")
-	m.albedo_color = Color(0.32, 0.33, 0.24)
-	m.uv1_triplanar = true
-	m.uv1_world_triplanar = true
-	m.uv1_scale = Vector3.ONE * 0.3
-	m.roughness = 0.95
-	var disco := Atrezo.cilindro(self, RADIO_VISIBLE, RADIO_VISIBLE, 0.02, Vector3(0, 0.012, 0), m, Vector3.ZERO, 40)
-	disco.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var manto := Manto.de(self)
+	manto.disco(Manto.TIERRA, Vector2.ZERO, RADIO_VISIBLE * 0.75)
+	for i in 6:
+		var a := i * TAU / 6.0 + position.x
+		manto.disco(Manto.TIERRA, Vector2(cos(a), sin(a)) * RADIO_VISIBLE * 0.65, RADIO_VISIBLE * (0.28 + 0.1 * sin(a * 3.0)))
+	manto.parametros = {"quemado": 1.0}
+	manto.tender_en(mundo, self, 0.012)
 
 
 func _charco(p: Vector3, r: float) -> void:
-	var c := Atrezo.cilindro(self, r, r, 0.02, p + Vector3(0, 0.03, 0), _mat_verde, Vector3.ZERO, 20)
+	var c := MeshInstance3D.new()
+	var q := PlaneMesh.new()
+	q.size = Vector2.ONE * r * 2.6
+	c.mesh = q
+	c.material_override = _mat_charco
+	c.set_instance_shader_parameter("radio", r)
+	c.position = p + Vector3(0, 0.04, 0)
+	add_child(c)
 	c.scale = Vector3(1.0, 1.0, _rnd.randf_range(0.55, 0.9))
 	c.rotation.y = _rnd.randf() * PI
 	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -263,9 +272,10 @@ func _cisterna() -> void:
 
 
 func _crater() -> void:
-	var tierra := Atrezo.mat("tierra", Color(0.25, 0.25, 0.2), 0.5, true)
-	var hoyo := Atrezo.cilindro(self, 7.0, 4.0, 0.6, Vector3(0, -0.28, 0), tierra, Vector3.ZERO, 32)
-	hoyo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var manto := Manto.de(self)
+	manto.disco(Manto.TIERRA, Vector2.ZERO, 7.0)
+	manto.parametros = {"quemado": 1.0, "tinte_tierra": Vector3(0.6, 0.6, 0.55)}
+	manto.tender_en(mundo, self, 0.022)
 	_charco(Vector3(0, 0.02, 0), 3.2)
 	for i in 18:
 		var a := i * TAU / 18.0 + _rnd.randf_range(-0.1, 0.1)

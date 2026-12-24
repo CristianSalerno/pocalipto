@@ -56,7 +56,9 @@ func construir(p_mundo: Node, p_tipo: String) -> void:
 	add_child(cuerpo)
 	if Gasolinera.es(tipo):
 		modelo_nuevo = Gasolinera.construir(self)
-		if not modelo_nuevo:
+		if modelo_nuevo:
+			_suelo_de_gasolinera()
+		else:
 			_gasolinera()
 	elif tipo == "pueblo":
 		_pueblo()
@@ -100,12 +102,33 @@ func _caseta(centro: Vector3, ancho: float, fondo: float, alto: float, puerta: f
 	_bloque(Vector3(g, alto, fondo), centro + Vector3(ancho / 2.0, alto / 2.0, 0), material)
 
 
+## Alrededor de la losa del modelo: tierra y grava que se le suben por los bordes, y las dos entradas
+## de asfalto roto que la unen con la carretera (que pasa por delante, hacia +Z).
+func _suelo_de_gasolinera() -> void:
+	var losa: Rect2 = {"gasolinera": Rect2(-13, -12.3, 26, 25), "gasolinera_media": Rect2(-9, -8, 18, 16), "gasolinera_chica": Rect2(-5, -3.6, 10, 8)}[tipo]
+	var calle: float = {"gasolinera": 21.0, "gasolinera_media": 20.5, "gasolinera_chica": 17.5}[tipo]
+	var manto := Manto.de(self)
+	manto.parametros = {"rodada": 1.0}
+	var lado := losa.size.x * 0.36
+	for s: float in [-1.0, 1.0]:
+		var boca := Vector2(s * (lado + 4.5), calle - 2.5)
+		var medio := Vector2(s * (lado + 0.8), (losa.end.y + calle) / 2.0)
+		var dentro := Vector2(s * lado, losa.end.y - 1.0)
+		manto.linea(Manto.ASFALTO, [boca, medio, dentro], 2.3 if tipo != "gasolinera_chica" else 1.4)
+		manto.linea(Manto.TIERRA, [boca, medio, dentro], 3.6 if tipo != "gasolinera_chica" else 2.6)
+	manto.orla(Manto.TIERRA, losa.grow(0.5), 1.5)
+	manto.disco(Manto.TIERRA, Vector2(losa.end.x + 1.5, 1.0), 3.2)
+	manto.disco(Manto.TIERRA, Vector2(losa.position.x - 1.0, losa.end.y - 2.0), 3.8)
+	manto.tender_en(mundo, self, 0.045)
+
+
 func _gasolinera() -> void:
 	var blanco := Atrezo.color(Color(0.78, 0.76, 0.7), 0.8)
 	var rojo := Atrezo.color(Color(0.62, 0.14, 0.1), 0.6, 0.2)
 	var gris := Atrezo.color(Color(0.3, 0.3, 0.32), 0.6, 0.5)
-	var asfalto := Atrezo.mat("asfalto", Color(0.9, 0.9, 0.9), 0.25, true)
-	Atrezo.caja(self, Vector3(34, 0.04, 26), Vector3(0, 0.0, 0), asfalto)
+	var manto := Manto.de(self)
+	manto.rect(Manto.ASFALTO, Rect2(-17, -13, 34, 26), 5.0)
+	manto.tender_en(mundo, self, 0.02)
 	# Marquesina sobre los surtidores
 	for x in [-7.0, 7.0]:
 		for z in [-2.5, 2.5]:
@@ -153,8 +176,12 @@ func _granja() -> void:
 	var granero := Atrezo.color(Color(0.48, 0.13, 0.1), 0.9)
 	var teja := Atrezo.color(Color(0.26, 0.22, 0.2), 0.9)
 	var piedra := Atrezo.color(Color(0.62, 0.58, 0.52), 0.95)
-	var tierra := Atrezo.mat("tierra", Color(0.85, 0.78, 0.66), 0.3, true)
-	Atrezo.caja(self, Vector3(44, 0.03, 36), Vector3(0, -0.005, 0), tierra)
+	# Tierra pisada: alrededor de la casa, del granero y de por donde se anda (no un rectángulo)
+	var manto := Manto.de(self)
+	manto.rect(Manto.TIERRA, Rect2(-17, -13, 34, 22), 8.0)
+	manto.disco(Manto.TIERRA, Vector2(-6, 9), 7.0)
+	manto.disco(Manto.TIERRA, Vector2(12, 7), 9.0)
+	manto.tender_en(mundo, self, 0.012)
 	# Casa de piedra (se puede entrar)
 	var casa := Vector3(-9, 0, -6)
 	_caseta(casa, 10.0, 8.0, 3.2, 1.6, piedra)
@@ -288,9 +315,12 @@ func _process(delta: float) -> void:
 func _pueblo() -> void:
 	var acera: Material = mundo.mat_acera if mundo.mat_acera else Atrezo.color(Color(0.6, 0.6, 0.58))
 	# Aceras a los dos lados de la carretera y una plaza al sur, en el centro
-	for lado in [-1.0, 1.0]:
-		Atrezo.caja(self, Vector3(76, 0.08, 3.4), Vector3(0, 0.02, lado * (3.5 + 1.7)), acera)
-	Atrezo.caja(self, Vector3(14, 0.06, 14), Vector3(0, 0.02, 14.0), acera)
+	var manto := Manto.de(self)
+	Trazado.quietos.append(Rect2(global_position.x - 40.0, global_position.z - 4.0, 80.0, 8.0))
+	manto.calle(Vector2(-38, 0), Vector2(38, 0), 3.6, 3.4)
+	manto.rect(Manto.BALDOSA, Rect2(-7.5, 5, 15, 17), 3.0)
+	manto.tender_en(mundo, self, 0.02)
+	Manto.cordones(self, manto.bordes_de_calles(), 0.0, acera)
 	# Fuente de la plaza
 	var piedra := Atrezo.color(Color(0.6, 0.57, 0.52), 0.95)
 	Atrezo.cilindro(self, 1.7, 1.8, 0.55, Vector3(0, 0.28, 17.0), piedra, Vector3.ZERO, 24)
@@ -376,6 +406,8 @@ func _casa_pueblo(i: int, d: Array) -> void:
 	var tabique := x1 - 4.2
 	if clase == "grande":
 		_muro(casa, false, tabique, z0 + g / 2.0, z1 - g / 2.0, [[-0.4, 1.1, 0.0, alto_puerta]], dentro, null, 0.0)
+	for w in PuebloMueblado.paredes_bano(mundo, clase, ancho, fondo):  # (hogar) el baño, y en las chicas también el dormitorio
+		_muro(casa, w[0], w[1], w[2], w[3], w[4], dentro, null, 0.0)
 	# Suelo de madera
 	Atrezo.caja(casa, Vector3(ancho, 0.05, fondo), Vector3(0, 0.03, 0), mundo.mat_suelo)
 	# Puerta de verdad (se abre con E). Va en el mundo, para que se guarde abierta o cerrada.
@@ -464,50 +496,45 @@ func _muro(casa: StaticBody3D, eje_x: bool, fijo: float, desde: float, hasta: fl
 		var a: float = h[0] - h[1] / 2.0
 		var b: float = h[0] + h[1] / 2.0
 		_trozo(casa, eje_x, fijo, cursor, a, 0.0, ALTO_CASA, fuera, dentro, hacia_dentro)
-		_trozo(casa, eje_x, fijo, a, b, 0.0, h[2], fuera, dentro, hacia_dentro)
+		_trozo(casa, eje_x, fijo, a, b, 0.0, h[2], fuera, dentro, hacia_dentro, false)  # (el choque lo pone la ventana)
 		_trozo(casa, eje_x, fijo, a, b, h[3], ALTO_CASA, fuera, dentro, hacia_dentro)
 		if h[2] > 0.1:
-			_ventana(casa, eje_x, fijo, h[0], h[1], h[2], h[3])
+			_ventana(casa, eje_x, fijo, h[0], h[1], h[2], h[3], -hacia_dentro)
 		cursor = b
 	_trozo(casa, eje_x, fijo, cursor, hasta, 0.0, ALTO_CASA, fuera, dentro, hacia_dentro)
 
 
-func _trozo(casa: StaticBody3D, eje_x: bool, fijo: float, a: float, b: float, y0: float, y1: float, fuera: Material, dentro, hacia_dentro: float) -> void:
+func _trozo(casa: StaticBody3D, eje_x: bool, fijo: float, a: float, b: float, y0: float, y1: float, fuera: Material, dentro, hacia_dentro: float, con_choque := true) -> void:
 	if b - a < 0.01 or y1 - y0 < 0.01:
 		return
 	var medio := (a + b) / 2.0
 	var tam := Vector3(b - a, y1 - y0, GROSOR) if eje_x else Vector3(GROSOR, y1 - y0, b - a)
 	var centro := Vector3(medio, (y0 + y1) / 2.0, fijo) if eje_x else Vector3(fijo, (y0 + y1) / 2.0, medio)
-	_bloque_en(casa, tam, centro, fuera)
+	if con_choque:
+		_bloque_en(casa, tam, centro, fuera)
+	else:
+		Atrezo.caja(casa, tam, centro, fuera)
 	if dentro and hacia_dentro != 0.0:
 		var capa := Vector3(tam.x, tam.y, 0.02) if eje_x else Vector3(0.02, tam.y, tam.z)
 		var mover := Vector3(0, 0, hacia_dentro * (GROSOR / 2.0 + 0.011)) if eje_x else Vector3(hacia_dentro * (GROSOR / 2.0 + 0.011), 0, 0)
 		Atrezo.caja(casa, capa, centro + mover, dentro)
 
 
-## Cristal y marco de una ventana (algunos cristales están rotos).
-func _ventana(casa: StaticBody3D, eje_x: bool, fijo: float, c: float, ancho: float, y0: float, y1: float) -> void:
-	var marco := Atrezo.color(Color(0.85, 0.83, 0.78), 0.6)
-	var centro := Vector3(c, (y0 + y1) / 2.0, fijo) if eje_x else Vector3(fijo, (y0 + y1) / 2.0, c)
-	var giro := Vector3.ZERO if eje_x else Vector3(0, PI / 2.0, 0)
-	var r := Atrezo.raiz(casa, centro, giro.y)
-	Atrezo.caja(r, Vector3(ancho, 0.05, GROSOR + 0.04), Vector3(0, -(y1 - y0) / 2.0, 0), marco)  # alféizar
-	Atrezo.caja(r, Vector3(0.05, y1 - y0, 0.06), Vector3(0, 0, 0), marco)  # parteluz
-	if hash(Vector2(centro.x + casa.position.x, centro.z + casa.position.z)) % 3 != 0:
-		var cristal := StandardMaterial3D.new()
-		cristal.albedo_color = Color(0.55, 0.68, 0.72, 0.3)
-		cristal.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		cristal.roughness = 0.05
-		cristal.metallic_specular = 0.9
-		var mi := Atrezo.caja(r, Vector3(ancho, y1 - y0, 0.02), Vector3.ZERO, cristal)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# El hueco no se puede cruzar (ni tú ni los infectados)
-	var forma := CollisionShape3D.new()
-	var caja := BoxShape3D.new()
-	caja.size = Vector3(ancho, y1 - y0, GROSOR) if eje_x else Vector3(GROSOR, y1 - y0, ancho)
-	forma.shape = caja
-	forma.position = centro
-	casa.add_child(forma)
+## Una ventana de verdad, como las de las casas nuevas: se rompe, se abre y se pasa por ella (módulo "hogar").
+## Una de cada tres ya estaba rota. "hacia_fuera" (+1/-1) es de qué lado queda la calle.
+func _ventana(casa: StaticBody3D, eje_x: bool, fijo: float, c: float, ancho: float, y0: float, y1: float, hacia_fuera: float) -> void:
+	var v: Node3D = load("res://scripts/3d/casas/ventana_casa.gd").new()
+	v.modelo_marco = "ventana_simple"
+	v.tinte = Color(0.85, 0.83, 0.78)
+	v.ancho = ancho
+	v.bajo = y0
+	v.alto = y1
+	v.position = Vector3(c, 0, fijo) if eje_x else Vector3(fijo, 0, c)
+	v.rotation.y = (0.0 if hacia_fuera > 0.0 else PI) if eje_x else hacia_fuera * PI / 2.0
+	casa.add_child(v)
+	var antes := v.position + Vector3(0, (y0 + y1) / 2.0, 0)
+	if hash(Vector2(antes.x + casa.position.x, antes.z + casa.position.z)) % 3 == 0:
+		v.set_meta("ya_rota", true)  # (la rompe el módulo al montarla, salvo que la partida guardada diga otra cosa)
 
 
 ## Caja con choque dentro de una casa.

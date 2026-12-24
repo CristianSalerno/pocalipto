@@ -5,8 +5,7 @@ extends RefCounted
 ##   clase:   "armario" o "cajonera" (cambia el dibujo)
 ##   tamaño:  en píxeles (una casilla mide 32)
 ##   textura: dibujo con 2 fotogramas: cerrado y ya registrado
-##   botin:   lista de [letra del objeto, probabilidad (0 a 1), cantidad mínima, cantidad máxima]
-##            Ejemplo: ["c", 0.45, 1, 4] = 45 % de encontrar entre 1 y 4 clavos.
+##   botin:   su clase en la tabla central (datos/botin.gd, SITIOS)
 
 ## MUEBLES QUE SE PUEDEN DESMONTAR (modo construcción: B, mirar al mueble y E)
 ##   letra del mapa -> nombre, segundos que se tarda y lo que da (letra del objeto -> cuántos)
@@ -25,12 +24,12 @@ const MUEBLES := {
 		"clase": "armario", "nombre": "Wardrobe", "tamaño": Vector2(30, 30),
 		"textura": "res://assets/objetos/armario.png",
 		"color": Color(0.40, 0.25, 0.13),
-		"botin": [["m", 0.5, 1, 2], ["c", 0.35, 1, 3], ["a", 0.2, 1, 1], ["t", 0.45, 1, 2], ["s", 0.15, 1, 3], ["o", 0.04, 1, 1]],
+		"botin": "armario",  # datos/botin.gd
 	},
 	"J": {
 		"clase": "cajonera", "nombre": "Chest of drawers", "tamaño": Vector2(28, 22),
 		"textura": "res://assets/objetos/cajonera.png",
 		"color": Color(0.48, 0.32, 0.18),
-		"botin": [["c", 0.45, 1, 4], ["l", 0.3, 1, 1], ["a", 0.25, 1, 1], ["t", 0.3, 1, 1], ["h", 0.3, 1, 1], ["s", 0.2, 1, 3], ["x", 0.04, 1, 1], ["z", 0.04, 1, 1]],
+		"botin": "cajonera",
 	},
 }

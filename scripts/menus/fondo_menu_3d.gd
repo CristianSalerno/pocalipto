@@ -23,6 +23,8 @@ const ACERA_Z := -8.6  # por dónde cruza el infectado de delante
 const COLOR_FAROLA := Color(1.0, 0.62, 0.32)  # sodio, anaranjada (como luces_terror.gd)
 const COLOR_VENTANA := Color(1.0, 0.66, 0.36)
 
+const VAIVEN_CALLE := 0.45  # cuánto serpentea la calle del menú, en metros
+
 var camara: Camera3D
 var luna: DirectionalLight3D
 var tiempo := 0.0
@@ -182,21 +184,25 @@ func _plano(material: Material, centro: Vector3, tam: Vector2) -> MeshInstance3D
 
 
 func _crear_suelo() -> void:
-	# Tierra y hierba seca hasta el horizonte
-	_plano(Atrezo.mat("tierra", Color(0.75, 0.72, 0.7), 0.35, true), Vector3(0, -0.02, -80), Vector2(500, 300))
-	_plano(Atrezo.mat("hierba", Color(0.7, 0.7, 0.62), 0.22, true), Vector3(0, -0.01, 1.0), Vector2(120, 8))
-	# La calle cruza de izquierda a derecha; aceras a los dos lados
-	_plano(Atrezo.mat("asfalto", Color.WHITE, 0.25, true), Vector3(0, 0.0, -9.5), Vector2(240, 6.0))
-	var acera := Atrezo.mat("acera", Color.WHITE, 0.5, true)
-	for z in [-5.75, -13.25]:
-		Atrezo.caja(self, Vector3(240, 0.14, 1.5), Vector3(0, 0.07, z), acera)
-	# Línea discontinua en medio de la calle
-	var pintura := Atrezo.color(Color(0.75, 0.7, 0.55), 0.8)
+	# Hierba seca hasta el horizonte y, encima, un solo manto con la calle, las veredas y la tierra pisada
+	# (scripts/3d/suelos/manto.gd): todo se funde con lo de al lado, sin bordes rectos.
+	_plano(Atrezo.mat("hierba", Color(0.7, 0.7, 0.62), 0.22, true), Vector3(0, -0.03, -80), Vector2(500, 300))
+	var manto := Manto.new()
+	manto.vaiven = VAIVEN_CALLE
+	manto.parametros = {"tinte_tierra": Vector3(0.55, 0.5, 0.46)}  # (con la luna quedaba blanca)
+	manto.calle(Vector2(-75, -9.5), Vector2(75, -9.5), 3.0, 1.7)
+	# La tierra pisada de los frentes de las casas y del lado de la cámara
+	for m: Array in [[-46, -17.5, 5.0], [-30, -19, 6.0], [-14, -17, 4.0], [1, -18.5, 5.5], [15, -16.5, 3.5], [29, -19, 6.0], [47, -18, 5.0], [-24, -2.5, 2.6], [-6, -1.6, 2.2], [9, -2.2, 3.0], [26, -1.5, 2.4]]:
+		manto.linea(Manto.TIERRA, [Vector2(m[0] - m[2] * 0.8, m[1]), Vector2(m[0] + m[2] * 0.8, m[1] + 0.8)], m[2])
+	manto.tender(self, 0.0)
+	Manto.cordones(self, manto.bordes_de_calles(), 0.0, Atrezo.mat("hormigon", Color(0.7, 0.68, 0.66), 0.5, true), VAIVEN_CALLE)
+	# Línea discontinua en medio de la calle, gastada
+	var rayas := []
 	var x := -60.0
 	while x < 60.0:
-		var linea := Atrezo.caja(self, Vector3(1.6, 0.01, 0.12), Vector3(x, 0.006, -9.5), pintura)
-		linea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		rayas.append([Vector2(x - 0.8, -9.5), Vector2(x + 0.8, -9.5), 0.12])
 		x += 3.6
+	Manto.rayas(self, rayas, 0.012, Color(0.75, 0.7, 0.55), VAIVEN_CALLE)
 
 
 # ---------------------------------------------------------------- casas
@@ -319,19 +325,19 @@ func _crear_ciudad() -> void:
 
 func _crear_calle() -> void:
 	# Farolas: [posición, giro, rota]. Las del otro lado miran hacia nosotros.
-	_farola(Vector3(5.2, 0.14, -5.4), 0.0, false)  # la de delante, a la derecha: casi siempre bien
-	_farola(Vector3(-2.0, 0.14, -13.6), PI, false)  # junto a los botones: parpadea a menudo
-	_farola(Vector3(17.5, 0.14, -13.6), PI, true)  # medio rota
-	_farola(Vector3(32.0, 0.14, -5.4), 0.0, false)
+	_farola(Vector3(5.2, 0.02, -5.4), 0.0, false)  # la de delante, a la derecha: casi siempre bien
+	_farola(Vector3(-2.0, 0.02, -13.6), PI, false)  # junto a los botones: parpadea a menudo
+	_farola(Vector3(17.5, 0.02, -13.6), PI, true)  # medio rota
+	_farola(Vector3(32.0, 0.02, -5.4), 0.0, false)
 	# Coche abandonado en la calle, árboles secos, contenedor, barriles, vallas
 	Atrezo.coche(self, Vector3(-3.5, 0.0, -11.2), 0.12)
 	Atrezo.coche(self, Vector3(23.0, 0.0, -7.8), PI + 0.3, "camioneta")
-	Atrezo.arbol_seco(self, Vector3(9.5, 0.14, -14.0), 7)
-	Atrezo.arbol_seco(self, Vector3(-17.0, 0.14, -14.2), 11)
+	Atrezo.arbol_seco(self, Vector3(9.5, 0.02, -14.0), 7)
+	Atrezo.arbol_seco(self, Vector3(-17.0, 0.02, -14.2), 11)
 	Atrezo.arbol_seco(self, Vector3(13.0, 0.0, -2.5), 3)
-	Atrezo.contenedor(self, Vector3(2.0, 0.14, -13.6), PI, 4)
-	Atrezo.barril(self, Vector3(7.2, 0.14, -5.0), 2)
-	Atrezo.neumaticos(self, Vector3(-11.0, 0.14, -5.2), 5)
+	Atrezo.contenedor(self, Vector3(2.0, 0.02, -13.6), PI, 4)
+	Atrezo.barril(self, Vector3(7.2, 0.02, -5.0), 2)
+	Atrezo.neumaticos(self, Vector3(-11.0, 0.02, -5.2), 5)
 	Atrezo.arbusto(self, Vector3(8.5, 0.0, -1.0), 9)
 	Atrezo.arbusto(self, Vector3(-6.0, 0.0, -2.0), 12)
 	Atrezo.roca(self, Vector3(3.0, 0.0, -1.2), 6)
@@ -357,12 +363,12 @@ func _crear_propaganda() -> void:
 	foco.spot_range = 9.0
 	foco.spot_angle = 55.0
 	valla.add_child(foco)
-	var columna := Afiches.modelo(self, "columna", Vector3(2.75, 0.14, -4.9), 0.0)
+	var columna := Afiches.modelo(self, "columna", Vector3(2.75, 0.02, -4.9), 0.0)
 	for i in 4:
 		var c := Afiches.crear_curvo(columna, [3, 19, 1, 22][i], 1.28, 0.612, 0.3, 5.0 + i)
 		c.position.y = 1.62 + (0.05 if i % 2 else 0.0)
 		c.rotation.y = -0.45 + i * 1.6
-	Afiches.modelo(self, "altavoz", Vector3(7.9, 0.14, -5.6), -0.35)
+	Afiches.modelo(self, "altavoz", Vector3(7.9, 0.02, -5.6), -0.35)
 	for d in [[0, -5.0], [2, -3.9], [10, 4.6], [13, 5.65], [8, 20.0], [11, 21.1]]:
 		Afiches.crear(self, "afiches", d[0], 1.35, 0.5, 0.6, float(d[1])).position = Vector3(d[1], 1.55, -14.93)
 	# La planta: torres de enfriamiento y el reactor roto con su resplandor verde
@@ -442,7 +448,7 @@ func _crear_bruma() -> void:
 
 func _crear_zombis() -> void:
 	_zombi(Vector3(1.0, 0.0, ACERA_Z), 1.0, VELOCIDAD_ZOMBI, -8.0, 17.0, true)
-	_zombi(Vector3(14.0, 0.14, -13.4), -1.0, VELOCIDAD_ZOMBI * 0.7, -6.0, 26.0, false)
+	_zombi(Vector3(14.0, 0.02, -13.4), -1.0, VELOCIDAD_ZOMBI * 0.7, -6.0, 26.0, false)
 
 
 func _zombi(pos: Vector3, dir: float, velocidad: float, desde: float, hasta: float, con_voz: bool) -> void:

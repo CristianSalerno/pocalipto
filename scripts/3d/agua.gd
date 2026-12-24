@@ -71,7 +71,7 @@ func en(p: Vector3) -> Vector2:
 	for f in fuentes:
 		if is_instance_valid(f):
 			var r: Vector2 = f.agua_en(p)
-			if r.x > 0.0:
+			if r.x > 0.0 or r.y != 0.0:  # (piscina vacía o helada: sin agua, pero pisas más abajo o más arriba)
 				return r
 	if mundo_grande and is_instance_valid(mundo_grande):
 		if mundo_grande.costa and p.y > 0.6:

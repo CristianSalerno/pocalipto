@@ -72,8 +72,10 @@ func montar(p_mundo: Node) -> void:
 	mundo.clima.fijo = true
 	_parar_reloj()
 	# El asfalto, y la salida hacia la carretera del sur
-	mundo._plano(mundo.mat_asfalto, Vector3(60, 0.004, 50), Vector2(112, 92))
-	mundo._plano(mundo.mat_asfalto, Vector3(60, 0.004, 101), Vector2(8, 10))
+	var manto := Manto.new()
+	manto.rect(Manto.ASFALTO, Rect2(4, 4, 112, 92), 6.0)
+	manto.tramo(Manto.ASFALTO, Vector2(60, 92), Vector2(60, 105), 4.0)
+	manto.tender(mundo, 0.012)
 	_poner_pared_cargadores()
 	mundo.energia_mundo.poner_patio(SURTIDORES, CARGADORES, MOLINO)
 	_poner_barriles()

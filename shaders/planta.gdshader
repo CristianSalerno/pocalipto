@@ -51,6 +51,7 @@ uniform float corteza_contraste = 1.0;
 uniform int corteza_eje = 1;  // modo 1: a lo largo de qué eje va el tronco (0 x, 1 y, 2 z)
 uniform bool abedul = false;  // corteza blanca con rayitas oscuras de lado
 uniform float relieve_bump = 0.0;  // relieve sacado del brillo de la textura (modelos con textura propia)
+uniform float encalado = 0.0;  // metros de tronco pintados con cal desde el suelo (0 = nada; álamos de los pueblos)
 
 varying vec3 pos_mundo;
 varying vec3 pos_obj;
@@ -171,6 +172,15 @@ void fragment() {
 	if (relieve_bump > 0.0 && con_textura) {
 		float lejos = 1.0 - smoothstep(12.0, 35.0, length(VERTEX));
 		NORMAL = inclinar(NORMAL, VERTEX, dot(c.rgb, vec3(0.333)), relieve_bump * lejos);
+	}
+	if (encalado > 0.0) {
+		// Brochazos: borde desparejo, cal gastada en las grietas y salpicada de tierra abajo
+		float vuelta = atan(pos_obj.z, pos_obj.x);
+		float filo = encalado + (ruido2(vec2(vuelta * 4.0, 3.0)) - 0.5) * 0.16;
+		float cal = 1.0 - smoothstep(filo - 0.03, filo + 0.03, pos_obj.y);
+		cal *= 0.96 - 0.35 * smoothstep(0.62, 0.9, ruido2(vec2(vuelta * 6.0, pos_obj.y * 9.0)));
+		vec3 blanco = vec3(0.74, 0.73, 0.68) * mix(0.55, 1.0, smoothstep(0.0, 0.35, pos_obj.y));
+		ALBEDO = mix(ALBEDO, blanco * (0.8 + 0.8 * dot(c.rgb, vec3(0.333))), cal);
 	}
 	if (con_piedra) {
 		vec3 n = abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);

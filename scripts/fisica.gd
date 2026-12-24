@@ -102,14 +102,19 @@ const NOMBRES := {
 	"frio": "Cold: snow zones, snowfall, warmth and winter clothes",
 	"propaganda": "Propaganda: posters, loudspeakers and radio",
 	"limosna": "Infected beg for spare change; coins distract them",
+	"botin": "Loot: searchable bodies and finds along the road",
 	"vicios": "Smoke, vodka and slav squat",
 	"mar": "Sea, river and docks; the world ends in water (needs restart)",
 	"planta": "The ruined nuclear plant: how the game is won (needs restart)",
 	"campana": "Wins unlock five-year-plan difficulties",
+	"ventanas_entrar": "Windows: break, open, clear and climb in (noise, random cuts)",
+	"agua_casas": "Water at home: sinks, baths, pools and the bucket that puts out fires",
+	"techos": "Rooftops and attics: outside stairs, ladders, hatches (needs restart)",
 	"infectados_podridos": "Infected: rotten skin, torn clothes, eyes that glow at night, broken walks (look: new ones only)",
 }
 
 var activas := {
+	"techos": true,
 	"auto": true, "bici": true, "jugador": true, "objetos": true,
 	"camara": true, "sonido": true, "efectos": true, "suavizado": true, "subir_bajar": true,
 	"ciclista": true, "agua": true, "zombis_grupo": true, "zombis_andar": true, "pasos": true, "andar_suave": true, "paredes_fantasma": true, "pasto_tupido": true, "vehiculos_suaves": true, "cielo_noche_ff": true,
@@ -122,7 +127,9 @@ var activas := {
 	"atropellos": true,
 	"trepados_sueltan": true,
 	"infectados_podridos": true,
+	"ventanas_entrar": true, "agua_casas": true,
 	"casas_nuevas": true, "tiendas": true, "animales": true, "mascotas": true, "frio": true, "propaganda": true, "limosna": true, "vicios": true, "mar": true, "planta": true, "campana": true,
+	"botin": true,
 	"personajes_nuevos": true,
 	"personajes_rasgos": true,
 }

@@ -42,6 +42,7 @@ instance uniform float espuma = 1.0;
 instance uniform float ancho_espuma = 0.22;  // metros de agua en los que hay espuma de orilla
 
 varying vec3 pos_mundo;
+varying float v_fuera;  // metros tierra adentro (0..4; solo junto al mar): ahí la lámina se apaga
 varying vec3 v_mar;  // MAR (MS-09; en lagos y fuentes, 0): cuánto es mar, metros a la orilla, cuánto rompe
 
 
@@ -112,6 +113,7 @@ void vertex() {
 		VERTEX.y += altura_olas(w.xz) * olas;
 	}
 	v_mar = vec3(UV, COLOR.r);
+	v_fuera = UV.x > 0.0 ? COLOR.g * 4.0 : 0.0;
 	if (UV.x > 0.0) {
 		VERTEX.y += ola_mar(w.xz).x * smoothstep(2.0, 90.0, UV.y);
 		VERTEX.y += rompiente(w.xz, UV.y) * 0.24 * v_mar.z * UV.x;
@@ -219,6 +221,9 @@ void fragment() {
 	float ruido2 = texture(ruido_espuma, pos.xz * 1.7 - vec2(t * 0.05, t * 0.04)).r;
 	float borde = 1.0 - smoothstep(0.0, ancho_esp, grosor_recto);
 	float esp = smoothstep(0.35, 0.75, borde * (ruido * 0.8 + ruido2 * 0.6)) * espuma;
+	// En lagos y río no hay oleaje: la espuma va a trozos y floja, sin un aro blanco alrededor
+	float a_trozos = smoothstep(0.42, 0.72, texture(ruido_espuma, pos.xz * 0.06 + 0.31).r) * smoothstep(0.35, 0.8, ruido2);
+	esp *= mix(a_trozos * 0.35, 1.0, v_mar.x);
 	esp += smoothstep(0.1, 0.6, espuma_ondas * (0.6 + ruido2)) * espuma;
 	esp = clamp(esp + espuma_mar, 0.0, 0.92);
 
@@ -233,5 +238,7 @@ void fragment() {
 	SPECULAR = 0.55;
 	METALLIC = 0.0;
 	// Borde suave donde el agua corta el suelo (sin dientes de sierra)
-	ALPHA = smoothstep(0.0, 0.012, grosor_recto);
+	ALPHA = smoothstep(0.0, mix(0.09, 0.012, v_mar.x), grosor_recto + (ruido - 0.5) * 0.04 * (1.0 - v_mar.x));
+	// En la arena muy llana la ola llegaba al final de la malla y se veían sus casillas: se apaga antes
+	ALPHA *= 1.0 - smoothstep(0.7, 1.9, v_fuera + (ruido - 0.5) * 0.8);
 }

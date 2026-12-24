@@ -40,6 +40,9 @@ var _mat_mojado: ShaderMaterial
 var _piezas_mojadas := false
 
 
+const FLOTA := 1.32  # con más agua que esto, flotas
+
+
 func _ready() -> void:
 	jugador = get_parent()
 	_mat_mojado = ShaderMaterial.new()
@@ -78,6 +81,10 @@ func _physics_process(delta: float) -> void:
 	var objetivo := 0.0
 	if hondo > 0.0:
 		objetivo = clampf(fondo, -(Agua.PROFUNDIDAD_MAX + 0.1), 0.0) - jugador.global_position.y
+		if hondo > FLOTA:  # en una piscina honda no haces pie: flotas
+			objetivo = fondo + hondo - FLOTA + 0.035 * sin(Time.get_ticks_msec() * 0.0021) - jugador.global_position.y
+	elif fondo != 0.0:
+		objetivo = fondo - jugador.global_position.y  # piscina vacía (abajo) o helada (arriba)
 	_hundido = lerpf(_hundido, objetivo, 1.0 - exp(-9.0 * delta))
 	if jugador.tiempo_saltando <= 0.0 and jugador.vehiculo == null:
 		jugador.modelo.position.y = _hundido

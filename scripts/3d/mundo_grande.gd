@@ -131,6 +131,7 @@ func configurar(p_mundo: Node, p_semilla: int, tam_barrio: Vector2i) -> void:
 	_ruido_detalle.frequency = 0.05
 	_ruido_claros.seed = semilla + 31
 	_ruido_claros.frequency = 0.018
+	Trazado.quietos = []
 	relieve = Relieve.new()
 	relieve.configurar(self, semilla)
 	MundoVivo.relieve = relieve
@@ -139,6 +140,7 @@ func configurar(p_mundo: Node, p_semilla: int, tam_barrio: Vector2i) -> void:
 	_materiales()
 	_mallas_de_arboles()
 	_buscar_carreteras(tam_barrio)
+	_ver_suelo_del_barrio.call_deferred()  # (cuando ya están el mar, los puentes y los lugares)
 	if Fisica.on("mar") and MundoVivo.on("relieve") and not mundo.en_patio():
 		costa = load("res://scripts/3d/mar/costa.gd").new()
 		costa.configurar(self, semilla)
@@ -188,8 +190,8 @@ func _materiales() -> void:
 	_mat_carretera.set_shader_parameter("color", load("res://assets/mundo/suelo/asfalto_color.jpg"))
 	_mat_carretera.set_shader_parameter("relieve", load("res://assets/mundo/suelo/asfalto_relieve.jpg"))
 	_mat_carretera.set_shader_parameter("ruido", Relieve.textura_ruido())
+	_mat_carretera.set_shader_parameter("mojado", 0.0)
 	_mat_carretera.set_shader_parameter("medio", ANCHO_CARRETERA / 2.0)
-	_ver_suelo_del_barrio()
 
 
 ## Al encender o apagar una mejora del mundo (menú F2), el campo se vuelve a crear.
@@ -229,11 +231,10 @@ func rehacer() -> void:
 	_ver_suelo_del_barrio()
 
 
-## Con el suelo nuevo, el plano de hierba del barrio sobra (el campo ya pasa por debajo).
+## Con el suelo nuevo, el pasto del barrio lleva el mismo material que el campo (scripts/3d/suelos/suelo_barrio.gd).
 func _ver_suelo_del_barrio() -> void:
-	var plano: Node3D = mundo.get_node_or_null("Hierba")
-	if plano:
-		plano.visible = not MundoVivo.on("suelo")
+	SueloBarrio.vestir_cesped(mundo, relieve, MundoVivo.on("suelo"))
+	SueloBarrio.empalmar(mundo, self)
 
 
 ## Altura del suelo en un punto (0 si el relieve está apagado).
@@ -698,7 +699,9 @@ func _calcular_cosas(c: Vector2i, talados: Dictionary) -> Dictionary:
 					continue
 				# Mirando hacia donde iba (por la derecha), algo torcido
 				var rumbo := (-PI / 2.0 if lado > 0.0 else PI / 2.0) if eo else (0.0 if lado > 0.0 else PI)
-				cosas["coche"].append([Vector3(p.x, 0, p.y), rumbo + rnd.randf_range(-0.25, 0.25)])
+				var torcido := rnd.randf_range(-0.25, 0.25)
+				if not MundoVivo.on("ambiente"):  # con la ambientación, cada uno tiene su historia (escenas_ruta.gd)
+					cosas["coche"].append([Vector3(p.x, 0, p.y), rumbo + torcido])
 				break
 	# Bicis abandonadas: tiradas en el arcén, o apoyadas contra la pared de atrás de una cabaña.
 	# Cada una: [posición, giro, apoyada (ángulo), tirada (lado)]
@@ -707,7 +710,9 @@ func _calcular_cosas(c: Vector2i, talados: Dictionary) -> Dictionary:
 			var bx := origen.x + rnd.randf_range(6, TAM - 6)
 			var bz := cz + (ANCHO_CARRETERA / 2.0 + 0.9) * (1 if rnd.randf() < 0.5 else -1)
 			if not barrio.grow(12).has_point(Vector2(bx, bz)) and not _reservado(bx, bz, 4.0) and bioma(bx, bz) != "lago":
-				cosas["bici"].append([Vector3(bx, 0, bz), rnd.randf_range(0, TAU), 0.0, 1.0 if rnd.randf() < 0.5 else -1.0])
+				var tirada_en := [Vector3(bx, 0, bz), rnd.randf_range(0, TAU), 0.0, 1.0 if rnd.randf() < 0.5 else -1.0]
+				if not MundoVivo.on("ambiente"):  # sueltas en la nada ya no: las bicis están donde vive (o vivía) gente
+					cosas["bici"].append(tirada_en)
 	for cabana in cosas["cabana"]:
 		if rnd.randf() < 0.5:
 			var giro_c: float = cabana[1]
@@ -801,7 +806,10 @@ func _huecos_fuentes() -> Array:
 	var agua: Node = mundo.get("agua") if mundo else null
 	if agua:
 		for f in agua.fuentes:
-			if is_instance_valid(f):
+			if is_instance_valid(f) and f.has_method("hueco"):  # piscinas (scripts/3d/hogar/piscina.gd)
+				if f.hueco().has_area():
+					huecos.append(f.hueco())
+			elif is_instance_valid(f):
 				huecos.append(Rect2(f.global_position.x - 4.6, f.global_position.z - 4.6, 9.2, 9.2))
 	return huecos
 
@@ -1039,7 +1047,9 @@ func _armar_parcela(c: Vector2i, d: Dictionary) -> Node3D:
 	_poner_gente(c, origen)
 	# Los coches abandonados se quedan aunque te alejes (por si te llevas uno)
 	var coches: Array = cosas["coche"].duplicate()
-	if d.has("ambiente"):  # los de la cuneta, los choques y los del campo (ambiente.gd)
+	if d.has("ambiente"):  # los de las escenas de carretera (ambiente.gd)
+		if mundo.modulo("pueblos"):
+			mundo.modulo("pueblos").escenas(d["ambiente"]["escenas"])
 		for otro in d["ambiente"]["autos"]:
 			if coches.all(func(x): return x[0].distance_to(otro[0]) > (3.6 if otro[2] else 9.0)):
 				coches.append(otro)
@@ -1047,9 +1057,9 @@ func _armar_parcela(c: Vector2i, d: Dictionary) -> Node3D:
 		coches = coches.filter(mundo.modulo("campana").coche_permitido)
 	for coche in coches:
 		if Reparto.activo():
-			Reparto.encargar(_coche_abandonado.bind(coche[0], coche[1]), Reparto.por_distancia(Reparto.NORMAL, coche[0], mundo.jugador))
+			Reparto.encargar(_coche_abandonado.bind(coche[0], coche[1], coche[3] if coche.size() > 3 else {}), Reparto.por_distancia(Reparto.NORMAL, coche[0], mundo.jugador))
 		else:
-			_coche_abandonado(coche[0], coche[1])
+			_coche_abandonado(coche[0], coche[1], coche[3] if coche.size() > 3 else {})
 	if Reparto.activo():
 		Reparto.encargar(_barco_en_la_orilla.bind(c), Reparto.NORMAL + 1.0)
 	else:
@@ -1060,6 +1070,8 @@ func _armar_parcela(c: Vector2i, d: Dictionary) -> Node3D:
 			Reparto.encargar(_bici_abandonada.bind(b), Reparto.por_distancia(Reparto.NORMAL, b[0], mundo.jugador))
 		else:
 			_bici_abandonada(b)
+	if mundo.modulo("botin"):  # valijas del éxodo, cajones, campamentos...
+		mundo.modulo("botin").poner_en_parcela(nodo, c, d)
 	return nodo
 
 
@@ -1117,10 +1129,13 @@ func _cerca_de_cruce(a: float, eo: bool) -> bool:
 	return false
 
 
-func _coche_abandonado(pos: Vector3, giro: float) -> void:
+func _coche_abandonado(pos: Vector3, giro: float, extra := {}) -> void:
 	var clave := "coche_%d_%d" % [roundi(pos.x), roundi(pos.z)]
 	if not mundo.has_node(clave):
-		var v: Node3D = mundo.crear_coche(_en_el_suelo(pos), giro, Vector2i(roundi(pos.x), roundi(pos.z)), true, clave)
+		var v: Node3D = mundo.crear_coche(_en_el_suelo(pos), giro, Vector2i(roundi(pos.x), roundi(pos.z)), true, clave, extra.get("modelo", ""), extra.get("estado", {}))
+		for p in extra.get("abrir", []):
+			if v.dibujo.tiene(p):
+				v.dibujo.abrir(p, 1.0)
 		if v.modelo == "tractor":
 			_acoplado_detras(v, clave + "_acoplado")
 
@@ -1749,6 +1764,9 @@ func _calcular_plantas(c: Vector2i, del_suelo: Dictionary) -> Dictionary:
 func _suelo_plano(origen: Vector3, huecos: Array) -> Array:
 	var con_lago := _hay_lago(origen)
 	var n := 32 if con_lago else 16  # con lago, más detalle para que se vea la orilla bajar
+	for h in huecos:
+		if h.intersects(Rect2(origen.x, origen.z, TAM, TAM)):
+			n = 32  # (casillas de 2 m, para que el agujero quede justo)
 	var paso := TAM / n
 	var v := PackedVector3Array()
 	var nor := PackedVector3Array()
@@ -1871,7 +1889,7 @@ func _calcular_agua(origen: Vector3):
 					s = costa.para_agua(v.x, v.z)
 					sabidos[v] = s
 				uv.append(Vector2(s.x, s.y))
-				col.append(Color(s.z, 0, 0))
+				col.append(Color(s.z, clampf(-costa.agua(v.x, v.z) / 4.0, 0.0, 1.0), 0))
 	var na := PackedVector3Array()
 	na.resize(va.size())
 	na.fill(Vector3.UP)
@@ -1971,19 +1989,26 @@ func _tramo_nuevo(r: Rect2, este_oeste: bool) -> Array:
 	var eje: float = r.get_center().y if este_oeste else r.get_center().x
 	var desde: float = r.position.x if este_oeste else r.position.y
 	var pasos := maxi(1, ceili(largo / Relieve.PASO))
-	var a_lo_ancho: Array[float] = [-medio, -medio * 0.5, 0.0, medio * 0.5, medio]
+	var a_lo_ancho: Array[float] = [-Trazado.MEDIO_MALLA, -medio * 0.95, -medio * 0.5, 0.0, medio * 0.5, medio * 0.95, Trazado.MEDIO_MALLA]
 	var vertices := PackedVector3Array()
 	var normales := PackedVector3Array()
 	var uvs := PackedVector2Array()
+	var uvs2 := PackedVector2Array()  # metros hasta donde se corta la carretera, y hasta el cruce
 	var indices := PackedInt32Array()
+	var corta_antes := absf(desde - roundf(desde / TAM) * TAM) > 0.05
+	var corta_despues := absf(desde + largo - roundf((desde + largo) / TAM) * TAM) > 0.05
 	for k in pasos + 1:
 		var l := minf(k * Relieve.PASO, largo)
+		var corrido := Trazado.desvio(self, este_oeste, eje, desde + l)
+		var punta := minf(l if corta_antes else 99.0, largo - l if corta_despues else 99.0)
+		var cruce := Trazado.hasta_cruce(self, este_oeste, desde + l)
 		for a in a_lo_ancho:
 			var x: float = desde + l if este_oeste else eje + a
 			var z: float = eje + a if este_oeste else desde + l
 			vertices.append(Vector3(x, relieve.pisable(x, z) + SUELO_Y + 0.045, z))
 			normales.append(relieve.normal(x, z, 1.0))
-			uvs.append(Vector2(a, desde + l))
+			uvs.append(Vector2(a - corrido, desde + l))
+			uvs2.append(Vector2(punta, cruce))
 	var ancho := a_lo_ancho.size()
 	for k in pasos:
 		for j in ancho - 1:
@@ -1993,7 +2018,9 @@ func _tramo_nuevo(r: Rect2, este_oeste: bool) -> Array:
 				indices.append_array([v, v + ancho, v + 1, v + 1, v + ancho, v + ancho + 1])
 			else:
 				indices.append_array([v, v + 1, v + ancho, v + 1, v + ancho + 1, v + ancho])
-	return _arrays(vertices, normales, uvs, null, indices)
+	var arrays := _arrays(vertices, normales, uvs, null, indices)
+	arrays[Mesh.ARRAY_TEX_UV2] = uvs2
+	return arrays
 
 
 ## Cabaña en ruinas: cuatro paredes de tablas (una a medias) y un tejado hundido.
@@ -2370,6 +2397,8 @@ func _malla_roca() -> Mesh:
 
 func reservar(zona: Rect2) -> void:
 	reservas.append(zona)
+	if costa and minf(zona.size.x, zona.size.y) > 10.0:
+		costa.llanos.append(zona)
 	_generacion += 1
 	_cache.clear()
 	_cache_piedras.clear()
@@ -2489,6 +2518,8 @@ func cambiar_estilo_camino() -> void:
 ## Infectados (y alguna persona viva) por el campo. Salen al crear la parcela, lejos de ti,
 ## y se van cuando la parcela se borra (si no te están persiguiendo). No se guardan.
 func _poner_gente(c: Vector2i, origen: Vector3) -> void:
+	if not is_inside_tree():
+		return  # se está cambiando de escena (cargar partida, volver al menú)
 	var medio := origen + Vector3(TAM / 2.0, 0, TAM / 2.0)
 	if barrio.grow(60).has_point(Vector2(medio.x, medio.z)) or mundo.jugador == null:
 		return

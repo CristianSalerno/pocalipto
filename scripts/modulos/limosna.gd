@@ -507,6 +507,9 @@ func al_morir(e: Node3D) -> void:
 		n += 3
 	elif suerte < 0.28:
 		n += 1
+	if mundo.modulo("botin") and mundo.modulo("botin").activo():
+		e.set_meta("bolsillo", n)  # no se le caen: las lleva encima
+		return
 	if n > 0:
 		var p: Vector3 = e.global_position + Vector3(randf_range(-0.7, 0.7), 0, randf_range(-0.7, 0.7))
 		Reparto.encargar(_dejar_moneda.bind(p, n), Reparto.NORMAL)
@@ -625,7 +628,7 @@ func _gravable() -> int:
 	var n := 0
 	for nombre in mundo.mochila.contenido:
 		if not nombre in NO_COBRA:
-			n += mundo.mochila.cantidad(nombre)
+			n += mundo.mochila.sueltos(nombre)
 	return n
 
 
@@ -644,7 +647,7 @@ func quitar_parte() -> Dictionary:
 	var bolsa: Array[String] = []
 	for nombre in mundo.mochila.contenido:
 		if not nombre in NO_COBRA:
-			for i in mundo.mochila.cantidad(nombre):
+			for i in mundo.mochila.sueltos(nombre):  # (lo puesto no se cobra)
 				bolsa.append(nombre)
 	bolsa.shuffle()
 	var quitado := {}

@@ -102,6 +102,7 @@ func poner_barrio(clave: String, plano: Dictionary, r: RandomNumberGenerator) ->
 	if mejor == INF:
 		push_warning("Casas: no hay sitio para el barrio " + clave)
 		return
+	if mg.costa: mg.costa.secos.append(Rect2(sitio, tam))
 	mg.reservar(Rect2(sitio, Vector2(tam.x, carretera - 3.0 - sitio.y)).grow_individual(5, 5, 5, 0))
 	var b := Node3D.new()
 	b.set_script(BarrioCasas)
@@ -144,6 +145,7 @@ func _zona_libre(z: Rect2) -> bool:
 
 func _poner_salvajes(r: RandomNumberGenerator) -> void:
 	var mg: Node3D = mundo.mundo_grande
+	var galpones: Array[Rect2] = []  # (se reservan al final, para no mover el sitio de las demás casas)
 	for i in Barrios.SALVAJES.size():
 		var q: Array = Barrios.SALVAJES[i]
 		var tam := tamano(q[0])
@@ -166,10 +168,20 @@ func _poner_salvajes(r: RandomNumberGenerator) -> void:
 			b.name = "Salvaje%d" % i
 			var c := levantar_casa(q[0], Vector2i(e), giro)
 			_trastos(b, c, r)
+			if mundo.modulo("pueblos"):  # garage y patio (scripts/3d/pueblos/vestir_barrio.gd, con su propia tirada)
+				var clase: String = ["chapa", "", "casa", "", "galpon", "chapa", "", "galpon", "casa", "", "chapa", "casa", "galpon", ""][i % 14]
+				if clase == "galpon":
+					galpones.append(Rect2(e, t).grow(9))
+				var al := func(x: float, z: float) -> Vector2:
+					var g: Vector3 = c.transform * Vector3(x, 0, z) - b.position
+					return Vector2(g.x, g.z)
+				BarrioCasas.Vestidor.new(b, mundo.modulo("pueblos"), "salvaje%d" % i).salvaje(c.obra, al, rad_to_deg(c.rotation.y), clase)
 			b.terminar()
 			vallas.merge(b.vallas)
 			barrios.append(b)
 			break
+	for g in galpones:
+		mg.reservar(g)
 
 
 ## Lo que rodea a una casa perdida en el campo: leña, letrina, banco y restos de valla.
@@ -180,7 +192,9 @@ func _trastos(b: Node3D, c: Node3D, r: RandomNumberGenerator) -> void:
 		return Vector2(g.x, g.z)
 	var gr := rad_to_deg(c.rotation.y)
 	var p: Vector2 = al.call(-0.6, o.fondo * 0.5)
-	b.poner("lena", p.x, p.y, gr + 90)
+	if Fisica.on("techos"):  # (ese lado es el de la escalera del ático)
+		p = al.call(o.ancho * 0.3, -0.6)
+	b.poner("lena", p.x, p.y, gr + (0.0 if Fisica.on("techos") else 90.0))
 	p = al.call(o.ancho - 1.5, -4.0)
 	b.poner("letrina", p.x, p.y, gr + r.randf_range(-20, 20))
 	p = al.call(o.ancho - 1.2, o.fondo + 0.7)
@@ -309,7 +323,7 @@ func casa_montada(e: Node3D) -> void:
 	var j: Vector3 = mundo.jugador.global_position
 	for n in ([0, 0, 1, 1, 2][r2.randi() % 5] + (1 if e.obra.pisos > 1 and r2.randf() < 0.5 else 0)):
 		var c: Dictionary = e.cuartos[r2.randi() % e.cuartos.size()]
-		if c["tipo"] in ["bano", "escalera"] or not c["huecos"].is_empty():
+		if c["tipo"] in ["bano", "escalera"] or c["huecos"].size() > (1 if c.has("trampilla") else 0):
 			continue
 		var p: Vector2 = c["rect"].get_center()
 		var g: Vector3 = e.transform * Vector3(p.x, c["y"] + 0.05, p.y)
@@ -345,6 +359,7 @@ func _precalentar() -> void:
 			v.bajo = d["bajo"]
 			v.alto = d["alto"]
 			v._malla_marco()
+			v._malla_marco("rota")  # (que romper el primer cristal no dé un tirón)
 			v.free()
 
 
@@ -416,11 +431,15 @@ func _cruza(r: Rect2, a: Vector2, b: Vector2) -> bool:
 func obstaculo(pos: Vector3, siguiente: Vector3) -> Node3D:
 	if Vector2(pos.x - siguiente.x, pos.z - siguiente.z).length() > 1.15:
 		return null
+	if mundo.modulo("techos"):
+		var arriba: Node3D = mundo.modulo("techos").obstaculo(pos, siguiente)
+		if arriba != null:
+			return arriba
 	for e in edificios:
 		if e.rutas == null or not e.rect.grow(1.5).has_point(Vector2(pos.x, pos.z)):
 			continue
 		for c in e.rutas.pasos.values():
-			if c.rota or (c is StaticBody3D and c.abierta):
+			if c.rota or c.abierta:
 				continue
 			var g: Vector3 = c.global_position
 			if absf(g.y - pos.y) < 1.6 and Vector2(g.x - siguiente.x, g.z - siguiente.z).length() < 0.3:
@@ -440,14 +459,17 @@ func trepando(p: Vector3) -> bool:
 	if e == null or p.y > 1.0:
 		return false
 	for v in e.ventanas:
-		if v.piso == 0 and v.rota and Vector2(v.global_position.x - p.x, v.global_position.z - p.z).length() < 0.55:
+		if v.piso == 0 and v.pasable() and Vector2(v.global_position.x - p.x, v.global_position.z - p.z).length() < 0.55:
 			return true
 	return false
 
 
 # --- (grupo "techos": para la lluvia, el sonido, la cámara y la radio basta con saber si hay casa encima)
 func cubre(c: Vector2i) -> bool:
-	return de_casilla.has(c)
+	if not de_casilla.has(c):
+		return false
+	var t: Node3D = mundo.modulo("techos")  # encima de la azotea llueve
+	return t == null or not t.al_aire(en(mundo.jugador.global_position))
 
 
 func poner_visto(_visto: bool, _suave := false) -> void:
@@ -495,6 +517,8 @@ func _cada_poco(j: Vector3, cerca: Node3D) -> void:
 		if not mundo.primera_persona and q.global_position.y > 1.6:
 			var e: Node3D = en(q.global_position)
 			esconder = e != null and e.piso_oculto(floori((q.global_position.y + 0.45) / 3.0))
+			if e != null and e.alto != null:  # en el ático o en la azotea
+				esconder = esconder or e.alto.tapa_a(q.global_position)
 		if q in _escondidos and not esconder:
 			q.modelo.visible = true
 			_escondidos.erase(q)

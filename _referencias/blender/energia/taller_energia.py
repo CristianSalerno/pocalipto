@@ -617,6 +617,10 @@ def armar(clave, alcance=1.2, mugre=0.55, fuerza=0.75, rayos=20, suelo=True):
             for k, li in enumerate(p.loop_indices):
                 uvl.data[li].uv = pz.f[i][2][k]
         me.set_sharp_from_angle(angle=math.radians(52))
+        suaves = getattr(pz, "suaves", ())  # vértices de cosas redondas con pocos lados: sin aristas marcadas
+        for e in me.edges if suaves else ():
+            if e.vertices[0] in suaves and e.vertices[1] in suaves:
+                e.use_edge_sharp = False
         ob = bpy.data.objects.new(pz.nombre, me)
         ob.location = B(pz.origen)
         bpy.context.scene.collection.objects.link(ob)

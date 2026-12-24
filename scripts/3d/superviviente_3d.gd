@@ -472,7 +472,7 @@ func _perseguir_ladron(delta: float) -> void:
 		if espera_golpe <= 0.0:
 			espera_golpe = 1.1
 			_animar_golpe()
-			mundo.jugador_herido(8.0, global_position)
+			mundo.jugador_herido(8.0, global_position, "golpe")
 	if furia <= 0.0:
 		estado = "rebuscar"
 		pausa = 2.0
@@ -1132,7 +1132,7 @@ func _tumbarse() -> void:
 			rig["codo_" + lado].rotation.x = 0.9
 		rig["tronco"].rotation.x = 0.0
 		rig["cadera"].position.y = _alto_cadera
-	etiqueta.text = nombre + " · durmiendo"
+	etiqueta.text = nombre + " · sleeping"
 
 
 func _dormir(delta: float) -> void:
@@ -1157,7 +1157,7 @@ func _levantarse() -> void:
 	modelo.position = Vector3.ZERO
 	if is_instance_valid(cama):
 		global_position = _junto_a(cama)
-	etiqueta.text = nombre + (" · contigo" if aliado else "")
+	etiqueta.text = nombre + (" · with you" if aliado else "")
 
 
 ## "¿Cómo va la base?" (en la conversación): almacén, cama y defensas.

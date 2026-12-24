@@ -146,7 +146,8 @@ func morir() -> void:
 	remove_from_group("rivales")
 	if animacion:
 		animacion.play("Quieto", 0.2)
-	_soltar_botin()
+	if mundo.modulo("botin") == null or not mundo.modulo("botin").activo():  # si no, lo lleva encima: se revisa el cuerpo
+		_soltar_botin()
 	if is_instance_valid(territorio):
 		territorio.baja(self)
 
@@ -167,7 +168,7 @@ func _soltar_botin() -> void:
 func _golpear() -> void:
 	espera_golpe = ESPERA_GOLPE
 	_animar_golpe()
-	mundo.jugador_herido(dano_golpe, global_position)
+	mundo.jugador_herido(dano_golpe, global_position, "golpe")
 
 
 func _golpear_obstaculo() -> void:
@@ -253,7 +254,8 @@ func _intentar_trepar(_delta: float) -> bool:
 
 ## Personajes nuevos: una persona cualquiera con los colores de su grupo.
 func _construir_nuevo(panuelo: Color) -> void:
-	_rig = PersonajeBarato.construir(modelo, Personajes.receta_rival(semilla_aspecto if semilla_aspecto != 0 else randi(), datos_grupo), 2)
+	semilla_ropa = semilla_aspecto if semilla_aspecto != 0 else randi()
+	_rig = PersonajeBarato.construir(modelo, Personajes.receta_rival(semilla_ropa, datos_grupo), 2)
 	cadera = _rig["cadera"]
 	tronco = _rig["tronco"]
 	cabeza = _rig["cabeza"]

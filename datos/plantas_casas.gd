@@ -41,9 +41,9 @@ const PIELES := {
 const PLANTAS := {
 	# ---------------------------------------------------------------- casas de campo, una planta
 	"cabana": {"nombre": "the hunter's cabin", "pieles": ["tronco"], "pisos": [{
-			"plano": ["SSSSKKK", "SSSSKKK", "SSSSKKK", "SSSSRRR", "SSSSRRR"],
-			"cuartos": {"S": "dormitorio", "K": "cocina", "R": "recibidor"},
-			"puertas": ["5,4,s", "4,3,o", "5,3,n"]}],
+			"plano": ["SSSSKKK", "SSSSKKK", "SSSSKKK", "BBRRRRR", "BBRRRRR"],
+			"cuartos": {"S": "dormitorio", "K": "cocina", "R": "recibidor", "B": "bano"},
+			"puertas": ["5,4,s", "3,3,n", "5,3,n", "2,3,o"]}],
 		"tejados": [{"r": [0, 0, 7, 5], "y": 3.0, "tipo": "dos_x", "alto": 2.0}],
 		"piezas": [["porche", 5.5, 0, 5.0, 0, 0], ["chimenea", 1.5, 4.0, 1.6, 0, 9]]},
 	"dacha": {"nombre": "a wooden dacha", "pieles": ["tabla", "tronco", "tabla_chapa"], "pisos": [{

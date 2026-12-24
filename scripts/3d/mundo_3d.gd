@@ -671,9 +671,7 @@ func _construir_mapa() -> void:
 			if i.end.x < r.end.x:
 				nuevos.append(Rect2(i.end.x, i.position.y, r.end.x - i.end.x, i.size.y))
 		trozos_suelo = nuevos
-	for r in trozos_suelo:
-		var suelo := _plano(Atrezo.mat("hierba", Color.WHITE, 0.22, true), Vector3(r.get_center().x, -0.01, r.get_center().y), r.size)
-		suelo.name = "Hierba"
+	SueloBarrio.cesped(self, trozos_suelo)
 
 	# Límites invisibles para no salir del mapa (con el mundo grande, el límite está a 5 km)
 	for r in ([] if MUNDO_GRANDE else [Rect2(-1, -1, ancho + 2, 1), Rect2(-1, alto, ancho + 2, 1), Rect2(-1, 0, 1, alto), Rect2(ancho, 0, 1, alto)]):
@@ -688,9 +686,13 @@ func _construir_mapa() -> void:
 
 	var inicio := Vector3(ancho / 2.0, 0, alto - 2)
 	tamano_mapa = Vector2i(ancho, alto)
+	var pueblos: Node = null if en_patio() else modulo("pueblos")
+	if pueblos:
+		MAPA = pueblos.buscar_garage(MAPA)  # (donde va el garage del barrio no crece pasto)
 	var sitios_hierba := []
 	sitios_hierba_barrio = sitios_hierba  # el pasto nuevo (scripts/3d/pasto_vivo.gd) crece en las mismas casillas
 	var semilla := 0
+	var suelo_barrio := SueloBarrio.new()
 	for y in range(-5, alto + 5):
 		for x in range(-5, ancho + 5):
 			var c := _letra(x, y)
@@ -698,6 +700,7 @@ func _construir_mapa() -> void:
 			semilla += 1
 			if c in INTERIOR:
 				_plano(mat_suelo, centro + Vector3(0, 0.002, 0))
+				suelo_barrio.casa(x, y)
 			match c:
 				"#":
 					_crear_pared(x, y)
@@ -708,11 +711,9 @@ func _construir_mapa() -> void:
 					if c == "P":
 						inicio = centro
 				"_":
-					_plano(mat_acera, centro + Vector3(0, 0.06, 0))
-					var bordillo := Atrezo.caja(self, Vector3(1, 0.06, 1), centro + Vector3(0, 0.03, 0), mat_acera)
-					bordillo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					suelo_barrio.vereda(x, y)
 				"=", "K":
-					_plano(mat_asfalto, centro + Vector3(0, 0.003, 0))
+					suelo_barrio.calle(x, y)
 					if c == "K":  # mirando hacia el este, a lo largo de la calle
 						crear_coche(centro, -PI / 2.0, Vector2i(x, y), false, "calle_%d_%d" % [x, y])
 				"D":
@@ -756,29 +757,17 @@ func _construir_mapa() -> void:
 			if c in "VXK":
 				var al_lado := _letra(x - 1, y) + _letra(x + 1, y)
 				if "_" in al_lado and c == "V":
-					_plano(mat_acera, centro + Vector3(0, 0.06, 0))
-					Atrezo.caja(self, Vector3(1, 0.06, 1), centro + Vector3(0, 0.03, 0), mat_acera).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					suelo_barrio.vereda(x, y)
 				elif "=" in al_lado and c == "X":
-					_plano(mat_asfalto, centro + Vector3(0, 0.003, 0))
+					suelo_barrio.calle(x, y)
 			if OBJETOS.has(c):
 				_crear_objeto(c, centro)
 			# La hierba crece en el exterior (no en caminos, acera ni carretera)
-			if c in " TbrGNUFI":
+			if c in " TbrGNUFI" and not (pueblos and pueblos.en_garage_inicial(Vector2i(x, y))):
 				sitios_hierba.append(Vector2i(x, y))
 
-	# Caminos de tierra (estilo nuevo): una capa que se funde con el pasto, por debajo de la
-	# acera y del suelo de las casas (que tapan su final)
-	var caminos := CaminosTierra.crear(self, CaminosTierra.tramos_de_mapa(MAPA), 0.001, CaminosTierra.VEREDA)
-	if caminos:
-		caminos.visible = Ajustes.caminos_nuevos
-
-	# Línea discontinua pintada en medio de la carretera (carreteras de 2 casillas de ancho)
-	var pintura := Atrezo.color(Color(0.85, 0.75, 0.35), 0.7)
-	for y in alto:
-		for x in range(0, ancho, 3):
-			var es := func(dx: int, dy: int) -> bool: return _letra(x + dx, y + dy) in "=K"
-			if es.call(0, 0) and es.call(0, 1) and not es.call(0, -1) and not es.call(0, 2):
-				_plano(pintura, Vector3(x + 0.5, 0.006, y + 1.0), Vector2(1.4, 0.12))
+	# Calles, veredas y caminitos: una sola capa que se funde con el pasto (scripts/3d/suelos/)
+	suelo_barrio.tender(self, CaminosTierra.tramos_de_mapa(MAPA), huecos)
 
 	# Hierba en trozos de 8 x 8 casillas: cada trozo se oculta solo cuando está lejos
 	# de la cámara (visibility_range), así la hierba que no se ve no gasta.
@@ -854,7 +843,7 @@ func _actualizar_casilla(casilla: Vector2i) -> void:
 		obra = null  # suelo, pinchos, trampilla o una puerta tuya abierta: se puede pasar
 	var cerrada: bool = puerta != null and not puerta.abierta
 	var ventana := ventana_en(casilla)
-	var cristal: bool = ventana != null and not ventana.rota
+	var cristal: bool = ventana != null and not ventana.pasable()
 	rejilla.set_point_solid(casilla, cerrada or cristal or obra != null)
 	rejilla_romper.set_point_solid(casilla, cerrada and not LOS_INFECTADOS_ROMPEN_PUERTAS)
 	rejilla_romper.set_point_weight_scale(casilla, 1.0 + (PESO_PUERTA if cerrada else 0.0) + (PESO_VENTANA if cristal else 0.0) + (PESO_OBRA if obra else 0.0))
@@ -869,7 +858,7 @@ func obstaculo_en(casilla: Vector2i) -> Node3D:
 	if puerta and not puerta.abierta and LOS_INFECTADOS_ROMPEN_PUERTAS:
 		return puerta
 	var ventana := ventana_en(casilla)
-	if ventana and not ventana.rota:
+	if ventana and not ventana.pasable():
 		return ventana
 	return null
 
@@ -877,6 +866,10 @@ func obstaculo_en(casilla: Vector2i) -> Node3D:
 ## Camino (lista de puntos) desde "desde" hasta "hasta" esquivando paredes y puertas cerradas.
 ## Con romper = true, el camino puede pasar por puertas y construcciones (habrá que romperlas).
 func ruta(desde: Vector3, hasta: Vector3, romper := false) -> PackedVector3Array:
+	if modulo("techos"):  # azoteas, áticos y escaleras de fuera (scripts/modulos/techos.gd)
+		var por_arriba: PackedVector3Array = modulo("techos").ruta(desde, hasta, romper)
+		if not por_arriba.is_empty():
+			return por_arriba
 	if modulo("casas"):  # casas nuevas: puertas, escaleras y rodeos (scripts/modulos/casas.gd)
 		var por_casa: PackedVector3Array = modulo("casas").ruta(desde, hasta, romper)
 		if not por_casa.is_empty():
@@ -1499,11 +1492,12 @@ func crear_enemigo(pos: Vector3, radiactivo := false) -> CharacterBody3D:
 
 
 ## Un enemigo ha golpeado al jugador.
-func jugador_herido(dano: float, desde: Vector3) -> void:
+func jugador_herido(dano: float, desde: Vector3, tipo := "mordida") -> void:
 	if absf(desde.y - jugador.global_position.y) > 3.0:
 		return  # uno está en el búnker y el otro arriba
 	if supervivencia.esta_muerto or jugador.modo == "rodar" or coche_actual:
 		return  # rodando se esquivan los golpes, y dentro del coche no te alcanzan
+	dano = modulo("equipo").amortiguar(dano, tipo) if modulo("equipo") else dano  # casco y chaleco
 	supervivencia.sumar("salud", -dano * Personajes.rasgo("dano"))
 	modulos.llamar("al_herir", [dano * Personajes.rasgo("dano")])
 	hud.destello_dano()
@@ -1827,7 +1821,7 @@ func liberar_celdas(celdas: Array) -> void:
 
 ## Vehículo nuevo: modelo y estado según la casilla (siempre el mismo en el mismo mapa).
 ## modelo: "" = al azar (en el barrio, solo los que entran en la calle).
-func crear_coche(pos: Vector3, giro: float, casilla: Vector2i, abandonado: bool, nombre := "", modelo := "") -> Node3D:
+func crear_coche(pos: Vector3, giro: float, casilla: Vector2i, abandonado: bool, nombre := "", modelo := "", estado := {}) -> Node3D:
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = semilla_mapa * 7919 + casilla.x * 131 + casilla.y * 17
 	var cual := modelo
@@ -1837,7 +1831,7 @@ func crear_coche(pos: Vector3, giro: float, casilla: Vector2i, abandonado: bool,
 			cual = DatosVehiculos.al_azar(rnd)
 	var coche := _vehiculo_vacio(cual, rnd.randi(), pos, giro, nombre)
 	add_child(coche)
-	coche.empezar_en_la_calle(DatosVehiculos.estado_al_azar(cual, rnd))
+	coche.empezar_en_la_calle(DatosVehiculos.estado_al_azar(cual, rnd) if estado.is_empty() else estado)
 	coche.reset_physics_interpolation()
 	Red.vehiculo_creado(coche)
 	return coche
@@ -1900,6 +1894,7 @@ func abrir_maletero(v: Node3D) -> void:
 	v.preparar_maletero()
 	var ventana := CanvasLayer.new()
 	ventana.set_script(load("res://scripts/ventana_maletero.gd"))
+	ventana.vehiculo = v  # (el título de la ventana depende de qué se abre)
 	add_child(ventana)
 	ventana.abrir(self, v)
 
@@ -1974,13 +1969,22 @@ func _poner_bicis_barrio(ancho: int, alto: int) -> void:
 				var izquierda := Vector3(-cos(giro), 0, sin(giro))
 				b.apoyar(0.3 * signf(izquierda.dot(hacia)))
 				hecho = true
-			if not hecho and tirada < 0.006:
+			if not hecho and tirada < 0.006 and _junto_a_casa(x, y):
 				# tirada en el suelo, en medio del camino o del jardín
 				var b := crear_bici(Vector3(x + 0.5, 0, y + 0.5), rnd.randf_range(0.0, TAU), "bici_%d_%d" % [x, y])
 				b.tirar_quieta(1.0 if rnd.randf() < 0.5 else -1.0)
 				hecho = true
 			if hecho:
 				puestas.append(Vector2(x, y))
+
+
+## Donde alguien dejaría una bici tirada: a dos pasos de una pared, una valla o la vereda.
+func _junto_a_casa(x: int, y: int) -> bool:
+	for dy in range(-2, 3):
+		for dx in range(-2, 3):
+			if _letra(x + dx, y + dy) in ["#", "F", "_", "D"]:
+				return true
+	return false
 
 
 func desmontar_mueble(nodo: Node3D) -> void:
@@ -2697,8 +2701,9 @@ func _process(delta: float) -> void:
 		_espera_cercana = 0.1
 		cosa_cercana = null
 		var mejor := DISTANCIA_USO
+		var de_alto: float = 1.6 if MundoVivo.techos and jugador.global_position.y > 2.5 and MundoVivo.techos._arriba(jugador.global_position) else 2.4  # (en el techo no se toca lo de la habitación de abajo)
 		for cosa in get_tree().get_nodes_in_group("interactuables"):
-			if cosa.is_queued_for_deletion() or absf(cosa.global_position.y - jugador.global_position.y) > 2.4:  # (a menos de un piso de altura)
+			if cosa.is_queued_for_deletion() or absf(cosa.global_position.y - jugador.global_position.y) > de_alto:  # (a menos de un piso de altura)
 				continue
 			var d := Vector2(cosa.global_position.x - jugador.global_position.x, cosa.global_position.z - jugador.global_position.z).length()
 			if d < 12.0 and cosa.has_method("distancia_a"):  # vehículos: hasta su borde
@@ -2734,6 +2739,8 @@ func _process(delta: float) -> void:
 		_talar_arbol_del_campo(arbol_campo)
 	if Input.is_action_just_pressed("reparar") and cosa_cercana and cosa_cercana.is_in_group("vehiculos"):
 		arreglar_coche(cosa_cercana)
+	elif Input.is_action_just_pressed("reparar") and cosa_cercana and cosa_cercana.has_method("usar_segundo") and cosa_cercana.usar_segundo(self):
+		pass  # (MS-20) llenar o vaciar la bañera, beber de la cisterna
 	elif Input.is_action_just_pressed("reparar") and lleva_pistola and not movil.abierto:
 		disparos.recargar()
 
@@ -3451,7 +3458,7 @@ func a_cubierto() -> bool:
 	for lugar in get_tree().get_nodes_in_group("lugares"):
 		if lugar.has_method("a_cubierto") and lugar.a_cubierto(p):
 			return true
-	return false
+	return modulo("pueblos") != null and modulo("pueblos").a_cubierto(p)  # (garages)
 
 
 ## Radiación: la lluvia ácida (si no estás a cubierto), las zonas radiactivas y los monstruos.
@@ -4400,9 +4407,9 @@ func _poner_fantasma_pared(raiz: Node3D, cuanto: float) -> void:
 			piezas.append(raiz)
 		raiz.set_meta("piezas_pared", piezas)
 	for i in piezas.size():
+		if not is_instance_valid(piezas[i]):
+			continue  # (el vidrio de una ventana rota ya no está)
 		var g: GeometryInstance3D = piezas[i]
-		if not is_instance_valid(g):
-			continue
 		g.transparency = t
 		CorteCamara.sin_nieve(g, t > 0.0)
 		# Orden fijo entre las piezas de la pared (si no, al mover la cámara se turnan y "vibran")

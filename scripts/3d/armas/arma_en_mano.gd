@@ -66,6 +66,9 @@ func gastar(una_mano: bool) -> void:
 			deg_to_rad(randf_range(-1.0, 1.0) * float(d["ladea"]))) * k
 
 
+var prisa := 1.0  # recargar más rápido con cinturón o canana (scripts/modulos/equipo.gd)
+
+
 func empezar_recarga() -> void:
 	recarga_total = float(d["recarga_vacia"] if balas == 0 else d["recarga"])
 	recargando = recarga_total
@@ -79,7 +82,7 @@ func avanzar_recarga(delta: float) -> Array:
 	var tocan: Array = []
 	if recargando <= 0.0:
 		return tocan
-	recargando -= delta
+	recargando -= delta * prisa
 	var k := 1.0 - recargando / recarga_total
 	while not _pasos_recarga.is_empty() and k >= float(_pasos_recarga[0][0]):
 		tocan.append(_pasos_recarga.pop_front()[1])

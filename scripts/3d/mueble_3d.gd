@@ -100,32 +100,22 @@ func texto_accion() -> String:
 	return "search " + datos.get("nombre", "mueble").to_lower()
 
 
+## [[tipo, cantidad], ...]. "botin" puede ser el nombre de una clase de datos/botin.gd o una lista de filas propia.
+func lo_que_hay(semilla_mapa: int) -> Array:
+	var suyo = datos.get("botin", [])
+	if suyo is String:
+		var l := Botin.filas(suyo) + ExtraInvierno.en_mueble(clase)
+		return Botin.sortear(l, Botin._azar(semilla_mapa, "botin_" + clave()))
+	return Botin.sortear(Botin.juntar([suyo, ExtraInvierno.en_mueble(clase)]), Botin._azar(semilla_mapa, "botin_" + clave()))
+
+
 func usar(principal) -> void:
 	Red.mueble_registrado(clave())  # (online) ya registrado para todos
 	registrado = true
 	remove_from_group("interactuables")
 	_abrir()
 
-	var encontrado := []
-	var sobra := false
-	var hay: Array = datos.get("botin", [])
-	if not hay.is_empty():
-		hay = hay + BotinArmas.LISTAS["casa"]   # armas de época, muy de vez en cuando (MS-07)
-	for entrada in hay + ExtraInvierno.en_mueble(clase):
-		if randf() < Decreto.suerte(entrada[0], entrada[1]):
-			var cantidad := randi_range(entrada[2], entrada[3])
-			var metidos: int = principal.recoger(entrada[0], cantidad)
-			if metidos < cantidad:
-				principal.soltar_en_suelo(entrada[0], cantidad - metidos)
-				sobra = true
-			encontrado.append("%s x%d" % [principal.OBJETOS[entrada[0]]["nombre"], cantidad])
-
-	if encontrado.is_empty():
-		principal.mostrar_mensaje("Nothing useful", 2.0)
-	elif sobra:
-		principal.mostrar_mensaje("You found: %s (not everything fits: you leave it on the ground)" % ", ".join(encontrado), 3.0)
-	else:
-		principal.mostrar_mensaje("You found: " + ", ".join(encontrado), 2.5)
+	Botin.dar(principal, lo_que_hay(principal.semilla_mapa))
 
 
 ## Abre las puertas del armario o saca el cajón, con una pequeña animación.

@@ -1,14 +1,14 @@
 extends "res://scripts/3d/mueble_3d.gd"
 ## Lo que se registra en los muelles: cajas de pescado, nasas, redes, la bodega del barco varado...
-## Es un "mueble" más (se guarda si ya está vacío), con el modelo del mar que se le diga.
+## Lo que llevan está en datos/botin.gd (SITIOS). Es un "mueble" más (se guarda si ya está vacío), con el modelo del mar que se le diga.
 
 const Piezas = preload("res://scripts/3d/mar/piezas_mar.gd")
 
 const CLASES := {
-	"caja_pescado": {"nombre": "fish crate", "tam": Vector3(0.9, 0.55, 0.6), "botin": [["pescado", 0.55, 1, 2], ["t", 0.3, 1, 1], ["c", 0.3, 4, 10]]},
-	"nasa": {"nombre": "lobster trap", "tam": Vector3(0.8, 0.5, 0.6), "botin": [["pescado", 0.35, 1, 1], ["t", 0.35, 1, 2], ["m", 0.25, 1, 1]]},
-	"redes": {"nombre": "nets", "tam": Vector3(1.4, 0.4, 1.2), "botin": [["t", 0.8, 1, 3], ["cana", 0.3, 1, 1], ["pescado", 0.2, 1, 1]]},
-	"cajas_pila": {"nombre": "state cargo", "tam": Vector3(1.6, 1.5, 1.2), "botin": [["l", 0.5, 1, 2], ["m", 0.5, 1, 2], ["c", 0.5, 5, 15], ["v", 0.2, 1, 1], ["h", 0.4, 1, 2]]},
+	"caja_pescado": {"nombre": "fish crate", "tam": Vector3(0.9, 0.55, 0.6)},
+	"nasa": {"nombre": "lobster trap", "tam": Vector3(0.8, 0.5, 0.6)},
+	"redes": {"nombre": "nets", "tam": Vector3(1.4, 0.4, 1.2)},
+	"cajas_pila": {"nombre": "state cargo", "tam": Vector3(1.6, 1.5, 1.2)},
 }
 
 var pieza := ""
@@ -18,7 +18,7 @@ static func poner(padre: Node3D, clase_mar: String, pos: Vector3, giro: float, e
 	var n = new()
 	var c: Dictionary = CLASES[clase_mar]
 	n.pieza = clase_mar
-	n.configurar("mar", {"nombre": c["nombre"], "botin": c["botin"] + extra}, pos, giro)
+	n.configurar("mar", {"nombre": c["nombre"], "botin": Botin.SITIOS[clase_mar] + extra}, pos, giro)
 	padre.add_child(n)
 	return n
 

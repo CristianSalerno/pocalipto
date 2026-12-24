@@ -15,6 +15,25 @@ const PLAZA := [
 	["banco_plaza", -11.2, 8.4, 0.0], ["sacudidor_alfombras", 10.8, 16.0, 0.2]]
 
 
+const BANO_Z := 1.6  # dónde empieza el baño (contra la fachada, a la derecha de la entrada)
+const TABIQUE := 0.35  # en las casas chicas, la pared entre la sala y el dormitorio
+const PASO_ALTO := 2.1
+const PARED := GROSOR / 2.0 + 0.02
+
+
+## Las paredes de adentro que hacen falta para que haya baño: [eje x, fijo, desde, hasta, huecos] como en lugar_3d._muro.
+static func paredes_bano(mundo, clase: String, ancho: float, fondo: float) -> Array:
+	if clase == "tienda" or mundo.modulo("muebles") == null or not Fisica.on("casas_nuevas"):
+		return []
+	var borde := ancho / 2.0 - GROSOR / 2.0
+	var hondo := fondo / 2.0 - GROSOR / 2.0
+	if clase == "grande":
+		var t := ancho / 2.0 - 4.2
+		return [[true, BANO_Z, t + GROSOR / 2.0, borde, [[t + 0.95, 0.9, 0.0, PASO_ALTO]]]]
+	return [[false, TABIQUE, -hondo, hondo, [[-0.2, 1.0, 0.0, PASO_ALTO], [BANO_Z + 0.85, 0.9, 0.0, PASO_ALTO]]],
+		[true, BANO_Z, TABIQUE + GROSOR / 2.0, borde, []]]
+
+
 ## Reparte la casa en cuartos y los amuebla. Devuelve false si hay que dejar los muebles de antes.
 static func amueblar(mundo, casa: Node3D, clase: String, ancho: float, fondo: float, semilla: int) -> bool:
 	var m: Node = mundo.modulo("muebles")
@@ -46,14 +65,18 @@ static func amueblar(mundo, casa: Node3D, clase: String, ancho: float, fondo: fl
 			cuartos = [
 				["cocina", Rect2(a, c, i - a, corte - c), [_abierto(Vector2((a + i) / 2.0, corte), "s")], [norte.call(px)]],
 				["sala", Rect2(a, corte, i - a, d - corte), [entrada, paso.merged({"pos": Vector2(i, -0.4), "lado": "e"}), _abierto(Vector2((a + i) / 2.0, corte), "n")], [oeste]],
-				["dormitorio", Rect2(t + GROSOR / 2.0 + 0.02, c, b - t - GROSOR / 2.0 - 0.02, d - c), [paso.merged({"pos": Vector2(t + GROSOR / 2.0 + 0.02, -0.4), "lado": "o"})], [este]]]
+				["dormitorio", Rect2(t + PARED, c, b - t - PARED, BANO_Z - PARED - c), [paso.merged({"pos": Vector2(t + PARED, -0.4), "lado": "o"}), {"pos": Vector2(t + 0.95, BANO_Z - PARED), "lado": "s", "ancho": 0.9}], [este, norte.call(-px)]],
+				["bano", Rect2(t + PARED, BANO_Z + PARED, b - t - PARED, d - BANO_Z - PARED), [{"pos": Vector2(t + 0.95, BANO_Z + PARED), "lado": "n", "ancho": 0.9}], [frente]]]
 		_:
-			# Una sola pieza, como en las casas de antes: la sala delante; detrás, la cocina y la cama
+			# A la izquierda, la sala con la cocina detrás; a la derecha del tabique, el dormitorio y el baño
 			var corte := -0.9
+			var i := TABIQUE - PARED
+			var e := TABIQUE + PARED
 			cuartos = [
-				["cocina", Rect2(a, c, -a - 0.1, corte - c), [_abierto(Vector2(a / 2.0, corte), "s")], [norte.call(px)]],
-				["dormitorio", Rect2(0.1, c, b - 0.1, corte - c), [_abierto(Vector2(b / 2.0, corte), "s")], [norte.call(-px)]],
-				["sala", Rect2(a, corte, b - a, d - corte), [entrada, _abierto(Vector2(a / 2.0, corte), "n"), _abierto(Vector2(b / 2.0, corte), "n")], [oeste, este, frente]]]
+				["cocina", Rect2(a, c, i - a, corte - c), [_abierto(Vector2((a + i) / 2.0, corte), "s")], [norte.call(px)]],
+				["sala", Rect2(a, corte, i - a, d - corte), [entrada, {"pos": Vector2(i, -0.2), "lado": "e", "ancho": 1.0}, {"pos": Vector2(i, BANO_Z + 0.85), "lado": "e", "ancho": 0.9}, _abierto(Vector2((a + i) / 2.0, corte), "n")], [oeste]],
+				["dormitorio", Rect2(e, c, b - e, BANO_Z - PARED - c), [{"pos": Vector2(e, -0.2), "lado": "o", "ancho": 1.0}], [este, norte.call(-px)]],
+				["bano", Rect2(e, BANO_Z + PARED, b - e, d - BANO_Z - PARED), [{"pos": Vector2(e, BANO_Z + 0.85), "lado": "o", "ancho": 0.9}], [frente]]]
 	for k in cuartos.size():
 		var q: Array = cuartos[k]
 		m.amueblar(hab.merged({"tipo": q[0], "rect": q[1], "puertas": q[2], "ventanas": q[3], "semilla": semilla + k * 101}, true))

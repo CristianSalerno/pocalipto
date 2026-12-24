@@ -66,7 +66,7 @@ func _asalto(t: Node3D) -> void:
 		_aviso(t.nombre() + " no longer exist")
 		return
 	t.lanzar_asalto()
-	_aviso("¡" + t.nombre() + " are coming for your base!")
+	_aviso(t.nombre() + " are coming for your base!")
 
 
 func activo() -> bool:
@@ -160,12 +160,22 @@ func _rehacer() -> void:
 	for lugar in get_tree().get_nodes_in_group("lugares"):
 		var l: Node3D = lugar
 		opciones.append(["Go to: " + l.nombre().capitalize(), func(): teletransportar(l.global_position + l.global_basis.z * 14.0, l.nombre().capitalize())])
+	if mundo.modulo("techos") and mundo.modulo("techos").activo:
+		for par in [["incendio", "a block with a fire escape"], ["gato", "a building with a caged ladder"], ["madera", "a house with attic stairs"], ["mano", "a house with a leaning ladder"]]:
+			var q: Array = par
+			opciones.append(["Go to: " + q[1], func():
+				var p: Vector3 = mundo.modulo("techos").destino(q[0])
+				if p != Vector3.INF:
+					teletransportar(p, q[1])])
 	if mundo.mundo_grande:
 		for b in ["bosque", "lago", "campo", "secarral"]:
 			var bio: String = b
 			opciones.append(["Go to: the nearest " + {"bosque": "forest", "lago": "lake", "campo": "field", "secarral": "scrubland"}[bio], func(): _ir_a_bioma(bio)])
 		opciones.append(["Go to: a random spot (far)", _ir_al_azar])
 	opciones.append(["Go to: a car (get straight in)", _ir_a_coche])
+	if mundo.modulo("equipo"):  # mochilas, cinturones, chalecos y cascos (scripts/modulos/equipo.gd)
+		opciones.append(["Gear: one of each piece on the ground around you", func(): mundo.modulo("equipo").prueba_soltar(); _aviso("Backpacks, belts, vests and helmets on the ground")])
+		opciones.append(["Gear: take a test hit (20 damage)", func(): mundo.modulo("equipo").prueba_golpe()])
 	opciones.append(["Bike: put one next to you (full battery)", _poner_bici])
 	opciones.append(["Bike: empty the battery (pedal on your own)", _vaciar_bici])
 	# Rendimiento: comparar con y sin cada mejora (F3 enseña los fps)
@@ -271,7 +281,7 @@ func _alternar_infinito() -> void:
 		for nombre in mundo.mochila.contenido.keys():
 			mundo.mochila.contenido[nombre] = mini(mundo.mochila.contenido[nombre], 5)
 		mundo.mochila.cambiada.emit()
-	_aviso("Infinite materials: " + ("activados" if mundo.mochila.infinito else "desactivados"))
+	_aviso("Infinite materials: " + ("on" if mundo.mochila.infinito else "off"))
 
 
 func _alternar_ahorro(cual: String) -> void:

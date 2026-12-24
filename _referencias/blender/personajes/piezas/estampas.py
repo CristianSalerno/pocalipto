@@ -41,14 +41,14 @@ def critical():
 
 def siesta():
     """Una papa dormida en un sillón: segundo puesto en el torneo de siesta."""
-    s = Dibujo(); n, na, cr, pa, ps = (36, 34, 44, 255), (226, 122, 48, 255), (240, 226, 192, 255), (203, 156, 92, 255), (168, 118, 66, 255); s.texto("TORNEO DE SIESTA", 62, 940, 120, na, n, arco=-34)
+    s = Dibujo(); n, na, cr, pa, ps = (36, 34, 44, 255), (226, 122, 48, 255), (240, 226, 192, 255), (203, 156, 92, 255), (168, 118, 66, 255); s.texto("NAP TOURNAMENT", 62, 940, 120, na, n, arco=-34)
     for m, co in ((9, n), (0, (74, 128, 122, 255))): s.caja(262 - m, 300 - m, 500 + 2 * m, 230 + 2 * m, 60, co); s.caja(200 - m, 400 - m, 120 + 2 * m, 180 + 2 * m, 46, co); s.caja(704 - m, 400 - m, 120 + 2 * m, 180 + 2 * m, 46, co); s.caja(262 - m, 480 - m, 500 + 2 * m, 100 + 2 * m, 26, co)
     s.ovalo(515, 435, 199, 122, n, -.12); s.ovalo(515, 435, 190, 113, pa, -.12); s.ovalo(540, 478, 150, 60, ps, -.12); s.ovalo(520, 452, 172, 78, pa, -.12)
     for x, y in ((390, 470), (640, 380), (600, 500), (460, 515), (655, 440)): s.ovalo(x, y, 9, 6, ps, .4)
     for x in (445, 540): s.linea([(x - 26, 412), (x - 12, 424), (x + 12, 424), (x + 26, 410)], 9, n)
     s.ovalo(500, 474, 30, 22, n); s.ovalo(500, 484, 18, 10, (190, 70, 62, 255)); s.linea([(524, 484), (534, 506), (532, 528)], 11, (150, 196, 214, 255)); s.linea([(345, 470), (300, 520), (290, 560)], 15, n); s.linea([(690, 415), (742, 440), (760, 400)], 15, n)
     for x, y, k in ((706, 338, 17), (764, 300, 23), (838, 256, 32)): s.linea([(x - k, y - k), (x + k, y - k), (x - k, y + k), (x + k, y + k)], 19, n); s.linea([(x - k, y - k), (x + k, y - k), (x - k, y + k), (x + k, y + k)], 9, cr)
-    s.texto("SEGUNDO PUESTO", 612, 860, 112, (74, 128, 122, 255), n); s.guardar("siesta", 9, .28)
+    s.texto("SECOND PLACE", 612, 860, 112, (74, 128, 122, 255), n); s.guardar("siesta", 9, .28)
 
 
 if __name__ == "__main__": critical(); siesta()

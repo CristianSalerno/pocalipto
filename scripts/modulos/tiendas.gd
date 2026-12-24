@@ -68,7 +68,7 @@ func empezar(nueva: bool) -> void:
 
 func levantar_en(casas: Node3D) -> void:
 	var r: RandomNumberGenerator = mundo.modulos.azar(mundo.semilla_mapa, "tiendas")
-	casas.poner_barrio("avenida", Plantas.AVENIDA, r)
+	casas.poner_barrio("avenida", Plantas.avenida(), r)
 	for b in casas.barrios:
 		for t in Plantas.EN_BARRIOS.get(b.clave, []):
 			casas.levantar_casa(t[0], Vector2i(roundi(b.position.x + t[1]), roundi(b.position.z + t[2])), t[3])
