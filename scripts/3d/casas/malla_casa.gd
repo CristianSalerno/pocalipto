@@ -173,4 +173,64 @@ func hacer() -> ArrayMesh:
 		d[Mesh.ARRAY_INDEX] = k.i
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d)
 		m.surface_set_material(m.get_surface_count() - 1, Mat.mat(nombre))
+	if m.get_surface_count() > 1:
+		_preparar_sombra(m)
 	return m
+
+
+# ---------------------------------------------------------------- la sombra, en una pieza (interruptor "sombra_unida")
+
+## Para la sombra da igual el material: la malla entera se dibuja de una vez en lugar de una vez por
+## material. Se deja en el meta "sombra" de la malla; la usa edificio.gd (_dibujo).
+func _preparar_sombra(m: ArrayMesh) -> void:
+	var listas := [[], []]  # normales / de dos caras
+	for nombre in capas:
+		if nombre in ["vidrio", "vidrio_roto"] or capas[nombre].v.is_empty():
+			continue  # el cristal no hace sombra
+		listas[1 if nombre == "hierba" else 0].append([capas[nombre].v, capas[nombre].i])
+	var s := ArrayMesh.new()
+	m.set_meta("sombra", s)
+	if OS.get_thread_caller_id() != OS.get_main_thread_id():
+		_poner_sombra(s, _unir(listas))
+		return
+	# En mitad de la partida, en otro hilo: juntar los números de un piso entero sería un tirón
+	var tarea := [-1]
+	tarea[0] = WorkerThreadPool.add_task(_unir_aparte.bind(s, listas, tarea), false, "sombra de casa")
+
+
+static func _unir_aparte(s: ArrayMesh, listas: Array, tarea: Array) -> void:
+	_sombra_lista.call_deferred(s, _unir(listas), tarea)
+
+
+static func _sombra_lista(s: ArrayMesh, unidas: Array, tarea: Array) -> void:
+	WorkerThreadPool.wait_for_task_completion(tarea[0])
+	_poner_sombra(s, unidas)
+
+
+static func _unir(listas: Array) -> Array:
+	var r := []
+	for l: Array in listas:
+		var v := PackedVector3Array()
+		var i := PackedInt32Array()
+		for par: Array in l:
+			var base := v.size()
+			var ini := i.size()
+			v.append_array(par[0])
+			i.append_array(par[1])
+			if base > 0:
+				for j in range(ini, i.size()):
+					i[j] += base
+		r.append([v, i])
+	return r
+
+
+static func _poner_sombra(s: ArrayMesh, unidas: Array) -> void:
+	for k in 2:
+		if unidas[k][0].is_empty():
+			continue
+		var d := []
+		d.resize(Mesh.ARRAY_MAX)
+		d[Mesh.ARRAY_VERTEX] = unidas[k][0]
+		d[Mesh.ARRAY_INDEX] = unidas[k][1]
+		s.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d)
+		s.surface_set_material(s.get_surface_count() - 1, Mat.mat("hierba" if k == 1 else "liso"))

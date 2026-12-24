@@ -94,6 +94,16 @@ func _dibujo(malla: Mesh, padre: Node, n: String) -> MeshInstance3D:
 	d.visibility_range_end = VISTA
 	d.visibility_range_end_margin = 20.0
 	padre.add_child(d)
+	if malla != null and malla.has_meta("sombra") and Ajustes.con_ahorro("sombra_unida"):
+		# Su sombra la hace una hija de una sola pieza: se esconde y se funde con ella
+		var s := MeshInstance3D.new()
+		s.name = "Sombra"
+		s.mesh = malla.get_meta("sombra")
+		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		s.visibility_range_end = VISTA
+		s.visibility_range_end_margin = 20.0
+		d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		d.add_child(s)
 	return d
 
 
@@ -220,7 +230,7 @@ func _montar_mallas(p: int) -> void:
 	for w in obra.paredes[p]:
 		var d := _dibujo(w["malla"], n, "Pared")
 		d.visible = false
-		d.set_meta("piezas_pared", [d])
+		d.set_meta("piezas_pared", [d] + d.get_children())  # (con su sombra)
 		l.append({"nodo": d, "dir": w["dir"], "k": w["k"], "a": w["a"], "b": w["b"]})
 	muros.append(l)
 

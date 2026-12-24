@@ -4421,9 +4421,7 @@ func _poner_fantasma_pared(raiz: Node3D, cuanto: float) -> void:
 		g.sorting_use_aabb_center = false
 		g.sorting_offset = float(i) * 0.05
 		# Casi invisible: no hace sombra sobre sí misma (la sombra temblaba sobre los ladrillos)
-		if not g.has_meta("sombra_original"):
-			g.set_meta("sombra_original", g.cast_shadow)
-		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if cuanto > 0.5 else g.get_meta("sombra_original")
+		CorteCamara.apagar_sombra(g, cuanto > 0.5)
 
 
 func _actualizar_dia_y_noche() -> void:

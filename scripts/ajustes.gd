@@ -94,6 +94,7 @@ var ahorro := {
 	# Fluidez del mundo nuevo (MS-14, 23/12/2026)
 	"montaje_fino": true,  # choques del campo calculados en otro hilo y creados de a pocos; casas en pasos más chicos
 	# Fluidez (24/12/2026)
+	"sombra_unida": true,  # cada piso de una casa hace su sombra de una pieza, no una vez por material (casas que se levanten desde ahora)
 	"sombra_muebles": true,  # los muebles de una casa con el tejado puesto no se calculan en la sombra del sol ni de la luna
 	"creacion_fina": true,  # infectados, techos, vehículos y parcelas se crean en pasos chicos (sin tirones)
 	"calculo_fino": true,  # menos cálculo por fotograma: caminos por turnos, vecinos en rejilla, lo lejano descansa
@@ -119,6 +120,7 @@ const NOMBRES_AHORRO := {
 	"dof_bajo": "Far blur (DOF) low quality",
 	"lods": "Simpler trees/plants far away, LOD (next game)",
 	"montaje_fino": "Smoother world streaming (collisions, houses)",
+	"sombra_unida": "Buildings cast one merged shadow per floor",
 	"sombra_muebles": "Furniture under a roof skips sun and moon shadows",
 	"creacion_fina": "Create infected, roofs and vehicles in small steps",
 	"calculo_fino": "Lighter thinking per frame (paths, crowds, far things)",
