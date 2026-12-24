@@ -9,6 +9,7 @@ const TechoEdificio = preload("res://scripts/3d/techos/techo_edificio.gd")
 const Muebles = preload("res://scripts/3d/techos/muebles_techo.gd")
 const PasoTecho = preload("res://scripts/3d/techos/paso_techo.gd")
 const Mat = preload("res://scripts/3d/casas/materiales_casa.gd")
+const PuertaCasa = preload("res://scripts/3d/casas/puerta_casa.gd")
 const Malla = preload("res://scripts/3d/casas/malla_casa.gd")
 const HACER_A := 235.0  # m: desde aquí ya se ve la escalera
 const YA := 60.0
@@ -58,9 +59,17 @@ func poner_lugares() -> void:
 		Mat.pieza(n)
 	for n in ["oxido", "madera", "madera_suelo", "tabla", "hormigon", "metal", "yeso", "pintura", "chapa_techo"]:
 		Mat.mat(n)
+	# Las hojas de color fijo (cada una se arma una vez y guardada queda), la cuerda y el polvo
+	for h in [["trampilla_metal", Color(0.8, 0.8, 0.8)], ["trampilla_madera", Color(0.8, 0.8, 0.8)], ["puerta_atico", Color(0.34, 0.4, 0.38)],
+			["plegable", Color(0.42, 0.44, 0.42)], ["plegable", Color.WHITE]]:
+		PuertaCasa._malla_hoja(h[0], h[1])
+	malla_cuerda()
+	polvo_nuevo({"x0": 0.0, "x1": 1.0, "y": 0.0, "bm": 0.0}).free()
 	for e in mundo.modulo("casas").edificios:
 		if Datos.CASAS.has(e.obra.nombre_planta):
 			Mat.mat(e.obra.piel["muro"])
+			for n in ["puerta_atico", "hoja_ventana_atico"]:  # (hacer la hoja en mitad de la partida era un tirón)
+				PuertaCasa._malla_hoja(n, e.obra.tinte_marco)
 			variantes[e] = _elegir(e)
 			_cola.append(e)
 
@@ -182,7 +191,7 @@ func _ya(p: Vector3) -> void:
 		if mundo.modulo("casas")._lejos_de(e, p) < YA and e != _haciendo:
 			_cola.erase(e)
 			var plan: RefCounted = Plan.pedir(e.obra, variantes[e])
-			_montar(e, plan, Muebles.calcular(plan, e.semilla))
+			_montar(e, plan, Muebles.calcular(plan, e.semilla), true)
 
 
 func _calcular(obra: RefCounted, v: Dictionary, semilla: int, hecho: RefCounted) -> void:
@@ -190,7 +199,7 @@ func _calcular(obra: RefCounted, v: Dictionary, semilla: int, hecho: RefCounted)
 	_hecho = {"plan": plan, "trastos": Muebles.calcular(plan, semilla)}
 
 
-func _montar(e: Node3D, plan: RefCounted, trastos: Dictionary) -> void:
+func _montar(e: Node3D, plan: RefCounted, trastos: Dictionary, ya := false) -> void:
 	if not is_instance_valid(e) or e.alto != null:
 		return
 	var t := TechoEdificio.new()
@@ -198,6 +207,7 @@ func _montar(e: Node3D, plan: RefCounted, trastos: Dictionary) -> void:
 	t.edificio = e
 	t.plan = plan
 	t.trastos = trastos
+	t.de_golpe = ya or not Reparto.activo() or not Ajustes.con_ahorro("creacion_fina")
 	e.alto = t
 	e.add_child(t)
 	techos.append(t)

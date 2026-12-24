@@ -270,6 +270,10 @@ var mat_acera: StandardMaterial3D
 var mat_asfalto: StandardMaterial3D
 
 
+func _exit_tree() -> void:
+	Brotes.soltar()
+
+
 func _ready() -> void:
 	randomize()
 	if Ajustes.semilla_pruebas != 0:
