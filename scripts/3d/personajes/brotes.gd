@@ -29,6 +29,7 @@ static var _mallas := {}      # cuerpo|cara|tipo -> {lugar: malla}
 static var _material: ShaderMaterial
 static var _vapor: ShaderMaterial
 static var _malla_vapor: ArrayMesh
+static var _parar := false
 static var _tareas := {}   # las que se están calculando en otro hilo: clave -> [tarea, {lugar: [arreglos, centro]}]
 
 
@@ -104,6 +105,15 @@ static func subidos(tope: int) -> bool:
 	return _tareas.is_empty()
 
 
+## Al salir de la partida: lo que quede a medias se deja (si no, el juego se cerraba con esos hilos trabajando y se caía).
+static func soltar() -> void:
+	_parar = true
+	for clave in _tareas:
+		WorkerThreadPool.wait_for_task_completion(_tareas[clave][0])
+	_tareas.clear()
+	_parar = false
+
+
 static func _terminar(clave: String) -> void:
 	WorkerThreadPool.wait_for_task_completion(_tareas[clave][0])
 	_a_mallas(clave, _tareas[clave][1])
@@ -157,6 +167,8 @@ static func _calcular(c: CuerpoPersonaje, cara: String, tipo: String, lista: Dic
 		v = c.cabeza.vertices(0, cara)
 		idx = c.cabeza.partes[0]["arreglos"][Mesh.ARRAY_INDEX]
 	for lugar in LUGARES:
+		if _parar:
+			return
 		var l: Array = LUGARES[lugar]
 		if (l[0] == "Cabeza") != (cara != ""):
 			continue
