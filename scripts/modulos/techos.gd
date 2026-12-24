@@ -241,8 +241,14 @@ func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
+	var fino: bool = Ajustes.con_ahorro("calculo_fino")
+	var turno := Engine.get_process_frames()
 	for t in techos:
+		turno += 1
 		var d: float = mundo.modulo("casas")._lejos_de(t.edificio, j)
+		# A más de 72 m ya está todo apagado: basta con mirarlo uno de cada 8 fotogramas (por turnos)
+		if fino and d > 72.0 and turno % 8 != 0 and t.edificio.techo.get_meta("fundido", 0.0) <= 0.0:
+			continue
 		if d < 95.0:
 			t.actualizar(j, cam.global_position, d, mundo.primera_persona, delta)
 			if d < 90.0 and not _visitados.has(t.clave(0)):
