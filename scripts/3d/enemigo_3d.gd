@@ -160,6 +160,9 @@ func _physics_process(delta: float) -> void:
 	if remoto:
 		_seguir_red(delta)
 		return
+	var fino: bool = Ajustes.con_ahorro("calculo_fino")
+	if fino and estado == "deambular" and _duerme(delta):
+		return
 	if estado == "trepado":
 		_fisica_trepado(delta)
 		return
@@ -314,7 +317,61 @@ func _physics_process(delta: float) -> void:
 	_moverse(velocidad, delta)
 	_buscar_obstaculo_fuera()
 	_trepar(delta)
-	_animar(delta)
+	if fino and _fuera_de_vista():
+		_sin_animar += delta
+		if _sin_animar >= 0.1:
+			_animar(_sin_animar)
+			_sin_animar = 0.0
+	else:
+		_animar(delta + _sin_animar)
+		_sin_animar = 0.0
+
+
+# ---------------------------------------------------------------- descansar (interruptor "calculo_fino")
+
+const DUERME_A := 150.0  # metros: más lejos, el que solo pasea se queda dormido donde está
+var _sueno := false
+var _revisar_sueno := 0.0
+var _salud_sueno := 0.0
+
+
+## Paseando lejísimos y sin nada que hacer: ni piensa ni se mueve. Cada medio segundo mira si sigues
+## lejos y si tu ruido no le llega. Un golpe, un gruñido, un encargo o que otro le cambie el estado lo
+## despiertan en el acto (por eso se miran siempre). En compañía (online) nadie duerme.
+func _duerme(delta: float) -> bool:
+	if encargo != null or presa != null or _empujado > 0.0 or _grunido_en >= 0.0:
+		_sueno = false
+		return false
+	_revisar_sueno -= delta
+	if _revisar_sueno > 0.0:
+		return _sueno and salud == _salud_sueno
+	_revisar_sueno = randf_range(0.4, 0.6)
+	_salud_sueno = salud
+	var lejos := global_position.distance_to(jugador.global_position)
+	_sueno = lejos > DUERME_A and not Red.activa() and jugador.nivel_ruido() * OIDO_POR_RUIDO < lejos
+	return _sueno
+
+
+var _sin_animar := 0.0  # segundos que lleva sin mover el muñeco
+var _fuera := false
+var _revisar_vista := 0
+
+## ¿No se le ve? (la cámara no lo enfoca y no está pegado a ti). Entonces mueve las piernas 10 veces
+## por segundo en vez de 60. Se mira 3 m hacia ti para que ya vaya fino antes de asomar por el borde.
+func _fuera_de_vista() -> bool:
+	_revisar_vista -= 1
+	if _revisar_vista > 0:
+		return _fuera
+	_revisar_vista = 3
+	var hacia := jugador.global_position - global_position
+	var d := hacia.length()
+	if d < 14.0:
+		_fuera = false
+		return false
+	var cam := get_viewport().get_camera_3d()
+	var p := global_position + Vector3.UP
+	_fuera = cam != null and not cam.is_position_in_frustum(p) and not cam.is_position_in_frustum(p + hacia / d * 3.0)
+	return _fuera
 
 
 # ---------------------------------------------------------------- online
@@ -602,10 +659,41 @@ func _escuchar() -> void:
 # ---------------------------------------------------------------- moverse
 
 func _ir_a(destino: Vector3, ya := false) -> void:
+	var fino: bool = Ajustes.con_ahorro("calculo_fino")
+	if fino and not ya and _espera_turno():
+		espera_ruta = 0.05  # sigue por el camino que llevaba y vuelve a pedir enseguida
+		return
 	objetivo = destino
 	# Si te persigue o va en horda, su camino puede pasar rompiendo puertas y construcciones
+	var t0 := Time.get_ticks_usec() if fino else 0
 	ruta = mundo.ruta(global_position, destino, estado in ["perseguir", "atacar", "horda"])
 	espera_ruta = 0.5 if not ya else 1.0
+	if fino:
+		_us_caminos += Time.get_ticks_usec() - t0
+		_estado_ruta = estado
+		_aplazos = 0
+
+
+const TOPE_CAMINOS := 1000  # microsegundos por paso de física para volver a buscar caminos (entre todos)
+static var _us_caminos := 0
+static var _paso_caminos := -1
+var _aplazos := 0
+var _estado_ruta := ""  # qué hacía cuando buscó su camino
+
+## Turnos: si en este paso ya se gastó el tiempo de buscar caminos, el que solo quiere REFRESCAR el suyo
+## espera un poco (0,3 s como mucho). Los de cerca tienen el doble de margen. El que no tiene camino o
+## acaba de cambiar de idea lo busca siempre.
+func _espera_turno() -> bool:
+	var paso := Engine.get_physics_frames()
+	if paso != _paso_caminos:
+		_paso_caminos = paso
+		_us_caminos = 0
+	if _us_caminos < TOPE_CAMINOS or ruta.is_empty() or estado != _estado_ruta or _aplazos >= 6:
+		return false
+	if _us_caminos < TOPE_CAMINOS * 2 and global_position.distance_squared_to(jugador.global_position) < 100.0:
+		return false
+	_aplazos += 1
+	return true
 
 
 func _llego() -> bool:
@@ -646,10 +734,29 @@ func _moverse(velocidad: float, delta: float) -> void:
 	if Fisica.on("zombis_grupo"):
 		deseada += _apartarse()
 	velocity = velocity.move_toward(Vector3(deseada.x, 0, deseada.z), 12.0 * delta)
+	if _descansa_quieto(delta):
+		return
 	move_and_slide()
 	global_position.y = _a_suelo(delta)
 	if direccion != Vector3.ZERO:
 		_mirar_hacia(direccion, delta, 6.0)
+
+
+var _pos_quieto := Vector3.INF
+var _tiempo_quieto := 0.0
+
+## Parado en el mismo sitio: choques y altura del suelo se miran 5 veces por segundo en vez de 60
+## (si algo lo mueve, vuelve a mirarlos en cada paso).
+func _descansa_quieto(delta: float) -> bool:
+	if velocity != Vector3.ZERO or global_position != _pos_quieto or not Ajustes.con_ahorro("calculo_fino"):
+		_pos_quieto = global_position
+		_tiempo_quieto = 0.0
+		return false
+	_tiempo_quieto += delta
+	if _tiempo_quieto < 0.2:
+		return true
+	_tiempo_quieto = 0.0
+	return false
 
 
 ## Altura de los pies: pegado al suelo, pero si se acaba el techo (o le abren la trampilla) cae, no se teletransporta.
@@ -717,6 +824,8 @@ func _andar_natural(direccion: Vector3, velocidad: float, delta: float) -> Vecto
 func _apartarse() -> Vector3:
 	var empuje := Vector3.ZERO
 	var yo := _plano(global_position)
+	if Ajustes.con_ahorro("calculo_fino"):
+		return _apartarse_fino(yo)
 	for otro in get_tree().get_nodes_in_group("enemigos"):
 		if otro == self or absf(otro.global_position.y - global_position.y) > 2.0:
 			continue
@@ -731,16 +840,63 @@ func _apartarse() -> Vector3:
 	return empuje.limit_length(1.0) * 1.6
 
 
+const CELDA := 1.6  # (más que RADIO_GRUPO: entre dos repartos nadie se mueve más que lo que sobra)
+static var _vecinos := {}  # Vector2i → infectados en esa celda; uno solo para todos
+static var _paso_vecinos := -100
+
+## Lo mismo, mirando solo a los que están en su celda y las de al lado (antes, cada uno miraba a todos).
+func _apartarse_fino(yo: Vector2) -> Vector3:
+	var paso := Engine.get_physics_frames()
+	if paso - _paso_vecinos >= 3 or paso < _paso_vecinos:
+		_paso_vecinos = paso
+		_vecinos.clear()
+		for e in get_tree().get_nodes_in_group("enemigos"):
+			var p: Vector3 = e.global_position
+			var c := Vector2i(floori(p.x / CELDA), floori(p.z / CELDA))
+			if _vecinos.has(c):
+				_vecinos[c].append(e)
+			else:
+				_vecinos[c] = [e]
+	var empuje := Vector3.ZERO
+	var alto := global_position.y
+	var cx := floori(yo.x / CELDA)
+	var cz := floori(yo.y / CELDA)
+	for x in range(cx - 1, cx + 2):
+		for z in range(cz - 1, cz + 2):
+			var lista: Variant = _vecinos.get(Vector2i(x, z))
+			if lista == null:
+				continue
+			for otro in lista:
+				if not is_instance_valid(otro) or otro == self or not otro.is_inside_tree():
+					continue
+				var p: Vector3 = otro.global_position
+				if absf(p.y - alto) > 2.0:
+					continue
+				var d := yo - Vector2(p.x, p.z)
+				var distancia := d.length()
+				if distancia >= RADIO_GRUPO:
+					continue
+				if distancia < 0.01:
+					d = Vector2.from_angle(randf() * TAU)
+					distancia = 0.01
+				empuje += Vector3(d.x, 0, d.y) / distancia * (1.0 - distancia / RADIO_GRUPO)
+	return empuje.limit_length(1.0) * 1.6
+
+
 ## ¿El jugador está en su mismo piso? (en las casas de dos plantas no te pega a través del techo)
 func _mismo_piso() -> bool:
 	return absf(jugador.global_position.y - global_position.y) < 1.6
 
 
+var _en_ventana := false
+
 ## Al pasar por una ventana rota, el muñeco sube como si trepara por el alféizar.
 func _trepar(delta: float) -> void:
-	var casilla := Vector2i(floori(global_position.x), floori(global_position.z))
-	var en_ventana: bool = mundo.ventanas.has(casilla) or (mundo.modulo("casas") != null and mundo.modulo("casas").trepando(global_position)) \
-			or (mundo.modulo("hogar") != null and mundo.modulo("hogar").trepando(global_position))
+	if _tiempo_quieto == 0.0:  # (parado, no hace falta volver a mirarlo cada vez)
+		var casilla := Vector2i(floori(global_position.x), floori(global_position.z))
+		_en_ventana = mundo.ventanas.has(casilla) or (mundo.modulo("casas") != null and mundo.modulo("casas").trepando(global_position)) \
+				or (mundo.modulo("hogar") != null and mundo.modulo("hogar").trepando(global_position))
+	var en_ventana := _en_ventana
 	modelo.position.y = lerpf(modelo.position.y, 0.55 if en_ventana else _hoyo[1], 1.0 - exp(-10.0 * delta))
 
 
@@ -868,7 +1024,15 @@ func _cazar_presa(delta: float) -> bool:
 	espera_golpe = maxf(0.0, espera_golpe - delta)
 	espera_ruta -= delta
 	if d > 1.15:
-		_ir_a(presa.global_position)
+		if Ajustes.con_ahorro("calculo_fino"):
+			# Antes buscaba camino 60 veces por segundo. Ahora 5: entre medias corrige solo el final.
+			objetivo = presa.global_position
+			if espera_ruta <= 0.0 or _estado_ruta != "presa":
+				_ir_a(presa.global_position, true)
+				_estado_ruta = "presa"
+				espera_ruta = 0.2
+		else:
+			_ir_a(presa.global_position)
 		_moverse(velocidad_perseguir, delta)
 	else:
 		_mirar_hacia(hacia, delta, 10.0)

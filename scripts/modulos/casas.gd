@@ -368,6 +368,26 @@ func _lejos_de(e: Node3D, p: Vector3) -> float:
 	return q.distance_to(q.clamp(e.rect.position, e.rect.end))
 
 
+const CELDA := 16.0
+var _por_celda := {}  # Vector2i (celdas de 16 m) -> edificios a menos de 1,5 m de esa celda
+var _en_celdas := 0  # cuántos edificios hay ya repartidos
+
+## Los edificios que pueden estar a menos de 1,5 m de ese punto, en el orden de "edificios".
+func _pegadas(p: Vector3) -> Array:
+	while _en_celdas < edificios.size():
+		var e: Node3D = edificios[_en_celdas]
+		_en_celdas += 1
+		var r: Rect2 = e.rect.grow(1.6)
+		for x in range(floori(r.position.x / CELDA), floori(r.end.x / CELDA) + 1):
+			for z in range(floori(r.position.y / CELDA), floori(r.end.y / CELDA) + 1):
+				var c := Vector2i(x, z)
+				if _por_celda.has(c):
+					_por_celda[c].append(e)
+				else:
+					_por_celda[c] = [e]
+	return _por_celda.get(Vector2i(floori(p.x / CELDA), floori(p.z / CELDA)), [])
+
+
 ## Edificio en ese punto (null si no hay).
 func en(p: Vector3) -> Node3D:
 	return de_casilla.get(Vector2i(floori(p.x), floori(p.z)))
@@ -398,7 +418,7 @@ func ruta(desde: Vector3, hasta: Vector3, romper: bool) -> PackedVector3Array:
 	if e == null:
 		var mejor := 40.0
 		for q in edificios:
-			if q.rutas == null:
+			if q.rutas == null or not q.rect.grow(mejor).has_point(a):  # (así de lejos ya no puede ganar)
 				continue
 			var d := _lejos_de(q, desde)
 			if d < mejor and _cruza(q.rect.grow(0.25), a, b):
@@ -435,7 +455,7 @@ func obstaculo(pos: Vector3, siguiente: Vector3) -> Node3D:
 		var arriba: Node3D = mundo.modulo("techos").obstaculo(pos, siguiente)
 		if arriba != null:
 			return arriba
-	for e in edificios:
+	for e in _pegadas(pos):
 		if e.rutas == null or not e.rect.grow(1.5).has_point(Vector2(pos.x, pos.z)):
 			continue
 		for c in e.rutas.pasos.values():
@@ -452,7 +472,7 @@ func trepando(p: Vector3) -> bool:
 	if vallas.has(Vector2i(floori(p.x), floori(p.z))):
 		return true
 	var e: Node3D = null
-	for q in edificios:
+	for q in _pegadas(p):
 		if q.montada and q.rect.grow(0.6).has_point(Vector2(p.x, p.z)):
 			e = q
 			break
@@ -491,6 +511,7 @@ func _process(delta: float) -> void:
 	var j: Vector3 = mundo.jugador.global_position
 	var cerca: Node3D = null
 	var dc := 40.0
+	var fino: bool = Ajustes.con_ahorro("calculo_fino")
 	for e in edificios:
 		var d := _lejos_de(e, j)
 		if d < MONTAR_A and not e.pedida:
@@ -500,6 +521,9 @@ func _process(delta: float) -> void:
 		if d < dc:
 			dc = d
 			cerca = e
+		# Lejos y ya dibujada con su versión simple: no hay nada que cambiarle
+		if fino and d > 62.0 and e.lejos.visible and e._tarea < 0 and e.techo.get_meta("fundido", 0.0) <= 0.0:
+			continue
 		e.actualizar(j, cam.global_position, d, mundo.primera_persona, delta)
 	if cerca != null and dc <= 0.0 and absf(j.y - _escalon) > 0.42:  # las escaleras viejas crujen
 		_escalon = j.y

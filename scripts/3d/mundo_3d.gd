@@ -2583,8 +2583,53 @@ func _al_cambiar_fase(fase: String) -> void:
 
 # ---------------------------------------------------------------- cada fotograma
 
-func _process(delta: float) -> void:
+var _delta_dia := 0.0  # tiempo desde la última vez que se puso la luz del día
+var _toco_dia := false
+var _vista_dia := false
+
+## La luz del día cambia muy despacio: con "calculo_fino" se pone en un fotograma sí y otro no (con
+## relámpagos, al cambiar de vista o si el juego va lento, en todos). La linterna y la lluvia, siempre.
+func _luz_del_dia(delta: float) -> void:
+	_delta_dia += delta
+	if _toco_dia and Ajustes.con_ahorro("calculo_fino") and delta < 0.025 and clima.destello <= 0.0 and _vista_dia == primera_persona:
+		_toco_dia = false
+		_mover_foco()
+		lluvia.global_position = jugador.global_position + Vector3(0, 12, 0)
+		return
 	_actualizar_dia_y_noche()
+	_toco_dia = clima.destello <= 0.0
+	_vista_dia = primera_persona
+	_delta_dia = 0.0
+
+
+var _usables: Array = []  # copia de "interactuables" que se está repasando
+var _usables_i := 0
+var _usables_cerca: Array = []
+
+## Repasa un trozo de las cosas que se pueden usar y aparta las de cerca. Devuelve true al acabar la vuelta
+## (unos 6 fotogramas). Las que están a más de 12 m no pueden ganar nunca (se usan a menos de 2).
+func _repasar_usables(todo: bool) -> bool:
+	if todo or _usables.is_empty():
+		_usables = get_tree().get_nodes_in_group("interactuables")
+		_usables_i = 0
+		_usables_cerca.clear()
+	var hasta := _usables.size() if todo else mini(_usables.size(), _usables_i + _usables.size() / 6 + 1)
+	var j := jugador.global_position
+	while _usables_i < hasta:
+		var cosa: Variant = _usables[_usables_i]
+		_usables_i += 1
+		if is_instance_valid(cosa) and cosa.is_inside_tree():
+			var p: Vector3 = cosa.global_position
+			if absf(p.x - j.x) < 14.0 and absf(p.z - j.z) < 14.0:
+				_usables_cerca.append(cosa)
+	if _usables_i < _usables.size():
+		return false
+	_usables = []
+	return true
+
+
+func _process(delta: float) -> void:
+	_luz_del_dia(delta)
 	_actualizar_radiacion(delta)
 	# Zoom (Z / X o el stick derecho). En primera persona no: ahí el stick derecho mira
 	if not primera_persona:
@@ -2702,12 +2747,17 @@ func _process(delta: float) -> void:
 	# pulsar E), no en cada fotograma: hay cientos de cosas que se pueden usar.
 	_espera_cercana -= delta
 	var buscar := _espera_cercana <= 0.0 or Input.is_action_just_pressed("interactuar") or not Ajustes.con_ahorro("menos_trabajo")
+	var fino: bool = Ajustes.con_ahorro("calculo_fino")
+	if buscar and fino:
+		buscar = _repasar_usables(Input.is_action_just_pressed("interactuar"))
 	if buscar:
-		_espera_cercana = 0.1
+		_espera_cercana = 0.0 if fino else 0.1  # (fino: la siguiente vuelta empieza ya, a trozos)
 		cosa_cercana = null
 		var mejor := DISTANCIA_USO
 		var de_alto: float = 1.6 if MundoVivo.techos and jugador.global_position.y > 2.5 and MundoVivo.techos._arriba(jugador.global_position) else 2.4  # (en el techo no se toca lo de la habitación de abajo)
-		for cosa in get_tree().get_nodes_in_group("interactuables"):
+		for cosa in _usables_cerca if fino else get_tree().get_nodes_in_group("interactuables"):
+			if fino and (not is_instance_valid(cosa) or not cosa.is_in_group("interactuables")):
+				continue
 			if cosa.is_queued_for_deletion() or absf(cosa.global_position.y - jugador.global_position.y) > de_alto:  # (a menos de un piso de altura)
 				continue
 			var d := Vector2(cosa.global_position.x - jugador.global_position.x, cosa.global_position.z - jugador.global_position.z).length()
@@ -4382,7 +4432,14 @@ func _paredes_fantasma(j: Vector3, delta: float) -> void:
 	var lejos := hacia.length()
 	var dir := hacia / lejos if lejos > 0.01 else Vector2.ZERO
 	var desde := 0.7  # altura del cuerpo de Guido que tiene que verse (cintura)
+	# Las que quedan más allá de la cámara no pueden tapar: solo se miran si aún se están aclarando
+	# (y todas, una vez cada 10, por si alguna venía bajada)
+	_vuelta_paredes += 1
+	var fino: bool = Ajustes.con_ahorro("calculo_fino") and _vuelta_paredes % 10 != 0
+	var alcance := lejos + 1.7
 	for p in paredes:
+		if fino and (absf(p[1] - j.x) > alcance or absf(p[2] - j.z) > alcance) and not _con_fantasma.has(p[0]):
+			continue
 		var raiz: Node3D = p[0]
 		if raiz.scale.y != 1.0:
 			raiz.scale.y = 1.0  # (por si venía bajada con el interruptor apagado)
@@ -4401,8 +4458,15 @@ func _paredes_fantasma(j: Vector3, delta: float) -> void:
 			_poner_fantasma_pared(raiz, nuevo)
 
 
+var _vuelta_paredes := 0
+var _con_fantasma := {}  # paredes que ahora mismo están algo transparentes
+
 ## 0 = pared normal, 1 = pared fantasma (se ve un PARED_QUEDA).
 func _poner_fantasma_pared(raiz: Node3D, cuanto: float) -> void:
+	if cuanto > 0.0:
+		_con_fantasma[raiz] = true
+	else:
+		_con_fantasma.erase(raiz)
 	raiz.set_meta("fantasma_pared", cuanto)
 	var t := cuanto * cuanto * (3.0 - 2.0 * cuanto) * (1.0 - PARED_QUEDA)
 	var piezas: Array = raiz.get_meta("piezas_pared", [])
@@ -4480,7 +4544,7 @@ func _actualizar_dia_y_noche() -> void:
 		for techo in get_tree().get_nodes_in_group("techos"):
 			if techo.cubre(j):
 				bajo_techo = 1.0
-	_dentro_de_casa = lerpf(_dentro_de_casa, bajo_techo, 1.0 - exp(-4.0 * get_process_delta_time()))
+	_dentro_de_casa = lerpf(_dentro_de_casa, bajo_techo, 1.0 - exp(-4.0 * _delta_dia))
 	entorno.fog_density *= lerpf(1.0, 0.25, _dentro_de_casa)
 	entorno.fog_height = 0.8
 	entorno.fog_height_density = clima.valor("bruma_suelo") * respiro
