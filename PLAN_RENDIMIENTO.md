@@ -257,3 +257,35 @@ puede abaratar mucho más sin que se note.
 | Muebles/ventanas sin sombra de luna (capa con `shadow_caster_mask`) | ~0,3 ms | nada si el techo siempre tapa |
 | Bicis aparcadas fundidas en una malla (hoy ~36 piezas cada una, ~700 órdenes) | menos CPU | nada |
 | Tirones que quedan: `_etapa_parcela` 1 y 2 (cabañas, ambientación: 14-24 ms la primera vez) y `_coche_abandonado` (13 ms) | tirones | nada |
+
+## 8. Fluidez del 24/12/2026 (pueblos con casas amuebladas y techos)
+
+Cuatro ahorros nuevos en `Ajustes.ahorro`, encendidos de fábrica:
+
+| Ahorro | Qué hace | Medido (sin → con) |
+|---|---|---|
+| `sombra_muebles` | Los muebles bajo techo no hacen sombra de luna | casa 20 por fuera: 3738 → 2806 órdenes de dibujo |
+| `sombra_unida` | Cada piso hace su sombra de una sola pieza | casa 20 por fuera: 2106 → 1410; casa 50: −12 % |
+| `creacion_fina` | Brotes en otro hilo; techos, casas y parcelas por trozos; precargas | mismo mapa (semilla 4321), trabajos del `Reparto` de más de 4 ms: 38 → 5; el peor: 96,5 → 12,1 ms |
+| `calculo_fino` | Infectados lejanos dormidos, caminos por turnos, animación a 10 Hz fuera de cámara, bicis dormidas, luz del día un fotograma sí y otro no | tabla de abajo |
+
+Cálculo por paso (mediana, en µs):
+
+| Caso | Sin | Con |
+|---|---|---|
+| 46 infectados paseando | 958 | 712 |
+| 100 infectados | 1983 | 1131 |
+| 100 infectados, 45 persiguiendo | 6183 | 4109 |
+| Voces | 120 | 61 |
+| 18 bicis | 248 | 32 |
+| `mundo._process` (media) | 1220 | 1109 |
+
+Recorrido por 12 casas de los pueblos: cerca de un 20 % menos de órdenes de dibujo en total, muy
+desigual según la casa. En el barrio inicial no cambia (~3500).
+
+Cuidado al leerlo: los paseos de `creacion_fina` son una sola pasada de cada uno y con la computadora
+cargada: valen como orden de magnitud. Con el ahorro puesto todavía pasan de 5 ms `_parcela_encargada` (12,1),
+el nacimiento de animales (12,3) y a veces `crear_enemigo` (5,6). La precarga de bicis y puertas
+(`precalentar.gd`) no depende del interruptor, y no se midió cuánto alarga la pantalla de carga. Los fps totales no se pudieron medir: la computadora estaba muy cargada con otros trabajos y los tiempos salían distintos en cada pasada (MS-27).
+
+**Lo que queda:** el barrio inicial (MS-25) y la tabla de 7.4, que sigue valiendo.
