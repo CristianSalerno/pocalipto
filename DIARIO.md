@@ -4,6 +4,14 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 25/12/2026 — P3-93: menú de desarrollo arreglado (pedido por Cristian)
+- **Qué pasaba:** el menú (F2) ya tenía 188 opciones en una sola lista, unas siete veces más alta que la pantalla. Los materiales infinitos quedaban en el medio, no había forma de bajar y no respondía al ratón. Además, con los infinitos puestos, el inventario solo enseñaba 12 de los 152 objetos.
+- **Qué cambió:** el menú cabe en la pantalla y va por secciones (Main, Items, Go to, Camera...). Materiales infinitos e inmortal son lo primero. Se usa con ratón (clic y rueda) o con teclas.
+- **Nuevo:** la sección Items añade 10 de lo que elijas, si cabe en la mochila.
+- **Inventario:** con infinitos se ven todos los objetos, deslizando. Al quitar los infinitos la mochila vuelve a lo que llevabas antes (antes quedaban 5 de cada cosa y no se podía ni cargar).
+- **Cómo probarlo:** F2 (fn + F2 en el Mac), F9 o la tecla de debajo de Esc. Clic en "Infinite materials" y luego Tab. Prueba automática: `tools/pruebas_menu_dev/probar.gd`.
+- **Sin comprobar:** con mando y en el online.
+
 ## 24/12/2026 — MS-14 y MS-16: más fluidez con el mismo aspecto (pedido por Pablo)
 - **Menos dibujo en las casas:** cada piso hace su sombra de una sola pieza, y los muebles bajo techo ya no hacen sombra de luna (el techo la tapaba igual). En un recorrido por 12 casas de los pueblos, cerca de un 20 % menos de órdenes de dibujo; cambia mucho según la casa. En las fotos de control la diferencia es de 0,1 % o menos.
 - **Menos parones al crear cosas:** casas, techos, parcelas del campo e infectados se arman en trocitos o en otro hilo. En el mismo paseo por el mismo mapa (una pasada de cada uno), los trabajos de más de 4 ms bajaron de 38 a 5, y el peor de 96 a 12 ms.
