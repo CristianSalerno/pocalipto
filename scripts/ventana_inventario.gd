@@ -16,6 +16,7 @@ const DatosObjetos = preload("res://datos/objetos.gd")
 const DatosRecetas = preload("res://datos/recetas.gd")
 
 const COLUMNAS := 6
+const ALTO_INFINITO := 236.0  # alto de la lista de objetos con materiales infinitos
 const TAM_HUECO := 72  # tamaño de cada hueco en píxeles
 const TAM_ICONO := 48  # los iconos miden 16 px y se dibujan 3 veces más grandes
 
@@ -35,6 +36,7 @@ var cerca_de_mesa := false  # lo pone el mundo al abrir la ventana
 var retrato: VBoxContainer  # el personaje dibujado (scripts/retrato_personaje.gd)
 var panel_equipo: VBoxContainer  # lo que llevas puesto, alrededor del retrato (scripts/hud/panel_equipo.gd)
 var rollo_recetas: ScrollContainer
+var rollo_rejilla: ScrollContainer  # solo se desliza con los materiales infinitos (hay de todo)
 var lleva_pistola := false  # lo pone el mundo al abrir (para dibujarla en la mano)
 var fotograma_abierta := -1  # la tecla que abrió la ventana no debe usar nada
 
@@ -91,10 +93,14 @@ func _ready() -> void:
 
 	rejilla = GridContainer.new()
 	rejilla.columns = COLUMNAS
-	rejilla.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	rejilla.size_flags_horizontal = Control.SIZE_SHRINK_CENTER | Control.SIZE_EXPAND
 	rejilla.add_theme_constant_override("h_separation", 8)
 	rejilla.add_theme_constant_override("v_separation", 8)
-	columna.add_child(rejilla)
+	rollo_rejilla = ScrollContainer.new()
+	rollo_rejilla.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rollo_rejilla.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rollo_rejilla.add_child(rejilla)
+	columna.add_child(rollo_rejilla)
 
 	var titulo_recetas := Label.new()
 	titulo_recetas.text = "CRAFT"
@@ -163,7 +169,7 @@ func actualizar() -> void:
 	rejilla.columns = columnas()
 
 	var pilas: Array = mochila.pilas()
-	for i in mochila.HUECOS:
+	for i in huecos():
 		if i < pilas.size():
 			var nombre: String = pilas[i][0]
 			rejilla.add_child(_crear_hueco(nombre, pilas[i][1], mochila.datos_de(nombre)))
@@ -172,11 +178,11 @@ func actualizar() -> void:
 
 	var peso: float = mochila.peso_total()
 	etiqueta_carga.text = "Slots %d / %d     ·     Weight %.1f / %d kg" % [
-		mochila.huecos_usados(), mochila.HUECOS, peso, int(mochila.peso_maximo())]
+		mochila.huecos_usados(), huecos(), peso, int(mochila.peso_maximo())]
 	if mochila.infinito:
 		etiqueta_carga.text = "DEBUG: infinite materials (nothing is used up, no workbench needed)"
 	# En rojo si vas casi al máximo
-	var lleno: bool = not mochila.infinito and (peso > mochila.peso_maximo() * 0.9 or mochila.huecos_usados() >= mochila.HUECOS)
+	var lleno: bool = not mochila.infinito and (peso > mochila.peso_maximo() * 0.9 or mochila.huecos_usados() >= huecos())
 	etiqueta_carga.add_theme_color_override("font_color", Color(0.95, 0.45, 0.35) if lleno else Color(0.75, 0.75, 0.7))
 
 	for hijo in caja_recetas.get_children():
@@ -185,14 +191,23 @@ func actualizar() -> void:
 	recetas_dibujadas.clear()
 	for i in DatosRecetas.RECETAS.size():
 		caja_recetas.add_child(_crear_fila_receta(i))
-	rollo_recetas.custom_minimum_size.y = {1: 340.0, 2: 236.0}.get(ceili(mochila.HUECOS / float(columnas())), 122.0)
+	rollo_recetas.custom_minimum_size.y = {1: 340.0, 2: 236.0}.get(ceili(huecos() / float(columnas())), 122.0)
+	# Con materiales infinitos hay más de cien objetos: se ven dos filas y el resto se desliza
+	rollo_rejilla.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if mochila.infinito else ScrollContainer.SCROLL_MODE_DISABLED
+	rollo_rejilla.custom_minimum_size.y = ALTO_INFINITO if mochila.infinito else 0.0
+	seleccion = mini(seleccion, huecos() + DatosRecetas.RECETAS.size() - 1)  # (al quitar los infinitos hay menos)
 	panel_equipo.actualizar()
 	_marcar_seleccion()
 
 
+## Huecos que se dibujan: los de la mochila o, con materiales infinitos, uno por cada objeto que hay.
+func huecos() -> int:
+	return maxi(mochila.HUECOS, mochila.contenido.size()) if mochila.infinito else mochila.HUECOS
+
+
 ## Con más huecos, más columnas: así la ventana no se sale de la pantalla.
 func columnas() -> int:
-	return COLUMNAS if mochila.HUECOS <= COLUMNAS * 2 else 10
+	return COLUMNAS if huecos() <= COLUMNAS * 2 else 10
 
 
 ## Teclado: mover la selección, usar y tirar.
@@ -204,7 +219,7 @@ func _process(_delta: float) -> void:
 	if panel_equipo.teclas():
 		return
 	var columnas := columnas()
-	var total: int = mochila.HUECOS
+	var total: int = huecos()
 	var n_recetas: int = DatosRecetas.RECETAS.size()
 	var antes := seleccion
 	if seleccion < total:
@@ -238,6 +253,8 @@ func _process(_delta: float) -> void:
 			receta_pulsada.emit(i)
 	if seleccion != antes:
 		_marcar_seleccion()
+		if seleccion < huecos_dibujados.size():
+			rollo_rejilla.ensure_control_visible(huecos_dibujados[seleccion].get_parent())
 	if seleccion >= total:
 		return
 	var nombre := _nombre_seleccionado()
@@ -250,7 +267,7 @@ func _process(_delta: float) -> void:
 
 func _nombre_seleccionado() -> String:
 	var pilas: Array = mochila.pilas()
-	if seleccion >= mochila.HUECOS:
+	if seleccion >= huecos():
 		return ""
 	return pilas[seleccion][0] if seleccion < pilas.size() else ""
 
@@ -266,7 +283,7 @@ func _marcar_seleccion() -> void:
 		hueco.add_theme_stylebox_override("panel", estilo)
 	for i in recetas_dibujadas.size():
 		var fila: PanelContainer = recetas_dibujadas[i]
-		var elegida: bool = elegido == mochila.HUECOS + i
+		var elegida: bool = elegido == huecos() + i
 		var estilo: StyleBoxFlat = fila.get_theme_stylebox("panel").duplicate()
 		estilo.border_color = Color(0.98, 0.85, 0.45) if elegida else Color(0.32, 0.28, 0.22)
 		estilo.set_border_width_all(3 if elegida else 1)
@@ -274,10 +291,10 @@ func _marcar_seleccion() -> void:
 	if elegido < 0:
 		return
 	panel_equipo.mirar(mochila.tipo_de(_nombre_seleccionado()))
-	if seleccion >= mochila.HUECOS:
-		if seleccion - mochila.HUECOS < recetas_dibujadas.size():
-			rollo_recetas.ensure_control_visible.call_deferred(recetas_dibujadas[seleccion - mochila.HUECOS])
-		_poner_seleccion(_texto_receta(seleccion - mochila.HUECOS))
+	if seleccion >= huecos():
+		if seleccion - huecos() < recetas_dibujadas.size():
+			rollo_recetas.ensure_control_visible.call_deferred(recetas_dibujadas[seleccion - huecos()])
+		_poner_seleccion(_texto_receta(seleccion - huecos()))
 		return
 	var nombre := _nombre_seleccionado()
 	if nombre == "":
@@ -354,7 +371,7 @@ func _crear_hueco(nombre: String, cantidad: int, datos: Dictionary) -> Control:
 ## true si la receta pide mesa de trabajo y no estás junto a una.
 ## Elige una receta por su número (G abre el inventario en la primera).
 func elegir_receta(indice: int) -> void:
-	seleccion = mochila.HUECOS + clampi(indice, 0, DatosRecetas.RECETAS.size() - 1)
+	seleccion = huecos() + clampi(indice, 0, DatosRecetas.RECETAS.size() - 1)
 	_marcar_seleccion()
 
 
@@ -362,7 +379,7 @@ func elegir_receta(indice: int) -> void:
 func elegir_receta_de_mesa() -> void:
 	for i in DatosRecetas.RECETAS.size():
 		if DatosRecetas.RECETAS[i].get("mesa", false):
-			seleccion = mochila.HUECOS + i
+			seleccion = huecos() + i
 			_marcar_seleccion()
 			return
 

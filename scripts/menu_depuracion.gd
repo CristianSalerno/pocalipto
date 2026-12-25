@@ -7,14 +7,27 @@ extends CanvasLayer
 ##   - Inmortal: no pierdes salud ni pasas hambre, sed o cansancio.
 ##   - Teletransporte a los sitios del mapa (y en el mapa J, con el modo activado, un clic te lleva ahí).
 ##   - Rendimiento: prender y apagar cada mejora de rendimiento para comparar (con F3 se ven los fps).
-## Flechas / W-S: elegir · E o Intro: usar · F2 o Esc: cerrar.
+## Las opciones van por secciones (Main, Items, Go to...), con lo más usado en la primera.
+##   - Items: añade 10 de lo que elijas a la mochila (mientras quepa), sin activar los infinitos.
+## Ratón: clic en la sección o en la opción, rueda para bajar.
+## Teclas: ← → (A-D) sección · ↑ ↓ (W-S) elegir · E o Intro: usar · F2 o Esc: cerrar.
+
+const DatosObjetos = preload("res://datos/objetos.gd")
+const VERDE := Color(0.4, 1.0, 0.55)
+const MARGEN := 40  # lo que se ve del juego alrededor del panel
+const CUANTOS_ITEMS := 10  # lo que añade cada clic en Items
 
 var mundo: Node
 var abierto := false
 var inmortal := false
-var opciones: Array = []  # [texto, función]
+var _mochila_antes := {}  # lo que llevabas al activar los materiales infinitos
+var secciones: Array = []  # [nombre, opciones de esa sección]
+var seccion := 0
+var opciones: Array = []  # las de la sección que se ve: [texto, función]
 var seleccion := 0
 var panel: PanelContainer
+var pestanas: VBoxContainer
+var rollo: ScrollContainer
 var lista: VBoxContainer
 var nota: Label
 
@@ -35,9 +48,7 @@ func _ready() -> void:
 	estilo.set_corner_radius_all(6)
 	estilo.set_content_margin_all(18)
 	panel.add_theme_stylebox_override("panel", estilo)
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, MARGEN)
 	add_child(panel)
 	var columna := VBoxContainer.new()
 	columna.add_theme_constant_override("separation", 6)
@@ -47,15 +58,28 @@ func _ready() -> void:
 	titulo.add_theme_font_size_override("font_size", 28)
 	titulo.add_theme_color_override("font_color", Color(0.4, 1.0, 0.55))
 	columna.add_child(titulo)
+	var cuerpo := HBoxContainer.new()
+	cuerpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cuerpo.add_theme_constant_override("separation", 18)
+	columna.add_child(cuerpo)
+	pestanas = VBoxContainer.new()
+	pestanas.custom_minimum_size.x = 200
+	pestanas.add_theme_constant_override("separation", 4)
+	cuerpo.add_child(pestanas)
+	rollo = ScrollContainer.new()
+	rollo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rollo.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	cuerpo.add_child(rollo)
 	lista = VBoxContainer.new()
+	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lista.add_theme_constant_override("separation", 2)
-	columna.add_child(lista)
+	rollo.add_child(lista)
 	nota = Label.new()
 	nota.add_theme_font_size_override("font_size", 19)
 	nota.add_theme_color_override("font_color", Color(1, 0.9, 0.5))
 	columna.add_child(nota)
 	var ayuda := Label.new()
-	ayuda.text = "Arrows: select  ·  E / Enter: use  ·  F9, F2, º or Esc: close\nWith debug on, clicking on the map (J) takes you to that spot."
+	ayuda.text = "Click or E / Enter: use  ·  Up / Down: select  ·  Left / Right: section  ·  F9, F2, º or Esc: close\nWith debug on, clicking on the map (J) takes you to that spot."
 	ayuda.add_theme_font_size_override("font_size", 18)
 	ayuda.add_theme_color_override("font_color", Color(0.6, 0.7, 0.65))
 	columna.add_child(ayuda)
@@ -73,78 +97,56 @@ func activo() -> bool:
 	return mundo != null and (mundo.mochila.infinito or inmortal)
 
 
+## Cierra una sección: se queda con las opciones apuntadas hasta ahora.
+func _seccion(nombre: String) -> void:
+	secciones.append([nombre, opciones])
+	opciones = []
+
+
+## Items: añadir objetos sueltos, ordenados por nombre.
+func _opciones_items() -> void:
+	var tipos: Array = DatosObjetos.OBJETOS.keys()
+	tipos.sort_custom(func(a, b): return String(DatosObjetos.OBJETOS[a]["nombre"]).naturalnocasecmp_to(DatosObjetos.OBJETOS[b]["nombre"]) < 0)
+	for tipo in tipos:
+		var t: String = tipo
+		var nombre: String = DatosObjetos.OBJETOS[t]["nombre"]
+		opciones.append(["+%d  %s   (you have %d)" % [CUANTOS_ITEMS, nombre, mundo.mochila.cantidad(nombre)], _anadir_item.bind(t)])
+
+
+func _anadir_item(tipo: String) -> void:
+	var nombre: String = DatosObjetos.OBJETOS[tipo]["nombre"]
+	if mundo.mochila.infinito:
+		_aviso("Infinite materials are on: you already have endless " + nombre)
+		return
+	var n: int = mundo.mochila.anadir(tipo, CUANTOS_ITEMS)
+	if n == CUANTOS_ITEMS:
+		_aviso("+%d %s" % [n, nombre])
+	else:
+		_aviso("+%d %s: %s" % [n, nombre, mundo.mochila.motivo_lleno(tipo)])
+
+
 func _rehacer() -> void:
+	secciones = []
 	opciones = [
-		["PHYSICS: all improvements " + ("ON (new)" if Fisica.todas_encendidas() else "· some off") + "  [U]", func(): _aviso("Physics " + ("NEW" if Fisica.alternar_todas() else "OLD (as before)"))],
-	]
-	for clave in Fisica.NOMBRES:
-		var c: String = clave
-		opciones.append(["   · " + Fisica.NOMBRES[c] + ": " + ("YES" if Fisica.on(c) else "no"), func(): Fisica.alternar(c); _aviso(Fisica.NOMBRES[c] + ": " + ("YES" if Fisica.on(c) else "no"))])
-	# Mundo vivo (rama experimento/mundo-vivo): relieve, suelo, carreteras, viento...
-	opciones.append(["LIVING WORLD: all improvements " + ("ON (new)" if MundoVivo.todas_encendidas() else "· some off"), func(): _aviso("Living world " + ("NEW" if MundoVivo.alternar_todas() else "OLD"))])
-	for clave in MundoVivo.NOMBRES:
-		var c: String = clave
-		opciones.append(["   · " + MundoVivo.NOMBRES[c] + ": " + ("YES" if MundoVivo.on(c) else "no"), func(): MundoVivo.alternar(c); _aviso(MundoVivo.NOMBRES[c] + ": " + ("YES" if MundoVivo.on(c) else "no"))])
-	# Sonido vivo (lotes 8, 9 y 10 de MUNDO_VIVO.md): oídos en Guido, fauna, ambiente, eco...
-	opciones.append(["LIVING SOUND: all improvements " + ("ON (new)" if SonidoVivo.todas_encendidas() else "· some off"), func(): _aviso("Living sound " + ("NEW" if SonidoVivo.alternar_todas() else "OLD"))])
-	for clave in SonidoVivo.NOMBRES:
-		var c: String = clave
-		opciones.append(["   · " + SonidoVivo.NOMBRES[c] + ": " + ("YES" if SonidoVivo.on(c) else "no"), func(): SonidoVivo.alternar(c); _aviso(SonidoVivo.NOMBRES[c] + ": " + ("YES" if SonidoVivo.on(c) else "no"))])
-	opciones.append(["   ▷ Test: a mosquito around your head now (close the menu to hear it)", func(): _probar_sonido("mosquito")])
-	opciones.append(["   ▷ Test: a fly around your head now", func(): _probar_sonido("mosca")])
-	opciones.append(["   ▷ Test: a suspense noise behind you now", func(): _probar_sonido("suspenso")])
-	opciones.append(["   ▷ Test: a false scare now (tension rises... and nothing happens)", func(): _probar_sonido("susto")])
-	opciones += [
 		["Infinite materials and all items: " + ("YES" if mundo.mochila.infinito else "no"), _alternar_infinito],
 		["Immortal (no damage, hunger, thirst or tiredness): " + ("YES" if inmortal else "no"), _alternar_inmortal],
-		["New camera (spring, look ahead, shake): " + _si(mundo.camara_arriba.nueva), func(): _alternar_camara("nueva", "New camera")],
-		["Guido: new 3D model (high quality): " + _si(Ajustes.guido_hd), _alternar_guido_hd],
-		["Hands: new (same arm in 1st and 3rd person, fingers grip things): " + _si(Ajustes.manos_nuevas), _alternar_manos],
-		["Dirt paths: new style (blend into the grass, ruts): " + _si(Ajustes.caminos_nuevos), _alternar_caminos],
-		["New sky (real dawn/sunset colours, bright day fog that comes and goes): " + _si(Ajustes.cielo_nuevo), func(): Ajustes.cielo_nuevo = not Ajustes.cielo_nuevo; _aviso("Sky: " + ("NEW" if Ajustes.cielo_nuevo else "OLD (as before)"))],
-		["Bike: new 3D model (high quality): " + _si(Ajustes.bici_hd), _alternar_bici_hd],
-		["New HUD (paper) — applies from the next game: " + _si(Ajustes.hud_nuevo), func(): Ajustes.hud_nuevo = not Ajustes.hud_nuevo; _aviso("HUD: " + ("NEW (paper)" if Ajustes.hud_nuevo else "OLD (as before)") + " · start a new game or load to see it")],
-		["Phone: new (signal, battery, messages, location, send map, flashlight): " + _si(Ajustes.celular_nuevo), _alternar_celular],
+		["Go to: your house (the neighbourhood)", func(): teletransportar(mundo.refugio, "your house")],
 	]
-	if mundo.hud.get("cinturon"):
-		opciones.append(["   ▷ Keys always in view (bag, craft, build, phone...): " + _si(Ajustes.teclas_a_la_vista), func(): Ajustes.teclas_a_la_vista = not Ajustes.teclas_a_la_vista; _aviso("Keys in view: " + ("ON" if Ajustes.teclas_a_la_vista else "OFF"))])
-	if mundo.hud.get("pistas"):  # HUD nuevo: que las lecciones de teclas (conducir, pedalear...) vuelvan a salir
-		opciones.append(["   ▷ Key hints: forget what was learned (show the lessons again)", func(): mundo.hud.pistas.olvidar_lecciones(); _aviso("Key hint lessons will show again")])
-	if mundo.camara_arriba.nueva:
-		opciones += [
-			["    · Dead zone (small steps don't move it): " + _si(mundo.camara_arriba.con_zona_muerta), func(): _alternar_camara("con_zona_muerta", "Dead zone")],
-			["    · Look ahead (see where you're going): " + _si(mundo.camara_arriba.con_adelanto), func(): _alternar_camara("con_adelanto", "Look ahead")],
-			["    · Spring (smooth start and stop): " + _si(mundo.camara_arriba.con_muelle), func(): _alternar_camara("con_muelle", "Spring")],
-			["    · Shake on hits and shots: " + _si(mundo.camara_arriba.con_temblor), func(): _alternar_camara("con_temblor", "Shake")],
-			["    · Test the shake (big hit)", func(): _probar_temblor()],
-			["    · Pull back when running, smooth zoom: " + _si(mundo.camara_arriba.con_alejar), func(): _alternar_camara("con_alejar", "Pull back when running")],
-			["    · See-through circle on trees in the way: " + _si(mundo.camara_arriba.con_corte), func(): _alternar_camara("con_corte", "See-through circle")],
-			["    · Roofs fade out: " + _si(mundo.camara_arriba.con_fundido), func(): _alternar_camara("con_fundido", "Roofs fade out")],
-			["    · Guido's silhouette through walls: " + _si(mundo.camara_arriba.con_silueta), func(): _alternar_camara("con_silueta", "Silhouette")],
-			["    · Move closer indoors: " + _si(mundo.camara_arriba.con_casa), func(): _alternar_camara("con_casa", "Move closer indoors")],
-			["    · Frame infected that attack you: " + _si(mundo.camara_arriba.con_combate), func(): _alternar_camara("con_combate", "Combat framing")],
-			["    · Smooth move when pressing V: " + _si(mundo.camara_arriba.con_transicion), func(): _alternar_camara("con_transicion", "Smooth move on V")],
-		]
-	var lt = mundo.luces_terror
-	opciones.append(["HORROR LIGHTS (Silent Hill): " + _si(lt.nueva), func(): _alternar_luces("nueva", "Horror lights")])
-	if lt.nueva:
-		opciones += [
-			["    · Broken and flickering lights: " + _si(lt.con_fallos), func(): _alternar_luces("con_fallos", "Broken and flickering")],
-			["    · Warmer light colours: " + _si(lt.con_calidas), func(): _alternar_luces("con_calidas", "Warmer colours")],
-			["    · More lights (porch lamps, rooms left on): " + _si(lt.con_mas_luces), func(): _alternar_luces("con_mas_luces", "More lights")],
-			["    · Light beams in the fog: " + _si(lt.con_volumen), func(): _alternar_luces("con_volumen", "Light beams")],
-			["    · Moon reflected in puddles: " + _si(lt.con_charcos), func(): _alternar_luces("con_charcos", "Moon in puddles")],
-			["    · Lights fail when infected are near: " + _si(lt.con_tension), func(): _alternar_luces("con_tension", "Fail near infected")],
-			["    · Buzz, clicks and sparks: " + _si(lt.con_zumbido), func(): _alternar_luces("con_zumbido", "Buzz and sparks")],
-			["    · Spawn an infected near you (test it)", _poner_infectado],
-		]
+	opciones.append(["Go to: a car (get straight in)", _ir_a_coche])
 	opciones += [
 		["Skip 3 hours", func(): mundo.reloj.minutos += 180.0; _aviso("It's now " + mundo.reloj.texto())],
-		["Go to: your house (the neighbourhood)", func(): teletransportar(mundo.refugio, "your house")],
 		["WEATHER SHOWCASE (F7): try every weather, lightning and time of day", func(): alternar(); mundo.vitrina_clima.alternar()],
 		["Start the acid rain", func(): mundo.clima.cambiar_a("acida", 60.0); _aviso("Acid rain is coming (it takes a while to arrive)")],
 		["Remove radiation (dose to 0)", func(): mundo.supervivencia.sumar("radiacion", -100.0); _aviso("Radiation at 0")],
 	]
+	if mundo.modulo("equipo"):  # mochilas, cinturones, chalecos y cascos (scripts/modulos/equipo.gd)
+		opciones.append(["Gear: one of each piece on the ground around you", func(): mundo.modulo("equipo").prueba_soltar(); _aviso("Backpacks, belts, vests and helmets on the ground")])
+		opciones.append(["Gear: take a test hit (20 damage)", func(): mundo.modulo("equipo").prueba_golpe()])
+	opciones.append(["Bike: put one next to you (full battery)", _poner_bici])
+	opciones.append(["Bike: empty the battery (pedal on your own)", _vaciar_bici])
+	_seccion("Main")
+	_opciones_items()
+	_seccion("Items")
 	for territorio in get_tree().get_nodes_in_group("territorios"):  # PS-04
 		var t: Node3D = territorio
 		opciones.append(["Go to: territory of " + t.nombre(), func(): teletransportar(t.global_position + (mundo.refugio - t.global_position).normalized() * (t.radio + 6.0), "territory of " + t.nombre())])
@@ -172,35 +174,158 @@ func _rehacer() -> void:
 			var bio: String = b
 			opciones.append(["Go to: the nearest " + {"bosque": "forest", "lago": "lake", "campo": "field", "secarral": "scrubland"}[bio], func(): _ir_a_bioma(bio)])
 		opciones.append(["Go to: a random spot (far)", _ir_al_azar])
-	opciones.append(["Go to: a car (get straight in)", _ir_a_coche])
-	if mundo.modulo("equipo"):  # mochilas, cinturones, chalecos y cascos (scripts/modulos/equipo.gd)
-		opciones.append(["Gear: one of each piece on the ground around you", func(): mundo.modulo("equipo").prueba_soltar(); _aviso("Backpacks, belts, vests and helmets on the ground")])
-		opciones.append(["Gear: take a test hit (20 damage)", func(): mundo.modulo("equipo").prueba_golpe()])
-	opciones.append(["Bike: put one next to you (full battery)", _poner_bici])
-	opciones.append(["Bike: empty the battery (pedal on your own)", _vaciar_bici])
+	_seccion("Go to")
+	opciones += [
+		["Guido: new 3D model (high quality): " + _si(Ajustes.guido_hd), _alternar_guido_hd],
+		["Hands: new (same arm in 1st and 3rd person, fingers grip things): " + _si(Ajustes.manos_nuevas), _alternar_manos],
+		["Dirt paths: new style (blend into the grass, ruts): " + _si(Ajustes.caminos_nuevos), _alternar_caminos],
+		["New sky (real dawn/sunset colours, bright day fog that comes and goes): " + _si(Ajustes.cielo_nuevo), func(): Ajustes.cielo_nuevo = not Ajustes.cielo_nuevo; _aviso("Sky: " + ("NEW" if Ajustes.cielo_nuevo else "OLD (as before)"))],
+		["Bike: new 3D model (high quality): " + _si(Ajustes.bici_hd), _alternar_bici_hd],
+		["New HUD (paper) — applies from the next game: " + _si(Ajustes.hud_nuevo), func(): Ajustes.hud_nuevo = not Ajustes.hud_nuevo; _aviso("HUD: " + ("NEW (paper)" if Ajustes.hud_nuevo else "OLD (as before)") + " · start a new game or load to see it")],
+		["Phone: new (signal, battery, messages, location, send map, flashlight): " + _si(Ajustes.celular_nuevo), _alternar_celular],
+	]
+	if mundo.hud.get("cinturon"):
+		opciones.append(["   ▷ Keys always in view (bag, craft, build, phone...): " + _si(Ajustes.teclas_a_la_vista), func(): Ajustes.teclas_a_la_vista = not Ajustes.teclas_a_la_vista; _aviso("Keys in view: " + ("ON" if Ajustes.teclas_a_la_vista else "OFF"))])
+	if mundo.hud.get("pistas"):  # HUD nuevo: que las lecciones de teclas (conducir, pedalear...) vuelvan a salir
+		opciones.append(["   ▷ Key hints: forget what was learned (show the lessons again)", func(): mundo.hud.pistas.olvidar_lecciones(); _aviso("Key hint lessons will show again")])
+	_seccion("Look & HUD")
+	opciones = [
+		["New camera (spring, look ahead, shake): " + _si(mundo.camara_arriba.nueva), func(): _alternar_camara("nueva", "New camera")],
+	]
+	if mundo.camara_arriba.nueva:
+		opciones += [
+			["    · Dead zone (small steps don't move it): " + _si(mundo.camara_arriba.con_zona_muerta), func(): _alternar_camara("con_zona_muerta", "Dead zone")],
+			["    · Look ahead (see where you're going): " + _si(mundo.camara_arriba.con_adelanto), func(): _alternar_camara("con_adelanto", "Look ahead")],
+			["    · Spring (smooth start and stop): " + _si(mundo.camara_arriba.con_muelle), func(): _alternar_camara("con_muelle", "Spring")],
+			["    · Shake on hits and shots: " + _si(mundo.camara_arriba.con_temblor), func(): _alternar_camara("con_temblor", "Shake")],
+			["    · Test the shake (big hit)", func(): _probar_temblor()],
+			["    · Pull back when running, smooth zoom: " + _si(mundo.camara_arriba.con_alejar), func(): _alternar_camara("con_alejar", "Pull back when running")],
+			["    · See-through circle on trees in the way: " + _si(mundo.camara_arriba.con_corte), func(): _alternar_camara("con_corte", "See-through circle")],
+			["    · Roofs fade out: " + _si(mundo.camara_arriba.con_fundido), func(): _alternar_camara("con_fundido", "Roofs fade out")],
+			["    · Guido's silhouette through walls: " + _si(mundo.camara_arriba.con_silueta), func(): _alternar_camara("con_silueta", "Silhouette")],
+			["    · Move closer indoors: " + _si(mundo.camara_arriba.con_casa), func(): _alternar_camara("con_casa", "Move closer indoors")],
+			["    · Frame infected that attack you: " + _si(mundo.camara_arriba.con_combate), func(): _alternar_camara("con_combate", "Combat framing")],
+			["    · Smooth move when pressing V: " + _si(mundo.camara_arriba.con_transicion), func(): _alternar_camara("con_transicion", "Smooth move on V")],
+		]
+	_seccion("Camera")
+	var lt = mundo.luces_terror
+	opciones.append(["HORROR LIGHTS (Silent Hill): " + _si(lt.nueva), func(): _alternar_luces("nueva", "Horror lights")])
+	if lt.nueva:
+		opciones += [
+			["    · Broken and flickering lights: " + _si(lt.con_fallos), func(): _alternar_luces("con_fallos", "Broken and flickering")],
+			["    · Warmer light colours: " + _si(lt.con_calidas), func(): _alternar_luces("con_calidas", "Warmer colours")],
+			["    · More lights (porch lamps, rooms left on): " + _si(lt.con_mas_luces), func(): _alternar_luces("con_mas_luces", "More lights")],
+			["    · Light beams in the fog: " + _si(lt.con_volumen), func(): _alternar_luces("con_volumen", "Light beams")],
+			["    · Moon reflected in puddles: " + _si(lt.con_charcos), func(): _alternar_luces("con_charcos", "Moon in puddles")],
+			["    · Lights fail when infected are near: " + _si(lt.con_tension), func(): _alternar_luces("con_tension", "Fail near infected")],
+			["    · Buzz, clicks and sparks: " + _si(lt.con_zumbido), func(): _alternar_luces("con_zumbido", "Buzz and sparks")],
+			["    · Spawn an infected near you (test it)", _poner_infectado],
+		]
+	_seccion("Lights")
+	# Sonido vivo (lotes 8, 9 y 10 de MUNDO_VIVO.md): oídos en Guido, fauna, ambiente, eco...
+	opciones.append(["LIVING SOUND: all improvements " + ("ON (new)" if SonidoVivo.todas_encendidas() else "· some off"), func(): _aviso("Living sound " + ("NEW" if SonidoVivo.alternar_todas() else "OLD"))])
+	for clave in SonidoVivo.NOMBRES:
+		var c: String = clave
+		opciones.append(["   · " + SonidoVivo.NOMBRES[c] + ": " + ("YES" if SonidoVivo.on(c) else "no"), func(): SonidoVivo.alternar(c); _aviso(SonidoVivo.NOMBRES[c] + ": " + ("YES" if SonidoVivo.on(c) else "no"))])
+	opciones.append(["   ▷ Test: a mosquito around your head now (close the menu to hear it)", func(): _probar_sonido("mosquito")])
+	opciones.append(["   ▷ Test: a fly around your head now", func(): _probar_sonido("mosca")])
+	opciones.append(["   ▷ Test: a suspense noise behind you now", func(): _probar_sonido("suspenso")])
+	opciones.append(["   ▷ Test: a false scare now (tension rises... and nothing happens)", func(): _probar_sonido("susto")])
+	_seccion("Sound")
+	# Mundo vivo (rama experimento/mundo-vivo): relieve, suelo, carreteras, viento...
+	opciones.append(["LIVING WORLD: all improvements " + ("ON (new)" if MundoVivo.todas_encendidas() else "· some off"), func(): _aviso("Living world " + ("NEW" if MundoVivo.alternar_todas() else "OLD"))])
+	for clave in MundoVivo.NOMBRES:
+		var c: String = clave
+		opciones.append(["   · " + MundoVivo.NOMBRES[c] + ": " + ("YES" if MundoVivo.on(c) else "no"), func(): MundoVivo.alternar(c); _aviso(MundoVivo.NOMBRES[c] + ": " + ("YES" if MundoVivo.on(c) else "no"))])
+	_seccion("Living world")
+	opciones = [
+		["PHYSICS: all improvements " + ("ON (new)" if Fisica.todas_encendidas() else "· some off") + "  [U]", func(): _aviso("Physics " + ("NEW" if Fisica.alternar_todas() else "OLD (as before)"))],
+	]
+	for clave in Fisica.NOMBRES:
+		var c: String = clave
+		opciones.append(["   · " + Fisica.NOMBRES[c] + ": " + ("YES" if Fisica.on(c) else "no"), func(): Fisica.alternar(c); _aviso(Fisica.NOMBRES[c] + ": " + ("YES" if Fisica.on(c) else "no"))])
+	_seccion("Physics")
 	# Rendimiento: comparar con y sin cada mejora (F3 enseña los fps)
 	for clave in Ajustes.ahorro:
 		var c: String = clave
 		var sangria := "" if c == "general" else "      "
 		opciones.append([sangria + "Performance · " + Ajustes.NOMBRES_AHORRO[c] + ": " + ("ON" if Ajustes.ahorro[c] else "off"), func(): _alternar_ahorro(c)])
+	_seccion("Performance")
+	seccion = clampi(seccion, 0, secciones.size() - 1)
+	opciones = secciones[seccion][1]
 	seleccion = clampi(seleccion, 0, opciones.size() - 1)  # la lista cambia de largo con la cámara
-	for h in lista.get_children():
-		lista.remove_child(h)
-		h.queue_free()
-	for i in opciones.size():
-		var l := Label.new()
-		l.text = opciones[i][0]
-		l.add_theme_font_size_override("font_size", 23)
-		lista.add_child(l)
+	_ajustar_botones(pestanas, secciones.size(), _ir_a_seccion)
+	_ajustar_botones(lista, opciones.size(), _pulsar)
 	_marcar()
 
 
+## Deja en la caja justo esos botones (se reaprovechan: así la lista no salta al usar una opción).
+func _ajustar_botones(caja: VBoxContainer, cuantos: int, al_pulsar: Callable) -> void:
+	while caja.get_child_count() > cuantos:
+		var sobra := caja.get_child(-1)
+		caja.remove_child(sobra)
+		sobra.queue_free()
+	while caja.get_child_count() < cuantos:
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE  # las teclas las lleva _input
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		b.add_theme_font_size_override("font_size", 21)
+		b.add_theme_stylebox_override("normal", _caja_boton(Color(0, 0, 0, 0)))
+		b.add_theme_stylebox_override("hover", _caja_boton(Color(1, 1, 1, 0.08)))
+		b.add_theme_stylebox_override("pressed", _caja_boton(Color(0.3, 0.95, 0.5, 0.3)))
+		b.pressed.connect(al_pulsar.bind(caja.get_child_count()), CONNECT_DEFERRED)
+		caja.add_child(b)
+
+
+func _caja_boton(color: Color) -> StyleBoxFlat:
+	var e := StyleBoxFlat.new()
+	e.bg_color = color
+	e.set_corner_radius_all(4)
+	e.content_margin_left = 8
+	e.content_margin_right = 8
+	e.content_margin_top = 2
+	e.content_margin_bottom = 2
+	return e
+
+
+func _pintar_boton(b: Button, texto: String, elegido: bool) -> void:
+	b.text = texto
+	for estado in ["font_color", "font_hover_color", "font_pressed_color"]:
+		b.add_theme_color_override(estado, VERDE if elegido else Color(0.85, 0.88, 0.85))
+
+
+func _ir_a_seccion(cual: int) -> void:
+	if not abierto:
+		return
+	seccion = posmod(cual, secciones.size())
+	seleccion = 0
+	nota.text = ""
+	_rehacer()
+
+
+func _pulsar(cual: int) -> void:
+	if not abierto or cual >= opciones.size():
+		return
+	seleccion = cual
+	var f: Callable = opciones[cual][1]
+	f.call()
+	if abierto:
+		_rehacer()
+
+
 func _marcar() -> void:
+	for i in pestanas.get_child_count():
+		_pintar_boton(pestanas.get_child(i), ("▶ " if i == seccion else "   ") + secciones[i][0], i == seccion)
 	for i in lista.get_child_count():
-		var l: Label = lista.get_child(i)
-		var elegido := i == seleccion
-		l.add_theme_color_override("font_color", Color(0.4, 1.0, 0.55) if elegido else Color(0.85, 0.88, 0.85))
-		l.text = ("▶ " if elegido else "   ") + opciones[i][0]
+		_pintar_boton(lista.get_child(i), ("▶ " if i == seleccion else "   ") + opciones[i][0], i == seleccion)
+	_ver_elegida.call_deferred()  # (cuando la lista ya está colocada)
+
+
+func _ver_elegida() -> void:
+	await get_tree().process_frame
+	if abierto and seleccion < lista.get_child_count():
+		rollo.ensure_control_visible(lista.get_child(seleccion))
 
 
 func alternar() -> void:
@@ -213,9 +338,12 @@ func alternar() -> void:
 
 
 func _input(evento: InputEvent) -> void:
-	if not (evento is InputEventKey and evento.pressed and not evento.echo):
+	if not (evento is InputEventKey and evento.pressed):
 		return
 	var k: int = evento.keycode
+	# Dejar apretada una flecha recorre la lista; lo demás, una vez por pulsación
+	if evento.echo and not (abierto and k in [KEY_UP, KEY_W, KEY_DOWN, KEY_S]):
+		return
 	# U: física nueva / vieja (todas las mejoras a la vez), en cualquier momento
 	if k == KEY_U and not abierto and not mundo.ventana_inventario.abierta:
 		get_viewport().set_input_as_handled()
@@ -250,10 +378,11 @@ func _input(evento: InputEvent) -> void:
 			seleccion = posmod(seleccion + 1, opciones.size())
 			_marcar()
 		KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
-			var f: Callable = opciones[seleccion][1]
-			f.call()
-			if abierto:
-				_rehacer()
+			_pulsar(seleccion)
+		KEY_LEFT, KEY_A:
+			_ir_a_seccion(seccion - 1)
+		KEY_RIGHT, KEY_D:
+			_ir_a_seccion(seccion + 1)
 
 
 ## Pruebas del sonido vivo desde el menú (suenan al cerrarlo, porque el juego está en pausa con el menú abierto).
@@ -275,12 +404,17 @@ func _aviso(texto: String) -> void:
 
 
 func _alternar_infinito() -> void:
-	mundo.mochila.infinito = not mundo.mochila.infinito
-	if not mundo.mochila.infinito:
-		# Al quitarlo, la mochila vuelve a lo normal: se queda con unos pocos de cada
-		for nombre in mundo.mochila.contenido.keys():
-			mundo.mochila.contenido[nombre] = mini(mundo.mochila.contenido[nombre], 5)
-		mundo.mochila.cambiada.emit()
+	var mochila: Node = mundo.mochila
+	if not mochila.infinito:
+		_mochila_antes = mochila.contenido.duplicate()
+		mochila.infinito = true
+	else:
+		# Al quitarlo, la mochila vuelve a como estaba (más lo que te hayas puesto mientras tanto)
+		for nombre in mochila.puestos:
+			_mochila_antes[nombre] = maxi(_mochila_antes.get(nombre, 0), 1)
+		mochila.contenido = _mochila_antes
+		_mochila_antes = {}
+		mochila.infinito = false  # (avisa a las ventanas)
 	_aviso("Infinite materials: " + ("on" if mundo.mochila.infinito else "off"))
 
 
