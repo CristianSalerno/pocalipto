@@ -23,6 +23,8 @@ const CASA := Vector3(-62, 0, 14)  # esquina de las oficinas, desde el centro de
 const LEJOS := 1000.0
 const ALCANCE_MANIVELA := 2.6
 
+static var _vuelve_de_morir := false  # sigue puesto al recargar la escena
+
 var mundo: Node3D
 var sitio := Vector3.INF
 var recinto: Node3D
@@ -258,7 +260,7 @@ func _cobrar_cajon(clave: String) -> void:
 		var n: int = mundo.recoger(tipo, q[1])
 		if n < q[1]:
 			mundo.soltar_en_suelo(tipo, q[1] - n)
-		lista.append("%s x%d" % [mundo.OBJETOS[tipo]["nombre"], q[1]])
+		lista.append("%s x%d%s" % [mundo.OBJETOS[tipo]["nombre"], q[1], " (on the ground)" if n < q[1] else ""])
 	mundo.mostrar_mensaje("Found: " + ", ".join(lista), 3.5, "bien")
 
 
@@ -711,7 +713,20 @@ func protege_partida() -> bool:
 	if recinto == null or not encendido or ganada or not _dentro(mundo.jugador.global_position):
 		return false
 	Ajustes.cargar_partida = true  # "empezar de nuevo" sigue la partida guardada
+	_vuelve_de_morir = true
 	return true
+
+
+## Al volver de morir aquí: la partida se guardó justo al agarrar la manivela, quizá medio muerto y quemándote.
+## Sin este respiro, volvías a morir a los segundos una y otra vez.
+func _respiro() -> void:
+	if not _vuelve_de_morir:
+		return
+	_vuelve_de_morir = false
+	var s: Node = mundo.supervivencia
+	s.salud = maxf(s.salud, 70.0)
+	s.radiacion = minf(s.radiacion, 25.0)
+	_yodo = maxf(_yodo, 150.0)
 
 
 func _dentro(p: Vector3) -> bool:
@@ -859,6 +874,27 @@ func _vivientes(d: float) -> void:
 func al_nuevo_dia(n: int) -> void:
 	_dia = n
 	_muertos = 0
+	_reponer_fusible()
+
+
+## Los fusibles solo salen de aquí (hay cuatro y hacen falta tres). Si alguien los perdió, cada mañana aparece
+## otro en el camión: sin esto la partida se quedaba sin final.
+func _reponer_fusible() -> void:
+	if recinto == null or encendido or Red.es_cliente() or not registrado.has("camion"):
+		return
+	var hay := fusibles + _tengo("fusible")
+	for clave in Datos.BOTIN:
+		if not registrado.has(clave):
+			for q in Datos.BOTIN[clave][1]:
+				hay += int(q[1]) if q[0] == "fusible" else 0
+	if hay >= Datos.FUSIBLES:
+		return
+	registrado.erase("camion")
+	_al_dia()
+	Red.extra.planta.repartir()
+	var p: Node = mundo.modulo("propaganda")
+	if p and p.get("emisora"):
+		p.emisora.subtitulo_calle(Datos.FUSIBLE_NUEVO, 7.0)
 
 
 # ------------------------------------------------------------------ protección y objetos
@@ -1189,6 +1225,7 @@ func cargar(d: Dictionary) -> void:
 	_muertos = d.get("muertos", 0)
 	_rumor_radio = d.get("radio", false)
 	_puesto = d.get("puesto", {}).duplicate()
+	_respiro()
 	if recinto == null:
 		return
 	if encendido:

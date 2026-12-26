@@ -51,7 +51,8 @@ func _ready() -> void:
 
 
 func lista() -> Array:
-	var hay_planta: bool = mundo.modulo("planta") != null
+	var planta: Node = mundo.modulo("planta")
+	var hay_planta: bool = planta != null and planta.sitio != Vector3.INF  # (sin sitio en el mapa no se puede sellar)
 	return Datos.CUOTAS.filter(func(c):
 		match c.id:
 			"carta": return modulo.parada != null
