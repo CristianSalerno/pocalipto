@@ -172,6 +172,11 @@ func _medir_agarres(clave: String) -> void:
 		res[sitio] = {"pieza": a["pieza"]}
 		for lado in ["Izq", "Der"]:
 			var c: Dictionary = _contacto[lado]
+			if a.get("camara", false):
+				res[sitio]["bas"] = bas
+				res[sitio]["punto"] = de * (punto as Vector3)
+				res[sitio][lado] = {"": c[a["con"]], "pulgar": c["pulgar"]}
+				continue
 			res[sitio][lado] = {
 				"": de * Transform3D(bas, (punto as Vector3) - bas * (c[a["con"]] as Vector3)),
 				"pulgar": de * Transform3D(bas, (punto as Vector3) - bas * (c["pulgar"] as Vector3))}
@@ -182,6 +187,13 @@ func _medir_agarres(clave: String) -> void:
 func _muneca(p: PiezasVivas, lado: String, clave_mano: Array) -> Transform3D:
 	var a: Dictionary = _agarres[vista][clave_mano[1]]
 	var de_pose: Dictionary = a[lado]
+	if a.has("bas"):
+		var fp: Node3D = arsenal._fp
+		var bas: Basis = (mundo.camara.global_basis.inverse() * fp.global_basis).inverse().orthonormalized() * (a["bas"] as Basis)
+		var q := Transform3D(bas, p.donde(a["pieza"]) * (a["punto"] as Vector3) - bas * (de_pose.get(clave_mano[2], de_pose[""]) as Vector3))
+		if clave_mano.size() > 3:
+			q.origin += clave_mano[3]
+		return q
 	var t: Transform3D = p.donde(a["pieza"]) * (de_pose.get(clave_mano[2], de_pose[""]) as Transform3D)
 	if clave_mano.size() > 3:
 		t.origin += clave_mano[3]

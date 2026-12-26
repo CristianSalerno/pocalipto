@@ -243,21 +243,22 @@ const ARMAS := {
 ## Dónde y cómo agarra cada mano: "pieza" a la que va pegada, "marca" = nodo vacío del modelo con el punto (si lo
 ## trae; si no, "punto", en el espacio del arma), hacia dónde van los "dedos", hacia dónde mira la "palma" y con qué
 ## parte de la mano se toca ("con"). El apoyo y la empuñadura no están aquí: son los agarres de siempre.
+## "camara": dedos y palma se dan vistos desde la cámara: la mano no gira con la pieza, y el brazo entra siempre por abajo.
 const ANCLAS := {
 	"pistola": {
 		"cargador": {"pieza": "cargador", "marca": "mano_cargador", "punto": Vector3(0, -0.062, 0.018), "dedos": Vector3(0.25, 0.55, -0.8), "palma": Vector3(0.85, 0.5, 0.1), "con": "cargador"},
-		"corredera": {"pieza": "corredera", "marca": "", "punto": Vector3(0, 0.066, 0.018), "dedos": Vector3(0.35, 0.45, -0.8), "palma": Vector3(0.85, -0.5, 0.15), "con": "pinza"},
+		"corredera": {"pieza": "corredera", "marca": "", "punto": Vector3(0, 0.066, 0.018), "dedos": Vector3(0.55, 0.5, -0.67), "palma": Vector3(0.6, -0.8, -0.1), "con": "pinza", "camara": true},
 	},
 	"asalto": {
 		"cargador": {"pieza": "cargador", "marca": "mano_cargador", "punto": Vector3(0, -0.04, -0.13), "dedos": Vector3(0.15, -0.1, -1), "palma": Vector3(1, 0.35, 0), "con": "cargador"},
-		"cerrojo": {"pieza": "cerrojo", "marca": "mano_cerrojo", "punto": Vector3(0.03, 0.092, -0.09), "dedos": Vector3(-0.35, 0.15, -0.92), "palma": Vector3(-0.9, 0.2, 0.35), "con": "gancho"},
+		"cerrojo": {"pieza": "cerrojo", "marca": "mano_cerrojo", "punto": Vector3(0.03, 0.092, -0.09), "dedos": Vector3(-0.45, 0.45, -0.77), "palma": Vector3(-0.85, 0, 0.5), "con": "gancho", "camara": true},
 	},
 	"doscanos": {
-		"cartucho_2": {"pieza": "cartucho_2", "marca": "", "punto": Vector3(0.0125, 0.066, -0.085), "dedos": Vector3(0.8, 0.15, -0.55), "palma": Vector3(0.3, -0.9, -0.2), "con": "pinza"},
+		"cartucho_2": {"pieza": "cartucho_2", "marca": "", "punto": Vector3(0.0125, 0.066, -0.085), "dedos": Vector3(0.45, 0.55, -0.7), "palma": Vector3(0.75, -0.6, 0), "con": "pinza", "camara": true},
 	},
 	"cerrojo": {
-		"cerrojo": {"pieza": "cerrojo", "marca": "mano_cerrojo", "punto": Vector3(0.045, 0.05, -0.045), "dedos": Vector3(-0.6, 0.3, -0.7), "palma": Vector3(-0.6, 0.5, 0.6), "con": "gancho"},
-		"peine": {"pieza": "peine", "marca": "", "punto": Vector3(0, 0.13, -0.10), "dedos": Vector3(-0.6, -0.25, -0.75), "palma": Vector3(-0.5, -0.8, 0.3), "con": "pinza"},
+		"cerrojo": {"pieza": "cerrojo", "marca": "mano_cerrojo", "punto": Vector3(0.045, 0.05, -0.045), "dedos": Vector3(-0.45, 0.45, -0.77), "palma": Vector3(-0.85, 0.0, 0.5), "con": "gancho", "camara": true},
+		"peine": {"pieza": "peine", "marca": "", "punto": Vector3(0, 0.13, -0.10), "dedos": Vector3(-0.6, 0.35, -0.72), "palma": Vector3(-0.4, -0.85, -0.1), "con": "pinza", "camara": true},
 	},
 }
 
