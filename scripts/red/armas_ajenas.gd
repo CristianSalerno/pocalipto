@@ -70,7 +70,7 @@ func _modelo(clave: String, izquierda := false) -> Node3D:
 	if not _modelos.has(id):
 		var n: Node3D
 		if clave == "pistola":
-			n = _pistola()
+			n = ModeloArma.crear(clave, CAPA, true) if ResourceLoader.exists("res://assets/armas/pistola.glb") else _pistola()
 		elif clave == "pala":
 			n = _pala()
 		elif clave == "balde":

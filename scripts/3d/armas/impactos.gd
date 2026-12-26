@@ -90,8 +90,8 @@ func material(punto: Vector3, cosa: Object) -> String:
 
 
 # ------------------------------------------------------------------ lo que se ve
-func dar(punto: Vector3, normal: Vector3, quieto: bool, metal: bool, cuerpo: CollisionObject3D, forma: int) -> void:
-	var que := "metal" if metal and cuerpo and not cuerpo.get("material") is String else material(punto, cuerpo)
+func dar(punto: Vector3, normal: Vector3, quieto: bool, metal: bool, cuerpo: CollisionObject3D, forma: int, sabido := "") -> void:
+	var que := sabido if sabido != "" else "metal" if metal and cuerpo and not cuerpo.get("material") is String else material(punto, cuerpo)
 	ultimo = que
 	if que == "agua":
 		var agua := Agua.de(self)

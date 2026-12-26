@@ -6,7 +6,7 @@ extends Node3D
 const EfectosFisica := preload("res://scripts/3d/efectos_fisica.gd")
 const RESERVA := 96            # por calibre
 const VIDA := 240.0            # segundos en el suelo
-const AGRANDA := 1.3           # algo más grandes que las de verdad, para que se vean
+const AGRANDA := 1.15           # algo más grandes que las de verdad, para que se vean
 ## calibre: [radio, largo, color, metal]
 const CALIBRES := {
 	"9x18": [0.0049, 0.018, Color(0.86, 0.63, 0.27)],

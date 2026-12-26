@@ -121,13 +121,17 @@ func tiro(arma: Dictionary, boca: Vector3, dir: Vector3, fin: Vector3, tono := 1
 	_cuadro_tiro = Engine.get_process_frames()
 	# La luz: un poco delante de la punta, para que el arma no la tape. De día casi no hace falta
 	_luz.global_position = boca + dir * 0.22 + Vector3(0, 0.06, 0)
-	_luz.omni_range = float(arma["luz_radio"]) * lerpf(0.6, 1.0, oscuro)
+	# (y más adelante, para que las manos no queden blancas: tan lejos como deje lo que haya delante)
+	_luz.global_position += dir * clampf(boca.distance_to(fin) * 0.4, 0.0, 1.1 if oscuro > 0.35 else 0.0)
+	# Al aire libre no hay paredes que devuelvan la luz: de noche necesita llegar más lejos
+	var fuera: bool = oscuro > 0.35 and not SonidoVivo.bajo_techo(boca)
+	_luz.omni_range = float(arma["luz_radio"]) * lerpf(0.6, 1.0, oscuro) * (1.7 if fuera else 1.0)
 	_luz.shadow_enabled = oscuro > 0.35
-	_luz_fuerza = float(arma["luz"]) * azar * lerpf(0.22, 0.62, oscuro)
+	_luz_fuerza = float(arma["luz"]) * azar * lerpf(0.22, 0.62, oscuro) * (2.6 if fuera else 1.0)
 	_luz.light_energy = _luz_fuerza
 	_luz.visible = true
 	_luz_queda = 0.075
-	_mano_fuerza = lerpf(0.2, 0.55, oscuro) * azar
+	_mano_fuerza = lerpf(0.2, 0.55, oscuro) * azar * (0.35 if fuera else 1.0)
 	_luz_mano.global_position = boca - dir * 0.1 + Vector3(0, 0.16, 0)
 	# La forma: cualquiera menos la última, girada y estirada
 	var v := randi() % VARIANTES
@@ -135,11 +139,11 @@ func tiro(arma: Dictionary, boca: Vector3, dir: Vector3, fin: Vector3, tono := 1
 		v = (v + 1 + randi() % (VARIANTES - 1)) % VARIANTES
 	_ultima_forma = v
 	var mats: Array = _dibujos[tipo][v]
-	var brillo := lerpf(0.75, 1.0, oscuro)
+	var brillo := lerpf(0.6, 1.0, oscuro)
 	for m in mats:
 		(m as StandardMaterial3D).albedo_color = Color(2.7 * brillo, 1.75 * brillo, 0.95 * brillo)
 	_frente.material_override = mats[0]
-	_frente.scale = Vector3.ONE * float(f["frente"]) * randf_range(0.8, 1.2)
+	_frente.scale = Vector3.ONE * float(f["frente"]) * randf_range(0.8, 1.2) * lerpf(0.72, 1.0, oscuro)
 	_frente.rotation.z = randf() * TAU
 	var largo: float = float(f["largo"]) * randf_range(0.7, 1.25) * lerpf(0.7, 1.0, oscuro)
 	for i in _lenguas.size():
