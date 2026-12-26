@@ -1973,13 +1973,15 @@ func abrir_capo(v: Node3D) -> void:
 ## Una bici abandonada (como los coches): tipo, color, desgaste y batería salen de su nombre y de la
 ## semilla del mapa, así cada partida tiene las suyas pero siempre las mismas en el mismo sitio.
 ## Las eléctricas tienen entre un tercio y algo más de batería (nunca descargadas); las clásicas, ninguna.
-func crear_bici(pos: Vector3, giro: float, clave: String) -> Node3D:
+## Con "tipo" se elige cuál ("ebike" o "clasica") en vez de sortearla.
+func crear_bici(pos: Vector3, giro: float, clave: String, tipo := "") -> Node3D:
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = hash(clave) ^ (semilla_mapa * 7919)
 	var b := CharacterBody3D.new()
 	b.set_script(load("res://scripts/3d/bici_3d.gd"))
 	b.name = clave
-	b.tipo = "ebike" if rnd.randf() < 0.45 else "clasica"
+	var sorteada := "ebike" if rnd.randf() < 0.45 else "clasica"
+	b.tipo = tipo if tipo != "" else sorteada
 	b.color_cuadro = b.color_al_azar(rnd)
 	b.desgaste = rnd.randf_range(0.5, 1.0)
 	b.bateria = rnd.randf_range(34.0, 62.0) if b.tipo == "ebike" else 0.0
