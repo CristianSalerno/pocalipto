@@ -13,6 +13,7 @@ const CADA := {"quieto": [6.0, 14.0], "deambula": [4.0, 11.0], "alerta": [2.5, 6
 # Qué tan importante es cada sonido (uno no corta a otro más importante)
 const PRIORIDAD := {"quieto": 0, "deambula": 0, "come": 0, "alerta": 1, "persigue": 2, "ataca": 3, "herido": 4,
 		"te_vio": 5, "muere": 6}
+const Reales := preload("res://scripts/audio/zombis_reales.gd")
 const LEJOS := 30.0  # más lejos no se molesta en sonar (antes 45: se oían infectados que no estaban cerca)
 
 var infectado: Node3D
@@ -32,6 +33,8 @@ var _base_db := 0.0
 var _t := 0.0
 var _sin_mirar := 0.0
 var _descanso := 0.0
+var _alcance := 0.0
+var _espera_alcance := 0.0
 
 
 func _ready() -> void:
@@ -64,6 +67,15 @@ func _process(delta: float) -> void:
 	var activo := sv.on("voces_zombi")
 	var distancia: float = global_position.distance_to(sv.cabeza())
 	var lejos := distancia > LEJOS
+	if sv.on("zombis_reales"):
+		if distancia <= Reales.CAZANDO:
+			_mirar_alcance(0.2 if infectado.get("estado") != _estado_antes else delta)
+		else:
+			_alcance = 0.0
+		lejos = distancia > _alcance
+		if lejos and _voz.playing:
+			_voz.stop()  # se fue lejos o hay una pared: no queda sonando
+			_prioridad_actual = -1
 	# (a 40 m/s, lo más rápido que te puedes acercar)
 	_descanso = clampf((distancia - LEJOS) / 40.0, 0.0, 0.5) if lejos and Ajustes.con_ahorro("calculo_fino") else 0.0
 	# Muere: una vez, y nada más
@@ -105,6 +117,16 @@ func _process(delta: float) -> void:
 	_pasos(activo and not lejos)
 
 
+## Hasta dónde se oye ahora (se revisa cinco veces por segundo, solo de cerca).
+func _mirar_alcance(delta: float) -> void:
+	_espera_alcance -= delta
+	if _espera_alcance <= 0.0:
+		_espera_alcance = 0.2
+		_alcance = Reales.alcance(infectado)
+		if _voz.playing:
+			_voz.max_distance = _alcance
+
+
 func _que_dice(estado: String) -> String:
 	match estado:
 		"perseguir", "atacar", "romper", "horda", "trepado":
@@ -133,6 +155,10 @@ func _sonar(que: String, volumen_db: float, alcance := 25.0) -> void:
 	_voz.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_SQUARE_DISTANCE
 	_voz.unit_size = alcance / 5.0
 	_voz.max_distance = alcance
+	if SonidoVivo.on("zombis_reales"):
+		_voz.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		_voz.unit_size = 4.0
+		_voz.max_distance = _alcance  # 15 m tranquilo, 25 cazando, y mucho menos con una pared
 	_voz.pitch_scale = tono * randf_range(0.95, 1.05)
 	SonidoVivo.tapar_si_pared(_voz, _base_db)
 	_espera_pared = 0.3
@@ -155,7 +181,7 @@ func decir(s: AudioStream, volumen_db: float, alcance: float) -> bool:
 	_voz.stream = s
 	_voz.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_SQUARE_DISTANCE
 	_voz.unit_size = alcance / 4.0
-	_voz.max_distance = alcance
+	_voz.max_distance = minf(alcance, maxf(_alcance, 1.0)) if SonidoVivo.on("zombis_reales") else alcance
 	_voz.pitch_scale = randf_range(0.96, 1.04)  # (el tono ya viene en la grabación: hay cuatro)
 	SonidoVivo.tapar_si_pared(_voz, _base_db)
 	_espera_pared = 0.3

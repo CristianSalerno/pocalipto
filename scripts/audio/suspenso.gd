@@ -46,6 +46,9 @@ func _process(delta: float) -> void:
 func _con_presencia() -> void:
 	var sv := SonidoVivo
 	var yo: Vector3 = sv.mundo.jugador.global_position
+	if sv.on("zombis_reales"):
+		_de_verdad()
+		return
 	var andan := []
 	for z: Node3D in get_tree().get_nodes_in_group("enemigos"):
 		var d := z.global_position.distance_to(yo)
@@ -63,9 +66,23 @@ func _con_presencia() -> void:
 	sv.emitir("suspenso/" + que, quien.global_position + Vector3(0, 0.3, 0), &"Suspenso", -3.0, 1.0, 45.0)
 
 
+## Solo lo que hace un infectado vivo que está cerca de verdad, desde donde está. Si no hay nadie, silencio.
+func _de_verdad() -> void:
+	var sv := SonidoVivo
+	var andan: Array = sv.Reales.cercanos().filter(func(z): return not z.get("estado") in sv.ESTADOS_ALERTA)
+	if andan.is_empty():
+		return
+	var quien: Node3D = andan.pick_random()
+	var que: String = POR_LUGAR.get(sv.lugar(quien.global_position), POR_LUGAR["pradera"]).pick_random()
+	sv.emitir("suspenso/" + que, quien.global_position + Vector3(0, 0.3, 0), &"Suspenso", -5.0, 1.0, 12.0)
+
+
 ## Suena un ruidito ya, a la espalda de Guido (lo usa también el director de tensión para los sustos falsos).
 func pedir(volumen_db := 0.0) -> void:
 	var sv := SonidoVivo
+	if sv.on("zombis_reales"):
+		_de_verdad()
+		return
 	var lugar: String = sv.lugar_guido
 	var opciones: Array = POR_LUGAR.get(lugar, POR_LUGAR["pradera"])
 	var que: String = opciones.pick_random()
