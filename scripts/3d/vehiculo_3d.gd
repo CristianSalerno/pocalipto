@@ -775,7 +775,7 @@ func distancia_a(pos: Vector3) -> float:
 
 func _zona() -> String:
 	var p := to_local(mundo.jugador.global_position)
-	if va_de_pie() or medio_largo < 1.3:  # los chicos: por delante y por detrás es casi lo mismo
+	if va_de_pie() or medio_largo < 1.3 or medio_ancho < 0.5:  # los chicos y los angostos (bici de carga): al lado es siempre al lado
 		if p.z < _caja.position.z + 0.1 and absf(p.x) < medio_ancho:
 			return "frente"
 		if p.z > _caja.end.z - 0.1 and absf(p.x) < medio_ancho:
