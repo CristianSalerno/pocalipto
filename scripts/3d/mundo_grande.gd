@@ -188,6 +188,9 @@ func _materiales() -> void:
 	_mat_teja = Atrezo.color(Color(0.25, 0.2, 0.18), 0.9)
 	_mat_carretera = ShaderMaterial.new()
 	_mat_carretera.shader = load("res://shaders/carretera.gdshader")
+	# Por su borde suavizado, Godot la dibuja con lo transparente: después de los mantos (-10 y -9) y antes
+	# que el resto. Sin esto tapaba, según el sitio, charcos, fuego y humo que tenía encima.
+	_mat_carretera.render_priority = -8
 	_mat_carretera.set_shader_parameter("color", load("res://assets/mundo/suelo/asfalto_color.jpg"))
 	_mat_carretera.set_shader_parameter("relieve", load("res://assets/mundo/suelo/asfalto_relieve.jpg"))
 	_mat_carretera.set_shader_parameter("ruido", Relieve.textura_ruido())
