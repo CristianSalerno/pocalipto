@@ -111,6 +111,7 @@ const NOMBRES := {
 	"frio": "Cold: snow zones, snowfall, warmth and winter clothes",
 	"propaganda": "Propaganda: posters, loudspeakers and radio",
 	"limosna": "Infected beg for spare change; coins distract them",
+	"gente_online": "Online: survivors, their shelters and rival groups (host decides, needs restart)",
 	"botin": "Loot: searchable bodies and finds along the road",
 	"vicios": "Smoke, vodka and slav squat",
 	"caminos_secos": "Roads and places: lakes stay away from them (needs restart)",
@@ -140,7 +141,7 @@ var activas := {
 	"infectados_podridos": true,
 	"ventanas_entrar": true, "agua_casas": true,
 	"casas_nuevas": true, "tiendas": true, "animales": true, "mascotas": true, "frio": true, "propaganda": true, "limosna": true, "vicios": true, "mar": true, "caminos_secos": true, "planta": true, "campana": true,
-	"botin": true,
+	"botin": true, "gente_online": true,
 	"personajes_nuevos": true,
 	"personajes_rasgos": true,
 }

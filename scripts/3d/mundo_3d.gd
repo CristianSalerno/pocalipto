@@ -40,6 +40,8 @@ var precalentador: Node3D = null  # prepara los sombreadores al empezar (scripts
 var _llegada := false
 var _sin_bateria_avisado := false
 var semilla_mapa := 0
+## ¿Hay supervivientes, refugios y grupos rivales? En compañía lo decide el anfitrión (F2, "gente_online") al crear el mundo.
+var con_gente := true
 var centro_mapa := Vector3(23, 0, 12)
 const DatosObjetos = preload("res://datos/objetos.gd")
 const DatosMuebles = preload("res://datos/muebles.gd")
@@ -552,6 +554,8 @@ func en_patio() -> bool:
 
 
 func _elegir_mapa() -> void:
+	if Red.activa():
+		con_gente = bool(Red.bienvenida.get("gente", false)) if Red.es_cliente() else Fisica.on("gente_online")
 	MAPA_ALEATORIO = Ajustes.mapa_aleatorio
 	if en_patio():
 		var Patio = load("res://scripts/3d/patio_vehiculos.gd")
@@ -1469,8 +1473,8 @@ func puerta_en(casilla: Vector2i) -> Node3D:
 
 ## Otras personas vivas (Fase 3B): salen fuera, lejos de ti, y pasean buscando comida.
 func _crear_supervivientes() -> void:
-	if Red.activa() or en_patio():
-		return  # (online, fase 1) todavía sin supervivientes
+	if Red.es_cliente() or not con_gente or en_patio():
+		return  # (en compañía los pone el anfitrión: scripts/red/red_gente.gd)
 	var datos = load("res://datos/supervivientes.gd")
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = semilla_mapa + 77
@@ -3399,8 +3403,8 @@ func _crear_zonas_radiactivas() -> void:
 ## Territorios de los grupos rivales (PS-04, ver datos/grupos_rivales.gd y scripts/3d/territorio_3d.gd).
 ## Cada campamento va hacia su rumbo, a su distancia, en un sitio sin agua ni carretera.
 func _crear_territorios() -> void:
-	if Red.activa():
-		return  # (online, fase 1) todavía sin grupos rivales
+	if not con_gente:
+		return
 	var mg: Node3D = mundo_grande
 	for grupo in load("res://datos/grupos_rivales.gd").LISTA:
 		var rumbo: Vector2 = grupo["rumbo"].normalized()
@@ -3430,8 +3434,8 @@ func _crear_territorios() -> void:
 ## Refugios de supervivientes (P3-51): los que tienen "refugio": true en datos/supervivientes.gd
 ## viven en el campo, en una caseta que van construyendo ellos mismos (scripts/3d/refugio_3d.gd).
 func _crear_refugios() -> void:
-	if Red.activa():
-		return  # (online, fase 1) todavía sin refugios
+	if not con_gente:
+		return
 	var mg: Node3D = mundo_grande
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = semilla_mapa + 515
@@ -3510,7 +3514,7 @@ func poner_asaltantes(territorio: Node3D, cuantos: int) -> Array:
 		if rejilla.is_point_solid(casilla) or _letra(casilla.x, casilla.y) != " ":
 			continue
 		var pos := Vector3(casilla.x + 0.5, 0, casilla.y + 0.5)
-		if pos.distance_to(jugador.global_position) < 14.0:
+		if pos.distance_to(Red.jugador_cercano(pos).global_position) < 14.0:
 			continue
 		var r := crear_rival(pos, territorio, true)
 		r.ir_al_refugio.call_deferred(refugio)
@@ -3648,7 +3652,7 @@ func _descubrir_lugares() -> void:
 
 ## Una persona viva por el campo (la llama el mundo grande). Usa los datos de la lista.
 func crear_superviviente_campo(pos: Vector3, rnd: RandomNumberGenerator) -> Node3D:
-	if Red.activa():
+	if Red.es_cliente() or not con_gente:
 		return null
 	var datos = load("res://datos/supervivientes.gd")
 	var usados := []

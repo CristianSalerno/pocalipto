@@ -268,6 +268,8 @@ func _elegir(i: int) -> void:
 		texto.visible_characters = -1
 		return
 	var siguiente: Dictionary = charla.elegir(opciones[i]["id"])
+	if persona.get("remoto"):
+		persona.charla_cambio()  # en compañía: se lo cuenta al anfitrión
 	if siguiente.is_empty():
 		cerrar()
 	else:

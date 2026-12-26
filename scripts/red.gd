@@ -346,6 +346,7 @@ func estado_del_mundo() -> Dictionary:
 		registrados.append_array(mundo.modulo("muebles").registrados.keys())  # (los de cuartos que no están puestos)
 	return {
 		"extra": extra.estado(),
+		"gente": mundo.con_gente,
 		"semilla": mundo.semilla_mapa, "mapa_aleatorio": mundo.MAPA_ALEATORIO,
 		"dia": mundo.reloj.dia, "minutos": mundo.reloj.minutos, "decreto": Decreto.activo(),
 		"parada": mundo.modulo("campana").sitio if mundo.modulo("campana") else Vector3.INF,
@@ -483,6 +484,7 @@ func _poner_remoto(id: int) -> void:
 
 func _quitar_remoto(id: int) -> void:
 	extra.animales.se_fue(id)
+	extra.gente.se_fue(id)
 	if remotos.has(id):
 		if is_instance_valid(remotos[id]):
 			remotos[id].queue_free()
@@ -499,6 +501,18 @@ func objetivos() -> Array:
 		if is_instance_valid(r) and not r.muerto:
 			lista.append(r)
 	return lista
+
+
+## El jugador vivo más cercano a un punto (jugando solo, tú).
+func jugador_cercano(p: Vector3) -> Node3D:
+	var mejor: Node3D = mundo.jugador if mundo else null
+	var dist := INF
+	for j in objetivos() if activa() else []:
+		var d := p.distance_squared_to(j.global_position)
+		if d < dist:
+			dist = d
+			mejor = j
+	return mejor
 
 
 ## (invierno) Te cambiaste de ropa: los demás te ven con ella.
@@ -636,7 +650,8 @@ func _enviar_zombis(delta: float) -> void:
 				importa = true
 				break
 		if importa:
-			lista.append([id, p, e.mirando, e.estado_para_red(), e.radiactivo, e.semilla_aspecto])
+			lista.append([id, p, e.mirando, e.estado_para_red(), e.radiactivo, e.semilla_aspecto]
+					+ ([extra.rivales.ficha(e)] if e.is_in_group("rivales") else []))
 	_zombis.rpc(lista)
 
 
@@ -649,9 +664,14 @@ func _zombis(lista: Array) -> void:
 		var id: int = z[0]
 		var e = zombis.get(id)
 		if e == null or not is_instance_valid(e):
+			if z.size() > 6:
+				e = extra.rivales.muneco(z[6])  # una persona de un grupo rival
+				if e == null:
+					continue
+			else:
+				e = CharacterBody3D.new()
+				e.set_script(load("res://scripts/3d/enemigo_3d.gd"))
 			creando_zombi = true
-			e = CharacterBody3D.new()
-			e.set_script(load("res://scripts/3d/enemigo_3d.gd"))
 			e.remoto = true
 			e.red_id = id
 			e.radiactivo = z[4]
@@ -723,14 +743,14 @@ func _zombi_muere(id: int) -> void:
 
 
 ## (anfitrión) Un infectado ha golpeado a un invitado.
-func herir(id: int, dano: float, desde: Vector3, radiacion: float) -> void:
-	_herido.rpc_id(id, dano, desde, radiacion)
+func herir(id: int, dano: float, desde: Vector3, radiacion: float, tipo := "mordida") -> void:
+	_herido.rpc_id(id, dano, desde, radiacion, tipo)
 
 
 @rpc("authority", "reliable")
-func _herido(dano: float, desde: Vector3, radiacion: float) -> void:
+func _herido(dano: float, desde: Vector3, radiacion: float, tipo: String) -> void:
 	if mundo:
-		mundo.jugador_herido(dano, desde)
+		mundo.jugador_herido(dano, desde, tipo)
 		if radiacion > 0.0:
 			mundo.supervivencia.sumar("radiacion", radiacion)
 
