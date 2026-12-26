@@ -187,8 +187,8 @@ static func alternar_empuje(v: Node3D) -> void:
 
 
 ## Punto donde se pone el que ayuda: del mismo lado que el jugador, en la otra punta del paragolpes.
-static func puesto_de_ayuda(v: Node3D) -> Vector3:
-	var p: Vector3 = v.to_local(v.mundo.jugador.global_position)
+static func puesto_de_ayuda(v: Node3D, lider: Vector3) -> Vector3:
+	var p: Vector3 = v.to_local(lider)
 	var s := 1.0 if p.z >= 0.0 else -1.0
 	var x: float = v.medio_ancho * (-0.55 if p.x > 0.0 else 0.55)
 	return v.to_global(Vector3(x, 0.0, s * (v.medio_largo + 0.5)))

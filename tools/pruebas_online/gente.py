@@ -1,5 +1,5 @@
 """Supervivientes, aliados y refugios con 2 copias, un tercero a media partida y un corte brusco."""
-from piloto import Partida
+from piloto import Partida, claro
 
 GENTE = "var g = {}\nfor x in arbol.get_nodes_in_group('supervivientes'):\n\tg[x.nombre] = x\n"
 S = GENTE + "var s = g.get('%s')\n"
@@ -15,6 +15,16 @@ with Partida("gente", ["host", "ana"]) as p:
     n = p.host("var l = arbol.get_nodes_in_group('supervivientes').filter(func(x): return x.refugio == null and x.caracter != 'hostil')\nl.sort_custom(func(a, b): return a.global_position.distance_to(m.jugador.global_position) < b.global_position.distance_to(m.jugador.global_position))\nreturn l[0].nombre")
     s = S % n
     print("  (con %s)" % n)
+    # Si se acerca un infectado sale corriendo y corta la charla (así es el juego): aquí se los aparta
+    p.host(s + """var t = Timer.new()
+t.wait_time = 0.1
+t.autostart = true
+t.timeout.connect(func():
+	if is_instance_valid(s):
+		for e in arbol.get_nodes_in_group('enemigos'):
+			if s._es_peligro(e) and e.global_position.distance_to(s.global_position) < 30.0:
+				e.queue_free())
+m.add_child(t)""")
     pos = p.host(s + "return [s.global_position.x, s.global_position.y, s.global_position.z]")
     p.ana("m.jugador.global_position = Vector3(%f, %f, %f)" % (pos[0] + 1.5, pos[1] + 0.3, pos[2]))
     p.pronto("ana", s + "return s != null and s.remoto", "el invitado lo ve", espera=15)
@@ -47,6 +57,27 @@ with Partida("gente", ["host", "ana"]) as p:
     p.en("ana", "await arbol.create_timer(1.0).timeout\nreturn 1", 5)
     p.ok(p.ana(VENTANA + "return w == null"), "y el invitado espera")
     p.host(VENTANA + "w.cerrar()")
+    print("el aliado del invitado le ayuda a empujar")
+    V = "var v = m.vehiculo_llamado('sedan_aliado')\n"
+    AQUI = "m.refugio + Vector3(%f, 0.1, %f)" % tuple(claro(p))
+    p.host("var v = m.crear_coche(" + AQUI + """, 0.0, Vector2i(951, 900), true, 'sedan_aliado', 'sedan', {'estado': 'abandonado', 'salud': 1.0, 'energia': 1.0, 'faltan': [], 'roto': 0.0})
+for k in v.partes: v.partes[k] = k != 'bateria'
+v.extra.clear()
+v.salud = v.vida_max
+v.energia = v.energia_max
+v._repasar_averia()
+v._actualizar_estado()
+v.despertar()
+red.vehiculo_creado(v)
+v.avisar()""")
+    p.ana("m.jugador.global_position = " + AQUI + " + Vector3(-3, 0.5, 5)")
+    p.host("m.jugador.global_position = " + AQUI + " + Vector3(-12, 0.5, 6)")
+    p.pronto("ana", V + "return v != null and v.le_falta('bateria')", "el sedan sin batería", espera=10)
+    p.host(s + "s.global_position = " + AQUI + " + Vector3(-3, 0.3, 6)")
+    p.en("ana", V + "m.jugador.global_position = v.to_global(Vector3(0.5, 0.1, v.medio_largo + 0.5))\nm.jugador.velocity = Vector3.ZERO\nawait arbol.create_timer(0.5).timeout\nload('res://scripts/3d/vehiculos/averias_vehiculo.gd').alternar_empuje(v)\nInput.action_press('mover_arriba')", 5)
+    p.pronto("host", V + "return v.empujan.size()", "cuentan los dos: el invitado y su aliado", lambda x: x == 2, 12)
+    p.pronto("host", V + "return v.motor_encendido", "arranca", espera=12)
+    p.ana("Input.action_release('mover_arriba')\nm.jugador.empuja_a = null")
     print("robar en un refugio")
     p.ana(REF + "m.jugador.global_position = r.global_position + Vector3(0, 0.3, 6)")
     p.pronto("host", REF + "return is_instance_valid(r.dueno)", "el dueño está en casa porque llega el invitado", espera=20)

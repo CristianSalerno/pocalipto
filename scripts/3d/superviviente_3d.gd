@@ -75,6 +75,8 @@ var enfadado := false  # le has amenazado: ya no quiere hablar contigo
 var conversacion  # scripts/3d/conversacion.gd
 # Aliado (PS-03)
 var aliado := false
+var _empuja_lider: Node3D = null  # lo que empuja su líder, si es de otra copia
+var _mira_empuje := 0  # cuándo se vuelve a mirar (ms)
 var _t_empuja := 0.0  # > 0: está empujando un vehículo contigo
 var _empuje_k := 0.0
 var orden := "seguir"  # "seguir" o "vigilar"
@@ -669,16 +671,33 @@ func ayuda_a_empujar() -> bool:
 	return aliado and orden == "seguir" and global_position.distance_to(jugador.global_position) < 15.0
 
 
+## El vehículo que empuja su líder (null si ninguno). Si el líder es el jugador de otra copia, se mira
+## en qué coche cercano cuenta empujando, unas pocas veces por segundo.
+func _lo_que_empuja() -> Node3D:
+	if jugador == mundo.jugador:
+		return jugador.empuja_a if is_instance_valid(jugador.empuja_a) else null
+	var ahora := Time.get_ticks_msec()
+	if ahora >= _mira_empuje:
+		_mira_empuje = ahora + 200
+		_empuja_lider = null
+		for v in get_tree().get_nodes_in_group("vehiculos"):
+			if "empujan" in v and v.empujan.has(jugador.peer) \
+					and v.global_position.distance_squared_to(jugador.global_position) < 100.0:
+				_empuja_lider = v
+				break
+	return _empuja_lider if is_instance_valid(_empuja_lider) else null
+
+
 ## Se pone en la otra punta del paragolpes y empuja mientras tú empujas.
 func _empujar(v: Node3D, delta: float) -> float:
-	var punto: Vector3 = AVERIAS.puesto_de_ayuda(v)
+	var punto: Vector3 = AVERIAS.puesto_de_ayuda(v, jugador.global_position)
 	var d := Vector2(punto.x - global_position.x, punto.z - global_position.z).length()
 	if d < (1.0 if _t_empuja > 0.0 else 0.55):
 		_t_empuja = 0.3
 		var s: float = AVERIAS.lado(v, jugador.global_position)
 		ruta = PackedVector3Array([punto]) if d > 0.35 else PackedVector3Array()
 		_mirar_hacia(-v.global_basis.z * s, delta, 12.0)
-		if v.empujan.has(Red.mi_id()) and s != 0.0:
+		if v.empujan.has(Red.mi_id() if jugador == mundo.jugador else jugador.peer) and s != 0.0:
 			v.empujar_con(get_instance_id(), s)
 			return VELOCIDAD_ANDAR_ALIADO if d > 0.35 else 0.0
 		return 0.0
@@ -872,8 +891,8 @@ func _pensar_aliado(delta: float) -> void:
 					velocidad = _ir_a_la_cama(delta)
 			else:
 				velocidad = _vigilar(delta)
-		elif is_instance_valid(jugador.empuja_a) and ayuda_a_empujar():
-			velocidad = _empujar(jugador.empuja_a, delta)
+		elif ayuda_a_empujar() and _lo_que_empuja() != null:
+			velocidad = _empujar(_lo_que_empuja(), delta)
 		else:
 			velocidad = _seguir(dist_jugador, delta)
 	_moverse(velocidad, delta)
