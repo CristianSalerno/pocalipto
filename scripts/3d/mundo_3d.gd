@@ -1549,7 +1549,7 @@ func _crear_pared(x: int, y: int) -> void:
 	for trozo in trozos:
 		var tam: Vector3 = trozo[0] + Vector3(0, ALTO_PARED, 0)
 		var centro: Vector3 = trozo[1] + Vector3(0, ALTO_PARED / 2.0, 0)
-		Atrezo.caja(raiz, tam, centro, mat_ladrillo)
+		Atrezo.caja_recta(raiz, tam, centro, mat_ladrillo)
 		var forma := CollisionShape3D.new()
 		var caja := BoxShape3D.new()
 		caja.size = tam
@@ -1617,7 +1617,7 @@ func _crear_puerta(x: int, y: int) -> void:
 	dintel.rotation.y = 0.0 if horizontal else PI / 2.0
 	add_child(dintel)
 	var alto_dintel: float = ALTO_PARED - puerta.ALTO
-	Atrezo.caja(dintel, Vector3(1.0, alto_dintel, GROSOR_PARED), Vector3(0, puerta.ALTO + alto_dintel / 2.0, 0), mat_ladrillo)
+	Atrezo.caja_recta(dintel, Vector3(1.0, alto_dintel, GROSOR_PARED), Vector3(0, puerta.ALTO + alto_dintel / 2.0, 0), mat_ladrillo)
 	Atrezo.caja(dintel, Vector3(1.0, 0.05, GROSOR_PARED + 0.04), Vector3(0, ALTO_PARED, 0), _color(Color(0.5, 0.48, 0.45)))
 	paredes.append([dintel, x + 0.5, y + 0.5])
 
@@ -4604,10 +4604,6 @@ func _actualizar_dia_y_noche() -> void:
 		sol.shadow_blur = lerpf(2.2, 1.0, clampf((elevacion - 6.0) / 30.0, 0.0, 1.0))
 	else:
 		sol.shadow_blur = 1.0
-	# Con el sol casi de costado, las paredes se hacían sombra a sí mismas (rayas oscuras en el ladrillo)
-	var alto_sol := clampf((elevacion - 6.0) / 40.0, 0.0, 1.0)
-	sol.shadow_normal_bias = lerpf(5.0, 2.0, alto_sol)
-	sol.shadow_bias = lerpf(0.16, 0.1, alto_sol)
 	sol.light_energy = lerpf(0.0, 1.6, dia) * luz_clima
 	sol.visible = dia > 0.01
 	if nuevas:

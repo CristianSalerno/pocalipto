@@ -122,6 +122,22 @@ static func caja(padre: Node3D, tam: Vector3, pos: Vector3, material: Material, 
 	return mi
 
 
+## Caja con los cantos rectos: para trozos que se tocan y tienen que parecer una sola pieza (las paredes).
+## Con los cantos redondos, en cada junta quedaba una rayita vertical que se veía con el sol de costado.
+static func caja_recta(padre: Node3D, tam: Vector3, pos: Vector3, material: Material) -> MeshInstance3D:
+	var clave := "recta_%.3f_%.3f_%.3f" % [tam.x, tam.y, tam.z]
+	if not _cajas.has(clave):
+		var b := BoxMesh.new()
+		b.size = tam
+		_cajas[clave] = b
+	var mi := MeshInstance3D.new()
+	mi.mesh = _cajas[clave]
+	mi.material_override = material
+	mi.position = pos
+	padre.add_child(mi)
+	return mi
+
+
 static func cilindro(padre: Node3D, arriba: float, abajo: float, alto: float, pos: Vector3, material: Material, giro := Vector3.ZERO, lados := 16) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var c := CylinderMesh.new()
