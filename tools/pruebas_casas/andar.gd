@@ -243,6 +243,9 @@ func _uno(e: Node3D) -> void:
 			e.alto._usar_hoja(i)
 			await a.cuadros(3)
 		var t: bool = j.trepando != null
+		if not t and e.alto._tapado_abajo(q.d):  # (un garage pegado: avisa y no deja saltar)
+			apunta(e, "descolgarse", true, "%d no deja: hay algo construido justo abajo" % i)
+			continue
 		if t:
 			await a.cuadros(90)  # (mientras pasa la pierna aún no se puede soltar)
 			Input.action_press("rodar")
