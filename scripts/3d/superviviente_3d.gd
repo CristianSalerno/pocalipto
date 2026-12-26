@@ -648,6 +648,7 @@ func _mirar_hacia(direccion: Vector3, delta: float, rapidez: float) -> void:
 func _animar(_velocidad: float) -> void:
 	if rig.is_empty():
 		return
+	GestosAccion.antes(rig)
 	var delta := get_physics_process_delta_time()
 	var real := Vector2(velocity.x, velocity.z).length()
 	var corre := real > 2.5
@@ -705,6 +706,7 @@ func _animar(_velocidad: float) -> void:
 		for l in ["izq", "der"]:
 			rig["hombro_" + l].rotation.x = lerpf(rig["hombro_" + l].rotation.x, 1.45, _empuje_k)
 			rig["codo_" + l].rotation.x = lerpf(rig["codo_" + l].rotation.x, 0.3, _empuje_k)
+	GestosAccion.superviviente(self, rig, delta)
 
 
 ## ¿Viene a empujar contigo? Solo si te sigue y está cerca.
@@ -804,6 +806,7 @@ func _animar_gestos(delta: float, paso: float) -> void:
 		for lado in ["_izq", "_der"]:
 			rig["hombro" + lado].rotation.x = 0.7
 			rig["codo" + lado].rotation.x = 1.7
+		rig["gestos_cruza"] = Engine.get_physics_frames()
 		rig["hombro_izq"].rotation.y = 0.5
 		rig["hombro_der"].rotation.y = -0.5
 		return
@@ -1106,6 +1109,8 @@ func _animar_golpe() -> void:
 
 
 func _parpadeo_rojo() -> void:
+	if not muerto and salud > 0.0 and estado != "dormir":
+		GestosAccion.golpeado(rig)
 	var rojo: StandardMaterial3D = load("res://scripts/3d/enemigo_3d.gd").material_rojo()  # uno para todos
 	var piezas := modelo.find_children("*", "MeshInstance3D", true, false)
 	for p in piezas:

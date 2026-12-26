@@ -158,7 +158,7 @@ func _viaje(llegar: Callable) -> void:
 	var j: Node3D = mundo.jugador
 	var podia: bool = j.puede_moverse
 	j.puede_moverse = false
-	SonidoVivo.emitir("techos/peldano_madera", j.global_position, &"Pasos", 0.0, 0.85, 18.0)
+	SonidoVivo.emitir("pisadas/madera_hueca" if SonidoVivo.on("pasos_nuevos") else "techos/peldano_madera", j.global_position, &"Pasos", -8.0 if SonidoVivo.on("pasos_nuevos") else 0.0, 0.85, 18.0)
 	if _negro == null:
 		var capa := CanvasLayer.new()
 		capa.layer = 90
@@ -174,7 +174,7 @@ func _viaje(llegar: Callable) -> void:
 	tw.tween_property(_negro, "modulate:a", 1.0, 0.22)
 	tw.tween_callback(func():
 		llegar.call()
-		SonidoVivo.emitir("techos/peldano_madera", j.global_position, &"Pasos", 0.0, 1.0, 18.0))
+		SonidoVivo.emitir("pisadas/madera_hueca" if SonidoVivo.on("pasos_nuevos") else "techos/peldano_madera", j.global_position, &"Pasos", -8.0 if SonidoVivo.on("pasos_nuevos") else 0.0, 1.0, 18.0))
 	tw.tween_interval(0.12)
 	tw.tween_callback(func():
 		j.puede_moverse = podia

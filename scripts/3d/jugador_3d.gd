@@ -53,7 +53,10 @@ var primera_persona := false
 var tiempo_disparo := 0.0  # > 0 mientras apunta y dispara
 var golpe_propio := Callable()  # (arsenal, MS-07) da el golpe si llevas un arma de época; devuelve true
 var postura_arma := Callable()  # (arsenal) postura añadida para las armas de dos manos
+var manos_de_arma := {}   # "der"/"izq" -> esa mano la lleva el arma (scripts/3d/armas/postura_muneco.gd)
+var punta_viva := Callable()   # (arsenal) la punta del arma nueva levantada; null = la cuenta de siempre
 var pose_arma := ""  # (arsenal) cómo cierra la mano el muñeco; "" = lo de siempre
+var apuntando_mira := false  # con el ojo en la mira (botón derecho): no se corre
 var golpe_arma := 0.0  # 1 al salir el tiro → 0: la patada del arma en los brazos
 var pistola: Node3D = null  # el arma en la mano derecha
 var suelo_y := 0.0  # altura del suelo que pisas: 0 arriba; negativo en el búnker
@@ -227,7 +230,7 @@ func _physics_process(delta: float) -> void:
 	if vicioso:
 		agachado = agachado or vicioso.cuclillas
 		direccion = vicioso.torcer(direccion, delta)
-	var quiere_correr := Input.is_action_pressed("correr") and direccion != Vector3.ZERO and not agachado and not mira_celular  # mirando el celular no se corre
+	var quiere_correr := Input.is_action_pressed("correr") and direccion != Vector3.ZERO and not agachado and not mira_celular and not apuntando_mira  # mirando el celular no se corre
 	var corre := quiere_correr and not agotado and _energia() > 0.0 and en_agua < Agua.PROFUNDIDAD_SIN_CORRER
 
 	var vel := vel_andar()
@@ -284,6 +287,7 @@ func _physics_process(delta: float) -> void:
 
 	if puede_moverse and not primera_persona:
 		_mirar_hacia(direccion, delta)
+	GestosAccion.antes(_rig)
 	_animar(delta, plano.length())
 	if vicioso:
 		vicioso.posar(_rig, delta)
@@ -293,6 +297,7 @@ func _physics_process(delta: float) -> void:
 		_animar_gesto_mano(delta)
 	if empuja_a != null or _empuje_k > 0.0:
 		_animar_empuje(delta)
+	GestosAccion.jugador(self, _rig, delta)
 	golpe_arma = move_toward(golpe_arma, 0.0, delta * 5.5)
 	if tiempo_disparo > 0.0:
 		_animar_disparo(delta)
@@ -549,6 +554,8 @@ func morir() -> void:
 	puede_moverse = false
 	velocity = Vector3.ZERO
 	polvo.emitting = false
+	if is_zero_approx(modelo.rotation.x) and is_physics_processing() and GestosAccion.morir(self, modelo, _rig, false, -1.0, _sonar_caida):
+		return
 	var t := create_tween().set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	t.tween_property(modelo, "rotation:x", PI / 2.0, 0.8)
 	t.parallel().tween_property(modelo, "position:y", 0.25, 0.8)
@@ -559,10 +566,13 @@ func morir() -> void:
 			[rodilla_izq, Vector3(-0.3, 0, 0)], [rodilla_der, Vector3(-0.1, 0, 0)], [cabeza, Vector3(0, 0.45, 0)]]:
 		if is_instance_valid(f[0]):
 			flojo.tween_property(f[0], "rotation", f[1], 0.45)
-	flojo.tween_callback(func():  # toca el suelo en el primer rebote
-		var ef := EfectosFisica.de(self)
-		if ef:
-			ef.sonar_uno("caida", 2, global_position, 1.0, randf_range(0.85, 0.95))).set_delay(0.28)
+	flojo.tween_callback(_sonar_caida).set_delay(0.28)  # toca el suelo en el primer rebote
+
+
+func _sonar_caida() -> void:
+	var ef := EfectosFisica.de(self)
+	if ef:
+		ef.sonar_uno("caida", 2, global_position, 1.0, randf_range(0.85, 0.95))
 
 
 ## Lo que te hacen el frío, el alcohol y los vicios: cada módulo deja sus multiplicadores
@@ -1007,6 +1017,10 @@ func boca_del_arma() -> Vector3:
 ## Dónde se ve la punta de la pistola con el brazo ya levantado (para el fogonazo). Medido en el muñeco:
 ## no se lee del hueso porque en el primer fotograma del tiro el brazo todavía cuelga.
 func punta_del_arma() -> Vector3:
+	if punta_viva.is_valid():
+		var punta: Variant = punta_viva.call()
+		if punta != null:
+			return punta
 	var delante := Vector3(-sin(mirando), 0, -cos(mirando))
 	var derecha := Vector3(-delante.z, 0, delante.x)
 	return global_position + delante * 0.62 + derecha * 0.385 + Vector3(0, 1.67, 0)

@@ -49,6 +49,8 @@ func distancia_a(p: Vector3) -> float:
 
 func usar(principal) -> void:
 	principal.jugador.gesto_mano = 0.9
+	if GestosClip.hay():
+		principal.jugador.gesto_abajo = true  # el cuerpo está en el suelo
 	if maletero.is_empty():
 		SonidoVivo.emitir("suspenso/hojas", global_position, &"Pasos", -12.0, 0.9, 10.0)
 		principal.mostrar_mensaje(["Empty pockets. Everything was given to the State.", "Nothing. Not even lint.", "Somebody searched here first."][absi(hash(numero)) % 3], 2.5)

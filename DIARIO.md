@@ -4,6 +4,21 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 26/12/2026 — Armas de verdad, pasos nuevos y bici al comienzo (pedido por Pablo)
+**Los dos jugadores tienen que actualizar:** la versión del online pasó de 10 a 12.
+- **Cuatro armas que disparan:** Makarov, escopeta de dos caños, Mosin y AK, hechas en Blender y animadas. Tienen cargador y recarga, y por ahora las balas de repuesto no se acaban. Saltan los casquillos, el fogonazo ilumina, y cada arma tiene sus sonidos y atrae infectados. La cabeza es lo más letal, después el cuerpo y las piernas. La bala del Mosin atraviesa.
+- **Apuntar:** con clic derecho se apunta con zoom; si no, el arma va baja y se dispara desde la cadera. Los brazos se mueven al caminar. La mira marca dónde va a pegar y se abre según la dispersión: no todos los tiros van al mismo lugar.
+- **Pistola más grande y dedos corregidos** alrededor de la empuñadura.
+- **Tres armas viejas escondidas del botín** (pistola de comisaría, revólver y la de tambor). Quien ya tenía una la conserva.
+- **Animaciones de Quaternius (CC0):** solo para los gestos que no teníamos; las nuestras buenas no se tocaron.
+- **Pasos:** 190 grabaciones reales (CC0) en 19 suelos, mucho más bajos y sin repetirse, también dentro de las casas. El volumen está en `VOLUMEN`, en `scripts/audio/pasos_vivos.gd`. Ya no suenan zombies si no hay ninguno cerca.
+- **Bici eléctrica abandonada** al lado de la parada donde se empieza.
+- **Cómo probarlo:** clic derecho apunta, clic izquierdo dispara, R recarga. En F2 se apaga cada cosa: `armas_vivas`, `balas_infinitas`, `heridas_bala`, `efectos_tiro`, `ruido_tiro`, `marca_mira`, `gestos_clip`, y en sonido `tiros_vivos`, `pasos_nuevos`, `zombis_reales`.
+- **Cómo se comprobó:** el juego unido con lo de Cristian carga y corre sin errores. Las armas se miraron en fotos antes de unirlo.
+- **Sin comprobar:** sonidos de oído, fps, dos computadoras reales, y disparar a caídos y aliados después de la unión. El óvalo oscuro que hacía el humo con el fogonazo se corrigió, pero no se volvió a fotografiar.
+- **Detalles conocidos:** falta "apuntar" en la pantalla de controles y en el mando; el Mosin tapa parte de la vista de abajo al apuntar; en tercera persona el cargador se separa un momento de la mano; se nota la unión del codo. Una vez el juego se cerró solo en una prueba (`nevada.gd:360`) y no se repitió.
+- **Dudas para Pablo y Cristian:** el personaje ya no jadea al cansarse; ¿lo quieren de vuelta, más suave?
+
 ## 26/12/2026 — Lista de Cristian: coches, lluvia, camas, zombies que caen y se desmiembran, disparar a los aliados
 **Los dos jugadores tienen que actualizar:** la versión del online pasó de 9 a 10.
 - **Subir y bajar del coche:** el personaje se tiraba de cabeza y la puerta lo atravesaba. Ahora se para detrás de la manija, entra de lado, apoya un pie, se sienta y recién ahí suelta la puerta.

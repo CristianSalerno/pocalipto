@@ -18,6 +18,7 @@ const LugarCasas = preload("res://scripts/3d/casas/lugar_casas.gd")
 const Modulos = preload("res://scripts/modulos/modulos.gd")
 const ZONA := Vector2(36, 18)     # metros reservados para la parada (sin árboles y llanos)
 const A_LA_CARRETERA := 7.5       # de la parada al centro de la carretera
+const BICI := Vector3(3.1, 0, 3.4)  # la bici tirada, vista desde la parada
 const CERCA_MIN := 170.0          # la casa más cercana, ni pegada...
 const CERCA_MAX := 330.0          # ...ni a más de unos 2 minutos a pie
 
@@ -208,6 +209,7 @@ func _aparecer() -> void:
 	if mundo.reloj.hora_inicio == 16.0:  # (si en Opciones se eligió otra hora, se respeta)
 		mundo.reloj.minutos = 7.4 * 60.0
 	mundo.mundo_grande.crear_todo_ya()
+	_dejar_bici()
 	mundo.vinetas_vistas.append("lugar_parada_nada")  # (que su cartel no pise el del primer día)
 	if Red.activa():
 		return
@@ -217,6 +219,15 @@ func _aparecer() -> void:
 	intro.mundo = mundo
 	intro.modulo = self
 	add_child(intro)
+
+
+## Alguien se cansó de esperar el autobús y dejó la bici tirada al lado: para no empezar a pie.
+## Eléctrica, con algo más de media batería (unos 12 minutos; después se va a pierna). Se guarda como las demás.
+func _dejar_bici() -> void:
+	var pos: Vector3 = mundo.mundo_grande._en_el_suelo(parada.to_global(BICI))
+	var b: Node3D = mundo.crear_bici(pos, parada.global_rotation.y + 1.2, "bici_parada", "ebike")
+	b.bateria = 58.0
+	b.tirar_quieta(1.0)
 
 
 ## (online) Quien entra aparece pegado al anfitrión; si es en la parada, en la parte libre de delante.

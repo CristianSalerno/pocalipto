@@ -3,12 +3,12 @@ extends RefCounted
 ## datos/armas.gd (misma clave); el módulo "sovietico" las pone en la mano (scripts/3d/armas/arsenal.gd).
 
 const LISTA := {
-	# de fuego
+	# de fuego (revólver, Kommissarka y tambor ya no salen en el botín nuevo: probabilidad 0. Las que ya se tengan siguen)
 	"comisaria": {"nombre": "Kommissarka pistol", "color": Color(0.2, 0.21, 0.23), "icono": "res://assets/objetos/comisaria.png",
 		"modelo": "res://assets/armas/suelo/comisaria.tscn", "peso": 0.8, "pila": 1, "modulo": "sovietico", "verbo": "Equip"},
 	"revolver": {"nombre": "Nadezhda revolver", "color": Color(0.23, 0.22, 0.21), "icono": "res://assets/objetos/revolver.png",
 		"modelo": "res://assets/armas/suelo/revolver.tscn", "peso": 0.9, "pila": 1, "modulo": "sovietico", "verbo": "Equip",
-		"en_muebles": {"caja_fuerte": [0.1, 1, 1], "armero": [0.1, 1, 1], "mesita": [0.006, 1, 1]}},
+		"en_muebles": {"caja_fuerte": [0.0, 1, 1], "armero": [0.0, 1, 1], "mesita": [0.0, 1, 1]}},
 	"doscanos": {"nombre": "Babushka double-barrel", "color": Color(0.42, 0.25, 0.13), "icono": "res://assets/objetos/doscanos.png",
 		"modelo": "res://assets/armas/suelo/doscanos.tscn", "peso": 3.2, "pila": 1, "modulo": "sovietico", "verbo": "Equip",
 		"en_muebles": {"ropero": [0.01, 1, 1], "armero": [0.12, 1, 1]}},
@@ -20,7 +20,7 @@ const LISTA := {
 		"en_muebles": {"armero": [0.03, 1, 1]}},
 	"tambor": {"nombre": "Pyatiletka drum gun", "color": Color(0.46, 0.29, 0.15), "icono": "res://assets/objetos/tambor.png",
 		"modelo": "res://assets/armas/suelo/tambor.tscn", "peso": 4.6, "pila": 1, "modulo": "sovietico", "verbo": "Equip",
-		"en_muebles": {"armero": [0.04, 1, 1]}},
+		"en_muebles": {"armero": [0.0, 1, 1]}},
 	# munición (escasa)
 	"balas_pistola": {"nombre": "Pistol rounds", "color": Color(0.75, 0.58, 0.28), "icono": "res://assets/objetos/balas_pistola.png",
 		"modelo": "res://assets/armas/suelo/balas_pistola.tscn", "peso": 0.01, "pila": 72,

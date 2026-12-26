@@ -292,3 +292,14 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [!] LC-04 Construcciones nuevas para el juego y la historia: Cristian elige de la lista (documento «Pocalipto: qué más podríamos construir»)
 - [x] LC-05 Caída más natural y desmembrar zombies en el suelo
 - [x] LC-06 Poder disparar a los aliados, y que reaccionen
+
+## Armas y pasos (pedido por Pablo, 26/12)
+- [x] AR-01 Cuatro armas soviéticas con recarga, casquillos, luz, sonido y daño por zonas
+- [x] AR-02 Apuntar con zoom, llevarla baja, brazos con movimiento y mira que marca el impacto
+- [x] AR-03 Pistola más grande, dedos corregidos y armas viejas escondidas del botín
+- [x] AR-04 Pasos nuevos en todos los suelos y sin zombies fantasma
+- [x] AR-05 Bici abandonada al comienzo
+- [x] AR-06 Animaciones de Quaternius para los gestos que faltaban
+- [~] AR-07 Modelos de armas de calidad superior en Blender
+- [~] AR-08 Inventario con personaje, ropa, armas y mochila
+- [ ] AR-09 Detalles: "apuntar" en controles y mando, vista del Mosin, cargador en la mano, codo
