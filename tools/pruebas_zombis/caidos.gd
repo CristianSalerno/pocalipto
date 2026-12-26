@@ -76,6 +76,13 @@ func _initialize() -> void:
 		tira.save_png(dir + "/caida_%d.png" % (vez + 1))
 		await a.cuadros(60)
 		mira("caída %d: se queda quieta" % (vez + 1), not e.caido.is_processing())
+		var medio: Vector3 = e.caido.rig["cadera"].global_position
+		var antes := cam.global_transform
+		cam.global_position = medio + Vector3(2.6, 0.25, 0.3)
+		cam.look_at(medio)
+		cam.make_current()
+		(await foto()).save_png(dir + "/tumbado_%d.png" % (vez + 1))
+		cam.global_transform = antes
 		if vez == 0:
 			for c in m.modulo("botin").cuerpos.duplicate():
 				m.modulo("botin").retirar(c)

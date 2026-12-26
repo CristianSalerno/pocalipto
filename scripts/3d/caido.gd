@@ -12,7 +12,8 @@ const GRUPO := "caidos"
 const AGUANTA := 60.0  # daño que aguanta cada parte antes de soltarse (pistola 55, hacha 88)
 const MAX_TROZOS := 18  # en todo el mundo
 const G := 9.8
-const SUELO := 0.15  # grosor del cuerpo tumbado
+const DE_ESPALDAS := 0.02  # a qué altura queda el eje del cuerpo tumbado: la espalda está casi en él…
+const DE_BRUCES := 0.09  # …y el pecho, más adelante
 ## hueso: [hasta dónde llega (otro hueso, o "" = sale solo), radio para acertarle, radio del corte]
 const PARTES := {"Cabeza": ["", 0.17, 0.07], "HombroIzq": ["CodoIzq", 0.1, 0.075], "HombroDer": ["CodoDer", 0.1, 0.075],
 	"CodoIzq": ["", 0.1, 0.05], "CodoDer": ["", 0.1, 0.05], "MusloIzq": ["RodillaIzq", 0.13, 0.095],
@@ -147,7 +148,7 @@ func _posar() -> void:
 	var w := smoothstep(0.5, 1.0, _a / _final)  # hacia la postura tumbada
 	var tumbado := Quaternion(Vector3.UP, _yaw) * Quaternion(Vector3.RIGHT, _a * lado) * Quaternion(Vector3.UP, (_r[3] - 0.5) * 0.36 * w)
 	modelo.transform = Transform3D(Basis(_base0.slerp(tumbado, ya)) * Basis.from_scale(_escala),
-			_pos0.lerp(Vector3(0, SUELO * sin(_a), 0), ya))
+			_pos0.lerp(Vector3(0, (DE_ESPALDAS if lado > 0.0 else DE_BRUCES) * sin(_a), 0), ya))
 	if not rig.has("cadera"):
 		return
 	var flojo := 0.0 if _tras < 0.0 else 0.28 * exp(-6.0 * _tras) * sin(13.0 * _tras)  # llegan tarde y se asientan
@@ -159,7 +160,7 @@ func _posar() -> void:
 		p = {"tronco": [Vector3(-0.35, 0, 0), Vector3.ZERO], "cabeza": [Vector3(-0.55, 0, 0), Vector3(0.05, (_r[5] - 0.5) * 1.7, 0)],
 			"muslo_izq": [Vector3(0.98, 0, -0.05), Vector3(0.05, 0, -0.08 - 0.15 * _r[6])], "rodilla_izq": [Vector3(-1.85, 0, 0), Vector3(-0.1, 0, 0)],
 			"muslo_der": [Vector3(0.85, 0, 0.05), Vector3(dobla * 0.55, 0, 0.1 + 0.2 * _r[7])], "rodilla_der": [Vector3(-1.7, 0, 0), Vector3(-dobla * 1.25, 0, 0)],
-			"hombro_izq": [Vector3(0.9, 0, -0.2), Vector3(0.0, 0, -0.35 - 0.9 * _r[8])], "hombro_der": [Vector3(0.7, 0, 0.25), Vector3(0.0, 0, 0.3 + 0.9 * _r[9])],
+			"hombro_izq": [Vector3(0.9, 0, -0.2), Vector3(-0.1, 0, -0.35 - 0.9 * _r[8])], "hombro_der": [Vector3(0.7, 0, 0.25), Vector3(-0.1, 0, 0.3 + 0.9 * _r[9])],
 			"codo_izq": [Vector3(0.5, 0, 0), Vector3(0.12, 0, 0)], "codo_der": [Vector3(0.6, 0, 0), Vector3(0.35 * _r[6], 0, 0)]}
 	else:
 		var shin := -maxf(PI / 2.0 - _a, 0.0)  # de rodillas: la pierna sigue apoyada mientras el cuerpo se vence

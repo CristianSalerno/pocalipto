@@ -8,7 +8,6 @@ var sb: Node
 
 
 func _initialize() -> void:
-	change_scene_to_file("res://escenas/mundo_3d.tscn")
 	_prueba.call_deferred()
 
 
@@ -18,26 +17,33 @@ func _esperar(seg: float) -> void:
 
 
 func _prueba() -> void:
-	await _esperar(0.5)
-	mundo = current_scene
+	# En un claro del campo, llano y sin nada cerca (y sin la intro ni infectados)
+	var ayuda = load("res://tools/pruebas_casas/ayuda.gd").new()
+	await ayuda.cargar(self)
+	mundo = ayuda.m
 	sb = mundo.subir_bajar
 	var j = mundo.jugador
-	var base := Vector3(-300, 0, -300)
-	# Pista aislada: el coche y el jugador no chocan con el mapa
+	for e in get_nodes_in_group("enemigos"):
+		e.queue_free()
 	var coche: Node3D = null
-	for v in mundo.get_tree().get_nodes_in_group("vehiculos"):
+	for v in get_nodes_in_group("vehiculos"):
 		if v.modelo == "lata":  # un auto normal, con puertas
 			coche = v
 			break
-	coche.collision_mask = 0
+	var base: Vector3 = ayuda.claro()
+	j.global_position = base + Vector3(6, 0, 0)
+	await _esperar(1.5)
+	for t in get_nodes_in_group("arboles"):
+		if t.global_position.distance_to(base) < 40.0:
+			t.queue_free()
 	coche.global_position = base
 	coche.rotation = Vector3.ZERO
+	coche.velocidad = 0.0
 	coche.averia = ""
 	if "bateria" in coche:
 		coche.bateria = 100.0
-	j.collision_mask = 0
 	j.global_position = base + Vector3(-1.8, 0, 0.5)
-	await _esperar(0.2)
+	await _esperar(0.5)
 
 	print("\n=== COCHE: subir con animación")
 	sb.subir_al_coche(coche)
