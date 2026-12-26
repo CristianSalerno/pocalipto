@@ -26,8 +26,9 @@ func _prueba() -> void:
 	# Pista aislada: el coche y el jugador no chocan con el mapa
 	var coche: Node3D = null
 	for v in mundo.get_tree().get_nodes_in_group("vehiculos"):
-		coche = v
-		break
+		if v.modelo == "lata":  # un auto normal, con puertas
+			coche = v
+			break
 	coche.collision_mask = 0
 	coche.global_position = base
 	coche.rotation = Vector3.ZERO
@@ -41,8 +42,8 @@ func _prueba() -> void:
 	print("\n=== COCHE: subir con animación")
 	sb.subir_al_coche(coche)
 	print("   ocupado al empezar: %s · dentro: %s" % [sb.ocupado, mundo.coche_actual != null])
-	await _esperar(1.5)
-	print("   tras 1,5 s: ocupado %s · dentro: %s · jugador visible: %s" % [sb.ocupado, mundo.coche_actual == coche, j.visible])
+	await _esperar(3.0)
+	print("   tras 3 s: ocupado %s · dentro: %s · jugador visible: %s" % [sb.ocupado, mundo.coche_actual == coche, j.visible])
 	Input.action_press("mover_arriba")
 	await _esperar(3.0)
 	Input.action_release("mover_arriba")
@@ -60,7 +61,7 @@ func _prueba() -> void:
 	print("\n=== COCHE: tirarse en marcha")
 	j.global_position = coche.global_position + coche.global_transform.basis.x * -1.6
 	sb.subir_al_coche(coche)
-	await _esperar(1.5)
+	await _esperar(3.0)
 	Input.action_press("mover_arriba")
 	await _esperar(3.0)
 	Input.action_release("mover_arriba")

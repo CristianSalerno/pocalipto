@@ -71,7 +71,9 @@ func subir_al_coche(coche: Node3D) -> void:
 	# 1) Rodear el vehículo hasta la manija (si tocas una tecla de moverte, se cancela)
 	var parada := al_lado
 	if hoja != "" and al_lado.x != 0.0 and coche.modelo != "bus":
-		parada.z = _manija(coche, hoja).z + 0.12
+		# Un paso por detrás de la manija: así la puerta se abre por delante de ti y no a través de ti
+		parada.z = _manija(coche, hoja).z + 0.32
+		parada.x -= signf(parada.x) * 0.06
 	if not await _ir(j, coche, parada):
 		_soltar(j)
 		ocupado = false
@@ -101,9 +103,10 @@ func subir_al_coche(coche: Node3D) -> void:
 	mundo._pegar_dibujo(coche, true)
 	var desde := j.global_position
 	var fp: bool = mundo.primera_persona
-	var datos := PoseEntrar.preparar(coche, n, coche.global_transform.affine_inverse() * desde, j._alto_cadera, false)
+	var inicio: Transform3D = mundo._visual(coche, coche.global_transform).affine_inverse() * j.modelo.global_transform
+	var datos := PoseEntrar.preparar(coche, n, coche.global_transform.affine_inverse() * desde, j._alto_cadera, false, inicio)
 	var giro_ini: float = j.mirando
-	var largo: float = clampf(0.45 + desde.distance_to(coche.global_transform * coche.sitio(n).origin) * 0.28, 0.6, 0.95)
+	var largo: float = clampf(0.6 + desde.distance_to(coche.global_transform * coche.sitio(n).origin) * 0.32, 0.8, 1.15)
 	await _animar(largo, func(u: float, k: float) -> void:
 		if not is_instance_valid(coche):
 			return
@@ -282,14 +285,14 @@ func _bajar_del_coche(coche: Node3D) -> void:
 		if "_bal" in coche:
 			coche._bal.y += 0.3  # el coche se alivia de tu peso
 		var datos := PoseEntrar.preparar(coche, n, coche.global_transform.affine_inverse() * fuera, j._alto_cadera, true)
-		await _animar(0.7, func(v: float, k: float) -> void:
+		await _animar(0.95, func(v: float, k: float) -> void:
 			if not is_instance_valid(coche) or mundo.coche_actual != coche:
 				return
 			var donde: Transform3D = mundo._visual(coche, coche.global_transform)
 			var frente: Vector3 = donde.basis * -(datos.de_pie as Basis).z
 			j.mirando = lerp_angle(coche.rotation.y, atan2(-frente.x, -frente.z), smoothstep(0.0, 0.9, v))
 			j.global_position = coche.global_position.lerp(fuera, v)
-			PoseEntrar.poner(j.modelo, rig, coche, donde, datos, 1.0 - v, _punto_puerta(coche, hoja, donde) if v < 0.6 else null, k))
+			PoseEntrar.poner(j.modelo, rig, coche, donde, datos, 1.0 - v, _punto_puerta(coche, hoja, donde), k))
 	if mundo.coche_actual == null:  # te echaron o explotó mientras salías
 		_soltar(j)
 		return
@@ -298,6 +301,7 @@ func _bajar_del_coche(coche: Node3D) -> void:
 	_bajar_ya(coche)
 	if mundo.coche_actual != null:  # se tapó el sitio justo ahora: te quedas adentro
 		return
+	j.cadera.position.y = j._alto_cadera  # ya de pie: que no dé un bajón al cerrar la puerta
 	if hoja != "" and is_instance_valid(coche):
 		await _cerrar_desde_afuera(j, rig, coche, hoja)
 
@@ -490,6 +494,7 @@ func _mano_en(j: CharacterBody3D, rig: Dictionary, coche: Node3D, hoja: String, 
 	# La mano del lado de la bisagra (así la puerta no le pega en el cuerpo)
 	var bisagra: Vector3 = coche.global_transform * coche.dibujo.reposo(hoja).origin
 	var suf := "der" if j.modelo.global_basis.x.dot(bisagra - j.global_position) > 0.0 else "izq"
+	PoseSentado._girar(rig["tronco"], Vector3(-0.22, 0.0, 0.0), k * 0.5)  # se inclina un poco hacia la manija
 	_mano(rig, suf, punto, k)
 
 
