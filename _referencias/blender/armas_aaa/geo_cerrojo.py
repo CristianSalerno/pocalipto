@@ -24,7 +24,7 @@ def corte(f, crece=0.0, seg=26):
     return seccion(f, Y(TECHO(f)), Y(PISO(f)), ANCHO(f), CUAD(f), HUEVO(f), seg, crece)
 
 
-def bala_762r(f, y, x=0.0, seg=10):
+def bala_762r(f, y, x=0.0, seg=14):
     """7.62x54R entera, con la punta hacia delante. f = culote. Devuelve [vaina, punta]."""
     vaina = torno([(0, 0), (0, 2.6), (.35, 2.7), (.35, 3.1), (0, 3.2), (0, 7.0), (1.4, 7.2), (1.7, 6.3), (2.6, 6.05), (38, 5.75), (43.5, 4.3), (53.7, 4.2)], Y(y), x, "laton_vaina", seg)
     punta = torno([(53, 3.9), (62, 3.7), (70, 2.35), (75, 1.0), (77, .35), (77.2, 0)], Y(y), x, "cobre", seg)
@@ -34,7 +34,7 @@ def bala_762r(f, y, x=0.0, seg=10):
 def hacer():
     A = nodo("arma")
     # ------------------------------------------------------------ madera: culata y caña
-    fs = [-279, -276, -268, -245, -205, -160, -120, -95, -82, -70, -58, -46, -32, -16, 0, 14, 28, 42, 58, 80, 125, 192, 235, 275, 320, 360, 396]
+    fs = [-279, -276, -268, -245, -225, -205, -182, -160, -140, -120, -106, -95, -82, -70, -58, -46, -32, -16, 0, 14, 28, 42, 58, 80, 125, 192, 235, 275, 320, 360, 396]
     madera = loft([corte(f, -2.2 if f == -279 else (-.7 if f == -276 else 0)) for f in fs], "nogal")
     # cama del cajón y del caño, y ranura donde corre la cola del cerrojo
     corta(madera,
