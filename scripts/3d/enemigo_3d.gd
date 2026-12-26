@@ -1136,6 +1136,7 @@ func morir() -> void:
 	if not tirado:
 		t.tween_property(modelo, "rotation:x", PI / 2.0, 0.6).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		t.parallel().tween_property(modelo, "position:y", 0.2, 0.6)
+	_aflojar()
 	if mundo and mundo.has_method("modulo") and mundo.modulo("botin") and mundo.modulo("botin").activo():
 		if tirado:
 			t.kill()
@@ -1143,6 +1144,20 @@ func morir() -> void:
 		return
 	t.tween_interval(20.0)
 	t.tween_callback(queue_free)
+
+
+## Al morir se le aflojan los brazos y las piernas: antes quedaba tieso, con los brazos apuntando al cielo.
+func _aflojar() -> void:
+	if hombros.size() < 2 or codos.size() < 2 or muslos.size() < 2 or rodillas.size() < 2:
+		return
+	var v := randf()  # no caen todos igual
+	var flojo := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	for f in [[hombros[0], Vector3(0.2 - 0.3 * v, 0, -0.35 - 0.7 * v)], [hombros[1], Vector3(-0.1 + 0.2 * v, 0, 1.0 - 0.6 * v)],
+			[codos[0], Vector3(0.15 + 0.4 * v, 0, 0)], [codos[1], Vector3(0.5 - 0.4 * v, 0, 0)],
+			[muslos[0], Vector3(0.05, 0, -0.08 - 0.12 * v)], [muslos[1], Vector3(0.1 * v, 0, 0.18 - 0.1 * v)],
+			[rodillas[0], Vector3(-0.3 * v, 0, 0)], [rodillas[1], Vector3(-0.25 + 0.25 * v, 0, 0)]]:
+		if is_instance_valid(f[0]):
+			flojo.tween_property(f[0], "rotation", f[1], 0.5)
 
 
 # ---------------------------------------------------------------- trepar a los coches (interruptor "infectados_trepan")
