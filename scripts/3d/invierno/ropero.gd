@@ -151,7 +151,7 @@ func _vestir() -> void:
 	if mundo.modulo("vicios"):
 		mundo.modulo("vicios").vestir(Personajes.aspecto_fp(Ajustes.personaje))
 	if not _callado:
-		SonidoVivo.emitir(_suena, mundo.jugador.global_position + Vector3.UP, &"Cuerpo", -8.0, 1.0, 8.0)
+		Red.extra.hogar.emitir(_suena, mundo.jugador.global_position + Vector3.UP, &"Cuerpo", -8.0, 1.0, 8.0)
 	_suena = "invierno/ropa"
 	Red.cambio_de_ropa()
 	if mundo.modulo("equipo"):

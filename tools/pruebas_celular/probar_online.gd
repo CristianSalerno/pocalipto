@@ -199,7 +199,7 @@ func _invitado(red) -> bool:
 			_siguiente()
 		8:
 			if not cel.llamada.is_empty() and cel.llamada["estado"] == "hablando":
-				_ok(true, "el anfitrión contesta: conectados (sin voz)")
+				_ok(true, "el anfitrión contesta: conectados")
 				_siguiente()
 			elif t > 30.0:
 				_ok(false, "el anfitrión contesta")

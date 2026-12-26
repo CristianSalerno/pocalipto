@@ -37,6 +37,8 @@ var rig := {}
 var linterna: OmniLight3D
 var etiqueta: Label3D
 var armas: RefCounted  # lo que lleva en la mano (scripts/red/armas_ajenas.gd)
+var _alto := 0.0  # lo que su muñeco se separa del suelo (al saltar una valla)
+var _tapado := false  # está en un piso, un ático o una azotea que la cámara de arriba no dibuja
 var _celular_izq: Node3D
 var _celular_lado := "Der"  # con un arma en la derecha, el celular va en la izquierda
 
@@ -82,7 +84,9 @@ func vestir(ropa: Dictionary) -> void:
 	modelo = Node3D.new()
 	add_child(modelo)
 	modelo.transform = donde
+	modelo.visible = not _tapado
 	rig = Personajes.jugador(modelo, eleccion, 2)
+	_zancada = null  # las piernas de antes ya no existen: se miden otra vez
 	_alto_cadera = rig.get("altura_cadera", 0.95)
 	_celular_mano = CelularEnMano.crear(rig["mano_der"], 2) if rig.has("mano_der") else null
 	if not rig.has("mano_izq") and rig.has("mano_der"):   # el espejo del enganche derecho (como en jugador_3d.gd)
@@ -93,6 +97,15 @@ func vestir(ropa: Dictionary) -> void:
 		rig["mano_izq"] = espejo
 	_celular_izq = CelularEnMano.crear(rig["mano_izq"], 2, "Izq") if rig.has("mano_izq") else null
 	armas = preload("res://scripts/red/armas_ajenas.gd").new(self)
+
+
+## Lo dice scripts/modulos/casas.gd: no se le ve a través del techo. en_otra_casa: bajo un techo que no es el tuyo.
+## El nombre no desaparece (sirve para encontrarse), pero queda tenue.
+func tapar(si: bool, en_otra_casa: bool) -> void:
+	_tapado = si
+	modelo.visible = not si
+	etiqueta.modulate.a = 0.35 if si or en_otra_casa else 1.0
+	etiqueta.outline_modulate.a = etiqueta.modulate.a
 
 
 func colocar_ya() -> void:
@@ -113,6 +126,7 @@ func recibir(d: Array) -> void:
 	var estaba := muerto
 	muerto = d[6]
 	linterna.visible = d[7]
+	_alto = clampf(float(d[8]), 0.0, 3.0) if d.size() > 8 else 0.0
 	mira_celular = d.size() > 9 and bool(d[9])
 	_vicios = int(d[12]) if d.size() > 12 else 0
 	armas.poner(d[13] if d.size() > 13 and d[13] is String else "")
@@ -160,6 +174,7 @@ func _physics_process(delta: float) -> void:
 	modelo.rotation.y = lerp_angle(modelo.rotation.y, _mirando, 1.0 - exp(-14.0 * delta))
 	if muerto:
 		return
+	modelo.position.y = lerpf(modelo.position.y, _alto, 1.0 - exp(-18.0 * delta))
 	_animar(delta)
 	var alumbra: bool = linterna.visible and not mira_celular   # su luz es la del celular: lo lleva alumbrando
 	var lado := "Izq" if armas.ocupada() and alumbra else "Der"

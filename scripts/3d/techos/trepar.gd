@@ -132,7 +132,7 @@ func _subir(delta: float, entrada: Vector2) -> void:
 			return
 		fase = "salir"
 		t = 0.0
-		SonidoVivo.emitir("techos/peldano_" + e["tipo"], j.global_position + Vector3(0, 1.2, 0), &"Pasos", 0.0, 0.8, 25.0)
+		Red.extra.hogar.emitir("techos/peldano_" + e["tipo"], j.global_position + Vector3(0, 1.2, 0), &"Pasos", 0.0, 0.8, 25.0)
 	elif nueva <= 0.0:
 		j.global_position = _punto(0.0) + n * 0.12
 		soltar(false)
@@ -146,7 +146,7 @@ func _mover_a(nueva: float) -> void:
 	var p := floori(h / PELDANO)
 	if p != _peldano:
 		_peldano = p
-		SonidoVivo.emitir("techos/peldano_" + e["tipo"], j.global_position, &"Pasos", -5.0, randf_range(0.92, 1.08), 18.0)
+		Red.extra.hogar.emitir("techos/peldano_" + e["tipo"], j.global_position, &"Pasos", -5.0, randf_range(0.92, 1.08), 18.0)
 
 
 ## Deja la escalera. cae = se soltó a propósito (la caída y el golpe los pone jugador_3d).

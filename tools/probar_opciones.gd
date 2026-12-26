@@ -1,6 +1,6 @@
 extends SceneTree
 ## Prueba de la ventana de Opciones y del cambio de teclas (sin tocar el ajustes.cfg de quien juega:
-## se guarda una copia y se deja como estaba al terminar).
+## en las pruebas, Ajustes guarda en ajustes_prueba.cfg).
 ##   godot --headless --path . -s res://tools/probar_opciones.gd
 ##   tools/capturas_luz/godot_quieto.sh --path . -s res://tools/probar_opciones.gd -- /carpeta/de/capturas
 ## Con carpeta, saca una captura de cada pestaña.
@@ -12,17 +12,12 @@ var v: Control
 var ajustes: Node
 var fallos := 0
 var carpeta := ""
-var copia := PackedByteArray()
-var habia_archivo := false
 
 
 func _initialize() -> void:
 	root.set_flag(Window.FLAG_NO_FOCUS, true)
 	var args := OS.get_cmdline_user_args()
 	carpeta = args[0] if args.size() > 0 else ""
-	habia_archivo = FileAccess.file_exists("user://ajustes.cfg")
-	if habia_archivo:
-		copia = FileAccess.get_file_as_bytes("user://ajustes.cfg")
 	change_scene_to_file("res://escenas/menu_principal.tscn")
 
 
@@ -109,8 +104,8 @@ func _process(_d: float) -> bool:
 		# Se guarda y se carga
 		ajustes.guardar()
 		ajustes.teclas_propias = {}
-		ajustes.cargar()
-		_comprobar(ajustes.teclas_propias.get("golpear", 0) == KEY_G, "se guarda en ajustes.cfg")
+		ajustes.cargar("user://ajustes_prueba.cfg")
+		_comprobar(ajustes.teclas_propias.get("golpear", 0) == KEY_G, "se guarda y se vuelve a cargar")
 	if n == 60:
 		_captura("controls_cambiadas")
 		v._teclas_de_fabrica()
@@ -132,12 +127,6 @@ func _process(_d: float) -> bool:
 		_comprobar(root.positional_shadow_atlas_size == 4096 and Engine.max_fps == 0, "de fábrica: sombras 4096, sin límite de fps")
 	if n == 70:
 		v.cerrar()
-		if habia_archivo:
-			var f := FileAccess.open("user://ajustes.cfg", FileAccess.WRITE)
-			f.store_buffer(copia)
-			f.close()
-		else:
-			DirAccess.remove_absolute("user://ajustes.cfg")
 		print("RESULTADO: ", "TODO BIEN" if fallos == 0 else "%d FALLOS" % fallos)
 		quit()
 	return false

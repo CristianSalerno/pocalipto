@@ -92,6 +92,7 @@ func recibir_dano(cantidad: float) -> void:
 	t.tween_property(bisagra, "rotation:y", -0.12, 0.05)
 	t.tween_property(bisagra, "rotation:y", 0.0, 0.1)
 	barra.poner(salud / VIDA, global_position + Vector3(0, ALTO + 0.4, 0))
+	Red.puerta_golpeada(casilla, salud)  # (online)
 	if salud <= 0.0:
 		romper()
 

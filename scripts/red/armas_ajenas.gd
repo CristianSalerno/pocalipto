@@ -43,7 +43,7 @@ func poner(clave: String) -> void:
 
 
 static func _vale(clave: String) -> bool:
-	return clave == "pala" or Armas.ARMAS.has(clave) or Armas.GOLPE.has(clave) or Armas.TIRAR.has(clave)
+	return clave in ["pala", "balde"] or Armas.ARMAS.has(clave) or Armas.GOLPE.has(clave) or Armas.TIRAR.has(clave)
 
 
 func tiro() -> void:
@@ -73,6 +73,8 @@ func _modelo(clave: String, izquierda := false) -> Node3D:
 			n = _pistola()
 		elif clave == "pala":
 			n = _pala()
+		elif clave == "balde":
+			n = _balde()
 		else:
 			n = ModeloArma.crear(clave, CAPA, true)
 		Arsenal.enganchar_en_mano(_cuerpo.modelo, _cuerpo.rig, n, izquierda)
@@ -104,6 +106,14 @@ func posar(delta: float, mano_libre: bool, izquierda_libre: bool) -> void:
 	if not mano_libre:
 		return
 	var rig: Dictionary = _cuerpo.rig
+	if arma == "balde":  # colgando del brazo casi recto, siempre derecho (como scripts/3d/hogar/balde.gd)
+		var lado := signf(rig["hombro_der"].position.x)
+		rig["hombro_der"].rotation = Vector3(rig["hombro_der"].rotation.x * 0.3, 0, 0.2 * lado)
+		rig["codo_der"].rotation.x = 0.12
+		rig["tronco"].rotation.y = 0.0
+		n.global_transform = Transform3D((_cuerpo.modelo as Node3D).global_basis.orthonormalized(),
+				(rig["codo_der"] as Node3D).to_global(Vector3(0, -0.27, -0.02)))
+		return
 	var fuego := Armas.es_fuego(arma) or arma == "pistola"
 	var larga := arma not in ["pistola", "pala"] and not doble and Armas.dos_manos(arma)
 	if not larga and _golpe <= 0.0:
@@ -151,6 +161,11 @@ func _apoyo(n: Node3D) -> Vector3:
 	if izq:
 		return Arsenal._dentro(n, izq)
 	return Vector3(0, -0.17, 0) if arma == "hacha" else Vector3(0, -0.13, 0)
+
+
+func _balde() -> Node3D:
+	var h: Node3D = Red.mundo.modulo("hogar") if Red.mundo else null
+	return h.balde.para_otro() if h else Node3D.new()
 
 
 # ------------------------------------------------------------------ las dos de siempre, que no tienen modelo aparte

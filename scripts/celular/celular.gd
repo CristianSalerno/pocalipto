@@ -14,7 +14,7 @@ extends CanvasLayer
 ##   ONLINE (con scripts/red.gd): contactos con sus rayitas, mensajes (frases rápidas y texto libre;
 ##     sin señal quedan pendientes y salen solos), compartir ubicación (foto o en vivo: un pin en el
 ##     minimapa y el mapa que se desvanece; con mala señal, impreciso) y mandar el mapa descubierto.
-##   LLAMAR: suena del otro lado (y atrae infectados allí), pero todavía SIN VOZ.
+##   LLAMAR: suena del otro lado (y atrae infectados allí) y se habla de verdad (scripts/red/red_voz.gd).
 ##
 ## TECLAS con el celular abierto: 1-9 eligen · N baja · Intro acepta · 0 o Borrar vuelve.
 ## MANDO: R1 baja · cruceta → acepta · cruceta ← vuelve (cruceta ↓ lo guarda, como siempre).
@@ -1139,7 +1139,7 @@ func _recibir_mapa(desde: int, d: Dictionary) -> void:
 	sonar("mensaje")
 
 
-# ---------------------------------------------------------------- llamadas (sin voz todavía)
+# ---------------------------------------------------------------- llamadas (la voz va por scripts/red/red_voz.gd)
 
 func llamar(clave: String) -> void:
 	if rayas == 0:
@@ -1171,7 +1171,9 @@ func _llamada_en_curso(delta: float) -> void:
 					Red.cel_mandar(para, "cuelga", [])
 		"entrante":
 			_t_ruido_llamada(delta)
-			if t > 25.0:
+			if not Red.jugadores.has(para):
+				_fin_llamada("Call dropped (signal)")  # quien llamaba se fue de la partida
+			elif t > 25.0:
 				Red.cel_mandar(para, "cuelga", [])
 				_fin_llamada("Missed call from " + _nombre(para))
 		"hablando":
@@ -1412,7 +1414,10 @@ func _rehacer() -> void:
 				cuerpo = "No signal. Last seen 41 days ago."
 			opciones = [["Message", _abrir_chat.bind(contacto_sel)], ["Call", llamar.bind(contacto_sel)]]
 			if contacto_sel.begins_with("p"):
-				opciones.append(["Send map", empezar_mapa.bind(int(contacto_sel.substr(1)))])
+				var quien := int(contacto_sel.substr(1))
+				opciones.append(["Send map", empezar_mapa.bind(quien)])
+				var callado: bool = Red.extra.voz.silenciado(quien)
+				opciones.append(["Unmute voice" if callado else "Mute voice", Red.extra.voz.silenciar.bind(quien, not callado)])
 		"ubicacion":
 			titulo = "Location"
 			v["icono"] = "ubicacion"
@@ -1471,7 +1476,7 @@ func _rehacer() -> void:
 						opciones = [["Answer", _contestar], ["Reject", _colgar]]
 					"hablando":
 						v["linea2"] = "%02d:%02d" % [t / 60, t % 60]
-						v["linea3"] = "(No voice yet: calls are silent for now.)"
+						v["linea3"] = Red.extra.voz.texto_llamada(int(llamada["para"]))
 						opciones = [["Hang up", _colgar]]
 		"cargar":
 			titulo = "Charge"

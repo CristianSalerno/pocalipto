@@ -11,7 +11,8 @@ const PARTES := {"Animales": "res://scripts/red/red_animales.gd", "Mascotas": "r
 		"Techos": "res://scripts/red/red_techos.gd",
 		"Base": "res://scripts/red/red_base.gd",
 		"Rivales": "res://scripts/red/red_rivales.gd",
-		"Gente": "res://scripts/red/red_gente.gd"}
+		"Gente": "res://scripts/red/red_gente.gd",
+		"Voz": "res://scripts/red/red_voz.gd"}
 
 var animales: Node
 var mascotas: Node
@@ -23,6 +24,7 @@ var techos: Node
 var base: Node
 var rivales: Node
 var gente: Node
+var voz: Node
 var _golpe_antes := 0.0
 
 
@@ -42,6 +44,7 @@ func _ready() -> void:
 	base = get_node("Base")
 	rivales = get_node("Rivales")
 	gente = get_node("Gente")
+	voz = get_node("Voz")
 
 
 ## La partida se cerró.

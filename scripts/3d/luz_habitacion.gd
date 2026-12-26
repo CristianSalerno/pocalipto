@@ -105,6 +105,18 @@ func usar(_principal) -> void:
 	var ef := preload("res://scripts/3d/efectos_fisica.gd").de(self)
 	if ef:
 		ef.sonar("luz_clic", global_position, 0.8)
+	Red.extra.hogar.decir("luz", "%d_%d" % [clave.x, clave.y], encendida, global_position)  # (online)
+
+
+## La ha tocado otro jugador.
+func poner_de_otro(si: bool) -> void:
+	if si == encendida:
+		return
+	tocada = true
+	alternar()
+	var ef := preload("res://scripts/3d/efectos_fisica.gd").de(self)
+	if ef:
+		ef.sonar("luz_clic", global_position, 0.8)
 
 
 func alternar() -> void:

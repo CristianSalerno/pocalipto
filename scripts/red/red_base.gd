@@ -7,25 +7,35 @@ extends Node
 const CERCA_VEHICULO := 130.0
 
 var _t_vehiculos := 0.0
+var _encargados := {}  # vehículos que están en la cola de Reparto
 
 
 func limpiar() -> void:
 	_t_vehiculos = 0.0
+	_encargados.clear()
 
 
-## Un coche de una zona que yo nunca pisé (un garaje del pueblo) que otro trajo hasta aquí: se crea al acercarse,
-## como máximo uno por segundo. Lo que se sabe de él está en Red.vehiculos.
+## ÚNICO sitio donde nace un vehículo que trajo otro (un garaje o un pueblo que yo no pisé, o uno que acaba de poner
+## el anfitrión con Red.vehiculo_nuevo): lo que se sabe de él está en Red.vehiculos, y se crea al acercarse,
+## repartido entre fotogramas. Por eso no hay autos dobles, entre uno cuando entre.
 func _process(delta: float) -> void:
 	_t_vehiculos -= delta
 	if _t_vehiculos > 0.0 or not _hay():
 		return
-	_t_vehiculos = 1.0
+	_t_vehiculos = 0.25
 	var j: Vector3 = Red.mundo.jugador.global_position
 	for nombre in Red.vehiculos:
 		var p: Vector3 = Red.vehiculos[nombre].get("p", Vector3.INF)
-		if Vector2(p.x - j.x, p.z - j.z).length() < CERCA_VEHICULO and Red.mundo.vehiculo_llamado(nombre) == null:
-			Red.mundo.crear_vehiculo_guardado(nombre, Red.vehiculos[nombre])
-			return
+		if not _encargados.has(nombre) and Vector2(p.x - j.x, p.z - j.z).length() < CERCA_VEHICULO \
+				and Red.mundo.vehiculo_llamado(nombre) == null:
+			_encargados[nombre] = true
+			Reparto.encargar(_crear_vehiculo.bind(nombre), Reparto.por_distancia(Reparto.NORMAL, p, Red.mundo.jugador))
+
+
+func _crear_vehiculo(nombre: String) -> void:
+	_encargados.erase(nombre)
+	if _hay() and Red.vehiculos.has(nombre) and Red.mundo.vehiculo_llamado(nombre) == null:
+		Red.mundo.crear_vehiculo_guardado(nombre, Red.vehiculos[nombre])
 
 
 func _hay() -> bool:

@@ -2,6 +2,8 @@
 ## Lo que se hace y se ve: scripts/modulos/techos.gd.
 extends Node
 
+const LEJOS := 10.0  # m: nadie abre desde aquí lo que tiene lejos
+
 
 func limpiar() -> void:
 	pass
@@ -35,13 +37,28 @@ func avisar(clave: String, est: int) -> void:
 
 @rpc("any_peer", "reliable")
 func _pide(clave: String, est: int) -> void:
-	if Red.es_anfitrion() and _en_marcha() and est >= 0 and est <= 3 and clave.length() < 40:
+	if Red.es_anfitrion() and _en_marcha() and est >= 0 and est <= 3 and clave.length() < 40 \
+			and _al_lado(multiplayer.get_remote_sender_id(), clave):
 		_modulo().cambiar(clave, est, true)
 		_hace.rpc(clave, est)
 
 
+## ¿Ese jugador está junto a esa trampilla? (si aquí aún no está montada, se le cree)
+func _al_lado(id: int, clave: String) -> bool:
+	var r: Node3D = Red.extra.remoto(id)
+	if r == null:
+		return false
+	for t in _modulo().techos:
+		for i in t.pasos.size():
+			if t.clave(i) == clave:
+				return t.pasos[i].global_position.distance_to(r.global_position) < LEJOS
+	return true
+
+
 @rpc("authority", "reliable")
 func _hace(clave: String, est: int) -> void:
+	if Red._para_luego(_hace.bind(clave, est)):
+		return
 	if _en_marcha():
 		_modulo().cambiar(clave, est, true)
 

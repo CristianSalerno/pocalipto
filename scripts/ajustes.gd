@@ -20,6 +20,9 @@ var volumen := 0.8
 ## Volumen de la música, de 0 a 1. Se MULTIPLICA con lo que la baja el director de tensión en
 ## partida (scripts/audio/sonido_vivo.gd, volumen_bus), así no se pisan.
 var volumen_musica := 1.0
+## VOZ jugando en compañía (scripts/red/red_voz.gd). El micrófono viene APAGADO: lo enciende cada uno en Options.
+var voz_activa := false
+var volumen_voces := 1.0  # cómo se oye a los demás
 ## Modo de pantalla: 0 = ventana, 1 = pantalla completa (sin bordes, cambia rápido de programa),
 ## 2 = pantalla completa exclusiva (el juego se queda la pantalla: a veces algo más fluido).
 var modo_pantalla := 0
@@ -397,6 +400,8 @@ func guardar() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("sonido", "volumen", volumen)
 	cfg.set_value("sonido", "volumen_musica", volumen_musica)
+	cfg.set_value("sonido", "voz_activa", voz_activa)
+	cfg.set_value("sonido", "volumen_voces", volumen_voces)
 	cfg.set_value("pantalla", "pantalla_completa", pantalla_completa)
 	cfg.set_value("pantalla", "modo_pantalla", modo_pantalla)
 	cfg.set_value("pantalla", "vsync", vsync)
@@ -424,9 +429,9 @@ func guardar() -> void:
 	cfg.save("user://ajustes_prueba.cfg" if preload("res://scripts/partida.gd").es_prueba() else ARCHIVO)
 
 
-func cargar() -> void:
+func cargar(archivo := ARCHIVO) -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(ARCHIVO) != OK:
+	if cfg.load(archivo) != OK:
 		return  # primera vez: se quedan los valores de arriba
 	volumen = clampf(cfg.get_value("sonido", "volumen", volumen), 0.0, 1.0)
 	pantalla_completa = cfg.get_value("pantalla", "pantalla_completa", pantalla_completa)
@@ -434,6 +439,8 @@ func cargar() -> void:
 	if modo_pantalla != 0:
 		_ultimo_completo = modo_pantalla
 	volumen_musica = clampf(cfg.get_value("sonido", "volumen_musica", volumen_musica), 0.0, 1.0)
+	voz_activa = bool(cfg.get_value("sonido", "voz_activa", false))
+	volumen_voces = clampf(cfg.get_value("sonido", "volumen_voces", volumen_voces), 0.0, 1.0)
 	vsync = cfg.get_value("pantalla", "vsync", vsync)
 	limite_fps = maxi(LIMITES_FPS.find(cfg.get_value("pantalla", "limite_fps", 0)), 0)
 	sombras = clampi(cfg.get_value("pantalla", "sombras", sombras), 0, 2)
