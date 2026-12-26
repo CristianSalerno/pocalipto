@@ -896,7 +896,7 @@ func bajar() -> void:
 	if is_instance_valid(v):
 		donde = v.to_global(v.lado_de(_asiento) + Vector3(signf(v.lado_de(_asiento).x) * 0.35, 0, 0.25))
 		if _vidrio and is_instance_valid(_vidrio):
-			_vidrio.visible = true
+			_vidrio.visible = v.dibujo.tiene(String(_vidrio.name))  # (si se rompió en el viaje, sigue roto)
 		var puerta: String = v.puerta_de(_asiento)
 		if puerta != "" and v.get("explotado") != true:
 			v.mover_pieza(puerta, 1.0, 0.2)
