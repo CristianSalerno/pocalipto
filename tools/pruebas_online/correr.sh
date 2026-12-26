@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Pruebas del online con varias copias sin ventana:  tools/pruebas_online/correr.sh base   (o rivales, gente, vehiculos, bicis)
+# Pruebas del online con varias copias sin ventana:  tools/pruebas_online/correr.sh base   (o rivales, gente, vehiculos, bicis, empujar)
 # Toma UN turno de con_godot.sh (si existe) y dentro abre todas las copias.
 cd "$(dirname "$0")/../.."
 T=../_cierre/con_godot.sh

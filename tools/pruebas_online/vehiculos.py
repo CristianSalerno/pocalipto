@@ -1,5 +1,5 @@
 """Vehículos con 2 copias, un tercero de acompañante a media partida y el corte brusco del que conduce."""
-from piloto import Partida
+from piloto import Partida, claro
 
 ELIGE = """var l = arbol.get_nodes_in_group('vehiculos').filter(func(x): return x.has_method('maletero_cambia') and x.asientos() >= 3 and x.huecos_maletero() >= 3 and not x.explotado and not x.volcado and not x.datos.agua and x.datos.energia != '' and not String(x.name).begins_with('garage'))
 l.sort_custom(func(a, b): return a.global_position.distance_to(m.refugio) < b.global_position.distance_to(m.refugio))
@@ -23,7 +23,7 @@ with Partida("vehiculos", ["host", "ana"]) as p:
     p.pronto("ana", "return red.vehiculos.has('garage_auto_prueba')", "el invitado sabe que existe")
     espera(p, "ana", 2.0)
     p.ok(p.ana(G + "return v == null"), "lejos no se crea")
-    p.host(G + "v.global_position = m.refugio + Vector3(20, 1, 12)\nv.avisar()")
+    p.host(G + "v.global_position = m.refugio + Vector3(%f, 1, %f)\nv.avisar()" % tuple(claro(p)))
     p.pronto("ana", G + "return v != null and v.global_position.distance_to(m.refugio) < 40", "lo traen cerca y aparece")
     p.ana(G + "m.jugador.global_position = v.global_transform * v.sitio(1).origin\nm.subir_al_coche(v)")
     p.pronto("host", G + "return v.ocupantes.size() == 1 and v.dueno != 1", "y el invitado lo puede conducir")

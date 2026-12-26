@@ -123,3 +123,28 @@ class Partida:
             print("  ERROR  %s x%d: %s  %s" % (r, veces, l, d))
         print("TODO BIEN" if not self.fallos else "FALLOS: %d" % len(self.fallos), flush=True)
         sys.exit(1 if self.fallos else 0)
+
+
+# Un sitio a cielo abierto cerca del refugio, con 18 m libres hacia -z (la casa inicial no cae siempre en el mismo lugar)
+CLARO = """var c = BoxShape3D.new()
+c.size = Vector3(5, 2, 22)
+var q = PhysicsShapeQueryParameters3D.new()
+q.shape = c
+q.collision_mask = 0xFFFFFFFF
+for r in [16, 22, 28, 34, 40, 48]:
+	for i in 16:
+		var o = Vector3(r, 0, 0).rotated(Vector3.UP, TAU * i / 16.0).round()
+		var a = m.refugio + o
+		q.transform.origin = Vector3(a.x, a.y + 1.6, a.z - 7)
+		var techo = PhysicsRayQueryParameters3D.create(a + Vector3.UP * 30, a + Vector3.UP * 1.5)
+		var e = m.get_world_3d().direct_space_state
+		if e.intersect_shape(q).is_empty() and e.intersect_ray(techo).is_empty():
+			return [o.x, o.z]
+return null"""
+
+
+def claro(p):
+    """(x, z) desde m.refugio, para escribir "m.refugio + Vector3(x, 0, z)"."""
+    o = p.host(CLARO)
+    print("  (claro a %s del refugio)" % o)
+    return o

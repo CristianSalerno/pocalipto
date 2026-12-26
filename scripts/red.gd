@@ -988,7 +988,7 @@ func _cel(que: String, datos: Array) -> void:
 
 const PEDIDOS_VEHICULO := ["sacar_parte", "poner_parte", "arreglar_chapa", "cargar_energia", "recibir_dano",
 	"romper_por_golpe", "golpe_de_infectado", "apagar", "recibir_empujon", "enderezar", "poner_extra",
-	"maletero_cambia", "blindar", "pedir_cabina"]
+	"maletero_cambia", "blindar", "pedir_cabina", "empujar_con"]
 
 var vehiculos := {}  # nombre → último estado conocido (también de los que aquí aún no existen)
 var asientos_vehiculo := {}  # nombre → {asiento: jugador}
