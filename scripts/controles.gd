@@ -62,6 +62,7 @@ const TECLAS := {
 	"llamar_mascota": [KEY_7],  # silbar
 	"bolsillo": [KEY_9],  # usar lo que llevas en los bolsillos del cinturón
 	"mascota_orden": [KEY_Y],  # sentado / vamos
+	"hablar": [KEY_ALT],  # online: mantener apretada para hablar (scripts/red/red_voz.gd)
 	"movil_siguiente": [KEY_N],  # siguiente mensaje del móvil
 	"construir": [KEY_B],  # entrar y salir del modo construcción
 	"construir_libre": [KEY_O],  # modo libre ("obra"): construir desde arriba con el ratón
@@ -115,6 +116,7 @@ const FILAS := [
 	["llamar_mascota", "Whistle for your pet", "pie"],
 	["bolsillo", "Belt pouch", "pie"],
 	["mascota_orden", "Pet: sit / follow", "pie"],
+	["hablar", "Push to talk (online voice)", "pie"],
 	["inv_usar", "Inventory: use item", "inventario"],
 	["inv_tirar", "Inventory: drop item", "inventario"],
 	["construir_pieza", "Build: next piece", "construir"],

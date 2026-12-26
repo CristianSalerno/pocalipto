@@ -14,6 +14,7 @@ config/name="Pocalipto - Caricatura"
 run/main_scene="res://escenas/menu_principal.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Pocalipto-Caricatura"
+config/project_settings_override="user://voz_motor.cfg"
 config/features=PackedStringArray("4.8")
 
 [autoload]

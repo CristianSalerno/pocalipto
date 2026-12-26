@@ -57,6 +57,8 @@ extends Node
 ##                  tres rayos, luz y oscuridad, arbustos y quedarse quieto, aviso en cadena y el ojo.
 ##   - "infectados_podridos": infectados con heridas, ropa rota, ojos que brillan de noche y cada uno con su
 ##                  forma de moverse (ver zombificar.gd, ojos_brillantes.gd y marcha_infectado.gd).
+##   - "voz":      online: voz por cercanía y en las llamadas del celular (scripts/red/red_voz.gd). El micrófono
+##                  además se enciende aparte, en Options > Sound.
 ##   - Mundo soviético (23/12/2026, ver PLAN_MUNDO.md): "casas_nuevas", "tiendas", "animales", "mascotas",
 ##                  "frio", "propaganda", "limosna", "vicios", "mar", "planta" y "campana"; cada una vive en
 ##                  scripts/modulos/ y sin ella el juego queda como antes.
@@ -120,6 +122,7 @@ const NOMBRES := {
 	"ventanas_entrar": "Windows: break, open, clear and climb in (noise, random cuts)",
 	"agua_casas": "Water at home: sinks, baths, pools and the bucket that puts out fires",
 	"techos": "Rooftops and attics: outside stairs, ladders, hatches (needs restart)",
+	"voz": "Online: voice chat (nearby and phone calls)",
 	"infectados_podridos": "Infected: rotten skin, torn clothes, eyes that glow at night, broken walks (look: new ones only)",
 }
 
@@ -141,6 +144,7 @@ var activas := {
 	"ventanas_entrar": true, "agua_casas": true,
 	"casas_nuevas": true, "tiendas": true, "animales": true, "mascotas": true, "frio": true, "propaganda": true, "limosna": true, "vicios": true, "mar": true, "caminos_secos": true, "planta": true, "campana": true,
 	"botin": true,
+	"voz": true,
 	"personajes_nuevos": true,
 	"personajes_rasgos": true,
 }

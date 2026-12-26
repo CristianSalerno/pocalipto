@@ -233,6 +233,29 @@ func _pagina_sonido(caja: VBoxContainer) -> void:
 		Ajustes.aplicar()
 	_fila_deslizador(2, r, "Music volume", 0, 100, 5, roundf(Ajustes.volumen_musica * 100.0), poner_musica, por_ciento)
 	_nota(caja, "In a game the music also gets quieter by itself when danger is near.")
+	_voz(caja)
+
+
+## La voz jugando en compañía (scripts/red/red_voz.gd): micrófono apagado de fábrica, volumen y a quién oír.
+func _voz(caja: VBoxContainer) -> void:
+	var voz: Node = Red.extra.voz
+	_titulo(caja, "VOICE CHAT (ONLINE)")
+	var r := _rejilla(caja)
+	_fila_casilla(2, r, "Microphone", Ajustes.voz_activa, voz.poner_activa, "On (push to talk)", "Off")
+	var poner_voces := func(v: float):
+		Ajustes.volumen_voces = v / 100.0
+		voz.aplicar_volumen()
+	_fila_deslizador(2, r, "Voices volume", 0, 100, 5, roundf(Ajustes.volumen_voces * 100.0), poner_voces,
+			func(v: float) -> String: return "%d %%" % int(v))
+	if Red.activa():
+		for id in Red.jugadores:
+			if int(id) != Red.mi_id():
+				_fila_casilla(2, r, String(Red.jugadores[id].get("nombre", "Survivor")), not voz.silenciado(id),
+						func(si: bool): voz.silenciar(id, not si), "Heard", "Muted")
+	var estado := Estilo.etiqueta("", 16, Estilo.COLOR_TEXTO_APAGADO)
+	caja.add_child(estado)
+	_textos.append(func(): estado.text = voz.estado_texto())
+	_nota(caja, "Only sent while you hold the key, only to players who can hear you. Nothing is recorded or saved.")
 
 
 # ---------------------------------------------------------------- pestaña CONTROLS
