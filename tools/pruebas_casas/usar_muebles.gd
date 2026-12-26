@@ -31,7 +31,7 @@ func _initialize() -> void:
 	m.recoger("fosforos", 3)
 	var t0 := Time.get_ticks_msec()
 	var i := desde
-	while i < hasta and Time.get_ticks_msec() - t0 < 80000:
+	while i < hasta and Time.get_ticks_msec() - t0 < (maxi(int(OS.get_environment("TOPE_S")), 60) * 1000):
 		var id: String = ids[i]
 		i += 1
 		mod.registrados.clear()  # (todos se ponen en el mismo sitio: comparten clave)

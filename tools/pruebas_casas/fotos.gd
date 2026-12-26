@@ -58,7 +58,9 @@ func ventana() -> void:
 		p.y = a.altura(p + Vector3(0, 0.5, 0))
 		if not a.choca(p).is_empty():
 			continue
-		v.abrir(false)
+		v.abrir(true)
+		if a.ventanas.sitio_al_otro_lado(v, p) == Vector3.INF:
+			continue
 		m.jugador.global_position = p
 		m.jugador.mirando = atan2(n.x, n.z)
 		await a.cuadros(20)
@@ -118,21 +120,80 @@ func paredes() -> void:
 		await sacar("paredes_%s_delante" % planta, 30)
 
 
-## Detrás de cada vehículo alto, con la cámara del juego.
+## Detrás de cada vehículo alto, con la cámara del juego. El tractor es bajo: no tiene que aclararse.
 func vehiculos() -> void:
-	var n := 0
-	for v in get_nodes_in_group("vehiculos"):
+	var sitio: Vector3 = Vector3.INF
+	for r in range(6, 60, 3):
+		for k in 16:
+			var q: Vector3 = m.refugio + Vector3(cos(k * TAU / 16.0), 0, sin(k * TAU / 16.0)) * r
+			var libre := true
+			for x in range(-6, 7, 2):
+				for z in range(-4, 4, 2):
+					var w: Vector3 = q + Vector3(x, 0, z)
+					w.y = a.altura(w)
+					libre = libre and a.choca(w).is_empty()
+			if libre and sitio == Vector3.INF:
+				sitio = q
+	for modelo in ["bus", "ambulancia", "reparto", "blindado", "tractor"]:
+		var v: Node3D = m.crear_coche(sitio, PI / 2, Vector2i(floori(sitio.x), floori(sitio.z)), false, "prueba_" + modelo, modelo)
+		await a.cuadros(20)
 		var caja: AABB = m._caja_de(v)
-		if caja.size.y < 1.7 or n >= 3:
-			continue
-		var lejos: Vector3 = v.global_position - Vector3(0, 0, 1) * (minf(caja.size.x, caja.size.z) / 2 + 1.1)
+		var lejos: Vector3 = sitio - Vector3(0, 0, 1) * (minf(caja.size.x, caja.size.z) / 2 + 0.8)
 		lejos.y = a.altura(lejos)
-		if not a.choca(lejos).is_empty():
-			continue
-		n += 1
 		for modo in [false, true]:
 			root.get_node("Fisica").activas["vehiculos_fantasma"] = modo
 			m.jugador.global_position = lejos
 			await create_timer(1.4).timeout
-			await sacar("vehiculo_%d_%s" % [n, "si" if modo else "no"], 20)
-		print("VEHICULO ", v.name, " alto=", caja.size.y, " tapan=", m._tapan.size())
+			await sacar("vehiculo_%s_%s" % [modelo, "si" if modo else "no"], 20)
+		print("VEHICULO ", modelo, " caja=", caja.size, " tapan=", m._tapan.size())
+		v.queue_free()
+		await a.cuadros(5)
+
+
+
+## La puerta de calle de dos casas salvajes y el frente de los garajes, desde arriba y delante.
+func entradas() -> void:
+	for planta in ["cabana", "dacha_torre", "casa_dos", "garajes"]:
+		var cuantas := 0
+		for e in a.casas.edificios:
+			if e.nombre != planta or cuantas >= 2:
+				continue
+			cuantas += 1
+			await a.montar(e)
+			for i in e.puertas.size():
+				var d: Dictionary = e.obra.puertas[i]
+				if not d["fuera"] or d["piso"] != 0:
+					continue
+				var q: Node3D = e.puertas[i]
+				var n: Vector3 = q.global_basis.z.normalized()
+				if e.dentro(q.global_position + n * 1.2):
+					n = -n
+				m.jugador.global_position = q.global_position + n * 1.6 + Vector3(0, 0.1, 0)
+				await a.cuadros(20)
+				var c := camara(q.global_position + n * 6.5 + Vector3(0, 5.0, 0), q.global_position + Vector3(0, 0.6, 0), 50.0)
+				await sacar("entrada_%s_%d" % [planta, cuantas], 12)
+				c.queue_free()
+				break
+
+
+## El baño de cada casa del barrio inicial, visto desde arriba: no puede estar en la sala.
+func banos() -> void:
+	var ci = m.modulo("hogar").casa_inicial
+	var n := 0
+	for ficha in ci.casas:
+		if not ficha.has("bano"):
+			print("BAÑO ", ficha["nodo"].name, " no tiene")
+			continue
+		var r: Rect2i = ficha["bano"]
+		var letras := ""
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				letras += m._letra(x, y)
+			letras += "/"
+		print("BAÑO ", ficha["nodo"].name, " ", letras, " sala=", "S" in letras or "W" in letras)
+		var medio := Vector3(r.position.x + r.size.x / 2.0, 0, r.position.y + r.size.y / 2.0)
+		m.jugador.global_position = medio
+		await a.cuadros(30)
+		camara(medio + Vector3(0, 11, 4.5), medio)
+		await sacar("bano_%d" % n, 20)
+		n += 1

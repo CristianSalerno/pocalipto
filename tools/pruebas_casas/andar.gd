@@ -55,21 +55,35 @@ func teclas(v: Vector2) -> void:
 
 
 ## Anda hasta p siguiendo la ruta de la casa. Devuelve si llega.
-func ir(p: Vector3, radio := 0.5, tope := 14.0) -> bool:
+func ir(p: Vector3, radio := 0.5, tope := 24.0) -> bool:
 	var t := 0.0
 	var antes := j.global_position
 	var parado := 0.0
 	var ruta := PackedVector3Array()
 	var i := 0
+	var ancla := antes
+	var atasco := 0.0
 	while t < tope:
 		if ruta.is_empty() or fmod(t, 2.0) < 0.017:
 			ruta = a.camino(suelo_libre, j.global_position, p)
 			i = 0
 		var va: Vector3 = p
-		while i < ruta.size() and Vector2(ruta[i].x - j.global_position.x, ruta[i].z - j.global_position.z).length() < 0.12:
-			i += 1
-		if i < ruta.size():
-			va = ruta[i]
+		var cerca := INF  # la casilla del camino más cercana, y se apunta dos más allá
+		for k in range(i, mini(i + 8, ruta.size())):
+			var l: float = ruta[k].distance_to(j.global_position)
+			if l < cerca:
+				cerca = l
+				i = k
+		# Si no avanza (la esquina de un marco), apunta más cerca: dos casillas más allá la recorta
+		if j.global_position.distance_to(ancla) > 0.5:
+			ancla = j.global_position
+			atasco = 0.0
+		atasco += 1.0 / 60.0
+		var salto := 2 if atasco < 1.2 else (1 if atasco < 2.4 else 0)
+		if atasco > 3.6:
+			atasco = 0.0
+		if i + salto < ruta.size():
+			va = ruta[i + salto]
 		var d := Vector2(va.x - j.global_position.x, va.z - j.global_position.z)
 		if Vector2(p.x - j.global_position.x, p.z - j.global_position.z).length() < radio and absf(p.y - j.global_position.y) < 0.6:
 			teclas(Vector2.ZERO)
@@ -83,6 +97,11 @@ func ir(p: Vector3, radio := 0.5, tope := 14.0) -> bool:
 			break
 	teclas(Vector2.ZERO)
 	print("   no llega: parado=%.1f muerto=%s puede=%s ruta=%d/%d subir=%s ventana=%s" % [parado, j.muerto, j.puede_moverse, i, ruta.size(), m.subir_bajar.ocupado, m.jugador.modo])
+	ruta = a.camino(suelo_libre, j.global_position, p)
+	for k in mini(5, ruta.size()):
+		print("      sigue ", ruta[k], " choca ", a.choca(ruta[k]))
+	for c in j.get_slide_collision_count():
+		print("      toca ", j.get_slide_collision(c).get_collider().get_path(), " normal ", j.get_slide_collision(c).get_normal())
 	return false
 
 

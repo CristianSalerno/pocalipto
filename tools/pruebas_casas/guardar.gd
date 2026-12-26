@@ -12,12 +12,15 @@ func _initialize() -> void:
 	await a.cargar(self)
 	m = a.m
 	var elegidos := []
+	var antes := {}  # se mira con el edificio aún montado: al alejarse se desmonta
 	for planta in ["dacha", "tienda", "casa_dos"]:
 		for i in a.casas.edificios.size():
 			if a.casas.edificios[i].nombre == planta:
 				elegidos.append(i)
 				break
 	print("EDIFICIOS ", elegidos)
+	for q in a.casas.edificios[elegidos[1]].obra.puertas:
+		print("  puerta de tienda ", q["pos"], " fuera=", q["fuera"])
 	for i in elegidos:
 		var e = a.casas.edificios[i]
 		await a.montar(e)
@@ -30,24 +33,22 @@ func _initialize() -> void:
 			if n % 3 == 0:
 				e.ventanas[n].romper(false)
 			elif n % 3 == 1:
-				e.ventanas[n].abrir(false)
+				e.ventanas[n].abrir(true)
 		if not e.luces.is_empty():
 			e.luces[0].usar(m)
+		# registra seis muebles
 		var n := 0
-		for h in a.habitaciones(e):
-			for p in h.get_children():
-				if p.has_method("usar") and p.has_method("texto_accion") and n < 6:
-					m.jugador.global_position = p.global_position + Vector3(0, 0, 0.6)
-					p.usar(m)
-					n += 1
-					await a.cuadros(4)
+		for v in vivos(e):
+			if v.guarda and not v.registrado and v.is_in_group("interactuables") and n < 6:
+				m.jugador.global_position = v.global_position + Vector3(0, 0, 0.6)
+				v.usar(m)
+				n += 1
+				await a.cuadros(4)
 		await a.cuadros(30)
 		if m.hud.has_method("cerrar_todo"):
 			m.hud.cerrar_todo()
+		antes[i] = foto(e)
 	await construir()
-	var antes := {}
-	for i in elegidos:
-		antes[i] = foto(a.casas.edificios[i])
 	var cons := construidas()
 	var bunker: Array = m.bunker.excavadas.keys()
 	print("GUARDAR: '", m.guardar_partida(), "'")
@@ -87,14 +88,18 @@ func volver_a_cargar() -> void:
 
 func foto(e: Node3D) -> Dictionary:
 	var muebles := []
-	for h in a.habitaciones(e):
-		for p in h.get_children():
-			if p.get("registrado") or p.get("encendido"):
-				muebles.append("%s r%s e%s" % [p.name, p.get("registrado"), p.get("encendido")])
+	for v in vivos(e):
+		if v.guarda:
+			muebles.append("%s %s" % [v.clave(), v.registrado])
 	muebles.sort()
 	return {"puertas": e.puertas.map(func(p): return "R" if p.rota else ("A" if p.abierta else "c")),
 		"ventanas": e.ventanas.map(func(v): return ("R" if v.rota else "") + ("A" if v.abierta else "") + ("L" if v.limpia else "")),
+		"registrados": muebles.filter(func(t): return t.ends_with("true")).size(),
 		"luces": e.luces.map(func(l): return l.encendida), "muebles": muebles}
+
+
+func vivos(e: Node3D) -> Array:
+	return get_nodes_in_group("vivos_mueble").filter(func(v): return not v.is_queued_for_deletion() and e.is_ancestor_of(v))
 
 
 func construidas() -> Array:
@@ -112,6 +117,8 @@ func comparar(que: String, x: Dictionary, y: Dictionary) -> void:
 			print("IGUAL ", que, " ", k, " ", str(x[k]).left(90))
 		else:
 			malos += 1
+			if x[k] is Array and y[k] is Array:
+				print("   faltan ", x[k].filter(func(q): return not q in y[k]).slice(0, 6), " sobran ", y[k].filter(func(q): return not q in x[k]).slice(0, 6), " de ", x[k].size(), " y ", y[k].size())
 			print("DISTINTO ", que, " ", k, "\n   antes ", str(x[k]).left(420), "\n   luego ", str(y[k]).left(420))
 
 

@@ -16,6 +16,10 @@ func _initialize() -> void:
 		for q in e.puertas:
 			if not q.abierta and not q.rota:
 				q.romper(false)
+		var per = a.m.modulo("tiendas")._persiana_de(e)
+		if per:
+			a.m.modulo("tiendas")._poner_persiana(per, 1.0)
+			a.m.modulo("tiendas")._trabar(per, false, e)
 		await a.cuadros(30)
 		var fuera := []
 		for i in e.puertas.size():
