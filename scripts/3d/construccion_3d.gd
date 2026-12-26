@@ -9,6 +9,7 @@ extends StaticBody3D
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
 const DatosConstrucciones = preload("res://datos/construcciones.gd")
 const DatosObjetos = preload("res://datos/objetos.gd")
+const EfectosFisica = preload("res://scripts/3d/efectos_fisica.gd")
 
 ## HUERTO (P4-01): números fáciles de cambiar
 const DIAS_COSECHA := 3  # días regados que hacen falta para cosechar
@@ -267,11 +268,16 @@ func usar(principal) -> void:
 		"puerta", "puerta_blindada":
 			abierta = not abierta
 			forma.disabled = abierta
+			if _tiempo > 0.0:  # (al cargar la partida, calladas)
+				SonidoVivo.emitir("casas/puerta_abre" if abierta else "casas/puerta_cierra", global_position + Vector3(0, 1.2, 0),
+					&"Suspenso", 0.0, 0.8 if pieza == "puerta_blindada" else 1.0, 30.0)
 			principal.actualizar_paso(casilla)
 			Red.puerta_cambiada(casilla, nivel, abierta, true)  # (online)
 		"lampara":
 			abierta = not abierta
 			_poner_lampara()
+			if _tiempo > 0.0:
+				_sonar("luz_clic", 0.8)
 		"cama":
 			principal.dormir()
 		"almacen":
@@ -280,6 +286,27 @@ func usar(principal) -> void:
 			principal.bunker.bajar(self)
 		"huerto":
 			_usar_huerto(principal)
+
+
+func _sonar(nombre: String, volumen := 1.0, tono := 1.0) -> void:
+	var ef := EfectosFisica.de(self)
+	if ef:
+		ef.sonar(nombre, global_position + Vector3(0, 0.8, 0), volumen, tono)
+
+
+## Recién puesta por ti: dos martillazos, astillas y un saltito para que se note.
+func recien_puesta() -> void:
+	martillazos(pieza in ["chapa", "techo", "puerta_blindada", "lampara"])
+	astillas(get_parent(), global_position + Vector3(0, 0.5, 0))
+	dibujo.scale = Vector3.ONE * 0.9
+	create_tween().tween_property(dibujo, "scale", Vector3.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func martillazos(metal := false) -> void:
+	_sonar("golpe_metal_1" if metal else "mueble_madera_1", 0.7, 0.95)
+	get_tree().create_timer(0.17).timeout.connect(func():
+		if is_instance_valid(self) and is_inside_tree():
+			_sonar("golpe_metal_2" if metal else "mueble_madera_3", 0.8, 1.05))
 
 
 # ---------------------------------------------------------------- huerto (P4-01)

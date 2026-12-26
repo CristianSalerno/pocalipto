@@ -100,6 +100,9 @@ func texto_accion() -> String:
 func usar(_principal) -> void:
 	tocada = true
 	alternar()
+	var ef := preload("res://scripts/3d/efectos_fisica.gd").de(self)
+	if ef:
+		ef.sonar("luz_clic", global_position, 0.8)
 
 
 func alternar() -> void:

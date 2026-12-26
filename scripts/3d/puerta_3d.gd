@@ -148,3 +148,5 @@ func usar(principal) -> void:
 		principal.mostrar_mensaje("Step away from the door to close it")
 		return
 	alternar()
+	if not has_method("_sonar"):  # (las de las casas nuevas ya suenan solas)
+		SonidoVivo.emitir("casas/puerta_abre" if abierta else "casas/puerta_cierra", global_position + Vector3(0, 1.2, 0), &"Suspenso", 0.0, 1.0, 30.0)

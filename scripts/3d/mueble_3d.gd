@@ -114,6 +114,9 @@ func usar(principal) -> void:
 	registrado = true
 	remove_from_group("interactuables")
 	_abrir()
+	var ef := preload("res://scripts/3d/efectos_fisica.gd").de(self)
+	if ef and not partes_moviles.is_empty():
+		ef.sonar("mueble_cajon", global_position, 0.8)
 
 	Botin.dar(principal, lo_que_hay(principal.semilla_mapa))
 
