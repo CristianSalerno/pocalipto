@@ -13,6 +13,8 @@ extends RefCounted
 ##
 ## Los interruptores están en camara_3d.gd (con_corte, con_fundido, con_silueta) y en el menú F2.
 
+const SombraJunta := preload("res://scripts/3d/sombra_junta.gd")
+
 ## Radio del círculo a la altura del jugador (metros).
 const RADIO_CORTE := 2.6
 ## Suavidad del borde del círculo (0 = borde duro, 1 = todo degradado).
@@ -234,3 +236,4 @@ static func apagar_sombra(g: GeometryInstance3D, si: bool) -> void:
 		g.visible = not si
 	else:
 		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if si else original
+		SombraJunta.revisar(g)  # (si su sombra iba con las del barrio)
