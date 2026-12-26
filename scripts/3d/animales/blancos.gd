@@ -10,6 +10,16 @@ static func todos(arbol: SceneTree) -> Array:
 	return lista
 
 
+## Lo que puede parar una bala: además, la gente viva (también tus aliados). La puntería no se va sola a ellos,
+## y a golpes no les haces nada.
+static func con_gente(arbol: SceneTree) -> Array:
+	var lista := todos(arbol)
+	for s in arbol.get_nodes_in_group("supervivientes"):
+		if not s.muerto and s.has_method("recibir_golpe"):
+			lista.append(s)
+	return lista
+
+
 static func es_animal(e: Node) -> bool:
 	return e.is_in_group("animales")
 

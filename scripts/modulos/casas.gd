@@ -554,7 +554,7 @@ func _process(delta: float) -> void:
 		e.actualizar(j, cam.global_position, d, mundo.primera_persona, delta)
 	if cerca != null and dc <= 0.0 and absf(j.y - _escalon) > 0.42:  # las escaleras viejas crujen
 		_escalon = j.y
-		if j.y > 0.1 and cerca.dentro(j):
+		if j.y > 0.1 and cerca.dentro(j) and not SonidoVivo.on("pasos_nuevos"):
 			SonidoVivo.emitir("casas/escalon", j, &"Pasos", -4.0, randf_range(0.85, 1.15), 12.0)
 	_cuenta += 1
 	if _cuenta % 10 == 0:
@@ -587,11 +587,6 @@ func _cada_poco(j: Vector3, cerca: Node3D) -> void:
 			q.modelo.visible = false
 			_escondidos.append(q)
 	_escondidos = _escondidos.filter(func(q): return is_instance_valid(q))
-	if mundo.lluvia != null and mundo.lluvia.process_material is ShaderMaterial:
-		var v := Vector4(0, 0, 0, 0)
-		if cerca != null:
-			v = Vector4(cerca.rect.position.x - 0.4, cerca.rect.position.y - 0.4, cerca.rect.end.x + 0.4, cerca.rect.end.y + 0.4)
-		mundo.lluvia.process_material.set_shader_parameter("casa", v)
 	var noche: bool = SonidoVivo.luz() < 0.35
 	for l in _luces_calle:
 		l.visible = noche and l.global_position.distance_to(j) < 90.0

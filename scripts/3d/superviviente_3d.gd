@@ -112,6 +112,8 @@ var _pos_pasos := Vector3.INF
 var radio_paseo := RADIO_PASEO  # los que tienen refugio no se alejan mucho de él
 var trabajo := {}  # obra que está haciendo: {"pos", "segundos", "al_acabar", "hecho"} (ver encargar_obra)
 var _espera_martillo := 0.0
+var _tiros := 0  # las veces que le has dado
+var _golpe_desde := Vector3.INF
 var furia := 0.0  # segundos que le quedan persiguiéndote (te ha pillado robando)
 var _espera_obras := 10.0  # aliado vigilando: cada cuánto mira si hay algo que arreglar o construir
 var obras_hoy := 0
@@ -505,6 +507,45 @@ func pillado_robando(ladron: Node3D) -> void:
 	decir(["THIEF! That's mine!", "Put that down right now!", "I'm going to smash your face in!"][randi() % 3], 3.0)
 
 
+## Le has disparado (o le ha dado una bala tuya). Un aliado perdona la primera; a la segunda se va, y según cómo sea
+## te planta cara o huye. Los que lo ven dejan de fiarse de ti. Decide el anfitrión.
+func recibir_golpe(dano: float, desde: Vector3, quien: Node3D = null) -> void:
+	if muerto:
+		return
+	_golpe_desde = desde
+	_parpadeo_rojo()
+	if remoto:
+		Red.extra.gente.disparo(self, dano, desde)
+		return
+	salud -= dano
+	jugador = quien if quien else mundo.jugador
+	if salud <= 0.0:
+		for s in get_tree().get_nodes_in_group("supervivientes"):
+			if s != self and not s.muerto and s.global_position.distance_to(global_position) < 25.0:
+				s.confianza = maxi(-100, s.confianza - 35)
+				s.decir("%s! You killed %s!" % [["Murderer", "Butcher", "Monster"][randi() % 3], nombre], 3.0)
+				if s.aliado and s.confianza < 20:
+					s.dejar_de_ser_aliado()
+		_morir()
+		return
+	_levantarse()
+	trabajo = {}
+	_tiros += 1
+	confianza = maxi(-100, confianza - 30)
+	if aliado and _tiros < 2:
+		decir(["Hey! I'm on YOUR side!", "Ow! Watch where you're aiming, comrade!", "That was me! Friendly fire isn't friendly!"][randi() % 3], 3.0)
+		return
+	enfadado = true
+	if aliado:
+		dejar_de_ser_aliado()
+	if caracter != "amable" and salud > SALUD_HUIR:
+		furia = 20.0
+		decir(["You'll pay for that!", "So that's how it is? Come here!", "Traitor!"][randi() % 3], 3.0)
+	else:
+		huir_de_ti()
+		decir(["Don't shoot! Please!", "You're insane! Stay away!", "Help! They're shooting at me!"][randi() % 3], 3.0)
+
+
 func _perseguir_ladron(delta: float) -> void:
 	furia -= delta
 	espera_golpe -= delta
@@ -607,6 +648,7 @@ func _mirar_hacia(direccion: Vector3, delta: float, rapidez: float) -> void:
 func _animar(_velocidad: float) -> void:
 	if rig.is_empty():
 		return
+	GestosAccion.antes(rig)
 	var delta := get_physics_process_delta_time()
 	var real := Vector2(velocity.x, velocity.z).length()
 	var corre := real > 2.5
@@ -664,6 +706,7 @@ func _animar(_velocidad: float) -> void:
 		for l in ["izq", "der"]:
 			rig["hombro_" + l].rotation.x = lerpf(rig["hombro_" + l].rotation.x, 1.45, _empuje_k)
 			rig["codo_" + l].rotation.x = lerpf(rig["codo_" + l].rotation.x, 0.3, _empuje_k)
+	GestosAccion.superviviente(self, rig, delta)
 
 
 ## ¿Viene a empujar contigo? Solo si te sigue y está cerca.
@@ -763,6 +806,7 @@ func _animar_gestos(delta: float, paso: float) -> void:
 		for lado in ["_izq", "_der"]:
 			rig["hombro" + lado].rotation.x = 0.7
 			rig["codo" + lado].rotation.x = 1.7
+		rig["gestos_cruza"] = Engine.get_physics_frames()
 		rig["hombro_izq"].rotation.y = 0.5
 		rig["hombro_der"].rotation.y = -0.5
 		return
@@ -1046,9 +1090,10 @@ func _morir() -> void:
 	etiqueta.visible = false
 	if mundo:
 		mundo.mostrar_mensaje("%s has died." % nombre, 4.0)
+	collision_layer = 0
+	var cuerpo: Node3D = preload("res://scripts/3d/caido.gd").poner(self, modelo, rig, hash(nombre), false)
+	cuerpo.caer(cuerpo.lado_de(_golpe_desde))
 	var t := create_tween()
-	t.tween_property(modelo, "rotation:x", -PI / 2.0, 0.7).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-	t.parallel().tween_property(modelo, "position:y", 0.25, 0.7)
 	t.tween_interval(30.0)
 	t.tween_callback(queue_free)
 
@@ -1064,6 +1109,8 @@ func _animar_golpe() -> void:
 
 
 func _parpadeo_rojo() -> void:
+	if not muerto and salud > 0.0 and estado != "dormir":
+		GestosAccion.golpeado(rig)
 	var rojo: StandardMaterial3D = load("res://scripts/3d/enemigo_3d.gd").material_rojo()  # uno para todos
 	var piezas := modelo.find_children("*", "MeshInstance3D", true, false)
 	for p in piezas:
@@ -1229,7 +1276,7 @@ func _ir_a_la_cama(delta: float) -> float:
 	return 0.0
 
 
-## Se acuesta en su cama: boca arriba, con las rodillas dobladas (la cama de campaña es corta).
+## Se acuesta en su cama: boca arriba y estirado (en un catre corto, con las rodillas dobladas).
 func _tumbarse() -> void:
 	estado = "dormir"
 	ruta.clear()
@@ -1237,7 +1284,7 @@ func _tumbarse() -> void:
 	var almohada: Vector3 = cama.global_basis * Vector3(-1, 0, 0)  # la almohada está a la izquierda
 	almohada = Vector3(almohada.x, 0, almohada.z).normalized()
 	mirando = atan2(almohada.x, almohada.z)
-	global_position = Vector3(cama.global_position.x, cama.global_position.y, cama.global_position.z) - almohada * 1.35
+	global_position = Vector3(cama.global_position.x, cama.global_position.y, cama.global_position.z) - almohada * (1.35 if cama.pies < 0 else 0.93)
 	_postura_dormido()
 
 
@@ -1245,9 +1292,10 @@ func _postura_dormido() -> void:
 	modelo.rotation = Vector3(PI / 2.0, mirando, 0)
 	modelo.position = Vector3(0, 0.62, 0)
 	if not rig.is_empty():
+		var doblado: bool = is_instance_valid(cama) and cama.pies < 0
 		for lado in ["izq", "der"]:
-			rig["muslo_" + lado].rotation.x = 1.3
-			rig["rodilla_" + lado].rotation.x = -2.1
+			rig["muslo_" + lado].rotation.x = 1.3 if doblado else 0.0
+			rig["rodilla_" + lado].rotation.x = -2.1 if doblado else 0.0
 			rig["hombro_" + lado].rotation.x = 0.15
 			rig["codo_" + lado].rotation.x = 0.9
 		rig["tronco"].rotation.x = 0.0
@@ -1293,7 +1341,7 @@ func informe_base() -> String:
 			t += " Bring food and water, or I won't have breakfast tomorrow."
 		partes.append(t)
 	if _cama_libre():
-		partes.append("At night I sleep in the camp bed.")
+		partes.append("At night I sleep in my bed.")
 	else:
 		partes.append("There's no free bed for me: at night I stay on watch without sleeping.")
 	var defensas := 0

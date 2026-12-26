@@ -54,7 +54,7 @@ func _process(delta: float) -> void:
 	# Respiración (agotado: cansancio o esfuerzo de correr; con miedo de verdad).
 	# 23/12: a oscuras ya no jadea ni le late el corazón: sonaba toda la noche y parecía un infectado
 	var resp := clampf(maxf(esfuerzo, cansancio) * 0.9 + smoothstep(0.3, 0.9, miedo) * 0.45, 0.0, 1.0)
-	if not activo:
+	if not activo or sv.on("zombis_reales"):  # (26/12: tu propia respiración también parecía la de otro)
 		resp = 0.0
 	_vol_respiracion = lerpf(_vol_respiracion, resp, 1.0 - exp(-delta * 2.0))
 	_respiracion.volume_db = linear_to_db(maxf(_vol_respiracion, 0.0001)) - 11.0  # (antes -6: más sutil)
@@ -85,7 +85,7 @@ func _process(delta: float) -> void:
 
 
 func _soltar(nombre: String, volumen_db: float) -> void:
-	if _suelto.playing:
+	if _suelto.playing or (SonidoVivo.on("zombis_reales") and nombre in SonidoVivo.Reales.FANTASMAS):
 		return
 	_suelto.stream = SonidoVivo.uno(nombre)
 	_suelto.volume_db = volumen_db

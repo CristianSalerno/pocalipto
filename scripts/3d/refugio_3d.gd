@@ -15,14 +15,14 @@ const DISTANCIA_QUITAR := 220.0
 const MINUTOS_POR_PIEZA := 75.0  # minutos del juego entre pieza y pieza (si el dueño está)
 const VE_A := 16.0  # metros a los que el dueño te pilla robando
 
-## Cómo es cada refugio: las piezas en orden de construcción [pieza, (x, y) desde el centro, a lo largo de x, (esquina)]
+## Cómo es cada refugio: las piezas en orden de construcción [pieza, (x, y) desde el centro, a lo largo de x, (esquina; en la cama, hacia dónde van los pies: 1 = sur)]
 ## Las cuatro esquinas van al final: cuando las pone, la caseta queda cerrada y le sale el techo solo.
 ## Una caseta de 5 × 4 con puerta al sur, cama, mesa y una hoguera delante.
 const PLANOS := {
 	"tablas": [
 		["muro", Vector2i(-1, -2), true], ["muro", Vector2i(0, -2), true], ["muro", Vector2i(1, -2), true],
 		["muro", Vector2i(-2, -1), false], ["muro", Vector2i(2, -1), false], ["muro", Vector2i(-2, 0), false], ["muro", Vector2i(2, 0), false],
-		["cama", Vector2i(-1, -1), true], ["hoguera", Vector2i(2, 3), true],
+		["cama", Vector2i(-1, -1), false, 1], ["hoguera", Vector2i(2, 3), true],
 		["muro", Vector2i(-1, 1), true], ["muro", Vector2i(1, 1), true], ["puerta", Vector2i(0, 1), true],
 		["mesa", Vector2i(1, -1), true], ["valla", Vector2i(-2, 2), true], ["valla", Vector2i(-3, 2), true],
 		["valla", Vector2i(3, 2), true], ["lampara", Vector2i(1, 0), true],
@@ -31,7 +31,7 @@ const PLANOS := {
 	"chapa": [
 		["chapa", Vector2i(-1, -2), true], ["chapa", Vector2i(0, -2), true], ["chapa", Vector2i(1, -2), true],
 		["chapa", Vector2i(-2, -1), false], ["chapa", Vector2i(2, -1), false], ["chapa", Vector2i(-2, 0), false], ["chapa", Vector2i(2, 0), false],
-		["cama", Vector2i(1, -1), true], ["hoguera", Vector2i(-2, 3), true],
+		["cama", Vector2i(1, -1), false, 1], ["hoguera", Vector2i(-2, 3), true],
 		["chapa", Vector2i(-1, 1), true], ["chapa", Vector2i(1, 1), true], ["puerta", Vector2i(0, 1), true],
 		["lampara", Vector2i(-1, -1), true], ["pinchos", Vector2i(-1, 4), true], ["pinchos", Vector2i(1, 4), true],
 		["pinchos", Vector2i(3, 3), true],

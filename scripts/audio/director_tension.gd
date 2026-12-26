@@ -29,6 +29,7 @@ var _tiempo_fase := 0.0
 var _hubo_persecucion := false
 var _calma_seguida := 0.0
 var _duracion_fase := 0.0
+var _de_prueba := false
 
 
 func _ready() -> void:
@@ -67,6 +68,8 @@ func _process(delta: float) -> void:
 func _medir() -> float:
 	var sv := SonidoVivo
 	var cerca: float = 1.0 - smoothstep(6.0, 30.0, sv.distancia_infectado)
+	if sv.on("zombis_reales"):
+		cerca = 1.0 - smoothstep(5.0, 15.0, sv.distancia_infectado)
 	var noche: float = 1.0 - smoothstep(0.2, 0.7, sv.luz())
 	var vida: Node = sv.mundo.get("supervivencia")
 	var herido: float = 1.0 - smoothstep(20.0, 50.0, vida.salud) if vida else 0.0
@@ -116,6 +119,9 @@ func _decidir_fase(delta: float, activo: bool) -> void:
 		_cambiar("silencio", randf_range(10.0, 25.0))
 	elif _hasta_susto <= 0.0:
 		_hasta_susto = randf_range(240.0, 480.0)
+		if sv.on("zombis_reales") and not _de_prueba and sv.Reales.cercanos().is_empty():
+			return  # sin nadie cerca, ni un susto falso
+		_de_prueba = false
 		_cambiar("susto_falso", 11.0)
 		if activo:
 			_soltar("tension/subida", -8.0)
@@ -126,6 +132,7 @@ func _decidir_fase(delta: float, activo: bool) -> void:
 
 ## Para probar (menú F2): un susto falso ya mismo.
 func probar_susto() -> void:
+	_de_prueba = true
 	_hasta_susto = 0.0
 	if fase != "calma":
 		_cambiar("calma")

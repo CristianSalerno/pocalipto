@@ -4,6 +4,35 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 26/12/2026 — Armas de verdad, pasos nuevos y bici al comienzo (pedido por Pablo)
+**Los dos jugadores tienen que actualizar:** la versión del online pasó de 10 a 12.
+- **Cuatro armas que disparan:** Makarov, escopeta de dos caños, Mosin y AK, hechas en Blender y animadas. Tienen cargador y recarga, y por ahora las balas de repuesto no se acaban. Saltan los casquillos, el fogonazo ilumina, y cada arma tiene sus sonidos y atrae infectados. La cabeza es lo más letal, después el cuerpo y las piernas. La bala del Mosin atraviesa.
+- **Apuntar:** con clic derecho se apunta con zoom; si no, el arma va baja y se dispara desde la cadera. Los brazos se mueven al caminar. La mira marca dónde va a pegar y se abre según la dispersión: no todos los tiros van al mismo lugar.
+- **Pistola más grande y dedos corregidos** alrededor de la empuñadura.
+- **Tres armas viejas escondidas del botín** (pistola de comisaría, revólver y la de tambor). Quien ya tenía una la conserva.
+- **Animaciones de Quaternius (CC0):** solo para los gestos que no teníamos; las nuestras buenas no se tocaron.
+- **Pasos:** 190 grabaciones reales (CC0) en 19 suelos, mucho más bajos y sin repetirse, también dentro de las casas. El volumen está en `VOLUMEN`, en `scripts/audio/pasos_vivos.gd`. Ya no suenan zombies si no hay ninguno cerca.
+- **Bici eléctrica abandonada** al lado de la parada donde se empieza.
+- **Cómo probarlo:** clic derecho apunta, clic izquierdo dispara, R recarga. En F2 se apaga cada cosa: `armas_vivas`, `balas_infinitas`, `heridas_bala`, `efectos_tiro`, `ruido_tiro`, `marca_mira`, `gestos_clip`, y en sonido `tiros_vivos`, `pasos_nuevos`, `zombis_reales`.
+- **Cómo se comprobó:** el juego unido con lo de Cristian carga y corre sin errores. Las armas se miraron en fotos antes de unirlo.
+- **Sin comprobar:** sonidos de oído, fps, dos computadoras reales, y disparar a caídos y aliados después de la unión. El óvalo oscuro que hacía el humo con el fogonazo se corrigió, pero no se volvió a fotografiar.
+- **Detalles conocidos:** falta "apuntar" en la pantalla de controles y en el mando; el Mosin tapa parte de la vista de abajo al apuntar; en tercera persona el cargador se separa un momento de la mano; se nota la unión del codo. Una vez el juego se cerró solo en una prueba (`nevada.gd:360`) y no se repitió.
+- **Dudas para Pablo y Cristian:** el personaje ya no jadea al cansarse; ¿lo quieren de vuelta, más suave?
+
+## 26/12/2026 — Lista de Cristian: coches, lluvia, camas, zombies que caen y se desmiembran, disparar a los aliados
+**Los dos jugadores tienen que actualizar:** la versión del online pasó de 9 a 10.
+- **Subir y bajar del coche:** el personaje se tiraba de cabeza y la puerta lo atravesaba. Ahora se para detrás de la manija, entra de lado, apoya un pie, se sienta y recién ahí suelta la puerta.
+- **Lluvia y nieve:** ya no entran en ninguna casa, granero, fábrica ni debajo de un techo que construyas. Una de cada tres casas tiene **goteras**: cae la gota, suena, mancha el techo y deja un charco que crece mientras llueve.
+- **Cama:** medía un metro. Ahora mide 0,9 x 1,95 m y ocupa **dos casillas**; con R gira hacia los cuatro lados. En partidas viejas se acomoda sola hacia donde quepa; si no hay sitio, queda el catre corto de antes.
+- **Caída de los zombies:** antes giraban tiesos y rebotaban. Ahora ceden las rodillas, el cuerpo se vence hacia donde lo empujó el golpe (de espaldas o de bruces) y los brazos y la cabeza llegan después. También los rivales y los supervivientes.
+- **Desmembrar:** con el zombie muerto en el suelo se le arrancan cabeza, brazos y piernas. Dos tiros de pistola por parte, uno de hacha o fusil. También con pala y armas de mano; con los puños no. Se guarda y se ve en compañía.
+- **Disparar a los aliados:** las balas ya les dan. La primera la perdonan; a la segunda se van y, según su carácter, te atacan o huyen. Si matas a alguien, los que lo ven dejan de fiarse. La puntería automática no va hacia ellos, y a golpes no se les hace daño.
+- **Cómo probarlo:** B para construir y elegir la cama (R gira). Mata a un zombie y dispárale en el suelo. En la vista de arriba, si no queda nadie de pie, el tiro va solo al cuerpo más cercano.
+- **Cómo se comprobó:** guiones nuevos `tools/pruebas_casas/lluvia_dentro.gd`, `tools/pruebas_casas/camas.gd` y `tools/pruebas_zombis/caidos.gd`, más los de siempre del online (base, gente, rivales, botín, tiros), casas y sigilo. Todo bien. **Rendimiento:** los 7 casos de `comprobar.sh` siguen por debajo de la meta de 80 fps (peor 1 %: de 20 a 30 fps; media de 38 a 55), pero ya venía de antes. Medido seguido en la misma Mac, `main` y esta rama dan casi lo mismo de media: barrio 45 y 49 fps, este 53 y 54, horda 35 y 37 (una sola pasada de cada uno). Sigue pendiente en MS-27.
+- **Sin comprobar:** los sonidos de oído, Windows, el mando y jugar una partida entera.
+- **Límites conocidos:** al subir en primera persona no se ve el propio cuerpo. En la prueba automática del coche se sube y se baja bien, pero el coche no llega a arrancar, así que tirarse en marcha no quedó probado.
+- **Dudas para Cristian:** ¿qué construcciones hacemos? La lista está en el documento «Pocalipto: qué más podríamos construir». ¿Los aliados perdonan la primera bala (así está) o ninguna?
+
 ## 26/12/2026 — El online casi completo, voz, averías y barrio con menos dibujo (pedido por Pablo: "seguí con lo que quede")
 **Los dos jugadores tienen que actualizar:** la versión del online pasó de 8 a 9.
 - **Online, el mundo es de todos (P3-59, MS-24, MS-23b):** ahora se comparten supervivientes, aliados, refugios, grupos rivales, búnker, almacén, huerto, bicis, garages, agua de las casas, puertas, ropa y techos. Si dos agarran lo mismo a la vez, se lo lleva uno solo y al otro le sale "A comrade was faster.". Se puede entrar con la partida empezada, y si alguien se corta de golpe la partida sigue.
