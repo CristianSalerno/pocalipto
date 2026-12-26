@@ -3596,7 +3596,8 @@ func _actualizar_radiacion(delta: float) -> void:
 		return
 	var p := jugador.global_position
 	var nivel := 0.0
-	var acido: float = clima.valor("acido")
+	var aire: float = modulo("planta").aire() if modulo("planta") else 1.0  # (después de ganar se va limpiando)
+	var acido: float = clima.valor("acido") * aire
 	_expuesto_acido = acido > 0.25 and not a_cubierto()
 	if _expuesto_acido:
 		nivel += 0.7 * acido
@@ -3604,7 +3605,7 @@ func _actualizar_radiacion(delta: float) -> void:
 		if supervivencia.salud <= 0.0:
 			supervivencia.sumar("salud", 0.0)  # (avisa de la muerte)
 	for z in get_tree().get_nodes_in_group("zonas_radiactivas"):
-		nivel += z.nivel_en(p)
+		nivel += z.nivel_en(p) * aire
 	for e in get_tree().get_nodes_in_group("radiactivos"):
 		var d: float = e.global_position.distance_to(p)
 		if d < 7.0:
