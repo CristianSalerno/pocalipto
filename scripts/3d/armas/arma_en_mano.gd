@@ -66,9 +66,11 @@ func avanzar(delta: float) -> void:
 	calor = maxf(0.0, calor - float(d["desvio_baja"]) * delta)
 	corredera = move_toward(corredera, 1.0 if balas == 0 and recargando <= 0.0 else 0.0, delta * 14.0)
 	# La subida entra en unas centésimas y la mano la baja en un cuarto de segundo
-	patada += _empuje * minf(1.0, delta * 38.0)
-	_empuje -= _empuje * minf(1.0, delta * 38.0)
-	patada *= exp(-delta * 7.5)
+	# (la cuenta exacta de las dos curvas: igual a 30 que a 144 fotogramas)
+	var entra := exp(-delta * 45.0)
+	var baja := exp(-delta * 7.5)
+	patada = patada * baja + _empuje * (45.0 / (45.0 - 7.5)) * (baja - entra)
+	_empuje *= entra
 
 
 ## La puntería de ahora mismo, en grados a cada lado.

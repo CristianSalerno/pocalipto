@@ -5,7 +5,10 @@
 extends RefCounted
 
 const CAPA_FP := 1 << 18
-const MIRA := 0.2           # segundos en llevar el ojo a la mira
+const Agarre := preload("res://datos/armas_manos.gd")
+const Vaiven := preload("res://scripts/3d/armas/vaiven_arma.gd")
+const BAJA_MIRA := 0.62     # soltar la mira tarda este tanto de lo que cuesta apuntar
+const EN_LA_MIRA := 0.2     # cuánto queda del vaivén con el ojo en la mira
 const PASO := 1.0 / 240.0   # los muelles van a pasos cortos: igual a 30 que a 144 fps
 const CODO_D := Vector3(0.27, -0.5, 0.0)
 const CODO_I := Vector3(-0.26, -0.5, -0.05)
@@ -20,6 +23,9 @@ var _quiere := ""
 var _sube := 0.0            # 0 guardada .. 1 en su sitio
 var _t_mira := 0.0
 var _corre := 0.0
+var _alta := 0.0            # 0 la lleva baja .. 1 levantada (tiró hace un momento, recarga, corre)
+var _alerta := 0.0          # segundos que le quedan levantada
+var vaiven := Vaiven.new()
 var _pared := 0.0
 var _levanta := 0.0         # segundos en que no se recoge aunque corras (acabas de querer tirar)
 var _pendiente := false
@@ -70,6 +76,12 @@ func _poses_nuevas(b: Node3D) -> void:
 			r[h] = (abierta[h] as Quaternion).slerp(puno[h], v)
 		r["Muneca"] = base["Muneca"]
 		return r
+	for mano in Agarre.DEDOS:
+		if Agarre.METAS[mano]["lado"] == b.lado:
+			var de: String = Agarre.METAS[mano]["de"]
+			var dedos: Dictionary = b.datos_pose(de).duplicate()
+			dedos.merge(Agarre.DEDOS[mano], true)
+			b.agregar_pose(mano, dedos, de)
 	b.agregar_pose("guarda", b.datos_pose("pala"), "pala")
 	b.agregar_pose("cargador", hacer.call({"Pulgar": 0.35, "Indice": 0.5, "Medio": 0.52, "Anular": 0.55, "Menique": 0.58}, abierta), "pala")
 	b.agregar_pose("gancho", hacer.call({"Pulgar": 0.45, "Indice": 0.62, "Medio": 0.72, "Anular": 0.85, "Menique": 0.9}, abierta), "pala")
@@ -115,12 +127,14 @@ func _medir_agarres(clave: String) -> void:
 	var p: PiezasVivas = modelos[clave]
 	var fp: Node3D = arsenal._fp
 	var antes := fp.transform
-	fp.transform = _en_la_cadera(p.datos)
+	fp.transform = _en_la_cadera(p.datos, 0.0)
 	var cam: Transform3D = mundo.brazos_fp.global_transform
 	var der: Node3D = arsenal._der
 	var izq: Node3D = arsenal._izq
 	var res := {}
 	res["empunadura"] = {"pieza": "", "Der": {"": (der.agarre_en_muneca("pistola") as Transform3D).affine_inverse()}}
+	res["empunadura"]["Der"]["viejo"] = res["empunadura"]["Der"][""]
+	res["empunadura"]["Der"][""] = Agarre.muneca("pistola_viva", res["empunadura"]["Der"][""])
 	var objeto: Transform3D
 	var pose := "apoyo"
 	if Armas.dos_manos(clave):
@@ -140,6 +154,9 @@ func _medir_agarres(clave: String) -> void:
 		objeto = Transform3D(Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)), Vector3(-0.004, -0.012, -0.012))
 	res["apoyo"] = {"pieza": "canos" if clave == "doscanos" else "", "Izq": {}}
 	var m: Transform3D = objeto * (izq.agarre_en_muneca(pose) as Transform3D).affine_inverse()
+	if clave == "pistola":
+		res["apoyo"]["Izq"]["viejo"] = m
+		m = Agarre.muneca("apoyo_vivo", m)
 	res["apoyo"]["Izq"][""] = (p.en_arma[res["apoyo"]["pieza"]] as Transform3D).affine_inverse() * m if res["apoyo"]["pieza"] != "" else m
 	var anclas: Dictionary = ArmasAnimacion.ANCLAS[clave]
 	for sitio in anclas:
@@ -181,17 +198,30 @@ func _poner_mano(p: PiezasVivas, b: Node3D, pista: Array, codo: Vector3) -> void
 		_mano_antes[lado] = _mano[lado]
 		b.congelar()
 	var suelta := smoothstep(0.0, 1.0, p.mezcla)
+	var pa := _pose(b, tramo[0][2])
+	var pb := _pose(b, tramo[1][2])
 	if suelta < 1.0 and _mano_antes.has(lado):
 		t = (_mano_antes[lado] as Transform3D).interpolate_with(t, suelta)
 	_mano[lado] = t
-	b.mezclar(tramo[0][2], tramo[1][2], tramo[2], suelta)
+	if p.secuencia == "" and suelta >= 1.0 and vaiven.dedos > 0.0 and mira < 0.1 and lado == "Izq":
+		b.mezclar(pa, "abierta", vaiven.dedos * 0.32, 1.0)   # reacomoda los dedos
+	else:
+		b.mezclar(pa, pb, tramo[2], suelta)
 	b.colocar_muneca(arsenal._fp.global_transform * t.orthonormalized(), codo)
+
+
+## La pose nueva de esa mano, si la hay.
+func _pose(b: Node3D, nombre: String) -> String:
+	var viva: String = {"pistola": "pistola_viva", "apoyo": "apoyo_vivo"}.get(nombre, nombre)
+	return viva if b.tiene_pose(viva) else nombre
 
 
 # ------------------------------------------------------------------ cada fotograma
 
-func _en_la_cadera(d: Dictionary) -> Transform3D:
-	return Transform3D(Basis.from_euler((d["giro"] as Vector3) * (PI / 180.0)), d["pos"])
+## Sin apuntar: baja y a la derecha (alta = 0) o levantada delante del pecho (1).
+func _en_la_cadera(d: Dictionary, alta: float) -> Transform3D:
+	return Transform3D(Basis.from_euler((d["baja"][1] as Vector3).lerp(d["giro"], alta) * (PI / 180.0)),
+			(d["baja"][0] as Vector3).lerp(d["pos"], alta))
 
 
 ## Con el ojo en la línea de mira: el alza delante del ojo y el punto justo detrás, en el centro de la pantalla.
@@ -255,15 +285,18 @@ func mover(golpe: float, una_mano: bool, delta: float) -> bool:
 	_muelles(delta, p.datos)
 	_posturas(delta, p, arma)
 	p.mover(delta, arma, una_mano)
+	vaiven.avanzar(delta, mundo.jugador, float(mundo.get("mirada_vertical")), _energia(), p.datos["peso"], mira)
 	_colocar(p, una_mano)
 	# las manos
 	var sec := ArmasAnimacion.secuencia(vista, p.secuencia)
-	var cam: Transform3D = mundo.brazos_fp.global_transform
+	# (vistos desde la cámara: brazos_fp tiene su propio balanceo, el de la mano del celular)
+	var cam: Transform3D = mundo.camara.global_transform
+	var atras := Vector3(0, 0, _x[0] * 0.7)
 	var pose_izq := "guarda" if Armas.dos_manos(vista) else "apoyo"
-	_poner_mano(p, arsenal._der, sec.get("der", [[0.0, "empunadura", "pistola"]]), cam * CODO_D)
+	_poner_mano(p, arsenal._der, sec.get("der", [[0.0, "empunadura", "pistola"]]), cam * (CODO_D + Vector3(0.10, -0.12, 0.0) * mira + vaiven.codo_d + atras))
 	arsenal._izq.visible = not una_mano
 	if not una_mano:
-		_poner_mano(p, arsenal._izq, sec.get("izq", [[0.0, "apoyo", pose_izq]]), cam * CODO_I)
+		_poner_mano(p, arsenal._izq, sec.get("izq", [[0.0, "apoyo", pose_izq]]), cam * (CODO_I + Vector3(-0.08, 0.03, 0.0) * mira + vaiven.codo_i + atras))
 	else:
 		_mano.erase("Izq")
 		_mano_antes.erase("Izq")
@@ -291,6 +324,9 @@ func _mostrar(clave: String) -> void:
 	var p: PiezasVivas = modelos[clave]
 	p.nodo.visible = true
 	_tiros = mundo.disparos.arma.tiros
+	_alta = 0.0
+	_alerta = 0.0
+	vaiven.empezar()
 	if mundo.boca_fp != _boca_puesta:
 		_boca_de_antes = mundo.boca_fp
 	_boca_puesta = p.boca
@@ -331,12 +367,21 @@ func aguanta_tiro() -> bool:
 	return false
 
 
-## El campo de visión de la cámara, un poco más cerrado con la mira.
+func _energia() -> float:
+	var s: Variant = mundo.get("supervivencia")
+	return clampf(float(s.energia) / 100.0, 0.0, 1.0) if s else 1.0
+
+
+## El campo de visión de la cámara: más cerrado con la mira (según el arma).
 func fov(normal: float) -> float:
 	if mira <= 0.0 or vista == "":
 		return normal
-	var z := lerpf(1.0, float(ArmasAnimacion.ARMAS[vista]["zoom"]), mira)
-	return rad_to_deg(2.0 * atan(tan(deg_to_rad(normal) * 0.5) / z))
+	return normal * lerpf(1.0, float(ArmasAnimacion.ARMAS[vista]["zoom"]), mira)
+
+
+## Cuánto se mueve la cámara al andar (1 = lo de siempre): con un arma en las manos se mueven los brazos, no la cabeza.
+func calma_camara() -> float:
+	return lerpf(1.0, lerpf(0.45, 0.2, mira), _sube) if vista != "" else 1.0
 
 
 func _disparos(p: PiezasVivas, arma: ArmaEnMano) -> void:
@@ -345,10 +390,11 @@ func _disparos(p: PiezasVivas, arma: ArmaEnMano) -> void:
 		var a: Array = p.datos["patada"]
 		var z: float = p.datos["amortigua"]
 		var w := sqrt(float(p.datos["fuerza"]))
-		var golpe := w / exp(-z / sqrt(1.0 - z * z) * acos(z)) * lerpf(1.0, 0.42, mira)
-		_v[0] += float(a[0]) * golpe
-		_v[1] += float(a[1]) * golpe
-		_v[2] += float(a[2]) * golpe
+		var golpe := w / exp(-z / sqrt(1.0 - z * z) * acos(z)) * lerpf(1.25, 0.5, mira)
+		_alerta = maxf(_alerta, 1.1)
+		_v[0] += float(a[0]) * golpe * randf_range(0.86, 1.14)
+		_v[1] += float(a[1]) * golpe * randf_range(0.86, 1.14)
+		_v[2] += float(a[2]) * golpe * randf_range(0.86, 1.14)
 		_v[3] += float(a[3]) * golpe * randf_range(-1.0, 0.6)
 		_v[4] += float(a[4]) * golpe * randf_range(-1.0, 0.7)
 	elif arma.espera > _espera + 0.1 and arma.recargando <= 0.0 and (arma.balas <= 0 or arma.get("trabada") == true) and _sube >= 1.0:
@@ -379,6 +425,9 @@ func _posturas(delta: float, p: PiezasVivas, arma: ArmaEnMano) -> void:
 		_pendiente = false
 		if not ocupada:
 			mundo.disparos.gatillo()
+	_alerta = maxf(0.0, _alerta - delta)
+	var alta := _alerta > 0.0 or _levanta > 0.0 or p.secuencia != "" or ocupada
+	_alta = lerpf(_alta, 1.0 if alta else 0.0, 1.0 - exp(-(20.0 if alta else 5.0) * delta))
 	# la pared de delante: el arma se recoge en vez de atravesarla
 	var cam: Transform3D = mundo.camara.global_transform
 	var largo: float = p.datos["largo"]
@@ -396,17 +445,33 @@ func _posturas(delta: float, p: PiezasVivas, arma: ArmaEnMano) -> void:
 	if pide and not j.apuntando_mira:
 		SonidoVivo.arma_evento(vista, "apuntar", j.global_position + Vector3.UP)
 	j.apuntando_mira = pide
-	_t_mira = move_toward(_t_mira, 1.0 if pide else 0.0, delta / MIRA)
+	var tarda: float = p.datos["apunta"]
+	var antes := _t_mira
+	_t_mira = move_toward(_t_mira, 1.0 if pide else 0.0, delta / (tarda if pide else tarda * BAJA_MIRA))
+	if _t_mira >= 1.0 and antes < 1.0:   # llega con su peso: cae una pizca y se asienta
+		_v[1] -= 0.035
+		_v[2] += lerpf(3.0, 5.0, p.datos["peso"])
 	mira = _t_mira * _t_mira * _t_mira * (_t_mira * (_t_mira * 6.0 - 15.0) + 10.0)
 	arma.apuntando = mira
 
 
 func _colocar(p: PiezasVivas, una_mano: bool) -> void:
 	var d := p.datos
-	var cadera := _en_la_cadera(d)
-	if una_mano:
+	var cadera := _en_la_cadera(d, maxf(_alta, _corre))
+	var en_mira := _en_la_mira(p)
+	if una_mano:   # con el celular en la otra: más abierta, y la mira no queda clavada
 		cadera.origin += Vector3(0.05, -0.01, 0.0)
-	var base := cadera.interpolate_with(_en_la_mira(p), mira) if mira > 0.0 else cadera
+		en_mira = Transform3D(Basis(Vector3.BACK, -0.10), Vector3(0.007, -0.006, 0.0)) * en_mira
+	var base := cadera.interpolate_with(en_mira, mira) if mira > 0.0 else cadera
+	var viaje := sin(PI * _t_mira)   # de camino a la mira va por abajo y se ladea un poco
+	base.origin += Vector3(0.0, -0.016, 0.012) * viaje
+	base.basis = base.basis * Basis(Vector3.BACK, 0.07 * viaje)
+	# el cuerpo: a la cadera gira en la mano; en la mira gira alrededor del ojo (alza y punto siguen alineados)
+	var cuanto := lerpf(1.0, EN_LA_MIRA * (1.7 if una_mano else 1.0), mira)
+	var corriendo := 1.0 + _corre * 0.5
+	var eje := base.origin * (1.0 - mira)
+	var mueve := Basis.from_euler(vaiven.giro * (cuanto * corriendo * PI / 180.0))
+	base = Transform3D(mueve * base.basis, eje + mueve * (base.origin - eje) + vaiven.pos * cuanto * corriendo * (1.0 - 0.85 * mira))
 	var firme := lerpf(1.0, 0.4, mira)
 	var pos := Vector3(0, _x[1], _x[0])
 	var giro := Vector3(_x[2], _x[3], _x[4])
@@ -427,7 +492,8 @@ func _colocar(p: PiezasVivas, una_mano: bool) -> void:
 	var fuera := f * f * (2.2 * f - 1.2) if _quiere == vista else f * f
 	pos += (d["sacar"][0] as Vector3) * fuera
 	giro += (d["sacar"][1] as Vector3) * fuera
-	arsenal._fp.transform = Transform3D(Basis.from_euler(giro * (PI / 180.0)) * base.basis, base.origin + pos)
+	arsenal._fp.transform = (mundo.brazos_fp as Node3D).transform.affine_inverse() \
+			* Transform3D(Basis.from_euler(giro * (PI / 180.0)) * base.basis, base.origin + pos)
 
 
 var _seq := [Vector3.ZERO, Vector3.ZERO]

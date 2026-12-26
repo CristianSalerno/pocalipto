@@ -17,10 +17,13 @@ extends RefCounted
 
 const CERO := Vector3.ZERO
 
+## "pos"/"giro" = levantada delante del pecho (recargando, recién tiró); "baja" = como la lleva casi siempre.
+## "peso" 0..1; "apunta" = segundos hasta la mira; "zoom" = por cuánto se multiplica el campo de visión con la mira.
 const ARMAS := {
 	"pistola": {
 		"pos": Vector3(0.12, -0.155, -0.43), "giro": Vector3(3, 3, -2),
-		"mira": [Vector3(0, 0.078, 0.03), Vector3(0, 0.078, -0.125)], "ojo": 0.40, "zoom": 1.18,
+		"baja": [Vector3(0.145, -0.205, -0.39), Vector3(-6, 9, -5)], "peso": 0.0, "apunta": 0.18,
+		"mira": [Vector3(0, 0.078, 0.03), Vector3(0, 0.078, -0.125)], "ojo": 0.36, "zoom": 0.8,
 		"corre": [Vector3(-0.03, -0.06, 0.07), Vector3(-26, 22, 6)],
 		"sacar": [Vector3(0.04, -0.3, 0.1), Vector3(-48, 0, 18)], "tarda": 0.34, "guarda": 0.16,
 		"largo": 0.6,
@@ -87,7 +90,8 @@ const ARMAS := {
 	},
 	"asalto": {
 		"pos": Vector3(0.12, -0.175, -0.33), "giro": Vector3(3, 3, -2),
-		"mira": [Vector3(0, 0.128, -0.14), Vector3(0, 0.128, -0.50)], "ojo": 0.24, "zoom": 1.3,
+		"baja": [Vector3(0.155, -0.235, -0.31), Vector3(-5, 11, -7)], "peso": 0.75, "apunta": 0.25,
+		"mira": [Vector3(0, 0.128, -0.14), Vector3(0, 0.128, -0.50)], "ojo": 0.24, "zoom": 0.7,
 		"corre": [Vector3(-0.05, -0.05, 0.06), Vector3(-20, 34, 12)],
 		"sacar": [Vector3(0.05, -0.36, 0.1), Vector3(-45, 12, 26)], "tarda": 0.5, "guarda": 0.2,
 		"largo": 0.95,
@@ -141,7 +145,8 @@ const ARMAS := {
 	},
 	"doscanos": {
 		"pos": Vector3(0.12, -0.175, -0.34), "giro": Vector3(3, 3, -2),
-		"mira": [Vector3(0, 0.082, -0.12), Vector3(0, 0.086, -0.60)], "ojo": 0.24, "zoom": 1.15,
+		"baja": [Vector3(0.155, -0.235, -0.32), Vector3(-5, 11, -7)], "peso": 0.8, "apunta": 0.24,
+		"mira": [Vector3(0, 0.082, -0.12), Vector3(0, 0.086, -0.60)], "ojo": 0.24, "zoom": 0.8,
 		"corre": [Vector3(-0.05, -0.05, 0.06), Vector3(-20, 34, 12)],
 		"sacar": [Vector3(0.05, -0.36, 0.1), Vector3(-45, 12, 26)], "tarda": 0.5, "guarda": 0.2,
 		"largo": 1.0,
@@ -185,7 +190,8 @@ const ARMAS := {
 	},
 	"cerrojo": {
 		"pos": Vector3(0.12, -0.165, -0.31), "giro": Vector3(3, 3, -2),
-		"mira": [Vector3(0, 0.102, -0.22), Vector3(0, 0.102, -0.72)], "ojo": 0.34, "zoom": 1.4,
+		"baja": [Vector3(0.155, -0.225, -0.29), Vector3(-5, 11, -7)], "peso": 1.0, "apunta": 0.3,
+		"mira": [Vector3(0, 0.102, -0.22), Vector3(0, 0.102, -0.72)], "ojo": 0.34, "zoom": 0.55,
 		"corre": [Vector3(-0.05, -0.05, 0.06), Vector3(-20, 34, 12)],
 		"sacar": [Vector3(0.05, -0.36, 0.1), Vector3(-45, 12, 26)], "tarda": 0.6, "guarda": 0.22,
 		"largo": 1.1,
@@ -240,18 +246,18 @@ const ARMAS := {
 const ANCLAS := {
 	"pistola": {
 		"cargador": {"pieza": "cargador", "marca": "mano_cargador", "punto": Vector3(0, -0.062, 0.018), "dedos": Vector3(0.25, 0.55, -0.8), "palma": Vector3(0.85, 0.5, 0.1), "con": "cargador"},
-		"corredera": {"pieza": "corredera", "marca": "", "punto": Vector3(0, 0.066, 0.018), "dedos": Vector3(0.85, 0.1, -0.5), "palma": Vector3(0.3, -0.95, 0.1), "con": "pinza"},
+		"corredera": {"pieza": "corredera", "marca": "", "punto": Vector3(0, 0.066, 0.018), "dedos": Vector3(0.35, 0.45, -0.8), "palma": Vector3(0.85, -0.5, 0.15), "con": "pinza"},
 	},
 	"asalto": {
 		"cargador": {"pieza": "cargador", "marca": "mano_cargador", "punto": Vector3(0, -0.04, -0.13), "dedos": Vector3(0.15, -0.1, -1), "palma": Vector3(1, 0.35, 0), "con": "cargador"},
-		"cerrojo": {"pieza": "cerrojo", "marca": "mano_cerrojo", "punto": Vector3(0.03, 0.092, -0.09), "dedos": Vector3(-0.7, 0.25, -0.65), "palma": Vector3(-0.6, -0.1, 0.8), "con": "gancho"},
+		"cerrojo": {"pieza": "cerrojo", "marca": "mano_cerrojo", "punto": Vector3(0.03, 0.092, -0.09), "dedos": Vector3(-0.35, 0.15, -0.92), "palma": Vector3(-0.9, 0.2, 0.35), "con": "gancho"},
 	},
 	"doscanos": {
-		"cartucho_2": {"pieza": "cartucho_2", "marca": "", "punto": Vector3(0.0125, 0.066, -0.085), "dedos": Vector3(0.3, 0.2, -0.93), "palma": Vector3(0.6, -0.7, 0), "con": "pinza"},
+		"cartucho_2": {"pieza": "cartucho_2", "marca": "", "punto": Vector3(0.0125, 0.066, -0.085), "dedos": Vector3(0.8, 0.15, -0.55), "palma": Vector3(0.3, -0.9, -0.2), "con": "pinza"},
 	},
 	"cerrojo": {
 		"cerrojo": {"pieza": "cerrojo", "marca": "mano_cerrojo", "punto": Vector3(0.045, 0.05, -0.045), "dedos": Vector3(-0.6, 0.3, -0.7), "palma": Vector3(-0.6, 0.5, 0.6), "con": "gancho"},
-		"peine": {"pieza": "peine", "marca": "", "punto": Vector3(0, 0.13, -0.10), "dedos": Vector3(-0.3, -0.75, -0.6), "palma": Vector3(-0.5, 0.2, 0.8), "con": "pinza"},
+		"peine": {"pieza": "peine", "marca": "", "punto": Vector3(0, 0.13, -0.10), "dedos": Vector3(-0.6, -0.25, -0.75), "palma": Vector3(-0.5, -0.8, 0.3), "con": "pinza"},
 	},
 }
 

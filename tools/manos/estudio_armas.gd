@@ -27,6 +27,10 @@ class JugadorFalso extends CharacterBody3D:
 	var apuntando_mira := false
 	var puede_moverse := true
 	var muerto := false
+	var fase_paso := 0.0
+	var mirando := 0.0
+	func vel_andar() -> float:
+		return 2.4
 
 
 class MundoFalso extends Node3D:
@@ -41,6 +45,7 @@ class MundoFalso extends Node3D:
 	var primera_persona := true
 	var lleva_pistola := true
 	var lleva_linterna := true
+	var mirada_vertical := 0.0
 	var _sacar_movil := 0.0
 	var _leer_movil := 0.0
 
@@ -67,6 +72,8 @@ var lado := false
 var ancho := 600
 var ks := []
 var una := false
+var de_lado := 0.0
+var desde := Vector3(-0.62, 0.22, 0.12)
 var _luz := Camera3D.new()
 
 
@@ -136,6 +143,13 @@ func _paso(dt := DT) -> void:
 				a.cambiar_cargador(9)
 	elif a is ArmaEpoca:
 		a.toca_ciclo()
+	var j := m.jugador
+	var v: float = {"andar": 2.4, "correr": 4.6, "agachado": 1.2}.get(j.modo, 0.0)
+	j.velocity = Vector3(v * de_lado, 0, -v * (1.0 - absf(de_lado))).rotated(Vector3.UP, j.mirando)
+	j.fase_paso += v * dt * (2.2 if v < 4.0 else 1.9)
+	man.vaiven._fase_a = j.fase_paso   # (aquí no corre la física: la fase va exacta)
+	man.vaiven._fase_b = j.fase_paso
+	m.camara.rotation = Vector3(m.mirada_vertical, j.mirando, 0)
 	man.mover(0.0, una, dt)
 	m.camara.fov = man.fov(72.0)
 
@@ -148,7 +162,7 @@ func _pasar(s: float) -> void:
 func _toma() -> void:
 	if lado:
 		var c: Vector3 = ar._fp.global_transform * Vector3(0, 0.02, -0.1)
-		_luz.look_at_from_position(c + Vector3(-0.62, 0.22, 0.12), c)
+		_luz.look_at_from_position(c + desde, c)
 		_luz.current = true
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
@@ -213,6 +227,30 @@ func _que(que: String) -> void:
 		return
 	_pasar(1.5)
 	match que:
+		"ajusta":
+			_ajusta()
+			return
+		"huesos":   # dónde queda cada articulación, vista desde el arma (metros)
+			man.forzar_mira = true
+			_pasar(0.6)
+			for b in [ar._der, ar._izq]:
+				print(b.lado, " muneca ", man._mano[b.lado].origin, " y ", man._mano[b.lado].basis.y, " z ", man._mano[b.lado].basis.z)
+				for h in ["Pulgar0", "Pulgar1", "Pulgar2", "Indice1", "Indice2", "Indice3", "Medio1", "Medio2", "Medio3", "Menique1", "Menique2", "Menique3"]:
+					print("  ", h, " ", ((man._mano[b.lado] as Transform3D) * b.hueso_en_muneca(h)).origin.snapped(Vector3.ONE * 0.001))
+			for q in man.modelos[clave].en_arma:
+				print("  * ", q, " ", man.modelos[clave].en_arma[q].origin.snapped(Vector3.ONE * 0.001))
+			return
+		"vistas", "vistas_mira":   # desde la izquierda, la derecha, arriba y delante
+			man.forzar_mira = que == "vistas_mira"
+			_pasar(0.6)
+			await _toma()
+			lado = true
+			_luz.fov = 30
+			for v in [Vector3(-0.6, 0.1, 0), Vector3(0.6, 0.1, 0), Vector3(0, 0.6, 0.1), Vector3(-0.2, 0.15, -0.6), Vector3(-0.3, 0.25, 0.5)]:
+				desde = v
+				await _toma()
+			lado = false
+			m.camara.current = true
 		"quieta", "una", "pared":
 			await _toma()
 		"tiro", "rafaga":
@@ -239,11 +277,32 @@ func _que(que: String) -> void:
 			for i in 6:
 				_pasar(0.025)
 				await _toma()
-		"corre":
-			m.jugador.modo = "correr"
-			for i in 3:
-				_pasar(0.12)
+		"camina", "corre", "agachado":
+			m.jugador.modo = {"camina": "andar", "corre": "correr"}.get(que, "agachado")
+			_pasar(1.6)
+			var rad := TAU / 6.0   # seis momentos de una zancada entera (los dos pies)
+			var v2: float = {"camina": 2.4 * 2.2, "corre": 4.6 * 1.9}.get(que, 1.2 * 2.2)
+			for i in 6:
+				_pasar(rad / v2)
 				await _toma()
+		"gira":
+			for i in 6:
+				for n in 9:
+					if i in [1, 2]:
+						m.jugador.mirando += 3.5 * DT
+					_paso()
+				await _toma()
+			m.jugador.mirando = 0.0
+		"frena", "costado":
+			m.jugador.modo = "andar"
+			de_lado = 1.0 if que == "costado" else 0.0
+			_pasar(1.5)
+			await _toma()
+			m.jugador.modo = "quieto"
+			for i in 5:
+				_pasar(0.07)
+				await _toma()
+			de_lado = 0.0
 		"corta":
 			a.balas = 0
 			_recarga(a)
@@ -299,3 +358,54 @@ func _recarga(a: ArmaEnMano) -> void:
 		(a as ArmaEpoca).empezar_con(90)
 	else:
 		a.empezar_recarga()
+
+
+## Busca los giros de los dedos para que cada articulación caiga donde se pide (metros, vista desde el arma) y los
+## imprime: el resultado se copia a datos/armas_manos.gd. Solo se usa al preparar una postura nueva.
+const Agarre := preload("res://datos/armas_manos.gd")
+
+func _ajusta() -> void:
+	var azar := RandomNumberGenerator.new()
+	azar.seed = 7
+	for mano in Agarre.METAS:
+		var g: Dictionary = Agarre.METAS[mano]
+		var b: Node3D = ar._der if g["lado"] == "Der" else ar._izq
+		b.poner_pose(g["de"], true)
+		var base: Dictionary = b.datos_pose(g["de"])
+		var M: Transform3D = Agarre.muneca(mano, man._agarres["pistola"]["empunadura" if g["lado"] == "Der" else "apoyo"][g["lado"]]["viejo"])
+		var sale := base.duplicate()
+		for dedo in g["dedos"]:
+			var metas: Array = g["dedos"][dedo]
+			var h0 := int(metas[0])
+			var x := PackedFloat32Array([0, 0, 0, 0, 0])
+			var prueba := func(v: PackedFloat32Array) -> float:
+				var e := 0.0
+				b.esqueleto.set_bone_pose_rotation(b._indice["%s%d" % [dedo, h0]], (base["%s%d" % [dedo, h0]] as Quaternion) * Quaternion.from_euler(Vector3(v[0], v[1], v[2])))
+				for n in 2:
+					b.esqueleto.set_bone_pose_rotation(b._indice["%s%d" % [dedo, h0 + 1 + n]], (base["%s%d" % [dedo, h0 + 1 + n]] as Quaternion) * Quaternion(Vector3.RIGHT, v[3 + n]))
+				var pts := [(M * b.hueso_en_muneca("%s%d" % [dedo, h0 + 1])).origin, (M * b.hueso_en_muneca("%s%d" % [dedo, h0 + 2])).origin,
+						M * man._yema(b, "%s%d" % [dedo, h0 + 2])]
+				for n in 3:
+					e += (pts[n] as Vector3).distance_squared_to(metas[n + 1]) * 1e4
+				return e + 0.12 * (v[0] * v[0] + 2.0 * v[1] * v[1] + v[2] * v[2]) + 0.05 * (v[3] * v[3] + v[4] * v[4])
+			var mejor: float = prueba.call(x)
+			var salto := 0.5
+			for i in 6000:
+				var y := x.duplicate()
+				for n in 5:
+					y[n] += azar.randfn(0.0, salto)
+				y[1] = clampf(y[1], -0.9, 0.9)
+				y[3] = clampf(y[3], -0.5, 1.2)
+				y[4] = clampf(y[4], -0.4, 1.0)
+				var e: float = prueba.call(y)
+				if e < mejor:
+					mejor = e
+					x = y
+				if i % 600 == 599:
+					salto *= 0.6
+			prueba.call(x)
+			print("# ", mano, " ", dedo, " error ", snappedf(mejor, 0.01), " ", x)
+			for n in 3:
+				var h := "%s%d" % [dedo, h0 + n]
+				var q: Quaternion = b.esqueleto.get_bone_pose_rotation(b._indice[h])
+				print('\t\t"%s": Quaternion(%.5f, %.5f, %.5f, %.5f),' % [h, q.x, q.y, q.z, q.w])

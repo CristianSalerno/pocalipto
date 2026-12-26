@@ -52,6 +52,11 @@ static func crear(cual: String, capa := 1, sombra := true) -> Node3D:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sombra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for s in mi.mesh.get_surface_count():
 			var m := mi.mesh.surface_get_material(s)
+			if m and m.resource_name.begins_with("pbr_"):   # hecha con sus texturas horneadas
+				var suyo := "res://assets/armas/materiales/%s.tres" % m.resource_name.trim_prefix("pbr_")
+				if ResourceLoader.exists(suyo):
+					mi.set_surface_override_material(s, load(suyo))
+					continue
 			if m is BaseMaterial3D and ((m as BaseMaterial3D).albedo_texture or (m as BaseMaterial3D).normal_texture):
 				continue   # las armas nuevas traen sus propias texturas
 			mi.set_surface_override_material(s, mats[1] if m and m.resource_name.contains("vidrio") else mats[0])

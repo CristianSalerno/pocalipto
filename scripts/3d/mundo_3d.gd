@@ -3960,7 +3960,7 @@ func _mover_brazos_fp() -> void:
 		# Brazos con peso (scripts/3d/peso_brazos.gd); al apuntar con la pistola, la mitad
 		_peso_brazos.avanzar(delta, jugador, mirada_vertical, _ojos_fp)
 		var apuntando := clampf(jugador.tiempo_disparo / 0.15, 0.0, 1.0)
-		brazos_fp.transform = _peso_brazos.transformada(lerpf(1.0, 0.5, apuntando) * (lerpf(1.0, 0.08, arsenal.manejo.mira) if arsenal else 1.0))
+		brazos_fp.transform = _peso_brazos.transformada(lerpf(1.0, 0.5, apuntando))
 	else:
 		brazos_fp.rotation = Vector3.ZERO
 		brazos_fp.position = bob + respira + Vector3(_inercia_brazos, 0, 0)
@@ -4411,6 +4411,8 @@ func _colocar_camara(delta: float) -> void:
 		var j := _visual(jugador, jugador.global_transform).origin
 		var delante := Vector3(-sin(jugador.mirando), 0, -cos(jugador.mirando))
 		var balanceo: float = sin(jugador.fase_paso * 2.0) * 0.035 * clampf(Vector2(jugador.velocity.x, jugador.velocity.z).length() / 4.0, 0.0, 1.0)
+		if arsenal:
+			balanceo *= arsenal.manejo.calma_camara()
 		var altura: float = _altura_ojos + balanceo + jugador.modelo.position.y
 		if jugador.modo == "agachado":
 			altura -= 0.45
