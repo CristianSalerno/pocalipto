@@ -34,6 +34,8 @@ static func activo() -> bool:
 
 ## La bici se durmió: que se junte en cuanto haya un hueco.
 static func dormir(b: Node3D) -> void:
+	if b.cadena_salida:
+		return  # (con la cadena colgando se queda suelta: la malla unida la lleva puesta)
 	var j: Node = b.get_node_or_null("BiciJunta")
 	if j == null:
 		j = Node.new()

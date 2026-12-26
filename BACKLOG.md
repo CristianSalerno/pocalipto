@@ -230,7 +230,7 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] VH-05 Luces en primera persona, bocina, ruido del motor y sirena, con efecto en los infectados
 - [x] VH-06 Vehículos en la partida online: asientos, baúl, daño y explosión compartidos
 - [ ] VH-07 Probar a mano, escuchar los sonidos, ajustar cuánto daño hacen los infectados por la ventana y pasar `comprobar.sh`
-- [~] VH-08 Pendiente del plan: frenos gastados, cadena salida, charco de nafta, empujar entre dos
+- [~] VH-08 Pendiente del plan: frenos gastados, cadena salida, charco de nafta, empujar entre dos. Hecho y probado para uno solo; falta en línea (empujar con otro jugador y la cadena)
 - [x] VH-09 Patio de pruebas con todos los vehículos (menú > Vehicle yard)
 - [x] VH-10 Los vehículos nuevos en rutas, cunetas y choques del mapa (fuera los autos de utilería), y la bici sin vibrar en tercera persona
 - [x] VH-11 Botes: vuelven solos al agua si la tocan en su mayor parte, no encallan del todo desde el agua y no se ve agua adentro
@@ -279,7 +279,7 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] MS-28 Cierre antes del online: que todo funcione, se use y se vea bien
 - [~] MS-24 Repaso de MS-18 a MS-23: online (garajes, armario, baúles, equipo, balde), sonidos, noche, minimapa y rendimiento
 - [x] MS-25 Fluidez del barrio inicial: juntar las sombras de luna de las piezas sueltas (~540 órdenes de dibujo), la interfaz (~480) y las bicis aparcadas (150 a 390) → Hecho el 26/12: cerca de la mitad de órdenes de dibujo; se apaga por partes en F2. Los fps, sin medir (MS-27).
-- [~] MS-26 Infectados que se traban en la dacha con torre (contra una pieza de `Barrio_dachas`) y, visto una sola vez, contra un mueble del pasillo de arriba en otra casa. Mejoró un poco en MS-28: ahora prueban de costado y llegan 29 de 31 (antes 28)
+- [x] MS-26 Infectados que se traban en la dacha con torre (contra una pieza de `Barrio_dachas`) y, visto una sola vez, contra un mueble del pasillo de arriba en otra casa. Mejoró un poco en MS-28: ahora prueban de costado y llegan 29 de 31 (antes 28). **Hecho:** ahora rodean el mueble o la pieza que los traba; llegan todos en las 8 casas medidas (una corrida por casa)
 - [ ] MS-27 Medir los fps con la computadora tranquila: `tools/rendimiento/comprobar.sh`
 - [x] **MS-23 Escaleras por fuera, techos y áticos** en los pueblos.
 - [ ] **MS-23b Techos, remates:** probar online con dos jugadores, primera persona y sonido. La bombilla, la ventana y las partidas viejas ya se arreglaron (MS-28).

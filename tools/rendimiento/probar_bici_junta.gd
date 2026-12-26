@@ -184,6 +184,15 @@ func _todo() -> void:
 	c.rehacer_modelo()
 	await _esperar(5.0)
 	_ok(_junta(c), "de vuelta a la nueva: junta")
+	# La cadena se sale y se vuelve a poner (VH-08) con la bici aparcada
+	c.sacar_cadena(true)
+	await _esperar(0.1)
+	_ok(_suelta(c), "sin cadena: suelta al momento")
+	await _esperar(5.0)
+	_ok(_suelta(c), "sin cadena: sigue suelta aunque duerma")
+	c.poner_cadena()
+	await _esperar(5.0)
+	_bien_puesta(c, "cadena puesta otra vez")
 	# Mojada y nevada
 	m.clima.poner("tormenta", 600)
 	await _esperar(14.0)

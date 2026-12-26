@@ -259,6 +259,7 @@ func usar_segundo(mundo: Node3D) -> bool:
 func _ver_cadena() -> void:
 	if _cuerpo == null or not (Ajustes.bici_hd and ResourceLoader.exists(BiciHD.ruta(tipo))):
 		return
+	BiciJunta.despertar(self)  # (aparcada se dibuja una copia unida, con la cadena puesta)
 	BiciHD.ocultar_cadena(_cuerpo, cadena_salida, desgaste)
 	if cadena_salida and _cadena_caida == null:
 		_cadena_caida = (load("res://assets/vehiculos/averias/cadena_caida.glb") as PackedScene).instantiate()
@@ -266,8 +267,13 @@ func _ver_cadena() -> void:
 		for mi in _cadena_caida.find_children("*", "MeshInstance3D", true, false):
 			mi.material_override = BiciHD.material_cadena(desgaste)
 			mi.visibility_range_end = 40.0
-	if _cadena_caida:
-		_cadena_caida.visible = cadena_salida
+	if not cadena_salida:
+		if _cadena_caida:
+			_cuerpo.remove_child(_cadena_caida)
+			_cadena_caida.queue_free()
+			_cadena_caida = null
+		if _dormida:
+			BiciJunta.dormir(self)
 
 
 ## Para elegir qué usar con E (mundo_3d.gd): la distancia al BORDE de la bici, no a su centro. Si no,
