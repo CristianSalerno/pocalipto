@@ -250,8 +250,10 @@ func _puerta(q: Node3D, e: Node3D) -> void:
 	if not Fisica.on("tiendas"):
 		return
 	var v := _persiana_de(e)
-	if q.rota and v and not _abierta(v) and q.global_position.distance_to(v.global_position) < 1.6:
-		_mover_persiana(v, true)  # la han echado abajo: la persiana no aguanta
+	# La echan abajo, o alguien la abre desde adentro: la persiana sube con ella. (Si quedaba bajada, al cargar la
+	# partida la persiana volvía a cerrar una puerta que se había guardado abierta.)
+	if (q.rota or q.abierta) and v and not _abierta(v) and q.global_position.distance_to(v.global_position) < 1.6:
+		_mover_persiana(v, true)
 	sonar_mueble("chirrido", q.global_position + Vector3.UP, 0.9, 0.85)
 	mundo.energia_mundo.ruido(q.global_position, 15.0)
 
