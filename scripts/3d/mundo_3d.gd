@@ -4627,6 +4627,8 @@ func _actualizar_dia_y_noche() -> void:
 	_mover_foco()
 	var cantidad_lluvia: float = clima.valor("lluvia")
 	luciernagas.emitting = dia_reloj < 0.2 and cantidad_lluvia < 0.3
+	luciernagas.transparency = _dentro_de_casa  # bajo techo se apagan: se colaban por las paredes
+	luciernagas.visible = _dentro_de_casa < 0.98
 	lluvia.emitting = cantidad_lluvia > 0.03
 	lluvia.amount_ratio = cantidad_lluvia
 	if lluvia.process_material is ShaderMaterial:
