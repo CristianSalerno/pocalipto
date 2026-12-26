@@ -598,6 +598,10 @@ func _perder_rastro() -> void:
 		sospecha = 55.0  # sigue con la mosca detrás de la oreja: si te vuelve a ver, te descubre antes
 		buscar_quedan = 3 if Fisica.on("sigilo_cadena") else 0
 		pausa = 1.5
+	if not ruta.is_empty():
+		# Su camino era de los que rompen puertas, y buscando ya no rompe nada: sin otro camino se quedaba
+		# empujando una puerta cerrada para siempre. Si no hay por dónde, busca desde donde está.
+		_ir_a(objetivo, true)
 
 
 ## Otro infectado ha gruñido cerca ("¡lo vi!"): tras un momento, va a mirar allí.
@@ -667,11 +671,14 @@ func _ir_a(destino: Vector3, ya := false) -> void:
 	# Si te persigue o va en horda, su camino puede pasar rompiendo puertas y construcciones
 	var t0 := Time.get_ticks_usec() if fino else 0
 	var romper: bool = estado in ["perseguir", "atacar", "horda"]
+	var pesos := _encarecer_malas(romper)
 	ruta = mundo.ruta(global_position, destino, romper)
 	if ruta.is_empty():
 		var cerca := _casilla_libre_junto(destino, romper)
 		if cerca != Vector3.INF:
 			ruta = mundo.ruta(global_position, cerca, romper)
+	for c: Vector2i in pesos:
+		(mundo.rejilla_romper if romper else mundo.rejilla).set_point_weight_scale(c, pesos[c])
 	espera_ruta = 0.5 if not ya else 1.0
 	if fino:
 		_us_caminos += Time.get_ticks_usec() - t0
@@ -691,6 +698,56 @@ func _casilla_libre_junto(destino: Vector3, romper: bool) -> Vector3:
 		return Vector3.INF  # la casilla está libre: no es por eso
 	var c: Vector2i = mundo.casilla_libre(r, destino, 2)
 	return Vector3(c.x + 0.5, 0, c.y + 0.5) if c != Vector2i.MAX else Vector3.INF
+
+
+# ---- Atascos: la rejilla de caminos no sabe de muebles tirados en la calle, bicis ni autos. Si lleva un rato
+# empujando uno, apunta esa casilla como mala y busca otro camino (rodea) durante un rato.
+const ATASCO_CADA := 1.2
+const MALAS_DURAN := 15.0
+var _malas := {}  # casillas por las que no pudo pasar
+var _malas_quedan := 0.0
+var _atasco_t := 0.0
+var _atasco_desde := Vector3.INF
+
+
+## Sube lo que cuesta pasar por sus casillas malas. Devuelve los pesos de antes, para dejarlos como estaban.
+func _encarecer_malas(romper: bool) -> Dictionary:
+	var antes := {}
+	var r: AStarGrid2D = mundo.rejilla_romper if romper else mundo.rejilla
+	for c: Vector2i in _malas:
+		if r.is_in_boundsv(c):
+			antes[c] = r.get_point_weight_scale(c)
+			r.set_point_weight_scale(c, antes[c] + 40.0)
+	return antes
+
+
+func _mirar_atasco(velocidad: float, delta: float) -> void:
+	if not _malas.is_empty():
+		_malas_quedan -= delta
+		if _malas_quedan <= 0.0:
+			_malas.clear()
+	if velocidad <= 0.0 or ruta.size() < 2:
+		_atasco_t = 0.0
+		_atasco_desde = global_position
+		return
+	_atasco_t += delta
+	if _atasco_t < ATASCO_CADA:
+		return
+	_atasco_t = 0.0
+	var parado := _plano(global_position).distance_to(_plano(_atasco_desde)) < 0.3
+	_atasco_desde = global_position
+	if not parado:
+		return
+	for i in get_slide_collision_count():
+		var cosa := get_slide_collision(i).get_collider() as Node
+		if cosa == null or cosa.is_in_group("enemigos") or cosa.is_in_group("jugador") or absf(get_slide_collision(i).get_normal().y) > 0.7:
+			continue  # el suelo, tú u otro que va delante no cuentan
+		if _malas.size() >= 12:
+			_malas.clear()
+		_malas[Vector2i(floori(ruta[0].x), floori(ruta[0].z))] = true
+		_malas_quedan = MALAS_DURAN
+		_ir_a(objetivo, true)
+		return
 
 
 const TOPE_CAMINOS := 1000  # microsegundos por paso de física para volver a buscar caminos (entre todos)
@@ -735,13 +792,14 @@ func _moverse(velocidad: float, delta: float) -> void:
 	var andar := Fisica.on("zombis_andar")
 	var direccion := Vector3.ZERO
 	# Va tachando los puntos del camino por los que ya pasó (andando natural, un poco antes)
-	var ya_paso := 0.6 if andar else 0.35
+	var rodea := not _malas.is_empty()  # rodeando algo pisa el camino exacto, sin recortar esquinas
+	var ya_paso := 0.6 if andar and not rodea else 0.35
 	while not ruta.is_empty() and _plano(global_position).distance_to(_plano(ruta[0])) < ya_paso:
 		ruta.remove_at(0)
 	if velocidad > 0.0:
 		# Antes: iba derecho al siguiente punto (giros en ángulo recto, como un robot).
 		# Ahora: apunta a un punto algo más adelante en el camino, así las esquinas salen en curva.
-		var siguiente := _punto_adelante() if andar else (ruta[0] if not ruta.is_empty() else objetivo)
+		var siguiente := _punto_adelante() if andar and not rodea else (ruta[0] if not ruta.is_empty() else objetivo)
 		var hacia := siguiente - global_position
 		hacia.y = 0
 		if hacia.length() > 0.2:
@@ -756,6 +814,7 @@ func _moverse(velocidad: float, delta: float) -> void:
 	if _descansa_quieto(delta):
 		return
 	move_and_slide()
+	_mirar_atasco(velocidad, delta)
 	global_position.y = _a_suelo(delta)
 	if direccion != Vector3.ZERO:
 		_mirar_hacia(direccion, delta, 6.0)
