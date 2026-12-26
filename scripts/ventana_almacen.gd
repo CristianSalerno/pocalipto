@@ -32,6 +32,7 @@ var cerrando := false
 
 func _ready() -> void:
 	layer = 10
+	add_to_group("ventana_almacen")  # (online: se refresca si otro mete o saca)
 	add_to_group("dialogo_abierto")  # mundo_3d.gd no mueve al personaje mientras exista
 	var fondo := ColorRect.new()
 	fondo.color = Color(0, 0, 0, 0.5)

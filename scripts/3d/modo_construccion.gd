@@ -622,9 +622,6 @@ func colocar() -> void:
 	var nivel: float = mundo.jugador.suelo_y
 	var a_lo_largo_x := _x
 	var esquina := _esquina
-	if Red.activa() and pieza in ["escotilla", "cavar", "revestir"]:
-		mundo.mostrar_mensaje("The bunker doesn't work in online games yet", 2.0)
-		return
 	var hacer := func() -> void:
 		var coste: Dictionary = datos["coste"]
 		for tipo in coste:
@@ -699,6 +696,7 @@ func desmontar(p: Node3D) -> void:
 			mundo.soltar_en_suelo(tipo, coste[tipo] - metidos)
 	_sonar("mueble_madera_2", p.global_position)
 	Construccion3D.astillas(mundo, p.global_position + Vector3(0, 0.6, 0))
+	Red.extra.base.desmontada(p, coste)
 	mundo.quitar_construccion(p)
 	mundo.mostrar_mensaje("You dismantled: " + datos["nombre"].to_lower(), 1.2)
 	if p.has_meta("refugio") and is_instance_valid(p.get_meta("refugio")):

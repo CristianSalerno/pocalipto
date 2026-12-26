@@ -71,7 +71,8 @@ func texto_accion() -> String:
 
 
 func usar(principal) -> void:
-	cantidad -= principal.recoger(tipo, cantidad)
-	Red.objeto_cambiado(tipo, global_position, cantidad)  # (online) que los demás lo vean
+	var n: int = principal.recoger(tipo, cantidad)
+	cantidad -= n
+	Red.extra.base.objeto_cogido(tipo, global_position, n, cantidad)  # (online) que los demás lo vean
 	if cantidad <= 0:
 		queue_free()

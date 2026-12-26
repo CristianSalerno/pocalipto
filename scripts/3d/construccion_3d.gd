@@ -319,6 +319,7 @@ func usar(principal) -> void:
 		"lampara":
 			abierta = not abierta
 			_poner_lampara()
+			Red.extra.base.lampara(self)
 			if _tiempo > 0.0:
 				_sonar("luz_clic", 0.8)
 		"cama":
@@ -374,20 +375,19 @@ func _usar_huerto(principal) -> void:
 			principal.mostrar_mensaje("You need seeds (search wardrobes and drawers, or the farm)", 3.0)
 			return
 		principal.mochila.quitar(DatosObjetos.OBJETOS["s"]["nombre"], 1)
-		plantado = true
-		crecimiento = 0
-		dias_sin_agua = 0
-		regado = _llueve_encima()
+		if Red.es_cliente():
+			Red.extra.base.huerto_pide(self, "s")
+		plantar()
 		principal.mostrar_mensaje("You planted seeds. Water them every day (rain waters them too): %d days to harvest" % DIAS_COSECHA, 3.5)
 	elif listo():
-		var verduras := randi_range(COSECHA[0], COSECHA[1])
-		var semillas := randi_range(SEMILLAS_VUELTA[0], SEMILLAS_VUELTA[1])
+		if Red.es_cliente():  # la cosecha la reparte el anfitrión (una sola vez)
+			Red.extra.base.huerto_pide(self, "")
+			return
+		var da := cosechar()
+		var verduras: int = da[0]
+		var semillas: int = da[1]
 		principal.soltar_en_suelo("g", verduras - principal.recoger("g", verduras))
 		principal.soltar_en_suelo("s", semillas - principal.recoger("s", semillas))
-		plantado = false
-		crecimiento = 0
-		regado = false
-		dias_sin_agua = 0
 		principal.mostrar_mensaje("Harvest! +%d vegetables, +%d seeds" % [verduras, semillas], 3.0)
 	elif not regado:
 		var agua: String = DatosObjetos.OBJETOS["a"]["nombre"]
@@ -395,17 +395,44 @@ func _usar_huerto(principal) -> void:
 			principal.mostrar_mensaje("You need water to water the plants (or wait for the rain)", 3.0)
 			return
 		principal.mochila.quitar(agua, 1)
-		regado = true
-		dias_sin_agua = 0
+		if Red.es_cliente():
+			Red.extra.base.huerto_pide(self, "a")
+		regar()
 		principal.mostrar_mensaje("You watered the plants. They grow tonight (day %d of %d)" % [crecimiento + 1, DIAS_COSECHA], 3.0)
 	else:
 		principal.mostrar_mensaje("Already watered today. Come back tomorrow (day %d of %d)" % [crecimiento + 1, DIAS_COSECHA], 2.5)
+
+
+func plantar() -> void:
+	plantado = true
+	crecimiento = 0
+	dias_sin_agua = 0
+	regado = _llueve_encima()
 	_dibujar_cultivo()
+	Red.extra.base.huerto_cambio(self)
+
+
+func regar() -> void:
+	regado = true
+	dias_sin_agua = 0
+	_dibujar_cultivo()
+	Red.extra.base.huerto_cambio(self)
+
+
+## Recoge lo que haya dado: [verduras, semillas].
+func cosechar() -> Array:
+	plantado = false
+	crecimiento = 0
+	regado = false
+	dias_sin_agua = 0
+	_dibujar_cultivo()
+	Red.extra.base.huerto_cambio(self)
+	return [randi_range(COSECHA[0], COSECHA[1]), randi_range(SEMILLAS_VUELTA[0], SEMILLAS_VUELTA[1])]
 
 
 ## Se llama a medianoche. Devuelve "creció", "listo", "seco" o "" (nada).
 func pasar_dia() -> String:
-	if not plantado or listo():
+	if not plantado or listo() or Red.es_cliente():  # (online: crece en el anfitrión, y él lo cuenta)
 		return ""
 	var que := ""
 	if regado:
@@ -421,6 +448,7 @@ func pasar_dia() -> String:
 			que = "seco"
 	regado = false
 	_dibujar_cultivo()
+	Red.extra.base.huerto_cambio(self)
 	return que
 
 
@@ -437,10 +465,8 @@ func _mirar_lluvia(delta: float) -> void:
 	if _espera_lluvia > 0.0:
 		return
 	_espera_lluvia = 2.0
-	if plantado and not regado and not listo() and _llueve_encima():
-		regado = true
-		dias_sin_agua = 0
-		_dibujar_cultivo()
+	if plantado and not regado and not listo() and not Red.es_cliente() and _llueve_encima():
+		regar()
 
 
 func cultivo_guardar() -> Dictionary:
@@ -504,24 +530,31 @@ func _actualizar_barra() -> void:
 
 ## Un infectado la golpea. Tiembla, saltan astillas y, si se queda sin vida, se rompe.
 func recibir_dano(cantidad: float) -> void:
-	if roto:
+	if roto or Red.es_cliente():  # (online: el daño lo decide el anfitrión)
 		return
 	salud -= cantidad
+	temblar()
+	_actualizar_barra()
+	if salud <= 0.0:
+		roto = true
+		mundo.construccion_rota(self)
+	else:
+		Red.extra.base.obra_salud(self)
+
+
+func temblar() -> void:
 	astillas(get_parent(), global_position + Vector3(0, 0.7, 0))
 	var t := create_tween()
 	t.tween_property(dibujo, "position:z", 0.06, 0.05)
 	t.tween_property(dibujo, "position:z", -0.04, 0.06)
 	t.tween_property(dibujo, "position:z", 0.0, 0.08)
-	_actualizar_barra()
-	if salud <= 0.0:
-		roto = true
-		mundo.construccion_rota(self)
 
 
 ## Repara la pieza del todo.
 func reparar() -> void:
 	salud = salud_max
 	_actualizar_barra()
+	Red.extra.base.reparada(self)
 
 
 func danada() -> bool:

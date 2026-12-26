@@ -1388,6 +1388,7 @@ func almacen_total() -> int:
 func almacen_meter(tipo: String, cuantos: int) -> void:
 	if cuantos > 0:
 		almacen[tipo] = almacen_cuantos(tipo) + cuantos
+		Red.extra.base.almacen_mueve(tipo, cuantos)
 
 
 ## Saca hasta "cuantos" (devuelve cuántos ha sacado de verdad).
@@ -1397,6 +1398,7 @@ func almacen_sacar(tipo: String, cuantos: int) -> int:
 		almacen[tipo] -= n
 		if almacen[tipo] <= 0:
 			almacen.erase(tipo)
+		Red.extra.base.almacen_mueve(tipo, -n)
 	return n
 
 
@@ -1405,6 +1407,7 @@ func almacen_nota(texto: String) -> void:
 	notas_almacen.push_front("Day %d · %s" % [reloj.dia, texto])
 	if notas_almacen.size() > 5:
 		notas_almacen.resize(5)
+	Red.extra.base.almacen_notas()
 
 
 func quitar_construccion(p: Node3D) -> void:
@@ -2042,7 +2045,7 @@ func _crear_objeto(tipo: String, pos: Vector3, cantidad := 1) -> void:
 	objeto.set_script(load("res://scripts/3d/objeto_3d.gd"))
 	objeto.configurar(tipo, OBJETOS[tipo], pos, cantidad)
 	add_child(objeto)
-	Red.objeto_cambiado(tipo, objeto.global_position, cantidad)
+	Red.extra.base.objeto_nace(tipo, objeto.global_position, cantidad)
 
 
 func _crear_ambiente() -> void:

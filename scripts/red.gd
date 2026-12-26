@@ -120,13 +120,16 @@ static func leer_codigo(texto: String) -> Array:
 func crear() -> String:
 	salir()
 	var peer := ENetMultiplayerPeer.new()
-	var err := peer.create_server(PUERTO, MAX_JUGADORES - 1)
+	var puerto := PUERTO
+	if OS.get_environment("POCALIPTO_PUERTO").is_valid_int():  # (varias pruebas a la vez en la misma Mac)
+		puerto = int(OS.get_environment("POCALIPTO_PUERTO"))
+	var err := peer.create_server(puerto, MAX_JUGADORES - 1)
 	if err != OK:
-		return "Couldn't open port %d (is another game already hosting on this computer?)" % PUERTO
+		return "Couldn't open port %d (is another game already hosting on this computer?)" % puerto
 	multiplayer.multiplayer_peer = peer
 	modo = "anfitrion"
 	var ip := OS.get_environment("POCALIPTO_IP")  # (las pruebas fuerzan 127.0.0.1)
-	codigo = codigo_de(ip if ip != "" else ip_local(), PUERTO)
+	codigo = codigo_de(ip if ip != "" else ip_local(), puerto)
 	jugadores = {1: {"nombre": _mi_nombre(), "eleccion": Ajustes.personaje}}
 	multiplayer.peer_connected.connect(_al_conectarse_alguien)
 	multiplayer.peer_disconnected.connect(_al_irse_alguien)
@@ -237,7 +240,10 @@ func _paciencia(id: int, cargando: bool) -> void:
 @rpc("any_peer", "reliable")
 func _ya_dentro() -> void:
 	if es_anfitrion():
-		_paciencia(multiplayer.get_remote_sender_id(), false)
+		# Unos segundos después: lo que se le mandó mientras cargaba aún está sin confirmar, y con la paciencia corta
+		# ya cuenta como "20 s sin noticias" (a quien tardaba más de eso en cargar se le echaba justo al entrar).
+		var quien := multiplayer.get_remote_sender_id()
+		get_tree().create_timer(8.0).timeout.connect(func(): _paciencia(quien, false))
 
 
 func _al_irse_alguien(id: int) -> void:
@@ -405,6 +411,7 @@ func _aplicar_bienvenida() -> void:
 			cosa.queue_free()
 	for o in d["objetos"]:
 		mundo._crear_objeto(o[0], o[1], o[2])
+	extra.base.aplicar_antes(d.get("extra", {}).get("base", {}))  # (el búnker, antes que lo que tiene dentro)
 	for c in d["construcciones"]:
 		var p: Node3D = mundo.crear_construccion(c[0], c[1], c[2], c[3], c[4], c[6])
 		if c[5] and p.has_method("usar"):
@@ -773,6 +780,7 @@ func _construir(pieza: String, casilla: Vector2i, x: bool, salud: float, nivel: 
 	if _para_luego(_construir.bind(pieza, casilla, x, salud, nivel, esquina)):
 		return
 	if mundo.construccion_en(casilla, nivel) != null:
+		extra.base.obra_ocupada(multiplayer.get_remote_sender_id(), pieza, casilla, nivel)
 		return
 	aplicando = true
 	mundo.crear_construccion(pieza, casilla, x, salud, nivel, esquina)
@@ -846,32 +854,6 @@ func _pueblo(que: String, clave: String, tipo: String, valor: int) -> void:
 	aplicando = true
 	if mundo.modulo("pueblos"):
 		mundo.modulo("pueblos").recibir(que, clave, tipo, valor)
-	aplicando = false
-
-
-func objeto_cambiado(tipo: String, pos: Vector3, cantidad: int) -> void:
-	if activa() and mundo and not aplicando:
-		_objeto.rpc(tipo, pos, cantidad)
-
-
-## Un objeto del suelo ha cambiado: cantidad 0 = alguien lo ha cogido entero.
-@rpc("any_peer", "reliable")
-func _objeto(tipo: String, pos: Vector3, cantidad: int) -> void:
-	if _para_luego(_objeto.bind(tipo, pos, cantidad)):
-		return
-	aplicando = true
-	for cosa in get_tree().get_nodes_in_group("interactuables"):
-		if cosa.get("tipo") == tipo and cosa.get("cantidad") != null and not cosa.is_queued_for_deletion() \
-				and cosa.global_position.distance_to(pos) < 0.3:
-			if cantidad <= 0:
-				cosa.remove_from_group("interactuables")
-				cosa.queue_free()
-			else:
-				cosa.cantidad = cantidad
-			aplicando = false
-			return
-	if cantidad > 0:
-		mundo._crear_objeto(tipo, pos, cantidad)  # alguien lo ha tirado al suelo
 	aplicando = false
 
 
@@ -974,9 +956,10 @@ func vehiculo_creado(v: Node3D) -> void:
 		return
 	var nombre := String(v.name)
 	if vehiculos.has(nombre):
+		var antes := aplicando  # (al entrar a una partida ya estaba en true y tiene que seguir así)
 		aplicando = true
 		v.aplicar_estado(vehiculos[nombre], true)
-		aplicando = false
+		aplicando = antes
 	if asientos_vehiculo.has(nombre) or duenos_vehiculo.has(nombre):
 		v.poner_asientos(asientos_vehiculo.get(nombre, {}), duenos_vehiculo.get(nombre, 1))
 
@@ -998,7 +981,6 @@ func _poner_vehiculos(d: Dictionary) -> void:
 			mundo.crear_vehiculo_guardado(nombre, vehiculos[nombre])  # llama a vehiculo_creado
 		else:
 			vehiculo_creado(v)
-			aplicando = true
 
 
 func _soltar_vehiculos_de(id: int) -> void:
