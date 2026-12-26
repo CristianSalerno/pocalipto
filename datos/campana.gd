@@ -53,7 +53,7 @@ const CUOTAS := [
 	{"id": "sellar", "texto": "Put the lid on the reactor", "corto": "Put the lid on the reactor", "hecha": "The Plan has been fulfilled."},
 ]
 ## Cosas que valen para la cuota "abrigo" (las que no existan en el juego no cuentan; si no existe ninguna, la cuota no sale).
-const PROTECCION := ["mascara_gas", "traje_plomo", "yodo"]
+const PROTECCION := ["mascara_gas", "traje_plomo", "pastillas_yodo"]  # ("yodo" es el de curar heridas: ese no vale)
 const CERCA_DE_LA_PLANTA := 95.0  # metros
 
 const CARTA := ["SUMMONS  ·  FORM 27-B", """Comrade citizen:

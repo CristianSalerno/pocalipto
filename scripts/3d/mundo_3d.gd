@@ -340,6 +340,7 @@ func _ready() -> void:
 			_crear_territorios()
 			_crear_refugios()
 			modulos.llamar("poner_lugares")
+			mundo_grande.secar_caminos()
 	_crear_techos()
 	_crear_luces()
 	energia_mundo = Node3D.new()
@@ -3317,7 +3318,8 @@ func _crear_lugares() -> void:
 	for r in range(0, 900, 40):
 		for a in 12:
 			var p: Vector3 = mg.centro + Vector3(520, 0, 380) + Vector3(cos(a * TAU / 12.0), 0, sin(a * TAU / 12.0)) * r
-			if not encontrado and mg.bioma(p.x, p.z) in ["campo", "pradera"] and mg.bioma(p.x + 25, p.z + 25) in ["campo", "pradera"] and mg.bioma(p.x - 25, p.z - 25) in ["campo", "pradera"] and not mg.en_carretera(p.x, p.z, 30.0):
+			if not encontrado and mg.bioma(p.x, p.z) in ["campo", "pradera"] and mg.bioma(p.x + 25, p.z + 25) in ["campo", "pradera"] and mg.bioma(p.x - 25, p.z - 25) in ["campo", "pradera"] and not mg.en_carretera(p.x, p.z, 30.0) \
+					and not mg._reservado(p.x, p.z, 30.0):
 				sitio = p
 				encontrado = true
 	var granja := _nuevo_lugar("granja", sitio, 0.0)

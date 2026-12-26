@@ -51,7 +51,8 @@ func _ready() -> void:
 
 
 func lista() -> Array:
-	var hay_planta: bool = mundo.modulo("planta") != null
+	var planta: Node = mundo.modulo("planta")
+	var hay_planta: bool = planta != null and planta.sitio != Vector3.INF  # (sin sitio en el mapa no se puede sellar)
 	return Datos.CUOTAS.filter(func(c):
 		match c.id:
 			"carta": return modulo.parada != null
@@ -127,13 +128,19 @@ func _tachar(id: String) -> void:
 	_texto.text = c.texto
 	_raya.size.x = 0.0
 	await get_tree().create_timer(0.5).timeout
+	if not is_inside_tree():  # salió de la partida mientras tanto
+		return
 	_s.play()
 	_raya.position.y = _texto.size.y * 0.55
 	create_tween().tween_property(_raya, "size:x", _texto.size.x, 0.25)
 	await get_tree().create_timer(1.6).timeout
+	if not is_inside_tree():  # salió de la partida mientras tanto
+		return
 	_raya.size.x = 0.0
 	_texto.text = "QUOTA FULFILLED  ·  " + c.hecha
 	await get_tree().create_timer(3.4).timeout
+	if not is_inside_tree():  # salió de la partida mientras tanto
+		return
 	_mostrando = false
 	avisar()
 

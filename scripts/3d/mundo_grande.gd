@@ -209,6 +209,35 @@ func _al_cambiar_fisica(clave: String, valor: bool) -> void:
 		rehacer()
 
 
+## Con todos los lugares ya puestos, las lagunas se apartan de las carreteras y de los lugares que
+## pisaban (interruptor "caminos_secos").
+func secar_caminos() -> void:
+	if costa == null or not Fisica.on("caminos_secos"):
+		return
+	costa.caminos_eo = carreteras_x.duplicate()
+	costa.caminos_ns = carreteras_z.duplicate()
+	var con_laguna: Array[Rect2] = []
+	for r: Rect2 in reservas:
+		if r.size.x > 10.0 and _toca_laguna(r.grow(6.0)):
+			con_laguna.append(r)
+	costa.secos.append_array(con_laguna)
+	_cache.clear()
+	_cache_piedras.clear()
+	_cache_agua.clear()
+	if ambiente: ambiente.olvidar()
+	rehacer()
+
+
+## ¿Hay laguna (no mar ni río) en ese rectángulo?
+func _toca_laguna(r: Rect2) -> bool:
+	for i in 7:
+		for j in 7:
+			var p := r.position + r.size * Vector2(i, j) / 6.0
+			if costa.bioma(p.x, p.y) == "" and bioma(p.x, p.y) == "lago":
+				return true
+	return false
+
+
 func rehacer() -> void:
 	_olvidar_calculos()
 	relieve.olvidar_todo()
@@ -297,11 +326,11 @@ func _crear_bordes() -> void:
 		var forma := CollisionShape3D.new()
 		var caja := BoxShape3D.new()
 		var horizontal := lado < 2
-		caja.size = Vector3(MEDIO_MUNDO * 2.0 + 2.0, 6, 1) if horizontal else Vector3(1, 6, MEDIO_MUNDO * 2.0 + 2.0)
+		caja.size = Vector3(MEDIO_MUNDO * 2.0 + 2.0, 160, 1) if horizontal else Vector3(1, 160, MEDIO_MUNDO * 2.0 + 2.0)  # (más alta que cualquier loma)
 		forma.shape = caja
 		limite.add_child(forma)
 		var signo := -1.0 if lado % 2 == 0 else 1.0
-		limite.position = centro + (Vector3(0, 3, signo * MEDIO_MUNDO) if horizontal else Vector3(signo * MEDIO_MUNDO, 3, 0))
+		limite.position = centro + (Vector3(0, 40, signo * MEDIO_MUNDO) if horizontal else Vector3(signo * MEDIO_MUNDO, 40, 0))
 		if lado == 0 and costa:
 			limite.position.z = costa.z_muro  # en el mar, mucho antes: justo detrás de las boyas
 		add_child(limite)
