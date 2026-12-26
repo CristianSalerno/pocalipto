@@ -38,6 +38,8 @@ func nuevo(c: Node3D, red_id: int) -> void:
 
 @rpc("authority", "reliable")
 func _poner(red_id: int, x: Array) -> void:
+	if Red._para_luego(_poner.bind(red_id, x)):
+		return
 	if _modulo():
 		_modulo().poner_de_red(red_id, x[0], x[1], x[2], x[3], x[4])
 
@@ -79,6 +81,8 @@ func _saque(numero: int, tipo: String, n: int) -> void:
 
 @rpc("authority", "reliable")
 func _queda(numero: int, contenido: Dictionary) -> void:
+	if Red._para_luego(_queda.bind(numero, contenido)):
+		return
 	var c: Node3D = _modulo().cuerpo_numero(numero) if _modulo() else null
 	if c:
 		c.maletero = contenido
@@ -102,6 +106,8 @@ func fuera(c: Node3D) -> void:
 
 @rpc("authority", "reliable")
 func _fuera(numero: int) -> void:
+	if Red._para_luego(_fuera.bind(numero)):
+		return
 	var c: Node3D = _modulo().cuerpo_numero(numero) if _modulo() else null
 	if c:
 		_modulo().retirar(c)

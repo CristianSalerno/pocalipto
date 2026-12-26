@@ -951,7 +951,7 @@ func revisar_cabina() -> void:
 
 
 ## La primera vez que se abre se sortea lo que había dentro (siempre lo mismo para la misma partida).
-func preparar_maletero() -> void:
+func preparar_maletero(callado := false) -> void:
 	if maletero_listo:
 		return
 	maletero_listo = true
@@ -959,7 +959,7 @@ func preparar_maletero() -> void:
 	for b in Botin.baul(modelo, semilla, int(datos.bultos), explotado) if not datos.botin.is_empty() else []:
 		if maletero_usados() + _huecos_de(b[0], b[1]) <= huecos_maletero():
 			maletero[b[0]] = int(maletero.get(b[0], 0)) + b[1]
-	if not explotado and not maletero.is_empty():
+	if not callado and not explotado and not maletero.is_empty():
 		var h := String(Botin.HISTORIAS[Botin.historia(modelo, semilla)][1])
 		if h != "":
 			mundo.mostrar_mensaje(h, 3.5)
@@ -987,6 +987,7 @@ func maletero_cabe(tipo: String) -> int:
 func maletero_cambia(tipo: String, cuanto: int) -> void:
 	if tipo == "" or not DatosObjetos.OBJETOS.has(tipo):
 		return
+	preparar_maletero(true)  # (si lo abrió otro, aquí todavía no se había sorteado lo de dentro)
 	if not mio():
 		Red.vehiculo_pedir(String(name), "maletero_cambia", [tipo, cuanto])
 	maletero[tipo] = maxi(int(maletero.get(tipo, 0)) + cuanto, 0)

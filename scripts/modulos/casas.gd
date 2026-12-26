@@ -20,6 +20,7 @@ var barrios: Array = []
 var de_casilla := {}  # Vector2i del mundo -> edificio
 var vallas := {}
 var tocadas := {}  # edificios con algo cambiado por el jugador
+var ajenos := {}  # puertas y luces que tocó otro jugador en casas que aquí aún no tienen interior (apuntar())
 var visitadas := {}
 var casillas := {}  # (grupo "techos")
 var interior := {}
@@ -533,9 +534,14 @@ func _process(delta: float) -> void:
 	var cerca: Node3D = null
 	var dc := 40.0
 	var fino: bool = Ajustes.con_ahorro("calculo_fino")
+	var otros: Array = []  # (anfitrión) sus infectados necesitan las paredes y puertas de las casas de los demás
+	if Red.es_anfitrion():
+		for r in Red.remotos.values():
+			if is_instance_valid(r):
+				otros.append(r.global_position)
 	for e in edificios:
 		var d := _lejos_de(e, j)
-		if d < MONTAR_A and not e.pedida:
+		if not e.pedida and (d < MONTAR_A or otros.any(func(p): return _lejos_de(e, p) < MONTAR_A)):
 			e.montar(1)
 		elif d > DESMONTAR_A and e.montada and not Red.activa():
 			e.desmontar()
@@ -555,8 +561,18 @@ func _process(delta: float) -> void:
 		_cada_poco(j, cerca)
 
 
+## ¿Ese punto está en un piso, ático o azotea que la cámara de arriba ahora no dibuja?
+func _no_se_ve(p: Vector3) -> bool:
+	if mundo.primera_persona or p.y <= 1.6:
+		return false
+	var e: Node3D = en(p)
+	return e != null and (e.piso_oculto(floori((p.y + 0.45) / 3.0)) or (e.alto != null and e.alto.tapa_a(p)))
+
+
 func _cada_poco(j: Vector3, cerca: Node3D) -> void:
 	# infectados en un piso que ahora no se dibuja
+	for q in get_tree().get_nodes_in_group("jugadores_remotos"):
+		q.tapar(_no_se_ve(q.global_position), en(q.global_position) not in [null, en(j)])
 	for q in get_tree().get_nodes_in_group("enemigos"):
 		var esconder := false
 		if not mundo.primera_persona and q.global_position.y > 1.6:
@@ -595,7 +611,16 @@ func guardar() -> Dictionary:
 			var g: Dictionary = e.guardar()
 			if not g.is_empty():
 				d[e.indice] = g
-	return {"casas": d, "visitadas": visitadas.keys()} if activo else {}
+	return {"casas": d, "visitadas": visitadas.keys(), "ajenos": ajenos.duplicate()} if activo else {}
+
+
+## Otro jugador ha tocado una puerta ("abierta", "cerrada", "rota") o una luz (true, false) de una casa que aquí
+## puede no tener interior todavía: se apunta y la casa lo pone al montarse (edificio.gd).
+func apuntar(clave: Vector2i, valor) -> void:
+	var i := floori((clave.x - 100000) / 100.0)
+	if i >= 0 and i < edificios.size() and not edificios[i].poner_ajeno(clave, valor):
+		ajenos[clave] = valor
+		tocadas[i] = true
 
 
 func cargar(d: Dictionary) -> void:
@@ -606,6 +631,9 @@ func cargar(d: Dictionary) -> void:
 		if int(i) < edificios.size():
 			tocadas[int(i)] = true
 			edificios[int(i)].aplicar(c[i])
+	for k in d.get("ajenos", {}):
+		if k is Vector2i:
+			apuntar(k, d["ajenos"][k])
 
 
 ## Las casas del barrio inicial (mapa de texto) estrenan marcos tallados por fuera, un color por casa.

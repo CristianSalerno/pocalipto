@@ -161,6 +161,7 @@ func poner_auto() -> void:
 		t.global_position = pos
 	v.reset_physics_interpolation()
 	mundo.get_node("/root/Red").vehiculo_creado(v)
+	mundo.get_node("/root/Red").vehiculo_nuevo(v)
 
 
 ## Con la cámara de arriba el tejado se quita al entrar (o si tapa al jugador).

@@ -369,7 +369,7 @@ func cortar(como: String, punto: Vector3, aviso: String) -> void:
 	mundo.hud.destello_dano()
 	mundo.camara_arriba.sacudir(0.3)
 	Mando.vibrar(0.5, 0.6, 0.25)
-	SonidoVivo.emitir("hogar/corte", punto, &"Suspenso", 0.0, randf_range(0.95, 1.05), 14.0)
+	Red.extra.hogar.emitir("hogar/corte", punto, &"Suspenso", 0.0, randf_range(0.95, 1.05), 14.0)
 	if mundo.efectos:
 		mundo.efectos.sangre(punto, Vector3(0, -0.4, 0), clampf(n / 14.0, 0.25, 0.8))
 	mundo.mostrar_mensaje("%s  −%d" % [aviso, roundi(n)], 2.6)
