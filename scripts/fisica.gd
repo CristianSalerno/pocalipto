@@ -57,6 +57,8 @@ extends Node
 ##                  tres rayos, luz y oscuridad, arbustos y quedarse quieto, aviso en cadena y el ojo.
 ##   - "infectados_podridos": infectados con heridas, ropa rota, ojos que brillan de noche y cada uno con su
 ##                  forma de moverse (ver zombificar.gd, ojos_brillantes.gd y marcha_infectado.gd).
+##   - "gestos_clip": movimientos de la Universal Animation Library donde solo había una postura quieta o un gesto
+##                  suelto: golpes recibidos, muertes, levantarse, zarpazos, trabajar, talar... (gestos_clip.gd).
 ##   - "voz":      online: voz por cercanía y en las llamadas del celular (scripts/red/red_voz.gd). El micrófono
 ##                  además se enciende aparte, en Options > Sound.
 ##   - Armas (26/12/2026, ver scripts/3d/armas/):
@@ -73,6 +75,7 @@ extends Node
 signal cambiada(clave: String, valor: bool)
 
 const NOMBRES := {
+	"armas_vivas": "Weapons: new handling, real reloads, aim down sights (right mouse)",
 	"luz_borde": "Rim light: soft edge on characters and animals, sunlight through leaves",
 	"reflejo_agua": "Water: reflects clouds and the shore",
 	"auto": "Car: grip, drift, weight and crashes",
@@ -144,9 +147,11 @@ const NOMBRES := {
 	"ruido_tiro": "Gunfire: the infected go to where it sounded",
 	"marca_mira": "Hit marker (white hit, yellow head, red kill)",
 	"infectados_podridos": "Infected: rotten skin, torn clothes, eyes that glow at night, broken walks (look: new ones only)",
+	"gestos_clip": "Animations: hits, deaths, getting up, working, chopping, swimming (new motion clips)",
 }
 
 var activas := {
+	"armas_vivas": true,
 	"luz_borde": true, "reflejo_agua": true,
 	"techos": true,
 	"auto": true, "bici": true, "jugador": true, "objetos": true, "muebles_pasar": true,
@@ -169,6 +174,7 @@ var activas := {
 	"voz": true,
 	"personajes_nuevos": true,
 	"personajes_rasgos": true,
+	"gestos_clip": true,
 }
 
 

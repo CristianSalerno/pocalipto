@@ -4435,6 +4435,8 @@ func _colocar_camara(delta: float) -> void:
 		var j := _visual(jugador, jugador.global_transform).origin
 		var delante := Vector3(-sin(jugador.mirando), 0, -cos(jugador.mirando))
 		var balanceo: float = sin(jugador.fase_paso * 2.0) * 0.035 * clampf(Vector2(jugador.velocity.x, jugador.velocity.z).length() / 4.0, 0.0, 1.0)
+		if arsenal:
+			balanceo *= arsenal.manejo.calma_camara()
 		var altura: float = _altura_ojos + balanceo + jugador.modelo.position.y
 		if jugador.modo == "agachado":
 			altura -= 0.45
@@ -4447,7 +4449,7 @@ func _colocar_camara(delta: float) -> void:
 		delante = delante.rotated(Vector3.UP, disparos.arma.patada.y)  # la patada del arma también ladea
 		var mira := delante * cos(mira_v) + Vector3(0, sin(mira_v), 0)
 		camara.look_at(camara.global_position + mira)
-		camara.fov = Ajustes.fov
+		camara.fov = arsenal.manejo.fov(Ajustes.fov) if arsenal else Ajustes.fov
 		camara_arriba.aplicar_temblor(camara, delta, false)  # en primera persona solo se ladea
 		if modulo("vicios"):
 			modulo("vicios").mover_camara(camara, true)  # borrachera, hipo y tiritona
@@ -5061,6 +5063,8 @@ func modulo(nombre: String) -> Node:
 
 ## Un tiro con el arma que lleva en la mano (balas, dispersión y daño: scripts/3d/armas/disparos.gd).
 func disparar() -> void:
+	if arsenal and arsenal.manejo.aguanta_tiro():
+		return
 	disparos.gatillo()
 
 

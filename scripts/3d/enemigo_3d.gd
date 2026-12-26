@@ -438,6 +438,9 @@ func _seguir_red(delta: float) -> void:
 		# Se pone de pie poco a poco
 		_levanta_t += delta
 		var de_pie := Transform3D(Basis(Vector3.UP, mirando) * Basis.from_scale(_escala), Vector3.ZERO)
+		if GestosAccion.levantarse(modelo, _rig, mirando, _levanta_t, 0.8, delta):
+			if _levanta_t < 0.8:
+				return
 		if _levanta_t < 0.8:
 			modelo.transform = modelo.transform.interpolate_with(de_pie, 1.0 - exp(-6.0 * delta))
 			return
@@ -1168,6 +1171,8 @@ func _golpear() -> void:
 
 func _zarpazo() -> void:
 	espera_golpe = ESPERA_GOLPE
+	if GestosAccion.zarpazo(_rig):
+		return
 	# Animación de zarpazo: los brazos bajan de golpe
 	var t := create_tween().set_parallel(true)
 	for h in hombros:
@@ -1362,6 +1367,8 @@ static func material_rojo() -> StandardMaterial3D:
 
 
 func _parpadeo_rojo() -> void:
+	if not muriendo and salud > 0.0 and estado != "caido" and estado != "trepado":
+		GestosAccion.golpeado(_rig)
 	var rojo := material_rojo()
 	var piezas := modelo.find_children("*", "MeshInstance3D", true, false)
 	for p in piezas:
@@ -1389,13 +1396,15 @@ func morir() -> void:
 	set_physics_process(false)
 	remove_from_group("enemigos")
 	forma.set_deferred("disabled", true)
+	var con_clip := (not tirado or _rig.has("gestos_alza")) and GestosAccion.morir(self, modelo, _rig, true, 0.0 if tirado else 0.8)
 	var t := create_tween()
-	if not tirado:
+	if not tirado and not con_clip:
 		t.tween_property(modelo, "rotation:x", PI / 2.0, 0.6).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		t.parallel().tween_property(modelo, "position:y", 0.2, 0.6)
-	_aflojar()
+	if not con_clip:
+		_aflojar()
 	if mundo and mundo.has_method("modulo") and mundo.modulo("botin") and mundo.modulo("botin").activo():
-		if tirado:
+		if tirado or con_clip:
 			t.kill()
 		mundo.modulo("botin").al_morir(self)  # desde aquí el cuerpo lo cuida él: se puede revisar
 		return
@@ -1497,6 +1506,7 @@ func _intentar_trepar(delta: float) -> bool:
 	coche_trepado = coche
 	hueco_trepado = hueco
 	estado = "trepado"
+	GestosAccion.cortar(_rig)
 	agarre = 1.0
 	_aguante = randf_range(6.0, 10.0)
 	_trepa_t = 0.0
@@ -1765,6 +1775,7 @@ func aplicar_atropello(lanzada: Vector3, golpe: float, vehiculo: Node3D) -> void
 			velocity = Vector3(lanzada.x, 0.0, lanzada.z)
 		return
 	_sin_chocar_con(vehiculo)
+	GestosAccion.cortar(_rig)
 	if estado != "caido":
 		_escala = modelo.scale
 	estado = "caido"
@@ -1901,6 +1912,7 @@ func _seguir_golpe(delta: float) -> void:
 
 
 func _empezar_a_rodar(hacia: Vector3) -> void:
+	GestosAccion.cortar(_rig)
 	if not _rodando:
 		_escala = modelo.scale
 	_rodando = true
@@ -1971,6 +1983,10 @@ func _fisica_caido(delta: float) -> void:
 		if _plano(hacia).length() > 0.3:
 			mirando = lerp_angle(mirando, atan2(-hacia.x, -hacia.z), 1.0 - exp(-4.0 * delta))
 		var dura := 0.4 if _caida_suave else 0.85
+		if not _caida_suave and GestosAccion.levantarse(modelo, _rig, mirando, _caida_t, dura, delta):
+			if _caida_t >= dura and _caida_alto <= 0.0:
+				_terminar_caida()
+			return
 		var t := smoothstep(0.0, 1.0, _caida_t / dura)
 		var de_pie := Transform3D(Basis(Vector3.UP, mirando) * Basis.from_scale(_escala), Vector3.ZERO)
 		modelo.transform = _caida_desde.interpolate_with(de_pie, t)
@@ -2005,7 +2021,8 @@ func _pose_rodar(delta: float, rapidez: float) -> void:
 	if rapidez > 0.6:
 		_caida_giro -= clampf(rapidez * 1.8, 0.0, 14.0) * delta
 	else:
-		_caida_giro = move_toward(_caida_giro, roundf(_caida_giro / PI) * PI, 6.0 * delta)  # queda boca arriba o boca abajo
+		var media := TAU if GestosClip.hay() and not _caida_muere else PI  # (el clip de levantarse sale de boca arriba)
+		_caida_giro = move_toward(_caida_giro, roundf(_caida_giro / media) * media, 6.0 * delta)  # queda boca arriba o boca abajo
 	var eje := Vector3(sin(_caida_rumbo), 0.0, cos(_caida_rumbo))  # a lo largo del cuerpo, cruzado a la marcha
 	var tumbado := Basis(Vector3.UP, _caida_rumbo) * Basis(Vector3.RIGHT, PI / 2.0) * Basis(Vector3.UP, _caida_giro)
 	var pose := Transform3D(tumbado * Basis.from_scale(_escala), -eje * 0.85 * _escala.y + Vector3.UP * 0.24)
@@ -2129,6 +2146,7 @@ func _animar(delta: float) -> void:
 
 
 func _animar_cuerpo(delta: float) -> void:
+	GestosAccion.antes(_rig)
 	var rapidez := _plano(velocity).length()
 	var s := 0.0
 	var amplitud := clampf(rapidez / 2.0, 0.0, 1.2)
@@ -2163,6 +2181,7 @@ func _animar_cuerpo(delta: float) -> void:
 	if _marcha:
 		_marcha.aplicar(delta, _rig, fase_paso, clampf(rapidez, 0.0, 1.0),
 			estado in ["perseguir", "atacar", "investigar", "horda", "romper", "acechar"], espera_golpe < ESPERA_GOLPE - 0.5)
+		GestosAccion.infectado(self, _rig, delta)
 		return
 	tronco.rotation.z = lerpf(tronco.rotation.z, s * 0.12 * amplitud + 0.06, k)
 	tronco.rotation.x = lerpf(tronco.rotation.x, -0.25 if estado == "perseguir" else -0.12, k)
@@ -2172,6 +2191,7 @@ func _animar_cuerpo(delta: float) -> void:
 		var alto_brazos := 1.35 if estado in ["perseguir", "atacar", "investigar", "horda", "romper", "acechar"] else 0.25
 		for i in hombros.size():
 			hombros[i].rotation.x = lerpf(hombros[i].rotation.x, alto_brazos + sin(fase_paso + i) * 0.1, k)
+	GestosAccion.infectado(self, _rig, delta)
 
 
 func _material(c: Color) -> StandardMaterial3D:
