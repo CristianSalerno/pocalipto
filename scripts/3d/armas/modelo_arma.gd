@@ -40,7 +40,10 @@ static func materiales() -> Array:
 
 static func crear(cual: String, capa := 1, sombra := true) -> Node3D:
 	if not _escenas.has(cual):
-		_escenas[cual] = load("res://assets/armas/%s.glb" % cual)
+		var ruta := "res://assets/armas/%s.glb" % cual
+		if cual == "pistola" and not ResourceLoader.exists(ruta):
+			ruta = "res://assets/armas/comisaria.glb"   # (mientras no esté la suya)
+		_escenas[cual] = load(ruta)
 	var n: Node3D = (_escenas[cual] as PackedScene).instantiate()
 	var mats := materiales()
 	for hijo in n.find_children("*", "MeshInstance3D", true, false):
@@ -49,5 +52,7 @@ static func crear(cual: String, capa := 1, sombra := true) -> Node3D:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sombra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for s in mi.mesh.get_surface_count():
 			var m := mi.mesh.surface_get_material(s)
+			if m is BaseMaterial3D and ((m as BaseMaterial3D).albedo_texture or (m as BaseMaterial3D).normal_texture):
+				continue   # las armas nuevas traen sus propias texturas
 			mi.set_surface_override_material(s, mats[1] if m and m.resource_name.contains("vidrio") else mats[0])
 	return n

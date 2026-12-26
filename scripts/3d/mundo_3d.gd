@@ -3960,7 +3960,7 @@ func _mover_brazos_fp() -> void:
 		# Brazos con peso (scripts/3d/peso_brazos.gd); al apuntar con la pistola, la mitad
 		_peso_brazos.avanzar(delta, jugador, mirada_vertical, _ojos_fp)
 		var apuntando := clampf(jugador.tiempo_disparo / 0.15, 0.0, 1.0)
-		brazos_fp.transform = _peso_brazos.transformada(lerpf(1.0, 0.5, apuntando))
+		brazos_fp.transform = _peso_brazos.transformada(lerpf(1.0, 0.5, apuntando) * (lerpf(1.0, 0.08, arsenal.manejo.mira) if arsenal else 1.0))
 	else:
 		brazos_fp.rotation = Vector3.ZERO
 		brazos_fp.position = bob + respira + Vector3(_inercia_brazos, 0, 0)
@@ -4423,7 +4423,7 @@ func _colocar_camara(delta: float) -> void:
 		delante = delante.rotated(Vector3.UP, disparos.arma.patada.y)  # la patada del arma también ladea
 		var mira := delante * cos(mira_v) + Vector3(0, sin(mira_v), 0)
 		camara.look_at(camara.global_position + mira)
-		camara.fov = Ajustes.fov
+		camara.fov = arsenal.manejo.fov(Ajustes.fov) if arsenal else Ajustes.fov
 		camara_arriba.aplicar_temblor(camara, delta, false)  # en primera persona solo se ladea
 		if modulo("vicios"):
 			modulo("vicios").mover_camara(camara, true)  # borrachera, hipo y tiritona
@@ -5037,6 +5037,8 @@ func modulo(nombre: String) -> Node:
 
 ## Un tiro con el arma que lleva en la mano (balas, dispersión y daño: scripts/3d/armas/disparos.gd).
 func disparar() -> void:
+	if arsenal and arsenal.manejo.aguanta_tiro():
+		return
 	disparos.gatillo()
 
 

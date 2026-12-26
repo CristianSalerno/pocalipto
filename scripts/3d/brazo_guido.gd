@@ -41,6 +41,8 @@ var doblez_pedido := 0.0   # cuánto hubo que doblar la muñeca en el último co
 var _agarres := {}         # pose -> Node3D
 var _poses := {}
 var _agarres_datos := {}
+var _mezclado := []
+var _congelado := {}
 
 static var _materiales := {}   # compartidos: "piel:<color>" y "una:<color>" (uno por color de piel)
 static var _mat_tatuaje: StandardMaterial3D
@@ -130,6 +132,7 @@ func poner_pose(nombre: String, de_golpe := false) -> void:
 	if nombre == pose and not de_golpe:   # ya está en esa pose o yendo a ella (si no, pedirla en cada fotograma la reiniciaba)
 		return
 	pose = nombre
+	_mezclado = []
 	var datos: Dictionary = _poses[nombre]
 	for h in datos:
 		_desde[h] = esqueleto.get_bone_pose_rotation(_indice[h])
@@ -139,6 +142,46 @@ func poner_pose(nombre: String, de_golpe := false) -> void:
 		_t = 1.0
 		_aplicar(1.0)
 	set_process(true)
+
+
+## Los dedos entre dos poses (k de 0 a 1), sin transición propia: lo lleva la animación de las armas en cada
+## fotograma. `suelta` < 1 = todavía viene de como estaban al llamar a congelar().
+func mezclar(a: String, b: String, k: float, suelta := 1.0) -> void:
+	var ahora := [a, b, k if a != b else 0.0, suelta]
+	if ahora == _mezclado:
+		return
+	_mezclado = ahora
+	pose = b
+	_t = 1.0
+	var pa: Dictionary = _poses[a]
+	var pb: Dictionary = _poses[b]
+	for h in pa:
+		var q: Quaternion = pa[h]
+		if a != b:
+			q = q.slerp(pb[h], k)
+		if suelta < 1.0 and _congelado.has(h):
+			q = (_congelado[h] as Quaternion).slerp(q, suelta)
+		_objetivo[h] = q
+		if h != "Muneca":   # (la muñeca la pone colocar_muneca)
+			esqueleto.set_bone_pose_rotation(_indice[h], q)
+
+
+func congelar() -> void:
+	_congelado = _objetivo.duplicate()
+
+
+## La pose, tal cual (para hacer otras a partir de ella)
+func datos_pose(nombre: String) -> Dictionary:
+	return _poses[nombre]
+
+
+## Dónde está un hueso visto desde la muñeca, con la pose de ahora.
+func hueso_en_muneca(hueso: String) -> Transform3D:
+	return esqueleto.get_bone_global_pose(_indice["Muneca"]).affine_inverse() * esqueleto.get_bone_global_pose(_indice[hueso])
+
+
+func agarre_en_muneca(nombre: String) -> Transform3D:
+	return _agarres_datos[nombre]
 
 
 ## ¿Tiene esta pose?

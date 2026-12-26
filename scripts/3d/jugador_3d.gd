@@ -54,6 +54,7 @@ var tiempo_disparo := 0.0  # > 0 mientras apunta y dispara
 var golpe_propio := Callable()  # (arsenal, MS-07) da el golpe si llevas un arma de época; devuelve true
 var postura_arma := Callable()  # (arsenal) postura añadida para las armas de dos manos
 var pose_arma := ""  # (arsenal) cómo cierra la mano el muñeco; "" = lo de siempre
+var apuntando_mira := false  # con el ojo en la mira (botón derecho): no se corre
 var golpe_arma := 0.0  # 1 al salir el tiro → 0: la patada del arma en los brazos
 var pistola: Node3D = null  # el arma en la mano derecha
 var suelo_y := 0.0  # altura del suelo que pisas: 0 arriba; negativo en el búnker
@@ -227,7 +228,7 @@ func _physics_process(delta: float) -> void:
 	if vicioso:
 		agachado = agachado or vicioso.cuclillas
 		direccion = vicioso.torcer(direccion, delta)
-	var quiere_correr := Input.is_action_pressed("correr") and direccion != Vector3.ZERO and not agachado and not mira_celular  # mirando el celular no se corre
+	var quiere_correr := Input.is_action_pressed("correr") and direccion != Vector3.ZERO and not agachado and not mira_celular and not apuntando_mira  # mirando el celular no se corre
 	var corre := quiere_correr and not agotado and _energia() > 0.0 and en_agua < Agua.PROFUNDIDAD_SIN_CORRER
 
 	var vel := vel_andar()

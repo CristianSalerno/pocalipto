@@ -7,6 +7,7 @@ extends Node3D
 
 const ModeloArma := preload("res://scripts/3d/armas/modelo_arma.gd")
 const Animar := preload("res://scripts/3d/armas/animar_arma.gd")
+const Manejo := preload("res://scripts/3d/armas/manejo_arma.gd")
 const BotellaFuego := preload("res://scripts/3d/armas/botella_fuego.gd")
 const BrazoGuido := preload("res://scripts/3d/brazo_guido.gd")
 const CelularEnMano := preload("res://scripts/celular/celular_en_mano.gd")
@@ -34,6 +35,7 @@ var _der: Node3D
 var _izq: Node3D
 var _izq_base := Transform3D()
 var _sacar := 0.0
+var manejo: RefCounted        # las armas nuevas (interruptor "armas_vivas")
 var _ve_izq := false
 var _visto_fp := ""
 
@@ -62,6 +64,8 @@ func preparar(p_mundo: Node3D) -> void:
 	mundo.jugador.postura_arma = _postura
 	mundo.mochila.cambiada.connect(_mirar_mochila)
 	_crear_fp()
+	manejo = Manejo.new()
+	manejo.preparar(self)
 	for clave in ORDEN:   # se cargan ahora para que sacarlas no dé un tirón
 		if clave != "hozymartillo":
 			_guardadas.append(load("res://assets/armas/%s.glb" % clave))
@@ -134,7 +138,7 @@ func equipar(clave: String, callado := false) -> void:
 		mundo.disparos.efectos.sonar("sarten_hoz_martillo", mundo.jugador.global_position + Vector3.UP, 0.0)
 	elif clave == "botella":
 		mundo.disparos.efectos.sonar("botella_mecha", mundo.jugador.global_position + Vector3.UP, -4.0)
-	else:
+	elif not (fuego and SonidoVivo.arma_evento(clave, "equipar", mundo.jugador.global_position + Vector3.UP)):
 		mundo.sonar_mano("equipo/hebilla" if fuego else "equipo/tela", -8.0, 0.95)
 	if dos_manos() and mundo.lleva_linterna and not mundo.movil.abierto:
 		mundo.alternar_linterna()
@@ -149,6 +153,7 @@ func guardar_arma(callado := false) -> void:
 	if en_mano == "":
 		return
 	var era: String = datos()["nombre"]
+	var clave_era := en_mano
 	en_mano = ""
 	mundo.lleva_pistola = false
 	mundo.jugador.lleva_pistola = false
@@ -158,7 +163,8 @@ func guardar_arma(callado := false) -> void:
 	_poner_tp("")
 	_volver_la_luz()
 	if not callado:
-		mundo.sonar_mano("equipo/tela", -10.0)
+		if not SonidoVivo.arma_evento(clave_era, "guardar", mundo.jugador.global_position + Vector3.UP):
+			mundo.sonar_mano("equipo/tela", -10.0)
 		mundo.mostrar_mensaje("You put away the %s" % era.to_lower(), 1.4)
 
 
@@ -360,6 +366,13 @@ func _poner_fp(clave: String) -> void:
 	for c in _fp_modelos:
 		_fp_modelos[c]["nodo"].visible = false
 	_visto_fp = clave
+	if ArmasAnimacion.tiene(clave) and manejo.activo():
+		_visto_fp = ""   # la lleva manejo_arma.gd
+		return
+	if clave == "" and manejo.vista != "":
+		return           # (la está guardando él)
+	if manejo.vista != "":
+		manejo.soltar()
 	if clave == "":
 		_fp.visible = false
 		return
@@ -446,6 +459,8 @@ func _reposo() -> Vector3:
 
 ## La punta del cañón que se ve ahora mismo (null si no hay).
 func boca() -> Variant:
+	if mundo.primera_persona and manejo.vista == en_mano and manejo.boca():
+		return manejo.boca().global_position
 	if mundo.primera_persona and _fp.visible and _visto_fp == en_mano:
 		var m: Dictionary = _fp_modelos.get(en_mano, {})
 		if m.get("boca"):
@@ -467,6 +482,10 @@ func boca_tp() -> Vector3:
 
 ## Lo llama el mundo al final de colocar los brazos de primera persona.
 func mover_fp(golpe: float, retroceso: float, apunta: float, una_mano: bool) -> void:
+	if manejo.mover(golpe, una_mano):
+		return
+	if en_mano != "" and _visto_fp != en_mano:   # (se apagó el interruptor con ella en la mano)
+		_poner_fp(en_mano)
 	if en_mano == "":
 		return
 	var delta := get_process_delta_time()

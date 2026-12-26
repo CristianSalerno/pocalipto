@@ -24,15 +24,19 @@ func avanzar(delta: float) -> void:
 		ciclo = maxf(0.0, ciclo - delta / float(d["espera"]))
 
 
-## Los sonidos del cerrojo tras el tiro: devuelve "sacar", "corredera" o "".
+## Los sonidos del cerrojo tras el tiro: devuelve "abre", "sacar", "corredera", "cierra" o "" (uno por fotograma).
 func toca_ciclo() -> String:
-	if _suena_ciclo == 1 and ciclo < 0.72:
-		_suena_ciclo = 2
-		return "sacar"
-	if _suena_ciclo == 2 and ciclo < 0.32:
+	if _suena_ciclo == 0:
+		return ""
+	var pasos := ArmasAnimacion.eventos(clave, "ciclo") if viva() else [[0.28, "sacar"], [0.68, "corredera"]]
+	if _suena_ciclo > pasos.size():
 		_suena_ciclo = 0
-		return "corredera"
-	return ""
+		return ""
+	var paso: Array = pasos[_suena_ciclo - 1]
+	if 1.0 - ciclo <= float(paso[0]):
+		return ""
+	_suena_ciclo += 1
+	return paso[1]
 
 
 func gastar(una_mano: bool) -> void:
@@ -53,12 +57,45 @@ func empezar_destrabe() -> void:
 	recarga_total = 0.95
 	recargando = recarga_total
 	_pasos_recarga = [[0.35, "destraba"]]
+	secuencia = ""
+	if viva():
+		var s := "destraba" if not ArmasAnimacion.secuencia(clave, "destraba").is_empty() else ""
+		if s != "":
+			secuencia = s
+			_pasos_recarga = ArmasAnimacion.eventos(clave, s)
+
+
+func animacion() -> Array:
+	if recargando <= 0.0 and ciclo > 0.0 and viva():
+		return ["ciclo", 1.0 - ciclo]
+	return super()
+
+
+## Se pone a recargar con el cerrojo todavía sin mover: la vaina que quedó dentro sale al abrirlo para cargar.
+func _cortar_ciclo() -> void:
+	if _suena_ciclo == 1:
+		gastadas = 1
+	_suena_ciclo = 0
+	ciclo = 0.0
 
 
 ## `sueltas` = balas de esta clase en la mochila.
 func empezar_con(sueltas: int) -> void:
 	destrabando = false
 	var faltan := mini(int(d["cargador"]) - balas, sueltas)
+	entran = faltan
+	secuencia = ""
+	_cortar_ciclo()
+	if viva():
+		if d["recarga_por"] == "suelta":
+			secuencia = "dos" if faltan >= 2 else "una"
+			recarga_total = float(d["recarga"]) + float(d["cada_bala"]) * faltan
+		else:
+			secuencia = "peine" if d["recarga_por"] == "peine" else ("vacia" if balas == 0 else "tactica")
+			recarga_total = float(d["recarga_vacia"] if balas == 0 else d["recarga"])
+		_pasos_recarga = ArmasAnimacion.eventos(clave, secuencia)
+		recargando = recarga_total
+		return
 	if d["recarga_por"] == "suelta":
 		var abre: float = float(d["recarga"]) * 0.5
 		var cada: float = d["cada_bala"]

@@ -66,6 +66,7 @@ extends Node
 signal cambiada(clave: String, valor: bool)
 
 const NOMBRES := {
+	"armas_vivas": "Weapons: new handling, real reloads, aim down sights (right mouse)",
 	"luz_borde": "Rim light: soft edge on characters and animals, sunlight through leaves",
 	"reflejo_agua": "Water: reflects clouds and the shore",
 	"auto": "Car: grip, drift, weight and crashes",
@@ -135,6 +136,7 @@ const NOMBRES := {
 }
 
 var activas := {
+	"armas_vivas": true,
 	"luz_borde": true, "reflejo_agua": true,
 	"techos": true,
 	"auto": true, "bici": true, "jugador": true, "objetos": true, "muebles_pasar": true,
