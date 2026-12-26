@@ -102,6 +102,34 @@ Los de Freesound son todos CC0 (dominio público: no hace falta nombrar a nadie 
 | pasos/piedra_6.wav | Footsteps - Stone, Rock, Concrete, Cement | SecureSubset | https://freesound.org/people/SecureSubset/sounds/813622/ | CC0 |
 | pasos/tierra_1.wav | Steps_Fine_Snow_Or_Sand_Strong_09 | BlondPanda | https://freesound.org/people/BlondPanda/sounds/778547/ | CC0 |
 | pasos/tierra_2.wav | Steps_Fine_Snow_Or_Sand_Strong_09 | BlondPanda | https://freesound.org/people/BlondPanda/sounds/778547/ | CC0 |
+| pisadas/agua_*.ogg | puddle footsteps.wav | patchytherat | https://freesound.org/people/patchytherat/sounds/531566/ | CC0 |
+| pisadas/agua_*.ogg | Walking through puddle | NachtmahrTV | https://freesound.org/people/NachtmahrTV/sounds/553238/ | CC0 |
+| pisadas/agua_*.ogg | Walking in Puddles | pascalcolors | https://freesound.org/people/pascalcolors/sounds/787465/ | CC0 |
+| pisadas/agua_*.ogg | Splashing Footsteps Shallow Water | ChristopherJngs | https://freesound.org/people/ChristopherJngs/sounds/861369/ | CC0 |
+| pisadas/alfombra_*.ogg | Footsteps_Carpet.wav | mlsulli | https://freesound.org/people/mlsulli/sounds/234855/ | CC0 |
+| pisadas/arena_*.ogg | Footsteps_Mountain_Boots_Wet_Sand_Sequence_Mono.wav | Nox_Sound | https://freesound.org/people/Nox_Sound/sounds/564893/ | CC0 |
+| pisadas/asfalto_*.ogg | Footsteps on concrete | florianreichelt | https://freesound.org/people/florianreichelt/sounds/459964/ | CC0 |
+| pisadas/baldosa_*.ogg | Footsteps_Mountain_Boots_Tile_Mono.wav | Nox_Sound | https://freesound.org/people/Nox_Sound/sounds/555868/ | CC0 |
+| pisadas/barro_*.ogg | Footsteps_Mountain_Boots_Mud_Mono.wav | Nox_Sound | https://freesound.org/people/Nox_Sound/sounds/548384/ | CC0 |
+| pisadas/barro_*.ogg | Hiking on Soft Ground 1 - Through Mud Then Slipping | Yoyodaman234 | https://freesound.org/people/Yoyodaman234/sounds/349082/ | CC0 |
+| pisadas/cemento_*.ogg | Footsteps in Factory Hall on Wood and Concrete.wav | RutgerMuller | https://freesound.org/people/RutgerMuller/sounds/155858/ | CC0 |
+| pisadas/chapa_*.ogg | Walk on metal floor, iron, tin - Pasos en metal, hierro, chapa.mp3 | pepotx | https://freesound.org/people/pepotx/sounds/466618/ | CC0 |
+| pisadas/grava_*.ogg | Footsteps_Mountain_Boots_Gravel_Mono.wav | Nox_Sound | https://freesound.org/people/Nox_Sound/sounds/556002/ | CC0 |
+| pisadas/linoleo_*.ogg | Footsteps Sneaker Linoleum | Kinoton | https://freesound.org/people/Kinoton/sounds/546826/ | CC0 |
+| pisadas/linoleo_*.ogg | step_linoleum.wav | Mihacappy | https://freesound.org/people/Mihacappy/sounds/881000/ | CC0 |
+| pisadas/madera_*.ogg | Footsteps_Wood_Walk_Mono.wav | Nox_Sound | https://freesound.org/people/Nox_Sound/sounds/543685/ | CC0 |
+| pisadas/madera_*.ogg | Footsteps on wood floor | IENBA | https://freesound.org/people/IENBA/sounds/485421/ | CC0 |
+| pisadas/madera_hueca_*.ogg | Footsteps Boots - Wood stairs, walk & run | Vrymaa | https://freesound.org/people/Vrymaa/sounds/735343/ | CC0 |
+| pisadas/metal_*.ogg | Walking on metal | Sanderboah | https://freesound.org/people/Sanderboah/sounds/696374/ | CC0 |
+| pisadas/nieve_honda_*.ogg | footsteps in deep snow | bruno.auzet | https://freesound.org/people/bruno.auzet/sounds/558555/ | CC0 |
+| pisadas/nieve_honda_*.ogg | R10-35-Footsteps in Deep Snow.wav | craigsmith | https://freesound.org/people/craigsmith/sounds/480621/ | CC0 |
+| pisadas/nieve_pisada_*.ogg | Footsteps_Mountain_Boots_Snow_Walk_Mono.wav | Nox_Sound | https://freesound.org/people/Nox_Sound/sounds/613849/ | CC0 |
+| pisadas/nieve_pisada_*.ogg | sfx_snow_footstep-01.wav | bajko | https://freesound.org/people/bajko/sounds/378056/ | CC0 |
+| pisadas/nieve_pisada_*.ogg | crunchy footsteps in the snow | Frigus_XIII | https://freesound.org/people/Frigus_XIII/sounds/447126/ | CC0 |
+| pisadas/pasto_*.ogg | Footsteps_Mountain_Boots_Grass_Mono.wav | Nox_Sound | https://freesound.org/people/Nox_Sound/sounds/556042/ | CC0 |
+| pisadas/teja_*.ogg | Footsteps_Mountain_Boots_Rock_Sequence_Mono.wav | Nox_Sound | https://freesound.org/people/Nox_Sound/sounds/558812/ | CC0 |
+| pisadas/tierra_*.ogg | Footsteps on the Dirt | Ismode | https://freesound.org/people/Ismode/sounds/853198/ | CC0 |
+| pisadas/vereda_*.ogg | Concrete Steps shoes slippers walking & running.wav | pointnemoprod | https://freesound.org/people/pointnemoprod/sounds/693242/ | CC0 |
 | suspenso/botella_1.wav | síntesis (tools/mundo_vivo/sonido/sintesis.py) | Pocalipto | - | propio |
 | suspenso/botella_2.wav | síntesis (tools/mundo_vivo/sonido/sintesis.py) | Pocalipto | - | propio |
 | suspenso/botella_3.wav | síntesis (tools/mundo_vivo/sonido/sintesis.py) | Pocalipto | - | propio |
