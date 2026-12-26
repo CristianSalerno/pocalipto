@@ -362,6 +362,11 @@ func _ready() -> void:
 	tormenta.mundo = self
 	tormenta.clima = clima
 	add_child(tormenta)
+	var goteras := Node3D.new()
+	goteras.set_script(load("res://scripts/3d/goteras.gd"))
+	goteras.name = "Goteras"
+	goteras.mundo = self
+	add_child(goteras)
 	mojado = Node.new()
 	mojado.set_script(load("res://scripts/3d/mojado_3d.gd"))
 	mojado.mundo = self
@@ -1316,7 +1321,7 @@ func _revisar_techos() -> void:
 		return
 	TechoObra.revisar(self, cambiadas)
 	avisar_techo = false
-	_mascara_lluvia()
+	Cobijos.de(self).revisar()
 
 
 ## Se acaba de poner un techo sobre lo que has construido.
@@ -1326,18 +1331,6 @@ func techo_nuevo(techo: Node3D) -> void:
 	var c: Vector2i = techo.casillas.keys()[0]
 	if Vector2(c.x - jugador.global_position.x, c.y - jugador.global_position.z).length() < 30.0:
 		mostrar_mensaje("Enclosure closed! A %s roof has been added" % ("corrugated iron" if techo.tipo == "chapa" else "wooden plank"), 2.5)
-
-
-## Las gotas de lluvia no caen donde hay tejado (dentro del barrio).
-func _mascara_lluvia() -> void:
-	if lluvia == null or not (lluvia.process_material is ShaderMaterial):
-		return
-	var mascara := Image.create(maxi(tamano_mapa.x, 1), maxi(tamano_mapa.y, 1), false, Image.FORMAT_R8)
-	for techo in get_tree().get_nodes_in_group("techos"):
-		for c in techo.casillas:
-			if c.x >= 0 and c.y >= 0 and c.x < tamano_mapa.x and c.y < tamano_mapa.y:
-				mascara.set_pixel(c.x, c.y, Color(1, 1, 1))
-	(lluvia.process_material as ShaderMaterial).set_shader_parameter("techos", ImageTexture.create_from_image(mascara))
 
 
 ## Una puerta tuya se ha abierto o cerrado: los infectados ya pueden (o no) pasar por ahí.
@@ -2441,23 +2434,14 @@ func _crear_lluvia() -> void:
 	var sombreador := Shader.new()
 	sombreador.code = """
 shader_type particles;
-uniform sampler2D techos : filter_nearest;  // blanco = casilla con tejado
-uniform vec2 tam_mapa;
+""" + Cobijos.CODIGO + """
 uniform vec3 caja = vec3(18.0, 0.5, 18.0);
-uniform vec4 casa = vec4(0.0);  // la casa nueva más cercana (x0, z0, x1, z1)
 uniform vec3 viento = vec3(1.2, 0.0, 0.6);  // lo que tuerce las gotas (lo pone el mundo según el clima)
 
 float azar(uint n) {
 	n = (n << 13u) ^ n;
 	n = n * (n * n * 15731u + 789221u) + 1376312589u;
 	return float(n & 0x7fffffffu) / float(0x7fffffff);
-}
-
-bool bajo_techo(vec3 p) {
-	if (p.x > casa.x && p.z > casa.y && p.x < casa.z && p.z < casa.w) return true;
-	vec2 c = floor(p.xz);
-	if (c.x < 0.0 || c.y < 0.0 || c.x >= tam_mapa.x || c.y >= tam_mapa.y) return false;
-	return texture(techos, (c + 0.5) / tam_mapa).r > 0.5;
 }
 
 void start() {
@@ -2482,20 +2466,15 @@ void process() {
 	TRANSFORM[1].xyz = eje;
 	TRANSFORM[2].xyz = otro;
 	vec3 p = TRANSFORM[3].xyz;
-	if (p.y < 0.0 || bajo_techo(p)) {
+	// (se mira dónde va a estar la punta en el próximo fotograma: que no asome por el cielo raso)
+	if (p.y < 0.0 || bajo_techo(p + vec3(0.0, VELOCITY.y * DELTA - 0.3, 0.0))) {
 		ACTIVE = false;
 	}
 }
 """
 	var proceso := ShaderMaterial.new()
 	proceso.shader = sombreador
-	var mascara := Image.create(maxi(tamano_mapa.x, 1), maxi(tamano_mapa.y, 1), false, Image.FORMAT_R8)
-	for techo in get_tree().get_nodes_in_group("techos"):
-		for c in techo.casillas:
-			if c.x >= 0 and c.y >= 0 and c.x < tamano_mapa.x and c.y < tamano_mapa.y:
-				mascara.set_pixel(c.x, c.y, Color(1, 1, 1))
-	proceso.set_shader_parameter("techos", ImageTexture.create_from_image(mascara))
-	proceso.set_shader_parameter("tam_mapa", Vector2(tamano_mapa))
+	proceso.set_shader_parameter("cobijos", Cobijos.de(self).textura)
 	lluvia.process_material = proceso
 	var gota := QuadMesh.new()
 	gota.size = Vector2(0.02, 0.55)
@@ -3077,6 +3056,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 ## Mallas ligeras para la piel. Los gestos y la colocación se siguen leyendo
 ## de los modelos originales; solo se sustituye la geometría por nombre.
 const GUIDO_TINTA_FP = preload("res://scripts/3d/guido_tinta_fp.gd")
+const Cobijos = preload("res://scripts/3d/cobijos.gd")  # dónde hay techo: ahí no llueve
 const POS_LINTERNA_FIJA := Vector3(0.045, 0.12, 0)
 const GIRO_LINTERNA_FIJA := Vector3(0.12, 0.08, 0)
 const POS_MOVIL_FIJO := Vector3(0, 0.035, 0)

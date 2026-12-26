@@ -587,11 +587,6 @@ func _cada_poco(j: Vector3, cerca: Node3D) -> void:
 			q.modelo.visible = false
 			_escondidos.append(q)
 	_escondidos = _escondidos.filter(func(q): return is_instance_valid(q))
-	if mundo.lluvia != null and mundo.lluvia.process_material is ShaderMaterial:
-		var v := Vector4(0, 0, 0, 0)
-		if cerca != null:
-			v = Vector4(cerca.rect.position.x - 0.4, cerca.rect.position.y - 0.4, cerca.rect.end.x + 0.4, cerca.rect.end.y + 0.4)
-		mundo.lluvia.process_material.set_shader_parameter("casa", v)
 	var noche: bool = SonidoVivo.luz() < 0.35
 	for l in _luces_calle:
 		l.visible = noche and l.global_position.distance_to(j) < 90.0
