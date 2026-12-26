@@ -147,3 +147,13 @@ func _hacer_uno() -> void:
 
 ## Para medir (POCALIPTO_REPARTO_LENTO=1): avisa en la consola de cada trabajo de más de 4 ms.
 var _avisar_lentos := OS.get_environment("POCALIPTO_REPARTO_LENTO") != ""
+
+
+## Espera a una tarea de otro hilo sin trabarse. Esperar "a secas" desde el hilo principal puede
+## congelar el juego para siempre: si esa tarea lee una malla, le pide el dato al servidor de dibujo,
+## y ese encargo solo lo atiende el hilo principal... que está esperando. Aquí se le va atendiendo.
+func esperar_hilo(tarea: int) -> void:
+	while not WorkerThreadPool.is_task_completed(tarea):
+		RenderingServer.force_sync()
+		OS.delay_usec(200)
+	WorkerThreadPool.wait_for_task_completion(tarea)

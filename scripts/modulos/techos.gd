@@ -41,7 +41,7 @@ static var _malla_polvo: QuadMesh
 
 func _exit_tree() -> void:
 	if _tarea >= 0:
-		WorkerThreadPool.wait_for_task_completion(_tarea)
+		Reparto.esperar_hilo(_tarea)
 		_tarea = -1
 	if MundoVivo.techos == self:
 		MundoVivo.techos = null

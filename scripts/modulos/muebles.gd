@@ -203,7 +203,7 @@ func _llevar_hilos() -> void:
 
 func _exit_tree() -> void:
 	for t in _tareas:
-		WorkerThreadPool.wait_for_task_completion(t[0])
+		Reparto.esperar_hilo(t[0])  # (al morir o salir mientras se amuebla una casa, el juego se congelaba)
 	_tareas.clear()
 	_cola.clear()
 
