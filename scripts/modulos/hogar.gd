@@ -204,10 +204,25 @@ func recibir(que: String, clave: String, valor) -> void:
 			aplicar_a(v, true)
 	elif que == "agua":
 		agua.recibir(clave, valor)
+	elif que == "luz" and valor is bool:
+		_luz_de_otro(clave, valor)
 	elif que == "balde":
 		balde.recibir(clave, valor)
 	elif que == "baldazo" and valor is Array and valor.size() == 3 and valor[0] is Vector3 and valor[1] is Vector3 and valor[2] is float:
 		balde.chorro(valor[0], valor[1], valor[2])
+
+
+func _luz_de_otro(clave: String, si: bool) -> void:
+	var p := clave.split("_")
+	if p.size() != 2:
+		return
+	var c := Vector2i(int(p[0]), int(p[1]))
+	for l in get_tree().get_nodes_in_group("luces"):
+		if l.clave == c:
+			l.poner_de_otro(si)
+			return
+	if mundo.modulo("casas"):  # esa casa aquí aún no tiene interior
+		mundo.modulo("casas").apuntar(c, si)
 
 
 # ---------------------------------------------------------------- partida guardada

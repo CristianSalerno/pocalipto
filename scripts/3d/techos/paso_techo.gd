@@ -118,7 +118,7 @@ func forzar() -> void:
 	_espera = 0.55
 	golpes += 1
 	var p := global_position
-	SonidoVivo.emitir("techos/forzar", p, &"Suspenso", 1.0, randf_range(0.88, 1.1), 45.0)
+	Red.extra.hogar.emitir("techos/forzar", p, &"Suspenso", 1.0, randf_range(0.88, 1.1), 45.0)
 	techo.modulo.atraer(p, RUIDO)
 	var t := create_tween()
 	t.tween_method(_girar, 0.09, 0.0, 0.25).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
@@ -133,6 +133,6 @@ func recibir_dano(cantidad: float) -> void:
 	if estado >= ABIERTA:
 		return
 	vida -= cantidad
-	SonidoVivo.emitir("techos/forzar", global_position, &"Suspenso", 1.0, randf_range(0.85, 1.1), 45.0)
+	Red.extra.hogar.emitir("techos/forzar", global_position, &"Suspenso", 1.0, randf_range(0.85, 1.1), 45.0)
 	if vida <= 0.0:
 		cambiar(ROTA)

@@ -258,6 +258,7 @@ func beber_de(s: Node3D) -> void:
 	mundo.jugador.gesto_mano = 0.9
 	s.litros = maxf(0.0, s.litros - hogar.agua.TRAGO)
 	s._dibujar()
+	hogar._decir("balde", s.cuerpo.clave(), [s.litros], s.global_position)
 	_sonar("hogar/trago", s.global_position + Vector3(0, 0.3, 0), -2.0)
 	hogar.agua.tragar(s.calidad)
 
@@ -280,7 +281,7 @@ func en_fuente(f: Node3D) -> void:
 			_ola = 1.0
 			ag.contar(f)
 			mundo.mostrar_mensaje("%d litres, %s. Do not spill the State's water." % [roundi(_l), _q] if r[0] > 0.3 else "Not even a bucketful of nothing.", 2.4))
-		SonidoVivo.emitir("hogar/baldazo" if not f.hay_presion() else "hogar/lavarse", f.boca(), &"Suspenso", -5.0, 0.8, 14.0)
+		Red.extra.hogar.emitir("hogar/baldazo" if not f.hay_presion() else "hogar/lavarse", f.boca(), &"Suspenso", -5.0, 0.8, 14.0)
 		if f.hay_presion():
 			mundo.modulo("muebles").sonar("canilla", f.global_position, 0.8)
 	elif _l > 0.5 and f.t["litros"] > 0.0 and not f.t.has("cisterna") and f.tipo != "piscina":
@@ -376,7 +377,7 @@ func chorro(de: Vector3, hasta: Vector3, l: float) -> void:
 	_chorro.initial_velocity_min = v * 0.72
 	_chorro.initial_velocity_max = v * 1.15
 	_chorro.restart()
-	_sonar("hogar/baldazo", de, 1.0)
+	SonidoVivo.emitir("hogar/baldazo", de, &"Suspenso", 1.0, randf_range(0.93, 1.07), 18.0)  # (cada uno el suyo)
 	get_tree().create_timer(0.38, false).timeout.connect(func() -> void:
 		hogar.salpicadura(hasta + Vector3(0, 0.06, 0), 1.0)
 		hogar.salpicadura(hasta + Vector3(randf_range(-0.4, 0.4), 0.06, randf_range(-0.4, 0.4)), 0.7)
@@ -462,6 +463,16 @@ func _colocar(delta: float) -> void:
 	_modelo.global_transform = Transform3D(giro * Basis(der, Vector3.UP, -frente), mano) * Transform3D(Basis(), Vector3(0, -ASA, 0))
 
 
+## Otro balde como el de la mano, para el muñeco de otro jugador: cuelga del asa.
+func para_otro() -> Node3D:
+	var n := Node3D.new()
+	var m := MeshInstance3D.new()
+	m.mesh = _malla_en_mano()
+	m.position.y = -ASA
+	n.add_child(m)
+	return n
+
+
 func pistas() -> Array:
 	if not _lleva or mundo.subir_bajar.ocupado:
 		return []
@@ -473,7 +484,7 @@ func pistas() -> Array:
 
 
 func _sonar(nombre: String, p: Vector3, db := 0.0) -> void:
-	SonidoVivo.emitir(nombre, p, &"Suspenso", db, randf_range(0.93, 1.07), 18.0)
+	Red.extra.hogar.emitir(nombre, p, &"Suspenso", db, randf_range(0.93, 1.07), 18.0)
 
 
 # ---------------------------------------------------------------- guardar y contar
@@ -503,9 +514,35 @@ func _recibir_uno(b) -> void:
 		_poner(mundo.modulo("muebles")._de_lista(b[0]), clampf(float(b[1]), 0.0, CABE), b[2])
 
 
-## Otro jugador cogió (v vacío) o dejó un balde.
+func _suelto(clave: String) -> Node3D:
+	for s in get_tree().get_nodes_in_group("baldes"):
+		if not s.cuerpo.is_queued_for_deletion() and s.cuerpo.clave() == clave:
+			return s
+	return null
+
+
+## [litros, calidad] del balde del suelo con esa clave.
+func contenido(clave: String) -> Array:
+	var s := _suelto(clave)
+	return [s.litros, s.calidad] if s else [0.0, "clean"]
+
+
+## (anfitrión) Un balde que se queda sin dueño: al suelo en p, para todos.
+func abandonar(p: Vector3, l: float, q: String) -> void:
+	var t := Transform3D(Basis(), p + Vector3(0, 0.005, 0))
+	var s := _poner(t, l, q)
+	if s:
+		hogar._decir("balde", s.clave(), [mundo.modulo("muebles").a_lista(t), l, q], p)
+
+
+## Otro jugador cogió (v vacío), dejó un balde ([sitio, litros, calidad]) o bebió de él ([litros]).
 func recibir(clave: String, v) -> void:
-	if v is Array and v.is_empty():
+	if v is Array and v.size() == 1:  # bebió de él
+		var b := _suelto(clave)
+		if b and v[0] is float and is_finite(v[0]):
+			b.litros = clampf(v[0], 0.0, CABE)
+			b._dibujar()
+	elif v is Array and v.is_empty():
 		mundo.modulo("muebles").rotos[clave] = true
 		for s in get_tree().get_nodes_in_group("baldes"):
 			if s.cuerpo.clave() == clave:

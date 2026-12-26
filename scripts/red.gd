@@ -329,10 +329,10 @@ func estado_del_mundo() -> Dictionary:
 	for m in get_tree().get_nodes_in_group("muebles"):
 		if m.registrado:
 			registrados.append(m.clave())
-	var abiertas := []
+	var como_estan := {}  # (las de las casas nuevas van con su casa: scripts/red/red_hogar.gd)
 	for puerta in get_tree().get_nodes_in_group("puertas"):
-		if puerta.abierta:
-			abiertas.append(puerta.casilla)
+		if puerta.casilla.x < 100000:
+			como_estan[puerta.casilla] = 2 if puerta.rota else int(puerta.abierta)
 	var donde := {}
 	for id in jugadores:
 		donde[id] = _posicion_de(id)
@@ -344,7 +344,7 @@ func estado_del_mundo() -> Dictionary:
 		"dia": mundo.reloj.dia, "minutos": mundo.reloj.minutos, "decreto": Decreto.activo(),
 		"parada": mundo.modulo("campana").sitio if mundo.modulo("campana") else Vector3.INF,
 		"clima": [mundo.clima.actual, mundo.clima.siguiente, mundo.clima.mezcla, mundo.clima.minutos_para_cambiar],
-		"construcciones": construidas, "objetos": objetos, "muebles": registrados, "puertas": abiertas,
+		"construcciones": construidas, "objetos": objetos, "muebles": registrados, "puertas": como_estan,
 		"jugadores": jugadores, "posiciones": donde, "refugio": mundo.refugio,
 		"energia": mundo.energia_mundo.guardar() if mundo.energia_mundo else {},
 		"vehiculos": _vehiculos_para_enviar(),
@@ -415,13 +415,18 @@ func _aplicar_bienvenida() -> void:
 		if m.clave() in d["muebles"]:
 			m.marcar_registrado()
 	for puerta in get_tree().get_nodes_in_group("puertas"):
-		if puerta.casilla in d["puertas"] and not puerta.abierta:
+		var como: int = d["puertas"].get(puerta.casilla, -1)
+		if como == 2 and not puerta.rota:
+			puerta.romper(false)
+		elif como in [0, 1] and puerta.abierta != (como == 1):
 			puerta.alternar()
 	# Aparece al lado del anfitrión
 	var donde: Vector3 = d["posiciones"].get(1, Vector3.INF)
 	if donde != Vector3.INF:
 		var a := randf() * TAU
-		mundo.jugador.global_position = donde + Vector3(cos(a), 0, sin(a)) * 1.6
+		var arriba: bool = donde.y - MundoVivo.altura(Vector3(donde.x, 0.0, donde.z)) > 1.0  # en un piso o un tejado
+		var en_casa: bool = mundo.modulo("casas") != null and mundo.modulo("casas").en(donde) != null
+		mundo.jugador.global_position = donde + Vector3(cos(a), 0, sin(a)) * (0.25 if arriba or en_casa else 1.6)
 		if mundo.modulo("campana"):  # (en la parada del comienzo, delante: no detrás de su muro)
 			mundo.jugador.global_position = mundo.modulo("campana").sitio_invitado(mundo.jugador.global_position)
 		mundo.jugador.suelo_y = donde.y if donde.y < -1.0 else 0.0
@@ -476,6 +481,7 @@ func _poner_remoto(id: int) -> void:
 
 func _quitar_remoto(id: int) -> void:
 	extra.animales.se_fue(id)
+	extra.hogar.se_fue(id)
 	if remotos.has(id):
 		if is_instance_valid(remotos[id]):
 			remotos[id].queue_free()
@@ -521,6 +527,8 @@ func _estado_jugador(datos: Array) -> void:
 func _arma_en_mano() -> String:
 	if mundo.arsenal and mundo.arsenal.en_mano != "":
 		return mundo.arsenal.en_mano
+	if mundo.modulo("hogar") and mundo.modulo("hogar").balde.en_mano():
+		return "balde"
 	return "pala" if mundo.lleva_pala else ("pistola" if mundo.lleva_pistola else "")
 
 
@@ -814,6 +822,29 @@ func _puerta(casilla: Vector2i, nivel: float, abierta: bool, de_obra: bool) -> v
 		var puerta: Node3D = mundo.puerta_en(casilla)
 		if puerta and puerta.abierta != abierta:
 			puerta.alternar()
+			if not puerta.has_method("_sonar"):  # (las de las casas nuevas suenan solas)
+				SonidoVivo.emitir("casas/puerta_abre" if abierta else "casas/puerta_cierra", puerta.global_position + Vector3(0, 1.2, 0), &"Suspenso", 0.0, 1.0, 30.0)
+		elif puerta == null and mundo.modulo("casas"):
+			mundo.modulo("casas").apuntar(casilla, "abierta" if abierta else "cerrada")
+	aplicando = false
+
+
+## Golpean la puerta de una casa (los infectados del anfitrión): los demás ven el golpe, y si cae, cae para todos.
+func puerta_golpeada(casilla: Vector2i, salud: float) -> void:
+	if activa() and mundo and not aplicando:
+		_golpe_puerta.rpc(casilla, salud)
+
+
+@rpc("any_peer", "reliable")
+func _golpe_puerta(casilla: Vector2i, salud: float) -> void:
+	if _para_luego(_golpe_puerta.bind(casilla, salud)):
+		return
+	var puerta: Node3D = mundo.puerta_en(casilla)
+	aplicando = true
+	if puerta and not puerta.rota:
+		puerta.recibir_dano(maxf(puerta.salud - salud, 0.0))
+	elif puerta == null and salud <= 0.0 and mundo.modulo("casas"):
+		mundo.modulo("casas").apuntar(casilla, "rota")
 	aplicando = false
 
 

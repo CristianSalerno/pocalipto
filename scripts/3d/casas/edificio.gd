@@ -288,7 +288,43 @@ func _montar_puerta(i: int) -> void:
 			q.romper(false)
 		elif q.casilla in guardado.get("abiertas", []):
 			_abrir(q)
+	if modulo.ajenos.has(q.casilla):  # lo que hizo otro jugador cuando esta casa aquí no tenía interior
+		_puerta_ajena(q, modulo.ajenos[q.casilla])
+		modulo.ajenos.erase(q.casilla)
 	q.cambiada.connect(_cambio)
+
+
+## Deja la puerta "abierta", "cerrada" o "rota", sin ruido ni avisos.
+func _puerta_ajena(q: Node3D, como: String) -> void:
+	if q.rota:
+		return
+	if como == "rota":
+		q.romper(false)
+	elif como == "abierta":
+		_abrir(q)
+	else:
+		q.abierta = false
+		q.forma.disabled = false
+		q.bisagra.rotation.y = 0.0
+
+
+## Lo que cambió otro jugador (casas.gd apuntar). Devuelve false si esa puerta o esa luz todavía no está puesta.
+func poner_ajeno(clave: Vector2i, valor) -> bool:
+	for l in luces:
+		if l.clave == clave:
+			if valor is bool and l.encendida != valor:
+				l.alternar()
+			return true
+	for q in puertas:
+		if q.casilla == clave:
+			if valor is String:
+				callado = true
+				_puerta_ajena(q, valor)
+				callado = not montada
+				if rutas != null:
+					rutas.sucia = true
+			return true
+	return false
 
 
 func _abrir(q: Node3D) -> void:
@@ -435,6 +471,9 @@ func _montar_luz(i: int, h: Dictionary) -> void:
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = semilla + 13 * i
 	var on: bool = luz.clave in guardado["luces"] if guardado.has("luces") else rnd.randf() < 0.14
+	if modulo.ajenos.has(luz.clave):
+		on = modulo.ajenos[luz.clave] == true
+		modulo.ajenos.erase(luz.clave)
 	if on and not luz.encendida:
 		luz.encendida_al_empezar = true
 		luz.alternar()
@@ -460,13 +499,13 @@ func guardar() -> Dictionary:
 ## Aplica lo guardado a una casa ya montada (la que está al lado al cargar).
 func aplicar(d: Dictionary) -> void:
 	guardado = d
-	if not montada:
+	if not montada and d.is_empty():
 		return
 	var rotas: Array = d.get("rotas", [])  # (.get: las partidas viejas no lo traen todo)
 	var abiertas: Array = d.get("abiertas", [])
 	var cristales: Array = d.get("cristales", [])
 	var encendidas: Array = d.get("luces", [])
-	callado = true
+	callado = true  # (a medio montar: se corrige lo que ya esté puesto; lo que falta sale de "guardado")
 	for p in puertas:
 		if p.casilla in rotas:
 			if not p.rota:
@@ -482,7 +521,7 @@ func aplicar(d: Dictionary) -> void:
 			l.alternar()
 	if rutas != null:
 		rutas.sucia = true
-	callado = false
+	callado = not montada
 
 
 # ---------------------------------------------------------------- cada fotograma

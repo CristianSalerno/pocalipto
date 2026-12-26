@@ -366,7 +366,7 @@ func en_cuesta(p: Vector3, objetivo: Vector3) -> Vector3:
 	var g: Vector3 = q[1].edificio.transform.basis * Vector3(c.x, 0, c.y).normalized()
 	if _resbala <= 0.0:
 		_resbala = 0.9
-		SonidoVivo.emitir("techos/resbala", p, &"Pasos", 0.0, randf_range(0.9, 1.1), 20.0)
+		Red.extra.hogar.emitir("techos/resbala", p, &"Pasos", 0.0, randf_range(0.9, 1.1), 20.0)
 	return objetivo * 0.4 + g * 2.4
 
 
@@ -374,7 +374,7 @@ func en_cuesta(p: Vector3, objetivo: Vector3) -> Vector3:
 func al_caer(j: Node3D, alto: float) -> void:
 	if alto < 0.7 or j.muerto:
 		return
-	SonidoVivo.emitir("techos/caida", j.global_position, &"Pasos", clampf(alto * 2.0 - 8.0, -8.0, 4.0), randf_range(0.92, 1.05), 25.0)
+	Red.extra.hogar.emitir("techos/caida", j.global_position, &"Pasos", clampf(alto * 2.0 - 8.0, -8.0, 4.0), randf_range(0.92, 1.05), 25.0)
 	if alto > SIN_DANO:
 		mundo.jugador_herido((alto - SIN_DANO) * DANO_METRO + 4.0, j.global_position, "caida")
 		atraer(j.global_position, 9.0)
@@ -395,7 +395,7 @@ func _sonar(j: Vector3, delta: float) -> void:
 	if q.is_empty() or q[0]["mat"] == "piedra":
 		return
 	var flojo := -8.0 if mundo.jugador.modo == "agachado" else 0.0
-	SonidoVivo.emitir({"metal": "techos/paso_metal", "madera": "techos/peldano_madera", "tejado": "techos/tejado"}[q[0]["mat"]], j, &"Pasos", -4.0 + flojo, randf_range(0.9, 1.1), 20.0)
+	Red.extra.hogar.emitir({"metal": "techos/paso_metal", "madera": "techos/peldano_madera", "tejado": "techos/tejado"}[q[0]["mat"]], j, &"Pasos", -4.0 + flojo, randf_range(0.9, 1.1), 20.0)
 
 
 ## ¿El jugador está al aire libre encima de esa casa? (llueve, aunque haya casa en esa casilla)
