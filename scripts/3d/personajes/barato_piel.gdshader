@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+#include "res://shaders/borde.gdshaderinc"
 // Cuerpo, manos, cabeza y ojos en una sola superficie. UV2.x dice qué es: 0 cuerpo, 1 cabeza, 2 ojos.
 // UV2.y = 1 en las manos (ahí se junta la sangre). Tiene que verse como piel.gdshader y ojos.gdshader.
 #include "barato_comun.gdshaderinc"
@@ -74,5 +75,7 @@ void fragment() {
 		ROUGHNESS = o.g;
 		SPECULAR = 0.4;
 		BACKLIGHT = c * vec3(0.10, 0.035, 0.02);
+		EMISSION += borde_emision(NORMAL, VIEW, INV_VIEW_MATRIX, c, AO);
+		BACKLIGHT += borde_lampara(NORMAL, VIEW, c, AO);
 	}
 }

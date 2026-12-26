@@ -2,6 +2,7 @@ shader_type spatial;
 // EL MAR DE LEJOS: un solo plano opaco que sigue al jugador, para que el agua llegue al horizonte
 // más allá de las parcelas dibujadas. Cerca se recorta: ahí está el agua de verdad (agua.gdshader).
 render_mode cull_back, specular_schlick_ggx;
+#include "reflejo_cielo.gdshaderinc"
 uniform sampler2D normal_a : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float t = 0.0;
 uniform float luz_ambiente = 1.0;
@@ -33,6 +34,15 @@ void fragment() {
 	ALBEDO = vec3(0.0);
 	EMISSION = vec3(0.006, 0.030, 0.045) * mix(0.06, 1.0, luz_ambiente);
 	EMISSION += brillo_luna(normalize(CAMERA_POSITION_WORLD - p), normalize(vec3(-n.x * 0.2, 1.0, -n.y * 0.2)));
+	if (reflejo > 0.0) {
+		vec3 ojo = normalize(CAMERA_POSITION_WORLD - p);
+		vec3 n_ref = normalize(vec3(-n.x * 0.08, 1.0, -n.y * 0.08));
+		float fres = (0.048 + 0.952 * pow(1.0 - clamp(dot(ojo, n_ref), 0.0, 1.0), 5.0)) * 0.9 * reflejo;
+		vec3 rayo = reflect(-ojo, n_ref);
+		rayo = normalize(vec3(rayo.x, max(rayo.y, 0.02), rayo.z));
+		vec4 nu = nube_en(rayo, 2.0);
+		EMISSION = max(EMISSION + (nu.rgb - cielo_liso(rayo)) * nu.a * fres, vec3(0.0));
+	}
 	ROUGHNESS = 0.12;
 	SPECULAR = 0.55;
 }

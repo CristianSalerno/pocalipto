@@ -73,6 +73,10 @@ func _ready() -> void:
 	RenderingServer.global_shader_parameter_add("nubes_corridas", RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2.ZERO)
 	# Cuánta noche hay (0 = día, 1 = noche): la pone mundo_3d.gd; los ojos de los infectados brillan con ella
 	RenderingServer.global_shader_parameter_add("noche", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
+	# Luz de borde y contraluz (shaders/borde.gdshaderinc): las pone scripts/3d/aire.gd. 0 = apagado
+	RenderingServer.global_shader_parameter_add("borde_color", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3.ZERO)
+	RenderingServer.global_shader_parameter_add("borde_dir", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
+	RenderingServer.global_shader_parameter_add("contraluz", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 	# Quién pasa entre las plantas (las 4 cosas más cercanas al jugador: él, vehículos, gente).
 	# xyz = dónde, w = radio (0 = nada). Las pone scripts/3d/pasto_vivo.gd; las usa shaders/planta.gdshader.
 	for i in 4:

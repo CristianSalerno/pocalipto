@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_back;
+#include "res://shaders/borde.gdshaderinc"
 // PELAJE DE LOS ANIMALES (23/12/2026). Los colores van pintados en la malla (_referencias/blender/animales):
 //   COLOR.r = lomo oscuro, .g = zonas claras, .b = rincones (sombra), .a = largo del pelo
 //   UV y UV2.x = dónde estaba ese punto con el animal quieto (así manchas y pelos no resbalan al moverse)
@@ -123,4 +124,6 @@ void fragment() {
 	ROUGHNESS = rug;
 	SPECULAR = mix(0.18, 0.5, 1.0 - rug);
 	BACKLIGHT = c * 0.12 * es_pelo;
+	EMISSION += borde_emision(NORMAL, VIEW, INV_VIEW_MATRIX, ALBEDO, AO * mix(1.0, mix(0.4, 1.0, capa), es_pelo));
+	BACKLIGHT += borde_lampara(NORMAL, VIEW, ALBEDO, AO);
 }

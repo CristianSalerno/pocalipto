@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+#include "res://shaders/borde.gdshaderinc"
 // Toda la ropa en una sola superficie. UV2.x dice qué prenda: 0 torso, 1 piernas, 2 pies, 3 espalda, 4 sombrero,
 // 5 lentes (sin textura). Mismas zonas de color que tela.gdshader.
 #include "barato_comun.gdshaderinc"
@@ -99,5 +100,8 @@ void fragment() {
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 		ALBEDO *= 0.6;
+	} else {
+		EMISSION += borde_emision(NORMAL, VIEW, INV_VIEW_MATRIX, ALBEDO, AO);
+		BACKLIGHT += borde_lampara(NORMAL, VIEW, ALBEDO, AO);
 	}
 }

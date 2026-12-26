@@ -5,6 +5,7 @@ shader_type spatial;
 //   - recorten las hojas con su transparencia sin dibujarse con mezcla (más barato),
 //   - se deshagan en puntitos si tapan al jugador desde la cámara de arriba (como corte_camara.gd).
 render_mode cull_disabled;
+#include "res://shaders/borde.gdshaderinc"
 
 global uniform float noche;
 #include "res://shaders/nieve.gdshaderinc"
@@ -202,7 +203,7 @@ void fragment() {
 		ROUGHNESS = mix(ROUGHNESS, 0.85, k);
 		traslado *= 1.0 - k * 0.8;
 	}
-	BACKLIGHT = c.rgb * traslado;
+	BACKLIGHT = c.rgb * traslado * mas_contraluz(VIEW, INV_VIEW_MATRIX);
 	float u = umbral(FRAGCOORD.xy);
 	if (desvanecer_cerca) {
 		float lejos = smoothstep(6.0, 11.0, distance(pos_mundo, pos_camara));
