@@ -209,6 +209,12 @@ func hondura(x: float, z: float) -> float:
 ## Barrios de casas: si caen al borde de una laguna, la laguna se retira (si no, su orilla tapa la calle)
 var secos: Array[Rect2] = []
 
+## Interruptor "caminos_secos": las lagunas también se retiran de las carreteras (antes quedaban
+## tramos enteros bajo el agua). Se prende cuando ya se eligieron todos los lugares, para que en las
+## partidas guardadas sigan donde estaban. Son las z (este-oeste) y las x (norte-sur) de cada una.
+var caminos_eo: Array[float] = []
+var caminos_ns: Array[float] = []
+
 ## Cuánto hay que secar los lagos del azar (0..1): pegados al mar, al río o en el prado de la
 ## central no puede haber ninguno (se suma al ruido que los hace, así encogen con suavidad).
 func secar(x: float, z: float) -> float:
@@ -218,6 +224,11 @@ func secar(x: float, z: float) -> float:
 		s = maxf(s, 1.0 - smoothstep(100.0, 160.0, dx))
 	for r in secos:
 		s = maxf(s, 1.0 - smoothstep(8.0, 50.0, _hasta(r, x, z)))
+	for z_camino in caminos_eo:
+		s = maxf(s, 1.0 - smoothstep(9.0, 60.0, absf(z - z_camino)))
+	if not caminos_ns.is_empty() and con_carretera(z):
+		for x_camino in caminos_ns:
+			s = maxf(s, 1.0 - smoothstep(9.0, 60.0, absf(x - x_camino)))
 	return maxf(s, 1.0 - smoothstep(20.0, 90.0, _hasta(zona_planta, x, z)))
 
 
