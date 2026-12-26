@@ -5,6 +5,7 @@ extends CharacterBody3D
 ## En el ordenador del anfitrión, los infectados también le ven, le oyen y van a por él.
 
 const PoseSentado := preload("res://scripts/3d/vehiculos/pose_sentado.gd")
+const PoseBici := preload("res://scripts/3d/vehiculos/pose_bici.gd")
 const Datos = preload("res://datos/personaje.gd")
 const Guido = preload("res://scripts/3d/guido_caricatura.gd")
 const CelularEnMano = preload("res://scripts/celular/celular_en_mano.gd")
@@ -25,6 +26,7 @@ var _celular_mano: Node3D
 var _destino := Vector3.ZERO
 var vehiculo: Node3D  # en el que viaja ahora mismo
 var asiento := 0
+var en_bici := false  # va montado en una bici (scripts/red/red_bicis.gd)
 var _en_vehiculo := ""
 var _mirando := 0.0
 var _rapidez := 0.0
@@ -148,6 +150,16 @@ func nivel_ruido() -> float:
 
 ## Sentado en un vehículo: va pegado a su asiento y con las manos donde toca.
 func _viajar(delta: float) -> bool:
+	var montada: Node3D = Red.extra.bicis.de(peer) if not muerto else null
+	if montada:
+		en_bici = true
+		global_position = montada.global_position
+		_destino = global_position
+		PoseBici.montar(modelo, rig, montada, delta)
+		return true
+	if en_bici:
+		en_bici = false
+		PoseBici.soltar(modelo, rig, _mirando)
 	var coche: Node3D = Red.mundo.vehiculo_llamado(_en_vehiculo) if _en_vehiculo != "" and Red.mundo else null
 	if coche == null or asiento <= 0 or muerto:
 		if vehiculo:

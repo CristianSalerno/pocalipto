@@ -15,9 +15,9 @@ extends Node
 ##   - Construir, desmontar, abrir puertas, coger objetos y registrar muebles se avisa a todos.
 ##
 ## Funciona en la misma red (misma casa o wifi), o por internet si el anfitrión abre el puerto 24680
-## en su router. En línea todavía no se puede montar en la bici. Solo guarda la partida el anfitrión.
+## en su router. Solo guarda la partida el anfitrión.
 ## Fase 2 (P3-59), cada cosa en su pieza de scripts/red/: red_base (almacén, huerto, búnker, objetos),
-## red_gente (supervivientes, aliados y refugios) y red_rivales. Los vehículos están en este archivo.
+## red_gente (supervivientes, aliados y refugios), red_rivales y red_bicis. Los vehículos están en este archivo.
 
 signal conectado  # (invitado) ya tenemos los datos del mundo: se puede cargar
 signal fallo(motivo: String)  # no se pudo conectar, o se ha cortado
@@ -492,6 +492,7 @@ func _quitar_remoto(id: int) -> void:
 	extra.animales.se_fue(id)
 	extra.gente.se_fue(id)
 	extra.hogar.se_fue(id)
+	extra.bicis.se_fue(id)
 	if remotos.has(id):
 		if is_instance_valid(remotos[id]):
 			remotos[id].queue_free()

@@ -985,6 +985,7 @@ func guardar_partida() -> String:
 	for b in get_tree().get_nodes_in_group("bicis"):
 		if b != bici and not b.is_queued_for_deletion():
 			bicis.append([str(b.name), b.global_position, b.rotation, b.tipo, b.color_cuadro.to_html(), b.bateria, b.desgaste, b.apoyada, b.tumbada])
+	bicis.append_array(Red.extra.bicis.para_guardar())
 	d["bicis"] = bicis
 	var construidas := []
 	for p in get_tree().get_nodes_in_group("construcciones"):
@@ -1151,6 +1152,7 @@ func _aplicar_partida(d: Dictionary) -> void:
 			mundo_grande.poner_camino(d["camino"])
 		bici = CharacterBody3D.new()
 		bici.set_script(load("res://scripts/3d/bici_3d.gd"))
+		bici.name = "bici_intro"  # (online: el mismo nombre en todas las copias)
 		if d["bici"].size() > 5:
 			bici.tipo = d["bici"][3]
 			bici.color_cuadro = Color.html(d["bici"][4])
@@ -1967,6 +1969,8 @@ func crear_bici(pos: Vector3, giro: float, clave: String) -> Node3D:
 	b.position = pos
 	b.rotation.y = giro
 	add_child(b)
+	if Red.activa():
+		Red.extra.bicis.nacida.call_deferred(b)
 	return b
 
 
@@ -3689,6 +3693,7 @@ func _empezar_intro() -> void:
 	mundo_grande.poner_camino(puntos)
 	bici = CharacterBody3D.new()
 	bici.set_script(load("res://scripts/3d/bici_3d.gd"))
+	bici.name = "bici_intro"
 	# La eléctrica con la que empiezas: casi nueva, con un tercio de batería (unos 7 minutos pedaleando)
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = semilla_mapa * 613 + 7
@@ -3710,8 +3715,9 @@ func _empezar_intro() -> void:
 
 
 func subir_a_bici(b: Node3D) -> void:
-	if Red.activa():
-		mostrar_mensaje("Vehicles don't work in online games yet", 2.0)
+	var pega: String = Red.extra.bicis.pega(b) if Red.activa() else ""
+	if pega != "":
+		mostrar_mensaje(pega, 2.0)
 		return
 	if b.has_method("levantar"):
 		b.levantar()  # si estaba tirada en el suelo
