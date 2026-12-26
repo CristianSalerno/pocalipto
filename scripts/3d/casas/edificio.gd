@@ -517,6 +517,7 @@ func aplicar(d: Dictionary) -> void:
 		if v.casilla in cristales and not v.rota:
 			v.romper(false)
 	for l in luces:
+		l.tocada = true  # (ya no la enciende por su cuenta luces_terror.gd)
 		if l.encendida != (l.clave in encendidas):
 			l.alternar()
 	if rutas != null:

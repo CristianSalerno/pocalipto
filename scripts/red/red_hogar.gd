@@ -54,8 +54,10 @@ func aplicar(d: Dictionary) -> void:
 		Red.mundo.modulo("casas").cargar(d["casas"])
 	var luces: Dictionary = d.get("luces", {})
 	for l in get_tree().get_nodes_in_group("luces"):
-		if luces.has(l.clave) and l.encendida != luces[l.clave]:
-			l.alternar()
+		if luces.has(l.clave):
+			l.tocada = true  # manda el anfitrión: luces_terror.gd ya no la vuelve a encender por su cuenta
+			if l.encendida != luces[l.clave]:
+				l.alternar()
 	h.cargar(d)
 
 

@@ -120,13 +120,16 @@ static func leer_codigo(texto: String) -> Array:
 func crear() -> String:
 	salir()
 	var peer := ENetMultiplayerPeer.new()
-	var err := peer.create_server(PUERTO, MAX_JUGADORES - 1)
+	var puerto := PUERTO
+	if OS.get_environment("POCALIPTO_PUERTO").is_valid_int():  # (varias pruebas a la vez en la misma Mac)
+		puerto = int(OS.get_environment("POCALIPTO_PUERTO"))
+	var err := peer.create_server(puerto, MAX_JUGADORES - 1)
 	if err != OK:
-		return "Couldn't open port %d (is another game already hosting on this computer?)" % PUERTO
+		return "Couldn't open port %d (is another game already hosting on this computer?)" % puerto
 	multiplayer.multiplayer_peer = peer
 	modo = "anfitrion"
 	var ip := OS.get_environment("POCALIPTO_IP")  # (las pruebas fuerzan 127.0.0.1)
-	codigo = codigo_de(ip if ip != "" else ip_local(), PUERTO)
+	codigo = codigo_de(ip if ip != "" else ip_local(), puerto)
 	jugadores = {1: {"nombre": _mi_nombre(), "eleccion": Ajustes.personaje}}
 	multiplayer.peer_connected.connect(_al_conectarse_alguien)
 	multiplayer.peer_disconnected.connect(_al_irse_alguien)
@@ -237,7 +240,10 @@ func _paciencia(id: int, cargando: bool) -> void:
 @rpc("any_peer", "reliable")
 func _ya_dentro() -> void:
 	if es_anfitrion():
-		_paciencia(multiplayer.get_remote_sender_id(), false)
+		# Unos segundos después: lo que se le mandó mientras cargaba aún está sin confirmar, y con la paciencia corta
+		# ya cuenta como "20 s sin noticias" (a quien tardaba más de eso en cargar se le echaba justo al entrar).
+		var quien := multiplayer.get_remote_sender_id()
+		get_tree().create_timer(8.0).timeout.connect(func(): _paciencia(quien, false))
 
 
 func _al_irse_alguien(id: int) -> void:
@@ -1010,6 +1016,21 @@ func vehiculo_creado(v: Node3D) -> void:
 		aplicando = false
 	if asientos_vehiculo.has(nombre) or duenos_vehiculo.has(nombre):
 		v.poner_asientos(asientos_vehiculo.get(nombre, {}), duenos_vehiculo.get(nombre, 1))
+
+
+## (anfitrión) Un vehículo que solo crea él (garages y calles de los pueblos) acaba de aparecer: los demás también lo ven.
+func vehiculo_nuevo(v: Node3D) -> void:
+	if es_anfitrion() and activa() and not aplicando:
+		_vehiculo_nuevo.rpc(String(v.name), v.estado())
+
+
+@rpc("authority", "reliable")
+func _vehiculo_nuevo(nombre: String, estado: Dictionary) -> void:
+	if _para_luego(_vehiculo_nuevo.bind(nombre, estado)):
+		return
+	vehiculos[nombre] = estado
+	if _vehiculo(nombre) == null and nombre.is_valid_filename():
+		mundo.crear_vehiculo_guardado(nombre, estado)
 
 
 func _vehiculos_para_enviar() -> Dictionary:
