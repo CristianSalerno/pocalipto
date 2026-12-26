@@ -867,6 +867,23 @@ func obstaculo_en(casilla: Vector2i) -> Node3D:
 	return null
 
 
+## La casilla libre de la rejilla más cercana a un punto (hasta "radio" casillas). Vector2i.MAX = ninguna.
+func casilla_libre(r: AStarGrid2D, p: Vector3, radio: int) -> Vector2i:
+	var centro := Vector2i(floori(p.x), floori(p.z)).clamp(r.region.position, r.region.end - Vector2i.ONE)
+	var mejor := Vector2i.MAX
+	var nota := INF
+	for x in range(-radio, radio + 1):
+		for y in range(-radio, radio + 1):
+			var c := centro + Vector2i(x, y)
+			if not r.is_in_boundsv(c) or r.is_point_solid(c):
+				continue
+			var d := Vector2(c.x + 0.5 - p.x, c.y + 0.5 - p.z).length_squared()
+			if d < nota:
+				nota = d
+				mejor = c
+	return mejor
+
+
 ## Camino (lista de puntos) desde "desde" hasta "hasta" esquivando paredes y puertas cerradas.
 ## Con romper = true, el camino puede pasar por puertas y construcciones (habrá que romperlas).
 func ruta(desde: Vector3, hasta: Vector3, romper := false) -> PackedVector3Array:
@@ -886,11 +903,19 @@ func ruta(desde: Vector3, hasta: Vector3, romper := false) -> PackedVector3Array
 		return puntos
 	if r.is_point_solid(b):
 		return puntos  # no se puede llegar (por ejemplo, detrás de una puerta cerrada)
+	var desde_1 := 1
+	if r.is_point_solid(a):
+		# Pegado a una valla o a un mueble: sale primero a la casilla libre que tiene más a mano, que es la
+		# de su lado. (Antes el camino podía salir por el otro lado y se quedaba empujando la valla.)
+		var libre := casilla_libre(r, desde, 1)
+		if libre != Vector2i.MAX:
+			a = libre
+			desde_1 = 0
 	var era_solido := r.is_point_solid(a)
-	r.set_point_solid(a, false)  # por si está pegado a algo
+	r.set_point_solid(a, false)  # por si no tiene ninguna libre al lado
 	var camino := r.get_id_path(a, b, true)
 	r.set_point_solid(a, era_solido)
-	for i in range(1, camino.size()):
+	for i in range(desde_1, camino.size()):
 		puntos.append(Vector3(camino[i].x + 0.5, 0, camino[i].y + 0.5))
 	if not puntos.is_empty():
 		puntos[puntos.size() - 1] = Vector3(hasta.x, 0, hasta.z)
@@ -1317,6 +1342,7 @@ func dormir() -> void:
 	supervivencia.sumar("energia", 100.0)
 	supervivencia.sumar("hambre", -15.0)
 	supervivencia.sumar("sed", -20.0)
+	sonar_mano("equipo/tela", -6.0, 0.7)
 	hud.rotulo("You slept", "Day %d · 07:00" % reloj.dia, 2.5, true)
 
 
@@ -1501,7 +1527,10 @@ func jugador_herido(dano: float, desde: Vector3, tipo := "mordida") -> void:
 		return  # uno está en el búnker y el otro arriba
 	if supervivencia.esta_muerto or jugador.modo == "rodar" or coche_actual:
 		return  # rodando se esquivan los golpes, y dentro del coche no te alcanzan
+	var entero := dano
 	dano = modulo("equipo").amortiguar(dano, tipo) if modulo("equipo") else dano  # casco y chaleco
+	if dano >= entero:  # nada paró el golpe (el casco y el chaleco ya suenan solos)
+		efectos.sonar("cuerpo_golpe", jugador.global_position + Vector3.UP * 1.2, clampf(0.45 + dano / 40.0, 0.5, 1.0), randf_range(0.95, 1.1))
 	supervivencia.sumar("salud", -dano * Personajes.rasgo("dano"))
 	modulos.llamar("al_herir", [dano * Personajes.rasgo("dano")])
 	hud.destello_dano()
@@ -4175,6 +4204,7 @@ func alternar_pistola() -> void:
 	if arsenal:
 		arsenal.guardar_arma(true)
 	lleva_pistola = not lleva_pistola
+	sonar_mano("equipo/hebilla" if lleva_pistola else "equipo/tela", -9.0, 1.1)
 	jugador.lleva_pistola = lleva_pistola
 	if lleva_pistola and lleva_pala:
 		lleva_pala = false  # no se pueden llevar las dos: guardas la pala
@@ -4211,6 +4241,7 @@ func alternar_pala() -> void:
 	if arsenal:
 		arsenal.guardar_arma(true)
 	lleva_pala = not lleva_pala
+	sonar_mano("equipo/chapa" if lleva_pala else "equipo/tela", -10.0, 0.9)
 	jugador.lleva_pala = lleva_pala
 	if lleva_pala and lleva_pistola:
 		lleva_pistola = false
@@ -4834,8 +4865,20 @@ func mostrar_mensaje(texto: String, segundos := 1.5, tipo := "") -> void:
 		hud.mostrar_mensaje(texto, segundos)
 
 
+## Ruidito de las manos (sacar, guardar, recoger, tirar...): flojo y solo de cerca.
+## Si se recogen varias cosas de golpe suena una sola vez.
+var _mano_sono := -1000
+func sonar_mano(nombre: String, db := -9.0, tono := 1.0) -> void:
+	if Time.get_ticks_msec() - _mano_sono < 90:
+		return
+	_mano_sono = Time.get_ticks_msec()
+	SonidoVivo.emitir(nombre, jugador.global_position + Vector3.UP, &"Cuerpo", db, tono, 8.0)
+
+
 func recoger(tipo: String, cantidad: int) -> int:
 	var metidos: int = mochila.anadir(tipo, cantidad)
+	if metidos > 0:
+		sonar_mano("equipo/tela", -9.0, 1.2)
 	if metidos < cantidad:
 		mostrar_mensaje(mochila.motivo_lleno(tipo), 2.0)
 	return metidos
@@ -4850,6 +4893,7 @@ func soltar_en_suelo(tipo: String, cantidad: int) -> void:
 
 func _tirar_al_suelo(nombre: String) -> void:
 	if mochila.quitar(nombre, 1) > 0:
+		sonar_mano("equipo/tela", -8.0, 0.85)
 		soltar_en_suelo(mochila.tipo_de(nombre), 1)
 		ventana_inventario.mostrar_nota("You dropped: " + nombre)
 
@@ -4940,6 +4984,7 @@ func fabricar(indice: int) -> void:
 		return
 	for tipo in receta["ingredientes"]:
 		mochila.quitar(OBJETOS[tipo]["nombre"], receta["ingredientes"][tipo])
+	sonar_mano("equipo/hebilla", -5.0, 0.8)
 	var cantidad: int = receta["cantidad"]
 	var metidos := mochila.anadir(receta["resultado"], cantidad) as int
 	if metidos < cantidad:
@@ -4989,9 +5034,11 @@ func _caer_online() -> void:
 	supervivencia.sed = maxf(supervivencia.sed, 30.0)
 	supervivencia.cambiado.emit()
 	jugador.muerto = false
-	jugador.puede_moverse = true
-	jugador.modelo.rotation.x = 0.0
-	jugador.modelo.position.y = 0.0
+	# Se incorpora en medio segundo (antes aparecía de pie de golpe)
+	var pararse := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	pararse.tween_property(jugador.modelo, "rotation:x", 0.0, 0.5)
+	pararse.tween_property(jugador.modelo, "position:y", 0.0, 0.5)
+	pararse.chain().tween_callback(func(): jugador.puede_moverse = true)
 	mostrar_mensaje("You got back up. Be careful!", 3.0)
 
 

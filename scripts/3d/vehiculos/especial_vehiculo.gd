@@ -277,7 +277,7 @@ static func _paso_cuchillas(v: Node3D, delta: float) -> void:
 		for e in v.get_tree().get_nodes_in_group("enemigos"):
 			if e.global_position.distance_squared_to(centro) < 1.7:
 				e.recibir_golpe(45.0, v.global_position)
-				v._sonar_uno("cuerpo_golpe", 1, centro, 1.0)
+				EfectosFisica.de(v).sonar("cuerpo_golpe", centro, 1.0, randf_range(0.93, 1.07))
 	# los amigos también se cortan: cada computadora mira a su propia persona
 	var j: Node3D = v.mundo.jugador
 	if v.mundo.coche_actual == null and j.global_position.distance_squared_to(centro) < 1.3:

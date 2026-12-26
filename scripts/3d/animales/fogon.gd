@@ -178,7 +178,7 @@ func usar(_m: Node) -> void:
 	j.gesto_abajo = true
 	if encendida and _crudo() != "":
 		_que_aso = _crudo()
-		_asando = load(ASADOS[_que_aso]["modelo"]).instantiate()
+		_asando = load("res://scripts/3d/objeto_3d.gd").crear_modelo(ASADOS[_que_aso]["modelo"])
 		add_child(_asando)
 		var marca: Node3D = find_child("parrilla*", true, false)
 		_asando.position = marca.position if marca else Vector3(0, 0.27, 0)
