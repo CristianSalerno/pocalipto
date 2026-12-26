@@ -1103,7 +1103,7 @@ func aplicar_estado(d: Dictionary, de_golpe := true) -> void:
 	extra = d.xt.duplicate()
 	golpes_vidrio = d.ra.duplicate()
 	luces_on = d.lu
-	motor_encendido = d.mo
+	motor_encendido = d.mo and (not de_golpe or Red.activa())  # al cargar tu partida no hay nadie al volante
 	inapagable = d.in
 	if d.bo != null:
 		maletero = d.bo.duplicate()
@@ -1118,6 +1118,8 @@ func aplicar_estado(d: Dictionary, de_golpe := true) -> void:
 			dibujo.quemar(azar)
 		else:
 			_reventar(false)
+	if d.fu and not ardiendo:
+		_t_fuego = TIEMPO_FUEGO  # (sin esto, un coche guardado en llamas explotaba al cargar)
 	ardiendo = d.fu
 	for n in d.fe:  # lo que se rompió: sale volando si acaba de pasar
 		if dibujo.tiene(n):
@@ -1127,6 +1129,10 @@ func aplicar_estado(d: Dictionary, de_golpe := true) -> void:
 	for n in dibujo.perdidas.keys():
 		if not (n in d.fe):
 			dibujo.devolver(n)
+	if le_falta("rueda"):  # la misma rueda que se había perdido, no siempre la de atrás a la izquierda
+		for n in d.fe:
+			if String(n).begins_with("rueda_"):
+				_rueda_falta = n
 	dibujo.golpes.assign(d.go)
 	dibujo._pasar_golpes()
 	for v in golpes_vidrio:

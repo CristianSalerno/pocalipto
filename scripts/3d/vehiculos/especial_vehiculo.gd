@@ -169,7 +169,13 @@ static func _acoplado_cerca(v: Node3D) -> Node3D:
 ## Si otro lo arrastra, lo coloca detrás y devuelve true (no usa la física normal).
 static func mueve(v: Node3D, delta: float) -> bool:
 	if v.modelo == "monopatin" and int(v.extra.get("plegado", 0)) != 0:
-		if v.extra["plegado"] == Red.mi_id() and v.mundo:
+		var quien := int(v.extra["plegado"])
+		if v.mundo and v.mio():
+			if quien != Red.mi_id() and not Red.jugadores.has(quien):
+				desplegar(v, v.global_position, v.rotation.y)  # quien lo llevaba ya no está en la partida
+			elif quien == Red.mi_id() and v.mundo.plegado == null:
+				v.mundo.plegado = v  # partida cargada con el monopatín a cuestas: lo sigues llevando
+		if quien == Red.mi_id() and v.mundo:
 			v.global_position = v.mundo.jugador.global_position
 		return true
 	if v.modelo != "acoplado":
