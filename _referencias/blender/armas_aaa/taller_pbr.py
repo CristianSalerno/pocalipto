@@ -246,12 +246,22 @@ def espejo(o):
 
 
 def _bool(o, otros, modo, solver="EXACT"):
+    """Booleano con comprobación: si el volumen que sale es imposible, prueba con otro motor de cálculo y avisa."""
     for c in otros:
-        antes = len(o.data.vertices)
-        m = o.modifiers.new("b", "BOOLEAN"); m.object = c; m.operation = modo; m.solver = solver
-        if solver == "EXACT": m.material_mode = "TRANSFER"
-        _aplicar(o)
-        if len(o.data.vertices) == 0: print("¡OJO! booleano vacío", o.name, antes)
+        viejo = o.data.copy(); va, vc = abs(_volumen(o)), abs(_volumen(c)); hol = .01 * va + 1
+        for s in [solver] + [x for x in ("EXACT", "MANIFOLD", "FLOAT") if x != solver]:
+            m = o.modifiers.new("b", "BOOLEAN"); m.object = c; m.operation = modo; m.solver = s
+            if s == "EXACT": m.material_mode = "TRANSFER"
+            elif c.data.materials[0].name not in [x.name for x in o.data.materials]:
+                for x in c.data.materials: o.data.materials.append(x)       # estos motores casan los materiales por su ranura
+            _aplicar(o)
+            v = _volumen(o)
+            if modo == "DIFFERENCE": bien = va - vc - hol <= v <= va + hol
+            elif modo == "UNION": bien = max(va, vc) - hol <= v <= va + vc + hol
+            else: bien = 0 < v <= min(va, vc) + hol
+            if bien and len(o.data.vertices): break
+            print("booleano raro (%s %s): %.0f y %.0f -> %.0f" % (modo, s, va, vc, v)); o.data = viejo.copy()
+        else: print("¡OJO! booleano sin hacer", modo)
         bpy.data.objects.remove(c)
     bm = bmesh.new(); bm.from_mesh(o.data)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.004)
@@ -519,7 +529,7 @@ def _armar(m):
         if r.get("liso"): tono = n.escala(n.vec(*r["color"]), n.mas(.8, n.por(mancha, .4)))
         else:                                          # baquelita AG-4: remolinos y hebras de fibra de vidrio
             rem = n.ruido(n.est(p, .16, .10, .16), 1, 5, .62, 1.6); heb = n.suave(n.voro(n.est(p, 1.0, .35, .7), .9), .055, .0)
-            tono = n.mez(n.suave(rem, .34, .68), tuple(c * .42 for c in r["color"]), tuple(min(1, c * v) for c, v in zip(r["color"], (1.45, 1.75, 1.9))))
+            tono = n.mez(n.suave(rem, .34, .68), tuple(c * r.get("veta", .42) for c in r["color"]), tuple(min(1, c * v) for c, v in zip(r["color"], (1.45, 1.75, 1.9))))
             tono = n.mez(n.por(heb, .22), tono, tuple(min(1, c * v) for c, v in zip(r["color"], (2.0, 2.8, 3.6))))
             tono = n.mez(n.por(n.suave(fino, .60, .74), .4), tono, tuple(c * .30 for c in r["color"]))
         k = n.por(canto, desg * .8)
@@ -603,24 +613,36 @@ def desplegar(tam=2048, margen=3, escala_mat=None):
 def hornear(clave, tam=2048, muestras=48):
     """Hornea <clave>_color.jpg, <clave>_orm.jpg (R=sombra G=rugosidad B=metal) y <clave>_normal.png en assets/texturas/armas."""
     os.makedirs(TEX, exist_ok=True); e = bpy.context.scene; armar_materiales()
-    e.cycles.use_denoising = False; e.render.bake.margin = 12; e.render.bake.use_clear = False
+    e.cycles.use_denoising = False; e.render.bake.margin = 0; e.render.bake.use_clear = False
     e.render.bake.use_selected_to_active = False
     objs = list(PIEZAS.values()); bpy.ops.object.select_all(action="DESELECT")
     for o in objs: o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]
     for que, tipo, nodo, ms in (("color", "EMIT", "E_COLOR", muestras), ("orm", "EMIT", "E_ORM", muestras), ("normal", "NORMAL", "BSDF", muestras)):
-        im = bpy.data.images.new(clave + "_" + que, tam, tam, float_buffer=False, is_data=que != "color")
-        im.generated_color = {"color": (.05, .05, .05, 1), "orm": (1, .5, 0, 1), "normal": (.5, .5, 1, 1)}[que]
+        im = bpy.data.images.new(clave + "_" + que, tam, tam, alpha=True, float_buffer=False, is_data=que != "color")
+        im.generated_color = {"color": (.05, .05, .05, 0), "orm": (1, .5, 0, 0), "normal": (.5, .5, 1, 0)}[que]
         for m in _MATS.values():
             a = m.node_tree; a.links.new(a.nodes[nodo].outputs[0], a.nodes["SALIDA"].inputs[0])
             a.nodes["DESTINO"].image = im; a.nodes.active = a.nodes["DESTINO"]
         e.cycles.samples = ms; bpy.ops.object.bake(type=tipo)
         ruta = os.path.join(TEMP, clave + "_" + que + ".png"); im.filepath_raw = ruta; im.file_format = "PNG"; im.save()
         print("horneado", que)
+    # El relleno alrededor de cada isla se hace acá y no en Blender: Blender lo pinta pieza por pieza y pisa a las vecinas.
     # JPG para color y ORM (pesan 5 veces menos); la normal se queda en PNG
-    guion = ("import sys;from PIL import Image\nt,d,c=sys.argv[1:4]\n"
-             "for q in('color','orm'):Image.open(f'{t}/{c}_{q}.png').convert('RGB').save(f'{d}/{c}_{q}.jpg',quality=94,subsampling=0)\n"
-             "Image.open(f'{t}/{c}_normal.png').convert('RGB').save(f'{d}/{c}_normal.png',optimize=True)")
+    guion = """import sys, numpy as np
+from PIL import Image
+t, d, c = sys.argv[1:4]
+for q in ('color', 'orm', 'normal'):
+    im = np.asarray(Image.open(f'{t}/{c}_{q}.png').convert('RGBA'), np.float32); a = im[..., :3].copy(); m = im[..., 3] > 127
+    print(q, 'pintado', round(m.mean() * 100), '%')
+    for _ in range(14):
+        s = np.zeros_like(a); k = np.zeros(m.shape, np.float32)
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            mm = np.roll(m, (dy, dx), (0, 1)); s += np.roll(a, (dy, dx), (0, 1)) * mm[..., None]; k += mm
+        n = (~m) & (k > 0); a[n] = s[n] / k[n][:, None]; m = m | n
+    r = Image.fromarray(np.uint8(np.clip(a + .5, 0, 255)))
+    r.save(f'{d}/{c}_normal.png', optimize=True) if q == 'normal' else r.save(f'{d}/{c}_{q}.jpg', quality=94, subsampling=0)
+"""
     subprocess.run(["/usr/bin/env", "-u", "PYTHONPATH", "python3", "-c", guion, TEMP, TEX, clave], check=True)
 
 
@@ -641,8 +663,23 @@ def material_horneado(clave):
     return m
 
 
-def exportar(nombre, tope=None):
-    """Escribe assets/armas/<nombre>.glb en metros con la jerarquía de nodos. tope = triángulos máximos (para el modelo lejano)."""
+def cartucho(culote, largo_vaina, r_vaina, r_bala, largo, f, y, x, m_vaina, m_bala, boton=None, hombro=None, seg=14, m_fulminante="laton"):
+    """Cartucho entero a lo largo de f, con el culote en f. hombro = (f donde empieza, f donde termina, r del cuello)."""
+    r = r_vaina; b = boton or r
+    pr = [(0, f + .2), (1.9, f + .2), (2.1, f), (b - .3, f), (b, f + .3), (b, f + 1.2), (r - .9, f + 1.5), (r - .9, f + 2.3), (r, f + 3)]
+    rc = r
+    if hombro: pr += [(r * .97, f + hombro[0]), (hombro[2], f + hombro[1])]; rc = hombro[2]
+    pr += [(rc, f + largo_vaina), (r_bala - .2, f + largo_vaina)]
+    v = revolucion(pr, y, x, m_vaina, seg)
+    lb = largo - largo_vaina; pb = [(r_bala, f + largo_vaina - 1)]
+    for i in range(7):
+        t = i / 6; pb.append((r_bala * math.sqrt(max(0, 1 - t ** (2.0 if hombro is None else 1.7))) + (.0 if t < 1 else 0), f + largo_vaina + lb * (.12 + .88 * t)))
+    return [v, revolucion(pb, y, x, m_bala, seg)]
+
+
+def exportar(nombre, tope=None, origen=(0, 0, 0)):
+    """Escribe assets/armas/<nombre>.glb en metros con la jerarquía de nodos. tope = triángulos máximos (para el modelo lejano).
+    origen (f, y, x): si se modeló con otro cero, el punto de la palma derecha en esas medidas."""
     antes = {}
     if tope:
         k = min(1.0, tope / triangulos())
@@ -652,7 +689,7 @@ def exportar(nombre, tope=None):
             bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.05); bm.to_mesh(o.data); bm.free()
             if len(o.data.polygons) > 24:
                 m = o.modifiers.new("d", "DECIMATE"); m.ratio = k; _aplicar(o)
-            suavizar(o, 50)
+            o.data.validate(); suavizar(o, 50)
         print("lejos:", triangulos(), "tri")
     raiz = bpy.data.objects.new(nombre, None); bpy.context.scene.collection.objects.link(raiz)
     todos = {**PIEZAS, **VACIOS}; sitio = {k: o.location.copy() for k, o in todos.items()}
@@ -660,7 +697,7 @@ def exportar(nombre, tope=None):
         o.data = o.data if tope else o.data.copy(); o.data.transform(Matrix.Scale(MM, 4))
     for k, o in todos.items():
         pa = todos.get(o["padre"]); o.parent = pa or raiz; o.matrix_parent_inverse = Matrix()
-        o.location = (sitio[k] - (sitio[o["padre"]] if pa else Vector())) * MM
+        o.location = (sitio[k] - (sitio[o["padre"]] if pa else V(*origen))) * MM
     bpy.ops.object.select_all(action="DESELECT"); raiz.select_set(True)
     for o in todos.values(): o.select_set(True)
     ruta = os.path.join(GLB, nombre + ".glb")
