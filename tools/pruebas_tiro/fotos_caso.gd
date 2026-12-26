@@ -244,6 +244,7 @@ func marca() -> void:
 	await afuera()
 	con_hud = true
 	await arma("pistola")
+	await espera(420)   # que se vaya el rótulo del día 1
 	for caso in ["cuerpo", "cabeza", "matar_cuerpo"]:
 		var j: Node3D = m.jugador
 		var delante := Vector3(-sin(j.mirando), 0, -cos(j.mirando))
@@ -266,4 +267,90 @@ func marca() -> void:
 		await foto("mira_%s_c" % caso)
 		print("FOTO ultimo ", m.disparos.ultimo)
 		e.queue_free()
+	con_hud = false
+
+
+## Un cargador entero contra una pared: de cadera y apuntando, en primera y en tercera persona, con la cruz encima.
+func cargador() -> void:
+	for clave in m.disparos.LAS_CUATRO:
+		await call("cargador_" + clave)
+
+
+func cargador_pistola() -> void:
+	await _cargador("pistola")
+
+
+func cargador_asalto() -> void:
+	await _cargador("asalto")
+
+
+func cargador_doscanos() -> void:
+	await _cargador("doscanos")
+
+
+func cargador_cerrojo() -> void:
+	await _cargador("cerrojo")
+
+
+func _cargador(clave: String) -> void:
+	hora(13)
+	con_hud = true
+	var j: Node3D = m.jugador
+	j.mirando = 0.0
+	j.global_position = load("res://tools/pruebas_tiro/caso.gd").new()._llano(m)
+	await espera(420)   # que se vaya el rótulo del día 1
+	var pared := StaticBody3D.new()
+	pared.collision_layer = 1
+	var forma := CollisionShape3D.new()
+	var caja := BoxShape3D.new()
+	caja.size = Vector3(9, 5, 0.3)
+	forma.shape = caja
+	pared.add_child(forma)
+	var malla := MeshInstance3D.new()
+	malla.mesh = BoxMesh.new()
+	malla.mesh.size = caja.size
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.8, 0.78, 0.72)
+	malla.mesh.material = mat
+	pared.add_child(malla)
+	m.add_child(pared)
+	pared.global_position = j.global_position + Vector3(0, 2.0, -7.0)
+	for fp in [true, false]:
+		if m.primera_persona != fp:
+			m.cambiar_vista()
+		await arma(clave)
+		for apunta in [false, true]:
+			var nombre := "%s_%s_%s" % [clave, "1a" if fp else "3a", "mira" if apunta else "cadera"]
+			m.arsenal.manejo.forzar_mira = apunta
+			m.arsenal.muneco.forzar_mira = apunta
+			j.mirando = 0.0
+			j.modelo.rotation.y = 0.0
+			m.mirada_vertical = 0.0
+			pared.position.x = j.position.x + (1.0 if fp else -3.0) + (2.0 if apunta else 0.0)   # pared limpia cada vez (las marcas van con ella)
+			pared.position.z = j.position.z - (7.0 if fp else 4.5)
+			m.disparos.arma.recargando = 0.0
+			m.disparos.arma.balas = int(m.disparos.arma.d["cargador"])
+			await espera(60)
+			await foto(nombre + "_0")
+			var van := 0
+			for i in 900:
+				if m.disparos.arma.balas <= 0:
+					break
+				if m.disparos.arma.espera <= 0.0 and m.disparos.gatillo():
+					van += 1
+					if fp:   # la mano corrige la subida, como quien juega
+						m.mirada_vertical = 0.0
+					if van == 3 or clave == "doscanos" and van == 1:
+						for k in 4:
+							await espera(2)
+							await foto("%s_tiro%d" % [nombre, k])
+				await espera(1)
+			await foto(nombre + "_1")
+			await espera(45)
+			await foto(nombre + "_2")
+			print("FOTO tiros ", nombre, " ", van)
+	pared.queue_free()
+	m.arsenal.manejo.forzar_mira = false
+	m.arsenal.muneco.forzar_mira = false
+	m.cambiar_vista()
 	con_hud = false

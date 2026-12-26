@@ -36,6 +36,8 @@ var _ultima_forma := -1
 var _chispas: Array = []
 var _nubes: Array = []
 var _va_chispa := 0
+var _rebotes: Array = []
+var _va_rebote := 0
 var _va_nube := 0
 var _hilo: GPUParticles3D
 var _temblor: MeshInstance3D
@@ -354,6 +356,20 @@ func _crear_chispas() -> void:
 		var p := _soplo(caja, 14, 0.28, 17.0, Vector2(4.0, 13.0), Vector3(0, -6, 0), Vector2(0.4, 1.0), [1.0, 0.7, 0.0], [Color(1, 1, 1), Color(1, 0.5, 0.2)])
 		(p.process_material as ParticleProcessMaterial).particle_flag_align_y = true
 		_chispas.append(p)
+	for i in 3:  # las que saltan donde pega la bala: hilos finos que rebotan hacia afuera
+		var p := _soplo(caja, 16, 0.32, 58.0, Vector2(2.0, 8.0), Vector3(0, -9.8, 0), Vector2(0.35, 1.0), [1.0, 0.7, 0.0], [Color(1, 1, 1), Color(1, 0.45, 0.15)])
+		(p.process_material as ParticleProcessMaterial).particle_flag_align_y = true
+		_rebotes.append(p)
+
+
+## Chispas en el sitio del impacto (metal, y a veces piedra).
+func chispazo(punto: Vector3, normal: Vector3, cuantas: float) -> void:
+	var p: GPUParticles3D = _rebotes[_va_rebote]
+	_va_rebote = (_va_rebote + 1) % _rebotes.size()
+	p.amount_ratio = cuantas
+	p.global_position = punto + normal * 0.01
+	(p.process_material as ParticleProcessMaterial).direction = normal
+	p.restart()
 
 
 func _crear_humo_que_queda() -> void:

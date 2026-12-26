@@ -472,6 +472,23 @@ func boca() -> Variant:
 	return boca_tp()
 
 
+## Por dónde saltan las vainas en las armas que no traen el nodo `expulsion` (espacio del arma)
+const EXPULSION := {"pistola": Vector3(0.01, 0.055, -0.05), "asalto": Vector3(0.022, 0.092, -0.1), "doscanos": Vector3(0.0, 0.066, -0.13),
+	"cerrojo": Vector3(0.02, 0.078, -0.06)}
+
+
+## Por dónde sale la vaina ahora mismo (null si con esta arma no se sabe).
+func expulsion() -> Variant:
+	var clave := en_mano if en_mano != "" else "pistola"
+	var fp: bool = mundo.primera_persona and manejo.vista == clave
+	if not EXPULSION.has(clave) or not fp and muneco.toca() != clave:
+		return null
+	var p: PiezasVivas = manejo.modelos[clave] if fp else muneco._piezas(clave)
+	var m: Variant = p.marca("expulsion")
+	var sitio: Vector3 = m if m != null else EXPULSION[clave]
+	return p.nodo.global_transform * sitio if fp else muneco.sitio_alto(sitio)
+
+
 ## La punta del cañón con el arma levantada en tercera persona (calculada, no leída del brazo).
 func boca_tp() -> Vector3:
 	var j: Node3D = mundo.jugador

@@ -17,7 +17,7 @@ func _initialize() -> void:
 func _process(_d: float) -> bool:
 	n += 1
 	if n == 30:
-		caso = load("res://tools/pruebas_tiro/caso.gd").new()
+		caso = load("res://tools/pruebas_tiro/%s.gd" % ("caso_cargador" if "cargador" in OS.get_cmdline_user_args() else "caso")).new()
 		caso.arbol = self
 		caso.todo()
 	return false

@@ -100,11 +100,10 @@ func dar(punto: Vector3, normal: Vector3, quieto: bool, metal: bool, cuerpo: Col
 			agua.onda(punto, 0.8)
 		return
 	var t: Array = TIPOS[que]
-	var fisica = EfectosFisica.de(self)
-	if que == "metal" and fisica:
-		fisica.chispas(punto, normal, 0.45)
-	elif que in ["hormigon", "asfalto"] and fisica and randf() < 0.4:
-		fisica.chispas(punto, normal, 0.12)
+	if que == "metal":
+		efectos.chispazo(punto, normal, randf_range(0.6, 1.0))
+	elif que in ["hormigon", "asfalto"] and randf() < 0.4:
+		efectos.chispazo(punto, normal, 0.25)
 	_soltar(_polvos, "p", punto + normal * 0.03, normal, Color(t[0], 0.34 * float(t[1])))
 	if float(t[3]) > 0.0:
 		_soltar(_astillas, "a", punto + normal * 0.02, normal, t[2])

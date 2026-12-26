@@ -117,7 +117,8 @@ func posar(delta: float) -> bool:
 	p.mover(delta, arma, una_mano)
 	var ocupada := p.secuencia != ""
 	if not mundo.primera_persona:   # (en primera persona la pone manejo_arma.gd)
-		j.apuntando_mira = (forzar_mira or _pide_mira()) and not ocupada and j.puede_moverse
+		# entre tiro y tiro (el cerrojo) no baja el arma: solo la recarga la saca de la mira
+		j.apuntando_mira = (forzar_mira or _pide_mira()) and arma.recargando <= 0.0 and j.puede_moverse
 	var sube: bool = (j.apuntando_mira or j.tiempo_disparo > 0.0) and arma.recargando <= 0.0
 	_alta = lerpf(_alta, 1.0 if sube else 0.0, 1.0 - exp(-(17.0 if sube else 7.0) * delta))
 	if not mundo.primera_persona:
@@ -164,11 +165,14 @@ func posar(delta: float) -> bool:
 
 ## La punta del cañón con el arma levantada (calculada: en el primer fotograma del tiro el brazo todavía sube).
 func boca_alta() -> Vector3:
+	var p := _piezas(toca())
+	return sitio_alto(arsenal._dentro(p.nodo, p.boca) if p.boca else Vector3(0, 0.07, -0.3))
+
+
+## Un punto del arma (en su espacio) con el arma levantada.
+func sitio_alto(punta: Vector3) -> Vector3:
 	var j: Node3D = mundo.jugador
-	var clave := toca()
-	var p := _piezas(clave)
-	var sitios := LARGA if Armas.dos_manos(clave) else CORTA
-	var punta: Vector3 = arsenal._dentro(p.nodo, p.boca) if p.boca else Vector3(0, 0.07, -0.3)
+	var sitios := LARGA if Armas.dos_manos(toca()) else CORTA
 	var baja := ((j.modelo as Node3D).global_transform.affine_inverse() * (j.hombro_der as Node3D).global_position).y - HOMBRO
 	return j.global_transform.origin + Basis(Vector3.UP, j.mirando) * ((sitios["alta"][0] as Vector3) + punta + Vector3(0, baja, 0))
 

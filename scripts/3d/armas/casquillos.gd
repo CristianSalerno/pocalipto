@@ -6,7 +6,7 @@ extends Node3D
 const EfectosFisica := preload("res://scripts/3d/efectos_fisica.gd")
 const RESERVA := 96            # por calibre
 const VIDA := 240.0            # segundos en el suelo
-const AGRANDA := 1.15           # algo más grandes que las de verdad, para que se vean
+const AGRANDA := 1.0            # tamaño real
 ## calibre: [radio, largo, color, metal]
 const CALIBRES := {
 	"9x18": [0.0049, 0.018, Color(0.86, 0.63, 0.27)],
@@ -60,16 +60,16 @@ func soltar(arma: Dictionary, donde: Vector3, dir: Vector3, empuje: Vector3, cla
 	var t: Dictionary = _tipos[calibre]
 	var v: Dictionary = t["vainas"][t["va"]]
 	t["va"] = (int(t["va"]) + 1) % RESERVA
-	var der := dir.cross(Vector3.UP).normalized()
+	var der := dir.cross(Vector3.UP).normalized()  # siempre a la derecha y hacia atrás: no cruza la vista
 	match String(arma.get("casquillo_al", "tiro")):
 		"abrir":  # los cartuchos salen hacia atrás, de golpe, cuando se abren los caños
-			v["vel"] = empuje - dir * randf_range(1.0, 1.7) + Vector3.UP * randf_range(1.1, 1.7) + der * randf_range(-0.4, 0.4)
+			v["vel"] = empuje + der * randf_range(0.5, 1.0) + Vector3.UP * randf_range(0.8, 1.2) - dir * randf_range(0.5, 0.9)
 			v["giro"] = der * randf_range(9.0, 16.0)
 		"cerrojo":  # la que saca el cerrojo a mano: más floja
-			v["vel"] = empuje + der * randf_range(1.3, 1.9) + Vector3.UP * randf_range(1.3, 1.8) - dir * randf_range(0.2, 0.6)
+			v["vel"] = empuje + der * randf_range(1.6, 2.2) + Vector3.UP * randf_range(0.9, 1.4) - dir * randf_range(0.4, 0.8)
 			v["giro"] = Vector3.UP * randf_range(-18, -9) + dir * randf_range(-6, 6)
 		_:
-			v["vel"] = empuje + der * randf_range(2.1, 3.1) + Vector3.UP * randf_range(1.5, 2.3) - dir * randf_range(-0.3, 0.7)
+			v["vel"] = empuje + der * randf_range(2.8, 3.7) + Vector3.UP * randf_range(0.8, 1.5) - dir * randf_range(0.6, 1.2)
 			v["giro"] = Vector3.UP * randf_range(-34, -18) + dir * randf_range(-14, 14) + der * randf_range(-10, 10)
 	v["pos"] = donde
 	v["base"] = Basis.looking_at(dir, Vector3.RIGHT if absf(dir.y) > 0.98 else Vector3.UP)

@@ -16,8 +16,18 @@ func cuadros(c: int) -> void:
 		await arbol.physics_frame
 
 
+## Campo de tiro: quita los choques de alrededor (postes, cercas, coches, perros) para que el azar del mapa no decida.
+func campo_libre(m: Node, centro: Vector3, menos: Array = []) -> void:
+	for c in m.find_children("*", "CollisionObject3D", true, false):
+		if c == m.jugador or c in menos or c is Area3D or c.is_in_group("enemigos") or c.is_in_group("campo_de_tiro"):
+			continue
+		if c.global_position.distance_to(centro) < 60.0:
+			c.collision_layer = 0
+
+
 ## Infectado quieto (sin pensar) en un sitio, de pie salvo que se diga otra cosa.
 func _infectado(m: Node, p: Vector3) -> Node3D:
+	campo_libre(m, p, [m.coche_actual])
 	var e = m.crear_enemigo(p)
 	await cuadros(6)
 	e.set_physics_process(false)
@@ -33,9 +43,12 @@ func _tirar(m: Node, e: Node3D, zona: String, metros: float) -> void:
 	var desde := a + lado * metros
 	d.ultimo = {}
 	if d.arma.d.has("perdigones"):
-		d._perdigonada(desde, -lado)
+		d._perdigonada(desde, -lado, desde)
 	else:
 		d._bala(desde, -lado, d.arma.d)
+	if d.ultimo.get("zona", "") != zona:
+		var toca: Dictionary = m.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(desde, a, 1 | 16, d._excluidos()))
+		print("PRUEBA       en medio: ", toca.get("collider"), " a ", desde.distance_to(toca.get("position", desde)), " de ", metros, " · ", d.ultimo.get("pega"))
 
 
 func todo() -> void:
@@ -65,7 +78,8 @@ func todo() -> void:
 				while not d._murio(e) and tiros < 12:
 					_tirar(m, e, zona, metros if clave != "doscanos" or metros < 9.0 else 12.0)
 					tiros += 1
-					bien = bien and d.ultimo.get("zona", "") == zona
+					# (un perdigón tirado a las piernas puede subir al cuerpo: cuenta la zona más grave)
+					bien = bien and (d.ultimo.get("zona", "") == zona or clave == "doscanos" and zona == "piernas" and d.ultimo.get("zona", "") == "cuerpo")
 					if cayo == 0 and e.estado == "caido":
 						cayo = tiros
 						if not d._murio(e):
@@ -119,6 +133,8 @@ func todo() -> void:
 		c.set_physics_process(false)
 		m.coche_actual = null
 		var trepaba: bool = c.estado == "trepado"
+		if not trepaba:
+			print("PRUEBA       no llegó a trepar (sitio del coche al azar): repetir")
 		_tirar(m, c, "cabeza", 6.0)
 		ok(trepaba and d.ultimo.get("zona") == "cabeza" and c.salud <= 0.0 and c.estado != "trepado", "trepado %s, a la cabeza: %s, queda %s" % [trepaba, d.ultimo.get("zona"), c.estado])
 		c.queue_free()
@@ -144,9 +160,10 @@ func todo() -> void:
 		var vueltas := 0
 		while d.arma.balas > 0 and vueltas < 3000:
 			vueltas += 1
-			if d.gatillo():
-				salieron += 1
+			var habia: int = d.arma.balas
+			d.gatillo()  # si llega un pelo antes, el clic queda guardado y sale en el cuadro que toca
 			await arbol.process_frame
+			salieron += maxi(habia - d.arma.balas, 0)
 		for i in 60:
 			await arbol.process_frame
 		d.arma.espera = 0.0

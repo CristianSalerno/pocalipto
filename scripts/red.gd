@@ -26,7 +26,7 @@ signal jugadores_cambiados
 const Nombres := preload("res://datos/personajes/nombres.gd")
 const PUERTO := 24680
 const MAX_JUGADORES := 5
-const VERSION := 10  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
+const VERSION := 11  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
 const ENVIOS_POR_SEGUNDO := 15.0
 const ZOMBIS_POR_SEGUNDO := 10.0
 const ALFABETO := "0123456789ABCDEFGHJKMNPQRSTVWXYZ"  # sin I, L, O, U para no confundirse
@@ -557,18 +557,29 @@ func _arma_en_mano() -> String:
 	return "pala" if mundo.lleva_pala else ("pistola" if mundo.lleva_pistola else "")
 
 
-## Un disparo mío: los demás lo ven y lo oyen (fogonazo, trazo e impacto). El daño va aparte, como siempre.
-func contar_disparo(clave: String, boca: Vector3, fin: Vector3) -> void:
+## Por dónde va mi recarga: 0 = no recargo; si no, de 0 a 1.
+func _recarga() -> float:
+	var a: ArmaEnMano = mundo.disparos.arma
+	return clampf(1.0 - a.recargando / a.recarga_total, 0.01, 1.0) if a.recargando > 0.0 else 0.0
+
+
+## Un disparo mío (dispersión incluida: van los puntos donde acabó cada bala): los demás lo ven y lo oyen (fogonazo, trazo e impacto). El daño va aparte, como siempre.
+func contar_disparo(clave: String, boca: Vector3, fines: PackedVector3Array) -> void:
 	if activa():
-		_disparo_ajeno.rpc(clave, boca, fin)
+		_disparo_ajeno.rpc(clave, boca, fines)
 
 
 @rpc("any_peer", "unreliable")
-func _disparo_ajeno(clave: String, boca: Vector3, fin: Vector3) -> void:
-	if mundo == null or not is_instance_valid(mundo) or not (Armas.ARMAS.has(clave) or clave == "torreta") or not boca.is_finite() or not fin.is_finite():
+func _disparo_ajeno(clave: String, boca: Vector3, fines: PackedVector3Array) -> void:
+	if mundo == null or not is_instance_valid(mundo) or not (Armas.ARMAS.has(clave) or clave == "torreta") or not boca.is_finite():
 		return
+	if fines.is_empty() or fines.size() > (int(Armas.de(clave).get("perdigones", 1)) if clave != "torreta" else 1):
+		return
+	for f in fines:
+		if not f.is_finite():
+			return
 	if remotos.has(multiplayer.get_remote_sender_id()) and mundo.disparos:
-		mundo.disparos.tiro_ajeno(clave, extra.tiro_de(multiplayer.get_remote_sender_id(), clave, boca), fin)
+		mundo.disparos.tiro_ajeno(clave, extra.tiro_de(multiplayer.get_remote_sender_id(), clave, boca), fines)
 
 
 # ---------------------------------------------------------------- cada fotograma
@@ -587,7 +598,7 @@ func _process(delta: float) -> void:
 			String(mundo.coche_actual.name) if mundo.coche_actual else "",
 			mundo.coche_actual.mi_asiento if mundo.coche_actual else 0,
 			mundo.modulo("vicios").para_red() if mundo.modulo("vicios") else 0,
-			_arma_en_mano()])
+			_arma_en_mano(), bool(j.apuntando_mira), _recarga()])
 	if es_anfitrion():
 		_enviar_zombis(delta)
 		_t_reloj -= delta

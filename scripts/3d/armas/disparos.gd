@@ -13,7 +13,12 @@ const Blancos := preload("res://scripts/3d/animales/blancos.gd")  # infectados y
 const Heridas := preload("res://scripts/3d/armas/heridas.gd")
 const RuidoTiro := preload("res://scripts/3d/armas/ruido_tiro.gd")
 const MarcaMira := preload("res://scripts/hud/marca_mira.gd")
+const CruzMira := preload("res://scripts/hud/cruz_mira.gd")
 const INFINITAS := 9999
+const MEMORIA := 0.12        # un clic hecho hasta esto antes de poder tirar no se pierde
+const PATEA_ARRIBA := 0.7    # vista de arriba: cuánto del dibujo de la ráfaga se va a la dirección del tiro
+## De la punta del cañón a la recámara (m), para las vainas de los otros jugadores
+const RECAMARA := {"pistola": 0.08, "asalto": 0.46, "doscanos": 0.47, "cerrojo": 0.68}
 const LAS_CUATRO := ["pistola", "asalto", "doscanos", "cerrojo"]  # las que se llevan desde el principio
 const RADIO_CUERPO := 0.3
 const ALTO_CUERPO := 1.75
@@ -30,7 +35,12 @@ var _pendientes: Array = []     # vainas que saltan un poco después (cerrojo y 
 var efectos: EfectosTiro
 var ruido_tiro: RuidoTiro
 var marca: MarcaMira
-var ultimo := {}             # qué hizo el último tiro (para probar): {"pega", "zona", "fin", "desvio"}
+var ultimo := {}             # qué hizo el último tiro (para probar): {"pega", "zona", "fin", "desvio", "fines", "tapado"}
+var cruz: CruzMira
+var grados := 1.6            # la dispersión de ahora mismo: con esto se tira y con esto se abre la cruz
+var mira := {}               # a dónde va el tiro: {"desde", "dir", "punto", "tapado", "lejos"}
+var _apretado := 0.0         # clic guardado
+var _fines: PackedVector3Array = []  # dónde acabó cada bala o perdigón del último tiro
 
 
 func _ready() -> void:
@@ -39,6 +49,9 @@ func _ready() -> void:
 	add_child(efectos)
 	ruido_tiro = RuidoTiro.new()
 	ruido_tiro.mundo = mundo
+	cruz = CruzMira.new()
+	cruz.mundo = mundo
+	add_child(cruz)
 	marca = MarcaMira.new()
 	marca.mundo = mundo
 	add_child(marca)
@@ -135,6 +148,17 @@ func libre_la_izquierda() -> bool:
 func _process(delta: float) -> void:
 	arma.avanzar(delta)
 	ruido_tiro.avanzar(delta)
+	_mirar(delta)
+	_avanzar_arma(delta)
+	if _apretado > 0.0:
+		_apretado -= delta
+		if arma.espera <= 0.0 and arma.recargando <= 0.0:
+			_apretado = 0.0
+			if mundo.lleva_pistola and mundo.coche_actual == null and not mundo.supervivencia.esta_muerto:
+				mundo.disparar()
+
+
+func _avanzar_arma(delta: float) -> void:
 	for p in _pendientes.duplicate():
 		p[0] -= delta
 		if p[0] <= 0.0:
@@ -187,7 +211,7 @@ func _vaina(fuerza := 1.0) -> void:
 ## Por dónde sale la vaina: el punto `expulsion` del modelo, o a ojo desde la boca si no lo trae.
 func _expulsion(hacia: Vector3) -> Vector3:
 	var a: Node = mundo.arsenal
-	if a and a.en_mano != "" and a.has_method("expulsion"):
+	if a:
 		var p = a.expulsion()
 		if p != null:
 			return p
@@ -228,7 +252,10 @@ func gatillo() -> bool:
 		_sonido("corredera", -4.0)
 		arma.espera = 0.28
 	if arma.espera > 0.0 or arma.recargando > 0.0:
+		if not arma.d.get("auto", false) and maxf(arma.espera, arma.recargando) <= MEMORIA:
+			_apretado = MEMORIA
 		return false
+	_apretado = 0.0
 	var j: Node3D = mundo.jugador
 	if epoca and epoca.trabada:
 		arma.espera = 0.35
@@ -248,16 +275,13 @@ func gatillo() -> bool:
 		return false
 	var fp: bool = mundo.primera_persona
 	var una_mano := con_una_mano()
-	var desde: Vector3 = j.global_position + Vector3(0, 1.35, 0)
-	var dir: Vector3
-	if fp:
-		desde = mundo.camara.global_position
-		dir = -mundo.camara.global_basis.z
-	else:
-		dir = _apuntar_solo(desde)
+	var linea := _linea()
+	var desde: Vector3 = linea[0]
+	var dir: Vector3 = linea[1]
+	if not fp:
 		j.mirando = atan2(-dir.x, -dir.z)  # se encara a lo que le tira
-	var plano := Vector2(j.velocity.x, j.velocity.z).length()
-	var grados: float = arma.desvio(plano, j.modo == "correr", una_mano) * j.efecto("pulso") + maxf(j.efecto("pulso") - 1.0, 0.0)  # frío y vodka
+	grados = maxf(grados, _grados_ahora())
+	var derecho := dir
 	dir = ArmaEnMano.desviar(dir, grados)
 	arma.gastar(una_mano)
 	if infinitas() and epoca:  # sin atascos mientras sobren las balas
@@ -271,8 +295,12 @@ func gatillo() -> bool:
 	j.golpe_arma = 1.0
 	var boca := _boca()
 	_para_red.clear()
-	var fin := _bala(desde, dir, arma.d) if not arma.d.has("perdigones") else _perdigonada(desde, dir)
+	_fines.clear()
+	var fin := _tirar(desde, dir, boca) if not arma.d.has("perdigones") else _perdigonada(desde, dir, boca)
 	ultimo["desvio"] = grados
+	ultimo["desde"] = desde
+	ultimo["derecho"] = derecho
+	ultimo["fines"] = _fines.duplicate()
 	var hacia := (fin - boca).normalized() if boca.distance_to(fin) > 0.3 else dir
 	efectos.clave = arma.clave
 	efectos.propio = true
@@ -281,21 +309,126 @@ func gatillo() -> bool:
 	if arma.d.get("casquillo_al", "tiro") == "tiro":
 		efectos.casquillo(arma.d, recamara, hacia, _suelo_bajo(recamara), Vector3(j.velocity.x, 0, j.velocity.z))
 	if Red.activa():
-		Red.contar_disparo(arma.clave, boca, fin)
+		Red.contar_disparo(arma.clave, boca, _fines)
 		if not _para_red.is_empty():
 			Red.tiro_a_zombis(arma.clave, desde, _para_red)
 	ruido_tiro.sonar(j.global_position, float(arma.d["ruido"]), 0)
 	return true
 
 
+## De dónde sale la bala y hacia dónde, sin el azar: el centro de la pantalla en primera persona; en la vista de
+## arriba, al infectado de delante, con la subida de la ráfaga encima (en primera ya la lleva la cámara).
+func _linea() -> Array:
+	if mundo.primera_persona:
+		return [mundo.camara.global_position, -mundo.camara.global_basis.z]
+	var desde: Vector3 = mundo.jugador.global_position + Vector3(0, 1.35, 0)
+	var dir := _apuntar_solo(desde)
+	if arma.viva():
+		var lado := dir.cross(Vector3.UP).normalized()
+		dir = dir.rotated(lado, arma.patada.x * PATEA_ARRIBA).rotated(Vector3.UP, arma.patada.y * PATEA_ARRIBA)
+	return [desde, dir]
+
+
+func _grados_ahora() -> float:
+	var j: Node3D = mundo.jugador
+	var pulso: float = j.efecto("pulso")  # frío y vodka
+	var aire: bool = j.tiempo_saltando > 0.0 or j.modelo.position.y > 0.15 and j.vehiculo == null
+	return arma.desvio(Vector2(j.velocity.x, j.velocity.z).length(), j.modo == "correr", con_una_mano(), j.modo == "agachado", aire) \
+			* pulso + maxf(pulso - 1.0, 0.0)
+
+
+## Lo que se abren los perdigones (grados a cada lado), además de la dispersión.
+func abanico() -> float:
+	return float(arma.d.get("abanico", 0.0)) * 1.4
+
+
+## Todo lo que se puede apartar un tiro del centro: el hueco de la cruz.
+func apertura() -> float:
+	return grados + abanico()
+
+
+## A dónde iría el tiro ahora mismo (para la cruz).
+func _mirar(delta: float) -> void:
+	var ahora := _grados_ahora()
+	grados = ahora if ahora > grados else lerpf(grados, ahora, 1.0 - exp(-24.0 * delta))
+	if not cruz.toca():
+		mira = {}
+		return
+	var linea := _linea()
+	var fp: bool = mundo.primera_persona
+	var alcance: float = arma.d["alcance"]
+	var punto := _hasta_donde(linea[0], linea[1], alcance if fp else minf(alcance, 30.0), not fp)
+	var tapado: Variant = null
+	if arma.recargando <= 0.0:
+		tapado = _tapado(linea[0], _boca_hacia(linea[1]), punto)
+	var sitio: Vector3 = tapado if tapado != null else punto
+	mira = {"desde": linea[0], "dir": linea[1], "punto": sitio, "tapado": tapado != null, "lejos": (linea[0] as Vector3).distance_to(sitio)}
+
+
+## La punta del cañón como va a estar al tirar hacia `dir` (en la vista de arriba el muñeco gira para encararse).
+func _boca_hacia(dir: Vector3) -> Vector3:
+	var b := _boca()
+	if mundo.primera_persona:
+		return b
+	var j: Node3D = mundo.jugador
+	return j.global_position + (b - j.global_position).rotated(Vector3.UP, atan2(-dir.x, -dir.z) - j.mirando)
+
+
+## Lo primero que encuentra la línea (los cristales no paran la bala). No toca nada: solo mira.
+func _hasta_donde(desde: Vector3, dir: Vector3, alcance: float, con_todo: bool) -> Vector3:
+	var fin := desde + dir * alcance
+	var pared := _pared(desde, fin)
+	if not pared.is_empty():
+		fin = pared["position"]
+	if not con_todo:
+		return fin
+	var suelo = _suelo_en_medio(desde, fin)
+	if suelo != null:
+		fin = suelo
+	var dados := _a_quienes(desde, dir, desde.distance_to(fin))
+	return fin if dados.is_empty() else dados[0]["punto"]
+
+
+func _pared(a: Vector3, b: Vector3) -> Dictionary:
+	var fuera := _excluidos() if _fuera.is_empty() else _fuera.duplicate()
+	for i in 4:
+		var toca := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1 | 16, fuera))
+		if toca.is_empty() or _ventana_de(toca["collider"]) == null:
+			return toca
+		fuera.append(toca["rid"])
+	return {}
+
+
+## El ojo ve el punto, pero ¿el cañón también? Si hay una pared en medio devuelve dónde (null = libre).
+func _tapado(ojo: Vector3, boca: Vector3, punto: Vector3) -> Variant:
+	for tramo in [[ojo, boca], [boca, punto]]:  # el primero: el cañón asomado del otro lado de la pared
+		var toca := _pared(tramo[0], tramo[1])
+		if not toca.is_empty() and (toca["position"] as Vector3).distance_to(punto) > 0.25:
+			return toca["position"]
+	return null
+
+
+## Una bala desde el ojo; si el cañón tiene una pared delante, pega en esa pared.
+func _tirar(desde: Vector3, dir: Vector3, boca: Vector3) -> Vector3:
+	var tapado: Variant = _tapado(desde, boca, _hasta_donde(desde, dir, arma.d["alcance"], true))
+	if tapado != null:
+		var sale := boca if _pared(desde, boca).is_empty() else desde
+		dir = ((tapado as Vector3) - sale).normalized()
+		desde = sale
+	var fin := _bala(desde, dir, arma.d)
+	ultimo["tapado"] = tapado != null
+	_fines.append(fin)
+	return fin
+
+
 ## Escopeta: varios perdigones en abanico. A cada infectado se le hiere una sola vez, con todo junto.
-func _perdigonada(desde: Vector3, dir: Vector3) -> Vector3:
+func _perdigonada(desde: Vector3, dir: Vector3, boca: Vector3) -> Vector3:
 	_juntar = {}
 	_fuera = _excluidos()
-	var fin := _bala(desde, dir, arma.d)
+	var fin := _tirar(desde, dir, boca)
 	var pega := ultimo.duplicate()
 	for i in int(arma.d["perdigones"]) - 1:
-		_bala(desde, ArmaEnMano.desviar(dir, float(arma.d["abanico"]) * 1.4), arma.d)
+		_tirar(desde, ArmaEnMano.desviar(dir, abanico()), boca)
 	var heridos: Dictionary = _juntar
 	_juntar = null
 	_fuera = []
@@ -407,18 +540,26 @@ func respuesta_del_tiro(golpes: Array) -> void:
 
 
 ## Online: el tiro de otro jugador. Solo se ve y se oye (el daño ya lo contó él).
-func tiro_ajeno(clave: String, boca: Vector3, fin: Vector3) -> void:
+func tiro_ajeno(clave: String, boca: Vector3, fines: PackedVector3Array) -> void:
+	var fin := fines[0]
 	var datos := TORRETA if clave == "torreta" else Armas.de(clave)
 	var dir := (fin - boca).normalized() if boca.distance_to(fin) > 0.1 else Vector3.FORWARD
 	efectos.clave = clave
 	efectos.propio = false
 	efectos.tiro(datos, boca, dir, fin)
 	efectos._sonido_vivo("arma_bala_pasa", [clave, boca, fin])
-	var recamara := boca - dir * (0.5 if datos.get("larga") else 0.13)
+	var recamara := boca - dir * float(RECAMARA.get(clave, 0.5 if datos.get("larga") else 0.13)) + dir.cross(Vector3.UP).normalized() * 0.02
 	if datos.get("casquillo_al", "tiro") == "tiro":
 		efectos.casquillo(datos, recamara, dir, _suelo_bajo(recamara), Vector3.ZERO)
 	else:  # mueve el cerrojo o abre la escopeta un poco después
 		_pendientes.append([0.5, datos, recamara, dir])
+	for f in fines:
+		_pega_ajeno(datos, boca, f)
+
+
+## Un punto final que mandó el que tiró: el mismo agujero en el mismo sitio.
+func _pega_ajeno(datos: Dictionary, boca: Vector3, fin: Vector3) -> void:
+	var dir := (fin - boca).normalized() if boca.distance_to(fin) > 0.1 else Vector3.FORWARD
 	if boca.distance_to(fin) > float(datos["alcance"]) - 0.5:
 		return
 	for e in Blancos.todos(get_tree()):  # le dio a alguien: carne, no pared
@@ -700,7 +841,7 @@ func torreta() -> void:
 	efectos.propio = true
 	efectos.tiro(TORRETA, boca, hacia, fin, 0.72)
 	efectos.casquillo(TORRETA, boca - hacia * 0.5, hacia, _suelo_bajo(boca))
-	Red.contar_disparo("torreta", boca, fin)
+	Red.contar_disparo("torreta", boca, PackedVector3Array([fin]))
 	if not _para_red.is_empty():
 		Red.tiro_a_zombis("torreta", desde, _para_red)
 	ruido_tiro.sonar(j.global_position, 45.0, 0)

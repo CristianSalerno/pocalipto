@@ -34,6 +34,8 @@ m.disparos.arma.espera = 0.0
 m.disparos.arma.recargando = 0.0
 m.disparos.arma.calor = 0.0
 m.disparos.arma.balas = int(m.disparos.arma.d['cargador'])
+m.disparos.arma.apuntando = 1.0   # sin el azar de la cadera: acá se mide la zona
+m.disparos.grados = 0.0
 var salio = m.disparos.gatillo()
 m.primera_persona = fp
 return [salio, m.disparos.ultimo.get('zona', '')]""" % (zona, zona))
@@ -51,6 +53,15 @@ return [salio, m.disparos.ultimo.get('zona', '')]""" % (zona, zona))
         p.pronto("host", MUERTO, "y el anfitrión lo mata de un tiro")
         p.pronto("host", "return m.get_meta('luz')", "el anfitrión ve el fogonazo")
         p.pronto("host", "return m.disparos.efectos.casquillos.cuantas()", "y la vaina", lambda v: v > antes, espera=5)
+    print("apuntar y recargar")
+    arma("asalto")
+    VE = "for r in red.remotos.values():\n\treturn [r.armas.apuntando, r.armas.recarga > 0.0]"
+    p.ana("m.jugador.apuntando_mira = true\nm.arsenal.muneco.forzar_mira = true\nm.arsenal.manejo.forzar_mira = true\nm.jugador.set_physics_process(true)")
+    p.pronto("host", VE, "el anfitrión lo ve apuntar", lambda v: v == [True, False])
+    p.ana("m.arsenal.muneco.forzar_mira = false\nm.arsenal.manejo.forzar_mira = false\nm.disparos.arma.balas = 3\nm.disparos.arma.espera = 0.0\nm.disparos.recargar()")
+    p.pronto("host", VE, "y recargar", lambda v: v == [False, True])
+    p.pronto("host", VE, "y terminar", lambda v: v == [False, False], espera=12)
+    p.ana("m.jugador.set_physics_process(false)")
     print("cuerpo")
     arma("pistola")
     infectado(6)

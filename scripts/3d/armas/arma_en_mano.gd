@@ -26,6 +26,14 @@ var apuntando := 0.0      # 0 desde la cadera, 1 con el ojo en la mira
 var entran := 0           # balas que se están metiendo en esta recarga
 var _racha := 0           # por dónde va el dibujo de la ráfaga
 
+const AL_ANDAR := 1.5     # por cuánto se multiplica la dispersión…
+const AL_CORRER := 2.5
+const EN_EL_AIRE := 3.0
+const AGACHADO := 0.75
+const UNA_MANO := 1.4
+const CALOR_MIRA := 0.25  # lo que suma cada tiro seguido, con el ojo en la mira
+const ENFRIA := 0.3       # segundos en perder todo el calor, desde que se suelta (con la espera, medio segundo)
+
 
 ## ¿Se mueve con el sistema nuevo?
 func viva() -> bool:
@@ -63,7 +71,11 @@ func avanzar(delta: float) -> void:
 	espera -= delta
 	desde_tiro += delta
 	desde_seco += delta
-	calor = maxf(0.0, calor - float(d["desvio_baja"]) * delta)
+	if _nueva():   # mientras dura la ráfaga no afloja; al soltar se va en ENFRIA segundos
+		if desde_tiro > minf(float(d["espera"]), 0.2) * 1.15:
+			calor = maxf(0.0, calor - float(d["calor_tope"]) / ENFRIA * delta)
+	else:
+		calor = maxf(0.0, calor - float(d["desvio_baja"]) * delta)
 	corredera = move_toward(corredera, 1.0 if balas == 0 and recargando <= 0.0 else 0.0, delta * 14.0)
 	# La subida entra en unas centésimas y la mano la baja en un cuarto de segundo
 	# (la cuenta exacta de las dos curvas: igual a 30 que a 144 fotogramas)
@@ -73,8 +85,23 @@ func avanzar(delta: float) -> void:
 	_empuje *= entra
 
 
-## La puntería de ahora mismo, en grados a cada lado.
-func desvio(velocidad: float, corriendo: bool, una_mano: bool) -> float:
+func _nueva() -> bool:
+	return d.has("cadera") and viva()
+
+
+## La puntería de ahora mismo, en grados a cada lado (ningún tiro sale de ahí: es lo que abre la cruz).
+func desvio(velocidad: float, corriendo: bool, una_mano: bool, agachado := false, en_el_aire := false) -> float:
+	if _nueva():
+		var n := lerpf(float(d["cadera"]), float(d["mira"]), apuntando)
+		if en_el_aire:
+			n *= EN_EL_AIRE
+		elif corriendo:
+			n *= AL_CORRER
+		else:
+			n *= lerpf(1.0, AL_ANDAR, clampf(velocidad / 2.0, 0.0, 1.0)) * (AGACHADO if agachado else 1.0)
+		if una_mano:
+			n *= UNA_MANO
+		return n + calor * lerpf(1.0, CALOR_MIRA, apuntando)
 	var g: float = float(d["desvio"]) + calor
 	if corriendo:
 		g += float(d["desvio_corriendo"])
@@ -97,8 +124,12 @@ static func desviar(dir: Vector3, grados: float) -> Vector3:
 
 func gastar(una_mano: bool) -> void:
 	balas -= 1
-	espera = float(d["espera"])
-	calor = minf(calor + float(d["desvio_por_tiro"]), float(d["desvio_tope"]))
+	# lo que se pasó del momento justo se descuenta: la cadencia es la misma a 30 que a 144 fotogramas
+	espera = float(d["espera"]) + (espera if espera > -0.034 else 0.0)
+	if _nueva():
+		calor = minf(calor + float(d["calor_tiro"]), float(d["calor_tope"]))
+	else:
+		calor = minf(calor + float(d["desvio_por_tiro"]), float(d["desvio_tope"]))
 	corredera = 1.0
 	var k: float = float(d["una_mano_patea"]) if una_mano else 1.0
 	if viva():

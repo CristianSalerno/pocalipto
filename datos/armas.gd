@@ -38,7 +38,10 @@ const ARMAS := {
 			"tiro": ["pistola_tiro", 4], "vacio": "pistola_vacio", "sacar": "pistola_cargador_sale",
 			"meter": "pistola_cargador_entra", "corredera": "pistola_corredera", "casquillo": ["casquillo", 4],
 		},
+		# Dispersión nueva (con "armas_vivas"), en grados a cada lado: "cadera" y "mira" (quieto, sin apuro), y lo que suma
+		# cada tiro seguido ("calor_tiro", hasta "calor_tope"); al soltar se va solo en medio segundo. Es lo que mide la cruz.
 		# Para el tiro nuevo: "empuje" (m/s a quien le pega), "tira" (probabilidad de tumbarlo), "boca" (forma del fogonazo, ver efectos_tiro.gd), "vaina"
+		"cadera": 1.6, "mira": 0.25, "calor_tiro": 0.7, "calor_tope": 2.1,
 		"empuje": 1.5, "tira": 0.03, "boca": "pistola", "vaina": "9x18",
 	},
 	# ------------------------------------------------ armas de época (MS-07): las encuentra, no las trae
@@ -85,6 +88,7 @@ const ARMAS := {
 		"fp": {"pos": Vector3(0.13, -0.2, -0.33), "apunta": Vector3(0.02, -0.135, -0.3)},
 		"sonidos": {"tiro": ["escopeta_tiro", 3], "vacio": "pistola_vacio", "sacar": "escopeta_abre", "bala": "escopeta_cartucho",
 			"corredera": "escopeta_cierra", "casquillo": ["casquillo_carton", 3]},
+		"cadera": 1.8, "mira": 0.4, "calor_tiro": 1.0, "calor_tope": 1.4,
 		"empuje": 8.5, "tira": 0.95, "boca": "escopeta", "vaina": "12",
 	},
 	"cerrojo": {
@@ -98,6 +102,7 @@ const ARMAS := {
 		"fp": {"pos": Vector3(0.13, -0.2, -0.3), "apunta": Vector3(0.02, -0.13, -0.26)},
 		"sonidos": {"tiro": ["cerrojo_tiro", 3], "vacio": "pistola_vacio", "sacar": "cerrojo_abre", "meter": "peine_entra",
 			"corredera": "cerrojo_cierra", "casquillo": ["casquillo", 4], "atasco": "arma_atasco", "destraba": "cerrojo_abre"},
+		"cadera": 3.0, "mira": 0.05, "calor_tiro": 1.6, "calor_tope": 1.6,
 		"empuje": 4.4, "tira": 0.55, "boca": "fusil", "vaina": "762r", "atraviesa": 0.55,
 	},
 	"asalto": {
@@ -111,6 +116,7 @@ const ARMAS := {
 		"fp": {"pos": Vector3(0.13, -0.2, -0.32), "apunta": Vector3(0.02, -0.14, -0.28)},
 		"sonidos": {"tiro": ["asalto_tiro", 3], "vacio": "pistola_vacio", "sacar": "fusil_cargador_sale", "meter": "fusil_cargador_entra",
 			"corredera": "fusil_cerrojo", "casquillo": ["casquillo", 4], "atasco": "arma_atasco", "destraba": "arma_destraba"},
+		"cadera": 2.2, "mira": 0.3, "calor_tiro": 0.3, "calor_tope": 2.4,
 		"empuje": 1.8, "tira": 0.05, "boca": "asalto", "vaina": "545",
 	},
 	"tambor": {
