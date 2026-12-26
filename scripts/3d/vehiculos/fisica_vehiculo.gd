@@ -49,6 +49,8 @@ var gas := 0.0
 var giro_pedido := 0.0
 var freno_mano := false
 var freno_forzado := false
+var frenos_flojos := false  # gastados: muerden tarde y poco (averias_vehiculo.gd)
+var empujado := 0.0         # > 0: lo están empujando a mano, va sin freno de aparcado
 
 var conducido := false  # hay alguien en el asiento 1
 var velocidad := 0.0
@@ -472,14 +474,14 @@ func _mover(delta: float) -> void:
 		else:
 			var hacia_atras := clampf(1.0 - (-v_lon) / atras_max, 0.0, 1.0)
 			a_lon -= ACELERACION * 0.7 * -acelerar * hacia_atras
-	_presion_freno = move_toward(_presion_freno, 1.0 if frenando else 0.0, (7.0 if frenando else 12.0) * delta)
+	_presion_freno = move_toward(_presion_freno, 1.0 if frenando else 0.0, ((1.8 if frenos_flojos else 7.0) if frenando else 12.0) * delta)
 	if _presion_freno > 0.0:
-		a_lon -= signf(v_lon) * float(datos.frenada) * _presion_freno * absf(acelerar) * lerpf(0.35, 1.0, hielo)
+		a_lon -= signf(v_lon) * float(datos.frenada) * _presion_freno * absf(acelerar) * lerpf(0.35, 1.0, hielo) * (0.42 if frenos_flojos else 1.0)
 	var resistencia := 0.3 + 0.0065 * v_lon * v_lon  # rodadura + aire
 	if acelerar == 0.0:
 		resistencia += 0.8 * clampf(rapidez / 3.0, 0.0, 1.0)  # freno motor (suave: el coche sigue rodando)
 	if not conducido:
-		resistencia += 0.15 if datos.agua or modelo == "supermercado" and rapidez > 0.4 else (1.2 if VELOCIDAD_MAX < 0.2 else 6.0)  # aparcado: freno de mano (un bote queda a la deriva)
+		resistencia += 0.15 if empujado > 0.0 or datos.agua or modelo == "supermercado" and rapidez > 0.4 else (1.2 if VELOCIDAD_MAX < 0.2 else 6.0)  # aparcado: freno de mano (un bote queda a la deriva)
 	if volcado:
 		resistencia += 7.0
 	if not datos.agua and hondo_agua > 0.25:
@@ -567,7 +569,7 @@ func _mover(delta: float) -> void:
 	rpm = clampf((fr - bajo) / (alto - bajo), 0.0, 1.0)
 
 	# --- Mover y chocar
-	if not conducido and vel.length() < 0.03 and absf(giro_vel) < 0.01:
+	if not conducido and empujado <= 0.0 and vel.length() < 0.03 and absf(giro_vel) < 0.01:
 		vel = Vector3.ZERO
 		giro_vel = 0.0
 		velocidad = 0.0

@@ -1,8 +1,8 @@
 #!/bin/bash
 # Casas y equipo entre dos: abre anfitrión e invitado en este ordenador (127.0.0.1) y prueba una parte, primero
 # hace el anfitrión y mira el invitado, y después al revés. Con "entrar", el invitado llega cuando ya está todo hecho.
-#   tools/pruebas_online_casas/probar.sh casas|agua|garage|ropa|techos|alturas|escalera|entrar|fotos [carpeta] [foto: host|cliente]
-# Sin ventana los dos, salvo el que haga fotos (ventana invisible). Se cierran solos a los TOPE segundos.
+#   tools/pruebas_online_casas/probar.sh casas|agua|garage|ropa|techos|uno|carrera|alturas|escalera|entrar|fotos [carpeta] [foto: host|cliente]
+# Sin ventana los dos, salvo el que haga fotos (ventana invisible; partes "fotos" y "garage"). Se cierran solos a los TOPE segundos.
 cd "$(dirname "$0")/../.." || exit 1
 PARTE="${1:-casas}"
 SALIDA="${2:-${TMPDIR:-/tmp}/online_casas}"

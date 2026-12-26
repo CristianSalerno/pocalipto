@@ -529,6 +529,15 @@ func _ready() -> void:
 				Fundir.fundir_dentro(d)  # estanterías, camas, sofás...: se quitan enteros al desmontarlos
 		var cuenta: Array = Fundir.fundir(self, raices_paredes)
 		print("BARRIO FUNDIDO: %d piezas → %d (%d ms)" % [cuenta[0], cuenta[1], (Time.get_ticks_usec() - t0) / 1000])
+	# MS-25: las piezas sueltas del barrio, con la sombra junta (ver sombra_junta.gd)
+	if not en_patio() and DisplayServer.get_name() != "headless":
+		var t1 := Time.get_ticks_usec()
+		var junta := Node3D.new()
+		junta.name = "SombraJunta"
+		junta.set_script(load("res://scripts/3d/sombra_junta.gd"))
+		add_child(junta)
+		var hechas: Array = junta.construir(self, mundo_grande.barrio if mundo_grande else Rect2(-200, -200, 600, 600))
+		print("SOMBRA JUNTA: %d piezas → %d mallas (%d ms)" % [hechas[0], hechas[1], (Time.get_ticks_usec() - t1) / 1000])
 	if en_patio():
 		patio = Node3D.new()
 		patio.name = "Patio"
@@ -984,9 +993,10 @@ func guardar_partida() -> String:
 	var bicis := []  # las abandonadas (la de la intro va aparte, en "bici")
 	for b in get_tree().get_nodes_in_group("bicis"):
 		if b != bici and not b.is_queued_for_deletion():
-			bicis.append([str(b.name), b.global_position, b.rotation, b.tipo, b.color_cuadro.to_html(), b.bateria, b.desgaste, b.apoyada, b.tumbada])
+			bicis.append([str(b.name), b.global_position, b.rotation, b.tipo, b.color_cuadro.to_html(), b.bateria, b.desgaste, b.apoyada, b.tumbada, b.cadena_salida])
 	bicis.append_array(Red.extra.bicis.para_guardar())
 	d["bicis"] = bicis
+	d["bici_cadena"] = is_instance_valid(bici) and bici.cadena_salida
 	var construidas := []
 	for p in get_tree().get_nodes_in_group("construcciones"):
 		if not p.is_queued_for_deletion() and not p.has_meta("refugio"):  # (las de los refugios van aparte)
@@ -1161,6 +1171,8 @@ func _aplicar_partida(d: Dictionary) -> void:
 		bici.global_position = d["bici"][0]
 		bici.rotation.y = d["bici"][1]
 		bici.bateria = d["bici"][2]
+	if d.get("bici_cadena", false) and is_instance_valid(bici):
+		bici.sacar_cadena(true)
 	for g in d.get("bicis", []):
 		var b: Node3D = get_node_or_null(String(g[0]))
 		if b == null:
@@ -1178,6 +1190,11 @@ func _aplicar_partida(d: Dictionary) -> void:
 			b.tirar_quieta(g[8])
 		elif g[7] != 0.0:
 			b.apoyar(g[7])
+		if (g.size() > 9 and g[9]) != b.cadena_salida:
+			if b.cadena_salida:
+				b.poner_cadena()
+			else:
+				b.sacar_cadena(true)
 	for casilla in d.get("arboles_talados", []):
 		for arbol in get_tree().get_nodes_in_group("arboles"):
 			if arbol.casilla == casilla and not arbol.talado:
@@ -1844,10 +1861,11 @@ func arreglar_coche(coche: Node3D) -> void:
 	for parte in coche.partes:
 		faltan = faltan or coche.le_falta(parte)
 	if coche.necesita_chapa() and mochila.cantidad(kit) > 0 and not faltan:
-		empezar_tarea(coche, "REPAIRING THE BODYWORK", DatosVehiculos.chapa_de(coche.modelo).segundos, func():
+		var que: String = coche.Averias.que_arreglar(coche)
+		empezar_tarea(coche, {"Plug the fuel leak": "PLUGGING THE FUEL LEAK", "Fix the brakes": "FIXING THE BRAKES"}.get(que, "REPAIRING THE BODYWORK"), DatosVehiculos.chapa_de(coche.modelo).segundos, func():
 			if mochila.quitar(kit, 1) > 0:
 				coche.arreglar_chapa()
-				mostrar_mensaje("Bodywork fixed", 2.0))
+				mostrar_mensaje("Bodywork fixed" if que == "Fix bodywork" else "Fixed. Glory to the mechanic", 2.0))
 	elif not coche.partes.is_empty():
 		abrir_capo(coche)
 	elif coche.necesita_chapa():
@@ -2036,6 +2054,12 @@ func _junto_a_casa(x: int, y: int) -> bool:
 
 func desmontar_mueble(nodo: Node3D) -> void:
 	var datos: Dictionary = MUEBLES_DESMONTAR[nodo.get_meta("letra")]
+	Construccion.astillas(self, nodo.global_position + Vector3(0, 0.6, 0))
+	quitar_mueble(nodo)
+	Red.extra.hogar.desmontar(nodo.get_meta("casilla"), _dar_desmontado.bind(datos))
+
+
+func _dar_desmontado(datos: Dictionary) -> void:
 	var partes := []
 	for tipo in datos["da"]:
 		var cuantos: int = datos["da"][tipo]
@@ -2043,8 +2067,6 @@ func desmontar_mueble(nodo: Node3D) -> void:
 		if metidos < cuantos:
 			soltar_en_suelo(tipo, cuantos - metidos)
 		partes.append("+%d %s" % [cuantos, String(OBJETOS[tipo]["nombre"]).to_lower()])
-	Construccion.astillas(self, nodo.global_position + Vector3(0, 0.6, 0))
-	quitar_mueble(nodo)
 	mostrar_mensaje("You dismantled: %s  (%s)" % [String(datos["nombre"]).to_lower(), ", ".join(partes)], 2.5)
 
 
@@ -3427,12 +3449,25 @@ func _crear_territorios() -> void:
 					sitio = p
 		if sitio == Vector3.INF:
 			continue
+		# Si una esquina pisa la playa o el río (quedaba un charco adentro), se corre tierra adentro
+		for paso in 10:
+			if mg.costa == null or not _pisa_agua(Rect2(sitio.x - 23, sitio.z - 23, 46, 46)):
+				break
+			sitio += (mg.centro - sitio).normalized() * 4.0
 		var t := Node3D.new()
 		t.set_script(load("res://scripts/3d/territorio_3d.gd"))
 		t.position = sitio
 		add_child(t)
 		t.construir(self, grupo)
 		mg.reservar(t.zona())
+
+
+func _pisa_agua(z: Rect2) -> bool:
+	for i in 13:
+		for j in 13:
+			if mundo_grande.costa.agua(z.position.x + z.size.x * i / 12.0, z.position.y + z.size.y * j / 12.0) > 0.0:
+				return true
+	return false
 
 
 ## Refugios de supervivientes (P3-51): los que tienen "refugio": true en datos/supervivientes.gd
@@ -3594,7 +3629,8 @@ func _actualizar_radiacion(delta: float) -> void:
 		return
 	var p := jugador.global_position
 	var nivel := 0.0
-	var acido: float = clima.valor("acido")
+	var aire: float = modulo("planta").aire() if modulo("planta") else 1.0  # (después de ganar se va limpiando)
+	var acido: float = clima.valor("acido") * aire
 	_expuesto_acido = acido > 0.25 and not a_cubierto()
 	if _expuesto_acido:
 		nivel += 0.7 * acido
@@ -3602,7 +3638,7 @@ func _actualizar_radiacion(delta: float) -> void:
 		if supervivencia.salud <= 0.0:
 			supervivencia.sumar("salud", 0.0)  # (avisa de la muerte)
 	for z in get_tree().get_nodes_in_group("zonas_radiactivas"):
-		nivel += z.nivel_en(p)
+		nivel += z.nivel_en(p) * aire
 	for e in get_tree().get_nodes_in_group("radiactivos"):
 		var d: float = e.global_position.distance_to(p)
 		if d < 7.0:

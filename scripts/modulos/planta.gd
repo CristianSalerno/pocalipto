@@ -41,6 +41,7 @@ var encendido := false
 var llave_puesta := false
 var progreso := 0.0  # 0 colgada, 1 cerrada
 var ganada := false
+var gano_en := -1.0  # minuto de juego (contando los días) en que se cerró la tapa; -1 = todavía no
 var monedas_dadas := 0
 
 var casillas := {}  # (grupo "techos")
@@ -646,7 +647,7 @@ func _estoy_cerca() -> bool:
 ## (anfitrión) Cómo está todo, para los demás.
 func estado_red() -> Dictionary:
 	return {"registrado": registrado.duplicate(), "fusibles": fusibles, "gasolina": gasolina, "encendido": encendido,
-		"llave": llave_puesta, "progreso": progreso, "ganada": ganada, "ataque": ataque}
+		"llave": llave_puesta, "progreso": progreso, "ganada": ganada, "gano_en": gano_en, "ataque": ataque}
 
 
 ## (invitado) Lo que dice el anfitrión. "de_golpe": al entrar, sin rótulos ni sonidos por lo que ya pasó.
@@ -660,6 +661,7 @@ func poner_estado(d: Dictionary, de_golpe: bool) -> void:
 	llave_puesta = d["llave"]
 	progreso = d["progreso"]
 	ganada = d["ganada"]
+	gano_en = d.get("gano_en", -1.0)
 	if luz and de_golpe:
 		_encendida_ya()
 	elif luz:
@@ -874,6 +876,13 @@ func _vivientes(d: float) -> void:
 func al_nuevo_dia(n: int) -> void:
 	_dia = n
 	_muertos = 0
+	if ganada and final == null and Fisica.on("radiacion_baja") and gano_en >= 0.0:
+		var k := limpieza()
+		var antes := (_minuto() - gano_en - 1440.0) / (DIAS_LIMPIAR * 1440.0)
+		if k < 1.0:
+			mundo.mostrar_mensaje("The air is getting cleaner. Radiation down %d%%. The Party takes credit." % roundi(k * 100.0), 5.0)
+		elif antes < 1.0:
+			mundo.mostrar_mensaje("The meter is quiet. Officially, it was never loud.", 5.0)
 	_reponer_fusible()
 
 
@@ -1053,6 +1062,40 @@ func _al_dia() -> void:
 	zona.sellada = ganada
 
 
+const DIAS_LIMPIAR := 3.0  # días de juego hasta que el aire queda limpio
+const AIRE_RESTO := 0.05  # lo que no se va nunca
+const CUERPO_LIMPIA := [6.0, 9.0]  # cuántas veces más rápido suelta el cuerpo la dosis (al ganar, al final)
+
+
+## Con la tapa cerrada la radiación de todo el mapa baja de a poco (interruptor "radiacion_baja").
+## 0 = como siempre, 1 = ya pasaron los tres días. Sale de la hora del juego, así que se guarda sola.
+func limpieza() -> float:
+	if gano_en < 0.0 or not ganada or not Fisica.on("radiacion_baja"):
+		return 0.0
+	return clampf((_minuto() - gano_en) / (DIAS_LIMPIAR * 1440.0), 0.0, 1.0)
+
+
+## Por cuánto se multiplica la radiación de las zonas y la lluvia (lo pregunta el mundo).
+func aire() -> float:
+	return lerpf(1.0, AIRE_RESTO, limpieza())
+
+
+func _minuto() -> float:
+	return mundo.reloj.dia * 1440.0 + mundo.reloj.minutos
+
+
+## Cada medio segundo: el cuerpo se limpia más rápido y las zonas verdes se van apagando.
+func _limpiar_mundo() -> void:
+	if ganada and gano_en < 0.0:
+		gano_en = _minuto()  # (acaba de ganar, o es una partida ganada antes de que esto existiera)
+	var k := limpieza()
+	var limpia := ganada and Fisica.on("radiacion_baja")
+	mundo.supervivencia.limpia_radiacion = lerpf(CUERPO_LIMPIA[0], CUERPO_LIMPIA[1], k) if limpia else 1.0
+	for z in get_tree().get_nodes_in_group("zonas_radiactivas"):
+		if z.has_method("apagar"):
+			z.apagar(1.0 - k)
+
+
 func _process(delta: float) -> void:
 	if recinto == null or mundo.jugador == null or _capa == null:
 		return
@@ -1088,6 +1131,7 @@ func _process(delta: float) -> void:
 func _cada_medio(d: float) -> void:
 	_letra.text = objetivo()
 	_letra.visible = mundo.hud.visible
+	_limpiar_mundo()
 	if fmod(_t, 1.0) < 0.55:
 		_vivientes(d)
 		# luces del tablero: parpadean con corriente
@@ -1209,7 +1253,7 @@ func acabar_final() -> void:
 
 func guardar() -> Dictionary:
 	return {"registrado": registrado.duplicate(), "fusibles": fusibles, "gasolina": gasolina, "encendido": encendido, "llave": llave_puesta,
-		"progreso": progreso, "ganada": ganada, "monedas": monedas_dadas, "yodo": _yodo, "muertos": _muertos, "radio": _rumor_radio, "puesto": _puesto.duplicate()}
+		"progreso": progreso, "ganada": ganada, "gano_en": gano_en, "monedas": monedas_dadas, "yodo": _yodo, "muertos": _muertos, "radio": _rumor_radio, "puesto": _puesto.duplicate()}
 
 
 func cargar(d: Dictionary) -> void:
@@ -1220,6 +1264,7 @@ func cargar(d: Dictionary) -> void:
 	llave_puesta = d.get("llave", false)
 	progreso = d.get("progreso", 0.0)
 	ganada = d.get("ganada", false)
+	gano_en = d.get("gano_en", -1.0)
 	monedas_dadas = d.get("monedas", 0)
 	_yodo = d.get("yodo", 0.0)
 	_muertos = d.get("muertos", 0)

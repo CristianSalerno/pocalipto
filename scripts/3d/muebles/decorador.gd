@@ -27,6 +27,7 @@ var _metas: Array[Vector2] = []  # puntos a los que hay que poder llegar
 var _muro := {"n": [], "s": [], "e": [], "o": []}  # tramos ocupados [a, b, y0, y1]
 var _usado := {}  # índice del mueble -> rectángulos ya usados encima
 var _infla := 0.42
+var _margen := 0.0  # lo que el cuerpo no puede arrimarse a la pared (0 = no se cuenta: así se amuebló siempre)
 
 
 func planear(p_hab: Dictionary) -> Array[Dictionary]:
@@ -211,6 +212,11 @@ func _hay_paso(nuevo: Rect2, meta: Variant) -> bool:
 		for i in range(maxi(0, int(a.x)), mini(nx - 1, int(b.x)) + 1):
 			for j in range(maxi(0, int(a.y)), mini(nz - 1, int(b.y)) + 1):
 				tapa[i + j * nx] = 1
+	if _margen > 0.0:
+		var libre := rect.grow(-_margen)
+		for i in nx * nz:
+			if not libre.has_point(rect.position + (Vector2(i % nx, i / nx) + Vector2(0.5, 0.5)) * paso):
+				tapa[i] = 1
 	var ini := _celda(metas[0], paso, nx, nz)
 	var cola := PackedInt32Array([_libre(ini, tapa, nx, nz)])
 	if cola[0] < 0:
@@ -335,8 +341,8 @@ func _fijar(id: String, p: Vector2, g: float, h: Rect2, tope: float, meta: Varia
 	return _anotar(id, p, g, op.get("sube", 0.0), extra)
 
 
-## En medio del cuarto (o cerca de "punto").
-func centro(id: String, punto: Variant = null, giro: Variant = null, holgura := 0.0) -> int:
+## En medio del cuarto (o cerca de "punto"). sentarse: hay que poder llegar andando al lado de la silla (+Z).
+func centro(id: String, punto: Variant = null, giro: Variant = null, holgura := 0.0, sentarse := false) -> int:
 	var c: Vector2 = punto if punto != null else rect.get_center()
 	var g0: float = giro if giro != null else (0.0 if rect.size.x >= rect.size.y else PI / 2)
 	for k in 26:
@@ -345,9 +351,18 @@ func centro(id: String, punto: Variant = null, giro: Variant = null, holgura := 
 		var g: float = g0 if giro != null or k % 2 == 0 else g0 + PI / 2
 		var h := huella(id, g)
 		h.position += p
-		if not _cabe(h.grow(holgura), _mide(id).y, Vector2.DOWN, 0.0) or not _hay_paso(h, null):
+		var meta: Variant = p + _rota(Vector2(0, _mide(id).z / 2.0 + _infla + 0.08), g) if sentarse else null
+		if not _cabe(h.grow(holgura), _mide(id).y, Vector2.DOWN, 0.0):
 			continue
-		return _fijar(id, p, g, h, _mide(id).y, null, Vector2.DOWN, 0.0, {})
+		_margen = 0.34 if sentarse else 0.0
+		var pasa := _hay_paso(h, meta)
+		_margen = 0.0
+		if not pasa:
+			continue
+		var i := _fijar(id, p, g, h, _mide(id).y, null, Vector2.DOWN, 0.0, {})
+		if meta != null and not _metas.is_empty():
+			_metas.append(meta)  # (lo que venga después tampoco la encierra)
+		return i
 	return -1
 
 
@@ -829,8 +844,8 @@ func _escalera() -> void:
 
 
 func _despacho() -> void:
-	var e := centro("escritorio_oficina")
-	if e < 0:
+	var e := centro("escritorio_oficina", null, null, 0.0, true)
+	if e < 0:  # (en uno chico el escritorio al medio lo partía en dos: va contra la pared)
 		e = pared("escritorio_chico")
 	_puesto(e)
 	pared("estanteria_tomos")

@@ -29,6 +29,7 @@ var esta_muerto := false
 ## hasta el amanecer, y con mucha radiación esas horas de golpe te mataban (y borraban la partida ganada).
 var intocable := false
 var radiacion := 0.0  # 0 = nada, 100 = dosis mortal
+var limpia_radiacion := 1.0  # después de ganar se va más rápido (lo pone scripts/modulos/planta.gd)
 ## MOJADO (de 0 a 1): sube al meterte en el agua o con la lluvia, y baja al secarte.
 ## Mojado, la energía se recupera más despacio; de noche y sin techo, pasas frío
 ## (lo lleva scripts/3d/jugador_agua.gd).
@@ -68,7 +69,7 @@ func _avanzar_trozo(minutos: float) -> void:
 		salud += CURACION_POR_HORA * Personajes.rasgo("curacion") * horas
 	if radiacion > 40.0:
 		salud -= RADIACION_DANO_POR_HORA * (radiacion - 40.0) / 60.0 * horas
-	radiacion = maxf(0.0, radiacion - RADIACION_BAJA_POR_HORA * horas)
+	radiacion = maxf(0.0, radiacion - RADIACION_BAJA_POR_HORA * limpia_radiacion * horas)
 	salud = clamp(salud, 0.0, MAXIMO)
 
 	cambiado.emit()

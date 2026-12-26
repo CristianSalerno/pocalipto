@@ -188,6 +188,9 @@ func _materiales() -> void:
 	_mat_teja = Atrezo.color(Color(0.25, 0.2, 0.18), 0.9)
 	_mat_carretera = ShaderMaterial.new()
 	_mat_carretera.shader = load("res://shaders/carretera.gdshader")
+	# Por su borde suavizado, Godot la dibuja con lo transparente: después de los mantos (-10 y -9) y antes
+	# que el resto. Sin esto tapaba, según el sitio, charcos, fuego y humo que tenía encima.
+	_mat_carretera.render_priority = -8
 	_mat_carretera.set_shader_parameter("color", load("res://assets/mundo/suelo/asfalto_color.jpg"))
 	_mat_carretera.set_shader_parameter("relieve", load("res://assets/mundo/suelo/asfalto_relieve.jpg"))
 	_mat_carretera.set_shader_parameter("ruido", Relieve.textura_ruido())
@@ -216,6 +219,7 @@ func secar_caminos() -> void:
 		return
 	costa.caminos_eo = carreteras_x.duplicate()
 	costa.caminos_ns = carreteras_z.duplicate()
+	costa.margen_rio = 160.0
 	var con_laguna: Array[Rect2] = []
 	for r: Rect2 in reservas:
 		if r.size.x > 10.0 and _toca_laguna(r.grow(6.0)):
@@ -1245,6 +1249,8 @@ func _bici_abandonada(b: Array) -> void:
 		bici.tirar_quieta(b[3])
 	elif b[2] != 0.0:
 		bici.apoyar(b[2])
+	if absi(hash(clave)) % 7 == 0:
+		bici.sacar_cadena(true)
 
 
 func _cerca_de_cruce(a: float, eo: bool) -> bool:

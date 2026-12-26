@@ -156,6 +156,19 @@ func _volar(v: Dictionary, delta: float) -> void:
 
 ## Se rompe aquí: cristales, llamarada y charco de fuego.
 func romper(donde: Vector3) -> void:
+	var nafta: Node = mundo.modulo("nafta")
+	if nafta and Red.es_cliente() and nafta.gastar(donde):
+		nafta.sonar(donde)  # el anfitrión avisa que se prendió un charco, no que se rompió una botella
+		return
+	incendiar(donde)
+	var efectos = mundo.disparos.efectos
+	efectos.sonar("vidrio_roto_%d" % randi_range(1, 3), donde, 0.0, randf_range(0.95, 1.1))
+	efectos.sonar("botella_incendio", donde, 2.0, randf_range(0.95, 1.05))
+	mundo.energia_mundo.ruido(donde, float(_d["ruido"]))
+
+
+## Pone llamas en el piso (sin sonido): las de una botella o las de un charco de nafta.
+func incendiar(donde: Vector3) -> void:
 	var piso := donde
 	var rayo := PhysicsRayQueryParameters3D.create(donde + Vector3.UP * 0.1, donde + Vector3.DOWN * 6.0, 1)
 	var toca := get_world_3d().direct_space_state.intersect_ray(rayo)
@@ -175,10 +188,6 @@ func romper(donde: Vector3) -> void:
 	for f in c["fuegos"]:
 		f.emitting = true
 	(c["mancha"] as MeshInstance3D).visible = true
-	var efectos = mundo.disparos.efectos
-	efectos.sonar("vidrio_roto_%d" % randi_range(1, 3), donde, 0.0, randf_range(0.95, 1.1))
-	efectos.sonar("botella_incendio", donde, 2.0, randf_range(0.95, 1.05))
-	mundo.energia_mundo.ruido(donde, float(_d["ruido"]))
 
 
 func _blancos() -> Array:
@@ -223,6 +232,9 @@ func _arder(c: Dictionary, delta: float) -> void:
 	for b in get_tree().get_nodes_in_group("barriles_nafta"):
 		if not b.rota and _cerca(b.global_position, pos, radio):
 			b.reventar()
+	var nafta: Node = mundo.modulo("nafta")
+	if nafta and queda < float(_d["dura"]) - 0.4:  # la primera pasada no: el fuego tarda en correr
+		nafta.prender_cerca(pos, radio * 0.7)
 
 
 func _cerca(a: Vector3, b: Vector3, radio: float) -> bool:

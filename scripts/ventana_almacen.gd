@@ -169,7 +169,7 @@ func _pasar(todos: bool) -> void:
 		deposito.almacen_meter(tipo, n)
 		nota.text = "You store: %s x%d" % [nombre, n]
 	else:
-		var quiere: int = deposito.almacen_cuantos(tipo) if todos else 1
+		var quiere: int = deposito.almacen_cuantos(tipo) if todos else mini(1, deposito.almacen_cuantos(tipo))
 		var n: int = mundo.mochila.anadir(tipo, quiere)
 		deposito.almacen_sacar(tipo, n)
 		if n == 0:

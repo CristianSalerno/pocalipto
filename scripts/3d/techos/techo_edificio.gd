@@ -278,10 +278,37 @@ func _usar_hoja(i: int) -> void:
 
 ## Sale por la ventana del ático: pasa la pierna, se cuelga del marco y se deja caer.
 func _descolgarse(d: Dictionary) -> void:
+	if _tapado_abajo(d):
+		modulo.mundo.mostrar_mensaje("There's something built right below: nowhere to land", 2.0)
+		return
 	var c := Vector3(d["c"].x, d["suelo"], d["c"].y)
 	var x := {"pie": Vector3(c.x, 0, c.z) + d["n"] * 0.05, "cima": c + Vector3(0, 0.55, 0) + d["n"] * 0.05, "salida": c - d["n"] * 0.7,
 		"sobre": c + Vector3(0, 0.55, 0), "n": d["n"], "tipo": "madera", "paso": -1, "dentro": false, "colgado": true}
 	Trepar.agarrar(modulo.mundo.jugador, self, x, true)
+
+
+## ¿Hay algo hecho donde caerías? Un garage pegado a la casa no tiene techo que pise: se acababa dentro, sobre sus
+## muebles. (La gente, los infectados y lo que se empuja no cuentan.)
+func _tapado_abajo(d: Dictionary) -> bool:
+	var p: Vector3 = edificio.global_transform * (Vector3(d["c"].x, 0, d["c"].y) + d["n"] * 0.95)
+	p.y = MundoVivo.altura(p)
+	var pueblos: Node = modulo.mundo.modulo("pueblos")
+	if pueblos:
+		for g in pueblos.garages.values():
+			if g.dentro(p):
+				return true
+	var forma := CapsuleShape3D.new()
+	forma.radius = 0.3
+	forma.height = 1.6
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = forma
+	q.collision_mask = 1
+	q.exclude = [modulo.mundo.jugador.get_rid()]
+	q.transform = Transform3D(Basis(), p + Vector3(0, 0.95, 0))
+	for c in get_world_3d().direct_space_state.intersect_shape(q, 8):
+		if c["collider"] is StaticBody3D:
+			return true
+	return false
 
 
 ## Quien llega trepando abre lo que haya. Trabado: le da golpes. Devuelve si se puede pasar.

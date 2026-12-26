@@ -116,6 +116,9 @@ func _altura_tierra(x: float, z: float) -> float:
 
 # ---------------------------------------------------------------- orillas (lote 5)
 
+## Hasta qué valor del ruido de biomas (el agua empieza en -0,42) baja el campo hacia una laguna.
+## Con -0,2 una loma de 15 m caía en 12 m: paredes de tierra en la orilla.
+const LAGO_LOMAS := -0.08
 const AGUA_Y := 0.03  # altura del agua de los lagos (la de _crear_agua)
 
 ## Qué tan lejos del borde del lago (en "ruido", no en metros): < 0 dentro del agua, 0 en la orilla.
@@ -137,9 +140,9 @@ func _orilla_lago(x: float, z: float) -> float:
 	return clampf(b + 0.42 + smoothstep(125.0, 110.0, lejos), -1.0, 1.0)
 
 
-## Cuánto manda la orilla sobre el relieve normal (1 junto al agua, 0 a partir de 0,16).
+## Cuánto manda la orilla sobre el relieve normal (1 junto al agua, 0 a partir de 0,2).
 func _borde_lago(o: float) -> float:
-	return 1.0 - smoothstep(0.08, 0.16, o)
+	return 1.0 - smoothstep(0.02, 0.2, o)
 
 
 ## La orilla: el fondo baja despacio (se puede entrar caminando) hasta LAGO_HONDO (3,5 m) en el
@@ -204,7 +207,8 @@ func _campo(x: float, z: float) -> float:
 	h += (_medio.get_noise_2d(x, z) * 0.5 + 0.5) * 0.9
 	h += _fino.get_noise_2d(x, z) * 0.06
 	var t := _talud.get_noise_2d(x, z)
-	h += smoothstep(0.15, 0.2, t) * 2.3 + smoothstep(0.36, 0.41, t) * 2.0
+	# (franjas anchas: con 0.05 de ruido alguno salía casi vertical)
+	h += smoothstep(0.13, 0.22, t) * 2.3 + smoothstep(0.34, 0.43, t) * 2.0
 	return h
 
 
@@ -223,9 +227,9 @@ func _cuanto_relieve(x: float, z: float) -> float:
 	var lejos := Vector2(x - mg.centro.x, z - mg.centro.z).length()
 	if lejos > 95.0:
 		var b: float = mg._ruido_bioma.get_noise_2d(x, z)
-		if mg.costa and b < -0.2:
+		if mg.costa and b < LAGO_LOMAS:
 			b += mg.costa.secar(x, z)
-		k *= lerpf(1.0, smoothstep(-0.42, -0.2, b), smoothstep(95.0, 125.0, lejos))
+		k *= lerpf(1.0, smoothstep(-0.42, LAGO_LOMAS, b), smoothstep(95.0, 125.0, lejos))
 	return k
 
 

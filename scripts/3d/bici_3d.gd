@@ -28,6 +28,7 @@ const Atropello := preload("res://scripts/3d/vehiculos/atropello.gd")
 const MASA_BICI := 20.0
 const BiciHD = preload("res://scripts/3d/bici_hd.gd")
 const BiciPanel = preload("res://scripts/3d/bici_panel.gd")
+const BiciJunta = preload("res://scripts/3d/bici_junta.gd")
 
 # ---- Física nueva (ver Fisica.on("bici"))
 const BATALLA := 1.13  # distancia entre ruedas (m)
@@ -83,6 +84,8 @@ var bielas: Node3D  # pedales (giran al pedalear)
 var faro: SpotLight3D
 var luz_faro: StandardMaterial3D
 var fase_pedal := 0.0
+var cadena_salida := false  # en falso: los pedales giran y no empujan (tecla R: ponerla)
+var _cadena_caida: Node3D
 ## Centro del puño derecho en coordenadas de "manillar" (el izquierdo, con x negativa).
 ## Lo usan la pose del ciclista (jugador_3d.gd) y los brazos en primera persona (mundo_3d.gd).
 var puno_manillar := Vector3(0.3, 0.14, 0.06)
@@ -212,7 +215,71 @@ func pistas_accion() -> Array:
 	var p := {"accion": "interactuar", "texto": "Get on bike"}
 	if tipo != "clasica":
 		p["detalle"] = "battery %d%%" % roundi(bateria) if bateria > 0.5 else "no battery · slow"
-	return [p]
+	if not cadena_salida:
+		return [p]
+	return [p, {"accion": "reparar", "texto": "Put the chain back"}]
+
+
+# --- La cadena (VH-08) ----------------------------------------------------------
+
+## Se sale por un golpe o por gastada. callada: ya estaba así (abandonada o al cargar).
+func sacar_cadena(callada := false) -> void:
+	if cadena_salida or not Fisica.on("cadena"):
+		return
+	cadena_salida = true
+	_ver_cadena()
+	if callada:
+		return
+	EfectosFisica.de(self).sonar("cadena_salta", global_position + Vector3(0, 0.4, 0), 0.9, randf_range(0.95, 1.05))
+	if conducido:
+		get_tree().current_scene.mostrar_mensaje("The chain came off! Get off and put it back [%s]" % _tecla("reparar"), 3.5)
+
+
+func poner_cadena() -> void:
+	cadena_salida = false
+	_ver_cadena()
+
+
+func _tecla(accion: String) -> String:
+	for e in InputMap.action_get_events(accion):
+		if e is InputEventKey:
+			return OS.get_keycode_string(e.physical_keycode if e.physical_keycode else e.keycode)
+	return "R"
+
+
+## Tecla R junto a la bici (mundo_3d.gd). true = había algo que hacer.
+func usar_segundo(mundo: Node3D) -> bool:
+	if not cadena_salida or conducido:
+		return false
+	mundo.empezar_tarea(self, "PUTTING THE CHAIN BACK", 3.0, func():
+		poner_cadena()
+		EfectosFisica.de(self).sonar("cadena_pone", global_position, 0.9, 1.0)
+		mundo.mostrar_mensaje("Chain's back on. Greasy hands, free wheels", 2.5))
+	mundo.tarea["gesto"] = func():
+		mundo.jugador.gesto_mano = 0.5
+		EfectosFisica.de(self).sonar("cadena_salta", global_position, 0.3, randf_range(1.2, 1.4))
+	return true
+
+
+## Oculta la cadena puesta y muestra la que cuelga del plato (solo en la bici nueva).
+func _ver_cadena() -> void:
+	if _cuerpo == null or not (Ajustes.bici_hd and ResourceLoader.exists(BiciHD.ruta(tipo))):
+		return
+	BiciJunta.despertar(self)  # (aparcada se dibuja una copia unida, con la cadena puesta)
+	BiciHD.ocultar_cadena(_cuerpo, cadena_salida, desgaste)
+	if cadena_salida and _cadena_caida == null:
+		_cadena_caida = (load("res://assets/vehiculos/averias/cadena_caida.glb") as PackedScene).instantiate()
+		_cuerpo.add_child(_cadena_caida)
+		for mi in _cadena_caida.find_children("*", "MeshInstance3D", true, false):
+			mi.material_override = BiciHD.material_cadena(desgaste)
+			mi.visibility_range_end = 40.0
+	if not cadena_salida:
+		if _cadena_caida:
+			_cuerpo.remove_child(_cadena_caida)
+			_cadena_caida.queue_free()
+			_cadena_caida = null
+		if _dormida:
+			BiciJunta.dormir(self)
 
 
 ## Para elegir qué usar con E (mundo_3d.gd): la distancia al BORDE de la bici, no a su centro. Si no,
@@ -254,6 +321,10 @@ func _duerme(delta: float) -> bool:
 	if toca != _dormida:
 		_dormida = toca
 		SuavizadoVisual.de(self).descansar(toca)
+		if toca:
+			BiciJunta.dormir(self)  # aparcada: se dibuja de una pieza
+		else:
+			BiciJunta.despertar(self)
 	return toca
 
 
@@ -359,6 +430,8 @@ func _fisica_vieja(delta: float) -> void:
 	var tope := VELOCIDAD_MAX if tiene_motor() else VELOCIDAD_PIERNAS
 	if not tiene_motor():
 		acelerar = minf(acelerar, 0.0) if acelerar < 0.0 else acelerar * 0.5  # a pierna: cuesta más
+	if cadena_salida and acelerar > 0.0:
+		acelerar = 0.0
 	if acelerar > 0.0:
 		velocidad += ACELERACION * acelerar * delta * (0.5 if Fisica.on("vehiculos_suaves") else 1.0)
 	elif acelerar < 0.0:
@@ -406,6 +479,11 @@ func _fisica_nueva(delta: float) -> void:
 	var tope := VELOCIDAD_MAX if tiene_motor() else VELOCIDAD_PIERNAS
 	if not tiene_motor():
 		acelerar = minf(acelerar, 0.0) if acelerar < 0.0 else acelerar * 0.6  # sin motor: solo piernas
+	if acelerar > 0.0:
+		if cadena_salida:
+			acelerar = 0.0
+		elif Fisica.on("cadena") and velocidad > 2.0 and randf() < desgaste * maxf(rugosidad, 0.3) * 0.004 * delta:
+			sacar_cadena()
 	var adelante := -global_transform.basis.z
 	var derecha := global_transform.basis.x
 	var v_lon := vel.dot(adelante)
@@ -549,6 +627,8 @@ func _choques_nuevos(previa: Vector3) -> void:
 			vel = (previa - n * vn) * 0.75 - n * vn * 0.2
 			giro_vel += (punto - global_position).cross(n * impacto).y * 0.5
 			_tambaleo = clampf(impacto / 5.0, 0.3, 1.0)
+			if impacto > 4.0 and _espera_golpe <= 0.0 and Fisica.on("cadena") and randf() < 0.35:
+				sacar_cadena()
 			if ef and _espera_golpe <= 0.0:
 				_espera_golpe = 0.3
 				ef.choque_vehiculo("bici", EfectosFisica.material_de(otro), impacto, punto)
@@ -635,6 +715,8 @@ func _animar_nueva(delta: float) -> void:
 	manillar.rotation.y = giro_manillar + _contra * 2.0
 	if conducido and velocidad > 0.2 and Input.is_action_pressed("mover_arriba"):
 		fase_pedal += velocidad * delta * 1.6 + delta * 1.5
+	elif cadena_salida and conducido and Input.is_action_pressed("mover_arriba"):
+		fase_pedal += delta * 11.0  # pedaleando en el aire
 	bielas.rotation.x = -fase_pedal
 	_nivelar_pedales()
 	var encendido := conducido and factor_luz > 0.1 and (bateria > 0.0 or tipo == "clasica")
@@ -798,11 +880,15 @@ func _construir_modelo() -> void:
 		puno_manillar = Vector3(0.3, 0.14, 0.06)
 		pedal_biela = Vector3(0.16, -0.17, 0)
 	_panel = BiciPanel.construir(self, _cuerpo) if tipo == "ebike" else {}
+	_cadena_caida = null
+	if cadena_salida:
+		_ver_cadena()
 
 
 ## Cambia entre la bici nueva y la de antes (menú F2) sin tocar la física.
 func rehacer_modelo() -> void:
 	var vis_faro := faro.visible if faro else false
+	BiciJunta.despertar(self)
 	if _cuerpo:
 		remove_child(_cuerpo)
 		_cuerpo.queue_free()
@@ -810,6 +896,8 @@ func rehacer_modelo() -> void:
 	faro.visible = vis_faro
 	bielas.rotation.x = -fase_pedal
 	_nivelar_pedales()
+	if _dormida:
+		BiciJunta.dormir(self)
 
 
 ## Bici nueva: los pedales se quedan planos aunque giren las bielas (como en una bici de verdad).
