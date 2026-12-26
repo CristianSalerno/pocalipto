@@ -1077,9 +1077,21 @@ func _crear_polvo() -> void:
 	polvo.lifetime = 0.5
 	polvo.local_coords = false
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.12, 0.12)
+	quad.size = Vector2(0.24, 0.24)
 	var m := StandardMaterial3D.new()
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	# Nubecita redonda y difusa: sin esta textura se veían cuadrados blancos duros detrás de los pies
+	var difusa := GradientTexture2D.new()
+	difusa.width = 32
+	difusa.height = 32
+	difusa.fill = GradientTexture2D.FILL_RADIAL
+	difusa.fill_from = Vector2(0.5, 0.5)
+	difusa.fill_to = Vector2(1.0, 0.5)
+	var borde := Gradient.new()
+	borde.set_color(0, Color(1, 1, 1, 0.7))
+	borde.set_color(1, Color(1, 1, 1, 0.0))
+	difusa.gradient = borde
+	m.albedo_texture = difusa
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.vertex_color_use_as_albedo = true
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
