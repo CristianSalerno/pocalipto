@@ -321,7 +321,9 @@ func _pegar_al_suelo(delta: float) -> void:
 ## El personaje se gira solo hacia donde camina (no hace falta el ratón).
 func _mirar_hacia(direccion: Vector3, delta: float) -> void:
 	if direccion == Vector3.ZERO:
-		return  # parado: sigue mirando hacia donde iba
+		# Parado: sigue mirando hacia donde iba, o se gira hacia lo que acaba de usar (el perro, una tumba…)
+		modelo.rotation.y = lerp_angle(modelo.rotation.y, mirando, 1.0 - exp(-GIRO * delta))
+		return
 	var angulo := atan2(-direccion.x, -direccion.z)  # el muñeco mira hacia -Z cuando el ángulo es 0
 	var giro := GIRO
 	if Fisica.on("jugador"):
