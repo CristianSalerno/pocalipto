@@ -145,9 +145,10 @@ func recibir(d: Array) -> void:
 	_vicios = int(d[12]) if d.size() > 12 else 0
 	armas.poner(d[13] if d.size() > 13 and d[13] is String else "")
 	if muerto and not estaba:
-		var t := create_tween().set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-		t.tween_property(modelo, "rotation:x", PI / 2.0, 0.8)
-		t.parallel().tween_property(modelo, "position:y", 0.25, 0.8)
+		if vehiculo or en_bici or _alto > 0.1 or not GestosAccion.morir(self, modelo, rig, false):
+			var t := create_tween().set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+			t.tween_property(modelo, "rotation:x", PI / 2.0, 0.8)
+			t.parallel().tween_property(modelo, "position:y", 0.25, 0.8)
 		etiqueta.text = nombre + " (down)"
 	elif estaba and not muerto:
 		modelo.rotation.x = 0.0
@@ -189,6 +190,7 @@ func _viajar(delta: float) -> bool:
 
 func _physics_process(delta: float) -> void:
 	if _viajar(delta):
+		GestosAccion.cortar(rig)
 		return
 	# Se acerca suavemente a donde está de verdad (si está muy lejos, salta)
 	if global_position.distance_to(_destino) > 6.0:
@@ -199,7 +201,9 @@ func _physics_process(delta: float) -> void:
 	if muerto:
 		return
 	modelo.position.y = lerpf(modelo.position.y, _alto, 1.0 - exp(-18.0 * delta))
+	GestosAccion.antes(rig)
 	_animar(delta)
+	GestosAccion.remoto(self, rig, delta)
 	var alumbra: bool = linterna.visible and not mira_celular   # su luz es la del celular: lo lleva alumbrando
 	var lado := "Izq" if armas.ocupada() and alumbra else "Der"
 	if lado != celular_lado and celular_t <= 0.0:

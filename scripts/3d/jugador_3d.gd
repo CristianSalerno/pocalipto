@@ -285,6 +285,7 @@ func _physics_process(delta: float) -> void:
 
 	if puede_moverse and not primera_persona:
 		_mirar_hacia(direccion, delta)
+	GestosAccion.antes(_rig)
 	_animar(delta, plano.length())
 	if vicioso:
 		vicioso.posar(_rig, delta)
@@ -294,6 +295,7 @@ func _physics_process(delta: float) -> void:
 		_animar_gesto_mano(delta)
 	if empuja_a != null or _empuje_k > 0.0:
 		_animar_empuje(delta)
+	GestosAccion.jugador(self, _rig, delta)
 	golpe_arma = move_toward(golpe_arma, 0.0, delta * 5.5)
 	if tiempo_disparo > 0.0:
 		_animar_disparo(delta)
@@ -548,6 +550,8 @@ func morir() -> void:
 	puede_moverse = false
 	velocity = Vector3.ZERO
 	polvo.emitting = false
+	if is_zero_approx(modelo.rotation.x) and is_physics_processing() and GestosAccion.morir(self, modelo, _rig, false, -1.0, _sonar_caida):
+		return
 	var t := create_tween().set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	t.tween_property(modelo, "rotation:x", PI / 2.0, 0.8)
 	t.parallel().tween_property(modelo, "position:y", 0.25, 0.8)
@@ -558,10 +562,13 @@ func morir() -> void:
 			[rodilla_izq, Vector3(-0.3, 0, 0)], [rodilla_der, Vector3(-0.1, 0, 0)], [cabeza, Vector3(0, 0.45, 0)]]:
 		if is_instance_valid(f[0]):
 			flojo.tween_property(f[0], "rotation", f[1], 0.45)
-	flojo.tween_callback(func():  # toca el suelo en el primer rebote
-		var ef := EfectosFisica.de(self)
-		if ef:
-			ef.sonar_uno("caida", 2, global_position, 1.0, randf_range(0.85, 0.95))).set_delay(0.28)
+	flojo.tween_callback(_sonar_caida).set_delay(0.28)  # toca el suelo en el primer rebote
+
+
+func _sonar_caida() -> void:
+	var ef := EfectosFisica.de(self)
+	if ef:
+		ef.sonar_uno("caida", 2, global_position, 1.0, randf_range(0.85, 0.95))
 
 
 ## Lo que te hacen el frío, el alcohol y los vicios: cada módulo deja sus multiplicadores

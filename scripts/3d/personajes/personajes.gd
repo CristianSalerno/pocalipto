@@ -91,6 +91,7 @@ static func preparar_partida() -> void:
 	_por_subir.clear()
 	PersonajeBarato.precargar()
 	TatuajesPersonaje.textura()
+	GestosClip.precargar()
 	for i in FORMAS_INFECTADOS:
 		var forma := receta_infectado(i)
 		_preparar(forma)
@@ -110,6 +111,8 @@ static func preparar_partida() -> void:
 static func _preparar(r: Dictionary) -> void:
 	PersonajeBarato.preparar(r)
 	_por_subir.append(r)
+	if GestosClip.hay():
+		GestosClip.medir_panza(PersonajeBarato._cuerpo(r))
 
 
 ## Lo que el hilo no puede hacer (subir la malla a la tarjeta gráfica, el resplandor de los ojos). Lo llama la
