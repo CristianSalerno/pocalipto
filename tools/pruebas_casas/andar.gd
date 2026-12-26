@@ -17,6 +17,8 @@ func _initialize() -> void:
 	j = m.jugador
 	for e in get_nodes_in_group("enemigos"):
 		e.queue_free()
+	if OS.get_environment("SIN_GENTE") != "":
+		process_frame.connect(_vaciar)
 	var g := OS.get_cmdline_user_args()
 	var t0 := Time.get_ticks_msec()
 	Engine.time_scale = RAPIDEZ
@@ -44,6 +46,13 @@ func apunta(e: Node3D, que: String, bien: bool, detalle: String) -> void:
 	f.close()
 	if not bien:
 		print(lineas[-1])
+
+
+## SIN_GENTE=1: también quita a los que aparecen durante la prueba (así se ve si el estorbo era el edificio).
+func _vaciar() -> void:
+	for e in get_nodes_in_group("enemigos") + get_nodes_in_group("supervivientes"):
+		if e.global_position.distance_to(j.global_position) < 40.0:
+			e.queue_free()
 
 
 func teclas(v: Vector2) -> void:
@@ -101,7 +110,7 @@ func ir(p: Vector3, radio := 0.5, tope := 24.0) -> bool:
 	for k in mini(5, ruta.size()):
 		print("      sigue ", ruta[k], " choca ", a.choca(ruta[k]))
 	for c in j.get_slide_collision_count():
-		print("      toca ", j.get_slide_collision(c).get_collider().get_path(), " normal ", j.get_slide_collision(c).get_normal())
+		print("      toca ", j.get_slide_collision(c).get_collider().get_path(), " ", j.get_slide_collision(c).get_collider().get_groups(), " normal ", j.get_slide_collision(c).get_normal())
 	return false
 
 

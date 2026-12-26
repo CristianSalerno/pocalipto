@@ -70,6 +70,7 @@ const NOMBRES := {
 	"bici": "Bike: lean, pedal strokes and scrapes",
 	"jugador": "Player: inertia and weight when moving",
 	"objetos": "Pushable objects (barrels, tyres)",
+	"muebles_pasar": "Loose furniture: step over a chair that jams your way",
 	"camara": "Camera: shake, speed and impacts",
 	"sonido": "Engine, wheel, crash and footstep sounds",
 	"efectos": "Sparks, dust and skid marks",
@@ -126,7 +127,7 @@ const NOMBRES := {
 var activas := {
 	"luz_borde": true, "reflejo_agua": true,
 	"techos": true,
-	"auto": true, "bici": true, "jugador": true, "objetos": true,
+	"auto": true, "bici": true, "jugador": true, "objetos": true, "muebles_pasar": true,
 	"camara": true, "sonido": true, "efectos": true, "suavizado": true, "subir_bajar": true,
 	"ciclista": true, "agua": true, "zombis_grupo": true, "zombis_rodean": true, "zombis_andar": true, "pasos": true, "andar_suave": true, "paredes_fantasma": true, "pasto_tupido": true, "vehiculos_suaves": true, "cielo_noche_ff": true,
 	"sigilo_sospecha": true, "sigilo_cobertura": true, "sigilo_luz": true, "sigilo_escondites": true,

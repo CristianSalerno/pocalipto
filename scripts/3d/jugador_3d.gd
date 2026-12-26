@@ -251,6 +251,7 @@ func _physics_process(delta: float) -> void:
 	_pegar_al_suelo(delta)  # siempre pegado al suelo (bajo tierra, al del búnker)
 	if Fisica.on("objetos"):
 		_empujar_objetos(objetivo)
+	_pasar_trabados(objetivo, delta)
 	_inclinar_cuerpo(plano, delta)
 
 	if supervivencia:
@@ -1186,6 +1187,41 @@ func _empujar_objetos(querida: Vector3) -> void:
 		var falta := objetivo - r.linear_velocity.dot(-n)
 		if falta > 0.0:
 			r.apply_impulse(-n * falta * r.mass * 0.5, choque.get_position() - r.global_position + Vector3.UP * 0.1)
+
+
+## Una silla o una olla que quedó trabada (contra la pared, otro mueble o el marco de una puerta) cerraba el paso
+## para siempre. Si la empujas un rato sin avanzar, pasas por encima; al alejarte vuelve a chocar contigo.
+## Interruptor F2 "muebles_pasar".
+const TRABA_ESPERA := 0.7
+const TRABA_PESO := 40.0  # lo más pesado (barriles llenos, máquinas) sí corta el paso
+var _traba_t := 0.0
+var _pasando := {}  # cuerpo suelto -> segundos que lleva sin chocar
+
+
+func _pasar_trabados(querida: Vector3, delta: float) -> void:
+	for r in _pasando.keys():
+		if not is_instance_valid(r):
+			_pasando.erase(r)
+			continue
+		_pasando[r] += delta
+		var lejos: float = Vector2(r.global_position.x - global_position.x, r.global_position.z - global_position.z).length()
+		if lejos > 1.3 or absf(r.global_position.y - global_position.y) > 2.0:
+			remove_collision_exception_with(r)
+			_pasando.erase(r)
+	if querida.length() < 0.5 or not Fisica.on("muebles_pasar"):
+		_traba_t = 0.0
+		return
+	# Cuenta lo que avanza hacia donde quiere (deslizarse de lado contra la silla no es avanzar)
+	var avance := get_real_velocity().dot(querida.normalized())
+	_traba_t = _traba_t + delta if avance < querida.length() * 0.2 else maxf(0.0, _traba_t - delta * 2.0)
+	if _traba_t < TRABA_ESPERA:
+		return
+	for i in get_slide_collision_count():
+		var r := get_slide_collision(i).get_collider() as RigidBody3D
+		if r != null and r.is_in_group("sueltos_mueble") and r.mass <= TRABA_PESO and not _pasando.has(r):
+			add_collision_exception_with(r)
+			_pasando[r] = 0.0
+			_traba_t = TRABA_ESPERA * 0.5  # (si hay otra detrás, no espera todo de nuevo)
 
 
 ## Pasos que suenan (más fuerte corriendo, casi nada agachado). Va con la fase de las piernas.
