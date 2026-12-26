@@ -524,6 +524,17 @@ func morir() -> void:
 	var t := create_tween().set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	t.tween_property(modelo, "rotation:x", PI / 2.0, 0.8)
 	t.parallel().tween_property(modelo, "position:y", 0.25, 0.8)
+	# El cuerpo se afloja: si no, se quedaba tieso con el paso o el golpe a medias
+	var flojo := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	for f in [[hombro_izq, Vector3(0.25, 0, -0.55)], [hombro_der, Vector3(-0.15, 0, 0.75)], [codo_izq, Vector3(0.35, 0, 0)],
+			[codo_der, Vector3(0.6, 0, 0)], [muslo_izq, Vector3(0.1, 0, -0.12)], [muslo_der, Vector3(-0.05, 0, 0.16)],
+			[rodilla_izq, Vector3(-0.3, 0, 0)], [rodilla_der, Vector3(-0.1, 0, 0)], [cabeza, Vector3(0, 0.45, 0)]]:
+		if is_instance_valid(f[0]):
+			flojo.tween_property(f[0], "rotation", f[1], 0.45)
+	flojo.tween_callback(func():  # toca el suelo en el primer rebote
+		var ef := EfectosFisica.de(self)
+		if ef:
+			ef.sonar_uno("caida", 2, global_position, 1.0, randf_range(0.85, 0.95))).set_delay(0.28)
 
 
 ## Lo que te hacen el frío, el alcohol y los vicios: cada módulo deja sus multiplicadores

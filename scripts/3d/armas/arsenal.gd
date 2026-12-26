@@ -134,6 +134,8 @@ func equipar(clave: String, callado := false) -> void:
 		mundo.disparos.efectos.sonar("sarten_hoz_martillo", mundo.jugador.global_position + Vector3.UP, 0.0)
 	elif clave == "botella":
 		mundo.disparos.efectos.sonar("botella_mecha", mundo.jugador.global_position + Vector3.UP, -4.0)
+	else:
+		mundo.sonar_mano("equipo/hebilla" if fuego else "equipo/tela", -8.0, 0.95)
 	if dos_manos() and mundo.lleva_linterna and not mundo.movil.abierto:
 		mundo.alternar_linterna()
 		_luz_apagada = true
@@ -156,6 +158,7 @@ func guardar_arma(callado := false) -> void:
 	_poner_tp("")
 	_volver_la_luz()
 	if not callado:
+		mundo.sonar_mano("equipo/tela", -10.0)
 		mundo.mostrar_mensaje("You put away the %s" % era.to_lower(), 1.4)
 
 

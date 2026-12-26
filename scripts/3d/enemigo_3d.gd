@@ -666,12 +666,31 @@ func _ir_a(destino: Vector3, ya := false) -> void:
 	objetivo = destino
 	# Si te persigue o va en horda, su camino puede pasar rompiendo puertas y construcciones
 	var t0 := Time.get_ticks_usec() if fino else 0
-	ruta = mundo.ruta(global_position, destino, estado in ["perseguir", "atacar", "horda"])
+	var romper: bool = estado in ["perseguir", "atacar", "horda"]
+	ruta = mundo.ruta(global_position, destino, romper)
+	if ruta.is_empty():
+		var cerca := _casilla_libre_junto(destino, romper)
+		if cerca != Vector3.INF:
+			ruta = mundo.ruta(global_position, cerca, romper)
 	espera_ruta = 0.5 if not ya else 1.0
 	if fino:
 		_us_caminos += Time.get_ticks_usec() - t0
 		_estado_ruta = estado
 		_aplazos = 0
+
+
+## Sin camino al punto exacto (el jugador pegado a un mueble, subido a algo o justo fuera de la rejilla):
+## la casilla libre de al lado que le queda más a mano. Antes iba en línea recta y se clavaba en la primera pared.
+func _casilla_libre_junto(destino: Vector3, romper: bool) -> Vector3:
+	var r: AStarGrid2D = mundo.rejilla_romper if romper else mundo.rejilla
+	var yo := Vector2i(floori(global_position.x), floori(global_position.z))
+	var b := Vector2i(floori(destino.x), floori(destino.z))
+	if not r.is_in_boundsv(yo) or yo == b:
+		return Vector3.INF
+	if r.is_in_boundsv(b) and not r.is_point_solid(b):
+		return Vector3.INF  # la casilla está libre: no es por eso
+	var c: Vector2i = mundo.casilla_libre(r, destino, 2)
+	return Vector3(c.x + 0.5, 0, c.y + 0.5) if c != Vector2i.MAX else Vector3.INF
 
 
 const TOPE_CAMINOS := 1000  # microsegundos por paso de física para volver a buscar caminos (entre todos)
