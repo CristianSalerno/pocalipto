@@ -111,3 +111,39 @@ func _fuera(numero: int) -> void:
 	var c: Node3D = _modulo().cuerpo_numero(numero) if _modulo() else null
 	if c:
 		_modulo().retirar(c)
+
+
+# ---------------------------------------------------------------- desmembrar (scripts/3d/caido.gd)
+
+## Le he arrancado algo a un cuerpo: que lo vean los demás.
+func cortado(caido: Node3D, hueso: String, hacia: Vector3) -> void:
+	if caido.red_id == 0 or _modulo() == null or not Red.activa():
+		return
+	if Red.es_anfitrion():
+		_corte.rpc(caido.red_id, hueso, hacia)
+	else:
+		_corte_mio.rpc_id(1, caido.red_id, hueso, hacia)
+
+
+@rpc("any_peer", "reliable")
+func _corte_mio(red_id: int, hueso: String, hacia: Vector3) -> void:
+	if not Red.es_anfitrion() or not hacia.is_finite():
+		return
+	_cortar(red_id, hueso, hacia)
+	for id in Red.remotos:
+		if id != multiplayer.get_remote_sender_id():
+			_corte.rpc_id(id, red_id, hueso, hacia)
+
+
+@rpc("authority", "reliable")
+func _corte(red_id: int, hueso: String, hacia: Vector3) -> void:
+	_cortar(red_id, hueso, hacia)
+
+
+func _cortar(red_id: int, hueso: String, hacia: Vector3) -> void:
+	if _modulo() == null:
+		return
+	for c in get_tree().get_nodes_in_group("caidos"):
+		if c.red_id == red_id:
+			c.cortar(hueso, hacia)
+			return

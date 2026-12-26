@@ -26,7 +26,7 @@ signal jugadores_cambiados
 const Nombres := preload("res://datos/personajes/nombres.gd")
 const PUERTO := 24680
 const MAX_JUGADORES := 5
-const VERSION := 9  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
+const VERSION := 10  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
 const ENVIOS_POR_SEGUNDO := 15.0
 const ZOMBIS_POR_SEGUNDO := 10.0
 const ALFABETO := "0123456789ABCDEFGHJKMNPQRSTVWXYZ"  # sin I, L, O, U para no confundirse
@@ -740,16 +740,17 @@ func _atropello_zombi(id: int, lanzada: Vector3, golpe: float, vehiculo: String)
 
 
 ## (anfitrión) Un infectado ha muerto: los demás lo ven caer.
-func zombi_muerto(id: int) -> void:
+func zombi_muerto(id: int, lado := 0.0) -> void:
 	if es_anfitrion() and id != 0:
-		_zombi_muere.rpc(id)
+		_zombi_muere.rpc(id, lado)
 		zombis.erase(id)
 
 
 @rpc("authority", "reliable")
-func _zombi_muere(id: int) -> void:
+func _zombi_muere(id: int, lado: float) -> void:
 	var e = zombis.get(id)
 	if e and is_instance_valid(e):
+		e.caida_lado = signf(lado)
 		e.morir()
 	zombis.erase(id)
 

@@ -6,6 +6,7 @@ extends Node3D
 ## Qué hay en cada cosa: datos/botin.gd. Interruptor: "botin" (F2).
 
 const Cuerpo = preload("res://scripts/3d/botin/cuerpo_botin.gd")
+const Caido = preload("res://scripts/3d/caido.gd")
 const Escenas = preload("res://scripts/3d/botin/escenas_botin.gd")
 
 const MAX_CUERPOS := 14
@@ -24,6 +25,7 @@ var _escenas: RefCounted
 
 
 func _ready() -> void:
+	Caido.precargar()
 	_escenas = Escenas.new()
 	_escenas.modulo = self
 
@@ -94,10 +96,11 @@ func al_morir(e: Node3D) -> void:
 		lleva["moneda"] = lleva.get("moneda", 0) + suelto
 	var centro := e.global_position
 	if e.estado != "caido":
-		centro += Vector3(sin(e.modelo.rotation.y), 0, cos(e.modelo.rotation.y)) * 0.8  # cae hacia adelante
-	var ficha := {"mirando": e.modelo.rotation.y, "semilla": semilla, "verde": e.radiactivo, "pies": e.global_position}
+		centro += Vector3(sin(e.modelo.rotation.y), 0, cos(e.modelo.rotation.y)) * 0.8 * e.caido.lado  # de espaldas o de bruces
+	var ficha := {"mirando": e.modelo.rotation.y, "semilla": semilla, "verde": e.radiactivo, "pies": e.global_position, "lado": e.caido.lado}
 	if rival:
 		ficha["rival"] = true
+	e.caido.ficha = ficha  # ahí se apuntan los cortes
 	var c := _nuevo(centro, String(Botin.PERSONAS[quien]["titulo"]), lleva, ficha, e)
 	Red.extra.botin.nuevo(c, e.red_id)
 	_hacer_sitio()
@@ -172,7 +175,10 @@ func poner_de_red(red_id: int, numero: int, pos: Vector3, titulo: String, lleva:
 			e = _esperan[red_id][0]
 		_esperan.erase(red_id)
 	var c := _nuevo(pos, titulo, lleva, ficha, e, numero)
-	if e == null:
+	c.red_id = red_id
+	if e != null:
+		e.caido.ficha = ficha
+	else:
 		Reparto.encargar(_tumbar.bind(c), Reparto.por_distancia(Reparto.NORMAL, pos, mundo.jugador))
 
 
@@ -193,8 +199,13 @@ func _tumbar(c) -> void:
 		var rig: Dictionary = Personajes.infectado(m, c.ficha["semilla"], c.ficha.get("verde", false))
 		if rig.has("personaje"):
 			preload("res://scripts/3d/personajes/ojos_brillantes.gd").apagar(rig)
-		m.rotation = Vector3(PI / 2.0, c.ficha.get("mirando", 0.0), 0)
-		m.position.y = 0.2
+		var caido: Node3D = Caido.poner(n, m, rig, c.ficha["semilla"], true)
+		caido.red_id = c.red_id
+		caido.tumbar(c.ficha.get("mirando", 0.0), c.ficha.get("lado", 1.0))
+		var cortes: Array = c.ficha.get("cortes", []).duplicate()
+		caido.ficha = c.ficha
+		for h in cortes:
+			caido.cortar(h, Vector3.ZERO, true)
 	c.cuerpo = n
 
 
