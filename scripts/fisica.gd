@@ -57,6 +57,8 @@ extends Node
 ##                  tres rayos, luz y oscuridad, arbustos y quedarse quieto, aviso en cadena y el ojo.
 ##   - "infectados_podridos": infectados con heridas, ropa rota, ojos que brillan de noche y cada uno con su
 ##                  forma de moverse (ver zombificar.gd, ojos_brillantes.gd y marcha_infectado.gd).
+##   - "gestos_clip": movimientos de la Universal Animation Library donde solo había una postura quieta o un gesto
+##                  suelto: golpes recibidos, muertes, levantarse, zarpazos, trabajar, talar... (gestos_clip.gd).
 ##   - "voz":      online: voz por cercanía y en las llamadas del celular (scripts/red/red_voz.gd). El micrófono
 ##                  además se enciende aparte, en Options > Sound.
 ##   - Mundo soviético (23/12/2026, ver PLAN_MUNDO.md): "casas_nuevas", "tiendas", "animales", "mascotas",
@@ -132,6 +134,7 @@ const NOMBRES := {
 	"techos": "Rooftops and attics: outside stairs, ladders, hatches (needs restart)",
 	"voz": "Online: voice chat (nearby and phone calls)",
 	"infectados_podridos": "Infected: rotten skin, torn clothes, eyes that glow at night, broken walks (look: new ones only)",
+	"gestos_clip": "Animations: hits, deaths, getting up, working, chopping, swimming (new motion clips)",
 }
 
 var activas := {
@@ -156,6 +159,7 @@ var activas := {
 	"voz": true,
 	"personajes_nuevos": true,
 	"personajes_rasgos": true,
+	"gestos_clip": true,
 }
 
 

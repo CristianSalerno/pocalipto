@@ -93,6 +93,7 @@ func _physics_process(delta: float) -> void:
 		modelo.position.x = sin(modelo.rotation.y) * atras
 		modelo.position.z = cos(modelo.rotation.y) * atras
 	if nadando:
+		jugador._rig["gestos_nada"] = [Engine.get_physics_frames(), _tumbado]  # (personajes/gestos_accion.gd)
 		_esfuerzo(delta, va)
 		if not antes:
 			mundo.mostrar_mensaje("You can't touch the bottom. Swimming is tiring: find a ladder or the shore.", 3.0, "info")
