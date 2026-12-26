@@ -3,6 +3,7 @@ extends Node3D
 ## Qué lleva cada planta: datos/techos.gd. Cómo se hace: scripts/3d/techos/. Interruptor "techos" del menú F2.
 ## Cada edificio decide con su propio azar qué escalera le toca; el plano se calcula en otro hilo al acercarse.
 
+const Hilos := preload("res://scripts/hilos.gd")
 const Datos = preload("res://datos/techos.gd")
 const Plan = preload("res://scripts/3d/techos/plan_techo.gd")
 const TechoEdificio = preload("res://scripts/3d/techos/techo_edificio.gd")
@@ -41,7 +42,7 @@ static var _malla_polvo: QuadMesh
 
 func _exit_tree() -> void:
 	if _tarea >= 0:
-		WorkerThreadPool.wait_for_task_completion(_tarea)
+		Hilos.esperar(_tarea)
 		_tarea = -1
 	if MundoVivo.techos == self:
 		MundoVivo.techos = null
@@ -227,7 +228,7 @@ func _process(delta: float) -> void:
 		return
 	var j: Vector3 = mundo.jugador.global_position
 	if _tarea >= 0 and WorkerThreadPool.is_task_completed(_tarea):
-		WorkerThreadPool.wait_for_task_completion(_tarea)
+		Hilos.esperar(_tarea)
 		_tarea = -1
 		var k := Plan.clave_de(_haciendo.obra, variantes[_haciendo])
 		if not Plan._hechos.has(k):

@@ -19,6 +19,7 @@ extends Node3D
 ## puede ir en otro núcleo del procesador. Después _armar_parcela(), en el hilo principal, solo
 ## engancha las mallas ya calculadas. Sin hilos se llaman las dos seguidas.
 
+const Hilos := preload("res://scripts/hilos.gd")
 const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
 const Agua = preload("res://scripts/3d/agua.gd")
 const Relieve = preload("res://scripts/3d/relieve.gd")
@@ -855,7 +856,7 @@ func _recoger_calculos(esperar := false) -> void:
 	for c in _tareas.keys():
 		if not esperar and not WorkerThreadPool.is_task_completed(_tareas[c]):
 			continue
-		WorkerThreadPool.wait_for_task_completion(_tareas[c])
+		Hilos.esperar(_tareas[c])
 		_tareas.erase(c)
 		_candado.lock()
 		var datos: Dictionary = _hechos.get(c, {})
@@ -874,10 +875,10 @@ func _recoger_calculos(esperar := false) -> void:
 ## Espera a los hilos y tira lo que hayan calculado (al rehacer todo el campo).
 func _olvidar_calculos() -> void:
 	for c in _tareas:
-		WorkerThreadPool.wait_for_task_completion(_tareas[c])
+		Hilos.esperar(_tareas[c])
 	_tareas.clear()
 	for c in _tareas_fisica:
-		WorkerThreadPool.wait_for_task_completion(_tareas_fisica[c][0])
+		Hilos.esperar(_tareas_fisica[c][0])
 	_tareas_fisica.clear()
 	_candado.lock()
 	_hechos.clear()
@@ -899,7 +900,7 @@ func _atender_fisica(esperar := false) -> void:
 	for c in _tareas_fisica.keys():
 		var t: Array = _tareas_fisica[c]
 		if esperar or WorkerThreadPool.is_task_completed(t[0]):
-			WorkerThreadPool.wait_for_task_completion(t[0])
+			Hilos.esperar(t[0])
 			_tareas_fisica.erase(c)
 			if t[2] == _generacion:
 				_cache_agua[c] = t[1]
@@ -953,10 +954,10 @@ func _fisica_a_trozos(c: Vector2i, cuerpo: StaticBody3D = null, lista := [], des
 func _exit_tree() -> void:
 	# Que ningún hilo siga calculando cuando el mundo ya no existe
 	for c in _tareas:
-		WorkerThreadPool.wait_for_task_completion(_tareas[c])
+		Hilos.esperar(_tareas[c])
 	_tareas.clear()
 	for c in _tareas_fisica:
-		WorkerThreadPool.wait_for_task_completion(_tareas_fisica[c][0])
+		Hilos.esperar(_tareas_fisica[c][0])
 	_tareas_fisica.clear()
 
 

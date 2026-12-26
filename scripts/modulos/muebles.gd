@@ -4,6 +4,7 @@ extends Node3D
 ##   mundo.modulo("muebles").crear(id, padre, t) -> Node3D   una pieza suelta (la lista: datos/muebles_nuevos.gd y datos/muebles_medidas.gd)
 ## Los cuartos solo existen de verdad cuando estás cerca (scripts/3d/muebles/habitacion.gd).
 
+const Hilos := preload("res://scripts/hilos.gd")
 const Habitacion := preload("res://scripts/3d/muebles/habitacion.gd")
 const Vivo := preload("res://scripts/3d/muebles/vivo_mueble.gd")
 const Suelto := preload("res://scripts/3d/muebles/suelto_mueble.gd")
@@ -191,7 +192,7 @@ func _llevar_hilos() -> void:
 	for i in range(_tareas.size() - 1, -1, -1):
 		var t: Array = _tareas[i]
 		if WorkerThreadPool.is_task_completed(t[0]):
-			WorkerThreadPool.wait_for_task_completion(t[0])
+			Hilos.esperar(t[0])
 			_tareas.remove_at(i)
 			if t[2].is_valid():
 				t[2].call()
@@ -203,7 +204,7 @@ func _llevar_hilos() -> void:
 
 func _exit_tree() -> void:
 	for t in _tareas:
-		WorkerThreadPool.wait_for_task_completion(t[0])
+		Hilos.esperar(t[0])
 	_tareas.clear()
 	_cola.clear()
 
