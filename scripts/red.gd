@@ -1,5 +1,5 @@
 extends Node
-## JUEGO ONLINE (P3-58, fase 1). Es un "autoload" llamado Red (ver project.godot): está siempre
+## JUEGO ONLINE (P3-58 y P3-59). Es un "autoload" llamado Red (ver project.godot): está siempre
 ## cargado, también al cambiar del menú al mundo, y por eso guarda la conexión.
 ##
 ## Cómo funciona:
@@ -14,9 +14,10 @@ extends Node
 ##     el anfitrión se lo dice.
 ##   - Construir, desmontar, abrir puertas, coger objetos y registrar muebles se avisa a todos.
 ##
-## Fase 1: funciona en la misma red (misma casa o wifi), o por internet si el anfitrión abre el
-## puerto 24680 en su router. En línea todavía no hay supervivientes, grupos rivales, refugios,
-## coches, bici ni búnker (vendrán en la fase 2). Solo guarda la partida el anfitrión.
+## Funciona en la misma red (misma casa o wifi), o por internet si el anfitrión abre el puerto 24680
+## en su router. En línea todavía no se puede montar en la bici. Solo guarda la partida el anfitrión.
+## Fase 2 (P3-59), cada cosa en su pieza de scripts/red/: red_base (almacén, huerto, búnker, objetos),
+## red_gente (supervivientes, aliados y refugios) y red_rivales. Los vehículos están en este archivo.
 
 signal conectado  # (invitado) ya tenemos los datos del mundo: se puede cargar
 signal fallo(motivo: String)  # no se pudo conectar, o se ha cortado
