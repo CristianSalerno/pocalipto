@@ -34,6 +34,8 @@ var _mat_hormigon_suelo: Material
 var _mat_hormigon_techo: Material
 var _techos: Array[GeometryInstance3D] = []
 var paredes: Node3D  # las paredes de tierra: desde arriba se ven bajitas (como una maqueta)
+var _negro: ColorRect  # la pantalla en negro al bajar y subir
+var _viajando := false
 const ALTO_DESDE_ARRIBA := 0.35  # fracción de la altura que se ve en tercera persona
 
 
@@ -134,6 +136,53 @@ func cargar(lista: Array, con_hormigon: Array = []) -> void:
 
 ## Bajar por una trampilla.
 func bajar(escotilla: Node3D) -> void:
+	_viaje(_abajo.bind(escotilla))
+
+
+## Subir por la escalera de una trampilla.
+func subir(escotilla: Node3D) -> void:
+	_viaje(_arriba.bind(escotilla))
+
+
+## Entrar y salir pasa por negro (la cámara no puede viajar: atravesaría el suelo). Mientras, se oyen los peldaños.
+func _viaje(llegar: Callable) -> void:
+	if _viajando:
+		return
+	if not Fisica.on("bunker_fundido"):
+		llegar.call()
+		return
+	_viajando = true
+	var j: Node3D = mundo.jugador
+	var podia: bool = j.puede_moverse
+	j.puede_moverse = false
+	SonidoVivo.emitir("techos/peldano_madera", j.global_position, &"Pasos", 0.0, 0.85, 18.0)
+	if _negro == null:
+		var capa := CanvasLayer.new()
+		capa.layer = 90
+		add_child(capa)
+		_negro = ColorRect.new()
+		_negro.color = Color.BLACK
+		_negro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_negro.set_anchors_preset(Control.PRESET_FULL_RECT)
+		capa.add_child(_negro)
+	_negro.modulate.a = 0.0
+	_negro.visible = true
+	var tw := create_tween()
+	tw.tween_property(_negro, "modulate:a", 1.0, 0.22)
+	tw.tween_callback(func():
+		llegar.call()
+		SonidoVivo.emitir("techos/peldano_madera", j.global_position, &"Pasos", 0.0, 1.0, 18.0))
+	tw.tween_interval(0.12)
+	tw.tween_callback(func():
+		j.puede_moverse = podia
+		_viajando = false)
+	tw.tween_property(_negro, "modulate:a", 0.0, 0.35)
+	tw.tween_callback(_negro.hide)
+
+
+func _abajo(escotilla: Node3D) -> void:
+	if not is_instance_valid(escotilla) or mundo.jugador.muerto:
+		return
 	var j: Node3D = mundo.jugador
 	j.suelo_y = PROFUNDIDAD
 	j.global_position = Vector3(escotilla.casilla.x + 0.5, PROFUNDIDAD, escotilla.casilla.y + 1.3)
@@ -145,8 +194,9 @@ func bajar(escotilla: Node3D) -> void:
 		mundo.mostrar_mensaje("You go down to the bunker  ·  E at the ladder: go up  ·  B: dig and build", 3.0)
 
 
-## Subir por la escalera de una trampilla.
-func subir(escotilla: Node3D) -> void:
+func _arriba(escotilla: Node3D) -> void:
+	if not is_instance_valid(escotilla) or mundo.jugador.muerto:
+		return
 	var j: Node3D = mundo.jugador
 	j.suelo_y = 0.0
 	var sitio := Vector3(escotilla.casilla.x + 0.5, 0, escotilla.casilla.y + 1.5)

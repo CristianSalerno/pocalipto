@@ -193,11 +193,11 @@ func _trastos(b: Node3D, c: Node3D, r: RandomNumberGenerator) -> void:
 	var gr := rad_to_deg(c.rotation.y)
 	var p: Vector2 = al.call(-0.6, o.fondo * 0.5)
 	if Fisica.on("techos"):  # (ese lado es el de la escalera del ático)
-		p = al.call(o.ancho * 0.3, -0.6)
+		p = al.call(_sin_tapar(o, o.ancho * 0.3, 0.0, 1.0), -0.6)
 	b.poner("lena", p.x, p.y, gr + (0.0 if Fisica.on("techos") else 90.0))
 	p = al.call(o.ancho - 1.5, -4.0)
 	b.poner("letrina", p.x, p.y, gr + r.randf_range(-20, 20))
-	p = al.call(o.ancho - 1.2, o.fondo + 0.7)
+	p = al.call(_sin_tapar(o, o.ancho - 1.2, o.fondo, 1.0), o.fondo + 0.7)
 	b.poner("banco", p.x, p.y, gr)
 	if r.randf() < 0.6:
 		p = al.call(-3.5, 2.0)
@@ -205,9 +205,30 @@ func _trastos(b: Node3D, c: Node3D, r: RandomNumberGenerator) -> void:
 	if r.randf() < 0.5:
 		p = al.call(o.ancho + 3.0, o.fondo - 1.0)
 		b.poner("bomba", p.x, p.y, gr)
-	b.valla(al.call(-4.0, o.fondo + 5.0), al.call(o.ancho * 0.5 - 2.0, o.fondo + 5.0), 0.35)
-	b.valla(al.call(o.ancho * 0.5 + 2.0, o.fondo + 5.0), al.call(o.ancho + 4.0, o.fondo + 5.0), 0.35)
+	var entrada: float = entrada_de(o)
+	b.valla(al.call(-4.0, o.fondo + 5.0), al.call(entrada - 2.0, o.fondo + 5.0), 0.35)
+	b.valla(al.call(entrada + 2.0, o.fondo + 5.0), al.call(o.ancho + 4.0, o.fondo + 5.0), 0.35)
 	b.valla(al.call(-4.0, o.fondo + 5.0), al.call(-4.0, 0.0), 0.45)
+
+
+## x (en la casa) de la puerta de delante; si no hay, el medio de la fachada.
+static func entrada_de(o: RefCounted) -> float:
+	for d in o.puertas:
+		if d["fuera"] and d["piso"] == 0 and absf(d["pos"].z - o.fondo) < 0.6:
+			return d["pos"].x
+	return o.ancho * 0.5
+
+
+## Corre algo de `medio` metros de medio ancho, apoyado en la pared z, para que no tape ninguna puerta de esa pared.
+func _sin_tapar(o: RefCounted, x: float, z: float, medio: float) -> float:
+	for d in o.puertas:
+		if not d["fuera"] or d["piso"] != 0 or absf(d["pos"].z - z) > 0.6 or absf(d["pos"].x - x) > medio + 0.9:
+			continue
+		var otro: float = d["pos"].x + (medio + 0.9) * (1.0 if x >= d["pos"].x else -1.0)
+		if otro < medio or otro > o.ancho - medio:
+			otro = d["pos"].x - (otro - d["pos"].x)
+		return clampf(otro, medio, o.ancho - medio)
+	return x
 
 
 func empezar(nueva: bool) -> void:

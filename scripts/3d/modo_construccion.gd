@@ -19,6 +19,7 @@ const DatosObjetos = preload("res://datos/objetos.gd")
 const DatosMuebles = preload("res://datos/muebles.gd")
 const Construccion3D = preload("res://scripts/3d/construccion_3d.gd")
 const Construccion = preload("res://scripts/3d/construccion_3d.gd")
+const EfectosFisica = preload("res://scripts/3d/efectos_fisica.gd")
 const NO_SE_CONSTRUYE := "#DOFTrGNUVXABSEWJ"  # letras del mapa donde no se puede construir
 
 const COLOR_BIEN := Color(0.35, 1.0, 0.45, 0.45)
@@ -422,6 +423,7 @@ func _blindar(coche: Node3D) -> void:
 	for tipo in coste:
 		mundo.mochila.quitar(DatosObjetos.OBJETOS[tipo]["nombre"], coste[tipo])
 	coche.blindar(nivel + 1)
+	_sonar("golpe_metal_1", coche.global_position)
 	Construccion3D.astillas(mundo, coche.global_position + Vector3(0, 0.8, 0))
 	mundo.mostrar_mensaje("Car armoured: " + DatosConstrucciones.BLINDAJE[nivel]["nombre"], 2.0)
 
@@ -446,9 +448,12 @@ func _empezar_a_desmontar(mueble: Node3D) -> void:
 
 
 func _seguir_desmontando(delta: float) -> void:
+	if not is_instance_valid(desmontando):  # (se rompió o se lo llevaron)
+		desmontando = null
+		return
 	var datos: Dictionary = DatosMuebles.DESMONTAR[desmontando.get_meta("letra")]
 	var plano := Vector2(mundo.jugador.velocity.x, mundo.jugador.velocity.z)
-	if plano.length() > 0.5 or not is_instance_valid(desmontando):
+	if plano.length() > 0.5:
 		_parar_de_desmontar("You stopped dismantling")
 		return
 	progreso += delta
@@ -457,8 +462,9 @@ func _seguir_desmontando(delta: float) -> void:
 		# Golpe: el personaje da un martillazo (hace ruido) y saltan astillas
 		espera_martillazo = 0.6
 		mundo.jugador.tiempo_golpe = 0.3
-		var p: Vector3 = Vector3(casilla.x + 0.5, 0.6, casilla.y + 0.5)
+		var p: Vector3 = Vector3(casilla.x + 0.5, _suelo(casilla) + 0.6, casilla.y + 0.5)
 		Construccion3D.astillas(mundo, p)
+		_sonar("mueble_madera_%d" % (randi() % 3 + 1), p)
 	var total: float = datos["segundos"]
 	var lineas := [
 		"DISMANTLING: %s" % datos["nombre"],
@@ -497,6 +503,17 @@ func _texto_coste(coste: Dictionary, con_lo_que_tienes := true) -> String:
 	return " · ".join(partes)
 
 
+## Altura del suelo de una casilla (planta baja): donde se apoyaría la pieza.
+func _suelo(c: Vector2i) -> float:
+	return MundoVivo.altura(Vector3(c.x + 0.5, 0.0, c.y + 0.5))
+
+
+func _sonar(nombre: String, punto: Vector3) -> void:
+	var ef := EfectosFisica.de(self)
+	if ef:
+		ef.sonar(nombre, punto, 0.8)
+
+
 ## Devuelve "" si se puede construir en "casilla", o el motivo por el que no.
 func _motivo_no_se_puede() -> String:
 	var datos := datos_pieza()
@@ -532,17 +549,20 @@ func _motivo_no_se_puede() -> String:
 		return "Only a barricade can go on doors and windows (Q to select it)"
 	if mundo._letra(casilla.x, casilla.y) in NO_SE_CONSTRUYE or (en_barrio and mundo.rejilla.is_point_solid(casilla)):
 		return "You can't build there: something's already there"
+	var piso := _suelo(casilla)
+	if absf(mundo.jugador.global_position.y - piso) > 1.6:  # en un piso de arriba o en un techo: la pieza caería abajo
+		return "You can only build at ground level"
 	# ¿Hay alguien o algo encima? (tú, un infectado, un coche, un mueble...)
 	var forma := PhysicsShapeQueryParameters3D.new()
 	var caja := BoxShape3D.new()
 	caja.size = Vector3(0.9, 1.0, 0.9)
 	forma.shape = caja
-	forma.transform = Transform3D(Basis(), Vector3(casilla.x + 0.5, 0.7, casilla.y + 0.5))
+	forma.transform = Transform3D(Basis(), Vector3(casilla.x + 0.5, piso + 0.75, casilla.y + 0.5))
 	if not mundo.get_world_3d().direct_space_state.intersect_shape(forma, 1).is_empty():
 		return "You can't build there: something's in the way"
 	for cosa in get_tree().get_nodes_in_group("interactuables"):
 		var p: Vector3 = cosa.global_position
-		if floori(p.x) == casilla.x and floori(p.z) == casilla.y and absf(p.y) < 3.0:
+		if floori(p.x) == casilla.x and floori(p.z) == casilla.y and absf(p.y - piso) < 2.4:
 			return "You can't build there: there's something on the ground"
 	if pieza_actual() == "escotilla":
 		# Debajo no puede haber otro búnker justo pegado (la escalera iría en medio de una sala)
@@ -621,7 +641,7 @@ func colocar() -> void:
 			mundo.mostrar_mensaje("Tile lined with concrete", 1.2)
 		else:
 			mundo.avisar_techo = true
-			mundo.crear_construccion(pieza, donde, a_lo_largo_x, 0.0, nivel, esquina)
+			mundo.crear_construccion(pieza, donde, a_lo_largo_x, 0.0, nivel, esquina).recien_puesta()
 			mundo.mostrar_mensaje("You built: " + String(datos["nombre"]).to_lower(), 1.2)
 		if datos.has("segundos") and not activo:
 			entrar()  # vuelves al modo construcción para seguir cavando
@@ -665,6 +685,7 @@ func reparar(p: Node3D) -> void:
 	for tipo in coste:
 		mundo.mochila.quitar(DatosObjetos.OBJETOS[tipo]["nombre"], coste[tipo])
 	p.reparar()
+	p.martillazos()
 	mundo.mostrar_mensaje("You repaired: " + datos["nombre"].to_lower(), 1.2)
 
 
@@ -676,6 +697,8 @@ func desmontar(p: Node3D) -> void:
 		var metidos: int = mundo.mochila.anadir(tipo, coste[tipo])
 		if metidos < coste[tipo]:
 			mundo.soltar_en_suelo(tipo, coste[tipo] - metidos)
+	_sonar("mueble_madera_2", p.global_position)
+	Construccion3D.astillas(mundo, p.global_position + Vector3(0, 0.6, 0))
 	mundo.quitar_construccion(p)
 	mundo.mostrar_mensaje("You dismantled: " + datos["nombre"].to_lower(), 1.2)
 	if p.has_meta("refugio") and is_instance_valid(p.get_meta("refugio")):

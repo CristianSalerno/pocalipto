@@ -436,6 +436,7 @@ func levantarse() -> void:
 	j.set_physics_process(true)
 	if not j.muerto:
 		j.puede_moverse = true
+		sonar_golpe("madera", j.global_position, 0.2, 1.1)
 	_sentado = {}
 
 

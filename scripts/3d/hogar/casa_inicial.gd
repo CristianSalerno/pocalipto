@@ -223,9 +223,19 @@ func _elegir(salas: Array, puntos: Callable, planes: Array) -> Array:
 	return []
 
 
+## El baño: primero un cuarto sin cama, sofá ni mesa, aunque solo entre el baño chico; si no hay, un dormitorio.
+## Nunca en la sala ni el comedor: antes se buscaba sitio para la bañera en toda la casa y terminaba junto al sofá.
+func _elegir_bano(salas: Array) -> Array:
+	for con_cama in [false, true]:
+		var valen := salas.filter(func(s): return not _tiene(s, "SW") and _tiene(s, "B") == con_cama)
+		var bano := _elegir(valen, func(s): return -s.size(), [BANO, BANO_CHICO, BANO_MINIMO])
+		if not bano.is_empty():
+			return bano
+	return []
+
+
 func _amueblar(salas: Array) -> void:
-	# El baño, en el cuarto más chico que no sea dormitorio ni sala
-	var bano := _elegir(salas, func(s): return -s.size() - (60 if _tiene(s, "BSW") else 0), [BANO, BANO_CHICO, BANO_MINIMO])
+	var bano := _elegir_bano(salas)
 	var resto := salas.filter(func(s): return bano.is_empty() or s != bano[0])
 	if resto.is_empty():
 		resto = salas

@@ -4463,6 +4463,7 @@ func _poner_corte(si: bool) -> void:
 func _bajar_paredes_que_tapan(delta: float) -> void:
 	_actualizar_techos()
 	var j := jugador.global_position
+	_vehiculos_fantasma(j, delta)
 	if Fisica.on("paredes_fantasma"):
 		_paredes_fantasma(j, delta)
 		return
@@ -4511,6 +4512,51 @@ func _paredes_fantasma(j: Vector3, delta: float) -> void:
 		var nuevo := move_toward(actual, 1.0 if tapa else 0.0, delta / 0.25)
 		if nuevo != actual:
 			_poner_fantasma_pared(raiz, nuevo)
+
+
+## Lo mismo con los vehículos altos y cerrados (blindado, furgoneta, autobús; botes y tractores no llegan a 2,3 m): si la línea de la vista los atraviesa, se aclaran.
+var _tapan := {}  # vehículo -> tapa ahora
+var _espera_tapan := 0.0
+func _vehiculos_fantasma(j: Vector3, delta: float) -> void:
+	_espera_tapan -= delta
+	if _espera_tapan <= 0.0:
+		_espera_tapan = 0.12
+		var ver: bool = Fisica.on("vehiculos_fantasma") and not primera_persona and coche_actual == null
+		var pecho := j + Vector3(0, 0.8, 0)
+		for v: Node3D in get_tree().get_nodes_in_group("vehiculos"):
+			var cerca := ver and v.global_position.distance_squared_to(j) < 144.0
+			if not cerca and not _tapan.has(v):
+				continue
+			var tapa := false
+			if cerca:
+				if not v.has_meta("caja_tapa"):
+					v.set_meta("caja_tapa", _caja_de(v))
+				var caja: AABB = v.get_meta("caja_tapa")
+				tapa = caja.size.y > 2.3 and caja.intersects_segment(v.to_local(pecho), v.to_local(camara.global_position)) != null
+			if tapa or _tapan.has(v):
+				_tapan[v] = tapa
+	for v in _tapan.keys():
+		if not is_instance_valid(v):
+			_tapan.erase(v)
+			continue
+		var actual: float = v.get_meta("fantasma_pared", 0.0)
+		var quiere := 0.87 if _tapan[v] else 0.0  # (un poco más visible que las paredes: es algo que se usa)
+		if actual != quiere:
+			_poner_fantasma_pared(v, move_toward(actual, quiere, delta / 0.25))
+			_con_fantasma.erase(v)
+		elif not _tapan[v]:
+			_tapan.erase(v)
+
+
+func _caja_de(v: Node3D) -> AABB:
+	var caja := AABB()
+	var inversa := v.global_transform.affine_inverse()
+	for g: MeshInstance3D in v.find_children("*", "MeshInstance3D", true, false):
+		if g.is_visible_in_tree() and g.mesh:
+			var una: AABB = inversa * g.global_transform * g.get_aabb()
+			if una.size.length() < 16.0:  # (los haces de los faros no cuentan)
+				caja = una if caja.size == Vector3.ZERO else caja.merge(una)
+	return caja.grow(-0.1)
 
 
 var _vuelta_paredes := 0

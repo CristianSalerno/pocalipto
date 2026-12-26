@@ -159,9 +159,20 @@ func mirar_muebles(p := -1, r := Rect2()) -> void:
 		var s: Dictionary = obra.superficies[i]
 		if s["rampa"] or (p >= 0 and (s["piso"] != p or not r.has_point(Vector2(s["c"]) + Vector2(0.5, 0.5)))):
 			continue
-		q.transform = Transform3D(Basis.IDENTITY, casa.transform * Vector3(s["c"].x + 0.5, s["h0"] + 0.45, s["c"].y + 0.5))
-		var hay := false
-		for c in espacio.intersect_shape(q, 4):
-			if c["collider"] is StaticBody3D and not c["collider"].is_in_group("puertas"):
-				hay = true
-		red.set_point_weight_scale(i, 14.0 if hay else 1.0)
+		red.set_point_weight_scale(i, 14.0 if _estorba(espacio, q, Vector3(s["c"].x + 0.5, s["h0"] + 0.45, s["c"].y + 0.5)) else 1.0)
+	if _anillo_mirado:
+		return
+	_anillo_mirado = true  # (una sola vez: lo de fuera no cambia) vallas, leña, letrinas, porches...
+	for c in fuera:
+		if _estorba(espacio, q, Vector3(c.x + 0.5, 0.45, c.y + 0.5)):
+			red.set_point_weight_scale(fuera[c], 14.0)
+
+
+var _anillo_mirado := false
+
+func _estorba(espacio: PhysicsDirectSpaceState3D, q: PhysicsShapeQueryParameters3D, l: Vector3) -> bool:
+	q.transform = Transform3D(Basis.IDENTITY, casa.transform * l)
+	for c in espacio.intersect_shape(q, 4):
+		if c["collider"] is StaticBody3D and not c["collider"].is_in_group("puertas"):
+			return true
+	return false
