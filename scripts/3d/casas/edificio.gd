@@ -461,19 +461,23 @@ func aplicar(d: Dictionary) -> void:
 	guardado = d
 	if not montada:
 		return
+	var rotas: Array = d.get("rotas", [])  # (.get: las partidas viejas no lo traen todo)
+	var abiertas: Array = d.get("abiertas", [])
+	var cristales: Array = d.get("cristales", [])
+	var encendidas: Array = d.get("luces", [])
 	callado = true
 	for p in puertas:
-		if p.casilla in d["rotas"]:
+		if p.casilla in rotas:
 			if not p.rota:
 				p.romper(false)
-		elif p.abierta != (p.casilla in d["abiertas"]) and not p.rota:
+		elif p.abierta != (p.casilla in abiertas) and not p.rota:
 			p.abierta = not p.abierta
 			p.forma.disabled = p.abierta
 	for v in ventanas:
-		if v.casilla in d["cristales"] and not v.rota:
+		if v.casilla in cristales and not v.rota:
 			v.romper(false)
 	for l in luces:
-		if l.encendida != (l.clave in d["luces"]):
+		if l.encendida != (l.clave in encendidas):
 			l.alternar()
 	if rutas != null:
 		rutas.sucia = true
