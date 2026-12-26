@@ -272,9 +272,11 @@ var mat_asfalto: StandardMaterial3D
 
 func _exit_tree() -> void:
 	Brotes.soltar()
+	Reparto.vaciar()  # lo que quedaba por crear era de este mundo: hacerlo ya sin él daba errores
 
 
 func _ready() -> void:
+	load("res://scripts/hilos.gd").cerrando = false
 	randomize()
 	if Ajustes.semilla_pruebas != 0:
 		seed(Ajustes.semilla_pruebas)  # pruebas: la misma partida cada vez (ver tools/rendimiento/fotos_iguales.gd)

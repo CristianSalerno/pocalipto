@@ -203,6 +203,7 @@ func _llevar_hilos() -> void:
 
 
 func _exit_tree() -> void:
+	Hilos.cerrando = true
 	for t in _tareas:
 		Hilos.esperar(t[0])
 	_tareas.clear()

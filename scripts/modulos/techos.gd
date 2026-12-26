@@ -41,6 +41,7 @@ static var _malla_polvo: QuadMesh
 
 
 func _exit_tree() -> void:
+	Hilos.cerrando = true
 	if _tarea >= 0:
 		Hilos.esperar(_tarea)
 		_tarea = -1

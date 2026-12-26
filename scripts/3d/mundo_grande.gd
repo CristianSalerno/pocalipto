@@ -840,6 +840,8 @@ func _lanzar_calculo(c: Vector2i) -> void:
 
 ## (Se ejecuta en un hilo aparte: aquí no se puede tocar el árbol de nodos.)
 func _calcular_en_hilo(c: Vector2i, talados: Dictionary, huecos: Array, generacion: int) -> void:
+	if Hilos.cerrando:
+		return
 	var datos := _calcular_parcela(c, talados, huecos)
 	datos["generacion"] = generacion
 	_candado.lock()
@@ -953,6 +955,7 @@ func _fisica_a_trozos(c: Vector2i, cuerpo: StaticBody3D = null, lista := [], des
 
 func _exit_tree() -> void:
 	# Que ningún hilo siga calculando cuando el mundo ya no existe
+	Hilos.cerrando = true
 	for c in _tareas:
 		Hilos.esperar(_tareas[c])
 	_tareas.clear()
