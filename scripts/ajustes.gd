@@ -429,9 +429,9 @@ func guardar() -> void:
 	cfg.save("user://ajustes_prueba.cfg" if preload("res://scripts/partida.gd").es_prueba() else ARCHIVO)
 
 
-func cargar() -> void:
+func cargar(archivo := ARCHIVO) -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(ARCHIVO) != OK:
+	if cfg.load(archivo) != OK:
 		return  # primera vez: se quedan los valores de arriba
 	volumen = clampf(cfg.get_value("sonido", "volumen", volumen), 0.0, 1.0)
 	pantalla_completa = cfg.get_value("pantalla", "pantalla_completa", pantalla_completa)
