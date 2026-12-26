@@ -216,6 +216,7 @@ func secar_caminos() -> void:
 		return
 	costa.caminos_eo = carreteras_x.duplicate()
 	costa.caminos_ns = carreteras_z.duplicate()
+	costa.margen_rio = 160.0
 	var con_laguna: Array[Rect2] = []
 	for r: Rect2 in reservas:
 		if r.size.x > 10.0 and _toca_laguna(r.grow(6.0)):

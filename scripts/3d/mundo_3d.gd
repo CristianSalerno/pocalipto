@@ -3416,12 +3416,25 @@ func _crear_territorios() -> void:
 					sitio = p
 		if sitio == Vector3.INF:
 			continue
+		# Si una esquina pisa la playa o el río (quedaba un charco adentro), se corre tierra adentro
+		for paso in 10:
+			if mg.costa == null or not _pisa_agua(Rect2(sitio.x - 23, sitio.z - 23, 46, 46)):
+				break
+			sitio += (mg.centro - sitio).normalized() * 4.0
 		var t := Node3D.new()
 		t.set_script(load("res://scripts/3d/territorio_3d.gd"))
 		t.position = sitio
 		add_child(t)
 		t.construir(self, grupo)
 		mg.reservar(t.zona())
+
+
+func _pisa_agua(z: Rect2) -> bool:
+	for i in 13:
+		for j in 13:
+			if mundo_grande.costa.agua(z.position.x + z.size.x * i / 12.0, z.position.y + z.size.y * j / 12.0) > 0.0:
+				return true
+	return false
 
 
 ## Refugios de supervivientes (P3-51): los que tienen "refugio": true en datos/supervivientes.gd
