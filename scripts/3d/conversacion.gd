@@ -324,6 +324,8 @@ func _regalar(letra: String) -> Dictionary:
 		t = ["Thanks! I was starving.", "You're kind. Not many people share these days.", "I won't forget this."][randi() % 3]
 		if letra == "a":
 			t = "Water! Thank you, I was so thirsty."
+		elif letra in ["v", "k", "r"]:  # medicina: nadie se la come
+			t = "Medicine! I'll save it for a bad day. Thank you."
 		if persona.caracter == "hostil":
 			t = "...Thanks. I guess."
 	persona.alegrarse()

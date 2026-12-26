@@ -297,7 +297,7 @@ func _efecto(tipo: String) -> void:
 
 
 ## Después de usar una venda, un botiquín... (los de siempre no pasan por aquí antes)
-func consumido(tipo: String, _datos: Dictionary) -> void:
+func consumido(tipo: String, datos: Dictionary) -> void:
 	if not Fisica.on("tiendas"):
 		return
 	match tipo:
@@ -319,6 +319,13 @@ func consumido(tipo: String, _datos: Dictionary) -> void:
 			_empezar_gesto("beber", mundo.OBJETOS[tipo], Callable())
 		"g", "carne_asada", "huevo":
 			_empezar_gesto("comer", mundo.OBJETOS[tipo], Callable())
+		_:  # pescado, verduras del huerto, comida de perro...: también se llevan a la boca
+			if datos.get("modulo", "") == "" and datos.has("consumir"):
+				if datos.get("verbo", "") == "Drink":
+					_sonar("beber", 0.8)
+					_empezar_gesto("beber", datos, Callable())
+				else:
+					_empezar_gesto("comer", datos, Callable())
 
 
 ## Un golpe de un enemigo (mundo_3d.gd, jugador_herido). Con analgésicos duele un cuarto menos.
