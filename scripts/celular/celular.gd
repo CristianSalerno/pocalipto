@@ -127,6 +127,7 @@ func _ready() -> void:
 	layer = 5
 	_armar_aparato()
 	visible = false
+	get_viewport().size_changed.connect(_al_cambiar_ventana)
 	pantalla_3d = SubViewport.new()
 	pantalla_3d.size = Vector2i(190, 400)
 	pantalla_3d.transparent_bg = true
@@ -294,6 +295,15 @@ func poner_en_3d(si: bool) -> void:
 	pantalla_3d.render_target_update_mode = SubViewport.UPDATE_ALWAYS if si and abierto else SubViewport.UPDATE_DISABLED
 
 
+## Si cambia el tamaño de la ventana con el celular a la vista, vuelve a su rincón.
+func _al_cambiar_ventana() -> void:
+	if en_3d or not abierto:
+		return
+	if _tween and _tween.is_valid():
+		_tween.kill()
+	aparato.position = _sitio(true)
+
+
 func _sitio(dentro: bool) -> Vector2:
 	var tam := get_viewport().get_visible_rect().size
 	var alto := 400.0 * ESCALA
@@ -437,6 +447,11 @@ func _input(evento: InputEvent) -> void:
 		_atras()
 	elif k in [KEY_ENTER, KEY_KP_ENTER]:
 		_elegir(cursor)
+	elif k == KEY_ESCAPE:  # como en cualquier otra ventana: vuelve atrás y, en la principal (o sin batería), lo guarda
+		if funciona():
+			_volver_o_guardar()
+		else:
+			alternar()
 	else:
 		return
 	get_viewport().set_input_as_handled()

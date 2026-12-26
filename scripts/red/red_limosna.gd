@@ -189,7 +189,7 @@ func _paga(cosas: Dictionary) -> void:
 func avisar(quien: Node3D, texto: String, dura: float) -> void:
 	if quien != null and "peer" in quien and _anfitrion():
 		_aviso.rpc_id(quien.peer, texto, dura)
-	else:
+	elif is_instance_valid(Red.mundo):
 		Red.mundo.mostrar_mensaje(texto, dura)
 
 

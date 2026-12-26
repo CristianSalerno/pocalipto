@@ -523,6 +523,7 @@ func _seguir_borrachera(delta: float) -> void:
 	ebrio = maxf(0.0, ebrio - SE_PASA * delta)
 	if ebrio < 0.3:
 		_avisado.erase("mucho")
+		_avisado.erase("vomito")
 	yo.ebrio = ebrio
 	mundo.modulo("frio").tragos = clampf(ebrio * 1.5, 0.0, 1.0)
 	_hipo = move_toward(_hipo, 0.0, delta * 5.0)
@@ -546,13 +547,16 @@ func _seguir_borrachera(delta: float) -> void:
 			_sonar("vicios/hipo", -7.0, randf_range(0.94, 1.08))
 	var tranquilo := _t_trago < 0.0 and _t_encender < 0.0 and mundo.jugador.vehiculo == null
 	if _t_caida < 0.0 and _t_vomito < 0.0 and tranquilo and not mundo.supervivencia.esta_muerto:
-		if ebrio > CAE:
+		# El primer aviso es vomitar. Si aun así sigues con la misma borrachera, la segunda vez te desplomas
+		# (antes, vomitar bajaba siempre la cuenta y nunca se llegaba a CAE).
+		if ebrio > CAE or (ebrio > VOMITA and _avisado.has("vomito")):
 			_t_caida = 0.0
 			_t_vomito = -1.0
 			yo.cuclillas = false
 			mundo.jugador.puede_moverse = false
 		elif ebrio > VOMITA:
 			_t_vomito = 0.0
+			_avisado["vomito"] = true
 			_hechos.clear()
 			_t_calada = -1.0
 			yo.calada = 0.0

@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://shaders/borde.gdshaderinc"
 // TELAS AL VIENTO (lote 7, interruptor "telas"): trapos, banderas rotas, ropa tendida y lonas.
 // La malla va de x = 0..1 y de y = 0..-1. INSTANCE_CUSTOM.x dice por dónde está atada:
 // 0 = colgada del borde de arriba (ropa, lona), 1 = atada del borde izquierdo (bandera en un poste).
@@ -42,5 +43,5 @@ void fragment() {
 	float sucio = 0.82 + 0.18 * sin(UV.x * 9.0 + UV.y * 7.0) * sin(UV.y * 11.0 - UV.x * 3.0);
 	ALBEDO = color_tela * sucio * mix(1.0, 0.8, punta);
 	ROUGHNESS = 0.95;
-	BACKLIGHT = color_tela * 0.5;
+	BACKLIGHT = color_tela * 0.5 * mas_contraluz(VIEW, INV_VIEW_MATRIX);
 }

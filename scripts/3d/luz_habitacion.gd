@@ -5,6 +5,7 @@ extends Node3D
 ## Este nodo está en el interruptor; la lámpara va aparte, en el centro de la habitación.
 
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
+const TECHO = preload("res://scripts/3d/techo_3d.gd")
 const COLOR_LUZ := Color(1.0, 0.82, 0.58)  # luz cálida de bombilla
 
 var casillas := {}  # casillas de la habitación (Vector2i -> true)
@@ -62,6 +63,7 @@ func _ready() -> void:
 	luz.omni_attenuation = 1.1
 	luz.shadow_enabled = con_sombras
 	Atrezo.luz_cercana(luz, 35.0, 18.0)
+	luz.light_cull_mask &= ~TECHO.CAPA_TEJADO  # está pegada al techo: si no, salpica el tejado por fuera
 	lampara.add_child(luz)
 	_aplicar()
 
@@ -100,6 +102,9 @@ func texto_accion() -> String:
 func usar(_principal) -> void:
 	tocada = true
 	alternar()
+	var ef := preload("res://scripts/3d/efectos_fisica.gd").de(self)
+	if ef:
+		ef.sonar("luz_clic", global_position, 0.8)
 
 
 func alternar() -> void:

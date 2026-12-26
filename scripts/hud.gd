@@ -346,6 +346,9 @@ func _etiqueta(tam: int) -> Label:
 
 ## Pantalla de muerte: "Has sobrevivido N días".
 func mostrar_pantalla_final(dias: int, horas: int) -> void:
+	for c in get_children():  # los estados y avisos no se mezclan con el texto final
+		if c is CanvasItem:
+			c.hide()
 	pantalla_final = ColorRect.new()
 	pantalla_final.color = Color(0.05, 0.0, 0.0, 0.0)
 	pantalla_final.set_anchors_preset(Control.PRESET_FULL_RECT)

@@ -272,9 +272,11 @@ var mat_asfalto: StandardMaterial3D
 
 func _exit_tree() -> void:
 	Brotes.soltar()
+	Reparto.vaciar()  # lo que quedaba por crear era de este mundo: hacerlo ya sin él daba errores
 
 
 func _ready() -> void:
+	load("res://scripts/hilos.gd").cerrando = false
 	randomize()
 	if Ajustes.semilla_pruebas != 0:
 		seed(Ajustes.semilla_pruebas)  # pruebas: la misma partida cada vez (ver tools/rendimiento/fotos_iguales.gd)
@@ -338,6 +340,7 @@ func _ready() -> void:
 			_crear_territorios()
 			_crear_refugios()
 			modulos.llamar("poner_lugares")
+			mundo_grande.secar_caminos()
 	_crear_techos()
 	_crear_luces()
 	energia_mundo = Node3D.new()
@@ -867,6 +870,23 @@ func obstaculo_en(casilla: Vector2i) -> Node3D:
 	return null
 
 
+## La casilla libre de la rejilla más cercana a un punto (hasta "radio" casillas). Vector2i.MAX = ninguna.
+func casilla_libre(r: AStarGrid2D, p: Vector3, radio: int) -> Vector2i:
+	var centro := Vector2i(floori(p.x), floori(p.z)).clamp(r.region.position, r.region.end - Vector2i.ONE)
+	var mejor := Vector2i.MAX
+	var nota := INF
+	for x in range(-radio, radio + 1):
+		for y in range(-radio, radio + 1):
+			var c := centro + Vector2i(x, y)
+			if not r.is_in_boundsv(c) or r.is_point_solid(c):
+				continue
+			var d := Vector2(c.x + 0.5 - p.x, c.y + 0.5 - p.z).length_squared()
+			if d < nota:
+				nota = d
+				mejor = c
+	return mejor
+
+
 ## Camino (lista de puntos) desde "desde" hasta "hasta" esquivando paredes y puertas cerradas.
 ## Con romper = true, el camino puede pasar por puertas y construcciones (habrá que romperlas).
 func ruta(desde: Vector3, hasta: Vector3, romper := false) -> PackedVector3Array:
@@ -886,11 +906,19 @@ func ruta(desde: Vector3, hasta: Vector3, romper := false) -> PackedVector3Array
 		return puntos
 	if r.is_point_solid(b):
 		return puntos  # no se puede llegar (por ejemplo, detrás de una puerta cerrada)
+	var desde_1 := 1
+	if r.is_point_solid(a):
+		# Pegado a una valla o a un mueble: sale primero a la casilla libre que tiene más a mano, que es la
+		# de su lado. (Antes el camino podía salir por el otro lado y se quedaba empujando la valla.)
+		var libre := casilla_libre(r, desde, 1)
+		if libre != Vector2i.MAX:
+			a = libre
+			desde_1 = 0
 	var era_solido := r.is_point_solid(a)
-	r.set_point_solid(a, false)  # por si está pegado a algo
+	r.set_point_solid(a, false)  # por si no tiene ninguna libre al lado
 	var camino := r.get_id_path(a, b, true)
 	r.set_point_solid(a, era_solido)
-	for i in range(1, camino.size()):
+	for i in range(desde_1, camino.size()):
 		puntos.append(Vector3(camino[i].x + 0.5, 0, camino[i].y + 0.5))
 	if not puntos.is_empty():
 		puntos[puntos.size() - 1] = Vector3(hasta.x, 0, hasta.z)
@@ -1317,6 +1345,7 @@ func dormir() -> void:
 	supervivencia.sumar("energia", 100.0)
 	supervivencia.sumar("hambre", -15.0)
 	supervivencia.sumar("sed", -20.0)
+	sonar_mano("equipo/tela", -6.0, 0.7)
 	hud.rotulo("You slept", "Day %d · 07:00" % reloj.dia, 2.5, true)
 
 
@@ -1501,7 +1530,10 @@ func jugador_herido(dano: float, desde: Vector3, tipo := "mordida") -> void:
 		return  # uno está en el búnker y el otro arriba
 	if supervivencia.esta_muerto or jugador.modo == "rodar" or coche_actual:
 		return  # rodando se esquivan los golpes, y dentro del coche no te alcanzan
+	var entero := dano
 	dano = modulo("equipo").amortiguar(dano, tipo) if modulo("equipo") else dano  # casco y chaleco
+	if dano >= entero:  # nada paró el golpe (el casco y el chaleco ya suenan solos)
+		efectos.sonar("cuerpo_golpe", jugador.global_position + Vector3.UP * 1.2, clampf(0.45 + dano / 40.0, 0.5, 1.0), randf_range(0.95, 1.1))
 	supervivencia.sumar("salud", -dano * Personajes.rasgo("dano"))
 	modulos.llamar("al_herir", [dano * Personajes.rasgo("dano")])
 	hud.destello_dano()
@@ -1549,7 +1581,7 @@ func _crear_pared(x: int, y: int) -> void:
 	for trozo in trozos:
 		var tam: Vector3 = trozo[0] + Vector3(0, ALTO_PARED, 0)
 		var centro: Vector3 = trozo[1] + Vector3(0, ALTO_PARED / 2.0, 0)
-		Atrezo.caja(raiz, tam, centro, mat_ladrillo)
+		Atrezo.caja_recta(raiz, tam, centro, mat_ladrillo)
 		var forma := CollisionShape3D.new()
 		var caja := BoxShape3D.new()
 		caja.size = tam
@@ -1617,7 +1649,7 @@ func _crear_puerta(x: int, y: int) -> void:
 	dintel.rotation.y = 0.0 if horizontal else PI / 2.0
 	add_child(dintel)
 	var alto_dintel: float = ALTO_PARED - puerta.ALTO
-	Atrezo.caja(dintel, Vector3(1.0, alto_dintel, GROSOR_PARED), Vector3(0, puerta.ALTO + alto_dintel / 2.0, 0), mat_ladrillo)
+	Atrezo.caja_recta(dintel, Vector3(1.0, alto_dintel, GROSOR_PARED), Vector3(0, puerta.ALTO + alto_dintel / 2.0, 0), mat_ladrillo)
 	Atrezo.caja(dintel, Vector3(1.0, 0.05, GROSOR_PARED + 0.04), Vector3(0, ALTO_PARED, 0), _color(Color(0.5, 0.48, 0.45)))
 	paredes.append([dintel, x + 0.5, y + 0.5])
 
@@ -2137,7 +2169,7 @@ func _crear_nubes() -> void:
 	nubes.position = centro_mapa + Vector3(0, 10, 0)
 	nubes.albedo_mix = 1.0
 	nubes.modulate = Color(1, 1, 1, 0.35)
-	nubes.cull_mask = 1 | (1 << 2)  # (capa 3: muebles bajo techo) el muñeco (capa 2) no se oscurece raro
+	nubes.cull_mask = 1 | (1 << 2) | (1 << 5)  # (capa 3: muebles bajo techo) el muñeco (capa 2) no se oscurece raro
 	add_child(nubes)
 
 
@@ -2148,11 +2180,23 @@ func _crear_luciernagas() -> void:
 	luciernagas.lifetime = 7.0
 	luciernagas.preprocess = 7.0
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.06, 0.06)
+	quad.size = Vector2(0.09, 0.09)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	m.albedo_color = Color(0.85, 1.0, 0.45)
+	# Un puntito redondo con el borde difuminado (sin textura, de cerca eran cuadrados)
+	var punto := GradientTexture2D.new()
+	punto.width = 32
+	punto.height = 32
+	punto.fill = GradientTexture2D.FILL_RADIAL
+	punto.fill_from = Vector2(0.5, 0.5)
+	punto.fill_to = Vector2(1.0, 0.5)
+	punto.gradient = Gradient.new()
+	punto.gradient.set_color(0, Color(1, 1, 1, 1))
+	punto.gradient.set_color(1, Color(1, 1, 1, 0))
+	punto.gradient.add_point(0.35, Color(1, 1, 1, 0.9))
+	m.albedo_texture = punto
 	m.emission_enabled = true
 	m.emission = Color(0.8, 1.0, 0.4)
 	m.emission_energy_multiplier = 4.0
@@ -2434,6 +2478,7 @@ uniform vec4 color : source_color = vec4(0.75, 0.8, 0.9, 0.35);
 uniform float base = 0.15;  // lo que se ven sin luces (el mundo lo sube de día)
 uniform float con_luces = 1.0;  // cuánto las encienden las luces (0 = como antes)
 varying float cerca;
+varying float lejos;  // de lejos las luces la encienden menos (allí el desenfoque la haría un manchón)
 void vertex() {
 	vec3 centro = MODEL_MATRIX[3].xyz;
 	vec3 eje = normalize(MODEL_MATRIX[1].xyz);
@@ -2442,6 +2487,7 @@ void vertex() {
 	lado = length(lado) > 0.001 ? normalize(lado) : vec3(1.0, 0.0, 0.0);
 	vec3 p = centro + lado * VERTEX.x + eje * VERTEX.y;
 	cerca = smoothstep(1.2, 3.5, distance(CAMERA_POSITION_WORLD, p));
+	lejos = 1.0 - 0.75 * smoothstep(13.0, 26.0, distance(CAMERA_POSITION_WORLD, p));
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(p, 1.0);
 }
 void fragment() {
@@ -2451,10 +2497,12 @@ void fragment() {
 }
 void light() {
 	// El sol y la luna casi no (si no, de día todo blanco); las luces cercanas, mucho.
-	float k = LIGHT_IS_DIRECTIONAL ? 0.02 : 6.0;
+	float k = LIGHT_IS_DIRECTIONAL ? 0.02 : 6.0 * lejos;
 	// A contraluz (la luz detrás de la gota, hacia la cámara) brilla más: el cono del faro se llena de rayas
 	float contraluz = pow(max(dot(LIGHT, -VIEW), 0.0), 3.0);
 	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * k * (0.5 + 2.5 * contraluz) * SPECULAR_AMOUNT * con_luces / PI;
+	// Tope: pegada a la bombilla la gota se quemaba y el desenfoque la volvía un disco borroso
+	DIFFUSE_LIGHT = min(DIFFUSE_LIGHT, vec3(1.6));
 }
 """
 	var agua := ShaderMaterial.new()
@@ -3270,7 +3318,8 @@ func _crear_lugares() -> void:
 	for r in range(0, 900, 40):
 		for a in 12:
 			var p: Vector3 = mg.centro + Vector3(520, 0, 380) + Vector3(cos(a * TAU / 12.0), 0, sin(a * TAU / 12.0)) * r
-			if not encontrado and mg.bioma(p.x, p.z) in ["campo", "pradera"] and mg.bioma(p.x + 25, p.z + 25) in ["campo", "pradera"] and mg.bioma(p.x - 25, p.z - 25) in ["campo", "pradera"] and not mg.en_carretera(p.x, p.z, 30.0):
+			if not encontrado and mg.bioma(p.x, p.z) in ["campo", "pradera"] and mg.bioma(p.x + 25, p.z + 25) in ["campo", "pradera"] and mg.bioma(p.x - 25, p.z - 25) in ["campo", "pradera"] and not mg.en_carretera(p.x, p.z, 30.0) \
+					and not mg._reservado(p.x, p.z, 30.0):
 				sitio = p
 				encontrado = true
 	var granja := _nuevo_lugar("granja", sitio, 0.0)
@@ -4159,6 +4208,7 @@ func alternar_pistola() -> void:
 	if arsenal:
 		arsenal.guardar_arma(true)
 	lleva_pistola = not lleva_pistola
+	sonar_mano("equipo/hebilla" if lleva_pistola else "equipo/tela", -9.0, 1.1)
 	jugador.lleva_pistola = lleva_pistola
 	if lleva_pistola and lleva_pala:
 		lleva_pala = false  # no se pueden llevar las dos: guardas la pala
@@ -4195,6 +4245,7 @@ func alternar_pala() -> void:
 	if arsenal:
 		arsenal.guardar_arma(true)
 	lleva_pala = not lleva_pala
+	sonar_mano("equipo/chapa" if lleva_pala else "equipo/tela", -10.0, 0.9)
 	jugador.lleva_pala = lleva_pala
 	if lleva_pala and lleva_pistola:
 		lleva_pistola = false
@@ -4412,6 +4463,7 @@ func _poner_corte(si: bool) -> void:
 func _bajar_paredes_que_tapan(delta: float) -> void:
 	_actualizar_techos()
 	var j := jugador.global_position
+	_vehiculos_fantasma(j, delta)
 	if Fisica.on("paredes_fantasma"):
 		_paredes_fantasma(j, delta)
 		return
@@ -4460,6 +4512,51 @@ func _paredes_fantasma(j: Vector3, delta: float) -> void:
 		var nuevo := move_toward(actual, 1.0 if tapa else 0.0, delta / 0.25)
 		if nuevo != actual:
 			_poner_fantasma_pared(raiz, nuevo)
+
+
+## Lo mismo con los vehículos altos y cerrados (blindado, furgoneta, autobús; botes y tractores no llegan a 2,3 m): si la línea de la vista los atraviesa, se aclaran.
+var _tapan := {}  # vehículo -> tapa ahora
+var _espera_tapan := 0.0
+func _vehiculos_fantasma(j: Vector3, delta: float) -> void:
+	_espera_tapan -= delta
+	if _espera_tapan <= 0.0:
+		_espera_tapan = 0.12
+		var ver: bool = Fisica.on("vehiculos_fantasma") and not primera_persona and coche_actual == null
+		var pecho := j + Vector3(0, 0.8, 0)
+		for v: Node3D in get_tree().get_nodes_in_group("vehiculos"):
+			var cerca := ver and v.global_position.distance_squared_to(j) < 144.0
+			if not cerca and not _tapan.has(v):
+				continue
+			var tapa := false
+			if cerca:
+				if not v.has_meta("caja_tapa"):
+					v.set_meta("caja_tapa", _caja_de(v))
+				var caja: AABB = v.get_meta("caja_tapa")
+				tapa = caja.size.y > 2.3 and caja.intersects_segment(v.to_local(pecho), v.to_local(camara.global_position)) != null
+			if tapa or _tapan.has(v):
+				_tapan[v] = tapa
+	for v in _tapan.keys():
+		if not is_instance_valid(v):
+			_tapan.erase(v)
+			continue
+		var actual: float = v.get_meta("fantasma_pared", 0.0)
+		var quiere := 0.87 if _tapan[v] else 0.0  # (un poco más visible que las paredes: es algo que se usa)
+		if actual != quiere:
+			_poner_fantasma_pared(v, move_toward(actual, quiere, delta / 0.25))
+			_con_fantasma.erase(v)
+		elif not _tapan[v]:
+			_tapan.erase(v)
+
+
+func _caja_de(v: Node3D) -> AABB:
+	var caja := AABB()
+	var inversa := v.global_transform.affine_inverse()
+	for g: MeshInstance3D in v.find_children("*", "MeshInstance3D", true, false):
+		if g.is_visible_in_tree() and g.mesh:
+			var una: AABB = inversa * g.global_transform * g.get_aabb()
+			if una.size.length() < 16.0:  # (los haces de los faros no cuentan)
+				caja = una if caja.size == Vector3.ZERO else caja.merge(una)
+	return caja.grow(-0.1)
 
 
 var _vuelta_paredes := 0
@@ -4611,6 +4708,8 @@ func _actualizar_dia_y_noche() -> void:
 	_mover_foco()
 	var cantidad_lluvia: float = clima.valor("lluvia")
 	luciernagas.emitting = dia_reloj < 0.2 and cantidad_lluvia < 0.3
+	luciernagas.transparency = _dentro_de_casa  # bajo techo se apagan: se colaban por las paredes
+	luciernagas.visible = _dentro_de_casa < 0.98
 	lluvia.emitting = cantidad_lluvia > 0.03
 	lluvia.amount_ratio = cantidad_lluvia
 	if lluvia.process_material is ShaderMaterial:
@@ -4816,8 +4915,20 @@ func mostrar_mensaje(texto: String, segundos := 1.5, tipo := "") -> void:
 		hud.mostrar_mensaje(texto, segundos)
 
 
+## Ruidito de las manos (sacar, guardar, recoger, tirar...): flojo y solo de cerca.
+## Si se recogen varias cosas de golpe suena una sola vez.
+var _mano_sono := -1000
+func sonar_mano(nombre: String, db := -9.0, tono := 1.0) -> void:
+	if Time.get_ticks_msec() - _mano_sono < 90:
+		return
+	_mano_sono = Time.get_ticks_msec()
+	SonidoVivo.emitir(nombre, jugador.global_position + Vector3.UP, &"Cuerpo", db, tono, 8.0)
+
+
 func recoger(tipo: String, cantidad: int) -> int:
 	var metidos: int = mochila.anadir(tipo, cantidad)
+	if metidos > 0:
+		sonar_mano("equipo/tela", -9.0, 1.2)
 	if metidos < cantidad:
 		mostrar_mensaje(mochila.motivo_lleno(tipo), 2.0)
 	return metidos
@@ -4832,6 +4943,7 @@ func soltar_en_suelo(tipo: String, cantidad: int) -> void:
 
 func _tirar_al_suelo(nombre: String) -> void:
 	if mochila.quitar(nombre, 1) > 0:
+		sonar_mano("equipo/tela", -8.0, 0.85)
 		soltar_en_suelo(mochila.tipo_de(nombre), 1)
 		ventana_inventario.mostrar_nota("You dropped: " + nombre)
 
@@ -4922,6 +5034,7 @@ func fabricar(indice: int) -> void:
 		return
 	for tipo in receta["ingredientes"]:
 		mochila.quitar(OBJETOS[tipo]["nombre"], receta["ingredientes"][tipo])
+	sonar_mano("equipo/hebilla", -5.0, 0.8)
 	var cantidad: int = receta["cantidad"]
 	var metidos := mochila.anadir(receta["resultado"], cantidad) as int
 	if metidos < cantidad:
@@ -4971,9 +5084,11 @@ func _caer_online() -> void:
 	supervivencia.sed = maxf(supervivencia.sed, 30.0)
 	supervivencia.cambiado.emit()
 	jugador.muerto = false
-	jugador.puede_moverse = true
-	jugador.modelo.rotation.x = 0.0
-	jugador.modelo.position.y = 0.0
+	# Se incorpora en medio segundo (antes aparecía de pie de golpe)
+	var pararse := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	pararse.tween_property(jugador.modelo, "rotation:x", 0.0, 0.5)
+	pararse.tween_property(jugador.modelo, "position:y", 0.0, 0.5)
+	pararse.chain().tween_callback(func(): jugador.puede_moverse = true)
 	mostrar_mensaje("You got back up. Be careful!", 3.0)
 
 

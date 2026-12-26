@@ -453,8 +453,8 @@ func a_tu_lado() -> void:
 
 # --- Avisar y pelear
 
-func _vivo(e: Node3D) -> bool:
-	if e == null or not is_instance_valid(e) or e.is_queued_for_deletion() or not e.is_inside_tree():
+func _vivo(e) -> bool:  # sin tipo: puede llegar uno ya borrado y con tipo daba error
+	if not is_instance_valid(e) or e.is_queued_for_deletion() or not e.is_inside_tree():
 		return false
 	if e.has_method("esta_vivo"):
 		return e.esta_vivo()
@@ -483,7 +483,7 @@ func _peligro_cerca(hasta: float) -> Node3D:
 
 func _vigilar() -> void:
 	_t_ladra -= 0.4
-	if presa != null and not _vivo(presa):
+	if not _vivo(presa):
 		presa = null
 	var e := _peligro_cerca(18.0)
 	if e == null:
@@ -558,7 +558,7 @@ func _pelear() -> void:
 
 
 func _clavar() -> void:
-	if presa == null or not _vivo(presa) or _plano(global_position).distance_to(_plano(presa.global_position)) > 1.7:
+	if not _vivo(presa) or _plano(global_position).distance_to(_plano(presa.global_position)) > 1.7:
 		return
 	SonidoVivo.emitir("animales/mordida", modelo.hocico(), &"Bichos", 1.0, _tono(), 25.0)
 	presa.recibir_golpe(float(datos.dano) * (0.6 if hambre < 25.0 else 1.0), global_position)
@@ -896,7 +896,7 @@ func bajar() -> void:
 	if is_instance_valid(v):
 		donde = v.to_global(v.lado_de(_asiento) + Vector3(signf(v.lado_de(_asiento).x) * 0.35, 0, 0.25))
 		if _vidrio and is_instance_valid(_vidrio):
-			_vidrio.visible = true
+			_vidrio.visible = v.dibujo.tiene(String(_vidrio.name))  # (si se rompió en el viaje, sigue roto)
 		var puerta: String = v.puerta_de(_asiento)
 		if puerta != "" and v.get("explotado") != true:
 			v.mover_pieza(puerta, 1.0, 0.2)

@@ -126,7 +126,7 @@ static func ids(lugar: String, cuerpo := "neutro") -> Array[String]:
 		return estampas()
 	if lugar == "tatuaje":
 		return tatuajes()
-	for o in OPCIONES[lugar]:
+	for o in OPCIONES.get(lugar, [["", ""]]):  # (pecho y cintura son equipo del mundo: no están en el editor)
 		if hay(lugar, o[0], cuerpo):
 			s.append(o[0])
 	return s
@@ -167,7 +167,7 @@ static func nombre(lugar: String, id: String) -> String:
 		return ESTAMPAS.get(id, id.capitalize())
 	if lugar == "tatuaje":
 		return NOMBRES_TATUAJES.get(id, id.capitalize())
-	for o in OPCIONES[lugar]:
+	for o in OPCIONES.get(lugar, [["", ""]]):
 		if o[0] == id:
 			return o[1]
 	return id.capitalize()

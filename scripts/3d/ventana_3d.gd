@@ -67,8 +67,8 @@ func _ready() -> void:
 	dibujo = Node3D.new()
 	add_child(dibujo)
 	# Pared de abajo y de arriba (ladrillo), con remate arriba
-	Atrezo.caja(dibujo, Vector3(1.0, ALTO_ALFEIZAR, GROSOR), Vector3(0, ALTO_ALFEIZAR / 2.0, 0), mat_pared)
-	Atrezo.caja(dibujo, Vector3(1.0, ALTO - ALTO_DINTEL, GROSOR), Vector3(0, (ALTO + ALTO_DINTEL) / 2.0, 0), mat_pared)
+	Atrezo.caja_recta(dibujo, Vector3(1.0, ALTO_ALFEIZAR, GROSOR), Vector3(0, ALTO_ALFEIZAR / 2.0, 0), mat_pared)
+	Atrezo.caja_recta(dibujo, Vector3(1.0, ALTO - ALTO_DINTEL, GROSOR), Vector3(0, (ALTO + ALTO_DINTEL) / 2.0, 0), mat_pared)
 	Atrezo.caja(dibujo, Vector3(1.0, 0.05, GROSOR + 0.04), Vector3(0, ALTO, 0), Atrezo.color(Color(0.5, 0.48, 0.45)))
 	# Yeso por el lado de la habitación
 	for lado in lados_con_yeso:

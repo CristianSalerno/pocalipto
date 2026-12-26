@@ -134,6 +134,8 @@ func equipar(clave: String, callado := false) -> void:
 		mundo.disparos.efectos.sonar("sarten_hoz_martillo", mundo.jugador.global_position + Vector3.UP, 0.0)
 	elif clave == "botella":
 		mundo.disparos.efectos.sonar("botella_mecha", mundo.jugador.global_position + Vector3.UP, -4.0)
+	else:
+		mundo.sonar_mano("equipo/hebilla" if fuego else "equipo/tela", -8.0, 0.95)
 	if dos_manos() and mundo.lleva_linterna and not mundo.movil.abierto:
 		mundo.alternar_linterna()
 		_luz_apagada = true
@@ -156,6 +158,7 @@ func guardar_arma(callado := false) -> void:
 	_poner_tp("")
 	_volver_la_luz()
 	if not callado:
+		mundo.sonar_mano("equipo/tela", -10.0)
 		mundo.mostrar_mensaje("You put away the %s" % era.to_lower(), 1.4)
 
 
@@ -574,6 +577,8 @@ func _palma_apuntando() -> Vector3:
 ## La llama el muñeco en cada paso de física, después de las suyas.
 func _postura(delta: float) -> void:
 	var j: Node3D = mundo.jugador
+	if en_mano in ["", "pistola"] and j.lleva_pistola:
+		_recargar_pistola(j)
 	if en_mano == "" or j.muerto or j.tiempo_rodando > 0.0 or j.vehiculo or not is_instance_valid(_tp):
 		return
 	var larga := dos_manos() and en_mano != "hozymartillo"
@@ -607,6 +612,29 @@ func _postura(delta: float) -> void:
 		if de_fuego():
 			apoyo += Animar.mano_izquierda(mundo.disparos.arma as ArmaEpoca, apoyo)
 		_alcanzar(j.hombro_izq, j.codo_izq, j._rig["mano_izq"], palma + base * apoyo, j)
+
+
+## Recargar la pistola: se la lleva delante del pecho y la mano izquierda va al cinturón y vuelve con el cargador.
+func _recargar_pistola(j: Node3D) -> void:
+	if j.muerto or j.tiempo_rodando > 0.0 or j.vehiculo:
+		return
+	var arma: ArmaEnMano = mundo.disparos.arma
+	var baja := arma.bajada_recarga()
+	if baja <= 0.0:
+		return
+	var k := 1.0 - arma.recargando / arma.recarga_total
+	var antes: Array[Basis] = []
+	var huesos: Array[Node3D] = [j.hombro_der, j.codo_der]
+	if j.celular_t <= 0.0:  # (si alumbra con el celular, la izquierda no se mueve de ahí)
+		huesos.append_array([j.hombro_izq, j.codo_izq])
+	for h in huesos:
+		antes.append(h.basis.orthonormalized())
+	_alcanzar(j.hombro_der, j.codo_der, j._rig["mano_der"], Vector3(0.12, 1.2, -0.36), j)
+	if huesos.size() > 2:
+		var cinturon := Animar.bulto(k, 0.14, 0.6, 0.16)
+		_alcanzar(j.hombro_izq, j.codo_izq, j._rig["mano_izq"], Vector3(0.03, 1.12, -0.34).lerp(Vector3(-0.26, 0.92, -0.1), cinturon), j)
+	for i in huesos.size():
+		huesos[i].basis = antes[i].slerp(huesos[i].basis.orthonormalized(), baja)
 
 
 ## Gira el arma hacia donde dice la postura (la mano solo la sostiene).

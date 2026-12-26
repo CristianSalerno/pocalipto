@@ -581,7 +581,11 @@ func _vigilar_recaudador(delta: float) -> void:
 	_t_huye += delta
 	if _huye:
 		if lejos > 60.0 or (_t_huye > 40.0 and lejos > 30.0):
-			Red.extra.limosna.avisar(_deudor, "The inspector got away. Your things have been filed. He will be back with them.", 4.5)
+			var aviso := "The inspector got away. Your things have been filed. He will be back with them."
+			if Red.activa():
+				Red.extra.limosna.avisar(_deudor, aviso, 4.5)
+			else:  # (solo, Red.mundo no existe)
+				mundo.mostrar_mensaje(aviso, 4.5)
 			_recaudador.queue_free()
 			_recaudador = null
 			_t_recaudador = randf_range(OTRAS_VECES[0], OTRAS_VECES[1]) * 0.6

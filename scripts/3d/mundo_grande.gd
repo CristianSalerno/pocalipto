@@ -19,6 +19,7 @@ extends Node3D
 ## puede ir en otro núcleo del procesador. Después _armar_parcela(), en el hilo principal, solo
 ## engancha las mallas ya calculadas. Sin hilos se llaman las dos seguidas.
 
+const Hilos := preload("res://scripts/hilos.gd")
 const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
 const Agua = preload("res://scripts/3d/agua.gd")
 const Relieve = preload("res://scripts/3d/relieve.gd")
@@ -208,6 +209,35 @@ func _al_cambiar_fisica(clave: String, valor: bool) -> void:
 		rehacer()
 
 
+## Con todos los lugares ya puestos, las lagunas se apartan de las carreteras y de los lugares que
+## pisaban (interruptor "caminos_secos").
+func secar_caminos() -> void:
+	if costa == null or not Fisica.on("caminos_secos"):
+		return
+	costa.caminos_eo = carreteras_x.duplicate()
+	costa.caminos_ns = carreteras_z.duplicate()
+	var con_laguna: Array[Rect2] = []
+	for r: Rect2 in reservas:
+		if r.size.x > 10.0 and _toca_laguna(r.grow(6.0)):
+			con_laguna.append(r)
+	costa.secos.append_array(con_laguna)
+	_cache.clear()
+	_cache_piedras.clear()
+	_cache_agua.clear()
+	if ambiente: ambiente.olvidar()
+	rehacer()
+
+
+## ¿Hay laguna (no mar ni río) en ese rectángulo?
+func _toca_laguna(r: Rect2) -> bool:
+	for i in 7:
+		for j in 7:
+			var p := r.position + r.size * Vector2(i, j) / 6.0
+			if costa.bioma(p.x, p.y) == "" and bioma(p.x, p.y) == "lago":
+				return true
+	return false
+
+
 func rehacer() -> void:
 	_olvidar_calculos()
 	relieve.olvidar_todo()
@@ -296,11 +326,11 @@ func _crear_bordes() -> void:
 		var forma := CollisionShape3D.new()
 		var caja := BoxShape3D.new()
 		var horizontal := lado < 2
-		caja.size = Vector3(MEDIO_MUNDO * 2.0 + 2.0, 6, 1) if horizontal else Vector3(1, 6, MEDIO_MUNDO * 2.0 + 2.0)
+		caja.size = Vector3(MEDIO_MUNDO * 2.0 + 2.0, 160, 1) if horizontal else Vector3(1, 160, MEDIO_MUNDO * 2.0 + 2.0)  # (más alta que cualquier loma)
 		forma.shape = caja
 		limite.add_child(forma)
 		var signo := -1.0 if lado % 2 == 0 else 1.0
-		limite.position = centro + (Vector3(0, 3, signo * MEDIO_MUNDO) if horizontal else Vector3(signo * MEDIO_MUNDO, 3, 0))
+		limite.position = centro + (Vector3(0, 40, signo * MEDIO_MUNDO) if horizontal else Vector3(signo * MEDIO_MUNDO, 40, 0))
 		if lado == 0 and costa:
 			limite.position.z = costa.z_muro  # en el mar, mucho antes: justo detrás de las boyas
 		add_child(limite)
@@ -839,6 +869,8 @@ func _lanzar_calculo(c: Vector2i) -> void:
 
 ## (Se ejecuta en un hilo aparte: aquí no se puede tocar el árbol de nodos.)
 func _calcular_en_hilo(c: Vector2i, talados: Dictionary, huecos: Array, generacion: int) -> void:
+	if Hilos.cerrando:
+		return
 	var datos := _calcular_parcela(c, talados, huecos)
 	datos["generacion"] = generacion
 	_candado.lock()
@@ -855,7 +887,7 @@ func _recoger_calculos(esperar := false) -> void:
 	for c in _tareas.keys():
 		if not esperar and not WorkerThreadPool.is_task_completed(_tareas[c]):
 			continue
-		WorkerThreadPool.wait_for_task_completion(_tareas[c])
+		Hilos.esperar(_tareas[c])
 		_tareas.erase(c)
 		_candado.lock()
 		var datos: Dictionary = _hechos.get(c, {})
@@ -874,10 +906,10 @@ func _recoger_calculos(esperar := false) -> void:
 ## Espera a los hilos y tira lo que hayan calculado (al rehacer todo el campo).
 func _olvidar_calculos() -> void:
 	for c in _tareas:
-		WorkerThreadPool.wait_for_task_completion(_tareas[c])
+		Hilos.esperar(_tareas[c])
 	_tareas.clear()
 	for c in _tareas_fisica:
-		WorkerThreadPool.wait_for_task_completion(_tareas_fisica[c][0])
+		Hilos.esperar(_tareas_fisica[c][0])
 	_tareas_fisica.clear()
 	_candado.lock()
 	_hechos.clear()
@@ -899,7 +931,7 @@ func _atender_fisica(esperar := false) -> void:
 	for c in _tareas_fisica.keys():
 		var t: Array = _tareas_fisica[c]
 		if esperar or WorkerThreadPool.is_task_completed(t[0]):
-			WorkerThreadPool.wait_for_task_completion(t[0])
+			Hilos.esperar(t[0])
 			_tareas_fisica.erase(c)
 			if t[2] == _generacion:
 				_cache_agua[c] = t[1]
@@ -952,11 +984,12 @@ func _fisica_a_trozos(c: Vector2i, cuerpo: StaticBody3D = null, lista := [], des
 
 func _exit_tree() -> void:
 	# Que ningún hilo siga calculando cuando el mundo ya no existe
+	Hilos.cerrando = true
 	for c in _tareas:
-		WorkerThreadPool.wait_for_task_completion(_tareas[c])
+		Hilos.esperar(_tareas[c])
 	_tareas.clear()
 	for c in _tareas_fisica:
-		WorkerThreadPool.wait_for_task_completion(_tareas_fisica[c][0])
+		Hilos.esperar(_tareas_fisica[c][0])
 	_tareas_fisica.clear()
 
 

@@ -4,6 +4,7 @@ extends Node3D
 ##   Lejos   fachada barata (hasta 430 m)          Piso0, Piso1…  casa de verdad, se construye al acercarte
 ##   Techo   tejado (siempre el mismo)             Porche         porche o portal
 
+const Hilos := preload("res://scripts/hilos.gd")
 const Obra = preload("res://scripts/3d/casas/obra_casa.gd")
 const Mat = preload("res://scripts/3d/casas/materiales_casa.gd")
 const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
@@ -343,7 +344,7 @@ func _terminar_casa() -> void:
 func _recoger_rutas(esperar := false) -> void:
 	if _tarea < 0 or not (esperar or WorkerThreadPool.is_task_completed(_tarea)):
 		return
-	WorkerThreadPool.wait_for_task_completion(_tarea)
+	Hilos.esperar(_tarea)
 	_tarea = -1
 	rutas = _rutas_nuevas
 	_rutas_nuevas = null
@@ -461,19 +462,23 @@ func aplicar(d: Dictionary) -> void:
 	guardado = d
 	if not montada:
 		return
+	var rotas: Array = d.get("rotas", [])  # (.get: las partidas viejas no lo traen todo)
+	var abiertas: Array = d.get("abiertas", [])
+	var cristales: Array = d.get("cristales", [])
+	var encendidas: Array = d.get("luces", [])
 	callado = true
 	for p in puertas:
-		if p.casilla in d["rotas"]:
+		if p.casilla in rotas:
 			if not p.rota:
 				p.romper(false)
-		elif p.abierta != (p.casilla in d["abiertas"]) and not p.rota:
+		elif p.abierta != (p.casilla in abiertas) and not p.rota:
 			p.abierta = not p.abierta
 			p.forma.disabled = p.abierta
 	for v in ventanas:
-		if v.casilla in d["cristales"] and not v.rota:
+		if v.casilla in cristales and not v.rota:
 			v.romper(false)
 	for l in luces:
-		if l.encendida != (l.clave in d["luces"]):
+		if l.encendida != (l.clave in encendidas):
 			l.alternar()
 	if rutas != null:
 		rutas.sucia = true

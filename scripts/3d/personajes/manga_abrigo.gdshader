@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+#include "res://shaders/borde.gdshaderinc"
 // Guantes de lana y mangas de abrigo (ropa_invierno.gd). El tejido se dibuja aquí, sin texturas.
 // UV.y va en metros a lo largo del brazo (0 = la boca de la manga, negativo hacia el codo).
 uniform int tejido = 0;   // 0 lana tejida, 1 acolchado, 2 paño, 3 piel, 4 deportiva de dos rayas
@@ -76,5 +77,8 @@ void fragment() {
 	NORMAL = normalize(abs(det) * n - grad);
 	if (!FRONT_FACING) {
 		ALBEDO *= 0.5;
+	} else {
+		EMISSION += borde_emision(NORMAL, VIEW, INV_VIEW_MATRIX, ALBEDO, 1.0);
+		BACKLIGHT += borde_lampara(NORMAL, VIEW, ALBEDO, 1.0);
 	}
 }

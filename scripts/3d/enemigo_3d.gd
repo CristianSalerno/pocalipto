@@ -598,6 +598,10 @@ func _perder_rastro() -> void:
 		sospecha = 55.0  # sigue con la mosca detrás de la oreja: si te vuelve a ver, te descubre antes
 		buscar_quedan = 3 if Fisica.on("sigilo_cadena") else 0
 		pausa = 1.5
+	if not ruta.is_empty():
+		# Su camino era de los que rompen puertas, y buscando ya no rompe nada: sin otro camino se quedaba
+		# empujando una puerta cerrada para siempre. Si no hay por dónde, busca desde donde está.
+		_ir_a(objetivo, true)
 
 
 ## Otro infectado ha gruñido cerca ("¡lo vi!"): tras un momento, va a mirar allí.
@@ -666,12 +670,84 @@ func _ir_a(destino: Vector3, ya := false) -> void:
 	objetivo = destino
 	# Si te persigue o va en horda, su camino puede pasar rompiendo puertas y construcciones
 	var t0 := Time.get_ticks_usec() if fino else 0
-	ruta = mundo.ruta(global_position, destino, estado in ["perseguir", "atacar", "horda"])
+	var romper: bool = estado in ["perseguir", "atacar", "horda"]
+	var pesos := _encarecer_malas(romper)
+	ruta = mundo.ruta(global_position, destino, romper)
+	if ruta.is_empty():
+		var cerca := _casilla_libre_junto(destino, romper)
+		if cerca != Vector3.INF:
+			ruta = mundo.ruta(global_position, cerca, romper)
+	for c: Vector2i in pesos:
+		(mundo.rejilla_romper if romper else mundo.rejilla).set_point_weight_scale(c, pesos[c])
 	espera_ruta = 0.5 if not ya else 1.0
 	if fino:
 		_us_caminos += Time.get_ticks_usec() - t0
 		_estado_ruta = estado
 		_aplazos = 0
+
+
+## Sin camino al punto exacto (el jugador pegado a un mueble, subido a algo o justo fuera de la rejilla):
+## la casilla libre de al lado que le queda más a mano. Antes iba en línea recta y se clavaba en la primera pared.
+func _casilla_libre_junto(destino: Vector3, romper: bool) -> Vector3:
+	var r: AStarGrid2D = mundo.rejilla_romper if romper else mundo.rejilla
+	var yo := Vector2i(floori(global_position.x), floori(global_position.z))
+	var b := Vector2i(floori(destino.x), floori(destino.z))
+	if not r.is_in_boundsv(yo) or yo == b:
+		return Vector3.INF
+	if r.is_in_boundsv(b) and not r.is_point_solid(b):
+		return Vector3.INF  # la casilla está libre: no es por eso
+	var c: Vector2i = mundo.casilla_libre(r, destino, 2)
+	return Vector3(c.x + 0.5, 0, c.y + 0.5) if c != Vector2i.MAX else Vector3.INF
+
+
+# ---- Atascos: la rejilla de caminos no sabe de muebles tirados en la calle, bicis ni autos. Si lleva un rato
+# empujando uno, apunta esa casilla como mala y busca otro camino (rodea) durante un rato.
+const ATASCO_CADA := 1.2
+const MALAS_DURAN := 15.0
+var _malas := {}  # casillas por las que no pudo pasar
+var _malas_quedan := 0.0
+var _atasco_t := 0.0
+var _atasco_desde := Vector3.INF
+
+
+## Sube lo que cuesta pasar por sus casillas malas. Devuelve los pesos de antes, para dejarlos como estaban.
+func _encarecer_malas(romper: bool) -> Dictionary:
+	var antes := {}
+	var r: AStarGrid2D = mundo.rejilla_romper if romper else mundo.rejilla
+	for c: Vector2i in _malas:
+		if r.is_in_boundsv(c):
+			antes[c] = r.get_point_weight_scale(c)
+			r.set_point_weight_scale(c, antes[c] + 40.0)
+	return antes
+
+
+func _mirar_atasco(velocidad: float, delta: float) -> void:
+	if not _malas.is_empty():
+		_malas_quedan -= delta
+		if _malas_quedan <= 0.0:
+			_malas.clear()
+	if velocidad <= 0.0 or ruta.size() < 2:
+		_atasco_t = 0.0
+		_atasco_desde = global_position
+		return
+	_atasco_t += delta
+	if _atasco_t < ATASCO_CADA:
+		return
+	_atasco_t = 0.0
+	var parado := _plano(global_position).distance_to(_plano(_atasco_desde)) < 0.3
+	_atasco_desde = global_position
+	if not parado:
+		return
+	for i in get_slide_collision_count():
+		var cosa := get_slide_collision(i).get_collider() as Node
+		if cosa == null or cosa.is_in_group("enemigos") or cosa.is_in_group("jugador") or absf(get_slide_collision(i).get_normal().y) > 0.7:
+			continue  # el suelo, tú u otro que va delante no cuentan
+		if _malas.size() >= 12:
+			_malas.clear()
+		_malas[Vector2i(floori(ruta[0].x), floori(ruta[0].z))] = true
+		_malas_quedan = MALAS_DURAN
+		_ir_a(objetivo, true)
+		return
 
 
 const TOPE_CAMINOS := 1000  # microsegundos por paso de física para volver a buscar caminos (entre todos)
@@ -716,17 +792,20 @@ func _moverse(velocidad: float, delta: float) -> void:
 	var andar := Fisica.on("zombis_andar")
 	var direccion := Vector3.ZERO
 	# Va tachando los puntos del camino por los que ya pasó (andando natural, un poco antes)
-	var ya_paso := 0.6 if andar else 0.35
+	var rodea := not _malas.is_empty()  # rodeando algo pisa el camino exacto, sin recortar esquinas
+	var ya_paso := 0.6 if andar and not rodea else 0.35
 	while not ruta.is_empty() and _plano(global_position).distance_to(_plano(ruta[0])) < ya_paso:
 		ruta.remove_at(0)
 	if velocidad > 0.0:
 		# Antes: iba derecho al siguiente punto (giros en ángulo recto, como un robot).
 		# Ahora: apunta a un punto algo más adelante en el camino, así las esquinas salen en curva.
-		var siguiente := _punto_adelante() if andar else (ruta[0] if not ruta.is_empty() else objetivo)
+		var siguiente := _punto_adelante() if andar and not rodea else (ruta[0] if not ruta.is_empty() else objetivo)
 		var hacia := siguiente - global_position
 		hacia.y = 0
 		if hacia.length() > 0.2:
 			direccion = hacia.normalized()
+			if _rodeo > 0.0:
+				direccion = _rodear(delta)
 	if andar and direccion != Vector3.ZERO:
 		direccion = _andar_natural(direccion, velocidad, delta)
 		velocidad *= ritmo * (0.86 + 0.24 * absf(sin(fase_paso)))  # un tirón a cada paso
@@ -736,10 +815,39 @@ func _moverse(velocidad: float, delta: float) -> void:
 	velocity = velocity.move_toward(Vector3(deseada.x, 0, deseada.z), 12.0 * delta)
 	if _descansa_quieto(delta):
 		return
+	var antes := _plano(global_position)
 	move_and_slide()
+	_mirar_atasco(velocidad, delta)
 	global_position.y = _a_suelo(delta)
 	if direccion != Vector3.ZERO:
 		_mirar_hacia(direccion, delta, 6.0)
+		_mirar_si_avanza(antes, velocidad, delta)
+
+
+var _sin_avanzar := 0.0
+var _rodeo := 0.0
+var _rodeo_lado := 1.0
+
+## Quiere andar y casi no se mueve: está trabado contra un mueble, una valla o una esquina.
+func _mirar_si_avanza(antes: Vector2, velocidad: float, delta: float) -> void:
+	if velocidad < 0.3 or not Fisica.on("zombis_rodean"):
+		return
+	if _plano(global_position).distance_to(antes) < velocidad * delta * 0.25:
+		_sin_avanzar += delta
+	else:
+		_sin_avanzar = maxf(_sin_avanzar - delta, 0.0)
+	if _sin_avanzar > 0.8 and _plano(global_position).distance_to(_plano(objetivo)) > 1.2:
+		_sin_avanzar = 0.0
+		_rodeo = 0.7
+		_rodeo_lado = -_rodeo_lado  # si por un lado no salió, prueba por el otro
+
+
+## Un momento de costado, por el borde de lo que lo traba; luego sigue hacia el punto justo de su camino.
+func _rodear(delta: float) -> Vector3:
+	_rodeo -= delta
+	var recto := (ruta[0] if not ruta.is_empty() else objetivo) - global_position
+	recto.y = 0.0
+	return recto.normalized().rotated(Vector3.UP, 1.35 * _rodeo_lado) if recto.length() > 0.05 else recto
 
 
 var _pos_quieto := Vector3.INF
@@ -1117,6 +1225,7 @@ func morir() -> void:
 	if not tirado:
 		t.tween_property(modelo, "rotation:x", PI / 2.0, 0.6).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		t.parallel().tween_property(modelo, "position:y", 0.2, 0.6)
+	_aflojar()
 	if mundo and mundo.has_method("modulo") and mundo.modulo("botin") and mundo.modulo("botin").activo():
 		if tirado:
 			t.kill()
@@ -1124,6 +1233,20 @@ func morir() -> void:
 		return
 	t.tween_interval(20.0)
 	t.tween_callback(queue_free)
+
+
+## Al morir se le aflojan los brazos y las piernas: antes quedaba tieso, con los brazos apuntando al cielo.
+func _aflojar() -> void:
+	if hombros.size() < 2 or codos.size() < 2 or muslos.size() < 2 or rodillas.size() < 2:
+		return
+	var v := randf()  # no caen todos igual
+	var flojo := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	for f in [[hombros[0], Vector3(0.2 - 0.3 * v, 0, -0.35 - 0.7 * v)], [hombros[1], Vector3(-0.1 + 0.2 * v, 0, 1.0 - 0.6 * v)],
+			[codos[0], Vector3(0.15 + 0.4 * v, 0, 0)], [codos[1], Vector3(0.5 - 0.4 * v, 0, 0)],
+			[muslos[0], Vector3(0.05, 0, -0.08 - 0.12 * v)], [muslos[1], Vector3(0.1 * v, 0, 0.18 - 0.1 * v)],
+			[rodillas[0], Vector3(-0.3 * v, 0, 0)], [rodillas[1], Vector3(-0.25 + 0.25 * v, 0, 0)]]:
+		if is_instance_valid(f[0]):
+			flojo.tween_property(f[0], "rotation", f[1], 0.5)
 
 
 # ---------------------------------------------------------------- trepar a los coches (interruptor "infectados_trepan")
@@ -1160,6 +1283,8 @@ var _desde_golpe := 9.0  # segundos desde el último golpe en la chapa
 var _por_tiron := Vector3.ZERO  # el último choque que lo sacudió
 var _volantazo_lado := 0.0  # hacia qué lado fue el último volantazo
 var _volantazo_hace := 9.0
+var _rapidez_alta := 0.0  # a cuánto iba el coche antes de empezar a frenar
+var _freno_contado := false  # esta frenada ya lo sacudió
 var _dentro := 0.0  # 0: por fuera del cristal · 1: ventana rota, mete los brazos
 var _coche_soltado: Node3D = null  # del que acaba de caerse (no choca con él hasta apartarse)
 var _caida_vy := 0.0
@@ -1212,6 +1337,8 @@ func _intentar_trepar(delta: float) -> bool:
 	_por_tiron = Vector3.ZERO
 	_volantazo_lado = 0.0
 	_volantazo_hace = 9.0
+	_rapidez_alta = 0.0
+	_freno_contado = false
 	_dentro = 0.0
 	_escala = modelo.scale
 	velocity = Vector3.ZERO
@@ -1291,18 +1418,35 @@ func _fisica_trepado(delta: float) -> void:
 
 ## Lo que lo despega con "trepados_sueltan": frenar, girar fuerte y, sobre todo, dar volantazos a un lado y
 ## a otro. (Antes la curva tenía que pasar de 5 m/s² y los coches no llegan: girando no se soltaba nunca.)
+## El volantazo se mira en las ruedas y no en la aceleración: el bus, el blindado o el carrito de golf van
+## tan despacio que apenas tiran de lado y no había forma de quitárselos. En los pesados cuesta más.
 func _perdida_por_sacudidas(delta: float, a: Vector3, adelante: float) -> float:
-	var frena := maxf(0.0, -adelante - 4.5) * (0.35 if hueco_trepado == "capo" else 0.22)
+	var frena := maxf(0.0, -adelante - 4.5 * clampf(float(coche_trepado.datos.frenada) / 13.0, 0.5, 1.0)) \
+			* (0.35 if hueco_trepado == "capo" else 0.22)
 	var de_lado := maxf(0.0, absf(a.x) - 2.5) * 0.15
 	if (hueco_trepado == "izq" and a.x > 0.0) or (hueco_trepado == "der" and a.x < 0.0):
 		de_lado *= 1.6  # el coche se le va de debajo
 	var perdida := (frena + de_lado) * delta
+	var pesado := clampf((float(coche_trepado.datos.masa) - 2000.0) / 5000.0, 0.0, 1.0)
+	# Un frenazo de verdad (perder de una vez casi la mitad de lo que corre) cuenta como un golpe seco,
+	# aunque el vehículo sea lento y la frenada dure medio segundo. Una vez por frenada
+	var rapidez: float = coche_trepado.vel_medida.length()
+	_rapidez_alta = maxf(rapidez, _rapidez_alta - 1.5 * delta)
+	if adelante > 0.5:
+		_freno_contado = false
+	elif not _freno_contado and _rapidez_alta - rapidez > minf(2.5, float(coche_trepado.datos.velocidad) * 0.4):
+		perdida += lerpf(0.35, 0.25, pesado)
+		_freno_contado = true
 	_volantazo_hace += delta
-	if absf(a.x) > 2.0:
-		var lado := signf(a.x)
+	var lado := signf(a.x) if absf(a.x) > 2.0 else 0.0
+	var ruedas: float = coche_trepado.angulo_ruedas
+	if absf(ruedas) > 0.12 and coche_trepado.vel_medida.length() > 2.0:
+		lado = -signf(ruedas)
+	if lado != 0.0:
 		if lado != _volantazo_lado:
 			if _volantazo_lado != 0.0 and _volantazo_hace < 1.2:
-				perdida += 0.22  # un volantazo hacia el otro lado
+				# un volantazo hacia el otro lado: 0,22 en un auto, 0,15 en el bus o el blindado
+				perdida += lerpf(0.22, 0.15, pesado)
 			_volantazo_lado = lado
 		_volantazo_hace = 0.0
 	return perdida

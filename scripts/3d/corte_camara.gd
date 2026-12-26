@@ -46,14 +46,10 @@ uniform float fantasma = 0.1;
 
 varying vec3 pos_mundo;
 
-// Umbral de tramado 4x4 (Bayer): cada píxel se borra a partir de un valor distinto,
+// Umbral de tramado (ruido entrelazado, más fino que la cuadrícula 4x4 de antes): cada píxel se borra a partir de un valor distinto,
 // así lo "medio transparente" son puntitos y no hace falta dibujar con transparencia.
 float umbral(vec2 p) {
-	int x = int(mod(p.x, 4.0));
-	int y = int(mod(p.y, 4.0));
-	int i = x + y * 4;
-	float m[16] = float[](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
-	return (m[i] + 0.5) / 16.0;
+	return fract(52.9829189 * fract(dot(floor(p), vec2(0.06711056, 0.00583715))));
 }
 
 void vertex() {
@@ -69,7 +65,7 @@ void fragment() {
 	ALBEDO = mix(ALBEDO, nieve_color(pos_mundo, noche), kn);
 	float u = umbral(FRAGCOORD.xy);
 	if (desvanecer_cerca) {
-		float lejos = smoothstep(6.0, 11.0, distance(pos_mundo, pos_camara));
+		float lejos = smoothstep(7.6, 9.6, distance(pos_mundo, pos_camara));
 		if ((1.0 - lejos) * (1.0 - fantasma) > u) discard;
 	}
 	if (radio > 0.0) {
@@ -80,8 +76,8 @@ void fragment() {
 		if (t > 0.0 && t < 0.97) {
 			float dist = length(pos_mundo - (pos_camara + d * t));
 			float r = radio * t;  // el círculo se ve igual de grande en pantalla
-			float dentro = 1.0 - smoothstep(r * (1.0 - borde), r, dist);
-			dentro *= smoothstep(0.97, 0.85, t);  // pegado al jugador no se corta
+			float dentro = 1.0 - smoothstep(r * (1.0 - borde * 0.65), r, dist);
+			dentro = smoothstep(0.15, 0.85, dentro) * smoothstep(0.97, 0.85, t);  // pegado al jugador no se corta
 			if (dentro * (1.0 - fantasma) > u) discard;
 		}
 	}

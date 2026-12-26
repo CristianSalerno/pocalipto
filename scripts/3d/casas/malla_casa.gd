@@ -2,6 +2,7 @@ extends RefCounted
 ## CONSTRUCTOR DE MALLAS: junta caras, cajas y piezas de Blender por material y devuelve UNA malla con una
 ## superficie por material (fundir = menos cosas que dibujar). Lo usa obra_casa.gd.
 
+const Hilos := preload("res://scripts/hilos.gd")
 const Mat = preload("res://scripts/3d/casas/materiales_casa.gd")
 
 class Capa:
@@ -203,7 +204,7 @@ static func _unir_aparte(s: ArrayMesh, listas: Array, tarea: Array) -> void:
 
 
 static func _sombra_lista(s: ArrayMesh, unidas: Array, tarea: Array) -> void:
-	WorkerThreadPool.wait_for_task_completion(tarea[0])
+	Hilos.esperar(tarea[0])
 	_poner_sombra(s, unidas)
 
 

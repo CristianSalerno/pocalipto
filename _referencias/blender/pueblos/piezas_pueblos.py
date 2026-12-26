@@ -312,8 +312,16 @@ def basura():
     p = pieza("basura")
     for (x, z, r) in ((-.35, 0, .3), (.12, -.12, .34), (.45, .15, .25), (.0, .32, .22), (-.1, -.05, .28)):
         y = r * .62 + (.3 if (x, z) == (-.1, -.05) else 0)
-        bola(p, (x, y, z), r, "brea", varia(rng.choice(["4a4a4e", "3a4438", "55504a"]), .2), 11, 7, .8)
-        tubo(p, [(x, y + r * .7, z), (x + .03, y + r * .7 + .1, z)], .035, "brea", "4a4a4e", 6)
+        # polietileno gris (con "brea" salía un agujero negro visto desde arriba) y fruncido hacia el nudo
+        tono = varia(rng.choice(["56585c", "4c574a", "645d54"]), .2)
+        n, fase = len(p.v), rng.uniform(0, 6.28)
+        bola(p, (x, y, z), r, "liso", tono, 14, 7, .8)
+        for i in range(n, len(p.v)):
+            d = p.v[i] - Vector((x, y, z))
+            a = math.atan2(d.z, d.x)
+            k = 1 + (.10 if round(a / 6.283 * 14) % 2 else -.06) * (1.3 if d.y > 0 else .5) + .07 * math.sin(a * 2 + fase)
+            p.v[i] = Vector((x + d.x * k, y + d.y, z + d.z * k))
+        tubo(p, [(x, y + r * .7, z), (x + .03, y + r * .7 + .1, z)], .035, "liso", "8a8478", 6)
     with mover(.72, .1, -.3, ry=30, rz=8):
         caja(p, (0, 0, 0), (.4, .2, .3), "madera", "b99a70", .004)
     for i in range(5):

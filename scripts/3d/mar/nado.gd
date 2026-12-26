@@ -87,6 +87,11 @@ func _physics_process(delta: float) -> void:
 	elif modelo.position.x != 0.0 or modelo.position.z != 0.0:
 		modelo.position.x = 0.0
 		modelo.position.z = 0.0
+	if _k > 0.0 and _subiendo <= 0.0:
+		# Tumbado gira por los pies: se echa atrás para que el cuerpo quede donde está el jugador (no metido en el bote)
+		var atras := 0.8 * sin(lerpf(0.12, 1.12, _tumbado)) * _k
+		modelo.position.x = sin(modelo.rotation.y) * atras
+		modelo.position.z = cos(modelo.rotation.y) * atras
 	if nadando:
 		_esfuerzo(delta, va)
 		if not antes:

@@ -251,9 +251,7 @@ func _intentar(v: Node3D) -> void:
 
 
 func suelo(p: Vector3, cerca_de: float) -> float:
-	var casas: Node3D = mundo.modulo("casas")
-	var h: float = casas.altura(Vector3(p.x, cerca_de, p.z)) if casas else -INF
-	return MundoVivo.altura(p) + (h if h > -1000.0 else 0.0)
+	return MundoVivo.altura(Vector3(p.x, cerca_de, p.z))  # (ya cuenta las casas y los techos)
 
 
 ## Dónde caes: el primer hueco libre detrás de la ventana (esquivando la mesa que haya debajo).

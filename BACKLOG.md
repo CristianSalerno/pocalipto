@@ -118,7 +118,7 @@ Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobreviv
 - [x] P3-62 Cámara de arriba más natural, fase 1: muelle, zona muerta, mirar adelante, temblor con golpes, alejar al correr; interruptores en el menú de depuración (pedido por Pablo)
 - [x] P3-63 Cámara fase 2: ocultar con estilo lo que tapa al jugador (círculo transparente con tramado en árboles, tejados que se desvanecen, silueta de Guido a través de lo que lo tapa)
 - [x] P3-64 Cámara fase 3: contexto (acercar dentro de casa, encuadrar a los infectados en combate, viaje suave al pulsar V)
-- [ ] P3-65 Cámara: círculo transparente también en paredes, coches y edificios grandes (hoy solo árboles, arbustos y rocas) y transición al entrar/salir del búnker
+- [x] P3-65 Cámara: círculo transparente también en paredes, coches y edificios grandes (hoy solo árboles, arbustos y rocas) y transición al entrar/salir del búnker
 - [x] P3-39 Vídeo promo en inglés y con imágenes nuevas (sin la viñeta de cómic) (pedido por Conie)
 - [x] P3-37 Un pueblo en el campo con varias casas en las que se pueda entrar (como el barrio, pero lejos)
 - [x] P3-66 Física nueva (rama experimento/fisicas): coche con agarre, derrapes, peso y choques que rebotan; bici que se inclina; jugador con inercia; barriles y neumáticos que se empujan; temblor de cámara, chispas, marcas de frenada y sonidos. Se compara con la vieja con U y mejora por mejora en el menú de desarrollo (F9) (pedido por Pablo)
@@ -159,16 +159,16 @@ Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobreviv
 
 ## Fase 4 · Comida y armas
 - [x] P4-01 Huerto: plantar semillas, regar y cosechar tras varios días
-- [ ] P4-02 Recoger agua de lluvia y hervirla
-- [ ] P4-03 Armas cuerpo a cuerpo con durabilidad (tubo, bate, hacha)
-- [ ] P4-04 Armas de fuego con munición escasa y ruido que atrae enemigos
-- [ ] P4-05 Linterna con pilas (cono de luz que se suma al halo)
+- [x] P4-02 Recoger agua de lluvia y hervirla
+- [!] P4-03 Armas cuerpo a cuerpo con durabilidad (tubo, bate, hacha). Las armas están; falta que Pablo decida si se gastan
+- [x] P4-04 Armas de fuego con munición escasa y ruido que atrae enemigos
+- [x] P4-05 Linterna con pilas (cono de luz que se suma al halo). Quedó en el celular (L)
 
 ## Fase 5 · Contenido, arte y sonido
 - [!] P5-01 Definir estilo visual: paleta, tamaño de tile (32 px) y guía para generar assets con IA (necesita a Conie)
-- [ ] P5-02 Sustituir los cuadrados de colores por sprites (jugador, enemigos, objetos, tiles)
-- [ ] P5-03 Mapa más grande con varias casas y un búnker como refugio inicial
-- [ ] P5-04 Sonidos: pasos, golpes, recoger objetos y ambiente nocturno
+- [x] P5-02 (ya no aplica: era de la versión 2D) Sustituir los cuadrados de colores por sprites (jugador, enemigos, objetos, tiles)
+- [x] P5-03 Mapa más grande con varias casas y un búnker como refugio inicial
+- [x] P5-04 Sonidos: pasos, golpes, recoger objetos y ambiente nocturno
 - [x] P5-05 Menú principal, pausa y opciones (volumen, pantalla completa) (hecho junto con P2-06d)
 - [x] P5-06 Fondo del menú principal en 3D: una calle del barrio de noche vista a la altura de los ojos, hecha con las piezas del juego (casas, tejados, farolas, árboles, coches, infectados); luna grande, horizonte rojizo con la ciudad a lo lejos, farolas que parpadean y un infectado que cruza despacio gimiendo bajito (pedido por Conie)
 
@@ -261,7 +261,7 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] MS-09 Mar, río, puerto, muelles y borde del mundo
 - [x] MS-09b Repaso del mar: escuchar sonidos, mapa del teléfono, guardar y cargar una partida con mar, dos jugadores (botes y grúa entre dos y guardar con mar: hechos; los sonidos y el mapa del teléfono quedan en MS-17)
 - [x] MS-10 La planta en ruinas y cómo se gana
-- [ ] MS-10b Jugar la planta de verdad y ajustar la dificultad; probar la muerte adentro con una copia de la partida
+- [ ] MS-10b Jugar la planta de verdad (una persona) y ajustar la dificultad. La muerte adentro ya se probó con guion y se arregló (MS-28)
 - [x] MS-10c La planta en online: progreso, tapa y final para los invitados
 - [x] MS-11 Empezar en el medio de la nada y dificultades del Plan Quinquenal (falta probar el online y el selector con ratón y mando)
 - [!] MS-12 Música con creadores de IA, con letra y voz, para radios y vehículos (falta que Pablo elija el creador; ver `PLAN_MUNDO.md`, punto 5)
@@ -276,10 +276,11 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] MS-20 Terreno orgánico: todo lo que toca el campo se funde con él
 - [x] MS-21 Equipo y mochilas
 - [x] MS-22 Casas que funcionan: agua, baños, piletas y ventanas para entrar
+- [x] MS-28 Cierre antes del online: que todo funcione, se use y se vea bien
 - [ ] MS-24 Repaso de MS-18 a MS-23: online (garajes, armario, baúles, equipo, balde), sonidos, noche, minimapa y rendimiento
 - [ ] MS-25 Fluidez del barrio inicial: juntar las sombras de luna de las piezas sueltas (~540 órdenes de dibujo), la interfaz (~480) y las bicis aparcadas (150 a 390)
-- [ ] MS-26 Infectados que se traban en la dacha con torre (contra una pieza de `Barrio_dachas`) y, visto una sola vez, contra un mueble del pasillo de arriba en otra casa
+- [ ] MS-26 Infectados que se traban en la dacha con torre (contra una pieza de `Barrio_dachas`) y, visto una sola vez, contra un mueble del pasillo de arriba en otra casa. Mejoró un poco en MS-28: ahora prueban de costado y llegan 29 de 31 (antes 28)
 - [ ] MS-27 Medir los fps con la computadora tranquila: `tools/rendimiento/comprobar.sh`
 - [x] **MS-23 Escaleras por fuera, techos y áticos** en los pueblos.
-- [ ] **MS-23b Techos, remates:** probar online con dos jugadores, primera persona, sonido y una partida vieja; revisar la bombilla del ático y el gesto de entrar por la ventana.
+- [ ] **MS-23b Techos, remates:** probar online con dos jugadores, primera persona y sonido. La bombilla, la ventana y las partidas viejas ya se arreglaron (MS-28).
 - [!] **MS-23c Techos en el barrio inicial:** hay que rehacer su techo; decide Pablo.

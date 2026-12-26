@@ -172,6 +172,8 @@ func _ready() -> void:
 # ---------------------------------------------------------------- movimiento
 
 func _physics_process(delta: float) -> void:
+	if delta <= 0.0:
+		return  # tiempo parado del todo: la velocidad real (metros / 0) no es un número y deformaría el muñeco para siempre
 	var entrada := Vector2.ZERO
 	if puede_moverse:
 		entrada = Input.get_vector("mover_izquierda", "mover_derecha", "mover_arriba", "mover_abajo")
@@ -321,7 +323,9 @@ func _pegar_al_suelo(delta: float) -> void:
 ## El personaje se gira solo hacia donde camina (no hace falta el ratón).
 func _mirar_hacia(direccion: Vector3, delta: float) -> void:
 	if direccion == Vector3.ZERO:
-		return  # parado: sigue mirando hacia donde iba
+		# Parado: sigue mirando hacia donde iba, o se gira hacia lo que acaba de usar (el perro, una tumba…)
+		modelo.rotation.y = lerp_angle(modelo.rotation.y, mirando, 1.0 - exp(-GIRO * delta))
+		return
 	var angulo := atan2(-direccion.x, -direccion.z)  # el muñeco mira hacia -Z cuando el ángulo es 0
 	var giro := GIRO
 	if Fisica.on("jugador"):
@@ -524,6 +528,17 @@ func morir() -> void:
 	var t := create_tween().set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	t.tween_property(modelo, "rotation:x", PI / 2.0, 0.8)
 	t.parallel().tween_property(modelo, "position:y", 0.25, 0.8)
+	# El cuerpo se afloja: si no, se quedaba tieso con el paso o el golpe a medias
+	var flojo := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	for f in [[hombro_izq, Vector3(0.25, 0, -0.55)], [hombro_der, Vector3(-0.15, 0, 0.75)], [codo_izq, Vector3(0.35, 0, 0)],
+			[codo_der, Vector3(0.6, 0, 0)], [muslo_izq, Vector3(0.1, 0, -0.12)], [muslo_der, Vector3(-0.05, 0, 0.16)],
+			[rodilla_izq, Vector3(-0.3, 0, 0)], [rodilla_der, Vector3(-0.1, 0, 0)], [cabeza, Vector3(0, 0.45, 0)]]:
+		if is_instance_valid(f[0]):
+			flojo.tween_property(f[0], "rotation", f[1], 0.45)
+	flojo.tween_callback(func():  # toca el suelo en el primer rebote
+		var ef := EfectosFisica.de(self)
+		if ef:
+			ef.sonar_uno("caida", 2, global_position, 1.0, randf_range(0.85, 0.95))).set_delay(0.28)
 
 
 ## Lo que te hacen el frío, el alcohol y los vicios: cada módulo deja sus multiplicadores
@@ -1064,9 +1079,21 @@ func _crear_polvo() -> void:
 	polvo.lifetime = 0.5
 	polvo.local_coords = false
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.12, 0.12)
+	quad.size = Vector2(0.24, 0.24)
 	var m := StandardMaterial3D.new()
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	# Nubecita redonda y difusa: sin esta textura se veían cuadrados blancos duros detrás de los pies
+	var difusa := GradientTexture2D.new()
+	difusa.width = 32
+	difusa.height = 32
+	difusa.fill = GradientTexture2D.FILL_RADIAL
+	difusa.fill_from = Vector2(0.5, 0.5)
+	difusa.fill_to = Vector2(1.0, 0.5)
+	var borde := Gradient.new()
+	borde.set_color(0, Color(1, 1, 1, 0.7))
+	borde.set_color(1, Color(1, 1, 1, 0.0))
+	difusa.gradient = borde
+	m.albedo_texture = difusa
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.vertex_color_use_as_albedo = true
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL

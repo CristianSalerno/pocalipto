@@ -5,6 +5,7 @@ shader_type spatial;
 //   - recorten las hojas con su transparencia sin dibujarse con mezcla (más barato),
 //   - se deshagan en puntitos si tapan al jugador desde la cámara de arriba (como corte_camara.gd).
 render_mode cull_disabled;
+#include "res://shaders/borde.gdshaderinc"
 
 global uniform float noche;
 #include "res://shaders/nieve.gdshaderinc"
@@ -82,11 +83,7 @@ vec3 inclinar(vec3 n, vec3 v, float h, float fuerza) {
 }
 
 float umbral(vec2 p) {
-	int x = int(mod(p.x, 4.0));
-	int y = int(mod(p.y, 4.0));
-	int i = x + y * 4;
-	float m[16] = float[](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
-	return (m[i] + 0.5) / 16.0;
+	return fract(52.9829189 * fract(dot(floor(p), vec2(0.06711056, 0.00583715))));
 }
 
 void vertex() {
@@ -202,10 +199,10 @@ void fragment() {
 		ROUGHNESS = mix(ROUGHNESS, 0.85, k);
 		traslado *= 1.0 - k * 0.8;
 	}
-	BACKLIGHT = c.rgb * traslado;
+	BACKLIGHT = c.rgb * traslado * mas_contraluz(VIEW, INV_VIEW_MATRIX);
 	float u = umbral(FRAGCOORD.xy);
 	if (desvanecer_cerca) {
-		float lejos = smoothstep(6.0, 11.0, distance(pos_mundo, pos_camara));
+		float lejos = smoothstep(7.6, 9.6, distance(pos_mundo, pos_camara));
 		if ((1.0 - lejos) * (1.0 - fantasma) > u) discard;
 	}
 	if (radio > 0.0) {
@@ -215,8 +212,8 @@ void fragment() {
 		if (t > 0.0 && t < 0.97) {
 			float dist = length(pos_mundo - (pos_camara + d * t));
 			float r = radio * t;
-			float dentro = 1.0 - smoothstep(r * (1.0 - borde), r, dist);
-			dentro *= smoothstep(0.97, 0.85, t);
+			float dentro = 1.0 - smoothstep(r * (1.0 - borde * 0.65), r, dist);
+			dentro = smoothstep(0.15, 0.85, dentro) * smoothstep(0.97, 0.85, t);
 			if (dentro * (1.0 - fantasma) > u) discard;
 		}
 	}

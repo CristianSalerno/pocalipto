@@ -23,7 +23,7 @@ func _ready() -> void:
 	tiempo = randf() * 10.0
 	if datos.has("modelo") and ResourceLoader.exists(datos["modelo"]):
 		# Lo de los vehículos (bidón, batería, rueda...) es un modelo de verdad, quieto en el suelo
-		var modelo: Node3D = (load(datos["modelo"]) as PackedScene).instantiate()
+		var modelo := crear_modelo(datos["modelo"])
 		modelo.rotation.y = tiempo
 		add_child(modelo)
 		set_process(false)
@@ -40,6 +40,21 @@ func _ready() -> void:
 	icono.shaded = true
 	icono.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD  # para que proyecte sombra
 	add_child(icono)
+
+
+## El modelo 3D de un objeto, con sus colores: vienen pintados en los vértices y Godot, al importar, no lo marca
+## en el material (salía todo blanco). Se marca en el material del propio modelo, que comparten todas las copias.
+static func crear_modelo(ruta: String) -> Node3D:
+	var modelo: Node3D = (load(ruta) as PackedScene).instantiate()
+	for nodo: MeshInstance3D in modelo.find_children("*", "MeshInstance3D", true, false):
+		var malla := nodo.mesh as ArrayMesh
+		if malla == null:
+			continue
+		for i in malla.get_surface_count():
+			var m := malla.surface_get_material(i) as BaseMaterial3D
+			if m and not m.vertex_color_use_as_albedo and malla.surface_get_format(i) & Mesh.ARRAY_FORMAT_COLOR:
+				m.vertex_color_use_as_albedo = true
+	return modelo
 
 
 func _process(delta: float) -> void:

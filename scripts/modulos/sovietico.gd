@@ -34,7 +34,7 @@ func guardar() -> Dictionary:
 
 func cargar(d: Dictionary) -> void:
 	var clave := String(d.get("en_mano", ""))
-	if arsenal and Armas.ARMAS.has(clave) or Armas.GOLPE.has(clave) or Armas.TIRAR.has(clave):
+	if arsenal and (Armas.ARMAS.has(clave) or Armas.GOLPE.has(clave) or Armas.TIRAR.has(clave)):
 		arsenal.equipar(clave, true)
 
 

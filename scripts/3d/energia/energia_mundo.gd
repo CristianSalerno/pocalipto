@@ -336,7 +336,7 @@ func _poner_barrio() -> void:
 		for lado in ([-1.0, 1.0] if grande.size.x >= 6 else [0.0]):
 			var panel := Piezas.poner(techo, "panel_solar_techo", Vector3(medio.x + lado * 1.4, techo.ALTO + techo.GROSOR, medio.y))
 			for mi in panel.find_children("*", "MeshInstance3D", true, false):
-				techo.sombras.append([mi, mi.cast_shadow])
+				techo.sombras.append([mi, mi.cast_shadow, mi.layers])
 		puestas += 1
 
 

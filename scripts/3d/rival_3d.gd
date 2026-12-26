@@ -23,6 +23,7 @@ var datos_grupo := {}  # sus datos de datos/grupos_rivales.gd
 var asaltante := false  # viene a asaltar tu base
 var tiempo_en_base := 0.0
 var animacion: AnimationPlayer
+var _arma_mano: Node3D = null  # el bate o la barra (personajes nuevos)
 var _golpeando := 0.0
 var _pos_antes := Vector3.INF
 
@@ -144,6 +145,8 @@ func recibir_golpe(dano: float, desde: Vector3) -> void:
 func morir() -> void:
 	super.morir()
 	remove_from_group("rivales")
+	if is_instance_valid(_arma_mano):  # el bate cae tendido junto al brazo (antes quedaba apuntando al cielo)
+		create_tween().tween_property(_arma_mano, "quaternion", Quaternion(Vector3.UP, Vector3(0.12, -1.0, -0.04).normalized()), 0.5)
 	if animacion:
 		animacion.play("Quieto", 0.2)
 	if mundo.modulo("botin") == null or not mundo.modulo("botin").activo():  # si no, lo lleva encima: se revisa el cuerpo
@@ -271,6 +274,7 @@ func _construir_nuevo(panuelo: Color) -> void:
 	arma.transform = Transform3D(Basis(Quaternion(Vector3.UP, Vector3(0.0, -0.75, -0.65).normalized())),
 		antebrazo + antebrazo.normalized() * 0.128 * cuerpo.escala_brazo + Vector3(0, 0, -0.012))
 	_poner_arma(arma, PanueloRival.material(panuelo))
+	_arma_mano = arma
 
 
 ## El muñeco: el mismo modelo que las personas, con la ropa de su grupo,

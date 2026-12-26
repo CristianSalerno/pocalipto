@@ -325,6 +325,13 @@ func borrar_aviso() -> void:
 func poner_construccion(texto: String) -> void:
 	super(texto)
 	panel_construccion.visible = texto != ""
+	# Los textos largos (blindar el coche) se salían por los dos lados: como mucho, el ancho de la pantalla menos un margen
+	var fuente := panel_construccion.get_theme_font("font")
+	var letra := panel_construccion.get_theme_font_size("font_size")
+	var ancho := fuente.get_multiline_string_size(panel_construccion.text, HORIZONTAL_ALIGNMENT_LEFT, -1, letra).x + 24.0
+	var tope := get_viewport().get_visible_rect().size.x - 160.0
+	panel_construccion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if ancho > tope else TextServer.AUTOWRAP_OFF
+	panel_construccion.custom_minimum_size.x = tope if ancho > tope else 0.0
 
 
 ## Rótulo grande (lugar descubierto, amanecer, eventos): tinta clara, una raya a mano debajo.

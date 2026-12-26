@@ -9,6 +9,8 @@ extends StaticBody3D
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
 const DatosConstrucciones = preload("res://datos/construcciones.gd")
 const DatosObjetos = preload("res://datos/objetos.gd")
+const EfectosFisica = preload("res://scripts/3d/efectos_fisica.gd")
+const Fogon = preload("res://scripts/3d/animales/fogon.gd")
 
 ## HUERTO (P4-01): números fáciles de cambiar
 const DIAS_COSECHA := 3  # días regados que hacen falta para cosechar
@@ -35,6 +37,7 @@ var abierta := false  # solo las puertas
 var hoja: Node3D  # la hoja de la puerta (gira al abrir)
 var forma: CollisionShape3D
 var fuego: OmniLight3D  # solo la hoguera
+var encendida := true  # solo la hoguera: arde siempre (lo miran cuerpo.gd y animal_3d.gd)
 var foco: OmniLight3D  # solo la lámpara de obra
 var cristal_foco: StandardMaterial3D
 var _espera_pinchos := 0.0
@@ -149,6 +152,7 @@ func _ready() -> void:
 			cristal.material_override = cristal_foco
 		_poner_lampara()
 	if pieza == "hoguera":
+		add_to_group("fogatas")  # se cocina en ella y los animales no se acercan
 		fuego = OmniLight3D.new()
 		fuego.position = Vector3(0, 0.6, 0)
 		fuego.omni_range = 7.0
@@ -257,7 +261,47 @@ func texto_accion() -> String:
 		if not regado:
 			return "water the plants (uses 1 water)"
 		return "look at the patch (watered today · day %d of %d)" % [crecimiento + 1, DIAS_COSECHA]
+	if pieza == "hoguera" and mundo:
+		if _balde():
+			return "boil the water"
+		return "roast the " + ("fish" if _crudo() == "pescado" else "meat") if _crudo() != "" else "warm your hands"
 	return DatosConstrucciones.PIEZAS[pieza].get("accion", "")
+
+
+## Hoguera: el balde de agua turbia que llevas en la mano (o null) y lo que tengas para asar ("" = nada).
+func _balde() -> Node:
+	var hogar = mundo.modulo("hogar")
+	return hogar.balde if hogar and hogar.balde and hogar.balde.puede_hervir() else null
+
+
+func _crudo() -> String:
+	for tipo in Fogon.ASADOS:
+		if _tengo(tipo) > 0:
+			return tipo
+	return ""
+
+
+func _usar_hoguera(principal) -> void:
+	var j: Node3D = principal.jugador
+	j.gesto_abajo = true
+	if _balde():
+		_balde().hervir(self, global_position + Vector3(0, 0.4, 0))
+		return
+	var tipo := _crudo()
+	if tipo == "":
+		j.gesto_mano = 2.5
+		principal.mostrar_mensaje("Warmth. The State would like its share.", 2.4)
+		return
+	principal.empezar_tarea(self, "ROASTING", 4.0, func() -> void:
+		if principal.mochila.quitar(principal.OBJETOS[tipo]["nombre"], 1) < 1:
+			return
+		if principal.recoger(Fogon.ASADOS[tipo]["sale"], 1) < 1:
+			principal.soltar_en_suelo(Fogon.ASADOS[tipo]["sale"], 1)
+		else:
+			principal.mostrar_mensaje(Fogon.ASADOS[tipo]["listo"], 2.0, "botin"))
+	principal.tarea["gesto"] = func() -> void:
+		j.gesto_abajo = true
+		j.gesto_mano = 0.7
 
 
 func usar(principal) -> void:
@@ -267,11 +311,16 @@ func usar(principal) -> void:
 		"puerta", "puerta_blindada":
 			abierta = not abierta
 			forma.disabled = abierta
+			if _tiempo > 0.0:  # (al cargar la partida, calladas)
+				SonidoVivo.emitir("casas/puerta_abre" if abierta else "casas/puerta_cierra", global_position + Vector3(0, 1.2, 0),
+					&"Suspenso", 0.0, 0.8 if pieza == "puerta_blindada" else 1.0, 30.0)
 			principal.actualizar_paso(casilla)
 			Red.puerta_cambiada(casilla, nivel, abierta, true)  # (online)
 		"lampara":
 			abierta = not abierta
 			_poner_lampara()
+			if _tiempo > 0.0:
+				_sonar("luz_clic", 0.8)
 		"cama":
 			principal.dormir()
 		"almacen":
@@ -280,6 +329,29 @@ func usar(principal) -> void:
 			principal.bunker.bajar(self)
 		"huerto":
 			_usar_huerto(principal)
+		"hoguera":
+			_usar_hoguera(principal)
+
+
+func _sonar(nombre: String, volumen := 1.0, tono := 1.0) -> void:
+	var ef := EfectosFisica.de(self)
+	if ef:
+		ef.sonar(nombre, global_position + Vector3(0, 0.8, 0), volumen, tono)
+
+
+## Recién puesta por ti: dos martillazos, astillas y un saltito para que se note.
+func recien_puesta() -> void:
+	martillazos(pieza in ["chapa", "techo", "puerta_blindada", "lampara"])
+	astillas(get_parent(), global_position + Vector3(0, 0.5, 0))
+	dibujo.scale = Vector3.ONE * 0.9
+	create_tween().tween_property(dibujo, "scale", Vector3.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func martillazos(metal := false) -> void:
+	_sonar("golpe_metal_1" if metal else "mueble_madera_1", 0.7, 0.95)
+	get_tree().create_timer(0.17).timeout.connect(func():
+		if is_instance_valid(self) and is_inside_tree():
+			_sonar("golpe_metal_2" if metal else "mueble_madera_3", 0.8, 1.05))
 
 
 # ---------------------------------------------------------------- huerto (P4-01)

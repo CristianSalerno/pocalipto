@@ -123,6 +123,9 @@ func cosas_en_baul() -> int:
 
 ## E en el baúl: te llevas lo que quepa en la mochila. Si el dueño te ve, se enfada.
 func robar() -> void:
+	var ef := preload("res://scripts/3d/efectos_fisica.gd").de(self)
+	if ef and is_instance_valid(_caja):
+		ef.sonar("mueble_cajon", _caja.global_position, 0.8)
 	if cosas_en_baul() == 0:
 		mundo.mostrar_mensaje("The chest is empty", 1.5)
 		return

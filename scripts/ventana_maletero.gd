@@ -227,7 +227,7 @@ func cerrar() -> void:
 	if cerrando:
 		return
 	cerrando = true
-	if is_instance_valid(vehiculo):
+	if is_instance_valid(vehiculo) and not vehiculo.extra.get("cajon", false):  # (con el cajón afuera no cierran)
 		for p in vehiculo.partes_del_baul():
 			vehiculo.mover_pieza(p, 0.0, 0.3)
 	if mundo and not mundo.supervivencia.esta_muerto:

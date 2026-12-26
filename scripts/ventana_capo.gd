@@ -314,9 +314,10 @@ func _refrescar_carteles(tam: Vector2) -> void:
 			match hago:
 				"poner": t.accion.text = "Hold to install  (you have %d)" % tengo
 				"sacar": t.accion.text = "Hold to take it out"
-				_: t.accion.text = "Find a spare one" if mal else "No room in your bag"
+				_: t.accion.text = "Find a spare one" if mal else "Backpack full: no room"
 		t.estado.add_theme_color_override("font_color", ROJO if mal else VERDE)
-		t.accion.add_theme_color_override("font_color", AMARILLO if hago != "" else Estilo.COLOR_TEXTO_APAGADO)
+		var no_cabe: bool = p != CHAPA and hago == "" and not mal and not vehiculo.explotado
+		t.accion.add_theme_color_override("font_color", AMARILLO if hago != "" else (ROJO if no_cabe else Estilo.COLOR_TEXTO_APAGADO))
 		var sel := i == elegida
 		if t.get("sel") != [sel, mal]:
 			t["sel"] = [sel, mal]
@@ -496,7 +497,7 @@ func _negar(p: String) -> void:
 	elif vehiculo.le_falta(p):
 		_nota.text = "No %s in your backpack. %s." % [objeto.to_lower(), DatosVehiculos.PARTES[p].sin]
 	else:
-		_nota.text = "It won't fit in your backpack."
+		_nota.text = "Your backpack is full: no room for the %s. Drop something first." % objeto.to_lower()
 
 
 func _mover_camara(delta: float) -> void:

@@ -41,6 +41,8 @@ func _ready() -> void:
 	for k in ["atico", "techo"]:
 		if trastos.has(k):
 			_faltan.append(_dibujo.bind(trastos[k], k))
+	if trastos.has("colgante"):  # la bombilla del ático
+		_faltan.append(_dibujo.bind(trastos["colgante"], "vigas"))
 	if trastos.has("cartel"):
 		_faltan.append(func(): _cartel = _dibujo(trastos["cartel"], "cartel"))
 	for i in plan.pasos.size():

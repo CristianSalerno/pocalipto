@@ -35,6 +35,7 @@ func _ready() -> void:
 	var s: Node = mundo.supervivencia
 	for b in ["salud", "hambre", "sed", "energia"]:
 		_barras[b] = s.get(b)
+	s.intocable = true
 	_velocidad = mundo.reloj.minutos_por_segundo
 	_soltar_todo()
 	if mundo.primera_persona:
@@ -348,6 +349,7 @@ func _boton(padre: Control, txt: String, pos: Vector2, col: Color, accion: Calla
 func _cerrar() -> void:
 	set_process(false)  # (el clic llega antes que _process: una vuelta más te dejaría clavado para siempre)
 	mundo.reloj.minutos_por_segundo = _velocidad
+	mundo.supervivencia.intocable = false
 	mundo.hud.visible = true
 	mundo.jugador.puede_moverse = not mundo.supervivencia.esta_muerto
 	mundo.mundo_grande.foco = Vector3.INF
