@@ -4,6 +4,21 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 26/12/2026 — MS-28: cierre antes del online: que todo funcione, se use y se vea bien (pedido por Pablo)
+Se repasó el juego por áreas con guiones que lo juegan solos y con fotos. Lo más importante:
+- **Salir al menú ya no cuelga el juego.** Si se estaba amueblando una casa quedaba congelado para siempre; ahora tarda unos 0,3 s. Si no guardaste, avisa (hay que apretar dos veces).
+- **El final ya no te mata.** Con mucha radiación ganabas, morías durante el final y se borraba la partida.
+- **Mapa:** no quedan lagunas encima de las carreteras (en 6 mapas distintos) y los muros del borde ya no son más bajos que las lomas. Interruptor `caminos_secos`, hay que reiniciar.
+- **Menús:** Esc sale de construir y vuelve atrás en el celular; arreglados los créditos, el creador de personaje, la pausa y la pantalla de muerte. Hay 13 recetas nuevas para materiales que no servían para nada, y se puede hervir el agua del balde.
+- **Personajes:** se ven los gestos de comer, beber, vendarse y recargar; los objetos en la mano tienen sus colores (salían blancos); nadar, caer y morir sin saltos. Los infectados y rivales trabados buscan otro camino.
+- **Vehículos:** al cargar la partida se conservan motor, fuego, ruedas y marcas de bala. Frenar o dar volantazos suelta a los infectados también en el bus, el blindado y el golf. La ambulancia sigue curando estacionada. Si la mochila está llena, el capó lo avisa.
+- **Gráficos:** luz de borde en personajes y animales, contraluz en plantas y telas, reflejo de nubes y orillas en el agua, menos titileo al moverse, paredes sin rayas, alambre de espino entero, polvo y luciérnagas redondos. Interruptores `luz_borde` y `reflejo_agua`. La oscuridad de la noche no se tocó.
+@@CASAS@@
+- **Cómo probarlo:** jugar normal. Vale la pena mirar: salir al menú (Esc), subirse a un bus con infectados encima y sacudirlo, comer y beber en tercera persona, y el agua al atardecer.
+- **Sin comprobar:** los fps, el online con dos computadoras, Windows, el mando y los sonidos de oído. Nadie jugó la campaña de corrido desde el día 1. La versión del online subió a 8: los dos jugadores tienen que actualizar.
+- **Quedó sin arreglar:** un charco chico en el campamento "cuervos" en algunos mapas y bancos de tierra de hasta 1,5 m en el campo.
+- **Dudas para Pablo:** ¿un choque fuerte te lastima si vas dentro? ¿Está bien aguantar 10 a 15 s quieto con dos infectados encima? ¿Bajamos la radiación después de ganar? (recomiendo que sí: hoy todavía puede matarte y borrar la partida). ¿Morir en la planta antes de prender el generador borra la partida? ¿Las armas de golpe se gastan? ¿Un territorio rival cae aunque queden 5 vivos? ¿El oso ataca si lo acaricias? ¿Al salir avisamos o guardamos solo? ¿Más luz de borde de noche? ¿El atardecer de las 19 h queda tan naranja? ¿Usamos los 3 aullidos de perro? ¿Cómo aparecen Pablo y Cristian en los créditos?
+
 ## 25/12/2026 — P3-93: menú de desarrollo arreglado (pedido por Cristian)
 - **Qué pasaba:** el menú (F2) ya tenía 188 opciones en una sola lista, unas siete veces más alta que la pantalla. Los materiales infinitos quedaban en el medio, no había forma de bajar y no respondía al ratón. Además, con los infinitos puestos, el inventario solo enseñaba 12 de los 152 objetos.
 - **Qué cambió:** el menú cabe en la pantalla y va por secciones (Main, Items, Go to, Camera...). Materiales infinitos e inmortal son lo primero. Se usa con ratón (clic y rueda) o con teclas.

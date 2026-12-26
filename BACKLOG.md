@@ -159,16 +159,16 @@ Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobreviv
 
 ## Fase 4 · Comida y armas
 - [x] P4-01 Huerto: plantar semillas, regar y cosechar tras varios días
-- [ ] P4-02 Recoger agua de lluvia y hervirla
-- [ ] P4-03 Armas cuerpo a cuerpo con durabilidad (tubo, bate, hacha)
-- [ ] P4-04 Armas de fuego con munición escasa y ruido que atrae enemigos
-- [ ] P4-05 Linterna con pilas (cono de luz que se suma al halo)
+- [x] P4-02 Recoger agua de lluvia y hervirla
+- [!] P4-03 Armas cuerpo a cuerpo con durabilidad (tubo, bate, hacha). Las armas están; falta que Pablo decida si se gastan
+- [x] P4-04 Armas de fuego con munición escasa y ruido que atrae enemigos
+- [x] P4-05 Linterna con pilas (cono de luz que se suma al halo). Quedó en el celular (L)
 
 ## Fase 5 · Contenido, arte y sonido
 - [!] P5-01 Definir estilo visual: paleta, tamaño de tile (32 px) y guía para generar assets con IA (necesita a Conie)
-- [ ] P5-02 Sustituir los cuadrados de colores por sprites (jugador, enemigos, objetos, tiles)
-- [ ] P5-03 Mapa más grande con varias casas y un búnker como refugio inicial
-- [ ] P5-04 Sonidos: pasos, golpes, recoger objetos y ambiente nocturno
+- [x] P5-02 (ya no aplica: era de la versión 2D) Sustituir los cuadrados de colores por sprites (jugador, enemigos, objetos, tiles)
+- [x] P5-03 Mapa más grande con varias casas y un búnker como refugio inicial
+- [x] P5-04 Sonidos: pasos, golpes, recoger objetos y ambiente nocturno
 - [x] P5-05 Menú principal, pausa y opciones (volumen, pantalla completa) (hecho junto con P2-06d)
 - [x] P5-06 Fondo del menú principal en 3D: una calle del barrio de noche vista a la altura de los ojos, hecha con las piezas del juego (casas, tejados, farolas, árboles, coches, infectados); luna grande, horizonte rojizo con la ciudad a lo lejos, farolas que parpadean y un infectado que cruza despacio gimiendo bajito (pedido por Conie)
 
@@ -261,7 +261,7 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] MS-09 Mar, río, puerto, muelles y borde del mundo
 - [x] MS-09b Repaso del mar: escuchar sonidos, mapa del teléfono, guardar y cargar una partida con mar, dos jugadores (botes y grúa entre dos y guardar con mar: hechos; los sonidos y el mapa del teléfono quedan en MS-17)
 - [x] MS-10 La planta en ruinas y cómo se gana
-- [ ] MS-10b Jugar la planta de verdad y ajustar la dificultad; probar la muerte adentro con una copia de la partida
+- [ ] MS-10b Jugar la planta de verdad (una persona) y ajustar la dificultad. La muerte adentro ya se probó con guion y se arregló (MS-28)
 - [x] MS-10c La planta en online: progreso, tapa y final para los invitados
 - [x] MS-11 Empezar en el medio de la nada y dificultades del Plan Quinquenal (falta probar el online y el selector con ratón y mando)
 - [!] MS-12 Música con creadores de IA, con letra y voz, para radios y vehículos (falta que Pablo elija el creador; ver `PLAN_MUNDO.md`, punto 5)
@@ -276,6 +276,7 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] MS-20 Terreno orgánico: todo lo que toca el campo se funde con él
 - [x] MS-21 Equipo y mochilas
 - [x] MS-22 Casas que funcionan: agua, baños, piletas y ventanas para entrar
+- [~] MS-28 Cierre antes del online: que todo funcione, se use y se vea bien
 - [ ] MS-24 Repaso de MS-18 a MS-23: online (garajes, armario, baúles, equipo, balde), sonidos, noche, minimapa y rendimiento
 - [ ] MS-25 Fluidez del barrio inicial: juntar las sombras de luna de las piezas sueltas (~540 órdenes de dibujo), la interfaz (~480) y las bicis aparcadas (150 a 390)
 - [ ] MS-26 Infectados que se traban en la dacha con torre (contra una pieza de `Barrio_dachas`) y, visto una sola vez, contra un mueble del pasillo de arriba en otra casa
