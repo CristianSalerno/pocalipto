@@ -980,8 +980,9 @@ func guardar_partida() -> String:
 	var bicis := []  # las abandonadas (la de la intro va aparte, en "bici")
 	for b in get_tree().get_nodes_in_group("bicis"):
 		if b != bici and not b.is_queued_for_deletion():
-			bicis.append([str(b.name), b.global_position, b.rotation, b.tipo, b.color_cuadro.to_html(), b.bateria, b.desgaste, b.apoyada, b.tumbada])
+			bicis.append([str(b.name), b.global_position, b.rotation, b.tipo, b.color_cuadro.to_html(), b.bateria, b.desgaste, b.apoyada, b.tumbada, b.cadena_salida])
 	d["bicis"] = bicis
+	d["bici_cadena"] = is_instance_valid(bici) and bici.cadena_salida
 	var construidas := []
 	for p in get_tree().get_nodes_in_group("construcciones"):
 		if not p.is_queued_for_deletion() and not p.has_meta("refugio"):  # (las de los refugios van aparte)
@@ -1155,6 +1156,8 @@ func _aplicar_partida(d: Dictionary) -> void:
 		bici.global_position = d["bici"][0]
 		bici.rotation.y = d["bici"][1]
 		bici.bateria = d["bici"][2]
+	if d.get("bici_cadena", false) and is_instance_valid(bici):
+		bici.sacar_cadena(true)
 	for g in d.get("bicis", []):
 		var b: Node3D = get_node_or_null(String(g[0]))
 		if b == null:
@@ -1172,6 +1175,11 @@ func _aplicar_partida(d: Dictionary) -> void:
 			b.tirar_quieta(g[8])
 		elif g[7] != 0.0:
 			b.apoyar(g[7])
+		if (g.size() > 9 and g[9]) != b.cadena_salida:
+			if b.cadena_salida:
+				b.poner_cadena()
+			else:
+				b.sacar_cadena(true)
 	for casilla in d.get("arboles_talados", []):
 		for arbol in get_tree().get_nodes_in_group("arboles"):
 			if arbol.casilla == casilla and not arbol.talado:
@@ -1835,10 +1843,11 @@ func arreglar_coche(coche: Node3D) -> void:
 	for parte in coche.partes:
 		faltan = faltan or coche.le_falta(parte)
 	if coche.necesita_chapa() and mochila.cantidad(kit) > 0 and not faltan:
-		empezar_tarea(coche, "REPAIRING THE BODYWORK", DatosVehiculos.chapa_de(coche.modelo).segundos, func():
+		var que: String = coche.Averias.que_arreglar(coche)
+		empezar_tarea(coche, {"Plug the fuel leak": "PLUGGING THE FUEL LEAK", "Fix the brakes": "FIXING THE BRAKES"}.get(que, "REPAIRING THE BODYWORK"), DatosVehiculos.chapa_de(coche.modelo).segundos, func():
 			if mochila.quitar(kit, 1) > 0:
 				coche.arreglar_chapa()
-				mostrar_mensaje("Bodywork fixed", 2.0))
+				mostrar_mensaje("Bodywork fixed" if que == "Fix bodywork" else "Fixed. Glory to the mechanic", 2.0))
 	elif not coche.partes.is_empty():
 		abrir_capo(coche)
 	elif coche.necesita_chapa():

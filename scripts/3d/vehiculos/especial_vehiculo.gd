@@ -3,6 +3,7 @@ extends RefCounted
 ## Todo son funciones sueltas que reciben el vehículo: así el script grande queda igual para todos.
 ## Lo que hay que recordar o compartir online se guarda en `v.extra`.
 
+const Averias := preload("res://scripts/3d/vehiculos/averias_vehiculo.gd")
 const EfectosFisica := preload("res://scripts/3d/efectos_fisica.gd")
 const CURA := 1.2  # vida por segundo de quien viaja en la caja de la ambulancia
 const BALAS_TORRETA := 150
@@ -34,11 +35,15 @@ static func texto(v: Node3D, dentro: bool) -> String:
 		"plegar":
 			if not dentro and v.ocupantes.is_empty():
 				return "Fold and carry"
-	return ""
+	return Averias.texto_empujar(v, dentro)
 
 
 static func usar(v: Node3D, dentro: bool) -> void:
-	if texto(v, dentro) == "":
+	var que := texto(v, dentro)
+	if que == "":
+		return
+	if que == Averias.texto_empujar(v, dentro):
+		Averias.alternar_empuje(v)
 		return
 	match String(v.datos.especial):
 		"sirena":
@@ -215,13 +220,14 @@ static func mueve(v: Node3D, delta: float) -> bool:
 
 
 static func despierto(v: Node3D) -> bool:
-	return String(v.extra.get("tira", "")) != "" or v.extra.get("sirena", false) or v.extra.get("activo", false) \
+	return Averias.despierto(v) or String(v.extra.get("tira", "")) != "" or v.extra.get("sirena", false) or v.extra.get("activo", false) \
 		or int(v.extra.get("plegado", 0)) != 0 \
 		or (v.modelo == "ambulancia" and v.mi_asiento >= 3)  # estacionada también cura (dormida dejaba de hacerlo)
 
 
 ## Lo que pasa solo, cada paso, en todas las computadoras.
 static func paso(v: Node3D, delta: float) -> void:
+	Averias.paso(v, delta)
 	match String(v.modelo):
 		"patrullero", "ambulancia":
 			_paso_sirena(v, delta)

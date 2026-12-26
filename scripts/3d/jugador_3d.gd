@@ -77,6 +77,9 @@ var pala: Node3D = null
 const DANO_PALA := 40.0  # con la pala: 3 golpes por infectado
 const ALCANCE_PALA := 1.9
 var puede_moverse := true
+var quiere_ir := Vector3.ZERO           # hacia dónde aprietan las teclas (en el mundo)
+var empuja_a: Node3D = null             # el vehículo que está empujando (averias_vehiculo.gd)
+var _empuje_k := 0.0
 var agotado := false
 var modo := "parado"  # "parado", "andar", "correr", "agachado" o "rodar"
 var factor_luz := 1.0  # 1 = linterna entera (noche), 0 = apagada (día)
@@ -232,6 +235,7 @@ func _physics_process(delta: float) -> void:
 	if en_agua > 0.0:  # el agua frena: con agua al pecho vas a menos de la mitad
 		vel *= lerpf(0.85, 0.4, clampf(en_agua / Agua.PROFUNDIDAD_MAX, 0.0, 1.0))
 
+	quiere_ir = direccion
 	var objetivo := direccion * vel
 	if MundoVivo.techos != null:
 		objetivo = MundoVivo.techos.en_cuesta(global_position, objetivo)  # tejados y escaleras frenan (o te resbalas)
@@ -282,6 +286,8 @@ func _physics_process(delta: float) -> void:
 		_animar_golpe(delta)
 	if gesto_mano > 0.0 or _gesto_k > 0.0:
 		_animar_gesto_mano(delta)
+	if empuja_a != null or _empuje_k > 0.0:
+		_animar_empuje(delta)
 	golpe_arma = move_toward(golpe_arma, 0.0, delta * 5.5)
 	if tiempo_disparo > 0.0:
 		_animar_disparo(delta)
@@ -322,6 +328,16 @@ func _pegar_al_suelo(delta: float) -> void:
 
 
 ## El personaje se gira solo hacia donde camina (no hace falta el ratón).
+## Empujando un vehículo: cuerpo echado hacia delante y las dos manos en la chapa.
+func _animar_empuje(delta: float) -> void:
+	_empuje_k = move_toward(_empuje_k, 1.0 if is_instance_valid(empuja_a) else 0.0, delta * 5.0)
+	tronco.rotation.x = lerpf(tronco.rotation.x, -0.6, _empuje_k)
+	cabeza.rotation.x = lerpf(cabeza.rotation.x, 0.42, _empuje_k)
+	for lado in [[hombro_izq, codo_izq], [hombro_der, codo_der]]:
+		lado[0].rotation.x = lerpf(lado[0].rotation.x, 1.45, _empuje_k)
+		lado[1].rotation.x = lerpf(lado[1].rotation.x, 0.3, _empuje_k)
+
+
 func _mirar_hacia(direccion: Vector3, delta: float) -> void:
 	if direccion == Vector3.ZERO:
 		# Parado: sigue mirando hacia donde iba, o se gira hacia lo que acaba de usar (el perro, una tumba…)

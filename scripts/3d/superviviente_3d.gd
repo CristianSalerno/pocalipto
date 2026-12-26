@@ -29,6 +29,7 @@ extends CharacterBody3D
 ## Algunos viven en su propio REFUGIO (scripts/3d/refugio_3d.gd): lo van construyendo ellos
 ## mismos y guardan sus provisiones en un baúl... que se les puede robar.
 
+const AVERIAS := preload("res://scripts/3d/vehiculos/averias_vehiculo.gd")
 const VELOCIDAD_PASEO := 1.3
 const VELOCIDAD_HUIDA := 4.2
 const DISTANCIA_PELIGRO := 7.0  # si un infectado está más cerca, huye
@@ -74,6 +75,8 @@ var enfadado := false  # le has amenazado: ya no quiere hablar contigo
 var conversacion  # scripts/3d/conversacion.gd
 # Aliado (PS-03)
 var aliado := false
+var _t_empuja := 0.0  # > 0: está empujando un vehículo contigo
+var _empuje_k := 0.0
 var orden := "seguir"  # "seguir" o "vigilar"
 var punto_guardia := Vector3.ZERO
 var salud := 100.0
@@ -603,6 +606,39 @@ func _animar(_velocidad: float) -> void:
 	_animar_gestos(delta, paso)
 	if vicioso:
 		vicioso.posar(rig, delta)
+	_t_empuja -= delta
+	_empuje_k = move_toward(_empuje_k, 1.0 if _t_empuja > 0.0 else 0.0, 0.08)
+	if _empuje_k > 0.0:
+		rig["tronco"].rotation.x = lerpf(rig["tronco"].rotation.x, -0.6, _empuje_k)
+		for l in ["izq", "der"]:
+			rig["hombro_" + l].rotation.x = lerpf(rig["hombro_" + l].rotation.x, 1.45, _empuje_k)
+			rig["codo_" + l].rotation.x = lerpf(rig["codo_" + l].rotation.x, 0.3, _empuje_k)
+
+
+## ¿Viene a empujar contigo? Solo si te sigue y está cerca.
+func ayuda_a_empujar() -> bool:
+	return aliado and orden == "seguir" and global_position.distance_to(jugador.global_position) < 15.0
+
+
+## Se pone en la otra punta del paragolpes y empuja mientras tú empujas.
+func _empujar(v: Node3D, delta: float) -> float:
+	var punto: Vector3 = AVERIAS.puesto_de_ayuda(v)
+	var d := Vector2(punto.x - global_position.x, punto.z - global_position.z).length()
+	if d < (1.0 if _t_empuja > 0.0 else 0.55):
+		_t_empuja = 0.3
+		var s: float = AVERIAS.lado(v, jugador.global_position)
+		ruta = PackedVector3Array([punto]) if d > 0.35 else PackedVector3Array()
+		_mirar_hacia(-v.global_basis.z * s, delta, 12.0)
+		if v.empujan.has(Red.mi_id()) and s != 0.0:
+			v.empujar_con(get_instance_id(), s)
+			return VELOCIDAD_ANDAR_ALIADO if d > 0.35 else 0.0
+		return 0.0
+	if d < 4.0:
+		ruta = PackedVector3Array([punto])
+	elif espera_ruta <= 0.0 or ruta.is_empty():
+		_ir_a(punto)
+		espera_ruta = 0.5
+	return VELOCIDAD_CORRER_ALIADO if d > 4.0 else VELOCIDAD_ANDAR_ALIADO
 
 
 ## Gestos (P3-56): mirarte, saludar con la mano, hablar con las manos, brazos cruzados,
@@ -780,6 +816,8 @@ func _pensar_aliado(delta: float) -> void:
 					velocidad = _ir_a_la_cama(delta)
 			else:
 				velocidad = _vigilar(delta)
+		elif is_instance_valid(jugador.empuja_a) and ayuda_a_empujar():
+			velocidad = _empujar(jugador.empuja_a, delta)
 		else:
 			velocidad = _seguir(dist_jugador, delta)
 	_moverse(velocidad, delta)

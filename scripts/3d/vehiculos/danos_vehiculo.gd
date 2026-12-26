@@ -2,6 +2,7 @@ extends FisicaVehiculo
 ## Todo lo que se le rompe a un vehículo: chapa, vidrios, repuestos, humo, fuego y explosión.
 ## Lo decide quien lo maneja (`mio()`); a los demás les llega el estado ya decidido (red.gd).
 
+const Averias := preload("res://scripts/3d/vehiculos/averias_vehiculo.gd")
 const TIEMPO_FUEGO := 10.0  # segundos para salir corriendo
 const LEJOS_FUEGO := 60.0
 
@@ -109,6 +110,7 @@ func arreglar_chapa() -> void:
 	if _delego("arreglar_chapa", []):
 		return
 	salud = vida_max
+	Averias.reparar(self)
 	dibujo.desabollar()
 	for n in dibujo.perdidas.keys():
 		if not (n == _rueda_falta and le_falta("rueda")):
@@ -126,7 +128,7 @@ func arreglar_chapa() -> void:
 func necesita_chapa() -> bool:
 	if explotado:
 		return false
-	return salud < vida_max * 0.97 or dibujo.perdidas.size() > (1 if le_falta("rueda") else 0)
+	return salud < vida_max * 0.97 or dibujo.perdidas.size() > (1 if le_falta("rueda") else 0) or Averias.hay(self)
 
 
 # --- Nafta y batería ---------------------------------------------------------
@@ -167,6 +169,7 @@ func recibir_dano(cantidad: float, punto: Vector3) -> void:
 			encender_fuego(false)
 	elif cantidad >= 14.0 and datos.desventaja == "bateria_fuego" and randf() < 0.25:
 		encender_fuego(true)
+	Averias.por_golpe(self, cantidad)
 	_actualizar_estado()
 	avisar()
 

@@ -56,7 +56,7 @@ func preparar(p_mundo: Node3D) -> void:
 		efectos._cargar(d["aire"])
 		for s in d["sonidos"]:
 			efectos._cargar(s)
-	for s in ["vidrio_roto_1", "vidrio_roto_2", "vidrio_roto_3", "botella_incendio", "botella_mecha", "sarten_hoz_martillo"]:
+	for s in ["vidrio_roto_1", "vidrio_roto_2", "vidrio_roto_3", "botella_incendio", "botella_mecha", "nafta_prende", "sarten_hoz_martillo"]:
 		efectos._cargar(s)
 	mundo.jugador.golpe_propio = _golpear
 	mundo.jugador.postura_arma = _postura

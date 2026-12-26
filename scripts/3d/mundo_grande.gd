@@ -1246,6 +1246,8 @@ func _bici_abandonada(b: Array) -> void:
 		bici.tirar_quieta(b[3])
 	elif b[2] != 0.0:
 		bici.apoyar(b[2])
+	if absi(hash(clave)) % 7 == 0:
+		bici.sacar_cadena(true)
 
 
 func _cerca_de_cruce(a: float, eo: bool) -> bool:
