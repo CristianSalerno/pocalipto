@@ -134,7 +134,8 @@ const PIEZAS := {
 		"fondo": 0.8,
 		"vida": 40.0,
 		"reparar": {"m": 2},
-		"descripcion": "Gives light and warmth. Careful: at night it can be seen from far away.",
+		"accion": "warm your hands",
+		"descripcion": "Gives light and warmth, cooks and boils water. Careful: at night it can be seen from far away.",
 	},
 	"huerto": {
 		# P4-01: los días que tarda en crecer y lo que da están en scripts/3d/construccion_3d.gd (DIAS_COSECHA...)

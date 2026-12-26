@@ -15,6 +15,8 @@ const RADIO := 1.35  # m que moja
 const SEG_TIRAR := 0.62
 const MOMENTO := 0.42  # parte del gesto en que sale el agua
 const ASA := 0.372  # m del fondo a la mano
+const SEG_HERVIR := 5.0
+const EVAPORA := 0.9  # lo que queda del agua después de hervirla
 
 var mundo: Node3D
 var hogar: Node3D
@@ -288,6 +290,47 @@ func en_fuente(f: Node3D) -> void:
 		_tira = 0.0
 		hogar.salpicadura(f.boca(), 0.7)
 		_sonar("hogar/baldazo", f.boca(), -6.0)
+
+
+## ¿Llevas un balde de agua turbia que se podría hervir? (lo preguntan el fogón, la hoguera, la cocina y la estufa)
+func puede_hervir() -> bool:
+	return _lleva and _l >= 0.5 and _q == "cloudy" and _tira <= 0.0
+
+
+## E sobre un fuego encendido: hierve el agua del balde, que queda limpia, y llena las botellas vacías que lleves.
+## (La que brilla no se arregla hirviéndola.) "cosa" es el fuego; "donde", el punto del que sale el vapor.
+func hervir(cosa: Node3D, donde: Vector3) -> void:
+	var j: Node3D = mundo.jugador
+	var tiendas = mundo.modulo("tiendas")
+	j.gesto_mano = 0.8
+	_sonar("hogar/balde", donde, -4.0)
+	if tiendas:
+		tiendas.cuerpo._vapor(donde)
+	mundo.empezar_tarea(cosa, "BOILING THE WATER", SEG_HERVIR, func() -> void:
+		if not puede_hervir():
+			return
+		_l *= EVAPORA
+		_q = "clean"
+		_ola = 1.0
+		var botellas := _embotellar()
+		mundo.mostrar_mensaje("Boiled. Whatever lived in it has resigned." + (" %d bottle%s filled." % [botellas, "" if botellas == 1 else "s"] if botellas > 0 else ""), 3.0))
+	mundo.tarea["gesto"] = func() -> void:
+		j.gesto_abajo = true
+		j.gesto_mano = 0.7
+
+
+## Pasa agua limpia del balde (1 litro cada una) a las botellas vacías de la mochila.
+func _embotellar() -> int:
+	var vacia: String = mundo.OBJETOS["botella_vacia"]["nombre"]
+	var n := 0
+	while _l >= 1.0 and mundo.mochila.cantidad(vacia) > 0:
+		mundo.mochila.quitar(vacia, 1)
+		if mundo.mochila.anadir("a", 1) < 1:
+			mundo.mochila.anadir("botella_vacia", 1)
+			break
+		_l -= 1.0
+		n += 1
+	return n
 
 
 func _golpear() -> bool:

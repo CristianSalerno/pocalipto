@@ -109,6 +109,7 @@ func _ready() -> void:
 	columna.add_child(titulo_recetas)
 	caja_recetas = VBoxContainer.new()
 	caja_recetas.add_theme_constant_override("separation", 4)
+	caja_recetas.size_flags_horizontal = Control.SIZE_EXPAND_FILL  # a todo el ancho: así se leen las descripciones
 	rollo_recetas = ScrollContainer.new()  # con una mochila grande, las recetas se deslizan
 	rollo_recetas.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	rollo_recetas.add_child(caja_recetas)
@@ -303,7 +304,7 @@ func _marcar_seleccion() -> void:
 	var datos: Dictionary = mochila.datos_de(nombre)
 	var texto := "%s x%d" % [nombre, mochila.cantidad(nombre)]
 	if datos.has("consumir") or datos.has("poner") or datos.has("modulo"):
-		texto += "   —   E: %s" % String(datos.get("verbo", "usar")).to_lower()
+		texto += "   —   E: %s" % String(datos.get("verbo", "Use")).to_lower()
 	texto += "   ·   Q: drop"
 	var nota: String = nota_de.call(mochila.tipo_de(nombre)) if nota_de.is_valid() else ""
 	_poner_seleccion(texto + ("   ·   " + nota if nota != "" else ""))
@@ -311,7 +312,7 @@ func _marcar_seleccion() -> void:
 
 func _crear_hueco(nombre: String, cantidad: int, datos: Dictionary) -> Control:
 	var ruta_icono: String = datos.get("icono", "")
-	var verbo: String = datos.get("verbo", "")
+	var verbo: String = datos.get("verbo", "Use")
 	var caja := VBoxContainer.new()
 	caja.add_theme_constant_override("separation", 2)
 	caja.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -452,6 +453,7 @@ func _crear_fila_receta(indice: int) -> Control:
 		partes.append("%d %s (you have %d)" % [receta["ingredientes"][tipo], nombre_ing.to_lower(), mochila.cantidad(nombre_ing)])
 	ingredientes.text = "← " + " + ".join(partes)
 	ingredientes.custom_minimum_size = Vector2(220, 0)
+	ingredientes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # con muchos ingredientes baja de línea: no ensancha la ventana
 	ingredientes.add_theme_font_size_override("font_size", 19)
 	ingredientes.add_theme_color_override("font_color", Color(0.55, 0.85, 0.5) if faltan_para(indice).is_empty() else Color(0.85, 0.5, 0.4))
 	var textos := VBoxContainer.new()  # la descripción debajo: así ninguna receta ensancha la ventana
@@ -466,8 +468,7 @@ func _crear_fila_receta(indice: int) -> Control:
 		descripcion.text += "  (workbench)"
 	descripcion.add_theme_font_size_override("font_size", 16)
 	descripcion.add_theme_color_override("font_color", Color(0.6, 0.6, 0.58))
-	descripcion.clip_text = true
-	descripcion.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	descripcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # entera: al final dice si hace falta el banco de trabajo
 	textos.add_child(descripcion)
 	recetas_dibujadas.append(fila)
 	return fila

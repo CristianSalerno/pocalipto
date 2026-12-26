@@ -361,7 +361,7 @@ func _texto_panel() -> String:
 		# HUD nuevo: las teclas van en las pistas (pistas_contexto); el panel deja el nombre y el coste
 		return linea1 + "\n" + linea2.replace("E: ", "").replace("R: ", "")
 	var donde := "mouse: where   ·   " if _usa_raton and not mundo.primera_persona else ""
-	var linea3 := donde + "E / Enter: place   ·   R: rotate%s   ·   Q: next piece   ·   O: free mode   ·   B: exit" % forma
+	var linea3 := donde + "E / Enter: place   ·   R: rotate%s   ·   Q: next piece   ·   O: free mode   ·   B / Esc: exit" % forma
 	return linea1 + "\n" + linea2 + "\n" + linea3
 
 

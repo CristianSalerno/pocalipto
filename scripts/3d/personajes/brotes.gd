@@ -5,6 +5,8 @@ extends RefCounted
 ## Las mallas se hacen una vez por cuerpo y se comparten, igual que los materiales.
 ##   Brotes.poner(rig, "tumor")     # rig de PersonajeBarato o PersonajeDetalle
 
+const Hilos := preload("res://scripts/hilos.gd")
+
 const TIPOS := ["tumor", "herida", "hongos"]
 ## articulación, hacia cuál, fracción del camino (sin otra: metros hacia arriba), hacia dónde sale (+Z = espalda), radio, alto
 const LUGARES := {
@@ -109,13 +111,13 @@ static func subidos(tope: int) -> bool:
 static func soltar() -> void:
 	_parar = true
 	for clave in _tareas:
-		WorkerThreadPool.wait_for_task_completion(_tareas[clave][0])
+		Hilos.esperar(_tareas[clave][0])
 	_tareas.clear()
 	_parar = false
 
 
 static func _terminar(clave: String) -> void:
-	WorkerThreadPool.wait_for_task_completion(_tareas[clave][0])
+	Hilos.esperar(_tareas[clave][0])
 	_a_mallas(clave, _tareas[clave][1])
 	_tareas.erase(clave)
 

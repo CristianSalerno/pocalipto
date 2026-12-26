@@ -4,6 +4,7 @@ extends RefCounted
 ## En texto (colores "#rrggbb") sirve para JSON, partidas guardadas y online; para_armar() la deja lista
 ## para PersonajeDetalle / PersonajeBarato (colores como Color).
 
+const Nombres = preload("res://datos/personajes/nombres.gd")
 const Catalogo := preload("res://datos/personajes/catalogo.gd")
 const LUGARES := ["cuerpo", "cara", "pelo", "cejas", "barba", "lentes", "sombrero", "torso", "estampa", "piernas", "pies", "espalda", "cuello", "manos", "pecho", "cintura",
 	"dibujo_torso", "dibujo_piernas", "nariz", "orejas", "menton", "boca", "forma_ojos", "cachetes", "marca", "tatuaje", "lugar_tatuaje"]
@@ -243,7 +244,7 @@ static func de_texto(texto: Dictionary) -> Dictionary:
 	for clave in texto:
 		var v = texto[clave]
 		if clave == "nombre":
-			r[clave] = String(str(v)).substr(0, 14)
+			r[clave] = String(str(v)).substr(0, Nombres.LARGO_MAX)  # antes 14: cortaba el nombre al abrir el creador
 		elif clave == "zombi" and v is Dictionary:
 			r[clave] = v
 		elif es_color(clave):

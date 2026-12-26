@@ -23,6 +23,7 @@ const CUPO_DE := {"sombrero_ushanka": 760, "sombrero_ushanka_abajo": 820, "sombr
 	"sombrero_obrero": 700, "sombrero_casco_acero": 700, "sombrero_motociclista": 900, "sombrero_olla": 700, "sombrero_colador": 800}
 ## Error (metros) de las versiones para lejos; Godot elige según lo que mide en pantalla
 const LEJOS := [0.02, 0.045, 0.1, 0.22]
+const Hilos := preload("res://scripts/hilos.gd")
 const EquipoPuesto := preload("res://scripts/3d/equipo/equipo_puesto.gd")   # el equipo va colgado aparte
 const RECIENTES := 72   # mallas que se guardan aunque nadie las esté usando
 
@@ -83,7 +84,7 @@ static func malla_de(r: Dictionary) -> ArrayMesh:
 		return ya
 	var datos: Array
 	if _tareas.has(clave):
-		WorkerThreadPool.wait_for_task_completion(_tareas[clave][0])
+		Hilos.esperar(_tareas[clave][0])
 		datos = _tareas[clave][1]
 		_tareas.erase(clave)
 	else:
@@ -110,7 +111,7 @@ static func esta_lista(r: Dictionary) -> bool:
 	if _tareas.has(clave):
 		if not WorkerThreadPool.is_task_completed(_tareas[clave][0]):
 			return false
-		WorkerThreadPool.wait_for_task_completion(_tareas[clave][0])
+		Hilos.esperar(_tareas[clave][0])
 		var datos: Array = _tareas[clave][1]
 		_tareas.erase(clave)
 		_a_malla(clave, datos)
