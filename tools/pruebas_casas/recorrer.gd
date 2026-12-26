@@ -79,6 +79,10 @@ func _uno(e: Node3D) -> void:
 		var h: Dictionary = e.cuartos[i]
 		if cuenta[i] == 0:
 			falla(e, "CUARTO", "%s piso %d %s sin acceso" % [h["tipo"], h["piso"], h["rect"]])
+			for g in get_nodes_in_group("enemigos") + get_nodes_in_group("supervivientes"):  # (alguien parado en el paso también corta)
+				var l: Vector3 = e.a_local(g.global_position)
+				if absf(l.y - h["y"]) < 1.0 and h["rect"].grow(3.5).has_point(Vector2(l.x, l.z)):
+					falla(e, "ALGUIEN", "%s en %s" % [g.name, l])
 	# puertas
 	var n := 0
 	for i in e.puertas.size():

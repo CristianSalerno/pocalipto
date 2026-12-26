@@ -33,6 +33,9 @@ var factor_luz := 0.0:
 		if _luz_cabina:
 			_luz_cabina.light_energy = 0.5 - v * 0.42
 		_fuerza_faros()
+var empujan := {}  # quién lo empuja → [segundos que le quedan, sentido]
+var t_empuje := 0.0
+var _t_envio_empuje := 0
 var extra := {}  # lo propio de cada rareza: sirena prendida, sidecar suelto...
 var maletero := {}  # letra → cantidad
 var maletero_listo := false  # ya se sorteó lo que traía
@@ -152,6 +155,7 @@ func empezar_en_la_calle(e: Dictionary) -> void:
 				explotado = true
 				_quemado_de_antes(azar)
 				ardiendo = true
+	Averias.sortear(self, String(e.estado))
 	_repasar_averia()
 	_actualizar_estado()
 
@@ -322,12 +326,31 @@ func sentarse(asiento: int) -> void:
 	Red.vehiculo_sentarse(String(name), asiento)
 
 
+## Alguien lo empuja a mano (1 hacia delante, -1 hacia atrás). Se llama seguido mientras empuja: cada
+## llamada vale 0,4 s. `quien`: un número por persona (el id de red del jugador, el de la instancia si no).
+func empujar_con(quien: int, sentido: float) -> void:
+	if not mio():
+		if Time.get_ticks_msec() - _t_envio_empuje < 120:
+			return
+		_t_envio_empuje = Time.get_ticks_msec()
+	if _delego("empujar_con", [quien, sentido]):
+		return
+	empujan[quien] = [Averias.CADUCA, signf(sentido)]
+	despertar()
+
+
+## La función simple del empuje: un paso de `quienes` personas empujando a la vez.
+func empujar_entre(quienes: int, sentido: float, delta: float) -> void:
+	Averias.empujar_entre(self, quienes, sentido, delta)
+
+
 func levantarse() -> void:
 	var yo: int = Red.mi_id()
 	for i in ocupantes.keys():
 		if ocupantes[i] == yo:
 			ocupantes.erase(i)
 	if conduzco:
+		extra.erase("empujado")  # sin batería hay que volver a empujarlo
 		motor_encendido = false
 		luces_on = false
 		bocina = false
@@ -385,7 +408,7 @@ func porque_no_arranca() -> String:
 		return "It has no engine: hitch it to a tractor"
 	if volcado:
 		return "It's on its side"
-	if le_falta("bateria"):
+	if le_falta("bateria") and not (extra.get("empujado", false) and datos.energia != "electrica"):
 		return "Dead: there's no battery"
 	if le_falta("motor"):
 		return "The engine is broken"
@@ -826,7 +849,7 @@ func pistas_accion() -> Array:
 	if ardiendo and not explotado:
 		l.append({"accion": "reparar", "texto": "Put the fire out", "detalle": "1 Water" if not inapagable else "Battery fire: run!"})
 	elif not explotado and necesita_chapa() and mundo.mochila.cantidad(DatosObjetos.OBJETOS["x"].nombre) > 0:
-		l.append({"accion": "reparar", "texto": "Fix bodywork", "detalle": "1 Mechanic kit"})
+		l.append({"accion": "reparar", "texto": Averias.que_arreglar(self), "detalle": "1 Mechanic kit"})
 	var esp := Especial.texto(self, false)
 	if esp != "":
 		l.append({"accion": "fabricar", "texto": esp, "detalle": ""})
@@ -845,10 +868,11 @@ func resumen() -> String:
 		return ", ".join(faltas).capitalize()
 	if datos.energia == "":
 		return ""
+	var pega := (" · worn brakes" if Averias.frenos_gastados(self) else "") + (" · leaking fuel" if Averias.pierde(self) else "")
 	if energia <= 0.0:
 		return "Flat battery" if datos.energia == "electrica" else "Empty tank"
 	var pc := int(ceilf(energia / energia_max * 100.0))
-	return ("Charge %d%%" if datos.energia == "electrica" else "Fuel %d%%") % pc
+	return ("Charge %d%%" if datos.energia == "electrica" else "Fuel %d%%") % pc + pega
 
 
 func usar(principal: Node) -> void:
