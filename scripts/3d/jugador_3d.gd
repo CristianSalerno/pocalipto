@@ -53,7 +53,10 @@ var primera_persona := false
 var tiempo_disparo := 0.0  # > 0 mientras apunta y dispara
 var golpe_propio := Callable()  # (arsenal, MS-07) da el golpe si llevas un arma de época; devuelve true
 var postura_arma := Callable()  # (arsenal) postura añadida para las armas de dos manos
+var manos_de_arma := {}   # "der"/"izq" -> esa mano la lleva el arma (scripts/3d/armas/postura_muneco.gd)
+var punta_viva := Callable()   # (arsenal) la punta del arma nueva levantada; null = la cuenta de siempre
 var pose_arma := ""  # (arsenal) cómo cierra la mano el muñeco; "" = lo de siempre
+var apuntando_mira := false  # con el ojo en la mira (botón derecho): no se corre
 var golpe_arma := 0.0  # 1 al salir el tiro → 0: la patada del arma en los brazos
 var pistola: Node3D = null  # el arma en la mano derecha
 var suelo_y := 0.0  # altura del suelo que pisas: 0 arriba; negativo en el búnker
@@ -227,7 +230,7 @@ func _physics_process(delta: float) -> void:
 	if vicioso:
 		agachado = agachado or vicioso.cuclillas
 		direccion = vicioso.torcer(direccion, delta)
-	var quiere_correr := Input.is_action_pressed("correr") and direccion != Vector3.ZERO and not agachado and not mira_celular  # mirando el celular no se corre
+	var quiere_correr := Input.is_action_pressed("correr") and direccion != Vector3.ZERO and not agachado and not mira_celular and not apuntando_mira  # mirando el celular no se corre
 	var corre := quiere_correr and not agotado and _energia() > 0.0 and en_agua < Agua.PROFUNDIDAD_SIN_CORRER
 
 	var vel := vel_andar()
@@ -1012,6 +1015,10 @@ func boca_del_arma() -> Vector3:
 ## Dónde se ve la punta de la pistola con el brazo ya levantado (para el fogonazo). Medido en el muñeco:
 ## no se lee del hueso porque en el primer fotograma del tiro el brazo todavía cuelga.
 func punta_del_arma() -> Vector3:
+	if punta_viva.is_valid():
+		var punta: Variant = punta_viva.call()
+		if punta != null:
+			return punta
 	var delante := Vector3(-sin(mirando), 0, -cos(mirando))
 	var derecha := Vector3(-delante.z, 0, delante.x)
 	return global_position + delante * 0.62 + derecha * 0.385 + Vector3(0, 1.67, 0)

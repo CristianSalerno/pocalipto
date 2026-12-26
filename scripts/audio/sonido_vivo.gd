@@ -20,15 +20,17 @@ signal cambiada(clave: String, valor: bool)
 
 const CARPETA := "res://assets/audio/mundo/"
 const ESCENA_MUNDO := "res://escenas/mundo_3d.tscn"
-const BUSES := ["Ambiente", "Bichos", "Zombis", "Pasos", "Suspenso", "Cuerpo", "Tension", "Musica", "Pisadas"]
+const BUSES := ["Ambiente", "Bichos", "Zombis", "Pasos", "Suspenso", "Cuerpo", "Tension", "Musica", "Pisadas", "Armas"]
 const BUSES_CON_ECO := ["Bichos", "Zombis", "Pasos", "Suspenso"]
+const SE_AGACHAN := ["Ambiente", "Bichos", "Suspenso", "Musica"]  # bajan un instante tras un tiro fuerte
 const PANEO := 1.6  # cuánto se separa izquierda y derecha (Godot trae 1 × 0,5: se oía casi en el medio)
 const VOCES := 28  # reproductores para sonidos sueltos (se reciclan)
 const PARTES := {"Ambiente": "res://scripts/audio/ambiente_vivo.gd", "Fauna": "res://scripts/audio/fauna.gd",
 		"Suspenso": "res://scripts/audio/suspenso.gd", "Cuerpo": "res://scripts/audio/cuerpo_guido.gd",
 		"Tension": "res://scripts/audio/director_tension.gd",
 		"Entorno": "res://scripts/audio/entorno_vivo.gd", "SustoLinterna": "res://scripts/audio/susto_linterna.gd",
-		"Pisadas": "res://scripts/audio/pasos_vivos.gd"}
+		"Pisadas": "res://scripts/audio/pasos_vivos.gd",
+		"Armas": "res://scripts/audio/armas_vivas.gd"}
 const Nevada := preload("res://scripts/3d/invierno/nevada.gd")
 const Reales := preload("res://scripts/audio/zombis_reales.gd")
 const VOZ_INFECTADO := preload("res://scripts/audio/voz_infectado.gd")
@@ -55,12 +57,14 @@ const NOMBRES := {
 	"susto_linterna": "Jump scare when your flashlight finds an infected up close at night",
 	"pasos_nuevos": "Quiet footsteps from real recordings, one set per ground",
 	"zombis_reales": "Nothing that sounds like an infected unless a living one is really close",
+	"tiros_vivos": "New gun sounds: layered shots, echo by place, distance, mechanics, casings, impacts",
 }
 
 var activas := {"oidos": true, "fauna": true, "mosquitos": true, "ambiente": true, "eco": true, "fauna_calla": true,
 		"voces_zombi": true, "suspenso": true, "cuerpo": true, "pasos_suelo": true,
 		"tension": true, "prioridad": true, "respira": true, "entorno": true, "presencia": true,
-		"lluvia_lugar": true, "manos_auto": true, "susto_linterna": true, "pasos_nuevos": true, "zombis_reales": true}
+		"lluvia_lugar": true, "manos_auto": true, "susto_linterna": true, "pasos_nuevos": true, "zombis_reales": true,
+		"tiros_vivos": true}
 
 ## 1 = tranquilo; baja a 0 cuando hay infectados en alerta cerca (lo calcula _medir_peligro)
 var calma := 1.0
@@ -84,6 +88,7 @@ var _archivos := {}  # "grupo" → PackedStringArray con los archivos de esa car
 var _voces: Array[AudioStreamPlayer3D] = []
 var _siguiente_voz := 0
 var _espera_peligro := 0.0
+var _agachos: Array[AudioEffectAmplify] = []
 
 
 func _ready() -> void:
@@ -268,6 +273,22 @@ func _crear_buses() -> void:
 			var tapado := AudioEffectLowPassFilter.new()  # dentro de casa, lo de fuera se oye apagado
 			tapado.cutoff_hz = 20000.0
 			AudioServer.add_bus_effect(i, tapado)
+		if nombre == "Armas":  # empuja los tiros un poco y no los deja saturar
+			var tope := AudioEffectHardLimiter.new()
+			tope.pre_gain_db = 2.0
+			tope.ceiling_db = -1.0
+			AudioServer.add_bus_effect(i, tope)
+		if nombre in SE_AGACHAN:  # siempre el último efecto: los otros se buscan por su número
+			var agacho := AudioEffectAmplify.new()
+			AudioServer.add_bus_effect(i, agacho)
+			_agachos.append(agacho)
+
+
+## Baja estos dB lo que no es peligro (ambiente, bichos, música...). Va aparte del volumen de cada bus, que lo
+## maneja el director de tensión.
+func agachar(db: float) -> void:
+	for a in _agachos:
+		a.volume_db = -db
 
 
 ## Ajusta el eco de los buses con posición: tamaño del lugar, cuánto rebota y cuánto eco se oye.
@@ -505,3 +526,64 @@ func paso(p: Vector3, volumen: float, tono := 1.0, bus := &"Pasos") -> void:
 		if tipo == "nieve":
 			tipo = "tierra"  # la nieve vieja (sintética) ya no se usa
 	emitir("pasos/" + tipo, p + Vector3(0, 0.05, 0), bus, linear_to_db(clampf(volumen * 1.2, 0.01, 1.5)), tono * randf_range(0.94, 1.06), 20.0)
+
+
+# ---------------------------------------------------------------------------------------------- armas
+
+# Todas devuelven true si el sonido nuevo se encargó, o false si hay que tocar el de antes (interruptor
+# "tiros_vivos" apagado, sin partida, o un arma sin sonidos nuevos). Los sonidos: datos/armas_sonido.gd.
+
+func _armas() -> Node:
+	return parte("Armas") if on("tiros_vivos") else null
+
+
+## Un tiro con su cola. propio = lo dispara Guido (si no, se oye desde `boca`, con distancia y retraso).
+func arma_tiro(clave: String, boca: Vector3, propio := true) -> bool:
+	var a := _armas()
+	return a != null and ArmasSonido.ARMAS.has(clave) and (not Fisica.on("sonido") or a.tiro(clave, boca, propio))
+
+
+## La mecánica: sacar, meter, bala, peine, empuja, toque, corredera, cerrojo, abre, cierra, destraba, vacio, atasco,
+## equipar, guardar, agarra, apuntar, selector.
+func arma_evento(clave: String, evento: String, punto: Vector3, db := 0.0) -> bool:
+	var a := _armas()
+	return a != null and ArmasSonido.ARMAS.has(clave) and (not Fisica.on("sonido") or a.evento(clave, evento, punto, db))
+
+
+## La vaina toca el suelo. El sonido ya trae todos los botes: solo suena en el primero (rebote 0).
+## en: "piedra", "madera", "tierra" o "metal" si ya se sabe (el techo de un auto); si no, se mira el suelo.
+func arma_vaina(clave: String, punto: Vector3, rebote := 0, en := "") -> bool:
+	var a := _armas()
+	if a == null or not ArmasSonido.ARMAS.has(clave):
+		return false
+	return rebote > 0 or not Fisica.on("sonido") or a.vaina(clave, punto, en if en != "" else suelo(punto))
+
+
+## La bala pega. material: los de ArmasSonido.MATERIALES, los de EfectosFisica.material_de, o "suelo" (se mira cuál es).
+func arma_impacto(material: String, punto: Vector3) -> bool:
+	var a := _armas()
+	if a == null:
+		return false
+	if Fisica.on("sonido"):
+		a.impacto(suelo(punto) if material == "suelo" else material, punto)
+	return true
+
+
+## Marca de acierto para quien dispara. zona: "cabeza", "cuerpo" o "piernas".
+func arma_acierto(zona: String) -> bool:
+	var a := _armas()
+	if a == null:
+		return false
+	if Fisica.on("sonido"):
+		a.acierto(zona)
+	return true
+
+
+## La bala de otro pasa cerca de la cabeza (si pasa a menos de 4 m, se oye).
+func arma_bala_pasa(clave: String, desde: Vector3, hasta: Vector3) -> bool:
+	var a := _armas()
+	if a == null:
+		return false
+	if Fisica.on("sonido"):
+		a.bala_pasa(clave, desde, hasta)
+	return true

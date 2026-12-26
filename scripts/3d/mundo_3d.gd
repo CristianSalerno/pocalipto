@@ -2780,7 +2780,7 @@ func _process(delta: float) -> void:
 	jugador.alumbra_celular = lleva_linterna and _mano_libre_para_alumbrar() and coche_actual == null
 	var teclas_al_celular: bool = movil.abierto and movil.has_method("red_recibir")  # 1-9 son del celular
 	if ARMA_DE_PRUEBAS and Input.is_action_just_pressed("pistola") and not construccion.activo and not teclas_al_celular:
-		alternar_pistola()
+		siguiente_de_fuego()
 	# R1 del mando: nada → pistola → pala → nada (al construir, R1 cambia de pieza; con el móvil, de mensaje)
 	if Input.is_action_just_pressed("cambiar_arma") and not construccion.activo and not movil.abierto:
 		cambiar_arma()
@@ -4271,6 +4271,30 @@ func alternar_pistola() -> void:
 		mostrar_mensaje("You draw the pistol (K: shoot)" if lleva_pistola else "You put the pistol away", 1.5)
 
 
+## Tecla 1: pasa solo por las armas de fuego que llevas (pistola → escopeta → Mosin → AK → guardada).
+## La rueda, la 8 y R1 pasan por todo lo demás también.
+func siguiente_de_fuego() -> void:
+	if arsenal == null or not (lleva_pistola or arsenal.en_mano != ""):
+		alternar_pistola()
+		return
+	var fila := ["pistola"]
+	for clave in arsenal.ORDEN:
+		if Armas.es_fuego(clave) and arsenal.tiene(clave):
+			fila.append(clave)
+	var va: int = fila.find(arsenal.en_mano if arsenal.en_mano != "" else "pistola") + 1
+	if va == 0:  # con un arma de golpe en la mano: saca la pistola
+		alternar_pistola()
+	elif va < fila.size():
+		if lleva_pistola and arsenal.en_mano == "":
+			lleva_pistola = false
+			jugador.lleva_pistola = false
+		arsenal.equipar(fila[va])
+	elif arsenal.en_mano != "":
+		arsenal.guardar_arma()
+	else:
+		alternar_pistola()
+
+
 ## R1 del mando: va rotando nada → pistola → pala → nada (si no tienes pala, de la pistola a nada).
 func cambiar_arma() -> void:
 	if arsenal and arsenal.siguiente():
@@ -4413,6 +4437,8 @@ func _colocar_camara(delta: float) -> void:
 		var j := _visual(jugador, jugador.global_transform).origin
 		var delante := Vector3(-sin(jugador.mirando), 0, -cos(jugador.mirando))
 		var balanceo: float = sin(jugador.fase_paso * 2.0) * 0.035 * clampf(Vector2(jugador.velocity.x, jugador.velocity.z).length() / 4.0, 0.0, 1.0)
+		if arsenal:
+			balanceo *= arsenal.manejo.calma_camara()
 		var altura: float = _altura_ojos + balanceo + jugador.modelo.position.y
 		if jugador.modo == "agachado":
 			altura -= 0.45
@@ -4425,7 +4451,7 @@ func _colocar_camara(delta: float) -> void:
 		delante = delante.rotated(Vector3.UP, disparos.arma.patada.y)  # la patada del arma también ladea
 		var mira := delante * cos(mira_v) + Vector3(0, sin(mira_v), 0)
 		camara.look_at(camara.global_position + mira)
-		camara.fov = Ajustes.fov
+		camara.fov = arsenal.manejo.fov(Ajustes.fov) if arsenal else Ajustes.fov
 		camara_arriba.aplicar_temblor(camara, delta, false)  # en primera persona solo se ladea
 		if modulo("vicios"):
 			modulo("vicios").mover_camara(camara, true)  # borrachera, hipo y tiritona
@@ -5039,6 +5065,8 @@ func modulo(nombre: String) -> Node:
 
 ## Un tiro con el arma que lleva en la mano (balas, dispersión y daño: scripts/3d/armas/disparos.gd).
 func disparar() -> void:
+	if arsenal and arsenal.manejo.aguanta_tiro():
+		return
 	disparos.gatillo()
 
 
