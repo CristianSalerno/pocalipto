@@ -4,7 +4,7 @@
 extends Node
 
 const LEJOS := 14.0  # m: nadie cambia algo de una casa en la que no está
-const SONIDOS := ["techos/", "hogar/", "invierno/", "equipo/"]  # las carpetas de donde puede pedir sonidos otro jugador
+const SONIDOS := ["techos/", "hogar/", "invierno/", "equipo/", "pisadas/"]  # las carpetas de donde puede pedir sonidos otro jugador
 
 var _baldes := {}  # (anfitrión) id del jugador -> [litros, calidad] del balde que lleva
 var _por_dar := {}  # (invitado) mueble que acabo de vaciar -> qué hacer si el anfitrión dice que fui el primero

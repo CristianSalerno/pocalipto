@@ -121,6 +121,10 @@ func paso_en_agua() -> void:
 	agua.salpicar(p + delante, fuerza, fondo + hondo, false)  # las gotas se ven; el sonido va aparte, suave
 	if SonidoVivo.raiz != null:
 		var corre: bool = jugador.modo == "correr"
+		if SonidoVivo.on("pasos_nuevos"):
+			var pisadas: Node = SonidoVivo.parte("Pisadas")
+			pisadas.sonar("agua", p, pisadas.VOLUMEN + (3.5 if corre else 0.0))
+			return
 		SonidoVivo.emitir("pasos/agua", p + Vector3(0, 0.05, 0), &"Pasos", linear_to_db(0.35 if corre else 0.22), randf_range(0.92, 1.08), 16.0)
 
 
