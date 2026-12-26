@@ -2025,6 +2025,12 @@ func _junto_a_casa(x: int, y: int) -> bool:
 
 func desmontar_mueble(nodo: Node3D) -> void:
 	var datos: Dictionary = MUEBLES_DESMONTAR[nodo.get_meta("letra")]
+	Construccion.astillas(self, nodo.global_position + Vector3(0, 0.6, 0))
+	quitar_mueble(nodo)
+	Red.extra.hogar.desmontar(nodo.get_meta("casilla"), _dar_desmontado.bind(datos))
+
+
+func _dar_desmontado(datos: Dictionary) -> void:
 	var partes := []
 	for tipo in datos["da"]:
 		var cuantos: int = datos["da"][tipo]
@@ -2032,8 +2038,6 @@ func desmontar_mueble(nodo: Node3D) -> void:
 		if metidos < cuantos:
 			soltar_en_suelo(tipo, cuantos - metidos)
 		partes.append("+%d %s" % [cuantos, String(OBJETOS[tipo]["nombre"]).to_lower()])
-	Construccion.astillas(self, nodo.global_position + Vector3(0, 0.6, 0))
-	quitar_mueble(nodo)
 	mostrar_mensaje("You dismantled: %s  (%s)" % [String(datos["nombre"]).to_lower(), ", ".join(partes)], 2.5)
 
 

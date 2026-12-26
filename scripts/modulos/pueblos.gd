@@ -225,6 +225,8 @@ func _process(delta: float) -> void:
 			var lejos: float = g.global_position.distance_to(j)
 			if lejos < 45.0:
 				_cerca.append(g)
+			if lejos < 65.0:
+				g.vestir_taller()
 			if not g.auto_puesto and not _es_invitado() and _lejos(g.global_position) < CERCA_AUTO:
 				g.auto_puesto = true
 				_encargar(g.poner_auto, g.global_position)
@@ -295,16 +297,14 @@ func deposito_cambia(clave: String, tipo: String, cuanto: int, avisar := true) -
 	else:
 		depositos[clave].erase(tipo)
 	if avisar:
-		get_node("/root/Red").pueblo_cambiado("deposito", clave, tipo, cuanto)
+		get_node("/root/Red").extra.hogar.deposito_mueve(clave, tipo, cuanto)
 
 
 ## Lo que hizo otro jugador.
-func recibir(que: String, clave: String, tipo: String, valor: int) -> void:
+func recibir(que: String, clave: String, _tipo: String, valor: int) -> void:
 	if que == "porton":
 		portones[clave] = valor
 		_aplicar_porton(clave, valor, false)
-	else:
-		deposito_cambia(clave, tipo, valor, false)
 
 
 func _aplicar_porton(clave: String, estado: int, de_golpe: bool) -> void:

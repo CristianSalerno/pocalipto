@@ -7,10 +7,12 @@ const LEJOS := 14.0  # m: nadie cambia algo de una casa en la que no está
 const SONIDOS := ["techos/", "hogar/", "invierno/", "equipo/"]  # las carpetas de donde puede pedir sonidos otro jugador
 
 var _baldes := {}  # (anfitrión) id del jugador -> [litros, calidad] del balde que lleva
+var _por_dar := {}  # (invitado) mueble que acabo de vaciar -> qué hacer si el anfitrión dice que fui el primero
 
 
 func limpiar() -> void:
 	_baldes.clear()
+	_por_dar.clear()
 
 
 func _hogar() -> Node3D:
@@ -41,6 +43,7 @@ func estado() -> Dictionary:
 		if l.clave.x < 100000:  # (las de las casas nuevas van con su casa)
 			luces[l.clave] = l.encendida
 	d["luces"] = luces
+	d["desmontados"] = Red.mundo.muebles_desmontados.duplicate() if Red.mundo else []
 	return d
 
 
@@ -58,6 +61,8 @@ func aplicar(d: Dictionary) -> void:
 			l.tocada = true  # manda el anfitrión: luces_terror.gd ya no la vuelve a encender por su cuenta
 			if l.encendida != luces[l.clave]:
 				l.alternar()
+	for casilla in d.get("desmontados", []):
+		_quitar_mueble(casilla)
 	h.cargar(d)
 
 
@@ -83,6 +88,9 @@ func _cambio(que: String, clave: String, valor, pos: Vector3) -> void:
 			return
 	if que == "balde" and valor is Array and Red.es_anfitrion():
 		if valor.is_empty():
+			if Red.mundo.modulo("muebles").rotos.has(clave):  # otro lo agarró un instante antes
+				_balde_tarde.rpc_id(id)
+				return
 			_baldes[id] = _hogar().balde.contenido(clave)
 		elif valor.size() == 3:
 			_baldes.erase(id)
@@ -101,6 +109,136 @@ func se_fue(id: int) -> void:
 	if h and Red.es_anfitrion() and _baldes.has(id) and is_instance_valid(Red.remotos.get(id)):
 		h.balde.abandonar(Red.remotos[id].global_position, _baldes[id][0], _baldes[id][1])
 	_baldes.erase(id)
+
+
+@rpc("authority", "reliable")
+func _balde_tarde() -> void:
+	var h := _hogar()
+	if h and h.balde._lleva:
+		h.balde._soltar_manos()
+		_otro_antes()
+
+
+# ---------------------------------------------------------------- lo que solo se lleva uno
+# Quien saca algo lo ve al momento y se lo dice al anfitrión, que hace la cuenta: si dos agarran lo mismo a la vez,
+# el segundo lo devuelve.
+
+func _otro_antes() -> void:
+	Red.mundo.mostrar_mensaje("A comrade was faster.", 2.0)
+
+
+## El armario de un garage: acabo de meter (+) o sacar (-) algo.
+func deposito_mueve(clave: String, tipo: String, cuanto: int) -> void:
+	if not Red.extra.en_marcha() or cuanto == 0:
+		return
+	if Red.es_anfitrion():
+		_queda_deposito.rpc(clave, tipo, _hay_deposito(clave, tipo))
+	else:
+		_mueve_deposito.rpc_id(1, clave, tipo, cuanto)
+
+
+func _hay_deposito(clave: String, tipo: String) -> int:
+	return int(Red.mundo.modulo("pueblos").depositos.get(clave, {}).get(tipo, 0))
+
+
+@rpc("any_peer", "reliable")
+func _mueve_deposito(clave: String, tipo: String, cuanto: int) -> void:
+	if not Red.es_anfitrion() or not Red.extra.en_marcha() or Red.mundo.modulo("pueblos") == null:
+		return
+	if not Red.mundo.OBJETOS.has(tipo) or not Red.mundo.modulo("pueblos").garages.has(clave):
+		return
+	var queda := _hay_deposito(clave, tipo) + clampi(cuanto, -9999, 9999)
+	if queda < 0:
+		_devuelve.rpc_id(multiplayer.get_remote_sender_id(), tipo, -queda)
+	_queda_deposito.rpc(clave, tipo, maxi(queda, 0))
+
+
+@rpc("authority", "call_local", "reliable")
+func _queda_deposito(clave: String, tipo: String, queda: int) -> void:
+	if Red._para_luego(_queda_deposito.bind(clave, tipo, queda)):
+		return
+	var p: Node3D = Red.mundo.modulo("pueblos")
+	if p == null:
+		return
+	p.deposito_cambia(clave, tipo, queda - _hay_deposito(clave, tipo), false)
+	for v in get_tree().get_nodes_in_group("ventana_almacen"):
+		v._actualizar()
+
+
+@rpc("authority", "reliable")
+func _devuelve(tipo: String, n: int) -> void:
+	if Red.extra.en_marcha() and Red.mundo.OBJETOS.has(tipo):
+		Red.mundo.mochila.quitar(Red.mundo.OBJETOS[tipo]["nombre"], n)
+		_otro_antes()
+
+
+## Registré un mueble (ya se ve abierto). "dar" entrega lo que había: solo se llama si nadie lo registró antes.
+func registrar(clave: String, dar: Callable) -> void:
+	if Red.extra.en_marcha() and not Red.es_anfitrion():
+		_por_dar[clave] = dar
+		_registro.rpc_id(1, clave)
+		return
+	Red.mueble_registrado(clave)
+	dar.call()
+
+
+@rpc("any_peer", "reliable")
+func _registro(clave: String) -> void:
+	if not Red.es_anfitrion() or not Red.extra.en_marcha() or clave.length() > 60:
+		return
+	var mu: Node3D = Red.mundo.modulo("muebles")
+	var antes: bool = (mu != null and mu.registrados.has(clave)) \
+			or get_tree().get_nodes_in_group("muebles").any(func(x): return x.registrado and x.clave() == clave)
+	if not antes:
+		Red._mueble(clave)
+		Red._mueble.rpc(clave)
+	_te_toca.rpc_id(multiplayer.get_remote_sender_id(), clave, not antes)
+
+
+## Desmonté un mueble del barrio. "dar" entrega sus materiales, a uno solo.
+func desmontar(casilla: Vector2i, dar: Callable) -> void:
+	if Red.extra.en_marcha() and not Red.es_anfitrion():
+		_por_dar[str(casilla)] = dar
+		_desmonto.rpc_id(1, casilla)
+		return
+	if Red.extra.en_marcha():
+		_sin_mueble.rpc(casilla)
+	dar.call()
+
+
+@rpc("any_peer", "reliable")
+func _desmonto(casilla: Vector2i) -> void:
+	if not Red.es_anfitrion() or not Red.extra.en_marcha():
+		return
+	var estaba: bool = Red.mundo.desmontables.has(casilla)
+	if estaba:
+		_quitar_mueble(casilla)
+		_sin_mueble.rpc(casilla)
+	_te_toca.rpc_id(multiplayer.get_remote_sender_id(), str(casilla), estaba)
+
+
+@rpc("authority", "reliable")
+func _sin_mueble(casilla: Vector2i) -> void:
+	if not Red._para_luego(_sin_mueble.bind(casilla)):
+		_quitar_mueble(casilla)
+
+
+func _quitar_mueble(casilla: Vector2i) -> void:
+	if Red.mundo.desmontables.has(casilla):
+		Red.mundo.quitar_mueble(Red.mundo.desmontables[casilla])
+
+
+## (invitado) El anfitrión contesta si fui el primero.
+@rpc("authority", "reliable")
+func _te_toca(clave: String, si: bool) -> void:
+	var dar: Callable = _por_dar.get(clave, Callable())
+	_por_dar.erase(clave)
+	if not Red.extra.en_marcha() or not dar.is_valid():
+		return
+	if si:
+		dar.call()
+	else:
+		_otro_antes()
 
 
 # ---------------------------------------------------------------- sonidos de las manos

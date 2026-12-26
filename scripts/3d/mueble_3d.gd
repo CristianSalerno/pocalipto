@@ -110,15 +110,14 @@ func lo_que_hay(semilla_mapa: int) -> Array:
 
 
 func usar(principal) -> void:
-	Red.mueble_registrado(clave())  # (online) ya registrado para todos
 	registrado = true
 	remove_from_group("interactuables")
 	_abrir()
 	var ef := preload("res://scripts/3d/efectos_fisica.gd").de(self)
 	if ef and not partes_moviles.is_empty():
 		ef.sonar("mueble_cajon", global_position, 0.8)
-
-	Botin.dar(principal, lo_que_hay(principal.semilla_mapa))
+	# (online) queda registrado para todos y el botín es del primero
+	Red.extra.hogar.registrar(clave(), Botin.dar.bind(principal, lo_que_hay(principal.semilla_mapa)))
 
 
 ## Abre las puertas del armario o saca el cajón, con una pequeña animación.

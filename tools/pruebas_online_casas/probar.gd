@@ -21,14 +21,17 @@ var inicio := Vector3.ZERO
 const PARTES := {
 	"casas": ["puerta_barrio", "puertas", "luces", "ventanas"],
 	"agua": ["grifo", "cadena", "piscina", "balde", "balde_suelo"],
-	"garage": ["porton", "armario", "baul"],
+	"garage": ["porton", "armario", "baul", "taller"],
 	"ropa": ["ropa", "mochila"],
 	"techos": ["trampilla", "azotea"],
 	"alturas": ["zona_atico", "zona_techo", "sonido"],
+	"uno": ["un_mueble", "un_mueble_viejo", "un_desmonte", "un_armario"],  # lo que saca uno solo: se lo queda y el otro lo ve vacío
 	"escalera": ["zona_fuera"],  # (busca casa por casa: tarda)
 }
+## Los dos agarran lo mismo a la vez, sin saber nada del otro (parte "carrera").
+const CARRERAS := ["armario", "mueble", "mueble_viejo", "desmonte", "balde"]
 const COSAS_ENTRAR := ["puerta_barrio", "puertas", "luces", "ventanas", "grifo", "cadena", "piscina", "balde_suelo", "porton",
-	"armario", "baul", "ropa", "trampilla"]
+	"armario", "baul", "un_desmonte", "ropa", "trampilla", "taller"]  # (un_desmonte vacía la mochila: antes que la ropa)
 
 
 func _initialize() -> void:
@@ -98,6 +101,9 @@ func _guion() -> void:
 	await q(1.5)
 	if parte == "entrar":
 		await entrar()
+	elif parte == "carrera":
+		for c in CARRERAS:
+			await carrera(c)
 	elif parte == "fotos":
 		await call("fotos_" + rol)
 	else:
@@ -519,12 +525,301 @@ func mira_baul(d: Dictionary) -> void:
 		ok(c.maletero == d["m"], "baúl igual: %s / %s" % [c.maletero, d["m"]])
 
 
+## Los garages con un auto a medio arreglar: capó abierto y tacos, lo cree quien lo cree.
+func hace_taller(v: int) -> Dictionary:
+	var l: Array = m.modulo("pueblos").garages.values().filter(func(g): return g.dentro_hay == "taller")
+	l.sort_custom(func(a, b): return a.clave < b.clave)
+	if l.is_empty():
+		ok(false, "hay garages con taller")
+		return {}
+	var d := {"g": l[mini(v, l.size() - 1)].clave}
+	await mira_taller(d)
+	return d
+
+
+func mira_taller(d: Dictionary) -> void:
+	var g: Node3D = m.modulo("pueblos").garages[d["g"]]
+	await ir(g.to_global(Vector3(0, 0.2, 3.0)))
+	await hasta(func(): return g._tacos != null, 20.0)
+	await q(0.5)
+	var c: Node3D = m.vehiculo_llamado("garage_auto_" + g.clave)
+	ok(c != null and g._tacos != null and g._tacos.global_position.distance_to(c.global_position) < 0.6, "taller %s: auto sobre los tacos" % g.clave)
+	ok(c != null and (not c.dibujo.tiene("capo") or c.dibujo.abierto("capo") > 0.9), "taller: capó abierto (%s)" % (c.modelo if c else "-"))
+	if c and DisplayServer.get_name() != "headless":
+		m.modulo("pueblos")._aplicar_porton(g.clave, 1, true)  # (solo aquí, para verlo)
+		await q(2.0)
+		await ojos(g.to_global(Vector3(1.0, 2.1, 2.2)), c.global_position + Vector3(0, 0.6, 0), "taller_" + g.clave)
+
+
+# ---------------------------------------------------------------- lo que solo se lleva uno
+
+func en_mochila() -> int:
+	var t := 0
+	for x in m.mochila.contenido.values():
+		t += int(x)
+	return t
+
+
+## El mueble i-ésimo sin registrar que tiene algo dentro (los dos ordenadores eligen el mismo).
+func con_botin(viejo: bool, i: int) -> Node3D:
+	if not viejo:
+		await ir_a_casa(2 + i * 3)
+		await q(2.0)
+	var l := get_nodes_in_group("muebles" if viejo else "vivos_mueble").filter(func(x):
+		if x.registrado or (viejo and x.get_script() != load("res://scripts/3d/mueble_3d.gd")):
+			return false
+		return not (x.lo_que_hay(m.semilla_mapa) if viejo else (x.lo_que_hay() if x.guarda and x.is_inside_tree() else [])).is_empty())
+	l.sort_custom(func(a, b): return a.clave() < b.clave())
+	if l.is_empty():
+		ok(false, "hay muebles con algo dentro")
+		return null
+	return l[0]
+
+
+func mueble_de(k: String) -> Node3D:
+	for g in ["muebles", "vivos_mueble"]:
+		for x in get_nodes_in_group(g):
+			if x.has_method("clave") and x.clave() == k:
+				return x
+	return null
+
+
+func registro(viejo: bool, v: int) -> Dictionary:
+	var x := await con_botin(viejo, v)
+	if x == null:
+		return {}
+	var d := {"k": x.clave(), "p": x.global_position}
+	await ir(x.global_position + Vector3(0.7, 0.1, 0.7))
+	m.mochila.contenido.clear()
+	x.usar(m)
+	await q(0.6)
+	ok(en_mochila() > 0, "registro %s y me quedo con lo que había (%d)" % [d["k"], en_mochila()])
+	return d
+
+
+func mira_registro(d: Dictionary) -> void:
+	await ir(d["p"] + Vector3(-0.7, 0.1, 0.7))
+	await hasta(func(): return mueble_de(d["k"]) != null, 10.0)
+	var x := mueble_de(d["k"])
+	ok(x != null and x.registrado, "el mueble %s ya está vacío aquí" % d["k"])
+
+
+func hace_un_mueble(v: int) -> Dictionary:
+	return await registro(false, v)
+
+
+func mira_un_mueble(d: Dictionary) -> void:
+	await mira_registro(d)
+
+
+func hace_un_mueble_viejo(v: int) -> Dictionary:
+	return await registro(true, v)
+
+
+func mira_un_mueble_viejo(d: Dictionary) -> void:
+	await mira_registro(d)
+
+
+func desmontable() -> Node3D:
+	var l: Array = m.desmontables.values().filter(func(x): return x.get("registrado") != false)
+	l.sort_custom(func(a, b): return a.get_meta("casilla") < b.get_meta("casilla"))
+	return l[0] if not l.is_empty() else null
+
+
+func hace_un_desmonte(_v: int) -> Dictionary:
+	var x := desmontable()
+	if x == null:
+		ok(false, "hay muebles que desmontar")
+		return {}
+	var c: Vector2i = x.get_meta("casilla")
+	m.mochila.contenido.clear()
+	m.desmontar_mueble(x)
+	await q(0.6)
+	ok(en_mochila() > 0, "desmonto el de %s y me dan %d piezas" % [c, en_mochila()])
+	return {"c": c}
+
+
+func mira_un_desmonte(d: Dictionary) -> void:
+	ok(not m.desmontables.has(d["c"]) and d["c"] in m.muebles_desmontados, "el mueble de %s ya no está" % d["c"])
+
+
+func hace_un_armario(v: int) -> Dictionary:
+	var g := garage(v)
+	await ir(junto_armario(g))
+	m.modulo("pueblos").deposito_cambia(g.clave, "a", 5 - g.armario.almacen_cuantos("a"))
+	await q(0.6)
+	m.mochila.contenido.clear()
+	await tomar_del_armario(g, false)
+	await tomar_del_armario(g, false)
+	await q(0.6)
+	ok(cuantos("a") == 2 and g.armario.almacen_cuantos("a") == 3, "saco 2 de 5: tengo %d y quedan %d" % [cuantos("a"), g.armario.almacen_cuantos("a")])
+	return {"g": g.clave}
+
+
+func mira_un_armario(d: Dictionary) -> void:
+	var a: Node3D = m.modulo("pueblos").garages[d["g"]].armario
+	ok(a.almacen_cuantos("a") == 3, "aquí también quedan 3 (%d)" % a.almacen_cuantos("a"))
+
+
+## Con la ventana de verdad.
+func tomar_del_armario(g: Node3D, todo: bool) -> void:
+	var w: CanvasLayer = ventana(g)
+	w._pasar(todo)
+	await q(0.1)
+	w.cerrar()
+	await process_frame
+
+
+func junto_armario(g: Node3D) -> Vector3:
+	var p: Vector3 = g.armario.global_position
+	var al_centro: Vector3 = g.global_position - p
+	al_centro.y = 0.0
+	return Vector3(p.x, g.global_position.y + 0.1, p.z) + al_centro.normalized() * 1.1
+
+
+func ventana(g: Node3D) -> CanvasLayer:
+	m.abrir_almacen(g.armario)
+	var w: CanvasLayer = get_nodes_in_group("ventana_almacen").back()
+	w.lado = 1
+	w.elegido[1] = maxi(w.tipos[1].find("a"), 0)
+	return w
+
+
+## El anfitrión prepara, los dos se ponen en el sitio, se quedan sordos un momento y agarran lo mismo.
+func carrera(cosa: String) -> void:
+	if rol == "host":
+		var a := FileAccess.open(carpeta + "/senal_datos", FileAccess.WRITE)
+		a.store_string(var_to_str(await call("pone_" + cosa)))
+		a.close()
+		dar("carrera_" + cosa)
+	else:
+		await senal("carrera_" + cosa, 60.0)
+	var d: Dictionary = str_to_var(FileAccess.get_file_as_string(carpeta + "/senal_datos"))
+	if d.is_empty():
+		return
+	var toma: Callable = await call("alista_" + cosa, d)
+	m.mochila.contenido.clear()
+	var el_otro := "cliente" if rol == "host" else "host"
+	dar("ya_%s_%s" % [cosa, rol])
+	await senal("ya_%s_%s" % [cosa, el_otro], 40.0)
+	multiplayer_poll = false
+	await q(0.4)
+	var hubo: bool = toma.is_valid()
+	if hubo:
+		toma.call()
+	ok(hubo, "carrera %s: los dos lo agarramos" % cosa)
+	await q(0.4)
+	multiplayer_poll = true
+	await q(1.5)
+	var mio: int = call("tengo_" + cosa)
+	var b := FileAccess.open(carpeta + "/senal_tengo_%s_%s.tmp" % [cosa, rol], FileAccess.WRITE)
+	b.store_string(str(mio))
+	b.close()
+	dar("fuera_%s_%s" % [cosa, rol])
+	await senal("fuera_%s_%s" % [cosa, el_otro], 20.0)
+	var suyo := int(FileAccess.get_file_as_string(carpeta + "/senal_tengo_%s_%s.tmp" % [cosa, el_otro]))
+	ok((mio > 0) != (suyo > 0) and (d.get("total", 0) == 0 or mio + suyo == d["total"]), "carrera %s: solo uno se lo queda (yo %d, el otro %d)" % [cosa, mio, suyo])
+	if has_method("queda_" + cosa):
+		call("queda_" + cosa, d)
+
+
+func pone_armario() -> Dictionary:
+	var g := garage(0)
+	m.modulo("pueblos").deposito_cambia(g.clave, "a", 4 - g.armario.almacen_cuantos("a"))
+	return {"g": g.clave, "total": 4}
+
+
+func alista_armario(d: Dictionary) -> Callable:
+	var g: Node3D = m.modulo("pueblos").garages[d["g"]]
+	await ir(junto_armario(g))  # más lejos, la ventana se cierra sola
+	await hasta(func(): return g.armario.almacen_cuantos("a") == 4)
+	return ventana(g)._pasar.bind(true)
+
+
+func tengo_armario() -> int:
+	return cuantos("a")
+
+
+func queda_armario(d: Dictionary) -> void:
+	var w: CanvasLayer = get_nodes_in_group("ventana_almacen").back()
+	ok(m.modulo("pueblos").garages[d["g"]].armario.almacen_cuantos("a") == 0 and w.tipos[1].find("a") < 0, "carrera armario: vacío para los dos, también en la ventana")
+	w.cerrar()
+
+
+func pone_mueble() -> Dictionary:
+	var x := await con_botin(false, 0)
+	return {"k": x.clave(), "p": x.global_position} if x else {}
+
+
+func alista_mueble(d: Dictionary) -> Callable:
+	await ir(d["p"] + Vector3(0.7 if rol == "host" else -0.7, 0.1, 0.7))
+	await hasta(func(): return mueble_de(d["k"]) != null, 12.0)
+	var x := mueble_de(d["k"])
+	return x.usar.bind(m) if x and not x.registrado else Callable()
+
+
+func tengo_mueble() -> int:
+	return en_mochila()
+
+
+func pone_mueble_viejo() -> Dictionary:
+	var x := await con_botin(true, 0)
+	return {"k": x.clave(), "p": x.global_position} if x else {}
+
+
+func alista_mueble_viejo(d: Dictionary) -> Callable:
+	return await alista_mueble(d)
+
+
+func tengo_mueble_viejo() -> int:
+	return en_mochila()
+
+
+func pone_desmonte() -> Dictionary:
+	var x := desmontable()
+	return {"c": x.get_meta("casilla")} if x else {}
+
+
+func alista_desmonte(d: Dictionary) -> Callable:
+	return m.desmontar_mueble.bind(m.desmontables[d["c"]]) if m.desmontables.has(d["c"]) else Callable()
+
+
+func tengo_desmonte() -> int:
+	return en_mochila()
+
+
+func pone_balde() -> Dictionary:
+	var b: Node3D = m.modulo("hogar").balde
+	await ir(sitio_llano(0))
+	b._tomar(6.0, "cloudy")
+	await q(0.3)
+	b.dejar()
+	await q(0.5)
+	return {"p": cerca_de(get_nodes_in_group("baldes").filter(func(s): return s.dejado), 0)[0].global_position}
+
+
+func alista_balde(d: Dictionary) -> Callable:
+	await ir(sitio_llano(0) + Vector3(0.8 if rol == "cliente" else 0.0, 0, 0))
+	var l := cerca_de(get_nodes_in_group("baldes").filter(func(s): return s.dejado and s.global_position.distance_to(d["p"]) < 0.5), 0)
+	return m.modulo("hogar").balde.coger.bind(l[0]) if not l.is_empty() else Callable()
+
+
+func tengo_balde() -> int:
+	return int(m.modulo("hogar").balde._lleva)
+
+
+func queda_balde(d: Dictionary) -> void:
+	ok(get_nodes_in_group("baldes").filter(func(s): return s.dejado and s.global_position.distance_to(d["p"]) < 0.5).is_empty(), "carrera balde: ya no está en el suelo")
+
+
 # ---------------------------------------------------------------- ropa y mochila
 
 func hace_ropa(_v: int) -> Dictionary:
 	var o: Dictionary = m.OBJETOS
 	var r: Node = m.modulo("frio").ropero
 	var d := {}
+	m.mochila.contenido.clear()  # con peso de más no entra toda la ropa, y lo que no entra no queda puesto
+	await q(1.2)
 	var hechos := {}
 	for tipo in o:
 		if not o[tipo].has("prenda") or hechos.has(o[tipo]["prenda"][0]) or r.puesto(o[tipo]["prenda"][0]) != "":
@@ -533,8 +828,11 @@ func hace_ropa(_v: int) -> Dictionary:
 		m.recoger(tipo, 1)
 		r.usar(tipo, o[tipo])
 		d[o[tipo]["prenda"][0]] = o[tipo]["prenda"][1]
-	await q(0.5)
-	print("[%s] me pongo %s" % [rol, d])
+	await q(1.2)  # (el ropero se saca lo que no entró en la mochila)
+	print("[%s] me pongo %s (mochila %.1f/%.1f kg)" % [rol, d, m.mochila.peso_total(), m.mochila.peso_maximo()])
+	for lugar in d:
+		if r.puesto(lugar) == "":
+			ok(false, "no me entró en la mochila: %s" % lugar)
 	return d
 
 
@@ -586,7 +884,9 @@ func mira_trampilla(d: Dictionary) -> void:
 			for i in t.pasos.size():
 				if t.clave(i) == d["k"]:
 					est[0] = t.pasos[i].estado
-		return est[0] == d["e"], 10.0)
+		return est[0] == d["e"], 25.0)  # (la casa puede tardar en montarse)
+	if est[0] != d["e"]:
+		print("[%s] techos a la vista: %d, yo en %s, voy a %s" % [rol, m.modulo("techos").techos.size(), j.global_position, d["p"]])
 	ok(est[0] == d["e"], "y se ve así: %d" % est[0])
 
 
