@@ -432,7 +432,8 @@ func salvaje(o: RefCounted, al: Callable, gr: float, clase: String) -> void:
 	var zona := func(x0: float, z0: float, x1: float, z1: float) -> Rect2:
 		return Rect2(al.call(x0, z0), Vector2.ZERO).expand(al.call(x1, z1))
 	ocupar(zona.call(-0.9, -0.3, an + 0.3, fo + 0.3))
-	ocupar(zona.call(an / 2 - 1.6, fo, an / 2 + 1.6, fo + 6.0))  # la entrada de la gente
+	var en: float = b.modulo.entrada_de(o)
+	ocupar(zona.call(en - 1.6, fo, en + 1.6, fo + 6.0))  # la entrada de la gente
 	ocupar(zona.call(an / 2 - 1.2, -2.2, an / 2 + 1.2, 0.0))
 	ocupar(zona.call(an - 2.4, -4.9, an - 0.6, -2.2))  # la letrina
 	ocupar(zona.call(-4.5, -0.4, -2.7, 4.4))  # la soga

@@ -1,9 +1,10 @@
 extends SceneTree
 ## Anda de verdad (con las teclas) por una casa de cada plantilla: entra, va a cada cuarto, y sube y baja cada
 ## escalera de mano hasta el ático o la azotea. Uso (sin ventana): -- salida.tsv [plantillas separadas por comas]
-const RAPIDEZ := 3.0
+const RAPIDEZ := 1.0  # (con más, cada paso es tan largo que se pasa de largo los puntos de la ruta: usar --fixed-fps 60)
 var a
 var m: Node3D
+var suelo_libre := {}
 var j: CharacterBody3D
 var lineas: PackedStringArray = []
 
@@ -25,7 +26,7 @@ func _initialize() -> void:
 	for e in a.casas.edificios:
 		if vistas.has(e.nombre) or (not quiero.is_empty() and not quiero.has(e.nombre)):
 			continue
-		if Time.get_ticks_msec() - t0 > 70000:
+		if Time.get_ticks_msec() - t0 > (maxi(int(OS.get_environment("TOPE_S")), 60) * 1000):
 			print("SIN TIEMPO: falta ", e.nombre)
 			vistas[e.nombre] = true
 			continue
@@ -62,10 +63,10 @@ func ir(p: Vector3, radio := 0.5, tope := 14.0) -> bool:
 	var i := 0
 	while t < tope:
 		if ruta.is_empty() or fmod(t, 2.0) < 0.017:
-			ruta = a.casas.ruta(j.global_position, p, false)
+			ruta = a.camino(suelo_libre, j.global_position, p)
 			i = 0
 		var va: Vector3 = p
-		while i < ruta.size() and Vector2(ruta[i].x - j.global_position.x, ruta[i].z - j.global_position.z).length() < 0.25:
+		while i < ruta.size() and Vector2(ruta[i].x - j.global_position.x, ruta[i].z - j.global_position.z).length() < 0.12:
 			i += 1
 		if i < ruta.size():
 			va = ruta[i]
@@ -124,7 +125,10 @@ func _uno(e: Node3D) -> void:
 	if fuera == Vector3.INF:
 		apunta(e, "entrar", false, "sin puerta de calle libre")
 	else:
+		a.empujando = true  # (los muebles que se empujan andando no cuentan)
 		var visto: Dictionary = a.inundar(e, [fuera])
+		a.empujando = false
+		suelo_libre = visto
 		j.global_position = fuera
 		await a.cuadros(3)
 		for h in e.cuartos:
@@ -212,10 +216,11 @@ func _uno(e: Node3D) -> void:
 			await a.cuadros(3)
 		var t: bool = j.trepando != null
 		if t:
+			await a.cuadros(90)  # (mientras pasa la pierna aún no se puede soltar)
 			Input.action_press("rodar")
-			await a.cuadros(60)
+			await a.cuadros(10)
 			Input.action_release("rodar")
-			await a.cuadros(60)
+			await a.cuadros(150)
 		var en_suelo: bool = absf(j.global_position.y - a.altura(Vector3(j.global_position.x, 0.4, j.global_position.z))) < 0.4 and j.trepando == null
 		apunta(e, "descolgarse", t and en_suelo and a.choca(j.global_position).is_empty(), "%d acaba en %s %s" % [i, e.alto.to_local(j.global_position), a.quien(j.global_position)])
 		if j.trepando != null:

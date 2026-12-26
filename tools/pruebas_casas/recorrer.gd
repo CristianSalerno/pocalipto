@@ -21,7 +21,7 @@ func _correr() -> void:
 	var hasta := mini(lista.size(), desde + (int(g[2]) if g.size() > 2 else 999))
 	var t0 := Time.get_ticks_msec()
 	var i := desde
-	while i < hasta and Time.get_ticks_msec() - t0 < 60000:
+	while i < hasta and Time.get_ticks_msec() - t0 < (maxi(int(OS.get_environment("TOPE_S")), 60) * 1000):
 		await _uno(lista[i])
 		i += 1
 	print("HECHOS ", desde, "..", i, " de ", lista.size(), " en ", (Time.get_ticks_msec() - t0) / 1000.0)
@@ -30,7 +30,7 @@ func _correr() -> void:
 	for l in lineas:
 		f.store_line(l)
 	f.close()
-	quit()
+	OS.kill(OS.get_process_id())  # (con todo montado, salir por las buenas tarda minutos)
 
 
 func falla(e: Node3D, que: String, detalle: String) -> void:
@@ -61,6 +61,7 @@ func _uno(e: Node3D) -> void:
 				if not e.dentro(p):
 					desde.append(Vector3(p.x, 0, p.z))
 	var caidas := []
+	a.empujando = true  # (andando se apartan: solo cuenta lo que no se puede mover)
 	var visto: Dictionary = a.inundar(e, desde, caidas)
 	if desde.is_empty() or visto.is_empty():
 		falla(e, "ENTRADA", "no se puede ni empezar: %d entradas; choca con %s" % [desde.size(), a.quien(desde[0]) if desde.size() > 0 else ""])
@@ -82,6 +83,9 @@ func _uno(e: Node3D) -> void:
 	var n := 0
 	for i in e.puertas.size():
 		var q: Node3D = e.puertas[i]
+		if a.quien(q.global_position).contains("persiana"):
+			n += 1  # (tienda con la persiana echada: se levanta a tirones; ver usar_muebles.gd)
+			continue
 		var lados := []
 		for s in [0.55, -0.55]:
 			var p: Vector3 = q.global_position + q.global_basis.z.normalized() * s
@@ -92,6 +96,7 @@ func _uno(e: Node3D) -> void:
 			var c: Vector3 = q.global_position
 			falla(e, "PUERTA", "%d piso %d fuera=%s lados=%s centro:%s z+:%s z-:%s" % [i, o.puertas[i]["piso"], o.puertas[i]["fuera"], lados, a.quien(c),
 				a.quien(c + q.global_basis.z * 0.55), a.quien(c - q.global_basis.z * 0.55)])
+	a.empujando = false
 	# ventanas (rotas: se cruzan en los dos sentidos si son de planta baja)
 	var vb := 0
 	var vt := 0

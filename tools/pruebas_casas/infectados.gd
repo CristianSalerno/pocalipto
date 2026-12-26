@@ -82,6 +82,8 @@ func tanda(e: Node3D, planta: String, modo: bool) -> void:
 				var l: Vector3 = e.a_local(b.global_position)
 				visto.append("%d@%d(%.1f,%.1f,%.1f %s)%s" % [i, t0, l.x, l.y, l.z, b.estado, ",".join(con)])
 			antes[i] = b.global_position
+			if b.estado in ["deambular", "investigar"]:
+				b.estado = "horda"  # (aquí se mide si llegan, no si pierden el interés)
 	print("INFECTADOS %s %s rodean=%s llegan %d/%d %s" % [planta, e.name, modo, llego.size(), bichos.size(), llego.values()])
 	for v in visto.slice(-5):
 		print("    parado ", v)

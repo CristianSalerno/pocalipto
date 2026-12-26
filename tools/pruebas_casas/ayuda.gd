@@ -6,6 +6,7 @@ var t: SceneTree
 var m: Node3D
 var casas: Node3D
 var ventanas: Node  # hogar/ventana_uso.gd
+var empujando := false  # true = los muebles sueltos no cuentan (se apartan andando contra ellos)
 var _forma := PhysicsShapeQueryParameters3D.new()
 
 
@@ -65,6 +66,8 @@ func montar(e: Node3D) -> void:
 			OS.delay_msec(4)
 			await t.process_frame
 		h.ya()
+	if e.alto == null and m.modulo("techos"):
+		m.modulo("techos")._ya(m.jugador.global_position)  # (el ático se hace más tarde, de a poco)
 	if e.alto:
 		e.alto.terminar_ya()
 	Reparto.terminar_todo()
@@ -85,7 +88,8 @@ func suelo(p: Vector3) -> float:
 func choca(p: Vector3) -> Array:
 	_forma.exclude = [m.jugador.get_rid()]
 	_forma.transform = Transform3D(Basis(), p + Vector3(0, 0.92, 0))
-	return m.get_world_3d().direct_space_state.intersect_shape(_forma, 4)
+	var l := m.get_world_3d().direct_space_state.intersect_shape(_forma, 12)
+	return l.filter(func(c): return not c["collider"] is RigidBody3D) if empujando else l
 
 
 ## Todo lo que se alcanza andando desde fuera. {Vector3i: posición}. caidas = bordes por los que te irías abajo.
@@ -131,7 +135,8 @@ func cerca(visto: Dictionary, p: Vector3, radio: float) -> bool:
 func quien(p: Vector3) -> String:
 	var s := []
 	for c in choca(p):
-		s.append(String(m.get_path_to(c["collider"])).right(48))
+		var n = c["collider"]
+		s.append(String(n.id) if n.get("id") is String and n.id != "" else String(m.get_path_to(n)).right(48))
 	return ",".join(s)
 
 
@@ -142,3 +147,35 @@ func caja(id: String) -> AABB:
 
 func altura(p: Vector3) -> float:  # (los guiones de -s no ven los autoload por su nombre)
 	return MundoVivo.altura(p)
+
+
+## Camino a pie por las casillas de inundar(), de la más cercana a "desde" a la más cercana a "hasta".
+func camino(visto: Dictionary, desde: Vector3, hasta: Vector3) -> PackedVector3Array:
+	var de = null
+	var a = null
+	for k in visto:
+		var q: Vector3 = visto[k]
+		if de == null or q.distance_squared_to(desde) < visto[de].distance_squared_to(desde):
+			de = k
+		if a == null or q.distance_squared_to(hasta) < visto[a].distance_squared_to(hasta):
+			a = k
+	var viene := {a: a}  # se busca al revés para salir ya ordenado
+	var cola := [a]
+	var i := 0
+	while i < cola.size() and not viene.has(de):
+		var k: Vector3i = cola[i]
+		i += 1
+		for d in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+			for y in [0, 1, -1, 2, -2]:
+				var n: Vector3i = k + d + Vector3i(0, y, 0)
+				if visto.has(n) and not viene.has(n) and absf(visto[n].y - visto[k].y) <= 0.4:
+					viene[n] = k
+					cola.append(n)
+	var r := PackedVector3Array()
+	if not viene.has(de):
+		return r
+	var k: Vector3i = de
+	while k != a:
+		k = viene[k]
+		r.append(visto[k])
+	return r
