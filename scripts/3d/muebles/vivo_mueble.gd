@@ -263,6 +263,7 @@ func _tocar_gas(principal) -> void:
 		modulo.sonar("gas", global_position, 0.4)
 		principal.mostrar_mensaje("It hisses. You need matches to light it.", 2.5)
 	else:
+		modulo.sonar("tecla_1", global_position, 0.6, 0.8)  # la perilla
 		encender(not encendido)
 
 
@@ -352,6 +353,7 @@ func usar(principal) -> void:
 				principal.mostrar_mensaje("Firewood, paper, a full stove. No matches. Of course.", 2.5)
 			else:
 				encender(not encendido)
+				modulo.sonar("chapa_abre", global_position, 0.6)  # la puertita
 				if encendido:
 					principal.mostrar_mensaje(MueblesTextos.al_azar(MueblesTextos.TOCAR["estufa_burzhuika"]), 4.0)
 		"telefono":
