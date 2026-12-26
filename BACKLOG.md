@@ -118,7 +118,7 @@ Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobreviv
 - [x] P3-62 Cámara de arriba más natural, fase 1: muelle, zona muerta, mirar adelante, temblor con golpes, alejar al correr; interruptores en el menú de depuración (pedido por Pablo)
 - [x] P3-63 Cámara fase 2: ocultar con estilo lo que tapa al jugador (círculo transparente con tramado en árboles, tejados que se desvanecen, silueta de Guido a través de lo que lo tapa)
 - [x] P3-64 Cámara fase 3: contexto (acercar dentro de casa, encuadrar a los infectados en combate, viaje suave al pulsar V)
-- [ ] P3-65 Cámara: círculo transparente también en paredes, coches y edificios grandes (hoy solo árboles, arbustos y rocas) y transición al entrar/salir del búnker
+- [x] P3-65 Cámara: círculo transparente también en paredes, coches y edificios grandes (hoy solo árboles, arbustos y rocas) y transición al entrar/salir del búnker
 - [x] P3-39 Vídeo promo en inglés y con imágenes nuevas (sin la viñeta de cómic) (pedido por Conie)
 - [x] P3-37 Un pueblo en el campo con varias casas en las que se pueda entrar (como el barrio, pero lejos)
 - [x] P3-66 Física nueva (rama experimento/fisicas): coche con agarre, derrapes, peso y choques que rebotan; bici que se inclina; jugador con inercia; barriles y neumáticos que se empujan; temblor de cámara, chispas, marcas de frenada y sonidos. Se compara con la vieja con U y mejora por mejora en el menú de desarrollo (F9) (pedido por Pablo)
@@ -276,11 +276,11 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] MS-20 Terreno orgánico: todo lo que toca el campo se funde con él
 - [x] MS-21 Equipo y mochilas
 - [x] MS-22 Casas que funcionan: agua, baños, piletas y ventanas para entrar
-- [~] MS-28 Cierre antes del online: que todo funcione, se use y se vea bien
+- [x] MS-28 Cierre antes del online: que todo funcione, se use y se vea bien
 - [ ] MS-24 Repaso de MS-18 a MS-23: online (garajes, armario, baúles, equipo, balde), sonidos, noche, minimapa y rendimiento
 - [ ] MS-25 Fluidez del barrio inicial: juntar las sombras de luna de las piezas sueltas (~540 órdenes de dibujo), la interfaz (~480) y las bicis aparcadas (150 a 390)
-- [ ] MS-26 Infectados que se traban en la dacha con torre (contra una pieza de `Barrio_dachas`) y, visto una sola vez, contra un mueble del pasillo de arriba en otra casa
+- [ ] MS-26 Infectados que se traban en la dacha con torre (contra una pieza de `Barrio_dachas`) y, visto una sola vez, contra un mueble del pasillo de arriba en otra casa. Mejoró un poco en MS-28: ahora prueban de costado y llegan 29 de 31 (antes 28)
 - [ ] MS-27 Medir los fps con la computadora tranquila: `tools/rendimiento/comprobar.sh`
 - [x] **MS-23 Escaleras por fuera, techos y áticos** en los pueblos.
-- [ ] **MS-23b Techos, remates:** probar online con dos jugadores, primera persona, sonido y una partida vieja; revisar la bombilla del ático y el gesto de entrar por la ventana.
+- [ ] **MS-23b Techos, remates:** probar online con dos jugadores, primera persona y sonido. La bombilla, la ventana y las partidas viejas ya se arreglaron (MS-28).
 - [!] **MS-23c Techos en el barrio inicial:** hay que rehacer su techo; decide Pablo.
