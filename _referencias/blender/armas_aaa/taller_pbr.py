@@ -30,7 +30,7 @@ def nuevo():
     os.makedirs(TEMP, exist_ok=True)
     e = bpy.context.scene
     e.render.engine = "CYCLES"
-    e.render.threads_mode = "FIXED"; e.render.threads = 4
+    e.render.threads_mode = "FIXED"; e.render.threads = 2
     try:
         p = bpy.context.preferences.addons["cycles"].preferences
         p.compute_device_type = "METAL"; p.get_devices()
@@ -211,7 +211,7 @@ def resorte(f0, f1, y, x, r, hilo, vueltas, mat, seg=6, pasos=10):
 def remache(f, y, x, r, mat, alto=.8, seg=12):
     """Cabeza abombada en un costado; x con signo = la cara donde se apoya."""
     s = 1 if x > 0 else -1
-    return revolucion([(r, x - s * .4), (r, x + s * alto * .25), (r * .8, x + s * alto * .75), (r * .4, x + s * alto), (0, x + s * alto)], y, 0, mat, seg, "x", f=f)
+    return revolucion([(r, x - s * .4), (r * .94, x + s * alto * .45), (r * .58, x + s * alto * .92), (0, x + s * alto)], y, 0, mat, seg, "x", f=f)
 
 
 def tornillo(f, y, x, r, mat, alto=.6, giro=.5, ranura=True, seg=16):
@@ -421,6 +421,26 @@ class _N:
         x = s.nodo("ShaderNodeTexWhiteNoise", noise_dimensions="1D"); s.pon(x.inputs["W"], v); return x.outputs["Value"]
     def voro(s, p, esc=1.0, que="DISTANCE_TO_EDGE"):
         x = s.nodo("ShaderNodeTexVoronoi", feature=que); s.pon(x.inputs["Vector"], p); s.pon(x.inputs["Scale"], esc); return x.outputs["Distance"]
+    def celda(s, p, esc=1.0):
+        """Un número al azar por celda (0..1): para trocitos de material prensado."""
+        x = s.nodo("ShaderNodeTexVoronoi", feature="F1"); s.pon(x.inputs["Vector"], p); s.pon(x.inputs["Scale"], esc)
+        c = s.nodo("ShaderNodeSeparateColor"); s.a.links.new(x.outputs["Color"], c.inputs[0]); return c.outputs[0]
+    def gira(s, q, grados, ea, eb, ec):
+        """Espacio girado en el costado del arma y estirado: ea a lo largo, eb a lo ancho, ec en x. Para rayones oblicuos."""
+        c, k = math.cos(math.radians(grados)), math.sin(math.radians(grados))
+        return s.vec(s.por(s.mas(s.por(q[1], c), s.por(q[2], k)), ea), s.por(s.menos(s.por(q[2], c), s.por(q[1], k)), eb), s.por(q[0], ec))
+    def arista(s, radio):
+        """1 en los cantos vivos (la normal redondeada se aparta de la normal real). No depende del grosor de la pared."""
+        b = s.nodo("ShaderNodeBevel", samples=8); b.inputs["Radius"].default_value = radio
+        g = s.nodo("ShaderNodeNewGeometry"); d = s.nodo("ShaderNodeVectorMath", operation="DOT_PRODUCT")
+        s.a.links.new(b.outputs[0], d.inputs[0]); s.a.links.new(g.outputs["True Normal"], d.inputs[1])
+        return s.suave(s.menos(1.0, d.outputs["Value"]), .02, .20)
+    def zona(s, q):
+        t = 0.0
+        for (f, y, x), (rf, ry, rx), k in ROCES:
+            l = s.m("SQRT", s.mas(s.mas(s.m("POWER", s.por(s.menos(q[1], f), 1 / rf), 2.0), s.m("POWER", s.por(s.menos(q[2], y), 1 / ry), 2.0)), s.m("POWER", s.por(s.menos(q[0], x), 1 / rx), 2.0)))
+            t = s.max(t, s.por(s.suave(l, 1.0, .25), k))
+        return t
     def ao(s, dist, dentro=False, muestras=12):
         x = s.nodo("ShaderNodeAmbientOcclusion", inside=dentro, only_local=True, samples=muestras); x.inputs["Distance"].default_value = dist; return x.outputs["AO"]
 
@@ -435,7 +455,7 @@ RECETAS = {
     "laton":            dict(clase="acero", color=(.68, .43, .16), rug=.27, desgaste=.25, suciedad=.5, grano=.25, canto=(.85, .62, .30)),
     "cobre":            dict(clase="acero", color=(.62, .29, .15), rug=.28, desgaste=.25, suciedad=.4, grano=.25, canto=(.85, .50, .32)),
     "vaina_lacada":     dict(clase="acero", color=(.17, .165, .095), rug=.30, desgaste=.4, suciedad=.3, grano=.25),
-    "madera_laminada":  dict(clase="madera", color=(.33, .105, .026), rug=.34, laminas=1.25, desgaste=.6, suciedad=.6),
+    "madera_laminada":  dict(clase="madera", color=(.180, .062, .020), rug=.33, laminas=1.25, desgaste=.6, suciedad=.6),
     "madera_aceitada":  dict(clase="madera", color=(.20, .078, .027), rug=.42, laminas=0, desgaste=.6, suciedad=.6),
     "madera_barnizada": dict(clase="madera", color=(.29, .105, .032), rug=.27, laminas=0, desgaste=.5, suciedad=.5),
     "baquelita":        dict(clase="baquelita", color=(.27, .052, .014), rug=.30, desgaste=.5, suciedad=.6),
@@ -444,6 +464,14 @@ RECETAS = {
     "goma":             dict(clase="baquelita", color=(.018, .018, .019), rug=.78, desgaste=.2, suciedad=.8, liso=1),
 }
 _MATS = {}
+ROCES = []          # zonas de roce: ((f, y, x), (radio f, radio y, radio x), fuerza 0..1). Las pone cada arma con roce(...)
+
+
+def roce(f, y, x, rf, ry, rx, fuerza=1.0):
+    """Marca un lugar que de verdad se toca o se frota: ahí el pavonado se adelgaza y el canto se pela más."""
+    ROCES.append(((f, y, x), (rf, ry, rx), fuerza))
+
+
 HORNO = {"bisel": .45, "tierra": (.115, .088, .058), "grasa": (.012, .010, .008)}
 
 
@@ -478,27 +506,31 @@ def _armar(m):
     alto, huella, blanco, rojo = _lienzo_nodos(n, q, nor) if LIENZOS else (0.0, 0.0, 0.0, 0.0)
     desg, suc = r.get("desgaste", .5), r.get("suciedad", .5)
     gr = n.ruido(p, .9, 5, .62); mancha = n.ruido(p, .075, 4, .6); fino = n.ruido(p, 5.5, 2, .5)
-    convexo = n.m("MULTIPLY", n.menos(1.0, n.ao(1.5, True)), 1.55, corta=True); cerca = n.ao(2.2); lejos = n.ao(14.0)
-    # canto gastado: convexidad rota por el ruido, y más en las zonas de roce
-    canto = n.suave(n.mas(n.por(convexo, 1.15), n.mas(n.por(n.menos(gr, .5), .85), n.por(n.menos(mancha, .5), .9))), .62 - .22 * desg, .98 - .22 * desg)
-    canto = n.por(canto, n.suave(convexo, .10, .32))
-    # rayones finos en dos direcciones
-    r1 = n.suave(n.ruido(n.est(p, .5, .06, 2.6), 1.0, 2, .5, .35), .70, .745); r2 = n.suave(n.ruido(n.est(p, .4, 1.9, .10), 1.0, 2, .5, .5), .715, .755)
-    raya = n.por(n.max(r1, r2), n.suave(mancha, .42, .66))
+    cerca = n.ao(2.2); lejos = n.ao(14.0); zona = n.zona(q)
+    # canto gastado: arista viva y saliente, rota por el ruido; donde se roza de verdad, más ancho
+    filo = n.por(n.arista(r.get("filo", .8)), n.suave(cerca, .60, .88))
+    canto = n.suave(n.mas(n.mas(n.por(filo, 1.0), n.por(zona, .34)), n.mas(n.por(n.menos(gr, .5), 1.1), n.por(n.menos(mancha, .5), .5))), .62 - .34 * desg, .95 - .34 * desg)
+    canto = n.por(canto, n.suave(filo, .06, .30))
+    # rayones finos, largos y oblicuos, en unas pocas zonas
+    r1 = n.suave(n.ruido(n.gira(q, 14, .030, 2.6, .8), 1.0, 2, .5, .15), .705, .73); r2 = n.suave(n.ruido(n.gira(q, -37, .045, 2.2, .9), 1.0, 2, .5, .2), .715, .74)
+    raya = n.por(n.max(r1, r2), n.mas(n.suave(mancha, .50, .66), n.por(zona, .5)))
     hueco = n.suave(cerca, .93, .45)
     polvo = n.por(n.mas(hueco, n.por(n.suave(lejos, .9, .4), .35)), n.suave(gr, .30, .62))
     alt = n.por(alto, 1.0)
     if r["clase"] == "acero":
         desnudo = r.get("canto", (.46, .445, .42)); g = r.get("grano", .5)
-        tono = n.mez(n.suave(mancha, .35, .7), tuple(c * .82 for c in r["color"]), tuple(c * 1.22 for c in r["color"]))
-        if marron := r.get("patina", .35):   # el pavonado viejo vira a marrón ciruela en manchas
-            tono = n.mez(n.por(n.suave(n.ruido(p, .16, 4, .6), .54, .72), marron), tono, tuple(a_ * b_ for a_, b_ in zip(r["color"], (1.55, 1.05, .78))))
-        k = n.max(n.por(canto, .92 * min(1, desg * 1.3)), n.por(raya, .42 * desg))
+        # pavonado: color parejo; lo que cambia es el brillo, con el cepillado a lo largo de la pieza
+        cep = n.ruido(n.est(p, 1.5, .045, 1.5), 1, 3, .6)
+        tono = n.mez(n.suave(mancha, .30, .72), tuple(c * .92 for c in r["color"]), tuple(c * 1.08 for c in r["color"]))
+        marron = r.get("patina", .16)      # vira a ciruela sólo donde la mano lo fue gastando
+        tono = n.mez(n.por(n.suave(zona, .05, .5), marron), tono, tuple(a_ * b_ for a_, b_ in zip(r["color"], (1.7, 1.15, .85))))
+        fina = n.por(n.por(zona, n.suave(n.mas(n.por(cep, .6), n.por(gr, .4)), .40, .62)), min(1, desg))      # capa adelgazada por el roce
+        k = n.max(n.max(n.por(canto, .92 * min(1, desg * 1.3)), n.por(raya, .30 * desg)), n.por(fina, .78))
         col = n.mez(k, tono, desnudo)
-        rug = n.mas(n.mezf(k, n.mas(r["rug"], n.por(n.menos(gr, .5), .16)), .25), n.por(n.menos(mancha, .5), .16))
+        rug = n.mas(n.mezf(k, n.mas(r["rug"], n.mas(n.por(n.menos(gr, .5), .10), n.por(n.menos(cep, .5), .16))), .27), n.por(n.menos(mancha, .5), .06))
         met = 1.0
         alt = n.mas(alt, n.mas(n.por(n.menos(fino, .5), .012 * g), n.por(n.menos(gr, .5), .010 * g)))
-        alt = n.menos(alt, n.por(raya, .006))
+        alt = n.menos(alt, n.por(raya, .010))
         if r.get("marcas"):
             alt = n.mas(alt, n.por(n.m("SINE", n.mas(n.por(q[1], 9.0), n.por(gr, 2.0))), .003 * r["marcas"]))
             rug = n.mas(rug, n.por(n.ruido(n.est(p, .1, 6, .1), 1, 1), .12))
@@ -507,35 +539,45 @@ def _armar(m):
         col = n.mez(ox, col, (.105, .036, .012)); rug = n.mezf(ox, rug, .82); met = n.menos(1.0, n.por(ox, .8))
     elif r["clase"] == "madera":
         # fibra a lo largo de f; las láminas son planos verticales (perpendiculares a x), como el contrachapado real
-        onda = n.por(n.menos(n.ruido(n.est(p, .02, .006, .02), 1, 2), .5), 5.0)
-        lam = r.get("laminas", 0)
-        fib = n.ruido(n.est(p, 1.6, .035, 1.6), 1, 5, .65, .2); poro = n.suave(n.ruido(n.est(p, 3.2, .09, 3.2), 1, 2, .5), .62, .72)
+        onda = n.por(n.menos(n.ruido(n.est(p, .03, .008, .03), 1, 3), .5), 5.0)
+        lam = r.get("laminas", 0); C = r["color"]
+        fib = n.ruido(n.est(p, 2.4, .030, 2.4), 1, 6, .68, .25); hebra = n.ruido(n.est(p, .55, .012, .55), 1, 4, .6, .6)
+        poro = n.por(n.suave(n.ruido(n.est(p, 4.2, .16, 4.2), 1, 2, .5), .60, .70), n.suave(hebra, .40, .62))
         if lam:
-            cap = n.m("DIVIDE", n.mas(q[0], n.por(onda, .10)), lam); ind = n.m("FLOOR", cap); fr = n.m("FRACT", cap)
-            az = n.azar(n.mas(ind, 17.3)); junta = n.suave(n.m("ABSOLUTE", n.menos(fr, .5)), .40, .49)
-            tono = n.mas(.60, n.mas(n.por(az, .62), n.por(n.menos(fib, .5), .85)))
-        else:
-            junta = 0.0
-            ani = n.m("SINE", n.por(n.mas(n.m("SQRT", n.mas(n.m("POWER", n.mas(q[0], 38.0), 2.0), n.m("POWER", n.mas(q[2], n.mas(onda, 14.0)), 2.0))), n.por(onda, 1.6)), 1.55))
-            tono = n.mas(.72, n.mas(n.por(ani, .16), n.mas(n.por(n.menos(fib, .5), 1.0), n.por(n.menos(mancha, .5), .5))))
-        col = n.escala(n.vec(*r["color"]), tono)
-        col = n.mez(n.por(junta, .7), col, tuple(c * .22 for c in r["color"])); col = n.mez(n.por(poro, .55), col, tuple(c * .25 for c in r["color"]))
-        pel = n.por(canto, desg)                       # barniz pelado: madera clara y mate
-        golpe = n.por(n.suave(n.ruido(p, .22, 3, .5), .69, .74), desg)
-        col = n.mez(n.por(pel, .75), col, (.36, .20, .09)); col = n.mez(n.por(n.max(golpe, raya), .55), col, tuple(c * .30 for c in r["color"]))
-        rug = n.mas(n.mezf(n.max(pel, golpe), n.mas(r["rug"], n.por(n.menos(fib, .5), .22)), .72), n.por(n.menos(mancha, .5), .22)); met = 0.0
-        alt = n.mas(alt, n.menos(n.por(n.menos(fib, .5), .045), n.mas(n.por(poro, .035), n.mas(n.por(golpe, .16), n.mas(n.por(junta, .02), n.por(raya, .03))))))
+            cap = n.m("DIVIDE", n.mas(q[0], n.mas(n.mas(n.por(onda, .55), n.por(q[1], .028)), n.mas(n.por(q[2], .035), n.por(hebra, .7)))), lam); ind = n.m("FLOOR", cap); fr = n.m("FRACT", cap)
+            az = n.azar(n.mas(ind, 17.3)); junta = n.por(n.suave(n.m("ABSOLUTE", n.menos(fr, .5)), .43, .495), n.suave(gr, .30, .60))
+            tono = n.mas(.78, n.mas(n.por(az, .27), n.mas(n.por(n.menos(fib, .5), .95), n.por(n.menos(hebra, .5), .55)))); fj = .50
+        else:                                              # tablón: anillos anchos y desparejos, más la hebra
+            junta = 0.0; fj = 0
+            rad = n.mas(n.m("SQRT", n.mas(n.m("POWER", n.mas(q[0], 30.0), 2.0), n.m("POWER", n.mas(q[2], n.mas(n.por(onda, 2.0), 22.0)), 2.0))), n.mas(n.por(onda, 2.2), n.por(hebra, 2.4)))
+            fr = n.m("FRACT", n.por(rad, .27)); ani = n.por(n.suave(fr, .15, .92), n.suave(fr, 1.0, .93))      # el anillo oscurece despacio y corta de golpe
+            tono = n.mas(1.02, n.mas(n.por(ani, -r.get("anillo", .36)), n.mas(n.por(n.menos(fib, .5), .95), n.por(n.menos(hebra, .5), .8))))
+        rojo_ = n.mez(n.suave(hebra, .36, .66), C, (C[0] * .80, C[1] * .66, C[2] * .60))      # el tinte no agarró parejo
+        col = n.escala(rojo_, tono)
+        col = n.mez(n.por(junta, fj), col, tuple(c * .30 for c in C)); col = n.mez(n.por(poro, .50), col, tuple(c * .28 for c in C))
+        gast = n.por(zona, n.suave(n.mas(n.por(gr, .55), n.por(fib, .45)), .38, .60))       # barniz comido por la mano: seco, sin brillo
+        pel = n.por(canto, desg); golpe = n.por(n.suave(n.ruido(p, .30, 2, .5), .715, .75), desg)
+        clara = n.escala(n.vec(.33, .19, .088), n.mas(.75, n.por(fib, .5)))
+        col = n.mez(n.por(gast, .32), col, clara); col = n.mez(n.por(pel, .72), col, clara)
+        col = n.mez(n.por(n.max(golpe, raya), .50), col, tuple(c * .32 for c in C))
+        rug = n.mas(n.mezf(n.max(n.max(pel, golpe), n.por(gast, .8)), n.mas(r["rug"], n.mas(n.por(n.menos(fib, .5), .20), n.por(poro, .22))), .66), n.por(n.menos(mancha, .5), .12)); met = 0.0
+        alt = n.mas(alt, n.menos(n.por(n.menos(fib, .5), .050), n.mas(n.por(poro, .055), n.mas(n.por(golpe, .20), n.mas(n.por(junta, .015), n.por(raya, .05))))))
     else:
         if r.get("liso"): tono = n.escala(n.vec(*r["color"]), n.mas(.8, n.por(mancha, .4)))
-        else:                                          # baquelita AG-4: remolinos y hebras de fibra de vidrio
-            rem = n.ruido(n.est(p, .16, .10, .16), 1, 5, .62, 1.6); heb = n.suave(n.voro(n.est(p, 1.0, .35, .7), .9), .055, .0)
-            tono = n.mez(n.suave(rem, .34, .68), tuple(c * r.get("veta", .42) for c in r["color"]), tuple(min(1, c * v) for c, v in zip(r["color"], (1.45, 1.75, 1.9))))
-            tono = n.mez(n.por(heb, .22), tono, tuple(min(1, c * v) for c, v in zip(r["color"], (2.0, 2.8, 3.6))))
-            tono = n.mez(n.por(n.suave(fino, .60, .74), .4), tono, tuple(c * .30 for c in r["color"]))
+        else:                                          # baquelita prensada: trocitos de resina y fibra, casi del mismo tono
+            tuerce = n.vec(n.por(n.ruido(p, .35, 2), 5.0), n.por(n.ruido(p, .31, 2), 6.0), n.por(n.ruido(p, .38, 2), 5.0))
+            pp = n.nodo("ShaderNodeVectorMath", operation="ADD"); n.pon(pp.inputs[0], p); n.pon(pp.inputs[1], tuerce); pp = pp.outputs[0]
+            t1 = n.celda(n.est(pp, .75, .42, .62), 1.0); t2 = n.celda(n.est(pp, 1.9, 1.1, 1.7), 1.0)
+            v = r.get("veta", .5)                      # contraste: 0 lisa, 1 muy moteada
+            tr = n.mas(n.mas(n.por(n.menos(t1, .5), .42 * v), n.por(n.menos(t2, .5), .40 * v)), n.por(n.menos(mancha, .5), .55 * v))
+            tono = n.mez(n.suave(tr, -.42, .42), tuple(c * w for c, w in zip(r["color"], (.55, .45, .5))), tuple(min(1, c * w) for c, w in zip(r["color"], (1.42, 1.65, 1.6))))
+            heb = n.por(n.suave(n.ruido(n.est(pp, 2.6, .5, 1.6), 1, 2), .66, .72), n.suave(t2, .55, .7)); tono = n.mez(n.por(heb, .30 * v), tono, tuple(min(1, c * w) for c, w in zip(r["color"], (2.0, 2.8, 3.2))))
+            tono = n.mez(n.por(n.suave(fino, .62, .74), .30), tono, tuple(c * .35 for c in r["color"]))
         k = n.por(canto, desg * .8)
-        col = n.mez(k, tono, tuple(min(1, c * 1.7 + .03) for c in r["color"]))
+        col = n.mez(k, tono, tuple(min(1, c * 1.45 + .012) for c in r["color"]))
         col = n.mez(n.por(raya, .35), col, tuple(min(1, c * 1.5 + .04) for c in r["color"]))
-        rug = n.mas(n.mezf(k, n.mas(r["rug"], n.por(n.menos(gr, .5), .14)), .55), n.mas(n.por(raya, .2), n.por(n.menos(mancha, .5), .20))); met = 0.0
+        lus = n.por(zona, n.suave(gr, .35, .60))         # donde apoya la mano queda mate y opaca
+        rug = n.mas(n.mezf(n.max(k, n.por(lus, .6)), n.mas(r["rug"], n.por(n.menos(gr, .5), .12)), .55), n.mas(n.por(raya, .2), n.por(n.menos(mancha, .5), .08))); met = 0.0
         alt = n.mas(alt, n.menos(n.por(n.menos(fino, .5), .010), n.por(raya, .010)))
     # números pintados, polvo, grasa y huellas: igual para todos
     col = n.mez(n.por(blanco, n.suave(gr, .30, .46)), col, (.62, .60, .52)); col = n.mez(n.por(rojo, n.suave(gr, .28, .44)), col, (.42, .022, .014))
@@ -607,7 +649,8 @@ def desplegar(tam=2048, margen=3, escala_mat=None):
     bpy.ops.object.mode_set(mode="OBJECT")
     area = sum(abs(sum(a.x * b.y - b.x * a.y for a, b in zip(u, u[1:] + u[:1]))) / 2 for o in objs for p in o.data.polygons
                for u in [[o.data.uv_layers[0].data[i].uv for i in p.loop_indices]])
-    print("UV: atlas ocupado %.0f %%" % (area * 100))
+    sup = sum(p.area for o in objs for p in o.data.polygons)
+    print("UV: atlas ocupado %.0f %%, %.1f pixeles por mm" % (area * 100, math.sqrt(area / sup) * tam))
 
 
 def hornear(clave, tam=2048, muestras=48):
@@ -641,6 +684,7 @@ for q in ('color', 'orm', 'normal'):
             mm = np.roll(m, (dy, dx), (0, 1)); s += np.roll(a, (dy, dx), (0, 1)) * mm[..., None]; k += mm
         n = (~m) & (k > 0); a[n] = s[n] / k[n][:, None]; m = m | n
     r = Image.fromarray(np.uint8(np.clip(a + .5, 0, 255)))
+    if q == 'orm' and r.width > 2048: r = r.resize((2048, 2048), Image.BOX)      # sombra y brillo van a la mitad: no se nota y pesa la cuarta parte
     r.save(f'{d}/{c}_normal.png', optimize=True) if q == 'normal' else r.save(f'{d}/{c}_{q}.jpg', quality=94, subsampling=0)
 """
     subprocess.run(["/usr/bin/env", "-u", "PYTHONPATH", "python3", "-c", guion, TEMP, TEX, clave], check=True)

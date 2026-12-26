@@ -12,8 +12,12 @@ T.nuevo()
 subprocess.run(["python3", os.path.join(T.AQUI, "grabados_pistola.py"), T.TEMP], check=True)
 for l in ("der", "izq", "sup", "tras"): T.lienzo(l, "%s/pistola_%s.npy" % (T.TEMP, l))
 AC, CL, OS, BQ = "acero_pavonado", "acero_mecanizado", "acero_oscuro", "baquelita_oscura"
-T.variante("baquelita_oscura", "baquelita", color=(.165, .034, .012), rug=.27, desgaste=.7, veta=.66)
-T.RECETAS["acero_pavonado"]["desgaste"] = 1.0
+T.variante("baquelita_oscura", "baquelita", color=(.088, .0165, .0095), rug=.31, desgaste=.65, veta=.34)      # rojo oscuro, casi liso
+T.RECETAS["acero_pavonado"]["desgaste"] = .85
+# donde se toca o frota de verdad: boca, cantos de la corredera (funda), estrías, seguro, frente de la empuñadura, talón, martillo, gatillo
+for z in ((152, 0, 0, 7, 15, 13, 1), (132, -13, 0, 12, 5, 13, .7), (90, 11, 9, 70, 3.5, 4, .6), (90, 11, -9, 70, 3.5, 4, .6), (18, 0, 11, 17, 12, 4, .6), (18, 0, -11, 17, 12, 4, .5), (23, 5, -13.5, 9, 7, 4, 1),
+          (49, -62, 0, 7, 36, 9, .8), (143, 16, 0, 6, 3, 4, .9), (12, 15, 0, 7, 4, 10, .8), (51, -17, -13, 9, 5, 4, .9), (-5, 6, 0, 6, 6, 5, .9), (83, -36, 0, 6, 14, 5, .7), (48, -107, 0, 9, 5, 11, .8),
+          (110, -34, 0, 5, 18, 7, .5), (84, -48.5, 0, 28, 3, 6, .5), (28, -45, 14.5, 18, 14, 4, .45), (28, -45, -14.5, 18, 14, 4, .45), (-4, -14, 0, 7, 4, 11, .7)): T.roce(*z)
 INC = .205                                            # inclinación de la empuñadura (avance por mm de altura)
 def cen(y): return 41 + (y + 12) * INC                # centro del cargador a cada altura
 
@@ -46,7 +50,7 @@ pieza("seguro", sg, (9.5, 0, -11), "corredera", 1.2)
 
 # ---------------------------------------------------------------- armazón
 ar = extruir([(-8, -13.2, 1.2), (-5, -11.6, 1), (127, -11.6, .5), (127.4, -17.4, 2.5), (113, -21.8, 5), (64, -22.4, 3), (57.5, -28, 5), (42, -104, 1), (6, -104, 1), (15, -34, 4), (9, -23, 5), (-6, -17.0, 2)], -9.6, 9.6, AC, .5, seg=4)
-hombros = extruir([(-6.5, -13.2, 1.5), (-4, -11.7, 1), (126.8, -11.7, .5), (127.2, -17.2, 2.5), (113, -21.6, 5), (64, -22.2, 3), (56, -27, 3), (14, -27, 3), (7, -21, 5), (-5, -16.4, 2)], -10.8, 10.8, AC, .6, seg=4)
+hombros = extruir([(-6.5, -13.2, 1.5), (-4, -11.7, 1), (126.8, -11.7, .5), (127.2, -17.2, 2.5), (113, -21.6, 5), (64, -22.2, 3), (57.2, -26.9, 1.5), (7.6, -26.9, 1.2), (4.6, -21, 5), (-5, -16.4, 2)], -10.8, 10.8, AC, .6, seg=4)
 ar = sumar(ar, hombros)
 pozo = extruir([(cen(-8) - 17.3, -8), (cen(-8) + 17.3, -8), (cen(-106) + 17.3, -106), (cen(-106) - 17.3, -106)], -6.7, 6.7, CL, 0)
 restar(ar, pozo, caja((62, 124), (-15.5, -8), (-7, 7), CL, 0), caja((66, 100), (-25, -10), (-4, 4), CL, 0), caja((-3, 26), (-24, -8), (-4.4, 4.4), CL, 0))
@@ -71,7 +75,7 @@ un += [caja((-7.7, -6.6), (-108.4 + i * 1.7, -107.6 + i * 1.7), (-3.8, 3.8), AC,
 an = [barrido([V(-1.5, -98, -13.4)] + bezier(V(-1.5, -98, -16.5), V(-1.6, -100, -18.6), V(-2, -103, -18.6), n=3) + [V(-2.4, -106, -18.3)] + bezier(V(-2.6, -109, -17), V(-2.6, -109.6, -14.5), V(-2.4, -106.5, -12.6), n=4), 1.15, AC, 8, ref=V(1, 0, 0))]
 # cachas de una sola pieza que abrazan el lomo
 est = []
-for y, f0, f1, w, n in ((-24.0, 13, 51, 9.6, 3.0), (-26.5, 8.6, 53.0, 12.2, 3.1), (-32, 5.6, 53.4, 13.7, 3.1), (-42, 3.4, 51.6, 14.6, 3.1), (-55, 1.6, 49.2, 15.2, 3.1), (-70, -.8, 46.2, 15.25, 3.1), (-85, -3.8, 43.2, 15.0, 3.2),
+for y, f0, f1, w, n in ((-27.25, 7.9, 53.6, 12.6, 3.6), (-28.1, 7.0, 54.2, 13.5, 3.5), (-32, 5.6, 53.4, 13.9, 3.2), (-42, 3.4, 51.6, 14.6, 3.1), (-55, 1.6, 49.2, 15.2, 3.1), (-70, -.8, 46.2, 15.25, 3.1), (-85, -3.8, 43.2, 15.0, 3.2),
                         (-96, -6.2, 40.8, 14.7, 3.3), (-101.6, -7.2, 39.8, 14.4, 3.4), (-103.4, -6.6, 39.0, 13.6, 3.4)):
     est.append((y, (f0 + f1) / 2, w, (f1 - f0) / 2, n))
 ch = T.cuerpo(est, BQ, 40, "y")
@@ -101,7 +105,7 @@ elev = extruir([pm(-88, -9.6), pm(-88, 9.6), pm(-91, 9.6), pm(-91, -9.6)], -4.8,
 zig = []
 def bala(i): 
     y = -16.2 - i * 8.6 + (0 if i else .6); f = cen(y) - 14.0
-    o = T.cartucho(None, 18.1, 4.95, 4.6, 25, f, y, .9 * (1 if i % 2 else -1) if i else 0, "laton", "cobre", seg=16 if i == 0 else 8)
+    o = T.cartucho(None, 18.1, 4.95, 4.6, 25, f, y, .9 * (1 if i % 2 else -1) if i else 0, "laton", "cobre", seg=16 if i == 0 else 6)
     for p in o: T.girar(p, 4 if i else 5, V(f + 12, y), "x")
     return o
 balas = []
@@ -130,6 +134,6 @@ def vistas(pref, ms):
 if MODO == "rapido":
     T.armar_materiales(); vistas("p_", 20)
 else:
-    T.desplegar(escala_mat={"acero_oscuro": .5}); T.hornear("pistola", muestras=64); T.material_horneado("pistola")
-    vistas("pistola_", 48); T.exportar("pistola", origen=PALMA); T.exportar("pistola_lejos", tope=2600, origen=PALMA)
+    T.desplegar(tam=4096, escala_mat={"acero_oscuro": .5}); T.hornear("pistola", tam=4096, muestras=24); T.material_horneado("pistola")
+    T.exportar("pistola", origen=PALMA); T.exportar("pistola_lejos", tope=2600, origen=PALMA)
     import bpy; bpy.ops.wm.save_as_mainfile(filepath=os.path.join(T.TEMP, "pistola.blend"))

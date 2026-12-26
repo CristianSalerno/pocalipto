@@ -11,7 +11,7 @@ vistas = a[2].split(",") if len(a) > 2 and a[2] else []; poses = [s for s in a[3
 FOTOS = os.environ.get("FOTOS", T.TEMP); BLEND = os.path.join(T.TEMP, clave + ".blend")
 
 # mis nombres de material sobre las recetas comunes
-T.variante("nogal", "madera_barnizada", **({"color": (.21, .068, .020), "rug": .33, "desgaste": .72, "suciedad": .75} if clave == "cerrojo" else {"color": (.150, .056, .021), "rug": .30, "desgaste": .55, "suciedad": .6}))
+T.variante("nogal", "madera_barnizada", **({"color": (.165, .056, .019), "rug": .34, "desgaste": .72, "suciedad": .75} if clave == "cerrojo" else {"color": (.120, .047, .020), "rug": .30, "desgaste": .55, "suciedad": .6}))
 T.variante("acero_gastado", "acero_mecanizado", color=(.36, .35, .335), rug=.31, marcas=.6)
 T.variante("bascula", "acero_mecanizado", color=(.30, .29, .275), rug=.33, marcas=0, suciedad=.95, grano=.3, oxido=.4)
 T.variante("laton_vaina", "laton", desgaste=.2, suciedad=.25)
@@ -32,7 +32,7 @@ T._armar = armar_con_grupo
 def aparato():
     """CPU por defecto: con la GPU de Mac cada material nuevo tarda minutos en compilarse. GPU=1 la usa."""
     if "GPU" not in os.environ: bpy.context.scene.cycles.device = "CPU"
-    bpy.context.scene.render.threads_mode = "FIXED"; bpy.context.scene.render.threads = 4
+    bpy.context.scene.render.threads_mode = "FIXED"; bpy.context.scene.render.threads = 2
 
 
 def construir():
@@ -44,7 +44,7 @@ def construir():
             r = os.path.join(T.TEMP, "%s_%s_%s.npy" % (clave, gr, lado))
             if os.path.exists(r): T.lienzo(lado, r)
         POR_GRUPO[gr] = dict(T.LIENZOS)
-    g = importlib.import_module("geo_" + clave); g.hacer()
+    g = importlib.import_module("geo_" + clave); T.ROCES.clear(); [T.roce(*z) for z in g.ROCES]; g.hacer()
     for n, d in F.NODOS.items():
         for o in d["mallas"]: o.data.transform(Matrix.Scale(1000, 4)); o.modifiers.clear()
         if "CENSO" in os.environ:
@@ -104,6 +104,6 @@ else:
     construir()
     if modo == "fotos": T.armar_materiales(); fotos()
     else:
-        T.desplegar(escala_mat={"hueco": .3, "acero_oscuro": .6}); T.hornear(clave, muestras=int(os.environ.get("MUESTRAS", "32")))
+        T.desplegar(tam=4096, escala_mat={"hueco": .3, "acero_oscuro": .5}); T.hornear(clave, tam=4096, muestras=int(os.environ.get("MUESTRAS", "24")))
         T.material_horneado(clave); T.exportar(clave); T.exportar(clave + "_lejos", tope=3600)
         bpy.ops.wm.save_as_mainfile(filepath=BLEND, compress=True)
