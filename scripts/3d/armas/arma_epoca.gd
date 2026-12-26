@@ -73,7 +73,7 @@ func animacion() -> Array:
 
 ## Se pone a recargar con el cerrojo todavía sin mover: la vaina que quedó dentro sale al abrirlo para cargar.
 func _cortar_ciclo() -> void:
-	if _suena_ciclo == 1:
+	if _suena_ciclo == 1 or (_suena_ciclo == 2 and viva()):   # (antes del paso "sacar")
 		gastadas = 1
 	_suena_ciclo = 0
 	ciclo = 0.0

@@ -222,12 +222,11 @@ func _toca() -> String:
 
 
 ## Lo llama el arsenal al final de colocar los brazos. true = del arma se encarga esto; false = lo de siempre.
-func mover(golpe: float, una_mano: bool) -> bool:
-	var delta: float = mundo.get_process_delta_time()
+func mover(golpe: float, una_mano: bool, delta: float) -> bool:
 	var va := _toca()
 	var arma: ArmaEnMano = mundo.disparos.arma
 	if va == "" and (vista == "" or not activo() or arsenal.en_mano != "" and not ArmasAnimacion.tiene(arsenal.en_mano) or not mundo.primera_persona):
-		var vieja := activo() and arsenal.en_mano == "" and mundo.lleva_pistola
+		var vieja: bool = activo() and arsenal.en_mano == "" and mundo.lleva_pistola
 		if vista != "" or _boca_puesta:
 			soltar()
 		if vieja:

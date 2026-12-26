@@ -482,7 +482,7 @@ func boca_tp() -> Vector3:
 
 ## Lo llama el mundo al final de colocar los brazos de primera persona.
 func mover_fp(golpe: float, retroceso: float, apunta: float, una_mano: bool) -> void:
-	if manejo.mover(golpe, una_mano):
+	if manejo.mover(golpe, una_mano, mundo.get_process_delta_time()):
 		return
 	if en_mano != "" and _visto_fp != en_mano:   # (se apagó el interruptor con ella en la mano)
 		_poner_fp(en_mano)
