@@ -10,10 +10,10 @@ extends RefCounted
 
 const RUTA := "res://assets/animaciones/gestos.res"
 const PRIMERO_BRAZOS := 4
-enum {CUERPO, SUPERIOR, MIEMBROS}   ## qué mueve: todo; del tronco para arriba; todo menos el sitio y el giro de la cadera
+## Qué mueve: todo; del tronco para arriba; todo menos el sitio y el giro de la cadera; todo menos los brazos.
+enum {CUERPO, SUPERIOR, MIEMBROS, PIERNAS}
 
 static var _clips: ClipsGestos
-static var _panzas := {}   # malla del cuerpo -> [centro, radios] de la panza, respecto del Tronco
 
 var nombre := ""
 var tiempo := 0.0
@@ -29,6 +29,8 @@ var _puesto := false
 var _giros: Array[Quaternion] = []
 var _previos: Array[Quaternion] = []   # la postura del clip anterior, para pasar de uno a otro sin salto
 var _previo_sitio := Vector3.ZERO
+var _ultimos: Array[Quaternion] = []  # la última postura con el clip puesto
+var _ultimo_sitio := Vector3.ZERO
 var _cruce := 1.0
 var _panza: Array = []
 
@@ -61,10 +63,37 @@ func _init(rig: Dictionary) -> void:
 	_base.resize(12)
 	_giros.resize(12)
 	_previos.resize(12)
+	_ultimos.resize(12)
 
 
 func activo() -> bool:
 	return nombre != ""
+
+
+## ¿Es de los que se repiten hasta que alguien los suelta?
+func seguido() -> bool:
+	return nombre != "" and not _yendose and _op.get("bucle", false)
+
+
+## ¿Se le puede poner otro encima? (ya se está yendo, o era de los que se repiten)
+func cede() -> bool:
+	return _yendose or _op.get("bucle", false)
+
+
+## Dónde queda la mitad del cuerpo (la cadera) en ese momento del clip, respecto de los pies y sin contar la altura.
+func centro(clip: String, t: float) -> Vector3:
+	var sitio := _clips.leer(_clips.clips[clip], t, _giros) * float(_rig["altura_cadera"])
+	return Vector3(sitio.x, 0.0, sitio.z)
+
+
+## Termina, pero el código sigue desde esta postura y no desde la que había al empezar (tirado en el suelo).
+## Solo se queda el doblez hacia delante y atrás, que es lo que él mueve; la cadera vuelve a la que se le diga.
+func dejar(cadera: Transform3D) -> void:
+	for i in range(1, 12):
+		_base[i] = Quaternion.from_euler(Vector3(_n[i].rotation.x, 0.0, 0.0))
+	_base[0] = cadera.basis.get_rotation_quaternion()
+	_base_sitio = cadera.origin
+	soltar(0.25)
 
 
 func dura(clip: String) -> float:
@@ -72,17 +101,18 @@ func dura(clip: String) -> float:
 
 
 ## op: velocidad, desde y hasta (segundos del clip), entra y sale (segundos), parte (CUERPO, SUPERIOR, MIEMBROS),
-## bucle, espejo (cambia izquierda por derecha), fuerza (0 a 1), quieto (se queda en la última postura).
+## cola (no empieza a salir hasta llegar al final), bucle, espejo (cambia izquierda por derecha), fuerza (0 a 1), quieto (se queda en la última postura).
 ## Pedir otra vez el mismo clip en bucle no lo empieza de nuevo.
 func tocar(clip: String, op := {}) -> void:
-	if clip == nombre and not _yendose and op.get("bucle", false):
+	if clip == nombre and op.get("bucle", false):
+		_yendose = false
 		return
 	_cruce = 1.0
 	if activo():
 		_cruce = 0.0
 		for i in 12:
-			_previos[i] = _n[i].quaternion
-		_previo_sitio = _n[0].position
+			_previos[i] = _ultimos[i]
+		_previo_sitio = _ultimo_sitio
 	nombre = clip
 	_clip = _clips.clips[clip]
 	_op = op
@@ -120,7 +150,7 @@ func aplicar(delta: float) -> void:
 	if _op.get("bucle", false):
 		if tiempo >= hasta:
 			tiempo = _op.get("desde", 0.0) + fmod(tiempo - hasta, maxf(0.05, hasta - _op.get("desde", 0.0)))
-	elif not _op.get("quieto", false) and (hasta - tiempo) / _op.get("velocidad", 1.0) <= _op.get("sale", 0.2):
+	elif not _op.get("quieto", false) and (hasta - tiempo) / _op.get("velocidad", 1.0) <= (0.0 if _op.get("cola", false) else _op.get("sale", 0.2)):
 		_yendose = true
 	if _yendose:
 		_peso = move_toward(_peso, 0.0, delta / _op.get("sale", 0.2))
@@ -149,9 +179,11 @@ func poner(t: float, peso: float) -> void:
 	if parte == SUPERIOR:
 		_giros[1] = _giros[0] * _giros[1]   # el giro de la cadera lo pone el tronco: las piernas siguen a lo suyo
 	var k := smoothstep(0.0, 1.0, _cruce)
-	for i in range(0 if parte == CUERPO else 1, 8 if parte == SUPERIOR else 12):
+	for i in range(0 if parte == CUERPO or parte == PIERNAS else 1, 8 if parte == SUPERIOR else 12):
+		if parte == PIERNAS and i >= PRIMERO_BRAZOS and i < 8:
+			continue
 		_n[i].quaternion = _base[i].slerp(_previos[i].slerp(_giros[i], k) if k < 1.0 else _giros[i], peso)
-	if parte == CUERPO:
+	if parte == CUERPO or parte == PIERNAS:
 		var alto: float = _rig["altura_cadera"]
 		var fin := Vector3(sitio.x * alto, 0.0, sitio.z * alto)
 		if k < 1.0:
@@ -159,6 +191,9 @@ func poner(t: float, peso: float) -> void:
 		_n[0].position = Vector3(lerpf(_base_sitio.x, fin.x, peso), 0.0, lerpf(_base_sitio.z, fin.z, peso))
 		_n[0].position.y = lerpf(_base_sitio.y, -_mas_bajo(), peso)
 	_librar_panza(peso)
+	for i in 12:
+		_ultimos[i] = _n[i].quaternion
+	_ultimo_sitio = _n[0].position
 
 
 func _espejar() -> void:
@@ -202,13 +237,14 @@ func _mas_bajo() -> float:
 func panza() -> Array:
 	if _panza.is_empty():
 		var cuerpo: CuerpoPersonaje = _rig["personaje"].cuerpo
-		if not _panzas.has(cuerpo):
-			_panzas[cuerpo] = medir_panza(cuerpo)
-		_panza = _panzas[cuerpo]
+		_panza = medir_panza(cuerpo)
 	return _panza
 
 
+## (en la pantalla de carga se pide para los cuerpos que se repiten: infectados y rivales)
 static func medir_panza(cuerpo: CuerpoPersonaje) -> Array:
+	if cuerpo.has_meta("panza"):
+		return cuerpo.get_meta("panza")
 	var tronco: Vector3 = cuerpo.art["Tronco"]
 	var a := Vector3(INF, INF, INF)
 	var b := -a
@@ -220,7 +256,9 @@ static func medir_panza(cuerpo: CuerpoPersonaje) -> Array:
 			continue
 		a = a.min(v[i])
 		b = b.max(v[i])
-	return [(a + b) * 0.5 - tronco, (b - a) * 0.5 * Vector3(1.0, 1.25, 1.0), absf(b.z)]
+	var medida := [(a + b) * 0.5 - tronco, (b - a) * 0.5 * Vector3(1.0, 1.25, 1.0), absf(b.z)]
+	cuerpo.set_meta("panza", medida)
+	return medida
 
 
 ## Si la mano o el antebrazo quedaron dentro de la panza, abre el hombro lo justo para que salgan.
