@@ -547,7 +547,7 @@ static func contenedor(padre: Node3D, pos: Vector3, giro: float, semilla: int) -
 	tapa.rotation.x = -0.25  # tapa entreabierta
 	for x in [-0.55, 0.55]:
 		cilindro(r, 0.07, 0.07, 0.05, Vector3(x, 0.07, 0.3), color(Color(0.05, 0.05, 0.05)), Vector3(PI / 2, 0, 0))
-	var bolsa := color(Color(0.06, 0.06, 0.07), 0.25)
+	var bolsa := color(Color(0.17, 0.175, 0.185), 0.4)  # (más oscuras parecían un agujero desde arriba)
 	for i in 4:
 		bulto(r, 0.25, Vector3(-0.6 + i * 0.4, 0.2, 0.62 + (i % 2) * 0.15), bolsa, Vector3(1, 0.85, 1), semilla + i, 0.3)
 	choque_caja(r, Vector3(1.4, 1.2, 0.85), Vector3(0, 0.6, 0))
