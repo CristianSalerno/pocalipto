@@ -108,6 +108,7 @@ func posar(delta: float) -> bool:
 	if arma.tiros != _tiros:
 		_tiros = arma.tiros
 		_lado = randf_range(-1.0, 0.7)
+		_alta = maxf(_alta, 0.8)   # el tiro sale de arriba: que el fogonazo no quede solo en el aire
 	var larga := Armas.dos_manos(clave)
 	var una_mano: bool = j.celular_t > arsenal.CelularEnMano.BOLSILLO
 	if una_mano and (larga or j.celular_lado != "Izq") or j.tiempo_golpe > 0.0:

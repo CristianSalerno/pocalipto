@@ -117,7 +117,7 @@ func avanzar(delta: float, j: Node3D, vertical: float, energia: float, peso: flo
 	_aire = fposmod(_aire + delta * lerpf(1.45, 3.6, _cansa), TAU)
 
 	# --- los pasos: un ocho. Al pisar, abajo; el peso va hacia el pie apoyado (0 = izquierdo, PI = derecho)
-	var amp := _anda * lerpf(1.0, 1.9, _corre) * lerpf(1.0, 0.55, _agacha) * _cada_paso(fase)
+	var amp := _anda * lerpf(1.35, 1.9, _corre) * lerpf(1.0, 0.55, _agacha) * _cada_paso(fase)
 	var cojea := 1.0 + 0.14 * cos(fase - 0.6)          # una pierna empuja más que la otra
 	var s := sin(fase - 0.25)
 	var c := cos(2.0 * fase - 0.5)

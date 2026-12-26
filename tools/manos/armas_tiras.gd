@@ -7,6 +7,7 @@ var mundo: Node
 var carpeta := "/tmp"
 var hojas := []
 var clave := "pistola"
+var viejo := false
 var tp := false
 
 
@@ -74,7 +75,7 @@ func _hoja(nombre: String, columnas := 3) -> void:
 	var t := Image.create(w * columnas, h * f, false, hojas[0].get_format())
 	for i in hojas.size():
 		t.blit_rect(hojas[i], Rect2i(0, 0, w, h), Vector2i(i % columnas * w, i / columnas * h))
-	t.save_jpg("%s/%s_%s%s.jpg" % [carpeta, clave, nombre, "_tp" if tp else ""], 0.85)
+	t.save_jpg("%s/%s_%s%s.jpg" % [carpeta, clave, nombre, ("_tp" if tp else "") + ("_viejo" if viejo else "")], 0.85)
 	hojas.clear()
 
 
@@ -99,6 +100,7 @@ func _todo() -> void:
 	var args := OS.get_cmdline_user_args()
 	carpeta = args[0]
 	tp = args.has("tp")
+	viejo = args.has("viejo")   # con el interruptor "armas_vivas" apagado
 	if args.has("izq"):
 		lado_ojo = -0.75
 	mundo = current_scene
@@ -118,6 +120,8 @@ func _todo() -> void:
 	mundo.camara.far = 60.0
 	_al_claro()
 	await _segundos(0.5)
+	if viejo:
+		root.get_node("Fisica").poner("armas_vivas", false)
 	for c in args[1].split(","):
 		clave = c
 		await _una(args[2])
