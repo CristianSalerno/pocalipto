@@ -1229,7 +1229,7 @@ func _ir_a_la_cama(delta: float) -> float:
 	return 0.0
 
 
-## Se acuesta en su cama: boca arriba, con las rodillas dobladas (la cama de campaña es corta).
+## Se acuesta en su cama: boca arriba y estirado (en un catre corto, con las rodillas dobladas).
 func _tumbarse() -> void:
 	estado = "dormir"
 	ruta.clear()
@@ -1237,7 +1237,7 @@ func _tumbarse() -> void:
 	var almohada: Vector3 = cama.global_basis * Vector3(-1, 0, 0)  # la almohada está a la izquierda
 	almohada = Vector3(almohada.x, 0, almohada.z).normalized()
 	mirando = atan2(almohada.x, almohada.z)
-	global_position = Vector3(cama.global_position.x, cama.global_position.y, cama.global_position.z) - almohada * 1.35
+	global_position = Vector3(cama.global_position.x, cama.global_position.y, cama.global_position.z) - almohada * (1.35 if cama.pies < 0 else 0.93)
 	_postura_dormido()
 
 
@@ -1245,9 +1245,10 @@ func _postura_dormido() -> void:
 	modelo.rotation = Vector3(PI / 2.0, mirando, 0)
 	modelo.position = Vector3(0, 0.62, 0)
 	if not rig.is_empty():
+		var doblado: bool = is_instance_valid(cama) and cama.pies < 0
 		for lado in ["izq", "der"]:
-			rig["muslo_" + lado].rotation.x = 1.3
-			rig["rodilla_" + lado].rotation.x = -2.1
+			rig["muslo_" + lado].rotation.x = 1.3 if doblado else 0.0
+			rig["rodilla_" + lado].rotation.x = -2.1 if doblado else 0.0
 			rig["hombro_" + lado].rotation.x = 0.15
 			rig["codo_" + lado].rotation.x = 0.9
 		rig["tronco"].rotation.x = 0.0
@@ -1293,7 +1294,7 @@ func informe_base() -> String:
 			t += " Bring food and water, or I won't have breakfast tomorrow."
 		partes.append(t)
 	if _cama_libre():
-		partes.append("At night I sleep in the camp bed.")
+		partes.append("At night I sleep in my bed.")
 	else:
 		partes.append("There's no free bed for me: at night I stay on watch without sleeping.")
 	var defensas := 0

@@ -350,7 +350,7 @@ func _desmonta(pieza: String, casilla: Vector2i, nivel: float, vuelve: Dictionar
 func obra_ocupada(quien: int, pieza: String, casilla: Vector2i, nivel: float) -> void:
 	var p: Node3D = Red.mundo.construccion_en(casilla, nivel)
 	if p and Red.es_anfitrion() and quien > 1:
-		_ocupada.rpc_id(quien, pieza, [p.pieza, p.casilla, p.a_lo_largo_x, p.salud, p.nivel, p.esquina])
+		_ocupada.rpc_id(quien, pieza, [p.pieza, p.casilla, p.a_lo_largo_x, p.salud, p.nivel, p.forma_guardada()])
 
 
 @rpc("authority", "reliable")

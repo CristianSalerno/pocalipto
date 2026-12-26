@@ -270,6 +270,8 @@ func _items_herramienta(a: Vector2i, b: Vector2i) -> Array:
 	var a_lo_largo_x := en_x if largo > 0 else giro % 2 == 0
 	for i in largo + 1:
 		items.append(_item(h, a + paso * i, a_lo_largo_x, n))
+		if h == "cama":
+			items[-1]["pies"] = giro  # ocupa dos casillas (Construccion.PIES)
 	return items
 
 
@@ -368,6 +370,21 @@ func motivo(it: Dictionary) -> String:
 		var m := _motivo_superficie(c, tipo)
 		if m != "":
 			return m
+	if tipo == "cama" and it.has("pies"):
+		var c2: Vector2i = c + Construccion.PIES[it["pies"]]
+		if abajo and not bunker.esta_excavada(c2):
+			if not plan.has(_clave(_item("cavar", c2, true, nivel))):
+				return "The bed takes two tiles: dig the other one first"
+		elif plan.has(_clave(_item("cama", c2, true, nivel))):
+			return "The bed takes two tiles and something's planned there"
+		else:
+			var m: String = mundo.motivo_pies_de_cama(c, nivel, it["pies"])
+			if m != "" and mundo.construccion_en(c, nivel) == null:
+				return m
+	for k in plan:  # los pies de una cama del proyecto
+		var otra: Dictionary = plan[k]
+		if otra.has("pies") and otra["nivel"] == nivel and otra["casilla"] + Construccion.PIES[otra["pies"]] == c:
+			return "There's already a bed planned there"
 	var hay: Node3D = mundo.construccion_en(c, nivel)
 	if hay:
 		return "ya" if hay.pieza == tipo else "There's already " + String(DatosConstrucciones.PIEZAS[hay.pieza]["nombre"]).to_lower()
@@ -420,6 +437,7 @@ func _orden(it: Dictionary) -> int:
 		"escotilla": return 0
 		"cavar": return 1
 		"revestir": return 2
+		"cama": return 4  # al final: así sabe hacia dónde le caben los pies
 	return 3
 
 
@@ -468,6 +486,10 @@ func _dibujar_item(padre: Node3D, it: Dictionary, material: StandardMaterial3D) 
 	if mismo_piso and tipo != "cavar" and tipo != "revestir":
 		n.position = Vector3(c.x + 0.5, nivel_vista(), c.y + 0.5)
 		n.rotation.y = 0.0 if it["x"] else PI / 2.0
+		if tipo == "cama":
+			var pies: int = it.get("pies", 0 if it["x"] else 1)
+			n.position += Vector3(Construccion.PIES[pies].x, 0, Construccion.PIES[pies].y) * 0.5
+			n.rotation.y = -pies * PI / 2.0
 		Construccion.dibujar_forma(n, tipo, -1, material, 0)
 		return
 	var losa := MeshInstance3D.new()
@@ -649,6 +671,8 @@ func construir_todo() -> void:
 		if nivel < -1.0 and not bunker.esta_excavada(c):
 			ok = false
 		var choca: bool = not DatosConstrucciones.PIEZAS[tipo].get("sin_choque", false)
+		if tipo == "cama" and it.has("pies") and mundo.motivo_pies_de_cama(c, nivel, it["pies"]) != "":
+			ok = false
 		if choca and c == celda_jugador and absf(nivel - mundo.jugador.suelo_y) < 1.0:
 			ok = false  # no se construye encima de ti
 		if not ok:
@@ -656,7 +680,7 @@ func construir_todo() -> void:
 			no_puestas += 1
 			continue
 		mundo.avisar_techo = true
-		mundo.crear_construccion(tipo, c, it["x"], 0.0, nivel)
+		mundo.crear_construccion(tipo, c, it["x"], 0.0, nivel, it.get("pies", -1))
 		hechas += 1
 		minutos += MINUTOS.get(tipo, MINUTOS_PIEZA)
 	for letra in devolver:

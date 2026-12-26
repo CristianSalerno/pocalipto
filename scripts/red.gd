@@ -327,7 +327,7 @@ func estado_del_mundo() -> Dictionary:
 	var construidas := []
 	for p in get_tree().get_nodes_in_group("construcciones"):
 		if not p.is_queued_for_deletion() and not p.has_meta("refugio"):
-			construidas.append([p.pieza, p.casilla, p.a_lo_largo_x, p.salud, p.nivel, p.abierta, p.esquina])
+			construidas.append([p.pieza, p.casilla, p.a_lo_largo_x, p.salud, p.nivel, p.abierta, p.forma_guardada()])
 	var objetos := []
 	for cosa in get_tree().get_nodes_in_group("interactuables"):
 		if cosa.get("tipo") != null and cosa.get("cantidad") != null and not cosa.is_queued_for_deletion():
