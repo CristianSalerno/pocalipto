@@ -20,7 +20,7 @@ func _ready() -> void:
 	var malla: ArrayMesh
 	var datos := {}
 	var partes := []
-	if lugar == "sombrero":
+	if lugar in ["sombrero", "lentes"]:
 		var ruta := PersonajeDetalle.PIEZAS + "%s_%s.res" % [lugar, opcion]
 		if not ResourceLoader.exists(ruta):
 			return

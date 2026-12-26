@@ -41,7 +41,7 @@ var _fuente: Font
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fuente = Estilo.fuente(Estilo.FUENTE_HUD)
-	size = Vector2(760, 26)
+	size = Vector2(980 if Fisica.on("inventario_nuevo") else 760, 26)
 
 
 func _process(delta: float) -> void:
@@ -63,6 +63,10 @@ func _process(delta: float) -> void:
 		var tapa: String = Pistas.tecla_de(c[0])
 		lista.append([tapa, c[1], encendido])
 		firma += tapa + ("1" if encendido else "0")
+		if c[0] == "pala":
+			for a in _colgadas():
+				lista.append(a)
+				firma += a[0] + a[1] + ("1" if a[2] else "0")
 	if firma != _firma:
 		_firma = firma
 		_lista = lista
@@ -100,6 +104,20 @@ func _disponible(accion: String) -> bool:
 	return true
 
 
+## Las armas colgadas en las ranuras del inventario que no tienen tecla propia: se pasa de una a otra con "cambiar_arma".
+## Van seguidas detrás de una sola tecla, por el nombre corto ("Edinstvo", "Babushka"); la que está en la mano, clara.
+func _colgadas() -> Array:
+	var l := []
+	var v = mundo.get("ventana_inventario")
+	if v == null or not v.has_method("fila_de_armas") or not Fisica.on("inventario_nuevo"):
+		return l
+	for clave in v.fila_de_armas():
+		if clave in ["", "pistola", "pala"]:
+			continue
+		l.append([Pistas.tecla_de("cambiar_arma") if l.is_empty() else "", String(v.nombre_de(clave)).get_slice(" ", 0), v.en_mano() == clave])
+	return l
+
+
 func _encendido(estado: String) -> bool:
 	if estado == "":
 		return false
@@ -113,10 +131,10 @@ func _draw() -> void:
 	if _alfa <= 0.01 or _lista.is_empty():
 		return
 	# Se mide de derecha a izquierda (va pegado al borde derecho)
-	var anchos := []
+	var anchos := []   # [tapa, texto]; sin tapa (-5) el texto va pegado al anterior
 	var total := 0.0
 	for it in _lista:
-		var w_tapa := maxf(ALTO_TAPA, _fuente.get_string_size(it[0], HORIZONTAL_ALIGNMENT_LEFT, -1, TAM - 2).x + 9.0)
+		var w_tapa := maxf(ALTO_TAPA, _fuente.get_string_size(it[0], HORIZONTAL_ALIGNMENT_LEFT, -1, TAM - 2).x + 9.0) if it[0] != "" else -5.0
 		var w_texto := _fuente.get_string_size(it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, TAM).x
 		anchos.append([w_tapa, w_texto])
 		total += w_tapa + 5.0 + w_texto + HUECO
@@ -135,12 +153,13 @@ func _draw() -> void:
 		var fuerza := (1.0 if it[2] else 0.75) * _alfa
 		var color := Color(Estilo.TINTA_CLARA, fuerza)
 		var tapa := Rect2(x, y - ALTO_TAPA / 2.0, anchos[i][0], ALTO_TAPA)
-		var forma := Estilo.rect_redondo(tapa, 4.0)
-		tinta.draw_colored_polygon(forma, Color(Estilo.TINTA_CLARA, (0.3 if it[2] else 0.1) * _alfa))
-		forma.append(forma[0])
-		tinta.draw_polyline(forma, color, 1.0, true)
-		var w_letra := _fuente.get_string_size(it[0], HORIZONTAL_ALIGNMENT_LEFT, -1, TAM - 2).x
-		letras.append([Vector2(tapa.get_center().x - w_letra / 2.0, y + (TAM - 2) * 0.36), it[0], TAM - 2, color])
+		if it[0] != "":
+			var forma := Estilo.rect_redondo(tapa, 4.0)
+			tinta.draw_colored_polygon(forma, Color(Estilo.TINTA_CLARA, (0.3 if it[2] else 0.1) * _alfa))
+			forma.append(forma[0])
+			tinta.draw_polyline(forma, color, 1.0, true)
+			var w_letra := _fuente.get_string_size(it[0], HORIZONTAL_ALIGNMENT_LEFT, -1, TAM - 2).x
+			letras.append([Vector2(tapa.get_center().x - w_letra / 2.0, y + (TAM - 2) * 0.36), it[0], TAM - 2, color])
 		letras.append([Vector2(tapa.end.x + 5.0, y + TAM * 0.36), it[1], TAM, color])
 		if not junta:
 			_escribir(letras)

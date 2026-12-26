@@ -38,6 +38,8 @@ extends Node
 ##   - "reflejo_agua": el agua refleja las nubes y lo que hay en la orilla (shaders/agua.gdshader).
 ##   - "personajes_rasgos": lo que eliges en tu personaje te da ventajas y desventajas de verdad
 ##     (datos/personajes/rasgos.gd)
+##   - "inventario_nuevo": la ventana de inventario con el personaje en vivo, pestañas y ranuras (scripts/hud/inventario/);
+##      apagado vuelve la ventana vieja. La ropa propia solo se vuelve prenda si estaba encendido al empezar.
 ##   - "personajes_nuevos": los personajes nuevos (seis cuerpos, caras y piezas; ver
 ##                  scripts/3d/personajes/personajes.gd). Apagado: los de siempre.
 ##   - "infectados_trepan": cuando conduces, los infectados que te alcanzan se cuelgan del coche (dos
@@ -102,6 +104,7 @@ const NOMBRES := {
 	"bici_suelo": "Bike: shake and sound depend on the ground",
 	"plantas_se_apartan": "Ferns, bushes and flowers bend away when you walk through",
 	"arboles_nuevos": "Trees: bark texture, more detail, fallen logs, dense groves",
+	"inventario_nuevo": "Inventory: new window with your live character, tabs and gear slots (off: old one)",
 	"personajes_nuevos": "New characters: six bodies, faces, hair and clothes (off: old ones)",
 	"personajes_rasgos": "Character perks: what you wear and look like changes your numbers",
 	"infectados_trepan": "Infected climb onto your car (max 2); braking throws them off",
@@ -154,6 +157,7 @@ var activas := {
 	"frenos": true, "fuga": true, "cadena": true, "empujar": true,
 	"botin": true, "gente_online": true, "bicis_online": true,
 	"voz": true,
+	"inventario_nuevo": true,
 	"personajes_nuevos": true,
 	"personajes_rasgos": true,
 }
