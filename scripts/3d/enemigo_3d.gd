@@ -727,6 +727,8 @@ func _moverse(velocidad: float, delta: float) -> void:
 		hacia.y = 0
 		if hacia.length() > 0.2:
 			direccion = hacia.normalized()
+			if _rodeo > 0.0:
+				direccion = _rodear(delta)
 	if andar and direccion != Vector3.ZERO:
 		direccion = _andar_natural(direccion, velocidad, delta)
 		velocidad *= ritmo * (0.86 + 0.24 * absf(sin(fase_paso)))  # un tirón a cada paso
@@ -736,10 +738,38 @@ func _moverse(velocidad: float, delta: float) -> void:
 	velocity = velocity.move_toward(Vector3(deseada.x, 0, deseada.z), 12.0 * delta)
 	if _descansa_quieto(delta):
 		return
+	var antes := _plano(global_position)
 	move_and_slide()
 	global_position.y = _a_suelo(delta)
 	if direccion != Vector3.ZERO:
 		_mirar_hacia(direccion, delta, 6.0)
+		_mirar_si_avanza(antes, velocidad, delta)
+
+
+var _sin_avanzar := 0.0
+var _rodeo := 0.0
+var _rodeo_lado := 1.0
+
+## Quiere andar y casi no se mueve: está trabado contra un mueble, una valla o una esquina.
+func _mirar_si_avanza(antes: Vector2, velocidad: float, delta: float) -> void:
+	if velocidad < 0.3 or not Fisica.on("zombis_rodean"):
+		return
+	if _plano(global_position).distance_to(antes) < velocidad * delta * 0.25:
+		_sin_avanzar += delta
+	else:
+		_sin_avanzar = maxf(_sin_avanzar - delta, 0.0)
+	if _sin_avanzar > 0.8 and _plano(global_position).distance_to(_plano(objetivo)) > 1.2:
+		_sin_avanzar = 0.0
+		_rodeo = 0.7
+		_rodeo_lado = -_rodeo_lado  # si por un lado no salió, prueba por el otro
+
+
+## Un momento de costado, por el borde de lo que lo traba; luego sigue hacia el punto justo de su camino.
+func _rodear(delta: float) -> Vector3:
+	_rodeo -= delta
+	var recto := (ruta[0] if not ruta.is_empty() else objetivo) - global_position
+	recto.y = 0.0
+	return recto.normalized().rotated(Vector3.UP, 1.35 * _rodeo_lado) if recto.length() > 0.05 else recto
 
 
 var _pos_quieto := Vector3.INF
