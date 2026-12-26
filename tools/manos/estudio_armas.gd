@@ -225,6 +225,9 @@ func _que(que: String) -> void:
 			await _toma()
 		_hoja(que)
 		return
+	if que == "fps":
+		_fps(a)
+		return
 	_pasar(1.5)
 	match que:
 		"ajusta":
@@ -351,6 +354,63 @@ func _que(que: String) -> void:
 	if pared:
 		pared.free()
 		await get_tree().physics_frame
+
+
+## La misma escena a 30, 60 y 144 imágenes por segundo: cuánto se separan el arma y los codos, y si algo tiembla.
+func _fps(a: ArmaEnMano) -> void:
+	var pistas := {}
+	for hz: int in [144, 60, 30]:
+		seed(11)
+		man.soltar()
+		man.vaiven._azar.seed = 5
+		man.vaiven._toca_dedos = 6.0
+		man.vaiven._aire = 0.0
+		man.vaiven._tiempo = 0.0
+		a = _arma(clave)
+		m.disparos.arma = a
+		m.jugador.fase_paso = 0.0
+		m.jugador.mirando = 0.0
+		m.jugador.modo = "quieto"
+		man.forzar_mira = false
+		var pista := []
+		var temblor := 0.0
+		var antes := []
+		for i in 11 * hz:
+			var t: float = float(i) / hz
+			m.jugador.modo = "andar" if t >= 2.0 and t < 4.0 else ("correr" if t >= 4.0 and t < 5.5 else "quieto")
+			man.forzar_mira = t >= 6.5 and t < 8.5
+			if t >= 9.0 and t < 9.5:
+				m.jugador.mirando += 3.0 / hz
+			if i == int(7.5 * hz) or i == 10 * hz:
+				a.gastar(false)
+			_paso(1.0 / hz)
+			# temblor: ida y vuelta de una imagen a la siguiente (quieto o andando, sin tiros)
+			antes.append(ar._fp.position)
+			if antes.size() > 3:
+				antes.pop_front()
+			if antes.size() == 3 and t > 1.0 and t < 4.0:
+				var p: Vector3 = antes[1] - antes[0]
+				var q: Vector3 = antes[2] - antes[1]
+				if p.dot(q) < 0.0:
+					temblor = maxf(temblor, minf(p.length(), q.length()))
+			if (i + 1) % (hz / 6) == 0:
+				pista.append([ar._fp.transform, ar._der.codo_global() * 1.0, ar._izq.codo_global() * 1.0, m.camara.fov, t])
+		pistas[hz] = pista
+		print(clave, " zoom ", pista.map(func(x): return x[3]).min(), " ", hz, " temblor mm ", snappedf(temblor * 1000.0, 0.01))
+	for hz in [60, 30]:
+		var peor := [0.0, 0.0, 0.0, 0.0, 0.0]
+		var cuando := [0.0, 0.0, 0.0, 0.0, 0.0]
+		for i in pistas[144].size():
+			var A: Array = pistas[144][i]
+			var B: Array = pistas[hz][i]
+			var d := [(A[0].origin - B[0].origin).length() * 1000.0,
+					rad_to_deg(A[0].basis.get_rotation_quaternion().angle_to(B[0].basis.get_rotation_quaternion())),
+					(A[1] - B[1]).length() * 1000.0, (A[2] - B[2]).length() * 1000.0, absf(A[3] - B[3])]
+			for n in 5:
+				if A[4] > 1.0 and d[n] > peor[n]:
+					peor[n] = snappedf(d[n], 0.01)
+					cuando[n] = snappedf(A[4], 0.1)
+		print(clave, " ", hz, " contra 144: arma mm, giro °, codo der mm, codo izq mm, fov ", peor, " en s ", cuando)
 
 
 func _recarga(a: ArmaEnMano) -> void:
