@@ -19,6 +19,11 @@ func _initialize() -> void:
 				elegidos.append(i)
 				break
 	print("EDIFICIOS ", elegidos)
+	if "vieja" in OS.get_cmdline_user_args():  # solo la partida vieja (la prueba entera tarda 7 minutos)
+		m.guardar_partida()
+		await partida_vieja(elegidos[0])
+		quit()
+		return
 	for q in a.casas.edificios[elegidos[1]].obra.puertas:
 		print("  puerta de tienda ", q["pos"], " fuera=", q["fuera"])
 	for i in elegidos:
@@ -58,7 +63,13 @@ func _initialize() -> void:
 		comparar("edificio %d %s" % [i, a.casas.edificios[i].nombre], antes[i], foto(a.casas.edificios[i]))
 	comparar("construcciones", {"lista": cons}, {"lista": construidas()})
 	comparar("bunker", {"lista": bunker}, {"lista": m.bunker.excavadas.keys()})
-	# Una partida vieja: sin lo que añadieron los módulos
+	await partida_vieja(elegidos[0])
+	print("FIN malos=", malos)
+	quit()
+
+
+## Una partida vieja: sin lo que añadieron los módulos.
+func partida_vieja(cual: int) -> void:
 	var P = load("res://scripts/partida.gd")
 	var d: Dictionary = P.cargar()
 	print("MODULOS ", d.get("modulos", {}).keys())
@@ -67,17 +78,16 @@ func _initialize() -> void:
 		d.erase(k)
 	P.guardar(d)
 	await volver_a_cargar()
-	await a.montar(a.casas.edificios[elegidos[0]])
-	print("PARTIDA VIEJA cargada: ", foto(a.casas.edificios[elegidos[0]]))
-	print("FIN malos=", malos)
-	quit()
+	await a.montar(a.casas.edificios[cual])
+	print("PARTIDA VIEJA cargada: ", foto(a.casas.edificios[cual]))
 
 
 func volver_a_cargar() -> void:
 	root.get_node("Ajustes").cargar_partida = true
-	reload_current_scene()
+	print("RECARGA ", reload_current_scene(), " a los ", Time.get_ticks_msec() / 1000, " s")
 	await a.cuadros(60)
 	m = current_scene
+	print("ESCENA ", m, " a los ", Time.get_ticks_msec() / 1000, " s")
 	while m.precalentando():
 		await process_frame
 	m.reloj.minutos_por_segundo = 0
