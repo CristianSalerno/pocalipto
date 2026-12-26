@@ -9,6 +9,8 @@ const EfectosFisica = preload("res://scripts/3d/efectos_fisica.gd")
 
 const AYUDA_GRADOS := 14.0   # vista de arriba: el tiro busca al infectado que tengas delante…
 const AYUDA_METROS := 24.0   # …hasta esta distancia (más lejos sale recto)
+const Caido := preload("res://scripts/3d/caido.gd")
+const AYUDA_CAIDO := 7.0  # vista de arriba: sin nadie de pie delante, apunta al cuerpo que haya más cerca que esto
 const Blancos := preload("res://scripts/3d/animales/blancos.gd")  # infectados y animales
 const Heridas := preload("res://scripts/3d/armas/heridas.gd")
 const RuidoTiro := preload("res://scripts/3d/armas/ruido_tiro.gd")
@@ -390,7 +392,7 @@ func _hasta_donde(desde: Vector3, dir: Vector3, alcance: float, con_todo: bool) 
 
 
 func _pared(a: Vector3, b: Vector3) -> Dictionary:
-	var fuera := _excluidos() if _fuera.is_empty() else _fuera.duplicate()
+	var fuera := _excluidos(true) if _fuera.is_empty() else _fuera.duplicate()
 	for i in 4:
 		var toca := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1 | 16, fuera))
 		if toca.is_empty() or _ventana_de(toca["collider"]) == null:
@@ -424,7 +426,7 @@ func _tirar(desde: Vector3, dir: Vector3, boca: Vector3) -> Vector3:
 ## Escopeta: varios perdigones en abanico. A cada infectado se le hiere una sola vez, con todo junto.
 func _perdigonada(desde: Vector3, dir: Vector3, boca: Vector3) -> Vector3:
 	_juntar = {}
-	_fuera = _excluidos()
+	_fuera = _excluidos(true)
 	var fin := _tirar(desde, dir, boca)
 	var pega := ultimo.duplicate()
 	for i in int(arma.d["perdigones"]) - 1:
@@ -480,7 +482,7 @@ func _aplicar(e: Node3D, h: Dictionary, desde: Vector3, dir: Vector3, datos: Dic
 
 
 static func _murio(e: Node) -> bool:
-	return e.get("muriendo") == true or (e.has_method("esta_rematado") and e.esta_rematado())
+	return e.get("muriendo") == true or e.get("muerto") == true or (e.has_method("esta_rematado") and e.esta_rematado())
 
 
 ## (anfitrión) El tiro de un invitado a uno o varios infectados: se comprueba lo que dice y se hiere con los
@@ -620,19 +622,40 @@ func _apuntar_solo(desde: Vector3) -> Vector3:
 		if nota < mejor and _camino_libre(desde, pecho):
 			mejor = nota
 			sale = hacia.normalized()
+	if mejor == INF:
+		for c in get_tree().get_nodes_in_group(Caido.GRUPO):
+			for s in c._tramos():
+				var medio: Vector3 = (s[1] + s[2]) / 2.0
+				var hacia := medio - desde
+				var plano := Vector3(hacia.x, 0, hacia.z)
+				var d := plano.length()
+				if d < 0.1 or d > AYUDA_CAIDO or absf(hacia.y) > 2.5:
+					continue
+				var grados := rad_to_deg(delante.angle_to(plano / d))
+				var nota := d + grados * 0.05 + (0.6 if s[0] == "" else 0.0)
+				if grados < (22.0 if d > 2.0 else 45.0) and nota < mejor and _camino_libre(desde, medio):
+					mejor = nota
+					sale = hacia.normalized()
 	return sale
 
 
-func _excluidos() -> Array[RID]:
+## con_gente = la bala: a la gente se la mira aparte, como a los infectados. Para apuntar no: un aliado en medio tapa.
+func _excluidos(con_gente := false) -> Array[RID]:
 	var fuera: Array[RID] = [mundo.jugador.get_rid()]
 	if mundo.coche_actual:
 		fuera.append(mundo.coche_actual.get_rid())
-	for e in Blancos.todos(get_tree()):
+	for e in Blancos.con_gente(get_tree()) if con_gente else Blancos.todos(get_tree()):
 		fuera.append(e.get_rid())
 	return fuera
 
 
 func _camino_libre(a: Vector3, b: Vector3) -> bool:
+	for s in get_tree().get_nodes_in_group("supervivientes"):  # no se le tira a uno a través de un aliado
+		var p: Vector3 = s.global_position
+		if p.distance_squared_to(a) < 900.0:
+			var pares := Geometry3D.get_closest_points_between_segments(a, b, p + Vector3(0, 0.15, 0), p + Vector3(0, 1.6, 0))
+			if pares[0].distance_to(pares[1]) < RADIO_CUERPO + 0.1:
+				return false
 	var rayo := PhysicsRayQueryParameters3D.create(a, b, 1, _excluidos())
 	return get_world_3d().direct_space_state.intersect_ray(rayo).is_empty() and not mundo._loma_en_medio(a, b)
 
@@ -642,7 +665,7 @@ func _camino_libre(a: Vector3, b: Vector3) -> bool:
 func _bala(desde: Vector3, dir: Vector3, datos: Dictionary) -> Vector3:
 	var alcance: float = datos["alcance"]
 	var fin := desde + dir * alcance
-	var fuera := _excluidos() if _fuera.is_empty() else _fuera.duplicate()
+	var fuera := _excluidos(true) if _fuera.is_empty() else _fuera.duplicate()
 	var pared := {}
 	for i in 4:
 		var rayo := PhysicsRayQueryParameters3D.create(desde, fin, 1 | 16, fuera)
@@ -671,16 +694,34 @@ func _bala(desde: Vector3, dir: Vector3, datos: Dictionary) -> Vector3:
 	if not dados.is_empty():
 		dado = dados[0]["e"]
 		hasta = dados[0]["d"]
+	# ¿O uno que ya está en el suelo?
+	var cuerpo: Node3D = null
+	var parte := ""
+	var donde := Vector3.ZERO
+	for c in get_tree().get_nodes_in_group(Caido.GRUPO):
+		var toca: Dictionary = c.toca(desde, dir, hasta)
+		if not toca.is_empty() and toca["d"] < hasta:
+			hasta = toca["d"]
+			cuerpo = c
+			parte = toca["hueso"]
+			donde = toca["punto"]
+			dado = null
 	ultimo = {"pega": "nada", "zona": "", "fin": fin}
 	# Barriles de nafta (la cuenta es en planta: solo si la bala no va hacia el cielo)
 	if dir.y < 0.25:
 		var plano := Vector3(dir.x, 0, dir.z).normalized()
 		var j: Node3D = mundo.jugador
-		var tope: float = hasta - 0.3 if dado else (Vector2(fin.x - j.global_position.x, fin.z - j.global_position.z).length() + 0.6)
+		var tope: float = hasta - 0.3 if dado or cuerpo else (Vector2(fin.x - j.global_position.x, fin.z - j.global_position.z).length() + 0.6)
 		var barril: Vector3 = mundo.energia_mundo.disparo(j.global_position, plano, fin, tope)
 		if barril != fin:
 			ultimo["pega"] = "barril"
 			return barril
+	if cuerpo:
+		cuerpo.golpe(parte, float(datos["dano"]["cuerpo"]), dir)
+		ultimo["pega"] = "caido"
+		ultimo["zona"] = parte
+		ultimo["fin"] = donde
+		return donde
 	if dado:
 		var pasa: float = datos.get("atraviesa", 0.0) if Fisica.on("heridas_bala") else 0.0
 		_herir(dado, dados[0], desde, dir, datos, 1.0)
@@ -719,7 +760,7 @@ func _bala(desde: Vector3, dir: Vector3, datos: Dictionary) -> Vector3:
 func _a_quienes(desde: Vector3, dir: Vector3, hasta: float) -> Array:
 	var dados: Array = []
 	var finas := Fisica.on("heridas_bala")
-	for e in Blancos.todos(get_tree()):
+	for e in Blancos.con_gente(get_tree()):
 		if finas and not Blancos.es_animal(e) and e.has_method("recibir_tiro"):
 			if _murio(e):
 				continue
@@ -761,7 +802,7 @@ func _herir(e: Node3D, h: Dictionary, desde: Vector3, dir: Vector3, datos: Dicti
 	var zona: String = h["zona"]
 	var punto: Vector3 = h["punto"]
 	var dano := dano_de(datos, zona, h["d"]) * fuerza
-	ultimo["pega"] = "infectado"
+	ultimo["pega"] = "persona" if e.is_in_group("supervivientes") else "infectado"
 	ultimo["zona"] = zona
 	ultimo["dano"] = dano
 	if _juntar != null:

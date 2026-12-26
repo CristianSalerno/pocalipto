@@ -295,9 +295,11 @@ func _pegar() -> void:
 			break
 		par[1].recibir_golpe(float(d["dano"]) * Personajes.rasgo("golpe") * (1.0 if dados == 0 else 0.6), j.global_position)
 		dados += 1
-	if dados == 0:
+	var punto := j.global_position + delante + Vector3(0, 0.2, 0)
+	if dados > 0:
+		punto = cerca[0][1].global_position + Vector3(0, 1.2, 0)
+	elif not preload("res://scripts/3d/caido.gd").golpear_cerca(get_tree(), j.global_position, delante, alcance, float(d["dano"]) * Personajes.rasgo("golpe")):
 		return
-	var punto: Vector3 = cerca[0][1].global_position + Vector3(0, 1.2, 0)
 	var suenan: Array = d["sonidos"]
 	mundo.disparos.efectos.sonar(suenan[_golpe_que % suenan.size()] if en_mano != "balalaika" else suenan.pick_random(),
 			punto, 0.0, randf_range(0.94, 1.06))

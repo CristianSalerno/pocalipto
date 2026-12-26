@@ -3,7 +3,7 @@ extends Node3D
 ## Suenan de vez en cuando, cerca (8 a 22 m) y casi siempre a la espalda de Guido, y según el lugar:
 ##   bosque y campo: una ramita que se quiebra, hojas que se mueven, a veces madera que cruje
 ##   barrio: una lata, una botella, vidrio pisado, una puerta que chirría, chapa que cruje, madera
-##   dentro de casa: madera que cruje, una puerta; si llueve, una gotera que no para (siempre en el mismo sitio)
+##   dentro de casa: madera que cruje, una puerta (las goteras tienen su propio script: 3d/goteras.gd)
 ##   muy de vez en cuando, en el barrio o en casa: una radio con estática
 ## De noche suenan el doble de seguido. Si te están persiguiendo de verdad, no suenan (ya hay bastante).
 ## Con "presencia" (SO-10), el ruidito lo hace un infectado de verdad que anda por ahí sin haberte visto (6 a 45 m) y
@@ -21,8 +21,6 @@ const POR_LUGAR := {
 }
 
 var _espera := 20.0
-var _gotera := Vector3.INF  # dónde gotea (dentro de casa con lluvia)
-var _espera_gota := 0.0
 
 
 func _process(delta: float) -> void:
@@ -40,7 +38,6 @@ func _process(delta: float) -> void:
 				_con_presencia()
 			else:
 				pedir()
-	_goteras(delta)
 
 
 func _con_presencia() -> void:
@@ -106,20 +103,3 @@ func _a_la_espalda(cerca: float, lejos: float) -> Vector3:
 		if sv.lugar_guido == "interior" or not sv.bajo_techo(p):
 			return p
 	return Vector3.INF
-
-
-func _goteras(delta: float) -> void:
-	var sv := SonidoVivo
-	var dentro: bool = sv.lugar_guido == "interior"
-	if not sv.on("suspenso") or not dentro or sv.lluvia() < 0.3:
-		_gotera = Vector3.INF
-		return
-	var yo: Vector3 = sv.mundo.jugador.global_position
-	if _gotera == Vector3.INF or _gotera.distance_to(yo) > 9.0:
-		var a := randf() * TAU
-		_gotera = yo + Vector3(cos(a), 0, sin(a)) * randf_range(2.0, 4.5)
-		_gotera.y = yo.y + 0.1
-	_espera_gota -= delta
-	if _espera_gota <= 0.0:
-		_espera_gota = randf_range(0.7, 1.8)
-		sv.emitir("suspenso/gotera", _gotera, &"Suspenso", -10.0, 1.0, 10.0)

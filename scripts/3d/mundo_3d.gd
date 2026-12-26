@@ -362,6 +362,11 @@ func _ready() -> void:
 	tormenta.mundo = self
 	tormenta.clima = clima
 	add_child(tormenta)
+	var goteras := Node3D.new()
+	goteras.set_script(load("res://scripts/3d/goteras.gd"))
+	goteras.name = "Goteras"
+	goteras.mundo = self
+	add_child(goteras)
 	mojado = Node.new()
 	mojado.set_script(load("res://scripts/3d/mojado_3d.gd"))
 	mojado.mundo = self
@@ -1000,7 +1005,7 @@ func guardar_partida() -> String:
 	var construidas := []
 	for p in get_tree().get_nodes_in_group("construcciones"):
 		if not p.is_queued_for_deletion() and not p.has_meta("refugio"):  # (las de los refugios van aparte)
-			construidas.append([p.pieza, p.casilla, p.a_lo_largo_x, p.salud, p.nivel, p.abierta, p.esquina, p.cultivo_guardar()])
+			construidas.append([p.pieza, p.casilla, p.a_lo_largo_x, p.salud, p.nivel, p.abierta, p.forma_guardada(), p.cultivo_guardar()])
 	d["construcciones"] = construidas
 	d["bunker"] = bunker.excavadas.keys()
 	d["bunker_hormigon"] = bunker.revestidas.keys()
@@ -1220,7 +1225,9 @@ func _aplicar_partida(d: Dictionary) -> void:
 			else:
 				puerta.barra.poner.call_deferred(puerta.salud / puerta.VIDA, puerta.global_position + Vector3(0, puerta.ALTO + 0.4, 0))
 	bunker.cargar(d.get("bunker", []), d.get("bunker_hormigon", []))
-	for c in d.get("construcciones", []):
+	var obras: Array = d.get("construcciones", []).duplicate()
+	obras.sort_custom(func(a, b): return a[0] != "cama" and b[0] == "cama")  # las camas al final: buscan sitio para los pies
+	for c in obras:
 		var p := crear_construccion(c[0], c[1], c[2], c[3] if c.size() > 3 else 0.0, c[4] if c.size() > 4 else 0.0, c[6] if c.size() > 6 else -1)
 		if c.size() > 5 and c[5]:
 			p.usar(self)  # puerta que estaba abierta
@@ -1276,10 +1283,55 @@ func _infectado_de_horda(pos: Vector3) -> void:
 	enemigo.ir_al_refugio(refugio)
 
 
+## Hacia dónde caben los pies de una cama con la almohada en esa casilla (ver Construccion.PIES), empezando por
+## "primero". -1 = hacia ningún lado: queda un catre de una casilla.
+func pies_de_cama(casilla: Vector2i, nivel: float, primero := 0) -> int:
+	for k in [0, 2, 1, 3]:
+		var i: int = (primero + k) % 4
+		if motivo_pies_de_cama(casilla, nivel, i) == "":
+			return i
+	return -1
+
+
+## "" si la cama cabe entera hacia ese lado, o por qué no.
+func motivo_pies_de_cama(casilla: Vector2i, nivel: float, pies: int) -> String:
+	const NO := "The bed takes two tiles and it doesn't fit that way (R: rotate)"
+	var c2: Vector2i = casilla + Construccion.PIES[pies]
+	if construccion_en(c2, nivel) != null:
+		return NO
+	var a := Vector3(casilla.x + 0.5, nivel, casilla.y + 0.5)
+	var b := Vector3(c2.x + 0.5, nivel, c2.y + 0.5)
+	if nivel < -1.0:
+		if not bunker.esta_excavada(c2):
+			return NO
+		for e in bunker.entradas:
+			if is_instance_valid(e) and e.casilla == c2:
+				return NO
+	else:
+		if puerta_en(c2) or ventana_en(c2) or _letra(c2.x, c2.y) in "#DOFTrGNUVXABSEWJ" or (rejilla.is_in_boundsv(c2) and rejilla.is_point_solid(c2)):
+			return NO
+		a.y = MundoVivo.altura(a)
+		b.y = MundoVivo.altura(b)
+		if absf(a.y - b.y) > 0.3:
+			return NO
+	# De la almohada a los pies no puede haber nada, tampoco un tabique entre las dos casillas
+	var forma := PhysicsShapeQueryParameters3D.new()
+	var caja := BoxShape3D.new()
+	caja.size = Vector3(1.7, 0.7, 0.7) if pies % 2 == 0 else Vector3(0.7, 0.7, 1.7)
+	forma.shape = caja
+	forma.transform = Transform3D(Basis(), (a + b) / 2.0 + Vector3(0, 0.65, 0))
+	forma.collision_mask = 0xFFFFFFFF & ~64
+	if jugador:
+		forma.exclude = [jugador.get_rid()]
+	return "" if get_world_3d().direct_space_state.intersect_shape(forma, 1).is_empty() else NO
+
+
 ## Pone una pieza construida (valla, muro...) en una casilla. Los infectados ya no pasan por ahí.
 func crear_construccion(pieza: String, casilla: Vector2i, a_lo_largo_x: bool, salud := 0.0, nivel := 0.0, esquina := -1) -> Node3D:
 	var p := StaticBody3D.new()
 	p.set_script(load("res://scripts/3d/construccion_3d.gd"))
+	if pieza == "cama" and esquina < 0:
+		esquina = pies_de_cama(casilla, nivel, 0 if a_lo_largo_x else 1)
 	p.configurar(pieza, casilla, a_lo_largo_x, nivel, esquina)
 	p.salud = salud  # 0 = nueva
 	p.mundo = self
@@ -1289,6 +1341,7 @@ func crear_construccion(pieza: String, casilla: Vector2i, a_lo_largo_x: bool, sa
 		if puerta and DatosConstrucciones.PIEZAS[pieza].get("solo_en_puertas", false):
 			puerta.atrancada = true  # barricada: la puerta ya no se abre
 		_actualizar_casilla(casilla)
+		_actualizar_casilla(p.casilla2)
 	if pieza == "escotilla":
 		bunker.preparar_entrada(p)
 	if nivel > -1.0 and TechoObra.es_barrera(p):
@@ -1316,7 +1369,7 @@ func _revisar_techos() -> void:
 		return
 	TechoObra.revisar(self, cambiadas)
 	avisar_techo = false
-	_mascara_lluvia()
+	Cobijos.de(self).revisar()
 
 
 ## Se acaba de poner un techo sobre lo que has construido.
@@ -1326,18 +1379,6 @@ func techo_nuevo(techo: Node3D) -> void:
 	var c: Vector2i = techo.casillas.keys()[0]
 	if Vector2(c.x - jugador.global_position.x, c.y - jugador.global_position.z).length() < 30.0:
 		mostrar_mensaje("Enclosure closed! A %s roof has been added" % ("corrugated iron" if techo.tipo == "chapa" else "wooden plank"), 2.5)
-
-
-## Las gotas de lluvia no caen donde hay tejado (dentro del barrio).
-func _mascara_lluvia() -> void:
-	if lluvia == null or not (lluvia.process_material is ShaderMaterial):
-		return
-	var mascara := Image.create(maxi(tamano_mapa.x, 1), maxi(tamano_mapa.y, 1), false, Image.FORMAT_R8)
-	for techo in get_tree().get_nodes_in_group("techos"):
-		for c in techo.casillas:
-			if c.x >= 0 and c.y >= 0 and c.x < tamano_mapa.x and c.y < tamano_mapa.y:
-				mascara.set_pixel(c.x, c.y, Color(1, 1, 1))
-	(lluvia.process_material as ShaderMaterial).set_shader_parameter("techos", ImageTexture.create_from_image(mascara))
 
 
 ## Una puerta tuya se ha abierto o cerrado: los infectados ya pueden (o no) pasar por ahí.
@@ -1444,6 +1485,7 @@ func quitar_construccion(p: Node3D) -> void:
 		if puerta:
 			puerta.atrancada = false
 		_actualizar_casilla(p.casilla)
+		_actualizar_casilla(p.casilla2)
 	if p.pieza == "escotilla":
 		bunker.quitar_entrada(p)
 
@@ -1477,7 +1519,7 @@ func vista_interior() -> bool:
 
 func construccion_en(casilla: Vector2i, nivel := 0.0) -> Node3D:
 	for p in get_tree().get_nodes_in_group("construcciones"):
-		if p.casilla == casilla and absf(p.nivel - nivel) < 1.0 and not p.is_queued_for_deletion():
+		if p.ocupa(casilla) and absf(p.nivel - nivel) < 1.0 and not p.is_queued_for_deletion():
 			return p
 	return null
 
@@ -2443,23 +2485,14 @@ func _crear_lluvia() -> void:
 	var sombreador := Shader.new()
 	sombreador.code = """
 shader_type particles;
-uniform sampler2D techos : filter_nearest;  // blanco = casilla con tejado
-uniform vec2 tam_mapa;
+""" + Cobijos.CODIGO + """
 uniform vec3 caja = vec3(18.0, 0.5, 18.0);
-uniform vec4 casa = vec4(0.0);  // la casa nueva más cercana (x0, z0, x1, z1)
 uniform vec3 viento = vec3(1.2, 0.0, 0.6);  // lo que tuerce las gotas (lo pone el mundo según el clima)
 
 float azar(uint n) {
 	n = (n << 13u) ^ n;
 	n = n * (n * n * 15731u + 789221u) + 1376312589u;
 	return float(n & 0x7fffffffu) / float(0x7fffffff);
-}
-
-bool bajo_techo(vec3 p) {
-	if (p.x > casa.x && p.z > casa.y && p.x < casa.z && p.z < casa.w) return true;
-	vec2 c = floor(p.xz);
-	if (c.x < 0.0 || c.y < 0.0 || c.x >= tam_mapa.x || c.y >= tam_mapa.y) return false;
-	return texture(techos, (c + 0.5) / tam_mapa).r > 0.5;
 }
 
 void start() {
@@ -2484,20 +2517,15 @@ void process() {
 	TRANSFORM[1].xyz = eje;
 	TRANSFORM[2].xyz = otro;
 	vec3 p = TRANSFORM[3].xyz;
-	if (p.y < 0.0 || bajo_techo(p)) {
+	// (se mira dónde va a estar la punta en el próximo fotograma: que no asome por el cielo raso)
+	if (p.y < 0.0 || bajo_techo(p + vec3(0.0, VELOCITY.y * DELTA - 0.3, 0.0))) {
 		ACTIVE = false;
 	}
 }
 """
 	var proceso := ShaderMaterial.new()
 	proceso.shader = sombreador
-	var mascara := Image.create(maxi(tamano_mapa.x, 1), maxi(tamano_mapa.y, 1), false, Image.FORMAT_R8)
-	for techo in get_tree().get_nodes_in_group("techos"):
-		for c in techo.casillas:
-			if c.x >= 0 and c.y >= 0 and c.x < tamano_mapa.x and c.y < tamano_mapa.y:
-				mascara.set_pixel(c.x, c.y, Color(1, 1, 1))
-	proceso.set_shader_parameter("techos", ImageTexture.create_from_image(mascara))
-	proceso.set_shader_parameter("tam_mapa", Vector2(tamano_mapa))
+	proceso.set_shader_parameter("cobijos", Cobijos.de(self).textura)
 	lluvia.process_material = proceso
 	var gota := QuadMesh.new()
 	gota.size = Vector2(0.02, 0.55)
@@ -3079,6 +3107,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 ## Mallas ligeras para la piel. Los gestos y la colocación se siguen leyendo
 ## de los modelos originales; solo se sustituye la geometría por nombre.
 const GUIDO_TINTA_FP = preload("res://scripts/3d/guido_tinta_fp.gd")
+const Cobijos = preload("res://scripts/3d/cobijos.gd")  # dónde hay techo: ahí no llueve
 const POS_LINTERNA_FIJA := Vector3(0.045, 0.12, 0)
 const GIRO_LINTERNA_FIJA := Vector3(0.12, 0.08, 0)
 const POS_MOVIL_FIJO := Vector3(0, 0.035, 0)

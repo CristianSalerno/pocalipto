@@ -149,6 +149,22 @@ func altura(p: Vector3) -> float:  # (los guiones de -s no ven los autoload por 
 	return MundoVivo.altura(p)
 
 
+## Un sitio llano y despejado del campo, fuera del agua, para grabar cosas sin paredes delante.
+func claro() -> Vector3:
+	var mg: Node3D = m.mundo_grande
+	for r in range(70, 400, 15):
+		for i in 24:
+			var p: Vector3 = mg.centro + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 24.0) * r
+			var bien: bool = not mg.barrio.grow(6.0).has_point(Vector2(p.x, p.z))
+			p.y = altura(p)
+			for d in [Vector3.ZERO, Vector3(7, 0, 0), Vector3(-7, 0, 0), Vector3(0, 0, 7), Vector3(0, 0, -7)]:
+				var q: Vector3 = p + d
+				bien = bien and mg.bioma(q.x, q.z) in ["pradera", "secarral"] and absf(altura(q) - p.y) < 0.25 and not mg.en_carretera(q.x, q.z, 1.0) and casas.en(q) == null
+			if bien and p.y > -0.05:
+				return p
+	return Vector3.ZERO
+
+
 ## Camino a pie por las casillas de inundar(), de la más cercana a "desde" a la más cercana a "hasta".
 func camino(visto: Dictionary, desde: Vector3, hasta: Vector3) -> PackedVector3Array:
 	var de = null

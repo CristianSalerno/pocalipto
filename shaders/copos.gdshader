@@ -2,6 +2,7 @@ shader_type particles;
 // COPOS DE NIEVE: caen despacio, se mecen y el viento los lleva. Se borran bajo techo y en el suelo.
 uniform sampler2D techos : filter_nearest;
 uniform vec2 tam_mapa;
+uniform sampler2D cobijos : filter_nearest, repeat_enable;  // dónde hay techo y hasta qué altura (scripts/3d/cobijos.gd)
 uniform vec3 caja = vec3(16.0, 6.5, 16.0);
 uniform vec3 viento = vec3(0.5, 0.0, 0.2);
 uniform float piso = 0.0;
@@ -14,6 +15,7 @@ float azar(uint n) {
 
 bool bajo_techo(vec3 p) {
 	vec2 c = floor(p.xz);
+	if (p.y < texture(cobijos, (c + 0.5) / 128.0).r) return true;
 	if (c.x < 0.0 || c.y < 0.0 || c.x >= tam_mapa.x || c.y >= tam_mapa.y || p.y > 3.2) return false;
 	return texture(techos, (c + 0.5) / tam_mapa).r > 0.5;
 }

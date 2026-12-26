@@ -32,6 +32,7 @@ var modo_libre: Node3D
 var indice_pieza := 0
 var giro := 0  # R: 0 = automático; paredes: 1 = recta ─, 2 = recta │, 3..6 = esquinas · otras piezas: 1 = girada
 const ALCANCE := 4.5  # metros hasta donde llega el ratón (o la mirada en primera persona)
+var _pies := 0  # la cama: hacia dónde van los pies (Construccion.PIES)
 const NOMBRES_GIRO := ["automatic", "straight ─", "straight │", "corner └", "corner ┌", "corner ┐", "corner ┘"]
 var _x := true  # cómo quedaría la pieza (lo calcula _actualizar)
 var _esquina := -1
@@ -173,7 +174,7 @@ func actualizar(delta: float) -> void:
 		elif datos_pieza().get("esquina", false):
 			giro = (giro + 1) % NOMBRES_GIRO.size()
 		else:
-			giro = (giro + 1) % 2
+			giro = (giro + 1) % (4 if pieza_actual() == "cama" else 2)
 	_actualizar()
 	if Input.is_action_just_pressed("interactuar") or Input.is_action_just_pressed("construir_colocar"):
 		if pieza_debajo:
@@ -212,7 +213,7 @@ func _actualizar() -> void:
 
 	pieza_debajo = null
 	for p in get_tree().get_nodes_in_group("construcciones"):
-		if p.casilla == casilla and absf(p.nivel - y) < 1.0 and not p.is_queued_for_deletion():
+		if p.ocupa(casilla) and absf(p.nivel - y) < 1.0 and not p.is_queued_for_deletion():
 			pieza_debajo = p
 	mueble_debajo = null
 	coche_debajo = null
@@ -224,6 +225,13 @@ func _actualizar() -> void:
 			if absf(local.x) < 1.4 and absf(local.z) < 2.4:  # la casilla toca el coche
 				coche_debajo = coche
 	problema = "" if pieza_debajo or mueble_debajo or coche_debajo else _motivo_no_se_puede()
+	var es_cama := pieza_actual() == "cama"
+	if es_cama:
+		_pies = (Construccion.PIES.find(dir) + giro) % 4  # la almohada, de tu lado; los pies, hacia el otro
+		if giro == 0 and mundo.motivo_pies_de_cama(casilla, y, _pies) != "":
+			_pies = maxi(mundo.pies_de_cama(casilla, y, _pies), 0)
+		if problema == "":
+			problema = mundo.motivo_pies_de_cama(casilla, y, _pies)
 
 	var centro := Vector3(casilla.x + 0.5, y, casilla.y + 0.5)
 	if not abajo:
@@ -243,6 +251,9 @@ func _actualizar() -> void:
 	fantasma.visible = pieza_debajo == null and mueble_debajo == null and coche_debajo == null
 	fantasma.global_position = centro
 	fantasma.rotation.y = 0.0 if _x or _esquina >= 0 else PI / 2.0
+	if es_cama:
+		fantasma.global_position += Vector3(Construccion.PIES[_pies].x, 0, Construccion.PIES[_pies].y) * 0.5
+		fantasma.rotation.y = -_pies * PI / 2.0
 	mat_fantasma.albedo_color = COLOR_BIEN if problema == "" else COLOR_MAL
 
 	mundo.hud.poner_construccion(_texto_panel())
@@ -621,7 +632,7 @@ func colocar() -> void:
 	var donde := casilla
 	var nivel: float = mundo.jugador.suelo_y
 	var a_lo_largo_x := _x
-	var esquina := _esquina
+	var esquina := _pies if pieza == "cama" else _esquina
 	var hacer := func() -> void:
 		var coste: Dictionary = datos["coste"]
 		for tipo in coste:

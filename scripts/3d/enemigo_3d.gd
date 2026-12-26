@@ -104,6 +104,10 @@ var red_id := 0
 var semilla_aspecto := 0  # para que se vea igual en todos los ordenadores
 var _dormido := 0.0  # R-07: tiempo acumulado sin pensar (cuando está lejos)
 var muriendo := false
+const Caido := preload("res://scripts/3d/caido.gd")
+var caido: Node3D = null  # su cuerpo al caer (scripts/3d/caido.gd)
+var caida_lado := 0.0  # (invitado) hacia dónde cayó en el ordenador del anfitrión
+var golpe_desde := Vector3.INF  # de dónde vino el último golpe
 var _destino_red := Vector3.INF
 var _mirando_red := 0.0
 var _espera_objetivo := 0.0
@@ -1230,6 +1234,7 @@ func _con_heridas() -> Heridas:
 func recibir_tiro(t: Dictionary) -> void:
 	if muriendo:
 		return
+	golpe_desde = t.get("desde", golpe_desde)
 	_con_heridas().recibir(t)
 	Red.contar_herida(red_id, t["zona"], t["dir"], float(t["empuje"]), estado == "caido" and heridas.cae_de_bala)
 
@@ -1325,6 +1330,7 @@ func _volver_la_cabeza(delta: float) -> void:
 
 ## Para el combate (tarea P2-06): resta salud y lo empuja un poco hacia atrás.
 func recibir_golpe(dano: float, desde: Vector3) -> void:
+	golpe_desde = desde
 	if remoto:
 		_parpadeo_rojo()
 		Red.golpe_a_zombi(red_id, dano, desde)  # quien decide es el anfitrión
@@ -1385,7 +1391,6 @@ func morir() -> void:
 	muriendo = true
 	if _rig.has("personaje"):
 		OjosBrillantes.apagar(_rig)
-	Red.zombi_muerto(red_id)
 	if mundo and mundo.has_method("modulo") and mundo.modulo("limosna"):
 		mundo.modulo("limosna").al_morir(self)
 	var tirado := estado == "caido"  # se soltó de un coche y ya está en el suelo: no hace falta tumbarlo
@@ -1396,34 +1401,17 @@ func morir() -> void:
 	set_physics_process(false)
 	remove_from_group("enemigos")
 	forma.set_deferred("disabled", true)
-	var con_clip := (not tirado or _rig.has("gestos_alza")) and GestosAccion.morir(self, modelo, _rig, true, 0.0 if tirado else 0.8)
-	var t := create_tween()
-	if not tirado and not con_clip:
-		t.tween_property(modelo, "rotation:x", PI / 2.0, 0.6).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-		t.parallel().tween_property(modelo, "position:y", 0.2, 0.6)
-	if not con_clip:
-		_aflojar()
+	caido = Caido.poner(self, modelo, _rig, semilla_ropa, true)
+	caido.red_id = red_id
+	if not tirado:
+		caido.caer(caida_lado if caida_lado != 0.0 else caido.lado_de(golpe_desde))
+	Red.zombi_muerto(red_id, caido.lado)
 	if mundo and mundo.has_method("modulo") and mundo.modulo("botin") and mundo.modulo("botin").activo():
-		if tirado or con_clip:
-			t.kill()
 		mundo.modulo("botin").al_morir(self)  # desde aquí el cuerpo lo cuida él: se puede revisar
 		return
+	var t := create_tween()
 	t.tween_interval(20.0)
 	t.tween_callback(queue_free)
-
-
-## Al morir se le aflojan los brazos y las piernas: antes quedaba tieso, con los brazos apuntando al cielo.
-func _aflojar() -> void:
-	if hombros.size() < 2 or codos.size() < 2 or muslos.size() < 2 or rodillas.size() < 2:
-		return
-	var v := randf()  # no caen todos igual
-	var flojo := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
-	for f in [[hombros[0], Vector3(0.2 - 0.3 * v, 0, -0.35 - 0.7 * v)], [hombros[1], Vector3(-0.1 + 0.2 * v, 0, 1.0 - 0.6 * v)],
-			[codos[0], Vector3(0.15 + 0.4 * v, 0, 0)], [codos[1], Vector3(0.5 - 0.4 * v, 0, 0)],
-			[muslos[0], Vector3(0.05, 0, -0.08 - 0.12 * v)], [muslos[1], Vector3(0.1 * v, 0, 0.18 - 0.1 * v)],
-			[rodillas[0], Vector3(-0.3 * v, 0, 0)], [rodillas[1], Vector3(-0.25 + 0.25 * v, 0, 0)]]:
-		if is_instance_valid(f[0]):
-			flojo.tween_property(f[0], "rotation", f[1], 0.5)
 
 
 # ---------------------------------------------------------------- trepar a los coches (interruptor "infectados_trepan")

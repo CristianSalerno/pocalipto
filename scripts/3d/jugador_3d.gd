@@ -509,6 +509,8 @@ func _golpear() -> void:
 			continue
 		enemigo.recibir_golpe((DANO_PALA if lleva_pala else DANO_GOLPE) * Personajes.rasgo("golpe"), global_position)
 		acertado = true
+	if not acertado and lleva_pala:  # nadie de pie: la pala le da al que está en el suelo
+		acertado = preload("res://scripts/3d/caido.gd").golpear_cerca(get_tree(), global_position, delante, alcance, DANO_PALA * Personajes.rasgo("golpe"))
 	if acertado:
 		golpe_acertado.emit()
 
