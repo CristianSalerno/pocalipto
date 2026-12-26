@@ -267,7 +267,7 @@ func _cobrar_cajon(clave: String) -> void:
 
 ## El arma del armero de los guardias, según el mapa (datos/objetos_extra/armas.gd, MS-07).
 func _un_arma() -> String:
-	var armas: Array = ["comisaria", "cerrojo", "asalto", "tambor"].filter(func(id): return mundo.OBJETOS.has(id))
+	var armas: Array = ["comisaria", "cerrojo", "asalto", "tambor"].filter(func(id): return mundo.OBJETOS.has(id) and not id in Botin.ESCONDIDAS)
 	if armas.is_empty():
 		return ""
 	return armas[Modulos.azar(mundo.semilla_mapa, "arma_planta").randi() % armas.size()]

@@ -170,7 +170,7 @@ func morir() -> void:
 func _soltar_botin() -> void:
 	var dejado := 0
 	for entrada in datos_grupo.get("botin", []) + BotinArmas.LISTAS["rival"]:
-		if randf() < entrada[1]:
+		if randf() < entrada[1] and not entrada[0] in Botin.ESCONDIDAS:
 			var donde := global_position + Vector3(randf_range(-0.5, 0.5), 0.05, randf_range(-0.5, 0.5))
 			mundo._crear_objeto(entrada[0], donde, randi_range(entrada[2], entrada[3]))
 			dejado += 1

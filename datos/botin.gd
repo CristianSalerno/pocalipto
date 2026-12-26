@@ -15,6 +15,10 @@ extends RefCounted
 
 const Equipo := preload("res://datos/equipo_botin.gd")  # mochilas, cinturones, chalecos y cascos: dónde sale cada uno
 
+## Armas viejas que por ahora no se encuentran (26/12/2026): no apuntan y se agarran mal. Los dados se tiran igual, así el
+## resto del botín de cada mapa no cambia. Quien ya tenga una en su partida la conserva. Para devolverlas, borrarlas de acá.
+const ESCONDIDAS := ["comisaria", "revolver", "tambor"]
+
 const RAREZA := {
 	"raro": ["comisaria", "revolver", "doscanos", "cerrojo", "asalto", "tambor", "antibiotico", "k", "x", "z", "y", "q", "w", "d", "n",
 		"traje_plomo", "mascara_gas", "contador", "suero", "fusible", "tubo_cosmonauta", "zapador", "hacha", "tapado_piel"],
@@ -303,7 +307,7 @@ static func sortear(l: Array, azar: RandomNumberGenerator, consuelo := CONSUELO)
 	for f in l:
 		var dado := azar.randf()
 		var n := azar.randi_range(int(f[2]), int(f[3]))
-		if dado < Decreto.suerte(f[0], float(f[1])):
+		if dado < Decreto.suerte(f[0], float(f[1])) and not f[0] in ESCONDIDAS:
 			sale.append([f[0], n])
 	var salva := azar.randf()
 	var cual := azar.randf()
