@@ -6,6 +6,7 @@ varying vec3 mundo;
 
 void vertex() {
 	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	VERTEX.y += distance(mundo, CAMERA_POSITION_WORLD) * 0.0006;  // el asfalto hace lo mismo de lejos
 }
 
 float ruido(vec2 p) {

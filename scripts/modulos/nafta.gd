@@ -44,8 +44,16 @@ func _ready() -> void:
 
 ## (Aquí y no en _ready: hace falta el arsenal, que llega después.)
 func empezar(_nueva: bool) -> void:
+	# El fuego de siempre, pero que se funde con el suelo en vez de cortarse en una línea recta
+	var malla: QuadMesh = null
 	for i in LLAMITAS:
 		var f: CPUParticles3D = mundo.arsenal.botellas._llama(12, 0.6, Vector3(0.22, 0.03, 0.22), 0.2, 0.48)
+		if malla == null:
+			malla = f.mesh.duplicate()
+			malla.material = malla.material.duplicate()
+			malla.material.proximity_fade_enabled = true
+			malla.material.proximity_fade_distance = 0.2
+		f.mesh = malla
 		f.visibility_range_end = 80.0
 		add_child(f)
 		_llamitas.append({"nodo": f, "queda": 0.0, "toca": 0.0})
