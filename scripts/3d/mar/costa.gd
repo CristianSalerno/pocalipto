@@ -224,10 +224,13 @@ func secar(x: float, z: float) -> float:
 		s = maxf(s, 1.0 - smoothstep(100.0, 160.0, dx))
 	for r in secos:
 		s = maxf(s, 1.0 - smoothstep(8.0, 50.0, _hasta(r, x, z)))
+	if s >= 1.0:
+		return 1.0
 	for z_camino in caminos_eo:
-		s = maxf(s, 1.0 - smoothstep(9.0, 60.0, absf(z - z_camino)))
-	if not caminos_ns.is_empty() and con_carretera(z):
-		for x_camino in caminos_ns:
+		if absf(z - z_camino) < 60.0:
+			s = maxf(s, 1.0 - smoothstep(9.0, 60.0, absf(z - z_camino)))
+	for x_camino in caminos_ns:
+		if absf(x - x_camino) < 60.0 and con_carretera(z):
 			s = maxf(s, 1.0 - smoothstep(9.0, 60.0, absf(x - x_camino)))
 	return maxf(s, 1.0 - smoothstep(20.0, 90.0, _hasta(zona_planta, x, z)))
 

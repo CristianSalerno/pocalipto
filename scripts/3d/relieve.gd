@@ -132,7 +132,7 @@ func _orilla_lago(x: float, z: float) -> float:
 	if lejos < 110.0:
 		return 1.0
 	var b: float = mg._ruido_bioma.get_noise_2d(x, z)
-	if mg.costa and b < 0.0:
+	if mg.costa and b < -0.2:  # (más arriba ya es tierra firme y da igual: esta cuenta es cara)
 		b += mg.costa.secar(x, z)
 	return clampf(b + 0.42 + smoothstep(125.0, 110.0, lejos), -1.0, 1.0)
 
@@ -223,7 +223,7 @@ func _cuanto_relieve(x: float, z: float) -> float:
 	var lejos := Vector2(x - mg.centro.x, z - mg.centro.z).length()
 	if lejos > 95.0:
 		var b: float = mg._ruido_bioma.get_noise_2d(x, z)
-		if mg.costa and b < 0.0:
+		if mg.costa and b < -0.2:
 			b += mg.costa.secar(x, z)
 		k *= lerpf(1.0, smoothstep(-0.42, -0.2, b), smoothstep(95.0, 125.0, lejos))
 	return k
@@ -321,7 +321,7 @@ func mezcla(x: float, z: float) -> PackedFloat32Array:
 		bosque = maxf(bosque, 1.0 - smoothstep(0.0, 12.0, _distancia(r.grow(-14.0), x, z) + _medio.get_noise_2d(x * 1.3, z * 1.3) * 12.0))
 	var secarral := smoothstep(-0.16, -0.3, hum) * (1.0 - bosque)
 	var campo := smoothstep(0.18, 0.26, hum) * smoothstep(0.09, 0.02, b)
-	var arena := smoothstep(-0.27, -0.4, b + (mg.costa.secar(x, z) if mg.costa else 0.0)) * smoothstep(110.0, 135.0, lejos)
+	var arena := smoothstep(-0.27, -0.4, b + (mg.costa.secar(x, z) if mg.costa and b < -0.27 else 0.0)) * smoothstep(110.0, 135.0, lejos)
 	var seco := smoothstep(0.08, 0.45, manchas - hum * 0.6) * 0.75
 	# Tierra: cultivos, manchones pelados y senderos gastados (líneas que serpentean por el campo)
 	var tierra := maxf(campo * 0.85, smoothstep(0.3, 0.42, -manchas))
