@@ -513,9 +513,11 @@ func objetivos() -> Array:
 
 ## El jugador vivo más cercano a un punto (jugando solo, tú).
 func jugador_cercano(p: Vector3) -> Node3D:
+	if not activa():  # (jugando solo, "mundo" está vacío)
+		return get_tree().get_first_node_in_group("jugador")
 	var mejor: Node3D = mundo.jugador if mundo else null
 	var dist := INF
-	for j in objetivos() if activa() else []:
+	for j in objetivos():
 		var d := p.distance_squared_to(j.global_position)
 		if d < dist:
 			dist = d
