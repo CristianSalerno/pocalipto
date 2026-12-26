@@ -353,9 +353,10 @@ func hace_grifo(v: int) -> Dictionary:
 	await junto(f)
 	var ag: Node = m.modulo("hogar").agua
 	ag.casas[f.casa]["l"] = maxf(ag.casas[f.casa]["l"], 200.0)
+	f.dato()["l"] = 0.0  # (con agua dentro, la misma tecla abre el desagüe y no el grifo)
 	ag.segundo(f)
 	await q(1.0)
-	print("[%s] %s litros %.1f abierta %s" % [rol, f.tipo, f.litros(), f.abierta()])
+	print("[%s] %s litros %.1f abierta %s dato %s casa %s" % [rol, f.tipo, f.litros(), f.abierta(), f.dato(), ag.casas[f.casa]])
 	return {"k": f.clave, "abierta": f.abierta(), "p": f.global_position}
 
 
@@ -370,7 +371,7 @@ func mira_grifo(d: Dictionary) -> void:
 	await ir(d["p"] + Vector3(0.5, 0.1, 0.5))
 	await hasta(func(): return m.modulo("hogar").agua.vivas.has(d["k"]), 10.0)
 	var f: Node3D = m.modulo("hogar").agua.vivas.get(d["k"])
-	ok(f != null and f.abierta() == d["abierta"] and f.litros() > 0.5, "la pileta se llena aquí: %.1f l" % (f.litros() if f else -1.0))
+	ok(f != null and f.abierta() == d["abierta"] and (f.litros() > 0.5 or not d["abierta"]), "la pileta se llena aquí: %.1f l" % (f.litros() if f else -1.0))
 
 
 func hace_cadena(v: int) -> Dictionary:

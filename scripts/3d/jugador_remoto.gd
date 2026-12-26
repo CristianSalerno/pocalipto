@@ -27,6 +27,18 @@ var _destino := Vector3.ZERO
 var vehiculo: Node3D  # en el que viaja ahora mismo
 var asiento := 0
 var en_bici := false  # va montado en una bici (scripts/red/red_bicis.gd)
+var pose_arma: String:  # cómo cierra la mano derecha según lo que lleva (lo lee personaje_detalle.gd)
+	get:
+		if armas == null or not armas.ocupada() or en_bici or (vehiculo != null and asiento > 0):
+			return ""
+		if armas.arma == "pala":
+			return "pala_t"
+		return "pistola" if armas.arma == "pistola" or Armas.es_fuego(armas.arma) else "pala"
+var pose_izq: String:  # cigarrillo o botella
+	get:
+		if not vicioso.izquierda_libre or en_bici:
+			return ""
+		return "botella" if vicioso.saca > 0.15 else ("cigarro" if vicioso.fuma and not vicioso.en_labios else "")
 var _en_vehiculo := ""
 var _mirando := 0.0
 var _rapidez := 0.0
@@ -42,7 +54,7 @@ var armas: RefCounted  # lo que lleva en la mano (scripts/red/armas_ajenas.gd)
 var _alto := 0.0  # lo que su muñeco se separa del suelo (al saltar una valla)
 var _tapado := false  # está en un piso, un ático o una azotea que la cámara de arriba no dibuja
 var _celular_izq: Node3D
-var _celular_lado := "Der"  # con un arma en la derecha, el celular va en la izquierda
+var celular_lado := "Der"  # con un arma en la derecha, el celular va en la izquierda
 
 
 func _ready() -> void:
@@ -190,13 +202,13 @@ func _physics_process(delta: float) -> void:
 	_animar(delta)
 	var alumbra: bool = linterna.visible and not mira_celular   # su luz es la del celular: lo lleva alumbrando
 	var lado := "Izq" if armas.ocupada() and alumbra else "Der"
-	if lado != _celular_lado and celular_t <= 0.0:
-		_celular_lado = lado
-	celular_t = CelularEnMano.avanzar(celular_t, (mira_celular or alumbra) and lado == _celular_lado, delta)
+	if lado != celular_lado and celular_t <= 0.0:
+		celular_lado = lado
+	celular_t = CelularEnMano.avanzar(celular_t, (mira_celular or alumbra) and lado == celular_lado, delta)
 	var guardado := celular_t <= CelularEnMano.BOLSILLO
-	armas.posar(delta, guardado or _celular_lado == "Izq", guardado)
-	CelularEnMano.posar(rig, celular_t, _celular_izq if _celular_lado == "Izq" else _celular_mano, 1.0 if alumbra else 0.0,
-			0.0, 0.0, _celular_lado)
+	armas.posar(delta, guardado or celular_lado == "Izq", guardado)
+	CelularEnMano.posar(rig, celular_t, _celular_izq if celular_lado == "Izq" else _celular_mano, 1.0 if alumbra else 0.0,
+			0.0, 0.0, celular_lado)
 	vicioso.derecha_libre = celular_t <= 0.0 and not armas.ocupada()
 	preload("res://scripts/modulos/vicios.gd").de_red(vicioso, _vicios, delta)
 	vicioso.posar(rig, delta)

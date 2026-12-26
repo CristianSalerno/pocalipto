@@ -93,6 +93,11 @@ var _gesto_k := 0.0
 var tiempo_golpe := 0.0  # > 0 mientras dura la animación del puñetazo
 var muerto := false
 var vehiculo: Node = null  # el coche en el que va montado (o null)
+var asiento := 0  # en qué asiento va (1 = conduce); lo pone el mundo
+var _cuadro_bici := -100  # último fotograma con la postura de la bici puesta
+var en_bici: bool:  # va montado en una bici (las manos agarran el manubrio)
+	get:
+		return Engine.get_process_frames() - _cuadro_bici < 10
 var en_agua := 0.0  # metros de agua donde estás (lo pone jugador_agua.gd; 0 = en seco)
 var agua_comp: Node  # scripts/3d/jugador_agua.gd: meterse en el agua y mojarse
 var _bici_esfuerzo := 0.0  # 0..1: cuánto empuja el cuerpo al pedalear (postura_bici)
@@ -727,6 +732,7 @@ func _animar_pisando(delta: float, rapidez: float) -> void:
 ## Montado en la bici (lo llama el mundo cada fotograma con la bici en la que va).
 ## Con "ciclista" apagado (F9) queda la postura de antes: solo pedalean las piernas.
 func postura_bici(delta: float, bici: Node) -> void:
+	_cuadro_bici = Engine.get_process_frames()
 	if not Fisica.on("ciclista"):
 		_postura_bici_vieja(delta, bici.fase_pedal)
 		return

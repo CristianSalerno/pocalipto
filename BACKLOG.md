@@ -112,7 +112,7 @@ Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobreviv
 - [x] P3-56 Juego en inglés, tipografías nuevas, zombis con la forma de los personajes y más trato con los personajes (intercambio, regalos, gestos, ventana con retrato) (pedido por Conie)
 - [x] P3-57 Crear tu personaje al empezar: nombre, cuerpo, complexión, altura, piel, peinado, pelo, barba, gafas y ropa (pedido por Conie)
 - [x] P3-58 Jugar online (fase 1): una persona monta la partida y pasa un código a hasta 4 más, en la misma red (pedido por Conie)
-- [~] P3-59 Online fase 2: supervivientes, grupos rivales, refugios, búnker, vehículos, almacén y huerto compartidos
+- [x] P3-59 Online fase 2: supervivientes, grupos rivales, refugios, búnker, vehículos, almacén y huerto compartidos → Hecho el 26/12 (probado con copias en la misma Mac)
 - [x] P3-60 Conducir en primera persona: el parabrisas no dejaba ver fuera (pedido por Conie)
 - [x] P3-61 Al girar el volante la cámara no debe girar (pedido por Conie)
 - [x] P3-62 Cámara de arriba más natural, fase 1: muelle, zona muerta, mirar adelante, temblor con golpes, alejar al correr; interruptores en el menú de depuración (pedido por Pablo)
@@ -173,7 +173,7 @@ Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobreviv
 - [x] P5-06 Fondo del menú principal en 3D: una calle del barrio de noche vista a la altura de los ojos, hecha con las piezas del juego (casas, tejados, farolas, árboles, coches, infectados); luna grande, horizonte rojizo con la ciudad a lo lejos, farolas que parpadean y un infectado que cruza despacio gimiendo bajito (pedido por Conie)
 
 ## Fase 6 · Publicación
-- [ ] P6-01 Exportar a macOS y Windows desde Godot
+- [x] P6-01 Exportar a macOS y Windows desde Godot (26/12: salen las dos; la de Mac abre el menú, la de Windows falta abrirla en una PC)
 - [!] P6-02 Cuenta de Steamworks y página de "Próximamente" (necesita a Conie)
 - [ ] P6-03 Demo jugable para Steam Next Fest
 - [x] P6-04 Rendimiento: resolución de verdad (FHD de fábrica, aunque el monitor sea 5K o Retina), contador de fps (F3) y mejoras para pasar de 60 fps (pedido por Pablo, 19/12)
@@ -230,7 +230,7 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] VH-05 Luces en primera persona, bocina, ruido del motor y sirena, con efecto en los infectados
 - [x] VH-06 Vehículos en la partida online: asientos, baúl, daño y explosión compartidos
 - [ ] VH-07 Probar a mano, escuchar los sonidos, ajustar cuánto daño hacen los infectados por la ventana y pasar `comprobar.sh`
-- [~] VH-08 Pendiente del plan: frenos gastados, cadena salida, charco de nafta, empujar entre dos. Hecho y probado para uno solo; falta en línea (empujar con otro jugador y la cadena)
+- [x] VH-08 Pendiente del plan: frenos gastados, cadena salida, charco de nafta y empujar entre dos, solo y en línea (en línea, los charcos los dibuja cada uno)
 - [x] VH-09 Patio de pruebas con todos los vehículos (menú > Vehicle yard)
 - [x] VH-10 Los vehículos nuevos en rutas, cunetas y choques del mapa (fuera los autos de utilería), y la bici sin vibrar en tercera persona
 - [x] VH-11 Botes: vuelven solos al agua si la tocan en su mayor parte, no encallan del todo desde el agua y no se ve agua adentro
@@ -269,7 +269,7 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] MS-14 Rendimiento del mundo nuevo: buscar los parones al montar casas y desmontar las lejanas; medir los fps dentro de las casas amuebladas (se vieron 12 a 22; no se pudo repetir). Hecho: choques en otro hilo y menos trabajo de golpe; quedaban tirones de 25 a 60 ms al moverse. 24/12: creación por trozos, sombras unidas y cálculo más barato (`PLAN_RENDIMIENTO.md`, punto 8)
 - [x] MS-15 Animales y mascota visibles para los invitados en online (el perro del invitado no se guarda; los loros de los demás no se ven)
 - [x] MS-16 Medir y, si hace falta, bajar el costo de los animales junto al koljós (el 24/12 se abarataron los infectados y las bicis, pero los animales no se midieron) → Medido el 26/12: medio milisegundo por fotograma o menos; no hizo falta cambiar nada.
-- [~] MS-17 Repaso del online: tiros, botella y monedas del anfitrión vistos por el invitado, sonidos, tres o más jugadores, entrar con la partida empezada, desconexión a mitad y conexión por internet. Hecho entre dos copias en la misma Mac: tiros, botella, monedas, entrar a media partida y desconexiones. Falta: dos computadoras por internet, corte brusco, tres jugadores, escuchar los sonidos y el mapa del teléfono en el mar
+- [ ] MS-17 Repaso del online: tiros, botella y monedas del anfitrión vistos por el invitado, sonidos, tres o más jugadores, entrar con la partida empezada, desconexión a mitad y conexión por internet. Hecho con copias en la misma Mac: tiros, botella, monedas, entrar a media partida, tres jugadores y corte brusco. **Falta, a mano:** dos computadoras por internet, un micrófono de verdad, escuchar los sonidos y el mapa del teléfono
 - [x] MS-18 Botín en todas partes (muebles, autos, cuerpos, rutas), textos en inglés y logo nuevo
 - [!] MS-18b Objetos nuevos: Pablo elige por cuál categoría seguir
 - [x] MS-19 Pueblos con criterio: garajes con armario, autos y bicis donde hay gente, feria
@@ -277,10 +277,10 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] MS-21 Equipo y mochilas
 - [x] MS-22 Casas que funcionan: agua, baños, piletas y ventanas para entrar
 - [x] MS-28 Cierre antes del online: que todo funcione, se use y se vea bien
-- [~] MS-24 Repaso de MS-18 a MS-23: online (garajes, armario, baúles, equipo, balde), sonidos, noche, minimapa y rendimiento
+- [x] MS-24 Repaso de MS-18 a MS-23: online (garajes, armario, baúles, equipo, balde), sonidos, noche, minimapa y rendimiento → Hecho el 26/12, salvo oír los sonidos y medir los fps (MS-17 y MS-27)
 - [x] MS-25 Fluidez del barrio inicial: juntar las sombras de luna de las piezas sueltas (~540 órdenes de dibujo), la interfaz (~480) y las bicis aparcadas (150 a 390) → Hecho el 26/12: cerca de la mitad de órdenes de dibujo; se apaga por partes en F2. Los fps, sin medir (MS-27).
 - [x] MS-26 Infectados que se traban en la dacha con torre (contra una pieza de `Barrio_dachas`) y, visto una sola vez, contra un mueble del pasillo de arriba en otra casa. Mejoró un poco en MS-28: ahora prueban de costado y llegan 29 de 31 (antes 28). **Hecho:** ahora rodean el mueble o la pieza que los traba; llegan todos en las 8 casas medidas (una corrida por casa)
 - [ ] MS-27 Medir los fps con la computadora tranquila: `tools/rendimiento/comprobar.sh`
 - [x] **MS-23 Escaleras por fuera, techos y áticos** en los pueblos.
-- [ ] **MS-23b Techos, remates:** probar online con dos jugadores, primera persona y sonido. La bombilla, la ventana y las partidas viejas ya se arreglaron (MS-28).
+- [x] **MS-23b Techos, remates:** probar online con dos jugadores, primera persona y sonido. La bombilla, la ventana y las partidas viejas ya se arreglaron (MS-28). Dos jugadores: hecho el 26/12. Falta oír los sonidos (MS-17).
 - [!] **MS-23c Techos en el barrio inicial:** hay que rehacer su techo; decide Pablo.

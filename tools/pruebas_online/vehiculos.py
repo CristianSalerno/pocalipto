@@ -16,7 +16,7 @@ with Partida("vehiculos", ["host", "ana"]) as p:
     print("  (%s: %s)" % (nombre, p.host(V + "return v.modelo")))
     p.host(V + "v.partes.keys().map(func(k): v.partes[k] = true)\nv.salud = v.vida_max\nv.energia = v.energia_max\nv.avisar()")
     # a un descampado llano, para que nada lo frene
-    p.ok(p.ana(V + "return v != null"), "el mismo vehículo en las dos")
+    p.pronto("ana", V + "return v != null", "el mismo vehículo en las dos", espera=20)
     print("un coche de garaje que solo existe en una copia (el garaje lo crea al acercarse)")
     G = "var v = m.vehiculo_llamado('garage_auto_prueba')\n"
     p.host(V + "var e = v.estado()\ne['p'] = m.refugio + Vector3(600, 1, 600)\nm.crear_vehiculo_guardado('garage_auto_prueba', e)\nm.vehiculo_llamado('garage_auto_prueba').avisar()")

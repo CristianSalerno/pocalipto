@@ -244,7 +244,9 @@ func _cercania(aqui: Vector3) -> void:
 	var s: float = (despues["ms"] - antes["ms"]) / 1000.0
 	print("  %.1f KB/s de voz, %.1f paquetes/s" % [(despues["bytes"] - antes["bytes"]) / s / 1024.0, (despues["paquetes"] - antes["paquetes"]) / s])
 	print("  todo lo que manda el invitado hablando (voz + juego): %.1f KB/s (callado: %.1f)" % [(despues["red"] - antes["red"]) / s / 1024.0, callado])
-	_ok(absf((despues["paquetes"] - antes["paquetes"]) / s - 25.0 * _ritmo) < 1.0, "salen 25 paquetes por cada segundo de sonido (aquí el sonido va al %.0f %%)" % (_ritmo * 100.0))
+	# (el ritmo se mide en el anfitrión y el invitado puede ir algo más rápido, nunca más que el reloj)
+	var por_s: float = (despues["paquetes"] - antes["paquetes"]) / s
+	_ok(por_s > 25.0 * _ritmo - 1.0 and por_s < 26.0, "salen 25 paquetes por cada segundo de sonido (%.1f; aquí el sonido va al %.0f %%)" % [por_s, _ritmo * 100.0])
 
 	await _mandar("sitio", aqui + Vector3(6, 0, 0))
 	await _esperar(1.5)

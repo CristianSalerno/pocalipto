@@ -3010,6 +3010,7 @@ func cambiar_asiento(n: int) -> void:
 		mostrar_mensaje("Slow down first", 1.0)
 		return
 	mi_asiento = n
+	jugador.asiento = mi_asiento
 	mirada_coche = 0.0
 	c.sentarse(n)
 	mostrar_mensaje("Driver's seat" if n == 1 else "Seat %d" % n, 1.0)
@@ -4860,6 +4861,7 @@ func subir_al_coche(coche: Node3D) -> void:
 	_guardar_celular()
 	coche_actual = coche
 	mi_asiento = asiento
+	jugador.asiento = mi_asiento
 	mirada_coche = 0.0
 	mirada_coche_v = 0.0
 	coche.sentarse(asiento)
@@ -4916,6 +4918,7 @@ func bajar_del_coche(forzado := false) -> void:
 	coche.vista_interior(false)
 	coche_actual = null
 	mi_asiento = 0
+	jugador.asiento = mi_asiento
 	jugador.vehiculo = null
 	_pegar_dibujo(null, false)
 	if not _rig_sentado.is_empty():
