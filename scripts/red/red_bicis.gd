@@ -1,5 +1,5 @@
 ## Las bicis en compañía (P3-59): quién va montado, por dónde va y cómo queda al dejarla (de pie, apoyada o tirada,
-## con su batería). El anfitrión decide quién se la lleva si dos se suben a la vez; quien la lleva manda dónde está.
+## con su batería y si tiene la cadena salida). El anfitrión decide quién se la lleva si dos se suben a la vez; quien la lleva manda dónde está.
 ## Se nota sola: mira cada fotograma en qué bici vas (mundo.bici_actual), así subir, bajar y tirarse en marcha
 ## siguen igual que jugando solo. Una bici que vino de lejos se crea al acercarse, repartida entre fotogramas.
 extends Node
@@ -11,8 +11,9 @@ const RENDIDA := 4.0  # segundos como mucho que sigo mandando la bici de la que 
 const PEDALEA := 1
 const FRENA := 2
 const MONTADO := 4
+const SIN_CADENA := 8
 
-var fichas := {}  # nombre → [posición, giro, tipo, color, desgaste, batería, apoyada, tumbada]
+var fichas := {}  # nombre → [posición, giro, tipo, color, desgaste, batería, apoyada, tumbada, cadena salida]
 var jinetes := {}  # nombre → quién la lleva
 var _a_pie := {}  # bicis que todavía ruedan solas: su jinete ya saltó
 var _mias := {}  # nombre → segundos desde que la dejé (menos de 0: voy montado)
@@ -57,7 +58,7 @@ func pega(b: Node3D) -> String:
 
 
 func ficha(b: Node3D) -> Array:
-	return [b.global_position, b.rotation, b.tipo, b.color_cuadro.to_html(), b.desgaste, b.bateria, b.apoyada, b.tumbada]
+	return [b.global_position, b.rotation, b.tipo, b.color_cuadro.to_html(), b.desgaste, b.bateria, b.apoyada, b.tumbada, b.cadena_salida]
 
 
 ## (anfitrión) Todas las bicis: las que tiene puestas y las que alguien se llevó lejos.
@@ -87,7 +88,7 @@ func para_guardar() -> Array:
 		for nombre in fichas:
 			if nodo(nombre) == null:
 				var f: Array = fichas[nombre]
-				l.append([nombre, f[0], f[1], f[2], f[3], f[5], f[4], f[6], f[7]])
+				l.append([nombre, f[0], f[1], f[2], f[3], f[5], f[4], f[6], f[7], f[8]])
 	return l
 
 
@@ -147,6 +148,10 @@ func _mirar_la_mia(delta: float) -> void:
 				que |= PEDALEA
 			if b == actual and Input.is_action_pressed("mover_abajo"):
 				que |= FRENA
+			if b.cadena_salida:
+				que |= SIN_CADENA
+				if b == actual and Input.is_action_pressed("mover_arriba"):
+					que |= PEDALEA  # (en el aire)
 			_mueve.rpc(nombre, b.global_position, b.rotation, b.vel, b.velocidad, b.giro_manillar, b.fase_pedal,
 					b.factor_luz, b.bateria, que)
 			fichas[nombre] = ficha(b)
@@ -187,9 +192,10 @@ func _repasar() -> void:
 			continue
 		var antes: Array = _vistas.get(nombre, [])
 		if antes.is_empty():
-			_vistas[nombre] = [b.global_position, b.bateria, b.tumbada]
-		elif antes[0].distance_to(b.global_position) > 0.15 or absf(antes[1] - b.bateria) > 0.3 or antes[2] != b.tumbada:
-			_vistas[nombre] = [b.global_position, b.bateria, b.tumbada]
+			_vistas[nombre] = [b.global_position, b.bateria, b.tumbada, b.cadena_salida]
+		elif antes[0].distance_to(b.global_position) > 0.15 or absf(antes[1] - b.bateria) > 0.3 or antes[2] != b.tumbada \
+				or antes[3] != b.cadena_salida:
+			_vistas[nombre] = [b.global_position, b.bateria, b.tumbada, b.cadena_salida]
 			fichas[nombre] = ficha(b)
 			_aparcada.rpc(nombre, fichas[nombre])
 
@@ -268,12 +274,14 @@ func _mueve(nombre: String, pos: Vector3, giro: Vector3, vel: Vector3, velocidad
 	f[1] = giro
 	f[5] = bateria
 	f[6] = 0.0
+	f[8] = que & SIN_CADENA != 0
 	if que & MONTADO:
 		_a_pie.erase(nombre)
 	else:
 		_a_pie[nombre] = true
 	var b := nodo(nombre)
 	if b:
+		_igualar_cadena(b, f[8])
 		b.de_red(pos, giro, vel, velocidad, manillar, fase, luz, bateria, que & PEDALEA != 0, que & FRENA != 0,
 				que & MONTADO != 0)
 
@@ -322,13 +330,54 @@ func _poner_aparcada(nombre: String, f: Array) -> void:
 	var b := nodo(nombre)
 	if b:
 		_poner(b)
-		_vistas[nombre] = [b.global_position, b.bateria, b.tumbada]
+		_vistas[nombre] = [b.global_position, b.bateria, b.tumbada, b.cadena_salida]
+
+
+# ---------------------------------------------------------------- la cadena
+
+## Alguien le puso la cadena a pie (tecla R, bici_3d.gd).
+func cadena_puesta(b: Node3D) -> void:
+	if not hay():
+		return
+	if Red.es_anfitrion():
+		_cadena_de(String(b.name), ficha(b))
+	else:
+		_cadena.rpc_id(1, String(b.name), ficha(b))
+
+
+@rpc("any_peer", "reliable")
+func _cadena(nombre: String, f: Array) -> void:
+	if Red.es_anfitrion() and hay() and _vale(f):
+		_cadena_de(nombre, f)
+
+
+func _cadena_de(nombre: String, f: Array) -> void:
+	if jinetes.has(nombre):
+		return  # (se la llevaron mientras tanto: manda quien va montado)
+	var b := nodo(nombre)
+	if b:
+		f = ficha(b)
+	elif fichas.has(nombre):
+		f = fichas[nombre]
+	f[8] = false
+	_poner_aparcada(nombre, f)
+	_aparcada.rpc(nombre, f)
+
+
+## Como la tiene quien la lleva: sin ruido ni mensaje, que eso ya lo vivió él.
+func _igualar_cadena(b: Node3D, salida: bool) -> void:
+	if b.cadena_salida == salida:
+		return
+	if salida:
+		b.sacar_cadena(true)
+	else:
+		b.poner_cadena()
 
 
 # ---------------------------------------------------------------- ayudas
 
 func _vale(f: Array) -> bool:
-	return f.size() == 8 and f[0] is Vector3 and f[0].is_finite() and f[1] is Vector3 and f[1].is_finite()
+	return f.size() == 9 and f[8] is bool and f[0] is Vector3 and f[0].is_finite() and f[1] is Vector3 and f[1].is_finite()
 
 
 ## Deja la bici como dice su ficha (la lleve alguien o esté aparcada).
@@ -341,6 +390,7 @@ func _poner(b: Node3D) -> void:
 		b.color_cuadro = Color.html(f[3])
 		b.desgaste = f[4]
 		b.rehacer_modelo()
+	_igualar_cadena(b, f[8])
 	b.bateria = f[5]
 	b.llevar_otro(ajena)
 	if ajena:

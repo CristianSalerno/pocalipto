@@ -253,6 +253,7 @@ func usar_segundo(mundo: Node3D) -> bool:
 		return false
 	mundo.empezar_tarea(self, "PUTTING THE CHAIN BACK", 3.0, func():
 		poner_cadena()
+		Red.extra.bicis.cadena_puesta(self)
 		EfectosFisica.de(self).sonar("cadena_pone", global_position, 0.9, 1.0)
 		mundo.mostrar_mensaje("Chain's back on. Greasy hands, free wheels", 2.5))
 	mundo.tarea["gesto"] = func():
@@ -349,6 +350,7 @@ func llevar_otro(si: bool) -> void:
 		if _dormida:
 			_dormida = false
 			SuavizadoVisual.de(self).descansar(false)
+		BiciJunta.despertar(self)  # aparcada se dibuja de una pieza: rodando hacen falta las sueltas
 	else:
 		add_to_group("interactuables")
 		faro.visible = false
@@ -384,7 +386,7 @@ func _ajena(delta: float) -> void:
 		r.rotate_object_local(Vector3.UP, velocidad * delta / 0.36)
 	manillar.rotation.y = lerpf(manillar.rotation.y, giro_manillar, k)
 	if _pedalea_otro > 0.0:
-		fase_pedal += absf(velocidad) * delta * 1.6
+		fase_pedal += delta * 11.0 if cadena_salida else absf(velocidad) * delta * 1.6
 	bielas.rotation.x = -fase_pedal
 	_nivelar_pedales()
 	var encendido := _montada_otro and factor_luz > 0.1 and (bateria > 0.0 or tipo == "clasica")
@@ -394,7 +396,7 @@ func _ajena(delta: float) -> void:
 	# Los sonidos y el suelo miran "conducido": aquí la conduce otro, así que se lo presto solo para esa cuenta
 	conducido = _montada_otro
 	_mirar_suelo(delta)
-	_sonidos(delta, _pedalea_otro)
+	_sonidos(delta, 0.0 if cadena_salida and _pedalea_otro > 0.0 else _pedalea_otro)
 	conducido = false
 
 

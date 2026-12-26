@@ -1,10 +1,16 @@
 """Bicis: montadas, aparcadas, a la vez, traídas de lejos, entrar a media partida y corte brusco del que va montado."""
-from piloto import Partida
+from piloto import Partida, claro
 
 ELIGE = """var l = arbol.get_nodes_in_group('bicis').filter(func(x): return x.tipo == 'ebike' and not String(x.name).begins_with('@'))
 l.sort_custom(func(a, b): return a.global_position.distance_to(m.refugio) < b.global_position.distance_to(m.refugio))
 return String(l[0].name)"""
 YA = "\nm.jugador.global_position = b.global_position + Vector3(1, 0, 0)\nm.subir_a_bici(b)\nreturn m.bici_actual == b"
+
+
+# cómo se dibuja: [de una pieza, el dibujo suelto a la vista]
+DIBUJO = """var j = b.get_node_or_null('BiciJunta')
+return [j != null and not j._dibujos.is_empty(), b._cuerpo.visible]"""
+JUNTA, SUELTA = [True, False], [False, True]
 
 
 def espera(p, r, s): p.en(r, "await arbol.create_timer(%f).timeout\nreturn 1" % s, s + 5)
@@ -18,11 +24,21 @@ with Partida("bicis", ["host", "ana"]) as p:
     ana = p.ana(yo)
     R = "var r = red.remotos.get(%d)\n"
     print("  (%s)" % n)
+    X, Z = claro(p)
+    AQUI = "m.refugio + Vector3(%f, 0, %f)" % (X, Z)
     print("aparcada")
     p.ok(p.ana(B + "return b != null"), "la misma bici en las dos")
-    p.host(B + "b.bateria = 80.0\nb.apoyada = 0.0\nb.tumbada = 0.0\nb.rotation = Vector3.ZERO\nb.global_position = m.refugio + Vector3(20, 0, 12)")
-    p.pronto("ana", B + "return [b.bateria, b.global_position.distance_to(m.refugio + Vector3(20, 0, 12))]", "el invitado la ve donde y como la dejó el anfitrión",
+    p.host(B + "b.bateria = 80.0\nb.apoyada = 0.0\nb.tumbada = 0.0\nb.rotation = Vector3.ZERO\nb.global_position = " + AQUI)
+    p.pronto("ana", B + "return [b.bateria, b.global_position.distance_to(" + AQUI + ")]", "el invitado la ve donde y como la dejó el anfitrión",
              lambda x: abs(x[0] - 80) < 1 and x[1] < 1)
+    for r in ("host", "ana"):
+        p.pronto(r, B + DIBUJO, r + ": aparcada un rato, se dibuja de una pieza", lambda x: x == JUNTA, 15)
+    p.ana(B + YA)
+    p.pronto("host", B + DIBUJO, "la monta el invitado estando dormida: vuelven las piezas sueltas", lambda x: x == SUELTA)
+    p.ana("m.bajar_de_bici()")
+    p.pronto("host", J, "y la deja", lambda x: x == 0, 8)
+    p.pronto("host", B + DIBUJO, "otra vez de una pieza", lambda x: x == JUNTA, 15)
+    p.host(B + "b.bateria = 80.0")
     print("a la vez")
     for r in ("host", "ana"): p.en(r, "arbol.multiplayer_poll = false")
     for r in ("host", "ana"): p.ok(p.en(r, B + YA), r + " se sube")
@@ -35,7 +51,7 @@ with Partida("bicis", ["host", "ana"]) as p:
     for r in ("host", "ana"): p.en(r, "if m.bici_actual: m.bajar_de_bici()")
     p.pronto("ana", J, "al bajarse queda libre para los dos", lambda x: x == 0, 8)
     print("monta el invitado")
-    p.host(B + "b.global_position = m.refugio + Vector3(20, 0, 12)\nm.reloj.minutos = 23 * 60")
+    p.host(B + "b.global_position = " + AQUI + "\nm.reloj.minutos = 23 * 60")
     espera(p, "ana", 2.0)
     p.ok(p.ana(B + YA), "se sube")
     p.pronto("host", J, "el anfitrión lo sabe", lambda x: x == ana)
@@ -57,6 +73,7 @@ var pie = Vector3(0, -r.rig.get('pantorrilla', r.rig['rodilla_der'].position.len
 var dp = r.rig['rodilla_der'].to_global(pie).distance_to(b.bielas.get_child(1).to_global(b.pedal_biela))
 return [dm, dp, r.global_position.distance_to(b.global_position)]""")
     p.ok(m[0] < 0.15 and m[1] < 0.2 and m[2] < 0.5, "manos en los puños y pies en los pedales (m: %s)" % [round(x, 2) for x in m])
+    p.ok(p.host(B + DIBUJO) == SUELTA, "rodando, con las piezas sueltas (giran ruedas y pedales)")
     print("se baja")
     p.ana("Input.action_release('mover_arriba')\nm.bici_actual.bateria = 41.0\nm.bajar_de_bici()")
     p.pronto("host", J, "queda libre", lambda x: x == 0, 8)
@@ -73,6 +90,28 @@ return [dm, dp, r.global_position.distance_to(b.global_position)]""")
     espera(p, "ana", 1.0)
     a, h = p.ana(E), p.host(E)
     p.ok(d(a, h) < 0.3 and a[3] == h[3] == 1 and abs(h[4]) > 1.3, "tirada en el mismo sitio %s %s" % (a, h))
+    p.pronto("host", B + DIBUJO, "tirada un rato: de una pieza", lambda x: x == JUNTA, 15)
+    p.ok(p.host(B + "var j = b.get_node('BiciJunta')\nreturn j._dibujos.all(func(d): return d.global_transform.is_equal_approx(b._cuerpo.global_transform))"), "y la copia está igual de echada")
+    print("cadena")
+    C = B + "return b.cadena_salida"
+    p.ana(B + YA)
+    p.pronto("host", J, "monta el invitado", lambda x: x == ana)
+    p.ana(B + "b.sacar_cadena()")
+    p.pronto("host", C, "se le sale al invitado andando: el anfitrión la ve colgando")
+    p.ana("m.bajar_de_bici()")
+    p.pronto("host", J, "la aparca", lambda x: x == 0, 8)
+    p.ok(p.host(C) and p.ana(C), "sigue salida en las dos")
+    espera(p, "ana", 5.0)
+    p.ok(p.host(B + DIBUJO) == SUELTA, "con la cadena colgando no se junta")
+    g = p.host(B + "m.guardar_partida()\nreturn load('res://scripts/partida.gd').cargar()['bicis'].filter(func(x): return String(x[0]) == String(b.name)).map(func(x): return x[9])")
+    p.ok(g == [True], "se guarda salida")
+    p.ok(p.ana(B + "m.jugador.global_position = b.global_position + Vector3(0.8, 0, 0)\nreturn b.usar_segundo(m)"), "el invitado la pone con R")
+    p.pronto("host", C, "puesta también en el anfitrión", lambda x: x is False, 10)
+    p.ok(p.ana(C) is False, "y en la suya")
+    p.host(B + "b.sacar_cadena(true)")
+    p.pronto("ana", C, "se sale en el anfitrión: el invitado la ve")
+    p.ok(p.host(B + "m.jugador.global_position = b.global_position + Vector3(0.8, 0, 0)\nreturn b.usar_segundo(m)"), "el anfitrión la pone con R")
+    p.pronto("ana", C, "puesta también en el invitado", lambda x: x is False, 10)
     print("monta el anfitrión")
     p.ok(p.host(B + YA), "la levanta y se sube")
     p.pronto("ana", R % 1 + "return r.en_bici", "el invitado lo ve montado")
@@ -85,17 +124,19 @@ return [dm, dp, r.global_position.distance_to(b.global_position)]""")
     p.pronto("ana", "return red.extra.bicis.fichas.has('bici_lejana')", "el invitado sabe que existe")
     espera(p, "ana", 1.0)
     p.ok(p.ana(N + "return b == null"), "lejos no se crea")
-    p.host(N + "b.global_position = m.refugio + Vector3(24, 0, 14)")
+    p.host(N + "b.global_position = " + AQUI + " + Vector3(4, 0, 2)")
     p.pronto("ana", N + "return b != null and b.remota", "la traen cerca y aparece")
     p.host("m.bajar_de_bici()")
     p.pronto("ana", N + "return b != null and not b.remota and b.is_in_group('interactuables')", "y se puede usar", espera=8)
     print("tercer jugador a media partida")
+    p.host(N + "b.sacar_cadena(true)")
     p.ana(B + YA)
     p.pronto("host", J, "ana montada", lambda x: x == ana)
     p.abrir("beto")
     p.pronto("beto", J, "beto sabe quién va montado", lambda x: x == ana, 10)
     p.pronto("beto", R % ana + "return r != null and r.en_bici", "y lo ve", espera=10)
     p.pronto("beto", N + "return b != null", "y ve la que vino de lejos", espera=10)
+    p.pronto("beto", N + "return b.cadena_salida", "con la cadena salida")
     cuenta = "return arbol.get_nodes_in_group('bicis').filter(func(x): return String(x.name) in ['%s', 'bici_lejana']).size()" % n
     p.ok([p.en(r, cuenta) for r in ("host", "ana", "beto")] == [2, 2, 2], "sin bicis dobles")
     print("corte brusco del que va montado")
@@ -110,7 +151,8 @@ return [dm, dp, r.global_position.distance_to(b.global_position)]""")
     p.ok(p.en("beto", B + YA), "beto la levanta")
     p.pronto("host", J, "y el anfitrión lo ve", lambda x: x not in (0, 1, ana))
     print("guardar")
-    p.host("red.extra.bicis.fichas['bici_sin_pisar'] = [m.refugio + Vector3(900, 0, 900), Vector3.ZERO, 'ebike', 'ff0000ff', 0.5, 33.0, 0.0, 0.0]")
+    p.host("red.extra.bicis.fichas['bici_sin_pisar'] = [m.refugio + Vector3(900, 0, 900), Vector3.ZERO, 'ebike', 'ff0000ff', 0.5, 33.0, 0.0, 0.0, true]")
     p.ok(p.host("return m.guardar_partida()") == "", "el anfitrión guarda (HOME de pruebas)")
     g = p.host("return load('res://scripts/partida.gd').cargar()['bicis'].map(func(x): return String(x[0]))")
     p.ok([g.count(x) for x in (n, "bici_lejana", "bici_sin_pisar")] == [1, 1, 1], "en la partida guardada, una de cada")
+    p.ok(p.host("return load('res://scripts/partida.gd').cargar()['bicis'].filter(func(x): return String(x[0]) == 'bici_sin_pisar')[0][9]"), "y la que nadie tiene cerca guarda la cadena salida")
