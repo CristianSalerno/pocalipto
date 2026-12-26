@@ -112,7 +112,7 @@ Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobreviv
 - [x] P3-56 Juego en inglés, tipografías nuevas, zombis con la forma de los personajes y más trato con los personajes (intercambio, regalos, gestos, ventana con retrato) (pedido por Conie)
 - [x] P3-57 Crear tu personaje al empezar: nombre, cuerpo, complexión, altura, piel, peinado, pelo, barba, gafas y ropa (pedido por Conie)
 - [x] P3-58 Jugar online (fase 1): una persona monta la partida y pasa un código a hasta 4 más, en la misma red (pedido por Conie)
-- [ ] P3-59 Online fase 2: supervivientes, grupos rivales, refugios, búnker, vehículos, almacén y huerto compartidos
+- [~] P3-59 Online fase 2: supervivientes, grupos rivales, refugios, búnker, vehículos, almacén y huerto compartidos
 - [x] P3-60 Conducir en primera persona: el parabrisas no dejaba ver fuera (pedido por Conie)
 - [x] P3-61 Al girar el volante la cámara no debe girar (pedido por Conie)
 - [x] P3-62 Cámara de arriba más natural, fase 1: muelle, zona muerta, mirar adelante, temblor con golpes, alejar al correr; interruptores en el menú de depuración (pedido por Pablo)
@@ -135,8 +135,8 @@ Juego 2D de supervivencia con vista cenital (estilo Postal). El jugador sobreviv
 - [x] P3-82 Mapa de papel a pantalla completa: solo lo descubierto (el resto negro), dibujo a tinta simplificado, cosas que se apuntan solas y notas propias con icono y texto; minimapa del mismo estilo con la tecla del mapa (pedido por Pablo)
 - [x] P3-83 Compartir las marcas del mapa con otros jugadores desde el teléfono ("send map to X"): hecho dentro de P3-84 ("Send map" del celular)
 - [x] P3-84 Celular completo: señal de 0 a 4 rayitas (radiación, tormenta, lluvia fuerte, búnker, campo lejos del pueblo; zonas altas suben), batería de verdad (linterna, ubicación en vivo y mandar el mapa gastan; se carga con la batería de la bici o en el refugio), falla si se moja, linterna ancha y floja, timbre que atrae infectados (y modos vibrar/silencio), contactos con rayitas, mensajes rápidos y texto libre (pendientes sin señal), compartir ubicación (foto o en vivo, pin impreciso con mala señal), mandar el mapa con barra de progreso que puede cortarse, y pantalla de llamar sin voz. Interruptor en F2 (pedido por Pablo y Conie)
-- [ ] P3-85 Voz por cercanía (online): oír a los otros jugadores cuando están cerca, más fuerte cuanto más cerca, tapada por paredes
-- [ ] P3-86 Llamadas por voz: funcionan sin cercanía si los dos tienen señal, se entrecortan con mala señal y acoplan si están cerca. Depende de tener voz por cercanía (P3-85)
+- [~] P3-85 Voz por cercanía (online): oír a los otros jugadores cuando están cerca, más fuerte cuanto más cerca, tapada por paredes
+- [~] P3-86 Llamadas por voz: funcionan sin cercanía si los dos tienen señal, se entrecortan con mala señal y acoplan si están cerca. Depende de tener voz por cercanía (P3-85)
 - [x] P3-87 Teclas siempre a la vista en el HUD nuevo: fila chiquita abajo a la derecha con lo que se puede hacer siempre (mochila, fabricar, construir, móvil, linterna, pistola, pala, vista, lista de teclas). Interruptor en F2 (pedido por Pablo)
 - [x] P3-88 Andar más suave: la cabeza y la espalda rebotan la mitad con cada paso (la cadera va un poco más baja y el cambio de pie se redondea); correr queda igual. Interruptor "Smooth walk" en F9 (pedido por Pablo)
 - [x] P3-89 Silueta de Guido: que no se dibuje sobre su propio cuerpo (brazo estirado, pie de delante, mochila); solo cuando lo tapa otra cosa (pedido por Pablo)
@@ -230,7 +230,7 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] VH-05 Luces en primera persona, bocina, ruido del motor y sirena, con efecto en los infectados
 - [x] VH-06 Vehículos en la partida online: asientos, baúl, daño y explosión compartidos
 - [ ] VH-07 Probar a mano, escuchar los sonidos, ajustar cuánto daño hacen los infectados por la ventana y pasar `comprobar.sh`
-- [ ] VH-08 Pendiente del plan: frenos gastados, cadena salida, charco de nafta, empujar entre dos
+- [~] VH-08 Pendiente del plan: frenos gastados, cadena salida, charco de nafta, empujar entre dos
 - [x] VH-09 Patio de pruebas con todos los vehículos (menú > Vehicle yard)
 - [x] VH-10 Los vehículos nuevos en rutas, cunetas y choques del mapa (fuera los autos de utilería), y la bici sin vibrar en tercera persona
 - [x] VH-11 Botes: vuelven solos al agua si la tocan en su mayor parte, no encallan del todo desde el agua y no se ve agua adentro
@@ -268,7 +268,7 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] MS-13 Limosna online: monedas de los invitados y recaudador para todos
 - [x] MS-14 Rendimiento del mundo nuevo: buscar los parones al montar casas y desmontar las lejanas; medir los fps dentro de las casas amuebladas (se vieron 12 a 22; no se pudo repetir). Hecho: choques en otro hilo y menos trabajo de golpe; quedaban tirones de 25 a 60 ms al moverse. 24/12: creación por trozos, sombras unidas y cálculo más barato (`PLAN_RENDIMIENTO.md`, punto 8)
 - [x] MS-15 Animales y mascota visibles para los invitados en online (el perro del invitado no se guarda; los loros de los demás no se ven)
-- [ ] MS-16 Medir y, si hace falta, bajar el costo de los animales junto al koljós (el 24/12 se abarataron los infectados y las bicis, pero los animales no se midieron)
+- [~] MS-16 Medir y, si hace falta, bajar el costo de los animales junto al koljós (el 24/12 se abarataron los infectados y las bicis, pero los animales no se midieron)
 - [~] MS-17 Repaso del online: tiros, botella y monedas del anfitrión vistos por el invitado, sonidos, tres o más jugadores, entrar con la partida empezada, desconexión a mitad y conexión por internet. Hecho entre dos copias en la misma Mac: tiros, botella, monedas, entrar a media partida y desconexiones. Falta: dos computadoras por internet, corte brusco, tres jugadores, escuchar los sonidos y el mapa del teléfono en el mar
 - [x] MS-18 Botín en todas partes (muebles, autos, cuerpos, rutas), textos en inglés y logo nuevo
 - [!] MS-18b Objetos nuevos: Pablo elige por cuál categoría seguir
@@ -277,9 +277,9 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] MS-21 Equipo y mochilas
 - [x] MS-22 Casas que funcionan: agua, baños, piletas y ventanas para entrar
 - [x] MS-28 Cierre antes del online: que todo funcione, se use y se vea bien
-- [ ] MS-24 Repaso de MS-18 a MS-23: online (garajes, armario, baúles, equipo, balde), sonidos, noche, minimapa y rendimiento
-- [ ] MS-25 Fluidez del barrio inicial: juntar las sombras de luna de las piezas sueltas (~540 órdenes de dibujo), la interfaz (~480) y las bicis aparcadas (150 a 390)
-- [ ] MS-26 Infectados que se traban en la dacha con torre (contra una pieza de `Barrio_dachas`) y, visto una sola vez, contra un mueble del pasillo de arriba en otra casa. Mejoró un poco en MS-28: ahora prueban de costado y llegan 29 de 31 (antes 28)
+- [~] MS-24 Repaso de MS-18 a MS-23: online (garajes, armario, baúles, equipo, balde), sonidos, noche, minimapa y rendimiento
+- [~] MS-25 Fluidez del barrio inicial: juntar las sombras de luna de las piezas sueltas (~540 órdenes de dibujo), la interfaz (~480) y las bicis aparcadas (150 a 390)
+- [~] MS-26 Infectados que se traban en la dacha con torre (contra una pieza de `Barrio_dachas`) y, visto una sola vez, contra un mueble del pasillo de arriba en otra casa. Mejoró un poco en MS-28: ahora prueban de costado y llegan 29 de 31 (antes 28)
 - [ ] MS-27 Medir los fps con la computadora tranquila: `tools/rendimiento/comprobar.sh`
 - [x] **MS-23 Escaleras por fuera, techos y áticos** en los pueblos.
 - [ ] **MS-23b Techos, remates:** probar online con dos jugadores, primera persona y sonido. La bombilla, la ventana y las partidas viejas ya se arreglaron (MS-28).
