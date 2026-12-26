@@ -527,6 +527,15 @@ func _ready() -> void:
 				Fundir.fundir_dentro(d)  # estanterías, camas, sofás...: se quitan enteros al desmontarlos
 		var cuenta: Array = Fundir.fundir(self, raices_paredes)
 		print("BARRIO FUNDIDO: %d piezas → %d (%d ms)" % [cuenta[0], cuenta[1], (Time.get_ticks_usec() - t0) / 1000])
+	# MS-25: las piezas sueltas del barrio, con la sombra junta (ver sombra_junta.gd)
+	if not en_patio() and DisplayServer.get_name() != "headless":
+		var t1 := Time.get_ticks_usec()
+		var junta := Node3D.new()
+		junta.name = "SombraJunta"
+		junta.set_script(load("res://scripts/3d/sombra_junta.gd"))
+		add_child(junta)
+		var hechas: Array = junta.construir(self, mundo_grande.barrio if mundo_grande else Rect2(-200, -200, 600, 600))
+		print("SOMBRA JUNTA: %d piezas → %d mallas (%d ms)" % [hechas[0], hechas[1], (Time.get_ticks_usec() - t1) / 1000])
 	if en_patio():
 		patio = Node3D.new()
 		patio.name = "Patio"

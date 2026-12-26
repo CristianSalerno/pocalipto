@@ -98,6 +98,9 @@ var ahorro := {
 	"sombra_muebles": true,  # los muebles de una casa con el tejado puesto no se calculan en la sombra del sol ni de la luna
 	"creacion_fina": true,  # infectados, techos, vehículos y parcelas se crean en pasos chicos (sin tirones)
 	"calculo_fino": true,  # menos cálculo por fotograma: caminos por turnos, vecinos en rejilla, lo lejano descansa
+	# MS-25 y MS-16 (26/12/2026)
+	"sombra_junta": true,  # las piezas sueltas del barrio hacen su sombra juntas, por trozos (scripts/3d/sombra_junta.gd)
+	"interfaz_junta": true,  # el minimapa y el cinturón de teclas se pintan en pocas órdenes (scripts/hud/tinta_junta.gd)
 }
 const NOMBRES_AHORRO := {
 	"general": "Performance savings (all)",
@@ -124,6 +127,8 @@ const NOMBRES_AHORRO := {
 	"sombra_muebles": "Furniture under a roof skips sun and moon shadows",
 	"creacion_fina": "Create infected, roofs and vehicles in small steps",
 	"calculo_fino": "Lighter thinking per frame (paths, crowds, far things)",
+	"sombra_junta": "Neighbourhood casts merged shadows",
+	"interfaz_junta": "Minimap and key belt drawn in one go",
 }
 
 
