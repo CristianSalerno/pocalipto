@@ -23,7 +23,7 @@ const ARMAS := {
 	"pistola": {
 		"pos": Vector3(0.12, -0.155, -0.43), "giro": Vector3(3, 3, -2),
 		"baja": [Vector3(0.145, -0.205, -0.39), Vector3(-6, 9, -5)], "peso": 0.0, "apunta": 0.18,
-		"mira": [Vector3(0, 0.078, 0.03), Vector3(0, 0.078, -0.125)], "ojo": 0.36, "zoom": 0.8,
+		"mira": [Vector3(0, 0.078, 0.03), Vector3(0, 0.078, -0.125)], "ojo": 0.50, "zoom": 0.8,
 		"corre": [Vector3(-0.03, -0.06, 0.07), Vector3(-26, 22, 6)],
 		"sacar": [Vector3(0.04, -0.3, 0.1), Vector3(-48, 0, 18)], "tarda": 0.34, "guarda": 0.16,
 		"largo": 0.6,
@@ -91,7 +91,7 @@ const ARMAS := {
 	"asalto": {
 		"pos": Vector3(0.12, -0.175, -0.33), "giro": Vector3(3, 3, -2),
 		"baja": [Vector3(0.155, -0.235, -0.31), Vector3(-5, 11, -7)], "peso": 0.75, "apunta": 0.25,
-		"mira": [Vector3(0, 0.128, -0.14), Vector3(0, 0.128, -0.50)], "ojo": 0.24, "zoom": 0.7,
+		"mira": [Vector3(0, 0.128, -0.14), Vector3(0, 0.128, -0.50)], "ojo": 0.36, "zoom": 0.7,
 		"corre": [Vector3(-0.05, -0.05, 0.06), Vector3(-20, 34, 12)],
 		"sacar": [Vector3(0.05, -0.36, 0.1), Vector3(-45, 12, 26)], "tarda": 0.5, "guarda": 0.2,
 		"largo": 0.95,
@@ -146,7 +146,7 @@ const ARMAS := {
 	"doscanos": {
 		"pos": Vector3(0.12, -0.175, -0.34), "giro": Vector3(3, 3, -2),
 		"baja": [Vector3(0.155, -0.235, -0.32), Vector3(-5, 11, -7)], "peso": 0.8, "apunta": 0.24,
-		"mira": [Vector3(0, 0.082, -0.12), Vector3(0, 0.086, -0.60)], "ojo": 0.24, "zoom": 0.8,
+		"mira": [Vector3(0, 0.082, -0.12), Vector3(0, 0.086, -0.60)], "mira_sobre": 0.024, "ojo": 0.36, "zoom": 0.8,
 		"corre": [Vector3(-0.05, -0.05, 0.06), Vector3(-20, 34, 12)],
 		"sacar": [Vector3(0.05, -0.36, 0.1), Vector3(-45, 12, 26)], "tarda": 0.5, "guarda": 0.2,
 		"largo": 1.0,

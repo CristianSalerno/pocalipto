@@ -6,6 +6,10 @@ extends Node3D
 
 @export var clave := ""
 
+## La pistola de verdad es chica y nuestras manos son de caricatura: se agranda alrededor de la palma para que la
+## llene. [escala (a lo ancho menos, para que el mango no asome entre los dedos), corrimiento en metros]
+const AGRANDA := {"pistola": [Vector3(1.16, 1.3, 1.3), Vector3(0, -0.012, 0)]}
+
 static var _opaco: ShaderMaterial
 static var _vidrio: StandardMaterial3D
 static var _escenas := {}
@@ -45,6 +49,11 @@ static func crear(cual: String, capa := 1, sombra := true) -> Node3D:
 			ruta = "res://assets/armas/comisaria.glb"   # (mientras no esté la suya)
 		_escenas[cual] = load(ruta)
 	var n: Node3D = (_escenas[cual] as PackedScene).instantiate()
+	if AGRANDA.has(cual):
+		var cambio := Transform3D(Basis.from_scale(AGRANDA[cual][0]), AGRANDA[cual][1])
+		for hijo in n.get_children():   # por dentro: así las piezas y las marcas (boca, miras) crecen con ella
+			if hijo is Node3D:
+				hijo.transform = cambio * (hijo as Node3D).transform
 	var mats := materiales()
 	for hijo in n.find_children("*", "MeshInstance3D", true, false):
 		var mi := hijo as MeshInstance3D
