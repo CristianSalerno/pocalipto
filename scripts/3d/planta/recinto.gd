@@ -252,6 +252,10 @@ func _suelo_quemado(m: RefCounted) -> void:
 			m.plana("hormigon", q, Vector3.UP, q.map(tono))
 
 
+## Grueso del alambre de espino. Más fino cae entre dos píxeles y se ve como trocitos sueltos en el aire.
+const ALAMBRE := 0.035
+
+
 func _alambrada() -> void:
 	var img := Image.create(64, 64, true, Image.FORMAT_RGBA8)
 	for y in 64:
@@ -290,9 +294,9 @@ func _alambrada() -> void:
 			var p := a.lerp(b, float(i) / n)
 			var torcido := Basis(Vector3(u.x, 0, u.y), _r.randf_range(-0.05, 0.05))
 			m.caja("hormigon", Vector3(p.x, 1.4, p.y), Vector3(0.16, 2.8, 0.16), c(GRIS, _r.randf_range(0.7, 1.0)), true, torcido)
-		for k in 3:
+		for k in 3:  # alambre de espino
 			var medio := (a + b) / 2.0
-			m.caja("oxido", Vector3(medio.x, 2.55 + k * 0.11, medio.y), Vector3(maxf(absf(b.x - a.x), 0.018), 0.018, maxf(absf(b.y - a.y), 0.018)), c(OSCURO))
+			m.caja("oxido", Vector3(medio.x, 2.55 + k * 0.11, medio.y), Vector3(maxf(absf(b.x - a.x), ALAMBRE), ALAMBRE, maxf(absf(b.y - a.y), ALAMBRE)), c(OSCURO))
 		choque(Vector3((a.x + b.x) / 2, 1.5, (a.y + b.y) / 2), Vector3(maxf(absf(b.x - a.x), 0.2), 3.0, maxf(absf(b.y - a.y), 0.2)))
 	var mi := MeshInstance3D.new()
 	mi.name = "Alambrada"
