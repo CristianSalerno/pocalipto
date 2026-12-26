@@ -46,7 +46,7 @@ const NOMBRES := {
 	"tension": "Tension director: layers, silences, false scares, relief",
 	"prioridad": "Danger lowers ambience, animals, small noises and music",
 	"respira": "Nature comes and goes (sounds a while, rests a while) instead of a constant jungle",
-	"entorno": "Things around you: gusts in trees and grass, creaking signs, shutters, fish, far mysterious sounds",
+	"entorno": "Things around you: gusts in trees, creaking signs, shutters, fish, far sounds",
 	"presencia": "Suspense noises come from a real infected nearby; softer ones if nobody is around",
 	"lluvia_lugar": "Rain by surface (leaves, street, car roof, gutters)",
 	"manos_auto": "Infected hands on your car (sheet metal, glass, scratches)",

@@ -34,7 +34,7 @@ const NOMBRES := {
 	"hojas": "Falling leaves in forests",
 	"piedras": "Rocks: 3 sizes in groups, outcrops on slopes, gravel, rubble, dirt piles",
 	"orillas": "Lake shores: curved sloping banks, wet mud, lily pads, floating trash, puddles",
-	"ambiente": "Post-apocalyptic dressing: poles and cables, rusty cars, crash, barricade, camp, fences, signs, trash, oil stains, damaged houses",
+	"ambiente": "Post-apocalyptic dressing: cables, rusty cars, camp, signs, trash, damaged houses",
 	"cielo": "Sky: gradient, sun, moving clouds, stars; less sepia haze by day",
 	"aire": "Air: sun rays, morning ground mist, floating dust, distant smoke",
 	"telas": "Cloth in the wind: rags, torn flags, laundry, tarps",
