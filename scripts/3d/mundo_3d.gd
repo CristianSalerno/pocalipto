@@ -2148,11 +2148,23 @@ func _crear_luciernagas() -> void:
 	luciernagas.lifetime = 7.0
 	luciernagas.preprocess = 7.0
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.06, 0.06)
+	quad.size = Vector2(0.09, 0.09)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	m.albedo_color = Color(0.85, 1.0, 0.45)
+	# Un puntito redondo con el borde difuminado (sin textura, de cerca eran cuadrados)
+	var punto := GradientTexture2D.new()
+	punto.width = 32
+	punto.height = 32
+	punto.fill = GradientTexture2D.FILL_RADIAL
+	punto.fill_from = Vector2(0.5, 0.5)
+	punto.fill_to = Vector2(1.0, 0.5)
+	punto.gradient = Gradient.new()
+	punto.gradient.set_color(0, Color(1, 1, 1, 1))
+	punto.gradient.set_color(1, Color(1, 1, 1, 0))
+	punto.gradient.add_point(0.35, Color(1, 1, 1, 0.9))
+	m.albedo_texture = punto
 	m.emission_enabled = true
 	m.emission = Color(0.8, 1.0, 0.4)
 	m.emission_energy_multiplier = 4.0
@@ -4592,6 +4604,10 @@ func _actualizar_dia_y_noche() -> void:
 		sol.shadow_blur = lerpf(2.2, 1.0, clampf((elevacion - 6.0) / 30.0, 0.0, 1.0))
 	else:
 		sol.shadow_blur = 1.0
+	# Con el sol casi de costado, las paredes se hacían sombra a sí mismas (rayas oscuras en el ladrillo)
+	var alto_sol := clampf((elevacion - 6.0) / 40.0, 0.0, 1.0)
+	sol.shadow_normal_bias = lerpf(5.0, 2.0, alto_sol)
+	sol.shadow_bias = lerpf(0.16, 0.1, alto_sol)
 	sol.light_energy = lerpf(0.0, 1.6, dia) * luz_clima
 	sol.visible = dia > 0.01
 	if nuevas:
