@@ -368,6 +368,8 @@ func _crear_humos() -> void:
 	mat.albedo_color = Color(0.75, 0.74, 0.72)
 	mat.roughness = 1.0
 	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	mat.backlight_enabled = true   # el humo deja pasar la luz: si no, tapa el fogonazo como una mancha oscura
+	mat.backlight = Color(1, 1, 1)
 	var cuadro := QuadMesh.new()
 	cuadro.size = Vector2(0.16, 0.16)
 	cuadro.material = mat

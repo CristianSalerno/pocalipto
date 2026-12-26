@@ -427,6 +427,8 @@ func _mat_humo(color: Color) -> StandardMaterial3D:
 	mat.albedo_color = color
 	mat.roughness = 1.0
 	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	mat.backlight_enabled = true   # el humo deja pasar la luz: si no, tapa el fogonazo como una mancha oscura
+	mat.backlight = Color(1, 1, 1)
 	return mat
 
 
