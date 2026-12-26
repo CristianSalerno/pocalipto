@@ -1,5 +1,5 @@
 extends Node
-## JUEGO ONLINE (P3-58, fase 1). Es un "autoload" llamado Red (ver project.godot): está siempre
+## JUEGO ONLINE (P3-58 y P3-59). Es un "autoload" llamado Red (ver project.godot): está siempre
 ## cargado, también al cambiar del menú al mundo, y por eso guarda la conexión.
 ##
 ## Cómo funciona:
@@ -14,9 +14,10 @@ extends Node
 ##     el anfitrión se lo dice.
 ##   - Construir, desmontar, abrir puertas, coger objetos y registrar muebles se avisa a todos.
 ##
-## Fase 1: funciona en la misma red (misma casa o wifi), o por internet si el anfitrión abre el
-## puerto 24680 en su router. En línea todavía no hay supervivientes, grupos rivales, refugios,
-## coches, bici ni búnker (vendrán en la fase 2). Solo guarda la partida el anfitrión.
+## Funciona en la misma red (misma casa o wifi), o por internet si el anfitrión abre el puerto 24680
+## en su router. Solo guarda la partida el anfitrión.
+## Fase 2 (P3-59), cada cosa en su pieza de scripts/red/: red_base (almacén, huerto, búnker, objetos),
+## red_gente (supervivientes, aliados y refugios), red_rivales y red_bicis. Los vehículos están en este archivo.
 
 signal conectado  # (invitado) ya tenemos los datos del mundo: se puede cargar
 signal fallo(motivo: String)  # no se pudo conectar, o se ha cortado
@@ -346,6 +347,7 @@ func estado_del_mundo() -> Dictionary:
 		registrados.append_array(mundo.modulo("muebles").registrados.keys())  # (los de cuartos que no están puestos)
 	return {
 		"extra": extra.estado(),
+		"gente": mundo.con_gente,
 		"semilla": mundo.semilla_mapa, "mapa_aleatorio": mundo.MAPA_ALEATORIO,
 		"dia": mundo.reloj.dia, "minutos": mundo.reloj.minutos, "decreto": Decreto.activo(),
 		"parada": mundo.modulo("campana").sitio if mundo.modulo("campana") else Vector3.INF,
@@ -411,6 +413,7 @@ func _aplicar_bienvenida() -> void:
 			cosa.queue_free()
 	for o in d["objetos"]:
 		mundo._crear_objeto(o[0], o[1], o[2])
+	extra.base.aplicar_antes(d.get("extra", {}).get("base", {}))  # (el búnker, antes que lo que tiene dentro)
 	for c in d["construcciones"]:
 		var p: Node3D = mundo.crear_construccion(c[0], c[1], c[2], c[3], c[4], c[6])
 		if c[5] and p.has_method("usar"):
@@ -487,7 +490,9 @@ func _poner_remoto(id: int) -> void:
 
 func _quitar_remoto(id: int) -> void:
 	extra.animales.se_fue(id)
+	extra.gente.se_fue(id)
 	extra.hogar.se_fue(id)
+	extra.bicis.se_fue(id)
 	if remotos.has(id):
 		if is_instance_valid(remotos[id]):
 			remotos[id].queue_free()
@@ -504,6 +509,20 @@ func objetivos() -> Array:
 		if is_instance_valid(r) and not r.muerto:
 			lista.append(r)
 	return lista
+
+
+## El jugador vivo más cercano a un punto (jugando solo, tú).
+func jugador_cercano(p: Vector3) -> Node3D:
+	if not activa():  # (jugando solo, "mundo" está vacío)
+		return get_tree().get_first_node_in_group("jugador")
+	var mejor: Node3D = mundo.jugador if mundo else null
+	var dist := INF
+	for j in objetivos():
+		var d := p.distance_squared_to(j.global_position)
+		if d < dist:
+			dist = d
+			mejor = j
+	return mejor
 
 
 ## (invierno) Te cambiaste de ropa: los demás te ven con ella.
@@ -643,7 +662,8 @@ func _enviar_zombis(delta: float) -> void:
 				importa = true
 				break
 		if importa:
-			lista.append([id, p, e.mirando, e.estado_para_red(), e.radiactivo, e.semilla_aspecto])
+			lista.append([id, p, e.mirando, e.estado_para_red(), e.radiactivo, e.semilla_aspecto]
+					+ ([extra.rivales.ficha(e)] if e.is_in_group("rivales") else []))
 	_zombis.rpc(lista)
 
 
@@ -656,9 +676,14 @@ func _zombis(lista: Array) -> void:
 		var id: int = z[0]
 		var e = zombis.get(id)
 		if e == null or not is_instance_valid(e):
+			if z.size() > 6:
+				e = extra.rivales.muneco(z[6])  # una persona de un grupo rival
+				if e == null:
+					continue
+			else:
+				e = CharacterBody3D.new()
+				e.set_script(load("res://scripts/3d/enemigo_3d.gd"))
 			creando_zombi = true
-			e = CharacterBody3D.new()
-			e.set_script(load("res://scripts/3d/enemigo_3d.gd"))
 			e.remoto = true
 			e.red_id = id
 			e.radiactivo = z[4]
@@ -730,14 +755,14 @@ func _zombi_muere(id: int) -> void:
 
 
 ## (anfitrión) Un infectado ha golpeado a un invitado.
-func herir(id: int, dano: float, desde: Vector3, radiacion: float) -> void:
-	_herido.rpc_id(id, dano, desde, radiacion)
+func herir(id: int, dano: float, desde: Vector3, radiacion: float, tipo := "mordida") -> void:
+	_herido.rpc_id(id, dano, desde, radiacion, tipo)
 
 
 @rpc("authority", "reliable")
-func _herido(dano: float, desde: Vector3, radiacion: float) -> void:
+func _herido(dano: float, desde: Vector3, radiacion: float, tipo: String) -> void:
 	if mundo:
-		mundo.jugador_herido(dano, desde)
+		mundo.jugador_herido(dano, desde, tipo)
 		if radiacion > 0.0:
 			mundo.supervivencia.sumar("radiacion", radiacion)
 
@@ -787,6 +812,7 @@ func _construir(pieza: String, casilla: Vector2i, x: bool, salud: float, nivel: 
 	if _para_luego(_construir.bind(pieza, casilla, x, salud, nivel, esquina)):
 		return
 	if mundo.construccion_en(casilla, nivel) != null:
+		extra.base.obra_ocupada(multiplayer.get_remote_sender_id(), pieza, casilla, nivel)
 		return
 	aplicando = true
 	mundo.crear_construccion(pieza, casilla, x, salud, nivel, esquina)
@@ -886,32 +912,6 @@ func _pueblo(que: String, clave: String, tipo: String, valor: int) -> void:
 	aplicando = false
 
 
-func objeto_cambiado(tipo: String, pos: Vector3, cantidad: int) -> void:
-	if activa() and mundo and not aplicando:
-		_objeto.rpc(tipo, pos, cantidad)
-
-
-## Un objeto del suelo ha cambiado: cantidad 0 = alguien lo ha cogido entero.
-@rpc("any_peer", "reliable")
-func _objeto(tipo: String, pos: Vector3, cantidad: int) -> void:
-	if _para_luego(_objeto.bind(tipo, pos, cantidad)):
-		return
-	aplicando = true
-	for cosa in get_tree().get_nodes_in_group("interactuables"):
-		if cosa.get("tipo") == tipo and cosa.get("cantidad") != null and not cosa.is_queued_for_deletion() \
-				and cosa.global_position.distance_to(pos) < 0.3:
-			if cantidad <= 0:
-				cosa.remove_from_group("interactuables")
-				cosa.queue_free()
-			else:
-				cosa.cantidad = cantidad
-			aplicando = false
-			return
-	if cantidad > 0:
-		mundo._crear_objeto(tipo, pos, cantidad)  # alguien lo ha tirado al suelo
-	aplicando = false
-
-
 func mueble_registrado(clave: String) -> void:
 	if activa() and mundo and not aplicando:
 		_mueble.rpc(clave)
@@ -988,7 +988,7 @@ func _cel(que: String, datos: Array) -> void:
 
 const PEDIDOS_VEHICULO := ["sacar_parte", "poner_parte", "arreglar_chapa", "cargar_energia", "recibir_dano",
 	"romper_por_golpe", "golpe_de_infectado", "apagar", "recibir_empujon", "enderezar", "poner_extra",
-	"maletero_cambia", "blindar"]
+	"maletero_cambia", "blindar", "pedir_cabina", "empujar_con"]
 
 var vehiculos := {}  # nombre → último estado conocido (también de los que aquí aún no existen)
 var asientos_vehiculo := {}  # nombre → {asiento: jugador}
@@ -1011,9 +1011,10 @@ func vehiculo_creado(v: Node3D) -> void:
 		return
 	var nombre := String(v.name)
 	if vehiculos.has(nombre):
+		var antes := aplicando  # (al entrar a una partida ya estaba en true y tiene que seguir así)
 		aplicando = true
 		v.aplicar_estado(vehiculos[nombre], true)
-		aplicando = false
+		aplicando = antes
 	if asientos_vehiculo.has(nombre) or duenos_vehiculo.has(nombre):
 		v.poner_asientos(asientos_vehiculo.get(nombre, {}), duenos_vehiculo.get(nombre, 1))
 
@@ -1028,9 +1029,8 @@ func vehiculo_nuevo(v: Node3D) -> void:
 func _vehiculo_nuevo(nombre: String, estado: Dictionary) -> void:
 	if _para_luego(_vehiculo_nuevo.bind(nombre, estado)):
 		return
-	vehiculos[nombre] = estado
-	if _vehiculo(nombre) == null and nombre.is_valid_filename():
-		mundo.crear_vehiculo_guardado(nombre, estado)
+	if nombre.is_valid_filename():
+		vehiculos[nombre] = estado  # lo crea red_base.gd cuando ande cerca (así vale también para quien entra tarde)
 
 
 func _vehiculos_para_enviar() -> Dictionary:
@@ -1050,7 +1050,6 @@ func _poner_vehiculos(d: Dictionary) -> void:
 			mundo.crear_vehiculo_guardado(nombre, vehiculos[nombre])  # llama a vehiculo_creado
 		else:
 			vehiculo_creado(v)
-			aplicando = true
 
 
 func _soltar_vehiculos_de(id: int) -> void:
@@ -1060,6 +1059,12 @@ func _soltar_vehiculos_de(id: int) -> void:
 		if duenos_vehiculo[nombre] == id:
 			duenos_vehiculo[nombre] = 1
 			_repartir_asientos(nombre)
+			var v := _vehiculo(nombre)
+			if v:
+				v.sin_conductor()
+			elif vehiculos.has(nombre):  # estaba lejos: así lo encontrará el que llegue
+				vehiculos[nombre]["mo"] = false
+				vehiculos[nombre]["lu"] = false
 
 
 # --- pedirle algo al dueño
@@ -1073,12 +1078,17 @@ func vehiculo_pedir(nombre: String, metodo: String, args: Array) -> void:
 
 
 @rpc("any_peer", "reliable")
-func _vehiculo_pedir(nombre: String, metodo: String, args: Array) -> void:
+func _vehiculo_pedir(nombre: String, metodo: String, args: Array, rebote := false) -> void:
 	if not metodo in PEDIDOS_VEHICULO:
 		return
 	var v := _vehiculo(nombre)
 	if v:
 		if v.mio():
+			if metodo == "maletero_cambia":
+				if rebote:
+					v.avisar()  # me lo devuelve el anfitrión: aquí ya lo cambié al pedirlo
+					return
+				_sobra_del_maletero(v, args, multiplayer.get_remote_sender_id())
 			v.callv(metodo, args)
 		return
 	# El anfitrión está lejos y esa zona aquí no existe: que se ocupe quien lo tiene delante
@@ -1086,7 +1096,37 @@ func _vehiculo_pedir(nombre: String, metodo: String, args: Array) -> void:
 		var quien := multiplayer.get_remote_sender_id()
 		duenos_vehiculo[nombre] = quien
 		_repartir_asientos(nombre)
-		_vehiculo_pedir.rpc_id(quien, nombre, metodo, args)
+		_vehiculo_pedir.rpc_id(quien, nombre, metodo, args, true)
+
+
+## (el dueño) Si sacan del maletero más de lo que queda (dos a la vez), el último devuelve lo que sobra.
+func _sobra_del_maletero(v: Node3D, args: Array, quien: int) -> void:
+	if not v.maletero_listo:
+		v._sortear_maletero()
+	var sobra: int = -int(args[1]) - int(v.maletero.get(args[0], 0))
+	if sobra > 0:
+		_devuelve_del_maletero.rpc_id(quien, args[0], sobra)
+
+
+@rpc("any_peer", "reliable")
+func _devuelve_del_maletero(tipo: String, n: int) -> void:
+	if mundo:
+		extra.base.quitar_de_mas(tipo, n)
+
+
+## (el dueño de un vehículo) Lo de la guantera es para el primero que la revisó.
+func cabina_para(quien: int, nombre: String, queda: bool) -> void:
+	if quien == mi_id():
+		_cabina(nombre, queda)
+	else:
+		_cabina.rpc_id(quien, nombre, queda)
+
+
+@rpc("any_peer", "reliable")
+func _cabina(nombre: String, queda: bool) -> void:
+	var v := _vehiculo(nombre)
+	if v:
+		v.dar_cabina(queda)
 
 
 func vehiculo_herir(quien: int, dano: float) -> void:

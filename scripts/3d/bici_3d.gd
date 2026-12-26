@@ -61,6 +61,12 @@ var _caida_vel := 0.0
 var _sono_caida := false
 
 var conducido := false
+var remota := false  # (online) la lleva otro jugador: aquí solo se dibuja por donde él dice
+var _meta := Vector3.ZERO
+var _meta_giro := Vector3.ZERO
+var _meta_t := 0.0  # segundos desde su último aviso
+var _pedalea_otro := 0.0
+var _montada_otro := false
 var velocidad := 0.0
 var giro_manillar := 0.0
 var bateria := 100.0
@@ -247,6 +253,7 @@ func usar_segundo(mundo: Node3D) -> bool:
 		return false
 	mundo.empezar_tarea(self, "PUTTING THE CHAIN BACK", 3.0, func():
 		poner_cadena()
+		Red.extra.bicis.cadena_puesta(self)
 		EfectosFisica.de(self).sonar("cadena_pone", global_position, 0.9, 1.0)
 		mundo.mostrar_mensaje("Chain's back on. Greasy hands, free wheels", 2.5))
 	mundo.tarea["gesto"] = func():
@@ -322,7 +329,81 @@ func _duerme(delta: float) -> bool:
 	return toca
 
 
+# ------------------------------------------------------------------ la lleva otro (scripts/red/red_bicis.gd)
+
+func llevar_otro(si: bool) -> void:
+	if si == remota:
+		return
+	remota = si
+	_montada_otro = false
+	vel = Vector3.ZERO
+	velocidad = 0.0
+	inclinacion = Vector2.ZERO
+	cabeceo = Vector2.ZERO
+	giro_manillar = 0.0
+	factor_luz = 0.0
+	if si:
+		remove_from_group("interactuables")
+		tumbada = 0.0
+		apoyada = 0.0
+		_quieta = 0.0
+		if _dormida:
+			_dormida = false
+			SuavizadoVisual.de(self).descansar(false)
+		BiciJunta.despertar(self)  # aparcada se dibuja de una pieza: rodando hacen falta las sueltas
+	else:
+		add_to_group("interactuables")
+		faro.visible = false
+		luz_faro.emission_energy_multiplier = 0.0
+		BiciPanel.actualizar(_panel, false, bateria)
+
+
+func de_red(pos: Vector3, giro: Vector3, v: Vector3, rapidez: float, manillar_: float, fase: float, luz: float,
+		carga: float, pedalea: bool, frena: bool, montada: bool) -> void:
+	if not remota:
+		return
+	_meta = pos
+	_meta_giro = giro
+	_meta_t = 0.0
+	vel = v
+	velocidad = rapidez
+	giro_manillar = manillar_
+	fase_pedal = lerp_angle(fase_pedal, fase, 0.5)
+	factor_luz = luz
+	bateria = carga
+	_pedalea_otro = 1.0 if pedalea else (-1.0 if frena else 0.0)
+	_montada_otro = montada
+
+
+func _ajena(delta: float) -> void:
+	_meta_t += delta
+	var va := _meta + vel * minf(_meta_t, 0.3)
+	var k := 1.0 - exp(-14.0 * delta)
+	global_position = va if global_position.distance_to(va) > 6.0 else global_position.lerp(va, k)
+	rotation = Vector3(lerp_angle(rotation.x, _meta_giro.x, k), lerp_angle(rotation.y, _meta_giro.y, k),
+			lerp_angle(rotation.z, _meta_giro.z, k))
+	for r in ruedas:
+		r.rotate_object_local(Vector3.UP, velocidad * delta / 0.36)
+	manillar.rotation.y = lerpf(manillar.rotation.y, giro_manillar, k)
+	if _pedalea_otro > 0.0:
+		fase_pedal += delta * 11.0 if cadena_salida else absf(velocidad) * delta * 1.6
+	bielas.rotation.x = -fase_pedal
+	_nivelar_pedales()
+	var encendido := _montada_otro and factor_luz > 0.1 and (bateria > 0.0 or tipo == "clasica")
+	faro.visible = encendido
+	luz_faro.emission_energy_multiplier = 3.0 if encendido else 0.0
+	BiciPanel.actualizar(_panel, _montada_otro, bateria)
+	# Los sonidos y el suelo miran "conducido": aquí la conduce otro, así que se lo presto solo para esa cuenta
+	conducido = _montada_otro
+	_mirar_suelo(delta)
+	_sonidos(delta, 0.0 if cadena_salida and _pedalea_otro > 0.0 else _pedalea_otro)
+	conducido = false
+
+
 func _physics_process(delta: float) -> void:
+	if remota:
+		_ajena(delta)
+		return
 	if _duerme(delta):
 		return
 	_espera_golpe -= delta

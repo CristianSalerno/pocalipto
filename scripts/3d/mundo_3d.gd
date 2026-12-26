@@ -40,6 +40,8 @@ var precalentador: Node3D = null  # prepara los sombreadores al empezar (scripts
 var _llegada := false
 var _sin_bateria_avisado := false
 var semilla_mapa := 0
+## ¿Hay supervivientes, refugios y grupos rivales? En compañía lo decide el anfitrión (F2, "gente_online") al crear el mundo.
+var con_gente := true
 var centro_mapa := Vector3(23, 0, 12)
 const DatosObjetos = preload("res://datos/objetos.gd")
 const DatosMuebles = preload("res://datos/muebles.gd")
@@ -561,6 +563,8 @@ func en_patio() -> bool:
 
 
 func _elegir_mapa() -> void:
+	if Red.activa():
+		con_gente = bool(Red.bienvenida.get("gente", false)) if Red.es_cliente() else Fisica.on("gente_online")
 	MAPA_ALEATORIO = Ajustes.mapa_aleatorio
 	if en_patio():
 		var Patio = load("res://scripts/3d/patio_vehiculos.gd")
@@ -990,6 +994,7 @@ func guardar_partida() -> String:
 	for b in get_tree().get_nodes_in_group("bicis"):
 		if b != bici and not b.is_queued_for_deletion():
 			bicis.append([str(b.name), b.global_position, b.rotation, b.tipo, b.color_cuadro.to_html(), b.bateria, b.desgaste, b.apoyada, b.tumbada, b.cadena_salida])
+	bicis.append_array(Red.extra.bicis.para_guardar())
 	d["bicis"] = bicis
 	d["bici_cadena"] = is_instance_valid(bici) and bici.cadena_salida
 	var construidas := []
@@ -1157,6 +1162,7 @@ func _aplicar_partida(d: Dictionary) -> void:
 			mundo_grande.poner_camino(d["camino"])
 		bici = CharacterBody3D.new()
 		bici.set_script(load("res://scripts/3d/bici_3d.gd"))
+		bici.name = "bici_intro"  # (online: el mismo nombre en todas las copias)
 		if d["bici"].size() > 5:
 			bici.tipo = d["bici"][3]
 			bici.color_cuadro = Color.html(d["bici"][4])
@@ -1405,6 +1411,7 @@ func almacen_total() -> int:
 func almacen_meter(tipo: String, cuantos: int) -> void:
 	if cuantos > 0:
 		almacen[tipo] = almacen_cuantos(tipo) + cuantos
+		Red.extra.base.almacen_mueve(tipo, cuantos)
 
 
 ## Saca hasta "cuantos" (devuelve cuántos ha sacado de verdad).
@@ -1414,6 +1421,7 @@ func almacen_sacar(tipo: String, cuantos: int) -> int:
 		almacen[tipo] -= n
 		if almacen[tipo] <= 0:
 			almacen.erase(tipo)
+		Red.extra.base.almacen_mueve(tipo, -n)
 	return n
 
 
@@ -1422,6 +1430,7 @@ func almacen_nota(texto: String) -> void:
 	notas_almacen.push_front("Day %d · %s" % [reloj.dia, texto])
 	if notas_almacen.size() > 5:
 		notas_almacen.resize(5)
+	Red.extra.base.almacen_notas()
 
 
 func quitar_construccion(p: Node3D) -> void:
@@ -1483,8 +1492,8 @@ func puerta_en(casilla: Vector2i) -> Node3D:
 
 ## Otras personas vivas (Fase 3B): salen fuera, lejos de ti, y pasean buscando comida.
 func _crear_supervivientes() -> void:
-	if Red.activa() or en_patio():
-		return  # (online, fase 1) todavía sin supervivientes
+	if Red.es_cliente() or not con_gente or en_patio():
+		return  # (en compañía los pone el anfitrión: scripts/red/red_gente.gd)
 	var datos = load("res://datos/supervivientes.gd")
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = semilla_mapa + 77
@@ -1978,6 +1987,8 @@ func crear_bici(pos: Vector3, giro: float, clave: String) -> Node3D:
 	b.position = pos
 	b.rotation.y = giro
 	add_child(b)
+	if Red.activa():
+		Red.extra.bicis.nacida.call_deferred(b)
 	return b
 
 
@@ -2064,7 +2075,7 @@ func _crear_objeto(tipo: String, pos: Vector3, cantidad := 1) -> void:
 	objeto.set_script(load("res://scripts/3d/objeto_3d.gd"))
 	objeto.configurar(tipo, OBJETOS[tipo], pos, cantidad)
 	add_child(objeto)
-	Red.objeto_cambiado(tipo, objeto.global_position, cantidad)
+	Red.extra.base.objeto_nace(tipo, objeto.global_position, cantidad)
 
 
 func _crear_ambiente() -> void:
@@ -3418,8 +3429,8 @@ func _crear_zonas_radiactivas() -> void:
 ## Territorios de los grupos rivales (PS-04, ver datos/grupos_rivales.gd y scripts/3d/territorio_3d.gd).
 ## Cada campamento va hacia su rumbo, a su distancia, en un sitio sin agua ni carretera.
 func _crear_territorios() -> void:
-	if Red.activa():
-		return  # (online, fase 1) todavía sin grupos rivales
+	if not con_gente:
+		return
 	var mg: Node3D = mundo_grande
 	for grupo in load("res://datos/grupos_rivales.gd").LISTA:
 		var rumbo: Vector2 = grupo["rumbo"].normalized()
@@ -3462,8 +3473,8 @@ func _pisa_agua(z: Rect2) -> bool:
 ## Refugios de supervivientes (P3-51): los que tienen "refugio": true en datos/supervivientes.gd
 ## viven en el campo, en una caseta que van construyendo ellos mismos (scripts/3d/refugio_3d.gd).
 func _crear_refugios() -> void:
-	if Red.activa():
-		return  # (online, fase 1) todavía sin refugios
+	if not con_gente:
+		return
 	var mg: Node3D = mundo_grande
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = semilla_mapa + 515
@@ -3542,7 +3553,7 @@ func poner_asaltantes(territorio: Node3D, cuantos: int) -> Array:
 		if rejilla.is_point_solid(casilla) or _letra(casilla.x, casilla.y) != " ":
 			continue
 		var pos := Vector3(casilla.x + 0.5, 0, casilla.y + 0.5)
-		if pos.distance_to(jugador.global_position) < 14.0:
+		if pos.distance_to(Red.jugador_cercano(pos).global_position) < 14.0:
 			continue
 		var r := crear_rival(pos, territorio, true)
 		r.ir_al_refugio.call_deferred(refugio)
@@ -3681,7 +3692,7 @@ func _descubrir_lugares() -> void:
 
 ## Una persona viva por el campo (la llama el mundo grande). Usa los datos de la lista.
 func crear_superviviente_campo(pos: Vector3, rnd: RandomNumberGenerator) -> Node3D:
-	if Red.activa():
+	if Red.es_cliente() or not con_gente:
 		return null
 	var datos = load("res://datos/supervivientes.gd")
 	var usados := []
@@ -3718,6 +3729,7 @@ func _empezar_intro() -> void:
 	mundo_grande.poner_camino(puntos)
 	bici = CharacterBody3D.new()
 	bici.set_script(load("res://scripts/3d/bici_3d.gd"))
+	bici.name = "bici_intro"
 	# La eléctrica con la que empiezas: casi nueva, con un tercio de batería (unos 7 minutos pedaleando)
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = semilla_mapa * 613 + 7
@@ -3739,8 +3751,9 @@ func _empezar_intro() -> void:
 
 
 func subir_a_bici(b: Node3D) -> void:
-	if Red.activa():
-		mostrar_mensaje("Vehicles don't work in online games yet", 2.0)
+	var pega: String = Red.extra.bicis.pega(b) if Red.activa() else ""
+	if pega != "":
+		mostrar_mensaje(pega, 2.0)
 		return
 	if b.has_method("levantar"):
 		b.levantar()  # si estaba tirada en el suelo

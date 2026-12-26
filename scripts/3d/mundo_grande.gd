@@ -2724,7 +2724,7 @@ func _quitar_gente(c: Vector2i) -> void:
 		if not is_instance_valid(n):
 			continue
 		var persigue: bool = n.get("estado") in ["perseguir", "atacar", "romper"]
-		if not persigue and n.global_position.distance_to(mundo.jugador.global_position) > 120.0:
+		if not persigue and n.global_position.distance_to(Red.jugador_cercano(n.global_position).global_position) > 120.0:
 			n.remove_from_group("enemigos")
 			n.queue_free()
 	gente.erase(c)

@@ -87,7 +87,7 @@ func cerca(p: Vector3) -> bool:
 func levantar() -> void:
 	for p in piezas:
 		if is_instance_valid(p):
-			mundo.quitar_construccion(p)
+			_sin_contar(mundo.quitar_construccion.bind(p))
 	piezas.clear()
 	var plano: Array = PLANOS[estilo]
 	for i in mini(hechas, plano.size()):
@@ -99,9 +99,46 @@ func _poner_pieza(i: int) -> void:
 	var c: Vector2i = centro + d[1]
 	if mundo.construccion_en(c) != null:
 		return
-	var p: Node3D = mundo.crear_construccion(d[0], c, d[2], 0.0, 0.0, d[3] if d.size() > 3 else -1)
+	var p: Node3D = _sin_contar(mundo.crear_construccion.bind(d[0], c, d[2], 0.0, 0.0, d[3] if d.size() > 3 else -1))
 	p.set_meta("refugio", self)
+	p.set_meta("refugio_i", i)
 	piezas.append(p)
+
+
+## Las piezas de un refugio no se cuentan por la red como las tuyas: van con su número (scripts/red/red_gente.gd).
+func _sin_contar(que: Callable):
+	var antes: bool = Red.aplicando
+	Red.aplicando = true
+	var r = que.call()
+	Red.aplicando = antes
+	return r
+
+
+## (invitado) El dueño ha puesto otra pieza.
+func poner_pieza(i: int) -> void:
+	hechas = maxi(hechas, i + 1)
+	_poner_pieza(i)
+
+
+## (anfitrión) Para quien entra a media partida: las piezas que hay de verdad, el baúl y cómo está el dueño.
+func para_red() -> Array:
+	var hay := []
+	for p in piezas:
+		if is_instance_valid(p) and not p.is_queued_for_deletion():
+			hay.append([p.get_meta("refugio_i"), p.salud])
+	return [hay, datos_guardar()]
+
+
+func poner_de_red(d: Array) -> void:
+	var g: Dictionary = d[1].duplicate(true)
+	var cuantas: int = g["hechas"]
+	g["hechas"] = 0
+	cargar(g)  # quita las que había
+	hechas = cuantas
+	for p in d[0]:
+		_poner_pieza(p[0])
+		if not piezas.is_empty() and piezas[-1].get_meta("refugio_i") == p[0]:
+			piezas[-1].salud = p[1]
 
 
 # ---------------------------------------------------------------- el baúl
@@ -130,11 +167,13 @@ func robar() -> void:
 		mundo.mostrar_mensaje("The chest is empty", 1.5)
 		return
 	var cogido := []
+	var cosas := {}
 	for letra in baul.keys():
 		var metidos: int = mundo.mochila.anadir(letra, baul[letra])
 		if metidos > 0:
 			cogido.append("%d %s" % [metidos, String(load("res://datos/objetos.gd").OBJETOS[letra]["nombre"]).to_lower()])
 			baul[letra] -= metidos
+			cosas[letra] = metidos
 			robado_sin_saber += metidos
 		if baul[letra] <= 0:
 			baul.erase(letra)
@@ -142,38 +181,48 @@ func robar() -> void:
 		mundo.mostrar_mensaje("Nothing else fits in your backpack", 1.5)
 		return
 	mundo.mostrar_mensaje("You steal from the chest: " + ", ".join(cogido), 3.0)
-	_comprobar_si_te_ven()
+	Red.extra.gente.robado(self, cosas)
+	if not Red.es_cliente():  # (lo mira el anfitrión)
+		comprobar_si_te_ven(mundo.jugador)
 
 
 ## Desmontar (B) una pieza de su refugio también es robar.
 func pieza_quitada(p: Node3D) -> void:
-	var i := piezas.find(p)
-	if i >= 0:
-		piezas.remove_at(i)
+	piezas.erase(p)
+	if Red.es_cliente():
 		hechas = maxi(0, hechas - 1)
+		Red.extra.gente.pieza_robada(self)
+	else:
+		falta_una_pieza(mundo.jugador)
+
+
+func falta_una_pieza(ladron: Node3D) -> void:
+	hechas = maxi(0, hechas - 1)
 	robado_sin_saber += 1
-	_comprobar_si_te_ven()
+	comprobar_si_te_ven(ladron)
 
 
-func _comprobar_si_te_ven() -> void:
+func comprobar_si_te_ven(ladron: Node3D) -> void:
 	if not is_instance_valid(dueno) or dueno.muerto:
 		return
-	var d: float = dueno.global_position.distance_to(mundo.jugador.global_position)
+	var d: float = dueno.global_position.distance_to(ladron.global_position)
 	var dormido: bool = mundo.reloj.fase() == "Noche" and dueno.estado == "esconderse"
 	if d < (4.0 if dormido else VE_A):
 		robado_sin_saber = 0
-		dueno.pillado_robando()
+		dueno.pillado_robando(ladron)
 		dueno_estado = _leer_dueno()
 
 
 # ---------------------------------------------------------------- el dueño
 
 func _process(delta: float) -> void:
+	if Red.es_cliente():
+		return  # el dueño lo mueve el anfitrión (scripts/red/red_gente.gd)
 	_espera -= delta
 	if _espera > 0.0 or mundo == null or mundo.jugador == null or muerto:
 		return
 	_espera = 1.0
-	var d: float = mundo.jugador.global_position.distance_to(global_position)
+	var d: float = Red.jugador_cercano(global_position).global_position.distance_to(global_position)
 	if is_instance_valid(dueno):
 		if dueno.muerto:
 			muerto = true
@@ -231,7 +280,7 @@ func _leer_dueno() -> Dictionary:
 
 ## El tiempo pasa: el dueño construye (si está y es de día) y cada mañana mete algo en el baúl.
 func _paso_el_tiempo(minutos: float) -> void:
-	if muerto:
+	if muerto or Red.es_cliente():
 		return
 	if mundo.reloj.dia != dia_relleno and mundo.reloj.hora() > 8.0:
 		dia_relleno = mundo.reloj.dia
@@ -240,6 +289,7 @@ func _paso_el_tiempo(minutos: float) -> void:
 		for i in 2:
 			var letra: String = PROVISIONES[rnd.randi() % PROVISIONES.size()]
 			baul[letra] = mini(baul.get(letra, 0) + rnd.randi_range(1, 2), 8)
+		Red.extra.gente.baul(self)
 	if hechas >= PLANOS[estilo].size() or not is_instance_valid(dueno) or dueno.aliado:
 		return
 	if mundo.reloj.fase() == "Noche" or not dueno.trabajo.is_empty():
@@ -259,6 +309,7 @@ func _paso_el_tiempo(minutos: float) -> void:
 		if hechas == i:
 			hechas += 1
 			_poner_pieza(i)
+			Red.extra.gente.pieza_puesta(self, i)
 			if hechas >= PLANOS[estilo].size() and is_instance_valid(dueno):
 				dueno.decir("Finally! My shelter is finished.", 3.0))
 

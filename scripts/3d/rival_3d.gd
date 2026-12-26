@@ -51,10 +51,18 @@ func _physics_process(delta: float) -> void:
 	if jugador == null or mundo == null:
 		return
 	_golpeando -= delta
+	if remoto:
+		_seguir_red(delta)  # (invitado) lo mueve el anfitrión
+		return
 	if estado == "retirada":
 		_retirarse(delta)
 		return
 	if not asaltante and is_instance_valid(territorio) and not territorio.hostil:
+		if Red.activa():
+			_espera_objetivo -= delta
+			if _espera_objetivo <= 0.0 or not is_instance_valid(jugador):
+				_espera_objetivo = 0.5
+				_elegir_objetivo()
 		_patrullar(delta)
 		return
 	super._physics_process(delta)
@@ -110,7 +118,7 @@ func _retirarse(delta: float) -> void:
 	_moverse(VELOCIDAD_INVESTIGAR, delta)
 	_animar(delta)
 	# Cuando ya no le ves (lejos de ti), se ha ido a su campamento
-	if _plano(global_position).distance_to(_plano(jugador.global_position)) > 60.0:
+	if _plano(global_position).distance_to(_plano(Red.jugador_cercano(global_position).global_position)) > 60.0:
 		remove_from_group("enemigos")
 		remove_from_group("rivales")
 		queue_free()
@@ -120,6 +128,8 @@ func _retirarse(delta: float) -> void:
 func atacar() -> void:
 	if estado in ["perseguir", "atacar", "romper"] or salud <= 0.0:
 		return
+	if Red.activa():
+		_elegir_objetivo()
 	estado = "perseguir"
 	tiempo_sin_ver = 0.0
 	_ir_a(jugador.global_position, true)
@@ -138,7 +148,7 @@ func volver_a_su_sitio() -> void:
 func recibir_golpe(dano: float, desde: Vector3) -> void:
 	super.recibir_golpe(dano, desde)
 	# Si le pegas a uno, todo su grupo va a por ti
-	if salud > 0.0 and is_instance_valid(territorio) and not territorio.hostil and not asaltante:
+	if not remoto and salud > 0.0 and is_instance_valid(territorio) and not territorio.hostil and not asaltante:
 		territorio.ponerse_hostil()
 
 
@@ -149,6 +159,8 @@ func morir() -> void:
 		create_tween().tween_property(_arma_mano, "quaternion", Quaternion(Vector3.UP, Vector3(0.12, -1.0, -0.04).normalized()), 0.5)
 	if animacion:
 		animacion.play("Quieto", 0.2)
+	if remoto:
+		return  # (invitado) el botín y las bajas del grupo los lleva el anfitrión
 	if mundo.modulo("botin") == null or not mundo.modulo("botin").activo():  # si no, lo lleva encima: se revisa el cuerpo
 		_soltar_botin()
 	if is_instance_valid(territorio):
@@ -171,12 +183,17 @@ func _soltar_botin() -> void:
 func _golpear() -> void:
 	espera_golpe = ESPERA_GOLPE
 	_animar_golpe()
+	Red.extra.rivales.golpe(red_id)
+	if jugador != mundo.jugador and jugador.get("peer") != null:
+		Red.herir(jugador.peer, dano_golpe, global_position, 0.0, "golpe")  # a un invitado
+		return
 	mundo.jugador_herido(dano_golpe, global_position, "golpe")
 
 
 func _golpear_obstaculo() -> void:
 	espera_golpe = ESPERA_GOLPE_OBRA
 	_animar_golpe()
+	Red.extra.rivales.golpe(red_id)
 	obstaculo.recibir_dano(DANO_OBRA * 1.2)  # con el bate rompen algo más deprisa
 
 

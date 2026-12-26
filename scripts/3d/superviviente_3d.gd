@@ -75,6 +75,8 @@ var enfadado := false  # le has amenazado: ya no quiere hablar contigo
 var conversacion  # scripts/3d/conversacion.gd
 # Aliado (PS-03)
 var aliado := false
+var _empuja_lider: Node3D = null  # lo que empuja su líder, si es de otra copia
+var _mira_empuje := 0  # cuándo se vuelve a mirar (ms)
 var _t_empuja := 0.0  # > 0: está empujando un vehículo contigo
 var _empuje_k := 0.0
 var orden := "seguir"  # "seguir" o "vigilar"
@@ -130,6 +132,17 @@ var _avisado_sin_almacen := false
 var _ya_esta_noche := []  # puertas y lámparas que ya ha cerrado o encendido esta noche (solo una vez)
 var _agachado := 0.0
 var etiqueta: Label3D
+# En compañía (scripts/red/red_gente.gd)
+var remoto := false  # es el muñeco de alguien que mueve el anfitrión
+var lider := 1  # a quién sigue si es un aliado (el número del jugador; 1 = el anfitrión)
+var ocupado_con := 0  # (anfitrión) quién está hablando con él
+var hablo_yo := false  # (invitado) soy yo quien habla con él
+var _red_pos := Vector3.INF
+var _red_mirando := 0.0
+var _red_estado := ""
+var _confianza_contada := 0  # (invitado) lo último que sabe el anfitrión, para mandarle solo la diferencia
+var _salud_contada := 0.0
+var _espera_jugador := 0.0
 
 
 func _ready() -> void:
@@ -225,6 +238,9 @@ func texto_accion() -> String:
 
 ## Hablar (E): abre la ventana de conversación con opciones (PS-02).
 func usar(principal) -> void:
+	if ocupado_con > 1:
+		mundo.mostrar_mensaje("%s is busy talking to a comrade." % nombre, 2.0)
+		return
 	if enfadado:
 		var frase := "Stay away from me." if caracter != "hostil" else "I've got nothing to say to you."
 		decir(frase, 2.5)
@@ -233,6 +249,12 @@ func usar(principal) -> void:
 		return
 	if estado == "huir":
 		return
+	if remoto:
+		Red.extra.gente.pedir_charla(self)  # el anfitrión da el turno: abrir_charla_de_red
+		return
+	ocupado_con = 1
+	if Red.activa():
+		jugador = mundo.jugador
 	if estado == "dormir":
 		_levantarse()
 		decir("Huh? What's going on? ...Oh, it's you.", 2.0)
@@ -245,7 +267,16 @@ func usar(principal) -> void:
 
 ## Dice una frase suelta (sale abajo, como los mensajes del juego).
 func decir(frase: String, segundos := 3.0) -> void:
-	if mundo:
+	if Red.activa():
+		Red.extra.gente.dice(self, frase, segundos)
+	decir_aqui(frase, segundos)
+
+
+func decir_aqui(frase: String, segundos: float) -> void:
+	var oigo := true  # en compañía, solo si está cerca o si va conmigo
+	if Red.activa() and mundo and mundo.jugador:
+		oigo = (aliado and lider == Red.mi_id()) or global_position.distance_to(mundo.jugador.global_position) < 18.0
+	if mundo and oigo:
 		mundo.mostrar_mensaje(nombre.to_upper() + ": «" + frase + "»", segundos)
 	if burbuja:
 		burbuja.text = frase
@@ -255,11 +286,13 @@ func decir(frase: String, segundos := 3.0) -> void:
 
 ## Le has dado algo o se viene contigo: unos saltitos de alegría.
 func alegrarse() -> void:
+	_contar("alegria")
 	_alegria = 1.2
 
 
 ## Le has amenazado: levanta las manos.
 func asustarse() -> void:
+	_contar("susto")
 	_susto = 1.5
 
 
@@ -277,6 +310,7 @@ func _saludar_si_llegas(cerca_jugador: float) -> void:
 	if confianza >= 40:
 		decir(["Hey! Over here!", "Good to see you!", "Hi there, friend!"][randi() % 3], 2.0)
 		_saludo = 1.6
+		Red.extra.gente.gesto(self, "saludo")
 	elif confianza >= 0:
 		decir(["Hello...", "Oh. Hi.", "Who's there?"][randi() % 3], 2.0)
 		_saludo = 1.0
@@ -286,6 +320,11 @@ func _saludar_si_llegas(cerca_jugador: float) -> void:
 
 ## Se acaba la conversación: vuelve a lo suyo (se queda un momento mirándote).
 func terminar_charla() -> void:
+	if remoto and hablo_yo:
+		charla_cambio()
+		hablo_yo = false
+		Red.extra.gente.fin_charla(self)
+	ocupado_con = 0
 	if estado == "hablando":
 		estado = "mirar"
 		pausa = 1.5
@@ -294,6 +333,9 @@ func terminar_charla() -> void:
 ## Sale corriendo lejos de ti (si le has amenazado).
 func huir_de_ti() -> void:
 	estado = "huir"
+	if remoto:
+		_contar("huir")
+		return
 	var lejos := global_position + (global_position - jugador.global_position).normalized() * 12.0
 	_ir_a(_sitio_libre_cerca(lejos, 3))
 	espera_ruta = 4.0
@@ -302,12 +344,17 @@ func huir_de_ti() -> void:
 func _physics_process(delta: float) -> void:
 	if mundo == null or muerto:
 		return
+	if remoto:
+		_seguir_red(delta)
+		return
+	if Red.activa():
+		_elegir_jugador(delta)
 	if aliado:
 		_pensar_aliado(delta)
 		return
 	espera_ruta -= delta
 	var cerca_jugador := global_position.distance_to(jugador.global_position)
-	etiqueta.visible = cerca_jugador < 7.0
+	etiqueta.visible = global_position.distance_to(mundo.jugador.global_position) < 7.0
 	_saludar_si_llegas(cerca_jugador)
 	var infectado := _infectado_cerca()
 
@@ -446,7 +493,8 @@ func _buscar_obras_de_aliado() -> void:
 # ---------------------------------------------------------------- ladrones
 
 ## Te ha pillado robándole: se enfada y va a por ti un rato.
-func pillado_robando() -> void:
+func pillado_robando(ladron: Node3D) -> void:
+	jugador = ladron
 	_levantarse()
 	enfadado = true
 	confianza = maxi(-100, confianza - 60)
@@ -462,7 +510,7 @@ func _perseguir_ladron(delta: float) -> void:
 	espera_golpe -= delta
 	var d := _plano(global_position).distance_to(_plano(jugador.global_position))
 	var velocidad := 0.0
-	if d > 30.0 or absf(jugador.global_position.y - global_position.y) > 3.6 or mundo.supervivencia.esta_muerto:
+	if d > 30.0 or absf(jugador.global_position.y - global_position.y) > 3.6 or _jugador_muerto():
 		furia = 0.0
 	elif d > 1.4 and not (atascado > 0.8 and d < 2.6):  # (si una pared no le deja llegar, te pega por encima)
 		if espera_ruta <= 0.0 or ruta.is_empty():
@@ -475,7 +523,10 @@ func _perseguir_ladron(delta: float) -> void:
 		if espera_golpe <= 0.0:
 			espera_golpe = 1.1
 			_animar_golpe()
-			mundo.jugador_herido(8.0, global_position, "golpe")
+			if jugador == mundo.jugador:
+				mundo.jugador_herido(8.0, global_position, "golpe")
+			else:
+				Red.herir(jugador.peer, 8.0, global_position, 0.0, "golpe")
 	if furia <= 0.0:
 		estado = "rebuscar"
 		pausa = 2.0
@@ -620,16 +671,33 @@ func ayuda_a_empujar() -> bool:
 	return aliado and orden == "seguir" and global_position.distance_to(jugador.global_position) < 15.0
 
 
+## El vehículo que empuja su líder (null si ninguno). Si el líder es el jugador de otra copia, se mira
+## en qué coche cercano cuenta empujando, unas pocas veces por segundo.
+func _lo_que_empuja() -> Node3D:
+	if jugador == mundo.jugador:
+		return jugador.empuja_a if is_instance_valid(jugador.empuja_a) else null
+	var ahora := Time.get_ticks_msec()
+	if ahora >= _mira_empuje:
+		_mira_empuje = ahora + 200
+		_empuja_lider = null
+		for v in get_tree().get_nodes_in_group("vehiculos"):
+			if "empujan" in v and v.empujan.has(jugador.peer) \
+					and v.global_position.distance_squared_to(jugador.global_position) < 100.0:
+				_empuja_lider = v
+				break
+	return _empuja_lider if is_instance_valid(_empuja_lider) else null
+
+
 ## Se pone en la otra punta del paragolpes y empuja mientras tú empujas.
 func _empujar(v: Node3D, delta: float) -> float:
-	var punto: Vector3 = AVERIAS.puesto_de_ayuda(v)
+	var punto: Vector3 = AVERIAS.puesto_de_ayuda(v, jugador.global_position)
 	var d := Vector2(punto.x - global_position.x, punto.z - global_position.z).length()
 	if d < (1.0 if _t_empuja > 0.0 else 0.55):
 		_t_empuja = 0.3
 		var s: float = AVERIAS.lado(v, jugador.global_position)
 		ruta = PackedVector3Array([punto]) if d > 0.35 else PackedVector3Array()
 		_mirar_hacia(-v.global_basis.z * s, delta, 12.0)
-		if v.empujan.has(Red.mi_id()) and s != 0.0:
+		if v.empujan.has(Red.mi_id() if jugador == mundo.jugador else jugador.peer) and s != 0.0:
 			v.empujar_con(get_instance_id(), s)
 			return VELOCIDAD_ANDAR_ALIADO if d > 0.35 else 0.0
 		return 0.0
@@ -711,12 +779,13 @@ func _en_el_barrio(p: Vector3) -> bool:
 
 ## Ahora va contigo: te sigue, te ayuda a pelear y, si se lo pides, vigila un sitio.
 func hacerse_aliado() -> void:
+	_contar("aliarse")
+	lider = Red.mi_id() if Red.activa() else 1
 	aliado = true
 	orden = "seguir"
 	estado = "seguir"
 	ruta.clear()
-	etiqueta.text = nombre + " · with you"
-	etiqueta.modulate = Color(0.6, 0.85, 1.0)
+	_rotular()
 	# En el campo, el mundo borra a la gente de las parcelas que quedan lejos: a un aliado no
 	if mundo.get("mundo_grande") != null:
 		for c in mundo.mundo_grande.gente:
@@ -725,6 +794,7 @@ func hacerse_aliado() -> void:
 
 ## Deja de ir contigo y vuelve a buscarse la vida por aquí cerca.
 func dejar_de_ser_aliado() -> void:
+	_contar("separarse")
 	_levantarse()
 	cama = null
 	aliado = false
@@ -732,21 +802,26 @@ func dejar_de_ser_aliado() -> void:
 	pausa = 2.0
 	origen = global_position
 	ruta.clear()
-	etiqueta.text = nombre
-	etiqueta.modulate = Color(0.85, 1.0, 0.8)
+	_rotular()
 
 
 func seguirte() -> void:
+	_contar("seguir")
+	lider = Red.mi_id() if Red.activa() else 1
 	_levantarse()
 	cama = null
 	orden = "seguir"
 	estado = "seguir"
 	ruta.clear()
+	_rotular()
 
 
 ## Se queda vigilando el sitio donde está ahora (por ejemplo, tu base).
 func vigilar_aqui() -> void:
+	_contar("vigilar")
+	lider = Red.mi_id() if Red.activa() else 1
 	orden = "vigilar"
+	_rotular()
 	punto_guardia = Vector3(global_position.x, 0, global_position.z)
 	estado = "vigilar"
 	pausa = 2.0
@@ -759,7 +834,7 @@ func _pensar_aliado(delta: float) -> void:
 	espera_golpe -= delta
 	espera_aviso -= delta
 	var dist_jugador := _plano(global_position).distance_to(_plano(jugador.global_position))
-	etiqueta.visible = dist_jugador < 25.0
+	etiqueta.visible = _plano(global_position).distance_to(_plano(mundo.jugador.global_position)) < 25.0
 	_recibir_mordiscos(delta)
 	if muerto:
 		return
@@ -816,8 +891,8 @@ func _pensar_aliado(delta: float) -> void:
 					velocidad = _ir_a_la_cama(delta)
 			else:
 				velocidad = _vigilar(delta)
-		elif is_instance_valid(jugador.empuja_a) and ayuda_a_empujar():
-			velocidad = _empujar(jugador.empuja_a, delta)
+		elif ayuda_a_empujar() and _lo_que_empuja() != null:
+			velocidad = _empujar(_lo_que_empuja(), delta)
 		else:
 			velocidad = _seguir(dist_jugador, delta)
 	_moverse(velocidad, delta)
@@ -870,7 +945,8 @@ func _pelear(enemigo: Node3D, delta: float) -> float:
 
 func _seguir(dist: float, delta: float) -> float:
 	# Si vas en coche o en bici, o estás en el búnker, te espera donde está
-	if mundo.get("coche_actual") or mundo.get("bici_actual") or absf(jugador.global_position.y - global_position.y) > 3.6:
+	var viajas: bool = jugador.get("vehiculo") != null if jugador != mundo.jugador else mundo.get("coche_actual") or mundo.get("bici_actual")
+	if viajas or absf(jugador.global_position.y - global_position.y) > 3.6:
 		estado = "esperar"
 		ruta.clear()
 		return 0.0
@@ -926,7 +1002,7 @@ func _vigilar(delta: float) -> float:
 ## Se pone a tu lado de golpe (si se ha quedado muy atrás o atascado).
 func _ponerse_junto_a_ti() -> void:
 	var j := jugador.global_position
-	var m: float = jugador.mirando
+	var m: float = jugador.mirando if jugador == mundo.jugador else jugador._mirando
 	var detras := Vector3(sin(m), 0, cos(m))
 	for lado in [detras, detras.rotated(Vector3.UP, 1.2), detras.rotated(Vector3.UP, -1.2), -detras]:
 		var p: Vector3 = j + lado * (1.6 if j.y < 1.0 else 0.7)  # (en un piso de arriba, bien pegado a ti)
@@ -961,6 +1037,7 @@ func _recibir_mordiscos(delta: float) -> void:
 
 
 func _morir() -> void:
+	Red.extra.gente.gesto(self, "muere")
 	muerto = true
 	aliado = false
 	set_physics_process(false)
@@ -978,6 +1055,7 @@ func _morir() -> void:
 
 ## El golpe: el brazo derecho (y un empujón hacia delante).
 func _animar_golpe() -> void:
+	Red.extra.gente.gesto(self, "golpe")
 	_golpe = 0.35
 	var delante := Vector3(-sin(mirando), 0, -cos(mirando)) * 0.2
 	var t := create_tween()
@@ -1159,9 +1237,13 @@ func _tumbarse() -> void:
 	var almohada: Vector3 = cama.global_basis * Vector3(-1, 0, 0)  # la almohada está a la izquierda
 	almohada = Vector3(almohada.x, 0, almohada.z).normalized()
 	mirando = atan2(almohada.x, almohada.z)
+	global_position = Vector3(cama.global_position.x, cama.global_position.y, cama.global_position.z) - almohada * 1.35
+	_postura_dormido()
+
+
+func _postura_dormido() -> void:
 	modelo.rotation = Vector3(PI / 2.0, mirando, 0)
 	modelo.position = Vector3(0, 0.62, 0)
-	global_position = Vector3(cama.global_position.x, cama.global_position.y, cama.global_position.z) - almohada * 1.35
 	if not rig.is_empty():
 		for lado in ["izq", "der"]:
 			rig["muslo_" + lado].rotation.x = 1.3
@@ -1195,7 +1277,7 @@ func _levantarse() -> void:
 	modelo.position = Vector3.ZERO
 	if is_instance_valid(cama):
 		global_position = _junto_a(cama)
-	etiqueta.text = nombre + (" · with you" if aliado else "")
+	_rotular()
 
 
 ## "¿Cómo va la base?" (en la conversación): almacén, cama y defensas.
@@ -1232,3 +1314,155 @@ func informe_base() -> String:
 	else:
 		partes.append("All %d defences are fine." % defensas)
 	return " ".join(PackedStringArray(partes))
+
+
+# ---------------------------------------------------------------- en compañía (scripts/red/red_gente.gd)
+
+## El letrero de encima de la cabeza.
+func _rotular() -> void:
+	var conmigo: bool = aliado and (not Red.activa() or lider == Red.mi_id())
+	etiqueta.text = nombre + (" · with you" if conmigo else (" · with a comrade" if aliado else ""))
+	etiqueta.modulate = Color(0.6, 0.85, 1.0) if aliado else Color(0.85, 1.0, 0.8)
+
+
+## (invitado) Lo que le pido a mi muñeco lo hace de verdad el suyo, en el ordenador del anfitrión.
+func _contar(que: String) -> void:
+	if remoto:
+		Red.extra.gente.orden(self, que)
+	elif que in ["alegria", "susto"]:
+		Red.extra.gente.gesto(self, que)
+
+
+## (anfitrión) A quién hace caso: a quien sigue, a quien le habla, al ladrón que persigue o al que tenga más cerca.
+func _elegir_jugador(delta: float) -> void:
+	_espera_jugador -= delta
+	if _espera_jugador > 0.0 and is_instance_valid(jugador):
+		return
+	_espera_jugador = 0.5
+	var con := ocupado_con if ocupado_con != 0 else (lider if aliado else 0)
+	if con != 0:
+		var j: Node3D = mundo.jugador if con == 1 else Red.extra.remoto(con)
+		if j:
+			jugador = j
+			return
+	if furia <= 0.0 or not is_instance_valid(jugador):
+		jugador = Red.jugador_cercano(global_position)
+
+
+func _jugador_muerto() -> bool:
+	return mundo.supervivencia.esta_muerto if jugador == mundo.jugador else jugador.muerto
+
+
+## (anfitrión) Un invitado empieza a hablar con él.
+func empezar_charla(quien: int, su_jugador: Node3D) -> void:
+	ocupado_con = quien
+	jugador = su_jugador
+	if estado == "dormir":
+		_levantarse()
+		decir("Huh? What's going on? ...Oh, it's you.", 2.0)
+	estado = "hablando"
+	ruta.clear()
+
+
+## (anfitrión) Ese invitado ya no habla con él.
+func liberar() -> void:
+	ocupado_con = 0
+	terminar_charla()
+
+
+## (invitado) El anfitrión me da el turno: se abre la ventana de siempre.
+func abrir_charla_de_red(d: Array, memoria: Array) -> void:
+	hablo_yo = true
+	confianza = d[0]
+	salud = d[1]
+	ayudado = d[2]
+	aliado = d[3]
+	orden = d[4]
+	punto_guardia = d[5]
+	_confianza_contada = confianza
+	_salud_contada = salud
+	conversacion.recordar(memoria)
+	estado = "hablando"
+	var ventana: CanvasLayer = load("res://scripts/ventana_dialogo.gd").new()
+	mundo.add_child(ventana)
+	ventana.abrir(mundo, self)
+
+
+## (invitado) Después de cada respuesta: lo que ha cambiado.
+func charla_cambio() -> void:
+	if not remoto or not hablo_yo:
+		return
+	Red.extra.gente.charla_cambio(self, confianza - _confianza_contada, salud - _salud_contada)
+	_confianza_contada = confianza
+	_salud_contada = salud
+
+
+## Se queda aquí, arregla lo roto y pone defensas (lo pides en la conversación).
+func construir_aqui() -> void:
+	_contar("construir")
+	vigilar_aqui()
+	obras_hoy = 0
+	_espera_obras = 0.5
+
+
+func gesto_de_red(cual: String) -> void:
+	match cual:
+		"golpe":
+			_animar_golpe()
+		"saludo":
+			_saludo = 1.6
+		"alegria":
+			_alegria = 1.2
+		"susto":
+			_susto = 1.5
+
+
+## (invitado) Lo que manda el anfitrión: [número, posición, mirando, estado, señales, confianza, salud, a quién sigue, orden]
+func objetivo_red(d: Array) -> void:
+	_red_pos = d[1]
+	_red_mirando = d[2]
+	_red_estado = d[3]
+	if hablo_yo:
+		return  # mientras hablo, lo que cuenta es lo que voy diciendo
+	if d[6] < salud - 1.0 and is_inside_tree():
+		_parpadeo_rojo()
+	var antes := [aliado, lider]
+	aliado = bool(d[4] & 1)
+	enfadado = bool(d[4] & 2)
+	ayudado = bool(d[4] & 4)
+	confianza = d[5]
+	salud = d[6]
+	lider = d[7]
+	orden = d[8]
+	if antes != [aliado, lider]:
+		_rotular()
+
+
+func _seguir_red(delta: float) -> void:
+	if _red_pos == Vector3.INF:
+		return
+	jugador = mundo.jugador
+	etiqueta.visible = global_position.distance_to(jugador.global_position) < (25.0 if aliado else 7.0)
+	if _red_estado == "dormir":
+		if estado != "dormir":
+			estado = "dormir"
+			etiqueta.text = nombre + " · sleeping"
+		global_position = _red_pos
+		mirando = _red_mirando
+		_postura_dormido()
+		return
+	if estado == "dormir":
+		modelo.position = Vector3.ZERO
+		modelo.rotation = Vector3.ZERO
+		_rotular()
+	estado = _red_estado
+	var antes := global_position
+	if antes.distance_to(_red_pos) > 6.0:
+		global_position = _red_pos
+		antes = _red_pos
+	else:
+		global_position = antes.lerp(_red_pos, 1.0 - exp(-9.0 * delta))
+	velocity = velocity.lerp((global_position - antes) / maxf(delta, 0.001), 1.0 - exp(-10.0 * delta))
+	mirando = lerp_angle(mirando, _red_mirando, 1.0 - exp(-10.0 * delta))
+	modelo.rotation.y = mirando
+	_animar(velocity.length())

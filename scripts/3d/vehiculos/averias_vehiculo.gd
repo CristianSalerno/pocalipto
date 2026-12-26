@@ -187,8 +187,8 @@ static func alternar_empuje(v: Node3D) -> void:
 
 
 ## Punto donde se pone el que ayuda: del mismo lado que el jugador, en la otra punta del paragolpes.
-static func puesto_de_ayuda(v: Node3D) -> Vector3:
-	var p: Vector3 = v.to_local(v.mundo.jugador.global_position)
+static func puesto_de_ayuda(v: Node3D, lider: Vector3) -> Vector3:
+	var p: Vector3 = v.to_local(lider)
 	var s := 1.0 if p.z >= 0.0 else -1.0
 	var x: float = v.medio_ancho * (-0.55 if p.x > 0.0 else 0.55)
 	return v.to_global(Vector3(x, 0.0, s * (v.medio_largo + 0.5)))
@@ -197,6 +197,9 @@ static func puesto_de_ayuda(v: Node3D) -> Vector3:
 static func _paso_empuje(v: Node3D, delta: float) -> void:
 	v.empujado = maxf(0.0, v.empujado - delta)
 	var j: Node3D = v.mundo.jugador
+	if j.empuja_a == v and not v.mio() and v.motor_encendido:  # (en línea) la cuenta la lleva otro: aquí solo me entero
+		j.empuja_a = null
+		v.mundo.mostrar_mensaje("It caught! Get in before it stalls", 3.5)
 	if j.empuja_a == v:
 		var s := lado(v, j.global_position)
 		if s == 0.0 or not se_empuja(v) or v.mundo.coche_actual != null or not j.puede_moverse or j.muerto:
