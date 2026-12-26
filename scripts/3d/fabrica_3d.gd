@@ -59,6 +59,15 @@ func dentro(p: Vector3) -> bool:
 	return absf(l.x) < ANCHO / 2.0 and l.z < 0.0 and l.z > -FONDO
 
 
+## Para la lluvia y la nieve (scripts/3d/cobijos.gd)
+func a_cubierto(p: Vector3) -> bool:
+	return dentro(p)
+
+
+func alto_cobijo(_p: Vector3) -> float:
+	return ALTO
+
+
 ## ¿Está en el patio (o dentro)? Para la viñeta de cómic.
 func en_el_patio(p: Vector3) -> bool:
 	var l := to_local(p)

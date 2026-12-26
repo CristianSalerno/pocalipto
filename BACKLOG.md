@@ -284,3 +284,11 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] **MS-23 Escaleras por fuera, techos y áticos** en los pueblos.
 - [x] **MS-23b Techos, remates:** probar online con dos jugadores, primera persona y sonido. La bombilla, la ventana y las partidas viejas ya se arreglaron (MS-28). Dos jugadores: hecho el 26/12. Falta oír los sonidos (MS-17).
 - [!] **MS-23c Techos en el barrio inicial:** hay que rehacer su techo; decide Pablo.
+
+## Lista de Cristian (26/12)
+- [x] LC-01 Subir y bajar del coche sin tirarse de cabeza ni atravesar la puerta
+- [x] LC-02 Que no llueva ni nieve dentro de las casas, y goteras en algunas
+- [x] LC-03 Cama de tamaño real (dos casillas, gira con R)
+- [!] LC-04 Construcciones nuevas para el juego y la historia: Cristian elige de la lista (documento «Pocalipto: qué más podríamos construir»)
+- [x] LC-05 Caída más natural y desmembrar zombies en el suelo
+- [x] LC-06 Poder disparar a los aliados, y que reaccionen

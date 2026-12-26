@@ -233,6 +233,20 @@ func _muere(nombre: String) -> void:
 		s._morir()
 
 
+## (invitado) Le he dado con una bala a alguien: el anfitrión le quita la salud y decide cómo se lo toma.
+func disparo(s: Node3D, dano: float, desde: Vector3) -> void:
+	if _hay():
+		_disparo.rpc_id(1, s.nombre, dano, desde)
+
+
+@rpc("any_peer", "reliable")
+func _disparo(nombre: String, dano: float, desde: Vector3) -> void:
+	var s := _mio(nombre)
+	var j := _de(multiplayer.get_remote_sender_id())
+	if s and j and desde.is_finite() and is_finite(dano):
+		s.recibir_golpe(clampf(dano, 0.0, 500.0), desde, j)
+
+
 # ---------------------------------------------------------------- hablar
 
 ## (anfitrión) Esa persona, si la muevo yo y sigue viva.

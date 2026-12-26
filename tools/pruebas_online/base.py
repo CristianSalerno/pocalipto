@@ -92,6 +92,10 @@ with Partida("base", ["host", "ana"]) as p:
     p.pronto("ana", pieza(3) + "return p.pieza", "los dos construyen en la misma casilla: queda la del anfitrión", lambda v: v == "lampara")
     p.ok(p.ana(lleva("m")) == coste.get("m", 0), "y el invitado recupera sus materiales")
 
+    p.ana("m.crear_construccion('cama', Vector2i(%d, %d), true, 0.0, 0.0, -1)" % (x + 5, z + 3))
+    CAMA = "var c = Vector2i(%d, %d)\nvar p = m.construccion_en(c)\nreturn -9 if p == null or p.pieza != 'cama' else p.pies" % (x + 5, z + 3)
+    p.pronto("host", CAMA, "la cama del invitado, con los pies hacia el mismo lado", lambda v: v == p.ana(CAMA) and v != -9)
+
     print("búnker")
     p.ana("m.crear_construccion('escotilla', Vector2i(%d, %d), false, 0.0, 0.0, -1)" % (x - 6, z))
     CEL = "return m.bunker.excavadas.size()"

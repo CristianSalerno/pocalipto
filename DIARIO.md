@@ -4,6 +4,20 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 26/12/2026 — Lista de Cristian: coches, lluvia, camas, zombies que caen y se desmiembran, disparar a los aliados
+**Los dos jugadores tienen que actualizar:** la versión del online pasó de 9 a 10.
+- **Subir y bajar del coche:** el personaje se tiraba de cabeza y la puerta lo atravesaba. Ahora se para detrás de la manija, entra de lado, apoya un pie, se sienta y recién ahí suelta la puerta.
+- **Lluvia y nieve:** ya no entran en ninguna casa, granero, fábrica ni debajo de un techo que construyas. Una de cada tres casas tiene **goteras**: cae la gota, suena, mancha el techo y deja un charco que crece mientras llueve.
+- **Cama:** medía un metro. Ahora mide 0,9 x 1,95 m y ocupa **dos casillas**; con R gira hacia los cuatro lados. En partidas viejas se acomoda sola hacia donde quepa; si no hay sitio, queda el catre corto de antes.
+- **Caída de los zombies:** antes giraban tiesos y rebotaban. Ahora ceden las rodillas, el cuerpo se vence hacia donde lo empujó el golpe (de espaldas o de bruces) y los brazos y la cabeza llegan después. También los rivales y los supervivientes.
+- **Desmembrar:** con el zombie muerto en el suelo se le arrancan cabeza, brazos y piernas. Dos tiros de pistola por parte, uno de hacha o fusil. También con pala y armas de mano; con los puños no. Se guarda y se ve en compañía.
+- **Disparar a los aliados:** las balas ya les dan. La primera la perdonan; a la segunda se van y, según su carácter, te atacan o huyen. Si matas a alguien, los que lo ven dejan de fiarse. La puntería automática no va hacia ellos, y a golpes no se les hace daño.
+- **Cómo probarlo:** B para construir y elegir la cama (R gira). Mata a un zombie y dispárale en el suelo. En la vista de arriba, si no queda nadie de pie, el tiro va solo al cuerpo más cercano.
+- **Cómo se comprobó:** guiones nuevos `tools/pruebas_casas/lluvia_dentro.gd`, `tools/pruebas_casas/camas.gd` y `tools/pruebas_zombis/caidos.gd`, más los de siempre del online (base, gente, rivales, botín, tiros), casas y sigilo. Todo bien. **Rendimiento:** los 7 casos de `comprobar.sh` siguen por debajo de la meta de 80 fps (peor 1 %: de 20 a 30 fps; media de 38 a 55), pero ya venía de antes. Medido seguido en la misma Mac, `main` y esta rama dan casi lo mismo de media: barrio 45 y 49 fps, este 53 y 54, horda 35 y 37 (una sola pasada de cada uno). Sigue pendiente en MS-27.
+- **Sin comprobar:** los sonidos de oído, Windows, el mando y jugar una partida entera.
+- **Límites conocidos:** al subir en primera persona no se ve el propio cuerpo. En la prueba automática del coche se sube y se baja bien, pero el coche no llega a arrancar, así que tirarse en marcha no quedó probado.
+- **Dudas para Cristian:** ¿qué construcciones hacemos? La lista está en el documento «Pocalipto: qué más podríamos construir». ¿Los aliados perdonan la primera bala (así está) o ninguna?
+
 ## 26/12/2026 — El online casi completo, voz, averías y barrio con menos dibujo (pedido por Pablo: "seguí con lo que quede")
 **Los dos jugadores tienen que actualizar:** la versión del online pasó de 8 a 9.
 - **Online, el mundo es de todos (P3-59, MS-24, MS-23b):** ahora se comparten supervivientes, aliados, refugios, grupos rivales, búnker, almacén, huerto, bicis, garages, agua de las casas, puertas, ropa y techos. Si dos agarran lo mismo a la vez, se lo lleva uno solo y al otro le sale "A comrade was faster.". Se puede entrar con la partida empezada, y si alguien se corta de golpe la partida sigue.

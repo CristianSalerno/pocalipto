@@ -8,6 +8,7 @@ const Brillo = preload("res://scripts/3d/botin/brillo.gd")
 
 var modulo: Node3D
 var numero := 0  # (online) el mismo en todos los ordenadores
+var red_id := 0  # (online) el número que tenía el infectado
 var cuerpo: Node3D  # el que cayó (o el que se volvió a tumbar al cargar)
 var datos := {"nombre": "Citizen"}
 var maletero := {}  # letra → cantidad

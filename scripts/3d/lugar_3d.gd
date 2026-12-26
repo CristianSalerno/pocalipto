@@ -287,7 +287,16 @@ func a_cubierto(p: Vector3) -> bool:
 	var l := to_local(p)
 	if Gasolinera.es(tipo):
 		return interior.has_point(Vector2(l.x, l.z))
-	return absf(l.x + 9.0) < 5.0 and absf(l.z + 6.0) < 4.0
+	return absf(l.x + 9.0) < 5.0 and absf(l.z + 6.0) < 4.0 or _en_granero(l)
+
+
+func _en_granero(l: Vector3) -> bool:
+	return tipo == "granja" and absf(l.x - 10.0) < 5.5 and absf(l.z + 4.0) < 7.0
+
+
+## Hasta qué altura no llueve ni nieva ahí (scripts/3d/cobijos.gd)
+func alto_cobijo(p: Vector3) -> float:
+	return 5.8 if _en_granero(to_local(p)) else 2.4
 
 
 func _process(delta: float) -> void:
