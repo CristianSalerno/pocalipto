@@ -253,7 +253,7 @@ func _suelo_quemado(m: RefCounted) -> void:
 
 
 ## Grueso del alambre de espino. Más fino cae entre dos píxeles y se ve como trocitos sueltos en el aire.
-const ALAMBRE := 0.035
+const ALAMBRE := 0.05
 
 
 func _alambrada() -> void:

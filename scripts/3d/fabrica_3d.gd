@@ -282,7 +282,7 @@ func _valla() -> void:
 			var p := a.lerp(b, float(i) / n)
 			Atrezo.cilindro(self, 0.04, 0.04, 2.8, p + Vector3(0, 1.4, 0), poste, Vector3.ZERO, 6)
 		for k in 3:  # alambre de espino (más fino se corta a trozos desde lejos)
-			var hilo := Atrezo.cilindro(self, 0.018, 0.018, largo, centro + Vector3(0, 2.5 + k * 0.12, 0), poste, Vector3(0, giro, PI / 2.0), 4)
+			var hilo := Atrezo.cilindro(self, 0.026, 0.026, largo, centro + Vector3(0, 2.5 + k * 0.12, 0), poste, Vector3(0, giro, PI / 2.0), 4)
 			hilo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var forma := CollisionShape3D.new()
 		var caja := BoxShape3D.new()
