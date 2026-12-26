@@ -130,7 +130,8 @@ func _par(clave: String, sitio: String) -> Dictionary:
 			n.process_mode = Node.PROCESS_MODE_ALWAYS
 	var r := {}
 	for paso in [["no", false], ["si", true], ["ctrl", true]]:
-		ajustes.ahorro[clave] = paso[1]
+		for c in clave.split("+"):  # ("a+b+c": varias a la vez)
+			ajustes.ahorro[c] = paso[1]
 		var hasta := Time.get_ticks_msec() + (1000 if paso[0] == "ctrl" else 4000)
 		while Time.get_ticks_msec() < hasta:
 			await process_frame
