@@ -10,8 +10,11 @@ extends Node
 ## Y tres efectos que duran: Painkillers, Adrenaline (con su bajón) y Potassium iodide (frena la radiación que entra).
 
 const EfectosFisica := preload("res://scripts/3d/efectos_fisica.gd")
+const Arsenal := preload("res://scripts/3d/armas/arsenal.gd")
 const MINIMO := 8.0  # estos males debilitan, pero no rematan: por debajo de esta salud ya no quitan
 const LATA := "l"
+const Objeto3D := preload("res://scripts/3d/objeto_3d.gd")
+const PALMA := Vector3(0, 0.09, 0.03)  # el hueco de la mano, visto desde su enganche (como la pistola)
 
 const FICHAS := [
 	["sangrado", "Bleeding", "bandage it", "b3261c", "gota", 3],
@@ -507,7 +510,7 @@ func frescura(tipo: String) -> String:
 
 func _instanciar(datos: Dictionary) -> Node3D:
 	if datos.has("modelo") and ResourceLoader.exists(datos["modelo"]):
-		return (load(datos["modelo"]) as PackedScene).instantiate()
+		return Objeto3D.crear_modelo(datos["modelo"])
 	return null
 
 
@@ -516,10 +519,13 @@ func _empezar_gesto(cual: String, datos: Dictionary, al_final: Callable) -> void
 	var dura: float = {"comer": 1.5, "beber": 1.7, "golpear": 0.5, "atar": 1.6, "inyectar": 1.1, "arcada": 1.3}.get(cual, 0.6)
 	var j: Node3D = mundo.jugador
 	var o := _instanciar(datos)
-	if o and j._mano_der:
+	if j._mano_der and o:
 		j._mano_der.add_child(o)
-		o.position = Vector3(0, -0.06, -0.06)
-		o.rotation.x = -PI / 2.0
+		o.position = PALMA
+	elif j._mano_der and cual in ["comer", "beber", "atar"]:
+		o = _icono_en_mano(datos)
+		if o:
+			j._mano_der.add_child(o)
 	_gesto = {"cual": cual, "t": 0.0, "dura": dura, "objeto": o, "fin": al_final}
 	var propio: String = datos.get("tienda", {}).get("sonido", "")
 	if propio != "":
@@ -528,6 +534,50 @@ func _empezar_gesto(cual: String, datos: Dictionary, al_final: Callable) -> void
 		_sonar("comer")
 	elif cual == "beber" and datos.has("tienda"):
 		_sonar("beber")
+
+
+## Lo que no tiene modelo 3D (agua, verduras, venda...) se ve en la mano con su icono, igual que en el suelo.
+func _icono_en_mano(datos: Dictionary) -> Node3D:
+	var ruta: String = datos.get("icono", "")
+	if ruta == "" or not ResourceLoader.exists(ruta):
+		return null
+	var o := Sprite3D.new()
+	o.texture = load(ruta)
+	o.pixel_size = 0.17 / o.texture.get_width()
+	o.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	o.shaded = true
+	o.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	o.layers = mundo.jugador.CAPA_PERSONAJE
+	o.position = PALMA
+	return o
+
+
+## Dobla el brazo derecho hasta que la mano queda delante de los labios (en el espacio del muñeco).
+func _mano_a_la_boca(entra: float, separa: float, baja: float) -> void:
+	var j: Node3D = mundo.jugador
+	if j.cabeza == null:
+		return
+	var labios: Vector3 = j.cabeza.global_transform.orthonormalized() * Vector3(0.05, -0.12 - baja, -0.22 - separa)
+	_llevar_mano("der", (j.modelo as Node3D).global_transform.affine_inverse() * labios, entra)
+
+
+## El antebrazo izquierdo delante del pecho y la mano derecha dándole vueltas a la venda.
+func _vendarse(entra: float, vuelta: float) -> void:
+	_llevar_mano("izq", Vector3(0.05, 1.12, -0.34), entra)
+	_llevar_mano("der", Vector3(0.08, 1.1 + 0.06 * sin(vuelta), -0.25 + 0.05 * cos(vuelta)), entra)
+
+
+## Dobla un brazo hasta un punto (en el espacio del muñeco), mezclado con la postura que tenía.
+func _llevar_mano(lado: String, punto: Vector3, entra: float) -> void:
+	var j: Node3D = mundo.jugador
+	if not j._rig.has("mano_" + lado):
+		return
+	var hombro: Node3D = j._rig["hombro_" + lado]
+	var codo: Node3D = j._rig["codo_" + lado]
+	var antes: Array[Basis] = [hombro.basis.orthonormalized(), codo.basis.orthonormalized()]
+	Arsenal._alcanzar(hombro, codo, j._rig["mano_" + lado], punto, j)
+	hombro.basis = antes[0].slerp(hombro.basis.orthonormalized(), entra)
+	codo.basis = antes[1].slerp(codo.basis.orthonormalized(), entra)
 
 
 func _soltar_objeto() -> bool:
@@ -555,25 +605,24 @@ func _mover_gesto(delta: float) -> void:
 	var h := 0.0
 	var c := 0.0
 	var cabeza := 0.0
+	var separa := 0.0  # lo que se aparta la mano de los labios
+	var baja := 0.0
+	var inclina := 0.0
 	match _gesto["cual"]:
 		"comer":
-			h = 1.05 + 0.18 * sin(k * TAU * 3.0)
-			c = 2.05
+			separa = 0.05 + 0.05 * sin(k * TAU * 3.0)  # tres bocados
+			baja = separa
 			cabeza = -0.12 + 0.07 * sin(k * TAU * 6.0)
 		"beber":
-			h = 1.35 + 0.3 * k
-			c = 1.95
+			baja = 0.05 * (1.0 - smoothstep(0.2, 0.6, k))
 			cabeza = 0.35 * smoothstep(0.2, 0.6, k)
+			inclina = 1.1 * smoothstep(0.2, 0.6, k)
 		"golpear":
 			h = 1.9 - 1.6 * smoothstep(0.35, 0.6, k)
 			c = 0.6
 			cabeza = -0.35
 		"atar":
-			h = 0.85 + 0.2 * sin(k * TAU * 3.0)
-			c = 1.5 + 0.25 * cos(k * TAU * 3.0)
 			cabeza = -0.4
-			j.hombro_izq.rotation.x = lerpf(j.hombro_izq.rotation.x, 0.8, entra)
-			j.codo_izq.rotation.x = lerpf(j.codo_izq.rotation.x, 1.3, entra)
 		"inyectar":
 			h = 0.2 + 0.9 * (1.0 - smoothstep(0.35, 0.5, k))
 			c = 1.2 - 0.5 * smoothstep(0.35, 0.5, k)
@@ -583,10 +632,20 @@ func _mover_gesto(delta: float) -> void:
 			c = 1.7
 			cabeza = -0.75
 			entra *= 0.75 + 0.25 * sin(k * TAU * 4.0)
-	j.hombro_der.rotation.x = lerpf(j.hombro_der.rotation.x, h, entra)
-	j.codo_der.rotation.x = lerpf(j.codo_der.rotation.x, c, entra)
 	if j.cabeza:
 		j.cabeza.rotation.x = lerpf(j.cabeza.rotation.x, cabeza, entra)
+	if _gesto["cual"] in ["comer", "beber"]:
+		_mano_a_la_boca(entra, separa, baja)
+		var o = _gesto.get("objeto")
+		if o is Node3D and is_instance_valid(o) and not o is Sprite3D:  # derecho en la mano; al beber se inclina hacia los labios
+			var recto := (j.modelo as Node3D).global_basis.orthonormalized() * Basis(Vector3.RIGHT, inclina)
+			o.global_transform = Transform3D(recto, j._mano_der.global_transform * PALMA - recto.y * 0.05)
+		return
+	if _gesto["cual"] == "atar":
+		_vendarse(entra, k * TAU * 3.0)
+		return
+	j.hombro_der.rotation.x = lerpf(j.hombro_der.rotation.x, h, entra)
+	j.codo_der.rotation.x = lerpf(j.codo_der.rotation.x, c, entra)
 
 
 # ---------------------------------------------------------------- pistas, guardar
