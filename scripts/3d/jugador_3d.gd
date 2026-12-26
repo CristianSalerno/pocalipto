@@ -172,6 +172,8 @@ func _ready() -> void:
 # ---------------------------------------------------------------- movimiento
 
 func _physics_process(delta: float) -> void:
+	if delta <= 0.0:
+		return  # tiempo parado del todo: la velocidad real (metros / 0) no es un número y deformaría el muñeco para siempre
 	var entrada := Vector2.ZERO
 	if puede_moverse:
 		entrada = Input.get_vector("mover_izquierda", "mover_derecha", "mover_arriba", "mover_abajo")
