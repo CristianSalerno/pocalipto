@@ -758,6 +758,7 @@ func seguirte() -> void:
 	orden = "seguir"
 	estado = "seguir"
 	ruta.clear()
+	_rotular()
 
 
 ## Se queda vigilando el sitio donde está ahora (por ejemplo, tu base).
@@ -765,6 +766,7 @@ func vigilar_aqui() -> void:
 	_contar("vigilar")
 	lider = Red.mi_id() if Red.activa() else 1
 	orden = "vigilar"
+	_rotular()
 	punto_guardia = Vector3(global_position.x, 0, global_position.z)
 	estado = "vigilar"
 	pausa = 2.0

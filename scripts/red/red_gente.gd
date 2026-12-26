@@ -342,6 +342,7 @@ func _orden(nombre: String, cual: String) -> void:
 	if cual in ["aliarse", "seguir", "vigilar", "construir"]:
 		s.lider = quien
 		s.jugador = j
+		s._rotular()
 
 
 func fin_charla(s: Node3D) -> void:
