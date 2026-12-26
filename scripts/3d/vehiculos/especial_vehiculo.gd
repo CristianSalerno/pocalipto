@@ -216,7 +216,8 @@ static func mueve(v: Node3D, delta: float) -> bool:
 
 static func despierto(v: Node3D) -> bool:
 	return String(v.extra.get("tira", "")) != "" or v.extra.get("sirena", false) or v.extra.get("activo", false) \
-		or int(v.extra.get("plegado", 0)) != 0
+		or int(v.extra.get("plegado", 0)) != 0 \
+		or (v.modelo == "ambulancia" and v.mi_asiento >= 3)  # estacionada también cura (dormida dejaba de hacerlo)
 
 
 ## Lo que pasa solo, cada paso, en todas las computadoras.

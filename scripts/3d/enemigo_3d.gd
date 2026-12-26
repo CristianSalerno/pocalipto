@@ -1253,6 +1253,8 @@ var _desde_golpe := 9.0  # segundos desde el último golpe en la chapa
 var _por_tiron := Vector3.ZERO  # el último choque que lo sacudió
 var _volantazo_lado := 0.0  # hacia qué lado fue el último volantazo
 var _volantazo_hace := 9.0
+var _rapidez_alta := 0.0  # a cuánto iba el coche antes de empezar a frenar
+var _freno_contado := false  # esta frenada ya lo sacudió
 var _dentro := 0.0  # 0: por fuera del cristal · 1: ventana rota, mete los brazos
 var _coche_soltado: Node3D = null  # del que acaba de caerse (no choca con él hasta apartarse)
 var _caida_vy := 0.0
@@ -1305,6 +1307,8 @@ func _intentar_trepar(delta: float) -> bool:
 	_por_tiron = Vector3.ZERO
 	_volantazo_lado = 0.0
 	_volantazo_hace = 9.0
+	_rapidez_alta = 0.0
+	_freno_contado = false
 	_dentro = 0.0
 	_escala = modelo.scale
 	velocity = Vector3.ZERO
@@ -1384,18 +1388,35 @@ func _fisica_trepado(delta: float) -> void:
 
 ## Lo que lo despega con "trepados_sueltan": frenar, girar fuerte y, sobre todo, dar volantazos a un lado y
 ## a otro. (Antes la curva tenía que pasar de 5 m/s² y los coches no llegan: girando no se soltaba nunca.)
+## El volantazo se mira en las ruedas y no en la aceleración: el bus, el blindado o el carrito de golf van
+## tan despacio que apenas tiran de lado y no había forma de quitárselos. En los pesados cuesta más.
 func _perdida_por_sacudidas(delta: float, a: Vector3, adelante: float) -> float:
-	var frena := maxf(0.0, -adelante - 4.5) * (0.35 if hueco_trepado == "capo" else 0.22)
+	var frena := maxf(0.0, -adelante - 4.5 * clampf(float(coche_trepado.datos.frenada) / 13.0, 0.5, 1.0)) \
+			* (0.35 if hueco_trepado == "capo" else 0.22)
 	var de_lado := maxf(0.0, absf(a.x) - 2.5) * 0.15
 	if (hueco_trepado == "izq" and a.x > 0.0) or (hueco_trepado == "der" and a.x < 0.0):
 		de_lado *= 1.6  # el coche se le va de debajo
 	var perdida := (frena + de_lado) * delta
+	var pesado := clampf((float(coche_trepado.datos.masa) - 2000.0) / 5000.0, 0.0, 1.0)
+	# Un frenazo de verdad (perder de una vez casi la mitad de lo que corre) cuenta como un golpe seco,
+	# aunque el vehículo sea lento y la frenada dure medio segundo. Una vez por frenada
+	var rapidez: float = coche_trepado.vel_medida.length()
+	_rapidez_alta = maxf(rapidez, _rapidez_alta - 1.5 * delta)
+	if adelante > 0.5:
+		_freno_contado = false
+	elif not _freno_contado and _rapidez_alta - rapidez > minf(2.5, float(coche_trepado.datos.velocidad) * 0.4):
+		perdida += lerpf(0.35, 0.25, pesado)
+		_freno_contado = true
 	_volantazo_hace += delta
-	if absf(a.x) > 2.0:
-		var lado := signf(a.x)
+	var lado := signf(a.x) if absf(a.x) > 2.0 else 0.0
+	var ruedas: float = coche_trepado.angulo_ruedas
+	if absf(ruedas) > 0.12 and coche_trepado.vel_medida.length() > 2.0:
+		lado = -signf(ruedas)
+	if lado != 0.0:
 		if lado != _volantazo_lado:
 			if _volantazo_lado != 0.0 and _volantazo_hace < 1.2:
-				perdida += 0.22  # un volantazo hacia el otro lado
+				# un volantazo hacia el otro lado: 0,22 en un auto, 0,15 en el bus o el blindado
+				perdida += lerpf(0.22, 0.15, pesado)
 			_volantazo_lado = lado
 		_volantazo_hace = 0.0
 	return perdida
