@@ -1146,6 +1146,10 @@ func aplicar_estado(d: Dictionary, de_golpe := true) -> void:
 	if int(d.bl) != blindaje:
 		blindar(d.bl)
 	_repasar_averia()
+	if de_golpe and extra.get("cajon", false):  # el coche fúnebre con el cajón ya abierto sigue abierto
+		for n in partes_del_baul() + ["cajon", "cajon_tapa"]:
+			if dibujo.tiene(n):
+				dibujo.abrir(n, 1.0)
 	Especial.mostrar(self)
 	_actualizar_estado()
 	if de_golpe:
