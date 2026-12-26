@@ -7,7 +7,7 @@ extends Node3D
 const EfectosFisica = preload("res://scripts/3d/efectos_fisica.gd")
 
 const CASQUILLOS := 16
-const AGUJEROS := 24
+const AGUJEROS := 64
 const LLAMAS := 3
 const VIDA_CASQUILLO := 9.0
 
@@ -32,6 +32,7 @@ var _siguiente_casquillo := 0
 var _voces: Array[AudioStreamPlayer3D] = []
 var _siguiente_voz := 0
 var _sonidos := {}
+var clave := "pistola"  # el arma del tiro que viene (lo pone disparos.gd)
 
 
 func _ready() -> void:
@@ -41,7 +42,7 @@ func _ready() -> void:
 	_crear_estelas()
 	_crear_agujeros()
 	_crear_casquillos()
-	for i in 8:
+	for i in 20:
 		var v := AudioStreamPlayer3D.new()
 		v.unit_size = 14.0
 		v.max_distance = 160.0
@@ -83,11 +84,20 @@ func tiro(arma: Dictionary, boca: Vector3, dir: Vector3, fin: Vector3, tono := 1
 		m.material_override = mat
 	_llama.global_transform = Transform3D(_mirando(dir).rotated(dir, randf() * TAU).scaled(Vector3.ONE * tam), boca)
 	_llama.visible = true
+	_soplar_humo(boca, dir)
+	_lanzar_estela(boca, fin)
+	sonar_tiro(arma, boca, tono)
+
+
+func _soplar_humo(boca: Vector3, dir: Vector3) -> void:
 	var h := _humos[_siguiente_humo]
 	_siguiente_humo = (_siguiente_humo + 1) % _humos.size()
 	h.global_position = boca + dir * 0.05
 	(h.process_material as ParticleProcessMaterial).direction = (dir + Vector3.UP * 0.25).normalized()
 	h.restart()
+
+
+func _lanzar_estela(boca: Vector3, fin: Vector3) -> void:
 	var largo := boca.distance_to(fin)
 	if largo > 2.5:
 		var e := _estelas[_siguiente_estela]
@@ -98,6 +108,10 @@ func tiro(arma: Dictionary, boca: Vector3, dir: Vector3, fin: Vector3, tono := 1
 		e.va = 1.2
 		e.nodo.visible = true
 		_poner_estela(e)
+
+
+## EL SONIDO DEL TIRO: el único sitio donde se pide. `clave` (abajo) dice de qué arma es.
+func sonar_tiro(arma: Dictionary, boca: Vector3, tono := 1.0) -> void:
 	var s: Array = arma["sonidos"]["tiro"]
 	sonar("%s_%d" % [s[0], randi() % int(s[1]) + 1], boca, 6.0, tono * randf_range(0.97, 1.03))
 
@@ -127,24 +141,29 @@ func impacto(punto: Vector3, normal: Vector3, quieto: bool, metal: bool, cuerpo:
 		else:
 			fisica.polvo(punto, 0.3)
 	if quieto:
-		var a := _agujeros[_siguiente_agujero]
-		var n := _siguiente_agujero
-		_siguiente_agujero = (_siguiente_agujero + 1) % AGUJEROS
-		a.global_transform = Transform3D(_mirando(normal).rotated(normal, randf() * TAU).scaled(Vector3.ONE * randf_range(0.8, 1.2)),
-				punto + normal * 0.006)
-		a.visible = true
-		_pegado[n] = {}
-		if cuerpo:
-			var de: Node3D = cuerpo
-			var hoja := cuerpo.get("bisagra") as Node3D  # una puerta: lo que gira es la hoja, no el choque
-			if hoja:
-				de = hoja
-			elif forma >= 0 and forma < _formas(cuerpo):
-				var f := cuerpo.shape_owner_get_owner(cuerpo.shape_find_owner(forma)) as Node3D
-				if f:
-					de = f
-			_pegado[n] = {"cuerpo": cuerpo, "de": de, "donde": de.global_transform, "se_ve": cuerpo.is_visible_in_tree(),
-					"rel": de.global_transform.affine_inverse() * a.global_transform}
+		_poner_agujero(punto, normal, cuerpo, forma)
+
+
+func _poner_agujero(punto: Vector3, normal: Vector3, cuerpo: CollisionObject3D, forma: int) -> MeshInstance3D:
+	var a := _agujeros[_siguiente_agujero]
+	var n := _siguiente_agujero
+	_siguiente_agujero = (_siguiente_agujero + 1) % AGUJEROS
+	a.global_transform = Transform3D(_mirando(normal).rotated(normal, randf() * TAU).scaled(Vector3.ONE * randf_range(0.8, 1.2)),
+			punto + normal * 0.006)
+	a.visible = true
+	_pegado[n] = {}
+	if cuerpo:
+		var de: Node3D = cuerpo
+		var hoja := cuerpo.get("bisagra") as Node3D  # una puerta: lo que gira es la hoja, no el choque
+		if hoja:
+			de = hoja
+		elif forma >= 0 and forma < _formas(cuerpo):
+			var f := cuerpo.shape_owner_get_owner(cuerpo.shape_find_owner(forma)) as Node3D
+			if f:
+				de = f
+		_pegado[n] = {"cuerpo": cuerpo, "de": de, "donde": de.global_transform, "se_ve": cuerpo.is_visible_in_tree(),
+				"rel": de.global_transform.affine_inverse() * a.global_transform}
+	return a
 
 
 func _formas(cuerpo: CollisionObject3D) -> int:

@@ -26,7 +26,7 @@ signal jugadores_cambiados
 const Nombres := preload("res://datos/personajes/nombres.gd")
 const PUERTO := 24680
 const MAX_JUGADORES := 5
-const VERSION := 9  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
+const VERSION := 10  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
 const ENVIOS_POR_SEGUNDO := 15.0
 const ZOMBIS_POR_SEGUNDO := 10.0
 const ALFABETO := "0123456789ABCDEFGHJKMNPQRSTVWXYZ"  # sin I, L, O, U para no confundirse
@@ -722,6 +722,41 @@ func _golpe_zombi(id: int, dano: float, desde: Vector3) -> void:
 	var e = zombis.get(id)
 	if es_anfitrion() and e and is_instance_valid(e) and e.is_in_group("enemigos"):
 		e.recibir_golpe(dano, desde)
+
+
+## (invitado) Un tiro mío le dio a alguno: [[id, zona, punto, perdigones], …]. El daño lo pone el anfitrión.
+func tiro_a_zombis(clave: String, desde: Vector3, golpes: Array) -> void:
+	if activa() and not es_anfitrion():
+		_tiro_zombis.rpc_id(1, clave, desde, golpes.slice(0, 9))
+
+
+@rpc("any_peer", "reliable")
+func _tiro_zombis(clave: String, desde: Vector3, golpes: Array) -> void:
+	if not es_anfitrion() or mundo == null or not is_instance_valid(mundo) or not mundo.disparos:
+		return
+	var quien := multiplayer.get_remote_sender_id()
+	var que: Array = mundo.disparos.tiro_de_invitado(quien, clave, desde, golpes)
+	if not que.is_empty():
+		_tiro_respuesta.rpc_id(quien, que)
+
+
+@rpc("authority", "reliable")
+func _tiro_respuesta(golpes: Array) -> void:
+	if mundo and is_instance_valid(mundo) and mundo.disparos:
+		mundo.disparos.respuesta_del_tiro(golpes)
+
+
+## (anfitrión) A un infectado le dieron: los demás ven la sacudida, y si cae, hacia dónde.
+func contar_herida(id: int, zona: String, dir: Vector3, empuje: float, cae: bool) -> void:
+	if id != 0 and activa() and es_anfitrion() and not remotos.is_empty():
+		_herida_zombi.rpc(id, zona, dir, empuje, cae)
+
+
+@rpc("authority", "unreliable")
+func _herida_zombi(id: int, zona: String, dir: Vector3, empuje: float, cae: bool) -> void:
+	var e = zombis.get(id)
+	if e and is_instance_valid(e) and not e.muriendo and e.has_method("ver_tiro"):
+		e.ver_tiro(zona, dir, empuje, cae)
 
 
 ## (invitado) Ha atropellado a un infectado: el anfitrión lo tira, lo mata o lo empuja.

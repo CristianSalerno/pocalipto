@@ -59,6 +59,13 @@ extends Node
 ##                  forma de moverse (ver zombificar.gd, ojos_brillantes.gd y marcha_infectado.gd).
 ##   - "voz":      online: voz por cercanía y en las llamadas del celular (scripts/red/red_voz.gd). El micrófono
 ##                  además se enciende aparte, en Options > Sound.
+##   - Armas (26/12/2026, ver scripts/3d/armas/):
+##       "balas_infinitas": el cargador se gasta y hay que recargar, pero siempre hay repuesto y nada se atasca.
+##                  Apagado: vuelven los cargadores y las balas de la mochila.
+##       "heridas_bala": cabeza, cuerpo y piernas de verdad (heridas.gd), sacudidas, renguera y caídas por tiro.
+##       "efectos_tiro": fogonazo por arma, vainas que ruedan y quedan, impactos según el material.
+##       "ruido_tiro": el tiro los lleva al LUGAR del ruido, según distancia, paredes y ráfagas (ruido_tiro.gd).
+##       "marca_mira": la marca al acertar (blanca al cuerpo, amarilla a la cabeza, roja al matar).
 ##   - Mundo soviético (23/12/2026, ver PLAN_MUNDO.md): "casas_nuevas", "tiendas", "animales", "mascotas",
 ##                  "frio", "propaganda", "limosna", "vicios", "mar", "planta" y "campana"; cada una vive en
 ##                  scripts/modulos/ y sin ella el juego queda como antes.
@@ -131,6 +138,11 @@ const NOMBRES := {
 	"agua_casas": "Water at home: sinks, baths, pools and the bucket that puts out fires",
 	"techos": "Rooftops and attics: outside stairs, ladders, hatches (needs restart)",
 	"voz": "Online: voice chat (nearby and phone calls)",
+	"balas_infinitas": "Endless spare ammo (still reload)",
+	"heridas_bala": "Bullets: real head, body and leg hits",
+	"efectos_tiro": "Gunfire: new flashes, casings and impacts",
+	"ruido_tiro": "Gunfire: the infected go to where it sounded",
+	"marca_mira": "Hit marker (white hit, yellow head, red kill)",
 	"infectados_podridos": "Infected: rotten skin, torn clothes, eyes that glow at night, broken walks (look: new ones only)",
 }
 
@@ -148,6 +160,7 @@ var activas := {
 	"infectados_trepan": true,
 	"atropellos": true,
 	"trepados_sueltan": true,
+	"balas_infinitas": true, "heridas_bala": true, "efectos_tiro": true, "ruido_tiro": true, "marca_mira": true,
 	"infectados_podridos": true,
 	"ventanas_entrar": true, "agua_casas": true,
 	"casas_nuevas": true, "tiendas": true, "animales": true, "mascotas": true, "frio": true, "propaganda": true, "limosna": true, "vicios": true, "mar": true, "caminos_secos": true, "planta": true, "campana": true, "radiacion_baja": true,

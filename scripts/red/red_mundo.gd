@@ -145,7 +145,7 @@ func tiro_de(id: int, clave: String, boca: Vector3) -> Vector3:
 	if r == null:
 		return boca
 	if Red.es_anfitrion():
-		Red.mundo.energia_mundo.ruido(r.global_position, 45.0 if clave == "torreta" else float(Armas.de(clave)["ruido"]))
+		Red.mundo.disparos.ruido_tiro.sonar(r.global_position, 45.0 if clave == "torreta" else float(Armas.de(clave)["ruido"]), id)
 	if r.armas == null or clave == "torreta":
 		return boca
 	r.armas.tiro()
