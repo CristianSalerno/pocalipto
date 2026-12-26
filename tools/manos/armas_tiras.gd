@@ -1,7 +1,7 @@
 extends SceneTree
 ## Tiras de fotos del manejo de las armas: recargas, tiro, mira, sacar, correr. Sin atrapar el ratón.
 ##   QUIETO_MAX=60 ../_cierre/con_godot.sh tools/capturas_luz/godot_quieto.sh --path . -s res://tools/manos/armas_tiras.gd \
-##      -- CARPETA ARMA QUE[,QUE...] [tp]     QUE = quieta, tactica, vacia, tiro, rafaga, mira, sacar, corre, pared, corta, una, seco
+##      -- CARPETA ARMA QUE[,QUE...] [tp]     QUE = par, quieta, tactica, vacia, tiro, rafaga, mira, sacar, corre, pared, corta, una, seco
 
 var mundo: Node
 var carpeta := "/tmp"
@@ -34,6 +34,7 @@ func _segundos(s: float) -> void:
 var ojo: Camera3D      # (tp) una cámara cerca del muñeco, de tres cuartos por delante
 
 
+var cerca := false
 var lado_ojo := 0.75   # desde su derecha (negativo: desde su izquierda)
 
 
@@ -45,7 +46,11 @@ func _mirar_al_muneco() -> void:
 	var j: Node3D = mundo.jugador
 	var a: float = j.mirando
 	var centro := j.global_position + Vector3.UP * 1.05
-	ojo.global_position = centro + Vector3(-sin(a - lado_ojo), 0.12, -cos(a - lado_ojo)) * 3.1
+	if cerca:   # solo las manos y el arma
+		centro = (mundo.arsenal.muneco._piezas(clave).nodo as Node3D if ArmasAnimacion.tiene(clave) else j._rig["mano_der"] as Node3D).global_position + Vector3(-sin(a), 0, -cos(a)) * (0.12 if Armas.dos_manos(clave) else 0.03)
+	ojo.fov = 30.0 if cerca else 38.0
+	ojo.near = 0.02
+	ojo.global_position = centro + Vector3(-sin(a - lado_ojo), 0.12, -cos(a - lado_ojo)) * ((1.7 if Armas.dos_manos(clave) else 0.95) if cerca else 3.1)
 	ojo.look_at(centro)
 	ojo.make_current()
 
@@ -185,6 +190,24 @@ func _una(ques: String) -> void:
 			"quieta":
 				await _toma()
 				_hoja(que)
+			"par":   # sin apuntar y apuntando (en tercera persona, además las manos de cerca por los dos lados)
+				arma.balas = 5
+				for apunta in [false, true]:
+					man.forzar_mira = apunta
+					mundo.arsenal.muneco.forzar_mira = apunta
+					await _segundos(0.9)
+					await _toma()
+					if tp:
+						cerca = true
+						for l in [1.2, -1.2]:
+							lado_ojo = l
+							await _toma()
+						lado_ojo = 0.75
+						cerca = false
+				man.forzar_mira = false
+				mundo.arsenal.muneco.forzar_mira = false
+				_hoja(que)
+				await _segundos(0.6)
 			"tactica", "vacia", "peine", "una", "corta":
 				arma.balas = 0 if que in ["vacia", "peine"] else 1
 				if que in ["vacia", "peine", "tactica"] and arma.get("gastadas") != null:

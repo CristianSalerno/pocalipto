@@ -229,8 +229,15 @@ func colocar_agarre(objeto: Transform3D, codo: Vector3, agarre_de := "") -> void
 	colocar_muneca(objeto * g.affine_inverse(), codo)
 
 
+## Hacia dónde sale el antebrazo visto desde la muñeca, si no se dobla de más (con la pose de ahora).
+func antebrazo_natural() -> Vector3:
+	var i_m: int = _indice["Muneca"]
+	var q: Quaternion = _objetivo.get("Muneca", esqueleto.get_bone_rest(i_m).basis.get_rotation_quaternion())
+	return (q.inverse() * -esqueleto.get_bone_rest(i_m).origin).normalized()
+
+
 ## Igual, pero diciendo dónde va la muñeca (el hueso Muneca, transform global).
-func colocar_muneca(muneca: Transform3D, codo: Vector3) -> void:
+func colocar_muneca(muneca: Transform3D, codo: Vector3, tope := MUNECA_MAX) -> void:
 	var i_m: int = _indice["Muneca"]
 	var i_a: int = _indice["Antebrazo"]
 	var q_pose: Quaternion = (_objetivo.get("Muneca", esqueleto.get_bone_rest(i_m).basis.get_rotation_quaternion()) as Quaternion)
@@ -243,8 +250,8 @@ func colocar_muneca(muneca: Transform3D, codo: Vector3) -> void:
 	var giro := Quaternion(deseado, d0) if deseado.dot(d0) > -0.99 else Quaternion.IDENTITY
 	var ang := giro.get_angle()
 	doblez_pedido = ang
-	if ang > MUNECA_MAX:
-		giro = Quaternion.IDENTITY.slerp(giro, MUNECA_MAX / ang)
+	if ang > tope:
+		giro = Quaternion.IDENTITY.slerp(giro, tope / ang)
 	_giro_muneca = giro
 	esqueleto.set_bone_pose_rotation(i_m, q_pose * giro)
 	# dónde queda la muñeca respecto de este nodo, y a mover el nodo para que caiga en su sitio

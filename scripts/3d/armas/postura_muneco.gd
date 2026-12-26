@@ -7,20 +7,22 @@ extends RefCounted
 const Vaiven := preload("res://scripts/3d/armas/vaiven_arma.gd")
 ## [palma derecha, giro en grados]
 const LARGA := {
-	"baja": [Vector3(0.16, 1.07, -0.26), Vector3(-26, 48, 0)],
-	"alta": [Vector3(0.17, 1.37, -0.33), Vector3(0, 0, 0)],
+	"baja": [Vector3(0.16, 1.12, -0.20), Vector3(-20, 46, 0)],
+	"alta": [Vector3(0.17, 1.38, -0.305), Vector3(0, 0, 0)],
 	"corre": [Vector3(0.21, 1.10, -0.25), Vector3(28, 52, 12)],
 	"obra": [Vector3(0.18, 1.14, -0.30), Vector3(12, 20, -10)],
 }
 const CORTA := {
 	"baja": [Vector3(0.27, 0.93, -0.24), Vector3(-48, 10, 0)],
-	"alta": [Vector3(0.07, 1.43, -0.50), Vector3(0, 0, 0)],
+	"alta": [Vector3(0.05, 1.42, -0.56), Vector3(0, 0, 0)],
 	"corre": [Vector3(0.25, 1.10, -0.27), Vector3(34, 14, 0)],
 	"obra": [Vector3(0.11, 1.22, -0.34), Vector3(14, 12, -12)],
 }
 const HOMBRO := 1.38      # altura de los hombros del muñeco de pie (de ahí salen los números de arriba)
 const CODO_BAJO := Vector3(0.6, -0.65, 0.5)   # hacia dónde cae el codo derecho (el izquierdo, en espejo)
 const CODO_ALTO := Vector3(0.6, -0.8, 0.1)
+const TORSO := {"larga": [-0.30, -0.62], "corta": [0.0, -0.16]}   # el pecho de costado (rad): [baja, alta]. El hombro izquierdo va adelante
+const MUNECA_TOPE := 1.75      # la mano no se despega del arma aunque la muñeca se doble mucho (rad)
 const APARTE := Vector3(0.10, 0.0, 0.0)   # con una sola mano, más abierta
 
 var arsenal: Node
@@ -38,6 +40,8 @@ var _tiros := 0
 var _brazos := {}          # "der"/"izq" -> el brazo del muñeco
 var _largo := {}           # del codo a la muñeca de verdad (el hueso del andar llega hasta la palma)
 var _base := {}            # y dónde estaba en su codo
+var _giro_codo := {"der": 0.0, "izq": 0.0}   # cuánto se corrió el codo para descansar la muñeca
+var _torso := 0.0          # cuánto está girado el pecho por el arma
 var _mano := {}            # la muñeca (espacio del arma) que se ve
 var _mano_antes := {}
 
@@ -94,9 +98,11 @@ func posar(delta: float) -> bool:
 	if clave == "":
 		_vista = ""
 		_soltar()
+		_girar_torso(j, 0.0, delta)
 		return false
 	if j.muerto or j.tiempo_rodando > 0.0 or j.vehiculo:
 		_soltar()
+		_girar_torso(j, 0.0, delta)
 		return true
 	var p := _piezas(clave)
 	var arma: ArmaEnMano = mundo.disparos.arma
@@ -113,6 +119,7 @@ func posar(delta: float) -> bool:
 	var una_mano: bool = j.celular_t > arsenal.CelularEnMano.BOLSILLO
 	if una_mano and (larga or j.celular_lado != "Izq") or j.tiempo_golpe > 0.0:
 		_soltar()
+		_girar_torso(j, 0.0, delta)
 		return true      # el teléfono o el golpe mandan sobre los brazos
 	p.mover(delta, arma, una_mano)
 	var ocupada := p.secuencia != ""
@@ -126,6 +133,9 @@ func posar(delta: float) -> bool:
 	_corre = lerpf(_corre, 1.0 if j.modo == "correr" and not sube and not ocupada else 0.0, 1.0 - exp(-8.0 * delta))
 	_obra = lerpf(_obra, 1.0 if ocupada else 0.0, 1.0 - exp(-10.0 * delta))
 	vaiven.avanzar(delta, j, 0.0, 1.0, p.datos["peso"], _alta)
+
+	var costado: Array = TORSO["larga" if larga else "corta"]
+	_girar_torso(j, lerpf(costado[0], costado[1], _alta) * (1.0 - _corre * 0.6), delta)
 
 	# --- dónde va el arma
 	var sitios := LARGA if larga else CORTA
@@ -161,6 +171,17 @@ func posar(delta: float) -> bool:
 		quiere.origin += falta   # si el brazo derecho no llega, el arma se queda con él
 		_llevar(j, p, "izq", sec.get("izq", [[0.0, "apoyo", "guarda" if larga else "apoyo"]]), quiere, junta)
 	return true
+
+
+## El pecho se pone de costado (como para tirar) y la cabeza sigue mirando al frente.
+func _girar_torso(j: Node3D, meta: float, delta: float) -> void:
+	if meta == 0.0 and _torso == 0.0:
+		return
+	_torso = lerpf(_torso, meta, 1.0 - exp(-14.0 * delta))
+	if meta == 0.0 and absf(_torso) < 0.005:
+		_torso = 0.0
+	j.pecho.rotation.y = _torso
+	j.cabeza.rotation.y = -_torso
 
 
 ## La punta del cañón con el arma levantada (calculada: en el primer fotograma del tiro el brazo todavía sube).
@@ -248,16 +269,15 @@ func _llevar(j: Node3D, p: PiezasVivas, cual: String, pista: Array, arma: Transf
 	var suelto := [hombro.quaternion, codo.quaternion]
 	var hasta: Vector3 = mano.position.normalized() * float(_largo[cual])
 	_doblar(hombro, codo, hasta, modelo * meta.origin)
-	_abrir_codo(hombro, codo, hasta, (CODO_BAJO as Vector3).lerp(CODO_ALTO, _alta) * Vector3(1.0 if der else -1.0, 1, 1), j)
+	var hacia := (CODO_BAJO as Vector3).lerp(CODO_ALTO, _alta) * Vector3(1.0 if der else -1.0, 1, 1)
+	_abrir_codo(hombro, codo, hasta, hacia, j)
+	_descansar_muneca(hombro, codo, hasta, (modelo * meta).basis.orthonormalized() * b.antebrazo_natural(), cual, modelo)
 	var llega: Vector3 = modelo.affine_inverse() * (codo.global_transform * hasta)
 	var falta := llega - meta.origin
 	meta.origin = llega
 	var global := modelo * meta
 	global.basis = global.basis.orthonormalized().scaled(Vector3.ONE * talla)
-	b.colocar_muneca(global, codo.global_position)
-	# si la muñeca llegó a su tope, gira la mano y no se separa el codo
-	var desvio := Basis(Quaternion((b.codo_global() - global.origin).normalized(), (codo.global_position - global.origin).normalized()))
-	b.global_transform = Transform3D(desvio * b.global_basis, global.origin + desvio * (b.global_position - global.origin))
+	b.colocar_muneca(global, codo.global_position, MUNECA_TOPE)
 	b.transform = codo.global_transform.affine_inverse() * b.global_transform
 	if peso < 1.0:   # a medio camino entre el brazo que anda y la mano en el arma
 		hombro.quaternion = (suelto[0] as Quaternion).slerp(hombro.quaternion, peso)
@@ -266,7 +286,7 @@ func _llevar(j: Node3D, p: PiezasVivas, cual: String, pista: Array, arma: Transf
 	j.manos_de_arma[cual] = true
 	if der:   # el arma cuelga de esa mano, pero apunta a donde dice la postura
 		var puesta := modelo.orthonormalized() * Transform3D(arma.basis, arma.origin + falta)
-		var palma := Transform3D(desvio * global.basis, global.origin) * (b.agarre_en_muneca("pistola") as Transform3D)
+		var palma := global * (b.agarre_en_muneca("pistola") as Transform3D)
 		p.nodo.transform = palma.affine_inverse() * puesta
 	return falta
 
@@ -295,6 +315,28 @@ func _abrir_codo(hombro: Node3D, codo: Node3D, hasta: Vector3, hacia: Vector3, j
 	if ahora.length() < 0.005 or va.length() < 0.05:
 		return
 	hombro.global_basis = Basis(eje, ahora.normalized().signed_angle_to(va.normalized(), eje)) * hombro.global_basis
+
+
+## Corre el codo (sin mover la mano) hacia donde la muñeca se dobla menos: es lo que hace el cuerpo solo.
+func _descansar_muneca(hombro: Node3D, codo: Node3D, hasta: Vector3, natural: Vector3, cual: String, modelo: Transform3D) -> void:
+	var muneca := codo.global_transform * hasta
+	var eje := (muneca - hombro.global_position).normalized()
+	var brazo := codo.global_position - muneca
+	var afuera := modelo.basis.x.normalized() * (1.0 if cual == "der" else -1.0)
+	var costilla := (hombro.global_position - modelo.origin).dot(afuera) + 0.07   # más adentro está la panza
+	var mejor := INF
+	var elegido := 0.0
+	for i in range(-8, 9):
+		var a := i * 0.15
+		var doblez := (brazo.rotated(eje, a)).angle_to(natural)
+		var sitio := muneca + brazo.rotated(eje, a) - modelo.origin
+		var adentro := maxf(0.0, costilla - sitio.dot(afuera)) * smoothstep(0.32, 0.18, -sitio.dot(modelo.basis.z.normalized()))
+		var cuesta := doblez * doblez + a * a * 0.2 + adentro * adentro * 250.0
+		if cuesta < mejor:
+			mejor = cuesta
+			elegido = a
+	_giro_codo[cual] = lerpf(_giro_codo[cual], elegido, 0.2)
+	hombro.global_basis = Basis(eje, _giro_codo[cual]) * hombro.global_basis
 
 
 ## Devuelve un brazo a la animación de siempre.

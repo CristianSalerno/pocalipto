@@ -14,6 +14,7 @@ const BrazoGuido := preload("res://scripts/3d/brazo_guido.gd")
 const CelularEnMano := preload("res://scripts/celular/celular_en_mano.gd")
 const Mando := preload("res://scripts/mando.gd")
 const CAPA_FP := 1 << 18
+const PIEL_FP := 0.78
 const CAPA_CUERPO := 2
 const ORDEN := ["comisaria", "revolver", "doscanos", "cerrojo", "asalto", "tambor", "hozymartillo", "hoz", "martillo",
 	"llave", "zapador", "hacha", "cano", "balalaika", "botella"]
@@ -336,7 +337,10 @@ func _crear_fp() -> void:
 	_fp.name = "Pose_Arsenal"
 	_fp.visible = false
 	mundo.brazos_fp.add_child(_fp)
-	var aspecto := Personajes.aspecto_fp(Ajustes.personaje)
+	var aspecto := Personajes.aspecto_fp(Ajustes.personaje).duplicate()
+	# tan cerca de la cámara y a pleno sol la piel clara se quema: un punto más oscura
+	var piel: Color = aspecto.get("piel", BrazoGuido.BASE_PIEL)
+	aspecto["piel"] = Color(piel.r * PIEL_FP, piel.g * PIEL_FP, piel.b * PIEL_FP)
 	_der = BrazoGuido.crear("Der", CAPA_FP, aspecto)
 	_izq = BrazoGuido.crear("Izq", CAPA_FP, aspecto)
 	for b in [_der, _izq]:

@@ -243,6 +243,9 @@ func _en_la_mira(p: PiezasVivas) -> Transform3D:
 	if a == null or b == null:
 		a = p.datos["mira"][0]
 		b = p.datos["mira"][1]
+	var sobre := Vector3(0, float(p.datos.get("mira_sobre", 0.0)), 0)   # la escopeta se mira por encima de los martillos
+	a += sobre
+	b += sobre
 	var r := Basis(Quaternion(((b as Vector3) - (a as Vector3)).normalized(), Vector3.FORWARD))
 	return Transform3D(r, Vector3(0, 0, -float(p.datos["ojo"])) - r * (a as Vector3))
 
@@ -305,10 +308,10 @@ func mover(golpe: float, una_mano: bool, delta: float) -> bool:
 	var cam: Transform3D = mundo.camara.global_transform
 	var atras := Vector3(0, 0, _x[0] * 0.7)
 	var pose_izq := "guarda" if Armas.dos_manos(vista) else "apoyo"
-	_poner_mano(p, arsenal._der, sec.get("der", [[0.0, "empunadura", "pistola"]]), cam * (CODO_D + Vector3(0.10, -0.12, 0.0) * mira + vaiven.codo_d + atras))
+	_poner_mano(p, arsenal._der, sec.get("der", [[0.0, "empunadura", "pistola"]]), cam * (CODO_D + Vector3(0.14, -0.16, -0.22) * mira + vaiven.codo_d + atras))
 	arsenal._izq.visible = not una_mano
 	if not una_mano:
-		_poner_mano(p, arsenal._izq, sec.get("izq", [[0.0, "apoyo", pose_izq]]), cam * (CODO_I + Vector3(-0.08, 0.03, 0.0) * mira + vaiven.codo_i + atras))
+		_poner_mano(p, arsenal._izq, sec.get("izq", [[0.0, "apoyo", pose_izq]]), cam * (CODO_I + Vector3(-0.16, -0.10, -0.22) * mira + vaiven.codo_i + atras))
 	else:
 		_mano.erase("Izq")
 		_mano_antes.erase("Izq")
