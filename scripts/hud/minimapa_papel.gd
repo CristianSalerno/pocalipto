@@ -10,6 +10,7 @@ extends Control
 const Estilo = preload("res://scripts/hud/estilo_papel.gd")
 const Iconos = preload("res://scripts/hud/iconos_mapa.gd")
 const Descubierto = preload("res://scripts/hud/descubierto.gd")
+const TintaJunta = preload("res://scripts/hud/tinta_junta.gd")
 const SHADER = preload("res://scripts/hud/mapa_papel.gdshader")
 
 const LADO := 160.0  # tamaño en pantalla
@@ -122,6 +123,9 @@ func _visto(p: Vector3) -> bool:
 func _dibujar_capa() -> void:
 	if mundo == null or descubierto == null:
 		return
+	# Con "interfaz_junta" todo se apunta en una tinta y se pinta de una vez al final (mismo orden)
+	var tinta = TintaJunta.new() if Ajustes.con_ahorro("interfaz_junta") else null
+	var lienzo = tinta if tinta else capa
 	var j: Vector3 = mundo.jugador.global_position
 	var alcance := METROS * 0.75
 	var vistas: Array = mundo.vinetas_vistas
@@ -132,13 +136,13 @@ func _dibujar_capa() -> void:
 		var medio: float = mg.ANCHO_CARRETERA / 2.0 * ppm
 		for cz in mg.carreteras_x:
 			if absf(cz - j.z) < alcance:
-				_carretera(Vector3(j.x - alcance, 0, cz), Vector3(j.x + alcance, 0, cz), medio, mg.barrio)
+				_carretera(lienzo, Vector3(j.x - alcance, 0, cz), Vector3(j.x + alcance, 0, cz), medio, mg.barrio)
 		for cx in mg.carreteras_z:
 			if absf(cx - j.x) < alcance:
-				_carretera(Vector3(cx, 0, maxf(j.z - alcance, mg.costa.fin_carretera() if mg.costa else -INF)), Vector3(cx, 0, j.z + alcance), medio, mg.barrio)
+				_carretera(lienzo, Vector3(cx, 0, maxf(j.z - alcance, mg.costa.fin_carretera() if mg.costa else -INF)), Vector3(cx, 0, j.z + alcance), medio, mg.barrio)
 		for q in (mg.costa.pasarelas() if mg.costa else []):  # muelles de madera
 			if q[0].distance_to(Vector2(j.x, j.z)) < alcance + 60.0:
-				_carretera(Vector3(q[0].x, 0, q[0].y), Vector3(q[1].x, 0, q[1].y), q[2] / 2.0 * ppm, mg.barrio)
+				_carretera(lienzo, Vector3(q[0].x, 0, q[0].y), Vector3(q[1].x, 0, q[1].y), q[2] / 2.0 * ppm, mg.barrio)
 		for i in range(1, mg.camino.size()):
 			var a: Vector2 = mg.camino[i - 1]
 			if absf(a.x - j.x) > alcance or absf(a.y - j.z) > alcance:
@@ -151,7 +155,7 @@ func _dibujar_capa() -> void:
 			while k < largo:
 				var p := ma.lerp(mb, k / largo)
 				if _dentro(p) and descubierto.visto(lerpf(a.x, b.x, k / largo), lerpf(a.y, b.y, k / largo)):
-					capa.draw_circle(p, 1.0, Estilo.TINTA)
+					lienzo.draw_circle(p, 1.0, Estilo.TINTA)
 				k += 5.0
 	# Tus construcciones (rayitas de tinta)
 	var n := 0
@@ -161,7 +165,7 @@ func _dibujar_capa() -> void:
 			continue
 		var m := _a_capa(p)
 		if _dentro(m):
-			capa.draw_rect(Rect2(m - Vector2(1.2, 1.2), Vector2(2.4, 2.4)), Estilo.TINTA)
+			lienzo.draw_rect(Rect2(m - Vector2(1.2, 1.2), Vector2(2.4, 2.4)), Estilo.TINTA)
 			n += 1
 			if n > MAX_PIEZAS:
 				break
@@ -169,65 +173,79 @@ func _dibujar_capa() -> void:
 	for z in get_tree().get_nodes_in_group("zonas_radiactivas"):
 		var m := _a_capa(z.global_position)
 		if ("zona_" + z.tipo) in vistas and m.distance_to(capa.size / 2.0) < capa.size.x / 2.0 + z.RADIO * ppm:
-			_arco_recortado(z.global_position, z.RADIO, Color(0.32, 0.5, 0.08), 1.5)
+			_arco_recortado(lienzo, z.global_position, z.RADIO, Color(0.32, 0.5, 0.08), 1.5)
 			if _dentro(m, 8.0):
-				Iconos.dibujar(capa, "radiacion", m, 13.0, Color(0.32, 0.5, 0.08))
+				_icono(lienzo, "radiacion", m, 13.0, Color(0.32, 0.5, 0.08))
 	for t in get_tree().get_nodes_in_group("territorios"):
 		if t.derrotado or not ("territorio_" + t.id) in vistas:
 			continue
 		var color: Color = t.datos["panuelo"]
-		_arco_recortado(t.global_position, t.radio, Color(color.darkened(0.35), 0.9), 2.0)
+		_arco_recortado(lienzo, t.global_position, t.radio, Color(color.darkened(0.35), 0.9), 2.0)
 		var m := _a_capa(t.global_position)
 		if _dentro(m, 8.0):
-			Iconos.dibujar(capa, "territorio", m, 13.0, color)
+			_icono(lienzo, "territorio", m, 13.0, color)
 	for r in get_tree().get_nodes_in_group("refugios"):
 		var m := _a_capa(r.global_position)
 		if _dentro(m, 8.0) and ("refugio_" + r.dueno_nombre) in vistas:
-			Iconos.dibujar(capa, "refugio", m, 13.0, Estilo.TINTA)
+			_icono(lienzo, "refugio", m, 13.0, Estilo.TINTA)
 	for l in get_tree().get_nodes_in_group("lugares"):
 		var m := _a_capa(l.global_position)
 		if _dentro(m, 8.0) and _visto(l.global_position):
-			Iconos.dibujar(capa, l.tipo if ("lugar_" + l.tipo) in vistas else "pregunta", m, 14.0, Estilo.TINTA)
+			_icono(lienzo, l.tipo if ("lugar_" + l.tipo) in vistas else "pregunta", m, 14.0, Estilo.TINTA)
 	var fabrica = mundo.get("fabrica")
 	if fabrica:
 		var m := _a_capa(fabrica.global_position)
 		if _dentro(m, 8.0) and _visto(fabrica.global_position):
-			Iconos.dibujar(capa, "fabrica", m, 14.0, Estilo.TINTA)
+			_icono(lienzo, "fabrica", m, 14.0, Estilo.TINTA)
 	# Coches y bicis
 	for v in get_tree().get_nodes_in_group("vehiculos"):
 		var m := _a_capa(v.global_position)
 		if _dentro(m, 6.0):
-			Iconos.dibujar(capa, "coche", m, 11.0, Estilo.TINTA_AZUL)
+			_icono(lienzo, "coche", m, 11.0, Estilo.TINTA_AZUL)
 	for v in get_tree().get_nodes_in_group("bicis"):
 		var m := _a_capa(v.global_position)
 		if _dentro(m, 6.0):
-			Iconos.dibujar(capa, "bici", m, 10.0, Estilo.TINTA_AZUL)
+			_icono(lienzo, "bici", m, 10.0, Estilo.TINTA_AZUL)
 	# Tus notas
 	for nota in descubierto.notas:
 		var m := _a_capa(Vector3(nota["x"], 0, nota["z"]))
 		if _dentro(m, 6.0):
 			var icono := str(nota.get("icono", "cruz"))
-			Iconos.dibujar(capa, icono, m, 12.0, Iconos.color_nota(icono))
+			_icono(lienzo, icono, m, 12.0, Iconos.color_nota(icono))
 	# Gente cerca: supervivientes (verde, azul si van contigo) e infectados (rojo, naranja rivales)
 	for s in get_tree().get_nodes_in_group("supervivientes"):
 		var m := _a_capa(s.global_position)
 		if _dentro(m):
-			capa.draw_circle(m, 3.4, Estilo.TINTA)
-			capa.draw_circle(m, 2.5, Color(0.3, 0.5, 0.85) if s.get("aliado") else Color(0.25, 0.6, 0.25))
+			lienzo.draw_circle(m, 3.4, Estilo.TINTA)
+			lienzo.draw_circle(m, 2.5, Color(0.3, 0.5, 0.85) if s.get("aliado") else Color(0.25, 0.6, 0.25))
 	for e in get_tree().get_nodes_in_group("enemigos"):
 		if e.global_position.distance_to(j) < VE_INFECTADOS:
 			var m := _a_capa(e.global_position)
 			if _dentro(m):
-				capa.draw_circle(m, 3.4, Estilo.TINTA)
-				capa.draw_circle(m, 2.5, Color(0.85, 0.45, 0.1) if e.is_in_group("rivales") else Estilo.TINTA_ROJA)
+				lienzo.draw_circle(m, 3.4, Estilo.TINTA)
+				lienzo.draw_circle(m, 2.5, Color(0.85, 0.45, 0.1) if e.is_in_group("rivales") else Estilo.TINTA_ROJA)
 	# Ubicaciones compartidas por el celular (scripts/celular/celular.gd)
 	if mundo.get("movil") and mundo.movil.has_method("dibujar_pines"):
+		if tinta:
+			tinta.volcar(capa)  # (los pines van encima y se pintan sueltos)
 		mundo.movil.dibujar_pines(capa, _a_capa, capa.size.x / METROS, _dentro, false)
 	# Tú
-	Iconos.flecha(capa, capa.size / 2.0, -mundo.jugador.mirando, 9.0)
+	Iconos.flecha(lienzo, capa.size / 2.0, -mundo.jugador.mirando, 9.0)
+	if tinta:
+		tinta.volcar(capa)
 
 
-func _carretera(a3: Vector3, b3: Vector3, medio: float, barrio: Rect2) -> void:
+func _icono(lienzo, tipo: String, donde: Vector2, t: float, col: Color) -> void:
+	if lienzo == capa:
+		Iconos.dibujar(capa, tipo, donde, t, col)
+	elif tipo == "pregunta":  # es una letra: la tinta no escribe
+		lienzo.volcar(capa)
+		Iconos.dibujar(capa, tipo, donde, t, col)
+	else:
+		lienzo.icono(Iconos, tipo, donde, t, col)
+
+
+func _carretera(lienzo, a3: Vector3, b3: Vector3, medio: float, barrio: Rect2) -> void:
 	# a trozos, solo por lo descubierto y fuera del barrio (el barrio ya tiene sus calles)
 	var trozos := 24
 	var n := (_a_capa(b3) - _a_capa(a3)).orthogonal().normalized()
@@ -241,18 +259,18 @@ func _carretera(a3: Vector3, b3: Vector3, medio: float, barrio: Rect2) -> void:
 		var m1 := _a_capa(p1)
 		if not _dentro(m0, 2.0) or not _dentro(m1, 2.0):
 			continue
-		capa.draw_line(m0, m1, Color(0.95, 0.9, 0.78, 0.7), medio * 2.0)
-		capa.draw_line(m0 + n * medio, m1 + n * medio, Estilo.TINTA, 1.3, true)
-		capa.draw_line(m0 - n * medio, m1 - n * medio, Estilo.TINTA, 1.3, true)
+		lienzo.draw_line(m0, m1, Color(0.95, 0.9, 0.78, 0.7), medio * 2.0)
+		lienzo.draw_line(m0 + n * medio, m1 + n * medio, Estilo.TINTA, 1.3, true)
+		lienzo.draw_line(m0 - n * medio, m1 - n * medio, Estilo.TINTA, 1.3, true)
 
 
-func _arco_recortado(centro: Vector3, radio: float, color: Color, grosor: float) -> void:
+func _arco_recortado(lienzo, centro: Vector3, radio: float, color: Color, grosor: float) -> void:
 	var anterior := Vector2.INF
 	for i in 49:
 		var a := i * TAU / 48.0
 		var m := _a_capa(centro + Vector3(cos(a), 0, sin(a)) * radio)
 		if i % 2 == 1 and _dentro(m) and anterior != Vector2.INF and _dentro(anterior):
-			capa.draw_line(anterior, m, color, grosor)
+			lienzo.draw_line(anterior, m, color, grosor)
 		anterior = m
 
 

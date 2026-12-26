@@ -28,7 +28,7 @@ static func dibujar(l: CanvasItem, tipo: String, donde: Vector2, t: float, col: 
 	l.draw_set_transform(Vector2.ZERO)
 
 
-static func _dibujar(l: CanvasItem, tipo: String, c: Vector2, t: float, col: Color) -> void:
+static func _dibujar(l, tipo: String, c: Vector2, t: float, col: Color) -> void:
 	var u := t / 20.0  # unidad: todo escala con el tamaño
 	var g := maxf(1.3, 1.9 * u)  # grosor
 	var tb := 0.8 * u  # temblor
@@ -137,7 +137,7 @@ static func _dibujar(l: CanvasItem, tipo: String, c: Vector2, t: float, col: Col
 
 
 ## Tu flecha (roja, rellena, con borde de tinta). "angulo" en radianes (0 = norte).
-static func flecha(l: CanvasItem, c: Vector2, angulo: float, tam: float, col := Estilo.TINTA_ROJA) -> void:
+static func flecha(l, c: Vector2, angulo: float, tam: float, col := Estilo.TINTA_ROJA) -> void:
 	var u := tam / 13.0
 	var g := PackedVector2Array([Vector2(0, -13) * u, Vector2(9, 9) * u, Vector2(0, 4) * u, Vector2(-9, 9) * u])
 	l.draw_set_transform(c, angulo)
