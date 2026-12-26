@@ -4463,7 +4463,7 @@ func _paredes_fantasma(j: Vector3, delta: float) -> void:
 			_poner_fantasma_pared(raiz, nuevo)
 
 
-## Lo mismo con los vehículos altos (camión, furgoneta, autobús): si la línea de la vista los atraviesa, se aclaran.
+## Lo mismo con los vehículos altos y cerrados (blindado, furgoneta, autobús; botes y tractores no llegan a 2,3 m): si la línea de la vista los atraviesa, se aclaran.
 var _tapan := {}  # vehículo -> tapa ahora
 var _espera_tapan := 0.0
 func _vehiculos_fantasma(j: Vector3, delta: float) -> void:
@@ -4481,7 +4481,7 @@ func _vehiculos_fantasma(j: Vector3, delta: float) -> void:
 				if not v.has_meta("caja_tapa"):
 					v.set_meta("caja_tapa", _caja_de(v))
 				var caja: AABB = v.get_meta("caja_tapa")
-				tapa = caja.size.y > 1.7 and caja.intersects_segment(v.to_local(pecho), v.to_local(camara.global_position)) != null
+				tapa = caja.size.y > 2.3 and caja.intersects_segment(v.to_local(pecho), v.to_local(camara.global_position)) != null
 			if tapa or _tapan.has(v):
 				_tapan[v] = tapa
 	for v in _tapan.keys():
