@@ -258,6 +258,14 @@ func _gas_segundo() -> bool:
 	return hogar == null or hogar.balde == null or not hogar.balde.en_mano()  # (con el balde en la mano, R es dejarlo)
 
 
+## Cocina o estufa encendida y tú con un balde de agua turbia en la mano: E la hierve.
+func _hierve() -> bool:
+	if not encendido or not uso in ["gas", "estufa"] or id == "calefon":
+		return false
+	var hogar = modulo.mundo.modulo("hogar")
+	return hogar != null and hogar.balde != null and hogar.balde.puede_hervir()
+
+
 func _tocar_gas(principal) -> void:
 	if not encendido and principal.mochila.cantidad(principal.OBJETOS["fosforos"]["nombre"]) == 0:
 		modulo.sonar("gas", global_position, 0.4)
@@ -286,6 +294,8 @@ func usar_segundo(principal) -> bool:
 func texto_accion() -> String:
 	if _con_agua():
 		return _fuente.agua.texto(_fuente)
+	if _hierve():
+		return "boil the water"
 	var n := MueblesNuevos.nombre(id)
 	if guarda and not registrado:
 		return "search " + n.to_lower()
@@ -317,6 +327,9 @@ func texto_accion() -> String:
 func usar(principal) -> void:
 	if _con_agua():
 		_fuente.agua.usar(_fuente)
+		return
+	if _hierve():
+		modulo.mundo.modulo("hogar").balde.hervir(self, global_position + Vector3(0, 0.95, 0))
 		return
 	if guarda and not registrado:
 		_registrar(principal)

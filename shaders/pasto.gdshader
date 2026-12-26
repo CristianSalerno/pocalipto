@@ -9,6 +9,7 @@ shader_type spatial;
 // - viento: variables globales de MundoVivo (dirección, fuerza y tiempo del viento).
 // - pisadas: hasta 8 cosas (jugador, vehículos, infectados) que aplastan el pasto al pasar.
 render_mode cull_disabled, specular_schlick_ggx;
+#include "res://shaders/borde.gdshaderinc"
 
 global uniform float noche;
 #include "res://shaders/nieve.gdshaderinc"
@@ -222,7 +223,7 @@ void fragment() {
 	ALBEDO = c * (1.0 + v_brillo);
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.25;
-	BACKLIGHT = c * 0.6;  // la luz atraviesa las briznas a contraluz
+	BACKLIGHT = c * 0.6 * mas_contraluz(VIEW, INV_VIEW_MATRIX);  // la luz atraviesa las briznas a contraluz
 	AO = mix(0.45, 1.0, v_alto);
 	AO_LIGHT_AFFECT = 0.4;
 }

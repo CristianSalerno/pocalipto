@@ -68,6 +68,7 @@ var pestana := 0
 var fila_activa := 0
 var filas_ui := []     # [{clave, panel, valor, muestras [[botón, "#rrggbb"]], casillas [{boton, valor, foto, id}]}]
 var campo_nombre: LineEdit
+const ANCHO_NOMBRE := 500.0  # lo que cabe entre el borde y el dado
 var vista: SubViewport
 var _cuadro: TextureRect   # donde se ve lo que dibuja la vista
 var camara: Camera3D
@@ -177,6 +178,26 @@ func _montar_fondo() -> void:
 	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
+func _poner_nombre(n: String) -> void:
+	campo_nombre.text = n
+	_ajustar_nombre()
+
+
+## La letra se achica lo justo para que se lea el nombre entero (los largos se cortaban por la derecha).
+func _ajustar_nombre() -> void:
+	var tam := 34
+	while tam > 18 and Estilo.FUENTE_LOGO.get_string_size(campo_nombre.text, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > ANCHO_NOMBRE:
+		tam -= 1
+	campo_nombre.add_theme_font_size_override("font_size", tam)
+	# El ancho sigue al tamaño de letra elegido.
+	var texto := campo_nombre.text if campo_nombre.text != "" else campo_nombre.placeholder_text
+	campo_nombre.custom_minimum_size.x = maxf(90.0,
+			Estilo.FUENTE_LOGO.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x + 34.0)
+	var cursor := campo_nombre.caret_column
+	campo_nombre.caret_column = 0                      # vuelve a enseñar el principio
+	campo_nombre.caret_column = cursor
+
+
 ## Encima del personaje: su nombre, el apodo, los guardados y la barra de abajo.
 func _montar_izquierda() -> void:
 	var arriba := HBoxContainer.new()
@@ -184,23 +205,23 @@ func _montar_izquierda() -> void:
 	arriba.add_theme_constant_override("separation", 8)
 	add_child(arriba)
 	campo_nombre = LineEdit.new()
-	campo_nombre.text = String(receta.get("nombre", ""))
 	campo_nombre.placeholder_text = "Your name"
 	campo_nombre.max_length = Nombres.LARGO_MAX
 	campo_nombre.custom_minimum_size = Vector2(90, 54)
-	campo_nombre.expand_to_text_length = true          # el dado queda pegado al nombre
 	campo_nombre.focus_mode = Control.FOCUS_CLICK
 	campo_nombre.add_theme_font_override("font", Estilo.FUENTE_LOGO)
-	campo_nombre.add_theme_font_size_override("font_size", 34)
 	campo_nombre.add_theme_color_override("font_color", Color.WHITE)
 	var quieto := Estilo.caja(Color(0, 0, 0, 0.0), Color(0, 0, 0, 0), 0, 8, 0)
 	var escribiendo := Estilo.caja(Color(0, 0, 0, 0.45), Estilo.COLOR_ACENTO, 2, 8, 0)
 	campo_nombre.add_theme_stylebox_override("normal", quieto)
 	campo_nombre.add_theme_stylebox_override("focus", escribiendo)
-	campo_nombre.text_changed.connect(func(t: String) -> void: receta["nombre"] = t)
+	campo_nombre.text_changed.connect(func(t: String) -> void:
+		receta["nombre"] = t
+		_ajustar_nombre())
 	campo_nombre.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
 	campo_nombre.add_theme_constant_override("outline_size", 8)
 	arriba.add_child(campo_nombre)
+	_poner_nombre(String(receta.get("nombre", "")))
 	var dado := _boton_icono("dado", 40, "Random name")
 	dado.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	dado.pressed.connect(_nombre_al_azar)
@@ -678,7 +699,7 @@ func deshacer() -> void:
 		return
 	_sonar(0.7)
 	receta = _historia.pop_back()
-	campo_nombre.text = receta.get("nombre", "")
+	_poner_nombre(String(receta.get("nombre", "")))
 	_rehacer = true
 	_actualizar()
 	_pintar_barra()
@@ -814,7 +835,7 @@ func _tirar() -> void:
 	_rehacer = true
 	if not _solo_pestana:          # RANDOM también sortea el nombre; "This tab" lo deja
 		receta["nombre"] = Nombres.nuevo([receta["nombre"]])
-		campo_nombre.text = receta["nombre"]
+		_poner_nombre(receta["nombre"])
 	_sonar(1.0 + 0.12 * (5 - _ruleta))
 
 
@@ -822,7 +843,7 @@ func _nombre_al_azar() -> void:
 	_sonar(1.3)
 	_recordar()
 	receta["nombre"] = Nombres.nuevo([receta["nombre"]])
-	campo_nombre.text = receta["nombre"]
+	_poner_nombre(receta["nombre"])
 
 
 # ---------------------------------------------------------------- personajes guardados
@@ -884,7 +905,7 @@ func _traer(i: int) -> void:
 	_sonar(1.2)
 	_recordar()
 	receta = _guardados[i].duplicate()
-	campo_nombre.text = receta["nombre"]
+	_poner_nombre(receta["nombre"])
 	_rehacer = true
 	_actualizar()
 

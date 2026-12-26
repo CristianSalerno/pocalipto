@@ -122,6 +122,22 @@ static func caja(padre: Node3D, tam: Vector3, pos: Vector3, material: Material, 
 	return mi
 
 
+## Caja con los cantos rectos: para trozos que se tocan y tienen que parecer una sola pieza (las paredes).
+## Con los cantos redondos, en cada junta quedaba una rayita vertical que se veía con el sol de costado.
+static func caja_recta(padre: Node3D, tam: Vector3, pos: Vector3, material: Material) -> MeshInstance3D:
+	var clave := "recta_%.3f_%.3f_%.3f" % [tam.x, tam.y, tam.z]
+	if not _cajas.has(clave):
+		var b := BoxMesh.new()
+		b.size = tam
+		_cajas[clave] = b
+	var mi := MeshInstance3D.new()
+	mi.mesh = _cajas[clave]
+	mi.material_override = material
+	mi.position = pos
+	padre.add_child(mi)
+	return mi
+
+
 static func cilindro(padre: Node3D, arriba: float, abajo: float, alto: float, pos: Vector3, material: Material, giro := Vector3.ZERO, lados := 16) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var c := CylinderMesh.new()
@@ -531,7 +547,7 @@ static func contenedor(padre: Node3D, pos: Vector3, giro: float, semilla: int) -
 	tapa.rotation.x = -0.25  # tapa entreabierta
 	for x in [-0.55, 0.55]:
 		cilindro(r, 0.07, 0.07, 0.05, Vector3(x, 0.07, 0.3), color(Color(0.05, 0.05, 0.05)), Vector3(PI / 2, 0, 0))
-	var bolsa := color(Color(0.06, 0.06, 0.07), 0.25)
+	var bolsa := color(Color(0.17, 0.175, 0.185), 0.4)  # (más oscuras parecían un agujero desde arriba)
 	for i in 4:
 		bulto(r, 0.25, Vector3(-0.6 + i * 0.4, 0.2, 0.62 + (i % 2) * 0.15), bolsa, Vector3(1, 0.85, 1), semilla + i, 0.3)
 	choque_caja(r, Vector3(1.4, 1.2, 0.85), Vector3(0, 0.6, 0))

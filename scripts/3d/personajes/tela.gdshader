@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+#include "res://shaders/borde.gdshaderinc"
 // Ropa, calzado, sombreros y lentes. La textura de color es casi blanca (tejido, costuras, mugre) y se
 // tiñe por zonas: base = color1, zonas.r = color2, zonas.g = color3, zonas.b = sin teñir (color propio).
 #include "dibujos.gdshaderinc"
@@ -42,5 +43,8 @@ void fragment() {
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 		ALBEDO *= 0.6;
+	} else {
+		EMISSION += borde_emision(NORMAL, VIEW, INV_VIEW_MATRIX, ALBEDO, AO);
+		BACKLIGHT += borde_lampara(NORMAL, VIEW, ALBEDO, AO);
 	}
 }

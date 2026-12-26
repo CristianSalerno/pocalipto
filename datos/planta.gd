@@ -42,6 +42,9 @@ const BOTIN := {
 	"reactor": ["Search the dropped pack", [["suero", 1], ["r", 1], ["moneda", 25]]],
 }
 
+## Lo que dice la radio cuando repone un fusible perdido (al empezar el día).
+const FUSIBLE_NUEVO := "The power plant reports no missing fuses. A replacement is in the truck."
+
 ## Notas: [título, texto, estilo de papel] (scripts/3d/muebles/lectura.gd)
 const NOTAS := {
 	"garita": ["GATE LOG", "02:10  Loud noise. Reported as thunder.\n02:14  Roof is on the lawn. Reported as construction.\n02:20  Told to write that nothing happened.\n02:21  Nothing happened.\n\nSuits: changing room, office block, ground floor.\nIF YOU GO IN WITHOUT ONE, SIGN HERE: ______", "maquina"],

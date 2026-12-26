@@ -4,6 +4,7 @@ extends Node
 
 signal lista(id: String, foto: Texture2D)
 
+const Hilos := preload("res://scripts/hilos.gd")
 const Receta := preload("res://datos/personajes/receta.gd")
 const Encuadre := preload("res://scripts/menus/encuadre_personaje.gd")
 const LADO := 160
@@ -74,7 +75,7 @@ func pedir(receta: Dictionary, clave: String, fija := false) -> String:
 ## Espera a que el hilo suelte lo que está armando: dos a la vez se pisarían las mallas guardadas.
 func esperar() -> void:
 	if _tarea != -1:
-		WorkerThreadPool.wait_for_task_completion(_tarea)
+		Hilos.esperar(_tarea)
 		_tarea = -1
 		_posar()
 
@@ -135,7 +136,7 @@ func _guardar() -> void:
 
 func _exit_tree() -> void:
 	if _tarea != -1:   # el hilo termina siempre antes de cerrar
-		WorkerThreadPool.wait_for_task_completion(_tarea)
+		Hilos.esperar(_tarea)
 		_tarea = -1
 		if _armado.has("raiz"):
 			_armado["raiz"].free()

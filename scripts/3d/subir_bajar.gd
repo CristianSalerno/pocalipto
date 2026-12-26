@@ -242,6 +242,12 @@ func _bajar_ya(vehiculo: Node3D) -> void:
 
 
 func _bajar_con_animacion(vehiculo: Node3D) -> void:
+	# Mientras frenaba ya te sacaron de ahí (volcó, explotó...): no hay nada de donde bajar
+	if vehiculo != mundo.coche_actual and vehiculo != mundo.bici_actual:
+		if "freno_forzado" in vehiculo:
+			vehiculo.freno_forzado = false
+		ocupado = false
+		return
 	ocupado = true
 	if vehiculo == mundo.coche_actual:
 		await _bajar_del_coche(vehiculo)

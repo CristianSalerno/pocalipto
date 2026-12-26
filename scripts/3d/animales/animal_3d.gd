@@ -1019,7 +1019,7 @@ func _libre(d: Vector3, mira: float) -> bool:
 
 func _no_estorban() -> Array[RID]:
 	var fuera: Array[RID] = [get_rid()]
-	if presa is CollisionObject3D and is_instance_valid(presa):
+	if is_instance_valid(presa) and presa is CollisionObject3D:
 		fuera.append(presa.get_rid())
 	return fuera
 
@@ -1169,6 +1169,8 @@ func _faenar() -> void:
 	_repartido = true
 	for k in datos.da:
 		_dar(k, datos.da[k])
+	if datos.da.is_empty():  # rata, gato, cuervo...: que se entienda que no hay nada que sacar
+		mundo.mostrar_mensaje("Skin and bones. Not even the canteen would serve this", 2.5)
 	for i in 3:
 		_sangre(global_position)
 	remove_from_group("interactuables")

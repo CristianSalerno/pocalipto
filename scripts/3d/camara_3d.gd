@@ -153,6 +153,8 @@ func colocar(camara: Camera3D, jugador: Vector3, mirando: float, zoom: float,
 		saltar(jugador, mirando)
 		distancia = zoom
 		delta = maxf(delta, 0.0001)
+	if delta <= 0.0:
+		return  # tiempo parado del todo: la cámara se queda donde está (si no, dividiría por cero)
 	delta = minf(delta, 0.1)  # tras un tirón del ordenador, que no salga disparada
 
 	# Velocidad real del jugador (filtrada para que no tiemble)

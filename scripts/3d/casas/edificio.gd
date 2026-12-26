@@ -4,6 +4,7 @@ extends Node3D
 ##   Lejos   fachada barata (hasta 430 m)          Piso0, Piso1…  casa de verdad, se construye al acercarte
 ##   Techo   tejado (siempre el mismo)             Porche         porche o portal
 
+const Hilos := preload("res://scripts/hilos.gd")
 const Obra = preload("res://scripts/3d/casas/obra_casa.gd")
 const Mat = preload("res://scripts/3d/casas/materiales_casa.gd")
 const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
@@ -343,7 +344,7 @@ func _terminar_casa() -> void:
 func _recoger_rutas(esperar := false) -> void:
 	if _tarea < 0 or not (esperar or WorkerThreadPool.is_task_completed(_tarea)):
 		return
-	WorkerThreadPool.wait_for_task_completion(_tarea)
+	Hilos.esperar(_tarea)
 	_tarea = -1
 	rutas = _rutas_nuevas
 	_rutas_nuevas = null

@@ -64,6 +64,8 @@ func construir(p_mundo: Node, p_datos: Dictionary) -> void:
 	_mat_tela.albedo_color = datos["panuelo"]
 	_mat_tela.roughness = 0.95
 	_mat_tela.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_mat_tela.backlight_enabled = true  # con el sol detrás, la bandera deja pasar luz
+	_mat_tela.backlight = _mat_tela.albedo_color * 0.4
 	_campamento()
 	_banderas_del_borde()
 	_elegir_hora_asalto()
@@ -358,6 +360,8 @@ func _tienda(p: Vector3, giro: float, color: Color) -> void:
 	var raiz := Atrezo.raiz(self, p, giro)
 	var lona: StandardMaterial3D = Atrezo.color(color, 0.95).duplicate()
 	lona.cull_mode = BaseMaterial3D.CULL_DISABLED
+	lona.backlight_enabled = true
+	lona.backlight = color * 0.2
 	var largo := 2.6
 	var alto := 1.45
 	var medio := 1.15  # media anchura de la base

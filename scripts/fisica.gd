@@ -32,6 +32,10 @@ extends Node
 ##   - "bici_suelo": la bici sabe qué pisa: en asfalto, vereda o piso de casa casi no tiembla y suena
 ##                  un siseo suave; en pasto, tierra o grava traquetea como siempre y cruje, con alguna
 ##                  piedrita suelta de vez en cuando. También deja subirse desde cualquier lado.
+##   - "luz_borde": filo de luz suave en gente, infectados y animales, del color del cielo, el sol, la
+##                  luna o la lámpara que tengan detrás; y con el sol bajo, más luz a través de hojas,
+##                  pasto y telas (ver shaders/borde.gdshaderinc y scripts/3d/aire.gd).
+##   - "reflejo_agua": el agua refleja las nubes y lo que hay en la orilla (shaders/agua.gdshader).
 ##   - "personajes_rasgos": lo que eliges en tu personaje te da ventajas y desventajas de verdad
 ##     (datos/personajes/rasgos.gd)
 ##   - "personajes_nuevos": los personajes nuevos (seis cuerpos, caras y piezas; ver
@@ -60,6 +64,8 @@ extends Node
 signal cambiada(clave: String, valor: bool)
 
 const NOMBRES := {
+	"luz_borde": "Rim light: soft edge on characters and animals, sunlight through leaves",
+	"reflejo_agua": "Water: reflects clouds and the shore",
 	"auto": "Car: grip, drift, weight and crashes",
 	"bici": "Bike: lean, pedal strokes and scrapes",
 	"jugador": "Player: inertia and weight when moving",
@@ -107,6 +113,7 @@ const NOMBRES := {
 	"limosna": "Infected beg for spare change; coins distract them",
 	"botin": "Loot: searchable bodies and finds along the road",
 	"vicios": "Smoke, vodka and slav squat",
+	"caminos_secos": "Roads and places: lakes stay away from them (needs restart)",
 	"mar": "Sea, river and docks; the world ends in water (needs restart)",
 	"planta": "The ruined nuclear plant: how the game is won (needs restart)",
 	"campana": "Wins unlock five-year-plan difficulties",
@@ -117,6 +124,7 @@ const NOMBRES := {
 }
 
 var activas := {
+	"luz_borde": true, "reflejo_agua": true,
 	"techos": true,
 	"auto": true, "bici": true, "jugador": true, "objetos": true,
 	"camara": true, "sonido": true, "efectos": true, "suavizado": true, "subir_bajar": true,
@@ -131,7 +139,7 @@ var activas := {
 	"trepados_sueltan": true,
 	"infectados_podridos": true,
 	"ventanas_entrar": true, "agua_casas": true,
-	"casas_nuevas": true, "tiendas": true, "animales": true, "mascotas": true, "frio": true, "propaganda": true, "limosna": true, "vicios": true, "mar": true, "planta": true, "campana": true,
+	"casas_nuevas": true, "tiendas": true, "animales": true, "mascotas": true, "frio": true, "propaganda": true, "limosna": true, "vicios": true, "mar": true, "caminos_secos": true, "planta": true, "campana": true,
 	"botin": true,
 	"personajes_nuevos": true,
 	"personajes_rasgos": true,

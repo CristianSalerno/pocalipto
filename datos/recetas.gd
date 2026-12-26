@@ -52,4 +52,77 @@ const RECETAS := [
 		"ingredientes": {"n": 1, "t": 2},
 		"descripcion": "Two bottles of fuel with a rag in the neck. Throw them. Then step back.",
 	},
+	# Con los materiales que salen en los muebles (hilo, cinta, tornillos...)
+	{
+		"resultado": "ferula", "cantidad": 1,
+		"ingredientes": {"m": 1, "t": 1, "cinta": 1},
+		"descripcion": "A plank, a rag and tape. Medicine, as practised.",
+	},
+	{
+		"resultado": "t", "cantidad": 3,
+		"ingredientes": {"tela": 1},
+		"descripcion": "Tear a bolt of cloth into rags. The textile plan, in reverse.",
+	},
+	{
+		"resultado": "bufanda", "cantidad": 1,
+		"ingredientes": {"tela": 1, "hilo": 1},
+		"descripcion": "Keeps the neck warm and the face anonymous.",
+	},
+	{
+		"resultado": "avoska", "cantidad": 1,
+		"ingredientes": {"hilo": 3},
+		"descripcion": "A string bag, just in case. A few more slots.",
+	},
+	{
+		"resultado": "mochila_vieja", "cantidad": 1,
+		"ingredientes": {"tela": 3, "hilo": 2, "cuero": 1},
+		"descripcion": "Cloth, hide and a lot of needlework.",
+		"mesa": true,
+	},
+	{
+		"resultado": "chaleco_diarios", "cantidad": 1,
+		"ingredientes": {"papel": 8, "pegamento": 1},
+		"descripcion": "Eight layers of paperwork stop almost anything.",
+	},
+	{
+		"resultado": "chaleco_cartel", "cantidad": 1,
+		"ingredientes": {"h": 3, "alambre": 2},
+		"descripcion": "Sheet metal and wire. Mind the give-way sign.",
+		"mesa": true,
+	},
+	{
+		"resultado": "cana", "cantidad": 1,
+		"ingredientes": {"m": 1, "hilo": 1, "alambre": 1},
+		"descripcion": "A stick, some thread and a bent wire. The fish are not fussy.",
+	},
+	{
+		"resultado": "despertador", "cantidad": 1,
+		"ingredientes": {"engranaje": 1, "resorte": 1, "h": 1},
+		"descripcion": "It rings once, very loudly, far away from you.",
+		"mesa": true,
+	},
+	{
+		"resultado": "x", "cantidad": 1,
+		"ingredientes": {"h": 2, "tornillos": 1, "cinta": 1},
+		"descripcion": "Repairs the bodywork of a vehicle.",
+		"mesa": true,
+	},
+	{
+		"resultado": "z", "cantidad": 1,
+		"ingredientes": {"h": 2, "engranaje": 1, "resorte": 1, "tornillos": 1},
+		"descripcion": "Not original. Neither was the original.",
+		"mesa": true,
+	},
+	{
+		"resultado": "contador", "cantidad": 1,
+		"ingredientes": {"valvula": 1, "cobre": 1, "alambre": 1, "bombilla": 1},
+		"descripcion": "A dosimeter: it ticks where you should not be.",
+		"mesa": true,
+	},
+	{
+		"resultado": "e", "cantidad": 1,
+		"ingredientes": {"tiza": 5, "h": 1},
+		"descripcion": "Chalk, slag and faith: a bag of cement.",
+		"mesa": true,
+	},
 ]
