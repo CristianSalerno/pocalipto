@@ -20,15 +20,17 @@ signal cambiada(clave: String, valor: bool)
 
 const CARPETA := "res://assets/audio/mundo/"
 const ESCENA_MUNDO := "res://escenas/mundo_3d.tscn"
-const BUSES := ["Ambiente", "Bichos", "Zombis", "Pasos", "Suspenso", "Cuerpo", "Tension", "Musica"]
+const BUSES := ["Ambiente", "Bichos", "Zombis", "Pasos", "Suspenso", "Cuerpo", "Tension", "Musica", "Pisadas"]
 const BUSES_CON_ECO := ["Bichos", "Zombis", "Pasos", "Suspenso"]
 const PANEO := 1.6  # cuánto se separa izquierda y derecha (Godot trae 1 × 0,5: se oía casi en el medio)
 const VOCES := 28  # reproductores para sonidos sueltos (se reciclan)
 const PARTES := {"Ambiente": "res://scripts/audio/ambiente_vivo.gd", "Fauna": "res://scripts/audio/fauna.gd",
 		"Suspenso": "res://scripts/audio/suspenso.gd", "Cuerpo": "res://scripts/audio/cuerpo_guido.gd",
 		"Tension": "res://scripts/audio/director_tension.gd",
-		"Entorno": "res://scripts/audio/entorno_vivo.gd", "SustoLinterna": "res://scripts/audio/susto_linterna.gd"}
+		"Entorno": "res://scripts/audio/entorno_vivo.gd", "SustoLinterna": "res://scripts/audio/susto_linterna.gd",
+		"Pisadas": "res://scripts/audio/pasos_vivos.gd"}
 const Nevada := preload("res://scripts/3d/invierno/nevada.gd")
+const Reales := preload("res://scripts/audio/zombis_reales.gd")
 const VOZ_INFECTADO := preload("res://scripts/audio/voz_infectado.gd")
 const ESTADOS_ALERTA := ["investigar", "perseguir", "atacar", "romper", "horda"]
 
@@ -51,12 +53,14 @@ const NOMBRES := {
 	"lluvia_lugar": "Rain by surface (leaves, street, car roof, gutters)",
 	"manos_auto": "Infected hands on your car (sheet metal, glass, scratches)",
 	"susto_linterna": "Jump scare when your flashlight finds an infected up close at night",
+	"pasos_nuevos": "Quiet footsteps from real recordings, one set per ground",
+	"zombis_reales": "Nothing that sounds like an infected unless a living one is really close",
 }
 
 var activas := {"oidos": true, "fauna": true, "mosquitos": true, "ambiente": true, "eco": true, "fauna_calla": true,
 		"voces_zombi": true, "suspenso": true, "cuerpo": true, "pasos_suelo": true,
 		"tension": true, "prioridad": true, "respira": true, "entorno": true, "presencia": true,
-		"lluvia_lugar": true, "manos_auto": true, "susto_linterna": true}
+		"lluvia_lugar": true, "manos_auto": true, "susto_linterna": true, "pasos_nuevos": true, "zombis_reales": true}
 
 ## 1 = tranquilo; baja a 0 cuando hay infectados en alerta cerca (lo calcula _medir_peligro)
 var calma := 1.0
@@ -228,6 +232,9 @@ func _medir_peligro() -> void:
 			voz.set_script(VOZ_INFECTADO)
 			z.add_child(voz)
 		var d: float = (z.global_position - yo).length()
+		if on("zombis_reales"):  # ni los muertos, ni los de otro piso o bajo tierra, ni los que están lejos
+			if not Reales.vivo(z) or d > Reales.CAZANDO * (Reales.CON_PARED if Reales.otro_piso(z.global_position) else 1.0):
+				continue
 		mas_cerca = minf(mas_cerca, d)
 		var estado = z.get("estado")
 		if d < 35.0 and estado in ESTADOS_ALERTA:
@@ -320,6 +327,8 @@ func variantes(nombre: String) -> Array:
 ## Una variante al azar (null si no hay).
 func uno(nombre: String) -> AudioStream:
 	var v := variantes(nombre)
+	if on("zombis_reales"):
+		v = Reales.buenas(nombre, v)
 	return v.pick_random() if not v.is_empty() else null
 
 
@@ -346,6 +355,8 @@ func en_bucle(s: AudioStream) -> AudioStream:
 ## Varía solo un poco el tono y el volumen para que no suene dos veces igual.
 func emitir(nombre: String, punto: Vector3, bus: StringName, volumen_db := 0.0, tono := 1.0, alcance := 40.0) -> AudioStreamPlayer3D:
 	if raiz == null or _voces.is_empty():
+		return null
+	if on("zombis_reales") and not Reales.deja(nombre, punto):
 		return null
 	var s := uno(nombre)
 	if s == null:
@@ -487,4 +498,10 @@ func suelo(p: Vector3) -> String:
 ## Un paso en un punto, con el sonido del suelo que se pisa. volumen 0..1 (como el de antes).
 func paso(p: Vector3, volumen: float, tono := 1.0, bus := &"Pasos") -> void:
 	var tipo := suelo(p)
+	if on("pasos_nuevos"):
+		if volumen < 0.6:  # (los fuertes no son pisadas: cavar, revolcarse...)
+			parte("Pisadas").pisar(p, volumen, bus == &"Zombis")
+			return
+		if tipo == "nieve":
+			tipo = "tierra"  # la nieve vieja (sintética) ya no se usa
 	emitir("pasos/" + tipo, p + Vector3(0, 0.05, 0), bus, linear_to_db(clampf(volumen * 1.2, 0.01, 1.5)), tono * randf_range(0.94, 1.06), 20.0)

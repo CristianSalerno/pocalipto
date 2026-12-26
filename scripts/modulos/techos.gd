@@ -385,7 +385,7 @@ func _sonar(j: Vector3, delta: float) -> void:
 	_resbala -= delta
 	var d := Vector2(j.x - _antes.x, j.z - _antes.z).length()
 	_antes = j
-	if d > 2.0 or mundo.jugador.trepando != null:
+	if d > 2.0 or mundo.jugador.trepando != null or SonidoVivo.on("pasos_nuevos"):  # (ya suena la pisada de ese suelo)
 		return
 	_paso_dado += d
 	if _paso_dado < 0.8:
