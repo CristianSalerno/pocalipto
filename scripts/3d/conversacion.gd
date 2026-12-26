@@ -256,7 +256,7 @@ func _pantalla_intercambio(t: String) -> Dictionary:
 	var opciones := []
 	for i in ofertas.size():
 		var o: Dictionary = ofertas[i]
-		opciones.append({"texto": "Your %d %s  →  their %d %s   (they have %d)" % [o["cuantos"], _nombre(o["tuya"]).to_lower(), o["lote"], _nombre(o["suya"]).to_lower(), surtido[o["suya"]]],
+		opciones.append({"texto": "Your %s ×%d  →  their %s ×%d   (they have %d)" % [_nombre(o["tuya"]).to_lower(), o["cuantos"], _nombre(o["suya"]).to_lower(), o["lote"], surtido[o["suya"]]],
 			"id": "cambio:%d" % i})
 	if ofertas.is_empty():
 		var que := ", ".join(surtido.keys().filter(func(k): return surtido[k] > 0).map(func(k): return _nombre(k).to_lower()))
@@ -282,7 +282,7 @@ func _cambiar(i: int) -> Dictionary:
 	_cambiar_confianza(2)
 	if o["tuya"] == persona.pide:
 		_cambiar_confianza(3)
-	return _pantalla_intercambio(["Deal.", "Pleasure doing business.", "Fair enough. Here."][randi() % 3] + "  (You get %d %s)" % [o["lote"], _nombre(o["suya"]).to_lower()])
+	return _pantalla_intercambio(["Deal.", "Pleasure doing business.", "Fair enough. Here."][randi() % 3] + "  (You get %s ×%d)" % [_nombre(o["suya"]).to_lower(), o["lote"]])
 
 
 # ---------------------------------------------------------------- regalar y pedir favores
