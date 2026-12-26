@@ -83,6 +83,7 @@ func vestir(ropa: Dictionary) -> void:
 	add_child(modelo)
 	modelo.transform = donde
 	rig = Personajes.jugador(modelo, eleccion, 2)
+	_zancada = null  # las piernas de antes ya no existen: se miden otra vez
 	_alto_cadera = rig.get("altura_cadera", 0.95)
 	_celular_mano = CelularEnMano.crear(rig["mano_der"], 2) if rig.has("mano_der") else null
 	if not rig.has("mano_izq") and rig.has("mano_der"):   # el espejo del enganche derecho (como en jugador_3d.gd)
