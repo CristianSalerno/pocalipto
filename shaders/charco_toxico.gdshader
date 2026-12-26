@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_back;
 
 uniform sampler2D ruido : repeat_enable, filter_linear_mipmap;
+uniform float vivo = 1.0;  // 0 = después de ganar: agua sucia, ya no brilla
 instance uniform float radio = 1.0;  // metros
 varying vec3 pos_mundo;
 varying vec2 local;
@@ -28,8 +29,9 @@ void fragment() {
 	vec3 c = mix(vec3(0.045, 0.06, 0.02), vec3(0.2, 0.42, 0.06), caldo);
 	c = mix(c, vec3(0.36, 0.75, 0.14), hondo * 0.8);
 	c = mix(c, vec3(0.5, 0.62, 0.22), espuma * 0.5);
+	c = mix(mix(vec3(0.05, 0.045, 0.025), vec3(0.09, 0.09, 0.05), caldo), c, vivo);
 	ALBEDO = c;
-	EMISSION = vec3(0.3, 0.85, 0.12) * (caldo * 0.12 + hondo * 0.55) * (0.7 + 0.6 * medio);
+	EMISSION = vivo * vec3(0.3, 0.85, 0.12) * (caldo * 0.12 + hondo * 0.55) * (0.7 + 0.6 * medio);
 	ROUGHNESS = mix(0.75, 0.08, caldo);
 	SPECULAR = 0.5;
 	ALPHA = barro * mix(0.7, 0.96, caldo);

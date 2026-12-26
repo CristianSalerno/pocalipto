@@ -77,6 +77,9 @@ var pala: Node3D = null
 const DANO_PALA := 40.0  # con la pala: 3 golpes por infectado
 const ALCANCE_PALA := 1.9
 var puede_moverse := true
+var quiere_ir := Vector3.ZERO           # hacia dónde aprietan las teclas (en el mundo)
+var empuja_a: Node3D = null             # el vehículo que está empujando (averias_vehiculo.gd)
+var _empuje_k := 0.0
 var agotado := false
 var modo := "parado"  # "parado", "andar", "correr", "agachado" o "rodar"
 var factor_luz := 1.0  # 1 = linterna entera (noche), 0 = apagada (día)
@@ -90,6 +93,11 @@ var _gesto_k := 0.0
 var tiempo_golpe := 0.0  # > 0 mientras dura la animación del puñetazo
 var muerto := false
 var vehiculo: Node = null  # el coche en el que va montado (o null)
+var asiento := 0  # en qué asiento va (1 = conduce); lo pone el mundo
+var _cuadro_bici := -100  # último fotograma con la postura de la bici puesta
+var en_bici: bool:  # va montado en una bici (las manos agarran el manubrio)
+	get:
+		return Engine.get_process_frames() - _cuadro_bici < 10
 var en_agua := 0.0  # metros de agua donde estás (lo pone jugador_agua.gd; 0 = en seco)
 var agua_comp: Node  # scripts/3d/jugador_agua.gd: meterse en el agua y mojarse
 var _bici_esfuerzo := 0.0  # 0..1: cuánto empuja el cuerpo al pedalear (postura_bici)
@@ -232,6 +240,7 @@ func _physics_process(delta: float) -> void:
 	if en_agua > 0.0:  # el agua frena: con agua al pecho vas a menos de la mitad
 		vel *= lerpf(0.85, 0.4, clampf(en_agua / Agua.PROFUNDIDAD_MAX, 0.0, 1.0))
 
+	quiere_ir = direccion
 	var objetivo := direccion * vel
 	if MundoVivo.techos != null:
 		objetivo = MundoVivo.techos.en_cuesta(global_position, objetivo)  # tejados y escaleras frenan (o te resbalas)
@@ -251,6 +260,7 @@ func _physics_process(delta: float) -> void:
 	_pegar_al_suelo(delta)  # siempre pegado al suelo (bajo tierra, al del búnker)
 	if Fisica.on("objetos"):
 		_empujar_objetos(objetivo)
+	_pasar_trabados(objetivo, delta)
 	_inclinar_cuerpo(plano, delta)
 
 	if supervivencia:
@@ -281,6 +291,8 @@ func _physics_process(delta: float) -> void:
 		_animar_golpe(delta)
 	if gesto_mano > 0.0 or _gesto_k > 0.0:
 		_animar_gesto_mano(delta)
+	if empuja_a != null or _empuje_k > 0.0:
+		_animar_empuje(delta)
 	golpe_arma = move_toward(golpe_arma, 0.0, delta * 5.5)
 	if tiempo_disparo > 0.0:
 		_animar_disparo(delta)
@@ -321,6 +333,16 @@ func _pegar_al_suelo(delta: float) -> void:
 
 
 ## El personaje se gira solo hacia donde camina (no hace falta el ratón).
+## Empujando un vehículo: cuerpo echado hacia delante y las dos manos en la chapa.
+func _animar_empuje(delta: float) -> void:
+	_empuje_k = move_toward(_empuje_k, 1.0 if is_instance_valid(empuja_a) else 0.0, delta * 5.0)
+	tronco.rotation.x = lerpf(tronco.rotation.x, -0.6, _empuje_k)
+	cabeza.rotation.x = lerpf(cabeza.rotation.x, 0.42, _empuje_k)
+	for lado in [[hombro_izq, codo_izq], [hombro_der, codo_der]]:
+		lado[0].rotation.x = lerpf(lado[0].rotation.x, 1.45, _empuje_k)
+		lado[1].rotation.x = lerpf(lado[1].rotation.x, 0.3, _empuje_k)
+
+
 func _mirar_hacia(direccion: Vector3, delta: float) -> void:
 	if direccion == Vector3.ZERO:
 		# Parado: sigue mirando hacia donde iba, o se gira hacia lo que acaba de usar (el perro, una tumba…)
@@ -710,6 +732,7 @@ func _animar_pisando(delta: float, rapidez: float) -> void:
 ## Montado en la bici (lo llama el mundo cada fotograma con la bici en la que va).
 ## Con "ciclista" apagado (F9) queda la postura de antes: solo pedalean las piernas.
 func postura_bici(delta: float, bici: Node) -> void:
+	_cuadro_bici = Engine.get_process_frames()
 	if not Fisica.on("ciclista"):
 		_postura_bici_vieja(delta, bici.fase_pedal)
 		return
@@ -1186,6 +1209,41 @@ func _empujar_objetos(querida: Vector3) -> void:
 		var falta := objetivo - r.linear_velocity.dot(-n)
 		if falta > 0.0:
 			r.apply_impulse(-n * falta * r.mass * 0.5, choque.get_position() - r.global_position + Vector3.UP * 0.1)
+
+
+## Una silla o una olla que quedó trabada (contra la pared, otro mueble o el marco de una puerta) cerraba el paso
+## para siempre. Si la empujas un rato sin avanzar, pasas por encima; al alejarte vuelve a chocar contigo.
+## Interruptor F2 "muebles_pasar".
+const TRABA_ESPERA := 0.7
+const TRABA_PESO := 40.0  # lo más pesado (barriles llenos, máquinas) sí corta el paso
+var _traba_t := 0.0
+var _pasando := {}  # cuerpo suelto -> segundos que lleva sin chocar
+
+
+func _pasar_trabados(querida: Vector3, delta: float) -> void:
+	for r in _pasando.keys():
+		if not is_instance_valid(r):
+			_pasando.erase(r)
+			continue
+		_pasando[r] += delta
+		var lejos: float = Vector2(r.global_position.x - global_position.x, r.global_position.z - global_position.z).length()
+		if lejos > 1.3 or absf(r.global_position.y - global_position.y) > 2.0:
+			remove_collision_exception_with(r)
+			_pasando.erase(r)
+	if querida.length() < 0.5 or not Fisica.on("muebles_pasar"):
+		_traba_t = 0.0
+		return
+	# Cuenta lo que avanza hacia donde quiere (deslizarse de lado contra la silla no es avanzar)
+	var avance := get_real_velocity().dot(querida.normalized())
+	_traba_t = _traba_t + delta if avance < querida.length() * 0.2 else maxf(0.0, _traba_t - delta * 2.0)
+	if _traba_t < TRABA_ESPERA:
+		return
+	for i in get_slide_collision_count():
+		var r := get_slide_collision(i).get_collider() as RigidBody3D
+		if r != null and r.is_in_group("sueltos_mueble") and r.mass <= TRABA_PESO and not _pasando.has(r):
+			add_collision_exception_with(r)
+			_pasando[r] = 0.0
+			_traba_t = TRABA_ESPERA * 0.5  # (si hay otra detrás, no espera todo de nuevo)
 
 
 ## Pasos que suenan (más fuerte corriendo, casi nada agachado). Va con la fase de las piernas.

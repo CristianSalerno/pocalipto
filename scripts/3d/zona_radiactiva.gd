@@ -27,6 +27,9 @@ var _mat_pintura: Material
 var _mat_trebol: StandardMaterial3D
 var _mat_verde: StandardMaterial3D
 var _mat_charco: ShaderMaterial  # el charco: caldo verde que se pierde en el barro, sin canto
+var _luz: OmniLight3D
+var _motas: CPUParticles3D
+var _brillo := 1.0
 var _rnd := RandomNumberGenerator.new()
 
 
@@ -79,6 +82,7 @@ func construir(p_mundo: Node, p_tipo: String) -> void:
 	luz.light_energy = 1.4
 	luz.light_color = Color(0.45, 1.0, 0.3)
 	add_child(luz)
+	_luz = luz
 	var motas := CPUParticles3D.new()
 	motas.amount = 60
 	motas.lifetime = 5.0
@@ -98,6 +102,19 @@ func construir(p_mundo: Node, p_tipo: String) -> void:
 	punto.material = _mat_verde
 	motas.mesh = punto
 	add_child(motas)
+	_motas = motas
+
+
+## Después de ganar la zona se apaga de a poco: k = 1 como siempre, 0 = ya no brilla.
+func apagar(k: float) -> void:
+	if absf(k - _brillo) < 0.01 and k > 0.0 or k == _brillo:
+		return
+	_brillo = k
+	_luz.light_energy = 1.4 * k
+	_luz.visible = k > 0.02
+	_motas.emitting = k > 0.35
+	_mat_verde.emission_energy_multiplier = 1.6 * maxf(k, 0.05)
+	_mat_charco.set_shader_parameter("vivo", k)
 
 
 func nombre() -> String:

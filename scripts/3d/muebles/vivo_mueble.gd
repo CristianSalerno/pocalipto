@@ -190,12 +190,16 @@ func lo_que_hay() -> Array:
 func _registrar(principal) -> void:
 	if _tiendas():
 		_tiendas().al_registrar(self)
-	get_node("/root/Red").mueble_registrado(clave())
 	_dar_por_registrado()
 	_abrir()
+	get_node("/root/Red").extra.hogar.registrar(clave(), _entregar.bind(principal, lo_que_hay()))
+
+
+## (sin nodo: en compañía el anfitrión contesta un instante después, y el cuarto pudo quitarse mientras tanto)
+static func _entregar(principal: Node, lista: Array) -> void:
 	var hallado := []
 	var sobra := false
-	for e in lo_que_hay():
+	for e in lista:
 		var metidos: int = principal.recoger(e[0], e[1])
 		if metidos < e[1]:
 			principal.soltar_en_suelo(e[0], e[1] - metidos)

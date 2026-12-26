@@ -58,6 +58,22 @@ func _init(quien: Node, el_mundo: Node) -> void:
 	mundo = el_mundo
 
 
+## Lo que recuerda de lo hablado (viaja por la red: scripts/red/red_gente.gd).
+func memoria() -> Array:
+	return [veces_hablado, se_ha_presentado, rumor_siguiente, surtido.duplicate(), _dia_surtido, regalos_hoy, _dia_regalos, _dia_favor]
+
+
+func recordar(m: Array) -> void:
+	veces_hablado = m[0]
+	se_ha_presentado = m[1]
+	rumor_siguiente = m[2]
+	surtido = m[3].duplicate()
+	_dia_surtido = m[4]
+	regalos_hoy = m[5]
+	_dia_regalos = m[6]
+	_dia_favor = m[7]
+
+
 ## Lo primero que te dice al hablarle.
 func empezar() -> Dictionary:
 	if persona.aliado:
@@ -121,9 +137,7 @@ func elegir(id: String) -> Dictionary:
 			persona.vigilar_aqui()
 			return _pantalla("I'll stay here. If any of them show up, they'll have to deal with me. I'll warn you if something happens.")
 		"construir":
-			persona.vigilar_aqui()
-			persona.obras_hoy = 0
-			persona._espera_obras = 0.5
+			persona.construir_aqui()
 			return _pantalla("Got it. I'll fix whatever's broken and set some spike traps around here. I'll find my own materials.")
 		"como_estas":
 			return _pantalla(_como_esta())
@@ -403,7 +417,7 @@ func _unirse() -> Dictionary:
 		return _pantalla(no + "  (Trust %d · needs %d)" % [persona.confianza, persona.CONFIANZA_ALIARSE])
 	var aliados := 0
 	for s in persona.get_tree().get_nodes_in_group("supervivientes"):
-		if s.aliado:
+		if s.aliado and (not Red.activa() or s.lider == Red.mi_id()):  # (en compañía, dos por jugador)
 			aliados += 1
 	if aliados >= persona.MAX_ALIADOS:
 		return _pantalla("You're already travelling with a lot of people. Too many of us make too much noise.")

@@ -214,12 +214,15 @@ var secos: Array[Rect2] = []
 ## partidas guardadas sigan donde estaban. Son las z (este-oeste) y las x (norte-sur) de cada una.
 var caminos_eo: Array[float] = []
 var caminos_ns: Array[float] = []
+## Cuánto más allá de la caja del río se mira si hay que secar. El río seca hasta 160 m; con 60 la cuenta se
+## cortaba de golpe y una laguna terminaba en una pared de tierra. Pasa a 160 también con los lugares ya elegidos.
+var margen_rio := 60.0
 
 ## Cuánto hay que secar los lagos del azar (0..1): pegados al mar, al río o en el prado de la
 ## central no puede haber ninguno (se suma al ruido que los hace, así encogen con suavidad).
 func secar(x: float, z: float) -> float:
 	var s := smoothstep(-460.0, -310.0, mar(x, z)) if z < z_costa + 330.0 else 0.0
-	if _caja_rio.grow(60.0).has_point(Vector2(x, z)):
+	if _caja_rio.grow(margen_rio).has_point(Vector2(x, z)):
 		var dx := absf(x - rio(minf(z, z_darsena)).x) + maxf(z - z_darsena, 0.0) + maxf(_z0 - z, 0.0)
 		s = maxf(s, 1.0 - smoothstep(100.0, 160.0, dx))
 	for r in secos:

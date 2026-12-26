@@ -107,8 +107,13 @@ func _process(delta: float) -> void:
 		return
 	guardias = guardias.filter(func(g): return is_instance_valid(g) and g.is_in_group("rivales"))
 	asaltantes = asaltantes.filter(func(g): return is_instance_valid(g) and g.is_in_group("rivales"))
+	_entrar_y_salir()
+	if Red.es_cliente():
+		return  # (online) lo demás lo decide el anfitrión: scripts/red/red_rivales.gd
 	_comprobar_asalto()
-	var p: Vector3 = mundo.jugador.global_position
+	var j: Node3D = Red.jugador_cercano(global_position)  # (online) el que esté más cerca de los que juegan
+	var muerto: bool = j.get("muerto") == true if j != mundo.jugador else mundo.supervivencia.esta_muerto
+	var p: Vector3 = j.global_position
 	var d := Vector2(p.x - global_position.x, p.z - global_position.z).length()
 	_espera -= delta
 	if _espera <= 0.0:
@@ -122,22 +127,18 @@ func _process(delta: float) -> void:
 		elif d < DISTANCIA_APARECER and guardias.is_empty() and not mundo.get("intro_activa"):
 			_poner_guardias()
 	# Entrar y salir del territorio
-	var esta: bool = dentro(p) and not mundo.supervivencia.esta_muerto
-	if esta and not _dentro_antes:
-		mundo.mostrar_mensaje("You're entering the territory of %s" % nombre(), 3.0)
-	elif not esta and _dentro_antes and not hostil:
-		mundo.mostrar_mensaje("You're leaving the territory of %s" % nombre(), 2.5)
-	_dentro_antes = esta
+	var esta: bool = dentro(p) and not muerto
 	# Avisar, y si no te vas, atacar
 	if hostil:
-		if d > radio + CALMA or mundo.supervivencia.esta_muerto:
+		if d > radio + CALMA or muerto:
 			_calmarse()
 	elif esta and not guardias.is_empty():
 		if _alerta < 0.0:
 			for g in guardias:
 				if g.global_position.distance_to(p) < g.VISTA_AVISO:
 					_alerta = 0.0
-					mundo.mostrar_mensaje(_quien() + ": «" + datos["aviso"] + "»", 4.5)
+					_avisar()
+					Red.extra.rivales.paso(self, "aviso")
 					break
 		else:
 			_alerta += delta
@@ -148,6 +149,41 @@ func _process(delta: float) -> void:
 	elif not esta and _alerta >= 0.0:
 		_alerta = -1.0
 		_avisado_ultimo = true
+
+
+## Entrar y salir del territorio lo mira cada uno en su ordenador.
+func _entrar_y_salir() -> void:
+	var esta: bool = dentro(mundo.jugador.global_position) and not mundo.supervivencia.esta_muerto
+	if esta and not _dentro_antes:
+		mundo.mostrar_mensaje("You're entering the territory of %s" % nombre(), 3.0)
+	elif not esta and _dentro_antes and not hostil:
+		mundo.mostrar_mensaje("You're leaving the territory of %s" % nombre(), 2.5)
+	_dentro_antes = esta
+
+
+func _avisar() -> void:
+	if not Red.activa() or dentro(mundo.jugador.global_position):
+		mundo.mostrar_mensaje(_quien() + ": «" + datos["aviso"] + "»", 4.5)
+
+
+## (invitado) Lo que cuenta el anfitrión de este grupo.
+func paso_de_red(que: String, dato: Array) -> void:
+	match que:
+		"aviso":
+			_avisar()
+		"hostil":
+			hostil = true
+			_gritar_que_vienen()
+		"calma":
+			hostil = false
+		"quedan":
+			_quedan(dato[0])
+		"derrota":
+			efectivos = 0
+			if not derrotado:
+				_derrotar()
+		"asalto":
+			_anunciar_asalto(dato[0], dato[1])
 
 
 func _quien() -> String:
@@ -162,12 +198,20 @@ func ponerse_hostil() -> void:
 	_alerta = -1.0
 	for g in guardias:
 		g.atacar()
-	mundo.mostrar_mensaje("%s are coming for you!" % nombre(), 3.0)
+	_gritar_que_vienen()
+	Red.extra.rivales.paso(self, "hostil")
+
+
+func _gritar_que_vienen() -> void:
+	var p: Vector3 = mundo.jugador.global_position
+	if not Red.activa() or Vector2(p.x - global_position.x, p.z - global_position.z).length() < radio + CALMA:
+		mundo.mostrar_mensaje("%s are coming for you!" % nombre(), 3.0)
 
 
 func _calmarse() -> void:
 	hostil = false
 	_alerta = -1.0
+	Red.extra.rivales.paso(self, "calma")
 	for g in guardias:
 		g.volver_a_su_sitio()
 
@@ -187,7 +231,15 @@ func baja(r: Node3D) -> void:
 	efectivos -= 1
 	if efectivos <= 0:
 		_derrotar()
-	elif efectivos <= 3:
+		Red.extra.rivales.paso(self, "derrota")
+	else:
+		_quedan(efectivos)
+		Red.extra.rivales.paso(self, "quedan", [efectivos])
+
+
+func _quedan(n: int) -> void:
+	efectivos = n
+	if n <= 3:
 		mundo.mostrar_mensaje("%s: only %d left" % [nombre(), efectivos], 2.5)
 
 
@@ -234,8 +286,12 @@ func lanzar_asalto() -> void:
 	asaltantes.append_array(nuevos)
 	if nuevos.is_empty():
 		return
-	var lado := rumbo_desde(mundo.refugio)
-	mundo.hud.rotulo("%s ARE ATTACKING YOUR BASE!" % nombre().to_upper(), "%d coming from the %s." % [nuevos.size(), lado], 3.5, false)
+	_anunciar_asalto(nuevos.size(), rumbo_desde(mundo.refugio))
+	Red.extra.rivales.paso(self, "asalto", [nuevos.size(), rumbo_desde(mundo.refugio)])
+
+
+func _anunciar_asalto(cuantos: int, lado: String) -> void:
+	mundo.hud.rotulo("%s ARE ATTACKING YOUR BASE!" % nombre().to_upper(), "%d coming from the %s." % [cuantos, lado], 3.5, false)
 
 
 # ---------------------------------------------------------------- partida guardada

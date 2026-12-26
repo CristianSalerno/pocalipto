@@ -78,6 +78,7 @@ func motivo_no_cavar(c: Vector2i) -> String:
 func cavar(c: Vector2i) -> void:
 	excavadas[c] = true
 	_rehacer()
+	Red.extra.base.bunker_cambio([c], false)
 
 
 ## Cava muchas de golpe (modo libre y planos): solo las que quedan unidas a lo ya cavado.
@@ -97,6 +98,7 @@ func cavar_varias(lista: Array) -> int:
 				hechas += 1
 				avanza = true
 	_rehacer()
+	Red.extra.base.bunker_cambio(lista.filter(func(c): return excavadas.has(c)), false)
 	return hechas
 
 
@@ -110,6 +112,7 @@ func revestir_varias(lista: Array) -> void:
 		if excavadas.has(c):
 			revestidas[c] = true
 	_rehacer()
+	Red.extra.base.bunker_cambio(lista.filter(func(c): return revestidas.has(c)), true)
 
 
 ## Una trampilla nueva (o cargada): debajo se cava un hueco de 3 × 3 con una escalera.

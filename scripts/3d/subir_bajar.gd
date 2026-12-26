@@ -178,6 +178,10 @@ func subir_a_bici(b: Node3D) -> void:
 		return
 	j.modelo.position = Vector3.ZERO
 	mundo.subir_a_bici(b)
+	if mundo.bici_actual != b:  # (online) se la llevó otro mientras te subías
+		_a_pie(j, rig, desde)
+		ocupado = false
+		return
 	if "inclinacion" in b:
 		b.inclinacion.y += 0.5 * lado  # se mece con tu peso
 	ocupado = false

@@ -9,6 +9,7 @@ extends Control
 ## Interruptor: Ajustes.teclas_a_la_vista (menú F2).
 
 const Estilo = preload("res://scripts/hud/estilo_papel.gd")
+const TintaJunta = preload("res://scripts/hud/tinta_junta.gd")
 const Pistas = preload("res://scripts/hud/pistas_teclas.gd")
 
 const TAM := 13  # letra (más chica que los hints: esto es de fondo)
@@ -54,7 +55,7 @@ func _process(delta: float) -> void:
 		return
 	_espera = 0.2
 	var lista := []
-	var firma := ""
+	var firma := str(Ajustes.con_ahorro("interfaz_junta"))
 	for c in COSAS:
 		if not _disponible(c[0]):
 			continue
@@ -124,16 +125,32 @@ func _draw() -> void:
 	var y := size.y / 2.0
 	var fondo := Rect2(x - 8.0, 0.0, total + 16.0, size.y)
 	draw_colored_polygon(Estilo.rect_redondo(fondo, size.y / 2.0), Color(Estilo.MANCHA, Estilo.MANCHA.a * 0.8 * _alfa))
+	# Primero todas las teclas, luego los bordes y al final las letras: como no se pisan se ve
+	# igual, y Godot junta las letras en pocas órdenes (Ajustes.ahorro "interfaz_junta")
+	var junta: bool = Ajustes.con_ahorro("interfaz_junta")
+	var tinta = TintaJunta.new() if junta else self
+	var letras := []
 	for i in _lista.size():
 		var it: Array = _lista[i]
 		var fuerza := (1.0 if it[2] else 0.75) * _alfa
-		var tinta := Color(Estilo.TINTA_CLARA, fuerza)
+		var color := Color(Estilo.TINTA_CLARA, fuerza)
 		var tapa := Rect2(x, y - ALTO_TAPA / 2.0, anchos[i][0], ALTO_TAPA)
 		var forma := Estilo.rect_redondo(tapa, 4.0)
-		draw_colored_polygon(forma, Color(Estilo.TINTA_CLARA, (0.3 if it[2] else 0.1) * _alfa))
+		tinta.draw_colored_polygon(forma, Color(Estilo.TINTA_CLARA, (0.3 if it[2] else 0.1) * _alfa))
 		forma.append(forma[0])
-		draw_polyline(forma, tinta, 1.0, true)
+		tinta.draw_polyline(forma, color, 1.0, true)
 		var w_letra := _fuente.get_string_size(it[0], HORIZONTAL_ALIGNMENT_LEFT, -1, TAM - 2).x
-		draw_string(_fuente, Vector2(tapa.get_center().x - w_letra / 2.0, y + (TAM - 2) * 0.36), it[0], HORIZONTAL_ALIGNMENT_LEFT, -1, TAM - 2, tinta)
-		draw_string(_fuente, Vector2(tapa.end.x + 5.0, y + TAM * 0.36), it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, TAM, tinta)
+		letras.append([Vector2(tapa.get_center().x - w_letra / 2.0, y + (TAM - 2) * 0.36), it[0], TAM - 2, color])
+		letras.append([Vector2(tapa.end.x + 5.0, y + TAM * 0.36), it[1], TAM, color])
+		if not junta:
+			_escribir(letras)
 		x += anchos[i][0] + 5.0 + anchos[i][1] + HUECO
+	if junta:
+		tinta.volcar(self)
+		_escribir(letras)
+
+
+func _escribir(letras: Array) -> void:
+	for l in letras:
+		draw_string(_fuente, l[0], l[1], HORIZONTAL_ALIGNMENT_LEFT, -1, l[2], l[3])
+	letras.clear()

@@ -488,7 +488,7 @@ func _con_las_manos(f: Node3D, seg: float, beber: bool, del_grifo: bool) -> bool
 		var n := int(u * veces)
 		if c > 0.55 and hecho[1] < n:
 			hecho[1] = n
-			SonidoVivo.emitir("hogar/trago" if beber else "hogar/lavarse", cara, &"Suspenso", -2.0, randf_range(0.94, 1.06), 9.0)
+			Red.extra.hogar.emitir("hogar/trago" if beber else "hogar/lavarse", cara, &"Suspenso", -2.0, randf_range(0.94, 1.06), 9.0)
 			if not beber:
 				hogar.salpicadura(cara, 0.5)
 			if not del_grifo:
@@ -501,7 +501,7 @@ func _con_las_manos(f: Node3D, seg: float, beber: bool, del_grifo: bool) -> bool
 
 
 func _sonar(nombre: String, f: Node3D, db := 0.0) -> void:
-	SonidoVivo.emitir(nombre, f.boca(), &"Suspenso", db, randf_range(0.95, 1.05), 14.0)
+	Red.extra.hogar.emitir(nombre, f.boca(), &"Suspenso", db, randf_range(0.95, 1.05), 14.0)
 
 
 # ---------------------------------------------------------------- guardar y contar

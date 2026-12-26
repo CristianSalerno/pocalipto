@@ -43,6 +43,7 @@ const MATERIALES := {
 	"reflector": {"color": Color(0.95, 0.6, 0.12), "metal": 0.2, "rug": 0.25, "mugre": 0.3, "emision": 0.15},
 }
 
+static var _nada: ShaderMaterial  # material que no dibuja nada
 static var _mats := {}  # "nombre_nivel de desgaste" -> material (los compartidos entre bicis)
 static var _ruido: NoiseTexture2D
 static var _rayas: NoiseTexture2D
@@ -159,6 +160,23 @@ static func _poner(mallas: Dictionary, mats: Dictionary, nombre: String, padre: 
 		if m and mats.has(m.resource_name):
 			mi.set_surface_override_material(i, mats[m.resource_name])
 	return mi
+
+
+## Esconde la cadena puesta (se salió) o la vuelve a mostrar.
+static func ocultar_cadena(cuerpo: Node3D, oculta: bool, desgaste: float) -> void:
+	if _nada == null:
+		_nada = ShaderMaterial.new()
+		_nada.shader = Shader.new()
+		_nada.shader.code = "shader_type spatial;\nrender_mode unshaded, shadows_disabled;\nvoid vertex() { VERTEX = vec3(0.0); }\nvoid fragment() { discard; }"
+	for mi in cuerpo.find_children("cuadro", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var m: Material = mi.mesh.surface_get_material(i)
+			if m and m.resource_name == "cadena":
+				mi.set_surface_override_material(i, _nada if oculta else material_cadena(desgaste))
+
+
+static func material_cadena(desgaste: float) -> Material:
+	return _material("cadena", clampi(roundi(desgaste * 4.0), 0, 4))
 
 
 ## Material de desgaste. nivel: 0 (nueva, limpia) a 4 (muy gastada); 3 es como el modelo de referencia.

@@ -30,13 +30,13 @@ func usar(_principal: Node) -> void:
 	gestor.recoger_panel(self)
 
 
-## Cada segundo, desde el gestor. Los vehículos los carga quien manda; las bicis, cada máquina.
+## Cada segundo, desde el gestor. Los vehículos y las bicis los carga quien manda (sin "bicis_online", cada máquina sus bicis).
 func pasar(segundos: float, manda: bool) -> void:
 	var sol: float = gestor.sol()
 	if sol <= 0.05:
 		return
 	var v: Node3D = gestor.vehiculo_cerca(global_position, ALCANCE, "electrica")
-	if v and (manda or v.is_in_group("bicis")) and not (v.get("masa") != null and float(v.get("masa")) > MASA_CHICA):
+	if v and (manda or (v.is_in_group("bicis") and not Red.extra.bicis.hay())) and not (v.get("masa") != null and float(v.get("masa")) > MASA_CHICA):
 		v.cargar_energia(v.energia_max * POR_SEGUNDO / 100.0 * sol * segundos)
 
 

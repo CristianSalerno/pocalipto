@@ -103,8 +103,8 @@ func pasar(segundos: float, manda: bool) -> void:
 			gestor.cambiado(self)
 		return
 	_poner_cable()
-	# (las bicis no se comparten online: cada máquina carga la suya)
-	if (manda or vehiculo.is_in_group("bicis")) and con_corriente():
+	# (las bicis también las carga el anfitrión, que cuenta la batería; sin "bicis_online", cada máquina la suya)
+	if (manda or (vehiculo.is_in_group("bicis") and not Red.extra.bicis.hay())) and con_corriente():
 		var entra: float = vehiculo.cargar_energia(vehiculo.energia_max * POR_SEGUNDO / 100.0 * segundos)
 		instalacion.gastar(entra / maxf(vehiculo.energia_max, 0.01) * 100.0 * COSTE)
 

@@ -173,7 +173,7 @@ func pedir_bici(pos: Vector3, giro: float, apoyo: float, tirada: float) -> void:
 
 func _poner_pedido(q: Dictionary) -> void:
 	var clave: String = q["clave"]
-	if autos_puestos.has(clave):
+	if autos_puestos.has(clave) and not (_es_invitado() and not q.has("modelo")):
 		return
 	autos_puestos[clave] = true
 	if mundo.has_node(clave):
@@ -188,7 +188,7 @@ func _poner_pedido(q: Dictionary) -> void:
 		return
 	var casilla := Vector2i(roundi(pos.x), roundi(pos.z))
 	if q["como"] == "calle":
-		mundo.crear_coche(pos, q["giro"], casilla, true, clave, q["modelo"])
+		get_node("/root/Red").vehiculo_nuevo(mundo.crear_coche(pos, q["giro"], casilla, true, clave, q["modelo"]))
 		return
 	var r := RandomNumberGenerator.new()
 	r.seed = hash("%d_%s" % [mundo.semilla_mapa, clave])
@@ -201,6 +201,7 @@ func _poner_pedido(q: Dictionary) -> void:
 		v.empezar_en_la_calle({"estado": "golpeado", "salud": r.randf_range(0.3, 0.6), "faltan": partes.slice(0, 1) if r.randf() < 0.6 else [], "energia": r.randf_range(0.0, 0.3), "roto": r.randf_range(0.4, 0.8)})
 	v.reset_physics_interpolation()
 	get_node("/root/Red").vehiculo_creado(v)
+	get_node("/root/Red").vehiculo_nuevo(v)
 
 
 ## Lo más cerca que está alguien (también los invitados: los vehículos los crea el anfitrión para todos).
@@ -224,15 +225,18 @@ func _process(delta: float) -> void:
 			var lejos: float = g.global_position.distance_to(j)
 			if lejos < 45.0:
 				_cerca.append(g)
+			if lejos < 65.0:
+				g.vestir_taller()
 			if not g.auto_puesto and not _es_invitado() and _lejos(g.global_position) < CERCA_AUTO:
 				g.auto_puesto = true
 				_encargar(g.poner_auto, g.global_position)
-		if not _es_invitado():
-			for i in range(pedidos.size() - 1, -1, -1):
-				var q: Dictionary = pedidos[i]
-				if _lejos(q["pos"]) < CERCA_AUTO:
-					pedidos.remove_at(i)
-					_encargar(_poner_pedido.bind(q), q["pos"])
+		for i in range(pedidos.size() - 1, -1, -1):
+			var q: Dictionary = pedidos[i]
+			if _es_invitado() and q.has("modelo"):
+				continue  # (los vehículos llegan del anfitrión; las bicis son de cada uno, como las del barrio)
+			if _lejos(q["pos"]) < CERCA_AUTO:
+				pedidos.remove_at(i)
+				_encargar(_poner_pedido.bind(q), q["pos"])
 	if _cerca.is_empty():
 		return
 	var cam := get_viewport().get_camera_3d()
@@ -293,16 +297,14 @@ func deposito_cambia(clave: String, tipo: String, cuanto: int, avisar := true) -
 	else:
 		depositos[clave].erase(tipo)
 	if avisar:
-		get_node("/root/Red").pueblo_cambiado("deposito", clave, tipo, cuanto)
+		get_node("/root/Red").extra.hogar.deposito_mueve(clave, tipo, cuanto)
 
 
 ## Lo que hizo otro jugador.
-func recibir(que: String, clave: String, tipo: String, valor: int) -> void:
+func recibir(que: String, clave: String, _tipo: String, valor: int) -> void:
 	if que == "porton":
 		portones[clave] = valor
 		_aplicar_porton(clave, valor, false)
-	else:
-		deposito_cambia(clave, tipo, valor, false)
 
 
 func _aplicar_porton(clave: String, estado: int, de_golpe: bool) -> void:

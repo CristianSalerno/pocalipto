@@ -54,7 +54,7 @@ func _process(delta: float) -> bool:
 			_conectando = true
 			red.fallo.connect(func(_m): _conectando = false, CONNECT_ONE_SHOT)
 			red.conectado.connect(func(): change_scene_to_file("res://escenas/mundo_3d.tscn"), CONNECT_ONE_SHOT)
-			if red.unirse(red.codigo_de("127.0.0.1", red.PUERTO)) != "":
+			if red.unirse(red.codigo_de("127.0.0.1", int(OS.get_environment("POCALIPTO_PUERTO")) if OS.has_environment("POCALIPTO_PUERTO") else red.PUERTO)) != "":
 				_conectando = false
 		return false
 	m = current_scene as Node3D
@@ -422,11 +422,11 @@ func botin_host() -> void:
 	FileAccess.open(carpeta + "/lleva.txt", FileAccess.WRITE).store_var(c.maletero)
 	dar("cayo")
 	await senal("saco_dos")
-	ok(await hasta(func(): return int(c.maletero.get("moneda", 0)) == _de_la_carta("moneda") - 2, 4.0), "veo que sacó dos kopeks: quedan %d" % int(c.maletero.get("moneda", 0)))
+	ok(await hasta(func(): return int(c.maletero.get(_lo_que_mas(), 0)) == _de_la_carta(_lo_que_mas()) - 2, 4.0), "veo que sacó dos: quedan %d" % int(c.maletero.get(_lo_que_mas(), 0)))
 	# Los dos sacan a la vez las que quedan
-	var quedan := int(c.maletero.get("moneda", 0))
-	m.mochila.anadir("moneda", quedan)
-	c.maletero_cambia("moneda", -quedan)
+	var quedan := int(c.maletero.get(_lo_que_mas(), 0))
+	m.mochila.anadir(_lo_que_mas(), quedan)
+	c.maletero_cambia(_lo_que_mas(), -quedan)
 	dar("saque_todo")
 	await senal("revisado")
 	await q(0.5)
@@ -434,6 +434,14 @@ func botin_host() -> void:
 	ok(h != null and h.registrado, "el hallazgo que revisó el invitado también está abierto para mí")
 	mod._quitar(c)
 	dar("quitado")
+
+
+## De lo que lleva el cuerpo, lo que más hay (cada uno lleva lo suyo: no siempre monedas).
+func _lo_que_mas() -> String:
+	var d: Dictionary = FileAccess.open(carpeta + "/lleva.txt", FileAccess.READ).get_var()
+	var l := d.keys()
+	l.sort_custom(func(a, b): return d[a] > d[b])
+	return l[0]
 
 
 func _de_la_carta(tipo: String) -> int:
@@ -455,16 +463,16 @@ func botin_cliente() -> void:
 	c.usar(m)
 	await q(0.6)
 	await foto("bolsillos")
-	var antes := cuantos("moneda")
-	m.mochila.anadir("moneda", 2)
-	c.maletero_cambia("moneda", -2)
+	var antes := cuantos(_lo_que_mas())
+	m.mochila.anadir(_lo_que_mas(), 2)
+	c.maletero_cambia(_lo_que_mas(), -2)
 	dar("saco_dos")
 	# El anfitrión acaba de vaciarlo y yo todavía creo que hay
 	await senal("saque_todo")
-	m.mochila.anadir("moneda", 3)
-	red.extra.botin.sacado(c, "moneda", 3)
+	m.mochila.anadir(_lo_que_mas(), 3)
+	red.extra.botin.sacado(c, _lo_que_mas(), 3)
 	await q(1.0)
-	ok(cuantos("moneda") == antes + 2, "lo que ya se había llevado el otro no se duplica: %d" % (cuantos("moneda") - antes))
+	ok(cuantos(_lo_que_mas()) == antes + 2, "lo que ya se había llevado el otro no se duplica: %d" % (cuantos(_lo_que_mas()) - antes))
 	var h := _hallazgo()
 	ok(h != null, "hay hallazgos en el barrio o cerca")
 	if h:

@@ -57,6 +57,8 @@ extends Node
 ##                  tres rayos, luz y oscuridad, arbustos y quedarse quieto, aviso en cadena y el ojo.
 ##   - "infectados_podridos": infectados con heridas, ropa rota, ojos que brillan de noche y cada uno con su
 ##                  forma de moverse (ver zombificar.gd, ojos_brillantes.gd y marcha_infectado.gd).
+##   - "voz":      online: voz por cercanía y en las llamadas del celular (scripts/red/red_voz.gd). El micrófono
+##                  además se enciende aparte, en Options > Sound.
 ##   - Mundo soviético (23/12/2026, ver PLAN_MUNDO.md): "casas_nuevas", "tiendas", "animales", "mascotas",
 ##                  "frio", "propaganda", "limosna", "vicios", "mar", "planta" y "campana"; cada una vive en
 ##                  scripts/modulos/ y sin ella el juego queda como antes.
@@ -70,6 +72,7 @@ const NOMBRES := {
 	"bici": "Bike: lean, pedal strokes and scrapes",
 	"jugador": "Player: inertia and weight when moving",
 	"objetos": "Pushable objects (barrels, tyres)",
+	"muebles_pasar": "Loose furniture: step over a chair that jams your way",
 	"camara": "Camera: shake, speed and impacts",
 	"sonido": "Engine, wheel, crash and footstep sounds",
 	"efectos": "Sparks, dust and skid marks",
@@ -111,22 +114,30 @@ const NOMBRES := {
 	"frio": "Cold: snow zones, snowfall, warmth and winter clothes",
 	"propaganda": "Propaganda: posters, loudspeakers and radio",
 	"limosna": "Infected beg for spare change; coins distract them",
+	"gente_online": "Online: survivors, their shelters and rival groups (host decides, needs restart)",
+	"bicis_online": "Online: bikes are shared (ride, park, light, battery)",
 	"botin": "Loot: searchable bodies and finds along the road",
 	"vicios": "Smoke, vodka and slav squat",
 	"caminos_secos": "Roads and places: lakes stay away from them (needs restart)",
 	"mar": "Sea, river and docks; the world ends in water (needs restart)",
+	"radiacion_baja": "After winning: radiation fades over three days",
+	"frenos": "Vehicles: worn brakes",
+	"fuga": "Vehicles: fuel leaks and puddles that burn",
+	"cadena": "Bikes: the chain can come off",
+	"empujar": "Vehicles: push a dead one (better between two)",
 	"planta": "The ruined nuclear plant: how the game is won (needs restart)",
 	"campana": "Wins unlock five-year-plan difficulties",
 	"ventanas_entrar": "Windows: break, open, clear and climb in (noise, random cuts)",
 	"agua_casas": "Water at home: sinks, baths, pools and the bucket that puts out fires",
 	"techos": "Rooftops and attics: outside stairs, ladders, hatches (needs restart)",
+	"voz": "Online: voice chat (nearby and phone calls)",
 	"infectados_podridos": "Infected: rotten skin, torn clothes, eyes that glow at night, broken walks (look: new ones only)",
 }
 
 var activas := {
 	"luz_borde": true, "reflejo_agua": true,
 	"techos": true,
-	"auto": true, "bici": true, "jugador": true, "objetos": true,
+	"auto": true, "bici": true, "jugador": true, "objetos": true, "muebles_pasar": true,
 	"camara": true, "sonido": true, "efectos": true, "suavizado": true, "subir_bajar": true,
 	"ciclista": true, "agua": true, "zombis_grupo": true, "zombis_rodean": true, "zombis_andar": true, "pasos": true, "andar_suave": true, "paredes_fantasma": true, "pasto_tupido": true, "vehiculos_suaves": true, "cielo_noche_ff": true,
 	"sigilo_sospecha": true, "sigilo_cobertura": true, "sigilo_luz": true, "sigilo_escondites": true,
@@ -139,8 +150,10 @@ var activas := {
 	"trepados_sueltan": true,
 	"infectados_podridos": true,
 	"ventanas_entrar": true, "agua_casas": true,
-	"casas_nuevas": true, "tiendas": true, "animales": true, "mascotas": true, "frio": true, "propaganda": true, "limosna": true, "vicios": true, "mar": true, "caminos_secos": true, "planta": true, "campana": true,
-	"botin": true,
+	"casas_nuevas": true, "tiendas": true, "animales": true, "mascotas": true, "frio": true, "propaganda": true, "limosna": true, "vicios": true, "mar": true, "caminos_secos": true, "planta": true, "campana": true, "radiacion_baja": true,
+	"frenos": true, "fuga": true, "cadena": true, "empujar": true,
+	"botin": true, "gente_online": true, "bicis_online": true,
+	"voz": true,
 	"personajes_nuevos": true,
 	"personajes_rasgos": true,
 }

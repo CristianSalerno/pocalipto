@@ -298,7 +298,7 @@ func _poses_de_mano() -> void:
 	if not _dueno_buscado:
 		_dueno_buscado = true
 		var p := get_parent()
-		while p != null and not ("lleva_pistola" in p):
+		while p != null and not ("lleva_pistola" in p or "en_bici" in p):
 			p = p.get_parent()
 		_dueno = p
 	if _dueno == null:
@@ -318,6 +318,15 @@ func _poses_de_mano() -> void:
 		der = "pala_t"
 	elif _dueno.get("vicioso") and _dueno.vicioso.enciende > 0.1:
 		der = "puno"  # el mechero
-	brazo_der.poner_pose(der)
+	# Con el manubrio o el volante en las manos, la que está libre se cierra para agarrarlo.
+	var libre := "volante" if _agarra_el_mando() else "relajada"
+	brazo_der.poner_pose(libre if der == "relajada" else der)
 	var vicio = _dueno.get("pose_izq")  # cigarrillo o botella (scripts/3d/vicios/vicioso.gd)
-	brazo_izq.poner_pose(AgarreCelular.POSE if con_celular and en_izq else (vicio if vicio and brazo_izq.tiene_pose(vicio) else "relajada"))
+	brazo_izq.poner_pose(AgarreCelular.POSE if con_celular and en_izq else (vicio if vicio and brazo_izq.tiene_pose(vicio) else libre))
+
+
+## ¿Va montado en una bici o sentado al volante? (los pasajeros llevan las manos en las rodillas)
+func _agarra_el_mando() -> bool:
+	if _dueno.get("en_bici"):
+		return true
+	return is_instance_valid(_dueno.get("vehiculo")) and _dueno.get("asiento") == 1

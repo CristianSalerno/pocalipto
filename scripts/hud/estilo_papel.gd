@@ -61,7 +61,8 @@ static func azar(semilla: float) -> float:
 
 
 ## Línea dibujada a mano: va de A a B con un temblor pequeño. "tiembla" en píxeles.
-static func trazo(lienzo: CanvasItem, a: Vector2, b: Vector2, color: Color, grosor := 1.6, tiembla := 1.2) -> void:
+## ("lienzo" va sin tipo: puede ser un CanvasItem o una tinta_junta.gd.)
+static func trazo(lienzo, a: Vector2, b: Vector2, color: Color, grosor := 1.6, tiembla := 1.2) -> void:
 	var largo := a.distance_to(b)
 	var trozos := clampi(int(largo / 14.0), 1, 24)
 	var normal := (b - a).orthogonal().normalized()
@@ -75,7 +76,7 @@ static func trazo(lienzo: CanvasItem, a: Vector2, b: Vector2, color: Color, gros
 
 
 ## Varios puntos unidos con trazo a mano (cerrado si "cerrar").
-static func trazo_forma(lienzo: CanvasItem, puntos: PackedVector2Array, color: Color, grosor := 1.6, cerrar := true, tiembla := 1.2) -> void:
+static func trazo_forma(lienzo, puntos: PackedVector2Array, color: Color, grosor := 1.6, cerrar := true, tiembla := 1.2) -> void:
 	for i in range(1, puntos.size()):
 		trazo(lienzo, puntos[i - 1], puntos[i], color, grosor, tiembla)
 	if cerrar and puntos.size() > 2:
@@ -83,7 +84,7 @@ static func trazo_forma(lienzo: CanvasItem, puntos: PackedVector2Array, color: C
 
 
 ## Círculo a mano (un poco irregular).
-static func trazo_circulo(lienzo: CanvasItem, centro: Vector2, radio: float, color: Color, grosor := 1.6) -> void:
+static func trazo_circulo(lienzo, centro: Vector2, radio: float, color: Color, grosor := 1.6) -> void:
 	var puntos := PackedVector2Array()
 	var n := clampi(int(radio * 0.9), 10, 40)
 	for i in n + 1:
@@ -94,7 +95,7 @@ static func trazo_circulo(lienzo: CanvasItem, centro: Vector2, radio: float, col
 
 
 ## Rayado en diagonal dentro de un rectángulo (para rellenar casas, sombras...).
-static func rayado(lienzo: CanvasItem, r: Rect2, color: Color, paso := 5.0, grosor := 1.0) -> void:
+static func rayado(lienzo, r: Rect2, color: Color, paso := 5.0, grosor := 1.0) -> void:
 	var x := -r.size.y
 	while x < r.size.x:
 		var a := Vector2(maxf(x, 0.0), maxf(-x, 0.0))

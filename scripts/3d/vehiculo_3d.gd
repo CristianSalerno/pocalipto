@@ -33,6 +33,9 @@ var factor_luz := 0.0:
 		if _luz_cabina:
 			_luz_cabina.light_energy = 0.5 - v * 0.42
 		_fuerza_faros()
+var empujan := {}  # quién lo empuja → [segundos que le quedan, sentido]
+var t_empuje := 0.0
+var _t_envio_empuje := 0
 var extra := {}  # lo propio de cada rareza: sirena prendida, sidecar suelto...
 var maletero := {}  # letra → cantidad
 var maletero_listo := false  # ya se sorteó lo que traía
@@ -152,6 +155,7 @@ func empezar_en_la_calle(e: Dictionary) -> void:
 				explotado = true
 				_quemado_de_antes(azar)
 				ardiendo = true
+	Averias.sortear(self, String(e.estado))
 	_repasar_averia()
 	_actualizar_estado()
 
@@ -322,12 +326,42 @@ func sentarse(asiento: int) -> void:
 	Red.vehiculo_sentarse(String(name), asiento)
 
 
+## (anfitrión) El que lo manejaba se cayó de la partida: rueda hasta pararse, con el motor y las luces apagados.
+func sin_conductor() -> void:
+	motor_encendido = false
+	luces_on = false
+	bocina = false
+	gas = 0.0
+	giro_pedido = 0.0
+	_actualizar_estado()
+	avisar()
+
+
+## Alguien lo empuja a mano (1 hacia delante, -1 hacia atrás). Se llama seguido mientras empuja: cada
+## llamada vale 0,4 s. `quien`: un número por persona (el id de red del jugador, el de la instancia si no).
+func empujar_con(quien: int, sentido: float) -> void:
+	if not mio():
+		if Time.get_ticks_msec() - _t_envio_empuje < 120:
+			return
+		_t_envio_empuje = Time.get_ticks_msec()
+	if _delego("empujar_con", [quien, sentido]):
+		return
+	empujan[quien] = [Averias.CADUCA, signf(sentido)]
+	despertar()
+
+
+## La función simple del empuje: un paso de `quienes` personas empujando a la vez.
+func empujar_entre(quienes: int, sentido: float, delta: float) -> void:
+	Averias.empujar_entre(self, quienes, sentido, delta)
+
+
 func levantarse() -> void:
 	var yo: int = Red.mi_id()
 	for i in ocupantes.keys():
 		if ocupantes[i] == yo:
 			ocupantes.erase(i)
 	if conduzco:
+		extra.erase("empujado")  # sin batería hay que volver a empujarlo
 		motor_encendido = false
 		luces_on = false
 		bocina = false
@@ -385,7 +419,7 @@ func porque_no_arranca() -> String:
 		return "It has no engine: hitch it to a tractor"
 	if volcado:
 		return "It's on its side"
-	if le_falta("bateria"):
+	if le_falta("bateria") and not (extra.get("empujado", false) and datos.energia != "electrica"):
 		return "Dead: there's no battery"
 	if le_falta("motor"):
 		return "The engine is broken"
@@ -826,7 +860,7 @@ func pistas_accion() -> Array:
 	if ardiendo and not explotado:
 		l.append({"accion": "reparar", "texto": "Put the fire out", "detalle": "1 Water" if not inapagable else "Battery fire: run!"})
 	elif not explotado and necesita_chapa() and mundo.mochila.cantidad(DatosObjetos.OBJETOS["x"].nombre) > 0:
-		l.append({"accion": "reparar", "texto": "Fix bodywork", "detalle": "1 Mechanic kit"})
+		l.append({"accion": "reparar", "texto": Averias.que_arreglar(self), "detalle": "1 Mechanic kit"})
 	var esp := Especial.texto(self, false)
 	if esp != "":
 		l.append({"accion": "fabricar", "texto": esp, "detalle": ""})
@@ -845,10 +879,11 @@ func resumen() -> String:
 		return ", ".join(faltas).capitalize()
 	if datos.energia == "":
 		return ""
+	var pega := (" · worn brakes" if Averias.frenos_gastados(self) else "") + (" · leaking fuel" if Averias.pierde(self) else "")
 	if energia <= 0.0:
 		return "Flat battery" if datos.energia == "electrica" else "Empty tank"
 	var pc := int(ceilf(energia / energia_max * 100.0))
-	return ("Charge %d%%" if datos.energia == "electrica" else "Fuel %d%%") % pc
+	return ("Charge %d%%" if datos.energia == "electrica" else "Fuel %d%%") % pc + pega
 
 
 func usar(principal: Node) -> void:
@@ -944,26 +979,48 @@ func puertas_del_acompanante() -> Array:
 func revisar_cabina() -> void:
 	if extra.get("cabina", false):
 		return
-	poner_extra("cabina", true)
 	for p in puertas_del_acompanante():
 		mover_pieza(p, 0.0, 0.5)
-	Botin.dar(mundo, Botin.cabina(modelo, semilla), "Nothing but the smell of a previous owner.")
+	if mio():
+		pedir_cabina(Red.mi_id())
+	else:
+		Red.vehiculo_pedir(String(name), "pedir_cabina", [Red.mi_id()])
+
+
+## (el dueño) Alguien ha revisado la guantera: lo que hay es para el primero.
+func pedir_cabina(quien: int) -> void:
+	var queda: bool = not extra.get("cabina", false)
+	if queda:
+		poner_extra("cabina", true)
+	Red.cabina_para(quien, String(name), queda)
+
+
+func dar_cabina(queda: bool) -> void:
+	extra["cabina"] = true
+	if queda:
+		Botin.dar(mundo, Botin.cabina(modelo, semilla), "Nothing but the smell of a previous owner.")
+	else:
+		mundo.mostrar_mensaje("A comrade was faster.", 2.0)
 
 
 ## La primera vez que se abre se sortea lo que había dentro (siempre lo mismo para la misma partida).
-func preparar_maletero() -> void:
+func preparar_maletero(callado := false) -> void:
 	if maletero_listo:
 		return
+	_sortear_maletero()
+	if not callado and not explotado and not maletero.is_empty():
+		var h := String(Botin.HISTORIAS[Botin.historia(modelo, semilla)][1])
+		if h != "":
+			mundo.mostrar_mensaje(h, 3.5)
+	avisar()
+
+
+func _sortear_maletero() -> void:
 	maletero_listo = true
 	# (datos/botin.gd) según el modelo y de quién era; quemado, solo chatarra
 	for b in Botin.baul(modelo, semilla, int(datos.bultos), explotado) if not datos.botin.is_empty() else []:
 		if maletero_usados() + _huecos_de(b[0], b[1]) <= huecos_maletero():
 			maletero[b[0]] = int(maletero.get(b[0], 0)) + b[1]
-	if not explotado and not maletero.is_empty():
-		var h := String(Botin.HISTORIAS[Botin.historia(modelo, semilla)][1])
-		if h != "":
-			mundo.mostrar_mensaje(h, 3.5)
-	avisar()
 
 
 static func _huecos_de(tipo: String, n: int) -> int:
@@ -987,6 +1044,7 @@ func maletero_cabe(tipo: String) -> int:
 func maletero_cambia(tipo: String, cuanto: int) -> void:
 	if tipo == "" or not DatosObjetos.OBJETOS.has(tipo):
 		return
+	preparar_maletero(true)  # (si lo abrió otro, aquí todavía no se había sorteado lo de dentro)
 	if not mio():
 		Red.vehiculo_pedir(String(name), "maletero_cambia", [tipo, cuanto])
 	maletero[tipo] = maxi(int(maletero.get(tipo, 0)) + cuanto, 0)

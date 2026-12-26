@@ -4,6 +4,24 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 26/12/2026 — El online casi completo, voz, averías y barrio con menos dibujo (pedido por Pablo: "seguí con lo que quede")
+**Los dos jugadores tienen que actualizar:** la versión del online pasó de 8 a 9.
+- **Online, el mundo es de todos (P3-59, MS-24, MS-23b):** ahora se comparten supervivientes, aliados, refugios, grupos rivales, búnker, almacén, huerto, bicis, garages, agua de las casas, puertas, ropa y techos. Si dos agarran lo mismo a la vez, se lo lleva uno solo y al otro le sale "A comrade was faster.". Se puede entrar con la partida empezada, y si alguien se corta de golpe la partida sigue.
+- **Bicis en compañía:** antes no se podía montar; ahora sí, y se ve al otro pedalear.
+- **Voz (P3-85, P3-86):** hablar de cerca (hasta 24 m, las paredes la apagan) y por el celular (con mala señal se entrecorta). Los infectados te oyen. El micrófono viene **apagado**: se prende en Options > Sound, hay que reiniciar una vez y se habla manteniendo Alt/Option. No se graba nada.
+- **Averías (VH-08):** frenos gastados, pérdida de nafta (deja un rastro que se prende con un tiro o una botella), cadena de la bici que se sale (se pone con R) y empujar un auto entre dos para que arranque.
+- **Infectados y muebles (MS-26):** ya no se traban en las casas medidas, y los muebles sueltos dejan de tapar el paso. En el campo se suavizaron los escalones de tierra más altos y el campamento "cuervos" quedó seco.
+- **Fluidez (MS-25):** el barrio inicial se dibuja con cerca de la mitad de órdenes. A cambio hay más triángulos en las sombras y unos 0,6 s más de carga. **No sabemos todavía si suben los fps** (MS-27).
+- **La radiación baja después de ganar.** Lo decidí yo; se apaga en F2 (`radiacion_baja`).
+- **Las manos agarran:** en bici y al volante los dedos se cierran sobre el manubrio (quedaban colgando). En el online, los otros jugadores también llevaban todo con la mano abierta: ahora la cierran con el arma, el celular, el cigarrillo o la botella. Lo del manubrio se miró en fotos; lo demás, solo que se pide la pose correcta.
+- **Exportar (P6-01):** salen las dos versiones, en `_instalables/` (no van a git). La de Mac abre el menú y sus datos cargan el mundo sin errores nuevos; la de Windows no se pudo abrir desde acá. Ninguna está firmada para la tienda.
+- **Fallos viejos arreglados:** cerrar la ventana de un cuerpo revisado podía dejarte sin moverte, y la carretera del campo tapaba charcos y fuego.
+- **Cómo probarlo:** en el menú, Online, uno crea y el otro entra. R repara en el capó o en la bici. Todo se apaga por separado en F2 (`gente_online`, `bicis_online`, `voz`, `frenos`, `fuga`, `cadena`, `empujar`, `muebles_pasar`); los de fluidez son `sombra_junta`, `interfaz_junta` y `bicis_juntas`.
+- **Cómo se comprobó:** guiones con 2 o 3 copias del juego en la misma Mac, sin ventana: base, supervivientes y aliados, rivales, vehículos, bicis, empujar, voz con un sonido inventado, diez pruebas de casas y el final de campaña, todo bien. También guardar, menús, opciones y averías. En el repaso del mapa salió un aviso de un muro del borde, que es de la prueba: por ese lado hay mar.
+- **Sin comprobar:** dos computadoras de verdad por internet, un micrófono real, los sonidos de oído, más de 3 jugadores, abrir la versión de Windows, jugar una partida en la versión exportada, el mando y los fps.
+- **Límites conocidos:** el disparo de un invitado no prende los charcos, y cada computadora dibuja los suyos. La persona escondida en un ropero solo sale si lo revisa el anfitrión. Si el auto que empujan tiene otra falla, el invitado no ve el mensaje que lo explica.
+- **Dudas para Pablo:** ¿La confianza de un superviviente es de todo el grupo (así está) o de cada uno? ¿2 aliados por jugador (así está) o 2 para todos? ¿Alt/Option está bien para hablar? ¿Los caídos pueden hablar para pedir ayuda (así está)? ¿El minimapa sigue sin mostrar a los demás? ¿Está bien que el nombre del otro se lea tenue a través de paredes? ¿Mojamos también las ruedas y el metal de las bicis con lluvia? ¿Suavizamos el corte del fuego grande contra el suelo? En pasto alto el charco de nafta casi no se ve: ¿lo marcamos más?
+
 ## 26/12/2026 — MS-28: cierre antes del online: que todo funcione, se use y se vea bien (pedido por Pablo)
 Se repasó el juego por áreas con guiones que lo juegan solos y con fotos. Lo más importante:
 - **Salir al menú ya no cuelga el juego.** Si se estaba amueblando una casa quedaba congelado para siempre; ahora tarda unos 0,3 s. Si no guardaste, avisa (hay que apretar dos veces).

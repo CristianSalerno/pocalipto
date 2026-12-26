@@ -14,6 +14,7 @@ var clave := ""
 var clase := "casa"
 var d: Dictionary
 var semilla := 0
+var _tacos: MeshInstance3D
 var dentro_hay := "auto"  # "auto", "taller" (sobre tacos, a medio arreglar) o "nada"
 var modelo := ""
 var techo: MeshInstance3D
@@ -139,10 +140,7 @@ func poner_auto() -> void:
 	r.seed = semilla + 5
 	var v: Node3D = mundo._vehiculo_vacio(modelo, semilla & 0xffff, global_position, global_rotation.y + PI, nombre)
 	mundo.add_child(v)
-	var fo: float = d["fondo"]
-	var largo: float = v.medio_largo
-	var pos := to_global(Vector3(0, 0, -maxf(largo + 0.45, minf(fo - 1.55 - largo, largo + 0.8))))
-	v.global_position = pos
+	v.global_position = _sitio_auto(v.medio_largo)
 	var e := {"estado": "sano", "salud": r.randf_range(0.8, 1.0), "faltan": [], "energia": r.randf_range(0.2, 0.75), "roto": r.randf_range(0.0, 0.08)}
 	if dentro_hay == "taller":
 		var partes := Array(mundo.DatosVehiculos.partes_de(modelo))
@@ -155,12 +153,28 @@ func poner_auto() -> void:
 			faltan.append("bateria")
 		e = {"estado": "golpeado", "salud": r.randf_range(0.55, 0.75), "faltan": faltan, "energia": r.randf_range(0.0, 0.3), "roto": 0.25}
 	v.empezar_en_la_calle(e)
-	if dentro_hay == "taller":
-		v.dibujo.abrir("capo", 1.0)
-		var t := _malla("tacos", 60.0)  # los tacos de madera donde falta la rueda
-		t.global_position = pos
+	vestir_taller()
 	v.reset_physics_interpolation()
 	mundo.get_node("/root/Red").vehiculo_creado(v)
+	mundo.get_node("/root/Red").vehiculo_nuevo(v)
+
+
+func _sitio_auto(largo: float) -> Vector3:
+	return to_global(Vector3(0, 0, -maxf(largo + 0.45, minf(d["fondo"] - 1.55 - largo, largo + 0.8))))
+
+
+## El auto a medio arreglar: los tacos de madera donde falta la rueda y, si nadie lo tocó, el capó abierto.
+## También cuando el auto no se creó aquí (llegó del anfitrión o de una partida guardada).
+func vestir_taller() -> void:
+	if _tacos or dentro_hay != "taller":
+		return
+	var v: Node3D = modulo.mundo.vehiculo_llamado("garage_auto_" + clave)
+	if v == null:
+		return
+	_tacos = _malla("tacos", 60.0)
+	_tacos.global_position = _sitio_auto(v.medio_largo)
+	if not v.tomado and v.dibujo.tiene("capo") and v.global_position.distance_to(_tacos.global_position) < 0.6:
+		v.dibujo.abrir("capo", 1.0)
 
 
 ## Con la cámara de arriba el tejado se quita al entrar (o si tapa al jugador).

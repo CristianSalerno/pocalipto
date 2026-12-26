@@ -586,6 +586,7 @@ func _poner_bici() -> void:
 	if b == null or not is_instance_valid(b):
 		b = CharacterBody3D.new()
 		b.set_script(load("res://scripts/3d/bici_3d.gd"))
+		b.name = "bici_prueba_%d" % get_node("/root/Red").mi_id()  # (online: cada jugador, la suya)
 		mundo.add_child(b)
 		mundo.bici = b
 	if mundo.bici_actual:

@@ -47,6 +47,7 @@ func poner_visto(si: bool) -> void:
 		mi.transparency = 0.0 if si else 1.0 - fantasma
 		CorteCamara.sin_nieve(mi, not si)
 		mi.cast_shadow = s[1] if si else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		CorteCamara.SombraJunta.revisar(mi)
 
 
 func configurar(p_subs: Dictionary, p_tipo: String) -> void:

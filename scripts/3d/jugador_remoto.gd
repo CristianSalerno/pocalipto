@@ -5,6 +5,7 @@ extends CharacterBody3D
 ## En el ordenador del anfitrión, los infectados también le ven, le oyen y van a por él.
 
 const PoseSentado := preload("res://scripts/3d/vehiculos/pose_sentado.gd")
+const PoseBici := preload("res://scripts/3d/vehiculos/pose_bici.gd")
 const Datos = preload("res://datos/personaje.gd")
 const Guido = preload("res://scripts/3d/guido_caricatura.gd")
 const CelularEnMano = preload("res://scripts/celular/celular_en_mano.gd")
@@ -25,6 +26,19 @@ var _celular_mano: Node3D
 var _destino := Vector3.ZERO
 var vehiculo: Node3D  # en el que viaja ahora mismo
 var asiento := 0
+var en_bici := false  # va montado en una bici (scripts/red/red_bicis.gd)
+var pose_arma: String:  # cómo cierra la mano derecha según lo que lleva (lo lee personaje_detalle.gd)
+	get:
+		if armas == null or not armas.ocupada() or en_bici or (vehiculo != null and asiento > 0):
+			return ""
+		if armas.arma == "pala":
+			return "pala_t"
+		return "pistola" if armas.arma == "pistola" or Armas.es_fuego(armas.arma) else "pala"
+var pose_izq: String:  # cigarrillo o botella
+	get:
+		if not vicioso.izquierda_libre or en_bici:
+			return ""
+		return "botella" if vicioso.saca > 0.15 else ("cigarro" if vicioso.fuma and not vicioso.en_labios else "")
 var _en_vehiculo := ""
 var _mirando := 0.0
 var _rapidez := 0.0
@@ -37,8 +51,10 @@ var rig := {}
 var linterna: OmniLight3D
 var etiqueta: Label3D
 var armas: RefCounted  # lo que lleva en la mano (scripts/red/armas_ajenas.gd)
+var _alto := 0.0  # lo que su muñeco se separa del suelo (al saltar una valla)
+var _tapado := false  # está en un piso, un ático o una azotea que la cámara de arriba no dibuja
 var _celular_izq: Node3D
-var _celular_lado := "Der"  # con un arma en la derecha, el celular va en la izquierda
+var celular_lado := "Der"  # con un arma en la derecha, el celular va en la izquierda
 
 
 func _ready() -> void:
@@ -82,7 +98,9 @@ func vestir(ropa: Dictionary) -> void:
 	modelo = Node3D.new()
 	add_child(modelo)
 	modelo.transform = donde
+	modelo.visible = not _tapado
 	rig = Personajes.jugador(modelo, eleccion, 2)
+	_zancada = null  # las piernas de antes ya no existen: se miden otra vez
 	_alto_cadera = rig.get("altura_cadera", 0.95)
 	_celular_mano = CelularEnMano.crear(rig["mano_der"], 2) if rig.has("mano_der") else null
 	if not rig.has("mano_izq") and rig.has("mano_der"):   # el espejo del enganche derecho (como en jugador_3d.gd)
@@ -93,6 +111,15 @@ func vestir(ropa: Dictionary) -> void:
 		rig["mano_izq"] = espejo
 	_celular_izq = CelularEnMano.crear(rig["mano_izq"], 2, "Izq") if rig.has("mano_izq") else null
 	armas = preload("res://scripts/red/armas_ajenas.gd").new(self)
+
+
+## Lo dice scripts/modulos/casas.gd: no se le ve a través del techo. en_otra_casa: bajo un techo que no es el tuyo.
+## El nombre no desaparece (sirve para encontrarse), pero queda tenue.
+func tapar(si: bool, en_otra_casa: bool) -> void:
+	_tapado = si
+	modelo.visible = not si
+	etiqueta.modulate.a = 0.35 if si or en_otra_casa else 1.0
+	etiqueta.outline_modulate.a = etiqueta.modulate.a
 
 
 func colocar_ya() -> void:
@@ -113,6 +140,7 @@ func recibir(d: Array) -> void:
 	var estaba := muerto
 	muerto = d[6]
 	linterna.visible = d[7]
+	_alto = clampf(float(d[8]), 0.0, 3.0) if d.size() > 8 else 0.0
 	mira_celular = d.size() > 9 and bool(d[9])
 	_vicios = int(d[12]) if d.size() > 12 else 0
 	armas.poner(d[13] if d.size() > 13 and d[13] is String else "")
@@ -134,6 +162,16 @@ func nivel_ruido() -> float:
 
 ## Sentado en un vehículo: va pegado a su asiento y con las manos donde toca.
 func _viajar(delta: float) -> bool:
+	var montada: Node3D = Red.extra.bicis.de(peer) if not muerto else null
+	if montada:
+		en_bici = true
+		global_position = montada.global_position
+		_destino = global_position
+		PoseBici.montar(modelo, rig, montada, delta)
+		return true
+	if en_bici:
+		en_bici = false
+		PoseBici.soltar(modelo, rig, _mirando)
 	var coche: Node3D = Red.mundo.vehiculo_llamado(_en_vehiculo) if _en_vehiculo != "" and Red.mundo else null
 	if coche == null or asiento <= 0 or muerto:
 		if vehiculo:
@@ -160,16 +198,17 @@ func _physics_process(delta: float) -> void:
 	modelo.rotation.y = lerp_angle(modelo.rotation.y, _mirando, 1.0 - exp(-14.0 * delta))
 	if muerto:
 		return
+	modelo.position.y = lerpf(modelo.position.y, _alto, 1.0 - exp(-18.0 * delta))
 	_animar(delta)
 	var alumbra: bool = linterna.visible and not mira_celular   # su luz es la del celular: lo lleva alumbrando
 	var lado := "Izq" if armas.ocupada() and alumbra else "Der"
-	if lado != _celular_lado and celular_t <= 0.0:
-		_celular_lado = lado
-	celular_t = CelularEnMano.avanzar(celular_t, (mira_celular or alumbra) and lado == _celular_lado, delta)
+	if lado != celular_lado and celular_t <= 0.0:
+		celular_lado = lado
+	celular_t = CelularEnMano.avanzar(celular_t, (mira_celular or alumbra) and lado == celular_lado, delta)
 	var guardado := celular_t <= CelularEnMano.BOLSILLO
-	armas.posar(delta, guardado or _celular_lado == "Izq", guardado)
-	CelularEnMano.posar(rig, celular_t, _celular_izq if _celular_lado == "Izq" else _celular_mano, 1.0 if alumbra else 0.0,
-			0.0, 0.0, _celular_lado)
+	armas.posar(delta, guardado or celular_lado == "Izq", guardado)
+	CelularEnMano.posar(rig, celular_t, _celular_izq if celular_lado == "Izq" else _celular_mano, 1.0 if alumbra else 0.0,
+			0.0, 0.0, celular_lado)
 	vicioso.derecha_libre = celular_t <= 0.0 and not armas.ocupada()
 	preload("res://scripts/modulos/vicios.gd").de_red(vicioso, _vicios, delta)
 	vicioso.posar(rig, delta)

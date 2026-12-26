@@ -155,7 +155,7 @@ func usar_objeto(tipo: String, datos: Dictionary) -> bool:
 		_insiste = tipo
 		_hasta = Time.get_ticks_msec() + int(SEGUNDOS_INSISTIR * 1000)
 		_decir("%s won't fit. Again: leave it on the ground." % _enumerar(fuera), 3.5)
-		SonidoVivo.emitir("equipo/tela", mundo.jugador.global_position + Vector3.UP, &"Cuerpo", -14.0, 0.8, 6.0)
+		Red.extra.hogar.emitir("equipo/tela", mundo.jugador.global_position + Vector3.UP, &"Cuerpo", -14.0, 0.8, 6.0)
 		return false
 	_insiste = ""
 	return _ropero().usar(tipo, datos)
@@ -221,7 +221,7 @@ func amortiguar(dano: float, tipo: String) -> float:
 		return dano
 	var pieza := puesto(lugar)
 	var para := float(de(pieza).get("golpe" if tipo == "explosion" else tipo, 0.0))
-	SonidoVivo.emitir("equipo/" + ("golpe_casco" if lugar == "sombrero" else ("golpe_chapa" if de(pieza)["suena"] == "chapa" else "golpe_tela")),
+	Red.extra.hogar.emitir("equipo/" + ("golpe_casco" if lugar == "sombrero" else ("golpe_chapa" if de(pieza)["suena"] == "chapa" else "golpe_tela")),
 		mundo.jugador.global_position + Vector3.UP * (1.7 if lugar == "sombrero" else 1.2), &"Cuerpo", 0.0, randf_range(0.92, 1.08), 18.0)
 	_gastar(pieza, dano)
 	return dano * (1.0 - para)
@@ -240,7 +240,7 @@ func _gastar(tipo: String, cuanto: float) -> void:
 func _romper(tipo: String) -> void:
 	vida.erase(tipo)
 	var nombre: String = Objetos.OBJETOS[tipo]["nombre"]
-	SonidoVivo.emitir("equipo/rotura", mundo.jugador.global_position + Vector3.UP * 1.3, &"Cuerpo", 2.0, 1.0, 22.0)
+	Red.extra.hogar.emitir("equipo/rotura", mundo.jugador.global_position + Vector3.UP * 1.3, &"Cuerpo", 2.0, 1.0, 22.0)
 	if mundo.mochila.contenido.has(nombre):  # (también en modo infinito: se rompe de verdad)
 		mundo.mochila.contenido[nombre] -= 1
 		if mundo.mochila.contenido[nombre] <= 0:
@@ -264,7 +264,7 @@ func arreglar(tipo: String) -> void:
 		return
 	var total := float(de(tipo)["vida"])
 	vida[tipo] = minf(total, float(vida.get(tipo, total)) + total * 0.35)
-	SonidoVivo.emitir("equipo/" + ("chapa" if con_que == "h" else "tela"), mundo.jugador.global_position + Vector3.UP, &"Cuerpo", -6.0, 1.1, 8.0)
+	Red.extra.hogar.emitir("equipo/" + ("chapa" if con_que == "h" else "tela"), mundo.jugador.global_position + Vector3.UP, &"Cuerpo", -6.0, 1.1, 8.0)
 	_decir("Patched up: %s. Good as used." % Objetos.OBJETOS[tipo]["nombre"])
 	cambio.emit()
 
@@ -288,7 +288,7 @@ func poner_en_bolsillo(i: int, tipo: String) -> void:
 		if bolsillos[k] == tipo:
 			bolsillos[k] = ""
 	bolsillos[i] = tipo
-	SonidoVivo.emitir("equipo/hebilla", mundo.jugador.global_position + Vector3.UP, &"Cuerpo", -10.0, 1.15, 6.0)
+	Red.extra.hogar.emitir("equipo/hebilla", mundo.jugador.global_position + Vector3.UP, &"Cuerpo", -10.0, 1.15, 6.0)
 	cambio.emit()
 
 
@@ -316,7 +316,7 @@ func sacar_del_bolsillo() -> void:
 		habia = true
 		mundo.consumir(nombre)
 		if mundo.mochila.cantidad(nombre) < antes:
-			SonidoVivo.emitir("equipo/hebilla", mundo.jugador.global_position + Vector3.UP, &"Cuerpo", -10.0, 1.15, 6.0)
+			Red.extra.hogar.emitir("equipo/hebilla", mundo.jugador.global_position + Vector3.UP, &"Cuerpo", -10.0, 1.15, 6.0)
 			mundo.mostrar_mensaje("From the pouch: %s (%d left)" % [nombre, antes - 1], 2.0)
 			return
 	mundo.mostrar_mensaje("Nothing in the pouches you need right now" if habia else "The pouches are empty", 2.0)

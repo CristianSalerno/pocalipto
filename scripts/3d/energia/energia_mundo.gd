@@ -619,6 +619,7 @@ func disparo(origen: Vector3, delante: Vector3, fin: Vector3, hasta: float) -> V
 		mejor = b
 		mejor_d = d
 	if mejor == null:
+		_a_la_nafta(fin, 0.25)
 		return fin
 	mejor.reventar.call_deferred()
 	return mejor.global_position + Vector3(0, 0.6, 0)
@@ -669,7 +670,15 @@ func explotar(pos: Vector3, origina: bool) -> void:
 	get_tree().create_timer(0.25).timeout.connect(_cadena.bind(pos))
 
 
+## Un tiro o una explosión junto a un charco de nafta lo prende (modulos/nafta.gd).
+func _a_la_nafta(pos: Vector3, margen: float) -> void:
+	var nafta: Node = mundo.modulo("nafta")
+	if nafta:
+		nafta.prender_cerca(pos, margen)
+
+
 func _cadena(pos: Vector3) -> void:
+	_a_la_nafta(pos, 4.0)
 	for b in get_tree().get_nodes_in_group("barriles_nafta"):
 		if not b.rota and b.litros >= 1.0 and b.global_position.distance_to(pos) < CADENA:
 			b.reventar()
