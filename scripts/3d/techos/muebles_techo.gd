@@ -91,9 +91,14 @@ static func _atico(plan: RefCounted, r: RandomNumberGenerator, d: Dictionary) ->
 	if tema != "trastero" or r.randf() < 0.3:  # alguien dejó una bombilla de pilas
 		var lz := Vector3(clampf(hoyo.x + (1.6 if hoyo.x < (a["x0"] + a["x1"]) / 2 else -1.6), a["x0"] + 0.8, a["x1"] - 0.8), y + 1.82, bm)
 		d["luz"] = lz
-		m.caja("metal", lz + Vector3(0, 0.1, 0), Vector3(0.06, 0.08, 0.06), Color(0.2, 0.18, 0.16))
-		m.caja("pintura", lz, Vector3(0.07, 0.1, 0.07), Color(1.0, 0.85, 0.55))
-		m.caja("metal", lz + Vector3(0, 0.35, 0), Vector3(0.012, 0.45, 0.012), Color(0.1, 0.1, 0.1))
+		# cuelga de la cumbrera y se va con las vigas: si no, al ocultar el tejado quedaba flotando
+		var g := Malla.new()
+		var cable: float = y + a["alto"] - 0.26 - (lz.y + 0.12)
+		g.caja("metal", lz + Vector3(0, 0.1, 0), Vector3(0.06, 0.08, 0.06), Color(0.2, 0.18, 0.16))
+		g.caja("pintura", lz, Vector3(0.07, 0.1, 0.07), Color(1.0, 0.85, 0.55))
+		if cable > 0.02:
+			g.caja("metal", lz + Vector3(0, 0.12 + cable / 2, 0), Vector3(0.012, cable, 0.012), Color(0.1, 0.1, 0.1))
+		d["colgante"] = g.hacer()
 	if not m.vacia():
 		d["atico"] = m.hacer()
 
