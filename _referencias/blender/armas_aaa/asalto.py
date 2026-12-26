@@ -170,7 +170,7 @@ pieza("bala_2", balas, (113, 68, 0), "cargador", .7)
 # ---------------------------------------------------------------- vacíos
 vacio("boca", (638, BY, 0), "arma"); vacio("expulsion", (118, 92, 17), "arma")
 vacio("mira_atras", (164, 126, 0), "arma"); vacio("mira_delante", (519, 126, 0), "arma")
-vacio("agarre_der", (0, 0, 0), "arma"); vacio("agarre_izq", (290, 46, 0), "arma")
+vacio("agarre_der", (0, 0, 0), "arma"); vacio("agarre_izq", (265, 46, 0), "arma"); vacio("mano_izq", (265, 46, 0), "arma")      # mano_izq: nombre viejo, lo usa la tercera persona
 fz, yz = arcoc(12.5); vacio("mano_cargador", (fz, yz, 0), "cargador"); vacio("mano_cerrojo", (109, 93.6, 32), "cerrojo")
 
 # ---------------------------------------------------------------- salida

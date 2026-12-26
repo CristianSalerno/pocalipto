@@ -169,5 +169,5 @@ def hacer():
     # ------------------------------------------------------------ vacíos
     marca("boca", 821, Y(0), 0, "canos"); marca("expulsion", 104, Y(4), 0, "canos")
     marca("mira_atras", 104, Y(16.2)); marca("mira_delante", 811, Y(15.0), 0, "canos")
-    marca("agarre_der", 0, 0); marca("agarre_izq", 290, Y(-6 - alt(290)), 0, "canos")
+    marca("agarre_der", 0, 0); [marca(n, 240, Y(-6 - alt(240)), 0, p) for n, p in (("agarre_izq", "canos"), ("mano_izq", "arma"))]      # mano_izq: nombre viejo, lo usa la tercera persona
     marca("mano_palanca", 40, Y(-3), 0, "palanca")
