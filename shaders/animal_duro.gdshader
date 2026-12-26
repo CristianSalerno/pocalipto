@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://shaders/borde.gdshaderinc"
 // LO DURO DE LOS ANIMALES: ojos, trufa, uñas, pezuñas, cuernos, dientes, lengua y plumas.
 // El color va pintado en la malla; COLOR.a = brillo. UV2.y = 1 en los ojos.
 uniform float infeccion = 0.0;
@@ -27,4 +28,8 @@ void fragment() {
 	ALBEDO = mix(c, vec3(0.9, 0.05, 0.03), golpe * 0.6 * (1.0 - ojo));
 	ROUGHNESS = mix(rug, min(rug, 0.4), mojado);
 	SPECULAR = 0.5;
+	if (FRONT_FACING) {
+		EMISSION += borde_emision(NORMAL, VIEW, INV_VIEW_MATRIX, ALBEDO, (1.0 - ojo));
+		BACKLIGHT += borde_lampara(NORMAL, VIEW, ALBEDO, (1.0 - ojo));
+	}
 }

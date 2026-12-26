@@ -1,4 +1,5 @@
 shader_type spatial;
+render_mode alpha_to_coverage;  // borde suave con el MSAA, sin dejar de ser opaca (el reflejo del mojado lo necesita)
 // CARRETERA DEL CAMPO: asfalto agrietado con bordes rotos (por ahí asoma la grava del suelo),
 // parches más oscuros, tierra que invade por los lados y rayas gastadas.
 // UV.x = metros desde el centro (con signo), UV.y = metros a lo largo.
@@ -29,13 +30,19 @@ void fragment() {
 	float n_medio = texture(ruido, uv * 0.023 + vec2(0.2, 0.6)).r;
 	// Borde roto: en algunos tramos el asfalto se comió más de un metro
 	float n_grano = texture(ruido, uv * 2.1).r;
-	float fin = medio + 0.15 - n_fino * 0.55 - smoothstep(0.5, 0.7, n_medio) * 1.4 + (n_grano - 0.5) * 0.5;
+	float fin = medio + 0.15 - n_fino * 0.55 - smoothstep(0.5, 0.7, n_medio) * 1.4 + (n_grano - 0.5) * 0.28;
 	fin += smoothstep(7.0, 2.5, UV2.y) * 1.1;              // en los cruces la esquina se abre
 	fin = min(fin, (UV2.x - 0.4 - n_fino * 2.6) * 2.2);    // donde se corta, se deshace en punta
 	float bache = smoothstep(0.71, 0.74, n_fino * 0.7 + texture(ruido, uv * 0.47 + vec2(0.3, 0.8)).r * 0.3) * smoothstep(1.2, 2.2, lado);
-	if (lado > fin || bache > 0.5) {
+	// Metros que faltan para el borde (negativo = ya es tierra); la GPU lo suaviza con el MSAA
+	float queda = min(fin - lado, (0.5 - bache) * 0.4);
+	if (queda < -0.3) {
 		discard;
 	}
+	ALPHA = clamp(queda + 0.5, 0.0, 1.0);
+	ALPHA_SCISSOR_THRESHOLD = 0.5;
+	ALPHA_ANTIALIASING_EDGE = 0.0;
+	ALPHA_TEXTURE_COORDINATE = vec2(0.0);
 	vec3 c = texture(color, uv * 0.3).rgb;
 	vec3 r = texture(relieve, uv * 0.3).rgb;
 	// Que no se repita: otra capa girada, y manchas flojas de dos ruidos girados distinto (como en manto.gdshader)
@@ -50,6 +57,8 @@ void fragment() {
 	// Tierra y polvo que entran por los lados
 	float sucio = smoothstep(fin - 1.3, fin, lado) * (0.35 + n_fino * 0.65);
 	c = mix(c, vec3(0.2, 0.165, 0.12), sucio * 0.75);
+	// El último palmo va casi del color de la tierra, a manchas: así no se ve un corte seco
+	c = mix(c, vec3(0.2, 0.165, 0.12) * (0.8 + n_grano * 0.4), (1.0 - smoothstep(0.0, 0.5, fin - lado + (n_grano - 0.5) * 0.45)) * 0.8);
 	// Pintura: raya del medio a trozos y líneas de los bordes, las dos comidas por el tiempo
 	float gasto = smoothstep(0.4, 0.62, texture(ruido, uv * 0.39).r) * (1.0 - parche) * smoothstep(3.2, 5.2, UV2.y) * smoothstep(0.5, 4.0, UV2.x);
 	float raya = step(lado, 0.075) * step(fract(UV.y / 7.0), 3.0 / 7.0);

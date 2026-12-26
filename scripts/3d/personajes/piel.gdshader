@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+#include "res://shaders/borde.gdshaderinc"
 #include "suciedad.gdshaderinc"
 #include "dibujos.gdshaderinc"
 // Piel de los personajes. La textura está pintada sobre la piel base #dba178: "tinte" es la proporción
@@ -55,4 +56,6 @@ void fragment() {
 	ROUGHNESS = o.g;
 	SPECULAR = 0.4;
 	BACKLIGHT = c * vec3(0.10, 0.035, 0.02);   // la piel deja pasar un poco de luz, rojiza
+	EMISSION += borde_emision(NORMAL, VIEW, INV_VIEW_MATRIX, c, AO);
+	BACKLIGHT += borde_lampara(NORMAL, VIEW, c, AO);
 }

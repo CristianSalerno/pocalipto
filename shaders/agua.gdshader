@@ -8,6 +8,7 @@ shader_type spatial;
 //   - Reflejos del cielo y brillos del sol (los pone el motor con poca rugosidad).
 // Lo maneja scripts/3d/agua.gd: un solo material para toda el agua.
 render_mode blend_mix, depth_draw_always, cull_back, specular_schlick_ggx, diffuse_burley;
+#include "reflejo_cielo.gdshaderinc"
 
 uniform sampler2D tex_pantalla : hint_screen_texture, filter_linear_mipmap, repeat_disable;
 uniform sampler2D tex_profundidad : hint_depth_texture, filter_nearest, repeat_disable;
@@ -68,6 +69,11 @@ vec3 mundo_desde_profundidad(vec2 suv, float d, mat4 inv_proj, mat4 inv_vista) {
 	return (inv_vista * vec4(v.xyz, 1.0)).xyz;
 }
 
+float prof_vista(vec2 suv, float d, mat4 inv_proj) {
+	vec4 v = inv_proj * vec4(suv * 2.0 - 1.0, d, 1.0);
+	return v.z / v.w;
+}
+
 float altura_olas(vec2 p) {
 	return sin(p.x * 0.55 + t * 1.25) * 0.5
 		+ sin(p.y * 0.8 - t * 1.05) * 0.35
@@ -120,6 +126,42 @@ void vertex() {
 		VERTEX.y += (0.5 + 0.5 * sin(t * 0.8 + w.x * 0.045)) * 0.09 * UV.x * v_mar.z * smoothstep(16.0, 0.0, UV.y);  // el vaivén en la arena
 	}
 	pos_mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+// LO QUE HAY EN LA ORILLA, REFLEJADO (interruptor "reflejo_agua"): se sigue el rayo del reflejo por
+// la imagen que ya está dibujada (la misma que usa la refracción). No se vuelve a dibujar nada.
+// Devuelve el color y, en a, cuánto vale (0 = el rayo no encontró nada: queda el cielo).
+vec4 rebote(vec3 desde, vec3 rayo, float dist, float azar, mat4 vista, mat4 proy, mat4 inv_proj) {
+	vec3 o = (vista * vec4(desde, 1.0)).xyz;
+	vec3 r = mat3(vista) * rayo;
+	float paso = max(0.25, dist * 0.03);
+	float antes = 0.0;
+	float va = paso * (0.4 + 0.6 * azar);
+	for (int i = 0; i < 12; i++) {
+		vec3 v = o + r * va;
+		if (v.z > -0.05) { return vec4(0.0); }
+		vec4 cl = proy * vec4(v, 1.0);
+		vec2 s = cl.xy / cl.w * 0.5 + 0.5;
+		if (s.x < 0.0 || s.x > 1.0 || s.y < 0.0 || s.y > 1.0) { return vec4(0.0); }
+		float d = textureLod(tex_profundidad, s, 0.0).r;
+		float z = d > 0.0 ? prof_vista(s, d, inv_proj) : -10000.0;
+		if (z > v.z && z - v.z < paso * 2.0 + 0.4) {
+			for (int k = 0; k < 4; k++) {  // afinar entre el paso anterior y este
+				float medio = (antes + va) * 0.5;
+				vec3 w = o + r * medio;
+				vec4 c2 = proy * vec4(w, 1.0);
+				vec2 s2 = c2.xy / c2.w * 0.5 + 0.5;
+				float d2 = textureLod(tex_profundidad, s2, 0.0).r;
+				if (d2 > 0.0 && prof_vista(s2, d2, inv_proj) > w.z) { va = medio; s = s2; } else { antes = medio; }
+			}
+			vec2 b = smoothstep(vec2(0.0), vec2(0.12), s) * smoothstep(vec2(0.0), vec2(0.12), 1.0 - s);
+			return vec4(textureLod(tex_pantalla, s, 1.0).rgb, b.x * b.y);
+		}
+		antes = va;
+		paso *= 1.35;
+		va += paso;
+	}
+	return vec4(0.0);
 }
 
 void fragment() {
@@ -233,6 +275,25 @@ void fragment() {
 		vec3 n_luna = normalize(vec3(-inclinacion.x * 0.8, 1.0, -inclinacion.y * 0.8));
 		EMISSION += brillo_luna(normalize(CAMERA_POSITION_WORLD - pos), n_luna) * (1.0 - esp) * smoothstep(0.02, 0.5, grosor_recto);
 		EMISSION += vec3(0.045, 0.058, 0.085) * esp * luna_agua;
+	}
+	if (reflejo > 0.0) {
+		vec3 ojo = normalize(CAMERA_POSITION_WORLD - pos);
+		vec3 n_ref = normalize(vec3(-inclinacion.x * 0.5, 1.0, -inclinacion.y * 0.5));
+		float fres = (0.048 + 0.952 * pow(1.0 - clamp(dot(ojo, n_ref), 0.0, 1.0), 5.0)) * 0.9 * (1.0 - esp) * reflejo;
+		if (fres > 0.02) {
+			vec3 rayo = reflect(-ojo, n_ref);
+			rayo.y = max(rayo.y, 0.02);
+			rayo = normalize(rayo);
+			vec3 liso = cielo_liso(rayo);  // esto ya lo pone el motor
+			vec4 nu = nube_en(rayo, 2.0);
+			vec3 suma = (nu.rgb - liso) * nu.a;
+			float azar = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
+			// Mirando el agua desde arriba casi no hay reflejo: no se busca la orilla (ahorra y no mete grano).
+			float rasante = smoothstep(0.07, 0.16, fres);
+			vec4 orilla = rasante <= 0.0 ? vec4(0.0) : rebote(pos + vec3(0.0, 0.03, 0.0), rayo, dist_camara, azar, VIEW_MATRIX, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+			suma = mix(suma, orilla.rgb - liso, orilla.a * rasante);
+			EMISSION = max(EMISSION + suma * fres * smoothstep(0.02, 0.3, grosor_recto), vec3(0.0));
+		}
 	}
 	ROUGHNESS = mix(0.03, 0.55, esp);
 	SPECULAR = 0.55;

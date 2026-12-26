@@ -43,12 +43,23 @@ func configurar(p_mg: Node) -> void:
 	tex.gradient = colores
 	_proceso.color_initial_ramp = tex
 	process_material = _proceso
-	# La hoja: un rombo doblado por el medio, de 7 cm
+	# La hoja: silueta de abedul (rabo, panza ancha, borde con dientes y punta), doblada por el nervio.
+	# Antes era un rombo liso y, al pasar cerca de la cámara, parecía un cartón.
+	var medio := [Vector2(0.0, 0.066), Vector2(0.002, 0.034), Vector2(0.019, 0.031), Vector2(0.027, 0.02), Vector2(0.026, 0.013),
+		Vector2(0.03, 0.008), Vector2(0.024, -0.004), Vector2(0.024, -0.009), Vector2(0.015, -0.022), Vector2(0.014, -0.027), Vector2(0.0, -0.05)]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for v in [Vector3(0, 0, -0.05), Vector3(0.03, 0.008, 0), Vector3(0, 0, 0.05), Vector3(0, 0, -0.05), Vector3(0, 0, 0.05), Vector3(-0.03, 0.008, 0)]:
-		st.set_normal(Vector3.UP)
-		st.add_vertex(v)
+	for lado in [1.0, -1.0]:
+		for i in medio.size() - 1:
+			var a: Vector2 = medio[i]
+			var b: Vector2 = medio[i + 1]
+			var puntos := [Vector3(0, 0, a.y), Vector3(a.x * lado, a.x * 0.35, a.y), Vector3(b.x * lado, b.x * 0.35, b.y),
+				Vector3(0, 0, a.y), Vector3(b.x * lado, b.x * 0.35, b.y), Vector3(0, 0, b.y)]
+			for p: Vector3 in puntos:
+				var tono := 0.62 if p.x == 0.0 else 1.0  # el nervio, más oscuro
+				st.set_color(Color(tono, tono, tono))
+				st.set_normal(Vector3(-0.33 * lado, 0.94, 0))
+				st.add_vertex(p)
 	var hoja := st.commit()
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
@@ -56,6 +67,10 @@ func configurar(p_mg: Node) -> void:
 	mat.roughness = 0.9
 	mat.backlight_enabled = true
 	mat.backlight = Color(0.3, 0.25, 0.1)
+	# La que pasa pegada a la cámara se deshace en vez de cruzar media pantalla
+	mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_OBJECT_DITHER
+	mat.distance_fade_min_distance = 0.9
+	mat.distance_fade_max_distance = 2.4
 	hoja.surface_set_material(0, mat)
 	draw_pass_1 = hoja
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -30,7 +30,7 @@ func _process(_d: float) -> void:
 	if agua == null:
 		return
 	var m: ShaderMaterial = agua.material
-	for u in ["normal_a", "t", "luz_ambiente", "luna_agua", "dir_luna"]:
+	for u in ["normal_a", "t", "luz_ambiente", "luna_agua", "dir_luna", "reflejo", "cenit", "horizonte", "color_nubes", "nubes", "ruido_cielo"]:
 		_mat.set_shader_parameter(u, m.get_shader_parameter(u))
 	_mat.set_shader_parameter("jugador", Vector2(p.x, p.z))
 

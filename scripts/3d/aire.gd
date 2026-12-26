@@ -49,6 +49,9 @@ const LUNA_ALTURA_MAX := 32.0
 const LUNA_TAPADA := 0.3
 ## Las noches de Freedom Fleet con luna: cuántas estrellas.
 const FF_ESTRELLAS := 0.6
+## Luz de borde: cuánto da la luna y cuánto una lámpara que esté detrás.
+const BORDE_LUNA := 3.0
+const BORDE_LAMPARA := 0.6
 
 
 func configurar(p_mundo: Node) -> void:
@@ -152,6 +155,8 @@ func aplicar(dia: float, luz_clima: float, bruma: float) -> void:
 		mat_cielo.set_shader_parameter("noche", 1.0 - dia)
 		mat_cielo.set_shader_parameter("fuerza_sol", dia * luz_clima)
 	_cielo_noche_ff(con_cielo, dia, luz_clima)
+	_poner_borde(dia, luz_clima, sol_bajo, bajo_tierra)
+	_poner_reflejo(con_cielo)
 	# ---------------- Aire
 	var con_aire := MundoVivo.on("aire") and not bajo_tierra
 	if con_aire:
@@ -178,6 +183,50 @@ func aplicar(dia: float, luz_clima: float, bruma: float) -> void:
 		e.adjustment_saturation += 0.1 * dia * luz_clima
 	else:
 		e.adjustment_contrast = 1.06
+
+
+# ---------------------------------------------------------------- luz de borde y reflejos
+
+## El filo de luz de personajes y animales, y el contraluz de las plantas (shaders/borde.gdshaderinc).
+## Bajo techo casi no hay cielo: queda sobre todo el que dan las lámparas.
+func _poner_borde(dia: float, luz_clima: float, sol_bajo: float, bajo_tierra: bool) -> void:
+	if not Fisica.on("luz_borde"):
+		apagar_borde()
+		return
+	var sol: DirectionalLight3D = mundo.sol
+	var luna: DirectionalLight3D = mundo.luna
+	var bruma: Color = mundo.entorno.fog_light_color
+	var c := bruma * (0.4 * dia) + sol.light_color * (sol.light_energy * 0.16)
+	c += luna.light_color * (luna.light_energy * BORDE_LUNA)
+	c *= lerpf(1.0, 0.15, mundo._dentro_de_casa) * (0.0 if bajo_tierra else 1.0)
+	var hacia := sol.global_basis.z if dia > 0.5 else luna.global_basis.z
+	RenderingServer.global_shader_parameter_set("borde_color", Vector3(c.r, c.g, c.b))
+	RenderingServer.global_shader_parameter_set("borde_dir", Vector4(hacia.x, hacia.y, hacia.z, BORDE_LAMPARA))
+	var s := sol.global_basis.z
+	RenderingServer.global_shader_parameter_set("contraluz", Vector4(s.x, s.y, s.z, 1.6 * sol_bajo * dia * luz_clima))
+
+
+func apagar_borde() -> void:
+	RenderingServer.global_shader_parameter_set("borde_color", Vector3.ZERO)
+	RenderingServer.global_shader_parameter_set("borde_dir", Vector4.ZERO)
+	RenderingServer.global_shader_parameter_set("contraluz", Vector4.ZERO)
+
+
+## El agua usa los mismos colores y nubes que el cielo (shaders/reflejo_cielo.gdshaderinc).
+func _poner_reflejo(con_cielo: bool) -> void:
+	if mundo.agua == null or mundo.agua.material == null:
+		return
+	var m: ShaderMaterial = mundo.agua.material
+	var si := con_cielo and Fisica.on("reflejo_agua")
+	m.set_shader_parameter("reflejo", 1.0 if si else 0.0)
+	if si:
+		for u in ["cenit", "horizonte", "color_nubes", "nubes"]:
+			m.set_shader_parameter(u, mat_cielo.get_shader_parameter(u))
+		m.set_shader_parameter("ruido_cielo", _ruido_cielo)
+
+
+func _exit_tree() -> void:
+	apagar_borde()  # el menú y la creación de personaje, como siempre
 
 
 # ---------------------------------------------------------------- cielo de noche (Freedom Fleet)

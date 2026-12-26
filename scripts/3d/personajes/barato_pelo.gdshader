@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+#include "res://shaders/borde.gdshaderinc"
 // Pelo, cejas y barba en una sola superficie. UV2.x: 0 pelo, 1 cejas, 2 barba. UV2.y: recorte de puntas de la pieza.
 #include "barato_comun.gdshaderinc"
 uniform sampler2D mechones_0 : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
@@ -48,5 +49,8 @@ void fragment() {
 		NORMAL = -NORMAL;
 		ALBEDO *= 0.55;
 		SPECULAR = 0.05;
+	} else {
+		EMISSION += borde_emision(NORMAL, VIEW, INV_VIEW_MATRIX, ALBEDO, AO * 0.5);
+		BACKLIGHT += borde_lampara(NORMAL, VIEW, ALBEDO, AO * 0.5);
 	}
 }

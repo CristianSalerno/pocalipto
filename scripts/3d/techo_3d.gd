@@ -9,6 +9,7 @@ const Atrezo = preload("res://scripts/3d/atrezo.gd")
 const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
 const ALTO := 3.0  # a la altura de lo alto de las paredes (mundo_3d.ALTO_PARED)
 const GROSOR := 0.14
+const CAPA_TEJADO := 1 << 5  # capa 6: la cara de arriba; las lámparas de dentro no la alumbran (se colaba y salpicaba de naranja)
 const CAPA_OCULTA := 1 << 19  # capa 20: la cámara no la dibuja (pero la lluvia sí choca)
 
 var casillas := {}  # Vector2i -> true: casillas que cubre (habitaciones + paredes)
@@ -17,7 +18,7 @@ var mat_arriba: Material
 var mat_abajo: Material
 var semilla := 0
 var visto := true  # false = escondido desde arriba
-var sombras := []  # [MeshInstance3D, sombra original]
+var sombras := []  # [MeshInstance3D, sombra original, capa original]
 ## RENDIMIENTO: cajas "tapadoras" (oclusores) del tamaño del tejado. Godot no dibuja lo que queda
 ## completamente detrás de ellas (los muebles de dentro de las casas, vistos desde arriba).
 var oclusores: Array[OccluderInstance3D] = []
@@ -61,6 +62,7 @@ func _ready() -> void:
 	arriba.generate_tangents()
 	mi_arriba.mesh = arriba.commit()
 	mi_arriba.material_override = mat_arriba
+	mi_arriba.layers = CAPA_TEJADO
 	add_child(mi_arriba)
 	var mi_abajo := MeshInstance3D.new()
 	abajo.generate_tangents()
@@ -70,7 +72,7 @@ func _ready() -> void:
 	add_child(mi_abajo)
 	_detalles()
 	for mi in find_children("*", "MeshInstance3D", true, false):
-		sombras.append([mi, mi.cast_shadow])
+		sombras.append([mi, mi.cast_shadow, mi.layers])
 	for r in rectangulos():
 		var rect: Rect2i = r
 		var caja := BoxOccluder3D.new()
@@ -115,7 +117,7 @@ func _aplicar(f: float) -> void:
 	var t := f * f * (3.0 - 2.0 * f) * (1.0 - fantasma)  # suave al principio y al final
 	for s in sombras:
 		var mi: MeshInstance3D = s[0]
-		mi.layers = CAPA_OCULTA if escondido and fantasma <= 0.0 else 1
+		mi.layers = CAPA_OCULTA if escondido and fantasma <= 0.0 else s[2]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if escondido else s[1]
 		mi.transparency = 0.0 if escondido and fantasma <= 0.0 else t
 		CorteCamara.sin_nieve(mi, t > 0.0)

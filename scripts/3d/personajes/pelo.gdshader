@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx, alpha_to_coverage;
+#include "res://shaders/borde.gdshaderinc"
 // Pelo, cejas y barba. La textura es gris (los mechones); el color lo pone la receta.
 // Color de vértice: rgb = tono (raíz oscura, mechón más claro o más oscuro), alfa = cuánto pelo hay:
 // en los bordes baja y solo quedan los pelos más "altos" de la textura, así el nacimiento no es una línea.
@@ -24,6 +25,9 @@ void fragment() {
 		NORMAL = -NORMAL;
 		ALBEDO *= 0.55;
 		SPECULAR = 0.05;
+	} else {
+		EMISSION += borde_emision(NORMAL, VIEW, INV_VIEW_MATRIX, ALBEDO, AO * 0.5);
+		BACKLIGHT += borde_lampara(NORMAL, VIEW, ALBEDO, AO * 0.5);
 	}
 	if (corte > 0.0) {
 		ALPHA = clamp((m.a + COLOR.a * 1.12 - 1.5) * 3.0 + 0.5, 0.0, 1.0);

@@ -1549,7 +1549,7 @@ func _crear_pared(x: int, y: int) -> void:
 	for trozo in trozos:
 		var tam: Vector3 = trozo[0] + Vector3(0, ALTO_PARED, 0)
 		var centro: Vector3 = trozo[1] + Vector3(0, ALTO_PARED / 2.0, 0)
-		Atrezo.caja(raiz, tam, centro, mat_ladrillo)
+		Atrezo.caja_recta(raiz, tam, centro, mat_ladrillo)
 		var forma := CollisionShape3D.new()
 		var caja := BoxShape3D.new()
 		caja.size = tam
@@ -1617,7 +1617,7 @@ func _crear_puerta(x: int, y: int) -> void:
 	dintel.rotation.y = 0.0 if horizontal else PI / 2.0
 	add_child(dintel)
 	var alto_dintel: float = ALTO_PARED - puerta.ALTO
-	Atrezo.caja(dintel, Vector3(1.0, alto_dintel, GROSOR_PARED), Vector3(0, puerta.ALTO + alto_dintel / 2.0, 0), mat_ladrillo)
+	Atrezo.caja_recta(dintel, Vector3(1.0, alto_dintel, GROSOR_PARED), Vector3(0, puerta.ALTO + alto_dintel / 2.0, 0), mat_ladrillo)
 	Atrezo.caja(dintel, Vector3(1.0, 0.05, GROSOR_PARED + 0.04), Vector3(0, ALTO_PARED, 0), _color(Color(0.5, 0.48, 0.45)))
 	paredes.append([dintel, x + 0.5, y + 0.5])
 
@@ -2137,7 +2137,7 @@ func _crear_nubes() -> void:
 	nubes.position = centro_mapa + Vector3(0, 10, 0)
 	nubes.albedo_mix = 1.0
 	nubes.modulate = Color(1, 1, 1, 0.35)
-	nubes.cull_mask = 1 | (1 << 2)  # (capa 3: muebles bajo techo) el muñeco (capa 2) no se oscurece raro
+	nubes.cull_mask = 1 | (1 << 2) | (1 << 5)  # (capa 3: muebles bajo techo) el muñeco (capa 2) no se oscurece raro
 	add_child(nubes)
 
 
@@ -2148,11 +2148,23 @@ func _crear_luciernagas() -> void:
 	luciernagas.lifetime = 7.0
 	luciernagas.preprocess = 7.0
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.06, 0.06)
+	quad.size = Vector2(0.09, 0.09)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	m.albedo_color = Color(0.85, 1.0, 0.45)
+	# Un puntito redondo con el borde difuminado (sin textura, de cerca eran cuadrados)
+	var punto := GradientTexture2D.new()
+	punto.width = 32
+	punto.height = 32
+	punto.fill = GradientTexture2D.FILL_RADIAL
+	punto.fill_from = Vector2(0.5, 0.5)
+	punto.fill_to = Vector2(1.0, 0.5)
+	punto.gradient = Gradient.new()
+	punto.gradient.set_color(0, Color(1, 1, 1, 1))
+	punto.gradient.set_color(1, Color(1, 1, 1, 0))
+	punto.gradient.add_point(0.35, Color(1, 1, 1, 0.9))
+	m.albedo_texture = punto
 	m.emission_enabled = true
 	m.emission = Color(0.8, 1.0, 0.4)
 	m.emission_energy_multiplier = 4.0
@@ -2434,6 +2446,7 @@ uniform vec4 color : source_color = vec4(0.75, 0.8, 0.9, 0.35);
 uniform float base = 0.15;  // lo que se ven sin luces (el mundo lo sube de día)
 uniform float con_luces = 1.0;  // cuánto las encienden las luces (0 = como antes)
 varying float cerca;
+varying float lejos;  // de lejos las luces la encienden menos (allí el desenfoque la haría un manchón)
 void vertex() {
 	vec3 centro = MODEL_MATRIX[3].xyz;
 	vec3 eje = normalize(MODEL_MATRIX[1].xyz);
@@ -2442,6 +2455,7 @@ void vertex() {
 	lado = length(lado) > 0.001 ? normalize(lado) : vec3(1.0, 0.0, 0.0);
 	vec3 p = centro + lado * VERTEX.x + eje * VERTEX.y;
 	cerca = smoothstep(1.2, 3.5, distance(CAMERA_POSITION_WORLD, p));
+	lejos = 1.0 - 0.75 * smoothstep(13.0, 26.0, distance(CAMERA_POSITION_WORLD, p));
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(p, 1.0);
 }
 void fragment() {
@@ -2451,10 +2465,12 @@ void fragment() {
 }
 void light() {
 	// El sol y la luna casi no (si no, de día todo blanco); las luces cercanas, mucho.
-	float k = LIGHT_IS_DIRECTIONAL ? 0.02 : 6.0;
+	float k = LIGHT_IS_DIRECTIONAL ? 0.02 : 6.0 * lejos;
 	// A contraluz (la luz detrás de la gota, hacia la cámara) brilla más: el cono del faro se llena de rayas
 	float contraluz = pow(max(dot(LIGHT, -VIEW), 0.0), 3.0);
 	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * k * (0.5 + 2.5 * contraluz) * SPECULAR_AMOUNT * con_luces / PI;
+	// Tope: pegada a la bombilla la gota se quemaba y el desenfoque la volvía un disco borroso
+	DIFFUSE_LIGHT = min(DIFFUSE_LIGHT, vec3(1.6));
 }
 """
 	var agua := ShaderMaterial.new()
