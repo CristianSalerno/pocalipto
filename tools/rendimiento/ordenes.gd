@@ -125,7 +125,7 @@ func _par(clave: String, sitio: String) -> Dictionary:
 	var fotos := OS.get_environment("FOTOS")
 	var vivos: Array = []
 	for n in root.find_children("*", "Node", true, false):
-		if n.get_script() and n.get_script().resource_path.get_file() in ["sombra_junta.gd", "minimapa_papel.gd", "cinturon.gd", "bici_junta.gd"]:
+		if n.get_script() and n.get_script().resource_path.get_file() in ["sombra_junta.gd", "minimapa_papel.gd", "cinturon.gd", "bici_junta.gd", "reparto.gd"]:
 			vivos.append([n, n.process_mode])
 			n.process_mode = Node.PROCESS_MODE_ALWAYS
 	var r := {}

@@ -101,6 +101,7 @@ var ahorro := {
 	# MS-25 y MS-16 (26/12/2026)
 	"sombra_junta": true,  # las piezas sueltas del barrio hacen su sombra juntas, por trozos (scripts/3d/sombra_junta.gd)
 	"interfaz_junta": true,  # el minimapa y el cinturón de teclas se pintan en pocas órdenes (scripts/hud/tinta_junta.gd)
+	"bicis_juntas": true,  # la bici aparcada se dibuja de una pieza (scripts/3d/bici_junta.gd)
 }
 const NOMBRES_AHORRO := {
 	"general": "Performance savings (all)",
@@ -129,6 +130,7 @@ const NOMBRES_AHORRO := {
 	"calculo_fino": "Lighter thinking per frame (paths, crowds, far things)",
 	"sombra_junta": "Neighbourhood casts merged shadows",
 	"interfaz_junta": "Minimap and key belt drawn in one go",
+	"bicis_juntas": "Parked bikes drawn as one piece",
 }
 
 

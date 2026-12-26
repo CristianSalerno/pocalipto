@@ -28,6 +28,7 @@ const Atropello := preload("res://scripts/3d/vehiculos/atropello.gd")
 const MASA_BICI := 20.0
 const BiciHD = preload("res://scripts/3d/bici_hd.gd")
 const BiciPanel = preload("res://scripts/3d/bici_panel.gd")
+const BiciJunta = preload("res://scripts/3d/bici_junta.gd")
 
 # ---- Física nueva (ver Fisica.on("bici"))
 const BATALLA := 1.13  # distancia entre ruedas (m)
@@ -248,6 +249,10 @@ func _duerme(delta: float) -> bool:
 	if toca != _dormida:
 		_dormida = toca
 		SuavizadoVisual.de(self).descansar(toca)
+		if toca:
+			BiciJunta.dormir(self)  # aparcada: se dibuja de una pieza
+		else:
+			BiciJunta.despertar(self)
 	return toca
 
 
@@ -724,6 +729,7 @@ func _construir_modelo() -> void:
 ## Cambia entre la bici nueva y la de antes (menú F2) sin tocar la física.
 func rehacer_modelo() -> void:
 	var vis_faro := faro.visible if faro else false
+	BiciJunta.despertar(self)
 	if _cuerpo:
 		remove_child(_cuerpo)
 		_cuerpo.queue_free()
@@ -731,6 +737,8 @@ func rehacer_modelo() -> void:
 	faro.visible = vis_faro
 	bielas.rotation.x = -fase_pedal
 	_nivelar_pedales()
+	if _dormida:
+		BiciJunta.dormir(self)
 
 
 ## Bici nueva: los pedales se quedan planos aunque giren las bielas (como en una bici de verdad).

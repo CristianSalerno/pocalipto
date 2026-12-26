@@ -97,6 +97,7 @@ func _crear_muestras() -> void:
 		b.color_cuadro = b.color_al_azar(azar)
 		b.position = lejos
 		mundo.add_child(b)
+		load("res://scripts/3d/bici_junta.gd").muestra(b)  # (y como se dibuja aparcada, de una pieza)
 		_apartar(b)
 	# Las hojas de las puertas de cada casa, con su color
 	if mundo.modulo("casas"):
