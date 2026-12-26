@@ -327,17 +327,23 @@ func _abrir_creditos() -> void:
 	var partes := Estilo.panel_centrado("CREDITS")
 	ventana.add_child(partes[0])
 	var columna: VBoxContainer = partes[1]
+	columna.add_theme_constant_override("separation", 7)  # (con 14 no cabía en 720 de alto)
 	var lineas := [
-		["An idea by", 16, true], ["Conie", 24, false], ["", 6, false],
-		["Programming", 16, true], ["Conie and Claude", 22, false], ["", 6, false],
-		["Graphics and textures", 16, true], ["Placeholder, made for Pocalipto", 20, false], ["", 6, false],
-		["Made with", 16, true], ["Godot Engine and Jolt physics (MIT licence)", 20, false], ["", 6, false],
-		["Fonts", 16, true], ["Bungee, Russo One, VT323, Press Start 2P · Google Fonts (OFL licence)", 18, false], ["", 6, false],
+		["An idea by", 14, true], ["Conie", 21, false],
+		["Programming", 14, true], ["Conie and Claude", 20, false],
+		["Graphics and textures", 14, true], ["Made for Pocalipto, with free CC0 work from Poly Haven, Quaternius and MakeHuman", 17, false],
+		["Sounds", 14, true], ["Made for Pocalipto, with CC0 recordings from Freesound", 17, false],
+		["Made with", 14, true], ["Godot Engine and Jolt physics (MIT licence)", 17, false],
+		["Fonts", 14, true], ["Bungee, Russo One, VT323, Press Start 2P, Chakra Petch, Bangers, Patrick Hand · Google Fonts (OFL licence)", 17, false],
 		["Thanks for playing.", 18, true],
 	]
 	for l in lineas:
 		var e := Estilo.etiqueta(l[0], l[1], Estilo.COLOR_TEXTO_APAGADO if l[2] else Estilo.COLOR_TEXTO)
 		e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if l[2] and columna.get_child_count() > 1:  # un respiro antes de cada apartado
+			var aire := Control.new()
+			aire.custom_minimum_size.y = 8
+			columna.add_child(aire)
 		columna.add_child(e)
 	var volver := Estilo.boton("Back", 200)
 	volver.alignment = HORIZONTAL_ALIGNMENT_CENTER
