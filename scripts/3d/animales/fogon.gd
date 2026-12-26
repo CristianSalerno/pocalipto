@@ -161,9 +161,17 @@ func _crudo() -> String:
 	return ""
 
 
+## El balde con agua turbia que llevas en la mano (o null): se puede hervir aquí.
+func _balde() -> Node:
+	var hogar = mundo.modulo("hogar")
+	return hogar.balde if hogar and hogar.balde and hogar.balde.puede_hervir() else null
+
+
 func texto_accion() -> String:
 	if _asando:
 		return ""
+	if encendida and _balde():
+		return "Boil the water"
 	if encendida and _crudo() != "":
 		return ASADOS[_crudo()]["accion"]
 	if queda < MAXIMO - POR_LENO:
@@ -176,6 +184,9 @@ func usar(_m: Node) -> void:
 		return
 	var j: Node3D = mundo.jugador
 	j.gesto_abajo = true
+	if encendida and _balde():
+		_balde().hervir(self, global_position + Vector3(0, 0.4, 0))
+		return
 	if encendida and _crudo() != "":
 		_que_aso = _crudo()
 		_asando = load(ASADOS[_que_aso]["modelo"]).instantiate()
