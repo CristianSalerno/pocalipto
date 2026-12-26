@@ -672,6 +672,9 @@ func _ir_a(destino: Vector3, ya := false) -> void:
 	var t0 := Time.get_ticks_usec() if fino else 0
 	var romper: bool = estado in ["perseguir", "atacar", "horda"]
 	var pesos := _encarecer_malas(romper)
+	if not _malas_casa.is_empty() and Time.get_ticks_msec() > _malas_casa_en:
+		_malas_casa.clear()
+	RutasCasa.evitar = _malas_casa
 	ruta = mundo.ruta(global_position, destino, romper)
 	if ruta.is_empty():
 		var cerca := _casilla_libre_junto(destino, romper)
@@ -679,6 +682,7 @@ func _ir_a(destino: Vector3, ya := false) -> void:
 			ruta = mundo.ruta(global_position, cerca, romper)
 	for c: Vector2i in pesos:
 		(mundo.rejilla_romper if romper else mundo.rejilla).set_point_weight_scale(c, pesos[c])
+	RutasCasa.evitar = _sin_malas
 	espera_ruta = 0.5 if not ya else 1.0
 	if fino:
 		_us_caminos += Time.get_ticks_usec() - t0
@@ -792,7 +796,8 @@ func _moverse(velocidad: float, delta: float) -> void:
 	var andar := Fisica.on("zombis_andar")
 	var direccion := Vector3.ZERO
 	# Va tachando los puntos del camino por los que ya pasó (andando natural, un poco antes)
-	var rodea := not _malas.is_empty()  # rodeando algo pisa el camino exacto, sin recortar esquinas
+	_justo = maxf(0.0, _justo - delta)
+	var rodea := not _malas.is_empty() or _justo > 0.0  # rodeando algo pisa el camino exacto, sin recortar esquinas
 	var ya_paso := 0.6 if andar and not rodea else 0.35
 	while not ruta.is_empty() and _plano(global_position).distance_to(_plano(ruta[0])) < ya_paso:
 		ruta.remove_at(0)
@@ -840,6 +845,45 @@ func _mirar_si_avanza(antes: Vector2, velocidad: float, delta: float) -> void:
 		_sin_avanzar = 0.0
 		_rodeo = 0.7
 		_rodeo_lado = -_rodeo_lado  # si por un lado no salió, prueba por el otro
+		_destrabarse()
+
+
+const RutasCasa = preload("res://scripts/3d/casas/rutas_casa.gd")
+const JUSTO := 5.0  # segundos pisando el camino exacto después de trabarse (cortar la esquina es lo que lo clavó)
+const MUEBLE_LIVIANO := 40.0
+var _justo := 0.0
+var _malas_casa: Array[Vector3] = []  # dónde se trabó dentro o al lado de una casa (la rejilla del barrio no lo sabe)
+var _malas_casa_en := 0
+static var _sin_malas: Array[Vector3] = []
+
+## Trabado de verdad: patea la silla que lo frena (y pasa por encima); si es algo fijo, busca otro camino.
+func _destrabarse() -> void:
+	_justo = JUSTO
+	var pateo := false
+	for i in get_slide_collision_count():
+		var r := get_slide_collision(i).get_collider() as RigidBody3D
+		if r == null or not r.is_in_group("sueltos_mueble") or r.mass > MUEBLE_LIVIANO:
+			continue
+		pateo = true
+		var hacia := r.global_position - global_position
+		hacia.y = 0.0
+		r.empujar(hacia.normalized() * 1.6 + Vector3.UP * 0.4)
+		add_collision_exception_with(r)
+		get_tree().create_timer(2.5).timeout.connect(_volver_a_chocar.bind(r.get_instance_id()))
+	if pateo or ruta.is_empty():
+		return
+	var ahora := Time.get_ticks_msec()
+	if ahora > _malas_casa_en or _malas_casa.size() >= 6:
+		_malas_casa.clear()
+	_malas_casa_en = ahora + 15000
+	_malas_casa.append(Vector3(ruta[0].x, global_position.y, ruta[0].z))
+	_ir_a(objetivo, true)
+
+
+func _volver_a_chocar(cual: int) -> void:
+	var r := instance_from_id(cual) as PhysicsBody3D
+	if r != null:
+		remove_collision_exception_with(r)
 
 
 ## Un momento de costado, por el borde de lo que lo traba; luego sigue hacia el punto justo de su camino.

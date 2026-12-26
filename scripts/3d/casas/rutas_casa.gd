@@ -14,6 +14,7 @@ var fuera := {}  # Vector2i -> id
 var sucia := false
 var con_mueble := {}
 var _medios := {}
+static var evitar: Array[Vector3] = []  # sitios donde se trabó el que pide el camino (los pone y los quita él)
 
 
 func preparar(p_casa: Node3D) -> void:
@@ -134,7 +135,18 @@ func camino(desde: Vector3, hasta: Vector3, romper: bool) -> PackedVector3Array:
 	var r := PackedVector3Array()
 	if a < 0 or b < 0:
 		return r
+	var pesos := {}
+	for q in evitar:
+		var l: Vector3 = casa.a_local(q)
+		if l.x < -ANILLO or l.z < -ANILLO or l.x > obra.ancho + ANILLO or l.z > obra.fondo + ANILLO:
+			continue
+		var n := _nodo(l)
+		if n >= 0 and n != b and not pesos.has(n):
+			pesos[n] = red.get_point_weight_scale(n)
+			red.set_point_weight_scale(n, pesos[n] + 25.0)
 	var ids := red.get_id_path(a, b)
+	for n in pesos:
+		red.set_point_weight_scale(n, pesos[n])
 	if ids.is_empty():
 		return r
 	for i in ids.size():
