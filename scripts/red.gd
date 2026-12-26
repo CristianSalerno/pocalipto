@@ -953,7 +953,7 @@ func _cel(que: String, datos: Array) -> void:
 
 const PEDIDOS_VEHICULO := ["sacar_parte", "poner_parte", "arreglar_chapa", "cargar_energia", "recibir_dano",
 	"romper_por_golpe", "golpe_de_infectado", "apagar", "recibir_empujon", "enderezar", "poner_extra",
-	"maletero_cambia", "blindar"]
+	"maletero_cambia", "blindar", "pedir_cabina"]
 
 var vehiculos := {}  # nombre → último estado conocido (también de los que aquí aún no existen)
 var asientos_vehiculo := {}  # nombre → {asiento: jugador}
@@ -1010,6 +1010,12 @@ func _soltar_vehiculos_de(id: int) -> void:
 		if duenos_vehiculo[nombre] == id:
 			duenos_vehiculo[nombre] = 1
 			_repartir_asientos(nombre)
+			var v := _vehiculo(nombre)
+			if v:
+				v.sin_conductor()
+			elif vehiculos.has(nombre):  # estaba lejos: así lo encontrará el que llegue
+				vehiculos[nombre]["mo"] = false
+				vehiculos[nombre]["lu"] = false
 
 
 # --- pedirle algo al dueño
@@ -1023,12 +1029,17 @@ func vehiculo_pedir(nombre: String, metodo: String, args: Array) -> void:
 
 
 @rpc("any_peer", "reliable")
-func _vehiculo_pedir(nombre: String, metodo: String, args: Array) -> void:
+func _vehiculo_pedir(nombre: String, metodo: String, args: Array, rebote := false) -> void:
 	if not metodo in PEDIDOS_VEHICULO:
 		return
 	var v := _vehiculo(nombre)
 	if v:
 		if v.mio():
+			if metodo == "maletero_cambia":
+				if rebote:
+					v.avisar()  # me lo devuelve el anfitrión: aquí ya lo cambié al pedirlo
+					return
+				_sobra_del_maletero(v, args, multiplayer.get_remote_sender_id())
 			v.callv(metodo, args)
 		return
 	# El anfitrión está lejos y esa zona aquí no existe: que se ocupe quien lo tiene delante
@@ -1036,7 +1047,37 @@ func _vehiculo_pedir(nombre: String, metodo: String, args: Array) -> void:
 		var quien := multiplayer.get_remote_sender_id()
 		duenos_vehiculo[nombre] = quien
 		_repartir_asientos(nombre)
-		_vehiculo_pedir.rpc_id(quien, nombre, metodo, args)
+		_vehiculo_pedir.rpc_id(quien, nombre, metodo, args, true)
+
+
+## (el dueño) Si sacan del maletero más de lo que queda (dos a la vez), el último devuelve lo que sobra.
+func _sobra_del_maletero(v: Node3D, args: Array, quien: int) -> void:
+	if not v.maletero_listo:
+		v._sortear_maletero()
+	var sobra: int = -int(args[1]) - int(v.maletero.get(args[0], 0))
+	if sobra > 0:
+		_devuelve_del_maletero.rpc_id(quien, args[0], sobra)
+
+
+@rpc("any_peer", "reliable")
+func _devuelve_del_maletero(tipo: String, n: int) -> void:
+	if mundo:
+		extra.base.quitar_de_mas(tipo, n)
+
+
+## (el dueño de un vehículo) Lo de la guantera es para el primero que la revisó.
+func cabina_para(quien: int, nombre: String, queda: bool) -> void:
+	if quien == mi_id():
+		_cabina(nombre, queda)
+	else:
+		_cabina.rpc_id(quien, nombre, queda)
+
+
+@rpc("any_peer", "reliable")
+func _cabina(nombre: String, queda: bool) -> void:
+	var v := _vehiculo(nombre)
+	if v:
+		v.dar_cabina(queda)
 
 
 func vehiculo_herir(quien: int, dano: float) -> void:

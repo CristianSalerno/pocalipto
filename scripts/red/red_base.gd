@@ -4,9 +4,28 @@
 ## con Red._para_luego y se le aplica al terminar.
 extends Node
 
+const CERCA_VEHICULO := 130.0
+
+var _t_vehiculos := 0.0
+
 
 func limpiar() -> void:
-	pass
+	_t_vehiculos = 0.0
+
+
+## Un coche de una zona que yo nunca pisé (un garaje del pueblo) que otro trajo hasta aquí: se crea al acercarse,
+## como máximo uno por segundo. Lo que se sabe de él está en Red.vehiculos.
+func _process(delta: float) -> void:
+	_t_vehiculos -= delta
+	if _t_vehiculos > 0.0 or not _hay():
+		return
+	_t_vehiculos = 1.0
+	var j: Vector3 = Red.mundo.jugador.global_position
+	for nombre in Red.vehiculos:
+		var p: Vector3 = Red.vehiculos[nombre].get("p", Vector3.INF)
+		if Vector2(p.x - j.x, p.z - j.z).length() < CERCA_VEHICULO and Red.mundo.vehiculo_llamado(nombre) == null:
+			Red.mundo.crear_vehiculo_guardado(nombre, Red.vehiculos[nombre])
+			return
 
 
 func _hay() -> bool:
@@ -52,6 +71,10 @@ func devolver(quien: int, tipo: String, n: int) -> void:
 
 @rpc("authority", "reliable")
 func _devuelve(tipo: String, n: int) -> void:
+	quitar_de_mas(tipo, n)
+
+
+func quitar_de_mas(tipo: String, n: int) -> void:
 	var o: Dictionary = load("res://datos/objetos.gd").OBJETOS
 	if not _hay() or not o.has(tipo):
 		return
