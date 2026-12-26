@@ -26,6 +26,7 @@ var _estelas: Array[Dictionary] = []
 var _siguiente_estela := 0
 var _agujeros: Array[MeshInstance3D] = []
 var _siguiente_agujero := 0
+var _pegado: Array[Dictionary] = []  # de qué cuelga cada agujero (vacío: del suelo, que no se mueve)
 var _casquillos: Array[Dictionary] = []
 var _siguiente_casquillo := 0
 var _voces: Array[AudioStreamPlayer3D] = []
@@ -117,7 +118,8 @@ func casquillo(arma: Dictionary, donde: Vector3, dir: Vector3, suelo: float, emp
 
 
 ## La bala pega en algo duro: deja un agujero (si es algo quieto), polvo y alguna chispa.
-func impacto(punto: Vector3, normal: Vector3, quieto: bool, metal: bool) -> void:
+## `cuerpo` y `forma` = en qué pegó: si es una puerta, el agujero se abre con ella, y si se rompe, se va.
+func impacto(punto: Vector3, normal: Vector3, quieto: bool, metal: bool, cuerpo: CollisionObject3D = null, forma := -1) -> void:
 	var fisica = EfectosFisica.de(self)
 	if fisica:
 		if metal:
@@ -126,10 +128,48 @@ func impacto(punto: Vector3, normal: Vector3, quieto: bool, metal: bool) -> void
 			fisica.polvo(punto, 0.3)
 	if quieto:
 		var a := _agujeros[_siguiente_agujero]
+		var n := _siguiente_agujero
 		_siguiente_agujero = (_siguiente_agujero + 1) % AGUJEROS
 		a.global_transform = Transform3D(_mirando(normal).rotated(normal, randf() * TAU).scaled(Vector3.ONE * randf_range(0.8, 1.2)),
 				punto + normal * 0.006)
 		a.visible = true
+		_pegado[n] = {}
+		if cuerpo:
+			var de: Node3D = cuerpo
+			var hoja := cuerpo.get("bisagra") as Node3D  # una puerta: lo que gira es la hoja, no el choque
+			if hoja:
+				de = hoja
+			elif forma >= 0 and forma < _formas(cuerpo):
+				var f := cuerpo.shape_owner_get_owner(cuerpo.shape_find_owner(forma)) as Node3D
+				if f:
+					de = f
+			_pegado[n] = {"cuerpo": cuerpo, "de": de, "donde": de.global_transform, "se_ve": cuerpo.is_visible_in_tree(),
+					"rel": de.global_transform.affine_inverse() * a.global_transform}
+
+
+func _formas(cuerpo: CollisionObject3D) -> int:
+	var n := 0
+	for d in cuerpo.get_shape_owners():
+		n += cuerpo.shape_owner_get_shape_count(d)
+	return n
+
+
+## El agujero va con lo que tiene detrás; si eso se rompe, se quita o se esconde, el agujero también
+## (antes quedaba flotando en el aire).
+func _cuidar_agujero(i: int) -> void:
+	var p := _pegado[i]
+	if p.is_empty():
+		return
+	var sigue: bool = is_instance_valid(p.cuerpo) and is_instance_valid(p.de) and p.de.is_inside_tree() \
+			and not p.cuerpo.is_queued_for_deletion() and p.cuerpo.collision_layer != 0 \
+			and (p.cuerpo.is_visible_in_tree() or not p.se_ve) \
+			and not (p.de is CollisionShape3D and p.de.disabled)
+	if not sigue:
+		_agujeros[i].visible = false
+		_pegado[i] = {}
+	elif p.de.global_transform != p.donde:
+		p.donde = p.de.global_transform
+		_agujeros[i].global_transform = p.donde * p.rel
 
 
 func sonar(nombre: String, punto: Vector3, db := 0.0, tono := 1.0) -> void:
@@ -169,6 +209,9 @@ func _process(delta: float) -> void:
 				e.nodo.visible = false
 			else:
 				_poner_estela(e)
+	for i in AGUJEROS:
+		if _agujeros[i].visible:
+			_cuidar_agujero(i)
 	for c in _casquillos:
 		if c.vida > 0.0:
 			_mover_casquillo(c, minf(delta, 0.05))
@@ -377,6 +420,7 @@ func _crear_agujeros() -> void:
 		n.visible = false
 		n.visibility_range_end = 25.0
 		_agujeros.append(n)
+		_pegado.append({})
 
 
 func _crear_casquillos() -> void:
