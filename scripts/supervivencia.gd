@@ -25,6 +25,9 @@ var hambre := MAXIMO  # 100 = lleno, 0 = muerto de hambre
 var sed := MAXIMO  # 100 = nada de sed, 0 = deshidratado
 var energia := MAXIMO  # se gasta corriendo y se recupera sola (en tiempo real)
 var esta_muerto := false
+## Mientras dura el final de la planta nada te hace daño ni te da hambre: el final adelanta el reloj
+## hasta el amanecer, y con mucha radiación esas horas de golpe te mataban (y borraban la partida ganada).
+var intocable := false
 var radiacion := 0.0  # 0 = nada, 100 = dosis mortal
 ## MOJADO (de 0 a 1): sube al meterte en el agua o con la lluvia, y baja al secarte.
 ## Mojado, la energía se recupera más despacio; de noche y sin techo, pasas frío
@@ -51,7 +54,7 @@ func avanzar(minutos: float) -> void:
 
 
 func _avanzar_trozo(minutos: float) -> void:
-	if esta_muerto:
+	if esta_muerto or intocable:
 		return
 	var horas := minutos / 60.0
 	hambre = max(0.0, hambre - HAMBRE_POR_HORA * Personajes.rasgo("hambre") * horas)
@@ -92,6 +95,8 @@ func recuperar_energia(segundos: float) -> void:
 
 ## Suma (o resta, con números negativos) a una barra: "salud", "hambre", "sed" o "radiacion".
 func sumar(barra: String, cantidad: float) -> void:
+	if intocable and (cantidad < 0.0 if barra != "radiacion" else cantidad > 0.0):
+		return
 	set(barra, clamp(get(barra) + cantidad, 0.0, MAXIMO))
 	cambiado.emit()
 	if barra == "salud" and salud <= 0.0 and not esta_muerto:
