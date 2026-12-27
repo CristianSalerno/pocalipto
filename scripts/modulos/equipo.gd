@@ -41,6 +41,7 @@ func _primera_vez() -> void:
 		_ropero().usar_callado("mochila_vieja")
 	_cargada = true
 	_limites()
+	_armas_de_la_mochila()
 
 
 func guardar() -> Dictionary:
@@ -183,17 +184,25 @@ func _limites() -> void:
 	cambio.emit()
 
 
+## Con la primera mochila puesta llegan las cuatro armas (una sola vez). Sin mochila, solo la pistola.
+func _armas_de_la_mochila() -> void:
+	if _cargada and puesto("espalda") != "":
+		mundo.disparos.dar_armas()
+
+
 ## Lo llama el ropero cada vez que te pones, te sacas o pierdes algo. Lo que ya no cabe queda en el suelo.
 func al_cambiar() -> void:
 	_limites()
 	var m: Node = mundo.mochila
 	var fuera: Array = m.sobrante(m.peso_maximo(), m.huecos_equipo)
 	if fuera.is_empty():
+		_armas_de_la_mochila()
 		return
 	for f in fuera:
 		if m.quitar(f[0], f[1]) > 0:
 			mundo.soltar_en_suelo(m.tipo_de(f[0]), f[1])
 	_decir("Left on the ground: " + _enumerar(fuera), 3.5)
+	_armas_de_la_mochila()
 
 
 func _decir(texto: String, seg := 2.0) -> void:

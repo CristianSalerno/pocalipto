@@ -32,6 +32,7 @@ var modelos := {}          # clave -> PiezasVivas
 var forzar_mira := false   # (pruebas)
 var _cuerpo: Node3D
 var _vista := ""
+var _en_palma := Transform3D.IDENTITY   # el arma en la mano, sin contar si va por el aire
 var _alta := 0.0
 var _corre := 0.0
 var _obra := 0.0
@@ -69,6 +70,7 @@ func _piezas(clave: String) -> PiezasVivas:
 		_mano.clear()
 	if not modelos.has(clave):
 		var p := PiezasVivas.new(clave, arsenal.CAPA_CUERPO, true)
+		p.alto = 1.4   # de lejos, el arco un poco más grande
 		arsenal.enganchar_en_mano(j.modelo, j._rig, p.nodo)
 		p.nodo.visible = false
 		modelos[clave] = p
@@ -211,7 +213,7 @@ func _brazo(j: Node3D, lado: String) -> Node3D:
 	if b == null:
 		return null
 	var fp: Node3D = arsenal._der if lado == "der" else arsenal._izq
-	for pose in ["pistola_viva", "apoyo_vivo", "guarda", "cargador", "gancho", "pulgar", "pinza"]:
+	for pose in ["pistola_viva", "apoyo_vivo", "guarda", "cargador", "gancho", "pulgar", "pinza", "dedo"]:
 		if fp.tiene_pose(pose) and not b.tiene_pose(pose):
 			b.agregar_pose(pose, fp.datos_pose(pose), "pala")
 	_brazos[lado] = b
@@ -287,7 +289,8 @@ func _llevar(j: Node3D, p: PiezasVivas, cual: String, pista: Array, arma: Transf
 	if der:   # el arma cuelga de esa mano, pero apunta a donde dice la postura
 		var puesta := modelo.orthonormalized() * Transform3D(arma.basis, arma.origin + falta)
 		var palma := global * (b.agarre_en_muneca("pistola") as Transform3D)
-		p.nodo.transform = palma.affine_inverse() * puesta
+		_en_palma = palma.affine_inverse() * puesta
+		p.nodo.transform = _en_palma * p.vuelo
 	return falta
 
 
@@ -355,5 +358,10 @@ func _soltar_mano(cual: String) -> void:
 
 
 func _soltar() -> void:
+	if _vista != "":   # si la recarga la tenía por el aire, vuelve a la mano ya
+		var p := _piezas(_vista)
+		if p.vuelo != Transform3D.IDENTITY:
+			p.vuelo = Transform3D.IDENTITY
+			p.nodo.transform = _en_palma
 	_soltar_mano("der")
 	_soltar_mano("izq")

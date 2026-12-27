@@ -246,6 +246,8 @@ const ARMAS := {
 ## "camara": dedos y palma se dan vistos desde la cámara: la mano no gira con la pieza, y el brazo entra siempre por abajo.
 const ANCLAS := {
 	"pistola": {
+		# el índice atravesado en el guardamonte, para hacerla girar (datos/armas_estilo.gd)
+		"gatillo": {"pieza": "", "marca": "gatillo", "punto": Vector3(0, 0.03, -0.034), "dedos": Vector3(-0.93, 0.12, -0.35), "palma": Vector3(-0.3, -0.35, 0.9), "con": "dedo"},
 		"cargador": {"pieza": "cargador", "marca": "mano_cargador", "punto": Vector3(0, -0.062, 0.018), "dedos": Vector3(0.25, 0.55, -0.8), "palma": Vector3(0.85, 0.5, 0.1), "con": "cargador"},
 		"corredera": {"pieza": "corredera", "marca": "", "punto": Vector3(0, 0.066, 0.018), "dedos": Vector3(0.55, 0.5, -0.67), "palma": Vector3(0.6, -0.8, -0.1), "con": "pinza", "camara": true},
 	},
@@ -268,7 +270,28 @@ static func tiene(clave: String) -> bool:
 
 
 static func secuencia(clave: String, cual: String) -> Dictionary:
+	if ":" in cual:   # con estilo
+		return ArmasEstilo.secuencia(clave, cual)
 	return ARMAS[clave]["secuencias"].get(cual, {}) if ARMAS.has(clave) else {}
+
+
+## La recarga normal de la que sale una secuencia: "una_tactica:giro" → "tactica".
+static func base(cual: String) -> String:
+	return cual.trim_prefix("una_").get_slice(":", 0)
+
+
+## Dónde está el arma respecto a la mano que la lleva: suelta en el aire o girando en el dedo. Lo normal, en la mano.
+## `gatillo` = dónde queda el gatillo de este modelo; `alto` = cuánto se exagera el arco (de lejos se ve menos).
+static func vuelo(sec: Dictionary, k: float, gatillo: Vector3, alto := 1.0) -> Transform3D:
+	for v in sec.get("vuelos", []):
+		if k <= v["de"] or k >= v["a"]:
+			continue
+		var u: float = (k - v["de"]) / (v["a"] - v["de"])
+		var gira: Vector3 = v["vueltas"] * (PI / 180.0) * u
+		var b := Basis(Vector3.BACK, gira.z) * Basis(Vector3.UP, deg_to_rad(v["cruza"]) * sin(PI * u)) * Basis(Vector3.RIGHT, gira.x)
+		var eje: Vector3 = v["pivote"] if v["pivote"] is Vector3 else gatillo
+		return Transform3D(b, eje + v["va"] * alto * 4.0 * u * (1.0 - u) - b * eje)   # parábola: sube y cae con su peso
+	return Transform3D.IDENTITY
 
 
 ## Los pasos de una secuencia, en una lista nueva (el arma los va gastando).

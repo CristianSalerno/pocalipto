@@ -80,7 +80,7 @@ func _cortar_ciclo() -> void:
 
 
 ## `sueltas` = balas de esta clase en la mochila.
-func empezar_con(sueltas: int) -> void:
+func empezar_con(sueltas: int, una_mano := false) -> void:
 	destrabando = false
 	var faltan := mini(int(d["cargador"]) - balas, sueltas)
 	entran = faltan
@@ -93,6 +93,8 @@ func empezar_con(sueltas: int) -> void:
 		else:
 			secuencia = "peine" if d["recarga_por"] == "peine" else ("vacia" if balas == 0 else "tactica")
 			recarga_total = float(d["recarga_vacia"] if balas == 0 else d["recarga"])
+		secuencia = ArmasEstilo.elegir(clave, secuencia, una_mano)
+		recarga_total *= ArmasEstilo.dura(clave, secuencia) if ":" in secuencia else 1.0
 		_pasos_recarga = ArmasAnimacion.eventos(clave, secuencia)
 		recargando = recarga_total
 		return
