@@ -10,7 +10,8 @@ Las entradas nuevas van arriba.
 - **Lista para testers:** ahora se abre en una ventana al tocar descargar, y pide mandar por correo la carpeta de registros.
 - **Editor de personaje:** la cara ya no salta al cambiar barba, pelo o ropa. Este arreglo **no** está en la 0.4.2 que se descarga.
 - **Cómo probarlo:** abrir la página y bajar despacio; en el juego, cambiar la barba en el editor.
-- **Todavía falta:** el tráiler nuevo y los videos de clima, creador y vehículos (dicen "Coming soon" en la página), y más fotos (auto, casa, zombies).
+- **Después, el mismo día:** el clip del editor va a todo el ancho; se sacaron las secciones "Vehicle yard" y "Most of them need a hand first" (fotos en `_a_borrar/web/`); ya está el video del creador de personaje (70 segundos, con textos y música; se graba con `tools/web/grabar_creador.gd`).
+- **Todavía falta:** el tráiler nuevo y los videos de clima y vehículos (los dos últimos dicen "Coming soon" en la página), y más fotos (auto, casa, zombies).
 - **Sin comprobar:** Safari, iPhone, Firefox y Windows; que lleguen los correos del formulario, que hoy abre el programa de correo de la persona.
 - **Dudas para Pablo y Cristian:** faltan los enlaces de LinkedIn. ¿Activamos el envío automático del formulario?
 
