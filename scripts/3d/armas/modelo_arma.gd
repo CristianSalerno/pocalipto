@@ -21,7 +21,7 @@ const ALTO_SUELO := {"balas_pistola": 0.0, "cartuchos": 0.0, "balas_fusil": 0.0,
 func _ready() -> void:
 	if clave == "":
 		return
-	var m := crear(clave)
+	var m := crear(clave, 1, true, true)
 	add_child(m)
 	if ALTO_SUELO.get(clave, 1.0) > 0.0:
 		var es_golpe: bool = m.find_child("boca", true, false) == null
@@ -42,13 +42,17 @@ static func materiales() -> Array:
 	return [_opaco, _vidrio]
 
 
-static func crear(cual: String, capa := 1, sombra := true) -> Node3D:
-	if not _escenas.has(cual):
-		var ruta := "res://assets/armas/%s.glb" % cual
+## lejos: el modelo liviano (el del suelo y el que llevan los demás), si esa arma lo tiene
+static func crear(cual: String, capa := 1, sombra := true, lejos := false) -> Node3D:
+	var modelo := cual
+	if lejos and Ajustes.con_ahorro("armas_lejos") and ResourceLoader.exists("res://assets/armas/%s_lejos.glb" % cual):
+		modelo = cual + "_lejos"
+	if not _escenas.has(modelo):
+		var ruta := "res://assets/armas/%s.glb" % modelo
 		if cual == "pistola" and not ResourceLoader.exists(ruta):
 			ruta = "res://assets/armas/comisaria.glb"   # (mientras no esté la suya)
-		_escenas[cual] = load(ruta)
-	var n: Node3D = (_escenas[cual] as PackedScene).instantiate()
+		_escenas[modelo] = load(ruta)
+	var n: Node3D = (_escenas[modelo] as PackedScene).instantiate()
 	if AGRANDA.has(cual):
 		var cambio := Transform3D(Basis.from_scale(AGRANDA[cual][0]), AGRANDA[cual][1])
 		for hijo in n.get_children():   # por dentro: así las piezas y las marcas (boca, miras) crecen con ella

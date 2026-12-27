@@ -81,7 +81,7 @@ func _modelo(clave: String, izquierda := false) -> Node3D:
 		elif clave == "balde":
 			n = _balde()
 		else:
-			n = ModeloArma.crear(clave, CAPA, true)
+			n = ModeloArma.crear(clave, CAPA, true, true)
 		Arsenal.enganchar_en_mano(_cuerpo.modelo, _cuerpo.rig, n, izquierda)
 		if clave in ["pistola", "pala"]:
 			var hd := Personajes.con_manos(_cuerpo.modelo)

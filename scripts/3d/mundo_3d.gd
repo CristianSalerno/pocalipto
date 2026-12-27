@@ -2218,11 +2218,23 @@ func aplicar_rendimiento() -> void:
 	var quien := 0xFFFFF & ~(1 << 2) if Ajustes.con_ahorro("sombra_muebles") else 0xFFFFF
 	sol.shadow_caster_mask = quien
 	luna.shadow_caster_mask = quien
+	var corto: bool = Ajustes.con_ahorro("sol_corto")
+	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if corto else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sol.directional_shadow_max_distance = 30.0 if corto else 40.0
+	luna.directional_shadow_max_distance = 22.0 if corto else 30.0
+	Ajustes.aplicar_filtro_sombras()
+	Ajustes.ajustar_3d()
+	_poner_dof()
 	luna.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if Ajustes.con_ahorro("luna_2") else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	for luz in get_tree().get_nodes_in_group("luces_cercanas"):
 		luz.distance_fade_enabled = Ajustes.con_ahorro("luces_lejos")
 	if camara and not Ajustes.con_ahorro("plano_lejano"):
 		camara.far = 4000.0
+
+
+## Desenfoque de lo lejano: solo en la vista de arriba, y ninguno con el ahorro "sin_dof"
+func _poner_dof() -> void:
+	atributos_camara.dof_blur_far_enabled = Ajustes.calidad_alta and not primera_persona and not Ajustes.con_ahorro("sin_dof")
 
 
 ## Sombras de nubes: una textura de ruido proyectada desde arriba que se mueve con el viento.
@@ -4419,7 +4431,7 @@ func cambiar_vista() -> void:
 	jugador.primera_persona = primera_persona
 	jugador.modelo.visible = not primera_persona  # en primera persona no te ves a ti mismo
 	camara.fov = Ajustes.fov if primera_persona else FOV_ARRIBA
-	atributos_camara.dof_blur_far_enabled = Ajustes.calidad_alta and not primera_persona
+	_poner_dof()
 	if hud.get("pistas"):
 		_tiempo_pista_vista = 5.0  # HUD nuevo: en vez del mensaje, pistas chiquitas (las primeras veces)
 	elif primera_persona and coche_actual:
@@ -4735,6 +4747,10 @@ func _actualizar_dia_y_noche() -> void:
 		# a esa hora todavía parecía de noche). Solo cambia lo que se ve: el reloj, las farolas y
 		# los infectados siguen usando reloj.luz_del_dia() como siempre.
 		dia = pow(dia, 0.55)
+	# El SSAO solo oscurece la luz ambiente, y de noche casi no hay: se paga y no se ve
+	var con_ssao: bool = Ajustes.calidad_alta and (dia_reloj > 0.02 or not Ajustes.con_ahorro("ssao_noche"))
+	if entorno.ssao_enabled != con_ssao:
+		entorno.ssao_enabled = con_ssao
 	var tono := sin(dia * PI)  # fuerte al amanecer y al anochecer
 	var nuevas: bool = Ajustes.luces_nuevas  # luces nuevas o las de antes (ver estilo_luces.gd)
 	var ambiente_noche := N_AMBIENTE_NOCHE if nuevas else AMBIENTE_NOCHE
