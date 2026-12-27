@@ -79,13 +79,6 @@ func _ready() -> void:
 	ayuda.offset_left = 74
 	ayuda.offset_top = -46
 	add_child(ayuda)
-	var version := Estilo.etiqueta("version %s · beta" % ProjectSettings.get_setting("application/config/version", "dev"), 14, Estilo.COLOR_TEXTO_APAGADO)
-	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	version.offset_left = -300
-	version.offset_right = -20
-	version.offset_top = -40
-	add_child(version)
 
 	velo = ColorRect.new()
 	velo.color = Color(0, 0, 0, 1)

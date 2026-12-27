@@ -1,11 +1,11 @@
 #!/bin/zsh
 # Compila la beta para Mac y Windows desde una copia limpia del último commit (nunca de los archivos a medio hacer)
 # y la prueba 60 segundos sin ventana. No sube nada: cómo subirla está en web/pocalipto/LEEME.md.
-#   tools/compilar_beta.sh 0.1.0-beta.1 /carpeta/de/salida
+#   tools/compilar_beta.sh 0.4.0-alpha /carpeta/de/salida
 set -u
-VER=${1:?falta la version, por ejemplo 0.1.0-beta.1}
+VER=${1:?falta la version, por ejemplo 0.4.0-alpha}
 V=${2:?falta la carpeta de salida}
-NUM=${VER%%-*}                       # 0.1.0 (Mac y Windows solo aceptan números)
+NUM=${VER%%-*}                       # 0.4.0 (Mac y Windows solo aceptan números)
 GODOT=${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}
 R=$(cd "$(dirname "$0")/.." && pwd)
 C=$(git -C "$R" rev-parse --short HEAD)

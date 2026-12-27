@@ -4,6 +4,14 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 26/12/2026 — Página para beta testers y versión siempre visible (pedido por Pablo)
+- **Página** (en `web/pocalipto/`, **sin publicar todavía**): descargas para Mac y Windows, video, capturas, lo que tiene el juego con los afiches, la lista "Beta testers, try to get focus on:" y cómo mandar la carpeta de registros. Las capturas y el video son **provisorios**.
+- **Frase:** "Real communism did work", como texto. El logo de la página ya no lleva la franja roja; el logo del juego no cambió.
+- **Versión:** abajo a la derecha se ve siempre `Alpha 0.4 "Five-Year Plan"`, suave y casi transparente (`scripts/version_visible.gd`).
+- **Cómo verla:** los pasos están en `web/pocalipto/LEEME.md`.
+- **Falta:** grabar las capturas y el video definitivos, compilar la 0.4, subirla y conectar pocalipto.tuggsy.com. Los botones de descarga no funcionan hasta entonces.
+- **Duda para Pablo:** ¿los registros los manda cada tester a mano, o preferís que el juego los suba solo (pidiendo permiso)?
+
 ## 26/12/2026 — Armas de verdad, pasos nuevos y bici al comienzo (pedido por Pablo)
 **Los dos jugadores tienen que actualizar:** la versión del online pasó de 10 a 12.
 - **Cuatro armas que disparan:** Makarov, escopeta de dos caños, Mosin y AK, hechas en Blender y animadas. Tienen cargador y recarga, y por ahora las balas de repuesto no se acaban. Saltan los casquillos, el fogonazo ilumina, y cada arma tiene sus sonidos y atrae infectados. La cabeza es lo más letal, después el cuerpo y las piernas. La bala del Mosin atraviesa.
