@@ -4,6 +4,12 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 27/12/2026 · Guiones de la radio y primeras pruebas (rama web-beta)
+
+- **Qué cambió:** `GUIONES_RADIO.md` con 6 canciones y 6 publicidades en texto, para corregir juntos. `tools/propaganda/pruebas_radio.py` arma pruebas para escuchar: tres publicidades actuadas y la canción «Tax the Bad Man» con voz de robot. En el juego todavía no cambia nada.
+- **Cómo probarlo:** no hay teclas; las pruebas son archivos .mp3 (el uso está al principio del script).
+- **Dudas para Conie:** qué letras y avisos quedan. Las canciones con cantante necesitan bajar ACE-Step 1.5. Después van los controles de radio en autos y radios.
+
 ## 27/12/2026 - Nombres inventados para todo, y el logo del vehículo al subirte (pedido por Pablo)
 - **Qué cambió:** los 36 vehículos, los 163 objetos y las 20 construcciones tienen nombres tontos con aire ruso que se entienden en inglés (Lazya Napwagon, Blackoutski Vodka, Dayoff 17 Pistol, Woodski). Ninguno se repite.
 - **Vehículos:** al subirte sale grande, a la izquierda, el logo con el modelo. A los pocos segundos se achica y se va abajo a la izquierda, donde queda hasta que te bajas (`scripts/hud/cartel_vehiculo.gd`). Los logos son los mismos de la página (`tools/marcas/hacer_marcas.py`).
