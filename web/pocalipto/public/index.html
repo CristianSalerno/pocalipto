@@ -160,6 +160,7 @@ b { font-weight: 700; }
 .reglas div { display: grid; grid-template-columns: 9.5em 1fr; gap: 4px 18px; padding: 13px 0; border-top: 2px solid rgba(29,21,18,.3); }
 .reglas dt { font: 400 18px/1.25 "Russo", sans-serif; }
 .reglas dd { margin: 0; font-size: 16.5px; }
+.ciudadano > video { display: block; width: 100%; height: auto; margin-top: 40px; box-shadow: 0 14px 34px rgba(0,0,0,.42); }
 .sec { padding-block: 92px; }
 .tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px 44px; margin-top: 56px; }
 .tres li { border-top: 5px solid var(--red); padding-top: 16px; }
@@ -497,13 +498,13 @@ footer { padding: 34px var(--side) 46px; text-align: center; color: var(--dim); 
 		</ul>
 	</div></section>
 
-	<section class="verde" aria-labelledby="ci"><div class="wrap duo">
+	<section class="verde" aria-labelledby="ci"><div class="wrap ciudadano">
 		<div>
 			<h2 id="ci">Choose your citizen</h2>
 			<p class="lead2">Six bodies, plus faces, hair, clothes, winter wear and some truly terrible tattoos. Every body comes with consequences.</p>
 			<p class="lead2">Or press Random and live with it.</p>
 		</div>
-		<video class="alla" id="lazo" muted loop playsinline preload="none" width="960" height="540" poster="img/lazo_personaje.jpg" aria-label="The character editor in use: bodies, hair, beards and clothes changing one by one."><source src="video/lazo_personaje.mp4" type="video/mp4"></video>
+		<video class="alla" id="lazo" muted loop playsinline preload="none" width="1280" height="720" poster="img/lazo_personaje.jpg?v=2" aria-label="The character editor in use: bodies, hair, beards and clothes changing one by one."><source src="video/lazo_personaje.mp4?v=2" type="video/mp4"></video>
 	</div></section>
 
 	<section class="sec" aria-labelledby="vi"><div class="wrap">
