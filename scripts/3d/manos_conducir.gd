@@ -58,10 +58,10 @@ func soltar_todo() -> void:
 
 
 ## manillar: transform global del manubrio. puno: centro del puño derecho en ese espacio.
-func bici(manillar: Transform3D, puno: Vector3, camara: Transform3D, una := false) -> void:
+func bici(manillar: Transform3D, puno: Vector3, camara: Transform3D) -> void:
 	_conduciendo = true
 	_volante = null
-	for i in (1 if una else 2):
+	for i in 2:
 		var lado := -1.0 if i == 0 else 1.0
 		var pulgar := Vector3(-lado, 0, 0)
 		var palma := Vector3(0, -0.85, -0.53).normalized()

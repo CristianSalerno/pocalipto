@@ -323,4 +323,4 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [ ] LU-04 Medir la fluidez en el Mac con `tools/rendimiento/comprobar.sh` (el contenedor no tiene tarjeta gráfica) y corregir lo que baje de la meta
 - [ ] LU-05 Probar los lugares nuevos con dos jugadores online
 - [x] LU-06 Los textos se salían de algunos carteles: ahora se parten o se achican para caber
-- [x] VH-ARMA Conducir en primera persona con un arma: una mano relajada al volante y la otra con el arma (antes se veían tres manos)
+- [x] VH-ARMA Conducir en primera persona con un arma: una mano relajada al volante y la otra con el arma (antes se veían tres manos); en motos y bicis se guarda sola

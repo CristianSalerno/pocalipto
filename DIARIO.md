@@ -6,11 +6,11 @@ Las entradas nuevas van arriba.
 
 ## 27/12/2026 — Se maneja con una mano y el arma en la otra (VH-ARMA, pedido por Cristian)
 - **Qué pasaba:** al subir a un auto con un arma en la mano, en primera persona se veían tres manos: las dos del volante y la del arma, que se quedaba dibujada.
-- **Qué cambió:** con un arma en la mano, la izquierda maneja sola, floja en lo alto del volante, y a veces tamborilea con los dedos. La derecha lleva el arma descansando: la pistola ladeada, y las largas con el cañón para arriba. Vale también para las armas de golpe, la moto y la bici. Sin arma, las dos manos van al volante como siempre.
+- **Qué cambió:** con un arma en la mano, la izquierda maneja sola, floja en lo alto del volante, y a veces tamborilea con los dedos. La derecha lleva el arma descansando: la pistola ladeada, y las largas con el cañón para arriba. Vale también para las armas de golpe. En motos, bicis y todo lo que se maneja con las dos manos (también el bote de remos), el arma se guarda sola al subir; al bajar hay que volver a sacarla. Sin arma, las dos manos van al volante como siempre.
 - **Dónde:** `manos_conducir.gd` (la mano sola), `arsenal.gd` y `manejo_arma.gd` (función `descansar`), `mundo_3d.gd` (`_arma_al_conducir`).
-- **Cómo probarlo:** sacar un arma (1), subir a un auto (E) y ponerse en primera persona (V). Girar con A y D.
-- **Comprobado:** con fotos en el auto (pistola, fusil, hacha y sin arma), girando, en la moto, en la bici y otra vez a pie.
-- **A tener en cuenta:** conduciendo no se puede disparar, igual que antes. En el bote de remos se guarda el arma, porque hacen falta las dos manos. En tercera persona no cambió nada.
+- **Cómo probarlo:** sacar un arma (1), subir a un auto (E) y ponerse en primera persona (V). Girar con A y D. Después, lo mismo con una moto o una bici.
+- **Comprobado:** con fotos en el auto (pistola, fusil, hacha y sin arma), girando y otra vez a pie; y que en la moto y en la bici el arma se guarda y quedan las dos manos en el manubrio.
+- **A tener en cuenta:** conduciendo no se puede disparar, igual que antes. En tercera persona no cambió nada.
 
 ## 27/12/2026 — Los textos ya no se salen de los carteles (LU-06, visto por Cristian)
 - **Qué cambió:** ocho textos eran más anchos que su tabla: supermercado, comedor, arsenal, cine, bomberos y tres carteles de la planta. Ahora las frases largas van en dos renglones y los nombres largos se achican lo justo. En el campamento de los Carroñeros los postes tapaban las puntas del nombre: también corregido.

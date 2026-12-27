@@ -3066,6 +3066,8 @@ func cambiar_asiento(n: int) -> void:
 	jugador.asiento = mi_asiento
 	mirada_coche = 0.0
 	c.sentarse(n)
+	if n == 1 and c.volante == null:
+		_guardar_arma_al_montar()
 	mostrar_mensaje("Driver's seat" if n == 1 else "Seat %d" % n, 1.0)
 
 
@@ -3348,15 +3350,14 @@ func _brazos_en_volante() -> void:
 	var c := coche_actual
 	var volante: Node3D = c.volante
 	luz_brazos.light_energy = 0.1 + jugador.factor_luz * 0.2
-	var remos: bool = volante == null and c.dibujo.pieza("remo_i") != null   # para remar hacen falta las dos
 	var frente: Basis = _visual(c, c.transform_camara()).basis * c.sitio(mi_asiento).basis * Basis(Vector3.RIGHT, c.cabeceo_de(mi_asiento))
-	var armado := _arma_al_conducir(frente, absf(c.velocidad), c.conduzco and not c.explotado and not remos)
+	var armado := _arma_al_conducir(frente, absf(c.velocidad), c.conduzco and not c.explotado and volante != null)
 	if not c.conduzco or c.explotado or (volante == null and c.agarre(1.0) == null):
 		brazos_fp.visible = false  # de acompañante (o sin nada que agarrar) no se ven las manos
 		return
 	if volante == null:
 		if _manos_fp_son_nuevas():
-			manos_conducir.bici(_visual(c, c.transform_camara()), c.agarre(1.0), camara.global_transform, armado)
+			manos_conducir.bici(_visual(c, c.transform_camara()), c.agarre(1.0), camara.global_transform)
 		else:
 			brazos_fp.visible = false
 		return
@@ -3851,6 +3852,7 @@ func subir_a_bici(b: Node3D) -> void:
 		return
 	if b.has_method("levantar"):
 		b.levantar()  # si estaba tirada en el suelo
+	_guardar_arma_al_montar()
 	_guardar_celular()
 	bici_actual = b
 	b.conducido = true
@@ -3863,6 +3865,14 @@ func subir_a_bici(b: Node3D) -> void:
 	jugador.polvo.emitting = false
 	if b.tipo == "ebike" and b.bateria <= 0.0:
 		mostrar_mensaje("The bike's battery is dead: you'll have to pedal on your own (slow)", 2.5)
+
+
+## Motos, bicis, remos: hacen falta las dos manos, así que el arma se guarda sola (27/12/2026).
+func _guardar_arma_al_montar() -> void:
+	if arsenal and arsenal.en_mano != "":
+		arsenal.guardar_arma()
+	elif lleva_pistola:
+		alternar_pistola()
 
 
 ## Al subirte a la bici o al coche, Guido guarda el celular: apaga su linterna (si no, se mezclaba con
@@ -4018,8 +4028,8 @@ func _camara_bici() -> void:
 	brazo_izq_fp.visible = true
 	luz_brazos.light_energy = 0.15 + jugador.factor_luz * 0.4
 	if _manos_fp_son_nuevas():
-		var armado := _arma_al_conducir(camara.global_basis, 0.0, true)
-		manos_conducir.bici(_visual(b, b.manillar.global_transform), b.puno_manillar, camara.global_transform, armado)
+		_arma_al_conducir(camara.global_basis, 0.0, false)
+		manos_conducir.bici(_visual(b, b.manillar.global_transform), b.puno_manillar, camara.global_transform)
 		return
 	var a_camara: Transform3D = camara.global_transform.affine_inverse() * _visual(b, b.manillar.global_transform)
 	for lado in [-1, 1]:
@@ -4984,6 +4994,8 @@ func subir_al_coche(coche: Node3D) -> void:
 	if asiento == 0:
 		mostrar_mensaje("It's full", 1.5)
 		return
+	if asiento == 1 and coche.volante == null:
+		_guardar_arma_al_montar()
 	_guardar_celular()
 	coche_actual = coche
 	mi_asiento = asiento
