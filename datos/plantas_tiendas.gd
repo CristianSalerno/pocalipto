@@ -39,9 +39,11 @@ const APARATOS := {
 	"panaderia": [["persiana_chica", 4.5, 0.0, 9.14, 0, true]],
 	"bar": [["persiana_chica", 5.5, 0.0, 9.14, 0, true]],
 	"comedor": [["persiana", 7.0, 0.0, 10.14, 0, true]],
-	"kiosco": [["persiana_chica", 1.5, 0.0, 4.14, 0, true]],
+	"kiosco": [["persiana_chica", 1.5, 0.0, 4.14, 0, true], ["mesa_plegable", 3.35, 0.0, 4.72, 0, true]],
 	"tienda": [["persiana", 5.0, 0.0, 8.14, 0, true], ["alarma", 7.0, 2.35, 8.13, 0, true]],
 }
+## El puesto de desayuno, junto a la puerta: planta -> [[objeto, x, alto, z, cantidad]] (sobre la mesa de APARATOS).
+const PUESTOS := {"kiosco": [["vodka", 3.12, 0.75, 4.64, 1], ["cafe", 3.38, 0.75, 4.8, 1], ["cigarrillos", 3.58, 0.75, 4.66, 6]]}
 ## Probabilidad de encontrar la persiana echada (las demás se abandonaron a medio cerrar).
 const ECHADA := {"supermercado": 1.0, "farmacia": 0.75, "panaderia": 0.4, "bar": 0.35, "comedor": 0.5, "kiosco": 0.7, "tienda": 0.5}
 const COLA := {"supermercado": [11.0, 15.5, -1.0, 0.0, 7], "panaderia": [4.5, 10.4, 1.0, 0.0, 3]}

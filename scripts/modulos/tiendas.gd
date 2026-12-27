@@ -24,6 +24,7 @@ var cola: Node
 var cuerpo: Node
 var estado := {}  # clave del aparato -> {"abierta", "tirones", "sonó", ...}
 var colas_hechas := {}  # índice de casa -> true
+var puestos_hechos := {}  # lo mismo, con lo que hay sobre la mesa de desayuno
 var _casas := {}  # edificio -> {"persiana": vivo, "alarma": vivo, ...}
 var _de_vivo := {}  # vivo -> edificio
 var _alarmas := {}  # vivo -> segundos que quedan
@@ -130,6 +131,7 @@ func casa_montada(e: Node3D) -> void:
 		var p: Vector3 = e.transform * Vector3(k[0], 0, k[1])
 		cola.formar(str(e.indice), p, (e.transform.basis * Vector3(k[2], 0, k[3])).normalized(), e.transform * Vector3(k[0], 0, k[1] - 2.0), k[4], not colas_hechas.has(e.indice))
 		colas_hechas[e.indice] = true
+	_servir_desayuno(e)
 
 
 func casa_desmontada(e: Node3D) -> void:
@@ -138,6 +140,16 @@ func casa_desmontada(e: Node3D) -> void:
 			_alarmas.erase(v)
 			_de_vivo.erase(v)
 	_casas.erase(e)
+
+
+## Vodka, café y tabaco sobre la mesa de fuera (una vez por partida; en red los pone el anfitrión).
+func _servir_desayuno(e: Node3D) -> void:
+	if puestos_hechos.has(e.indice) or (Red.activa() and not Red.es_anfitrion()):
+		return
+	puestos_hechos[e.indice] = true
+	for o in Plantas.PUESTOS.get(e.nombre, []):
+		var p: Vector3 = e.pisos[0].global_transform * Vector3(o[1], o[2], o[3])
+		Reparto.encargar(mundo._crear_objeto.bind(o[0], p, o[4]))
 
 
 func _datos(v: Node3D) -> Dictionary:
@@ -663,13 +675,15 @@ func _encender(si: bool) -> void:
 
 
 func guardar() -> Dictionary:
-	return {"aparatos": estado.duplicate(true), "colas": colas_hechas.keys(), "cuerpo": cuerpo.guardar()}
+	return {"aparatos": estado.duplicate(true), "colas": colas_hechas.keys(), "puestos": puestos_hechos.keys(), "cuerpo": cuerpo.guardar()}
 
 
 func cargar(d: Dictionary) -> void:
 	estado = d.get("aparatos", {}).duplicate(true)
 	for i in d.get("colas", []):
 		colas_hechas[int(i)] = true
+	for i in d.get("puestos", []):
+		puestos_hechos[int(i)] = true
 	cuerpo.cargar(d.get("cuerpo", {}))
 	for v in _de_vivo:  # lo que ya estaba montado al cargar
 		if is_instance_valid(v):
