@@ -3348,18 +3348,21 @@ func _brazos_en_volante() -> void:
 	var c := coche_actual
 	var volante: Node3D = c.volante
 	luz_brazos.light_energy = 0.1 + jugador.factor_luz * 0.2
+	var remos: bool = volante == null and c.dibujo.pieza("remo_i") != null   # para remar hacen falta las dos
+	var frente: Basis = _visual(c, c.transform_camara()).basis * c.sitio(mi_asiento).basis * Basis(Vector3.RIGHT, c.cabeceo_de(mi_asiento))
+	var armado := _arma_al_conducir(frente, absf(c.velocidad), c.conduzco and not c.explotado and not remos)
 	if not c.conduzco or c.explotado or (volante == null and c.agarre(1.0) == null):
 		brazos_fp.visible = false  # de acompañante (o sin nada que agarrar) no se ven las manos
 		return
 	if volante == null:
 		if _manos_fp_son_nuevas():
-			manos_conducir.bici(_visual(c, c.transform_camara()), c.agarre(1.0), camara.global_transform)
+			manos_conducir.bici(_visual(c, c.transform_camara()), c.agarre(1.0), camara.global_transform, armado)
 		else:
 			brazos_fp.visible = false
 		return
 	if _manos_fp_son_nuevas():
 		manos_conducir.volante(volante, _visual(c, (volante.get_parent() as Node3D).global_transform) * c.dibujo.reposo("volante"),
-			c._ang_volante, c.radio_volante(), camara.global_transform, get_process_delta_time())
+			c._ang_volante, c.radio_volante(), camara.global_transform, get_process_delta_time(), armado)
 		return
 	var a_camara: Transform3D = camara.global_transform.affine_inverse() * volante.global_transform
 	for lado in [-1, 1]:
@@ -3370,6 +3373,18 @@ func _brazos_en_volante() -> void:
 
 
 const GIRO_MANO_VOLANTE := 1.1
+
+
+## Con un arma en la mano se maneja con la izquierda y la derecha la lleva descansando (27/12/2026).
+## frente: hacia dónde mira el asiento. Devuelve true si la derecha está ocupada con el arma.
+func _arma_al_conducir(frente: Basis, velocidad: float, puede: bool) -> bool:
+	if arsenal == null:
+		return false
+	var marco := Transform3D(frente.orthonormalized(), camara.global_position)
+	var armado: bool = arsenal.descansar(marco, velocidad, puede and _manos_fp_son_nuevas())
+	if armado:
+		brazo_der_fp.visible = false
+	return armado
 
 
 # ---------------------------------------------------------------- la fábrica, la bici y la intro
@@ -4003,7 +4018,8 @@ func _camara_bici() -> void:
 	brazo_izq_fp.visible = true
 	luz_brazos.light_energy = 0.15 + jugador.factor_luz * 0.4
 	if _manos_fp_son_nuevas():
-		manos_conducir.bici(_visual(b, b.manillar.global_transform), b.puno_manillar, camara.global_transform)
+		var armado := _arma_al_conducir(camara.global_basis, 0.0, true)
+		manos_conducir.bici(_visual(b, b.manillar.global_transform), b.puno_manillar, camara.global_transform, armado)
 		return
 	var a_camara: Transform3D = camara.global_transform.affine_inverse() * _visual(b, b.manillar.global_transform)
 	for lado in [-1, 1]:

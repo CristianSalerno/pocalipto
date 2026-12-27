@@ -334,6 +334,9 @@ func _tirar() -> void:
 
 # ------------------------------------------------------------------ primera persona
 
+var _t_descanso := 0.0
+
+
 func _crear_fp() -> void:
 	_fp = Node3D.new()
 	_fp.name = "Pose_Arsenal"
@@ -509,6 +512,35 @@ func boca_tp() -> Vector3:
 	return j.global_transform.origin + Basis(Vector3.UP, j.mirando) * (_palma_apuntando() + punta)
 
 
+## Conduciendo en primera persona: el arma descansa en la mano derecha (la izquierda va al volante).
+## marco: los ojos mirando al frente del asiento (global). false = no lleva nada, la derecha queda libre.
+func descansar(marco: Transform3D, velocidad: float, puede: bool) -> bool:
+	_fp.visible = false
+	if not puede or en_mano == "" and not mundo.lleva_pistola or mundo.supervivencia.esta_muerto:
+		return false
+	var delta := get_process_delta_time()
+	_t_descanso += delta * (1.0 + minf(velocidad, 12.0) * 0.12)
+	# respira, y el camino la mueve un poco
+	var vaiven := Vector3(sin(_t_descanso * 1.1) * 0.003, sin(_t_descanso * 1.7) * 0.004, 0.0)
+	vaiven.y += sin(_t_descanso * 13.0) * 0.0012 * clampf(velocidad / 8.0, 0.0, 1.0)
+	marco.origin += marco.basis * vaiven
+	if manejo.descansar(marco, delta):
+		_fp.visible = true
+		return true
+	if en_mano == "" or manejo.activo() and ArmasAnimacion.tiene(en_mano):
+		return false
+	if _visto_fp != en_mano:
+		_poner_fp(en_mano)
+	_sacar = 1.0
+	if en_mano == "hozymartillo":
+		_fp_de("martillo")["nodo"].visible = false   # el martillo iba en la mano que ahora maneja
+	_izq.visible = false
+	_fp.visible = true
+	var giro := Vector3(0.8, 0.14, -0.24) if de_fuego() else Vector3(-0.2, 0.3, -0.35)   # las de fuego, con el cañón para arriba
+	_fp.global_transform = marco * Transform3D(Basis.from_euler(giro), Vector3(0.3, -0.27, -0.42))
+	return true
+
+
 ## Lo llama el mundo al final de colocar los brazos de primera persona.
 func mover_fp(golpe: float, retroceso: float, apunta: float, una_mano: bool) -> void:
 	if manejo.mover(golpe, una_mano, mundo.get_process_delta_time()):
@@ -551,6 +583,8 @@ func mover_fp(golpe: float, retroceso: float, apunta: float, una_mano: bool) -> 
 		_izq.visible = not una_mano
 		_izq.transform = Transform3D(_izq_base.basis, _izq_base.origin + Animar.mano_izquierda(arma, _apoyo(en_mano, m)))
 	else:
+		if en_mano == "hozymartillo":
+			_fp_de("martillo")["nodo"].visible = true   # (al conducir se guarda)
 		var tira := Armas.TIRAR.has(en_mano)
 		var k := clampf(1.0 - mundo.jugador.tiempo_golpe / TIEMPO_GOLPE, 0.0, 1.0) if mundo.jugador.tiempo_golpe > 0.0 else 0.0
 		var carga := Animar.bulto(k, 0.0, 0.42, 0.2)

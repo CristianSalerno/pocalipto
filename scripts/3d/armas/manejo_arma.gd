@@ -330,6 +330,45 @@ func mover(golpe: float, una_mano: bool, delta: float) -> bool:
 	return true
 
 
+## Cómo descansa el arma al conducir, vista desde los ojos mirando al frente: [posición, giro en grados]
+const DESCANSO := {
+	"pistola": [Vector3(0.31, -0.215, -0.47), Vector3(12, 16, -20)],
+	"": [Vector3(0.29, -0.27, -0.38), Vector3(46, 4, -16)],   # las largas, con el cañón para arriba
+}
+
+
+## Conduciendo: floja en la mano derecha, sin apuntar. La izquierda queda para el volante.
+func descansar(marco: Transform3D, delta: float) -> bool:
+	var clave: String = arsenal.en_mano if arsenal.en_mano != "" else "pistola"
+	if not activo() or not ArmasAnimacion.tiene(clave):
+		return false
+	if vista != clave:
+		_mostrar(clave)
+	_quiere = clave
+	_sube = 1.0
+	_t_mira = 0.0
+	mira = 0.0
+	_corre = 0.0
+	_pendiente = false
+	for i in 5:
+		_x[i] = 0.0
+		_v[i] = 0.0
+	mundo.jugador.apuntando_mira = false
+	var arma: ArmaEnMano = mundo.disparos.arma
+	arma.apuntando = 0.0
+	var p: PiezasVivas = modelos[clave]
+	p.mover(delta, arma, true)
+	p.nodo.transform = p.vuelo
+	var d: Array = DESCANSO.get(clave, DESCANSO[""])
+	arsenal._fp.global_transform = marco * Transform3D(Basis.from_euler((d[1] as Vector3) * (PI / 180.0)), d[0])
+	arsenal._der.visible = true
+	arsenal._izq.visible = false
+	_mano.erase("Izq")
+	_mano_antes.erase("Izq")
+	_poner_mano(p, arsenal._der, [[0.0, "empunadura", "pistola"]], marco * Vector3(0.36, -0.52, -0.02))
+	return true
+
+
 func _mostrar(clave: String) -> void:
 	if vista != "":
 		(modelos[vista] as PiezasVivas).nodo.visible = false
