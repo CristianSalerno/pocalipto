@@ -84,6 +84,9 @@ func levantar_en(casas: Node3D) -> void:
 					var x: float = roundf(mg.centro.x + lado * (q[1] + (paso - 5) * 9.0))
 					var z := roundf(cz - 8.0 - tam.y)
 					var nota := absf(Vector2(x - mg.centro.x, z - mg.centro.z).length() - q[1]) + r.randf() * 60.0
+					var frente := Rect2(Vector2(x, z), tam + Vector2(0, 5))  # (con la acera de delante)
+					if mg.costa and mg.costa.junto_a_puente(frente):
+						continue
 					if nota < mejor and casas._zona_libre(Rect2(Vector2(x, z), tam).grow(3)):
 						mejor = nota
 						sitio = Vector2(x, z)
