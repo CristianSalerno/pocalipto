@@ -146,12 +146,15 @@ func gastar(una_mano: bool) -> void:
 var prisa := 1.0  # recargar más rápido con cinturón o canana (scripts/modulos/equipo.gd)
 
 
-func empezar_recarga() -> void:
+func empezar_recarga(una_mano := false) -> void:
 	recarga_total = float(d["recarga_vacia"] if balas == 0 else d["recarga"])
 	recargando = recarga_total
 	secuencia = ""
 	if viva():
-		secuencia = "vacia" if balas == 0 else "tactica"
+		secuencia = ArmasEstilo.elegir(clave, "vacia" if balas == 0 else "tactica", una_mano)
+		if ":" in secuencia:
+			recarga_total *= ArmasEstilo.dura(clave, secuencia)
+			recargando = recarga_total
 		_pasos_recarga = ArmasAnimacion.eventos(clave, secuencia)
 		return
 	_pasos_recarga = [[0.12, "sacar"], [0.62, "meter"]]

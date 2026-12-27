@@ -19,6 +19,11 @@ var _cuerpo: Node3D            # el jugador_remoto
 var _modelos := {}             # clave (o clave_izq) -> nodo
 var apuntando := false         # llegan por la red
 var recarga := 0.0             # por dónde va (0 = no recarga)
+var estilo := 0                # cuál recarga con estilo hace (0 = la normal, datos/armas_estilo.gd)
+var _paso := 0.0               # `recarga`, pero suave entre un mensaje y otro
+var _llego := 0.0
+var _ritmo := 0.0
+var _hace := 0.0
 var _obra := 0.0               # 0 → 1 al bajar el arma para recargar
 var _tiro := 0.0
 var _patada := 0.0
@@ -97,8 +102,79 @@ func posar(delta: float, mano_libre: bool, izquierda_libre: bool) -> void:
 	_patada = move_toward(_patada, 0.0, delta * 5.0)
 	_golpe = maxf(_golpe - delta, 0.0)
 	_obra = move_toward(_obra, 1.0 if recarga > 0.0 else 0.0, delta * 6.0)
+	if _adornada:
+		_adornar("", 0.0)   # el arma vuelve a la mano; si sigue por el aire, se la suelta al final
 	if arma == "":
 		return
+	_postura(delta, mano_libre, izquierda_libre)
+	if estilo > 0 and recarga > 0.0 and mano_libre and ArmasAnimacion.tiene(arma):
+		var cual := ArmasEstilo.nombre_de(arma, estilo)
+		if cual != "":
+			_seguir_paso(delta)
+			_adornar(cual, _paso)
+	elif recarga <= 0.0:
+		_paso = 0.0
+		_llego = 0.0
+
+
+## Los mensajes llegan unas pocas veces por segundo: entre uno y otro la recarga sigue a su ritmo.
+func _seguir_paso(delta: float) -> void:
+	_hace += delta
+	if recarga != _llego:
+		if _llego <= 0.0 or recarga < _llego:   # empieza (u otra nueva)
+			_paso = recarga
+			_ritmo = 0.45
+		else:
+			_ritmo = clampf((recarga - _llego) / maxf(_hace, 0.02), 0.1, 1.2)
+		_llego = recarga
+		_hace = 0.0
+	var va := recarga + _ritmo * minf(_hace, 0.3)
+	_paso = minf(lerpf(_paso + _ritmo * delta, va, 1.0 - exp(-8.0 * delta)), 1.0)
+
+
+var _adornada: Node3D          # el arma que está haciendo la recarga con estilo
+var _en_mano := Transform3D()  # cómo estaba en la mano
+var _quietas := {}             # pieza -> [nodo, su sitio, se veía]
+
+
+## La recarga con estilo encima de la postura: el arma suelta por el aire y sus piezas. "" = todo a su sitio.
+func _adornar(cual: String, k: float) -> void:
+	if cual == "":
+		if is_instance_valid(_adornada):
+			_adornada.transform = _en_mano
+			for p in _quietas:
+				_quietas[p][0].transform = _quietas[p][1]
+				_quietas[p][0].visible = _quietas[p][2]
+		_adornada = null
+		return
+	var n := _modelo(arma)
+	var sec := ArmasAnimacion.secuencia(arma, cual)
+	if not n.has_meta("quietas"):
+		var q := {}
+		for p in ["cargador", "corredera", "cerrojo", "canos", "cartucho_1", "cartucho_2", "peine"]:
+			var nd := n.find_child(p, true, false) as Node3D
+			if nd:
+				q[p] = [nd, nd.transform, nd.visible]
+		n.set_meta("quietas", q)
+	_adornada = n
+	_en_mano = n.transform
+	_quietas = n.get_meta("quietas")
+	var v := ArmasAnimacion.valor(sec["arma"], k)
+	var g: Vector3 = v[1] * (PI / 180.0)
+	var gatillo := n.find_child("gatillo", true, false) as Node3D
+	var eje := Arsenal._dentro(n, gatillo) if gatillo else Vector3(0, 0.03, -0.04)
+	n.transform = _en_mano * Transform3D(Basis.from_euler(g * 0.7), v[0] * 0.5) * ArmasAnimacion.vuelo(sec, k, eje, 1.4)
+	for p in _quietas:
+		var nd: Node3D = _quietas[p][0]
+		var r: Transform3D = _quietas[p][1]
+		if sec["piezas"].has(p):
+			var m := ArmasAnimacion.valor(sec["piezas"][p], k)
+			nd.transform = Transform3D(Basis.from_euler(m[1] * (PI / 180.0)) * r.basis, r.origin + m[0])
+		if sec.get("ve", {}).has(p):
+			nd.visible = ArmasAnimacion.se_ve(sec["ve"][p], k)
+
+
+func _postura(delta: float, mano_libre: bool, izquierda_libre: bool) -> void:
 	var doble := arma == "hozymartillo"
 	var n := _modelo("hoz" if doble else arma)
 	n.visible = mano_libre

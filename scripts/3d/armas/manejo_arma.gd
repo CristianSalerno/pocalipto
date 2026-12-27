@@ -85,6 +85,7 @@ func _poses_nuevas(b: Node3D) -> void:
 	b.agregar_pose("guarda", b.datos_pose("pala"), "pala")
 	b.agregar_pose("cargador", hacer.call({"Pulgar": 0.35, "Indice": 0.5, "Medio": 0.52, "Anular": 0.55, "Menique": 0.58}, abierta), "pala")
 	b.agregar_pose("gancho", hacer.call({"Pulgar": 0.45, "Indice": 0.62, "Medio": 0.72, "Anular": 0.85, "Menique": 0.9}, abierta), "pala")
+	b.agregar_pose("dedo", hacer.call({"Pulgar": 0.3, "Indice": 0.22, "Medio": 0.8, "Anular": 0.9, "Menique": 0.95}, abierta), "pala")
 	b.agregar_pose("pulgar", hacer.call({"Pulgar": 0.0, "Indice": 0.7, "Medio": 0.85, "Anular": 0.95, "Menique": 1.0}, abierta), "pala")
 	# la pinza: el índice y el pulgar que quedan a la distancia de lo que se agarra
 	var mejor := INF
@@ -118,6 +119,8 @@ func _medir_contactos(b: Node3D) -> void:
 	c["gancho"] = (b.hueso_en_muneca("Indice2") as Transform3D).origin + Vector3(0, 0, 0.012)
 	b.poner_pose("pulgar", true)
 	c["pulgar"] = _yema(b, "Pulgar2")
+	b.poner_pose("dedo", true)
+	c["dedo"] = (b.hueso_en_muneca("Indice2") as Transform3D).origin + Vector3(0, 0, 0.008)
 	b.poner_pose("relajada", true)
 	_contacto[b.lado] = c
 
@@ -158,6 +161,7 @@ func _medir_agarres(clave: String) -> void:
 		res["apoyo"]["Izq"]["viejo"] = m
 		m = Agarre.muneca("apoyo_vivo", m)
 	res["apoyo"]["Izq"][""] = (p.en_arma[res["apoyo"]["pieza"]] as Transform3D).affine_inverse() * m if res["apoyo"]["pieza"] != "" else m
+	res["quieta"] = {"pieza": "", "Izq": {"": m}}   # donde estaría el apoyo, aunque el arma ande por el aire
 	var anclas: Dictionary = ArmasAnimacion.ANCLAS[clave]
 	for sitio in anclas:
 		var a: Dictionary = anclas[sitio]
@@ -168,18 +172,25 @@ func _medir_agarres(clave: String) -> void:
 		var z := (a["palma"] as Vector3)
 		z = (z - y * z.dot(y)).normalized()
 		var bas := Basis(y.cross(z), y, z)
-		var de := (p.en_arma[a["pieza"]] as Transform3D).affine_inverse()
+		var de := (p.en_arma[a["pieza"]] as Transform3D).affine_inverse() if a["pieza"] != "" else Transform3D()
 		res[sitio] = {"pieza": a["pieza"]}
+		# "..._fijo": la misma mano en el sitio de la pieza en reposo, sin seguirla (para lanzarla y atraparla)
+		var fijo := {"pieza": ""}
+		res[sitio + "_fijo"] = fijo
 		for lado in ["Izq", "Der"]:
 			var c: Dictionary = _contacto[lado]
 			if a.get("camara", false):
 				res[sitio]["bas"] = bas
 				res[sitio]["punto"] = de * (punto as Vector3)
 				res[sitio][lado] = {"": c[a["con"]], "pulgar": c["pulgar"]}
+				fijo["bas"] = bas
+				fijo["punto"] = punto
+				fijo[lado] = res[sitio][lado]
 				continue
 			res[sitio][lado] = {
 				"": de * Transform3D(bas, (punto as Vector3) - bas * (c[a["con"]] as Vector3)),
 				"pulgar": de * Transform3D(bas, (punto as Vector3) - bas * (c["pulgar"] as Vector3))}
+			fijo[lado] = {"": Transform3D(bas, (punto as Vector3) - bas * (c[a["con"]] as Vector3))}
 	_agarres[clave] = res
 	fp.transform = antes
 
@@ -300,6 +311,7 @@ func mover(golpe: float, una_mano: bool, delta: float) -> bool:
 	_muelles(delta, p.datos)
 	_posturas(delta, p, arma)
 	p.mover(delta, arma, una_mano)
+	p.nodo.transform = p.vuelo   # las manos van con _fp; el modelo puede soltarse de ellas (recargas con estilo)
 	vaiven.avanzar(delta, mundo.jugador, float(mundo.get("mirada_vertical")), _energia(), p.datos["peso"], mira)
 	_colocar(p, una_mano)
 	# las manos

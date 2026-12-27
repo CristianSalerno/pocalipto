@@ -2,6 +2,7 @@ extends SceneTree
 ## Tiras de fotos del manejo de las armas: recargas, tiro, mira, sacar, correr. Sin atrapar el ratón.
 ##   QUIETO_MAX=60 ../_cierre/con_godot.sh tools/capturas_luz/godot_quieto.sh --path . -s res://tools/manos/armas_tiras.gd \
 ##      -- CARPETA ARMA QUE[,QUE...] [tp]     QUE = par, quieta, tactica, vacia, tiro, rafaga, mira, sacar, corre, pared, corta, una, seco
+##      Una recarga con estilo (datos/armas_estilo.gd): tactica:giro, vacia:voltereta, una:giro, peine:baston...
 
 var mundo: Node
 var carpeta := "/tmp"
@@ -182,7 +183,8 @@ func _una(ques: String) -> void:
 	var man = mundo.arsenal.manejo
 	await _segundos(1.4)
 	print("arma ", clave, " en_mano=", mundo.arsenal.en_mano, " vista=", man.vista, " balas=", mundo.disparos.arma.balas)
-	for que in ques.split(","):
+	for pide in ques.split(","):
+		var que := pide.get_slice(":", 0)
 		_al_claro()
 		await _segundos(0.4)
 		var arma = mundo.disparos.arma
@@ -217,6 +219,7 @@ func _una(ques: String) -> void:
 						mundo.alternar_linterna()
 					await _segundos(1.0)
 				await _segundos(0.2)
+				load("res://datos/armas_estilo.gd").forzar = pide.get_slice(":", 1) if ":" in pide else "no"
 				mundo.disparos.recargar()
 				print(que, " -> ", arma.animacion(), " recargando=", arma.recargando)
 				if que == "corta":
@@ -232,7 +235,7 @@ func _una(ques: String) -> void:
 					await _toma()
 					_hoja(que)
 				else:
-					await _secuencia(que, 12)
+					await _secuencia(pide.replace(":", "_"), 18 if ":" in pide else 12)
 			"tiro":
 				arma.balas = 5
 				mundo.disparar()
