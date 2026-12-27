@@ -4,6 +4,17 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 26/12/2026 — Inventario nuevo con pestañas y tu personaje al lado (pedido por Pablo)
+- **Ventana nueva (K):** tu personaje en vivo, de frente, con ranuras alrededor: cabeza, cara, cuello, cuerpo, chaleco, espalda, manos, cinturón, piernas y pies. Abajo, las armas: principal, secundaria, pistola y cuerpo a cuerpo.
+- **Cinco pestañas:** WEAR (ropa), WEAPONS (armas), BACKPACK (mochila), CRAFT (fabricar) y STATUS (estado). Una ficha a la derecha compara lo que miras con lo que llevas puesto.
+- **La ropa con la que naces ahora es un objeto:** te la puedes sacar, guardar o tirar, y se ve en el personaje.
+- **Siempre hay armas:** la pistola, el AK, la escopeta y el Mosin están desde el principio.
+- **Cómo probarlo:** K abre; 1 a 5 cambian de pestaña; E pone o saca; Q tira; también se puede arrastrar con el ratón. En F2, `inventario_nuevo` vuelve a la ventana vieja (la ropa propia solo se vuelve objeto si estaba encendido al empezar).
+- **Cómo se comprobó:** el juego unido importa y carga sin errores, y una prueba automática pone y saca ropa y armas; se miraron fotos.
+- **Sin comprobar:** mando, arrastrar con un ratón de verdad, sonidos de oído, en compañía, guardar y reabrir desde el disco, y fps.
+- **Detalles que quedan:** algunos dibujos no coinciden con lo puesto (el pantalón sale como jean azul aunque lleves uno camuflado) y algún nombre largo se corta.
+- **Dudas para Pablo y Conie:** las armas tiradas por el mundo ahora son repetidas, porque ya las llevas todas. ¿Se dejan para cuando esté el sistema de botín? La rueda del ratón pasa por todas las armas que llevas, no solo por las ranuras: ¿así está bien?
+
 ## 26/12/2026 — Historia nueva con narrador, "Spare change?", moto con caballito, y bici, pasto y tecla V (pedido por Pablo)
 - **Historia al empezar una partida nueva:** en la parada, un narrador cuenta el mundo donde el comunismo sí funcionó: todos cobraban del Estado, las empresas se fueron yendo y quedó una sola persona trabajando, que tenía que compartir su dinero. Voz en inglés con subtítulos, unos 32 segundos. Se salta con cualquier tecla. No sale al cargar una partida ni en compañía. Carteles y radio se ajustaron a esta historia.
 - **Los infectados piden monedas:** doce grabaciones de "Spare change?" con voz de zombie, desde donde está el infectado y solo a menos de 7 metros.
