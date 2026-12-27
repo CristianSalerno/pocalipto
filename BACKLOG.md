@@ -301,7 +301,7 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] AR-05 Bici abandonada al comienzo
 - [x] AR-06 Animaciones de Quaternius para los gestos que faltaban
 - [x] AR-07 Modelos de armas livianos en Blender, como objetos en la mochila, y recargas con estilo
-- [~] AR-08 Inventario con personaje, ropa, armas y mochila
+- [x] AR-08 Inventario con personaje, ropa, armas y mochila
 - [ ] AR-09 Detalles: "apuntar" en controles y mando, vista del Mosin, cargador en la mano, codo
 - [x] AR-10 Moto con brazos, inclinación y caballito; bici y coches no andan bajo el agua; pasto sin círculo; tecla V siempre visible
 - [x] AR-11 Historia nueva con narrador en la parada e infectados que dicen "Spare change?"
