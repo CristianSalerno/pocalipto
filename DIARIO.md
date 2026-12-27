@@ -4,6 +4,13 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 27/12/2026 — Los zombies dicen "Spare change" mientras te pegan (AR-15, pedido por Pablo)
+- **Qué cambió:** cuatro voces nuevas (gordo, flaco, viejo y monstruo) que suenan solo cuando un zombie te está pegando. Van a 0 dB; las demás frases van a 3. Cada cuerpo usa la suya y los verdes, la de monstruo. Tres de cada cuatro frases al pegar son estas; el resto siguen siendo las de antes ("Hoarder!" y compañía). Los pedidos a distancia no cambian.
+- **Cómo probarlo:** dejar que un zombie te pegue. Se apagan con el interruptor "spare_change" del menú F2.
+- **Comprobado:** 50 segundos con cuatro zombies encima: sonaron cinco veces, siempre atacando y con 7 segundos o más entre una y otra. En esa prueba no salieron la del gordo ni la del monstruo.
+- **Sin comprobar:** el volumen, de oído, y si jugando online los invitados también oyen estas voces.
+- **Dudas para Pablo:** si el volumen queda bajo o alto, es un solo número (`SPARE_PEGANDO_DB` en `scripts/modulos/limosna.gd`).
+
 ## 27/12/2026 — Menos tirones al recorrer el mapa (AR-13, pedido por Pablo)
 - **Qué cambió:** al armar casas, el juego le pedía las piezas de vuelta a la tarjeta gráfica y eso lo frenaba unos 10 ms cada vez. Ahora las lee una sola vez, en la pantalla de carga. También se cargan los sonidos de a uno por fotograma desde el menú, y los muebles entran al mundo ya con su forma física.
 - **Cuánto:** bosque de día, 10 segundos moviéndose, pasadas alternadas (nuevo, viejo, viejo, nuevo): tirones de más de 25 ms, antes 23 y 20, ahora 5 y 1. Los fps medios casi no cambian (antes 93 y 97, ahora 98 y 94). En el barrio de noche no se notó mejora: 1 tirón antes y 1 después.

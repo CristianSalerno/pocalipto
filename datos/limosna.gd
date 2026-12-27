@@ -13,6 +13,10 @@ const MONEDA := {
 	"mujer": [[10, "Spare chaaange?"], [11, "Got any spare... change?"], [12, "Spaaare...   change?"]],
 }
 
+## Las cuatro voces de cuando TE ESTÁ PEGANDO (27/12/2026): assets/audio/limosna_ataque/ataque_<n>.ogg (tools/voces/trailer.py).
+## 1 gordo, 2 flaco, 3 viejo, 4 monstruo.
+const MONEDA_ATAQUE := {"gordo": [1, 4], "flaco": [2], "viejo": [3], "mujer": [2, 3], "radiactivo": [4]}
+
 const FRASES := [
 	{"id": "coin", "texto": "A coin, comrade. Money belongs to everyone.", "cuando": "pide", "peso": 9},
 	{"id": "spare", "texto": "Spare change?", "cuando": "pide", "peso": 3},

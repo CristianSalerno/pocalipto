@@ -101,7 +101,8 @@ func _apuntar_lectura() -> void:
 	for carpeta: String in [CARPETA + "zombi/", CARPETA + "pisadas/", CARPETA + "animales/", CARPETA + "entorno/", CARPETA + "ambiente/",
 			CARPETA + "suspenso/", CARPETA + "tension/", CARPETA + "casas/", CARPETA + "cuerpo/", CARPETA + "equipo/", CARPETA + "pasos/",
 			CARPETA + "pajaros/", CARPETA + "bichos/", CARPETA + "invierno/", CARPETA + "bici/", CARPETA + "hogar/", CARPETA + "techos/",
-			CARPETA + "pueblos/", CARPETA + "vicios/", CARPETA + "mar/", CARPETA + "planta/", CARPETA + "campana/", "res://assets/audio/limosna/"]:
+			CARPETA + "pueblos/", CARPETA + "vicios/", CARPETA + "mar/", CARPETA + "planta/", CARPETA + "campana/", "res://assets/audio/limosna/",
+			"res://assets/audio/limosna_ataque/"]:
 		for archivo in ResourceLoader.list_directory(carpeta):
 			if archivo.get_extension() in ["wav", "ogg"]:
 				_por_leer.append(carpeta + archivo)
