@@ -5,11 +5,11 @@ Las entradas nuevas van arriba.
 ---
 
 ## 26/12/2026 — Página para beta testers y versión siempre visible (pedido por Pablo)
-- **Página** (en `web/pocalipto/`, **sin publicar todavía**): descargas para Mac y Windows, video, capturas, lo que tiene el juego con los afiches, la lista "Beta testers, try to get focus on:" y cómo mandar la carpeta de registros. Las capturas y el video son **provisorios**.
+- **Página** (en `web/pocalipto/`, **publicada en https://pocalipto.tuggsy.com**): descargas para Mac y Windows, video, capturas, lo que tiene el juego con los afiches, la lista "Beta testers, try to get focus on:" y cómo mandar la carpeta de registros. Video de 50 segundos con editor de personaje, casas, bosque, lago, nieve, bici, auto, disparos, botín y zombies de noche con la linterna, más 11 capturas.
 - **Frase:** "Real communism did work", como texto. El logo de la página ya no lleva la franja roja; el logo del juego no cambió.
 - **Versión:** abajo a la derecha se ve siempre `Alpha 0.4 "Five-Year Plan"`, suave y casi transparente (`scripts/version_visible.gd`).
 - **Cómo verla:** los pasos están en `web/pocalipto/LEEME.md`.
-- **Falta:** grabar las capturas y el video definitivos, compilar la 0.4, subirla y conectar pocalipto.tuggsy.com. Los botones de descarga no funcionan hasta entonces.
+- **Falta:** compilar la 0.4 y subirla. Hasta entonces los botones dicen "Beta coming soon".
 - **Duda para Pablo:** ¿los registros los manda cada tester a mano, o preferís que el juego los suba solo (pidiendo permiso)?
 
 ## 26/12/2026 — Armas de verdad, pasos nuevos y bici al comienzo (pedido por Pablo)

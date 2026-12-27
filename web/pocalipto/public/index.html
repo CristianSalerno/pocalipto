@@ -75,7 +75,7 @@ b { font-weight: 700; }
 .stage [hidden] { display: none; }
 .sound { inset: auto 16px 16px auto !important; width: auto !important; height: 44px !important; padding: 0 16px; border: 0; cursor: pointer; background: rgba(23,16,12,.82); color: var(--paper); font: 700 15px "Chakra", sans-serif; }
 .sound:hover { background: var(--red); }
-.thumbs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 10px; }
+.thumbs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-top: 10px; }
 .thumbs button { position: relative; border: 0; padding: 0; background: #000; cursor: pointer; text-align: left; color: var(--paper); font: 700 15px/1.25 "Chakra", sans-serif; }
 .thumbs img { width: 100%; aspect-ratio: 16/9; object-fit: cover; opacity: .62; transition: opacity .15s; }
 .thumbs button:hover img, .thumbs [aria-pressed="true"] img { opacity: 1; }
@@ -141,7 +141,7 @@ footer { padding: 34px var(--side) 46px; text-align: center; color: var(--dim); 
 	.hero::after { background: linear-gradient(0deg, var(--soot) 34%, rgba(23,16,12,.25) 72%, rgba(23,16,12,.1)); }
 	.hero .wrap { padding-block: 40px 44px; }
 	.pitch { margin: 12px 0 0; }
-	.thumbs { grid-template-columns: repeat(5, 116px); overflow-x: auto; padding-bottom: 6px; }
+	.thumbs { grid-template-columns: repeat(12, 116px); overflow-x: auto; padding-bottom: 6px; }
 	.thumbs span { font-size: 13px; }
 	.form header { flex-direction: column-reverse; gap: 20px; }
 	.wall h3 { font-size: 18px; } .wall p { font-size: 15px; }
@@ -178,18 +178,25 @@ footer { padding: 34px var(--side) 46px; text-align: center; color: var(--dim); 
 
 	<section class="film wrap" aria-label="Video and screenshots">
 		<div class="stage" id="stage">
-			<video id="vid" muted loop playsinline preload="metadata" poster="img/shots/guns-1920.jpg" aria-label="Gameplay: shooting the infected on the highway, the town at dusk, a bicycle ride and a storm.">
-				<source src="video/intro.mp4" type="video/mp4">
+			<video id="vid" muted loop playsinline preload="metadata" poster="img/shots/shotgun-1920.jpg" aria-label="Gameplay: the character editor, houses, forest, lake and snow, a bicycle and a car, shooting and looting the infected, and a night walk with a flashlight.">
+				<source src="video/intro.mp4?v=2" type="video/mp4">
 			</video>
 			<img id="big" hidden alt="">
 			<button class="sound" id="sound" type="button">Sound on</button>
 		</div>
 		<div class="thumbs" id="thumbs">
-			<button type="button" aria-pressed="true" data-video data-cap="Alpha footage, straight from the game."><img src="img/shots/guns-960.jpg" alt="Play the video"></button>
-			<button type="button" aria-pressed="false" data-src="dusk" data-cap="Dusk in the neighbourhood. The queue at the well is not for water."><img src="img/shots/dusk-960.jpg" loading="lazy" alt="Your survivor watches the infected gather in the street at sunset."></button>
-			<button type="button" aria-pressed="false" data-src="guns" data-cap="The Edinstvo assault rifle. Everyone gets a share."><img src="img/shots/guns-960.jpg" loading="lazy" alt="Firing an assault rifle at the infected on a highway at sunset."></button>
-			<button type="button" aria-pressed="false" data-src="bike" data-cap="Your first vehicle is an electric bike. Somebody left it by the bus stop."><img src="img/shots/bike-960.jpg" loading="lazy" alt="Riding a bicycle along a forest road."></button>
-			<button type="button" aria-pressed="false" data-src="storm" data-cap="The Terpenie bolt rifle, in a storm. Terpenie means patience."><img src="img/shots/storm-960.jpg" loading="lazy" alt="Aiming a bolt action rifle down a rainy road."></button>
+			<button type="button" aria-pressed="true" data-video data-cap="Alpha footage, straight from the game."><img src="img/shots/shotgun-960.jpg" alt="Play the video"></button>
+			<button type="button" aria-pressed="false" data-src="editor" data-cap="The character editor. Every body type has consequences."><img src="img/shots/editor-960.jpg" loading="lazy" alt="The character editor, with body types, clothes and a random button."></button>
+			<button type="button" aria-pressed="false" data-src="house" data-cap="Houses with real rooms, and drawers somebody else may have opened first."><img src="img/shots/house-960.jpg" loading="lazy" alt="Your survivor in front of a wooden house at sunset."></button>
+			<button type="button" aria-pressed="false" data-src="shotgun" data-cap="The queue is moving faster than usual."><img src="img/shots/shotgun-960.jpg" loading="lazy" alt="Holding a shotgun while a group of infected gathers in the square."></button>
+			<button type="button" aria-pressed="false" data-src="loot" data-cap="Everyone's money, one pocket at a time."><img src="img/shots/loot-960.jpg" loading="lazy" alt="The pockets of a fallen infected: tins, vodka, ammo and coins."></button>
+			<button type="button" aria-pressed="false" data-src="night" data-cap="Night. You found them. They found you too."><img src="img/shots/night-960.jpg" loading="lazy" alt="Two infected caught in the flashlight beam, very close."></button>
+			<button type="button" aria-pressed="false" data-src="dark" data-cap="This is all the flashlight gives you. The rest is your imagination."><img src="img/shots/dark-960.jpg" loading="lazy" alt="A dark forest where only a small circle of grass is lit."></button>
+			<button type="button" aria-pressed="false" data-src="car" data-cap="A sedan, some fuel and no other traffic."><img src="img/shots/car-960.jpg" loading="lazy" alt="A green car driving past an abandoned petrol station."></button>
+			<button type="button" aria-pressed="false" data-src="crash" data-cap="He was crossing without looking."><img src="img/shots/crash-960.jpg" loading="lazy" alt="Driving into an infected, seen from the driver's seat."></button>
+			<button type="button" aria-pressed="false" data-src="ride" data-cap="Your first vehicle is an electric bike. Somebody left it by the bus stop."><img src="img/shots/ride-960.jpg" loading="lazy" alt="Riding a bicycle along the road at sunset."></button>
+			<button type="button" aria-pressed="false" data-src="lake" data-cap="The lake. Swimming is allowed. Drinking is at your own risk."><img src="img/shots/lake-960.jpg" loading="lazy" alt="Your survivor walks along the lake at sunset."></button>
+			<button type="button" aria-pressed="false" data-src="snow" data-cap="Winter. Bring a coat, or somebody else's."><img src="img/shots/snow-960.jpg" loading="lazy" alt="Walking through deep snow, leaving footprints."></button>
 		</div>
 		<p class="cap" id="cap" aria-live="polite">Alpha footage, straight from the game.</p>
 	</section>

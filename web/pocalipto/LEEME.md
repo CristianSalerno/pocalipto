@@ -11,4 +11,4 @@ Todo lo que se ve está en `public/`. Es una página fija: no hay que compilar n
    Subir los zip al depósito `tuggsy-descargas` de Cloudflare R2, dentro de `pocalipto/`.
 4. Desde esta carpeta: `npx wrangler@4.160.1 deploy` (necesita Node 24).
 
-Las imágenes y el video actuales son **provisorios**. Se graban con `tools/web/grabar.sh`.
+Las imágenes y el video se graban con `tools/web/grabar.sh` (cada toma sale como video y como fotos sueltas). Si cambia el video, subir el número de `intro.mp4?v=2` en `index.html`, así nadie ve el viejo.

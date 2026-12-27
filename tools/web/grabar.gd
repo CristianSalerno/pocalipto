@@ -5,8 +5,13 @@ extends SceneTree
 ## Graba --write-movie; además guarda PNG sueltos en los fotogramas de FOTOS.
 
 const HORAS := {"tiros": 19.6, "calle": 21.0, "coche": 21.5, "coche_dia": 18.6, "bici": 17.5, "bunker": 12.0, "tormenta": 11.0,
-	"barrio": 19.6, "zona": 20.0, "planta": 18.8, "granja": 16.0, "casa": 22.0, "horda": 20.6}
+	"barrio": 19.6, "zona": 20.0, "planta": 18.8, "granja": 16.0, "casa": 22.0, "horda": 20.6,
+	"bosque": 9.0, "lago": 18.7, "nieve": 10.0, "playa": 17.8, "secarral": 17.0, "campo": 8.0, "dachas": 17.5, "microdistrito": 16.0,
+	"avenida": 18.5, "pueblo": 17.0, "auto_fuera": 17.8, "auto_dentro": 16.5, "atropello": 17.0, "bici_ruta": 17.8, "escopeta": 15.0,
+	"botin": 16.0, "mochila": 16.0, "linterna": 1.0, "linterna_casa": 1.0, "linterna_zombis": 1.0, "editor": 12.0}
 const CLIMAS := {"tormenta": "tormenta", "coche": "tormenta"}
+const CON_LUZ := ["linterna", "linterna_casa", "linterna_zombis", "tiros", "horda", "calle"]
+const SIN_LETRAS := ["linterna", "linterna_casa", "linterna_zombis", "botin", "escopeta", "atropello"]  # lo que dicen tapa la toma
 const CALENTAR := 90  # fotogramas antes de empezar a actuar (se recortan del video)
 
 var clip := "tiros"
@@ -38,7 +43,8 @@ func _initialize() -> void:
 	a.calidad_alta = true
 	a.mostrar_fps = false
 	a.hora_inicio = int(HORAS[clip])
-	change_scene_to_file("res://escenas/mundo_3d.tscn")
+	if clip != "editor":
+		change_scene_to_file("res://escenas/mundo_3d.tscn")
 	var u := Ultimo.new()
 	u.dueno = self
 	u.process_priority = 1000
@@ -47,6 +53,15 @@ func _initialize() -> void:
 
 
 func actuar() -> void:
+	if clip == "editor":
+		n += 1
+		var aj = root.get_node("Ajustes")
+		if aj.get("_texto_fps"):
+			aj._texto_fps.visible = false
+		clip_editor(n - CALENTAR)
+		if n > CALENTAR and (n - CALENTAR) % 30 == 15:
+			_foto("%s_%03d" % [clip, n - CALENTAR])
+		return
 	m = current_scene
 	if m == null or m.get("jugador") == null:
 		return
@@ -68,6 +83,12 @@ func actuar() -> void:
 		if x.get_script() and String(x.get_script().resource_path).ends_with("ojo_sigilo.gd"):
 			x.visible = false
 	m.supervivencia.salud = 100.0
+	if clip in CON_LUZ and m.movil:  # la única linterna es la luz del celular
+		m.movil.carga = 100.0
+		m.movil.luz_encendida = true
+	if clip in SIN_LETRAS and m.modulo("limosna"):
+		for l in m.modulo("limosna")._letras:
+			l.visible = false
 	if n < CALENTAR and enemigos.is_empty():
 		for x in get_nodes_in_group("enemigos"):
 			x.queue_free()
@@ -92,7 +113,7 @@ func preparar() -> void:
 	m.vinetas_vistas.append("fabrica")
 	for x in ["vertedero", "cisterna", "crater"]:
 		m.vinetas_vistas.append("zona_" + x)
-	for l in ["gasolinera", "granja", "pueblo"]:
+	for l in ["gasolinera", "granja", "pueblo", "dachas", "microdistrito", "koljos", "avenida", "parada_nada", "gasolinera_media", "gasolinera_chica"]:
 		m.vinetas_vistas.append("lugar_" + l)
 
 
@@ -175,7 +196,332 @@ func camara(desde: Vector3, hacia: Vector3, fov := 50.0) -> void:
 	m.camara.look_at(hacia)
 
 
+## Lleva al jugador a un sitio lejano y crea todo lo que hay alrededor
+func ir(p: Vector3) -> void:
+	m.depuracion.teletransportar(p, "")
+	m.mundo_grande.crear_todo_ya()
+
+
+func suelo(p: Vector3) -> Vector3:
+	return Vector3(p.x, m.mundo_grande.altura(p.x, p.z), p.z)
+
+
+## Camina en cualquier dirección (vista de arriba)
+func caminar(d: Vector3) -> void:
+	for par in [["mover_izquierda", -d.x], ["mover_derecha", d.x], ["mover_arriba", -d.z], ["mover_abajo", d.z]]:
+		if par[1] > 0.02:
+			Input.action_press(par[0], par[1])
+		else:
+			Input.action_release(par[0])
+
+
+## Hacia dónde está lo que se busca (por ejemplo el agua), mirando alrededor
+func hacia_bioma(tipo: String, r := 14.0) -> Vector3:
+	var suma := Vector3.ZERO
+	for a in 24:
+		var d := Vector3(cos(a * TAU / 24.0), 0, sin(a * TAU / 24.0))
+		if m.mundo_grande.bioma(j.global_position.x + d.x * r, j.global_position.z + d.z * r) == tipo:
+			suma += d
+	return suma.normalized() if suma.length() > 0.1 else Vector3.FORWARD
+
+
+## Guido camina y la cámara lo sigue de atrás, a la altura de los hombros
+var _cam := Vector3.ZERO
+func paseo(t: int, d: Vector3, atras := 4.0, lado := 1.3, alto := 1.75) -> void:
+	if t == -60:
+		caminar(d)
+	if t < -61:
+		return
+	var p: Vector3 = j.global_position
+	var l := d.cross(Vector3.UP)
+	var c := p - d * atras + l * lado
+	c.y = maxf(p.y, suelo(c).y) + alto
+	_cam = c if t < -40 else _cam.lerp(c, 0.12)
+	camara(_cam, p + d * 5.0 + Vector3.UP * 1.25, 55)
+
+
+func lugar(tipo: String) -> Node3D:
+	for l in get_nodes_in_group("lugares"):
+		if l.get("tipo") == tipo:
+			return l
+	return null
+
+
+func auto_nuevo(p: Vector3, giro: float, modelo: String) -> void:
+	cosa = m.crear_coche(p, giro, Vector2i.ZERO, false, "web_auto", modelo, {"salud": 1.0, "energia": 1.0, "faltan": [], "roto": 0.15, "estado": "bien"})
+
+
 # ---------- escenas ----------
+
+func _bioma(t: int, tipo: String) -> void:
+	if n == 3:
+		m.depuracion._ir_a_bioma(tipo)
+		m.mundo_grande.crear_todo_ya()
+	paseo(t, Vector3(-0.6, 0, -0.8))
+
+
+func clip_bosque(t: int) -> void:
+	_bioma(t, "bosque")
+
+
+func clip_campo(t: int) -> void:
+	_bioma(t, "campo")
+
+
+func clip_secarral(t: int) -> void:
+	_bioma(t, "secarral")
+
+
+func _orilla(t: int) -> void:
+	if n == 6:
+		var agua := hacia_bioma("lago")
+		origen = (agua.cross(Vector3.UP) + agua * 0.12).normalized()
+		set_meta("lado", signf(agua.dot(origen.cross(Vector3.UP))))
+	if n > 6:
+		paseo(t, origen, 4.2, -2.6 * float(get_meta("lado")))
+
+
+func clip_lago(t: int) -> void:
+	if n == 3:
+		m.depuracion._ir_a_bioma("lago")
+		m.mundo_grande.crear_todo_ya()
+	_orilla(t)
+
+
+func clip_playa(t: int) -> void:
+	if n == 3:
+		var c = m.mundo_grande.costa
+		var x: float = c.cx + 60.0
+		ir(Vector3(x, 0, c.orilla_mar(x) - 9.0))
+	_orilla(t)
+
+
+func clip_nieve(t: int) -> void:
+	if n == 3:
+		ir(load("res://scripts/3d/invierno/nevada.gd").actual.centro_nevado())  # por ruta: nombrarla aquí la compila antes que Ajustes
+	paseo(t, Vector3(-0.6, 0, -0.8))
+
+
+func _calle_de(t: int, tipo: String, d := Vector3(-1, 0, 0)) -> void:
+	if n == 3:
+		var l := lugar(tipo)
+		ir(l.global_position + l.global_basis.z * 14)
+	paseo(t, d)
+
+
+func clip_dachas(t: int) -> void:
+	_calle_de(t, "dachas")
+
+
+func clip_microdistrito(t: int) -> void:
+	_calle_de(t, "microdistrito")
+
+
+func clip_avenida(t: int) -> void:
+	_calle_de(t, "avenida")
+
+
+func clip_pueblo(t: int) -> void:
+	_calle_de(t, "pueblo")
+
+
+func _en_ruta_auto(modelo: String) -> void:
+	var via: float = m.mundo_grande.carreteras_x[0]
+	origen = Vector3(m.tamano_mapa.x + 70.0, 0, via + 1.6)
+	ir(origen + Vector3(0, 0, 3))
+	auto_nuevo(origen, -PI / 2, modelo)
+
+
+## El auto por la ruta, visto de afuera
+func clip_auto_fuera(t: int) -> void:
+	if n == 3:
+		_en_ruta_auto("sedan")
+	if n == 30:
+		m.subir_al_coche(cosa)
+	if t == -50:
+		Input.action_press("mover_arriba")
+	if n > 31:
+		var p: Vector3 = cosa.global_position
+		var k := clampf(t / 180.0, 0.0, 1.0)
+		camara(p + Vector3(6.0 - k * 11.0, 1.1 + k * 0.6, 4.6), p + Vector3(0, 0.8, 0), 52)
+
+
+## Sentado al volante, de día
+func clip_auto_dentro(t: int) -> void:
+	if n == 3:
+		_en_ruta_auto("sedan")
+	if n == 30:
+		m.subir_al_coche(cosa)
+	if n == 50:
+		ojos()
+	if t == -20:
+		Input.action_press("mover_arriba")
+
+
+## Contra los que están en medio de la ruta
+func clip_atropello(t: int) -> void:
+	clip_auto_dentro(t)
+	if t == -15:
+		for k in 7:
+			zombi(origen + Vector3(40 + k * 5.0, 0, sin(k * 2.3) * 0.9))
+
+
+func clip_bici_ruta(t: int) -> void:
+	if n == 3:
+		var via: float = m.mundo_grande.carreteras_x[0]
+		origen = Vector3(m.tamano_mapa.x + 60.0, 0, via + 1.5)
+		ir(origen + Vector3(0, 0, 2))
+	if n == 30:
+		cosa = m.crear_bici(origen, -PI / 2, "bici_web", "ebike")
+	if n == 45:
+		m.subir_a_bici(cosa)
+	if t == -30:
+		Input.action_press("mover_arriba")
+	if n > 46:
+		var p: Vector3 = cosa.global_position
+		var k := t / 150.0
+		camara(p + Vector3(3.6 - k * 5.5, 1.35, 3.2), p + Vector3(0, 0.95, 0), 48)
+
+
+## De día, con la de dos caños, muy cerca
+func clip_escopeta(t: int) -> void:
+	if n == 3:
+		var l := lugar("dachas")
+		ir(l.global_position + l.global_basis.z * 14)
+		girar(PI / 2)
+		ojos()
+	if n == 20:
+		arma("doscanos")
+	if t == -30:
+		for k in 5:
+			zombi(j.global_position + Vector3(-6.0 - k * 2.4, 0, sin(k * 2.3) * 1.2))
+	if t > -30:
+		if apuntar(0.2, 1.2) < 0.06 and t > 15 and t % 36 == 0:
+			m.disparos.gatillo()
+			m.disparos.arma.balas = 2
+
+
+## Revisar un cuerpo: cae uno, te acercas y le das vuelta los bolsillos
+func clip_botin(t: int) -> void:
+	if n == 3:
+		var l := lugar("dachas")
+		ir(l.global_position + l.global_basis.z * 14)
+		girar(PI / 2)
+		ojos()
+	if n == 20:
+		arma("pistola")
+	if t == -30:
+		zombi(j.global_position + Vector3(-8.5, 0, 0))
+	if t > -30 and cosa == null:
+		if apuntar(0.2, 1.4) < 0.05 and t > 0 and t % 10 == 0:
+			m.disparos.gatillo()
+			m.disparos.arma.balas = 8
+		if t == 44 and not vivos().is_empty():
+			vivos()[0].recibir_golpe(999.0, j.global_position)
+		var cuerpos = m.modulo("botin").cuerpos
+		if not cuerpos.is_empty():
+			cosa = cuerpos[0]
+			cosa.maletero = {"moneda": 4, "vodka": 1, "racion": 1, "tushonka": 2, "balas_pistola": 8, "abrelatas": 1}
+			set_meta("cayo", t)
+	if cosa and is_instance_valid(cosa):
+		var h: Vector3 = cosa.global_position - j.global_position
+		var pasa: int = t - int(get_meta("cayo"))
+		if pasa < 75:
+			girar(lerp_angle(j.mirando, atan2(-h.x, -h.z), 0.1))
+			m.mirada_vertical = lerpf(m.mirada_vertical, -0.55, 0.06)
+			if h.length() > 1.5:
+				Input.action_press("mover_arriba")
+			else:
+				Input.action_release("mover_arriba")
+		if pasa == 75:
+			Input.action_release("mover_arriba")
+			cosa.usar(m)
+
+
+func clip_mochila(t: int) -> void:
+	if n == 3:
+		var l := lugar("dachas")
+		ir(l.global_position + l.global_basis.z * 14)
+	if t == 10:
+		m.abrir_inventario()
+
+
+## Noche cerrada: solo se ve lo que toca la linterna
+func clip_linterna(t: int) -> void:
+	if n == 3:
+		m.depuracion._ir_a_bioma("bosque")
+		m.mundo_grande.crear_todo_ya()
+		ojos()
+		m.lleva_linterna = true
+		girar(0.6)
+	if t == 0:
+		Input.action_press("mover_arriba", 0.6)
+	if t == 60:
+		var d := Vector3(-sin(j.mirando), 0, -cos(j.mirando))
+		zombi(j.global_position + d * 11.0 + d.cross(Vector3.UP) * 4.0)
+	if t > 0 and t < 80:
+		girar(0.6 + sin(t / 26.0) * 0.45)
+	if t >= 80:
+		apuntar(0.07, 1.3)
+
+
+## Lo mismo entre las casas
+func clip_linterna_casa(t: int) -> void:
+	if n == 3:
+		var l := lugar("dachas")
+		ir(l.global_position + l.global_basis.z * 14)
+		ojos()
+		m.lleva_linterna = true
+	if t == 0:
+		Input.action_press("mover_arriba", 0.6)
+	if t > 0:
+		girar(PI / 2 + sin(t / 30.0) * 0.6)
+
+
+## Todo negro, la luz barre despacio y los va encontrando: ya venían caminando
+func clip_linterna_zombis(t: int) -> void:
+	if n == 3:
+		var l := lugar("dachas")
+		ir(l.global_position + l.global_basis.z * 14)
+		ojos()
+		m.lleva_linterna = true
+		girar(PI / 2 + 1.0)
+	if t == -5:
+		for k in 8:
+			zombi(j.global_position + Vector3(-9.0 - (k % 4) * 1.8, 0, -4.0 + k * 1.15))
+	if t > 0 and t < 110:
+		girar(PI / 2 + 1.0 - smoothstep(0.0, 1.0, t / 110.0) * 1.5)
+		m.mirada_vertical = -0.03
+	if t >= 110:
+		apuntar(0.08, 1.45)
+
+
+## El editor de personajes: ruleta, pestañas, poses, luces y el infectado
+func clip_editor(t: int) -> void:
+	if n == 2:
+		if root.has_node("VersionVisible"):
+			root.get_node("VersionVisible").visible = false
+		cosa = Control.new()
+		cosa.set_script(load("res://scripts/menus/editor_personaje.gd"))
+		root.add_child(cosa)
+	if n < 3:
+		return
+	if t in [0, 25, 50]:
+		cosa.al_azar()
+	var pasos := {72: 1, 98: 3, 124: 4, 150: 6}
+	if pasos.has(t):
+		cosa.abrir_pestana(pasos[t])
+	if t > 72 and t < 176 and (t - 72) % 26 in [8, 14, 20]:
+		cosa._cambiar(0, 1)
+	if t == 178:
+		cosa._cambiar_pose()
+	if t == 192:
+		cosa._cambiar_pose()
+	if t == 208:
+		cosa._cambiar_infectado()
+	if t == 226:
+		cosa._cambiar_luz()
+
 
 ## Primera persona, de noche, con el AK y la linterna: vienen por la calle
 func clip_tiros(t: int) -> void:
