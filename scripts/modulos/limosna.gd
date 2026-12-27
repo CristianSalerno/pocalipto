@@ -21,7 +21,8 @@ const KOPECK := "Kopeck"
 const CERCA := 7.0  # metros: más lejos no piden nada
 const ENTRE_FRASES := [7.0, 14.0]  # segundos de silencio entre dos frases, sea quien sea
 const REPITE := 20.0  # segundos hasta que el mismo vuelve a hablar
-const SPARE := 0.7  # de cada pedido, cuántas veces es "Spare change?" (interruptor "spare_change")
+const SPARE := 0.85  # de cada pedido, cuántas veces es "Spare change?" (interruptor "spare_change")
+const SPARE_PEGANDO := 0.5  # lo mismo mientras te está pegando
 const SPARE_SIN_REPETIR := 4  # una grabación no vuelve hasta que sonaron estas otras
 # Monedas
 const LA_OYEN := 11.0
@@ -206,6 +207,8 @@ func ofrecer(e: Node3D, voz: Node3D, que: String) -> bool:
 		if _callados_golpe > 0.0 or randf() > 0.5 or e.estado != "atacar":
 			return false
 		_callados_golpe = randf_range(5.0, 9.0)
+		if SonidoVivo.on("spare_change") and randf() < SPARE_PEGANDO and _decir_spare(e, voz):
+			return true
 		return _decir(e, voz, "pega")
 	if _callados > 0.0 or _reloj - _hablo.get(e.get_instance_id(), -99.0) < REPITE:
 		return false
