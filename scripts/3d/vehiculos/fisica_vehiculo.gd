@@ -75,6 +75,18 @@ var _cab := Vector2.ZERO
 var _bal := Vector2.ZERO
 var _ladeo := 0.0  # motos y monopatines se acuestan en las curvas
 var _ladeo_averia := 0.0
+# --- Motos (interruptor "moto_nueva")
+const CABALLITO_MAX := 0.62  # radianes que levanta la trompa (≈ 35 grados)
+const INCLINADA_MAX := 0.62  # lo más que se acuesta en una curva
+const GRAVEDAD_CURVA := 12.25  # la de verdad, un poco exagerada: dobla más cerrado con la misma inclinación
+var pide_caballito := false  # gas + espacio
+var caballito := 0.0  # radianes que tiene levantada la rueda de adelante
+var _vel_caballito := 0.0
+var _caballito_minimo := 0.0  # un toque corto también levanta la rueda
+var _pedia_caballito := false
+var _vel_ladeo := 0.0
+var _manubrio := 0.0  # lo que dobla el manubrio yendo despacio
+var _eje_caballito := Vector3.INF  # el centro de la rueda de atrás: sobre él gira la moto al levantarse
 var _tumbo := 0.0  # 0 derecho, 1 volcado
 var _por_volcar := 0.0
 var _ejes_traseros: Array[Node3D] = []
@@ -406,7 +418,10 @@ func _apoyar(delta: float) -> void:
 			rotation.z = lerpf(rotation.z, olas.z, 1.0 - exp(-3.0 * delta))
 		return
 	global_position.y = MundoVivo.altura(global_position)
+	var antes := rotation.z
 	MundoVivo.inclinar(self, delta)
+	if es_moto():  # en dos ruedas el piso torcido casi no la tumba: el equilibrio lo pone el que maneja
+		rotation.z = antes * (1.0 - 0.7 * (1.0 - exp(-9.0 * delta))) + 0.3 * (rotation.z - antes)
 
 
 ## Los altos o inestables (datos.vuelca) se acuestan si doblas a fondo demasiado rato.
@@ -432,6 +447,63 @@ func transform_camara() -> Transform3D:
 	return cuerpo.global_transform
 
 
+## ¿Dobla acostándose, como una moto?
+func es_moto() -> bool:
+	return datos.inclina and datos.motor == "moto" and Fisica.on("moto_nueva")
+
+
+## 0 = las dos ruedas en el piso · 1 = caballito entero
+func parte_caballito() -> float:
+	return clampf(caballito / (CABALLITO_MAX * maxf(datos.caballito, 0.01)), 0.0, 1.0)
+
+
+## Cuánto está acostada ahora (radianes, + = a la izquierda)
+func ladeo() -> float:
+	return _ladeo
+
+
+## La rueda de adelante: con gas y espacio sube y se mantiene en equilibrio; si aflojas, cae y rebota.
+func _paso_caballito(delta: float, quiere: bool) -> void:
+	if datos.caballito <= 0.0:
+		return
+	if quiere:
+		var meta := CABALLITO_MAX * float(datos.caballito) * (1.0 + sin(Time.get_ticks_msec() * 0.0023) * 0.07)
+		_vel_caballito += (26.0 * (meta - caballito) - 7.4 * _vel_caballito) * delta
+	elif caballito > 0.0 or _vel_caballito != 0.0:
+		_vel_caballito -= 7.0 * delta
+	caballito += _vel_caballito * delta
+	if caballito <= 0.0:
+		var golpe := -_vel_caballito
+		caballito = 0.0
+		_vel_caballito = 0.0
+		if golpe > 0.8:
+			_vel_caballito = golpe * 0.2
+			_cab.y -= golpe * 0.25  # la horquilla se hunde
+			var ef := EfectosFisica.de(self)
+			if ef:
+				ef.sonar("golpe_seco", global_position - global_transform.basis.z * medio_largo * 0.7, clampf(golpe * 0.16, 0.1, 0.5), 1.25)
+				_sacudir(ef, clampf(golpe * 0.05, 0.03, 0.16))
+
+
+## La moto dobla porque se acuesta: las teclas piden inclinación y la inclinación hace la curva. Yendo
+## despacio no se puede acostar, así que dobla con el manubrio. Devuelve la velocidad de giro que toca.
+func _direccion_moto(girar: float, v_lon: float, hielo: float, delta: float) -> float:
+	var rapidez := absf(v_lon)
+	var tope_inc := lerpf(0.1, INCLINADA_MAX, smoothstep(1.5, 9.0, rapidez)) * (1.0 - 0.55 * parte_caballito()) * lerpf(0.5, 1.0, hielo)
+	var w := 6.5 if girar != 0.0 else 8.0
+	_vel_ladeo += (w * w * (girar * tope_inc - _ladeo) - 2.0 * w * _vel_ladeo) * delta
+	_ladeo += _vel_ladeo * delta
+	_manubrio = move_toward(_manubrio, girar * deg_to_rad(datos.giro), 1.6 * delta)
+	var lento := v_lon * tan(_manubrio) / batalla
+	var rapido := GRAVEDAD_CURVA * tan(_ladeo) / maxf(rapidez, 1.0)
+	var mezcla := smoothstep(3.0, 7.0, rapidez)
+	# El manubrio que se ve: la curva que de verdad hace, con el toquecito al revés que la hace caer
+	var se_ve := atan(giro_vel * batalla / maxf(rapidez, 1.0)) - _vel_ladeo * 0.05
+	angulo_ruedas = clampf(lerpf(_manubrio, se_ve, mezcla), -0.6, 0.6)
+	giro_volante = angulo_ruedas
+	return lerpf(lento, rapido, mezcla)
+
+
 func _mover(delta: float) -> void:
 	var hielo := 1.0 if datos.agua else Nevada.agarre(global_position + Vector3.UP * 0.1)  # nieve y hielo (MS-06)
 	_agua_debajo(delta)
@@ -446,6 +518,14 @@ func _mover(delta: float) -> void:
 			acelerar = -signf(velocidad) * 0.55 if absf(velocidad) > 0.3 else 0.0
 			freno_mano = false
 	var tope := maxf(VELOCIDAD_MAX * (0.55 if le_falta("rueda") else 1.0) * (0.6 if salud < vida_max * 0.2 else 1.0) * _factor_suelo(), 0.1)
+	var en_moto := es_moto()
+	if pide_caballito and not _pedia_caballito:
+		_caballito_minimo = 0.9
+	_pedia_caballito = pide_caballito
+	_caballito_minimo -= delta
+	_paso_caballito(delta, (pide_caballito or _caballito_minimo > 0.0) and acelerar > 0.1 and absf(velocidad) > 1.2 and motor_andando() and not volcado)
+	var levantada := parte_caballito()
+	tope *= 1.0 + 0.28 * levantada  # en una rueda va más rápido
 	var atras_max := maxf(datos.atras, 0.1)
 	var adelante := -global_transform.basis.z
 	var derecha := global_transform.basis.x
@@ -467,7 +547,7 @@ func _mover(delta: float) -> void:
 			if datos.agua and datos.energia == "":  # a remo o a pedal: empuja a tirones
 				_remada += delta * 3.4
 				par *= 0.35 + 1.1 * maxf(sin(_remada), 0.0)
-			a_lon += ACELERACION * 1.25 * acelerar * par * Fisica.suavidad_arranque(x)  # (interruptor vehiculos_suaves)
+			a_lon += ACELERACION * 1.25 * acelerar * par * Fisica.suavidad_arranque(x) * (1.0 + 0.45 * levantada)  # (interruptor vehiculos_suaves)
 	elif acelerar < 0.0:
 		if v_lon > 0.5:
 			frenando = true
@@ -497,7 +577,7 @@ func _mover(delta: float) -> void:
 	v_lon -= signf(v_lon) * minf(resistencia * delta, absf(v_lon))
 	if frenando and signf(v_lon) != antes_signo:
 		v_lon = 0.0  # el freno para, no te lleva marcha atrás
-	v_lon = clampf(v_lon, -atras_max - 0.5, tope + 0.5)
+	v_lon = clampf(v_lon, -atras_max - 0.5, tope * 1.35 if datos.caballito > 0.0 else tope + 0.5)  # (al bajar la rueda pierde la ventaja de a poco)
 	if v_lon > tope:
 		v_lon = move_toward(v_lon, tope, 3.0 * delta)
 
@@ -507,6 +587,8 @@ func _mover(delta: float) -> void:
 	angulo_ruedas = move_toward(angulo_ruedas, objetivo_ruedas, (2.6 if girar != 0.0 else 3.4) * delta)
 	giro_volante = angulo_ruedas  # lo usan las ruedas, el volante y la cámara
 	var giro_objetivo := v_lon * tan(angulo_ruedas) / batalla
+	if en_moto:
+		giro_objetivo = _direccion_moto(girar, v_lon, hielo, delta) if conducido else 0.0
 	if datos.gira_en_el_lugar:
 		var solo := 1.0 - clampf(rapidez / 4.0, 0.0, 1.0)
 		giro_objetivo = lerpf(giro_objetivo, girar * 2.1, maxf(solo, 0.25)) if puede_arrancar() else 0.0
@@ -520,7 +602,7 @@ func _mover(delta: float) -> void:
 	_mirar_vuelco(giro_objetivo * v_lon, delta)
 	if freno_mano and rapidez > 3.0:
 		giro_objetivo *= 1.3  # el culo se suelta y el coche cierra la curva
-	var respuesta := lerpf(7.0, 2.2, _resbala)  # derrapando cuesta más controlar el giro
+	var respuesta := lerpf(14.0 if en_moto else 7.0, 2.2, _resbala)  # derrapando cuesta más controlar el giro
 	giro_vel = lerpf(giro_vel, giro_objetivo, 1.0 - exp(-respuesta * delta))
 	rotation.y += giro_vel * delta
 
@@ -612,7 +694,7 @@ func _mover(delta: float) -> void:
 	if es_mio_el_viaje():
 		var ef := EfectosFisica.de(self)
 		if ef:
-			ef.pedir_fov(clampf((rapidez - 3.0) / 15.0, 0.0, 1.0) * 7.0)
+			ef.pedir_fov(clampf((rapidez - 3.0) / 15.0, 0.0, 1.0) * 7.0 + levantada * 5.0)
 			if patina > 0.6 and rapidez > 6.0:
 				ef.sacudir(0.25 * delta)  # el volante vibra al derrapar
 
@@ -783,7 +865,12 @@ func _carroceria(delta: float, acelerar: float) -> void:
 		bache = (sin(t * 23.0) * 0.5 + sin(t * 37.0 + 1.3) * 0.3) * 0.0035 * clampf(absf(velocidad) / 10.0, 0.0, 1.0)
 	if _capas_motor.size() > 1 and motor_andando() and acelerar == 0.0 and absf(velocidad) < 0.3:
 		bache += sin(Time.get_ticks_msec() * 0.09) * 0.0012  # ralentí: el motor hace temblar la chapa
-	if datos.inclina:  # dos ruedas: se acuesta hacia adentro de la curva
+	if es_moto():
+		_bal = Vector2.ZERO  # el balanceo de coche (hacia afuera) no va: se acuesta en _direccion_moto
+		if not conducido:
+			_vel_ladeo = 0.0
+			_ladeo = lerpf(_ladeo, 0.13, 1.0 - exp(-5.0 * delta))  # apoyada en la pata
+	elif datos.inclina:  # dos ruedas: se acuesta hacia adentro de la curva
 		var acostar := clampf(atan(a_lat / 9.8), -0.6, 0.6) if conducido else (0.13 if not datos.gira_en_el_lugar else 0.0)
 		_ladeo = lerpf(_ladeo, acostar, 1.0 - exp(-7.0 * delta))
 	if datos.agua:  # mecerse en el agua
@@ -795,7 +882,18 @@ func _carroceria(delta: float, acelerar: float) -> void:
 	var caido := _tumbo * _tumbo * (3.0 - 2.0 * _tumbo)
 	var m: float = datos.altura
 	cuerpo.rotation = Vector3(_cab.x * m, 0.0, _bal.x * m + _ladeo + _ladeo_averia + caido * 1.5 * _lado_vuelco)
-	cuerpo.position.y = bache - absf(_cab.x) * 0.25 + caido * medio_ancho * 0.92
+	cuerpo.position = Vector3(0.0, bache - absf(_cab.x) * 0.25 + caido * medio_ancho * 0.92, 0.0)
+	if caballito > 0.0:
+		if _eje_caballito == Vector3.INF:
+			_eje_caballito = Vector3(0.0, 0.3, medio_largo * 0.6)
+			for r in _ejes_traseros:
+				var p := cuerpo.global_transform.affine_inverse() * r.global_position
+				if p.z > _eje_caballito.z or _eje_caballito.x == 0.0:
+					_eje_caballito = p
+		var ladeada := Basis(Vector3.BACK, cuerpo.rotation.z)
+		var subida := Basis(Vector3.RIGHT, cuerpo.rotation.x + caballito)
+		cuerpo.basis = ladeada * subida
+		cuerpo.position += ladeada * (_eje_caballito - subida * _eje_caballito)
 
 
 
@@ -854,6 +952,7 @@ func _sonido_motor(delta: float, gas: float, rapidez: float, en_marcha: bool) ->
 	if rapidez > 0.4:
 		var r := rpm
 		hz = maxf(hz, lerpf(28.0, lerpf(45.0, 120.0, r) + float(marcha) * 5.0, clampf(rapidez / 2.5, 0.0, 1.0)))
+	hz *= 1.0 + 0.22 * parte_caballito()  # en una rueda el motor va más arriba
 	_hz_motor = lerpf(_hz_motor, hz, 1.0 - exp(-(4.0 if hz > _hz_motor else 3.0) * delta))
 	var suena := _hz_motor * (1.0 + vaiven * lerpf(0.02, 0.005, clampf(rapidez / 4.0, 0.0, 1.0)))
 	# Entre dos capas vecinas se reparte la fuerza (seno y coseno: el volumen total no cambia)

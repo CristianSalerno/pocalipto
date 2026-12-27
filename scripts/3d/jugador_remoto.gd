@@ -186,7 +186,7 @@ func _viajar(delta: float) -> bool:
 	vehiculo = coche
 	global_position = coche.to_global(coche.sitio(asiento).origin)
 	_destino = global_position
-	PoseSentado.sentar(modelo, rig, coche, coche.global_transform, asiento, delta, wrapf(_mirando - coche.rotation.y, -PI, PI))
+	PoseSentado.sentar(modelo, rig, coche, coche.transform_camara(), asiento, delta, wrapf(_mirando - coche.rotation.y, -PI, PI))
 	return true
 
 

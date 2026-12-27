@@ -653,14 +653,26 @@ func _lejos_de_todo() -> bool:
 	return cam != null and cam.global_position.distance_squared_to(global_position) > 2500.0
 
 
+var _espacio_es_caballito := false
+
+
 func _leer_teclas() -> void:
 	if mundo and (mundo.get_tree().get_first_node_in_group("dialogo_abierto") or not mundo.jugador.puede_moverse):
 		gas = 0.0
 		giro_pedido = 0.0
+		pide_caballito = false
 		return
 	gas = Input.get_axis("mover_abajo", "mover_arriba")
 	giro_pedido = Input.get_axis("mover_derecha", "mover_izquierda")
 	freno_mano = Input.is_action_pressed("rodar")
+	if datos.caballito > 0.0 and Fisica.on("moto_nueva"):
+		# Con gas, el espacio levanta la rueda; sin gas, frena. Si venías en caballito y aflojas el gas
+		# con el espacio apretado, no se clava: hay que soltarlo y volver a apretar.
+		_espacio_es_caballito = freno_mano and (gas > 0.1 or _espacio_es_caballito)
+		pide_caballito = _espacio_es_caballito and gas > 0.1
+		freno_mano = freno_mano and not _espacio_es_caballito
+	else:
+		pide_caballito = false
 
 
 func _dormir_si_puede(delta: float) -> void:
@@ -1076,7 +1088,8 @@ func _enviar(delta: float) -> void:
 
 func _banderas() -> int:
 	return int(motor_encendido) | int(luces_on) << 1 | int(bocina) << 2 | int(extra.get("sirena", false)) << 3 \
-		| int(frenando_ahora) << 4 | int(extra.get("activo", false)) << 5
+		| int(frenando_ahora) << 4 | int(extra.get("activo", false)) << 5 \
+		| int(caballito > 0.05 and _vel_caballito > -0.8) << 6
 
 
 func recibir_movimiento(pos: Vector3, giro: float, v: Vector3, volante_: float, giro_vel_: float, gas_: float, b: int) -> void:
@@ -1088,6 +1101,7 @@ func recibir_movimiento(pos: Vector3, giro: float, v: Vector3, volante_: float, 
 	giro_vel = giro_vel_
 	gas = gas_
 	frenando_ahora = b & 16 != 0
+	_copia_en_caballito = b & 64 != 0
 	if bool(b & 4) != bocina:
 		bocina = b & 4 != 0
 	var cambia: bool = motor_encendido != (b & 1 != 0) or luces_on != (b & 2 != 0) or extra.get("sirena", false) != (b & 8 != 0)
@@ -1104,6 +1118,9 @@ func recibir_movimiento(pos: Vector3, giro: float, v: Vector3, volante_: float, 
 		rotation.y = giro
 		reset_physics_interpolation()
 	despertar()
+
+
+var _copia_en_caballito := false
 
 
 func _seguir_copia(delta: float) -> void:
@@ -1123,6 +1140,10 @@ func _seguir_copia(delta: float) -> void:
 	vel = _cop_vel
 	velocidad = vel.dot(-global_transform.basis.z)
 	angulo_ruedas = giro_volante * deg_to_rad(datos.giro) * (1.0 - 0.6 * clampf(absf(velocidad) / VELOCIDAD_MAX, 0.0, 1.0))
+	_paso_caballito(delta, _copia_en_caballito and _cop_vieja < 1.0)
+	if es_moto() and conducido:
+		angulo_ruedas = giro_volante
+		_ladeo = lerpf(_ladeo, clampf(atan(giro_vel * velocidad / GRAVEDAD_CURVA), -INCLINADA_MAX, INCLINADA_MAX), 1.0 - exp(-9.0 * delta))
 	_agua_debajo(delta)
 	_apoyar(delta)
 	_medir_movimiento(delta)

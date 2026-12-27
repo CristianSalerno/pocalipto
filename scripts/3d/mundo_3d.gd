@@ -2994,7 +2994,7 @@ func _en_coche(delta: float) -> void:
 		jugador.modelo.visible = true
 		if _rig_sentado.is_empty():
 			_rig_sentado = PoseSentado.piezas_de(jugador)
-		PoseSentado.sentar(jugador.modelo, _rig_sentado, c, _visual(c, c.global_transform), mi_asiento, delta, mirada_coche)
+		PoseSentado.sentar(jugador.modelo, _rig_sentado, c, _visual(c, c.transform_camara()), mi_asiento, delta, mirada_coche)
 	if hud.get("pistas"):
 		_poner_pistas(_pistas_en_coche(), delta)
 	else:
@@ -3059,6 +3059,8 @@ func _pistas_en_coche() -> Array:
 			lista.append({"accion": "@acelerar", "texto": "Drive", "aprender": "conducir"})
 			lista.append({"accion": "@girar", "texto": "Steer", "aprender": "conducir"})
 			lista.append({"accion": "rodar", "texto": "Handbrake", "aprender": "conducir"})
+			if c.datos.caballito > 0.0 and Fisica.on("moto_nueva"):
+				lista.append({"accion": "rodar", "texto": "Wheelie", "detalle": "while accelerating", "aprender": "caballito"})
 		if c.datos.bocina > 0.0:
 			lista.append({"accion": "ayuda", "texto": "Horn", "detalle": "attracts zombies", "aprender": "bocina_coche"})
 		if c.datos.luz > 0.0:
@@ -3326,7 +3328,7 @@ func _brazos_en_volante() -> void:
 		return
 	if volante == null:
 		if _manos_fp_son_nuevas():
-			manos_conducir.bici(_visual(c, c.global_transform), c.agarre(1.0), camara.global_transform)
+			manos_conducir.bici(_visual(c, c.transform_camara()), c.agarre(1.0), camara.global_transform)
 		else:
 			brazos_fp.visible = false
 		return
@@ -4455,8 +4457,10 @@ func _colocar_camara(delta: float) -> void:
 		var frente: Basis = coche_actual.sitio(mi_asiento).basis
 		if coche_actual.modelo == "blindado" and mi_asiento == 5:
 			frente = Basis.IDENTITY  # la torreta ya gira con tu mirada
-		var mira := t.basis * frente * Basis(Vector3.UP, mirada_coche) * Basis(Vector3.RIGHT, mirada_coche_v + coche_actual.cabeceo_de(mi_asiento)) * Vector3.FORWARD
+		var mira := t.basis * frente * Basis(Vector3.UP, mirada_coche) * Basis(Vector3.RIGHT, mirada_coche_v + coche_actual.cabeceo_de(mi_asiento) - coche_actual.caballito * 0.7) * Vector3.FORWARD
 		camara.look_at(camara.global_position + mira)
+		if coche_actual.es_moto():
+			camara.rotate_object_local(Vector3.BACK, coche_actual.ladeo() * 0.45)  # el horizonte se tuerce algo al acostarse
 		camara.fov = FOV_COCHE
 		movil.poner_en_3d(false)
 		_brazos_en_volante()
