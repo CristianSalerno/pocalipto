@@ -31,4 +31,6 @@ const LISTA := {
 	"medalla": {"nombre": "Medal for Doing Nothing, 3rd Class", "color": Color(0.85, 0.65, 0.2), "icono": I + "medalla.png", "peso": 0.05, "pila": 5, "modulo": "muebles", "verbo": "Admire"},
 	"insignia": {"nombre": "Star Pinski", "color": Color(0.75, 0.13, 0.1), "icono": I + "insignia.png", "peso": 0.01, "pila": 10, "modulo": "muebles", "verbo": "Admire"},
 	"despertador": {"nombre": "Snoozov Alarm Clock", "color": Color(0.4, 0.6, 0.55), "icono": I + "despertador.png", "peso": 0.4, "pila": 3, "modulo": "muebles", "verbo": "Set off"},
+	"radio_portatil": {"nombre": "Loudski Pocket Radio", "color": Color(0.62, 0.2, 0.14), "icono": I + "radio_portatil.png",
+		"modelo": "res://assets/objetos/radio_portatil.tscn", "peso": 0.6, "pila": 1, "modulo": "propaganda", "verbo": "Next station"},
 }

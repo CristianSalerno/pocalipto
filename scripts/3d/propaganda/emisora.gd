@@ -1,7 +1,8 @@
 extends CanvasLayer
-## RADIO UNANIMIDAD: la única emisora (23/12/2026). Hay UN programa para todo el mundo: canción,
-## sintonía, dos o tres noticias, canción... Las radios de casa y las de los vehículos son solo
-## "receptores": enganchan con el programa por donde vaya, así todas suenan igual a la vez.
+## LAS EMISORAS DE RADIO (23/12/2026; cuatro desde el 27/12, en datos/radio.gd). Cada una tiene UN
+## programa para todo el mundo, que sigue aunque nadie escuche. Las radios de casa, las de los vehículos
+## y la de bolsillo son solo "receptores": enganchan con su emisora por donde vaya, así todas suenan igual.
+## Cambiar de emisora: siguiente(número) da la que toca (0 = apagada) y sintonizar(receptor, número) la pone.
 ## Las canciones salen de datos/radio_canciones.gd (cambiar una = otro archivo y su ficha) y los
 ## textos del locutor de datos/radio.gd. También lleva el subtítulo (radio y altavoces de la calle).
 ## Online: cada ordenador lleva su propio programa.
@@ -10,22 +11,30 @@ const Textos = preload("res://datos/radio.gd")
 const Canciones = preload("res://datos/radio_canciones.gd")
 const VOZ := "res://assets/audio/radio/voz/"
 const SINTONIA := "res://assets/audio/radio/sintonia.ogg"
+const ESTATICA := preload("res://assets/audio/radio/estatica.ogg")  # el ruidito de girar el dial
 const LETRA := preload("res://assets/fuentes/RussoOne-Regular.ttf")
 const CREMA := Color("#e6d9b8")
 const BUS := &"Radio"
 
 var mundo: Node3D
-var ahora := {}  # lo que está sonando: {"ruta", "dura", "texto"} o {"ruta", "dura", "letra", "titulo"}
-var t := 0.0  # por dónde va
-var _cola: Array = []
-var _canciones: Array = []
-var _noticias: Array = []
+var programas: Array[Programa] = []  # uno por emisora, en el orden de Textos.EMISORAS
 var _azar := RandomNumberGenerator.new()
 var _receptores: Array[AudioStreamPlayer3D] = []
 var _espera := 0.0
 var _etiqueta: Label
 var _calle := ""  # lo que dice ahora un altavoz (manda sobre la radio)
 var _calle_t := 0.0
+var _dial: Label  # el nombre de la emisora, unos segundos al cambiarla
+var _dial_t := 0.0
+
+
+## Lo que lleva cada emisora: qué suena, por dónde va, qué viene y sus mazos (para no repetir).
+class Programa:
+	var emisora: Dictionary
+	var ahora := {}  # {"ruta", "dura", "texto"} o {"ruta", "dura", "letra", "titulo"}
+	var t := 0.0
+	var cola: Array = []
+	var mazos := {}
 
 
 func _ready() -> void:
@@ -35,35 +44,50 @@ func _ready() -> void:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, BUS)
 		AudioServer.set_bus_send(AudioServer.bus_count - 1, &"Master")
-	_etiqueta = Label.new()
-	_etiqueta.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	_etiqueta.offset_top = -150
-	_etiqueta.offset_bottom = -92
-	_etiqueta.offset_left = 220
-	_etiqueta.offset_right = -220
-	_etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_etiqueta.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	_etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_etiqueta.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_etiqueta.add_theme_font_override("font", LETRA)
-	_etiqueta.add_theme_font_size_override("font_size", 17)
-	_etiqueta.add_theme_color_override("font_color", CREMA)
-	_etiqueta.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.04, 0.9))
-	_etiqueta.add_theme_constant_override("outline_size", 6)
-	add_child(_etiqueta)
-	_siguiente()
-	t = _azar.randf_range(0.0, float(ahora.dura) * 0.5)  # al encenderla ya iba empezada
+	_etiqueta = _letrero(17, CREMA, -150, -92)
+	_dial = _letrero(22, Color("#f0b83c"), -196, -154)
+	for e in Textos.EMISORAS:
+		var p := Programa.new()
+		p.emisora = e
+		programas.append(p)
+		_siguiente(p)
+		p.t = _azar.randf_range(0.0, float(p.ahora.dura) * 0.5)  # al encenderla ya iba empezada
+
+
+func _letrero(tamano: int, color: Color, arriba: float, abajo: float) -> Label:
+	var l := Label.new()
+	l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	l.offset_top = arriba
+	l.offset_bottom = abajo
+	l.offset_left = 220
+	l.offset_right = -220
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_override("font", LETRA)
+	l.add_theme_font_size_override("font_size", tamano)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.04, 0.9))
+	l.add_theme_constant_override("outline_size", 6)
+	add_child(l)
+	return l
 
 
 func _process(delta: float) -> void:
-	t += delta
 	_calle_t -= delta
-	if t >= float(ahora.dura):
-		_siguiente()
-		for r in _receptores:
-			if is_instance_valid(r):
-				r.stop()
-		_espera = 0.0
+	for i in programas.size():
+		var p := programas[i]
+		p.t += delta
+		if p.t >= float(p.ahora.dura):
+			_siguiente(p)
+			for r in _receptores:
+				if is_instance_valid(r) and r.get_meta("emisora") == i:
+					r.stop()
+			_espera = 0.0
+	if _dial_t > 0.0:
+		_dial_t -= delta
+		_dial.modulate.a = clampf(_dial_t * 2.0, 0.0, 1.0)
 	_espera -= delta
 	if _espera <= 0.0:
 		_espera = 0.3
@@ -72,15 +96,52 @@ func _process(delta: float) -> void:
 		_etiqueta.text = _subtitulo()
 
 
-## Una radio nueva. `db`: qué tan fuerte; `alcance`: metros a los que se oye bien. Se quita con apagar().
-func encender(padre: Node3D, pos: Vector3, alcance: float, db: float) -> AudioStreamPlayer3D:
+## Una radio nueva. `db`: qué tan fuerte; `alcance`: metros a los que se oye bien; `numero`: emisora, desde 1.
+## Se quita con apagar().
+func encender(padre: Node3D, pos: Vector3, alcance: float, db: float, numero := 1) -> AudioStreamPlayer3D:
 	var r := SonidoVivo.crear_emisor(padre, BUS, alcance)
 	r.position = pos
 	r.set_meta("db", db)
 	r.set_meta("alcance", alcance)
 	_receptores.append(r)
-	_espera = 0.0
+	sintonizar(r, numero)
 	return r
+
+
+## Pone un receptor en otra emisora (desde 1), con el ruidito del dial.
+func sintonizar(r: AudioStreamPlayer3D, numero: int) -> void:
+	r.set_meta("emisora", clampi(numero, 1, programas.size()) - 1)
+	r.stop()
+	r.stream = ESTATICA
+	r.set_meta("estatica", true)
+	_espera = 0.0
+
+
+## El botón de la radio: apagada (0), 1, 2, 3, 4 y otra vez apagada.
+static func siguiente(numero: int) -> int:
+	return (numero + 1) % (Textos.EMISORAS.size() + 1)
+
+
+## Lo que ofrece la tecla E delante de una radio.
+static func accion(numero: int) -> String:
+	if numero == 0:
+		return "turn on the radio"
+	return "turn off the radio" if siguiente(numero) == 0 else "next station"
+
+
+static func nombre(numero: int) -> String:
+	return Textos.EMISORAS[clampi(numero, 1, Textos.EMISORAS.size()) - 1].nombre
+
+
+## Escribe en la pantalla, unos segundos, qué emisora es (0 = apagada). Lo llama quien toca el botón.
+func anunciar(numero: int) -> void:
+	_dial_t = 3.0
+	_dial.modulate.a = 1.0
+	if numero <= 0:
+		_dial.text = "Radio off"
+		return
+	var e: Dictionary = Textos.EMISORAS[clampi(numero, 1, Textos.EMISORAS.size()) - 1]
+	_dial.text = "%s  %s" % [e.dial, e.nombre]
 
 
 func apagar(r: AudioStreamPlayer3D) -> void:
@@ -114,24 +175,40 @@ func _repasar() -> void:
 		var cerca: bool = r.global_position.distance_to(SonidoVivo.cabeza()) < float(r.get_meta("alcance")) * 1.5
 		if not cerca:
 			r.stop()
+			r.set_meta("estatica", false)
 			continue
 		SonidoVivo.tapar_si_pared(r, float(r.get_meta("db")))
-		if not r.playing and ResourceLoader.exists(ahora.ruta) and t < float(ahora.dura) - 0.2:
-			r.stream = load(ahora.ruta)
-			r.play(t)
+		if r.playing:
+			continue
+		if r.get_meta("estatica"):
+			r.set_meta("estatica", false)
+			r.play()
+			continue
+		var p := programas[int(r.get_meta("emisora"))]
+		if ResourceLoader.exists(p.ahora.ruta) and p.t < float(p.ahora.dura) - 0.2:
+			r.stream = load(p.ahora.ruta)
+			r.play(p.t)
 
 
 func _subtitulo() -> String:
 	if _calle_t > 0.0:
 		return "« " + _calle + " »"
+	var cual: AudioStreamPlayer3D = null  # con varias radios cerca, manda la más próxima
+	var menos := INF
 	for r in _receptores:
-		if is_instance_valid(r) and r.playing and r.global_position.distance_to(SonidoVivo.cabeza()) < float(r.get_meta("alcance")):
-			if ahora.has("letra"):
-				if t < 3.0:
-					return "Radio Unanimity presents: " + ahora.titulo
-				return verso(ahora.letra, t)
-			return ahora.get("texto", "")
-	return ""
+		if is_instance_valid(r) and r.playing and r.stream != ESTATICA:
+			var d := r.global_position.distance_to(SonidoVivo.cabeza())
+			if d < float(r.get_meta("alcance")) and d < menos:
+				menos = d
+				cual = r
+	if cual == null:
+		return ""
+	var p := programas[int(cual.get_meta("emisora"))]
+	if p.ahora.has("letra"):
+		if p.t < 3.0:
+			return p.emisora.nombre + " presents: " + p.ahora.titulo
+		return verso(p.ahora.letra, p.t)
+	return p.ahora.get("texto", "")
 
 
 static func verso(letra: Array, segundo: float) -> String:
@@ -143,34 +220,51 @@ static func verso(letra: Array, segundo: float) -> String:
 	return dice
 
 
-func _siguiente() -> void:
-	while _cola.size() < 2:
-		_llenar()
-	ahora = _cola.pop_front()
-	t = 0.0
+func _siguiente(p: Programa) -> void:
+	while p.cola.size() < 2:
+		_llenar(p)
+	p.ahora = p.cola.pop_front()
+	if not p.ahora.has("dura"):  # una voz: dura lo que dure su archivo
+		var dura := 2.0 + String(p.ahora.texto).length() * 0.065
+		if ResourceLoader.exists(p.ahora.ruta):
+			dura = (load(p.ahora.ruta) as AudioStream).get_length()
+		p.ahora.dura = dura + 0.9
+	p.t = 0.0
 	# Lo que viene después se va leyendo del disco en otro hilo, para que el cambio no dé un tirón
-	if ResourceLoader.exists(_cola[0].ruta) and DisplayServer.get_name() != "headless":
-		ResourceLoader.load_threaded_request(_cola[0].ruta)
+	if ResourceLoader.exists(p.cola[0].ruta) and DisplayServer.get_name() != "headless":
+		ResourceLoader.load_threaded_request(p.cola[0].ruta)
 
 
-func _llenar() -> void:
-	if _canciones.is_empty():
-		_canciones = _barajar(Canciones.LISTA)
-	var c: Dictionary = _canciones.pop_back()
-	_cola.append({"ruta": Canciones.CARPETA + c.archivo, "dura": float(c.duracion) + 0.8, "letra": c.letra, "titulo": c.titulo})
-	_cola.append({"ruta": SINTONIA, "dura": 3.8, "texto": Textos.EMISORA})
-	for i in _azar.randi_range(2, 3):
-		if _noticias.is_empty():
-			_noticias = _barajar(Textos.LOCUTOR)
-		# Con la campaña, lo primero es el parte del día
-		var n: Dictionary = Textos.parte(mundo.reloj.dia) if i == 0 and Fisica.on("campana") else _noticias.pop_back()
-		if int(n.get("dia", 1)) > mundo.reloj.dia:
-			continue
-		var ruta: String = VOZ + n.id + ".ogg"
-		var dura := 2.0 + String(n.texto).length() * 0.065
-		if ResourceLoader.exists(ruta):
-			dura = (load(ruta) as AudioStream).get_length()
-		_cola.append({"ruta": ruta, "dura": dura + 0.9, "texto": n.texto})
+# Otra tanda de la emisora: lo que diga su "pone" (canción, noticias, anuncio, charla) y su saludo.
+func _llenar(p: Programa) -> void:
+	for que in p.emisora.pone:
+		match que:
+			"cancion":
+				var c := _carta(p, "canciones", Canciones.LISTA)
+				p.cola.append({"ruta": Canciones.CARPETA + c.archivo, "dura": float(c.duracion) + 0.8, "letra": c.letra, "titulo": c.titulo})
+			"noticias":
+				p.cola.append({"ruta": SINTONIA, "dura": 3.8, "texto": Textos.EMISORA})
+				for i in _azar.randi_range(2, 3):
+					# Con la campaña, lo primero es el parte del día
+					var n: Dictionary = Textos.parte(mundo.reloj.dia) if i == 0 and Fisica.on("campana") else _carta(p, "noticias", Textos.LOCUTOR)
+					if int(n.get("dia", 1)) <= mundo.reloj.dia:
+						_voz(p, n)
+			"anuncio": _voz(p, _carta(p, "anuncios", Textos.ANUNCIOS))
+			"charla": _voz(p, _carta(p, "charlas", Textos.CHARLAS))
+	for n in Textos.SALUDOS:
+		if n.id == p.emisora.hola:
+			_voz(p, n)
+
+
+func _voz(p: Programa, n: Dictionary) -> void:
+	p.cola.append({"ruta": VOZ + n.id + ".ogg", "texto": Textos.dicho(n)})
+
+
+## La siguiente del mazo de esa emisora: no se repite ninguna hasta que salieron todas.
+func _carta(p: Programa, mazo: String, lista: Array) -> Dictionary:
+	if p.mazos.get(mazo, []).is_empty():
+		p.mazos[mazo] = _barajar(lista)
+	return p.mazos[mazo].pop_back()
 
 
 func _barajar(lista: Array) -> Array:

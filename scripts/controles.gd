@@ -54,7 +54,7 @@ const TECLAS := {
 	"mapa": [KEY_J],  # abrir y cerrar el mapa
 	"cuotas": [KEY_0],  # la cartilla de cuotas (campaña); con mando, desde la pausa
 	"reparar": [KEY_R],  # arreglar el coche que tienes al lado
-	"radio_coche": [KEY_B],  # conduciendo: encender y apagar Radio Unanimidad
+	"radio_coche": [KEY_B],  # conduciendo: enciende la radio, pasa de emisora y la apaga
 	"moneda": [KEY_3],  # tirar una moneda (distrae a los infectados)
 	"fumar": [KEY_4],
 	"vodka": [KEY_5],
@@ -109,7 +109,7 @@ const FILAS := [
 	["acelerar_tiempo", "Speed up time", "pie"],
 	["ayuda", "Show keys", "pie"],
 	["moneda", "Throw a coin", "pie"],
-	["radio_coche", "Vehicle radio", "coche"],
+	["radio_coche", "Vehicle radio: next station", "coche"],
 	["fumar", "Smoke", "pie"],
 	["vodka", "Drink vodka", "pie"],
 	["cuclillas", "Slav squat", "pie"],

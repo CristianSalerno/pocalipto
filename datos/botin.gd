@@ -57,7 +57,7 @@ const SITIOS := {
 	"registradora": [["moneda", 0.9, 3, 14], ["racion", 0.3, 1, 2]],
 	"gondola": [["l", 0.65, 1, 2], ["g", 0.25, 1, 2], ["jabon", 0.2, 1, 1], ["vodka", 0.08, 1, 1]],
 	"verdura": [["g", 0.75, 1, 3], ["s", 0.4, 1, 4]],
-	"bar": [["a", 0.5, 1, 2], ["moneda", 0.4, 1, 5], ["fosforos", 0.35, 1, 2], ["t", 0.3, 1, 1], ["vodka", 0.45, 1, 2], ["cigarrillos", 0.2, 1, 1]],
+	"bar": [["a", 0.5, 1, 2], ["moneda", 0.4, 1, 5], ["fosforos", 0.35, 1, 2], ["t", 0.3, 1, 1], ["vodka", 0.45, 1, 2], ["cigarrillos", 0.2, 1, 1], ["radio_portatil", 0.12, 1, 1]],
 	"kiosco": [["periodico", 0.95, 1, 3], ["fosforos", 0.5, 1, 2], ["moneda", 0.4, 1, 5], ["insignia", 0.35, 1, 2], ["cigarrillos", 0.5, 1, 2]],
 	"basura": [["o", 0.12, 1, 1], ["t", 0.3, 1, 1], ["h", 0.25, 1, 1], ["periodico", 0.35, 1, 1], ["alambre", 0.12, 1, 1], ["moneda", 0.06, 1, 1]],
 	# tiendas (MS-05): casi todo vacío, pero lo que hay es de lo que toca
@@ -70,7 +70,7 @@ const SITIOS := {
 	# cuartos y edificios que faltaban (el que los ponga solo tiene que nombrar la clase en GUARDA)
 	"mesada": [["t", 0.4, 1, 2], ["fosforos", 0.35, 1, 2], ["jabon", 0.3, 1, 1], ["l", 0.22, 1, 1], ["a", 0.2, 1, 1], ["abrelatas", 0.18, 1, 1], ["o", 0.2, 1, 2], ["moneda", 0.15, 1, 3]],
 	"lavadero": [["jabon", 0.6, 1, 2], ["t", 0.5, 1, 3], ["hilo", 0.25, 1, 1], ["tela", 0.2, 1, 1], ["medias_ojotas", 0.15, 1, 1], ["alambre", 0.15, 1, 1], ["moneda", 0.25, 1, 2]],
-	"garaje": [["h", 0.45, 1, 3], ["c", 0.4, 2, 6], ["t", 0.4, 1, 2], ["alambre", 0.25, 1, 2], ["tornillos", 0.35, 1, 2], ["cinta", 0.2, 1, 1], ["o", 0.3, 1, 1], ["pepinillos", 0.15, 1, 2],
+	"garaje": [["h", 0.45, 1, 3], ["radio_portatil", 0.15, 1, 1], ["c", 0.4, 2, 6], ["t", 0.4, 1, 2], ["alambre", 0.25, 1, 2], ["tornillos", 0.35, 1, 2], ["cinta", 0.2, 1, 1], ["o", 0.3, 1, 1], ["pepinillos", 0.15, 1, 2],
 		["n", 0.08, 1, 1], ["x", 0.08, 1, 1], ["w", 0.06, 1, 1], ["y", 0.05, 1, 1], ["llave", 0.08, 1, 1], ["vodka", 0.12, 1, 1]],
 	"fabrica": [["engranaje", 0.5, 1, 4], ["tornillos", 0.5, 1, 3], ["cobre", 0.3, 1, 2], ["valvula", 0.3, 1, 2], ["h", 0.5, 1, 3], ["alambre", 0.3, 1, 2], ["resorte", 0.3, 1, 2], ["formulario", 0.3, 1, 2], ["llave", 0.08, 1, 1], ["z", 0.05, 1, 1]],
 	"koljos": [["papa", 0.5, 1, 4], ["s", 0.45, 1, 4], ["remolacha", 0.35, 1, 3], ["t", 0.3, 1, 2], ["leche", 0.15, 1, 1], ["alambre", 0.25, 1, 2], ["hoz", 0.06, 1, 1], ["formulario", 0.2, 1, 2]],
@@ -182,7 +182,7 @@ const HISTORIAS := {
 	"dacha": [2, "Somebody was going to the dacha. The potatoes are still waiting.", [["papa", 0.8, 3, 7], ["s", 0.6, 1, 4], ["pepinillos", 0.5, 1, 2], ["p", 0.12, 1, 1], ["remolacha", 0.4, 1, 3]], [["s", 0.4, 1, 2]]],
 	"pescador": [1, "It smells of a very old fish and a very new excuse.", [["cana", 0.5, 1, 1], ["pescado", 0.4, 1, 2], ["vodka", 0.6, 1, 2], ["alambre", 0.4, 1, 1], ["kilka", 0.4, 1, 2]], [["vodka", 0.3, 1, 1], ["mitones", 0.3, 1, 1]]],
 	"mecanico": [1, "The owner carried a spare of everything except the car.", [["x", 0.35, 1, 1], ["tornillos", 0.7, 1, 3], ["llave", 0.25, 1, 1], ["w", 0.3, 1, 1], ["cinta", 0.5, 1, 1], ["n", 0.2, 1, 1]], [["llave", 0.1, 1, 1], ["t", 0.5, 1, 2]]],
-	"contrabando": [1, "Forty pairs of nothing. The goods are under the blanket.", [["cigarrillos", 0.9, 6, 14], ["cafe", 0.5, 1, 1], ["vodka", 0.5, 1, 3], ["medias_ojotas", 0.5, 1, 2], ["leche_condensada", 0.4, 1, 2]], [["moneda", 0.8, 3, 8], ["balas_pistola", 0.15, 2, 6]]],
+	"contrabando": [1, "Forty pairs of nothing. The goods are under the blanket.", [["cigarrillos", 0.9, 6, 14], ["cafe", 0.5, 1, 1], ["radio_portatil", 0.35, 1, 1], ["vodka", 0.5, 1, 3], ["medias_ojotas", 0.5, 1, 2], ["leche_condensada", 0.4, 1, 2]], [["moneda", 0.8, 3, 8], ["balas_pistola", 0.15, 2, 6]]],
 	"boda": [1, "JUST MARRIED, says the back window. The cake did not make it.", [["vodka", 0.8, 1, 2], ["tela", 0.7, 1, 1], ["tocino", 0.4, 1, 1], ["pan_negro", 0.5, 1, 1], ["medalla", 0.2, 1, 1]], [["caramelos", 0.8, 2, 5]]],
 }
 

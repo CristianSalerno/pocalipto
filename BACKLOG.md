@@ -264,7 +264,8 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [ ] MS-10b Jugar la planta de verdad (una persona) y ajustar la dificultad. La muerte adentro ya se probó con guion y se arregló (MS-28)
 - [x] MS-10c La planta en online: progreso, tapa y final para los invitados
 - [x] MS-11 Empezar en el medio de la nada y dificultades del Plan Quinquenal (falta probar el online y el selector con ratón y mando)
-- [!] MS-12 Música con creadores de IA, con letra y voz, para radios y vehículos (falta que Pablo elija el creador; ver `PLAN_MUNDO.md`, punto 5)
+- [!] MS-12 Música con creadores de IA, con letra y voz, para radios y vehículos (creador elegido: ACE-Step 1.5; falta que Pablo apruebe las pruebas cantadas; textos en `GUIONES_RADIO.md`)
+- [x] RA-01 Cuatro emisoras de radio, botón para cambiarlas en vehículos y radios de casa, y radio de bolsillo
 - [x] MS-13 Limosna online: monedas de los invitados y recaudador para todos
 - [x] MS-14 Rendimiento del mundo nuevo: buscar los parones al montar casas y desmontar las lejanas; medir los fps dentro de las casas amuebladas (se vieron 12 a 22; no se pudo repetir). Hecho: choques en otro hilo y menos trabajo de golpe; quedaban tirones de 25 a 60 ms al moverse. 24/12: creación por trozos, sombras unidas y cálculo más barato (`PLAN_RENDIMIENTO.md`, punto 8)
 - [x] MS-15 Animales y mascota visibles para los invitados en online (el perro del invitado no se guarda; los loros de los demás no se ven)

@@ -3091,7 +3091,7 @@ func _pistas_en_coche() -> Array:
 		if c.datos.luz > 0.0:
 			lista.append({"accion": "linterna", "texto": "Lights", "aprender": "luces_coche"})
 		if modulo("propaganda") and modulo("propaganda").con_radio(c):
-			lista.append({"accion": "radio_coche", "texto": "Radio", "detalle": "attracts zombies", "aprender": "radio_coche"})
+			lista.append({"accion": "radio_coche", "texto": "Radio: next station", "detalle": "attracts zombies", "aprender": "radio_coche"})
 	var especial := Especial.texto(c, true)
 	if especial != "":
 		lista.append({"accion": "fabricar", "texto": especial})
