@@ -73,10 +73,10 @@ func equipo_inicial() -> void:
 	if mundo.mochila.anadir(mundo.mochila.tipo_de(nombre), n) < n:
 		mundo.mochila.contenido[nombre] = maxi(n, mundo.mochila.cantidad(nombre))  # mochila llena: entra igual
 		mundo.mochila.cambiada.emit()
-	dar_armas()
 
 
 ## Las cuatro armas a la mochila, llenas y una sola vez (la pistola va siempre encima: no es un objeto).
+## Las pide scripts/modulos/equipo.gd al llevar una mochila puesta por primera vez: sin mochila, solo la pistola.
 ## Entran aunque la mochila esté llena; después las puede tirar.
 func dar_armas() -> void:
 	if _dadas:
@@ -106,7 +106,6 @@ func cargar(d: Dictionary) -> void:
 	_dadas = bool(d.get("_dadas", false))
 	if not d.has("pistola"):
 		equipo_inicial()
-	dar_armas()
 
 
 ## Las balas de un arma (la crea la primera vez).
