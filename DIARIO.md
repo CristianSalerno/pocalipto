@@ -21,6 +21,41 @@ Las entradas nuevas van arriba.
 - **Sin comprobar:** la fluidez en una computadora de verdad (`comprobar.sh` necesita el Mac), jugando online, y el sonido de oído.
 - **Dudas para Cristian:** ¿las partidas ya empezadas también deberían recibir los lugares nuevos? ¿El Kremlin queda bien donde está, a unos 640 metros del barrio, o lo quieres más cerca?
 
+## 27/12/2026 - Página: videos del clima y de los vehículos
+- **Qué cambió:** ya están los cuatro videos de la página. "Dynamic weather" (42 s): amanecer, nevada, lluvia ácida, atardecer y tormenta. "Vehicles" (49 s): el patio, el Auto Lata, la moto con sidecar, el ómnibus, cambiar la batería, guardar cosas en el baúl, la lancha, el cisne, el auto salchicha y el inodoro con ruedas. Los dos con música del juego y textos cortos en inglés, sin voz.
+- **Cómo probarlo:** https://pocalipto.tuggsy.com, bajar hasta los videos y tocar play.
+- **Sin comprobar:** nadie los escuchó todavía de oído, solo se midió el volumen.
+- **Falta:** la foto real de los infectados.
+
+## 27/12/2026 - Tráiler nuevo con música en la página
+- **Qué cambió:** el Beta Trailer es el nuevo: el fusil, la escopeta y la pistola disparan en lugares distintos y aciertan, hay más tercera persona, Guido entra a una casa y el narrador tiene mejor ritmo. Desde el primer disparo hasta el logo suena una marcha propia, y los disparos y el ambiente quedaron más bajos.
+- **También:** dos fotos nuevas en la galería (zombies de noche con linterna y el botiquín) y el ícono nuevo del café.
+- **La música** se arma con `python3 tools/web/musica_trailer.py salida.wav`.
+- **Cómo probarlo:** https://pocalipto.tuggsy.com, bajar hasta el video y tocar play.
+- **Sin comprobar:** nadie escuchó todavía la música de oído, solo se midieron los niveles. Los verticales siguen con la música anterior.
+- **Falta:** los videos de climas y vehículos, y la foto de los infectados.
+
+## 27/12/2026 - Página: fotos nuevas en la galería
+- **Qué cambió:** tres fotos nuevas (el bote cisne, la cupé azul y la hoz) y mejores tomas del bosque y de la fogata.
+- **Cómo probarlo:** https://pocalipto.tuggsy.com, bajar hasta la galería del video y tocar las fotos.
+- **Falta:** lootear dentro de una casa, zombies de noche con linterna y la foto de los infectados.
+
+## 27/12/2026 - Página: clip nuevo del editor de personaje
+- **Qué cambió:** el video corto de "Choose your citizen" ahora muestra caras, nariz, orejas, pelo, barba, ropa, botas, gorro y varios Random, en los mismos 10 segundos. Antes casi todo eran grosores del cuerpo.
+- **Cómo probarlo:** https://pocalipto.tuggsy.com, sección "Choose your citizen".
+- **Ojo:** al subir un video a descargas.tuggsy.com, no abrir su dirección antes de subirlo: el "no existe" queda guardado un rato (por eso este es el `-4`).
+
+## 27/12/2026 — Página nueva: vehículos, gadgets, desayuno, Steam y creadores (pedido por Pablo)
+- **Qué cambió** (publicado en https://pocalipto.tuggsy.com, descargas de la 0.4.2): el video ocupa toda la pantalla al bajar, en pausa y con botón de play; al seguir bajando entra en su sección con la galería. Hay secciones nuevas: vehículos y gadgets en pestañas (con Breakfast: cigarrillos, vodka y café), infectados, creador de personaje con un clip en movimiento, cuatro videos, "Coming soon" a Steam con formulario, y Pablo y Cristian como cocreadores con Tuggsy como agencia.
+- **Galería:** cuatro fotos nuevas que no salen en el video: bote, moto con sidecar, fogata en la nieve y bosque.
+- **Lista para testers:** ahora se abre en una ventana al tocar descargar, y pide mandar por correo la carpeta de registros.
+- **Editor de personaje:** la cara ya no salta al cambiar barba, pelo o ropa. Este arreglo **no** está en la 0.4.2 que se descarga.
+- **Cómo probarlo:** abrir la página y bajar despacio; en el juego, cambiar la barba en el editor.
+- **Después, el mismo día:** el clip del editor va a todo el ancho; se sacaron las secciones "Vehicle yard" y "Most of them need a hand first" (fotos en `_a_borrar/web/`); ya está el video del creador de personaje (70 segundos, con textos y música; se graba con `tools/web/grabar_creador.gd`).
+- **Todavía falta:** el tráiler nuevo y los videos de clima y vehículos (los dos últimos dicen "Coming soon" en la página), y más fotos (auto, casa, zombies).
+- **Sin comprobar:** Safari, iPhone, Firefox y Windows; que lleguen los correos del formulario, que hoy abre el programa de correo de la persona.
+- **Dudas para Pablo y Cristian:** faltan los enlaces de LinkedIn. ¿Activamos el envío automático del formulario?
+
 ## 27/12/2026 — El kiosco que quedaba enterrado junto a un puente (DE-02)
 - **Qué pasaba:** al elegir dónde poner las tiendas de ruta nadie miraba los puentes. Un kiosco caía pegado a la rampa de tierra de un puente, que sube hasta 3,7 m, y el terreno le tapaba el frente. En las fotos parecía un suelo blanco: la cámara estaba debajo de la tierra.
 - **Qué cambió:** las tiendas de ruta ya no eligen sitios que toquen la rampa de un puente (`junto_a_puente` en `scripts/3d/mar/costa.gd`). Ese kiosco aparece ahora en otro lugar, también en partidas ya empezadas.
