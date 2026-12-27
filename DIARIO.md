@@ -4,6 +4,11 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 27/12/2026 - Página: clip nuevo del editor de personaje
+- **Qué cambió:** el video corto de "Choose your citizen" ahora muestra caras, nariz, orejas, pelo, barba, ropa, botas, gorro y varios Random, en los mismos 10 segundos. Antes casi todo eran grosores del cuerpo.
+- **Cómo probarlo:** https://pocalipto.tuggsy.com, sección "Choose your citizen".
+- **Ojo:** al subir un video a descargas.tuggsy.com, no abrir su dirección antes de subirlo: el "no existe" queda guardado un rato (por eso este es el `-4`).
+
 ## 27/12/2026 — Página nueva: vehículos, gadgets, desayuno, Steam y creadores (pedido por Pablo)
 - **Qué cambió** (publicado en https://pocalipto.tuggsy.com, descargas de la 0.4.2): el video ocupa toda la pantalla al bajar, en pausa y con botón de play; al seguir bajando entra en su sección con la galería. Hay secciones nuevas: vehículos y gadgets en pestañas (con Breakfast: cigarrillos, vodka y café), infectados, creador de personaje con un clip en movimiento, cuatro videos, "Coming soon" a Steam con formulario, y Pablo y Cristian como cocreadores con Tuggsy como agencia.
 - **Galería:** cuatro fotos nuevas que no salen en el video: bote, moto con sidecar, fogata en la nieve y bosque.
