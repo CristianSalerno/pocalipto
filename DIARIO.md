@@ -4,6 +4,16 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 27/12/2026 — Página nueva: vehículos, gadgets, desayuno, Steam y creadores (pedido por Pablo)
+- **Qué cambió** (publicado en https://pocalipto.tuggsy.com, descargas de la 0.4.2): el video ocupa toda la pantalla al bajar, en pausa y con botón de play; al seguir bajando entra en su sección con la galería. Hay secciones nuevas: vehículos y gadgets en pestañas (con Breakfast: cigarrillos, vodka y café), infectados, creador de personaje con un clip en movimiento, cuatro videos, "Coming soon" a Steam con formulario, y Pablo y Cristian como cocreadores con Tuggsy como agencia.
+- **Galería:** cuatro fotos nuevas que no salen en el video: bote, moto con sidecar, fogata en la nieve y bosque.
+- **Lista para testers:** ahora se abre en una ventana al tocar descargar, y pide mandar por correo la carpeta de registros.
+- **Editor de personaje:** la cara ya no salta al cambiar barba, pelo o ropa. Este arreglo **no** está en la 0.4.2 que se descarga.
+- **Cómo probarlo:** abrir la página y bajar despacio; en el juego, cambiar la barba en el editor.
+- **Todavía falta:** el tráiler nuevo y los videos de clima, creador y vehículos (dicen "Coming soon" en la página), y más fotos (auto, casa, zombies).
+- **Sin comprobar:** Safari, iPhone, Firefox y Windows; que lleguen los correos del formulario, que hoy abre el programa de correo de la persona.
+- **Dudas para Pablo y Cristian:** faltan los enlaces de LinkedIn. ¿Activamos el envío automático del formulario?
+
 ## 27/12/2026 — Menos tirones al recorrer el mapa (AR-13, pedido por Pablo)
 - **Qué cambió:** al armar casas, el juego le pedía las piezas de vuelta a la tarjeta gráfica y eso lo frenaba unos 10 ms cada vez. Ahora las lee una sola vez, en la pantalla de carga. También se cargan los sonidos de a uno por fotograma desde el menú, y los muebles entran al mundo ya con su forma física.
 - **Cuánto:** bosque de día, 10 segundos moviéndose, pasadas alternadas (nuevo, viejo, viejo, nuevo): tirones de más de 25 ms, antes 23 y 20, ahora 5 y 1. Los fps medios casi no cambian (antes 93 y 97, ahora 98 y 94). En el barrio de noche no se notó mejora: 1 tirón antes y 1 después.

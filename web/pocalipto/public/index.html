@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pocalipto: Alpha 0.4</title>
+<title>Pocalipto: Alpha 0.4.2</title>
 <meta name="description" content="You are the last person on Earth with a job, at a power plant that has not exploded yet. A work in progress for beta testers, on Mac and Windows.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#17100c">
 <meta property="og:site_name" content="Pocalipto">
-<meta property="og:title" content="Pocalipto: Alpha 0.4">
+<meta property="og:title" content="Pocalipto: Alpha 0.4.2">
 <meta property="og:description" content="You are the last person on Earth with a job, at a power plant that has not exploded yet. A work in progress for beta testers.">
 <meta property="og:image" content="https://pocalipto.tuggsy.com/img/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -45,7 +45,39 @@ b { font-weight: 700; }
 
 /* ---------- portada ---------- */
 .hero { position: relative; min-height: min(100svh, 860px); display: flex; align-items: center; isolation: isolate; }
-.hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 78% 60%; z-index: -2; }
+.hero > .bg { position: absolute; inset: 0; z-index: -2; overflow: hidden; container-type: size; }
+/* La escena mide lo mismo que la foto recortada: así cada luz cae siempre en su sitio (coordenadas en % de 1920x1080) */
+.scene { --w: max(100cqw, 177.78cqh); --px: .78; --py: .6; position: absolute; width: var(--w); height: calc(var(--w) * .5625);
+	left: calc((100cqw - var(--w)) * var(--px)); top: calc((100cqh - var(--w) * .5625) * var(--py)); }
+.scene > * { position: absolute; pointer-events: none; }
+.scene > img { inset: 0; width: 100%; height: 100%; filter: brightness(.74) saturate(.88); }
+.scene i { display: block; }
+.glow { border-radius: 50%; background: radial-gradient(closest-side, rgba(255,214,140,.85), rgba(255,170,80,.28) 40%, transparent); animation: tremble 7s linear infinite; }
+.glow.cold { background: radial-gradient(closest-side, rgba(255,240,205,.8), rgba(255,220,160,.2) 45%, transparent); }
+.win { background: linear-gradient(120deg, rgba(255,190,100,.42), rgba(255,160,70,.22)); animation: tremble 9s linear -3s infinite; }
+.shade { border-radius: 50%; background: radial-gradient(closest-side, rgba(20,10,8,.75), rgba(20,10,8,.45) 60%, transparent); opacity: 0; animation: brown 13s linear infinite; }
+.lamp { opacity: .12; animation: lamp 11s linear infinite; }
+.lamp i { position: absolute; }
+.lamp .cone { inset: 0; background: conic-gradient(from 156deg at 50% -4%, transparent 0, rgba(255,214,145,.34) 14deg, rgba(255,222,160,.4) 24deg, rgba(255,214,145,.34) 34deg, transparent 48deg);
+	-webkit-mask: linear-gradient(#000, rgba(0,0,0,.35) 60%, transparent); mask: linear-gradient(#000, rgba(0,0,0,.35) 60%, transparent); }
+.lamp .bulb { left: 30%; width: 40%; top: -7%; height: 14%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,240,205,.95), rgba(255,215,140,.3) 45%, transparent); }
+.beam { border-radius: 50%; transform: rotate(-1deg); animation: sway 9s ease-in-out infinite alternate;
+	background: conic-gradient(from 288deg, transparent 0, rgba(255,216,150,.38) 8deg, rgba(255,228,175,.58) 12deg, rgba(255,216,150,.38) 16deg, transparent 24deg);
+	-webkit-mask: radial-gradient(closest-side, #000 2%, rgba(0,0,0,.55) 35%, transparent 96%); mask: radial-gradient(closest-side, #000 2%, rgba(0,0,0,.55) 35%, transparent 96%); }
+.torch { border-radius: 25% 12% 12% 25%; background: linear-gradient(90deg, #fff1cc 0 9%, #4a4038 10% 30%, #211b17 31%); transform: rotate(30deg); }
+.eyes { opacity: 0; animation: eyes 23s linear infinite; }
+.eyes::before, .eyes::after { content: ""; position: absolute; top: 0; height: 100%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, #fff3b8 22%, rgba(255,196,60,.75) 45%, transparent); }
+.eyes::before { left: 0; } .eyes::after { right: 0; }
+.storm { opacity: 0; animation: storm 47s linear 6s infinite; }
+.storm.sky { inset: 0 0 42% 30%; background: radial-gradient(closest-side at 52% 62%, rgba(214,205,240,.5), rgba(190,170,220,.16) 55%, transparent); }
+.storm path { fill: none; stroke: #efe8ff; stroke-width: 1.5; stroke-linejoin: round; }
+.resting .scene * , .resting .scene *::before { animation-play-state: paused; }
+@keyframes tremble { 0%, 100% { opacity: .75 } 9% { opacity: .55 } 13% { opacity: .8 } 41% { opacity: .65 } 58% { opacity: .85 } 61% { opacity: .35 } 64% { opacity: .8 } 83% { opacity: .6 } }
+@keyframes brown { 0%, 44%, 53%, 100% { opacity: 0 } 46% { opacity: .55 } 48% { opacity: .15 } 51% { opacity: .5 } }
+@keyframes lamp { 0%, 18%, 100% { opacity: .1 } 21% { opacity: .7 } 23% { opacity: .2 } 27%, 57% { opacity: .85 } 60% { opacity: .35 } 63%, 78% { opacity: .8 } 82% { opacity: .1 } }
+@keyframes sway { 0% { transform: rotate(-5deg) } 35% { transform: rotate(1deg) } 60% { transform: rotate(-1.5deg) } 100% { transform: rotate(5deg) } }
+@keyframes eyes { 0%, 100% { opacity: 0; transform: none } 4%, 9% { opacity: .9; transform: none } 9.6% { opacity: .9; transform: scaleY(.08) } 10.2%, 17% { opacity: .9; transform: none } 21%, 99% { opacity: 0; transform: none } }
+@keyframes storm { 0%, 2.4%, 100% { opacity: 0 } .5% { opacity: .7 } 1.1% { opacity: .4 } }
 .hero::after { content: ""; position: absolute; inset: 0; z-index: -1;
 	background: linear-gradient(90deg, rgba(23,16,12,.74) 0%, rgba(23,16,12,.42) 38%, rgba(23,16,12,0) 66%), linear-gradient(0deg, var(--soot) 0%, rgba(23,16,12,0) 22%); }
 .hero .wrap { width: 100%; padding-block: 48px 72px; }
@@ -67,14 +99,12 @@ b { font-weight: 700; }
 .first .wrap { display: grid; grid-template-columns: auto 1fr 1fr; gap: 14px 44px; padding-block: 24px; align-items: start; }
 .first h2 { font-size: 25px; }
 .first p { font-size: 16px; }
+.first p:last-child { grid-column: 2 / -1; } .first .enlace { color: #fff1d3; padding: 4px 0; }
 
 /* ---------- video y capturas ---------- */
-.film { padding-block: 84px 30px; }
 .stage { position: relative; background: #000; aspect-ratio: 16/9; overflow: hidden; }
 .stage > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .stage [hidden] { display: none; }
-.sound { inset: auto 16px 16px auto !important; width: auto !important; height: 44px !important; padding: 0 16px; border: 0; cursor: pointer; background: rgba(23,16,12,.82); color: var(--paper); font: 700 15px "Chakra", sans-serif; }
-.sound:hover { background: var(--red); }
 .thumbs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-top: 10px; }
 .thumbs button { position: relative; border: 0; padding: 0; background: #000; cursor: pointer; text-align: left; color: var(--paper); font: 700 15px/1.25 "Chakra", sans-serif; }
 .thumbs img { width: 100%; aspect-ratio: 16/9; object-fit: cover; opacity: .62; transition: opacity .15s; }
@@ -93,36 +123,145 @@ b { font-weight: 700; }
 .wall h3 { font-size: 21px; margin: 20px 0 7px; }
 .wall p { font-size: 16px; color: #d8c8a4; }
 
-/* ---------- la planilla de los testers ---------- */
-.desk { background: var(--green); padding-block: 84px; }
-.form { position: relative; background: var(--paper); color: var(--ink); max-width: 1020px; margin: 0 auto; padding: clamp(24px, 5vw, 60px); box-shadow: 0 18px 44px rgba(0,0,0,.38); }
-.form header { display: flex; justify-content: space-between; gap: 30px; align-items: flex-start; border-bottom: 4px solid var(--ink); padding-bottom: 22px; }
-.form header p { margin-top: 12px; max-width: 36em; }
-.stamp { flex: none; color: var(--red); border: 4px solid currentColor; padding: 9px 14px 7px; font: 400 21px/1.05 "Russo", sans-serif; text-align: center; transform: rotate(7deg); mix-blend-mode: multiply; }
-.focus { list-style: none; }
-.focus li { border-bottom: 1px solid rgba(29,21,18,.28); }
-.focus label { display: grid; grid-template-columns: 30px 1fr; gap: 4px 18px; padding: 17px 0; cursor: pointer; }
-.focus input { appearance: none; width: 28px; height: 28px; border: 3px solid var(--ink); background: #fbf3dc; cursor: pointer; margin-top: 1px; position: relative; }
-.focus input:checked::after { content: ""; position: absolute; left: 6px; top: -7px; width: 11px; height: 23px; border: solid var(--red); border-width: 0 5px 5px 0; transform: rotate(42deg); }
-.focus input:focus-visible { outline-color: var(--red); }
-.focus strong { font: 400 20px/1.25 "Russo", sans-serif; display: block; }
-.focus span { font-size: 16.5px; }
-.known { margin-top: 30px; }
-.known h3 { font-size: 21px; margin-bottom: 8px; }
-.known ul { padding-left: 20px; columns: 2; column-gap: 40px; }
-.known li { break-inside: avoid; margin-bottom: 6px; font-size: 16px; }
+/* ---------- vehículos ---------- */
+.lead2 { margin-top: 16px; max-width: 44em; }
+.autos { background: var(--red); color: #fff1d3; padding-block: 84px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 10px; margin: 28px 0 34px; }
+.tabs button { min-height: 44px; padding: 0 16px; border: 2px solid #fff1d3; background: none; color: inherit; cursor: pointer; font: 700 16px "Chakra", sans-serif; }
+.tabs button:hover { background: rgba(255,241,211,.16); }
+.tabs [aria-pressed="true"] { background: #fff1d3; color: var(--red-dark); }
+.lista { display: grid; grid-template-columns: repeat(4, 1fr); gap: 40px 28px; }
+.lista article { display: flex; flex-direction: column; }
+.lista [hidden], .lista .sobra { display: none; }
+.lista img { width: 100%; height: auto; filter: drop-shadow(0 10px 8px rgba(60,8,4,.45)); }
+.lista h3 { font-size: 20px; margin: 10px 0 6px; }
+.lista p { font-size: 15.5px; line-height: 1.45; margin-bottom: 12px; }
+.lista dl { margin: auto 0 0; border-top: 2px solid rgba(255,241,211,.55); font-size: 15px; }
+.lista dl div { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(255,241,211,.25); }
+.lista dd { margin: 0; font-weight: 700; }
+.mas { margin: 40px auto 0; display: block; }
+.mas[hidden] { display: none; }
+.pestanas { display: flex; border-bottom: 4px solid #fff1d3; margin-bottom: 44px; }
+.pestanas button { border: 0; background: none; color: inherit; cursor: pointer; padding: 14px 30px 11px; font: 400 clamp(20px, 2.4vw, 28px)/1.1 "Russo", sans-serif; }
+.pestanas button:hover { background: rgba(255,241,211,.16); }
+.pestanas [aria-selected="true"] { background: #fff1d3; color: var(--red-dark); }
+.celu { display: grid; grid-template-columns: 200px 1fr; gap: 30px 56px; align-items: center; max-width: 900px; margin: 40px 0 60px; }
+.celu img { width: 100%; height: auto; transform: rotate(-4deg); filter: drop-shadow(0 14px 12px rgba(60,8,4,.5)); }
+.celu h3 { font-size: 28px; margin-bottom: 10px; }
+.celu ul { margin: 18px 0 0; padding: 0; list-style: none; }
+.celu li { padding: 10px 0; border-top: 1px solid rgba(255,241,211,.35); }
+#gadgets img { width: 62%; margin-inline: auto; }
+#gadgets .titulo { grid-column: 1 / -1; font-size: 26px; margin: 10px 0 -14px; }
+
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 34px 64px; align-items: center; }
+.duo > img, .duo > video { width: 100%; height: auto; box-shadow: 0 14px 34px rgba(0,0,0,.42); }
+.papel { background: var(--paper); color: var(--ink); padding-block: 84px; }
+.reglas { margin: 22px 0 0; }
+.reglas div { display: grid; grid-template-columns: 9.5em 1fr; gap: 4px 18px; padding: 13px 0; border-top: 2px solid rgba(29,21,18,.3); }
+.reglas dt { font: 400 18px/1.25 "Russo", sans-serif; }
+.reglas dd { margin: 0; font-size: 16.5px; }
+.sec { padding-block: 92px; }
+.tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px 44px; margin-top: 56px; }
+.tres li { border-top: 5px solid var(--red); padding-top: 16px; }
+.tres { list-style: none; padding: 0; }
+.tres h3 { font-size: 21px; margin-bottom: 8px; }
+.tres p, .oscuro p { color: #d8c8a4; }
+.verde { background: var(--green); padding-block: 84px; }
+
+/* ---------- los cuatro videos ---------- */
+.cines { list-style: none; padding: 0; margin-top: 34px; display: grid; grid-template-columns: 1fr 1fr; gap: 36px 28px; }
+.cines .marco { position: relative; display: block; width: 100%; aspect-ratio: 16/9; padding: 0; border: 0; background: #0d0806; overflow: hidden; color: var(--paper); }
+.cines button.marco { cursor: pointer; }
+.marco img, .marco video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.marco .play { position: absolute; left: 50%; top: 50%; width: 76px; height: 76px; margin: -38px 0 0 -38px; background: var(--red); display: grid; place-items: center; transition: transform .15s; }
+.marco .play::before { content: ""; border: solid transparent; border-width: 15px 0 15px 25px; border-left-color: #fff1d3; margin-left: 6px; }
+.marco:hover .play { transform: scale(1.1); }
+.pronto::after { content: "Coming soon"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-5deg); border: 4px solid var(--mustard); color: var(--mustard); background: rgba(13,8,6,.75); padding: 8px 18px 6px; font: 400 24px "Russo", sans-serif; text-transform: uppercase; white-space: nowrap; }
+.pronto img { opacity: .4; }
+.cines h3 { font-size: 21px; margin: 16px 0 5px; }
+.cines p { font-size: 16px; color: #d8c8a4; }
+
+/* ---------- redes ---------- */
+.redes { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 14px 30px; margin-top: 34px; align-items: center; }
+.redes li { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.redes svg { width: 30px; height: 30px; fill: none; stroke: var(--mustard); stroke-width: 2; }
+.redes small { color: var(--dim); font-size: 14px; }
+
+/* ---------- gracias: sale al bajar el juego ---------- */
+.gracias { width: min(860px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; border: 0; padding: clamp(20px, 3.4vw, 38px); background: var(--paper); color: var(--ink); box-shadow: 0 24px 70px #000; }
+.gracias::backdrop { background: rgba(12,7,5,.82); }
+.gracias .tope { display: flex; justify-content: space-between; align-items: start; gap: 18px; }
+.gracias h2 { font-size: clamp(28px, 5vw, 42px); color: var(--red); }
+.gracias .x { flex: none; width: 44px; height: 44px; margin: -8px -8px 0 0; border: 0; background: none; color: inherit; font: 700 30px/1 "Chakra", sans-serif; cursor: pointer; }
+.gracias p { font-size: 16px; margin-top: 6px; }
+.gracias h3 { font-size: 18px; margin-top: 16px; }
+.focus { list-style: none; padding: 0; margin: 8px 0 14px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 30px; }
+.focus li { border-top: 1px solid rgba(29,21,18,.28); }
+.focus label { display: grid; grid-template-columns: 24px 1fr; gap: 12px; padding: 9px 0; cursor: pointer; font-size: 15px; line-height: 1.3; }
+.focus input { appearance: none; width: 22px; height: 22px; margin: 1px 0 0; border: 3px solid var(--ink); background: #fbf3dc; cursor: pointer; position: relative; }
+.focus input:checked::after { content: ""; position: absolute; left: 4px; top: -7px; width: 8px; height: 19px; border: solid var(--red); border-width: 0 4px 4px 0; transform: rotate(42deg); }
+.focus strong { display: block; font: 400 16.5px/1.2 "Russo", sans-serif; }
+.focus a { color: var(--red); font-weight: 700; overflow-wrap: anywhere; }
+.gracias .pie { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; }
+.gracias .pie p { flex: 1 1 300px; font-size: 14.5px; margin: 0; }
+.enlace { border: 0; background: none; padding: 10px 0; color: var(--mustard); text-decoration: underline; cursor: pointer; font: 700 16px "Chakra", sans-serif; }
+@media (max-width: 1000px) { .lista { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 900px) { .duo, .tres { grid-template-columns: 1fr; } .duo .alla { order: -1; } }
+@media (max-width: 640px) {
+	.lista { grid-template-columns: 1fr 1fr; gap: 30px 16px; } .first p:last-child { grid-column: auto; } #autos p { display: none; } .celu { grid-template-columns: 1fr; } .celu img { width: 150px; margin-inline: auto; } .pestanas button { flex: 1; padding-inline: 10px; } .lista h3 { font-size: 17px; } .lista dl { font-size: 14px; }
+	.cines, .focus { grid-template-columns: 1fr; } .reglas div { grid-template-columns: 1fr; }
+	.focus span { font-size: 0; } .focus strong { font-size: 16.5px; } .focus label { padding: 7px 0; } .focus .log span { font-size: 15px; }
+	.autos, .papel, .sec, .verde { padding-block: 60px; }
+}
+
+/* ---------- pronto en Steam ---------- */
+.steam { background: var(--mustard); color: var(--ink); padding-block: 84px; }
+.steam :focus-visible { outline-color: var(--ink); }
+.steam-duo { display: grid; grid-template-columns: 1.15fr 1fr; gap: 40px 64px; align-items: center; }
+.steam-duo > * { min-width: 0; }
+.steam-cinta { display: inline-block; background: var(--red); color: #fff6df; padding: 7px 16px 6px; margin-bottom: 16px; font: 400 20px/1.1 "Russo", sans-serif; text-transform: uppercase; }
+.steam-intro { font-size: 18px; margin-top: 14px; max-width: 34em; text-wrap: pretty; }
+.steam-tabla { margin-top: 26px; border-bottom: 3px solid var(--ink); }
+.steam-tabla div { display: grid; grid-template-columns: 9.5em 1fr; gap: 4px 18px; padding: 12px 0; border-top: 3px solid var(--ink); }
+.steam-tabla dt { font: 400 18px/1.3 "Russo", sans-serif; }
+.steam-tabla dd { margin: 0; font-weight: 700; }
+.steam-tabla small { display: block; margin-top: 6px; font-size: 15px; font-weight: 400; }
+.steam-ficha { background: var(--paper); padding: clamp(20px, 3vw, 36px); border-top: 12px solid var(--red); box-shadow: 0 14px 34px rgba(60,30,4,.4); }
+.steam-ficha h3 { font-size: 23px; margin-bottom: 8px; }
+.steam-ficha label { display: block; margin: 16px 0 6px; font-weight: 700; }
+.steam-ficha label span { font-weight: 400; }
+.steam-ficha input, .steam-ficha textarea { display: block; width: 100%; min-height: 48px; padding: 10px 12px; border: 3px solid var(--ink); border-radius: 0; background: #fbf3dc; color: var(--ink); color-scheme: light; font: 400 17px/1.4 "Chakra", sans-serif; }
+.steam-ficha textarea { resize: vertical; }
+.steam-ficha [aria-invalid="true"] { border-color: var(--red); }
+.steam-ficha button { width: 100%; margin-top: 20px; padding: 15px 18px 13px; border: 0; cursor: pointer; background: var(--red); color: #fff6df; font: 400 21px/1.15 "Russo", sans-serif; box-shadow: 0 5px 0 var(--red-dark); transition: transform .12s, box-shadow .12s, background .12s; }
+.steam-ficha button:hover { background: #d23225; }
+.steam-ficha button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--red-dark); }
+.steam-ficha button:disabled, .steam-ficha button[aria-disabled="true"] { background: #6d5d4c; box-shadow: 0 5px 0 #4b3f33; cursor: default; transform: none; }
+.steam-estado { font-weight: 700; }
+.steam-estado:not(:empty) { margin-top: 18px; padding: 10px 14px; border-left: 6px solid var(--ink); background: var(--paper2); }
+.steam-estado[data-tipo="listo"] { border-color: var(--green); }
+.steam-estado[data-tipo="error"] { border-color: var(--red); color: var(--red-dark); }
+.steam-uso { margin-top: 16px; font-size: 15px; }
+.steam-trampa { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 900px) { .steam-duo { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .steam { padding-block: 60px; } .steam-tabla div { grid-template-columns: 1fr; } }
+
+/* ---------- quiénes lo hacen ---------- */
+.crea { background: var(--soot2); padding-block: 72px; }
+.crea h2 { font-size: clamp(27px, 3.6vw, 40px); }
+.crea-lista { list-style: none; padding: 0; margin-top: 32px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px 44px; }
+.crea-lista li { border-top: 5px solid var(--red); padding-top: 16px; }
+.crea-lista .crea-agencia { border-color: var(--mustard); }
+.crea-rol { color: var(--mustard); font-weight: 700; }
+.crea-lista h3 { font-size: 25px; margin-top: 4px; }
+.crea-links { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 8px; }
+.crea-links a { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; font-weight: 700; text-underline-offset: 4px; }
+.crea-links a:hover { color: var(--mustard); }
+.crea-links svg { width: 26px; height: 26px; fill: none; stroke: var(--mustard); stroke-width: 2; stroke-linecap: round; }
+.crea-links .crea-punto { fill: var(--mustard); stroke: none; }
+@media (max-width: 760px) { .crea { padding-block: 60px; } .crea-lista { grid-template-columns: 1fr; } }
 
 /* ---------- la carpeta ---------- */
-.logs { padding-block: 92px; }
-.logs .wrap { display: grid; grid-template-columns: 5fr 7fr; gap: 40px 72px; align-items: start; }
-.logs .lead { margin-top: 18px; color: #d8c8a4; }
-.steps { list-style: none; counter-reset: p; }
-.steps li { counter-increment: p; display: grid; grid-template-columns: 54px 1fr; padding: 0 0 26px; }
-.steps li::before { content: counter(p); font: 400 38px/1 "Russo", sans-serif; color: var(--mustard); }
-.steps b { font-size: 19px; }
-.path { margin-top: 6px; background: var(--soot2); padding: 20px 22px; }
-.path dt { font-weight: 700; } .path dd { margin-bottom: 14px; } .path dd:last-child { margin: 0; }
-code { font: 14.5px/1.5 ui-monospace, Menlo, Consolas, monospace; color: var(--mustard); overflow-wrap: anywhere; }
 
 /* ---------- teclas y pie ---------- */
 .keys { background: var(--soot2); padding-block: 38px; }
@@ -132,38 +271,102 @@ footer { padding: 34px var(--side) 46px; text-align: center; color: var(--dim); 
 
 @media (max-width: 900px) {
 	.wall { grid-template-columns: repeat(2, 1fr); gap: 34px 18px; }
-	.first .wrap, .logs .wrap { grid-template-columns: 1fr; }
-	.known ul { columns: 1; }
+	.first .wrap { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
 	.hero { align-items: flex-end; min-height: 94svh; }
-	.hero > img { object-position: 88% 0; height: 74%; }
+	.hero > .bg { height: 74%; } .scene { --px: .88; --py: 0; }
 	.hero::after { background: linear-gradient(0deg, var(--soot) 34%, rgba(23,16,12,.25) 72%, rgba(23,16,12,.1)); }
 	.hero .wrap { padding-block: 40px 44px; }
 	.pitch { margin: 12px 0 0; }
 	.thumbs { grid-template-columns: repeat(12, 116px); overflow-x: auto; padding-bottom: 6px; }
 	.thumbs span { font-size: 13px; }
-	.form header { flex-direction: column-reverse; gap: 20px; }
 	.wall h3 { font-size: 18px; } .wall p { font-size: 15px; }
-	.film, .feats { padding-block: 48px; } .desk { padding-block: 40px; } .desk .wrap { padding-inline: 10px; }
+	.feats { padding-block: 48px; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+/* ---------- video a pantalla completa y galería ---------- */
+/* .cine-viva la pone scroll.js: sin ella (o con "menos movimiento") es la galería quieta de siempre */
+.cine { position: relative; background: var(--soot); }
+.cine-viva::after { content: ""; display: block; height: 100svh; } /* recorrido: 1 pantalla (RECORRIDO en scroll.js) */
+.cine-fijo { position: relative; display: flex; flex-direction: column; justify-content: center; padding-block: 48px 30px; }
+.cine-viva .cine-fijo { position: sticky; top: 0; min-height: 100svh; padding-block: 28px; overflow-x: clip; clip-path: inset(0 0 -20svh 0); }
+.cine-fondo { position: absolute; inset: 0 0 -20svh; background: #000; opacity: 0; pointer-events: none; }
+.cine-galeria { position: relative; width: 100%; }
+/* En pantallas bajitas la galería se angosta para que entren el video y las dos filas de miniaturas */
+.cine .stage, .cine .thumbs, .cine .cap { max-width: max(560px, calc((100svh - 132px) * 4 / 3)); margin-inline: auto; }
+.cine .stage { z-index: 1; width: 100%; }
+.cine .stage #big { object-fit: contain; background: #000; }
+.cine-portada { transition: opacity .35s; }
+.cine-corre .cine-portada { opacity: 0; }
+.cine-corre .stage { cursor: pointer; }
+.cine .thumbs { position: relative; }
+.cine-viva .thumbs button { opacity: 0; transform: translateY(26px) scale(.92); transition: opacity .18s, transform .18s; }
+.cine-viva .thumbs, .cine-viva .cap { pointer-events: none; }
+.cine-viva .cap { opacity: 0; transition: opacity .25s; }
+.cine-viva.cine-abierta .thumbs, .cine-viva.cine-abierta .cap { pointer-events: auto; }
+.cine-viva.cine-abierta .thumbs button { opacity: 1; transform: none; transition: opacity .35s, transform .45s cubic-bezier(.2, .9, .3, 1.2); transition-delay: calc(var(--cine-i, 0) * 45ms); }
+.cine-viva.cine-abierta .cap { opacity: 1; transition-delay: .5s; }
+
+/* Los botones van en una capa aparte: siguen al video, pero no se agrandan con él */
+.cine-mandos { position: absolute; inset: 0 0 auto; height: 100svh; z-index: 2; pointer-events: none; }
+.cine-play { position: absolute; left: 0; top: 0; width: 0; height: 0; border: 0; background: none; color: #fff6df; cursor: pointer; opacity: 0; transition: opacity .25s; }
+.cine-play span { position: absolute; left: 0; top: 0; width: 132px; height: 132px; margin: -66px; display: grid; place-items: center; border-radius: 50%; background: var(--red); box-shadow: 0 7px 0 var(--red-dark), 0 14px 50px rgba(0,0,0,.6); transition: transform .15s, background .15s; }
+.cine-play svg { width: 54px; height: 60px; margin-left: 13px; fill: currentColor; }
+.cine-play:hover span { background: #d23225; transform: scale(1.06); }
+.cine-play:focus-visible { outline: 0; }
+.cine-play:focus-visible span { outline: 4px solid var(--mustard); outline-offset: 6px; }
+.cine-parado .cine-play { opacity: 1; pointer-events: auto; }
+.cine-sin-play .cine-play { visibility: hidden; }
+.cine-barra { position: absolute; right: 0; bottom: 0; display: flex; gap: 8px; visibility: hidden; }
+.cine-corre .cine-barra { visibility: visible; pointer-events: auto; }
+.cine-barra button { min-width: 92px; height: 44px; padding: 0 16px; border: 0; cursor: pointer; background: rgba(23,16,12,.82); color: var(--paper); font: 700 15px "Chakra", sans-serif; }
+.cine-barra button:hover { background: var(--red); }
+
+@media (max-width: 640px) {
+	/* Tres columnas: las miniaturas entran todas a la vista */
+	.cine .thumbs { grid-template-columns: repeat(3, 1fr); gap: 8px; overflow: visible; padding-bottom: 0; }
+	.cine-play span { width: 92px; height: 92px; margin: -46px; }
+	.cine-play svg { width: 38px; height: 42px; margin-left: 9px; }
+	.cine-barra { gap: 6px; }
+	.cine-barra button { min-width: 0; padding: 0 13px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 </style>
 </head>
 <body>
 <main>
 	<section class="hero">
-		<img src="img/shots/dusk-1920.jpg" srcset="img/shots/dusk-960.jpg 960w, img/shots/dusk-1920.jpg 1920w" sizes="100vw" alt="" fetchpriority="high">
+		<div class="bg" id="bg" aria-hidden="true"><div class="scene">
+			<img src="img/shots/dusk-1920.jpg" srcset="img/shots/dusk-960.jpg 960w, img/shots/dusk-1920.jpg 1920w" sizes="max(100vw, 178vh)" alt="" fetchpriority="high">
+			<i class="storm sky"></i>
+			<svg class="storm" style="left:57.03%;top:16.20%;width:7.29%;height:23.15%" viewBox="0 0 140 250"><path d="M80 0L76 11L83 19L81 26L70 42L71 54L67 61L64 75L55 89L44 98L52 109L57 122L62 133L55 140L59 154L48 165L40 174L45 183L53 192L41 207L39 218L36 225L25 241"/><path d="M67 61L66 70L77 78L74 84L80 89L78 94L90 102L93 110L92 119L91 127L104 136M57 122L52 126L41 134L42 140L31 150L31 159L27 164L19 169L14 177" opacity=".5" style="stroke-width:.9"/></svg>
+			<i class="win" style="left:7.14%;top:45.28%;width:5.52%;height:12.22%"></i>
+			<i class="glow" style="left:38.28%;top:36.85%;width:3.65%;height:6.48%;animation-delay:-0.7s"></i>
+			<i class="glow" style="left:44.17%;top:34.17%;width:4.38%;height:7.78%;animation-delay:-3.0s"></i>
+			<i class="glow" style="left:54.69%;top:38.61%;width:3.96%;height:7.04%;animation-delay:-5.3s"></i>
+			<i class="shade" style="left:56.25%;top:50.46%;width:21.88%;height:12.04%"></i>
+			<i class="glow cold" style="left:63.39%;top:37.59%;width:4.69%;height:5.56%"></i>
+			<i class="glow cold" style="left:71.51%;top:36.57%;width:4.69%;height:5.56%;animation-delay:-4s"></i>
+			<i class="lamp" style="left:59.48%;top:31.48%;width:21.88%;height:46.30%"><i class="cone"></i><i class="bulb"></i></i>
+			<i class="eyes" style="left:69.04%;top:50.41%;width:0.89%;height:0.66%;animation-delay:2s"></i>
+			<i class="eyes" style="left:56.38%;top:49.71%;width:0.78%;height:0.58%;animation-delay:9s"></i>
+			<i class="eyes" style="left:41.22%;top:49.38%;width:0.68%;height:0.51%;animation-delay:13s"></i>
+			<i class="eyes" style="left:91.28%;top:51.48%;width:0.99%;height:0.74%;animation-delay:17s"></i>
+			<i class="eyes" style="left:53.36%;top:49.47%;width:0.68%;height:0.51%;animation-delay:20s"></i>
+			<i class="eyes" style="left:77.73%;top:51.56%;width:0.78%;height:0.58%;animation-delay:6s"></i>
+			<i class="beam" style="left:36.56%;top:19.63%;width:78.12%;height:138.89%"></i>
+			<i class="torch" style="left:75.10%;top:89.31%;width:2.71%;height:1.39%"></i>
+		</div></div>
 		<div class="wrap"><div class="in">
 			<h1><img src="img/logo.png" width="1100" height="288" alt="Pocalipto"></h1>
-			<p class="motto">Real communism did work</p>
+			<p class="motto">A world where real communism actually works</p>
 			<p class="pitch">You are the last person on Earth with a job. The salary, though, is for everyone: it is <b>our</b> salary! You work at the power plant, which has not exploded yet. Please ignore the hole.</p>
 			<p class="pitch">They look like zombies. They move like zombies. But all they want is spare change: a little of what is already theirs. It is everybody's money.</p>
 			<div class="get">
-				<a class="btn" href="https://descargas.tuggsy.com/pocalipto/Pocalipto-mac-0.4.0-alpha.zip" download>Mac<small>Download the beta</small></a>
-				<a class="btn" href="https://descargas.tuggsy.com/pocalipto/Pocalipto-win-0.4.0-alpha.zip" download>Windows<small>Download the beta</small></a>
+				<a class="btn" href="https://descargas.tuggsy.com/pocalipto/Pocalipto-mac-0.4.2-alpha.zip" download>Mac<small>Download the beta</small></a>
+				<a class="btn" href="https://descargas.tuggsy.com/pocalipto/Pocalipto-win-0.4.2-alpha.zip" download>Windows<small>Download the beta</small></a>
 			</div>
-			<p class="ver"><b>Alpha 0.4 “Five-Year Plan”</b> <span>Free test build, about 500 MB</span></p>
+			<p class="ver"><b>Alpha 0.4.2 “Five-Year Plan”</b> <span>Free test build, about 500 MB</span></p>
 		</div></div>
 	</section>
 
@@ -172,32 +375,49 @@ footer { padding: 34px var(--side) 46px; text-align: center; color: var(--dim); 
 			<h2 id="ft">First time?</h2>
 			<p><b>Mac:</b> unzip and open it once. When it is blocked, go to System Settings › Privacy &amp; Security › <b>Open Anyway</b>.</p>
 			<p><b>Windows:</b> unzip the folder and open Pocalipto.exe. If a blue window appears, choose More info › <b>Run anyway</b>.</p>
+			<p><button class="enlace" type="button" id="verlista">Open the testers' checklist</button></p>
 		</div>
 	</section>
 
-	<section class="film wrap" aria-label="Video and screenshots">
-		<div class="stage" id="stage">
-			<video id="vid" muted loop playsinline preload="metadata" poster="img/shots/shotgun-1920.jpg" aria-label="Gameplay: the character editor, houses, forest, lake and snow, a bicycle and a car, shooting and looting the infected, and a night walk with a flashlight.">
-				<source src="video/intro.mp4?v=2" type="video/mp4">
-			</video>
-			<img id="big" hidden alt="">
-			<button class="sound" id="sound" type="button">Sound on</button>
+	<section class="cine" id="cine" aria-label="Video and screenshots">
+		<div class="cine-fijo" id="cine-fijo">
+			<div class="cine-fondo" id="cine-fondo"></div>
+			<div class="cine-galeria wrap">
+				<div class="stage" id="stage">
+					<video id="vid" muted playsinline preload="metadata" aria-label="Gameplay: the character editor, houses, forest, lake and snow, a bicycle and a car, shooting and looting the infected, and a night walk with a flashlight.">
+						<source src="video/intro.mp4?v=2" type="video/mp4">
+					</video>
+					<img class="cine-portada" src="img/shots/shotgun-1920.jpg" alt="">
+					<img id="big" hidden alt="">
+				</div>
+			<div class="thumbs" id="thumbs">
+				<button type="button" aria-pressed="true" data-video data-cap="Alpha footage, straight from the game."><img src="img/shots/shotgun-960.jpg" alt="Play the video"></button>
+				<button type="button" aria-pressed="false" data-src="rowboat" data-cap="The navy. All of it."><img src="img/shots/rowboat-960.jpg" loading="lazy" alt="Guido rowing a red wooden boat across a lake, a swan pedalo behind him."></button>
+				<button type="button" aria-pressed="false" data-src="sidecar" data-cap="The passenger seat belongs to everyone."><img src="img/shots/sidecar-960.jpg" loading="lazy" alt="Guido riding a white motorcycle with a sidecar on a quay, a lighthouse behind him."></button>
+				<button type="button" aria-pressed="false" data-src="campfire" data-cap="Central heating, as planned."><img src="img/shots/campfire-960.jpg" loading="lazy" alt="Guido and his dog warming up by a campfire in the snow."></button>
+				<button type="button" aria-pressed="false" data-src="forest" data-cap="Nature has been nationalized."><img src="img/shots/forest-960.jpg" loading="lazy" alt="Guido walking through a dense forest of ferns and pines."></button>
+				<button type="button" aria-pressed="false" data-src="editor" data-cap="The character editor. Every body type has consequences."><img src="img/shots/editor-960.jpg" loading="lazy" alt="The character editor, with body types, clothes and a random button."></button>
+				<button type="button" aria-pressed="false" data-src="house" data-cap="Houses with real rooms, and drawers somebody else may have opened first."><img src="img/shots/house-960.jpg" loading="lazy" alt="Your survivor in front of a wooden house at sunset."></button>
+				<button type="button" aria-pressed="false" data-src="shotgun" data-cap="The queue is moving faster than usual."><img src="img/shots/shotgun-960.jpg" loading="lazy" alt="Holding a shotgun while a group of infected gathers in the square."></button>
+				<button type="button" aria-pressed="false" data-src="loot" data-cap="Everyone's money, one pocket at a time."><img src="img/shots/loot-960.jpg" loading="lazy" alt="The pockets of a fallen infected: tins, vodka, ammo and coins."></button>
+				<button type="button" aria-pressed="false" data-src="night" data-cap="Night. You found them. They found you too."><img src="img/shots/night-960.jpg" loading="lazy" alt="Two infected caught in the flashlight beam, very close."></button>
+				<button type="button" aria-pressed="false" data-src="dark" data-cap="This is all the flashlight gives you. The rest is your imagination."><img src="img/shots/dark-960.jpg" loading="lazy" alt="A dark forest where only a small circle of grass is lit."></button>
+				<button type="button" aria-pressed="false" data-src="car" data-cap="A sedan, some fuel and no other traffic."><img src="img/shots/car-960.jpg" loading="lazy" alt="A green car driving past an abandoned petrol station."></button>
+				<button type="button" aria-pressed="false" data-src="crash" data-cap="He was crossing without looking."><img src="img/shots/crash-960.jpg" loading="lazy" alt="Driving into an infected, seen from the driver's seat."></button>
+				<button type="button" aria-pressed="false" data-src="ride" data-cap="Your first vehicle is an electric bike. Somebody left it by the bus stop."><img src="img/shots/ride-960.jpg" loading="lazy" alt="Riding a bicycle along the road at sunset."></button>
+				<button type="button" aria-pressed="false" data-src="lake" data-cap="The lake. Swimming is allowed. Drinking is at your own risk."><img src="img/shots/lake-960.jpg" loading="lazy" alt="Your survivor walks along the lake at sunset."></button>
+				<button type="button" aria-pressed="false" data-src="snow" data-cap="Winter. Bring a coat, or somebody else's."><img src="img/shots/snow-960.jpg" loading="lazy" alt="Walking through deep snow, leaving footprints."></button>
+			</div>
+			<p class="cap" id="cap" aria-live="polite">Alpha footage, straight from the game.</p>
+			</div>
+			<div class="cine-mandos" id="cine-mandos">
+				<button class="cine-play" id="cine-play" type="button" aria-label="Play the video with sound"><span><svg viewBox="0 0 54 60" aria-hidden="true"><path d="M0 0L54 30L0 60z"/></svg></span></button>
+				<div class="cine-barra" id="cine-barra">
+					<button id="cine-pausa" type="button">Pause</button>
+					<button id="sound" type="button">Sound on</button>
+				</div>
+			</div>
 		</div>
-		<div class="thumbs" id="thumbs">
-			<button type="button" aria-pressed="true" data-video data-cap="Alpha footage, straight from the game."><img src="img/shots/shotgun-960.jpg" alt="Play the video"></button>
-			<button type="button" aria-pressed="false" data-src="editor" data-cap="The character editor. Every body type has consequences."><img src="img/shots/editor-960.jpg" loading="lazy" alt="The character editor, with body types, clothes and a random button."></button>
-			<button type="button" aria-pressed="false" data-src="house" data-cap="Houses with real rooms, and drawers somebody else may have opened first."><img src="img/shots/house-960.jpg" loading="lazy" alt="Your survivor in front of a wooden house at sunset."></button>
-			<button type="button" aria-pressed="false" data-src="shotgun" data-cap="The queue is moving faster than usual."><img src="img/shots/shotgun-960.jpg" loading="lazy" alt="Holding a shotgun while a group of infected gathers in the square."></button>
-			<button type="button" aria-pressed="false" data-src="loot" data-cap="Everyone's money, one pocket at a time."><img src="img/shots/loot-960.jpg" loading="lazy" alt="The pockets of a fallen infected: tins, vodka, ammo and coins."></button>
-			<button type="button" aria-pressed="false" data-src="night" data-cap="Night. You found them. They found you too."><img src="img/shots/night-960.jpg" loading="lazy" alt="Two infected caught in the flashlight beam, very close."></button>
-			<button type="button" aria-pressed="false" data-src="dark" data-cap="This is all the flashlight gives you. The rest is your imagination."><img src="img/shots/dark-960.jpg" loading="lazy" alt="A dark forest where only a small circle of grass is lit."></button>
-			<button type="button" aria-pressed="false" data-src="car" data-cap="A sedan, some fuel and no other traffic."><img src="img/shots/car-960.jpg" loading="lazy" alt="A green car driving past an abandoned petrol station."></button>
-			<button type="button" aria-pressed="false" data-src="crash" data-cap="He was crossing without looking."><img src="img/shots/crash-960.jpg" loading="lazy" alt="Driving into an infected, seen from the driver's seat."></button>
-			<button type="button" aria-pressed="false" data-src="ride" data-cap="Your first vehicle is an electric bike. Somebody left it by the bus stop."><img src="img/shots/ride-960.jpg" loading="lazy" alt="Riding a bicycle along the road at sunset."></button>
-			<button type="button" aria-pressed="false" data-src="lake" data-cap="The lake. Swimming is allowed. Drinking is at your own risk."><img src="img/shots/lake-960.jpg" loading="lazy" alt="Your survivor walks along the lake at sunset."></button>
-			<button type="button" aria-pressed="false" data-src="snow" data-cap="Winter. Bring a coat, or somebody else's."><img src="img/shots/snow-960.jpg" loading="lazy" alt="Walking through deep snow, leaving footprints."></button>
-		</div>
-		<p class="cap" id="cap" aria-live="polite">Alpha footage, straight from the game.</p>
 	</section>
 
 	<section class="feats wrap" aria-labelledby="fe">
@@ -205,7 +425,7 @@ footer { padding: 34px var(--side) 46px; text-align: center; color: var(--dim); 
 		<ul class="wall">
 			<li><img src="img/posters/dead.jpg" width="400" height="570" loading="lazy" alt="Poster: The dead work double shifts. What is your excuse?"><h3>The infected</h3><p>They hear you, see you and look for a way round. Hit them and they stumble, fall and come apart.</p></li>
 			<li><img src="img/posters/tax.jpg" width="400" height="570" loading="lazy" alt="Poster: Do not run from the taxman. He only wants to share."><h3>They want your coins</h3><p>Some ask for change before they ask for your arm. Pay up, or don't.</p></li>
-			<li><img src="img/posters/plan.jpg" width="400" height="570" loading="lazy" alt="Poster: Five-year plan in nine years! Turn the chart upside down."><h3>Four heavy guns</h3><p>Pistol, double-barrel, bolt rifle and assault rifle, each with its own reload, recoil and spread. Noise brings company.</p></li>
+			<li><img src="img/posters/plan.jpg" width="400" height="570" loading="lazy" alt="Poster: Five-year plan in nine years! Turn the chart upside down."><h3>A gun for every comrade</h3><p>Pistol, double-barrel, bolt rifle and assault rifle, each with its own reload, recoil and spread. Noise brings company.</p></li>
 			<li><img src="img/posters/car.jpg" width="400" height="570" loading="lazy" alt="Poster: Auto Lata. The people's car. One car, all the people."><h3>Cars, boats and bikes</h3><p>Get them running, fuel them and patch them up. Brakes wear out, tanks leak, chains slip.</p></li>
 			<li><img src="img/posters/share.jpg" width="400" height="570" loading="lazy" alt="Poster: Everything belongs to everyone. That's why there's nothing left."><h3>Scavenge and build</h3><p>Search houses, craft tools, furnish a home or dig a bunker under it. Your bag has limits.</p></li>
 			<li><img src="img/posters/fish.jpg" width="400" height="570" loading="lazy" alt="Poster: Eat the fish. Read at night. Lake fish, now with more eyes."><h3>Stay alive</h3><p>Hunger, thirst, cold and radiation. Fish, hunt, swim, adopt a pet, and make it to winter.</p></li>
@@ -214,87 +434,509 @@ footer { padding: 34px var(--side) 46px; text-align: center; color: var(--dim); 
 		</ul>
 	</section>
 
-	<section class="desk" aria-labelledby="bt">
-		<div class="wrap"><div class="form">
-			<header>
-				<div><h2 id="bt">Beta testers, try to get focus on:</h2>
-				<p>This is a work in progress. Things will break, and finding out where is the job. Tick what you have tried; this page remembers it on your computer.</p></div>
-				<div class="stamp" aria-hidden="true">Work in<br>progress</div>
-			</header>
-			<ul class="focus" id="focus">
-				<li><label><input type="checkbox"><span><strong>Your first ten minutes</strong>Did you know what to do? Where did you get lost, and what made you quit or keep going?</span></label></li>
-				<li><label><input type="checkbox"><span><strong>Shooting</strong>Try all four guns, from the hip and aiming, in first person and from above. Do hits land where you expect?</span></label></li>
-				<li><label><input type="checkbox"><span><strong>How smoothly it runs</strong>Press F3 to show the frame rate. Tell us your computer, the number you see, and where it freezes.</span></label></li>
-				<li><label><input type="checkbox"><span><strong>The infected</strong>Do they get stuck, walk through things or find you when they shouldn't? Are the nights too hard or too easy?</span></label></li>
-				<li><label><input type="checkbox"><span><strong>Driving</strong>Get in, start, crash, repair, get out. Try the bike by the first bus stop too.</span></label></li>
-				<li><label><input type="checkbox"><span><strong>Building and sleeping</strong>Build a room, put a bed in it, survive the night. Does anything refuse to fit?</span></label></li>
-				<li><label><input type="checkbox"><span><strong>Sound</strong>Footsteps, guns, rain, voices. What is too loud, too quiet, or missing?</span></label></li>
-				<li><label><input type="checkbox"><span><strong>Two or more players</strong>On the same Wi-Fi, one hosts and the rest type the code. Everyone needs the same version.</span></label></li>
-				<li><label><input type="checkbox"><span><strong>Save and come back</strong>Save, quit, open it again tomorrow. Is everything where you left it?</span></label></li>
-			</ul>
-			<div class="known">
-				<h3>We already know</h3>
-				<ul>
-					<li>Aiming (right click) is missing from the controls screen.</li>
-					<li>You can't aim with a gamepad yet.</li>
-					<li>The bolt rifle covers part of the view when you aim.</li>
-					<li>Spare bullets never run out, for now.</li>
-				</ul>
+	<section class="autos" aria-label="Vehicles and gadgets"><div class="wrap">
+		<div class="pestanas" role="tablist" aria-label="Vehicles and gadgets" id="pestanas">
+			<button type="button" role="tab" id="p-veh" aria-controls="veh" aria-selected="true">Vehicles</button>
+			<button type="button" role="tab" id="p-gad" aria-controls="gad" aria-selected="false" tabindex="-1">Gadgets</button>
+		</div>
+		<div role="tabpanel" id="veh" aria-labelledby="p-veh">
+			<h2>If it has wheels, it is public transport</h2>
+			<p class="lead2">There are 36 machines to find, from the people's car to a motorised toilet. Each one has its own weight, grip, noise, trunk and bad habits.</p>
+			<div class="tabs" id="tabs"></div>
+			<div class="lista" id="autos"></div>
+			<button class="btn mas" id="mas" type="button">Show all 36</button>
+		</div>
+		<div role="tabpanel" id="gad" aria-labelledby="p-gad" hidden>
+			<h2>Everything you need to share with others</h2>
+			<p class="lead2">A phone, a proper breakfast and plenty of ways to redistribute bullets.</p>
+			<div class="celu">
+				<img src="img/gad/celular.webp" width="466" height="982" loading="lazy" alt="A brick phone with a green screen and keypad. The menu shows messages, contacts, call, location, map, light, ring and charge.">
+				<div>
+					<h3>The people's phone</h3>
+					<p>Press <kbd>M</kbd> and it does nearly everything, as long as there is signal and battery.</p>
+					<ul>
+						<li><b>Call and text</b> your friends, with real voice.</li>
+						<li><b>Share</b> your location and the map you have explored.</li>
+						<li><b>Flashlight.</b> The only one you get at night.</li>
+						<li><b>Mind the ringtone.</b> The infected hear it too, so set it to silent.</li>
+					</ul>
+				</div>
 			</div>
-		</div></div>
-	</section>
+			<div class="lista" id="gadgets"></div>
+		</div>
+	</div></section>
 
-	<section class="logs" aria-labelledby="lo">
-		<div class="wrap">
+	<section class="papel" aria-labelledby="re"><div class="wrap duo">
+		<img src="img/capo.jpg" width="1280" height="720" loading="lazy" alt="The repair screen, with the hood open and the engine parts laid out.">
+		<div>
+			<h2 id="re">Most of them need a hand first</h2>
+			<p class="lead2">Four in ten are already burnt. The rest want parts, fuel, or both, and somebody to blame.</p>
+			<dl class="reglas">
+				<div><dt>Open the hood</dt><dd>See what is missing, then take it from a car that no longer needs it.</dd></div>
+				<div><dt>Feed it</dt><dd>Fuel, a battery, or your own legs, depending on the machine.</dd></div>
+				<div><dt>Keep the noise down</dt><dd>Engines, horns and sirens attract the infected. Electric motors barely make a sound.</dd></div>
+				<div><dt>Shake them off</dt><dd>They hang on to the hood and doors and smash the windows. Brake hard or zigzag to lose them.</dd></div>
+				<div><dt>Mind the smoke</dt><dd>Crash enough and glass breaks, parts fall off, then comes fire, then the explosion.</dd></div>
+			</dl>
+		</div>
+	</div></section>
+
+	<section class="sec oscuro" aria-labelledby="pa"><div class="wrap duo">
+		<div>
+			<h2 id="pa">Vehicle yard</h2>
+			<p class="lead2">Pick it from the main menu and every vehicle is waiting, healthy and full. Drive them all, break them all. Nobody will ask for the paperwork.</p>
+		</div>
+		<img class="alla" src="img/patio.jpg" width="1280" height="720" loading="lazy" alt="The vehicle yard, with rows of cars, trucks and stranger machines.">
+	</div></section>
+
+	<section class="sec oscuro" aria-labelledby="in" style="background:var(--soot2)"><div class="wrap">
+		<div class="duo">
+			<img src="img/infectados.jpg" width="1280" height="720" loading="lazy" alt="Two infected with glowing eyes caught in the flashlight beam at night.">
 			<div>
-				<h2 id="lo">Send us your log folder</h2>
-				<p class="lead">The game writes down what happens while you play: where you go, what you fight, how you die, how fast it runs and any errors. It helps us measure what your memory won't.</p>
-				<p class="lead">It stays on your computer until you send it. Nothing is uploaded, and it never includes your voice, your chat or player names.</p>
-			</div>
-			<div>
-				<ol class="steps">
-					<li><span><b>Play.</b><br>Each session leaves its own file.</span></li>
-					<li><span><b>In the main menu, press Log files.</b><br>The <code>beta_logs</code> folder opens.</span></li>
-					<li><span><b>Zip the whole folder.</b><br>Mac: right click › Compress. Windows: right click › Compress to ZIP file.</span></li>
-					<li><span><b>Send it to whoever gave you this link.</b><br>Add a line about what happened, with the version shown at the bottom right of the game.</span></li>
-				</ol>
-				<p>If the game won't open, find the folder yourself:</p>
-				<dl class="path">
-					<dt>Mac (Finder › Go › Go to Folder)</dt>
-					<dd><code>~/Library/Application Support/Pocalipto-Caricatura/beta_logs</code></dd>
-					<dt>Windows (paste it in the Explorer address bar)</dt>
-					<dd><code>%APPDATA%\Pocalipto-Caricatura\beta_logs</code></dd>
-				</dl>
+				<h2 id="in">The infected would like some change</h2>
+				<p class="lead2">Money belongs to everyone, so they ask you for a coin. Throw one and they fight over it. Most are slow and a few are not.</p>
+				<p class="lead2">At night their eyes glow. If the glow is green, they are radioactive, and very enthusiastic.</p>
 			</div>
 		</div>
-	</section>
+		<ul class="tres">
+			<li><h3>Tools of production</h3><p>Sickle, hammer, axe, sapper spade, pipe wrench, heating pipe and balalaika. Also a pistol, a shotgun, two rifles and the fire bottle.</p></li>
+			<li><h3>The taxman</h3><p>He wears a bowler hat, takes his share of whatever you carry and runs. Catch him and the briefcase gives everything back.</p></li>
+			<li><h3>A dog, with paperwork</h3><p>Feed the stray, sign the Certificate of Comradeship and name it. It follows you, rides in the car, warns you and fights for you.</p></li>
+		</ul>
+	</div></section>
+
+	<section class="verde" aria-labelledby="ci"><div class="wrap duo">
+		<div>
+			<h2 id="ci">Choose your citizen</h2>
+			<p class="lead2">Six bodies, plus faces, hair, clothes, winter wear and some truly terrible tattoos. Every body comes with consequences.</p>
+			<p class="lead2">Or press Random and live with it.</p>
+		</div>
+		<video class="alla" id="lazo" muted loop playsinline preload="none" width="960" height="540" poster="img/lazo_personaje.jpg" aria-label="The character editor in use: bodies, hair, beards and clothes changing one by one."><source src="video/lazo_personaje.mp4" type="video/mp4"></video>
+	</div></section>
+
+	<section class="sec" aria-labelledby="vi"><div class="wrap">
+		<h2 id="vi">Videos</h2>
+		<ul class="cines" id="cines"></ul>
+		<ul class="redes" aria-label="Social networks">
+			<li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><path d="M17 7h.01"/></svg>Instagram <small>soon</small></li>
+			<li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg>YouTube <small>soon</small></li>
+			<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3v12.5a3.7 3.7 0 1 1-3.7-3.7M13 3c.3 3 2.3 5 5.5 5.2"/></svg>TikTok <small>soon</small></li>
+		</ul>
+	</div></section>
+
 
 	<section class="keys" aria-label="Basic keys"><ul class="wrap">
 		<li><kbd>Right click</kbd>Aim</li><li><kbd>Left click</kbd>Shoot</li><li><kbd>R</kbd>Reload</li><li><kbd>V</kbd>Change view</li>
 		<li><kbd>Tab</kbd>Bag</li><li><kbd>G</kbd>Craft</li><li><kbd>B</kbd>Build</li><li><kbd>L</kbd>Light</li><li><kbd>H</kbd>All keys</li>
 	</ul></section>
+
+	<section class="steam" id="steam" aria-labelledby="steam-t"><div class="wrap steam-duo">
+	<div>
+		<p class="steam-cinta">Coming soon</p>
+		<h2 id="steam-t">The queue for Steam starts here</h2>
+		<p class="steam-intro">Pocalipto is coming to Steam. No date yet: the committee has approved the plan and lost the calendar.</p>
+		<dl class="steam-tabla">
+			<div><dt>Platforms</dt><dd>macOS, Windows</dd></div>
+			<div><dt>Modes</dt><dd>Solo, or online with friends</dd></div>
+			<div><dt>View</dt><dd>From above or first person</dd></div>
+			<div><dt>Languages planned</dt><dd>English, Simplified Chinese, Russian, Spanish, Portuguese (Brazil), German, French, Japanese, Korean, Polish, Turkish
+				<small>Today the game is in English. The rest are planned, not done.</small></dd></div>
+		</dl>
+	</div>
+	<!-- El botón arranca apagado y lo prende steam.js: sin él no hay envío -->
+	<form class="steam-ficha" id="steam-form" method="post" action="/api/steam" novalidate>
+		<h3>Form 27-B: request to be told</h3>
+		<label for="steam-email">Your email</label>
+		<input id="steam-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required aria-describedby="steam-uso steam-estado">
+		<label for="steam-mensaje">Anything to declare? <span>(optional)</span></label>
+		<textarea id="steam-mensaje" name="mensaje" rows="3" maxlength="500"></textarea>
+		<!-- Trampa para bots: las personas no la ven -->
+		<div class="steam-trampa" aria-hidden="true"><label for="steam-web">Leave this empty</label><input id="steam-web" name="web" type="text" tabindex="-1" autocomplete="off"></div>
+		<button type="submit" id="steam-boton" disabled>Tell me when it is out</button>
+		<p class="steam-estado" id="steam-estado" role="status"></p>
+		<p class="steam-uso" id="steam-uso">We use your email only to tell you when Pocalipto is out on Steam, or to answer your message.</p>
+		<noscript><p class="steam-uso"><b>This form needs JavaScript to work.</b></p></noscript>
+	</form>
+</div></section>
+
+	<section class="crea" aria-labelledby="crea-t"><div class="wrap">
+	<h2 id="crea-t">Made by everyone. Mostly these two.</h2>
+	<ul class="crea-lista">
+		<li>
+			<p class="crea-rol">Co-creator</p>
+			<h3>Pablo</h3>
+			<p class="crea-links">
+				<a href="https://www.instagram.com/malborosinr/" target="_blank" rel="noopener noreferrer" aria-label="Pablo on Instagram (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle class="crea-punto" cx="17.2" cy="6.8" r="1.2"/></svg>Instagram</a>
+				<!-- FALTA: LinkedIn de Pablo. Cuando pase el enlace, descomentar y completar el href:
+				<a href="" target="_blank" rel="noopener noreferrer" aria-label="Pablo on LinkedIn (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 11v6M12 17v-6M12 13.5c0-3 4.5-3.2 4.5 0V17"/><circle class="crea-punto" cx="8" cy="7.6" r="1.2"/></svg>LinkedIn</a> -->
+			</p>
+		</li>
+		<li>
+			<p class="crea-rol">Co-creator</p>
+			<h3>Cristian Salerno</h3>
+			<p class="crea-links">
+				<a href="https://www.instagram.com/_cristiansalerno/" target="_blank" rel="noopener noreferrer" aria-label="Cristian Salerno on Instagram (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle class="crea-punto" cx="17.2" cy="6.8" r="1.2"/></svg>Instagram</a>
+				<!-- FALTA: LinkedIn de Cristian. Cuando pase el enlace, descomentar y completar el href:
+				<a href="" target="_blank" rel="noopener noreferrer" aria-label="Cristian Salerno on LinkedIn (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 11v6M12 17v-6M12 13.5c0-3 4.5-3.2 4.5 0V17"/><circle class="crea-punto" cx="8" cy="7.6" r="1.2"/></svg>LinkedIn</a> -->
+			</p>
+		</li>
+		<li class="crea-agencia">
+			<p class="crea-rol">Agency</p>
+			<h3>Tuggsy</h3>
+			<p class="crea-links">
+				<a href="https://tuggsy.com" target="_blank" rel="noopener noreferrer" aria-label="Tuggsy website (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg>tuggsy.com</a>
+			</p>
+		</li>
+	</ul>
+</div></section>
 </main>
 <footer>Pocalipto, a work in progress. <a href="privacy.html">Privacy</a> · Third-party credits are in LICENSES.txt, inside the download.</footer>
+<dialog class="gracias" id="gracias" aria-labelledby="gr">
+	<div class="tope"><h2 id="gr">Thank you!</h2><button class="x" type="button" data-cerrar aria-label="Close">×</button></div>
+	<p id="bajando">Your download is on its way. This is a work in progress: things will break, and finding out where is the job.</p>
+	<h3>Beta testers, try to get focus on:</h3>
+	<ul class="focus" id="focus">
+		<li><label><input type="checkbox"><span><strong>Your first ten minutes</strong>Where did you get lost? What made you quit?</span></label></li>
+		<li><label><input type="checkbox"><span><strong>Shooting</strong>Every gun, both views. Do hits land?</span></label></li>
+		<li><label><input type="checkbox"><span><strong>How smoothly it runs</strong>Press F3. Note the number and where it freezes.</span></label></li>
+		<li><label><input type="checkbox"><span><strong>The infected</strong>Stuck, inside walls, or finding you unfairly?</span></label></li>
+		<li><label><input type="checkbox"><span><strong>Driving</strong>Start, crash, repair, get out.</span></label></li>
+		<li><label><input type="checkbox"><span><strong>Building and sleeping</strong>A room, a bed, one night.</span></label></li>
+		<li><label><input type="checkbox"><span><strong>Sound</strong>Too loud, too quiet, missing?</span></label></li>
+		<li><label><input type="checkbox"><span><strong>Two or more players</strong>Same Wi-Fi, same version, type the code.</span></label></li>
+		<li><label><input type="checkbox"><span><strong>Save and come back</strong>Is everything where you left it?</span></label></li>
+		<li class="log"><label><input type="checkbox"><span><strong>Send us your log</strong>In the main menu press <b>Log files</b>, zip the folder that opens and mail it to <a href="mailto:pablo.j.manzoni@gmail.com,Csalernodev@icloud.com?subject=Pocalipto%20beta%20log">pablo.j.manzoni@gmail.com and Csalernodev@icloud.com</a>.</span></label></li>
+	</ul>
+	<div class="pie"><p><b>We already know:</b> no aiming with a gamepad yet, the bolt rifle covers part of the view, and spare bullets never run out.</p><button class="btn" type="button" data-cerrar>Back to work</button></div>
+</dialog>
 <script>
-const $ = (x) => document.getElementById(x), vid = $("vid"), big = $("big"), sound = $("sound");
+const $ = (x) => document.getElementById(x);
+// El fondo descansa cuando no se ve
+new IntersectionObserver(([v]) => $("bg").classList.toggle("resting", !v.isIntersecting)).observe($("bg"));
 const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let conVideo = true, seVe = false;
-const mover = () => { conVideo && seVe && !quieto ? vid.play().catch(() => {}) : vid.pause(); };
-if (quieto) vid.controls = true;
-new IntersectionObserver((e) => { seVe = e[0].isIntersecting; mover(); }, { threshold: .35 }).observe($("stage"));
-sound.onclick = () => { vid.muted = !vid.muted; sound.textContent = vid.muted ? "Sound on" : "Sound off"; if (!vid.muted) vid.play().catch(() => {}); };
-$("thumbs").onclick = (e) => {
-	const b = e.target.closest("button"); if (!b) return;
-	for (const o of $("thumbs").children) o.setAttribute("aria-pressed", o === b);
-	conVideo = "video" in b.dataset;
-	vid.hidden = sound.hidden = !conVideo; big.hidden = conVideo;
-	if (!conVideo) { big.src = `img/shots/${b.dataset.src}-1920.jpg`; big.alt = b.firstElementChild.alt; }
-	$("cap").textContent = b.dataset.cap; mover();
+// ---------- video a pantalla completa y galería ----------
+// El scroll manda: el video crece al llegar, espera entero, y se achica hasta su lugar en la galería.
+// Zonas: "fuera" (no se ve), "grande" (portada con play, o el video con sonido) y "chica" (galería, mudo y en bucle).
+(() => {
+	const el = (x) => document.getElementById(x);
+	const cine = el("cine"), fijo = el("cine-fijo"), fondo = el("cine-fondo"), mandos = el("cine-mandos"), play = el("cine-play"), barra = el("cine-barra"),
+		pausa = el("cine-pausa"), sonido = el("sound"), escenario = el("stage"), vid = el("vid"), foto = el("big"), minis = el("thumbs"), pie = el("cap");
+	// En pantallas de alto, contando desde que la sección toca el borde de arriba
+	const RECORRIDO = 1, ESPERA = .35, FIN_ACHICAR = .85, ABRE_GALERIA = .68, CAMBIA_ZONA = .52;
+	const menosMovimiento = matchMedia("(prefers-reduced-motion: reduce)");
+	let quieto, medidas, zona = "fuera", pedido = 0, fundido = 0;
+	let conVideo = true;      // la galería muestra el video, no una foto
+	let iniciado = false;     // tocó play: quiere verlo con sonido
+	let silenciado = false;   // apagó el sonido a mano
+	let pausado = false;      // lo pausó a mano
+	let corre = false;        // ya hay imagen de video: se va la portada
+	let rechazado = false;    // el navegador no dejó reproducir solo
+	let suena = false;        // hacia dónde va el volumen
+
+	const suave = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+	const mezcla = (a, b, t) => a + (b - a) * t;
+
+	/* ----- video y sonido ----- */
+	const pintar = () => {
+		cine.classList.toggle("cine-corre", corre && conVideo);
+		cine.classList.toggle("cine-sin-play", !conVideo || corre || (zona === "chica" && !rechazado));
+		sonido.textContent = suena ? "Sound off" : "Sound on";
+		pausa.textContent = pausado ? "Play" : "Pause";
+		dibujar();
+	};
+	const fundir = (hasta, ms, alFinal) => {
+		clearTimeout(fundido);
+		suena = hasta > 0;
+		if (!suena && vid.muted) { alFinal?.(); return; }
+		if (suena && vid.muted) { vid.volume = 0; vid.muted = false; }
+		const desde = vid.volume, inicio = performance.now();
+		const paso = () => {
+			const t = Math.min(1, (performance.now() - inicio) / ms);
+			vid.volume = mezcla(desde, hasta, t);
+			if (t < 1) { fundido = setTimeout(paso, 25); return; }
+			if (!suena) vid.muted = true;
+			alFinal?.();
+		};
+		paso(); // con setTimeout: sigue aunque la pestaña quede tapada
+	};
+	const aPortada = () => { vid.pause(); corre = iniciado = pausado = false; pintar(); };
+	const reproducir = () => {
+		rechazado = false;
+		vid.play().catch((error) => {
+			if (error.name === "AbortError") return; // lo cortó una pausa nuestra
+			// Si lo que molesta es el sonido y estamos en la galería, se intenta mudo; si no, vuelve el botón
+			if (zona === "chica" && !vid.muted) { clearTimeout(fundido); vid.muted = true; suena = false; reproducir(); pintar(); return; }
+			clearTimeout(fundido); vid.muted = true; suena = false; rechazado = true; aPortada();
+		});
+	};
+	const decidir = () => {
+		vid.loop = zona === "chica";
+		if (zona === "fuera") { iniciado = false; fundir(0, 300, aPortada); }
+		else if (!conVideo) fundir(0, 300, () => vid.pause());
+		else if (zona === "chica") { fundir(0, 800); reproducir(); }
+		else if (iniciado) { fundir(silenciado ? 0 : 1, 500); reproducir(); }
+		else fundir(0, 200, aPortada);
+		pintar();
+	};
+	const cambiarZona = (nueva) => {
+		if (nueva === zona) return;
+		zona = nueva; pausado = false;
+		if (zona === "grande" && !quieto) elegir(minis.querySelector("[data-video]"));
+		decidir();
+	};
+	vid.addEventListener("playing", () => { corre = true; pintar(); });
+	vid.addEventListener("ended", () => { clearTimeout(fundido); vid.muted = true; suena = false; aPortada(); });
+
+	play.onclick = () => {
+		clearTimeout(fundido);
+		iniciado = suena = true; silenciado = pausado = false;
+		vid.currentTime = 0; vid.volume = 1; vid.muted = false;
+		reproducir(); pintar();
+		if (play === document.activeElement && play.matches(":focus-visible")) pausa.focus({ preventScroll: true });
+		if (!quieto && zona !== "chica") irA(0, "smooth");
+	};
+	const alternarPausa = () => {
+		if (!corre || !conVideo) return;
+		pausado = !pausado;
+		if (pausado) vid.pause(); else reproducir();
+		pintar();
+	};
+	pausa.onclick = escenario.onclick = alternarPausa;
+	sonido.onclick = () => {
+		silenciado = suena;
+		if (suena) fundir(0, 200);
+		else { iniciado = true; pausado = false; fundir(1, 200); reproducir(); }
+		pintar();
+	};
+
+	/* ----- galería ----- */
+	const elegir = (boton) => {
+		for (const otro of minis.children) otro.setAttribute("aria-pressed", otro === boton);
+		conVideo = "video" in boton.dataset;
+		foto.hidden = conVideo;
+		if (!conVideo) { foto.src = `img/shots/${boton.dataset.src}-1920.jpg`; foto.alt = boton.querySelector("img").alt; }
+		if (pie.textContent !== boton.dataset.cap) pie.textContent = boton.dataset.cap;
+	};
+	[...minis.children].forEach((boton, i) => boton.style.setProperty("--cine-i", i));
+	minis.onclick = (e) => {
+		const boton = e.target.closest("button"); if (!boton) return;
+		const yaEstaba = conVideo && "video" in boton.dataset;
+		elegir(boton);
+		if (!yaEstaba) { pausado = false; decidir(); }
+	};
+
+	/* ----- scroll ----- */
+	const irA = (pantallas, behavior) => {
+		const destino = scrollY + cine.getBoundingClientRect().top + pantallas * medidas.alto;
+		if (Math.abs(destino - scrollY) > 4) scrollTo({ top: destino, behavior });
+	};
+	// Con el teclado (Tab): el foco lleva a la parte de la sección donde ese botón se ve.
+	// La espera deja que el navegador haga antes su propio desplazamiento, que si no pisa a este
+	play.addEventListener("focus", () => { if (!quieto && zona !== "chica" && play.matches(":focus-visible")) setTimeout(irA, 150, 0, "instant"); });
+	minis.addEventListener("focusin", () => { if (!quieto && !cine.classList.contains("cine-abierta")) setTimeout(irA, 150, RECORRIDO, "instant"); });
+
+	const medir = () => {
+		quieto = menosMovimiento.matches;
+		cine.classList.toggle("cine-viva", !quieto);
+		const ancho = mandos.offsetWidth, alto = mandos.offsetHeight, w = escenario.offsetWidth, h = escenario.offsetHeight;
+		const galeria = escenario.offsetParent;
+		const entra = Math.min(ancho / w, alto / h), tapa = Math.max(ancho / w, alto / h);
+		medidas = { ancho, alto, w, h, x: galeria.offsetLeft + escenario.offsetLeft + w / 2, y: galeria.offsetTop + escenario.offsetTop + h / 2,
+			// Tapa toda la ventana si apenas se recorta; en un teléfono parado se ve entero sobre negro
+			grande: tapa / entra < 1.2 ? tapa : entra };
+		dibujar();
+	};
+	const dibujar = () => {
+		if (!medidas) return;
+		const { ancho, alto, w, h, x: x0, y: y0, grande } = medidas;
+		const arriba = cine.getBoundingClientRect().top, d = -arriba / alto; // pantallas recorridas
+		let escala = 1, x = x0, y = y0, crece = 1, baja = 0;
+		if (!quieto) {
+			crece = suave((d + .85) / .85);
+			const achica = suave((d - ESPERA) / (FIN_ACHICAR - ESPERA));
+			const inicial = Math.min(.8, grande * .7);
+			escala = achica > 0 ? mezcla(grande, 1, achica) : mezcla(inicial, grande, crece);
+			x = mezcla(ancho / 2, x0, achica);
+			y = achica > 0 ? mezcla(alto / 2, y0, achica) : mezcla(40 + h * inicial / 2, alto / 2, crece);
+			escenario.style.transform = `translate(${x - x0}px, ${y - y0}px) scale(${escala})`;
+			// Con lugar debajo del video (teléfono parado), los botones van ahí y no lo tapan
+			if ((alto - h * grande) / 2 > 70) baja = 60 * (1 - achica);
+			fondo.style.opacity = crece * (1 - achica);
+			cine.classList.toggle("cine-abierta", d > ABRE_GALERIA);
+		} else { escenario.style.transform = ""; fondo.style.opacity = 0; }
+		play.style.transform = `translate(${x}px, ${y}px)`;
+		barra.style.transform = `translate(${Math.min(ancho, x + w * escala / 2) - ancho - 12}px, ${Math.min(alto, y + h * escala / 2 + baja) - alto - 12}px)`;
+		cine.classList.toggle("cine-parado", !corre && conVideo && (crece > .6 || rechazado));
+
+		// La zona sale de lo que se ve; un margen evita que cambie de ida y vuelta en el límite
+		const corrido = quieto ? arriba : d < 0 ? arriba : Math.min(0, (RECORRIDO - d) * alto);
+		const centro = corrido + y, limite = CAMBIA_ZONA + (zona === "chica" ? -.04 : .04);
+		cambiarZona(centro < 0 || centro > innerHeight ? "fuera" : quieto || d < limite ? "grande" : "chica");
+	};
+	const pedir = () => { pedido ||= requestAnimationFrame(() => { pedido = 0; dibujar(); }); };
+	addEventListener("scroll", pedir, { passive: true });
+	const observador = new ResizeObserver(medir);
+	observador.observe(mandos); observador.observe(escenario); observador.observe(fijo);
+	menosMovimiento.addEventListener("change", medir);
+	medir();
+})();
+
+// Los vehículos: [archivo, nombre, grupo, km/h, con qué anda, baúl, texto]
+const autos = [
+	['lata', 'Auto Lata 1300', 'car', 45, 'Fuel', 18, 'The people\'s car, and the most common one on the road. It starts when it feels like it, but scrap and a few blows will fix it.'],
+	['lata_familiar', 'Auto Lata Estate', 'car', 43, 'Fuel', 28, 'The same moody engine with room for the whole queue\'s shopping.'],
+	['lata_cargada', 'Auto Lata, Moving Day', 'car', 41, 'Fuel', 34, 'Somebody packed their whole life on the roof and did not get far. Lots to search.'],
+	['hatch', '\'86 Hatchback', 'car', 47, 'Fuel', 14, 'Small, light, turns on a coin and falls apart if you look at it.'],
+	['sedan', '\'95 Family Saloon', 'car', 50, 'Fuel', 18, 'Does everything reasonably well. Suspicious.'],
+	['rural', '2005 Estate', 'car', 50, 'Fuel', 28, 'Long, solid and full of other people\'s luggage. Slow to stop.'],
+	['cupe', '\'71 V8 Coupé', 'car', 76, 'Fuel', 8, 'The fastest thing here. It drinks, it slides and everybody hears it coming.'],
+	['suv', '2016 E-SUV', 'car', 58, 'Electric', 22, 'Quiet and good off the road. Hates water and can roll over.'],
+	['electrico', '2025 Electric Saloon', 'car', 65, 'Electric', 20, 'Almost silent and very quick. Hit something hard and the battery may catch fire.'],
+	['camioneta', 'Kolkhoz Pickup', 'work', 54, 'Fuel', 36, 'Farm truck with horns on the hood. Carries a lot and does not mind mud.'],
+	['patrullero', 'Militsiya Lata', 'work', 59, 'Fuel', 18, 'A Lata that passed an inspection. Has a siren, in case you want company.'],
+	['ambulancia', 'Skoraya Ambulance', 'work', 54, 'Fuel', 26, 'Tough windows, a siren and the best place to look for medicine.'],
+	['reparto', 'People\'s Bread Van', 'work', 47, 'Electric', 48, 'The biggest trunk of all. The more you load, the faster the battery goes.'],
+	['funebre', '\'88 Hearse', 'work', 47, 'Fuel', 24, 'You can open the coffin. Sometimes the passenger is not dead enough.'],
+	['bus', 'Factory No. 4 Bus', 'work', 47, 'Fuel', 40, 'Eight and a half tonnes to work and back. Needs a wide road and flattens what is on it.'],
+	['blindado', 'Druzhba Armoured Truck', 'work', 43, 'Fuel', 36, 'Windows that do not break and military loot inside. Rare, loud and very thirsty.'],
+	['tractor', 'Trud-44 Tractor', 'work', 23, 'Fuel', 4, 'As happy in a field as on a road. Hitch the trailer behind it.'],
+	['acoplado', 'Kolkhoz Trailer', 'work', 0, 'Towed', 40, 'Goes nowhere alone. Hook it to the tractor and take the farm with you.'],
+	['cross', 'Pchela 125', 'small', 65, 'Fuel', 0, 'Dirt bike. Fast anywhere, with nothing between you and them.'],
+	['sidecar', 'Tovarishch Sidecar', 'small', 50, 'Fuel', 6, 'Take a comrade along. You can also drop the sidecar on the move.'],
+	['bici_carga', 'Cargo Bike', 'small', 25, 'Pedals', 10, 'Silent, free to run and still smells of fresh-ish bread.'],
+	['monopatin', 'Electric Scooter', 'small', 29, 'Electric', 0, 'Fold it up and carry it with you. Terrible on grass.'],
+	['segway', 'Two-Wheeled Hero', 'small', 23, 'Electric', 0, 'Mall patrol never surrendered. Turns on the spot.'],
+	['silla', 'Power Wheelchair', 'small', 12, 'Electric', 4, 'Not fast, but one of the quietest rides in the country.'],
+	['golf', 'Golf Cart', 'small', 29, 'Electric', 8, 'Good on grass, open on every side and easy to tip over.'],
+	['buggy', 'Dune Buggy', 'small', 61, 'Fuel', 6, 'Made for leaving the road at full speed, without doors.'],
+	['inodoro', 'The Throne', 'silly', 32, 'Fuel', 3, 'A motorised toilet that turns on the spot. Comes with paper.'],
+	['supermercado', 'Turbo Trolley', 'silly', 40, 'Fuel', 16, 'Finally, a trolley with an engine. It still will not go straight.'],
+	['cama', 'Bed on Wheels', 'silly', 36, 'Fuel', 8, 'For citizens who sleep on the job.'],
+	['zapatilla', 'The Sneaker', 'silly', 50, 'Fuel', 14, 'Half price, left shoe only. Drives better than most cars here.'],
+	['salchicha', 'The Wiener Wagon', 'silly', 47, 'Fuel', 14, 'Top heavy and cheerful. There is usually food inside.'],
+	['chocador', 'Bumper Car', 'silly', 29, 'Electric', 0, 'Bounces off everything and hardly notices. Hits the infected very hard.'],
+	['cortadora', 'Ride-On Mower', 'silly', 16, 'Fuel', 4, 'Slow, until you switch on the blades.'],
+	['lancha', 'Speedboat', 'boat', 54, 'Fuel', 14, 'Down the river, out to sea, and back when the State\'s buoys tell you to.'],
+	['bote', 'Rowing Boat', 'boat', 12, 'Oars', 8, 'No fuel, no noise, sore arms.'],
+	['cisne', 'Swan Pedalo', 'boat', 9, 'Pedals', 4, 'The slowest escape in the game, and the most romantic.']
+];
+const grupos = [['all', 'All'], ['car', 'Cars'], ['work', 'Work and service'], ['small', 'Two wheels and small'], ['silly', 'Ridiculous'], ['boat', 'Boats']];
+let grupo = "all", todos = false;
+$("autos").innerHTML = autos.map((c) => `<article data-g="${c[2]}"><img loading="lazy" width="480" height="320" src="img/veh/${c[0]}.webp" alt=""><h3>${c[1]}</h3><p>${c[6]}</p><dl><div><dt>Top speed</dt><dd>${c[3] ? c[3] + " km/h" : "None"}</dd></div><div><dt>Runs on</dt><dd>${c[4]}</dd></div><div><dt>Trunk</dt><dd>${c[5] ? c[5] + " slots" : "None"}</dd></div></dl></article>`).join("");
+$("tabs").innerHTML = grupos.map((g) => `<button type="button" data-g="${g[0]}">${g[1]} (${g[0] === "all" ? autos.length : autos.filter((c) => c[2] === g[0]).length})</button>`).join("");
+const verAutos = () => {
+	for (const b of $("tabs").children) b.setAttribute("aria-pressed", b.dataset.g === grupo);
+	[...$("autos").children].forEach((a, i) => { a.hidden = grupo !== "all" && a.dataset.g !== grupo; a.classList.toggle("sobra", grupo === "all" && !todos && !PORTADA.includes(autos[i][0])); });
+	$("mas").hidden = todos || grupo !== "all";
 };
+// En "All" se ven primero ocho bien distintos
+const PORTADA = ["lata", "cupe", "bus", "salchicha", "inodoro", "sidecar", "lancha", "cisne"];
+$("tabs").onclick = (e) => { const b = e.target.closest("button"); if (b) { grupo = b.dataset.g; verAutos(); } };
+$("mas").onclick = () => { todos = true; verAutos(); };
+verAutos();
+
+// Los gadgets: [archivo, nombre, texto, [dato, valor]...]. Un texto suelto es un título. Números de datos/armas.gd y scripts/modulos/vicios.gd
+const gadgets = [
+	"Breakfast",
+	["cigarrillos", "Trud Cigarettes", "Steady your hands and your fear. Cost a little health, and the glow and smoke give you away.", ["Lasts", "about 1 min"], ["Key", "4"]],
+	["vodka", "Vodka Pueblo", "Takes away the cold and the fear, along with your aim. Too much and you pass out. Throw the empty bottle to distract them.", ["Sips", "5"], ["Key", "5"]],
+	["cafe", "Coffee, No Coffee", "Roasted barley, chicory and willpower. It wakes you up anyway.", ["Energy", "+60"], ["Thirst", "+12"]],
+	["blini", "Blini", "The first one is always ruined. Eat it and say nothing.", ["Energy", "+20"], ["Hunger", "+45"]],
+	"Firearms",
+	["pistola", "Pistol", "You start with it. The other hand is free for the phone's flashlight.", ["Rounds", "8"], ["Heard from", "34 m"]],
+	["doscanos", "Babushka Double-Barrel", "Two shells and no patience. It never jams.", ["Rounds", "2"], ["Heard from", "62 m"]],
+	["cerrojo", "Terpenie Bolt Rifle", "Terpenie means patience. One good headshot is worth the wait.", ["Rounds", "5"], ["Heard from", "75 m"]],
+	["asalto", "Edinstvo Assault Rifle", "Unity, thirty times in a row.", ["Rounds", "30"], ["Heard from", "52 m"]],
+	"Tools of the working class",
+	["hoz", "Sickle", "For the harvest. The harvest walks now.", ["Damage", "42"], ["Hits up to", "3"]],
+	["martillo", "Hammer", "Carry the sickle too and use both at once.", ["Damage", "52"], ["Hits up to", "1"]],
+	["hacha", "Axe", "The strongest swing here. Needs both hands.", ["Damage", "88"], ["Hits up to", "2"]],
+	["zapador", "Sapper Spade", "Digs holes, in one thing or another.", ["Damage", "50"], ["Hits up to", "2"]],
+	["llave", "Pipe Wrench", "Fixes pipes and disagreements.", ["Damage", "46"], ["Hits up to", "1"]],
+	["cano", "Heating Pipe", "The heating was off anyway.", ["Damage", "38"], ["Hits up to", "3"]],
+	["balalaika", "Balalaika", "Every hit is a note, and they can hear it.", ["Damage", "34"], ["Hits up to", "3"]],
+	["botella", "Fire Bottle", "Throw it and stand somewhere else.", ["Burns for", "9 s"], ["Heard from", "20 m"]],
+];
+$("gadgets").innerHTML = gadgets.map((g) => typeof g === "string" ? `<h3 class="titulo">${g}</h3>` : `<article><img loading="lazy" width="256" height="256" src="img/gad/${g[0]}.webp" alt=""><h3>${g[1]}</h3><p>${g[2]}</p><dl>${g.slice(3).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl></article>`).join("");
+const pestanas = [...$("pestanas").children];
+const verPestana = (b) => { for (const p of pestanas) { const si = p === b; p.setAttribute("aria-selected", si); p.tabIndex = si ? 0 : -1; $(p.getAttribute("aria-controls")).hidden = !si; } };
+$("pestanas").onclick = (e) => { const b = e.target.closest("button"); if (b) verPestana(b); };
+$("pestanas").onkeydown = (e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { const b = pestanas.find((p) => p !== document.activeElement); verPestana(b); b.focus(); } };
+
+// Los videos: [título, texto, archivo (vacío = todavía no está), portada]
+const VIDEOS = [
+	["Beta Trailer", "How communism finally worked, and what Guido did about it.", "video/intro.mp4?v=2", "img/shots/shotgun-1920.jpg"],
+	["Dynamic weather", "Night, day, rain and snow. The weather also belongs to everyone.", "", "img/shots/snow-960.jpg"],
+	["The character editor", "How to build a citizen, step by step.", "", "img/shots/editor-960.jpg"],
+	["Vehicles", "Find it, fix it, fill the trunk and share the road.", "", "img/shots/car-960.jpg"],
+];
+$("cines").innerHTML = VIDEOS.map(([n, d, v, p], i) => `<li>${v ? `<button class="marco" type="button" data-i="${i}" aria-label="Play: ${n}"><img loading="lazy" src="${p}" alt=""><span class="play"></span></button>` : `<div class="marco pronto"><img loading="lazy" src="${p}" alt=""></div>`}<h3>${n}</h3><p>${d}</p></li>`).join("");
+$("cines").onclick = (e) => {
+	const b = e.target.closest("button.marco"); if (!b) return;
+	const [n, , v, p] = VIDEOS[b.dataset.i], m = document.createElement("div");
+	m.className = "marco";
+	m.innerHTML = `<video controls autoplay playsinline src="${v}" poster="${p}" aria-label="${n}"></video>`;
+	b.replaceWith(m); m.firstChild.focus();
+};
+// Suena uno solo a la vez
+document.addEventListener("play", (e) => { if (!e.target.muted) for (const v of document.querySelectorAll("video")) if (v !== e.target && !v.muted) v.pause(); }, true);
+// El creador de personaje se mueve solo cuando se ve
+if (quieto) $("lazo").controls = !!$("lazo").querySelector("source");
+else new IntersectionObserver(([v]) => { v.isIntersecting ? $("lazo").play().catch(() => {}) : $("lazo").pause(); }, { threshold: .3 }).observe($("lazo"));
+
+// Al bajar el juego: gracias y la lista de qué mirar
+const gracias = $("gracias");
+const abrir = (bajando) => { $("bajando").hidden = !bajando; $("gr").textContent = bajando ? "Thank you!" : "Checklist"; gracias.showModal(); };
+for (const a of document.querySelectorAll(".get a[download]")) a.addEventListener("click", () => setTimeout(abrir, 250, true));
+$("verlista").onclick = () => abrir(false);
+gracias.onclick = (e) => { if (e.target === gracias || e.target.closest("[data-cerrar]")) gracias.close(); };
+
 // Lo tildado se guarda solo en esta computadora
 const cajas = [...document.querySelectorAll("#focus input")];
-try { const v = JSON.parse(localStorage.getItem("pocalipto_0.4") || "[]"); cajas.forEach((c, i) => c.checked = !!v[i]); } catch {}
-$("focus").onchange = () => { try { localStorage.setItem("pocalipto_0.4", JSON.stringify(cajas.map((c) => c.checked))); } catch {} };
+try { const v = JSON.parse(localStorage.getItem("pocalipto_0.4.2") || "[]"); cajas.forEach((c, i) => c.checked = !!v[i]); } catch {}
+$("focus").onchange = () => { try { localStorage.setItem("pocalipto_0.4.2", JSON.stringify(cajas.map((c) => c.checked))); } catch {} };
+
+// El formulario de Steam. SERVIDOR en false: abre el mail de la persona con todo escrito. En true (cuando el Worker pueda mandar mails): solo dice que salió bien si el servidor confirma que mandó el mail
+{
+	const SERVIDOR = false, DUENOS = "pablo.j.manzoni@gmail.com,Csalernodev@icloud.com";
+	const form = document.getElementById("steam-form"), boton = document.getElementById("steam-boton"), estado = document.getElementById("steam-estado");
+	const email = form.elements.email, textoBoton = boton.textContent;
+	const ERRORES = {
+		email: "That email does not look right. Check it and try again.",
+		message: "That message is too long. 500 characters is the ration.",
+		rate: "Too many requests at once. Wait a minute and try again.",
+		trap: "The form came with a hidden field filled in. Reload the page and type your email by hand.",
+	};
+	const FALLO = "It was not sent. The problem is on our side; please try again later.";
+	let enviando = false;
+	const decir = (tipo, texto) => { estado.dataset.tipo = tipo; estado.textContent = texto; };
+	const emailMal = (mal) => { mal ? email.setAttribute("aria-invalid", "true") : email.removeAttribute("aria-invalid"); if (mal) { decir("error", ERRORES.email); email.focus(); } };
+	email.addEventListener("input", () => emailMal(false));
+	form.addEventListener("submit", async (e) => {
+		e.preventDefault();
+		if (enviando) return;
+		email.value = email.value.trim();
+		if (!email.checkValidity()) return emailMal(true);
+		if (!SERVIDOR) {
+			const texto = `Tell me when Pocalipto is out on Steam.\n\nMy email: ${email.value}\n\n${form.elements.mensaje.value.trim()}`;
+			location.href = `mailto:${DUENOS}?subject=${encodeURIComponent("Pocalipto on Steam: tell me")}&body=${encodeURIComponent(texto)}`;
+			return decir("enviando", `One more step: your mail app should open with the message written. Press send there. If nothing opened, write to ${DUENOS.replace(",", " and ")}.`);
+		}
+		enviando = true; boton.setAttribute("aria-disabled", "true"); boton.textContent = "Sending…"; decir("enviando", "Sending your request…");
+		try {
+			const r = await fetch("/api/steam", {
+				method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(20000),
+				body: JSON.stringify({ email: email.value, mensaje: form.elements.mensaje.value, web: form.elements.web.value }),
+			});
+			const d = await r.json().catch(() => null);
+			if (r.ok && d?.ok === true) { form.reset(); decir("listo", "Request received. We will write to you when it is out on Steam."); }
+			else if (d?.error === "email") emailMal(true);
+			else decir("error", ERRORES[d?.error] || FALLO);
+		} catch { decir("error", "We got no answer, so we can't confirm it was sent. Check your connection and try again."); }
+		enviando = false; boton.removeAttribute("aria-disabled"); boton.textContent = textoBoton;
+	});
+	boton.disabled = false;
+}
 </script>
 </body>
 </html>
