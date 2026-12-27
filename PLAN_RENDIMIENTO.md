@@ -289,3 +289,49 @@ el nacimiento de animales (12,3) y a veces `crear_enemigo` (5,6). La precarga de
 (`precalentar.gd`) no depende del interruptor, y no se midió cuánto alarga la pantalla de carga. Los fps totales no se pudieron medir: la computadora estaba muy cargada con otros trabajos y los tiempos salían distintos en cada pasada (MS-27).
 
 **Lo que queda:** el barrio inicial (MS-25) y la tabla de 7.4, que sigue valiendo.
+
+## 9. Los recortes que más rinden (26/12/2026, rama ar-fps)
+
+Punto de partida: barrio de noche, quieto, ventana 2560×1440 y 3D en 1080, unos 21 ms por fotograma. Unos
+11 dependen de cuántos píxeles se calculan. Los guiones suman 1,3 ms por fotograma: ahí no hay nada grande.
+
+| Interruptor (F2) | Qué recorta | Ahorro medido (prender y apagar intercalado) |
+|---|---|---|
+| `res_75` | El 3D al 75 % de la altura elegida (de 1080 a 810 líneas), ampliado con FSR; nunca menos de 720 | 3,8 a 5,6 ms |
+| `sol_corto` | Sol: 2 trozos y 30 m (antes 4 y 40). Luna: 22 m (antes 30) | 0,4 ms de día y 2,1 de noche en la medición más larga; antes salió entre −1,3 y 2,4 |
+| `sin_dof` | Sin desenfoque de lo lejano en la vista de arriba | 0,7 a 0,8 ms en la más larga; las cortas, puro ruido |
+| `ssao_noche` | SSAO solo de día | 0,6 a 2,4 ms de noche |
+| `sombra_filtro` | Un escalón menos de muestras en los bordes | Sin demostrar: 0,2 ms de día, de noche contradictorio |
+| **Los cinco juntos** | | **quieto, de noche: 22,0 → 15,3 ms (una medición)** |
+
+En movimiento (`medir_recorrido.gd`, barrio de noche, fps medios de cada pasada):
+
+| Tanda | Antes | Ahora |
+|---|---|---|
+| Computadora cargada (20 y 15 s) | 46, 50, 60, 58 | 77, 15, 53, 77 |
+| Más tranquila, alternadas (5 s) | 33, 33, 38 | 53, 51, 87 |
+
+La primera tanda no es concluyente. En ella, tres de las cuatro pasadas nuevas tuvieron un tirón de cerca de
+1 segundo o más; en las tres de la segunda no volvió. Lo más probable es la carga de fuera, pero no está demostrado.
+La meta de la sección 3 no se comprobó (`comprobar.sh` no se corrió).
+
+**Todo unido** (los cinco de arriba más `pasto_justo`, `armas_lejos` y el interior de los autos sin sombra; 12 s,
+una pasada por fila):
+
+| Recorrido | Versión | fps medios | Peor 1 % (fps) | Peor fotograma |
+|---|---|---|---|---|
+| Barrio, noche | antes | 61,0 | 33,9 | 282 ms |
+| Barrio, noche | ahora, primera tras importar | 74,8 | 28,0 | 1042 ms |
+| Barrio, noche | ahora, segunda | 92,7 | 62,8 | 256 ms |
+| Bosque, día | antes | 68,9 | 35,1 | 38 ms |
+| Bosque, día | ahora | 98,5 | 36,9 | 41 ms |
+
+La media sube, pero **la meta no se cumple**: el peor 1 % no llega a 80 fps y siguen los tirones de más de 25 ms
+(20 en el bosque, antes y ahora). Es lo próximo a atacar. Una ventana vacía ya mide 8,2 ms aquí. El pasto bajó de
+1.104.853 a 802.093 triángulos.
+
+**Probado y descartado:** tope de 4 farolas con sombra (ahorraba, pero aclaraba la noche); MetalFX espacial en vez
+de FSR (0,5 ms, casi ruido); FSR a cambio de ampliado simple (0,15 ms). **Sin medir:** MetalFX temporal y FSR2.
+
+**Herramientas:** `ab_dentro.gd` (prende y apaga cada cosa por turnos en la misma partida) y `costo_guiones.gd`
+(cuánto tarda cada guion).
