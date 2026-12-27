@@ -4,6 +4,14 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 27/12/2026 - Tráiler nuevo con música en la página
+- **Qué cambió:** el Beta Trailer es el nuevo: el fusil, la escopeta y la pistola disparan en lugares distintos y aciertan, hay más tercera persona, Guido entra a una casa y el narrador tiene mejor ritmo. Desde el primer disparo hasta el logo suena una marcha propia, y los disparos y el ambiente quedaron más bajos.
+- **También:** dos fotos nuevas en la galería (zombies de noche con linterna y el botiquín) y el ícono nuevo del café.
+- **La música** se arma con `python3 tools/web/musica_trailer.py salida.wav`.
+- **Cómo probarlo:** https://pocalipto.tuggsy.com, bajar hasta el video y tocar play.
+- **Sin comprobar:** nadie escuchó todavía la música de oído, solo se midieron los niveles. Los verticales siguen con la música anterior.
+- **Falta:** los videos de climas y vehículos, y la foto de los infectados.
+
 ## 27/12/2026 - Página: fotos nuevas en la galería
 - **Qué cambió:** tres fotos nuevas (el bote cisne, la cupé azul y la hoz) y mejores tomas del bosque y de la fogata.
 - **Cómo probarlo:** https://pocalipto.tuggsy.com, bajar hasta la galería del video y tocar las fotos.

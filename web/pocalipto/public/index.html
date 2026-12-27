@@ -382,7 +382,7 @@ footer { padding: 34px var(--side) 46px; text-align: center; color: var(--dim); 
 			<div class="cine-galeria wrap">
 				<div class="stage" id="stage">
 					<video id="vid" muted playsinline preload="metadata" aria-label="Gameplay: the character editor, houses, forest, lake and snow, a bicycle and a car, shooting and looting the infected, and a night walk with a flashlight.">
-						<source src="https://descargas.tuggsy.com/pocalipto/video/intro-2.mp4" type="video/mp4">
+						<source src="https://descargas.tuggsy.com/pocalipto/video/intro-3.mp4" type="video/mp4">
 					</video>
 					<img class="cine-portada" src="img/shots/shotgun-1920.jpg" alt="">
 					<img id="big" hidden alt="">
@@ -400,11 +400,11 @@ footer { padding: 34px var(--side) 46px; text-align: center; color: var(--dim); 
 				<button type="button" aria-pressed="false" data-src="house" data-cap="Houses with real rooms, and drawers somebody else may have opened first."><img src="img/shots/house-960.jpg" loading="lazy" alt="Your survivor in front of a wooden house at sunset."></button>
 				<button type="button" aria-pressed="false" data-src="loot" data-cap="Everyone's money, one pocket at a time."><img src="img/shots/loot-960.jpg" loading="lazy" alt="The pockets of a fallen infected: tins, vodka, ammo and coins."></button>
 				<button type="button" aria-pressed="false" data-src="night" data-cap="Night. You found them. They found you too."><img src="img/shots/night-960.jpg" loading="lazy" alt="Two infected caught in the flashlight beam, very close."></button>
-				<button type="button" aria-pressed="false" data-src="dark" data-cap="This is all the flashlight gives you. The rest is your imagination."><img src="img/shots/dark-960.jpg" loading="lazy" alt="A dark forest where only a small circle of grass is lit."></button>
+				<button type="button" aria-pressed="false" data-src="flashlight" data-cap="Night shift. Unpaid, like all shifts."><img src="img/shots/flashlight-960.jpg" loading="lazy" alt="Guido fires a pistol at a group of infected in a dark village square, lit by his phone light."></button>
 				<button type="button" aria-pressed="false" data-src="car" data-cap="A sedan, some fuel and no other traffic."><img src="img/shots/car-960.jpg" loading="lazy" alt="A green car driving past an abandoned petrol station."></button>
 				<button type="button" aria-pressed="false" data-src="crash" data-cap="He was crossing without looking."><img src="img/shots/crash-960.jpg" loading="lazy" alt="Driving into an infected, seen from the driver's seat."></button>
 				<button type="button" aria-pressed="false" data-src="ride" data-cap="Your first vehicle is an electric bike. Somebody left it by the bus stop."><img src="img/shots/ride-960.jpg" loading="lazy" alt="Riding a bicycle along the road at sunset."></button>
-				<button type="button" aria-pressed="false" data-src="lake" data-cap="The lake. Swimming is allowed. Drinking is at your own risk."><img src="img/shots/lake-960.jpg" loading="lazy" alt="Your survivor walks along the lake at sunset."></button>
+				<button type="button" aria-pressed="false" data-src="cabinet" data-cap="Free healthcare. Bring your own medicine."><img src="img/shots/cabinet-960.jpg" loading="lazy" alt="Guido opens a rusty, empty medical cabinet in an abandoned clinic."></button>
 				<button type="button" aria-pressed="false" data-src="snow" data-cap="Winter. Bring a coat, or somebody else's."><img src="img/shots/snow-960.jpg" loading="lazy" alt="Walking through deep snow, leaving footprints."></button>
 			</div>
 			<p class="cap" id="cap" aria-live="polite">Alpha footage, straight from the game.</p>
@@ -848,7 +848,7 @@ $("pestanas").onkeydown = (e) => { if (e.key === "ArrowLeft" || e.key === "Arrow
 
 // Los videos: [título, texto, archivo (vacío = todavía no está), portada]
 const VIDEOS = [
-	["Beta Trailer", "How communism finally worked, and what Guido did about it.", "https://descargas.tuggsy.com/pocalipto/video/intro-2.mp4", "img/shots/shotgun-1920.jpg"],
+	["Beta Trailer", "How communism finally worked, and what Guido did about it.", "https://descargas.tuggsy.com/pocalipto/video/intro-3.mp4", "img/shots/shotgun-1920.jpg"],
 	["Dynamic weather", "Night, day, rain and snow. The weather also belongs to everyone.", "", "img/shots/snow-960.jpg"],
 	["The character editor", "How to build a citizen, step by step.", "https://descargas.tuggsy.com/pocalipto/video/personaje-1.mp4", "img/video_personaje.jpg"],
 	["Vehicles", "Find it, fix it, fill the trunk and share the road.", "", "img/shots/car-960.jpg"],
