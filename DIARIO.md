@@ -10,7 +10,7 @@ Las entradas nuevas van arriba.
 - **Radio de bolsillo nueva:** Loudski Pocket Radio. Hay tres tiradas por las aceras y también sale al registrar bares, garajes y contrabando. No se gasta y, encendida, atrae infectados.
 - **Cómo probarlo:** en un vehículo cerrado, `B`: enciende, pasa de emisora y después de la cuarta apaga. En una radio de casa, lo mismo con `E`. La de bolsillo se usa desde la mochila (`I`). El nombre de la emisora sale unos segundos en pantalla. Comprobación: `tools/propaganda/probar_radio.gd`.
 - **Sin probar:** online con dos personas y las voces nuevas escuchadas de punta a punta.
-- **Dudas para Conie:** si gustan las canciones cantadas de prueba (`tools/propaganda/cantar.py`, hechas con ACE-Step 1.5). Todavía no están en el juego.
+- **Dudas para Conie:** ninguna por ahora. Las canciones cantadas de prueba (ACE-Step 1.5) todavía no se generaron: el primer intento llenó la memoria de la Mac y se frenó.
 
 ## 27/12/2026 · Guiones de la radio y primeras pruebas (rama web-beta)
 
