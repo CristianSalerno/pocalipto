@@ -126,6 +126,7 @@ b { font-weight: 700; }
 /* ---------- vehículos ---------- */
 .lead2 { margin-top: 16px; max-width: 44em; }
 .autos { background: var(--red); color: #fff1d3; padding-block: 84px; }
+.autos h3 .marca { display: block; width: min(100%, 230px); height: auto; aspect-ratio: 2; margin: -6px auto -6px; position: relative; filter: drop-shadow(0 4px 8px rgba(0,0,0,.45)); }
 .tabs { display: flex; flex-wrap: wrap; gap: 10px; margin: 28px 0 34px; }
 .tabs button { min-height: 44px; padding: 0 16px; border: 2px solid #fff1d3; background: none; color: inherit; cursor: pointer; font: 700 16px "Chakra", sans-serif; }
 .tabs button:hover { background: rgba(255,241,211,.16); }
@@ -766,46 +767,46 @@ const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Los vehículos: [archivo, nombre, grupo, km/h, con qué anda, baúl, texto]
 const autos = [
-	['lata', 'Auto Lata 1300', 'car', 45, 'Fuel', 18, 'The people\'s car, and the most common one on the road. It starts when it feels like it, but scrap and a few blows will fix it.'],
-	['lata_familiar', 'Auto Lata Estate', 'car', 43, 'Fuel', 28, 'The same moody engine with room for the whole queue\'s shopping.'],
-	['lata_cargada', 'Auto Lata, Moving Day', 'car', 41, 'Fuel', 34, 'Somebody packed their whole life on the roof and did not get far. Lots to search.'],
-	['hatch', '\'86 Hatchback', 'car', 47, 'Fuel', 14, 'Small, light, turns on a coin and falls apart if you look at it.'],
-	['sedan', '\'95 Family Saloon', 'car', 50, 'Fuel', 18, 'Does everything reasonably well. Suspicious.'],
-	['rural', '2005 Estate', 'car', 50, 'Fuel', 28, 'Long, solid and full of other people\'s luggage. Slow to stop.'],
-	['cupe', '\'71 V8 Coupé', 'car', 76, 'Fuel', 8, 'The fastest thing here. It drinks, it slides and everybody hears it coming.'],
-	['suv', '2016 E-SUV', 'car', 58, 'Electric', 22, 'Quiet and good off the road. Hates water and can roll over.'],
-	['electrico', '2025 Electric Saloon', 'car', 65, 'Electric', 20, 'Almost silent and very quick. Hit something hard and the battery may catch fire.'],
-	['camioneta', 'Kolkhoz Pickup', 'work', 54, 'Fuel', 36, 'Farm truck with horns on the hood. Carries a lot and does not mind mud.'],
-	['patrullero', 'Militsiya Lata', 'work', 59, 'Fuel', 18, 'A Lata that passed an inspection. Has a siren, in case you want company.'],
-	['ambulancia', 'Skoraya Ambulance', 'work', 54, 'Fuel', 26, 'Tough windows, a siren and the best place to look for medicine.'],
-	['reparto', 'People\'s Bread Van', 'work', 47, 'Electric', 48, 'The biggest trunk of all. The more you load, the faster the battery goes.'],
-	['funebre', '\'88 Hearse', 'work', 47, 'Fuel', 24, 'You can open the coffin. Sometimes the passenger is not dead enough.'],
-	['bus', 'Factory No. 4 Bus', 'work', 47, 'Fuel', 40, 'Eight and a half tonnes to work and back. Needs a wide road and flattens what is on it.'],
-	['blindado', 'Druzhba Armoured Truck', 'work', 43, 'Fuel', 36, 'Windows that do not break and military loot inside. Rare, loud and very thirsty.'],
-	['tractor', 'Trud-44 Tractor', 'work', 23, 'Fuel', 4, 'As happy in a field as on a road. Hitch the trailer behind it.'],
-	['acoplado', 'Kolkhoz Trailer', 'work', 0, 'Towed', 40, 'Goes nowhere alone. Hook it to the tractor and take the farm with you.'],
-	['cross', 'Pchela 125', 'small', 65, 'Fuel', 0, 'Dirt bike. Fast anywhere, with nothing between you and them.'],
-	['sidecar', 'Tovarishch Sidecar', 'small', 50, 'Fuel', 6, 'Take a comrade along. You can also drop the sidecar on the move.'],
-	['bici_carga', 'Cargo Bike', 'small', 25, 'Pedals', 10, 'Silent, free to run and still smells of fresh-ish bread.'],
-	['monopatin', 'Electric Scooter', 'small', 29, 'Electric', 0, 'Fold it up and carry it with you. Terrible on grass.'],
-	['segway', 'Two-Wheeled Hero', 'small', 23, 'Electric', 0, 'Mall patrol never surrendered. Turns on the spot.'],
-	['silla', 'Power Wheelchair', 'small', 12, 'Electric', 4, 'Not fast, but one of the quietest rides in the country.'],
-	['golf', 'Golf Cart', 'small', 29, 'Electric', 8, 'Good on grass, open on every side and easy to tip over.'],
-	['buggy', 'Dune Buggy', 'small', 61, 'Fuel', 6, 'Made for leaving the road at full speed, without doors.'],
-	['inodoro', 'The Throne', 'silly', 32, 'Fuel', 3, 'A motorised toilet that turns on the spot. Comes with paper.'],
-	['supermercado', 'Turbo Trolley', 'silly', 40, 'Fuel', 16, 'Finally, a trolley with an engine. It still will not go straight.'],
-	['cama', 'Bed on Wheels', 'silly', 36, 'Fuel', 8, 'For citizens who sleep on the job.'],
-	['zapatilla', 'The Sneaker', 'silly', 50, 'Fuel', 14, 'Half price, left shoe only. Drives better than most cars here.'],
-	['salchicha', 'The Wiener Wagon', 'silly', 47, 'Fuel', 14, 'Top heavy and cheerful. There is usually food inside.'],
-	['chocador', 'Bumper Car', 'silly', 29, 'Electric', 0, 'Bounces off everything and hardly notices. Hits the infected very hard.'],
-	['cortadora', 'Ride-On Mower', 'silly', 16, 'Fuel', 4, 'Slow, until you switch on the blades.'],
-	['lancha', 'Speedboat', 'boat', 54, 'Fuel', 14, 'Down the river, out to sea, and back when the State\'s buoys tell you to.'],
-	['bote', 'Rowing Boat', 'boat', 12, 'Oars', 8, 'No fuel, no noise, sore arms.'],
-	['cisne', 'Swan Pedalo', 'boat', 9, 'Pedals', 4, 'The slowest escape in the game, and the most romantic.']
+	['lata', 'Lazya Offski', 'car', 45, 'Fuel', 18, 'The people\'s car, and the most common one on the road. It starts when it feels like it, but scrap and a few blows will fix it.'],
+	['lata_familiar', 'Lazya Napwagon', 'car', 43, 'Fuel', 28, 'The same moody engine with room for the whole queue\'s shopping.'],
+	['lata_cargada', 'Lazya Evictsky', 'car', 41, 'Fuel', 34, 'Somebody packed their whole life on the roof and did not get far. Lots to search.'],
+	['hatch', 'Napsburg Parknyet', 'car', 47, 'Fuel', 14, 'Small, light, turns on a coin and falls apart if you look at it.'],
+	['sedan', 'Mondayoff Sickdayov', 'car', 50, 'Fuel', 18, 'Does everything reasonably well. Suspicious.'],
+	['rural', 'Nopevo Workov', 'car', 50, 'Fuel', 28, 'Long, solid and full of other people\'s luggage. Slow to stop.'],
+	['cupe', 'Skipwork Slacker V8', 'car', 76, 'Fuel', 8, 'The fastest thing here. It drinks, it slides and everybody hears it coming.'],
+	['suv', 'Hungover Mornink', 'car', 58, 'Electric', 22, 'Quiet and good off the road. Hates water and can roll over.'],
+	['electrico', 'Chargelater Voltnyet', 'car', 65, 'Electric', 20, 'Almost silent and very quick. Hit something hard and the battery may catch fire.'],
+	['camioneta', 'Loadnyet Pickuplater', 'work', 54, 'Fuel', 36, 'Farm truck with horns on the hood. Carries a lot and does not mind mud.'],
+	['patrullero', 'Bribemobil Officerov', 'work', 59, 'Fuel', 18, 'A Lazya that passed an inspection. Has a siren, in case you want company.'],
+	['ambulancia', 'Wuz Alive Maybe Still', 'work', 54, 'Fuel', 26, 'Tough windows, a siren and the best place to look for medicine.'],
+	['reparto', 'Gasnyet Krumbsky', 'work', 47, 'Electric', 48, 'The biggest trunk of all. The more you load, the faster the battery goes.'],
+	['funebre', 'Casketski Deadlinov', 'work', 47, 'Fuel', 24, 'You can open the coffin. Sometimes the passenger is not dead enough.'],
+	['bus', 'Busnyet Nevercomesky', 'work', 47, 'Fuel', 40, 'Eight and a half tonnes to work and back. Needs a wide road and flattens what is on it.'],
+	['blindado', 'Ourmoneyski Vaultnyet', 'work', 43, 'Fuel', 36, 'Windows that do not break and military loot inside. Rare, loud and very thirsty.'],
+	['tractor', 'Yawn Potatov', 'work', 23, 'Fuel', 4, 'As happy in a field as on a road. Hitch the trailer behind it.'],
+	['acoplado', 'Lazyrus Dragski', 'work', 0, 'Towed', 40, 'Goes nowhere alone. Hook it to the tractor and take the farm with you.'],
+	['cross', 'Oversleepi 125', 'small', 65, 'Fuel', 0, 'Dirt bike. Fast anywhere, with nothing between you and them.'],
+	['sidecar', 'Barely Workinov', 'small', 50, 'Fuel', 6, 'Take a comrade along. You can also drop the sidecar on the move.'],
+	['bici_carga', 'Pedalazy', 'small', 25, 'Pedals', 10, 'Silent, free to run and still smells of fresh-ish bread.'],
+	['monopatin', 'Scootnyet', 'small', 29, 'Electric', 0, 'Fold it up and carry it with you. Terrible on grass.'],
+	['segway', 'Leanski', 'small', 23, 'Electric', 0, 'Mall patrol never surrendered. Turns on the spot.'],
+	['silla', 'Nostandski', 'small', 12, 'Electric', 4, 'Not fast, but one of the quietest rides in the country.'],
+	['golf', 'Bourgeoiski', 'small', 29, 'Electric', 8, 'Good on grass, open on every side and easy to tip over.'],
+	['buggy', 'Cheapski Dunebumov', 'small', 61, 'Fuel', 6, 'Made for leaving the road at full speed, without doors.'],
+	['inodoro', 'Flushnik Turdbo', 'silly', 32, 'Fuel', 3, 'A motorised toilet that turns on the spot. Comes with paper.'],
+	['supermercado', 'Shopliftski', 'silly', 40, 'Fuel', 16, 'Finally, a trolley with an engine. It still will not go straight.'],
+	['cama', 'Bednik Zzz', 'silly', 36, 'Fuel', 8, 'For citizens who sleep on the job.'],
+	['zapatilla', 'Shoeviet Stinkov', 'silly', 50, 'Fuel', 14, 'Half price, left shoe only. Drives better than most cars here.'],
+	['salchicha', 'Maybe Meatski', 'silly', 47, 'Fuel', 14, 'Top heavy and cheerful. There is usually food inside.'],
+	['chocador', 'Crashnik', 'silly', 29, 'Electric', 0, 'Bounces off everything and hardly notices. Hits the infected very hard.'],
+	['cortadora', 'Grassnap Mowlaterov', 'silly', 16, 'Fuel', 4, 'Slow, until you switch on the blades.'],
+	['lancha', 'Snooznik', 'boat', 54, 'Fuel', 14, 'Down the river, out to sea, and back when the State\'s buoys tell you to.'],
+	['bote', 'Manyana Rowski', 'boat', 12, 'Oars', 8, 'No fuel, no noise, sore arms.'],
+	['cisne', 'Swanski', 'boat', 9, 'Pedals', 4, 'The slowest escape in the game, and the most romantic.']
 ];
 const grupos = [['all', 'All'], ['car', 'Cars'], ['work', 'Work and service'], ['small', 'Two wheels and small'], ['silly', 'Ridiculous'], ['boat', 'Boats']];
 let grupo = "all", todos = false;
-$("autos").innerHTML = autos.map((c) => `<article data-g="${c[2]}"><img loading="lazy" width="480" height="320" src="img/veh/${c[0]}.webp" alt=""><h3>${c[1]}</h3><p>${c[6]}</p><dl><div><dt>Top speed</dt><dd>${c[3] ? c[3] + " km/h" : "None"}</dd></div><div><dt>Runs on</dt><dd>${c[4]}</dd></div><div><dt>Trunk</dt><dd>${c[5] ? c[5] + " slots" : "None"}</dd></div></dl></article>`).join("");
+$("autos").innerHTML = autos.map((c) => `<article data-g="${c[2]}"><img loading="lazy" width="480" height="320" src="img/veh/${c[0]}.webp" alt=""><h3><img class="marca" loading="lazy" width="512" height="256" src="img/marcas/${c[0]}.webp" alt="${c[1]}"></h3><p>${c[6]}</p><dl><div><dt>Top speed</dt><dd>${c[3] ? c[3] + " km/h" : "None"}</dd></div><div><dt>Runs on</dt><dd>${c[4]}</dd></div><div><dt>Trunk</dt><dd>${c[5] ? c[5] + " slots" : "None"}</dd></div></dl></article>`).join("");
 $("tabs").innerHTML = grupos.map((g) => `<button type="button" data-g="${g[0]}">${g[1]} (${g[0] === "all" ? autos.length : autos.filter((c) => c[2] === g[0]).length})</button>`).join("");
 const verAutos = () => {
 	for (const b of $("tabs").children) b.setAttribute("aria-pressed", b.dataset.g === grupo);
@@ -821,24 +822,24 @@ verAutos();
 // Los gadgets: [archivo, nombre, texto, [dato, valor]...]. Un texto suelto es un título. Números de datos/armas.gd y scripts/modulos/vicios.gd
 const gadgets = [
 	"Breakfast",
-	["cigarrillos", "Trud Cigarettes", "Steady your hands and your fear. Cost a little health, and the glow and smoke give you away.", ["Lasts", "about 1 min"], ["Key", "4"]],
-	["vodka", "Vodka Pueblo", "Takes away the cold and the fear, along with your aim. Too much and you pass out. Throw the empty bottle to distract them.", ["Sips", "5"], ["Key", "5"]],
-	["cafe", "Coffee, No Coffee", "Roasted barley, chicory and willpower. It wakes you up anyway.", ["Energy", "+60"], ["Thirst", "+12"]],
-	["blini", "Blini", "The first one is always ruined. Eat it and say nothing.", ["Energy", "+20"], ["Hunger", "+45"]],
+	["cigarrillos", "Smokebreak Cigarettes", "Steady your hands and your fear. Cost a little health, and the glow and smoke give you away.", ["Lasts", "about 1 min"], ["Key", "4"]],
+	["vodka", "Blackoutski Vodka", "Takes away the cold and the fear, along with your aim. Too much and you pass out. Throw the empty bottle to distract them.", ["Sips", "5"], ["Key", "5"]],
+	["cafe", "Coffee Nyet", "Roasted barley, chicory and willpower. It wakes you up anyway.", ["Energy", "+60"], ["Thirst", "+12"]],
+	["blini", "Pancakeski", "The first one is always ruined. Eat it and say nothing.", ["Energy", "+20"], ["Hunger", "+45"]],
 	"Firearms",
-	["pistola", "Pistol", "You start with it. The other hand is free for the phone's flashlight.", ["Rounds", "8"], ["Heard from", "34 m"]],
-	["doscanos", "Babushka Double-Barrel", "Two shells and no patience. It never jams.", ["Rounds", "2"], ["Heard from", "62 m"]],
-	["cerrojo", "Terpenie Bolt Rifle", "Terpenie means patience. One good headshot is worth the wait.", ["Rounds", "5"], ["Heard from", "75 m"]],
-	["asalto", "Edinstvo Assault Rifle", "Unity, thirty times in a row.", ["Rounds", "30"], ["Heard from", "52 m"]],
+	["pistola", "Dayoff 17 Pistol", "You start with it. The other hand is free for the phone's flashlight.", ["Rounds", "8"], ["Heard from", "34 m"]],
+	["doscanos", "Babushka Double Shotgun", "Two shells and no patience. It never jams.", ["Rounds", "2"], ["Heard from", "62 m"]],
+	["cerrojo", "Slowshot Bolt Rifle", "It takes its time, like everyone here. One good headshot is worth the wait.", ["Rounds", "5"], ["Heard from", "75 m"]],
+	["asalto", "Naptimov N-30 Rifle", "Thirty opinions in a row. Then it needs a rest.", ["Rounds", "30"], ["Heard from", "52 m"]],
 	"Tools of the working class",
-	["hoz", "Sickle", "For the harvest. The harvest walks now.", ["Damage", "42"], ["Hits up to", "3"]],
-	["martillo", "Hammer", "Carry the sickle too and use both at once.", ["Damage", "52"], ["Hits up to", "1"]],
-	["hacha", "Axe", "The strongest swing here. Needs both hands.", ["Damage", "88"], ["Hits up to", "2"]],
-	["zapador", "Sapper Spade", "Digs holes, in one thing or another.", ["Damage", "50"], ["Hits up to", "2"]],
-	["llave", "Pipe Wrench", "Fixes pipes and disagreements.", ["Damage", "46"], ["Hits up to", "1"]],
-	["cano", "Heating Pipe", "The heating was off anyway.", ["Damage", "38"], ["Hits up to", "3"]],
-	["balalaika", "Balalaika", "Every hit is a note, and they can hear it.", ["Damage", "34"], ["Hits up to", "3"]],
-	["botella", "Fire Bottle", "Throw it and stand somewhere else.", ["Burns for", "9 s"], ["Heard from", "20 m"]],
+	["hoz", "Sick Leave Sickle", "For the harvest. The harvest walks now.", ["Damage", "42"], ["Hits up to", "3"]],
+	["martillo", "Standby Hammer", "Carry the sickle too and use both at once.", ["Damage", "52"], ["Hits up to", "1"]],
+	["hacha", "Choplater Axe", "The strongest swing here. Needs both hands.", ["Damage", "88"], ["Hits up to", "2"]],
+	["zapador", "Diglater Sapper Spade", "Digs holes, in one thing or another.", ["Damage", "50"], ["Hits up to", "2"]],
+	["llave", "Unionbreak Wrench", "Fixes pipes and disagreements.", ["Damage", "46"], ["Hits up to", "1"]],
+	["cano", "Heatingoff Pipe", "The heating was off anyway.", ["Damage", "38"], ["Hits up to", "3"]],
+	["balalaika", "Offkeyski Balalaika", "Every hit is a note, and they can hear it.", ["Damage", "34"], ["Hits up to", "3"]],
+	["botella", "Molotoff Fire Bottle", "Throw it and stand somewhere else.", ["Burns for", "9 s"], ["Heard from", "20 m"]],
 ];
 $("gadgets").innerHTML = gadgets.map((g) => typeof g === "string" ? `<h3 class="titulo">${g}</h3>` : `<article><img loading="lazy" width="256" height="256" src="img/gad/${g[0]}.webp" alt=""><h3>${g[1]}</h3><p>${g[2]}</p><dl>${g.slice(3).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl></article>`).join("");
 const pestanas = [...$("pestanas").children];
