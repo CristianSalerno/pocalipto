@@ -6,10 +6,10 @@ from mathutils import Vector, Matrix, Euler
 A = sys.argv[sys.argv.index("--") + 1:]; glb, juego, carpeta, pref = A[:4]; sol = A[4].split(",") if len(A) > 4 and A[4] else []; poses = A[5:]
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../assets")) + "/"
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath=R + "armas/" + glb + ".glb")
+bpy.ops.import_scene.gltf(filepath=os.path.join(R + "armas", glb + ".glb"))
 m = bpy.data.materials.new("p"); m.use_nodes = True; n = m.node_tree; b = n.nodes["Principled BSDF"]
 def t(f, c):
-    x = n.nodes.new("ShaderNodeTexImage"); x.image = bpy.data.images.load(R + "texturas/armas/" + juego + "_" + f)
+    x = n.nodes.new("ShaderNodeTexImage"); x.image = bpy.data.images.load(os.path.join(R + "texturas/armas", juego + "_" + f))
     if not c: x.image.colorspace_settings.name = "Non-Color"
     return x
 n.links.new(t("color.jpg", 1).outputs[0], b.inputs["Base Color"])

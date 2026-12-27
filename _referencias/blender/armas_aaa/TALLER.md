@@ -44,3 +44,9 @@ Todos traen solos: canto pelado, rayones, grasa y polvo en huecos, huellas, óxi
 - Los sólidos pueden atravesarse sin unirlos: `preparar()` borra lo enterrado. Usa `restar` sólo para huecos de verdad.
 - El interior que se ve al abrir tiene que existir (paredes con grosor), porque se ve por dentro.
 - En Godot: material `.tres` por arma (ver `assets/armas/materiales/`), el GLB sale sin imágenes y con material `pbr_<clave>`.
+
+## Versión del juego (liviana)
+Los guiones de cada arma hacen el **molde alto** (20 mil triángulos, 4096). Al juego va la malla liviana, que sale de ahí:
+`Blender -b -t 2 --python liviana.py -- <pistola|asalto|cerrojo|doscanos> <cerca|lejos> [prueba]`
+Toma el molde del commit `MOLDE` (arriba del guion), reduce, despliega y hornea color, ORM y normal pieza contra pieza. Nodos, pivotes y puntos vacíos no se tocan.
+Si se rehace un molde: hornearlo, hacer commit y cambiar `MOLDE`. Los topes y el cupo de cada pieza están en `CFG`.
