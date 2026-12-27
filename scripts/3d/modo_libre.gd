@@ -681,6 +681,7 @@ func construir_todo() -> void:
 			continue
 		mundo.avisar_techo = true
 		mundo.crear_construccion(tipo, c, it["x"], 0.0, nivel, it.get("pies", -1))
+		Registro.anotar("construir", {"pieza": tipo})
 		hechas += 1
 		minutos += MINUTOS.get(tipo, MINUTOS_PIEZA)
 	for letra in devolver:

@@ -650,6 +650,7 @@ func colocar() -> void:
 		else:
 			mundo.avisar_techo = true
 			mundo.crear_construccion(pieza, donde, a_lo_largo_x, 0.0, nivel, esquina).recien_puesta()
+			Registro.anotar("construir", {"pieza": pieza})
 			mundo.mostrar_mensaje("You built: " + String(datos["nombre"]).to_lower(), 1.2)
 		if datos.has("segundos") and not activo:
 			entrar()  # vuelves al modo construcción para seguir cavando
