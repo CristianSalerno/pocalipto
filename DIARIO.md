@@ -4,6 +4,15 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 27/12/2026 — Menos tirones al recorrer el mapa (AR-13, pedido por Pablo)
+- **Qué cambió:** al armar casas, el juego le pedía las piezas de vuelta a la tarjeta gráfica y eso lo frenaba unos 10 ms cada vez. Ahora las lee una sola vez, en la pantalla de carga. También se cargan los sonidos de a uno por fotograma desde el menú, y los muebles entran al mundo ya con su forma física.
+- **Cuánto:** bosque de día, 10 segundos moviéndose, pasadas alternadas (nuevo, viejo, viejo, nuevo): tirones de más de 25 ms, antes 23 y 20, ahora 5 y 1. Los fps medios casi no cambian (antes 93 y 97, ahora 98 y 94). En el barrio de noche no se notó mejora: 1 tirón antes y 1 después.
+- **Lo que falta:** no se llega a la meta de la regla 8. El peor 1 % quedó en 35 y 41 fps en esas pasadas, y sigue apareciendo algún tirón suelto (de 36 a 58 ms) al moverse, casi siempre al dibujar. No sé la causa; no es por cargar texturas ni por compilar efectos.
+- **Probado y descartado:** suavizar bordes con FXAA en vez de MSAA. Quieto en el barrio de noche: 89 y 83 fps con FXAA, 81 y 86 sin él. Es muy poca diferencia para lo que empeoran los bordes.
+- **Cómo probarlo:** caminar o ir en bici por el bosque y los pueblos; en Opciones se enciende el contador de fps.
+- **Sin comprobar:** `comprobar.sh`, cuánto alarga la pantalla de carga, horda, calidad baja, Windows y web.
+- **Dudas para Pablo y Cristian:** ninguna.
+
 ## 26/12/2026 — Página para beta testers y versión siempre visible (pedido por Pablo)
 - **Página** (en `web/pocalipto/`, **publicada en https://pocalipto.tuggsy.com**): descargas para Mac y Windows, video, capturas, lo que tiene el juego con los afiches, la lista "Beta testers, try to get focus on:" y cómo mandar la carpeta de registros. Video de 50 segundos con editor de personaje, casas, bosque, lago, nieve, bici, auto, disparos, botín y zombies de noche con la linterna, más 11 capturas.
 - **Frase:** "Real communism did work", como texto. El logo de la página ya no lleva la franja roja; el logo del juego no cambió.

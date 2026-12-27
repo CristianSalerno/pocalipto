@@ -165,16 +165,16 @@ func _poner_fijo(donde: Node3D) -> void:
 	cuerpo.collision_layer = 1
 	cuerpo.collision_mask = 0
 	cuerpo.set_meta("mueble", true)
-	donde.add_child(cuerpo)
 	for c in trabajo.cajas:
 		cuerpo.add_child(MueblesNuevos.forma(c[0], c[1]))
+	donde.add_child(cuerpo)  # (al final: con el cuerpo ya puesto, la física se rehace con cada forma)
 	# Suelo fino que solo tocan las cosas sueltas (el dibujo del suelo está un poco por encima del de verdad)
 	var r: Rect2 = hab["rect"]
 	var suelo := StaticBody3D.new()
 	suelo.collision_layer = CAPA_SUELO
 	suelo.collision_mask = 0
-	donde.add_child(suelo)
 	suelo.add_child(MueblesNuevos.forma(Transform3D(Basis(), centro - Vector3(0, 0.1, 0)), Vector3(r.size.x + 0.3, 0.2, r.size.y + 0.3)))
+	donde.add_child(suelo)
 
 
 ## Bajo techo, los muebles van en la capa 3: el sol y la luna no los cuentan en su sombra

@@ -363,6 +363,13 @@ func casa_desmontada(e: Node3D) -> void:
 
 ## Deja hechas al cargar las piezas que comparten todas las casas (marcos y hojas de puerta).
 func _precalentar() -> void:
+	# Todas las piezas, leídas y copiadas a memoria ya: leerlas jugando para la tarjeta gráfica (ver Malla.copia)
+	for carpeta in ["casas", "pueblos"]:
+		for archivo in ResourceLoader.list_directory("res://assets/%s" % carpeta):
+			if archivo.get_extension() == "glb":
+				var p := Mat.pieza(archivo.get_basename())
+				if p != null:
+					Malla.copia(p)
 	for n in ["puerta_interior", "puerta_portal", "puerta_dermatina", "puerta_madera"]:
 		Mat.pieza(n)
 	var hechas := {}

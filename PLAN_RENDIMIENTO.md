@@ -335,3 +335,20 @@ de FSR (0,5 ms, casi ruido); FSR a cambio de ampliado simple (0,15 ms). **Sin me
 
 **Herramientas:** `ab_dentro.gd` (prende y apaga cada cosa por turnos en la misma partida) y `costo_guiones.gd`
 (cuánto tarda cada guion).
+
+### Tirones (AR-13, 27/12/2026)
+
+Causa principal: `Mesh.surface_get_arrays()` llamado desde los hilos que arman casas. Obliga a leer de
+vuelta de la tarjeta gráfica y lo paga el siguiente dibujo (unos 10 ms). Ahora `Malla.copia()` guarda
+las piezas en memoria durante la carga. **No llamar a `surface_get_arrays()` en mitad de la partida.**
+
+Bosque de día, 10 s, orden nuevo-viejo-viejo-nuevo (`tools/rendimiento/causa_tirones.gd`):
+
+| Pasada | fps | Peor 1 % | Máximo (ms) | Más de 25 ms | Más de 16 ms |
+|---|---|---|---|---|---|
+| Nuevo 1 | 98 | 35 | 56 | 5 | 20 |
+| Viejo 1 | 93 | 30 | 37 | 23 | 48 |
+| Viejo 2 | 97 | 25 | 87 | 20 | 44 |
+| Nuevo 2 | 94 | 41 | 58 | 1 | 22 |
+
+FXAA en vez de MSAA 2x (quieto, barrio de noche): 89 y 83 fps contra 81 y 86. Descartado.
