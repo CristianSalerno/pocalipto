@@ -4,6 +4,11 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 27/12/2026 - Página: fotos nuevas en la galería
+- **Qué cambió:** tres fotos nuevas (el bote cisne, la cupé azul y la hoz) y mejores tomas del bosque y de la fogata.
+- **Cómo probarlo:** https://pocalipto.tuggsy.com, bajar hasta la galería del video y tocar las fotos.
+- **Falta:** lootear dentro de una casa, zombies de noche con linterna y la foto de los infectados.
+
 ## 27/12/2026 - Página: clip nuevo del editor de personaje
 - **Qué cambió:** el video corto de "Choose your citizen" ahora muestra caras, nariz, orejas, pelo, barba, ropa, botas, gorro y varios Random, en los mismos 10 segundos. Antes casi todo eran grosores del cuerpo.
 - **Cómo probarlo:** https://pocalipto.tuggsy.com, sección "Choose your citizen".
