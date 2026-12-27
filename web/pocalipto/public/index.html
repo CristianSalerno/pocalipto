@@ -155,11 +155,6 @@ b { font-weight: 700; }
 
 .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 34px 64px; align-items: center; }
 .duo > img, .duo > video { width: 100%; height: auto; box-shadow: 0 14px 34px rgba(0,0,0,.42); }
-.papel { background: var(--paper); color: var(--ink); padding-block: 84px; }
-.reglas { margin: 22px 0 0; }
-.reglas div { display: grid; grid-template-columns: 9.5em 1fr; gap: 4px 18px; padding: 13px 0; border-top: 2px solid rgba(29,21,18,.3); }
-.reglas dt { font: 400 18px/1.25 "Russo", sans-serif; }
-.reglas dd { margin: 0; font-size: 16.5px; }
 .ciudadano > video { display: block; width: 100%; height: auto; margin-top: 40px; box-shadow: 0 14px 34px rgba(0,0,0,.42); }
 .sec { padding-block: 92px; }
 .tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px 44px; margin-top: 56px; }
@@ -210,9 +205,9 @@ b { font-weight: 700; }
 @media (max-width: 900px) { .duo, .tres { grid-template-columns: 1fr; } .duo .alla { order: -1; } }
 @media (max-width: 640px) {
 	.lista { grid-template-columns: 1fr 1fr; gap: 30px 16px; } .first p:last-child { grid-column: auto; } #autos p { display: none; } .celu { grid-template-columns: 1fr; } .celu img { width: 150px; margin-inline: auto; } .pestanas button { flex: 1; padding-inline: 10px; } .lista h3 { font-size: 17px; } .lista dl { font-size: 14px; }
-	.cines, .focus { grid-template-columns: 1fr; } .reglas div { grid-template-columns: 1fr; }
+	.cines, .focus { grid-template-columns: 1fr; }
 	.focus span { font-size: 0; } .focus strong { font-size: 16.5px; } .focus label { padding: 7px 0; } .focus .log span { font-size: 15px; }
-	.autos, .papel, .sec, .verde { padding-block: 60px; }
+	.autos, .sec, .verde { padding-block: 60px; }
 }
 
 /* ---------- pronto en Steam ---------- */
@@ -464,21 +459,6 @@ footer { padding: 34px var(--side) 46px; text-align: center; color: var(--dim); 
 				</div>
 			</div>
 			<div class="lista" id="gadgets"></div>
-		</div>
-	</div></section>
-
-	<section class="papel" aria-labelledby="re"><div class="wrap duo">
-		<img src="img/capo.jpg" width="1280" height="720" loading="lazy" alt="The repair screen, with the hood open and the engine parts laid out.">
-		<div>
-			<h2 id="re">Most of them need a hand first</h2>
-			<p class="lead2">Four in ten are already burnt. The rest want parts, fuel, or both, and somebody to blame.</p>
-			<dl class="reglas">
-				<div><dt>Open the hood</dt><dd>See what is missing, then take it from a car that no longer needs it.</dd></div>
-				<div><dt>Feed it</dt><dd>Fuel, a battery, or your own legs, depending on the machine.</dd></div>
-				<div><dt>Keep the noise down</dt><dd>Engines, horns and sirens attract the infected. Electric motors barely make a sound.</dd></div>
-				<div><dt>Shake them off</dt><dd>They hang on to the hood and doors and smash the windows. Brake hard or zigzag to lose them.</dd></div>
-				<div><dt>Mind the smoke</dt><dd>Crash enough and glass breaks, parts fall off, then comes fire, then the explosion.</dd></div>
-			</dl>
 		</div>
 	</div></section>
 
