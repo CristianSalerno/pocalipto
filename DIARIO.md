@@ -4,6 +4,23 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 27/12/2026 — Los lugares nuevos: Kremlin, centro, metro, prisión, feria y más (LU-01 a LU-03, pedido por Cristian)
+- **Nueve lugares nuevos en el mapa**, cada uno con su camino hasta la carretera: el Kremlin del Pueblo, el centro del distrito, la estación, el cuartel, la prisión, Radio Unanimidad, la iglesia del bosque, el parque de atracciones y el sanatorio junto al mar. A todos los edificios se entra.
+- **El Kremlin:** la entrada principal es la torre del reloj (parado a las 2:47) y tiene infectados. La entrada tranquila es una brecha en la muralla, por el norte. Se camina por arriba de la muralla. Dentro están la catedral (una cúpula rota deja entrar la lluvia), el campanario, el palacio con su sala de votación y el arsenal, que se abre con el formulario 27-B sellado. Los túneles unen la catedral, el palacio y una salida al bosque.
+- **El centro:** escuela, hospital, dos bloques de nueve pisos, cine, correos, baños públicos, mercado, bomberos, una obra con grúa, un bloque derrumbado, casas quemadas y la boca del metro. El metro lleva hasta la feria.
+- **Cosas que se usan (tecla E):** la campana atrae a todos los infectados de la zona; el proyector del cine hace ruido 50 segundos; la radio se apaga o se vuelve a encender (agachado, le hablas al micrófono); la estufa de los baños quita el frío (pide 1 madera); en correos hay cartas para leer; en los bomberos se baja por la barra; en el palacio se vota.
+- **Puertas nuevas:** hierro con portero, vidrio de dos hojas, acolchada rota, hermética con volante, reja plegable, con candado, tapiada con tablas y blindada.
+- **Ventanas nuevas:** vidriera de tienda, reja, postigos (agachado y E), diarios, cortinas, bloques de vidrio y vitral.
+- **En las tiendas de siempre:** vidrieras, toldos y un cartel propio en cada una. Los carteles de las gasolineras ya estaban y no los toqué. En las fachadas ciegas hay hiedra, musgo y pintadas; hay más colores de pintura.
+- **Azoteas:** se sube a los bloques nuevos, la escuela, el hospital, el cine, los baños, la radio y el sanatorio.
+- **Cómo probarlo:** hay que **empezar partida nueva**. En una partida ya empezada los lugares nuevos no aparecen, para no caer encima de lo que alguien construyó. Se apagan con "lugares" y "fachadas" en el menú F2.
+- **Online:** subió la versión de la red a 15: todos tienen que tener el mismo juego.
+- **Hecho en casa:** todas las piezas salen de `_referencias/blender/lugares/` (Blender por script). No hay nada de fuera que anotar en `CREDITOS.md`.
+- **Comprobado:** sin ventana y con fotos. Se llega andando a todos los cuartos de los edificios nuevos y se pasa por todas sus puertas. Funcionan el metro, los túneles, la campana, el proyector, la radio, la estufa, las cartas, la barra y el arsenal. Al guardar y cargar, los lugares siguen en su sitio, y una partida de antes carga sin ellos. Sin dibujar, los sitios de siempre tardan lo mismo por fotograma que antes (unos 7 ms en el contenedor) y el hospital recién visitado también. Recorriendo cinco sitios seguidos, con 116 infectados juntos en el mundo, el hospital subió a 13,5 ms.
+- **A tener en cuenta:** cargar la partida tarda más: de 21 a 27 segundos en el contenedor (sin ventana). `tools/pruebas_casas/guardar.gd` da dos diferencias de muebles, las mismas que ya daba antes de este cambio.
+- **Sin comprobar:** la fluidez en una computadora de verdad (`comprobar.sh` necesita el Mac), jugando online, y el sonido de oído.
+- **Dudas para Cristian:** ¿las partidas ya empezadas también deberían recibir los lugares nuevos? ¿El Kremlin queda bien donde está, a unos 640 metros del barrio, o lo quieres más cerca?
+
 ## 27/12/2026 — El kiosco que quedaba enterrado junto a un puente (DE-02)
 - **Qué pasaba:** al elegir dónde poner las tiendas de ruta nadie miraba los puentes. Un kiosco caía pegado a la rampa de tierra de un puente, que sube hasta 3,7 m, y el terreno le tapaba el frente. En las fotos parecía un suelo blanco: la cámara estaba debajo de la tierra.
 - **Qué cambió:** las tiendas de ruta ya no eligen sitios que toquen la rampa de un puente (`junto_a_puente` en `scripts/3d/mar/costa.gd`). Ese kiosco aparece ahora en otro lugar, también en partidas ya empezadas.

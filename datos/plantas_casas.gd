@@ -171,7 +171,7 @@ const PLANTAS := {
 			"cuartos": {"W": "deposito", "O": "oficina", "B": "bano", "T": "tienda"},
 			"puertas": ["4,7,s", "5,7,s", "2,3,n", "6,3,n", "7,1,e", "1,0,n"], "vidrieras": ["1,7,s", "8,7,s"]}],
 		"hojas": {"4,7,s,0": "reja", "5,7,s,0": "reja"}, "tejados": [{"r": [0, 0, 10, 8], "y": 3.0, "tipo": "plano", "alto": 0.7}],
-		"piezas": [["letras_productos", 5.0, 3.68, 7.95, 0, 9], ["portal", 5.0, 0, 8.0, 0, 0]]},
+		"piezas": [["portal", 5.0, 0, 8.0, 0, 0], ["letras_productos", 5.0, 3.68, 7.95, 0, 9]]},
 	"oficina": {"nombre": "the kolkhoz office", "pieles": ["oficial", "tabla"], "rotulo": ["КОНТОРА", "The plan is fulfilled. Do not ask which."], "pisos": [{
 			"plano": ["OOOODDDBB", "OOOODDDBB", "OOOODDDBB", "OOOOHHHHH", "OOOOHHHHH", "LLLLRRRWW", "LLLLRRRWW", "LLLLRRRWW"],
 			"cuartos": {"O": "oficina", "D": "despacho", "B": "bano", "H": "pasillo", "L": "sala", "R": "recibidor", "W": "deposito"},

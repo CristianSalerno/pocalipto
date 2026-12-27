@@ -174,7 +174,7 @@ const LISTA := {
 		"libre": [[12, 11, 10, 5, 0]],
 		"usos": [["viaje", 17.0, 0, 15.2, ["metro_boca", 4.0, 6.4, "Climb the dead escalator"]], ["metro", 37.0, 0, 1.5, []], ["luz", 9, 2.6, 7, []], ["luz", 19, 2.6, 7, []], ["luz", 29, 2.6, 7, []], ["luz", 17, 2.6, 13.5, []], ["luz", 9, 2.5, 1.5, []]]},
 	# ------------------------------------------------------------ FUERA DEL PUEBLO
-	"radio": {"nombre": "Radio Unanimity", "pieles": ["oficial"], "rotulo": ["РАДИО «ЕДИНОГЛАСИЕ»", "One voice. The others are off air."], "tam": [13, 10], "pisos": [
+	"radio": {"nombre": "Radio Unanimity", "pieles": ["oficial"], "rotulo": ["РАДИО", "One voice. The others are off air."], "tam": [13, 10], "pisos": [
 			{"r": [["estudio", 0, 0, 7, 5], ["taller", 7, 0, 6, 5], ["recibidor", 4, 5, 5, 5], ["oficina", 0, 5, 4, 5], ["deposito", 9, 5, 4, 5]], "puertas": ["6,9,s", "5,5,n", "7,5,n", "4,7,o", "9,7,o"]}],
 		"hojas": {"5,5,n,0": "acolchada_rota"}, "tejados": [{"r": [0, 0, 13, 10], "y": 3.0, "tipo": "plano", "alto": 0.7}], "piezas": [["portal", 6.5, 0, 10.0, 0, 0], ["antena", 3, 3.0, 3, 0, 9]],
 		"libre": [[2, 1, 3, 3, 0]], "usos": [["radio", 3.4, 0, 1.0, []]]},
@@ -188,7 +188,7 @@ const LISTA := {
 			{"r": [["nave", 0, 3, 9, 9], ["nave", 2, 0, 5, 3], ["recibidor", 2, 12, 5, 2]], "puertas": ["4,13,s", "4,12,n"], "arcos": ["4,3,n"]}, {"r": [["nave", 0, 3, 9, 9]], "huecos": [[0, 3, 9, 9]]}],
 		"tejados": [{"r": [0, 3, 9, 9], "y": 6.0, "tipo": "dos_z", "alto": 3.4}, {"r": [2, 0, 5, 3], "y": 3.0, "tipo": "agua_n", "alto": 1.6, "piso": 1}, {"r": [2, 12, 5, 2], "y": 3.0, "tipo": "agua_s", "alto": 1.1, "piso": 1}],
 		"piezas": [["porche", 4.5, 0, 14.0, 0, 0], ["cupula_madera", 4.5, 8.8, 7.5, 0, 9, 1.35]], "fijos": [["iconostasio", 4.5, 0, 3.5, 0, 0]], "libre": [[3.5, 3, 2, 9, 0]]},
-	"sanatorio": {"nombre": "Sanatorium 'Red Wave'", "pieles": ["rosa", "sanitario"], "rotulo": ["САНАТОРИЙ «КРАСНАЯ ВОЛНА»", "Rest is compulsory. Bring your own rest."], "tam": [36, 14], "pisos": [
+	"sanatorio": {"nombre": "Sanatorium 'Red Wave'", "pieles": ["rosa", "sanitario"], "rotulo": ["САНАТОРИЙ", "Rest is compulsory. Bring your own rest."], "tam": [36, 14], "pisos": [
 			{"r": [["piletas", 0, 0, 10, 5], ["consultorio", 10, 0, 6, 5], ["escalera", 16, 0, 4, 5], ["cocina_popular", 20, 0, 6, 5], ["deposito", 26, 0, 5, 5], ["bano", 31, 0, 5, 5], ["pasillo", 0, 5, 36, 2],
 				["sala", 0, 7, 12, 5], ["recibidor", 12, 7, 12, 5], ["comedor_popular", 24, 7, 12, 5], ["anden", 0, 12, 36, 2]],
 				"puertas": ["17,11,s", "18,11,s", "5,4,s", "13,4,s", "23,4,s", "28,4,s", "33,4,s", "6,7,n", "26,7,n", "6,11,s", "0,5,o"], "arcos": ["17,7,n", "18,7,n", "17,4,s", "18,4,s"]},
