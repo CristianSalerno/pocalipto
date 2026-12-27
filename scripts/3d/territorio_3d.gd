@@ -22,6 +22,7 @@ extends Node3D
 ## el grupo desaparece: su territorio queda libre y ya no te atacan.
 
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
+const Letrero = preload("res://scripts/3d/letrero.gd")
 const RADIO_CAMPAMENTO := 16.0  # zona sin árboles del campamento
 const DISTANCIA_APARECER := 150.0  # los guardias salen cuando estás a esta distancia
 const DISTANCIA_QUITAR := 230.0  # ...y se quitan (si no te persiguen) cuando te alejas más
@@ -562,5 +563,6 @@ func _cartel(p: Vector3, ang_entrada: float) -> void:
 		letras.outline_modulate = Color(0.05, 0.04, 0.03)
 		letras.position = Vector3(0, 1.45, 0.035 * s)
 		letras.rotation.y = 0.0 if s > 0 else PI
+		Letrero.ajustar(letras, 0.98)  # entre los dos postes
 		raiz.add_child(letras)
 	Atrezo.choque_caja(raiz, Vector3(1.4, 1.9, 0.15), Vector3(0, 0.95, 0))

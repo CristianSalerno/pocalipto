@@ -4,6 +4,50 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 27/12/2026 — Se dispara desde el auto (VH-TIRO, pedido por Cristian)
+- **Qué cambió:** en primera persona, dentro de un vehículo con volante o de acompañante, se puede disparar, apuntar con la mira, recargar y cambiar de arma.
+- **El arma sigue tu mirada hasta un límite:** mirando casi al frente descansa. Al mirar a un lado, apuntar o tirar, la levanta y apunta a donde miras: hasta unos 65 grados a la izquierda, 80 a la derecha y 24 arriba y abajo. Si miras más allá, el arma se queda en el tope y la cruz se queda donde apunta el arma.
+- **Teclas:** clic izquierdo o K dispara, clic derecho apunta, R recarga (suelta el volante un momento), y la rueda, el 1 (si conduces) o el 8 cambian de arma. Con mando: □ dispara (R2 sigue acelerando) y R1 cambia de arma.
+- **Puntería:** con una mano y en marcha los tiros se abren más.
+- **Dónde:** `mundo_3d.gd` (`_arma_en_el_coche`, `_teclas_arma_en_coche`, límites en `ARMA_COCHE_*`), `arsenal.gd` (`en_el_coche`), `manejo_arma.gd`, `disparos.gd`, `cruz_mira.gd`.
+- **Cómo probarlo:** subir a un auto, V para primera persona, 1 para sacar la pistola, mover el ratón y clic.
+- **La mano del volante:** al apuntar hacia la ventanilla izquierda baja a un costado del aro, para no tapar el arma.
+- **Comprobado:** sin ventana, disparar, ráfaga del fusil, recarga, topes a los dos lados, cambio por todas las armas, acompañante y volver a tirar a pie; nunca se ven más de dos manos. Las balas dan en infectados al frente y a los dos costados. Con fotos en el Auto Lata. No se probó en otros vehículos, ni online, ni con un mando de verdad.
+- **A tener en cuenta:** las balas no rompen los vidrios del auto propio. Con el hacha y demás armas de golpe no se pega desde el asiento. En la vista de arriba no se dispara manejando.
+
+## 27/12/2026 — Se maneja con una mano y el arma en la otra (VH-ARMA, pedido por Cristian)
+- **Qué pasaba:** al subir a un auto con un arma en la mano, en primera persona se veían tres manos: las dos del volante y la del arma, que se quedaba dibujada.
+- **Qué cambió:** con un arma en la mano, la izquierda maneja sola, floja en lo alto del volante, y a veces tamborilea con los dedos. La derecha lleva el arma descansando: la pistola ladeada, y las largas con el cañón para arriba. Vale también para las armas de golpe. En motos, bicis y todo lo que se maneja con las dos manos (también el bote de remos), el arma se guarda sola al subir; al bajar hay que volver a sacarla. Sin arma, las dos manos van al volante como siempre.
+- **Dónde:** `manos_conducir.gd` (la mano sola), `arsenal.gd` y `manejo_arma.gd` (función `descansar`), `mundo_3d.gd` (`_arma_al_conducir`).
+- **Cómo probarlo:** sacar un arma (1), subir a un auto (E) y ponerse en primera persona (V). Girar con A y D. Después, lo mismo con una moto o una bici.
+- **Comprobado:** con fotos en el auto (pistola, fusil, hacha y sin arma), girando y otra vez a pie; y que en la moto y en la bici el arma se guarda y quedan las dos manos en el manubrio.
+- **A tener en cuenta:** en tercera persona no cambió nada.
+
+## 27/12/2026 — Los textos ya no se salen de los carteles (LU-06, visto por Cristian)
+- **Qué cambió:** ocho textos eran más anchos que su tabla: supermercado, comedor, arsenal, cine, bomberos y tres carteles de la planta. Ahora las frases largas van en dos renglones y los nombres largos se achican lo justo. En el campamento de los Carroñeros los postes tapaban las puntas del nombre: también corregido.
+- **Dónde:** `scripts/3d/letrero.gd`, una función común. Lo usan los edificios, la planta y los campamentos.
+- **Cómo probarlo:** mirar los carteles del centro del distrito y del Kremlin (hay que empezar partida nueva). Para revisarlos todos juntos: `godot --path . -s tools/pruebas_casas/letreros.gd -- carpeta` guarda una foto y avisa si alguno se sale.
+- **También:** el cartel de la piscina, el alto del de la tienda de Thornville, y el "DANGER RADIOACTIVE" de la zona radiactiva, que flotaba en el aire y ahora tiene su tabla.
+- **Comprobado:** 38 carteles en foto, ninguno se sale. El de la tienda de Thornville solo está medido. El mundo carga sin ventana sin errores de script.
+- **Sin comprobar:** verlos caminando por la partida.
+
+## 27/12/2026 — Los lugares nuevos: Kremlin, centro, metro, prisión, feria y más (LU-01 a LU-03, pedido por Cristian)
+- **Nueve lugares nuevos en el mapa**, cada uno con su camino hasta la carretera: el Kremlin del Pueblo, el centro del distrito, la estación, el cuartel, la prisión, Radio Unanimidad, la iglesia del bosque, el parque de atracciones y el sanatorio junto al mar. A todos los edificios se entra.
+- **El Kremlin:** la entrada principal es la torre del reloj (parado a las 2:47) y tiene infectados. La entrada tranquila es una brecha en la muralla, por el norte. Se camina por arriba de la muralla. Dentro están la catedral (una cúpula rota deja entrar la lluvia), el campanario, el palacio con su sala de votación y el arsenal, que se abre con el formulario 27-B sellado. Los túneles unen la catedral, el palacio y una salida al bosque.
+- **El centro:** escuela, hospital, dos bloques de nueve pisos, cine, correos, baños públicos, mercado, bomberos, una obra con grúa, un bloque derrumbado, casas quemadas y la boca del metro. El metro lleva hasta la feria.
+- **Cosas que se usan (tecla E):** la campana atrae a todos los infectados de la zona; el proyector del cine hace ruido 50 segundos; la radio se apaga o se vuelve a encender (agachado, le hablas al micrófono); la estufa de los baños quita el frío (pide 1 madera); en correos hay cartas para leer; en los bomberos se baja por la barra; en el palacio se vota.
+- **Puertas nuevas:** hierro con portero, vidrio de dos hojas, acolchada rota, hermética con volante, reja plegable, con candado, tapiada con tablas y blindada.
+- **Ventanas nuevas:** vidriera de tienda, reja, postigos (agachado y E), diarios, cortinas, bloques de vidrio y vitral.
+- **En las tiendas de siempre:** vidrieras, toldos y un cartel propio en cada una. Los carteles de las gasolineras ya estaban y no los toqué. En las fachadas ciegas hay hiedra, musgo y pintadas; hay más colores de pintura.
+- **Azoteas:** se sube a los bloques nuevos, la escuela, el hospital, el cine, los baños, la radio y el sanatorio.
+- **Cómo probarlo:** hay que **empezar partida nueva**. En una partida ya empezada los lugares nuevos no aparecen, para no caer encima de lo que alguien construyó. Se apagan con "lugares" y "fachadas" en el menú F2.
+- **Online:** subió la versión de la red a 15: todos tienen que tener el mismo juego.
+- **Hecho en casa:** todas las piezas salen de `_referencias/blender/lugares/` (Blender por script). No hay nada de fuera que anotar en `CREDITOS.md`.
+- **Comprobado:** sin ventana y con fotos. Se llega andando a todos los cuartos de los edificios nuevos y se pasa por todas sus puertas. Funcionan el metro, los túneles, la campana, el proyector, la radio, la estufa, las cartas, la barra y el arsenal. Al guardar y cargar, los lugares siguen en su sitio, y una partida de antes carga sin ellos. Sin dibujar, los sitios de siempre tardan lo mismo por fotograma que antes (unos 7 ms en el contenedor) y el hospital recién visitado también. Recorriendo cinco sitios seguidos, con 116 infectados juntos en el mundo, el hospital subió a 13,5 ms.
+- **A tener en cuenta:** cargar la partida tarda más: de 21 a 27 segundos en el contenedor (sin ventana). `tools/pruebas_casas/guardar.gd` da dos diferencias de muebles, las mismas que ya daba antes de este cambio.
+- **Sin comprobar:** la fluidez en una computadora de verdad (`comprobar.sh` necesita el Mac), jugando online, y el sonido de oído.
+- **Dudas para Cristian:** ¿las partidas ya empezadas también deberían recibir los lugares nuevos? ¿El Kremlin queda bien donde está, a unos 640 metros del barrio, o lo quieres más cerca?
+
 ## 27/12/2026 - Página: videos del clima y de los vehículos
 - **Qué cambió:** ya están los cuatro videos de la página. "Dynamic weather" (42 s): amanecer, nevada, lluvia ácida, atardecer y tormenta. "Vehicles" (49 s): el patio, el Auto Lata, la moto con sidecar, el ómnibus, cambiar la batería, guardar cosas en el baúl, la lancha, el cisne, el auto salchicha y el inodoro con ruedas. Los dos con música del juego y textos cortos en inglés, sin voz.
 - **Cómo probarlo:** https://pocalipto.tuggsy.com, bajar hasta los videos y tocar play.

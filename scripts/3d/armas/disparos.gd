@@ -138,7 +138,7 @@ func texto() -> String:
 
 ## ¿Va con una sola mano porque la otra lleva el celular alumbrando?
 func con_una_mano() -> bool:
-	return mundo.jugador.alumbra_celular and mundo.lleva_pistola
+	return mundo.lleva_pistola and (mundo.jugador.alumbra_celular or mundo.coche_actual != null)
 
 
 ## ¿El arma deja libre la izquierda?
@@ -155,7 +155,7 @@ func _process(delta: float) -> void:
 		_apretado -= delta
 		if arma.espera <= 0.0 and arma.recargando <= 0.0:
 			_apretado = 0.0
-			if mundo.lleva_pistola and mundo.coche_actual == null and not mundo.supervivencia.esta_muerto:
+			if mundo.lleva_pistola and not mundo.coche_sin_armas() and not mundo.supervivencia.esta_muerto:
 				mundo.disparar()
 
 
@@ -166,7 +166,7 @@ func _avanzar_arma(delta: float) -> void:
 			_pendientes.erase(p)
 			efectos.casquillo(p[1], p[2], p[3], _suelo_bajo(p[2]), Vector3.ZERO)
 	if arma.recargando > 0.0:
-		if not mundo.lleva_pistola or mundo.coche_actual or mundo.supervivencia.esta_muerto:
+		if not mundo.lleva_pistola or mundo.coche_sin_armas() or mundo.supervivencia.esta_muerto:
 			arma.cancelar_recarga()
 			return
 		for paso in arma.avanzar_recarga(delta):
@@ -224,7 +224,7 @@ func _sonido(cual: String, db: float) -> void:
 
 
 func recargar() -> void:
-	if arma.recargando > 0.0 or mundo.coche_actual:
+	if arma.recargando > 0.0 or mundo.coche_sin_armas():
 		return
 	var epoca := arma as ArmaEpoca
 	if epoca and epoca.trabada:
@@ -291,7 +291,11 @@ func gatillo() -> bool:
 	Mando.vibrar(0.2, 0.6, 0.12)
 	mundo.camara_arriba.sacudir(float(arma.d["temblor"]))
 	if fp:  # la mano no vuelve del todo al sitio: un tercio de la subida la corriges tú
-		mundo.mirada_vertical = minf(mundo.mirada_vertical + deg_to_rad(float(arma.d["sube"])) * 0.3, 1.3)
+		var sube := deg_to_rad(float(arma.d["sube"])) * 0.3
+		if mundo.coche_actual:
+			mundo.mirada_coche_v = minf(mundo.mirada_coche_v + sube, 0.8)
+		else:
+			mundo.mirada_vertical = minf(mundo.mirada_vertical + sube, 1.3)
 	j.tiempo_disparo = 0.6
 	j.golpe_arma = 1.0
 	var boca := _boca()
@@ -322,6 +326,8 @@ func gatillo() -> bool:
 ## arriba, al infectado de delante, con la subida de la ráfaga encima (en primera ya la lleva la cámara).
 func _linea() -> Array:
 	if mundo.primera_persona:
+		if mundo.coche_actual:   # donde apunta el arma: lo mismo que miras, hasta el tope del brazo
+			return [mundo.camara.global_position, mundo.arsenal.linea_coche]
 		return [mundo.camara.global_position, -mundo.camara.global_basis.z]
 	var desde: Vector3 = mundo.jugador.global_position + Vector3(0, 1.35, 0)
 	var dir := _apuntar_solo(desde)
@@ -334,6 +340,8 @@ func _linea() -> Array:
 func _grados_ahora() -> float:
 	var j: Node3D = mundo.jugador
 	var pulso: float = j.efecto("pulso")  # frío y vodka
+	if mundo.coche_actual:   # en marcha se apunta peor, como andando
+		return arma.desvio(absf(mundo.coche_actual.velocidad) * 0.25, false, true) * pulso + maxf(pulso - 1.0, 0.0)
 	var aire: bool = j.tiempo_saltando > 0.0 or j.modelo.position.y > 0.15 and j.vehiculo == null
 	return arma.desvio(Vector2(j.velocity.x, j.velocity.z).length(), j.modo == "correr", con_una_mano(), j.modo == "agachado", aire) \
 			* pulso + maxf(pulso - 1.0, 0.0)
@@ -583,7 +591,7 @@ func _boca() -> Vector3:
 		var punta = mundo.arsenal.boca()
 		if punta != null:
 			return punta
-	if mundo.primera_persona and mundo.coche_actual == null and mundo.boca_fp:
+	if mundo.primera_persona and not mundo.coche_sin_armas() and mundo.boca_fp:
 		return mundo.boca_fp.global_position
 	return mundo.jugador.boca_del_arma()
 

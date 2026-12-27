@@ -29,10 +29,16 @@ func _init() -> void:
 
 ## ¿Hay un arma de fuego lista y nada tapando la pantalla?
 func toca() -> bool:
-	return Fisica.on("marca_mira") and mundo.lleva_pistola and mundo.coche_actual == null and mundo.bici_actual == null \
+	return Fisica.on("marca_mira") and mundo.lleva_pistola and _coche_deja() and mundo.bici_actual == null \
 			and not mundo.supervivencia.esta_muerto and not mundo.ventana_inventario.abierta \
 			and not mundo.construccion.activo and not mundo.movil.abierto \
 			and get_tree().get_nodes_in_group("dialogo_abierto").is_empty()
+
+
+## En un vehículo, solo con el arma de fuego levantada.
+func _coche_deja() -> bool:
+	return mundo.coche_actual == null or (mundo.tira_desde_el_coche() and mundo.arsenal.descanso < 0.6 \
+			and (mundo.arsenal.en_mano == "" or mundo.arsenal.de_fuego()))
 
 
 ## El hueco de la cruz, en píxeles: hasta dónde se puede apartar un tiro del centro.
@@ -56,13 +62,14 @@ func _process(delta: float) -> void:
 		return
 	var fp: bool = mundo.primera_persona
 	var tapado: bool = m["tapado"]
+	var al_tope: bool = mundo.coche_actual != null and mundo.arsenal.arma_al_tope   # la cruz va donde apunta el arma, no al centro
 	var ojo_en_la_mira: float = mundo.arsenal.manejo.mira if fp and mundo.arsenal else 0.0
 	var quiere := 1.0 - smoothstep(0.25, 0.8, ojo_en_la_mira)
 	if mundo.disparos.arma.recargando > 0.0:
 		quiere *= 0.35
 	_se_ve = move_toward(_se_ve, quiere, delta * 9.0)
 	_tapa = move_toward(_tapa, 1.0 if tapado else 0.0, delta * 10.0)
-	var va := _dibujo.size * 0.5 if fp and not tapado else cam.unproject_position(m["punto"])
+	var va := _dibujo.size * 0.5 if fp and not tapado and not al_tope else cam.unproject_position(m["punto"])
 	if not fp:  # sin nadie delante el punto puede quedar fuera de la pantalla: se queda en el borde
 		va = va.clamp(Vector2.ONE * 40.0, _dibujo.size - Vector2.ONE * 40.0)
 	centro = va if _nueva else centro.lerp(va, 1.0 - exp(-28.0 * delta))

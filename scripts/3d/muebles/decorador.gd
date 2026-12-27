@@ -217,7 +217,7 @@ func _hay_paso(nuevo: Rect2, meta: Variant) -> bool:
 		for i in nx * nz:
 			if not libre.has_point(rect.position + (Vector2(i % nx, i / nx) + Vector2(0.5, 0.5)) * paso):
 				tapa[i] = 1
-	var ini := _celda(metas[0], paso, nx, nz)
+	var ini := _celda_de(metas[0], paso, nx, nz)
 	var cola := PackedInt32Array([_libre(ini, tapa, nx, nz)])
 	if cola[0] < 0:
 		return false
@@ -241,7 +241,7 @@ func _hay_paso(nuevo: Rect2, meta: Variant) -> bool:
 			tapa[c + nx] = 2
 			cola.append(c + nx)
 	for m in metas:
-		var c := _celda(m, paso, nx, nz)
+		var c := _celda_de(m, paso, nx, nz)
 		var bien := false
 		for dx in [0, -1, 1]:
 			for dz in [0, -1, 1]:
@@ -254,7 +254,7 @@ func _hay_paso(nuevo: Rect2, meta: Variant) -> bool:
 	return true
 
 
-func _celda(p: Vector2, paso: Vector2, nx: int, nz: int) -> int:
+func _celda_de(p: Vector2, paso: Vector2, nx: int, nz: int) -> int:
 	var c := (p - rect.position) / paso
 	return clampi(int(c.x), 0, nx - 1) + clampi(int(c.y), 0, nz - 1) * nx
 
@@ -1293,6 +1293,335 @@ func _establo() -> void:
 		tirado(id)
 	adornar(1, ["cartel_papa", "cartel_planta"])
 	techo("bombita_techo")
+
+
+# ---------------------------------------------------------------- los lugares nuevos (27/12/2026)
+
+## Al aire libre o macizo: aquí no va nada (lo que haya lo pone el plano).
+func _adarve() -> void: pass
+func _losa() -> void: _restos_de_obra()
+func _anden() -> void: _bancos(3)
+func _paso() -> void: pass
+func _escalon() -> void: pass
+func _pabellon() -> void: pass
+func _maquinaria() -> void: rellenar(["cajon_madera", "barril_200"], 0.06)
+
+
+func _restos_de_obra() -> void:
+	for id in ["bolsas_cemento", "barril_200", "cajon_madera", "bolsas_cemento"]:
+		if suerte(0.6):
+			centro(id, rect.position + Vector2(r.randf_range(1.0, rect.size.x - 1.0), r.randf_range(1.0, rect.size.y - 1.0)))
+	for id in ["balde", "caja_herramientas", "tabla_cortar"]:
+		if suerte(0.35):
+			tirado(id)
+
+
+func _ruina() -> void:
+	for id in ["silla_cocina", "zapatos", "olla", "oso_peluche", "caja_carton"]:
+		if suerte(0.5):
+			tirado(id, suerte(0.6))
+
+
+func _terraza() -> void:
+	for i in clampi(int(area() / 9.0), 1, 7):
+		pared(uno(["mecedora", "silla_roja", "banco_plaza", "planta_muerta"]))
+
+
+func _bancos(n: int) -> void:
+	for i in n:
+		pared("banco_espera")
+
+
+## Sala de espera (estación, hospital): bancos espalda con espalda, ventanilla y un reloj que no apura a nadie.
+func _espera() -> void:
+	var l: String = OPUESTO[_lado_de(puerta())]
+	pared("ventanilla", {"frente": 0.7})
+	var filas := maxi(1, int(rect.size.y / 3.0))
+	for j in filas:
+		for i in maxi(1, int(rect.size.x / 4.4)):
+			var p := rect.position + Vector2(2.0 + i * 4.4, (j + 0.5) * rect.size.y / filas)
+			var b := centro("banco_espera", p, GIRO[l])
+			if b >= 0 and area() > 60.0:
+				centro("banco_espera", puestos[b]["pos"] + _rota(Vector2(0, -0.56), GIRO[l]), GIRO[l] + PI)
+	pared("expendedora")
+	pared("cabina_telefono") if alto > 2.6 and area() > 60.0 else pared("mesa_telefono")
+	pared("poste_cola")
+	for i in 3:
+		tirado(uno(["valija", "valija_abierta", "diario", "zapatos", "oso_peluche"]))
+	colgar("tablon_anuncios", 1.1)
+	adornar(5, ["retrato_lider", "reloj_pared", "cartel_cola", "cartel_calla", "mapa_pared", "cartel_formulario", "cartel_dientes"])
+	techo("lampara_techo", rect.position + rect.size * Vector2(0.27, 0.5))
+	techo("lampara_techo", rect.position + rect.size * Vector2(0.73, 0.5))
+
+
+func _vestibulo() -> void:
+	pared("expendedora")
+	pared("ventanilla", {"frente": 0.6})
+	tirado("diario")
+	adornar(3, ["cartel_calla", "cartel_formulario", "retrato_lider", "mapa_pared"])
+
+
+func _metro() -> void:
+	for i in 6:
+		pared("banco_espera")
+	pared("urna")
+	for i in 5:
+		tirado(uno(["valija", "diario", "zapatos", "oso_peluche", "botella_clara", "nota_carta"]))
+	adornar(8, ["retrato_lider", "cartel_calla", "cartel_cola", "mapa_pared", "cartel_papa", "reloj_pared", "cartel_planta", "cartel_escuela"])
+
+
+func _tunel() -> void:
+	rellenar(["cajon_madera", "barril_200", "bolsas_cemento", "cajon_madera"], 0.05)
+	tirado("caja_carton")
+	tirado("bidon")
+
+
+func _gimnasio() -> void:
+	pared("perekladina")
+	centro("potro", rect.get_center() + Vector2(2, -1))
+	for i in 4:
+		pared("banco_gimnasia")
+	centro("banco_gimnasia", rect.get_center() + Vector2(-2.5, 1.5))
+	pared("taquillas")
+	pared("piano")
+	for id in ["pelota", "pelota", "pelota", "zapatos"]:
+		tirado(id)
+	adornar(5, ["cartel_escuela", "retrato_lider", "cartel_dientes", "diploma", "reloj_pared", "cartel_papa"])
+	techo("lampara_techo")
+
+
+## Sala de hospital: camas con su suero y su biombo.
+func _enfermeria() -> void:
+	for i in clampi(int(area() / 6.5), 2, 9):
+		var c := _cama(uno(["cama_hierro", "cama_hierro", "camilla", "cama_deshecha"]), {"cerca": Vector2(rect.position.x + (i + 0.5) * rect.size.x / 9.0, rect.position.y if i % 2 == 0 else rect.end.y)})
+		if c >= 0:
+			pared(uno(["suero", "mesita_blanca", "suero"]), {"cerca": puestos[c]["pos"], "frente": 0.0})
+	pared("vitrina_medica")
+	pared("biombo")
+	pared("lavabo_pie")
+	colgar("botiquin", 1.35)
+	tirado("palangana")
+	adornar(3, ["cartel_dientes", "cartel_calla", "lamina_cuerpo", "reloj_pared", "retrato_lider"])
+	techo("lampara_techo")
+
+
+func _quirofano() -> void:
+	for id in ["vitrina_medica", "vitrina_medica", "suero", "lavabo_pie", "camilla", "mesita_blanca", "biombo"]:
+		pared(id)
+	colgar("botiquin_rojo", 1.35)
+	colgar("lamina_cuerpo", 1.0)
+	tirado("palangana")
+	tirado("nota_muerte")
+	techo("lampara_techo")
+
+
+func _morgue() -> void:
+	_cama("camilla")
+	_cama("camilla")
+	pared("archivador")
+	var e := pared("escritorio_metal")
+	varios_sobre(e, ["nota_muerte", "nota_cuota", "taza", "sellos"], 3)
+	colgar("cartel_calla", 1.4)
+	tirado("zapatos")
+	techo("bombita_techo")
+
+
+## Butacas y pantalla las pone el plano: aquí, solo lo que dejó el público.
+func _cine() -> void:
+	for i in 7:
+		tirado(uno(["botella_clara", "diario", "zapatos", "lata_roja", "caja_carton"]))
+	pared("piano", {"cerca": rect.position})
+	techo("lampara_techo")
+
+
+func _correo() -> void:
+	var l: String = OPUESTO[_lado_de(puerta())]
+	var a := _largo(l)
+	for i in int((a.y - a.x - 1.4) / 1.7):
+		var m := centro("mostrador", _punto(l, a.x + 0.95 + i * 1.7, 1.75), GIRO[l])
+		varios_sobre(m, ["nota_carta", "sellos", "balanza", "nota_carta", "pila_chica"], 2)
+	pared("cabina_telefono") if alto > 2.6 else pared("mesa_telefono")
+	pared("banco_espera")
+	pared("buzon_correo", {"cerca": puerta()})
+	for i in 9:
+		tirado(uno(["nota_carta", "nota_carta", "caja_carton", "caja_abierta", "nota_cuota"]))
+	adornar(3, ["retrato_lider", "cartel_formulario", "cartel_cola", "mapa_pared", "reloj_pared"])
+	techo("lampara_techo")
+
+
+func _vestuario() -> void:
+	pared("taquillas")
+	pared("taquillas")
+	pared("taquilla")
+	for i in 2:
+		pared("banco_gimnasia")
+	pared("perchero_pie")
+	for id in ["zapatos", "botas", "cesto_ropa", "palangana", "zapatos"]:
+		tirado(id)
+	colgar("toallero", 1.4)
+	adornar(2, ["cartel_dientes", "cartel_calla", "reloj_pared"])
+	techo("bombita_techo")
+
+
+func _piletas() -> void:
+	for id in ["banco_gimnasia", "lavabo_pie", "lavabo_pie", "banco_gimnasia"]:
+		pared(id)
+	for id in ["palangana", "balde", "palangana", "cesto_ropa"]:
+		tirado(id)
+	colgar("toallero", 1.4)
+	adornar(1, ["cartel_dientes", "cartel_calla"])
+	techo("bombita_techo")
+
+
+func _vapor() -> void:
+	tirado("balde")
+	tirado("palangana")
+	pared("lena")
+	techo("bombita_techo")
+
+
+func _calderas() -> void:
+	for id in ["caldera_lavado", "barril_200", "lena", "lena", "estante_metal", "banco_taller", "barril_200", "garrafa"]:
+		pared(id)
+	tirado("balde")
+	tirado("herramientas_jardin")
+	techo("bombita_techo")
+
+
+func _nave() -> void:
+	for i in 3:
+		pared("banco_espera")
+	pared("lampara_pie")
+	pared("baul")
+	tirado("libro_manual")
+	tirado("botella_clara")
+
+
+## Puestos (del plano), con su mercancía pasada y sus carritos.
+func _mercado() -> void:
+	for id in ["cajon_verdura", "cajon_verdura", "cajon_verdura", "gondola_vacia", "heladera_exhibicion_vacia", "cajon_verdura", "tanque_kvas", "cajon_verdura", "balanza_medica", "cajon_verdura", "gondola_frascos"]:
+		pared(id)
+	for i in 3:
+		pared("carrito")
+	for id in ["caja_carton", "caja_abierta", "bolsa_papas", "bolsa_papas", "cartel_agotado", "lata_azul", "caja_abierta"]:
+		tirado(id)
+	adornar(6, ["cartel_papa", "cartel_cola", "cartel_moneda", "retrato_lider", "reloj_pared", "cartel_calla"])
+	techo("lampara_techo")
+
+
+func _hangar() -> void:
+	for id in ["banco_taller", "estante_metal", "neumaticos", "barril_200", "barril_200", "estante_metal", "cajon_ayuda", "neumaticos", "cajon_madera", "garrafa", "taquillas"]:
+		pared(id)
+	colgar("tablero_herramientas", 1.2)
+	tirado("bidon")
+	tirado("bidon_rojo")
+	tirado("neumatico")
+	adornar(2, ["cartel_planta", "cartel_calla", "retrato_lider"])
+
+
+func _cuerpo_guardia() -> void:
+	pared("armero")
+	var e := pared("escritorio_metal", {"cerca": puerta()})
+	_puesto(e, "silla_oficina")
+	varios_sobre(e, ["telefono_rojo", "taza", "nota_27b", "diario"], 3)
+	pared("taquilla")
+	if area() > 14.0:
+		_cama("cama_soldado")
+	pared("cajon_ayuda")
+	tirado("botas")
+	adornar(2, ["mapa_pared", "cartel_calla", "retrato_lider", "reloj_pared"])
+	techo("bombita_techo")
+
+
+func _arsenal() -> void:
+	for id in ["armero", "taquillas", "armero", "cajon_ayuda", "cajon_ayuda"]:
+		pared(id)
+	rellenar(["cajon_madera", "cajon_ayuda", "cajon_madera"], 0.2)
+	tirado("cajon_chico")
+	adornar(1, ["cartel_calla", "cartel_formulario"])
+	techo("bombita_techo")
+
+
+func _galeria() -> void:
+	pared("banco_espera")
+	pared("urna")
+	tirado("zapatos")
+	tirado("diario")
+	adornar(4, ["cartel_calla", "cartel_dientes", "retrato_lider", "cartel_formulario", "reloj_pared"])
+
+
+func _celda() -> void:
+	_cama(uno(["cama_soldado", "litera", "cama_deshecha"]) if alto > 2.2 else "cama_soldado")
+	pared("inodoro_cadena")
+	pared(uno(["lavabo_pared", "taburete_madera"]))
+	tirado(uno(["nota_carta", "ajedrez", "libro_paciencia", "zapatos"]))
+
+
+func _torre() -> void:
+	rellenar(["cajon_madera", "barrica", "cajon_ayuda"], 0.09)
+	tirado("botella_verde")
+	tirado("cajon_chico")
+
+
+## Arriba del todo de las torres del Kremlin: lo que no quisieron bajar.
+func _torre_alta() -> void:
+	pared("armero")
+	pared("cajon_ayuda")
+	pared("baul")
+	_cama("cama_soldado")
+	tirado("botas")
+	tirado("nota_carta")
+
+
+func _campanario() -> void:
+	tirado("balde")
+	if suerte(0.5):
+		pared("cajon_madera")
+
+
+func _salon() -> void:
+	pared("urna")
+	pared("busto")
+	for i in 6:
+		tirado(uno(["pila_formularios", "nota_27b", "nota_cuota", "diario", "zapatos"]))
+	adornar(6, ["retrato_lider", "cartel_formulario", "cartel_calla", "diploma", "cuadro_tractor", "reloj_pared"])
+	techo("lampara_techo")
+
+
+func _sala_comite() -> void:
+	for i in 5:
+		pared("silla_tapizada")
+	pared("busto")
+	pared("vitrina_cristal")
+	pared("planta_ficus")
+	tirado("nota_27b")
+	tirado("pila_formularios")
+	adornar(4, ["retrato_lider", "mapa_pared", "cuadro_tractor", "reloj_pared", "diploma"])
+	techo("lampara_techo")
+
+
+func _estudio() -> void:
+	var e := centro("escritorio_oficina", _punto("n", rect.position.x + 3.3, 1.1), 0.0)
+	_puesto(e, "silla_oficina")
+	varios_sobre(e, ["radio_valvulas", "nota_cuota", "taza", "libro_manual"], 3)
+	pared("tocadiscos") if MueblesMedidas.M["tocadiscos"][2].y > 0.5 else pared("mueble_pared_chico")
+	for i in 3:
+		colgar(uno(["alfombra_pared_roja", "alfombra_pared_verde", "alfombra_pared_osos"]), 1.0)
+	pared("sillon")
+	colgar("cartel_calla", 1.5)
+	techo("lampara_techo")
+
+
+## Un vagón: literas y mesitas a un lado, pasillo al otro.
+func _vagon() -> void:
+	for i in int(rect.size.x / 2.6):
+		var u := rect.position.x + 2.6 + i * 2.6
+		if u > rect.end.x - 1.6:
+			break
+		pared("banco_espera" if i % 2 == 0 else "litera" if alto > 2.4 else "cama_soldado", {"lados": ["n"], "cerca": Vector2(u, rect.position.y), "giro": 0.0 if i % 2 == 0 else PI / 2, "frente": 0.0})
+	for i in 3:
+		tirado(uno(["valija", "valija_abierta", "botella_clara", "diario", "vaso_podstakan", "zapatos"]))
+	adornar(2, ["cartel_calla", "mapa_pared", "cartel_dientes"])
 
 
 # ---------------------------------------------------------------- lo que dejó el fin del mundo
