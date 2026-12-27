@@ -107,7 +107,7 @@ func _recorrer(n: Node, donde: Transform3D) -> void:
 				mi.set_surface_override_material(i, mat_vidrio if es_vidrio else mat)
 			mi.set_instance_shader_parameter("pieza_en", t.origin)
 			mi.visibility_range_end = INTERIOR_HASTA if String(h.name) in ["interior", "volante", "manillar"] else VEHICULO_HASTA
-			if String(h.name).begins_with("vidrio") or String(h.name).begins_with("lente"):
+			if String(h.name).begins_with("vidrio") or String(h.name).begins_with("lente") or String(h.name) in ["interior", "volante"]:
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var a := t * mi.get_aabb()
 			caja = a if caja.size == Vector3.ZERO else caja.merge(a)

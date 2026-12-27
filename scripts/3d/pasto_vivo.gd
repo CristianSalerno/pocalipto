@@ -38,13 +38,19 @@ func configurar(p_mg: Node) -> void:
 		# al medio, menos detalle; lejos, matas grandes y simples. Cuanto más lejos, menos triángulos
 		# por metro: así se ve un campo espeso sin dibujar millones de briznas que nadie distingue.
 		var f := 1.0 if alta else 1.35  # calidad baja: matas más separadas
-		# Cerca: 7 briznas con curva cada 17 cm, hasta 12,5 m (unos 440.000 triángulos)
-		_material_cerca = _material(0.17 * f, 0.0, 12.5, 1.0, 0.0, 5.0, 1.8)
-		_anillos.append(_anillo(_mata(7, 2, 0.13, 99), _material_cerca, 0.17 * f, 12.5))
-		# Medio: 5 briznas rectas cada 32 cm, de 3 a 26 m (unos 150.000)
-		var medio := _material(0.32 * f, 3.0, 26.0, 1.25, 10.5, 13.0, 3.0)
+		# RENDIMIENTO (26/12/2026, mejora "pasto_justo"): un tercio menos de matas en los dos anillos de
+		# cerca, con briznas algo más anchas y matas más abiertas para que el suelo quede igual de tapado.
+		var justo: bool = Ajustes.con_ahorro("pasto_justo")
+		var cerca := (0.208 if justo else 0.17) * f
+		var en_medio := (0.39 if justo else 0.32) * f
+		var gordas := 1.25 if justo else 1.0
+		# Cerca: 7 briznas con curva cada 17 cm (21 con el ahorro), hasta 12,5 m
+		_material_cerca = _material(cerca, 0.0, 12.5, 1.0, 0.0, 5.0, 1.8)
+		_anillos.append(_anillo(_mata(7, 2, 0.155 if justo else 0.13, 99, gordas), _material_cerca, cerca, 12.5))
+		# Medio: 5 briznas rectas cada 32 cm (39 con el ahorro), de 3 a 26 m
+		var medio := _material(en_medio, 3.0, 26.0, 1.25, 10.5, 13.0, 3.0)
 		medio.set_shader_parameter("con_pisadas", false)
-		_anillos.append(_anillo(_mata(5, 1, 0.15, 31), medio, 0.32 * f, 26.0, 3.0))
+		_anillos.append(_anillo(_mata(5, 1, 0.18 if justo else 0.15, 31, gordas), medio, en_medio, 26.0, 3.0))
 		_otros_materiales.append(medio)
 		# Lejos: 4 briznas cada 60 cm, de 12 a 42 m (unos 75.000)
 		_material_lejos = _material(0.6 * f, 12.0, 42.0 if alta else 32.0, 1.6, 23.0, 20.0, 6.0)
@@ -149,7 +155,7 @@ func _anillo(malla: Mesh, material: ShaderMaterial, paso: float, radio: float, d
 
 ## Una mata: "briznas" hojas finas en abanico, de 1 m de alto (el shader las achica).
 ## "tramos" = cuántos trozos tiene cada brizna (más = curva más suave, más triángulos).
-func _mata(briznas: int, tramos: int, abierta: float, semilla: int) -> ArrayMesh:
+func _mata(briznas: int, tramos: int, abierta: float, semilla: int, gordas := 1.0) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rnd := RandomNumberGenerator.new()
@@ -161,7 +167,7 @@ func _mata(briznas: int, tramos: int, abierta: float, semilla: int) -> ArrayMesh
 		var base := hacia * rnd.randf_range(0.0, abierta)
 		var alto := rnd.randf_range(0.55, 1.0)
 		var curva := rnd.randf_range(0.12, 0.35)
-		var ancho := rnd.randf_range(0.013, 0.022) * (2.2 if tramos == 1 else 1.0)
+		var ancho := rnd.randf_range(0.013, 0.022) * (2.2 if tramos == 1 else 1.0) * gordas
 		var anterior: Array[Vector3] = []
 		for t in tramos + 1:
 			var h := float(t) / (tramos + 1)

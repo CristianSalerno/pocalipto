@@ -104,6 +104,8 @@ var ahorro := {
 	# MS-25 y MS-16 (26/12/2026)
 	"sombra_junta": true,  # las piezas sueltas del barrio hacen su sombra juntas, por trozos (scripts/3d/sombra_junta.gd)
 	"interfaz_junta": true,  # el minimapa y el cinturón de teclas se pintan en pocas órdenes (scripts/hud/tinta_junta.gd)
+	"pasto_justo": true,  # un tercio menos de matas de pasto cerca, algo más anchas (scripts/3d/pasto_vivo.gd)
+	"armas_lejos": true,  # armas del suelo y de otros jugadores con su modelo liviano (scripts/3d/armas/modelo_arma.gd)
 	"bicis_juntas": true,  # la bici aparcada se dibuja de una pieza (scripts/3d/bici_junta.gd)
 }
 const NOMBRES_AHORRO := {
@@ -133,6 +135,8 @@ const NOMBRES_AHORRO := {
 	"calculo_fino": "Lighter thinking per frame (paths, crowds, far things)",
 	"sombra_junta": "Neighbourhood casts merged shadows",
 	"interfaz_junta": "Minimap and key belt drawn in one go",
+	"pasto_justo": "A third fewer grass tufts, slightly wider (next game)",
+	"armas_lejos": "Light gun models on the ground and on others",
 	"bicis_juntas": "Parked bikes drawn as one piece",
 }
 
