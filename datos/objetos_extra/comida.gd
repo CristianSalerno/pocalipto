@@ -95,10 +95,10 @@ const LISTA := {
 		"modulo": "tiendas", "verbo": "Drink", "consumir": {"sed": 26.0, "energia": 30.0},
 		"tienda": {"gesto": "beber", "chistes": ["The spoon stays in the glass. That is the law.", "You drink with one eye closed, because of the spoon."]},
 		"en_muebles": {"cocina": [0.12, 1, 1], "oficina": [0.15, 1, 1], "alacena": [0.1, 1, 1]}},
-	"cafe": {"nombre": "Coffee drink, no coffee", "color": Color("5a3a22"), "icono": I + "cafe.png", "modelo": M + "cafe.glb", "peso": 0.3, "pila": 5,
-		"modulo": "tiendas", "verbo": "Drink", "consumir": {"sed": 12.0, "energia": 60.0},
+	"cafe": {"nombre": "Coffee drink, no coffee", "color": Color("5a3a22"), "icono": I + "cafe.png", "modelo": "res://assets/vicios/cafe.tscn", "peso": 0.3, "pila": 5,
+		"modulo": "vicios", "verbo": "Drink", "consumir": {"sed": 12.0, "energia": 60.0}, "categorias": ["desayuno"],  # el gesto, en scripts/modulos/vicios.gd
 		"tienda": {"gesto": "beber", "chistes": ["Roasted barley, chicory, willpower.", "You are awake. You wish you weren't."]},
-		"en_muebles": {"alacena": [0.12, 1, 1], "oficina": [0.12, 1, 1], "gondola": [0.12, 1, 1], "kiosco": [0.15, 1, 1]}},
+		"en_muebles": {"alacena": [0.18, 1, 1], "mesada": [0.12, 1, 1], "oficina": [0.2, 1, 1], "gondola": [0.12, 1, 1], "kiosco": [0.3, 1, 1]}},
 	"kvas": {"nombre": "Kvas", "color": Color("5a2f12"), "icono": I + "kvas.png", "modelo": M + "kvas.glb", "peso": 0.8, "pila": 4,
 		"modulo": "tiendas", "verbo": "Drink", "consumir": {"sed": 42.0, "hambre": 8.0},
 		"tienda": {"gesto": "beber", "eructo": true, "chistes": ["You burp. In this town, that is a broadcast.", "Bread you can drink. It answers back."]},

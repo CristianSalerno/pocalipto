@@ -4,6 +4,16 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 27/12/2026 — El desayuno: cigarrillos, vodka y café (DE-01, pedido por Pablo)
+- **Café nuevo:** vaso facetado en portavasos de metal con estrella roja, con café y vapor. Hecho en Blender por script (`_referencias/blender/desayuno/objetos.py`, 2.503 triángulos), con ícono nuevo. Se toma en tres sorbos, en primera y tercera persona, y el café baja y queda a nivel. Conserva la clave `cafe` y sus efectos (agua +12, energía +60). Los sonidos son los que ya usaban los vicios.
+- **Categoría "Breakfast":** filtro nuevo en la mochila y rótulo en la ficha. Cada objeto dice la suya en `datos/` con `"categorias": ["desayuno"]`. Si los filtros no caben en una línea, siguen en otra.
+- **Dónde aparecen:** los tres salen más en alacenas, mesadas y oficinas; en los muebles del kiosco, el café y el vodka. Junto a la puerta de cada kiosco hay una mesa plegable con los tres servidos, una vez por partida.
+- **Premio:** tomar los tres entre las 5:00 y las 11:00 da "Breakfast of champions" durante 4 minutos (menos miedo, 5 % más de velocidad al correr, algo de comida) y una frase. Una vez por día. Mientras falta alguno, una pista dice cuál.
+- **Cómo probarlo:** ir a un kiosco a la mañana, recoger lo de la mesa y usarlo desde el inventario (Tab, BACKPACK, BREAKFAST, E). No hay tecla nueva.
+- **Comprobado:** sin ventana: no se beben dos cosas a la vez, el premio sale una sola vez por día, se guarda y se carga, y los tres están sobre la mesa del kiosco. Con fotos: el café en la mano y bebiéndolo en las dos vistas, el puesto y el inventario.
+- **Sin comprobar:** jugando online, el sonido de oído, cuánto aparecen de verdad en los muebles, y el rendimiento.
+- **Dudas para Pablo:** ¿el café merece una tecla propia, como el vodka? ¿La energía +60 (la de antes) es mucha ahora que aparece más? El modelo viejo `cafe.glb` quedó sin uso y no lo borré.
+
 ## 27/12/2026 — Los zombies dicen "Spare change" mientras te pegan (AR-15, pedido por Pablo)
 - **Qué cambió:** cuatro voces nuevas (gordo, flaco, viejo y monstruo) que suenan solo cuando un zombie te está pegando. Van a 0 dB; las demás frases van a 3. Cada cuerpo usa la suya y los verdes, la de monstruo. Tres de cada cuatro frases al pegar son estas; el resto siguen siendo las de antes ("Hoarder!" y compañía). Los pedidos a distancia no cambian.
 - **Cómo probarlo:** dejar que un zombie te pegue. Se apagan con el interruptor "spare_change" del menú F2.

@@ -13,8 +13,10 @@ var der: Node3D
 var cigarro: Node3D
 var colgado: Node3D  # el cigarrillo en los labios (manos ocupadas)
 var botella: Node3D
+var vaso: Node3D
 var mechero: Node3D
 var _licor: Node3D
+var _cafe: Node3D
 var _brasas := []
 var _llama: MeshInstance3D
 var _cig_en := Transform3D.IDENTITY
@@ -39,6 +41,8 @@ func montar(p_capa: int, aspecto: Dictionary) -> void:
 	cigarro = _cosa(Vicioso.CIGARRO)
 	colgado = _cosa(Vicioso.CIGARRO)
 	botella = _cosa(Vicioso.BOTELLA)
+	vaso = _cosa(Vicioso.VASO)
+	_cafe = vaso.find_child("Cafe", true, false)
 	mechero = _cosa(Vicioso.MECHERO)
 	Vicioso._quitar_tapon(botella)
 	_licor = botella.find_child("Licor", true, false)
@@ -76,11 +80,14 @@ func mover(v: Vicioso, delta: float) -> void:
 	var respira := Vector3(sin(_reloj * 1.1) * 0.003, sin(_reloj * 1.6) * 0.004, 0)
 	colgado.visible = v.fuma and not bebe and not en_mano
 	cigarro.visible = en_mano
-	botella.visible = bebe
+	botella.visible = bebe and not v.cafe
+	vaso.visible = bebe and v.cafe
 	izq.visible = bebe or _k > 0.0
 	if colgado.visible:
 		colgado.transform = Transform3D(Basis.looking_at(Vector3(-0.35, -0.22 + sin(_reloj * 2.0) * 0.02, -1.0)), Vector3(-0.004, -0.083, -0.09) + LEJOS_AL_ENCENDER * v.enciende)
-	if bebe:
+	if bebe and v.cafe:
+		_mover_vaso(v, g, respira)
+	elif bebe:
 		izq.poner_pose("botella")
 		var s := smoothstep(0.0, 1.0, v.saca)
 		var t := smoothstep(0.0, 1.0, v.trago)
@@ -118,3 +125,23 @@ func mover(v: Vicioso, delta: float) -> void:
 		der.colocar_muneca(g * m * _mec_en.affine_inverse(), g * Vector3(0.36, -0.45, -0.02))
 	for b in _brasas:
 		Vicioso.pintar_brasa(b[0], b[1], b[2], v.brasa)
+
+
+## El vaso de café: de pie delante del pecho, sube hasta apoyar el borde en el labio y se inclina lo justo.
+func _mover_vaso(v: Vicioso, g: Transform3D, respira: Vector3) -> void:
+	izq.poner_pose("vaso")
+	var s := smoothstep(0.0, 1.0, v.saca)
+	var t := smoothstep(0.0, 1.0, v.trago)
+	var inclina := lerpf(0.06, 0.22 + 0.5 * v.empina, t)
+	var y := Vector3(0.04 * (1.0 - t), cos(inclina), sin(inclina)).normalized()
+	var x := Vector3(0.45, 0.0, -1.0)
+	x = (x - y * x.dot(y)).normalized()
+	var base := Basis(x, y, x.cross(y))
+	var hacia_mi := (Vector3.BACK - y * y.z).normalized()  # el lado del borde que toca el labio
+	var borde := y * Vicioso.BORDE.y + hacia_mi * Vicioso.BORDE.x
+	var reposo := Vector3(-0.1, -0.2, -0.36) + Vector3(-0.03, -0.36, 0.1) * (1.0 - s)
+	var en := reposo.lerp(Vector3(0.0, -0.062, -0.1) - borde, t) + respira
+	var agarre := Transform3D(base, en)
+	vaso.transform = agarre * Transform3D(Basis(Vector3.UP, Vicioso.GIRO_VASO).scaled(Vector3.ONE * Vicioso.ESCALA_VASO), Vector3.ZERO)
+	Vicioso.nivelar(_cafe, vaso, v.nivel)
+	izq.colocar_muneca(g * agarre * Vicioso.vaso_en_mano(_bot_en).affine_inverse(), g * Vector3(-0.36, -0.42, -0.02))

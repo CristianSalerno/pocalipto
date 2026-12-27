@@ -38,7 +38,7 @@ var pose_izq: String:  # cigarrillo o botella
 	get:
 		if not vicioso.izquierda_libre or en_bici:
 			return ""
-		return "botella" if vicioso.saca > 0.15 else ("cigarro" if vicioso.fuma and not vicioso.en_labios else "")
+		return ("vaso" if vicioso.cafe else "botella") if vicioso.saca > 0.15 else ("cigarro" if vicioso.fuma and not vicioso.en_labios else "")
 var _en_vehiculo := ""
 var _mirando := 0.0
 var _rapidez := 0.0

@@ -16,6 +16,15 @@ const DURA_CIGARRO := 62.0
 const T_ENCENDER := 2.0
 const T_CALADA := 2.3
 const T_TRAGO := 2.9
+const T_CAFE := 6.0
+const SORBOS := [1.25, 2.6, 3.95]  # cuándo empieza cada sorbo de café
+## El desayuno (DE-01): lo que en datos/ lleva "categorias": ["desayuno"]. Todo junto a la mañana da un premio al día.
+const DESAYUNO := "desayuno"
+const MANANA := [300.0, 660.0]  # de 5:00 a 11:00
+const DURA_DESAYUNO := 240.0
+const FRASES_DESAYUNO := ["Tobacco, vodka, coffee: a balanced breakfast. The food pyramid was a hoax.",
+	"Breakfast quota fulfilled before 11:00. Your liver receives a medal, posthumously.",
+	"The three food groups, comrade: smoke, burn and regret."]
 const TRAGOS := 5  # los que tiene una botella
 const POR_TRAGO := 0.17
 const SE_PASA := 0.0042  # borrachera que se va por segundo
@@ -37,6 +46,13 @@ var _fumados := 0
 var _t_encender := -1.0
 var _t_calada := -1.0
 var _t_trago := -1.0
+var _t_cafe := -1.0
+var _datos_cafe := {}
+var _vapor: VaporCafe
+var _tomado := {}  # lo que ya desayunaste hoy: tipo → true (se guarda)
+var _dia_tomado := -1
+var _dia_premio := -1  # último día con el desayuno completo (se guarda)
+var desayunado := 0.0  # segundos que quedan del premio (se guarda)
 var _espera_calada := 0.0
 var _espera_hipo := 20.0
 var _espera_tos := -1.0
@@ -68,6 +84,10 @@ func empezar(_nueva: bool) -> void:
 	add_child(_humo)
 	_hilo = _crear_hilo()
 	add_child(_hilo)
+	_vapor = VaporCafe.new()
+	_vapor.solo = false
+	_vapor.local_coords = true  # el de la mano sigue al vaso (si no, al subirlo quedan nubes en el pecho)
+	add_child(_vapor)
 	var capa := CanvasLayer.new()
 	capa.layer = 40
 	add_child(capa)
@@ -162,21 +182,25 @@ func _nombre(tipo: String) -> String:
 	return Objetos.OBJETOS[tipo]["nombre"]
 
 
-func usar_objeto(tipo: String, _datos: Dictionary) -> bool:
+func usar_objeto(tipo: String, datos: Dictionary) -> bool:
 	if not Fisica.on("vicios"):
+		if tipo == "cafe":  # sin gesto, como la comida de siempre
+			return mundo.modulo("tiendas").cuerpo.usar(tipo, datos)
 		mundo.mostrar_mensaje("Vices are switched off (F2).", 2.0)
 		return false
 	match tipo:
 		"cigarrillos":
 			return _encender()
 		"vodka":
-			if not _puede() or tragos > 0:
+			if not _puede() or _t_cafe >= 0.0 or tragos > 0:
 				if tragos > 0:
 					_beber()
 				return false
 			tragos = TRAGOS
 			_empezar_trago()
 			return true
+		"cafe":
+			return _tomar_cafe(datos)
 		"botella_vacia":
 			if not _puede():
 				return false
@@ -188,11 +212,21 @@ func usar_objeto(tipo: String, _datos: Dictionary) -> bool:
 func pistas() -> Array:
 	if yo.cuclillas and companeros > 0 and cigarro <= 0.0 and mundo.mochila.cantidad(_nombre("cigarrillos")) > 0:
 		return [{"accion": "fumar", "texto": "Smoke", "detalle": "the committee is in session", "aprender": "fumar"}]
+	if _es_de_manana() and _dia_premio != mundo.reloj.dia and _dia_tomado == mundo.reloj.dia and not _tomado.is_empty() and _t_cafe < 0.0 and _t_trago < 0.0:
+		var falta := []
+		for tipo in _del_desayuno():
+			if not _tomado.has(tipo):
+				if mundo.mochila.cantidad(_nombre(tipo)) <= 0 and not (tipo == "vodka" and tragos > 0):
+					return []
+				falta.append({"cigarrillos": "a smoke", "vodka": "vodka", "cafe": "coffee"}.get(tipo, _nombre(tipo)))
+		if not falta.is_empty():
+			return [{"accion": "inventario", "texto": "Breakfast", "detalle": "still missing: " + " and ".join(falta), "aprender": "desayuno"}]
 	return []
 
 
 func guardar() -> Dictionary:
-	return {"ebrio": ebrio, "tragos": tragos, "cigarro": cigarro, "fumados": _fumados}
+	return {"ebrio": ebrio, "tragos": tragos, "cigarro": cigarro, "fumados": _fumados,
+		"desayuno": {"tomado": _tomado.keys(), "dia": _dia_tomado, "premio": _dia_premio, "queda": desayunado}}
 
 
 func cargar(d: Dictionary) -> void:
@@ -201,6 +235,13 @@ func cargar(d: Dictionary) -> void:
 	cigarro = d.get("cigarro", 0.0)
 	_fumados = int(d.get("fumados", 0))
 	_espera_calada = 3.0
+	var m: Dictionary = d.get("desayuno", {})
+	_tomado.clear()
+	for tipo in m.get("tomado", []):
+		_tomado[tipo] = true
+	_dia_tomado = int(m.get("dia", -1))
+	_dia_premio = int(m.get("premio", -1))
+	desayunado = m.get("queda", 0.0)
 
 
 # ---------------------------------------------------------------- acciones
@@ -211,7 +252,7 @@ func _puede() -> bool:
 
 
 func _encender() -> bool:
-	if not _puede() or cigarro > 0.0 or _t_encender >= 0.0 or _t_trago >= 0.0:
+	if not _puede() or cigarro > 0.0 or _t_encender >= 0.0 or _t_trago >= 0.0 or _t_cafe >= 0.0:
 		return false
 	_t_encender = 0.0
 	_hechos.clear()
@@ -235,7 +276,7 @@ func _tirar_colilla() -> void:
 
 
 func _beber() -> void:
-	if not _puede() or _t_trago >= 0.0 or _t_encender >= 0.0:
+	if not _puede() or _t_trago >= 0.0 or _t_encender >= 0.0 or _t_cafe >= 0.0:
 		return
 	if not yo.izquierda_libre:
 		mundo.mostrar_mensaje("Both hands are busy. Priorities, comrade.", 2.0)
@@ -251,7 +292,25 @@ func _beber() -> void:
 	_empezar_trago()
 
 
+func _tomar_cafe(datos: Dictionary) -> bool:
+	if not _puede() or _t_cafe >= 0.0 or _t_trago >= 0.0 or _t_encender >= 0.0 or not mundo.modulo("tiendas").cuerpo._gesto.is_empty():
+		return false
+	if not yo.izquierda_libre:
+		mundo.mostrar_mensaje("Both hands are busy. The coffee can wait. It has waited since 1974.", 2.5)
+		return false
+	_datos_cafe = datos
+	_t_cafe = 0.0
+	_t_calada = -1.0
+	yo.calada = 0.0
+	yo.cafe = true
+	yo.nivel = 1.0
+	_hechos.clear()
+	mundo.ventana_inventario.mostrar_nota("Drink: " + datos["nombre"])
+	return true
+
+
 func _empezar_trago() -> void:
+	yo.cafe = false
 	_t_trago = 0.0
 	_t_calada = -1.0
 	yo.calada = 0.0
@@ -259,7 +318,7 @@ func _empezar_trago() -> void:
 
 
 func _tirar_vacia() -> void:
-	if not _puede() or _t_trago >= 0.0:
+	if not _puede() or _t_trago >= 0.0 or _t_cafe >= 0.0:
 		return
 	if mundo.mochila.quitar(_nombre("botella_vacia"), 1) > 0:
 		_lanzar()
@@ -318,6 +377,8 @@ func _process(delta: float) -> void:
 	_manos()
 	_seguir_cigarro(delta)
 	_seguir_trago(delta)
+	_seguir_cafe(delta)
+	_seguir_desayuno(delta)
 	_seguir_borrachera(delta)
 	_seguir_cuclillas(delta)
 	_efectos(delta)
@@ -332,7 +393,7 @@ func _teclas(delta: float) -> void:
 	if Input.is_action_just_pressed("fumar"):
 		if cigarro > 0.0 and _t_encender < 0.0:
 			_tirar_colilla()
-		elif cigarro <= 0.0 and _puede() and _t_trago < 0.0:
+		elif cigarro <= 0.0 and _puede() and _t_trago < 0.0 and _t_cafe < 0.0:
 			if mundo.mochila.quitar(_nombre("cigarrillos"), 1) > 0:
 				_encender()
 			else:
@@ -391,7 +452,7 @@ func _manos() -> void:
 	j.pose_izq = ""
 	if yo.izquierda_libre:
 		if yo.saca > 0.15:
-			j.pose_izq = "botella"
+			j.pose_izq = "vaso" if yo.cafe else "botella"
 		elif yo.fuma and not yo.en_labios:
 			j.pose_izq = "cigarro"
 
@@ -423,6 +484,7 @@ func _seguir_cigarro(delta: float) -> void:
 			yo.enciende = 0.0
 			yo.calada = 0.0
 			_soltar_humo(1.4)
+			_desayunar("cigarrillos")
 			_espera_calada = 4.0
 			if not _avisado.has("cig"):
 				_avisado["cig"] = true
@@ -436,7 +498,7 @@ func _seguir_cigarro(delta: float) -> void:
 	yo.brasa = move_toward(yo.brasa, 0.34 + sin(_reloj * 3.0) * 0.05, delta * 0.9)
 	if _t_calada < 0.0:
 		_espera_calada -= delta
-		if _espera_calada <= 0.0 and _t_trago < 0.0 and _t_vomito < 0.0:
+		if _espera_calada <= 0.0 and _t_trago < 0.0 and _t_cafe < 0.0 and _t_vomito < 0.0:
 			_t_calada = 0.0
 			_hechos.clear()
 	else:
@@ -506,7 +568,90 @@ func _seguir_trago(delta: float) -> void:
 				mundo.mostrar_mensaje("Bottle empty. Hold the same key to throw it: they come to the noise.", 4.0)
 
 
+## El café: tres sorbos, cada uno más inclinado que el anterior. Primero se sopla, que quema.
+func _seguir_cafe(delta: float) -> void:
+	_vapor.emitting = false
+	if _t_cafe < 0.0:
+		return
+	_t_cafe += delta
+	var t := _t_cafe
+	yo.saca = smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(T_CAFE - 0.55, T_CAFE, t))
+	yo.trago = 0.0
+	yo.empina = 0.0
+	yo.nivel = 1.0
+	for i in SORBOS.size():
+		var s: float = t - SORBOS[i]
+		yo.trago += smoothstep(0.0, 0.4, s) * (1.0 - smoothstep(0.85, 1.25, s))
+		yo.empina += [0.4, 0.68, 1.0][i] * smoothstep(0.25, 0.55, s) * (1.0 - smoothstep(0.75, 1.05, s))
+		yo.nivel -= [0.27, 0.3, 0.38][i] * smoothstep(0.45, 0.85, s)
+		if _una_vez("sorbo%d" % i, SORBOS[i] + 0.42, t):
+			_sonar("vicios/trago", -11.0, 1.3 - 0.08 * i, 5.0)
+	if _una_vez("cuchara", 0.3, t):
+		_sonar("vicios/botella", -17.0, 1.7, 5.0)
+	if _una_vez("sopla", 0.7, t):
+		_sonar("vicios/soltar", -15.0, 1.3, 5.0)
+		_humo.soplar(_boca()[0], _boca()[1], 0.35, 0.7, Color(0.86, 0.85, 0.82))
+	if _una_vez("ahh", 5.15, t):
+		_sonar("vicios/ahh", -10.0, 1.06)
+		mundo.modulo("tiendas").cuerpo._tragar(_datos_cafe, _datos_cafe.get("tienda", {}), 1.0)
+		_desayunar("cafe")
+	if yo.izquierda_libre and yo.saca > 0.4 and yo.nivel > 0.25:
+		var v: Node3D = _fp.vaso if mundo.primera_persona and _fp else yo.vaso
+		if is_instance_valid(v) and v.is_visible_in_tree():
+			_vapor.global_position = v.global_transform * Vector3(0, 0.095, 0)
+			_vapor.color = Color(VaporCafe.brillo, VaporCafe.brillo, VaporCafe.brillo)
+			_vapor.emitting = true
+	if t >= T_CAFE:
+		_t_cafe = -1.0
+		for clave in ["saca", "trago", "empina"]:
+			yo.set(clave, 0.0)
+		yo.cafe = false
+
+
+# ---------------------------------------------------------------- el desayuno
+
+## Lo que hace falta: sale de las fichas de datos/, no de una lista.
+static func _del_desayuno() -> Array:
+	return Objetos.de_categoria(DESAYUNO)
+
+
+func _es_de_manana() -> bool:
+	return mundo.reloj.minutos >= MANANA[0] and mundo.reloj.minutos < MANANA[1]
+
+
+func _desayunar(tipo: String) -> void:
+	var hoy: int = mundo.reloj.dia
+	if not _es_de_manana() or _dia_premio == hoy:
+		return
+	if _dia_tomado != hoy:
+		_tomado.clear()
+		_dia_tomado = hoy
+	_tomado[tipo] = true
+	for otro in _del_desayuno():
+		if not _tomado.has(otro):
+			return
+	_dia_premio = hoy
+	desayunado = DURA_DESAYUNO
+	mundo.supervivencia.sumar("hambre", 10.0)
+	# Un poco después: que no pise el chiste del café ni el aviso del vodka
+	get_tree().create_timer(3.4).timeout.connect(func():
+		mundo.mostrar_mensaje(FRASES_DESAYUNO[hoy % FRASES_DESAYUNO.size()], 4.5))
+
+
+func _seguir_desayuno(delta: float) -> void:
+	VaporCafe.brillo = _humo.brillo()
+	if desayunado <= 0.0:
+		return
+	desayunado -= delta
+	if desayunado > 0.0:
+		mundo.jugador.efectos["desayuno"] = {"miedo": 0.85, "correr": 1.05}
+	else:
+		desayunado = 0.0
+		mundo.jugador.efectos.erase("desayuno")
+
+
 func _tragado() -> void:
+	_desayunar("vodka")
 	ebrio = minf(ebrio + POR_TRAGO, 1.6)
 	mundo.supervivencia.sumar("sed", -1.5)
 	if randf() < 0.4:
@@ -545,7 +690,7 @@ func _seguir_borrachera(delta: float) -> void:
 			_espera_hipo = randf_range(9.0, 22.0)
 			_hipo = 1.0
 			_sonar("vicios/hipo", -7.0, randf_range(0.94, 1.08))
-	var tranquilo := _t_trago < 0.0 and _t_encender < 0.0 and mundo.jugador.vehiculo == null
+	var tranquilo := _t_trago < 0.0 and _t_cafe < 0.0 and _t_encender < 0.0 and mundo.jugador.vehiculo == null
 	if _t_caida < 0.0 and _t_vomito < 0.0 and tranquilo and not mundo.supervivencia.esta_muerto:
 		# El primer aviso es vomitar. Si aun así sigues con la misma borrachera, la segunda vez te desplomas
 		# (antes, vomitar bajaba siempre la cuenta y nunca se llegaba a CAE).
@@ -709,7 +854,7 @@ func mover_camara(camara: Camera3D, primera: bool) -> void:
 	g += Vector3(sin(_reloj * 61.0), sin(_reloj * 53.0 + 1.0), 0) * 0.0016 * f * f * fuerza
 	g.x += sin(_hipo * PI) * 0.035 * fuerza
 	if primera:
-		g.x += 0.3 * yo.empina - 0.75 * yo.arcada - 0.5 * yo.caido
+		g.x += (0.1 if yo.cafe else 0.3) * yo.empina - 0.75 * yo.arcada - 0.5 * yo.caido
 		g.z += 0.5 * yo.caido
 		camara.position.y -= 0.35 * yo.caido
 	camara.rotate_object_local(Vector3.UP, g.y)
@@ -733,11 +878,16 @@ func _registrar_estados() -> void:
 		"gravedad": func(): return 0 if ebrio < 0.45 else (1 if ebrio < 0.85 else 2),
 		"aro": func(): return clampf(ebrio, 0.0, 1.0),
 		"intensidad": func(): return clampf(ebrio * 1.4, 0.2, 1.0) if ebrio > 0.08 else 0.0})
+	mundo.hud.estados.registrar({"id": "desayuno", "nombre": "Breakfast of champions", "color": Color("#a5642a"), "icono": "vaso",
+		"efecto": func(): return "braver · runs a bit faster · smells like a bus station",
+		"gravedad": func(): return 0,
+		"aro": func(): return clampf(desayunado / DURA_DESAYUNO, 0.0, 1.0),
+		"intensidad": func(): return 1.0 if desayunado > 0.0 else 0.0})
 
 
 ## Para red.gd: lo que hace falta para que los demás te vean (un número).
 func para_red() -> int:
-	return int(yo.cuclillas or yo.caido > 0.3) | (int(yo.fuma) << 1) | (int(yo.saca > 0.3) << 2) | (int(yo.calada > 0.3) << 3) | (int(yo.trago > 0.3) << 4) | (int(ebrio > 0.5) << 5) | (int(yo.tirita > 0.4) << 6)
+	return int(yo.cuclillas or yo.caido > 0.3) | (int(yo.fuma) << 1) | (int(yo.saca > 0.3) << 2) | (int(yo.calada > 0.3) << 3) | (int(yo.trago > 0.3) << 4) | (int(ebrio > 0.5) << 5) | (int(yo.tirita > 0.4) << 6) | (int(yo.cafe) << 7)
 
 
 ## Los vicios de otro jugador, a partir de ese número (lo llama jugador_remoto.gd cada fotograma).
@@ -745,6 +895,9 @@ static func de_red(v: Vicioso, n: int, delta: float) -> void:
 	v.cuclillas = n & 1
 	v.fuma = n & 2
 	v.brasa = (1.0 if n & 8 else 0.35) if n & 2 else 0.0
+	if n & 4:  # al guardarlo no cambia de cosa a mitad de camino
+		v.cafe = n & 128
+		v.nivel = 0.7 if v.cafe else 1.0
 	v.saca = move_toward(v.saca, 1.0 if n & 4 else 0.0, delta * 3.0)
 	v.calada = move_toward(v.calada, 1.0 if n & 8 else 0.0, delta * 2.5)
 	v.trago = move_toward(v.trago, 1.0 if n & 16 else 0.0, delta * 2.5)
@@ -763,6 +916,11 @@ func _apagar() -> void:
 	_t_encender = -1.0
 	_t_calada = -1.0
 	_t_trago = -1.0
+	_t_cafe = -1.0
+	_vapor.emitting = false
+	yo.cafe = false
+	desayunado = 0.0
+	mundo.jugador.efectos.erase("desayuno")
 	_t_vomito = -1.0
 	_t_caida = -1.0
 	_velo.color.a = 0.0

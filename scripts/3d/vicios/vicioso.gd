@@ -8,9 +8,13 @@ extends RefCounted
 
 const CIGARRO := preload("res://assets/vicios/cigarrillo.glb")
 const BOTELLA := preload("res://assets/vicios/botella.glb")
+const VASO := preload("res://assets/vicios/vaso_cafe.glb")
 const MECHERO := preload("res://assets/vicios/encendedor.glb")
 const BRASA_EN := Vector3(0, 0, -0.09)  # la punta encendida, vista desde la boquilla
 const CUELLO := Vector3(0, 0.286, 0)  # la boca de la botella
+const ESCALA_VASO := 1.35  # como en el mundo: las manos son grandes y si no, el puño lo tapa
+const BORDE := Vector2(0.046, 0.137)  # radio y altura del borde del vaso (el lado que toca los labios se busca)
+const GIRO_VASO := -1.9  # el asa sale de la palma, hacia el lado del pulgar
 const LABIOS := Vector3(0.012, 0.03, -0.135)  # en coordenadas de la cabeza
 const LICOR_LLENO := 1.0
 const HUMO := Color(0.78, 0.78, 0.76)
@@ -23,7 +27,8 @@ var calada := 0.0  # 0..1: la mano en los labios
 var en_labios := false  # lo sujeta con la boca (tiene las manos ocupadas)
 var trago := 0.0  # 0..1: la botella en los labios
 var saca := 0.0  # 0..1: la botella en la mano
-var nivel := 1.0  # licor que queda
+var nivel := 1.0  # licor (o café) que queda
+var cafe := false  # lo que tiene en la mano es el vaso de café, no la botella
 var empina := 0.0  # 0..1: cabeza atrás
 var enciende := 0.0  # 0..1: el mechero junto a la punta
 var llama := false
@@ -39,6 +44,7 @@ var capa := 1
 var k_cuclillas := 0.0
 var cigarro: Node3D
 var botella: Node3D
+var vaso: Node3D
 var mechero: Node3D
 var _rig := {}
 var _cadera: Node3D
@@ -46,6 +52,7 @@ var _halo: MeshInstance3D
 var _luz: OmniLight3D
 var _fuego: MeshInstance3D
 var _licor: Node3D
+var _cafe: Node3D
 var _mat_brasa: StandardMaterial3D
 var _mat_halo: StandardMaterial3D
 var _brazo_izq: Node3D
@@ -54,6 +61,7 @@ var _mano_der := Transform3D.IDENTITY
 var _giro := {"izq": -0.6, "der": 0.6}
 var _reloj := 0.0
 var _torcido := 0.0
+var _lado_vaso := Vector2(-0.93, 0.36)
 
 
 # ---------------------------------------------------------------- manos
@@ -66,6 +74,7 @@ static func preparar_mano(b: Node3D) -> void:
 	var puno: Dictionary = b._poses["puno"]
 	var cig := {}
 	var bot := {}
+	var vas := {}  # la del vaso: la de la botella, más abierta
 	for h: String in puno:
 		var a: Quaternion = abierta.get(h, puno[h])
 		var k := 0.0
@@ -84,8 +93,30 @@ static func preparar_mano(b: Node3D) -> void:
 			kb = 0.64
 		cig[h] = a.slerp(puno[h], k)
 		bot[h] = a.slerp(puno[h], kb)
+		vas[h] = a.slerp(puno[h], kb * (0.62 if h.begins_with("Anular") else 0.8))
 	b.agregar_pose("cigarro", cig, "puno")
 	b.agregar_pose("botella", bot, "puno")
+	b.agregar_pose("vaso", vas, "puno")
+	# el pulgar rodea el vaso por fuera (si no, se mete dentro del cristal)
+	var en_vaso := vaso_en_mano(botella_en_mano(b)).basis
+	for paso in [["Pulgar0", Vector3(-0.011, 0.012, 0.036)], ["Pulgar1", Vector3(0.006, 0.004, 0.041)], ["Pulgar2", Vector3(0.6, 0.0, 0.8)]]:
+		_enderezar(b, vas, paso[0], en_vaso * (paso[1] as Vector3))
+	b.agregar_pose("vaso", vas, "puno")
+
+
+## Gira un hueso de la pose para que su falange mire hacia "hacia" (visto desde la muñeca).
+static func _enderezar(b: Node3D, pose: Dictionary, hueso: String, hacia: Vector3) -> void:
+	var e: Skeleton3D = b.esqueleto
+	var i: int = b._indice[hueso]
+	var padre := Quaternion.IDENTITY
+	var j := e.get_bone_parent(i)
+	while j >= 0 and j != b._indice["Muneca"]:
+		padre = (pose.get(e.get_bone_name(j), e.get_bone_rest(j).basis.get_rotation_quaternion()) as Quaternion) * padre
+		j = e.get_bone_parent(j)
+	var hijos := e.get_bone_children(i)
+	var largo := e.get_bone_rest(hijos[0]).origin.normalized() if hijos.size() > 0 else Vector3.UP
+	var q: Quaternion = padre * (pose[hueso] as Quaternion)
+	pose[hueso] = (padre.inverse() * Quaternion((q * largo).normalized(), hacia.normalized()) * q).normalized()
 
 
 ## Dónde va el cigarrillo visto desde la muñeca: entre el índice y el medio, la brasa hacia el dorso.
@@ -103,6 +134,22 @@ static func botella_en_mano(b: Node3D) -> Transform3D:
 	var y := Vector3(s, 0, 0)
 	var centro := nudillo + Vector3(0, -0.012, 0.047)
 	return Transform3D(Basis(y.cross(Vector3.BACK), y, Vector3.BACK), centro - y * 0.115)
+
+
+## El vaso de café: como la botella, pero agarrado abajo y más separado de la palma (es más ancho).
+static func vaso_en_mano(botella_en: Transform3D) -> Transform3D:
+	return botella_en.translated_local(Vector3(0, 0.081, 0.02))
+
+
+## El café se queda a nivel aunque el vaso se incline: se tumba la pieza al revés que el vaso.
+static func nivelar(liquido: Node3D, p_vaso: Node3D, lleno: float) -> void:
+	if liquido == null or not p_vaso.is_inside_tree():
+		return
+	var u := p_vaso.global_basis.orthonormalized().inverse() * Vector3.UP
+	var caida := Vector2(u.x, u.z) / maxf(u.y, 0.3)
+	caida = caida.limit_length(0.4)
+	liquido.visible = lleno > 0.03
+	liquido.basis = Basis(Vector3(1, -caida.x, 0), Vector3(0, maxf(lleno, 0.03), 0), Vector3(0, -caida.y, 1))
 
 
 static func _hueso(b: Node3D, pose: String, hueso: String) -> Vector3:
@@ -228,11 +275,14 @@ func _montar(rig: Dictionary) -> void:
 	botella = pieza(BOTELLA, capa, true)
 	_licor = botella.find_child("Licor", true, false)
 	_quitar_tapon(botella)
+	vaso = pieza(VASO, capa, true)
+	_cafe = vaso.find_child("Cafe", true, false)
 	mechero = pieza(MECHERO, capa, false)
 	_fuego = crear_llama(capa)
 	mechero.add_child(_fuego)
 	rig["codo_izq"].add_child(cigarro)
 	rig["codo_izq"].add_child(botella)
+	rig["codo_izq"].add_child(vaso)
 	rig["codo_der"].add_child(mechero)
 	if es_jugador:
 		_luz = OmniLight3D.new()
@@ -242,7 +292,7 @@ func _montar(rig: Dictionary) -> void:
 		_luz.shadow_enabled = false
 		cigarro.add_child(_luz)
 		_luz.position = BRASA_EN + Vector3(0, 0.02, -0.03)
-	for n in [cigarro, botella, mechero]:
+	for n in [cigarro, botella, vaso, mechero]:
 		n.visible = false
 
 
@@ -291,6 +341,7 @@ func posar(rig: Dictionary, delta: float) -> void:
 		if cigarro and is_instance_valid(cigarro):
 			cigarro.visible = false
 			botella.visible = false
+			vaso.visible = false
 			mechero.visible = false
 		return
 	if _cadera != rig["cadera"] or not is_instance_valid(cigarro):
@@ -387,29 +438,46 @@ func _cosas(rig: Dictionary) -> void:
 	var codo: Node3D = rig["codo_izq"]
 	var cab: Node3D = rig["cabeza"]
 	var bebe := saca > 0.0 and izquierda_libre
-	botella.visible = bebe and saca > 0.35
+	botella.visible = bebe and saca > 0.35 and not cafe
+	vaso.visible = bebe and saca > 0.35 and cafe
 	cigarro.visible = fuma and not (bebe and trago > 0.1)
 	mechero.visible = enciende > 0.25 and derecha_libre
 	_fuego.visible = llama
 	_fuego.scale = Vector3.ONE * randf_range(0.85, 1.15)
 	if empina > 0.0:
-		cab.rotation.x += 0.42 * empina
-		rig["pecho"].rotation.x = 0.1 * empina
+		var atras := 0.45 if cafe else 1.0  # un sorbo, no un trago
+		cab.rotation.x += 0.42 * empina * atras
+		rig["pecho"].rotation.x = 0.1 * empina * atras
 	var labios: Vector3 = cab.global_transform * LABIOS
 	var ojos := cab.global_transform.basis.orthonormalized()
 	if bebe:
 		if _brazo_izq:
-			_mano_izq = _muneca(_brazo_izq, "botella")
+			_mano_izq = _muneca(_brazo_izq, "vaso" if cafe else "botella")
 		var en_mano := _mano_izq * (botella_en_mano(_brazo_izq) if _brazo_izq else _botella_simple())
-		botella.transform = en_mano
-		if _licor:
-			_licor.scale.y = maxf(nivel, 0.02)
+		if cafe:
+			en_mano = vaso_en_mano(en_mano)
+			vaso.transform = en_mano * Transform3D(Basis(Vector3.UP, GIRO_VASO).scaled(Vector3.ONE * ESCALA_VASO), Vector3.ZERO)
+		else:
+			botella.transform = en_mano
+			if _licor:
+				_licor.scale.y = maxf(nivel, 0.02)
 		var pecho: Transform3D = (rig["pecho"] as Node3D).global_transform
-		var reposo := pecho * Vector3(-0.16, 0.02, -0.30)
+		var reposo := pecho * (Vector3(-0.12, 0.05, -0.30) if cafe else Vector3(-0.16, 0.02, -0.30))
 		var k := smoothstep(0.0, 1.0, saca)
 		# de pie delante del pecho → en los labios, con el culo de la botella hacia arriba
-		_apuntar(rig, "izq", en_mano * Vector3(0, 0.12, 0), en_mano.basis.y, reposo, Vector3.UP, k)
-		if trago > 0.0:
+		_apuntar(rig, "izq", en_mano * Vector3(0, 0.06 if cafe else 0.12, 0), en_mano.basis.y, reposo, Vector3.UP, k)
+		if cafe:
+			if trago > 0.0:
+				var inclina := 0.25 + 0.5 * empina
+				# el lado del borde que mira a la cara, según como esté girado el vaso ahora
+				var cara := (codo.global_transform.basis * en_mano.basis).inverse() * ojos.z
+				var lado := Vector2(cara.x, cara.z)
+				if lado.length() > 0.001:
+					_lado_vaso = _lado_vaso.lerp(lado.normalized(), 0.4).normalized()
+				var borde := Vector3(_lado_vaso.x * BORDE.x, BORDE.y, _lado_vaso.y * BORDE.x)
+				_apuntar(rig, "izq", en_mano * borde, en_mano.basis.y, labios, ojos * Vector3(0, cos(inclina), sin(inclina)), smoothstep(0.0, 1.0, trago))
+			nivelar(_cafe, vaso, nivel)
+		elif trago > 0.0:
 			var eje := (ojos * Vector3(0.12, -0.28 - 0.5 * empina, 1.0)).normalized()
 			_apuntar(rig, "izq", en_mano * CUELLO, en_mano.basis.y, labios, eje, smoothstep(0.0, 1.0, trago))
 	elif fuma:

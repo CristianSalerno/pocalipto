@@ -52,6 +52,13 @@ static func dibujar(l: CanvasItem, tipo: String, c: Vector2, t: float, col: Colo
 				p.append(c + Vector2(q[0], q[1]).rotated(0.22) * u)
 			Estilo.trazo_forma(l, p, col, g, true, 0.4)
 			l.draw_line(c + Vector2(-4.0, 4).rotated(0.22) * u, c + Vector2(4.0, 4).rotated(0.22) * u, col, g * 2.4, true)
+		"vaso":  # desayuno: vaso de café en su portavasos, con vapor
+			Estilo.trazo_forma(l, PackedVector2Array([c + Vector2(-6, -2) * u, c + Vector2(4, -2) * u, c + Vector2(3.2, 10) * u, c + Vector2(-5.2, 10) * u]), col, g, true, 0.4)
+			l.draw_line(c + Vector2(-5.4, 4) * u, c + Vector2(3.6, 4) * u, col, g * 2.4, true)
+			l.draw_arc(c + Vector2(4.4, 4) * u, 3.6 * u, -PI / 2.0, PI / 2.0, 8, col, g, true)
+			for x in [-3.0, 1.0]:
+				Estilo.trazo(l, c + Vector2(x, -4.5) * u, c + Vector2(x + 1.4, -7) * u, col, g * 0.8, 0.4)
+				Estilo.trazo(l, c + Vector2(x + 1.4, -7) * u, c + Vector2(x, -10) * u, col, g * 0.8, 0.4)
 		"copo":  # frío
 			for k in 3:
 				var d := Vector2.from_angle(k * PI / 3.0) * 9.0 * u
