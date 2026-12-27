@@ -4,6 +4,15 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 27/12/2026 — Menos tirones al recorrer el mapa (AR-13, pedido por Pablo)
+- **Qué cambió:** al armar casas, el juego le pedía las piezas de vuelta a la tarjeta gráfica y eso lo frenaba unos 10 ms cada vez. Ahora las lee una sola vez, en la pantalla de carga. También se cargan los sonidos de a uno por fotograma desde el menú, y los muebles entran al mundo ya con su forma física.
+- **Cuánto:** bosque de día, 10 segundos moviéndose, pasadas alternadas (nuevo, viejo, viejo, nuevo): tirones de más de 25 ms, antes 23 y 20, ahora 5 y 1. Los fps medios casi no cambian (antes 93 y 97, ahora 98 y 94). En el barrio de noche no se notó mejora: 1 tirón antes y 1 después.
+- **Lo que falta:** no se llega a la meta de la regla 8. El peor 1 % quedó entre 35 y 56 fps en esas pasadas, y sigue apareciendo algún tirón suelto (de 36 a 58 ms) al moverse, casi siempre al dibujar. No sé la causa; no es por cargar texturas ni por compilar efectos.
+- **Probado y descartado:** suavizar bordes con FXAA en vez de MSAA. Quieto en el barrio de noche: 89 y 83 fps con FXAA, 81 y 86 sin él. Es muy poca diferencia para lo que empeoran los bordes.
+- **Cómo probarlo:** caminar o ir en bici por el bosque y los pueblos; en Opciones se enciende el contador de fps.
+- **Sin comprobar:** `comprobar.sh`, cuánto alarga la pantalla de carga, horda, calidad baja, Windows y web.
+- **Dudas para Pablo y Cristian:** ninguna.
+
 ## 26/12/2026 — Más fps: los recortes que más rinden (pedido por Pablo)
 - **Qué cambió:** el mundo 3D se calcula al 75 % de la altura elegida y se amplía; las sombras del sol y la luna llegan menos lejos; se quitó el desenfoque de lo lejano; las sombras de las esquinas (SSAO) quedan solo de día; los bordes de sombra usan menos muestras.
 - **Cuánto:** quieto en el barrio de noche, de 22,0 a 15,3 ms por fotograma. Dando vueltas, en seis pasadas alternadas: antes 33, 33 y 38 fps; ahora 53, 51 y 87. Con la computadora más cargada los resultados se mezclaron. Tablas en `PLAN_RENDIMIENTO.md`, sección 9.
