@@ -4,6 +4,17 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 26/12/2026 — Página para beta testers y versión siempre visible (pedido por Pablo)
+- **Página** (en `web/pocalipto/`, **publicada en https://pocalipto.tuggsy.com**): descargas para Mac y Windows, video, capturas, lo que tiene el juego con los afiches, la lista "Beta testers, try to get focus on:" y cómo mandar la carpeta de registros. Video de 50 segundos con editor de personaje, casas, bosque, lago, nieve, bici, auto, disparos, botín y zombies de noche con la linterna, más 11 capturas.
+- **Frase:** "Real communism did work", como texto. El logo de la página ya no lleva la franja roja; el logo del juego no cambió.
+- **Versión:** abajo a la derecha se ve siempre `Alpha 0.4 "Five-Year Plan"`, suave y casi transparente (`scripts/version_visible.gd`).
+- **Cómo verla:** los pasos están en `web/pocalipto/LEEME.md`.
+- **Descargas:** la 0.4 está compilada para Mac y Windows, con los últimos recortes de fps y el inventario nuevo, y se baja desde los botones de la página (unos 550 y 530 MB).
+- **Para jugar en compañía:** todos tienen que bajar esta versión. Las copias anteriores no se conectan con ella.
+- **Cómo se comprobó:** las dos versiones arrancan el menú y una partida en esta Mac (la de Windows, con sus datos dentro del programa de Mac).
+- **Sin comprobar:** el programa de Windows en una computadora con Windows, el botón "Log files", y jugar en compañía con estas copias. Siguen quedando tirones de más de 25 ms.
+- **Duda para Pablo:** ¿los registros los manda cada tester a mano, o preferís que el juego los suba solo (pidiendo permiso)?
+
 ## 26/12/2026 — Más fps: los recortes que más rinden (pedido por Pablo)
 - **Qué cambió:** el mundo 3D se calcula al 75 % de la altura elegida y se amplía; las sombras del sol y la luna llegan menos lejos; se quitó el desenfoque de lo lejano; las sombras de las esquinas (SSAO) quedan solo de día; los bordes de sombra usan menos muestras.
 - **Cuánto:** quieto en el barrio de noche, de 22,0 a 15,3 ms por fotograma. Dando vueltas, en seis pasadas alternadas: antes 33, 33 y 38 fps; ahora 53, 51 y 87. Con la computadora más cargada los resultados se mezclaron. Tablas en `PLAN_RENDIMIENTO.md`, sección 9.

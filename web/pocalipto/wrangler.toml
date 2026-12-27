@@ -1,0 +1,9 @@
+# La página de Pocalipto (pocalipto.tuggsy.com): archivos fijos en un Worker de Cloudflare. Cómo publicarla: LEEME.md.
+name = "pocalipto"
+compatibility_date = "2026-10-01"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "pocalipto.tuggsy.com", custom_domain = true }]
+
+[assets]
+directory = "./public"
