@@ -92,7 +92,30 @@ var _espera_peligro := 0.0
 var _agachos: Array[AudioEffectAmplify] = []
 
 
+var _por_leer: PackedStringArray = []  # sonidos por leer del disco, uno por fotograma desde el menú
+var _leidos: Array[AudioStream] = []   # (guardados: si nadie los tiene, se olvidan)
+
+
+## Sin esto, el primer gemido o la primera pisada leía sus veinte variantes de golpe: 13-20 ms de tirón.
+func _apuntar_lectura() -> void:
+	for carpeta: String in [CARPETA + "zombi/", CARPETA + "pisadas/", CARPETA + "animales/", CARPETA + "entorno/", CARPETA + "ambiente/",
+			CARPETA + "suspenso/", CARPETA + "tension/", CARPETA + "casas/", CARPETA + "cuerpo/", CARPETA + "equipo/", CARPETA + "pasos/",
+			CARPETA + "pajaros/", CARPETA + "bichos/", CARPETA + "invierno/", CARPETA + "bici/", CARPETA + "hogar/", CARPETA + "techos/",
+			CARPETA + "pueblos/", CARPETA + "vicios/", CARPETA + "mar/", CARPETA + "planta/", CARPETA + "campana/", "res://assets/audio/limosna/"]:
+		for archivo in ResourceLoader.list_directory(carpeta):
+			if archivo.get_extension() in ["wav", "ogg"]:
+				_por_leer.append(carpeta + archivo)
+	_por_leer.reverse()  # (se sacan del final)
+
+
+func _leer_uno() -> void:
+	var ultimo := _por_leer.size() - 1
+	_leidos.append(load(_por_leer[ultimo]) as AudioStream)
+	_por_leer.resize(ultimo)
+
+
 func _ready() -> void:
+	_apuntar_lectura()
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_crear_buses()
 	reponer_musica()  # el volumen de música de Options
@@ -108,6 +131,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if not _por_leer.is_empty():
+		_leer_uno()
 	_vigilar_partida()
 	if raiz == null:
 		return

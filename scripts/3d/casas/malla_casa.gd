@@ -15,6 +15,23 @@ class Capa:
 
 var capas := {}  # material -> Capa
 
+static var _llave := Mutex.new()
+
+
+## Los datos de una malla, en memoria: [[puntos, material], ...]. Pedírselos a la malla es leerlos de la
+## tarjeta gráfica, y eso la para unos 10 ms (hecho desde un hilo también: el tirón le cae al dibujo).
+## Se leen UNA vez, al cargar (Mat.pieza), y quedan guardados en la propia malla: se van con ella.
+static func copia(m: Mesh) -> Array:
+	_llave.lock()
+	if not m.has_meta(&"copia"):
+		var c := []
+		for s in m.get_surface_count():
+			c.append([m.surface_get_arrays(s), m.surface_get_material(s)])
+		m.set_meta(&"copia", c)
+	var lista: Array = m.get_meta(&"copia")
+	_llave.unlock()
+	return lista
+
 
 func capa(material: String) -> Capa:
 	if not capas.has(material):
@@ -105,9 +122,9 @@ func malla(m: Mesh, t: Transform3D, tinte := Color.WHITE) -> void:
 		return
 	var bn := t.basis.inverse().transposed()
 	var reves := t.basis.determinant() < 0.0
-	for s in m.get_surface_count():
-		var d := m.surface_get_arrays(s)
-		var material := m.surface_get_material(s)
+	for s in copia(m):
+		var d: Array = s[0]
+		var material: Material = s[1]
 		var nombre: String = material.resource_name if material != null else "liso"
 		if material == Mat.vidrio():
 			nombre = "vidrio"
@@ -158,8 +175,10 @@ func vacia() -> bool:
 	return capas.is_empty()
 
 
-func hacer() -> ArrayMesh:
+## con_copia: guarda también los datos en memoria (para mallas que luego se meten dentro de otra).
+func hacer(con_copia := false) -> ArrayMesh:
 	var m := ArrayMesh.new()
+	var datos := []
 	for nombre in capas:
 		var k: Capa = capas[nombre]
 		if k.v.is_empty():
@@ -174,6 +193,9 @@ func hacer() -> ArrayMesh:
 		d[Mesh.ARRAY_INDEX] = k.i
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d)
 		m.surface_set_material(m.get_surface_count() - 1, Mat.mat(nombre))
+		datos.append([d, Mat.mat(nombre)])
+	if con_copia:
+		m.set_meta(&"copia", datos)
 	if m.get_surface_count() > 1:
 		_preparar_sombra(m)
 	return m

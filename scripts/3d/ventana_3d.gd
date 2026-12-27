@@ -258,7 +258,7 @@ static func malla_restos(p_ancho: float, p_bajo: float, p_alto: float, con_vidri
 		m.malla(Mat.pieza("astillas_marco"), t, tinte)
 		if con_vidrios:
 			m.malla(Mat.pieza("vidrios_marco"), t)
-		_malla_restos[k] = m.hacer()
+		_malla_restos[k] = m.hacer(true)
 	return _malla_restos[k]
 
 
