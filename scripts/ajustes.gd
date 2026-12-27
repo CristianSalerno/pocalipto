@@ -107,6 +107,7 @@ var ahorro := {
 	"bicis_juntas": true,  # la bici aparcada se dibuja de una pieza (scripts/3d/bici_junta.gd)
 	# Recortes que más rinden (AR-fps, 26/12/2026; PLAN_RENDIMIENTO.md, sección 9)
 	"res_75": true,  # el 3D se calcula al 75 % de la altura elegida y se amplía con FSR (nunca menos de 720 líneas)
+	"sin_dof": true,  # sin desenfoque de lo lejano en la vista de arriba
 	"ssao_noche": true,  # sombras de las esquinas (SSAO) solo de día: de noche no hay luz ambiente que tapar
 	"sol_corto": true,  # sombra del sol en 2 trozos y hasta 30 m (antes 4 y 40 m); la de la luna hasta 22 m (antes 30)
 }
@@ -139,6 +140,7 @@ const NOMBRES_AHORRO := {
 	"interfaz_junta": "Minimap and key belt drawn in one go",
 	"bicis_juntas": "Parked bikes drawn as one piece",
 	"res_75": "3D drawn at 75% and upscaled (FSR)",
+	"sin_dof": "No far blur (DOF)",
 	"ssao_noche": "Corner shadows (SSAO) only by day",
 	"sol_corto": "Shorter sun and moon shadows",
 }

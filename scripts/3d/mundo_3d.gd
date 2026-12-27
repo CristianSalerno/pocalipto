@@ -2219,11 +2219,17 @@ func aplicar_rendimiento() -> void:
 	sol.directional_shadow_max_distance = 30.0 if corto else 40.0
 	luna.directional_shadow_max_distance = 22.0 if corto else 30.0
 	Ajustes.ajustar_3d()
+	_poner_dof()
 	luna.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if Ajustes.con_ahorro("luna_2") else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	for luz in get_tree().get_nodes_in_group("luces_cercanas"):
 		luz.distance_fade_enabled = Ajustes.con_ahorro("luces_lejos")
 	if camara and not Ajustes.con_ahorro("plano_lejano"):
 		camara.far = 4000.0
+
+
+## Desenfoque de lo lejano: solo en la vista de arriba, y ninguno con el ahorro "sin_dof"
+func _poner_dof() -> void:
+	atributos_camara.dof_blur_far_enabled = Ajustes.calidad_alta and not primera_persona and not Ajustes.con_ahorro("sin_dof")
 
 
 ## Sombras de nubes: una textura de ruido proyectada desde arriba que se mueve con el viento.
@@ -4396,7 +4402,7 @@ func cambiar_vista() -> void:
 	jugador.primera_persona = primera_persona
 	jugador.modelo.visible = not primera_persona  # en primera persona no te ves a ti mismo
 	camara.fov = Ajustes.fov if primera_persona else FOV_ARRIBA
-	atributos_camara.dof_blur_far_enabled = Ajustes.calidad_alta and not primera_persona
+	_poner_dof()
 	if hud.get("pistas"):
 		_tiempo_pista_vista = 5.0  # HUD nuevo: en vez del mensaje, pistas chiquitas (las primeras veces)
 	elif primera_persona and coche_actual:
