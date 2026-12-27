@@ -8,7 +8,7 @@ const ROPA := ["ushanka", "gorro_lana", "pasamontanas", "telogreika", "tapado", 
 const EQUIPO := ["avoska", "mochila_vieja", "mochila_pionero", "bolso_cartero", "veshmeshok", "mochila_militar", "mochila_liquidador",
 	"cinturon_conscripto", "cinturon_herramientas", "canana", "chaleco_diarios", "chaleco_alfombra", "chaleco_cartel",
 	"chaleco_miliciano", "casco_obrero", "casco_acero", "casco_moto", "casco_olla", "casco_colador"]
-const VICIOS := ["cigarrillos", "vodka", "botella_vacia"]
+const VICIOS := ["cigarrillos", "vodka", "botella_vacia", "cafe"]
 
 
 func _initialize() -> void:
@@ -64,6 +64,8 @@ func _sacar() -> void:
 			eje.rotation = Vector3(0.0, PI + (0.0 if nombre in ["guantes", "mitones"] else 0.45), 0.0)
 		elif nombre == "cigarrillos":
 			eje.rotation = Vector3(deg_to_rad(68), 0, 0) * 1.0
+		elif nombre == "cafe":
+			eje.basis = Basis(Vector3.RIGHT, 0.45) * Basis(Vector3.UP, -0.4)
 		elif nombre == "vodka":
 			eje.rotation = Vector3(0.12, -0.25, 0.14)
 		else:
