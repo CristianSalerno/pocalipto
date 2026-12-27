@@ -107,6 +107,12 @@ var ahorro := {
 	"pasto_justo": true,  # un tercio menos de matas de pasto cerca, algo más anchas (scripts/3d/pasto_vivo.gd)
 	"armas_lejos": true,  # armas del suelo y de otros jugadores con su modelo liviano (scripts/3d/armas/modelo_arma.gd)
 	"bicis_juntas": true,  # la bici aparcada se dibuja de una pieza (scripts/3d/bici_junta.gd)
+	# Recortes que más rinden (AR-fps, 26/12/2026; PLAN_RENDIMIENTO.md, sección 9)
+	"res_75": true,  # el 3D se calcula al 75 % de la altura elegida y se amplía con FSR (nunca menos de 720 líneas)
+	"sin_dof": true,  # sin desenfoque de lo lejano en la vista de arriba
+	"ssao_noche": true,  # sombras de las esquinas (SSAO) solo de día: de noche no hay luz ambiente que tapar
+	"sol_corto": true,  # sombra del sol en 2 trozos y hasta 30 m (antes 4 y 40 m); la de la luna hasta 22 m (antes 30)
+	"sombra_filtro": true,  # bordes de sombra con menos muestras
 }
 const NOMBRES_AHORRO := {
 	"general": "Performance savings (all)",
@@ -138,6 +144,11 @@ const NOMBRES_AHORRO := {
 	"pasto_justo": "A third fewer grass tufts, slightly wider (next game)",
 	"armas_lejos": "Light gun models on the ground and on others",
 	"bicis_juntas": "Parked bikes drawn as one piece",
+	"res_75": "3D drawn at 75% and upscaled (FSR)",
+	"sin_dof": "No far blur (DOF)",
+	"ssao_noche": "Corner shadows (SSAO) only by day",
+	"sol_corto": "Shorter sun and moon shadows",
+	"sombra_filtro": "Cheaper shadow edges",
 }
 
 
@@ -218,7 +229,7 @@ func _ready() -> void:
 	cargar()
 	aplicar_controles()  # teclas y botones: los de fábrica y, encima, los cambiados (scripts/controles.gd)
 	_crear_contador_fps()
-	get_tree().root.size_changed.connect(_ajustar_3d)
+	get_tree().root.size_changed.connect(ajustar_3d)
 	aplicar()
 	if not pantalla_completa:
 		_ventana_a_buen_tamano.call_deferred()
@@ -280,7 +291,7 @@ func aplicar() -> void:
 	_texto_fps.visible = mostrar_fps
 	Engine.max_fps = LIMITES_FPS[limite_fps]
 	_aplicar_sombras()
-	_ajustar_3d()
+	ajustar_3d()
 	if DisplayServer.get_name() == "headless":
 		return  # sin ventana (pruebas automáticas)
 	if OS.has_environment("POCALIPTO_QUIETO"):
@@ -293,7 +304,7 @@ func aplicar() -> void:
 		DisplayServer.window_set_mode(modo)
 		if modo == DisplayServer.WINDOW_MODE_WINDOWED:
 			_ventana_a_buen_tamano.call_deferred()
-	_ajustar_3d()
+	ajustar_3d()
 
 
 ## Calidad de sombras: tamaño de los álbumes de sombras y bordes suaves (de fábrica, "media" =
@@ -308,8 +319,16 @@ func _aplicar_sombras() -> void:
 	var d: Array = SOMBRAS_DATOS[sombras]
 	RenderingServer.directional_shadow_atlas_set_size(d[0], true)
 	get_tree().root.positional_shadow_atlas_size = d[1]
-	RenderingServer.directional_soft_shadow_filter_set_quality(d[2])
-	RenderingServer.positional_soft_shadow_filter_set_quality(d[2])
+	aplicar_filtro_sombras()
+
+
+## Bordes suaves de las sombras (con el ahorro "sombra_filtro", un escalón menos de muestras)
+func aplicar_filtro_sombras() -> void:
+	var filtro: int = SOMBRAS_DATOS[sombras][2]
+	if con_ahorro("sombra_filtro"):
+		filtro = maxi(filtro - 1, 0)
+	RenderingServer.directional_soft_shadow_filter_set_quality(filtro)
+	RenderingServer.positional_soft_shadow_filter_set_quality(filtro)
 
 
 ## Pone las teclas y botones (los de fábrica con los cambiados encima). Se llama al arrancar y al cambiar uno.
@@ -331,12 +350,17 @@ func alto_3d() -> int:
 ## Dibuja el mundo 3D a la resolución elegida, sea cual sea el tamaño real de la ventana
 ## (en un monitor 5K a pantalla completa la ventana mide 5120×2880 píxeles: con FHD, el 3D
 ## se dibuja a 1920×1080 y se amplía). Se llama otra vez cada vez que la ventana cambia de tamaño.
-func _ajustar_3d() -> void:
+func ajustar_3d() -> void:
 	var raiz := get_tree().root
 	var alto_ventana := raiz.size.y
 	var escala := 1.0
 	if alto_3d() > 0 and alto_ventana > 0:
 		escala = clampf(float(alto_3d()) / alto_ventana, 0.25, 1.0)
+	# AR-fps: casi todo el gasto va por píxel, así que el 75 % de la altura es lo que más rinde.
+	# Con pocas líneas ya elegidas (720 o menos) no se baja más: se vería borroso.
+	if con_ahorro("res_75") and alto_ventana > 0:
+		var alto := escala * alto_ventana
+		escala = maxf(alto * 0.75, minf(alto, 720.0)) / alto_ventana
 	raiz.scaling_3d_scale = escala
 	# FSR 1: amplía sin que se vea borroso. Si no hay que ampliar, el normal (no gasta nada).
 	raiz.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if escala < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR

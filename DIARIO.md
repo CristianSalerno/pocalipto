@@ -4,6 +4,14 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 26/12/2026 — Más fps: los recortes que más rinden (pedido por Pablo)
+- **Qué cambió:** el mundo 3D se calcula al 75 % de la altura elegida y se amplía; las sombras del sol y la luna llegan menos lejos; se quitó el desenfoque de lo lejano; las sombras de las esquinas (SSAO) quedan solo de día; los bordes de sombra usan menos muestras.
+- **Cuánto:** quieto en el barrio de noche, de 22,0 a 15,3 ms por fotograma. Dando vueltas, en seis pasadas alternadas: antes 33, 33 y 38 fps; ahora 53, 51 y 87. Con la computadora más cargada los resultados se mezclaron. Tablas en `PLAN_RENDIMIENTO.md`, sección 9.
+- **Cómo se ve:** en las fotos del barrio, de día y de noche, casi igual y un poco menos nítido. La noche sigue igual de oscura.
+- **Cómo probarlo:** en F2 se apaga cada recorte: `res_75`, `sin_dof`, `ssao_noche`, `sol_corto`, `sombra_filtro`. En Opciones se enciende el contador de fps.
+- **Sin comprobar:** `comprobar.sh`, bosque, campo, horda, primera persona, interiores de noche, calidad baja y Windows. En tres pasadas con la computadora cargada hubo un tirón de cerca de 1 segundo o más al empezar; no volvió en las tres siguientes, y no sé la causa.
+- **Dudas para Pablo y Cristian:** si se ve borroso, apagar `res_75` lo devuelve como antes, pero es el recorte que más rinde. El menú sigue diciendo 1920×1080 aunque el 3D se calcule a 1440×810.
+
 ## 26/12/2026 — Inventario nuevo con pestañas y tu personaje al lado (pedido por Pablo)
 - **Ventana nueva (K):** tu personaje en vivo, de frente, con ranuras alrededor: cabeza, cara, cuello, cuerpo, chaleco, espalda, manos, cinturón, piernas y pies. Abajo, las armas: principal, secundaria, pistola y cuerpo a cuerpo.
 - **Cinco pestañas:** WEAR (ropa), WEAPONS (armas), BACKPACK (mochila), CRAFT (fabricar) y STATUS (estado). Una ficha a la derecha compara lo que miras con lo que llevas puesto.
