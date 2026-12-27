@@ -12,7 +12,7 @@ const FALTAN := {
 	"pistola": {"cargador": Vector3(0, -0.03, 0.015), "corredera": Vector3(0, 0.054, -0.05)},
 	"asalto": {"cargador": Vector3(0, 0.044, -0.105), "cerrojo": Vector3(0, 0.092, -0.09)},
 	"doscanos": {"canos": Vector3(0, 0.04, -0.128), "cartucho_1": Vector3(-0.0125, 0.066, -0.13), "cartucho_2": Vector3(0.0125, 0.066, -0.13)},
-	"cerrojo": {"cerrojo": Vector3(0, 0.069, -0.05), "peine": Vector3(0, 0.11, -0.10)},
+	"cerrojo": {"cerrojo": Vector3(0, 0.048, -0.125), "peine": Vector3(0, 0.11, -0.10)},
 }
 const CARTUCHOS := ["cartucho_1", "cartucho_2"]
 

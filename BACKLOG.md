@@ -300,6 +300,6 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] AR-04 Pasos nuevos en todos los suelos y sin zombies fantasma
 - [x] AR-05 Bici abandonada al comienzo
 - [x] AR-06 Animaciones de Quaternius para los gestos que faltaban
-- [~] AR-07 Modelos de armas de calidad superior en Blender
+- [x] AR-07 Modelos de armas livianos en Blender, como objetos en la mochila, y recargas con estilo
 - [~] AR-08 Inventario con personaje, ropa, armas y mochila
 - [ ] AR-09 Detalles: "apuntar" en controles y mando, vista del Mosin, cargador en la mano, codo

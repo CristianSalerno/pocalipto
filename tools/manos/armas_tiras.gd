@@ -48,7 +48,7 @@ func _mirar_al_muneco() -> void:
 	var a: float = j.mirando
 	var centro := j.global_position + Vector3.UP * 1.05
 	if cerca:   # solo las manos y el arma
-		centro = (mundo.arsenal.muneco._piezas(clave).nodo as Node3D if ArmasAnimacion.tiene(clave) else j._rig["mano_der"] as Node3D).global_position + Vector3(-sin(a), 0, -cos(a)) * (0.12 if Armas.dos_manos(clave) else 0.03)
+		centro = (mundo.arsenal.muneco._piezas(clave).nodo as Node3D if load("res://datos/armas_animacion.gd").tiene(clave) else j._rig["mano_der"] as Node3D).global_position + Vector3(-sin(a), 0, -cos(a)) * (0.12 if Armas.dos_manos(clave) else 0.03)
 	ojo.fov = 30.0 if cerca else 38.0
 	ojo.near = 0.02
 	ojo.global_position = centro + Vector3(-sin(a - lado_ojo), 0.12, -cos(a - lado_ojo)) * ((1.7 if Armas.dos_manos(clave) else 0.95) if cerca else 3.1)
