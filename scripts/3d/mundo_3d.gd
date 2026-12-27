@@ -2218,6 +2218,7 @@ func aplicar_rendimiento() -> void:
 	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if corto else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sol.directional_shadow_max_distance = 30.0 if corto else 40.0
 	luna.directional_shadow_max_distance = 22.0 if corto else 30.0
+	Ajustes.aplicar_filtro_sombras()
 	Ajustes.ajustar_3d()
 	_poner_dof()
 	luna.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if Ajustes.con_ahorro("luna_2") else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS

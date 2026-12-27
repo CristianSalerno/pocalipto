@@ -110,6 +110,7 @@ var ahorro := {
 	"sin_dof": true,  # sin desenfoque de lo lejano en la vista de arriba
 	"ssao_noche": true,  # sombras de las esquinas (SSAO) solo de día: de noche no hay luz ambiente que tapar
 	"sol_corto": true,  # sombra del sol en 2 trozos y hasta 30 m (antes 4 y 40 m); la de la luna hasta 22 m (antes 30)
+	"sombra_filtro": true,  # bordes de sombra con menos muestras
 }
 const NOMBRES_AHORRO := {
 	"general": "Performance savings (all)",
@@ -143,6 +144,7 @@ const NOMBRES_AHORRO := {
 	"sin_dof": "No far blur (DOF)",
 	"ssao_noche": "Corner shadows (SSAO) only by day",
 	"sol_corto": "Shorter sun and moon shadows",
+	"sombra_filtro": "Cheaper shadow edges",
 }
 
 
@@ -313,8 +315,16 @@ func _aplicar_sombras() -> void:
 	var d: Array = SOMBRAS_DATOS[sombras]
 	RenderingServer.directional_shadow_atlas_set_size(d[0], true)
 	get_tree().root.positional_shadow_atlas_size = d[1]
-	RenderingServer.directional_soft_shadow_filter_set_quality(d[2])
-	RenderingServer.positional_soft_shadow_filter_set_quality(d[2])
+	aplicar_filtro_sombras()
+
+
+## Bordes suaves de las sombras (con el ahorro "sombra_filtro", un escalón menos de muestras)
+func aplicar_filtro_sombras() -> void:
+	var filtro: int = SOMBRAS_DATOS[sombras][2]
+	if con_ahorro("sombra_filtro"):
+		filtro = maxi(filtro - 1, 0)
+	RenderingServer.directional_soft_shadow_filter_set_quality(filtro)
+	RenderingServer.positional_soft_shadow_filter_set_quality(filtro)
 
 
 ## Pone las teclas y botones (los de fábrica con los cambiados encima). Se llama al arrancar y al cambiar uno.
