@@ -7,7 +7,8 @@ Todo lo que se ve está en `public/`. Es una página fija: no hay que compilar n
 **Publicar una versión nueva**
 1. Cambiar la versión en `project.godot` (`config/version`) y en `public/index.html` (enlaces, texto y `pocalipto_0.4`).
 2. `tools/compilar_beta.sh 0.4.0-alpha CARPETA` deja los dos zip en `CARPETA/out/` (compila lo que está en el último commit).
-3. Subir los zip al depósito `tuggsy-descargas` de Cloudflare R2, dentro de `pocalipto/`.
-4. Desde esta carpeta: `npx wrangler@4.160.1 pages deploy --branch main` (necesita Node 24).
+3. (La primera vez) en `index.html`, cambiar los dos botones "coming soon" por enlaces de descarga.
+   Subir los zip al depósito `tuggsy-descargas` de Cloudflare R2, dentro de `pocalipto/`.
+4. Desde esta carpeta: `npx wrangler@4.160.1 deploy` (necesita Node 24).
 
 Las imágenes y el video actuales son **provisorios**. Se graban con `tools/web/grabar.sh`.

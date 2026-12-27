@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pocalipto: Alpha 0.4</title>
-<meta name="description" content="Zombie survival after the plant did not explode. A work in progress for beta testers, on Mac and Windows.">
+<meta name="description" content="You are the last person on Earth with a job, at a power plant that has not exploded yet. A work in progress for beta testers, on Mac and Windows.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#17100c">
 <meta property="og:site_name" content="Pocalipto">
 <meta property="og:title" content="Pocalipto: Alpha 0.4">
-<meta property="og:description" content="Zombie survival after the plant did not explode. A work in progress for beta testers.">
+<meta property="og:description" content="You are the last person on Earth with a job, at a power plant that has not exploded yet. A work in progress for beta testers.">
 <meta property="og:image" content="https://pocalipto.tuggsy.com/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -51,13 +51,14 @@ b { font-weight: 700; }
 .hero .wrap { width: 100%; padding-block: 48px 72px; }
 .hero .in { max-width: 560px; }
 .motto { font: 400 clamp(23px, 3.1vw, 38px)/1.1 "Russo", sans-serif; color: var(--mustard); margin-top: 20px; }
-.pitch { font-size: clamp(18px, 2vw, 21px); margin: 16px 0 28px; text-wrap: pretty; max-width: 31em; }
-.get { display: flex; flex-wrap: wrap; gap: 14px; }
+.pitch { font-size: clamp(17px, 1.7vw, 20px); margin: 14px 0 0; text-wrap: pretty; max-width: 31em; }
+.get { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 14px; }
 .btn { flex: 1 1 210px; display: block; padding: 15px 22px 13px; text-decoration: none; text-align: center; background: var(--red); color: #fff6df;
 	font: 400 25px/1.1 "Russo", sans-serif; box-shadow: 0 5px 0 var(--red-dark); transition: transform .12s, box-shadow .12s, background .12s; }
 .btn small { display: block; font: 700 14px/1.4 "Chakra", sans-serif; }
-.btn:hover { background: #d23225; }
-.btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--red-dark); }
+.btn.soon { opacity: .72; cursor: default; }
+.btn:not(.soon):hover { background: #d23225; }
+.btn:not(.soon):active { transform: translateY(4px); box-shadow: 0 1px 0 var(--red-dark); }
 .ver { margin-top: 20px; color: var(--paper); }
 .ver span { color: var(--dim); }
 
@@ -139,7 +140,7 @@ footer { padding: 34px var(--side) 46px; text-align: center; color: var(--dim); 
 	.hero > img { object-position: 88% 0; height: 74%; }
 	.hero::after { background: linear-gradient(0deg, var(--soot) 34%, rgba(23,16,12,.25) 72%, rgba(23,16,12,.1)); }
 	.hero .wrap { padding-block: 40px 44px; }
-	.pitch { margin: 12px 0 22px; }
+	.pitch { margin: 12px 0 0; }
 	.thumbs { grid-template-columns: repeat(5, 116px); overflow-x: auto; padding-bottom: 6px; }
 	.thumbs span { font-size: 13px; }
 	.form header { flex-direction: column-reverse; gap: 20px; }
@@ -156,11 +157,12 @@ footer { padding: 34px var(--side) 46px; text-align: center; color: var(--dim); 
 		<div class="wrap"><div class="in">
 			<h1><img src="img/logo.png" width="1100" height="288" alt="Pocalipto"></h1>
 			<p class="motto">Real communism did work</p>
-			<p class="pitch">The power plant did not explode. Please ignore the hole. Survive what is left of the town: scavenge, build, drive, shoot, and share your coins with the dead.</p>
+			<p class="pitch">You are the last person on Earth with a job. The salary, though, is for everyone: it is <b>our</b> salary! You work at the power plant, which has not exploded yet. Please ignore the hole.</p>
+			<p class="pitch">They look like zombies. They move like zombies. But all they want is spare change: a little of what is already theirs. It is everybody's money.</p>
 			<div class="get">
-				<!-- Los zip están en R2: descargas.tuggsy.com/pocalipto/ (ver LEEME.md) -->
-				<a class="btn" href="https://descargas.tuggsy.com/pocalipto/Pocalipto-mac-0.4.0-alpha.zip" download>Mac<small>Download the beta</small></a>
-				<a class="btn" href="https://descargas.tuggsy.com/pocalipto/Pocalipto-win-0.4.0-alpha.zip" download>Windows<small>Download the beta</small></a>
+				<!-- Al subir los zip a R2, cambiar cada <span class="btn soon"> por <a class="btn" href="https://descargas.tuggsy.com/pocalipto/ZIP" download> (ver LEEME.md) -->
+				<span class="btn soon" data-zip="Pocalipto-mac-0.4.0-alpha.zip">Mac<small>Beta coming soon</small></span>
+				<span class="btn soon" data-zip="Pocalipto-win-0.4.0-alpha.zip">Windows<small>Beta coming soon</small></span>
 			</div>
 			<p class="ver"><b>Alpha 0.4 “Five-Year Plan”</b> <span>Free test build, about 500 MB</span></p>
 		</div></div>

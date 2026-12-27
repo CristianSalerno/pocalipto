@@ -35,3 +35,6 @@ _referencias/blender/personajes/base/_hojas.pkl
 _referencias/blender/personajes/base/_ruido/
 _referencias/blender/personajes/salida/
 _capturas_personajes/
+
+# Restos de la herramienta que publica la página
+.wrangler/
