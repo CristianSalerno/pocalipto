@@ -25,7 +25,7 @@ extends Control
 
 const Estilo = preload("res://scripts/hud/estilo_papel.gd")
 
-const MAXIMO := 4
+const MAXIMO := 5
 const VECES_LECCION := 3  # cuántas veces se enseña una lección antes de darla por aprendida
 const SEGUNDOS_LECCION := 8.0  # cuánto se ve cada vez
 const SEGUNDOS_IRSE := 0.22  # fundido de salida de una pista (más rápido que el del HUD)

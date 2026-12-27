@@ -4,6 +4,15 @@ extends RefCounted
 ## peso = cuántas veces sale respecto a las demás.  cuando: "pide" (a distancia), "pega" (te está pegando),
 ## "pelea" (se pelean por una moneda), "impuesto" (el recaudador).
 
+## "SPARE CHANGE?" CON VOZ DE ZOMBIE (26/12/2026, pedido de Pablo): lo que más piden. Interruptor F2 "spare_change".
+## Voz: assets/audio/limosna/moneda_<n>.ogg (tools/voces/zombi_moneda.py). Cada garganta es para un tipo de cuerpo.
+const MONEDA := {
+	"gordo": [[1, "Spaaare... change?"], [2, "Any... chaaange?"], [3, "Any spare change?"]],
+	"flaco": [[4, "Spaaare chaaange?"], [5, "Got any... change?"], [6, "Spare...     change?"]],
+	"viejo": [[7, "Spare... change?"], [8, "Spare some... change?"], [9, "Change...   spare change?"]],
+	"mujer": [[10, "Spare chaaange?"], [11, "Got any spare... change?"], [12, "Spaaare...   change?"]],
+}
+
 const FRASES := [
 	{"id": "coin", "texto": "A coin, comrade. Money belongs to everyone.", "cuando": "pide", "peso": 9},
 	{"id": "spare", "texto": "Spare change?", "cuando": "pide", "peso": 3},

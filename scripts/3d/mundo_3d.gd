@@ -508,7 +508,7 @@ func _ready() -> void:
 			"The bike's battery is almost dead. Shelter has been approved. Find it yourself.", 4.5, true)
 	elif datos_cargados.is_empty():
 		hud.rotulo("Today is day 1\nsince the plant did not explode.",
-			"Everyone is equal now. The dead still clock in. The radio says it is a holiday.", 4.5, true)
+			"Everyone is equal now. One person still works. It is you.", 4.5, true)
 	else:
 		hud.rotulo("Day %d since the plant did not explode." % reloj.dia, "You're still alive. Productivity: acceptable.", 3.0, true)
 
@@ -2678,7 +2678,7 @@ func _frase_del_dia() -> String:
 		"Gunshots last night. The queue for bread is getting longer.",
 		"Today's plan: board up the house. Yesterday's plan was the same. It was exceeded.",
 		"There are fewer cans every day. Hunger has been abolished by a show of hands.",
-		"The dead are back at work. They do not ask for a raise. They ask for a coin.",
+		"The dead do not work either. They do not ask for a job. They ask for a coin.",
 		"If someone sees you, let it be a comrade. If it bites you, it was a colleague.",
 		"The fire at the plant is out. It is a different fire now.",
 		"Nobody is in charge. This was always the goal.",
@@ -2998,7 +2998,7 @@ func _en_coche(delta: float) -> void:
 		jugador.modelo.visible = true
 		if _rig_sentado.is_empty():
 			_rig_sentado = PoseSentado.piezas_de(jugador)
-		PoseSentado.sentar(jugador.modelo, _rig_sentado, c, _visual(c, c.global_transform), mi_asiento, delta, mirada_coche)
+		PoseSentado.sentar(jugador.modelo, _rig_sentado, c, _visual(c, c.transform_camara()), mi_asiento, delta, mirada_coche)
 	if hud.get("pistas"):
 		_poner_pistas(_pistas_en_coche(), delta)
 	else:
@@ -3054,7 +3054,8 @@ func cambiar_asiento(n: int) -> void:
 func _pistas_en_coche() -> Array:
 	var c := coche_actual
 	var bajar := {"accion": "interactuar", "texto": "Get out"}
-	var lista := [bajar]
+	# La V de cambiar de cámara se ve SIEMPRE (pedido de Pablo, 26/12): si no, nadie sabe que existe
+	var lista := [bajar, {"accion": "vista", "texto": "Change camera"}]
 	if c.conduzco:
 		var motivo: String = c.porque_no_arranca()
 		if motivo != "":
@@ -3062,7 +3063,10 @@ func _pistas_en_coche() -> Array:
 		else:
 			lista.append({"accion": "@acelerar", "texto": "Drive", "aprender": "conducir"})
 			lista.append({"accion": "@girar", "texto": "Steer", "aprender": "conducir"})
-			lista.append({"accion": "rodar", "texto": "Handbrake", "aprender": "conducir"})
+			if c.datos.caballito > 0.0 and Fisica.on("moto_nueva"):
+				lista.append({"accion": "rodar", "texto": "Wheelie", "detalle": "while accelerating", "aprender": "caballito"})
+			else:
+				lista.append({"accion": "rodar", "texto": "Handbrake", "aprender": "conducir"})
 		if c.datos.bocina > 0.0:
 			lista.append({"accion": "ayuda", "texto": "Horn", "detalle": "attracts zombies", "aprender": "bocina_coche"})
 		if c.datos.luz > 0.0:
@@ -3074,7 +3078,6 @@ func _pistas_en_coche() -> Array:
 		lista.append({"accion": "fabricar", "texto": especial})
 	if c.modelo == "blindado" and mi_asiento == 5:
 		lista.append({"accion": "golpear", "texto": "Fire", "detalle": "%d rounds" % int(c.extra.get("balas", Especial.BALAS_TORRETA))})
-	lista.append({"accion": "vista", "texto": "View", "aprender": "vista_coche"})
 	return lista
 
 
@@ -3085,6 +3088,7 @@ func _pistas_en_bici(b: Node3D) -> Array:
 		bajar["detalle"] = "no battery · pedalling alone"
 	return [
 		bajar,
+		{"accion": "vista", "texto": "Change camera"},  # siempre visible
 		{"accion": "mover_arriba", "texto": "Pedal", "aprender": "pedalear"},
 		{"accion": "@girar", "texto": "Steer", "aprender": "pedalear"},
 		{"accion": "mover_abajo", "texto": "Brake", "aprender": "pedalear"},
@@ -3330,7 +3334,7 @@ func _brazos_en_volante() -> void:
 		return
 	if volante == null:
 		if _manos_fp_son_nuevas():
-			manos_conducir.bici(_visual(c, c.global_transform), c.agarre(1.0), camara.global_transform)
+			manos_conducir.bici(_visual(c, c.transform_camara()), c.agarre(1.0), camara.global_transform)
 		else:
 			brazos_fp.visible = false
 		return
@@ -4479,8 +4483,10 @@ func _colocar_camara(delta: float) -> void:
 		var frente: Basis = coche_actual.sitio(mi_asiento).basis
 		if coche_actual.modelo == "blindado" and mi_asiento == 5:
 			frente = Basis.IDENTITY  # la torreta ya gira con tu mirada
-		var mira := t.basis * frente * Basis(Vector3.UP, mirada_coche) * Basis(Vector3.RIGHT, mirada_coche_v + coche_actual.cabeceo_de(mi_asiento)) * Vector3.FORWARD
+		var mira := t.basis * frente * Basis(Vector3.UP, mirada_coche) * Basis(Vector3.RIGHT, mirada_coche_v + coche_actual.cabeceo_de(mi_asiento) - coche_actual.caballito * 0.7) * Vector3.FORWARD
 		camara.look_at(camara.global_position + mira)
+		if coche_actual.es_moto():
+			camara.rotate_object_local(Vector3.BACK, coche_actual.ladeo() * 0.45)  # el horizonte se tuerce algo al acostarse
 		camara.fov = FOV_COCHE
 		movil.poner_en_3d(false)
 		_brazos_en_volante()
