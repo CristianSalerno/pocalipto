@@ -10,6 +10,7 @@ extends RefCounted
 ##   pila:   cuántas unidades caben en un mismo hueco de la mochila
 ##   consumir (opcional): qué barras sube al comerlo o beberlo, y cuánto (de 0 a 100)
 ##   verbo (opcional):    palabra que se ve en el inventario ("Eat", "Drink"...)
+##   categorias (opcional): grupos que cruzan clases, como ["desayuno"] (rótulos en CATEGORIAS)
 ##   al_mojarse (opcional): si el agua llega a la mochila (al meterte hondo en una fuente o un
 ##                          lago), se convierte en el objeto de esa letra, o se pierde si es "".
 
@@ -19,6 +20,19 @@ extends RefCounted
 const EXTRA := ["comida", "medicinas", "abrigo", "vicios", "animales", "armas", "planta", "varios", "mar", "equipo", "ropa_propia"]
 
 static var OBJETOS: Dictionary = _juntar()
+
+## Categorías que cruzan clases (DE-01): cada ficha dice las suyas con "categorias": ["desayuno"].
+## Aquí solo está el rótulo; el filtro de la mochila se añade en scripts/hud/inventario/ventana_nueva.gd.
+const CATEGORIAS := {"desayuno": "BREAKFAST"}
+
+
+static func categorias(tipo: String) -> Array:
+	return OBJETOS.get(tipo, {}).get("categorias", [])
+
+
+static func de_categoria(categoria: String) -> Array:
+	return OBJETOS.keys().filter(func(t): return categoria in categorias(t))
+
 
 
 static func _juntar() -> Dictionary:

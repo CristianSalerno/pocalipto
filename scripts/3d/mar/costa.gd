@@ -364,6 +364,18 @@ func _alto_rampa(z: float) -> float:
 	return lerpf(0.6, -1.35, clampf((rampa_botes.end.y - 1.0 - z) / (rampa_botes.size.y - 2.0), 0.0, 1.0))
 
 
+## ¿Toca esa zona la rampa de tierra de un puente? (ver "Terraplenes" en altura(): ahí el suelo sube
+## varios metros, y un edificio hecho a altura 0 quedaba con el frente enterrado).
+func junto_a_puente(zona: Rect2) -> bool:
+	for q in puentes:
+		var largo: float = q["b"] - q["a"] + (RAMPA + 8.0) * 2.0
+		var inicio := Vector2(q["a"] - RAMPA - 8.0, q["fijo"] - 14.0)
+		var rampa := Rect2(inicio, Vector2(largo, 28.0)) if q["eo"] else Rect2(inicio.y, inicio.x, 28.0, largo)
+		if rampa.intersects(zona):
+			return true
+	return false
+
+
 ## ¿Hay un embarcadero de madera encima de ese punto?
 func sobre_madera(x: float, z: float) -> bool:
 	for t in tableros:

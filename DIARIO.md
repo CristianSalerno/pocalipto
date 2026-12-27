@@ -39,6 +39,31 @@ Las entradas nuevas van arriba.
 - **Sin comprobar:** Safari, iPhone, Firefox y Windows; que lleguen los correos del formulario, que hoy abre el programa de correo de la persona.
 - **Dudas para Pablo y Cristian:** faltan los enlaces de LinkedIn. ¿Activamos el envío automático del formulario?
 
+## 27/12/2026 — El kiosco que quedaba enterrado junto a un puente (DE-02)
+- **Qué pasaba:** al elegir dónde poner las tiendas de ruta nadie miraba los puentes. Un kiosco caía pegado a la rampa de tierra de un puente, que sube hasta 3,7 m, y el terreno le tapaba el frente. En las fotos parecía un suelo blanco: la cámara estaba debajo de la tierra.
+- **Qué cambió:** las tiendas de ruta ya no eligen sitios que toquen la rampa de un puente (`junto_a_puente` en `scripts/3d/mar/costa.gd`). Ese kiosco aparece ahora en otro lugar, también en partidas ya empezadas.
+- **Online:** subió la versión de la red a 14, porque el mapa ya no es igual al de antes: todos tienen que tener el mismo juego.
+- **Cómo probarlo:** ir a cualquier kiosco; el pasto llega hasta la puerta.
+- **Comprobado:** en un mapa, el suelo alrededor de los cinco kioscos está a ras, y una foto del más cercano.
+- **Sin comprobar:** otros mapas, jugando online y una partida guardada al lado del kiosco viejo.
+
+## 27/12/2026 — El desayuno: cigarrillos, vodka y café (DE-01, pedido por Pablo)
+- **Café nuevo:** vaso facetado en portavasos de metal con estrella roja, con café y vapor. Hecho en Blender por script (`_referencias/blender/desayuno/objetos.py`, 2.503 triángulos), con ícono nuevo. Se toma en tres sorbos, en primera y tercera persona, y el café baja y queda a nivel. Conserva la clave `cafe` y sus efectos (agua +12, energía +60). Los sonidos son los que ya usaban los vicios.
+- **Categoría "Breakfast":** filtro nuevo en la mochila y rótulo en la ficha. Cada objeto dice la suya en `datos/` con `"categorias": ["desayuno"]`. Si los filtros no caben en una línea, siguen en otra.
+- **Dónde aparecen:** los tres salen más en alacenas, mesadas y oficinas; en los muebles del kiosco, el café y el vodka. Junto a la puerta de cada kiosco hay una mesa plegable con los tres servidos, una vez por partida.
+- **Premio:** tomar los tres entre las 5:00 y las 11:00 da "Breakfast of champions" durante 4 minutos (menos miedo, 5 % más de velocidad al correr, algo de comida) y una frase. Una vez por día. Mientras falta alguno, una pista dice cuál.
+- **Cómo probarlo:** ir a un kiosco a la mañana, recoger lo de la mesa y usarlo desde el inventario (Tab, BACKPACK, BREAKFAST, E). No hay tecla nueva.
+- **Comprobado:** sin ventana: no se beben dos cosas a la vez, el premio sale una sola vez por día, se guarda y se carga, y los tres están sobre la mesa del kiosco. Con fotos: el café en la mano y bebiéndolo en las dos vistas, el puesto y el inventario.
+- **Sin comprobar:** jugando online, el sonido de oído, cuánto aparecen de verdad en los muebles, y el rendimiento.
+- **Dudas para Pablo:** ¿el café merece una tecla propia, como el vodka? ¿La energía +60 (la de antes) es mucha ahora que aparece más? El modelo viejo `cafe.glb` quedó sin uso y no lo borré.
+
+## 27/12/2026 — Los zombies dicen "Spare change" mientras te pegan (AR-15, pedido por Pablo)
+- **Qué cambió:** cuatro voces nuevas (gordo, flaco, viejo y monstruo) que suenan solo cuando un zombie te está pegando. Van a 0 dB; las demás frases van a 3. Cada cuerpo usa la suya y los verdes, la de monstruo. Tres de cada cuatro frases al pegar son estas; el resto siguen siendo las de antes ("Hoarder!" y compañía). Los pedidos a distancia no cambian.
+- **Cómo probarlo:** dejar que un zombie te pegue. Se apagan con el interruptor "spare_change" del menú F2.
+- **Comprobado:** 50 segundos con cuatro zombies encima: sonaron cinco veces, siempre atacando y con 7 segundos o más entre una y otra. En esa prueba no salieron la del gordo ni la del monstruo.
+- **Sin comprobar:** el volumen, de oído, y si jugando online los invitados también oyen estas voces.
+- **Dudas para Pablo:** si el volumen queda bajo o alto, es un solo número (`SPARE_PEGANDO_DB` en `scripts/modulos/limosna.gd`).
+
 ## 27/12/2026 — Menos tirones al recorrer el mapa (AR-13, pedido por Pablo)
 - **Qué cambió:** al armar casas, el juego le pedía las piezas de vuelta a la tarjeta gráfica y eso lo frenaba unos 10 ms cada vez. Ahora las lee una sola vez, en la pantalla de carga. También se cargan los sonidos de a uno por fotograma desde el menú, y los muebles entran al mundo ya con su forma física.
 - **Cuánto:** bosque de día, 10 segundos moviéndose, pasadas alternadas (nuevo, viejo, viejo, nuevo): tirones de más de 25 ms, antes 23 y 20, ahora 5 y 1. Los fps medios casi no cambian (antes 93 y 97, ahora 98 y 94). En el barrio de noche no se notó mejora: 1 tirón antes y 1 después.
