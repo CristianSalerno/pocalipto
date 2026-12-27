@@ -1389,6 +1389,7 @@ func morir() -> void:
 	if muriendo:
 		return
 	muriendo = true
+	Registro.anotar("infectado_muere", {"a_metros": roundi(global_position.distance_to(mundo.jugador.global_position)) if mundo and mundo.get("jugador") else -1})
 	if _rig.has("personaje"):
 		OjosBrillantes.apagar(_rig)
 	if mundo and mundo.has_method("modulo") and mundo.modulo("limosna"):

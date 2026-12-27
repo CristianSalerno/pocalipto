@@ -10,7 +10,6 @@ const Estilo = preload("res://scripts/menus/estilo_menu.gd")
 const ESCENA_JUEGO := "res://escenas/mundo_3d.tscn"
 const ESCENA_FONDO := preload("res://escenas/fondo_menu_3d.tscn")
 const LOGO := preload("res://assets/propaganda/logo.png")
-const VERSION := "version 0.1 · prototype"
 
 var fondo: Node3D  # la calle en 3D
 var columna_botones: VBoxContainer
@@ -72,6 +71,7 @@ func _ready() -> void:
 	_anadir_boton("Vehicle yard", _abrir_patio)
 	_anadir_boton("Options", _abrir_opciones)
 	_anadir_boton("Credits", _abrir_creditos)
+	_anadir_boton("Log files", Registro.abrir_carpeta)  # beta: la carpeta con lo que pasó en tus partidas (scripts/registro.gd)
 	_anadir_boton("Quit", _salir)
 
 	var ayuda := Estilo.etiqueta("Arrows / W S: select    ·    Enter / Space / E: accept", 15, Estilo.COLOR_TEXTO_APAGADO)
@@ -79,13 +79,6 @@ func _ready() -> void:
 	ayuda.offset_left = 74
 	ayuda.offset_top = -46
 	add_child(ayuda)
-	var version := Estilo.etiqueta(VERSION, 14, Estilo.COLOR_TEXTO_APAGADO)
-	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	version.offset_left = -300
-	version.offset_right = -20
-	version.offset_top = -40
-	add_child(version)
 
 	velo = ColorRect.new()
 	velo.color = Color(0, 0, 0, 1)

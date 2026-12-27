@@ -314,6 +314,7 @@ func gatillo() -> bool:
 		if not _para_red.is_empty():
 			Red.tiro_a_zombis(arma.clave, desde, _para_red)
 	ruido_tiro.sonar(j.global_position, float(arma.d["ruido"]), 0)
+	Registro.anotar("tiro", {"arma": arma.clave, "balas": arma.balas, "primera_persona": fp})
 	return true
 
 
@@ -464,6 +465,7 @@ static func _golpe_de(datos: Dictionary, h: Dictionary, desde: Vector3, dir: Vec
 
 ## Hiere a uno de verdad: aquí si es de este ordenador, y si lo lleva el anfitrión se lo pide.
 func _aplicar(e: Node3D, h: Dictionary, desde: Vector3, dir: Vector3, datos: Dictionary) -> void:
+	Registro.anotar("tiro_acierta", {"a": "persona" if e.is_in_group("supervivientes") else "infectado", "zona": h["zona"], "dano": roundi(h["dano"])})
 	var animal := Blancos.es_animal(e)
 	if animal or not Fisica.on("heridas_bala") or not e.has_method("recibir_tiro"):
 		e.recibir_golpe(h["dano"], desde)

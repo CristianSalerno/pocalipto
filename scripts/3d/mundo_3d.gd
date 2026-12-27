@@ -1276,6 +1276,7 @@ func _lanzar_horda() -> void:
 			var enemigo := crear_enemigo(pos)
 			enemigo.ir_al_refugio(refugio)
 		puestos += 1
+	Registro.anotar("horda", {"noche": noches_con_horda, "infectados": puestos})
 	if puestos > 0:
 		mostrar_mensaje("Night has fallen. A horde of %d infected is coming for your shelter!" % puestos, 4.5)
 	else:
@@ -1414,6 +1415,7 @@ func dormir() -> void:
 	supervivencia.sumar("hambre", -15.0)
 	supervivencia.sumar("sed", -20.0)
 	sonar_mano("equipo/tela", -6.0, 0.7)
+	Registro.anotar("dormir", {"dia": reloj.dia})
 	hud.rotulo("You slept", "Day %d · 07:00" % reloj.dia, 2.5, true)
 
 
@@ -1497,6 +1499,7 @@ func quitar_construccion(p: Node3D) -> void:
 ## Los infectados han roto una pieza: desaparece y deja una madera en el suelo.
 func construccion_rota(p: Node3D) -> void:
 	var nombre: String = DatosConstrucciones.PIEZAS[p.pieza]["nombre"]
+	Registro.anotar("construccion_rota", {"pieza": p.pieza})
 	_crear_objeto("m", p.global_position + Vector3(randf_range(-0.2, 0.2), 0, 0.3))
 	quitar_construccion(p)
 	if p.global_position.distance_to(jugador.global_position) < 30.0:
@@ -1606,6 +1609,7 @@ func jugador_herido(dano: float, desde: Vector3, tipo := "mordida") -> void:
 	dano = modulo("equipo").amortiguar(dano, tipo) if modulo("equipo") else dano  # casco y chaleco
 	if dano >= entero:  # nada paró el golpe (el casco y el chaleco ya suenan solos)
 		efectos.sonar("cuerpo_golpe", jugador.global_position + Vector3.UP * 1.2, clampf(0.45 + dano / 40.0, 0.5, 1.0), randf_range(0.95, 1.1))
+	Registro.anotar("herido", {"por": tipo, "dano": snappedf(dano, 0.1), "tenia": roundi(supervivencia.salud)})
 	supervivencia.sumar("salud", -dano * Personajes.rasgo("dano"))
 	modulos.llamar("al_herir", [dano * Personajes.rasgo("dano")])
 	hud.destello_dano()
@@ -1846,6 +1850,7 @@ func _acabar_tala(arbol: Node3D) -> void:
 ## Tareas que llevan un rato (talar, arreglar un coche...): das golpes cada 0,6 s, haces ruido
 ## y sale una barra de progreso. Si te mueves o te alejas, paras.
 func empezar_tarea(objetivo: Node3D, titulo: String, segundos: float, al_acabar: Callable) -> void:
+	Registro.anotar("tarea", {"titulo": titulo, "segundos": segundos})
 	tarea = {"objetivo": objetivo, "titulo": titulo, "segundos": segundos, "al_acabar": al_acabar}
 	progreso_tala = 0.0
 	espera_hachazo = 0.0
@@ -2920,6 +2925,8 @@ func _process(delta: float) -> void:
 			aviso = "Space: jump fence"
 		hud.poner_aviso(aviso, delta)
 	if Input.is_action_just_pressed("interactuar") and cosa_cercana:
+		if cosa_cercana.has_method("texto_accion"):
+			Registro.anotar("usar", {"accion": cosa_cercana.texto_accion()})
 		cosa_cercana.usar(self)
 	elif Input.is_action_just_pressed("interactuar") and arbol_campo != Vector3.INF:
 		_talar_arbol_del_campo(arbol_campo)
@@ -5064,6 +5071,7 @@ func _hay_sitio(pos: Vector3) -> bool:
 
 ## "tipo" (opcional, solo HUD nuevo): "info", "bien", "peligro", "botin" o "voz". Sin él, el HUD lo adivina.
 func mostrar_mensaje(texto: String, segundos := 1.5, tipo := "") -> void:
+	Registro.mensaje(texto)
 	if tipo != "" and hud.has_method("tipo_de_mensaje"):
 		hud.mostrar_mensaje(texto, segundos, tipo)
 	else:
@@ -5192,6 +5200,7 @@ func fabricar(indice: int) -> void:
 	for tipo in receta["ingredientes"]:
 		mochila.quitar(OBJETOS[tipo]["nombre"], receta["ingredientes"][tipo])
 	sonar_mano("equipo/hebilla", -5.0, 0.8)
+	Registro.anotar("fabricar", {"que": nombre})
 	var cantidad: int = receta["cantidad"]
 	var metidos := mochila.anadir(receta["resultado"], cantidad) as int
 	if metidos < cantidad:
