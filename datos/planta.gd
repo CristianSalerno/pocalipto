@@ -57,10 +57,10 @@ const NOTAS := {
 const MENTIRAS := [
 	"Attention. This is not an alarm. This is a song.",
 	"The lid you see is decorative. Please do not lower it.",
-	"Workers are walking to the reactor out of pure enthusiasm.",
+	"Citizens are walking to the reactor to collect their salary.",
 	"There is no fire. The fire is under control.",
 	"Whoever is turning the winch: your break was not approved.",
-	"The dead have volunteered for the night shift.",
+	"Nobody works here. Everybody is paid here. Please applaud.",
 	"Radiation today: 3.6. Radiation tomorrow: also 3.6.",
 	"Form 12-B is required to save the world. The office is closed.",
 ]

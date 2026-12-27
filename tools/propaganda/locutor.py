@@ -344,6 +344,12 @@ years Y IY1 R Z
 yesterday's Y EH1 S T ER D EY Z
 you Y UW1
 your Y AO R
+citizen S IH1 T IH Z AH N
+works W ER1 K S
+factory F AE1 K T ER IY
+country K AH1 N T R IY
+wish W IH1 SH
+conscience K AA1 N SH AH N S
 """.strip().splitlines())
 
 # Vocales: F1 F2 F3 y duración en ms (los diptongos, principio y fin)

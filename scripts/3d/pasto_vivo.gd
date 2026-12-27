@@ -38,26 +38,26 @@ func configurar(p_mg: Node) -> void:
 		# al medio, menos detalle; lejos, matas grandes y simples. Cuanto más lejos, menos triángulos
 		# por metro: así se ve un campo espeso sin dibujar millones de briznas que nadie distingue.
 		var f := 1.0 if alta else 1.35  # calidad baja: matas más separadas
-		# Cerca: 7 briznas con curva cada 17 cm, hasta 12 m (unos 440.000 triángulos)
-		_material_cerca = _material(0.17 * f, 0.0, 12.0, 1.0)
-		_anillos.append(_anillo(_mata(7, 2, 0.13, 99), _material_cerca, 0.17 * f, 12.0))
-		# Medio: 5 briznas rectas cada 32 cm, de 10 a 24 m (unos 150.000)
-		var medio := _material(0.32 * f, 10.0, 24.0, 1.25)
+		# Cerca: 7 briznas con curva cada 17 cm, hasta 12,5 m (unos 440.000 triángulos)
+		_material_cerca = _material(0.17 * f, 0.0, 12.5, 1.0, 0.0, 5.0, 1.8)
+		_anillos.append(_anillo(_mata(7, 2, 0.13, 99), _material_cerca, 0.17 * f, 12.5))
+		# Medio: 5 briznas rectas cada 32 cm, de 3 a 26 m (unos 150.000)
+		var medio := _material(0.32 * f, 3.0, 26.0, 1.25, 10.5, 13.0, 3.0)
 		medio.set_shader_parameter("con_pisadas", false)
-		_anillos.append(_anillo(_mata(5, 1, 0.15, 31), medio, 0.32 * f, 24.0, 10.0))
+		_anillos.append(_anillo(_mata(5, 1, 0.15, 31), medio, 0.32 * f, 26.0, 3.0))
 		_otros_materiales.append(medio)
-		# Lejos: 4 briznas cada 60 cm, de 21 a 40 m (unos 75.000)
-		_material_lejos = _material(0.6 * f, 21.0, 40.0 if alta else 32.0, 1.6)
+		# Lejos: 4 briznas cada 60 cm, de 12 a 42 m (unos 75.000)
+		_material_lejos = _material(0.6 * f, 12.0, 42.0 if alta else 32.0, 1.6, 23.0, 20.0, 6.0)
 		_material_lejos.set_shader_parameter("con_pisadas", false)
-		_anillos.append(_anillo(_mata(4, 1, 0.16, 7), _material_lejos, 0.6 * f, 40.0 if alta else 32.0, 21.0))
+		_anillos.append(_anillo(_mata(4, 1, 0.16, 7), _material_lejos, 0.6 * f, 42.0 if alta else 32.0, 12.0))
 	else:
 		# Anillo cercano: matas de 6 briznas con curva cada 25 cm, hasta 11 m (unos 160.000 triángulos)
-		_material_cerca = _material(0.25 if alta else 0.32, 0.0, 11.0, 1.0)
+		_material_cerca = _material(0.25 if alta else 0.32, 0.0, 11.0, 1.0, 0.0, 4.5, 1.8)
 		_anillos.append(_anillo(_mata(6, 2, 0.12, 99), _material_cerca, 0.25 if alta else 0.32, 11.0))
-		# Anillo lejano: matas de 4 briznas rectas cada 60 cm, de 9 a 38 m (unos 150.000 triángulos)
-		_material_lejos = _material(0.6 if alta else 0.75, 9.0, 38.0 if alta else 30.0, 1.5)
+		# Anillo lejano: matas de 4 briznas rectas cada 60 cm, de 4 a 38 m (unos 150.000 triángulos)
+		_material_lejos = _material(0.6 if alta else 0.75, 4.0, 38.0 if alta else 30.0, 1.5, 10.0, 18.0, 5.0)
 		_material_lejos.set_shader_parameter("con_pisadas", false)  # tan lejos nadie pisa lo que se ve
-		_anillos.append(_anillo(_mata(4, 1, 0.16, 7), _material_lejos, 0.6 if alta else 0.75, 38.0 if alta else 30.0, 9.0))
+		_anillos.append(_anillo(_mata(4, 1, 0.16, 7), _material_lejos, 0.6 if alta else 0.75, 38.0 if alta else 30.0, 4.0))
 	for m in _todos_materiales():
 		m.set_shader_parameter("tupido", Fisica.on("pasto_tupido"))
 	_pisadas.resize(8)
@@ -72,7 +72,7 @@ func _todos_materiales() -> Array:
 	return r
 
 
-func _material(paso: float, dentro: float, fuera: float, tam: float) -> ShaderMaterial:
+func _material(paso: float, dentro: float, fuera: float, tam: float, dentro_fin: float, fuera_ini: float, ancho: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = SHADER
 	m.set_shader_parameter("datos", _textura)
@@ -82,6 +82,9 @@ func _material(paso: float, dentro: float, fuera: float, tam: float) -> ShaderMa
 	m.set_shader_parameter("radio_dentro", dentro)
 	m.set_shader_parameter("radio_fuera", fuera)
 	m.set_shader_parameter("tam_mata", tam)
+	m.set_shader_parameter("dentro_fin", dentro_fin)
+	m.set_shader_parameter("fuera_ini", fuera_ini)
+	m.set_shader_parameter("ancho_borde", ancho)
 	return m
 
 

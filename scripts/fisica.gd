@@ -59,6 +59,8 @@ extends Node
 ##                  tres rayos, luz y oscuridad, arbustos y quedarse quieto, aviso en cadena y el ojo.
 ##   - "infectados_podridos": infectados con heridas, ropa rota, ojos que brillan de noche y cada uno con su
 ##                  forma de moverse (ver zombificar.gd, ojos_brillantes.gd y marcha_infectado.gd).
+##   - "moto_nueva": la moto dobla acostándose, el que maneja va pegado a ella y con gas + espacio hace
+##                  caballito (fisica_vehiculo.gd y pose_sentado.gd).
 ##   - "gestos_clip": movimientos de la Universal Animation Library donde solo había una postura quieta o un gesto
 ##                  suelto: golpes recibidos, muertes, levantarse, zarpazos, trabajar, talar... (gestos_clip.gd).
 ##   - "voz":      online: voz por cercanía y en las llamadas del celular (scripts/red/red_voz.gd). El micrófono
@@ -152,6 +154,7 @@ const NOMBRES := {
 	"ruido_tiro": "Gunfire: the infected go to where it sounded",
 	"marca_mira": "Hit marker (white hit, yellow head, red kill)",
 	"infectados_podridos": "Infected: rotten skin, torn clothes, eyes that glow at night, broken walks (look: new ones only)",
+	"moto_nueva": "Motorbikes: lean steering, rider pose and wheelie (gas + space)",
 	"gestos_clip": "Animations: hits, deaths, getting up, working, chopping, swimming (new motion clips)",
 }
 
@@ -180,6 +183,7 @@ var activas := {
 	"inventario_nuevo": true,
 	"personajes_nuevos": true,
 	"personajes_rasgos": true,
+	"moto_nueva": true,
 	"gestos_clip": true,
 }
 

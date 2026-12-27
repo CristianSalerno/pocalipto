@@ -57,6 +57,7 @@ const NOMBRES := {
 	"susto_linterna": "Jump scare when your flashlight finds an infected up close at night",
 	"pasos_nuevos": "Quiet footsteps from real recordings, one set per ground",
 	"zombis_reales": "Nothing that sounds like an infected unless a living one is really close",
+	"spare_change": "Nearby infected moan \"Spare change?\" with a rotten throat (off: only the old phrases)",
 	"tiros_vivos": "New gun sounds: layered shots, echo by place, distance, mechanics, casings, impacts",
 }
 
@@ -64,7 +65,7 @@ var activas := {"oidos": true, "fauna": true, "mosquitos": true, "ambiente": tru
 		"voces_zombi": true, "suspenso": true, "cuerpo": true, "pasos_suelo": true,
 		"tension": true, "prioridad": true, "respira": true, "entorno": true, "presencia": true,
 		"lluvia_lugar": true, "manos_auto": true, "susto_linterna": true, "pasos_nuevos": true, "zombis_reales": true,
-		"tiros_vivos": true}
+		"tiros_vivos": true, "spare_change": true}
 
 ## 1 = tranquilo; baja a 0 cuando hay infectados en alerta cerca (lo calcula _medir_peligro)
 var calma := 1.0

@@ -21,6 +21,9 @@ const KOPECK := "Kopeck"
 const CERCA := 7.0  # metros: más lejos no piden nada
 const ENTRE_FRASES := [7.0, 14.0]  # segundos de silencio entre dos frases, sea quien sea
 const REPITE := 20.0  # segundos hasta que el mismo vuelve a hablar
+const SPARE := 0.85  # de cada pedido, cuántas veces es "Spare change?" (interruptor "spare_change")
+const SPARE_PEGANDO := 0.5  # lo mismo mientras te está pegando
+const SPARE_SIN_REPETIR := 4  # una grabación no vuelve hasta que sonaron estas otras
 # Monedas
 const LA_OYEN := 11.0
 const MAXIMOS := 6  # los que van a por una misma moneda
@@ -37,6 +40,8 @@ var _callados_golpe := 0.0
 var _hablo := {}  # id del infectado -> cuándo habló
 var _ultima := {}  # momento -> id de la última frase
 var _reloj := 0.0
+var _spare := {}  # n -> grabación (se cargan al empezar, no en plena partida)
+var _spare_dichas: Array[int] = []
 var _letras: Array[Label3D] = []
 var _duenos: Array = [null, null, null]  # sobre quién va cada letra
 var _monedas: Array[Node3D] = []
@@ -54,6 +59,9 @@ var _n_maletin := 0
 
 
 func empezar(nueva: bool) -> void:
+	for garganta in Datos.MONEDA:
+		for v in Datos.MONEDA[garganta]:
+			_spare[v[0]] = load("res://assets/audio/limosna/moneda_%02d.ogg" % v[0])
 	for i in 3:
 		var l := Label3D.new()
 		l.font = LETRA
@@ -199,12 +207,48 @@ func ofrecer(e: Node3D, voz: Node3D, que: String) -> bool:
 		if _callados_golpe > 0.0 or randf() > 0.5 or e.estado != "atacar":
 			return false
 		_callados_golpe = randf_range(5.0, 9.0)
+		if SonidoVivo.on("spare_change") and randf() < SPARE_PEGANDO and _decir_spare(e, voz):
+			return true
 		return _decir(e, voz, "pega")
 	if _callados > 0.0 or _reloj - _hablo.get(e.get_instance_id(), -99.0) < REPITE:
 		return false
-	if randf() > (0.35 if que == "persigue" else 0.12):
+	var spare := SonidoVivo.on("spare_change")
+	if randf() > (0.35 if que == "persigue" else (0.25 if spare else 0.12)):
 		return false
+	if spare and randf() < SPARE:
+		return _decir_spare(e, voz)
 	return _decir(e, voz, "pide")
+
+
+## "Spare change?" con la garganta que le toca a ese cuerpo. Uno solo a la vez (comparte el silencio de las demás).
+func _decir_spare(e: Node3D, voz: Node3D) -> bool:
+	if voz == null:
+		return false
+	var de_el: Array = Datos.MONEDA[_garganta(e)]
+	var libres := de_el.filter(func(v): return not v[0] in _spare_dichas)
+	if libres.is_empty():
+		libres = de_el.filter(func(v): return v[0] != _spare_dichas.back())
+	var v: Array = libres.pick_random()
+	var s: AudioStream = _spare.get(v[0])
+	if s == null or not voz.decir(s, 3.0, 13.0):
+		return false
+	_spare_dichas.append(v[0])
+	if _spare_dichas.size() > SPARE_SIN_REPETIR:
+		_spare_dichas.pop_front()
+	_hablado(e, v[1], s)
+	return true
+
+
+func _garganta(e: Node3D) -> String:
+	if e.radiactivo:
+		return "gordo"
+	var semilla: int = e.semilla_ropa if e.semilla_ropa != 0 else e.semilla_aspecto
+	var r: Dictionary = Personajes.receta_infectado(semilla)
+	if r.get("cuerpo", "") in ["gorda", "flaca"]:
+		return "mujer"
+	if r.get("color_pelo", "") in ["#9b8a7a", "#e8e4dc"]:
+		return "viejo"
+	return "gordo" if r.get("cuerpo", "") == "gordo" else ("flaco" if r.get("cuerpo", "") == "flaco" else ["gordo", "flaco", "viejo"][absi(semilla) % 3])
 
 
 func _decir(e: Node3D, voz: Node3D, cuando: String) -> bool:
@@ -235,12 +279,17 @@ func _decir_frase(e: Node3D, voz: Node3D, frase: Dictionary) -> bool:
 	if s == null or not voz.decir(s, 3.0, 13.0):
 		return false
 	Red.extra.limosna.frase(e, frase)
+	_hablado(e, frase.texto, s)
+	return true
+
+
+## Ya habló: a callar un rato (él y todos) y la letra chica encima.
+func _hablado(e: Node3D, texto: String, s: AudioStream) -> void:
 	_callados = maxf(_callados, randf_range(ENTRE_FRASES[0], ENTRE_FRASES[1]))
 	_hablo[e.get_instance_id()] = _reloj
 	if _hablo.size() > 60:
 		_hablo.clear()
-	_escribir(e, frase.texto, maxf(s.get_length() + 0.7, 1.8))
-	return true
+	_escribir(e, texto, maxf(s.get_length() + 0.7, 1.8))
 
 
 func _voz_de(e: Node) -> Node3D:
