@@ -508,7 +508,7 @@ func _ready() -> void:
 			"The bike's battery is almost dead. Shelter has been approved. Find it yourself.", 4.5, true)
 	elif datos_cargados.is_empty():
 		hud.rotulo("Today is day 1\nsince the plant did not explode.",
-			"Everyone is equal now. The dead still clock in. The radio says it is a holiday.", 4.5, true)
+			"Everyone is equal now. One person still works. It is you.", 4.5, true)
 	else:
 		hud.rotulo("Day %d since the plant did not explode." % reloj.dia, "You're still alive. Productivity: acceptable.", 3.0, true)
 
@@ -2678,7 +2678,7 @@ func _frase_del_dia() -> String:
 		"Gunshots last night. The queue for bread is getting longer.",
 		"Today's plan: board up the house. Yesterday's plan was the same. It was exceeded.",
 		"There are fewer cans every day. Hunger has been abolished by a show of hands.",
-		"The dead are back at work. They do not ask for a raise. They ask for a coin.",
+		"The dead do not work either. They do not ask for a job. They ask for a coin.",
 		"If someone sees you, let it be a comrade. If it bites you, it was a colleague.",
 		"The fire at the plant is out. It is a different fire now.",
 		"Nobody is in charge. This was always the goal.",
