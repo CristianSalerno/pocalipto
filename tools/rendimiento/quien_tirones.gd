@@ -1,0 +1,88 @@
+extends "res://tools/rendimiento/causa_tirones.gd"
+## QUIÉN CAUSA CADA TIRÓN (27/12/2026): como causa_tirones.gd, pero además llama a mano a los
+## _process y _physics_process de cada guion para cronometrarlos uno por uno dentro del recorrido.
+## Por cada fotograma lento dice los que más tardaron. Los fps de aquí no sirven (el cronómetro
+## también cuesta): para medir, usar medir_recorrido.gd.
+
+var _de_dibujo := {}  # número del nodo -> nombre del guion
+var _de_fisica := {}
+var _gasto := {}  # guion -> ms en este fotograma
+var _total := {}
+var _por_mirar: Array[Node] = []
+var _listo := false
+var _detalle := []  # llamadas sueltas de más de 2,5 ms
+
+
+func _process(delta: float) -> bool:
+	var r := super(delta)
+	if not preparado:
+		return r
+	if not _listo:
+		_listo = true
+		for n in root.find_children("*", "", true, false):
+			_por_mirar.append(n)
+		node_added.connect(func(n: Node): _por_mirar.append(n))
+		physics_frame.connect(_llamar_fisica)
+	_gasto.clear()
+	_detalle.clear()
+	for n in _por_mirar:
+		if is_instance_valid(n):
+			_adoptar(n)
+	_por_mirar.clear()
+	_llamar(_de_dibujo, "_process", delta, "")
+	return r
+
+
+func _llamar_fisica() -> void:
+	_llamar(_de_fisica, "_physics_process", root.get_physics_process_delta_time(), "F:")
+
+
+func _adoptar(n: Node) -> void:
+	var s: Script = n.get_script()
+	if s == null or not n.is_inside_tree():
+		return
+	var clave := s.resource_path.get_file()
+	if n.is_processing() and n.has_method("_process"):
+		n.set_process(false)
+		_de_dibujo[n.get_instance_id()] = clave
+	if n.is_physics_processing() and n.has_method("_physics_process"):
+		n.set_physics_process(false)
+		_de_fisica[n.get_instance_id()] = clave
+
+
+func _llamar(cuales: Dictionary, metodo: String, delta: float, prefijo: String) -> void:
+	for id in cuales.keys():
+		var n := instance_from_id(id) as Node
+		if n == null:
+			cuales.erase(id)
+			continue
+		if not n.is_inside_tree() or not n.can_process():
+			continue
+		var t0 := Time.get_ticks_usec()
+		n.call(metodo, delta)
+		var ms := (Time.get_ticks_usec() - t0) / 1000.0
+		var clave: String = prefijo + cuales[id]
+		if ms > 2.5:
+			_detalle.append("%s[%s] %.1f" % [clave, str(n.get("modelo")) if "modelo" in n else (str(n.get("especie")) if "especie" in n else ""), ms])
+		_gasto[clave] = _gasto.get(clave, 0.0) + ms
+		_total[clave] = _total.get(clave, 0.0) + ms
+
+
+func _apuntar(ahora: int) -> void:
+	super(ahora)
+	if (ahora - _a) / 1000.0 >= _lento:
+		print("  QUIÉN: " + _primeros(_gasto, 6, 1.0) + " | " + str(_detalle))
+
+
+func _guardar() -> void:
+	super()
+	print("QUIÉN MEDIA: " + _primeros(_total, 25, float(_n)))
+
+
+func _primeros(d: Dictionary, cuantos: int, entre: float) -> String:
+	var claves := d.keys()
+	claves.sort_custom(func(a, b): return d[a] > d[b])
+	var r := []
+	for c in claves.slice(0, cuantos):
+		r.append("%s %.2f" % [c, d[c] / entre])
+	return " · ".join(r)

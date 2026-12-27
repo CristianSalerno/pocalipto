@@ -306,4 +306,4 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] AR-10 Moto con brazos, inclinación y caballito; bici y coches no andan bajo el agua; pasto sin círculo; tecla V siempre visible
 - [x] AR-11 Historia nueva con narrador en la parada e infectados que dicen "Spare change?"
 - [x] AR-12 Investigar y aplicar las optimizaciones que más fps dan (hecho; la meta del peor 1 % y los tirones siguen pendientes en AR-13)
-- [ ] AR-13 Quitar los tirones de más de 25 ms y subir el peor 1 % a 80 fps (medidas en `PLAN_RENDIMIENTO.md`, sección 9)
+- [~] AR-13 Quitar los tirones de más de 25 ms y subir el peor 1 % a 80 fps (medidas en `PLAN_RENDIMIENTO.md`, sección 9)
