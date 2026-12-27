@@ -257,7 +257,9 @@ func _cartel(p: Vector3) -> void:
 	letras.pixel_size = 0.004
 	letras.modulate = Color(0.95, 0.85, 0.2)
 	letras.outline_size = 8
-	letras.position = p + Vector3(0, 0.78, 0.06)
+	letras.position = p + Vector3(0, 0.78, 0.065)
+	load("res://scripts/3d/letrero.gd").ajustar(letras, 0.9)
+	Atrezo.caja(self, Vector3(1.0, 0.44, 0.03), p + Vector3(0, 0.78, 0.045), madera)  # tabla propia: antes las letras quedaban en el aire
 	add_child(letras)
 
 

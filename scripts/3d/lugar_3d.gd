@@ -489,7 +489,7 @@ func _rotulo_tienda(casa: Node3D, z1: float) -> void:
 	rotulo.font = load("res://assets/fuentes/RussoOne-Regular.ttf")
 	rotulo.font_size = 52
 	rotulo.line_spacing = -10
-	rotulo.pixel_size = 0.0048
+	rotulo.pixel_size = 0.0042  # los dos renglones caben en el alto de la tabla
 	rotulo.modulate = Color("e6d9b8")
 	rotulo.position = Vector3(0, ALTO_CASA + 0.35, z1 + 0.2)
 	rotulo.shaded = true

@@ -32,6 +32,7 @@ func _initialize() -> void:
 	await _edificios()
 	await _planta()
 	await _campamentos()
+	await _sueltos()
 	var cols := 4
 	var hoja := Image.create(480 * cols, 270 * ceili(fotos.size() / float(cols)), false, Image.FORMAT_RGB8)
 	for i in fotos.size():
@@ -98,6 +99,37 @@ func _campamentos() -> void:
 			t._cartel(Vector3.ZERO, PI / 2.0)
 			await _foto(d["nombre"], t, Vector3(0, 1.45, 0), 3.4, 1.02)  # entre los postes
 			t.free()
+
+
+## Piscina y zona radiactiva.
+func _sueltos() -> void:
+	for s in [0.0, 1.0]:
+		var p = load("res://scripts/3d/hogar/piscina.gd").new()
+		p.suerte = s
+		var n := Node3D.new()
+		raiz.add_child(n)
+		p._letrero(n)
+		var l: Label3D = p.get_child(0)
+		p.remove_child(l)
+		l.transform = Transform3D(Basis(), Vector3(0, 0, 0.02))
+		n.add_child(l)
+		var tabla := MeshInstance3D.new()  # misma medida que la del modelo
+		tabla.mesh = BoxMesh.new()
+		tabla.mesh.size = Vector3(0.98, 0.62, 0.018)
+		n.add_child(tabla)
+		await _foto("piscina", n, Vector3.ZERO, 2.4, 0.96)
+		n.free()
+		p.free()
+	var z = load("res://scripts/3d/zona_radiactiva.gd").new()
+	z._cartel(Vector3.ZERO)
+	var c := Node3D.new()
+	raiz.add_child(c)
+	for h in z.get_children():
+		z.remove_child(h)
+		c.add_child(h)
+	await _foto("radiactiva", c, Vector3(0, 1.1, 0), 4.0, 1.0)
+	c.free()
+	z.free()
 
 
 func _foto(nombre: String, de: Node3D, centro: Vector3, lejos: float, ancho: float) -> void:

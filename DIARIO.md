@@ -8,7 +8,8 @@ Las entradas nuevas van arriba.
 - **Qué cambió:** ocho textos eran más anchos que su tabla: supermercado, comedor, arsenal, cine, bomberos y tres carteles de la planta. Ahora las frases largas van en dos renglones y los nombres largos se achican lo justo. En el campamento de los Carroñeros los postes tapaban las puntas del nombre: también corregido.
 - **Dónde:** `scripts/3d/letrero.gd`, una función común. Lo usan los edificios, la planta y los campamentos.
 - **Cómo probarlo:** mirar los carteles del centro del distrito y del Kremlin (hay que empezar partida nueva). Para revisarlos todos juntos: `godot --path . -s tools/pruebas_casas/letreros.gd -- carpeta` guarda una foto y avisa si alguno se sale.
-- **Comprobado:** 35 carteles en foto, ninguno se sale. El mundo carga sin ventana sin errores de script.
+- **También:** el cartel de la piscina, el alto del de la tienda de Thornville, y el "DANGER RADIOACTIVE" de la zona radiactiva, que flotaba en el aire y ahora tiene su tabla.
+- **Comprobado:** 38 carteles en foto, ninguno se sale. El de la tienda de Thornville solo está medido. El mundo carga sin ventana sin errores de script.
 - **Sin comprobar:** verlos caminando por la partida.
 
 ## 27/12/2026 — Los lugares nuevos: Kremlin, centro, metro, prisión, feria y más (LU-01 a LU-03, pedido por Cristian)
