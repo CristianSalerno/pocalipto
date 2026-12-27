@@ -359,14 +359,15 @@ def triangulos(objs=None):
 LIENZOS = {}
 
 
-def lienzo(lado, ruta_npy):
-    """Carga un lienzo de grabados.py. lado: 'der', 'izq', 'sup' (visto de arriba) o 'tras' (visto de atrás)."""
+def lienzo(lado, ruta_npy, desde=None):
+    """Carga un lienzo de grabados.py. lado: 'der', 'izq', 'sup' (visto de arriba) o 'tras' (visto de atrás).
+    desde: altura mínima (mm) donde se marca, para que lo de arriba no caiga también en las piezas de abajo."""
     d = np.load(ruta_npy, allow_pickle=True).item()
     a = d["pix"]; h, w = a.shape[:2]
     im = bpy.data.images.new("lienzo_" + lado, w, h, alpha=True, float_buffer=True, is_data=True)
     im.alpha_mode = "CHANNEL_PACKED"
     im.pixels.foreach_set(a[::-1].astype(np.float32).ravel()); im.update()
-    LIENZOS[lado] = (im, d["u0"], d["u1"], d["v0"], d["v1"])
+    LIENZOS[lado] = (im, d["u0"], d["u1"], d["v0"], d["v1"], desde)
 
 
 # ------------------------------------------------------------------ materiales procedurales
@@ -489,9 +490,10 @@ def variante(nuevo_nombre, base, **cambios):
 def _lienzo_nodos(n, q, nor):
     """Suma los lienzos de cada lado: devuelve altura (mm), huellas, blanco, rojo."""
     tot = [0.0] * 4
-    for lado, (im, u0, u1, v0, v1) in LIENZOS.items():
+    for lado, (im, u0, u1, v0, v1, desde) in LIENZOS.items():
         u, v, cara = {"der": (q[1], q[2], n.suave(nor[0], .35, .6)), "izq": (q[1], q[2], n.suave(nor[0], -.35, -.6)),
                       "sup": (q[0], q[1], n.suave(nor[2], .35, .6)), "tras": (q[0], q[2], n.suave(nor[1], -.35, -.6))}[lado]
+        if desde is not None: cara = n.por(cara, n.suave(q[2], desde - .5, desde + .5))
         uv = n.vec(n.m("DIVIDE", n.menos(u, u0), u1 - u0), n.m("DIVIDE", n.menos(v, v0), v1 - v0), 0)
         t = n.nodo("ShaderNodeTexImage", interpolation="Cubic", extension="CLIP"); t.image = im; n.pon(t.inputs[0], uv)
         c = n.nodo("ShaderNodeSeparateColor"); n.pon(c.inputs[0], t.outputs["Color"])

@@ -10,7 +10,7 @@ MODO = A[0]; FOTOS = A[1] if len(A) > 1 else T.TEMP
 PALMA = (22, -58, 0)
 T.nuevo()
 subprocess.run(["python3", os.path.join(T.AQUI, "grabados_pistola.py"), T.TEMP], check=True)
-for l in ("der", "izq", "sup", "tras"): T.lienzo(l, "%s/pistola_%s.npy" % (T.TEMP, l))
+for l in ("der", "izq", "sup", "tras"): T.lienzo(l, "%s/pistola_%s.npy" % (T.TEMP, l), 10.5 if l == "sup" else None)
 AC, CL, OS, BQ = "acero_pavonado", "acero_mecanizado", "acero_oscuro", "baquelita_oscura"
 T.variante("baquelita_oscura", "baquelita", color=(.088, .0165, .0095), rug=.31, desgaste=.65, veta=.34)      # rojo oscuro, casi liso
 T.RECETAS["acero_pavonado"]["desgaste"] = .85
@@ -75,7 +75,7 @@ un += [caja((-7.7, -6.6), (-108.4 + i * 1.7, -107.6 + i * 1.7), (-3.8, 3.8), AC,
 an = [barrido([V(-1.5, -98, -13.4)] + bezier(V(-1.5, -98, -16.5), V(-1.6, -100, -18.6), V(-2, -103, -18.6), n=3) + [V(-2.4, -106, -18.3)] + bezier(V(-2.6, -109, -17), V(-2.6, -109.6, -14.5), V(-2.4, -106.5, -12.6), n=4), 1.15, AC, 8, ref=V(1, 0, 0))]
 # cachas de una sola pieza que abrazan el lomo
 est = []
-for y, f0, f1, w, n in ((-27.25, 7.9, 53.6, 12.6, 3.6), (-28.1, 7.0, 54.2, 13.5, 3.5), (-32, 5.6, 53.4, 13.9, 3.2), (-42, 3.4, 51.6, 14.6, 3.1), (-55, 1.6, 49.2, 15.2, 3.1), (-70, -.8, 46.2, 15.25, 3.1), (-85, -3.8, 43.2, 15.0, 3.2),
+for y, f0, f1, w, n in ((-26.93, 7.9, 53.6, 12.6, 3.6), (-28.1, 7.0, 54.2, 13.5, 3.5), (-32, 5.6, 53.4, 13.9, 3.2), (-42, 3.4, 51.6, 14.6, 3.1), (-55, 1.6, 49.2, 15.2, 3.1), (-70, -.8, 46.2, 15.25, 3.1), (-85, -3.8, 43.2, 15.0, 3.2),
                         (-96, -6.2, 40.8, 14.7, 3.3), (-101.6, -7.2, 39.8, 14.4, 3.4), (-103.4, -6.6, 39.0, 13.6, 3.4)):
     est.append((y, (f0 + f1) / 2, w, (f1 - f0) / 2, n))
 ch = T.cuerpo(est, BQ, 40, "y")

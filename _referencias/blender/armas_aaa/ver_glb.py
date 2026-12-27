@@ -42,11 +42,16 @@ sc = bpy.context.scene; sc.world = w; sc.render.engine = "CYCLES"; sc.cycles.sam
 sc.view_settings.view_transform = "AgX"; sc.view_settings.exposure = .5; sc.render.image_settings.file_format = "JPEG"; sc.render.image_settings.quality = 92
 k = bpy.data.cameras.new("k"); k.clip_start = .001; K = bpy.data.objects.new("k", k); bpy.context.collection.objects.link(K); sc.camera = K
 cf, cy = c.y * 1000, c.z * 1000; g = L * 1000
-VISTAS = {"lado": ((cf, cy, 1.55 * g), (cf, cy, 0), 32, (1920, 760)), "izq": ((cf, cy, -1.55 * g), (cf, cy, 0), 32, (1920, 760)),
+VISTAS = {"icono": ((cf, cy, 2.5 * g), (cf, cy, 0), 32, (1000, 1000)), "lado": ((cf, cy, 1.55 * g), (cf, cy, 0), 32, (1920, 760)), "izq": ((cf, cy, -1.55 * g), (cf, cy, 0), 32, (1920, 760)),
           "tres": ((cf + .62 * g, cy + .28 * g, .68 * g), (cf, cy - .02 * g, 0), 40, (1920, 1080)), "atras": ((cf - .75 * g, cy + .38 * g, -.42 * g), (cf + .05 * g, cy, 0), 40, (1920, 1080)),
           "cerca": ((-40, 230, 300), (110, 60, 0), 40, (1920, 1080)), "cercai": ((-40, 210, -300), (110, 60, 0), 40, (1920, 1080)),
           "fp": ((-230, 190, -110), (330, 50, 0), 50, (1920, 1080)), "culata": ((-420, 200, 330), (-120, 20, 0), 38, (1920, 1080)), "boca": ((cf + .5 * g + 170, 180, 230), (cf + .5 * g - 90, 70, 0), 36, (1920, 1080)),
           "mano": ((-150, 150, -90), (70, 25, 0), 50, (1920, 1080)), "chica": ((.3 * g, cy + .9 * g, 1.7 * g), (cf, cy, 0), 40, (1400, 900))}
 for v in sol or ["lado", "tres"]:
     ojo, mira, fov, tam = VISTAS[v]; K.location = P(*ojo); K.rotation_euler = (P(*mira) - P(*ojo)).to_track_quat("-Z", "Y").to_euler(); k.angle = math.radians(fov)
-    sc.render.resolution_x, sc.render.resolution_y = tam; sc.render.filepath = os.path.join(carpeta, pref + v + ".jpg"); bpy.ops.render.render(write_still=True)
+    sc.render.resolution_x, sc.render.resolution_y = tam; sc.render.filepath = os.path.join(carpeta, pref + v + ".jpg")
+    if v == "icono":        # fondo transparente y en diagonal; después pasa por ../armas/iconos_borde.py
+        k.type = "ORTHO"; k.ortho_scale = 1.08 * L; K.rotation_euler = ((P(*mira) - P(*ojo)).to_track_quat("-Z", "Y") @ Euler((0, 0, math.radians(-40))).to_quaternion()).to_euler()
+        sc.render.film_transparent = True; sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.color_mode = "RGBA"; sc.view_settings.view_transform = "Standard"
+        w.node_tree.nodes["Background"].inputs[1].default_value = .7; sc.render.filepath = os.path.join(carpeta, pref + ".png")
+    bpy.ops.render.render(write_still=True)
