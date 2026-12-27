@@ -2214,6 +2214,7 @@ func aplicar_rendimiento() -> void:
 	var quien := 0xFFFFF & ~(1 << 2) if Ajustes.con_ahorro("sombra_muebles") else 0xFFFFF
 	sol.shadow_caster_mask = quien
 	luna.shadow_caster_mask = quien
+	Ajustes.ajustar_3d()
 	luna.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if Ajustes.con_ahorro("luna_2") else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	for luz in get_tree().get_nodes_in_group("luces_cercanas"):
 		luz.distance_fade_enabled = Ajustes.con_ahorro("luces_lejos")
