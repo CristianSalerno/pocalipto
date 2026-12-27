@@ -4,6 +4,12 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 27/12/2026 - Página: videos del clima y de los vehículos
+- **Qué cambió:** ya están los cuatro videos de la página. "Dynamic weather" (42 s): amanecer, nevada, lluvia ácida, atardecer y tormenta. "Vehicles" (49 s): el patio, el Auto Lata, la moto con sidecar, el ómnibus, cambiar la batería, guardar cosas en el baúl, la lancha, el cisne, el auto salchicha y el inodoro con ruedas. Los dos con música del juego y textos cortos en inglés, sin voz.
+- **Cómo probarlo:** https://pocalipto.tuggsy.com, bajar hasta los videos y tocar play.
+- **Sin comprobar:** nadie los escuchó todavía de oído, solo se midió el volumen.
+- **Falta:** la foto real de los infectados.
+
 ## 27/12/2026 - Tráiler nuevo con música en la página
 - **Qué cambió:** el Beta Trailer es el nuevo: el fusil, la escopeta y la pistola disparan en lugares distintos y aciertan, hay más tercera persona, Guido entra a una casa y el narrador tiene mejor ritmo. Desde el primer disparo hasta el logo suena una marcha propia, y los disparos y el ambiente quedaron más bajos.
 - **También:** dos fotos nuevas en la galería (zombies de noche con linterna y el botiquín) y el ícono nuevo del café.

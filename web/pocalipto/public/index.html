@@ -849,9 +849,9 @@ $("pestanas").onkeydown = (e) => { if (e.key === "ArrowLeft" || e.key === "Arrow
 // Los videos: [título, texto, archivo (vacío = todavía no está), portada]
 const VIDEOS = [
 	["Beta Trailer", "How communism finally worked, and what Guido did about it.", "https://descargas.tuggsy.com/pocalipto/video/intro-3.mp4", "img/shots/shotgun-1920.jpg"],
-	["Dynamic weather", "Night, day, rain and snow. The weather also belongs to everyone.", "", "img/shots/snow-960.jpg"],
+	["Dynamic weather", "Night, day, rain and snow. The weather also belongs to everyone.", "https://descargas.tuggsy.com/pocalipto/video/clima-1.mp4", "img/video_clima.jpg"],
 	["The character editor", "How to build a citizen, step by step.", "https://descargas.tuggsy.com/pocalipto/video/personaje-1.mp4", "img/video_personaje.jpg"],
-	["Vehicles", "Find it, fix it, fill the trunk and share the road.", "", "img/shots/car-960.jpg"],
+	["Vehicles", "Find it, fix it, fill the trunk and share the road.", "https://descargas.tuggsy.com/pocalipto/video/vehiculos-1.mp4", "img/video_vehiculos.jpg"],
 ];
 $("cines").innerHTML = VIDEOS.map(([n, d, v, p], i) => `<li>${v ? `<button class="marco" type="button" data-i="${i}" aria-label="Play: ${n}"><img loading="lazy" src="${p}" alt=""><span class="play"></span></button>` : `<div class="marco pronto"><img loading="lazy" src="${p}" alt=""></div>`}<h3>${n}</h3><p>${d}</p></li>`).join("");
 $("cines").onclick = (e) => {
