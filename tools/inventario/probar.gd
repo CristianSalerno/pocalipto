@@ -161,13 +161,35 @@ func _todo() -> void:
 		mundo.modulo("tiendas").cuerpo.poner("sangrado", 60.0)
 		await tecla(KEY_5)
 		await foto("5_status")
-	# guardar y cargar
-	var r: Node = mundo.modulo("frio").ropero
-	var g: Dictionary = JSON.parse_string(JSON.stringify(r.guardar()))
-	mira("guarda las ranuras", g.get("_armas", {}).get("principal", "") == v.ranuras["principal"])
-	r.cargar(g)
-	await espera(5)
-	mira("carga igual", n.puesto("torso") == g.get("torso", {}).get("tipo", n.puesto("torso")))
+	# guardar (por el mismo sitio que la partida), cambiarlo todo y cargar: tiene que volver igual
+	var frio: Object = mundo.modulo("frio")
+	if n.puesto("torso") != "telogreika":
+		n.ponerse("telogreika")
+		await espera(8)
+	var antes_mochila: Dictionary = m.contenido.duplicate()
+	var ropa := {}
+	for l in ["sombrero", "torso", "piernas", "pies", "espalda"]:
+		ropa[l] = n.puesto(l)
+	var armas: Dictionary = v.ranuras.duplicate()
+	var g: Dictionary = JSON.parse_string(JSON.stringify(frio.guardar()))
+	for nombre in antes_mochila:  # con la mochila llena no deja sacarse nada
+		if not v.Objetos.OBJETOS.get(m.tipo_de(nombre), {}).has("prenda"):
+			m.contenido.erase(nombre)
+	v.asegurar_armas()
+	n.sacarse("telogreika")
+	await espera(8)
+	n.descolgar("principal")
+	await espera(8)
+	mira("cambió antes de cargar", n.puesto("torso") != "telogreika" and v.ranuras["principal"] != armas["principal"])
+	m.contenido.merge(antes_mochila, true)
+	frio.cargar(g)
+	await espera(8)
+	var igual := true
+	for l in ropa:
+		igual = igual and n.puesto(l) == ropa[l]
+	mira("vuelve la ropa", igual and n.puesto("torso") == "telogreika")
+	mira("vuelven las armas", v.ranuras == armas)
+	print("ropa ", ropa, " armas ", armas)
 	await tecla(KEY_TAB)
 	mira("cierra con Tab", not v.abierta and mundo.jugador.puede_moverse)
 	print("FALLOS ", fallos)
