@@ -57,6 +57,8 @@ extends Node
 ##                  tres rayos, luz y oscuridad, arbustos y quedarse quieto, aviso en cadena y el ojo.
 ##   - "infectados_podridos": infectados con heridas, ropa rota, ojos que brillan de noche y cada uno con su
 ##                  forma de moverse (ver zombificar.gd, ojos_brillantes.gd y marcha_infectado.gd).
+##   - "moto_nueva": la moto dobla acostándose, el que maneja va pegado a ella y con gas + espacio hace
+##                  caballito (fisica_vehiculo.gd y pose_sentado.gd).
 ##   - "gestos_clip": movimientos de la Universal Animation Library donde solo había una postura quieta o un gesto
 ##                  suelto: golpes recibidos, muertes, levantarse, zarpazos, trabajar, talar... (gestos_clip.gd).
 ##   - "voz":      online: voz por cercanía y en las llamadas del celular (scripts/red/red_voz.gd). El micrófono
@@ -64,6 +66,7 @@ extends Node
 ##   - Armas (26/12/2026, ver scripts/3d/armas/):
 ##       "balas_infinitas": el cargador se gasta y hay que recargar, pero siempre hay repuesto y nada se atasca.
 ##                  Apagado: vuelven los cargadores y las balas de la mochila.
+##       "recargas_estilo": una de cada tres recargas sale con estilo: girarla, lanzarla... (datos/armas_estilo.gd).
 ##       "heridas_bala": cabeza, cuerpo y piernas de verdad (heridas.gd), sacudidas, renguera y caídas por tiro.
 ##       "efectos_tiro": fogonazo por arma, vainas que ruedan y quedan, impactos según el material.
 ##       "ruido_tiro": el tiro los lleva al LUGAR del ruido, según distancia, paredes y ráfagas (ruido_tiro.gd).
@@ -142,11 +145,13 @@ const NOMBRES := {
 	"techos": "Rooftops and attics: outside stairs, ladders, hatches (needs restart)",
 	"voz": "Online: voice chat (nearby and phone calls)",
 	"balas_infinitas": "Endless spare ammo (still reload)",
+	"recargas_estilo": "Stylish reloads: spins, tosses and tricks, 1 in 3",
 	"heridas_bala": "Bullets: real head, body and leg hits",
 	"efectos_tiro": "Gunfire: new flashes, casings and impacts",
 	"ruido_tiro": "Gunfire: the infected go to where it sounded",
 	"marca_mira": "Hit marker (white hit, yellow head, red kill)",
 	"infectados_podridos": "Infected: rotten skin, torn clothes, eyes that glow at night, broken walks (look: new ones only)",
+	"moto_nueva": "Motorbikes: lean steering, rider pose and wheelie (gas + space)",
 	"gestos_clip": "Animations: hits, deaths, getting up, working, chopping, swimming (new motion clips)",
 }
 
@@ -165,7 +170,7 @@ var activas := {
 	"infectados_trepan": true,
 	"atropellos": true,
 	"trepados_sueltan": true,
-	"balas_infinitas": true, "heridas_bala": true, "efectos_tiro": true, "ruido_tiro": true, "marca_mira": true,
+	"balas_infinitas": true, "recargas_estilo": true, "heridas_bala": true, "efectos_tiro": true, "ruido_tiro": true, "marca_mira": true,
 	"infectados_podridos": true,
 	"ventanas_entrar": true, "agua_casas": true,
 	"casas_nuevas": true, "tiendas": true, "animales": true, "mascotas": true, "frio": true, "propaganda": true, "limosna": true, "vicios": true, "mar": true, "caminos_secos": true, "planta": true, "campana": true, "radiacion_baja": true,
@@ -174,6 +179,7 @@ var activas := {
 	"voz": true,
 	"personajes_nuevos": true,
 	"personajes_rasgos": true,
+	"moto_nueva": true,
 	"gestos_clip": true,
 }
 

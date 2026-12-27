@@ -73,10 +73,10 @@ func equipo_inicial() -> void:
 	if mundo.mochila.anadir(mundo.mochila.tipo_de(nombre), n) < n:
 		mundo.mochila.contenido[nombre] = maxi(n, mundo.mochila.cantidad(nombre))  # mochila llena: entra igual
 		mundo.mochila.cambiada.emit()
-	dar_armas()
 
 
 ## Las cuatro armas a la mochila, llenas y una sola vez (la pistola va siempre encima: no es un objeto).
+## Las pide scripts/modulos/equipo.gd al llevar una mochila puesta por primera vez: sin mochila, solo la pistola.
 ## Entran aunque la mochila esté llena; después las puede tirar.
 func dar_armas() -> void:
 	if _dadas:
@@ -106,7 +106,6 @@ func cargar(d: Dictionary) -> void:
 	_dadas = bool(d.get("_dadas", false))
 	if not d.has("pistola"):
 		equipo_inicial()
-	dar_armas()
 
 
 ## Las balas de un arma (la crea la primera vez).
@@ -237,13 +236,13 @@ func recargar() -> void:
 		if enteros() <= 0:
 			mundo.mostrar_mensaje("No %s left" % String(arma.d["objeto_cargador"]).to_lower(), 1.4)
 		else:
-			epoca.empezar_con(enteros())
+			epoca.empezar_con(enteros(), mundo.jugador.alumbra_celular)
 		return
 	var mejor_a_medias: int = 0 if arma.a_medias.is_empty() else int(arma.a_medias.max())
 	if enteros() <= 0 and mejor_a_medias <= arma.balas:
 		mundo.mostrar_mensaje("No more magazines", 1.4)
 		return
-	arma.empezar_recarga()
+	arma.empezar_recarga(mundo.jugador.alumbra_celular)
 
 
 ## Aprieta el gatillo (una bala por vez). Devuelve si salió el tiro.

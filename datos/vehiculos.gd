@@ -26,6 +26,7 @@ const BASE := {
 	"vuelca": false,  # doblar fuerte lo puede volcar
 	# --- interruptores de la misma física
 	"inclina": false, "gira_en_el_lugar": false, "agua": false,
+	"caballito": 0.0,  # cuánto levanta la rueda de adelante con gas + espacio (0 = no puede)
 	# --- golpes
 	"vida": 100.0, "fragil": 1.35,  # daño por choque ×esto
 	"golpes_vidrio": 3,  # golpes de infectado que aguanta un vidrio (0 = no se rompe)
@@ -105,10 +106,10 @@ const LISTA := {
 		"giro": 38.0, "campo": 0.85, "altura": 0.8, "vuelca": true, "vida": 60.0, "ruido": 0.25, "motor": "electrico", "tono": 1.1, "bocina": 1.6, "luz": 0.6,
 		"abierto": true, "atropello": 0.6, "botin": BOTIN_CHICO, "bultos": 2, "calle": 0.7, "colores": [Color(0.88, 0.87, 0.8), Color(0.2, 0.4, 0.28), Color(0.75, 0.68, 0.5)]},
 	"cross": {"nombre": "Pchela 125", "maletero": 0, "tanque": 9.0, "alcance": 1700.0, "masa": 110.0, "velocidad": 18.0, "atras": 1.5, "aceleracion": 9.0, "frenada": 13.0, "giro": 34.0,
-		"campo": 0.95, "inclina": true, "vida": 55.0, "ruido": 1.7, "motor": "moto", "tono": 1.55, "bocina": 1.8, "luz": 0.7, "abierto": true, "atropello": 0.35,
+		"campo": 0.95, "inclina": true, "caballito": 1.0, "vida": 55.0, "ruido": 1.7, "motor": "moto", "tono": 1.55, "bocina": 1.8, "luz": 0.7, "abierto": true, "atropello": 0.35,
 		"calle": 2.0, "bultos": 0, "colores": [Color(0.8, 0.3, 0.04), Color(0.1, 0.45, 0.15), Color(0.1, 0.2, 0.6), Color(0.85, 0.75, 0.1)]},
 	"sidecar": {"nombre": "Tovarishch Sidecar", "maletero": 6, "tanque": 16.0, "alcance": 1900.0, "masa": 290.0, "velocidad": 14.0, "atras": 2.0, "aceleracion": 5.5, "frenada": 11.0, "giro": 30.0,
-		"campo": 0.7, "vida": 70.0, "ruido": 1.35, "motor": "moto", "tono": 0.95, "bocina": 1.4, "luz": 0.8, "abierto": true, "atropello": 0.5,
+		"campo": 0.7, "caballito": 0.6, "vida": 70.0, "ruido": 1.35, "motor": "moto", "tono": 0.95, "bocina": 1.4, "luz": 0.8, "abierto": true, "atropello": 0.5,
 		"especial": "soltar_sidecar", "pista": "Drop the sidecar", "botin": BOTIN_CHICO, "bultos": 1, "calle": 2.6},
 	# ------------------------------------------------------------ graciosos y de campo
 	"cortadora": {"nombre": "Ride-On Mower", "maletero": 4, "tanque": 8.0, "alcance": 1500.0, "masa": 210.0, "velocidad": 4.5, "atras": 2.0, "aceleracion": 2.2, "frenada": 9.0, "giro": 42.0,

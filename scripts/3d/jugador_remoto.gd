@@ -127,7 +127,8 @@ func colocar_ya() -> void:
 
 
 ## Datos que llegan por la red: [posición, mirando, modo, rapidez, luz, ruido, muerto, linterna, alto, celular,
-## vehículo, asiento, vicios, arma, apuntando, por dónde va la recarga (0 = no recarga)]
+## vehículo, asiento, vicios, arma, apuntando, por dónde va la recarga (0 = no recarga),
+## qué recarga con estilo (0 = la normal; ver datos/armas_estilo.gd)]
 func recibir(d: Array) -> void:
 	_en_vehiculo = d[10] if d.size() > 11 else ""
 	asiento = d[11] if d.size() > 11 else 0
@@ -146,6 +147,7 @@ func recibir(d: Array) -> void:
 	armas.poner(d[13] if d.size() > 13 and d[13] is String else "")
 	armas.apuntando = d.size() > 14 and d[14] is bool and d[14]
 	armas.recarga = clampf(d[15], 0.0, 1.0) if d.size() > 15 and d[15] is float and is_finite(d[15]) else 0.0
+	armas.estilo = d[16] if d.size() > 16 and d[16] is int else 0   # si el número no existe, sale la normal
 	if muerto and not estaba:
 		if vehiculo or en_bici or _alto > 0.1 or not GestosAccion.morir(self, modelo, rig, false):
 			var t := create_tween().set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
@@ -186,7 +188,7 @@ func _viajar(delta: float) -> bool:
 	vehiculo = coche
 	global_position = coche.to_global(coche.sitio(asiento).origin)
 	_destino = global_position
-	PoseSentado.sentar(modelo, rig, coche, coche.global_transform, asiento, delta, wrapf(_mirando - coche.rotation.y, -PI, PI))
+	PoseSentado.sentar(modelo, rig, coche, coche.transform_camara(), asiento, delta, wrapf(_mirando - coche.rotation.y, -PI, PI))
 	return true
 
 

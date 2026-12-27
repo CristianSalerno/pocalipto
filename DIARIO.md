@@ -12,6 +12,27 @@ Las entradas nuevas van arriba.
 - **Falta:** compilar la 0.4 y subirla. Hasta entonces los botones dicen "Beta coming soon".
 - **Duda para Pablo:** ¿los registros los manda cada tester a mano, o preferís que el juego los suba solo (pidiendo permiso)?
 
+## 26/12/2026 — Historia nueva con narrador, "Spare change?", moto con caballito, y bici, pasto y tecla V (pedido por Pablo)
+- **Historia al empezar una partida nueva:** en la parada, un narrador cuenta el mundo donde el comunismo sí funcionó: todos cobraban del Estado, las empresas se fueron yendo y quedó una sola persona trabajando, que tenía que compartir su dinero. Voz en inglés con subtítulos, unos 32 segundos. Se salta con cualquier tecla. No sale al cargar una partida ni en compañía. Carteles y radio se ajustaron a esta historia.
+- **Los infectados piden monedas:** doce grabaciones de "Spare change?" con voz de zombie, desde donde está el infectado y solo a menos de 7 metros.
+- **Moto rehecha:** brazos en el manillar, el cuerpo se inclina de verdad, y al acelerar con la barra espaciadora hace el caballito y va más rápido.
+- **La bici ya no anda bajo el agua:** en lo bajito frena y salpica; a 40 cm de hondo se para. Los demás vehículos de tierra también paran en agua honda.
+- **Pasto sin círculo:** cada mata aparece a una distancia distinta y crece de a poco, así que ya no se ve un anillo que te sigue.
+- **"V Change camera"** se ve siempre al ir en cualquier vehículo.
+- **Cómo probarlo:** New game para la historia. Moto: W + barra espaciadora. En F2 el sonido `spare_change` apaga lo de las monedas.
+- **Cómo se comprobó:** el juego unido importa y carga sin errores; la bici se probó en siete orillas; historia, pasto y moto se miraron en fotos.
+- **Sin comprobar:** sonidos de oído, que los infectados pidan monedas jugando de verdad, en compañía, el tope de agua en los demás vehículos, la moto con sidecar y fps.
+- **Dudas para Pablo y Conie:** el narrador solo sabe decir "Guzman Barbato"; con otro nombre dice "One person" y el nombre sale escrito. ¿Alcanza? Las voces están hechas con IA: hay que declararlo en Steam.
+
+## 26/12/2026 — Armas livianas, en la mochila y con recargas con estilo (pedido por Pablo)
+**Los dos jugadores tienen que actualizar:** la versión del online pasó de 12 a 13.
+- **Cuatro modelos rehechos en Blender**, con mejor forma y texturas y muchos menos triángulos: Makarov de 11.656 a 3.480, escopeta de 20.610 a 4.982, Mosin de 22.101 a 5.484, AK de 24.984 a 6.480. También hay una versión para lejos (600 a 860 triángulos), hecha pero todavía sin conectar.
+- **Son objetos:** escopeta, Mosin y AK vienen en la mochila del comienzo. Si te quitas la mochila, se van con ella y te queda la Makarov. También aparecen tiradas en lugares con sentido (armarios y demás). Balas infinitas por ahora, pero se recarga.
+- **Recargas con estilo:** tres por arma, sale una de cada tres veces y no se repite la misma seguida. La Makarov gira en el dedo y se sopla; en la escopeta los cartuchos vuelan y caen en los caños; a la AK se le hace malabar con el cargador; el Mosin gira como un bastón. Los demás jugadores también lo ven.
+- **Cómo probarlo:** R recarga. En F2, `recargas_estilo` las apaga.
+- **Cómo se comprobó:** el juego carga sin errores, las armas entran y salen con la mochila, y las recargas se miraron en fotos cuadro a cuadro.
+- **Sin comprobar:** los sonidos nuevos de oído, fps y dos computadoras reales.
+
 ## 26/12/2026 — Armas de verdad, pasos nuevos y bici al comienzo (pedido por Pablo)
 **Los dos jugadores tienen que actualizar:** la versión del online pasó de 10 a 12.
 - **Cuatro armas que disparan:** Makarov, escopeta de dos caños, Mosin y AK, hechas en Blender y animadas. Tienen cargador y recarga, y por ahora las balas de repuesto no se acaban. Saltan los casquillos, el fogonazo ilumina, y cada arma tiene sus sonidos y atrae infectados. La cabeza es lo más letal, después el cuerpo y las piernas. La bala del Mosin atraviesa.

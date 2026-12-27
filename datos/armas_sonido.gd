@@ -55,6 +55,11 @@ const EVENTOS_COMUNES := {
 	"vacio": ["vacio", 0.0], "equipar": ["equipar", 0.0], "guardar": ["guardar", 0.0],
 	"agarra": ["agarra", 0.0], "apuntar": ["apuntar", 0.0],
 }
+# Las recargas con estilo (datos/armas_estilo.gd): suenan igual con todas
+const EVENTOS_ESTILO := {
+	"lanza": ["estilo_lanza", -5.0], "giro": ["estilo_giro", -5.0], "atrapa": ["estilo_atrapa", -1.0],
+	"soplo": ["estilo_soplo", -4.0], "palmada": ["estilo_palmada", -1.0],
+}
 
 # Lugar del juego (SonidoVivo.lugar) → cola del tiro. Lo que no está aquí es campo abierto.
 const ENTORNOS := {"interior": "interior", "barrio": "calle", "calle": "calle"}
@@ -79,6 +84,8 @@ static func pedir(clave: String, evento: String, entorno := "campo", distancia :
 		return []
 	var a: Dictionary = ARMAS[clave]
 	var retraso := distancia / VELOCIDAD_SONIDO if distancia > 10.0 else 0.0
+	if EVENTOS_ESTILO.has(evento):
+		return [{"nombre": EVENTOS_ESTILO[evento][0], "db": EVENTOS_ESTILO[evento][1], "retraso": retraso}]
 	if evento != "tiro":
 		var e: Array = a["eventos"].get(evento, EVENTOS_COMUNES.get(evento, []))
 		return [] if e.is_empty() else [{"nombre": "%s_%s" % [clave, e[0]], "db": e[1], "retraso": retraso}]
@@ -129,6 +136,8 @@ static func todos() -> Array[String]:
 	for m in MATERIALES:
 		lista.append("impacto_" + m)
 	lista.append_array(["impacto_rebote", "acierto", "acierto_cabeza", "bala_silbido", "bala_latigazo"])
+	for e in EVENTOS_ESTILO:
+		lista.append(EVENTOS_ESTILO[e][0])
 	for clave in ARMAS:
 		for e in [ARMAS[clave]["eventos"], EVENTOS_COMUNES]:
 			for evento in e:

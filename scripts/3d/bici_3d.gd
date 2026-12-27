@@ -34,6 +34,9 @@ const BiciJunta = preload("res://scripts/3d/bici_junta.gd")
 const BATALLA := 1.13  # distancia entre ruedas (m)
 const AGARRE := 11.0  # ruedas gordas: agarran bastante
 const G := 9.8
+const Agua = preload("res://scripts/3d/agua.gd")
+const AGUA_TOPE := 0.4  # más honda que esto (m), la bici no entra
+var _reloj_agua := 0.0  # para no salpicar en cada fotograma
 var vel := Vector3.ZERO  # velocidad real en el mundo
 var giro_vel := 0.0
 var angulo_ruedas := 0.0
@@ -420,6 +423,35 @@ func _physics_process(delta: float) -> void:
 	_sonidos(delta, 0.0)
 
 
+## AGUA (26/12/2026): la bici no anda por debajo del agua. En lo bajito frena y salpica; donde el agua
+## pasa de AGUA_TOPE no avanza más (volver hacia la orilla sí se puede siempre).
+func _agua_para(antes: Vector3, delta: float) -> void:
+	var agua := Agua.de(self)
+	if agua == null:
+		return
+	var sitio: Vector2 = agua.en(global_position)
+	var hondo := sitio.x
+	if hondo <= 0.03:
+		return
+	var rapidez := vel.length() if Fisica.on("bici") else absf(velocidad)
+	if hondo > AGUA_TOPE and hondo > agua.en(antes).x:
+		global_position.x = antes.x
+		global_position.z = antes.z
+		if rapidez > 1.5:
+			agua.salpicar(antes, 1.0, sitio.x + sitio.y, true)
+		vel = Vector3.ZERO
+		velocidad = 0.0
+		return
+	# El agua frena más cuanto más honda
+	var freno := maxf(1.0 - hondo * 5.0 * delta, 0.0)
+	vel *= freno
+	velocidad *= freno
+	_reloj_agua -= delta
+	if rapidez > 0.8 and _reloj_agua <= 0.0:
+		_reloj_agua = 0.35
+		agua.salpicar(global_position, clampf(rapidez / 7.0, 0.2, 0.8), sitio.x + sitio.y, rapidez > 2.0)
+
+
 ## FÍSICA VIEJA (la de antes, para comparar con U).
 func _fisica_vieja(delta: float) -> void:
 	var acelerar := 0.0
@@ -445,7 +477,9 @@ func _fisica_vieja(delta: float) -> void:
 	rotation.y += giro_manillar * GIRO * clampf(velocidad / 3.0, -1.0, 1.0) * delta
 	velocity = -global_transform.basis.z * velocidad
 	velocity.y = 0.0
+	var antes_del_agua := global_position
 	move_and_slide()
+	_agua_para(antes_del_agua, delta)
 	global_position.y = MundoVivo.altura(global_position)
 	MundoVivo.inclinar(self, delta)
 	for i in get_slide_collision_count():
@@ -549,7 +583,9 @@ func _fisica_nueva(delta: float) -> void:
 		return
 	var previa := vel
 	velocity = vel
+	var antes_del_agua := global_position
 	move_and_slide()
+	_agua_para(antes_del_agua, delta)
 	global_position.y = MundoVivo.altura(global_position)
 	MundoVivo.inclinar(self, delta)
 	_choques_nuevos(previa)

@@ -45,8 +45,19 @@ static func sentar(modelo: Node3D, rig: Dictionary, coche: Node3D, donde: Transf
 	var curva := clampf(coche.acel_local.x * 0.018, -0.2, 0.2)
 	var empuje := clampf(coche.acel_local.z * 0.02, -0.25, 0.25)
 	var echado := -0.05 if de_pie else (-0.24 if moto else 0.1)
-	_girar(rig["tronco"], Vector3(echado - empuje, 0.0, curva), k)
-	_girar(rig["cabeza"], Vector3(-echado * 0.6 + empuje * 0.5, clampf(mira, -1.2, 1.2), -curva * 0.8), k)
+	var en_moto: bool = moto and coche.datos.motor == "moto" and Fisica.on("moto_nueva")
+	if en_moto:
+		# Va con la moto: echado hacia el manubrio, metido un poco en la curva y con la cabeza derecha.
+		# En caballito se cuelga hacia atrás con los brazos estirados y mira al frente.
+		var arriba: float = coche.parte_caballito()
+		empuje = clampf(coche.acel_local.z * 0.01, -0.08, 0.08)
+		echado = lerpf(-0.36, -0.2, arriba)
+		curva = coche.ladeo() * 0.12
+		_girar(rig["tronco"], Vector3(echado - empuje, 0.0, curva), k * 0.6)
+		_girar(rig["cabeza"], Vector3(-echado * 0.75 - coche.caballito * 0.75, clampf(mira + coche.ladeo() * 0.45, -1.2, 1.2), -coche.ladeo() * 0.6), k * 0.6)
+	else:
+		_girar(rig["tronco"], Vector3(echado - empuje, 0.0, curva), k)
+		_girar(rig["cabeza"], Vector3(-echado * 0.6 + empuje * 0.5, clampf(mira, -1.2, 1.2), -curva * 0.8), k)
 	# --- Pies
 	var pie_c: Vector3 = d.marca("asiento_%d_pie" % asiento, local * Vector3(0, -0.45, -0.45))
 	if asiento == 1 and coche.modelo == "bici_carga" and d.pieza("pedales"):
@@ -78,7 +89,7 @@ static func sentar(modelo: Node3D, rig: Dictionary, coche: Node3D, donde: Transf
 			var rodilla: Node3D = rig["rodilla_" + suf]
 			ik(hombro, codo, m, rodilla.global_position + base.basis.y * 0.1 + base.basis.z * 0.1, Vector3(s, -0.4, 0.5), 1.0, k)
 		else:
-			ik(hombro, codo, m, donde * (agarre as Vector3), Vector3(s, -0.55, 0.3), 1.0, 1.0 - exp(-25.0 * delta))
+			ik(hombro, codo, m, donde * (agarre as Vector3), Vector3(s, -0.4, 0.4) if en_moto else Vector3(s, -0.55, 0.3), 1.0, 1.0 if en_moto else 1.0 - exp(-25.0 * delta))
 
 
 ## Deja el muñeco como estaba para volver a andar.
