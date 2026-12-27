@@ -13,7 +13,12 @@ Todo lo que se ve está en `public/`. Es una página fija: no hay que compilar n
    Bajar los zip publicados y comparar su huella (`shasum -a 256`) con la de los locales antes de avisar a nadie.
 4. Desde esta carpeta: `npx wrangler@4.160.1 deploy` (necesita Node 24).
 
-Las imágenes y el video se graban con `tools/web/grabar.sh` (cada toma sale como video y como fotos sueltas). Si cambia el video, subir el número de `intro.mp4?v=2` en `index.html`, así nadie ve el viejo.
+Las imágenes y el video se graban con `tools/web/grabar.sh` (cada toma sale como video y como fotos sueltas). Los videos se ven desde `https://descargas.tuggsy.com/pocalipto/video/` (iPhone y Safari necesitan recibirlos por partes, y el Worker de la página no lo hace); en `public/video/` queda la copia. Si cambia un video, subirlo con un número nuevo en el nombre y cambiarlo en `index.html`:
+
+```bash
+npx wrangler r2 object put tuggsy-descargas/pocalipto/video/intro-3.mp4 --file public/video/intro.mp4 --content-type video/mp4 --remote
+```
+
 
 **Videos:** la lista `VIDEOS` de `index.html` tiene título, texto, archivo y foto de cada uno. Si el archivo está vacío, la página muestra "Coming soon".
 

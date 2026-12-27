@@ -179,9 +179,10 @@ b { font-weight: 700; }
 
 /* ---------- redes ---------- */
 .redes { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 14px 30px; margin-top: 34px; align-items: center; }
-.redes li { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.redes a { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; color: inherit; text-decoration: none; }
+.redes a:hover, .redes a:focus-visible { color: var(--mustard); }
+footer .redes { justify-content: center; margin: 0 0 20px; color: var(--paper); }
 .redes svg { width: 30px; height: 30px; fill: none; stroke: var(--mustard); stroke-width: 2; }
-.redes small { color: var(--dim); font-size: 14px; }
 
 /* ---------- gracias: sale al bajar el juego ---------- */
 .gracias { width: min(860px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; border: 0; padding: clamp(20px, 3.4vw, 38px); background: var(--paper); color: var(--ink); box-shadow: 0 24px 70px #000; }
@@ -381,7 +382,7 @@ footer { padding: 34px var(--side) 46px; text-align: center; color: var(--dim); 
 			<div class="cine-galeria wrap">
 				<div class="stage" id="stage">
 					<video id="vid" muted playsinline preload="metadata" aria-label="Gameplay: the character editor, houses, forest, lake and snow, a bicycle and a car, shooting and looting the infected, and a night walk with a flashlight.">
-						<source src="video/intro.mp4?v=2" type="video/mp4">
+						<source src="https://descargas.tuggsy.com/pocalipto/video/intro-2.mp4" type="video/mp4">
 					</video>
 					<img class="cine-portada" src="img/shots/shotgun-1920.jpg" alt="">
 					<img id="big" hidden alt="">
@@ -484,16 +485,16 @@ footer { padding: 34px var(--side) 46px; text-align: center; color: var(--dim); 
 			<p class="lead2">Six bodies, plus faces, hair, clothes, winter wear and some truly terrible tattoos. Every body comes with consequences.</p>
 			<p class="lead2">Or press Random and live with it.</p>
 		</div>
-		<video class="alla" id="lazo" muted loop playsinline preload="none" width="1280" height="720" poster="img/lazo_personaje.jpg?v=2" aria-label="The character editor in use: bodies, hair, beards and clothes changing one by one."><source src="video/lazo_personaje.mp4?v=2" type="video/mp4"></video>
+		<video class="alla" id="lazo" muted loop playsinline preload="none" width="1280" height="720" poster="img/lazo_personaje.jpg?v=2" aria-label="The character editor in use: bodies, hair, beards and clothes changing one by one."><source src="https://descargas.tuggsy.com/pocalipto/video/lazo_personaje-2.mp4" type="video/mp4"></video>
 	</div></section>
 
 	<section class="sec" aria-labelledby="vi"><div class="wrap">
 		<h2 id="vi">Videos</h2>
 		<ul class="cines" id="cines"></ul>
 		<ul class="redes" aria-label="Social networks">
-			<li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><path d="M17 7h.01"/></svg>Instagram <small>soon</small></li>
-			<li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg>YouTube <small>soon</small></li>
-			<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3v12.5a3.7 3.7 0 1 1-3.7-3.7M13 3c.3 3 2.3 5 5.5 5.2"/></svg>TikTok <small>soon</small></li>
+			<li><a href="https://www.instagram.com/pocaliptogame/" target="_blank" rel="noopener noreferrer" aria-label="Pocalipto on Instagram (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><path d="M17 7h.01"/></svg>Instagram</a></li>
+			<li><a href="https://www.youtube.com/@pocaliptogame" target="_blank" rel="noopener noreferrer" aria-label="Pocalipto on YouTube (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg>YouTube</a></li>
+			<li><a href="https://www.tiktok.com/@pocaliptogame" target="_blank" rel="noopener noreferrer" aria-label="Pocalipto on TikTok (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3v12.5a3.7 3.7 0 1 1-3.7-3.7M13 3c.3 3 2.3 5 5.5 5.2"/></svg>TikTok</a></li>
 		</ul>
 	</div></section>
 
@@ -563,7 +564,14 @@ footer { padding: 34px var(--side) 46px; text-align: center; color: var(--dim); 
 	</ul>
 </div></section>
 </main>
-<footer>Pocalipto, a work in progress. <a href="privacy.html">Privacy</a> · Third-party credits are in LICENSES.txt, inside the download.</footer>
+<footer>
+	<ul class="redes" aria-label="Pocalipto on social networks">
+		<li><a href="https://www.instagram.com/pocaliptogame/" target="_blank" rel="noopener noreferrer" aria-label="Pocalipto on Instagram (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><path d="M17 7h.01"/></svg>Instagram</a></li>
+		<li><a href="https://www.youtube.com/@pocaliptogame" target="_blank" rel="noopener noreferrer" aria-label="Pocalipto on YouTube (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg>YouTube</a></li>
+		<li><a href="https://www.tiktok.com/@pocaliptogame" target="_blank" rel="noopener noreferrer" aria-label="Pocalipto on TikTok (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3v12.5a3.7 3.7 0 1 1-3.7-3.7M13 3c.3 3 2.3 5 5.5 5.2"/></svg>TikTok</a></li>
+	</ul>
+	Pocalipto, a work in progress. <a href="privacy.html">Privacy</a> · Third-party credits are in LICENSES.txt, inside the download.
+</footer>
 <dialog class="gracias" id="gracias" aria-labelledby="gr">
 	<div class="tope"><h2 id="gr">Thank you!</h2><button class="x" type="button" data-cerrar aria-label="Close">×</button></div>
 	<p id="bajando">Your download is on its way. This is a work in progress: things will break, and finding out where is the job.</p>
@@ -838,9 +846,9 @@ $("pestanas").onkeydown = (e) => { if (e.key === "ArrowLeft" || e.key === "Arrow
 
 // Los videos: [título, texto, archivo (vacío = todavía no está), portada]
 const VIDEOS = [
-	["Beta Trailer", "How communism finally worked, and what Guido did about it.", "video/intro.mp4?v=2", "img/shots/shotgun-1920.jpg"],
+	["Beta Trailer", "How communism finally worked, and what Guido did about it.", "https://descargas.tuggsy.com/pocalipto/video/intro-2.mp4", "img/shots/shotgun-1920.jpg"],
 	["Dynamic weather", "Night, day, rain and snow. The weather also belongs to everyone.", "", "img/shots/snow-960.jpg"],
-	["The character editor", "How to build a citizen, step by step.", "video/personaje.mp4", "img/video_personaje.jpg"],
+	["The character editor", "How to build a citizen, step by step.", "https://descargas.tuggsy.com/pocalipto/video/personaje-1.mp4", "img/video_personaje.jpg"],
 	["Vehicles", "Find it, fix it, fill the trunk and share the road.", "", "img/shots/car-960.jpg"],
 ];
 $("cines").innerHTML = VIDEOS.map(([n, d, v, p], i) => `<li>${v ? `<button class="marco" type="button" data-i="${i}" aria-label="Play: ${n}"><img loading="lazy" src="${p}" alt=""><span class="play"></span></button>` : `<div class="marco pronto"><img loading="lazy" src="${p}" alt=""></div>`}<h3>${n}</h3><p>${d}</p></li>`).join("");
