@@ -330,6 +330,14 @@ func _borde_al_aire(p: int, t: Dictionary) -> void:
 	if t["a"] != "." and t["b"] != ".":
 		return
 	var que: String = AL_AIRE[tipo_de(p, dentro)]
+	if que == "" and p + 1 < pisos:  # con casa encima (el paso de la puerta): el canto de la losa, que si no se ve el piso de arriba
+		if not _extra.has(p):
+			_extra[p] = Malla.new()
+		for u in range(t["u0"], t["u1"]):
+			var c := Vector2i(u, t["k"]) if t["dir"] == "x" else Vector2i(t["k"], u)
+			if letra(p + 1, c.x, c.y) != "." or letra(p + 1, c.x - (0 if t["dir"] == "x" else 1), c.y - (1 if t["dir"] == "x" else 0)) != ".":
+				var medida := Vector3(1.0, 0.42, GRUESO + 0.04)
+				_extra[p].caja("yeso", _punto(t, u + 0.5, (p + 1) * ALTO - 0.17, 0.0), medida if t["dir"] == "x" else Vector3(medida.z, medida.y, medida.x), tinte_marco)
 	if que == "":
 		return
 	var lado: String = ("s" if t["b"] == "." else "n") if t["dir"] == "x" else ("e" if t["b"] == "." else "o")
@@ -712,7 +720,7 @@ func _marco(m: Malla, p: int, t: Dictionary, h: Array, g: float) -> void:
 
 func _cristal_lejos(m: Malla, t: Dictionary, u: float, an: float, y0: float, y1: float, s: float, g: float, luz: float) -> void:
 	var n := Vector3(0, 0, s) if t["dir"] == "x" else Vector3(s, 0, 0)
-	for q in [[0.1, 0.012, "liso", tinte_marco], [0.0, 0.03, "ventana_lejos", Color(1, 1, 1, luz)]]:
+	for q in [[0.1, 0.012, "liso", tinte_marco], [0.0, 0.03, "liso", Color(0.012, 0.011, 0.01)] if planta.get("quemada", false) else [0.0, 0.03, "ventana_lejos", Color(1, 1, 1, luz)]]:
 		var a: float = an / 2 + q[0]
 		var z: float = s * (g / 2 + q[1])
 		m.cara(q[2], [_punto(t, u - a, y0 - q[0], z), _punto(t, u + a, y0 - q[0], z), _punto(t, u + a, y1 + q[0], z), _punto(t, u - a, y1 + q[0], z)], n,

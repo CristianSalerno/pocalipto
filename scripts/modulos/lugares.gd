@@ -18,6 +18,7 @@ var radio_muda := false
 var _estufas := {}  # nodo de calor -> segundos que le quedan
 var _proyector := {}  # nodo -> segundos
 var _campana := 0.0
+var _vigilados := []  # [nodo, qué hacer]: lo que salta solo al acercarse o entrar (susto, tesoro)
 var _luces: Array[OmniLight3D] = []
 var _tic := 0.0
 
@@ -120,11 +121,15 @@ func casa_montada(e: Node3D) -> void:
 		if q[0] == "luz":
 			_luz(e, p)
 			continue
+		var clave := "%d:%d" % [e.indice, i]
+		if q[0] in ["tesoro", "susto"]:
+			if not usados.has(clave):
+				_vigilados.append([e, Callable(self, "_" + q[0]).bind(e, q[4], clave, p)])
+			continue
 		var u := Node3D.new()
 		u.set_script(Usable)
 		u.position = p + Vector3(0, 0.9, 0)
 		u.set_meta("interior", true)
-		var clave := "%d:%d" % [e.indice, i]
 		u.texto = call("_texto_" + q[0], e, q[4], clave, u) if has_method("_texto_" + q[0]) else func(): return ""
 		u.accion = Callable(self, "_usar_" + q[0]).bind(e, q[4], clave, u)
 		e.pisos[clampi(int(p.y / 3.0), 0, e.pisos.size() - 1)].add_child(u)
@@ -159,6 +164,9 @@ func _process(delta: float) -> void:
 			_luces.remove_at(i)
 		elif l.global_position.distance_squared_to(mundo.jugador.global_position) < 1200.0:
 			l.light_energy = l.get_meta("base") * (1.0 if randf() > 0.06 else randf_range(0.1, 0.6))
+	for i in range(_vigilados.size() - 1, -1, -1):
+		if not is_instance_valid(_vigilados[i][0]) or not _vigilados[i][0].montada or _vigilados[i][1].call():
+			_vigilados.remove_at(i)
 	for n in _estufas.keys():
 		if not is_instance_valid(n):
 			_estufas.erase(n)
@@ -265,13 +273,15 @@ func _usar_proyector(e: Node3D, _d, _c, _u) -> void:
 	mundo.mostrar_mensaje("Tonight: 'The Tractor Driver's Daughter', part 9 of 40. The noise will gather an audience.", 4.5)
 
 
-func _texto_susto(_e, _d, clave: String, u: Node3D) -> Callable:
-	return func():  # (no se usa: salta solo cuando te acercas)
-		if not usados.has(clave) and u.global_position.distance_to(mundo.jugador.global_position) < 2.6:
-			usados[clave] = true
-			SonidoVivo.emitir("entorno/susto", u.global_position + Vector3(0, 1.0, -1.0), BUS, 4.0, 0.9, 30.0)
-			mundo.mostrar_mensaje("A cardboard inspector swings out: 'YOUR DOCUMENTS!'", 3.0)
-		return ""
+## (true = ya pasó: se deja de vigilar)
+func _susto(e: Node3D, _d, clave: String, p: Vector3) -> bool:
+	var g: Vector3 = e.transform * p
+	if g.distance_to(mundo.jugador.global_position) > 2.6:
+		return false
+	usados[clave] = true
+	SonidoVivo.emitir("entorno/susto", g + Vector3(0, 1.6, 0), BUS, 4.0, 0.9, 30.0)
+	mundo.mostrar_mensaje("A cardboard inspector swings out: 'YOUR DOCUMENTS!'", 3.0)
+	return true
 
 
 # ---------------------------------------------------------------- la radio
@@ -383,13 +393,16 @@ func _usar_cartas(_e, _d, clave: String, u: Node3D) -> void:
 	mundo.mostrar_mensaje("Three letters. Addressed to people who no longer need the good news.", 3.5)
 
 
-func _texto_tesoro(e: Node3D, d: Array, clave: String, u: Node3D) -> Callable:
-	return func():  # se deja puesto la primera vez que alguien pasa la puerta (el anfitrión)
-		if not usados.has(clave) and (not Red.activa() or Red.es_anfitrion()) and e.dentro(mundo.jugador.global_position):
-			usados[clave] = true
-			for i in d.size():
-				Reparto.encargar(mundo._crear_objeto.bind(d[i], u.global_transform * Vector3(-1.2 + i * 0.8, -0.85, 0.2), 18 if d[i].begins_with("balas") else (8 if d[i] == "cartuchos" else 1)))
-		return ""
+## Lo mejor del mapa: aparece la primera vez que se entra (online lo pone el anfitrión, cuando entra él).
+func _tesoro(e: Node3D, d: Array, clave: String, p: Vector3) -> bool:
+	if Red.activa() and not Red.es_anfitrion():
+		return true
+	if not e.dentro(mundo.jugador.global_position):
+		return false
+	usados[clave] = true
+	for i in d.size():
+		Reparto.encargar(mundo._crear_objeto.bind(d[i], e.transform * (p + Vector3(-1.2 + i * 0.8, 0.05, 0.2)), 18 if d[i].begins_with("balas") else (8 if d[i] == "cartuchos" else 1)))
+	return true
 
 
 func _texto_voto(_e, _d, _c, _u) -> Callable:
@@ -417,5 +430,5 @@ func _usar_tubo(e: Node3D, d: Array, _c, _u) -> void:
 func usar_objeto(tipo: String, _datos: Dictionary) -> bool:
 	if tipo == "carta":
 		mundo.modulo("muebles").sonar_golpe("papel", mundo.jugador.global_position + Vector3(0, 1, 0), 0.6)
-		mundo.modulo("muebles").leer(Textos.CARTAS[randi() % Textos.CARTAS.size()])
+		mundo.modulo("muebles").leer(["UNDELIVERED", Textos.CARTAS[randi() % Textos.CARTAS.size()], ""])
 	return false

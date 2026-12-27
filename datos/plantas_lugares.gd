@@ -59,6 +59,7 @@ const LISTA := {
 		"piezas": [["portico", 11.0, 0, 17.0, 0, 9], ["cupula_grande", 10.5, 9.1, 10.0, 0, 9, 1.35], ["cupula_roja", 4.0, 9.1, 6.4, 0, 9, 1.3], ["cupula_azul", 17.0, 9.1, 6.4, 0, 9, 1.3],
 			["cupula_ocre", 4.0, 9.1, 13.6, 0, 9, 1.3], ["cupula_rota", 16.5, 9.1, 12.5, 200, 9, 1.3]],
 		"fijos": [["iconostasio", 6.6, 0, 3.6, 0, 0], ["iconostasio", 14.4, 0, 3.6, 0, 0], ["columna_metro", 6, 0, 8, 0, 0], ["columna_metro", 15, 0, 8, 0, 0], ["columna_metro", 6, 0, 13, 0, 0], ["columna_metro", 15, 0, 13, 0, 0],
+			["columna_metro", 6, 3, 8, 0, 0], ["columna_metro", 15, 3, 8, 0, 0], ["columna_metro", 6, 3, 13, 0, 0], ["columna_metro", 15, 3, 13, 0, 0], ["columna_metro", 6, 6, 8, 0, 0], ["columna_metro", 15, 6, 8, 0, 0], ["columna_metro", 6, 6, 13, 0, 0], ["columna_metro", 15, 6, 13, 0, 0],
 			["derrumbe", 17.6, 0, 12.4, 40, 0], ["atril", 10.5, 0, 5.4, 180, 0]],
 		"libre": [[9, 4, 3, 13, 0], [5, 0, 11, 3, 0]], "usos": [["viaje", 7.0, 0, 1.4, ["k_tuneles", 2.5, 33.5, "Open the crypt hatch"]]]},
 	"k_campanario": {"nombre": "the bell tower", "pieles": ["catedral"], "sin_tapas": true, "tam": [6, 6], "pisos": [
@@ -106,7 +107,7 @@ const LISTA := {
 				"puertas": ["7,5,s", "16,5,s", "3,9,n", "9,9,n", "16,9,n", "22,9,n"], "arcos": ["11,5,s", "12,5,s"]}],
 		"subidas": [[10, 0, 2]], "tejados": [{"r": [0, 0, 24, 15], "y": 9.0, "tipo": "plano", "alto": 0.8}], "piezas": [["portal", 11.0, 0, 15.0, 0, 0]],
 		"fijos": [["nichos_morgue", 20, 0, 13.7, 180, 0], ["nichos_morgue", 22.7, 0, 13.7, 180, 0], ["mesa_quirofano", 4.2, 3, 12.4, 0, 1]]},
-	"cine": {"nombre": "the October Cinema", "pieles": ["oficial"], "tam": [18, 18], "pisos": [
+	"cine": {"nombre": "the October Cinema", "rotulo": ["КИНО", "Tonight: the film. Tomorrow: the same film, longer."], "pieles": ["oficial"], "tam": [18, 18], "pisos": [
 			{"r": [["cine", 0, 0, 18, 12], ["escalera", 0, 12, 4, 6], ["recibidor", 4, 12, 10, 6], ["bano", 14, 12, 4, 6]], "puertas": ["8,17,s", "9,17,s", "7,12,n", "10,12,n", "4,16,o", "14,15,o", "0,2,o"]},
 			{"r": [["cine", 0, 0, 18, 12], ["escalera", 0, 12, 4, 6], ["taller", 4, 12, 14, 6]], "puertas": ["4,16,o"], "huecos": [[0, 0, 18, 12]]}],
 		"subidas": [[0, 12, 1]], "tejados": [{"r": [0, 0, 18, 18], "y": 6.0, "tipo": "plano", "alto": 0.9}],
@@ -124,7 +125,7 @@ const LISTA := {
 		"tejados": [{"r": [0, 0, 16, 12], "y": 3.0, "tipo": "plano", "alto": 0.7}], "piezas": [["portal", 7.5, 0, 12.0, 0, 0], ["chimenea", 13, 3.6, 8, 0, 9]],
 		"fijos": [["estufa_banya", 14.9, 0, 0.8, 0, 0], ["banco_banya", 11.2, 0, 1.6, 0, 0], ["banco_banya", 15.0, 0, 4.2, -90, 0], ["tina_sanatorio", 1.0, 0, 1.4, 0, 0], ["tina_sanatorio", 3.0, 0, 1.4, 0, 0], ["tina_sanatorio", 5.0, 0, 1.4, 0, 0]],
 		"usos": [["estufa", 14.6, 0, 1.6, [12.4, 2.6]]]},
-	"mercado": {"nombre": "the Covered Market", "pieles": ["rojo", "sanitario"], "sin_tapas": true, "tam": [26, 16], "pisos": [
+	"mercado": {"nombre": "the Covered Market", "rotulo": ["РЫНОК", "Forty stalls. One potato. Not for sale."], "pieles": ["rojo", "sanitario"], "sin_tapas": true, "tam": [26, 16], "pisos": [
 			{"r": [["mercado", 0, 0, 26, 16]], "puertas": ["12,15,s", "13,15,s", "12,0,n", "13,0,n"], "vidrieras": ["3,15,s", "7,15,s", "18,15,s", "22,15,s"]}, {"r": [["mercado", 0, 0, 26, 16]], "huecos": [[0, 0, 26, 16]]}],
 		"tejados": [{"r": [0, 0, 26, 16], "y": 6.0, "tipo": "curvo", "alto": 3.6}], "piezas": [["portal", 13.0, 0, 16.0, 0, 0], ["letras_mercado", 13.0, 4.0, 16.14, 0, 1]],
 		"fijos": [["puesto_mercado", 3.4, 0, 4, 0, 0], ["puesto_mercado", 6.8, 0, 4, 0, 0], ["puesto_mercado", 10.2, 0, 4, 0, 0], ["puesto_mercado", 15.8, 0, 4, 0, 0], ["puesto_mercado", 19.2, 0, 4, 0, 0], ["puesto_mercado", 22.6, 0, 4, 0, 0],
@@ -160,7 +161,7 @@ const LISTA := {
 			{"r": [["vagon", 0, 0, 16, 3], ["escalon", 1, 3, 1, 1], ["escalon", 14, 3, 1, 1]], "puertas": ["1,2,s", "14,2,s"]}],
 		"escaleras": [{"piso": 0, "material": "hormigon", "tramos": [{"r": [1, 3, 1, 1], "dir": "n", "de": -1.1, "a": 0.0}, {"r": [14, 3, 1, 1], "dir": "n", "de": -1.1, "a": 0.0}]}],
 		"tejados": [{"r": [0, 0, 16, 3], "y": 3.0, "tipo": "curvo", "alto": 0.6}], "piezas": [["bajos_vagon", 8.0, -1.1, 1.5, 0, 0]]},
-	"metro_boca": {"nombre": "the metro", "pieles": ["oficial"], "sin_tapas": true, "tam": [8, 8], "pisos": [{"r": [["vestibulo", 0, 0, 8, 8]], "puertas": ["3,7,s", "4,7,s"], "vidrieras": ["1,7,s", "6,7,s"]}],
+	"metro_boca": {"nombre": "the metro", "rotulo": ["ВХОД", "Entrance. The exit is still in committee."], "pieles": ["oficial"], "sin_tapas": true, "tam": [8, 8], "pisos": [{"r": [["vestibulo", 0, 0, 8, 8]], "puertas": ["3,7,s", "4,7,s"], "vidrieras": ["1,7,s", "6,7,s"]}],
 		"tejados": [{"r": [0, 0, 8, 8], "y": 3.0, "tipo": "cuatro", "alto": 1.4}], "piezas": [["portal", 4.0, 0, 8.0, 0, 0], ["letras_metro", 6.9, 0, 9.4, 0, 0]],
 		"fijos": [["escalera_mecanica", 4.0, 0, 3.2, 0, 0]], "libre": [[0, 0, 8, 8, 0]], "usos": [["viaje", 4.0, 0, 5.4, ["metro_anden", 17.0, 14.0, "Walk down the dead escalator"]], ["luz", 4, 2.5, 5.6, []]]},
 	"metro_anden": {"nombre": "Unanimity metro station", "pieles": ["hondo"], "base": HONDO, "sin_ventanas": true, "sin_tapas": true, "tam": [38, 16], "pisos": [
