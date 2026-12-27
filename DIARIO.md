@@ -4,13 +4,24 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 27/12/2026 — Se dispara desde el auto (VH-TIRO, pedido por Cristian)
+- **Qué cambió:** en primera persona, dentro de un vehículo con volante o de acompañante, se puede disparar, apuntar con la mira, recargar y cambiar de arma.
+- **El arma sigue tu mirada hasta un límite:** mirando casi al frente descansa. Al mirar a un lado, apuntar o tirar, la levanta y apunta a donde miras: hasta unos 65 grados a la izquierda, 80 a la derecha y 24 arriba y abajo. Si miras más allá, el arma se queda en el tope y la cruz se queda donde apunta el arma.
+- **Teclas:** clic izquierdo o K dispara, clic derecho apunta, R recarga (suelta el volante un momento), y la rueda, el 1 (si conduces) o el 8 cambian de arma. Con mando: □ dispara (R2 sigue acelerando) y R1 cambia de arma.
+- **Puntería:** con una mano y en marcha los tiros se abren más.
+- **Dónde:** `mundo_3d.gd` (`_arma_en_el_coche`, `_teclas_arma_en_coche`, límites en `ARMA_COCHE_*`), `arsenal.gd` (`en_el_coche`), `manejo_arma.gd`, `disparos.gd`, `cruz_mira.gd`.
+- **Cómo probarlo:** subir a un auto, V para primera persona, 1 para sacar la pistola, mover el ratón y clic.
+- **La mano del volante:** al apuntar hacia la ventanilla izquierda baja a un costado del aro, para no tapar el arma.
+- **Comprobado:** sin ventana, disparar, ráfaga del fusil, recarga, topes a los dos lados, cambio por todas las armas, acompañante y volver a tirar a pie; nunca se ven más de dos manos. Las balas dan en infectados al frente y a los dos costados. Con fotos en el Auto Lata. No se probó en otros vehículos, ni online, ni con un mando de verdad.
+- **A tener en cuenta:** las balas no rompen los vidrios del auto propio. Con el hacha y demás armas de golpe no se pega desde el asiento. En la vista de arriba no se dispara manejando.
+
 ## 27/12/2026 — Se maneja con una mano y el arma en la otra (VH-ARMA, pedido por Cristian)
 - **Qué pasaba:** al subir a un auto con un arma en la mano, en primera persona se veían tres manos: las dos del volante y la del arma, que se quedaba dibujada.
 - **Qué cambió:** con un arma en la mano, la izquierda maneja sola, floja en lo alto del volante, y a veces tamborilea con los dedos. La derecha lleva el arma descansando: la pistola ladeada, y las largas con el cañón para arriba. Vale también para las armas de golpe. En motos, bicis y todo lo que se maneja con las dos manos (también el bote de remos), el arma se guarda sola al subir; al bajar hay que volver a sacarla. Sin arma, las dos manos van al volante como siempre.
 - **Dónde:** `manos_conducir.gd` (la mano sola), `arsenal.gd` y `manejo_arma.gd` (función `descansar`), `mundo_3d.gd` (`_arma_al_conducir`).
 - **Cómo probarlo:** sacar un arma (1), subir a un auto (E) y ponerse en primera persona (V). Girar con A y D. Después, lo mismo con una moto o una bici.
 - **Comprobado:** con fotos en el auto (pistola, fusil, hacha y sin arma), girando y otra vez a pie; y que en la moto y en la bici el arma se guarda y quedan las dos manos en el manubrio.
-- **A tener en cuenta:** conduciendo no se puede disparar, igual que antes. En tercera persona no cambió nada.
+- **A tener en cuenta:** en tercera persona no cambió nada.
 
 ## 27/12/2026 — Los textos ya no se salen de los carteles (LU-06, visto por Cristian)
 - **Qué cambió:** ocho textos eran más anchos que su tabla: supermercado, comedor, arsenal, cine, bomberos y tres carteles de la planta. Ahora las frases largas van en dos renglones y los nombres largos se achican lo justo. En el campamento de los Carroñeros los postes tapaban las puntas del nombre: también corregido.

@@ -23,6 +23,8 @@ const CASA_UNA := 16.0
 const MINIMO_UNA := -72.0      # pasa al otro lado del aro
 const MAXIMO_UNA := 112.0
 const CODO_UNA := Vector3(-0.4, -0.4, -0.12)      # apoyado en la puerta
+const CASA_APARTADA := 104.0   # con el arma hacia la ventanilla, baja la mano para no taparla
+const CODO_APARTADO := Vector3(-0.34, -0.72, 0.05)
 const CODO_VOLANTE := Vector3(0.3, -0.5, -0.02)   # espacio de la cámara
 const CODO_BICI := Vector3(0.36, -0.52, 0.02)
 
@@ -38,6 +40,7 @@ var _desde: Array[float] = [CASA, CASA]
 var _hasta: Array[float] = [CASA, CASA]
 var _suelta: Array[float] = [1.0, 1.0]  # 0..1 del cambio de lugar (1 = agarrada)
 var _una := false              # solo la izquierda
+var _aparta := 0.0              # 0..1: la mano baja a un costado
 var _tiempo := 0.0             # para el tamborileo de los dedos
 
 
@@ -71,8 +74,9 @@ func bici(manillar: Transform3D, puno: Vector3, camara: Transform3D) -> void:
 
 
 ## aro: transform global del soporte del volante (sin su giro). giro: rotación actual del volante.
+## camara: con una sola mano, los ojos mirando al frente del asiento (así el codo no gira con la cabeza).
 ## aro: el centro del volante sin girar (Y sale hacia el conductor, -Z es arriba). giro: radianes, izquierda positivo.
-func volante(nodo: Node3D, aro: Transform3D, giro: float, radio: float, camara: Transform3D, delta: float, una := false) -> void:
+func volante(nodo: Node3D, aro: Transform3D, giro: float, radio: float, camara: Transform3D, delta: float, una := false, aparta := false) -> void:
 	_radio = radio
 	_conduciendo = true
 	_tiempo += delta
@@ -85,7 +89,8 @@ func volante(nodo: Node3D, aro: Transform3D, giro: float, radio: float, camara: 
 	var manos := 1 if una else 2
 	var minimo := MINIMO_UNA if una else MINIMO
 	var maximo := MAXIMO_UNA if una else MAXIMO
-	var casa := CASA_UNA if una else CASA
+	var casa := (CASA_APARTADA if aparta else CASA_UNA) if una else CASA
+	_aparta = move_toward(_aparta, 1.0 if una and aparta else 0.0, delta * 4.0)
 	var paso := rad_to_deg(giro - _giro_antes)   # positivo = hacia la izquierda
 	_giro_antes = giro
 	_quieto = _quieto + delta if absf(paso) < 12.0 * delta else 0.0
@@ -103,7 +108,7 @@ func volante(nodo: Node3D, aro: Transform3D, giro: float, radio: float, camara: 
 			_mudar(i, minimo + 14.0)
 		elif _angulo[i] < minimo:
 			_mudar(i, maximo - 14.0)
-		elif _quieto > 0.4 and absf(_angulo[i] - casa) > 22.0:
+		elif (_quieto > 0.4 or aparta and _quieto > 0.05) and absf(_angulo[i] - casa) > 22.0:
 			_mudar(i, casa)
 	for i in manos:
 		_colocar_en_aro(i, aro, camara)
@@ -131,7 +136,7 @@ func _colocar_en_aro(i: int, aro: Transform3D, camara: Transform3D) -> void:
 	else:
 		_manos[i].poner_pose("relajada" if _suelta[i] < 0.55 else "volante")
 	_manos[i].colocar_agarre(_recto(aro * Transform3D(Basis(pulgar.cross(palma), pulgar, palma), donde)),
-		camara * (CODO_UNA if _una else CODO_VOLANTE * Vector3(lado, 1, 1)), "volante")
+		camara * (CODO_UNA.lerp(CODO_APARTADO, smoothstep(0.0, 1.0, _aparta)) if _una else CODO_VOLANTE * Vector3(lado, 1, 1)), "volante")
 
 
 ## Sin escala (los vehículos pueden estar un poco estirados): la mano no se deforma.

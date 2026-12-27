@@ -334,9 +334,6 @@ func _tirar() -> void:
 
 # ------------------------------------------------------------------ primera persona
 
-var _t_descanso := 0.0
-
-
 func _crear_fp() -> void:
 	_fp = Node3D.new()
 	_fp.name = "Pose_Arsenal"
@@ -512,22 +509,64 @@ func boca_tp() -> Vector3:
 	return j.global_transform.origin + Basis(Vector3.UP, j.mirando) * (_palma_apuntando() + punta)
 
 
-## Conduciendo en primera persona: el arma descansa en la mano derecha (la izquierda va al volante).
-## marco: los ojos mirando al frente del asiento (global). false = no lleva nada, la derecha queda libre.
-func descansar(marco: Transform3D, velocidad: float, puede: bool) -> bool:
+const LEVANTADA := 2.2        # segundos que sigue levantada después de tirar
+const DESCANSA_SI := 0.12     # mirando casi al frente (radianes), el arma vuelve a descansar
+
+var descanso := 1.0           # en el vehículo: 1 descansando .. 0 levantada y apuntando a donde miras
+var arma_al_tope := false     # miras más allá de donde llega el brazo
+var linea_coche := Vector3.FORWARD   # hacia dónde apunta el arma desde el asiento
+var frente_coche := Transform3D()     # los ojos mirando al frente del asiento
+var _t_levantada := 0.0
+var _t_descanso := 0.0
+
+
+## Va a tirar: que la levante ya.
+func levantar_en_coche() -> void:
+	_t_levantada = LEVANTADA
+
+
+func izquierda_ocupada() -> bool:
+	return _fp.visible and _izq.visible
+
+
+func esconder_fp() -> void:
 	_fp.visible = false
-	if not puede or en_mano == "" and not mundo.lleva_pistola or mundo.supervivencia.esta_muerto:
+
+
+## En un vehículo, en primera persona: la izquierda va al volante y la derecha lleva el arma. Descansa hasta que miras
+## a un lado, apuntas o tiras; entonces sigue la mirada.
+## frente: los ojos mirando al frente del asiento; apunta: hacia donde va el arma, ya con el tope (globales).
+## mirada: cuánto has girado la cabeza (x a los lados, y arriba). false = no lleva nada, la derecha queda libre.
+func en_el_coche(frente: Transform3D, apunta: Transform3D, mirada: Vector2, velocidad: float, puede: bool, delta: float) -> bool:
+	_fp.visible = false
+	manejo.en_coche = false
+	if not puede or en_mano == "" and not mundo.lleva_pistola:
+		descanso = 1.0
 		return false
-	var delta := get_process_delta_time()
+	var arma: ArmaEnMano = mundo.disparos.arma
+	var tira := en_mano == "" or de_fuego()
+	frente_coche = frente
+	linea_coche = -apunta.basis.z
+	arma_al_tope = linea_coche.angle_to(-mundo.camara.global_basis.z) > 0.03
+	_t_levantada = maxf(0.0, _t_levantada - delta)
+	var alta: bool = tira and (_t_levantada > 0.0 or arma.recargando > 0.0 or manejo.pide_mira() or mirada.length() > DESCANSA_SI * (1.0 if descanso < 0.5 else 1.4))
+	descanso = lerpf(descanso, 0.0 if alta else 1.0, 1.0 - exp(-(15.0 if alta else 4.0) * delta))
 	_t_descanso += delta * (1.0 + minf(velocidad, 12.0) * 0.12)
 	# respira, y el camino la mueve un poco
 	var vaiven := Vector3(sin(_t_descanso * 1.1) * 0.003, sin(_t_descanso * 1.7) * 0.004, 0.0)
 	vaiven.y += sin(_t_descanso * 13.0) * 0.0012 * clampf(velocidad / 8.0, 0.0, 1.0)
-	marco.origin += marco.basis * vaiven
-	if manejo.descansar(marco, delta):
+	frente.origin += frente.basis * vaiven
+	mundo.jugador.tiempo_disparo = 0.0   # (sentado, el muñeco no lleva estas cuentas)
+	mundo.jugador.golpe_arma = 0.0
+	var clave := en_mano if en_mano != "" else "pistola"
+	if manejo.activo() and ArmasAnimacion.tiene(clave):
+		manejo.en_coche = true
+		manejo.marco_frente = frente
+		manejo.marco_apunta = apunta
 		_fp.visible = true
+		manejo.mover(0.0, arma.recargando <= 0.0, delta)
 		return true
-	if en_mano == "" or manejo.activo() and ArmasAnimacion.tiene(en_mano):
+	if en_mano == "":
 		return false
 	if _visto_fp != en_mano:
 		_poner_fp(en_mano)
@@ -536,13 +575,22 @@ func descansar(marco: Transform3D, velocidad: float, puede: bool) -> bool:
 		_fp_de("martillo")["nodo"].visible = false   # el martillo iba en la mano que ahora maneja
 	_izq.visible = false
 	_fp.visible = true
-	var giro := Vector3(0.8, 0.14, -0.24) if de_fuego() else Vector3(-0.2, 0.3, -0.35)   # las de fuego, con el cañón para arriba
-	_fp.global_transform = marco * Transform3D(Basis.from_euler(giro), Vector3(0.3, -0.27, -0.42))
+	var quieta := Transform3D(Basis.from_euler(Vector3(0.8, 0.14, -0.24) if tira else Vector3(-0.2, 0.3, -0.35)), Vector3(0.3, -0.27, -0.42))
+	var pone := frente * quieta
+	if tira:   # (estas no tienen los muelles de manejo_arma.gd)
+		Animar.mover(_fp_modelos[en_mano]["piezas"], arma)
+		var golpe := clampf(1.0 - arma.desde_tiro / 0.18, 0.0, 1.0)
+		var baja: float = arma.bajada_recarga()
+		var alzada := Transform3D(Basis.from_euler(Vector3(0.05 + 0.075 * golpe + 0.22 * baja, 0.05, -0.03 - 0.35 * baja)),
+				(datos()["fp"]["pos"] as Vector3) + Vector3(0.05, -0.01 - 0.035 * baja, 0.036 * golpe))
+		pone = (apunta * alzada).interpolate_with(pone, descanso)
+	_fp.global_transform = pone
 	return true
 
 
 ## Lo llama el mundo al final de colocar los brazos de primera persona.
 func mover_fp(golpe: float, retroceso: float, apunta: float, una_mano: bool) -> void:
+	manejo.en_coche = false
 	if manejo.mover(golpe, una_mano, mundo.get_process_delta_time()):
 		return
 	if en_mano != "" and _visto_fp != en_mano:   # (se apagó el interruptor con ella en la mano)
