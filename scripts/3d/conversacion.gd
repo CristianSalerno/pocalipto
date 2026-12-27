@@ -179,9 +179,9 @@ func _pantalla_pedir() -> Dictionary:
 	var tienes: int = mundo.mochila.cantidad(nombre_obj)
 	var opciones := []
 	if tienes > 0:
-		opciones.append({"texto": "Here, keep it.  (give 1 %s · you have %d)" % [nombre_obj.to_lower(), tienes], "id": "dar"})
+		opciones.append({"texto": "Here, keep it.  (give 1 %s · you have %d)" % [nombre_obj, tienes], "id": "dar"})
 	else:
-		opciones.append({"texto": "Sorry, I don't have any.  (you have no %s)" % nombre_obj.to_lower(), "id": "no_tengo", "apagada": true})
+		opciones.append({"texto": "Sorry, I don't have any.  (you have no %s)" % nombre_obj, "id": "no_tengo", "apagada": true})
 	opciones.append({"texto": "Let's talk about something else.", "id": "volver"})
 	return {"texto": persona.pide_frase, "opciones": opciones}
 
@@ -200,7 +200,7 @@ func _dar() -> Dictionary:
 		var cuantos: int = regalo["cuantos"]
 		var metidos: int = mundo.recoger(tipo, cuantos)
 		mundo.soltar_en_suelo(tipo, cuantos - metidos)  # lo que no cabe, al suelo
-		t += "  (They give you %d × %s)" % [cuantos, _nombre(tipo).to_lower()]
+		t += "  (They give you %d × %s)" % [cuantos, _nombre(tipo)]
 	return _pantalla(t)
 
 
@@ -270,10 +270,10 @@ func _pantalla_intercambio(t: String) -> Dictionary:
 	var opciones := []
 	for i in ofertas.size():
 		var o: Dictionary = ofertas[i]
-		opciones.append({"texto": "Your %s ×%d  →  their %s ×%d   (they have %d)" % [_nombre(o["tuya"]).to_lower(), o["cuantos"], _nombre(o["suya"]).to_lower(), o["lote"], surtido[o["suya"]]],
+		opciones.append({"texto": "Your %s ×%d  →  their %s ×%d   (they have %d)" % [_nombre(o["tuya"]), o["cuantos"], _nombre(o["suya"]), o["lote"], surtido[o["suya"]]],
 			"id": "cambio:%d" % i})
 	if ofertas.is_empty():
-		var que := ", ".join(surtido.keys().filter(func(k): return surtido[k] > 0).map(func(k): return _nombre(k).to_lower()))
+		var que := ", ".join(surtido.keys().filter(func(k): return surtido[k] > 0).map(func(k): return _nombre(k)))
 		opciones.append({"texto": "You have nothing they want for it.", "id": "volver", "apagada": true})
 		if t == "":
 			t = "I've got %s. But you've got nothing worth swapping." % (que if que != "" else "nothing left")
@@ -296,7 +296,7 @@ func _cambiar(i: int) -> Dictionary:
 	_cambiar_confianza(2)
 	if o["tuya"] == persona.pide:
 		_cambiar_confianza(3)
-	return _pantalla_intercambio(["Deal.", "Pleasure doing business.", "Fair enough. Here."][randi() % 3] + "  (You get %s ×%d)" % [_nombre(o["suya"]).to_lower(), o["lote"]])
+	return _pantalla_intercambio(["Deal.", "Pleasure doing business.", "Fair enough. Here."][randi() % 3] + "  (You get %s ×%d)" % [_nombre(o["suya"]), o["lote"]])
 
 
 # ---------------------------------------------------------------- regalar y pedir favores
@@ -308,7 +308,7 @@ func _pantalla_regalo(t: String) -> Dictionary:
 		if tienes > 0:
 			var cura: int = REGALOS[letra][1]
 			var extra := "  · heals them" if cura > 0 and persona.salud < 100.0 else ""
-			opciones.append({"texto": "Give 1 %s  (you have %d)%s" % [_nombre(letra).to_lower(), tienes, extra], "id": "regalo:" + letra})
+			opciones.append({"texto": "Give 1 %s  (you have %d)%s" % [_nombre(letra), tienes, extra], "id": "regalo:" + letra})
 	if opciones.is_empty():
 		opciones.append({"texto": "You have no food, water or medicine to give.", "id": "volver", "apagada": true})
 	opciones.append({"texto": "Let's talk about something else.", "id": "volver"})
@@ -360,7 +360,7 @@ func _favor() -> Dictionary:
 	surtido[letra] -= 1
 	var metidos: int = mundo.recoger(letra, 1)
 	mundo.soltar_en_suelo(letra, 1 - metidos)
-	return _pantalla("Sure. Here, take this. Stay safe out there.  (They give you 1 %s)" % _nombre(letra).to_lower())
+	return _pantalla("Sure. Here, take this. Stay safe out there.  (They give you 1 %s)" % _nombre(letra))
 
 
 # ---------------------------------------------------------------- amenazar, aliarse

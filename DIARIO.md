@@ -4,6 +4,17 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 27/12/2026 - Nombres inventados para todo, y el logo del vehículo al subirte (pedido por Pablo)
+- **Qué cambió:** los 36 vehículos, los 163 objetos y las 20 construcciones tienen nombres tontos con aire ruso que se entienden en inglés (Lazya Napwagon, Blackoutski Vodka, Dayoff 17 Pistol, Woodski). Ninguno se repite.
+- **Vehículos:** al subirte sale grande, a la izquierda, el logo con el modelo. A los pocos segundos se achica y se va abajo a la izquierda, donde queda hasta que te bajas (`scripts/hud/cartel_vehiculo.gd`). Los logos son los mismos de la página (`tools/marcas/hacer_marcas.py`).
+- **Objetos:** el nombre sale al acercarte, al agarrarlo ("+1 Blackoutski Vodka") y en la mochila.
+- **Partidas viejas:** los nombres de antes se cambian solos al cargar. Para jugar online todos necesitan esta versión (la de red pasa de 14 a 15).
+- **Cómo probarlo:** agarrar algo del suelo, abrir la mochila (Tab) y subirse a un vehículo (E). Prueba automática: `tools/pruebas_hud/nombres.gd`.
+- **Se dejaron como estaban:** la ropa del editor de personaje, las etiquetas cortas de teclas (Pistol, Shovel) y los anuncios de radio ya grabados, que todavía dicen "Auto Lata" y "Vodka Pueblo".
+- **Sin comprobar:** jugar online con los nombres nuevos.
+- **Pruebas viejas que fallan:** `tools/pruebas_agua/prueba_agua.gd` ("te hundes") ya fallaba antes de este cambio; `tools/pruebas_menu_dev/probar.gd` se corta al llegar a la mochila porque mira piezas de la ventana anterior.
+- **Duda para Pablo:** ¿regrabamos esos dos anuncios de radio con las marcas nuevas?
+
 ## 27/12/2026 - Página: videos del clima y de los vehículos
 - **Qué cambió:** ya están los cuatro videos de la página. "Dynamic weather" (42 s): amanecer, nevada, lluvia ácida, atardecer y tormenta. "Vehicles" (49 s): el patio, el Auto Lata, la moto con sidecar, el ómnibus, cambiar la batería, guardar cosas en el baúl, la lancha, el cisne, el auto salchicha y el inodoro con ruedas. Los dos con música del juego y textos cortos en inglés, sin voz.
 - **Cómo probarlo:** https://pocalipto.tuggsy.com, bajar hasta los videos y tocar play.

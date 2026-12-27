@@ -163,7 +163,7 @@ func _pasar(todos: bool) -> void:
 	var nombre := _nombre(tipo)
 	if lado == 0:
 		if tipo in NO_SE_GUARDA:
-			nota.text = "You always keep the %s with you." % nombre.to_lower()
+			nota.text = "You always keep the %s with you." % nombre
 			return
 		var n: int = mundo.mochila.quitar(nombre, mundo.mochila.cantidad(nombre) if todos else 1)
 		deposito.almacen_meter(tipo, n)

@@ -495,7 +495,7 @@ func _negar(p: String) -> void:
 	elif p == CHAPA:
 		_nota.text = "You need a %s." % objeto if vehiculo.necesita_chapa() else "Nothing to fix here."
 	elif vehiculo.le_falta(p):
-		_nota.text = "No %s in your backpack. %s." % [objeto.to_lower(), DatosVehiculos.PARTES[p].sin]
+		_nota.text = "No %s in your backpack. %s." % [objeto, DatosVehiculos.PARTES[p].sin]
 	else:
 		_nota.text = "Your backpack is full: no room for the %s. Drop something first." % objeto.to_lower()
 

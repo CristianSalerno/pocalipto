@@ -469,7 +469,7 @@ func _buscar_obras_de_aliado() -> void:
 			encargar_obra(p.global_position + Vector3(0.0, 0, 0.9), 4.0, func():
 				if is_instance_valid(pieza):
 					pieza.reparar()
-					decir("Fixed: " + String(load("res://datos/construcciones.gd").PIEZAS[pieza.pieza]["nombre"]).to_lower() + ".", 2.0))
+					decir("Fixed: " + String(load("res://datos/construcciones.gd").PIEZAS[pieza.pieza]["nombre"]) + ".", 2.0))
 			return
 	# 2) Pinchos alrededor (como mucho 4 al día)
 	if obras_hoy >= 4 or global_position.y < -1.0:
@@ -1199,7 +1199,7 @@ func _rutina_de_la_manana() -> void:
 		var a: Array = APORTES[randi() % APORTES.size()]
 		var n := randi_range(a[1], a[2])
 		mundo.almacen_meter(a[0], n)
-		traido.append("%d %s" % [n, String(load("res://datos/objetos.gd").OBJETOS[a[0]]["nombre"]).to_lower()])
+		traido.append("%d %s" % [n, String(load("res://datos/objetos.gd").OBJETOS[a[0]]["nombre"])])
 	mundo.almacen_nota("%s stored: %s" % [nombre, ", ".join(PackedStringArray(traido))])
 	if cerca:
 		decir(frase if frase != "" else "I left in the storage: %s." % ", ".join(PackedStringArray(traido)), 4.0)

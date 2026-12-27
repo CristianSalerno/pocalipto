@@ -16,6 +16,8 @@ extends "res://scripts/hud.gd"
 ##                         justo encima, el VEHÍCULO (scripts/hud/vehiculo_hud.gd).
 ##   Abajo derecha ....... MANOS y mochila (scripts/hud/manos.gd) y, encima, el CINTURÓN de teclas
 ##                         que valen siempre: mochila, fabricar, móvil... (scripts/hud/cinturon.gd).
+##   Izquierda, arriba ... CARTEL del vehículo (scripts/hud/cartel_vehiculo.gd): el logo, grande, al
+##                         subirte; enseguida se achica y queda encima de los vitales.
 ##   Izquierda, al medio . AVISOS apilados (scripts/hud/avisos.gd).
 ##
 ## SISTEMA DE MENSAJES (de más a menos importante):
@@ -51,6 +53,7 @@ var vitales: Control
 var manos: Control
 var cinturon: Control  # teclas siempre a la vista (scripts/hud/cinturon.gd)
 var vehiculo: Control
+var cartel: Control  # logo y nombre del vehículo al subirte (scripts/hud/cartel_vehiculo.gd)
 var avisos: VBoxContainer
 var columna_der: VBoxContainer  # reloj y estados, debajo del minimapa
 var fila_reloj: HBoxContainer
@@ -124,6 +127,10 @@ func configurar(supervivencia: Node) -> void:
 	vehiculo = load("res://scripts/hud/vehiculo_hud.gd").new()
 	vehiculo.mundo = mundo
 	add_child(vehiculo)
+	# Marca y modelo al subirte a un vehículo, a la izquierda, encima de los avisos
+	cartel = load("res://scripts/hud/cartel_vehiculo.gd").new()
+	cartel.mundo = mundo
+	add_child(cartel)
 	# Avisos a la izquierda, a media altura
 	avisos = load("res://scripts/hud/avisos.gd").new()
 	add_child(avisos)
@@ -203,6 +210,8 @@ func _colocar() -> void:
 	cinturon.position = Vector2(pantalla.x - cinturon.size.x - MARGEN, manos.position.y + 16.0 - cinturon.size.y)
 	vehiculo.position = Vector2((pantalla.x - vehiculo.size.x) * 0.5, pantalla.y - ALTO_PISTAS - vehiculo.size.y - 8.0)
 	avisos.position = Vector2(MARGEN, pantalla.y * 0.36)
+	cartel.sitio_grande = Vector2(MARGEN, maxf(MARGEN, avisos.position.y - cartel.size.y - 10.0))
+	cartel.sitio_chico = Vector2(MARGEN, vitales.position.y - 8.0)
 	franja_alto = vitales.size.y + MARGEN
 
 

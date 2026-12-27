@@ -145,7 +145,7 @@ func _arma(vacia: bool) -> void:
 		w = G.escribir(self, G.letra(), dato, size.x - 7, size.y - 8, 12, G.ORO, 1) + 8.0
 	var nombre: String = d["nombre"]
 	if G.letra().get_string_size(nombre, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x > size.x - 14 - w:
-		nombre = nombre.get_slice(" ", 0)   # "Edinstvo assault rifle" -> "Edinstvo"
+		nombre = nombre.get_slice(" ", 0)   # "Naptimov N-30 Rifle" -> "Naptimov"
 	G.escribir(self, G.letra(), G.corto(G.letra(), nombre, 12, size.x - 14 - w), 7, size.y - 8, 12, G.CREMA)
 
 

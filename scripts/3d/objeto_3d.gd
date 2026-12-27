@@ -73,6 +73,8 @@ func texto_accion() -> String:
 func usar(principal) -> void:
 	var n: int = principal.recoger(tipo, cantidad)
 	cantidad -= n
+	if n > 0:
+		principal.mostrar_mensaje("+%d %s" % [n, datos.get("nombre", "?")], 2.0, "botin")
 	Red.extra.base.objeto_cogido(tipo, global_position, n, cantidad)  # (online) que los demás lo vean
 	if cantidad <= 0:
 		queue_free()

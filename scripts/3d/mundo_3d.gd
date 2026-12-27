@@ -1503,7 +1503,7 @@ func construccion_rota(p: Node3D) -> void:
 	_crear_objeto("m", p.global_position + Vector3(randf_range(-0.2, 0.2), 0, 0.3))
 	quitar_construccion(p)
 	if p.global_position.distance_to(jugador.global_position) < 30.0:
-		mostrar_mensaje("The infected broke your %s!" % nombre.to_lower(), 2.5)
+		mostrar_mensaje("The infected broke your %s!" % nombre, 2.5)
 
 
 ## La pieza construida que hay en esa casilla, o null.
@@ -2119,8 +2119,8 @@ func _dar_desmontado(datos: Dictionary) -> void:
 		var metidos: int = mochila.anadir(tipo, cuantos)
 		if metidos < cuantos:
 			soltar_en_suelo(tipo, cuantos - metidos)
-		partes.append("+%d %s" % [cuantos, String(OBJETOS[tipo]["nombre"]).to_lower()])
-	mostrar_mensaje("You dismantled: %s  (%s)" % [String(datos["nombre"]).to_lower(), ", ".join(partes)], 2.5)
+		partes.append("+%d %s" % [cuantos, String(OBJETOS[tipo]["nombre"])])
+	mostrar_mensaje("You dismantled: %s  (%s)" % [String(datos["nombre"]), ", ".join(partes)], 2.5)
 
 
 func _crear_objeto(tipo: String, pos: Vector3, cantidad := 1) -> void:
@@ -2837,7 +2837,7 @@ func _process(delta: float) -> void:
 		alternar_linterna()
 	if Input.is_action_just_pressed("pala") and not teclas_al_celular:
 		alternar_pala()
-	if lleva_pala and mochila.cantidad("Shovel") < 1:
+	if lleva_pala and mochila.cantidad("Diglater Shovel") < 1:
 		lleva_pala = false  # la has tirado o la has dejado en un baúl
 		jugador.lleva_pala = false
 	var clic: bool = Time.get_ticks_msec() - _clic_disparo < 150
@@ -4378,20 +4378,20 @@ func cambiar_arma() -> void:
 	if lleva_pala:
 		alternar_pala()  # guardar la pala: manos vacías
 	elif lleva_pistola:
-		if mochila.cantidad("Shovel") >= 1:
+		if mochila.cantidad("Diglater Shovel") >= 1:
 			alternar_pala()  # saca la pala (y guarda la pistola)
 		else:
 			alternar_pistola()
 	elif ARMA_DE_PRUEBAS:
 		alternar_pistola()
-	elif mochila.cantidad("Shovel") >= 1:
+	elif mochila.cantidad("Diglater Shovel") >= 1:
 		alternar_pala()
 
 
 ## Tecla 2: sacar o guardar la pala (si la llevas en la mochila).
 ## Con la pala en la mano golpeas más fuerte y más lejos (F), y es con lo que se cava.
 func alternar_pala() -> void:
-	if not lleva_pala and mochila.cantidad("Shovel") < 1:
+	if not lleva_pala and mochila.cantidad("Diglater Shovel") < 1:
 		mostrar_mensaje("You have no shovel (craft it at the workbench: 2 wood + 2 scrap)", 2.0)
 		return
 	if arsenal:
@@ -4410,7 +4410,7 @@ func alternar_pala() -> void:
 
 ## Saca la pala sin mensajes (al ponerte a cavar).
 func sacar_pala() -> void:
-	if not lleva_pala and mochila.cantidad("Shovel") >= 1:
+	if not lleva_pala and mochila.cantidad("Diglater Shovel") >= 1:
 		alternar_pala()
 
 
@@ -5192,7 +5192,7 @@ func fabricar(indice: int) -> void:
 	var receta: Dictionary = DatosRecetas.RECETAS[indice]
 	var nombre: String = OBJETOS[receta["resultado"]]["nombre"]
 	if ventana_inventario.falta_mesa(indice):
-		ventana_inventario.mostrar_nota("To craft %s you need to be next to a workbench" % nombre.to_lower())
+		ventana_inventario.mostrar_nota("To craft %s you need to be next to a workbench" % nombre)
 		return
 	if not ventana_inventario.faltan_para(indice).is_empty():
 		ventana_inventario.mostrar_nota("You're missing things to craft: " + nombre)

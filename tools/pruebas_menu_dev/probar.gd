@@ -94,12 +94,12 @@ func _process(_delta: float) -> bool:
 			_clic(d.pestanas, "Items")
 		140:
 			_comprobar(d.secciones[d.seccion][0] == "Items", "clic en la sección Items")
-			antes = m.mochila.cantidad("Wood")
-			d.rollo.ensure_control_visible(_boton(d.lista, "Wood "))
+			antes = m.mochila.cantidad("Woodski")
+			d.rollo.ensure_control_visible(_boton(d.lista, "Woodski "))
 		145:
-			_clic(d.lista, "Wood ")
+			_clic(d.lista, "Woodski ")
 		150:
-			_comprobar(m.mochila.cantidad("Wood") == antes + 10, "clic en Wood añade 10")
+			_comprobar(m.mochila.cantidad("Woodski") == antes + 10, "clic en Wood añade 10")
 			_foto("2_objetos")
 			d.rollo.scroll_vertical = 0
 		155:
@@ -141,7 +141,7 @@ func _process(_delta: float) -> bool:
 			d._alternar_infinito()
 		220:
 			_comprobar(inv.huecos_dibujados.size() == m.mochila.HUECOS, "sin infinitos vuelve a los huecos de la mochila")
-			_comprobar(m.mochila.cantidad("Wood") == antes + 10 and m.mochila.huecos_usados() <= m.mochila.HUECOS, "y a lo que llevabas antes")
+			_comprobar(m.mochila.cantidad("Woodski") == antes + 10 and m.mochila.huecos_usados() <= m.mochila.HUECOS, "y a lo que llevabas antes")
 			_foto("6_inventario_normal")
 			print("RESULTADO: ", "todo bien" if fallos == 0 else "%d fallos" % fallos)
 			quit(1 if fallos else 0)

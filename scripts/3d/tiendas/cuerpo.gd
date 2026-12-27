@@ -112,7 +112,7 @@ func usar(tipo: String, datos: Dictionary) -> bool:
 		if fuego != Vector3.INF:
 			return _cocinar(tipo, t, fuego)
 		if not t.has("crudo"):
-			_decir("It's %s. It needs a lit stove or a campfire. And patience." % datos["nombre"].to_lower())
+			_decir("It's %s. It needs a lit stove or a campfire. And patience." % datos["nombre"])
 			return false
 	if t.has("crudo") and (_aviso["tipo"] != tipo or _t > _aviso["hasta"]):
 		_aviso = {"tipo": tipo, "hasta": _t + 5.0}
@@ -658,7 +658,7 @@ func pistas() -> Array:
 	elif fuego_cerca() != Vector3.INF:
 		for tipo in mundo.OBJETOS:
 			if mundo.OBJETOS[tipo].get("tienda", {}).has("cocina") and m.cantidad(_nombre(tipo)) > 0:
-				l.append({"accion": "inventario", "texto": "cook: " + _nombre(tipo).to_lower(), "aprender": "t_cocinar"})
+				l.append({"accion": "inventario", "texto": "cook: " + _nombre(tipo), "aprender": "t_cocinar"})
 				break
 	return l
 

@@ -48,7 +48,7 @@ const FRASES := {
 	"doscanos": "Grandmother's. She never needed the second barrel.",
 	"cerrojo": "Patience, in 7.62. Built for queues and long distances.",
 	"comisaria": "It belonged to a commissar. He no longer objects.",
-	"revolver": "Nadezhda means hope. There are six left.",
+	"revolver": "It spins. So does your head. There are six left.",
 	"tambor": "The five-year plan, delivered in five seconds.",
 	"hoz": "Half of the flag. The sharp half.", "martillo": "The other half of the flag. For nails, and other arguments.",
 	"llave": "Fixes pipes, taps and opinions.", "zapador": "Digs, cuts, rows and fries eggs. The manual insists.",
@@ -615,7 +615,7 @@ func _acciones_de(id: String) -> Array:
 				l.append({"texto": "Take off", "hacer": sacarse.bind(tipo)} if llevada else {"texto": "Wear", "hacer": ponerse.bind(tipo)})
 			var e: Node = _mundo().modulo("equipo")
 			if e and e.arreglo(tipo) != "":
-				l.append({"texto": "Patch up (1 %s)" % Objetos.OBJETOS[e.arreglo(tipo)]["nombre"].to_lower(), "hacer": func(): e.arreglar(tipo); actualizar()})
+				l.append({"texto": "Patch up (1 %s)" % Objetos.OBJETOS[e.arreglo(tipo)]["nombre"], "hacer": func(): e.arreglar(tipo); actualizar()})
 			l.append({"texto": "Drop", "tecla": "inv_tirar", "peligro": true, "hacer": _tirar.bind(tipo, 1)})
 		"arma":
 			var ranura: String = fachada.ranura_de(tipo)

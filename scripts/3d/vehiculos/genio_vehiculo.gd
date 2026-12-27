@@ -11,7 +11,7 @@ const EXCUSAS := [
 	"The engine requests a second opinion",
 	"Starting is scheduled for the next quarter",
 	"It wants a kind word. Or a kick",
-	"The Lata is thinking about it",
+	"The Lazya is thinking about it",
 ]
 const EXCUSAS_FRIO := ["Frozen solid. So is the engine. Again!", "Too cold for the engine. It is striking", "The oil has become butter. Again!"]
 

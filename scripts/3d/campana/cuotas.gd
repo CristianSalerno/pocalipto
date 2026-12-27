@@ -6,6 +6,7 @@ extends CanvasLayer
 const Datos = preload("res://datos/campana.gd")
 const Decretos = preload("res://scripts/3d/campana/decretos.gd")
 const Armas = preload("res://datos/armas.gd")
+const Mochila = preload("res://scripts/mochila.gd")
 const Papel = preload("res://scripts/hud/estilo_papel.gd")
 const Cartilla = preload("res://scripts/3d/campana/cartilla.gd")
 const SE_VE := 16.0  # segundos que el renglón se queda
@@ -195,5 +196,5 @@ func guardar() -> Dictionary:
 func cargar(d: Dictionary) -> void:
 	hechas = d.get("hechas", {}).duplicate()
 	parte_pendiente = d.get("parte", false)
-	de_serie = d.get("de_serie", [])
+	de_serie = d.get("de_serie", []).map(func(n): return Mochila.NOMBRES_VIEJOS.get(n, n))
 	avisar()

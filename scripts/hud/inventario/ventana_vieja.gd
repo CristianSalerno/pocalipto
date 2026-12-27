@@ -402,7 +402,7 @@ func faltan_para(indice: int) -> Dictionary:
 func _texto_ingredientes(ingredientes: Dictionary) -> String:
 	var partes := []
 	for tipo in ingredientes:
-		partes.append("%d %s" % [ingredientes[tipo], String(DatosObjetos.OBJETOS[tipo]["nombre"]).to_lower()])
+		partes.append("%d %s" % [ingredientes[tipo], String(DatosObjetos.OBJETOS[tipo]["nombre"])])
 	return " + ".join(partes)
 
 
@@ -450,7 +450,7 @@ func _crear_fila_receta(indice: int) -> Control:
 	var partes := []
 	for tipo in receta["ingredientes"]:
 		var nombre_ing: String = DatosObjetos.OBJETOS[tipo]["nombre"]
-		partes.append("%d %s (you have %d)" % [receta["ingredientes"][tipo], nombre_ing.to_lower(), mochila.cantidad(nombre_ing)])
+		partes.append("%d %s (you have %d)" % [receta["ingredientes"][tipo], nombre_ing, mochila.cantidad(nombre_ing)])
 	ingredientes.text = "← " + " + ".join(partes)
 	ingredientes.custom_minimum_size = Vector2(220, 0)
 	ingredientes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # con muchos ingredientes baja de línea: no ensancha la ventana

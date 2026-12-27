@@ -5,9 +5,9 @@ extends RefCounted
 
 const ARMAS := {
 	"pistola": {
-		"nombre": "Pistol",
+		"nombre": "Dayoff 17 Pistol",
 		"cargador": 8,                  # balas que entran
-		"objeto_cargador": "Pistol magazine",  # con qué se recarga (nombre en datos/objetos.gd)
+		"objeto_cargador": "Dayoff Spare Mag",  # con qué se recarga (nombre en datos/objetos.gd)
 		"repuestos_al_empezar": 1,
 		"una_mano": true,                # deja la izquierda libre para alumbrar con el celular
 		"espera": 0.16,                  # segundos entre tiros (hay que soltar y apretar cada vez)
@@ -52,7 +52,7 @@ const ARMAS := {
 	# "casquillo_al" ("tiro", "abrir" o "cerrojo"), "larga" (se sujeta con las dos manos) y "fp" (dónde se lleva
 	# en primera persona: descansando y apuntando).
 	"comisaria": {
-		"nombre": "Kommissarka pistol", "epoca": true, "recarga_por": "cargador", "cargador": 8, "objeto_cargador": "Pistol rounds",
+		"nombre": "Donutov Police Pistol", "epoca": true, "recarga_por": "cargador", "cargador": 8, "objeto_cargador": "Restin' Pistol Rounds",
 		"repuestos_al_empezar": 0, "una_mano": true, "espera": 0.2, "alcance": 40.0, "recarga": 1.8, "recarga_vacia": 2.2,
 		"dano": {"cabeza": 145.0, "cuerpo": 48.0, "piernas": 30.0}, "cae_desde": 13.0, "dano_lejos": 0.55,
 		"desvio": 0.7, "desvio_andando": 1.5, "desvio_corriendo": 3.4, "desvio_una_mano": 0.6, "desvio_por_tiro": 0.8,
@@ -65,7 +65,7 @@ const ARMAS := {
 			"atasco": "arma_atasco", "destraba": "arma_destraba"},
 	},
 	"revolver": {
-		"nombre": "Nadezhda revolver", "epoca": true, "recarga_por": "suelta", "cargador": 7, "objeto_cargador": "Pistol rounds",
+		"nombre": "Spinski Revolver", "epoca": true, "recarga_por": "suelta", "cargador": 7, "objeto_cargador": "Restin' Pistol Rounds",
 		"repuestos_al_empezar": 0, "una_mano": true, "espera": 0.42, "alcance": 45.0, "recarga": 1.0, "recarga_vacia": 1.0, "cada_bala": 0.34,
 		"dano": {"cabeza": 240.0, "cuerpo": 82.0, "piernas": 50.0}, "cae_desde": 16.0, "dano_lejos": 0.6,
 		"desvio": 0.6, "desvio_andando": 1.5, "desvio_corriendo": 3.6, "desvio_una_mano": 0.9, "desvio_por_tiro": 1.4,
@@ -77,7 +77,7 @@ const ARMAS := {
 			"corredera": "revolver_cierra", "casquillo": ["casquillo", 4]},
 	},
 	"doscanos": {
-		"nombre": "Babushka double-barrel", "epoca": true, "larga": true, "recarga_por": "suelta", "cargador": 2, "objeto_cargador": "Shotgun shells",
+		"nombre": "Babushka Double Shotgun", "epoca": true, "larga": true, "recarga_por": "suelta", "cargador": 2, "objeto_cargador": "Reloadlater Shotgun Shells",
 		"repuestos_al_empezar": 0, "una_mano": false, "espera": 0.34, "alcance": 24.0, "recarga": 1.0, "recarga_vacia": 1.0, "cada_bala": 0.42,
 		"perdigones": 9, "abanico": 3.4,
 		"dano": {"cabeza": 115.0, "cuerpo": 12.0, "piernas": 9.0}, "cae_desde": 8.0, "dano_lejos": 0.25,
@@ -92,7 +92,7 @@ const ARMAS := {
 		"empuje": 8.5, "tira": 0.95, "boca": "escopeta", "vaina": "12",
 	},
 	"cerrojo": {
-		"nombre": "Terpenie bolt rifle", "epoca": true, "larga": true, "recarga_por": "peine", "cargador": 5, "objeto_cargador": "Rifle rounds",
+		"nombre": "Slowshot Bolt Rifle", "epoca": true, "larga": true, "recarga_por": "peine", "cargador": 5, "objeto_cargador": "Complainov Rifle Rounds",
 		"repuestos_al_empezar": 0, "una_mano": false, "espera": 1.15, "alcance": 95.0, "recarga": 2.4, "recarga_vacia": 2.4,
 		"dano": {"cabeza": 450.0, "cuerpo": 88.0, "piernas": 64.0}, "cae_desde": 50.0, "dano_lejos": 0.75,
 		"desvio": 0.18, "desvio_andando": 1.6, "desvio_corriendo": 5.0, "desvio_una_mano": 0.0, "desvio_por_tiro": 2.0,
@@ -106,7 +106,7 @@ const ARMAS := {
 		"empuje": 4.4, "tira": 0.55, "boca": "fusil", "vaina": "762r", "atraviesa": 0.55,
 	},
 	"asalto": {
-		"nombre": "Edinstvo assault rifle", "epoca": true, "larga": true, "auto": true, "recarga_por": "cargador", "cargador": 30, "objeto_cargador": "Rifle rounds",
+		"nombre": "Naptimov N-30 Rifle", "epoca": true, "larga": true, "auto": true, "recarga_por": "cargador", "cargador": 30, "objeto_cargador": "Complainov Rifle Rounds",
 		"repuestos_al_empezar": 0, "una_mano": false, "espera": 0.105, "alcance": 70.0, "recarga": 2.1, "recarga_vacia": 2.7,
 		"dano": {"cabeza": 175.0, "cuerpo": 36.0, "piernas": 26.0}, "cae_desde": 28.0, "dano_lejos": 0.6,
 		"desvio": 0.45, "desvio_andando": 1.4, "desvio_corriendo": 4.0, "desvio_una_mano": 0.0, "desvio_por_tiro": 0.5,
@@ -120,7 +120,7 @@ const ARMAS := {
 		"empuje": 1.8, "tira": 0.05, "boca": "asalto", "vaina": "545",
 	},
 	"tambor": {
-		"nombre": "Pyatiletka drum gun", "epoca": true, "larga": true, "auto": true, "recarga_por": "cargador", "cargador": 71, "objeto_cargador": "Pistol rounds",
+		"nombre": "Tomorrow Drum Gun", "epoca": true, "larga": true, "auto": true, "recarga_por": "cargador", "cargador": 71, "objeto_cargador": "Restin' Pistol Rounds",
 		"repuestos_al_empezar": 0, "una_mano": false, "espera": 0.075, "alcance": 38.0, "recarga": 3.0, "recarga_vacia": 3.6,
 		"dano": {"cabeza": 95.0, "cuerpo": 32.0, "piernas": 20.0}, "cae_desde": 11.0, "dano_lejos": 0.5,
 		"desvio": 1.0, "desvio_andando": 1.2, "desvio_corriendo": 3.0, "desvio_una_mano": 0.0, "desvio_por_tiro": 0.35,
@@ -136,27 +136,27 @@ const ARMAS := {
 ## Cuerpo a cuerpo de época. "espera" entre golpes, "angulo" que barre, "varios": a cuántos puede pegar de una vez,
 ## "manos" que ocupa, "energia" que gasta (el puñetazo gasta 8), "largo": dónde se agarra más arriba (metros sobre la palma).
 const GOLPE := {
-	"hoz": {"nombre": "Sickle", "dano": 42.0, "alcance": 1.7, "angulo": 140.0, "espera": 0.42, "energia": 7.0, "varios": 3, "manos": 1,
+	"hoz": {"nombre": "Sick Leave Sickle", "dano": 42.0, "alcance": 1.7, "angulo": 140.0, "espera": 0.42, "energia": 7.0, "varios": 3, "manos": 1,
 		"aire": "aire_filo", "sonidos": ["filo_1", "filo_2", "filo_3"]},
-	"martillo": {"nombre": "Hammer", "dano": 52.0, "alcance": 1.55, "angulo": 80.0, "espera": 0.55, "energia": 9.0, "varios": 1, "manos": 1,
+	"martillo": {"nombre": "Standby Hammer", "dano": 52.0, "alcance": 1.55, "angulo": 80.0, "espera": 0.55, "energia": 9.0, "varios": 1, "manos": 1,
 		"aire": "aire_pesado", "sonidos": ["mazazo_1", "mazazo_2"]},
-	"hozymartillo": {"nombre": "Sickle and hammer", "dano": 56.0, "alcance": 1.7, "angulo": 150.0, "espera": 0.3, "energia": 7.0, "varios": 4, "manos": 2,
+	"hozymartillo": {"nombre": "Sick Leave Sickle & Hammer", "dano": 56.0, "alcance": 1.7, "angulo": 150.0, "espera": 0.3, "energia": 7.0, "varios": 4, "manos": 2,
 		"aire": "aire_filo", "sonidos": ["mazazo_1", "filo_1", "mazazo_2", "filo_2"]},
-	"llave": {"nombre": "Pipe wrench", "dano": 46.0, "alcance": 1.6, "angulo": 90.0, "espera": 0.55, "energia": 9.0, "varios": 1, "manos": 1,
+	"llave": {"nombre": "Unionbreak Wrench", "dano": 46.0, "alcance": 1.6, "angulo": 90.0, "espera": 0.55, "energia": 9.0, "varios": 1, "manos": 1,
 		"aire": "aire_pesado", "sonidos": ["mazazo_cano", "mazazo_1"]},
-	"zapador": {"nombre": "Sapper spade", "dano": 50.0, "alcance": 1.65, "angulo": 110.0, "espera": 0.46, "energia": 8.0, "varios": 2, "manos": 1,
+	"zapador": {"nombre": "Diglater Sapper Spade", "dano": 50.0, "alcance": 1.65, "angulo": 110.0, "espera": 0.46, "energia": 8.0, "varios": 2, "manos": 1,
 		"aire": "aire_filo", "sonidos": ["filo_1", "mazazo_cano"]},
-	"hacha": {"nombre": "Axe", "dano": 88.0, "alcance": 1.95, "angulo": 95.0, "espera": 0.85, "energia": 14.0, "varios": 2, "manos": 2,
+	"hacha": {"nombre": "Choplater Axe", "dano": 88.0, "alcance": 1.95, "angulo": 95.0, "espera": 0.85, "energia": 14.0, "varios": 2, "manos": 2,
 		"aire": "aire_pesado", "sonidos": ["filo_2", "filo_3"]},
-	"cano": {"nombre": "Heating pipe", "dano": 38.0, "alcance": 1.95, "angulo": 120.0, "espera": 0.6, "energia": 9.0, "varios": 3, "manos": 1,
+	"cano": {"nombre": "Heatingoff Pipe", "dano": 38.0, "alcance": 1.95, "angulo": 120.0, "espera": 0.6, "energia": 9.0, "varios": 3, "manos": 1,
 		"aire": "aire_pesado", "sonidos": ["mazazo_cano"]},
-	"balalaika": {"nombre": "Balalaika", "dano": 34.0, "alcance": 1.9, "angulo": 130.0, "espera": 0.62, "energia": 8.0, "varios": 3, "manos": 2,
+	"balalaika": {"nombre": "Offkeyski Balalaika", "dano": 34.0, "alcance": 1.9, "angulo": 130.0, "espera": 0.62, "energia": 8.0, "varios": 3, "manos": 2,
 		"aire": "aire_pesado", "sonidos": ["balalaika_1", "balalaika_2", "balalaika_3", "balalaika_4"], "ruido": 16.0},
 }
 
 ## Se tiran.
 const TIRAR := {
-	"botella": {"nombre": "Fire bottle", "manos": 1, "espera": 0.9, "fuerza": 13.0, "dura": 9.0, "radio": 2.6, "dano": 26.0, "ruido": 20.0},
+	"botella": {"nombre": "Molotoff Fire Bottle", "manos": 1, "espera": 0.9, "fuerza": 13.0, "dura": 9.0, "radio": 2.6, "dano": 26.0, "ruido": 20.0},
 }
 
 
