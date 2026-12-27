@@ -322,3 +322,4 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] LU-03 Puertas, ventanas y fachadas nuevas (también en las tiendas y la Casa de Cultura)
 - [ ] LU-04 Medir la fluidez en el Mac con `tools/rendimiento/comprobar.sh` (el contenedor no tiene tarjeta gráfica) y corregir lo que baje de la meta
 - [ ] LU-05 Probar los lugares nuevos con dos jugadores online
+- [x] LU-06 Los textos se salían de algunos carteles: ahora se parten o se achican para caber

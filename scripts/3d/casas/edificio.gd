@@ -10,6 +10,7 @@ const Mat = preload("res://scripts/3d/casas/materiales_casa.gd")
 const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
 const PuertaCasa = preload("res://scripts/3d/casas/puerta_casa.gd")
 const VentanaCasa = preload("res://scripts/3d/casas/ventana_casa.gd")
+const Letrero = preload("res://scripts/3d/letrero.gd")
 const Huecos = preload("res://datos/huecos.gd")
 const VISTA := 430.0
 const DE_CERCA := 60.0
@@ -119,9 +120,11 @@ func _rotulo() -> void:
 	var z: Array = obra.planta["piezas"][0]
 	var lugar := Vector3(z[1], 3.16, z[3] + 1.42)
 	var tam := 0.36
+	var ancho := 2.76  # lo que cabe dentro del marco
 	if z[0] == "portico":
 		lugar = Vector3(z[1], 5.42, z[3] + 2.2)
 		tam = 0.62
+		ancho = 7.2
 	elif z[0] == "porche":
 		lugar = Vector3(z[1] - 2.2, 2.62, z[3] + 0.2)
 		tam = 0.3
@@ -136,6 +139,7 @@ func _rotulo() -> void:
 		l.shaded = true
 		l.position = lugar + Vector3(0, 0.0 if i == 0 else -tam * 0.78, 0)
 		l.visibility_range_end = 140.0 if i == 0 else 40.0
+		Letrero.ajustar(l, ancho, i == 1)
 		(porche if porche != null and z[0] != "portico" else techo).add_child(l)
 
 

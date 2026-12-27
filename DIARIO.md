@@ -4,6 +4,13 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 27/12/2026 — Los textos ya no se salen de los carteles (LU-06, visto por Cristian)
+- **Qué cambió:** ocho textos eran más anchos que su tabla: supermercado, comedor, arsenal, cine, bomberos y tres carteles de la planta. Ahora las frases largas van en dos renglones y los nombres largos se achican lo justo. En el campamento de los Carroñeros los postes tapaban las puntas del nombre: también corregido.
+- **Dónde:** `scripts/3d/letrero.gd`, una función común. Lo usan los edificios, la planta y los campamentos.
+- **Cómo probarlo:** mirar los carteles del centro del distrito y del Kremlin (hay que empezar partida nueva). Para revisarlos todos juntos: `godot --path . -s tools/pruebas_casas/letreros.gd -- carpeta` guarda una foto y avisa si alguno se sale.
+- **Comprobado:** 35 carteles en foto, ninguno se sale. El mundo carga sin ventana sin errores de script.
+- **Sin comprobar:** verlos caminando por la partida.
+
 ## 27/12/2026 — Los lugares nuevos: Kremlin, centro, metro, prisión, feria y más (LU-01 a LU-03, pedido por Cristian)
 - **Nueve lugares nuevos en el mapa**, cada uno con su camino hasta la carretera: el Kremlin del Pueblo, el centro del distrito, la estación, el cuartel, la prisión, Radio Unanimidad, la iglesia del bosque, el parque de atracciones y el sanatorio junto al mar. A todos los edificios se entra.
 - **El Kremlin:** la entrada principal es la torre del reloj (parado a las 2:47) y tiene infectados. La entrada tranquila es una brecha en la muralla, por el norte. Se camina por arriba de la muralla. Dentro están la catedral (una cúpula rota deja entrar la lluvia), el campanario, el palacio con su sala de votación y el arsenal, que se abre con el formulario 27-B sellado. Los túneles unen la catedral, el palacio y una salida al bosque.
