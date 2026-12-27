@@ -236,13 +236,13 @@ func recargar() -> void:
 		if enteros() <= 0:
 			mundo.mostrar_mensaje("No %s left" % String(arma.d["objeto_cargador"]).to_lower(), 1.4)
 		else:
-			epoca.empezar_con(enteros())
+			epoca.empezar_con(enteros(), mundo.jugador.alumbra_celular)
 		return
 	var mejor_a_medias: int = 0 if arma.a_medias.is_empty() else int(arma.a_medias.max())
 	if enteros() <= 0 and mejor_a_medias <= arma.balas:
 		mundo.mostrar_mensaje("No more magazines", 1.4)
 		return
-	arma.empezar_recarga()
+	arma.empezar_recarga(mundo.jugador.alumbra_celular)
 
 
 ## Aprieta el gatillo (una bala por vez). Devuelve si salió el tiro.

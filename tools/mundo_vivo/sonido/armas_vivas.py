@@ -2,7 +2,7 @@
 vainas por calibre y suelo, impactos, bala cercana y marca de acierto. Todo es síntesis propia (numpy + scipy).
 Los sonidos de antes siguen en armas.py y sovietico.py (los usan las armas viejas y el interruptor apagado).
 Uso: python3 tools/mundo_vivo/sonido/armas_vivas.py [grupo...]    -> assets/audio/mundo/armas/  (necesita soundfile)
-     grupos: tiros mecanica vainas impactos   (sin nada: todos)
+     grupos: tiros mecanica vainas impactos estilo   (sin nada: todos)
 Cada archivo tiene su propia semilla (sale del nombre): rehacer uno no cambia los demás.
 
 Cómo se arma un tiro (lo que hace una explosión de verdad, exagerado como lo oye quien dispara):
@@ -549,9 +549,56 @@ def impactos():
     serie("bala_latigazo", 5, latigazo, 0.85)
 
 
+def estilo():
+    """Las recargas con estilo (datos/armas_estilo.gd): todo suave, es ropa, aire y mano."""
+    def aire(seg, bajo, alto, golpes):  # el arma que corta el aire: un soplido por media vuelta, cada vez más corto
+        a = t(seg)
+        x = np.zeros(len(a))
+        for i in range(golpes):
+            en = seg * (i + 0.5) / golpes
+            forma = np.exp(-((a - en) / (seg / golpes * 0.27)) ** 2)
+            x += banda(seg, vario(bajo, 0.1), vario(alto, 0.1)) * forma * azar.uniform(0.7, 1.0)
+        return x
+
+    def giro():
+        return aire(0.42, 350, 1500, 4) + 0.12 * tela(0.42)
+
+    def lanza():  # la tela de la manga y el tirón
+        x = np.zeros(int(0.28 * HZ))
+        poner(x, aire(0.24, 250, 1100, 1), 0.02, 0.8)
+        poner(x, toque(0.06, 120, 700, 0.012), 0.0, 0.8)
+        poner(x, tela(0.25), 0.0, 0.4)
+        return x
+
+    def atrapa():  # piel contra acero: golpe seco y sordo, y el arma que cruje un poco
+        x = np.zeros(int(0.3 * HZ))
+        poner(x, toque(0.12, 90, 420, 0.022, 0.0008), 0.0, 1.0)
+        poner(x, toque(0.06, 500, 2600, 0.006, 0.0004), 0.0, 0.8)
+        poner(x, pieza(vario(1500, 0.1), 0.012, 380, 0.4, 0.4, 2, 0.2), 0.006, 0.22)
+        return x
+
+    def soplo():  # fuuu
+        a = t(0.34)
+        forma = np.minimum(1, a / 0.05) * np.clip((0.34 - a) / 0.2, 0, 1) ** 1.4
+        return (banda(0.34, 500, 2200) + 0.45 * banda(0.34, 2200, 7000)) * forma
+
+    def palmada():
+        x = np.zeros(int(0.22 * HZ))
+        poner(x, toque(0.09, 160, 800, 0.014, 0.0006), 0.0, 0.9)
+        poner(x, toque(0.05, 900, 4200, 0.005, 0.0003), 0.0, 0.9)
+        poner(x, pieza(vario(1100, 0.1), 0.01, 420, 0.5, 0.4, 2, 0.15), 0.003, 0.3)
+        return x
+
+    serie("estilo_giro", 3, giro, 0.4)
+    serie("estilo_lanza", 3, lanza, 0.4)
+    serie("estilo_atrapa", 3, atrapa, 0.6)
+    serie("estilo_soplo", 3, soplo, 0.4)
+    serie("estilo_palmada", 3, palmada, 0.6)
+
+
 if __name__ == "__main__":
     os.makedirs(SALIDA, exist_ok=True)
-    grupos = {"tiros": tiros, "mecanica": mecanica, "vainas": vainas, "impactos": impactos}
+    grupos = {"tiros": tiros, "mecanica": mecanica, "vainas": vainas, "impactos": impactos, "estilo": estilo}
     for g in sys.argv[1:] or grupos:
         grupos[g]()
     archivos = [os.path.join(SALIDA, f) for f in os.listdir(SALIDA) if f.endswith((".wav", ".ogg"))]
