@@ -6,6 +6,7 @@ extends RefCounted
 
 const Plantas = preload("res://datos/plantas_casas.gd")
 const PlantasTiendas = preload("res://datos/plantas_tiendas.gd")
+const PlantasLugares = preload("res://datos/plantas_lugares.gd")
 const Mat = preload("res://scripts/3d/casas/materiales_casa.gd")
 const Malla = preload("res://scripts/3d/casas/malla_casa.gd")
 
@@ -17,6 +18,10 @@ const ALERO := 0.45
 const DIR := {"n": Vector2i(0, -1), "s": Vector2i(0, 1), "e": Vector2i(1, 0), "o": Vector2i(-1, 0)}
 const CONTRARIO := {"n": "s", "s": "n", "e": "o", "o": "e"}
 const CORTE := Color(0.035, 0.03, 0.026)  # lo que se ve al cortar una pared por arriba
+
+## Cuartos sin paredes ni techo propios. Lo que llevan en el borde de fuera: "almena" (y murete por dentro), "antepecho" o nada.
+const AL_AIRE := {"adarve": "almena", "terraza": "antepecho", "losa": "", "anden": "", "paso": "", "ruina": "", "escalon": "", "pabellon": ""}
+const MACIZO := "macizo"  # muralla por dentro: ni se ve ni se entra
 
 enum { LIBRE, PARED, PUERTA, HUECO, VENTANA }
 
@@ -57,6 +62,8 @@ static var _hechas := {}
 
 ## Planta por su nombre: casas o tiendas.
 static func plano_de(nombre: String) -> Dictionary:
+	if PlantasLugares.tiene(nombre):
+		return PlantasLugares.dar(nombre)
 	return PlantasTiendas.PLANTAS[nombre] if PlantasTiendas.PLANTAS.has(nombre) else Plantas.PLANTAS[nombre]
 
 
@@ -67,7 +74,8 @@ static func pedir(nombre: String, semilla: int) -> RefCounted:
 	if Fisica.on("techos"):  # tejados con ático de verdad y huecos para subir (datos/techos.gd)
 		pl = Techos.ajustar(nombre, pl)
 	var n_piel: String = pl["pieles"][r.randi() % pl["pieles"].size()]
-	var p: Dictionary = Plantas.PIELES[n_piel]
+	var p: Dictionary = (PlantasLugares.PIELES[n_piel] if PlantasLugares.PIELES.has(n_piel) else Plantas.PIELES[n_piel]).duplicate()
+	p["clave"] = n_piel
 	var a: int = r.randi() % p["tintes"].size()
 	var b: int = r.randi() % p["marco"].size()
 	var c: int = r.randi() % p["tinte_techo"].size()
@@ -165,7 +173,7 @@ var _por_juntar := {}  # piso -> Malla con todas sus paredes (se llena al levant
 ## Todas las paredes de un piso en una sola malla (de lejos y en primera persona se dibuja esta).
 func junta(p: int) -> ArrayMesh:
 	if not _juntas.has(p):
-		_juntas[p] = _por_juntar[p].hacer()
+		_juntas[p] = _por_juntar[p].hacer() if _por_juntar.has(p) else ArrayMesh.new()  # (un piso al aire no tiene paredes)
 		_por_juntar.erase(p)
 	return _juntas[p]
 
@@ -201,6 +209,7 @@ func _hacer() -> void:
 		_esquinas(p, suelo)
 		_escaleras(p, suelo)
 		_barandas(p, suelo)
+		_fijos(p, suelo)
 		paredes.append(lista)
 		suelos.append(suelo.hacer())
 		cielos.append(_cielo(p))
@@ -310,6 +319,68 @@ func _hay_pared(p: int, x: int, y: int, eje: int) -> bool:
 	return bordes[p].has(Vector3i(x, y, eje))
 
 
+## La calle, o un cuarto al aire libre (adarve, terraza, andén, ruina...).
+func _es_calle(p: int, l: String) -> bool:
+	return l == "." or AL_AIRE.has(tipo_de(p, l))
+
+
+## El borde de una terraza o de la muralla: almenas hacia fuera, murete en los demás lados, y nada donde se cruza ("arcos").
+func _borde_al_aire(p: int, t: Dictionary) -> void:
+	var dentro: String = t["a"] if t["a"] != "." else t["b"]
+	if t["a"] != "." and t["b"] != ".":
+		return
+	var que: String = AL_AIRE[tipo_de(p, dentro)]
+	if que == "":
+		return
+	var lado: String = ("s" if t["b"] == "." else "n") if t["dir"] == "x" else ("e" if t["b"] == "." else "o")
+	if que == "almena" and not lado in planta.get("almenas", ["s"]):
+		que = "antepecho"
+	var giro: float = {"s": 0.0, "n": PI, "e": PI / 2, "o": -PI / 2}[lado]
+	var u: int = t["u0"]
+	while u < t["u1"]:
+		var v := u
+		while v < t["u1"] and bordes[p][Vector3i(v, t["k"], 0) if t["dir"] == "x" else Vector3i(t["k"], v, 1)] == PARED:
+			v += 1
+		if v > u:
+			var n := maxi(1, roundi((v - u) / 3.0))
+			var paso := float(v - u) / n
+			if not _extra.has(p):
+				_extra[p] = Malla.new()
+			for i in n:
+				_extra[p].malla(Mat.pieza(que), Transform3D(Basis(Vector3.UP, giro) * Basis.from_scale(Vector3(paso / 3.0, 1, 1)), _punto(t, u + paso * (i + 0.5), p * ALTO, 0.0)), tinte)
+			var tam := Vector3(v - u, 1.25, 0.34)
+			cajas[p].append([_punto(t, (u + v) / 2.0, p * ALTO + 0.62, 0.0), tam if t["dir"] == "x" else Vector3(tam.z, tam.y, tam.x)])
+		u = v + 1
+
+
+## Piezas grandes que van fijas en el plano ("fijos": [pieza, x, y, z, giro, piso]): se dibujan con el suelo de su piso y chocan.
+func _fijos(p: int, m: Malla) -> void:
+	for f in planta.get("fijos", []):
+		if f[5] != p:
+			continue
+		var t := Transform3D(Basis(Vector3.UP, deg_to_rad(f[4])), Vector3(f[1], f[2], f[3]))
+		m.malla(Mat.pieza(f[0]), t, tinte_marco)
+		for c in PlantasLugares.CHOQUES.get(f[0], []):
+			var a := AABB(Vector3(c[0], c[1], c[2]), Vector3(c[3], c[4], c[5]))
+			a = t * a
+			cajas[p].append([a.get_center(), a.size])
+
+
+## Sitios que las piezas fijas les quitan a los muebles.
+func _tapados(p: int) -> Array:
+	var r := []
+	for f in planta.get("fijos", []):
+		if f[5] == p:
+			for c in PlantasLugares.CHOQUES.get(f[0], []):
+				var a: AABB = Transform3D(Basis(Vector3.UP, deg_to_rad(f[4])), Vector3(f[1], f[2], f[3])) * AABB(Vector3(c[0], c[1], c[2]), Vector3(c[3], c[4], c[5]))
+				if a.position.y < p * ALTO + 2.0:
+					r.append(Rect2(a.position.x, a.position.z, a.size.x, a.size.z).grow(0.1))
+	for q in planta.get("libre", []):  # [x, y, ancho, alto, piso]: pasillos que no se amueblan
+		if q[4] == p:
+			r.append(Rect2(q[0], q[1], q[2], q[3]))
+	return r
+
+
 ## Alargue de la punta de una pared en una esquina en L, para que las dos caras de fuera se junten.
 func _alargue(p: int, t: Dictionary, u: int, hacia: int) -> float:
 	var h: bool = t["dir"] == "x"
@@ -334,6 +405,13 @@ func _punto(t: Dictionary, u: float, y: float, s: float) -> Vector3:
 
 
 func _pared(p: int, t: Dictionary, lista: Array) -> void:
+	if _es_calle(p, t["a"]) and _es_calle(p, t["b"]):
+		_borde_al_aire(p, t)
+		return
+	t = t.duplicate()
+	for q in ["a", "b"]:  # lo que está al aire libre cuenta como la calle
+		if _es_calle(p, t[q]):
+			t[q] = "."
 	var fuera: bool = t["a"] == "." or t["b"] == "."
 	var g := GRUESO if fuera else FINO
 	var y0 := p * ALTO
@@ -352,6 +430,7 @@ func _pared(p: int, t: Dictionary, lista: Array) -> void:
 			u = v
 		u += 1
 	if fuera:
+		_vidrieras(p, t, huecos)
 		_ventanas(p, t, huecos)
 	# puertas
 	for h in huecos:
@@ -406,13 +485,32 @@ func _pared(p: int, t: Dictionary, lista: Array) -> void:
 	_choques_pared(p, t, huecos, g)
 
 
+## Vidrieras de tienda: donde las pide el plano ("vidrieras": ["x,y,lado"]), de 2,4 m y casi hasta el suelo.
+func _vidrieras(p: int, t: Dictionary, huecos: Array) -> void:
+	var lado: String = ("s" if t["b"] == "." else "n") if t["dir"] == "x" else ("e" if t["b"] == "." else "o")
+	for q in planta["pisos"][p].get("vidrieras", []):
+		var d: PackedStringArray = q.split(",")
+		var c := clave_borde(int(d[0]), int(d[1]), lado)
+		var u: int = c.x if t["dir"] == "x" else c.y
+		if d[2] != lado or (c.y if t["dir"] == "x" else c.x) != t["k"] or u < t["u0"] or u >= t["u1"]:
+			continue
+		var medio := u + 0.5
+		huecos.append([medio - 1.2, medio + 1.2, 0.5, 2.4, VENTANA])
+		ventanas.append({"pos": _punto(t, medio, p * ALTO, 0.0), "dir": t["dir"], "lado": lado, "ancho": 2.4, "bajo": 0.5, "alto": 2.4,
+			"casilla": Vector2i(int(d[0]), int(d[1])), "piso": p, "modelo": "ventana_escaparate"})
+		bordes[p][c] = VENTANA
+	huecos.sort_custom(func(a, b): return a[0] < b[0])
+
+
 ## Ventanas con ritmo en los trozos libres de una fachada.
 func _ventanas(p: int, t: Dictionary, huecos: Array) -> void:
 	if planta.get("sin_ventanas", false):
 		return
 	var dentro: String = t["a"] if t["b"] == "." else t["b"]
 	var tipo := tipo_de(p, dentro)
-	if tipo == "frigorifica" or (tipo in ["deposito", "garaje", "trastienda"] and azar.randf() < 0.35):
+	if planta.has("ciego") and planta["ciego"] == (("s" if t["b"] == "." else "n") if t["dir"] == "x" else ("e" if t["b"] == "." else "o")):
+		return
+	if tipo in PlantasLugares.CIEGOS or (tipo in ["deposito", "garaje", "trastienda"] and azar.randf() < 0.35):
 		return
 	var libres := []
 	for u in range(t["u0"], t["u1"]):
@@ -470,7 +568,8 @@ func _ventanas(p: int, t: Dictionary, huecos: Array) -> void:
 			var lado: String = ("s" if t["b"] == "." else "n") if t["dir"] == "x" else ("e" if t["b"] == "." else "o")
 			var cu := floori(c - 0.01)
 			var dc := {"n": Vector2i(cu, t["k"]), "s": Vector2i(cu, t["k"] - 1), "o": Vector2i(t["k"], cu), "e": Vector2i(t["k"] - 1, cu)}
-			ventanas.append({"pos": _punto(t, c, p * ALTO, 0.0), "dir": t["dir"], "lado": lado, "ancho": an, "bajo": bajo, "alto": alto, "casilla": dc[lado], "piso": p})
+			ventanas.append({"pos": _punto(t, c, p * ALTO, 0.0), "dir": t["dir"], "lado": lado, "ancho": an, "bajo": bajo, "alto": alto, "casilla": dc[lado], "piso": p,
+				"modelo": planta.get("ventana_de", {}).get(tipo, "ventana_bloques" if bano and piel["muro"] == "panel" and Fisica.on("fachadas") else piel["ventana"])})
 			if bajo < 1.0:
 				bordes[p][clave_borde(dc[lado].x, dc[lado].y, lado)] = VENTANA
 		i = j + 1
@@ -488,6 +587,8 @@ func _franjas(p: int, l: String) -> Array:
 			return [[0.0, 0.7, piel["muro"], sucio, b], [0.7, 3.0, piel["muro"], b, b * 0.85]]
 		return [[0.0, 0.35, "hormigon", Color(0.32, 0.29, 0.25), Color(0.62, 0.6, 0.55)], [0.35, 1.1, piel["muro"], sucio, b],
 			[1.1, 2.5, piel["muro"], b, b], [2.5, 3.0, piel["muro"], b, b * 0.72]]
+	if tipo_de(p, l) == MACIZO:
+		return []
 	return _forro(tipo_de(p, l), l)
 
 
@@ -516,6 +617,23 @@ func _forro(tipo: String, l: String) -> Array:
 			if piel["muro"] in ["tabla", "tronco", "ladrillo"] or planta["nombre"] == "a two-storey house":
 				return [[0.0, 0.9, "tabla", col("6b4a2e"), col("a87f52")], [0.9, 0.97, "madera", zocalo, zocalo], arriba.call("yeso", crema, 0.97)]
 	# lo oficial: pintura verde o celeste hasta el pecho, raya roja y cal
+	match tipo:  # sitios grandes con su propio aire
+		"torre", "campanario", "arsenal", "cuerpo_guardia", "calderas", "tunel":
+			return [[0.0, 0.9, "ladrillo", Color(0.34, 0.27, 0.23), Color(0.66, 0.55, 0.48)], arriba.call("ladrillo", Color(0.7, 0.58, 0.5), 0.9)]
+		"nave":
+			return [[0.0, 1.2, "yeso", col("8a4b34") * 0.6, col("8a4b34")], [1.2, 1.3, "liso", col("c98f2b"), col("c98f2b")], arriba.call("yeso", col("c9b48a"), 1.3)]
+		"metro", "vestibulo":
+			return [[0.0, 0.5, "liso", col("5a2a24") * 0.7, col("5a2a24")], [0.5, 2.3, "baldosa", col("d8cdb6") * 0.8, col("e6dcc4")], arriba.call("yeso", crema, 2.3)]
+		"salon", "sala_comite":
+			return [[0.0, 1.0, "madera", col("5a3420") * 0.7, col("7a4a2c")], [1.0, 1.06, "liso", col("c98f2b"), col("c98f2b")], arriba.call("yeso", col("a8503c"), 1.06)]
+		"quirofano", "morgue", "piletas", "vapor":
+			return [[0.0, 2.2, "azulejo", Color(0.62, 0.66, 0.64), Color(0.92, 0.96, 0.94)], arriba.call("yeso", col("b9cbc4"), 2.2)]
+		"celda", "hangar", "mercado", "gimnasio":
+			return [[0.0, 1.4, "pintura", col("5f7a63") * 0.45, col("5f7a63") * 0.85], arriba.call("revoque", Color(0.6, 0.58, 0.54), 1.4)]
+		"vagon":
+			return [[0.0, 0.9, "tabla", col("4f3320"), col("7a5232")], arriba.call("pintura", col("8f9c7c"), 0.9)]
+		"cine":
+			return [[0.0, 3.0, "pintura", col("4a1f1c") * 0.6, col("6b2a24")]]
 	var v := col("5f7a63")
 	if tipo in ["consultorio", "farmacia", "frigorifica", "obrador", "cocina_popular"]:
 		v = col("8fb0b5")
@@ -570,14 +688,8 @@ func _marco(m: Malla, p: int, t: Dictionary, h: Array, g: float) -> void:
 	var s := 1.0 if t["b"] == "." else -1.0
 	var lados := [s] if fuera else [1.0, -1.0]
 	if h[4] == VENTANA:
-		var pieza := Mat.pieza(piel["ventana"])
-		var b := Basis.IDENTITY if hx else Basis(Vector3.UP, PI / 2)
-		if s < 0.0:
-			b = b * Basis(Vector3.UP, PI)
-		var tr := Transform3D(b.scaled_local(Vector3(an, (h[3] - h[2]) / 1.35, 1.0)), _punto(t, u, y0 + h[2], 0.0))
-		if pieza != null:
-			m.malla(pieza, tr, tinte_marco)
-		else:
+		var pieza := Mat.pieza(piel["ventana"])  # (el marco lo pone cada ventana, ventana_casa.gd: así cambia al romperse)
+		if pieza == null:
 			lados = [1.0, -1.0]
 		# de lejos: un cristal oscuro (o encendido) con su marco pintado
 		var luz := 1.0 if azar.randf() < 0.12 else 0.0
@@ -634,7 +746,7 @@ func _esquinas(p: int, m: Malla) -> void:
 			var dentro := 0
 			var hacia := Vector2.ZERO
 			for q in [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 0)]:
-				if letra(p, x + q.x, y + q.y) != ".":
+				if not _es_calle(p, letra(p, x + q.x, y + q.y)):
 					dentro += 1
 					hacia = Vector2(q) + Vector2(0.5, 0.5)
 			if dentro != 1:
@@ -656,13 +768,16 @@ func _esquinas(p: int, m: Malla) -> void:
 func _suelo_de(tipo: String) -> Array:
 	var madera: bool = piel["muro"] in ["tabla", "tronco", "ladrillo", "revoque"]
 	match tipo:
-		"sala", "comedor", "despacho": return ["parque", Color(0.95, 0.9, 0.85)]
-		"dormitorio", "dormitorio_ninos", "altillo", "cuartel", "bar": return ["madera_suelo", Color(0.9, 0.82, 0.74)]
+		"sala", "comedor", "despacho", "salon", "sala_comite": return ["parque", Color(0.95, 0.9, 0.85)]
+		"dormitorio", "dormitorio_ninos", "altillo", "cuartel", "bar", "gimnasio", "vagon", "cine": return ["madera_suelo", Color(0.9, 0.82, 0.74)]
 		"cocina", "tienda", "supermercado", "panaderia", "comedor_popular", "kiosco": return ["linoleo", Color(1, 1, 1)]
-		"bano", "consultorio", "farmacia", "lavadero", "frigorifica", "obrador", "cocina_popular": return ["azulejo", Color(0.8, 0.86, 0.84)]
+		"bano", "consultorio", "farmacia", "lavadero", "frigorifica", "obrador", "cocina_popular", "quirofano", "morgue", "piletas", "vapor", "enfermeria": return ["azulejo", Color(0.8, 0.86, 0.84)]
 		"establo": return ["tierra", Color(0.85, 0.72, 0.55)]
+		"adarve", "losa", "anden", "terraza", "arsenal", "celda", "hangar", "calderas", "tunel", "cuerpo_guardia", "torre", "campanario", "escalon": return ["hormigon", Color(0.62, 0.6, 0.57)]
+		"nave", "metro", "vestibulo", "paso", "mercado", "espera": return ["baldosa", Color(0.86, 0.8, 0.72)]
+		"ruina": return ["tierra", Color(0.6, 0.55, 0.5)]
 		"garaje", "taller", "deposito", "trastienda": return ["hormigon", Color(0.62, 0.6, 0.57)]
-		"recibidor", "pasillo": return ["madera_suelo", Color(0.8, 0.68, 0.56)] if madera and piel != Plantas.PIELES["oficial"] else ["linoleo", Color(0.85, 0.78, 0.66)]
+		"recibidor", "pasillo": return ["madera_suelo", Color(0.8, 0.68, 0.56)] if madera and piel["clave"] != "oficial" else ["linoleo", Color(0.85, 0.78, 0.66)]
 	return ["linoleo" if tipo != "escalera" else "baldosa", Color(0.82, 0.78, 0.7)]
 
 
@@ -733,7 +848,7 @@ func _escaleras(p: int, m: Malla) -> void:
 		for t in e["tramos"]:
 			var r: Array = t["r"]
 			var y0 := p * ALTO
-			if t["de"] > 0.0:  # lo que se ve por debajo de un tramo que no llega al suelo
+			if t["de"] > 0.0 and p == 0:  # lo que se ve por debajo de un tramo que no llega al suelo
 				var bs := _suelo_de("escalera")
 				m.plana(bs[0], [Vector3(r[0], y0 + 0.015, r[1]), Vector3(r[0] + r[2], y0 + 0.015, r[1]), Vector3(r[0] + r[2], y0 + 0.015, r[1] + r[3]), Vector3(r[0], y0 + 0.015, r[1] + r[3])], Vector3.UP, [bs[1] * 0.55])
 			if t["de"] == t["a"]:
@@ -746,7 +861,7 @@ func _escaleras(p: int, m: Malla) -> void:
 			var paso := largo / n
 			for i in n:
 				var alto: float = t["de"] + (t["a"] - t["de"]) * (i + 1) / n
-				var base: float = 0.0 if t["de"] == 0.0 else alto - 0.42
+				var base: float = 0.0 if t["de"] == 0.0 and p == 0 else alto - 0.42
 				var av := (i + 0.5) * paso
 				var c := Vector3.ZERO
 				match t["dir"]:
@@ -818,7 +933,11 @@ func _cielo(p: int) -> ArrayMesh:
 		var ini := -1
 		for x in ancho + 1:
 			var hay := letra(p, x, z) != "." and not hoyos.has(Vector2i(x, z))
-			if p == pisos - 1 and hay and planta.has("cielo_abierto") and planta["cielo_abierto"].has_point(Vector2i(x, z)):
+			if hay and _es_calle(p, letra(p, x, z)) and letra(p + 1, x, z) == ".":
+				hay = false  # al aire libre
+			if hay and tipo_de(p, letra(p, x, z)) == MACIZO:
+				hay = false
+			if p == pisos - 1 and hay and planta.has("cielo_abierto") and (planta["cielo_abierto"] as Rect2i).has_point(Vector2i(x, z)):
 				hay = false  # trampilla o escalera que sigue hacia arriba
 			if hay and ini < 0:
 				ini = x
@@ -834,6 +953,8 @@ func _cielo(p: int) -> ArrayMesh:
 func _habitaciones(p: int) -> void:
 	var d: Dictionary = planta["pisos"][p]
 	for l in d["cuartos"]:
+		if d["cuartos"][l] == MACIZO:
+			continue
 		var x0 := 99
 		var y0 := 99
 		var x1 := -1
@@ -868,6 +989,9 @@ func _habitaciones(p: int) -> void:
 		for c: Vector2i in tapar:
 			if letra(p, c.x, c.y) == l:
 				h["huecos"].append(Rect2(c.x, c.y, 1, 1))
+		for q in _tapados(p):
+			if q.intersects(r):
+				h["huecos"].append(q)
 		# la escalera de la trampilla del techo: su casilla y el sitio de delante, sin muebles
 		if p == pisos - 1 and planta.has("cielo_abierto") and planta["cielo_abierto"].size == Vector2i.ONE:
 			var c: Vector2i = planta["cielo_abierto"].position
@@ -938,7 +1062,9 @@ func _tejados() -> void:
 			if not _extra.has(z[5]):
 				_extra[z[5]] = Malla.new()
 			m = _extra[z[5]]
-		m.malla(pieza, Transform3D(Basis(Vector3.UP, deg_to_rad(z[4])), Vector3(z[1], z[2], z[3] + (GRUESO / 2 if z[0] in ["porche", "portal", "portico", "balcon_madera", "balcon_cerrado", "balcon_abierto"] else 0.0))), tinte_marco)
+		m.malla(pieza, Transform3D(Basis(Vector3.UP, deg_to_rad(z[4])).scaled(Vector3.ONE * (z[6] if z.size() > 6 else 1.0)), Vector3(z[1], z[2], z[3] + (GRUESO / 2 if z[0] in ["porche", "portal", "portico", "balcon_madera", "balcon_cerrado", "balcon_abierto"] else 0.0))), tinte_marco)
+	if Fisica.on("fachadas") and planta.get("base", 0.0) > -1.0:
+		_vestir_fachada(techo)
 	_hojas_porton(porche)
 	malla_techo = techo.hacer()
 	malla_porche = porche.hacer() if not porche.vacia() else null
@@ -946,10 +1072,74 @@ func _tejados() -> void:
 		mallas_extra[p] = _extra[p].hacer()
 
 
+## Lo que el tiempo (y los vecinos) le hicieron a la fachada: toldos en las vidrieras, hollín sobre los huecos de lo
+## quemado, y en los paños libres de abajo hiedra, musgo y pintadas. Va con el techo: de cerca y solo por fuera.
+func _vestir_fachada(m: Malla) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(clave + "fachada")
+	var ardio: bool = planta.get("quemada", false)
+	var ocupado := {}  # borde de abajo -> true: ahí hay puerta, ventana o portón
+	var huecos := ventanas.map(func(v): return [v, v["pos"].y + v["alto"]]) + puertas.filter(func(q): return q["fuera"]).map(func(q): return [q, q["pos"].y + 2.1])
+	for h in huecos:
+		var q: Dictionary = h[0]
+		var giro: float = {"s": 0.0, "n": PI, "e": PI / 2, "o": -PI / 2}[q["lado"]]
+		var base := Basis(Vector3.UP, giro)
+		var sale: Vector3 = base * Vector3(0, 0, GRUESO / 2 + 0.012)
+		if q["piso"] == 0:
+			for k in ([-1, 0, 1] if q.get("ancho", 1.0) > 1.8 else [0]):
+				var lejos: Vector3 = q["pos"] + base * Vector3(k * 0.9, 0, 0)
+				ocupado[_celda_fachada(lejos, q["lado"])] = true
+		if q.get("modelo", "") == "ventana_escaparate" and not ardio and r.randf() < 0.75:
+			m.malla(Mat.pieza("toldo"), Transform3D(base, Vector3(q["pos"].x, h[1] + 0.32, q["pos"].z) + sale), Color.WHITE.lerp(Color(0.62, 0.7, 0.6), r.randf()))
+		elif ardio and r.randf() < 0.8:
+			m.malla(Mat.pieza("hollin"), Transform3D(base.scaled(Vector3.ONE * r.randf_range(0.9, 1.35)), Vector3(q["pos"].x, h[1] + 0.04, q["pos"].z) + sale))
+	for q in portones:
+		for k in range(-int(q["ancho"] / 2.0) - 1, int(q["ancho"] / 2.0) + 2):
+			ocupado[_celda_fachada(q["pos"] + (Vector3(k, 0, 0) if q["dir"] == "x" else Vector3(0, 0, k)), q["lado"])] = true
+	var pintadas := 0
+	for lado in ["s", "n", "e", "o"]:
+		var giro: float = {"s": 0.0, "n": PI, "e": PI / 2, "o": -PI / 2}[lado]
+		var base := Basis(Vector3.UP, giro)
+		var paso: Vector2i = {"s": Vector2i(0, 1), "n": Vector2i(0, -1), "e": Vector2i(1, 0), "o": Vector2i(-1, 0)}[lado]
+		var largo := ancho if paso.x == 0 else fondo
+		var hondo := fondo if paso.x == 0 else ancho
+		for k in hondo:
+			var u := 0
+			while u < largo:
+				var n := 0  # casillas seguidas de pared ciega que da a la calle
+				while u + n < largo and _pared_ciega(Vector2i(u + n, k) if paso.x == 0 else Vector2i(k, u + n), paso, lado, ocupado):
+					n += 1
+				if n >= 2:
+					var c := u + n / 2.0
+					var filo := k + (1.0 if paso.x + paso.y > 0 else 0.0)
+					var p := Vector3(c, 0.0, filo) if paso.x == 0 else Vector3(filo, 0.0, c)
+					var t := Transform3D(base, p + base * Vector3(0, 0, GRUESO / 2 + 0.012))
+					var suerte := r.randf()
+					var tablas: bool = piel["muro"] in ["tabla", "tronco", "chapa"]
+					if n >= 4 and suerte < 0.42 and pintadas < 2 and not tablas:
+						m.malla(Mat.pieza("pintada_%d" % r.randi_range(1, 5)), t)
+						pintadas += 1
+					elif n >= 3 and suerte < 0.62 and lado != "s":
+						m.malla(Mat.pieza("hiedra"), t)
+					elif suerte < 0.85:
+						m.malla(Mat.pieza("musgo"), t)
+				u += maxi(n, 1)
+
+
+func _celda_fachada(p: Vector3, lado: String) -> Vector3i:
+	var c: Vector3 = Vector3(p.x, 0, p.z) + {"s": Vector3(0, 0, -0.3), "n": Vector3(0, 0, 0.3), "e": Vector3(-0.3, 0, 0), "o": Vector3(0.3, 0, 0)}[lado]
+	return Vector3i(floori(c.x), floori(c.z), ["s", "n", "e", "o"].find(lado))
+
+
+func _pared_ciega(c: Vector2i, paso: Vector2i, lado: String, ocupado: Dictionary) -> bool:
+	var l := letra(0, c.x, c.y)
+	return l != "." and letra(0, c.x + paso.x, c.y + paso.y) == "." and not tipo_de(0, l) in AL_AIRE and not ocupado.has(Vector3i(c.x, c.y, ["s", "n", "e", "o"].find(lado)))
+
+
 ## Portones de garaje y granero: dos hojas abiertas contra la fachada (alguna, a medio cerrar).
 func _hojas_porton(m: Malla) -> void:
 	var pieza := Mat.pieza("hoja_porton" if piel["muro"] in ["chapa", "chapa_techo"] or planta.get("sin_ventanas", false) else "hoja_granero")
-	if pieza == null:
+	if pieza == null or planta.has("sin_hojas"):
 		return
 	var colores := ["5f7a63", "7a3b2a", "8fb0b5", "8a6a3c"]
 	for i in portones.size():
@@ -970,6 +1160,9 @@ func _tejado(m: Malla, t: Dictionary) -> void:
 	var y: float = t["y"]
 	var h: float = t["alto"]
 	var tx: String = piel["techo"]
+	if tipo == "curvo":
+		_boveda(m, r, y, h)
+		return
 	if tipo == "plano":
 		_azotea(m, r, y, h, t.get("hoyo", Rect2()))
 		return
@@ -1116,6 +1309,31 @@ func _adorno(m: Malla, pos: Vector3, hacia: Vector3) -> void:
 	var pieza := Mat.pieza("adorno_fronton")
 	if pieza != null:
 		m.malla(pieza, Transform3D(Basis(Vector3.UP, atan2(hacia.x, hacia.z)), pos), tinte_marco)
+
+
+## Techo de medio cañón a lo largo de x (hangar, mercado, vagón), con sus dos frontones.
+func _boveda(m: Malla, r: Array, y: float, h: float) -> void:
+	var a0: float = r[0] - 0.3
+	var a1: float = r[0] + r[2] + 0.3
+	var n := 10
+	var pts: Array[Vector2] = []  # (z, y)
+	for i in n + 1:
+		var t := PI * i / n
+		pts.append(Vector2(r[1] + r[3] / 2.0 - cos(t) * (r[3] / 2.0 + 0.3), y + sin(t) * h))
+	for i in n:
+		var p := pts[i]
+		var q := pts[i + 1]
+		var normal := Vector3(0, q.x - p.x, p.y - q.y).normalized()
+		var c := tinte_techo * (0.8 + 0.2 * sin(PI * (i + 0.5) / n))
+		for s in [1.0, -1.0]:
+			var baja := Vector3.ZERO if s > 0.0 else -normal * 0.06
+			m.plana(piel["techo"], [Vector3(a0, p.y, p.x) + baja, Vector3(a1, p.y, p.x) + baja, Vector3(a1, q.y, q.x) + baja, Vector3(a0, q.y, q.x) + baja], normal * s, [c if s > 0.0 else c * 0.55])
+	for x in [[r[0] - GRUESO / 2.0, -1.0], [r[0] + r[2] + GRUESO / 2.0, 1.0]]:
+		for i in n:
+			var p := pts[i]
+			var q := pts[i + 1]
+			for s in [1.0, -1.0]:
+				m.plana(piel["muro"], [Vector3(x[0], y - 0.05, p.x), Vector3(x[0], y - 0.05, q.x), Vector3(x[0], q.y, q.x), Vector3(x[0], p.y, p.x)], Vector3(x[1] * s, 0, 0), [tinte * (1.0 if s > 0.0 else 0.5)])
 
 
 func _azotea(m: Malla, r: Array, y: float, h: float, hoyo := Rect2()) -> void:

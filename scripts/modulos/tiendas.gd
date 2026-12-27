@@ -209,9 +209,8 @@ func _trabar(v: Node3D, echada: bool, e: Node3D) -> void:
 		if echada:
 			q.remove_from_group("interactuables")
 			if q.abierta:
-				q.abierta = false
+				q.poner(false)
 				q.forma.set_deferred("disabled", false)
-				q.bisagra.rotation.y = 0.0
 		elif not q.is_in_group("interactuables"):
 			q.add_to_group("interactuables")
 
