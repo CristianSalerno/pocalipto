@@ -8,8 +8,8 @@ def guarda(l, clave, grupo): l.guardar("%s/%s_%s_%s.npy" % (D, clave, grupo, l.l
 
 # ---------------------------------------------------------------- cerrojo (eje del caño y = 48)
 s = Lienzo("sup", -25, 25, 40, 300, 12)
-s.estrella(0, 229, 5.2, .16); s.circulo(0, 229, 6.9, .35, .10); s.linea([(-3.4, 221), (0, 217.6), (3.4, 221)], .5, .12)
-s.texto("1938", 0, 212, 5.2, .16); s.texto("г.", 9.2, 211, 3.4, .12)
+s.estrella(0, 231.5, 4.9, .16); s.circulo(0, 231.5, 6.4, .35, .10)
+s.texto("1938", 0, 218.5, 4.6, .16); s.texto("г.", 8.2, 217.8, 3.0, .12)
 s.texto("ТП 4417", 0, 250, 3.6, .13); s.linea([(-7, 246), (7, 246)], .3, .08)
 s.texto("4417", 0, 126, 3.0, .10)                                      # número en el cerrojo
 for i in range(3): s.huella(random.Random(i).uniform(-6, 6), 80 + 60 * i, 8, 20 * i, .8, i)

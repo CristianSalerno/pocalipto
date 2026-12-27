@@ -15,7 +15,7 @@ HUEVO = pchip([(-279, .10), (-100, .16), (-30, .05), (20, .0), (851, .0)])
 
 
 # dónde se gasta: bola y raíz de la manija, botón de amartillar, guías del peine, puente, garganta, caña bajo la mano, panza del cargador, boca, punto y cantonera
-ROCES = [(125, 48, 47, 12, 12, 14, .9), (125, 48, 20, 14, 10, 14, .6), (51, 48, 0, 9, 14, 14, .8), (107, 62, 0, 9, 9, 15, .9), (88, 58, 0, 18, 9, 18, .55), (150, 62, -14, 45, 8, 6, .8), (200, 62, 0, 14, 7, 16, .7),
+ROCES = [(125, 48, 47, 12, 12, 14, .9), (125, 48, 20, 14, 10, 14, .6), (51, 48, 0, 9, 14, 14, .8), (107, 62, 0, 9, 9, 15, .9), (88, 58, 0, 18, 9, 18, .55), (150, 62, -14, 45, 8, 6, .8), (212, 64, 0, 8, 4, 12, .15),
          (-30, 0, 0, 55, 30, 24, .7), (275, 22, 24, 75, 20, 10, .7), (275, 22, -24, 75, 20, 10, .8), (165, -14, 0, 60, 16, 14, .6), (62, -44, 0, 26, 6, 9, .8), (951, 48, 0, 7, 12, 12, 1), (918, 71, 0, 14, 10, 11, .9),
          (316, 67, 0, 12, 8, 14, .8), (422, 48, 0, 9, 34, 26, .5), (768, 48, 0, 9, 34, 22, .5), (-281, -50, 0, 7, 62, 24, .9), (-170, 6, 0, 80, 10, 20, .55), (560, 24, 0, 60, 16, 20, .4)]
 
@@ -111,14 +111,17 @@ def hacer():
     corta(baq, caja(917, Y(-14.6), 0, 11, 2.0, 12, "acero_oscuro")); pon(A, baq)
 
     # ------------------------------------------------------------ cajón de mecanismos
-    caj = torno([(74, 14.6), (75.5, 16.3), (240, 16.3), (242, 15.4)], Y(0), 0, "acero_pavonado", 30)
+    caj = torno([(74, 14.6), (75.5, 16.3), (240, 16.3), (242, 15.4)], Y(0), 0, "acero_pavonado", 44)
     une(caj, prisma(redondear([(100, Y(-22)), (228, Y(-22)), (228, Y(-6)), (100, Y(-6))], 2), -11.5, 11.5, "fy", "acero_pavonado"))
-    corta(caj, torno([(60, 9.75), (222, 9.75)], Y(0), 0, "acero_gastado", 22))
-    corta(caj, torno([(215, 13.2), (222.5, 13.2)], Y(0), 0, "acero_gastado", 22))
+    corta(caj, torno([(60, 9.75), (222, 9.75)], Y(0), 0, "acero_gastado", 44))
+    corta(caj, torno([(215, 13.2), (222.5, 13.2)], Y(0), 0, "acero_gastado", 44))
     corta(caj, torno([(221, 15.0), (250, 15.0)], Y(0), 0, "acero_pavonado", 24))
     # ventana de carga: pared izquierda alta, derecha baja, con rampa en la parte de adelante
     corta(caj, prisma([(-30, Y(5.5)), (3, Y(5.5)), (3, Y(-6.8)), (30, Y(-6.8)), (30, Y(30)), (-30, Y(30))], 112, 193, "xy", "acero_pavonado"))
-    corta(caj, prisma([(192, Y(6)), (207, Y(17.5)), (192, Y(17.5))], -9, 20, "fy", "acero_pavonado"))
+    # frente del puente: un solo plano fresado de lado a lado, así la boca de la recámara queda como un óvalo limpio
+    frente = lambda d: 193 + (d + 6.8) * .5
+    corta(caj, prisma([(190, Y(5.5)), (frente(5.5), Y(5.5)), (frente(18), Y(18)), (190, Y(18))], -30, 30, "fy", "acero_frente"))
+    corta(caj, prisma([(190, Y(-6.8)), (193, Y(-6.8)), (frente(5.5), Y(5.5)), (190, Y(5.5))], 3, 30, "fy", "acero_frente"))
     # ranura del puente (por ahí pasa el nervio del cerrojo) y pozo del cargador
     corta(caj, prisma([(-6.9, Y(0)), (6.9, Y(0)), (6.9, Y(30)), (-6.9, Y(30))], 60, 120, "xy", "acero_gastado"))
     corta(caj, prisma([(112, Y(-40)), (197, Y(-40)), (197, Y(0)), (112, Y(0))], -7.6, 7.6, "fy", "acero_gastado"))

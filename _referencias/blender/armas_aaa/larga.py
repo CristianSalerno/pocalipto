@@ -16,8 +16,9 @@ T.variante("acero_gastado", "acero_mecanizado", color=(.36, .35, .335), rug=.31,
 T.variante("bascula", "acero_mecanizado", color=(.30, .29, .275), rug=.33, marcas=0, suciedad=.95, grano=.3, oxido=.4)
 T.variante("laton_vaina", "laton", desgaste=.2, suciedad=.25)
 T.variante("hueco", "acero_oscuro", color=(.006, .006, .006), rug=.9)
+T.variante("acero_frente", "acero_pavonado", color=(.030, .032, .037), rug=.58, desgaste=.45)     # frente fresado del puente: mira al techo y brillaba casi blanco
 T.variante("carton", "goma", color=(.33, .022, .014), rug=.46, desgaste=.35, suciedad=.45)
-NOMBRES = ["nogal", "acero_pavonado", "acero_gastado", "acero_oscuro", "bascula", "laton_vaina", "cobre", "hueco", "carton", "baquelita_oscura", "moleteado"]
+NOMBRES = ["nogal", "acero_frente", "acero_pavonado", "acero_gastado", "acero_oscuro", "bascula", "laton_vaina", "cobre", "hueco", "carton", "baquelita_oscura", "moleteado"]
 T.variante("moleteado", "acero_gastado")
 
 # cada grupo de materiales lleva sus propios lienzos: así el moleteado del cerrojo no marca la madera de abajo
