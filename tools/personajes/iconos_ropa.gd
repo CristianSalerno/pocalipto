@@ -3,7 +3,8 @@ extends SceneTree
 ##   tools/capturas_luz/godot_quieto.sh --path . -s res://tools/personajes/iconos_ropa.gd [-- nombre ...]
 
 const ROPA := ["ushanka", "gorro_lana", "pasamontanas", "telogreika", "tapado", "tapado_piel", "campera", "bufanda",
-	"guantes", "mitones", "valenki", "acolchado", "medias_ojotas"]
+	"guantes", "mitones", "valenki", "acolchado", "medias_ojotas",
+	"remera", "camiseta", "camisa", "short", "jean", "jogging", "zapatillas", "botas", "gorra", "lentes_redondos", "lentes_cuadrados"]
 const EQUIPO := ["avoska", "mochila_vieja", "mochila_pionero", "bolso_cartero", "veshmeshok", "mochila_militar", "mochila_liquidador",
 	"cinturon_conscripto", "cinturon_herramientas", "canana", "chaleco_diarios", "chaleco_alfombra", "chaleco_cartel",
 	"chaleco_miliciano", "casco_obrero", "casco_acero", "casco_moto", "casco_olla", "casco_colador"]

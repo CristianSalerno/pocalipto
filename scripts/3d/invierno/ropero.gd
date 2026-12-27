@@ -3,10 +3,27 @@ extends Node
 ## La prenda no se gasta: sigue en la mochila. Si la tiras, te la sacas. Debajo queda lo que eligió quien juega.
 ## Lo puesto se escribe en Ajustes.personaje (así lo ven el muñeco, los brazos, el retrato y los demás), y al salir
 ## de la partida se devuelve lo de antes.
+## ROPA PROPIA (inventario nuevo): lo que trae puesto el personaje del creador también es prenda (datos/objetos_extra/
+## ropa_propia.gd): está en la mochila, se saca, se tira y se vuelve a poner con SUS colores. Debajo queda la ropa interior.
 
 const Datos = preload("res://datos/invierno.gd")
 const Objetos = preload("res://datos/objetos.gd")
-const LUGARES_ROPA := ["sombrero", "torso", "piernas", "pies", "cuello", "manos", "espalda", "pecho", "cintura"]
+const LUGARES_ROPA := ["sombrero", "torso", "piernas", "pies", "cuello", "manos", "espalda", "pecho", "cintura", "lentes"]
+## "lugar_opción" del creador -> objeto de la mochila
+const PROPIA := {
+	"torso_remera": "remera", "torso_musculosa": "camiseta", "torso_camisa": "camisa", "torso_deportiva": "campera",
+	"torso_telogreika": "telogreika", "torso_tapado": "tapado", "torso_piel": "tapado_piel",
+	"piernas_short": "short", "piernas_jean": "jean", "piernas_jogging": "jogging", "piernas_acolchado": "acolchado",
+	"pies_zapatillas": "zapatillas", "pies_botas": "botas", "pies_valenki": "valenki", "pies_ojotas": "medias_ojotas",
+	"sombrero_gorra": "gorra", "sombrero_gorro": "gorro_lana", "sombrero_ushanka": "ushanka",
+	"sombrero_ushanka_abajo": "ushanka", "sombrero_pasamontanas": "pasamontanas", "cuello_bufanda": "bufanda",
+	"manos_guantes": "guantes", "manos_mitones": "mitones", "lentes_redondos": "lentes_redondos", "lentes_cuadrados": "lentes_cuadrados",
+}
+## Lo que queda al sacarse todo: camiseta de tirantes, calzoncillo largo de lunares y descalzo. Nunca en cueros.
+const INTERIOR := {
+	"torso": {"torso": "musculosa", "color_torso": "#ded7c6"},
+	"piernas": {"piernas": "short", "color_piernas": "#d8cdb4", "dibujo_piernas": "lunares", "color2_piernas": "#a8261c"},
+}
 
 var mundo: Node3D
 var _puesto := {}  # lugar -> {"tipo", "op", "antes": {claves de la receta}}
@@ -14,6 +31,71 @@ var _espera := 0.0
 var _fondo := {}  # la mochila con la que se creó el personaje: en la partida la espalda la manda el equipo
 var _suena := "invierno/ropa"
 var _callado := false
+var _propias := {}  # tipo -> claves de la receta con las que el creador vistió esa prenda (color, estampa, dibujo)
+var _creador := {}  # la ropa con la que se creó el personaje, para devolverla al salir de la partida
+
+
+func _ready() -> void:
+	_vestir_de_lo_suyo.call_deferred()
+
+
+## Las claves de la receta que son de ese lugar.
+static func claves(lugar: String) -> Array:
+	var c := [lugar, "color_" + lugar, "color2_" + lugar, "color3_" + lugar]
+	if lugar in ["torso", "piernas"]:
+		c.append("dibujo_" + lugar)
+	if lugar == "torso":
+		c.append("estampa")
+	return c
+
+
+static func _copiar(de: Dictionary, lugar: String) -> Dictionary:
+	var d := {}
+	for clave in claves(lugar):
+		d[clave] = de.get(clave)
+	return d
+
+
+static func _interior(lugar: String) -> Dictionary:
+	var d := {}
+	for clave in claves(lugar):
+		d[clave] = INTERIOR.get(lugar, {}).get(clave, "" if clave in [lugar, "estampa", "dibujo_" + lugar] else null)
+	return d
+
+
+## Partida nueva o guardada antes de esto: la ropa del creador pasa a ser prendas de la mochila, ya puestas.
+## El aspecto no cambia (no se rehace el muñeco): solo se anota qué es de quién.
+func _vestir_de_lo_suyo() -> void:
+	if not _creador.is_empty() or not Fisica.on("inventario_nuevo") or not Personajes.nuevos() or mundo.jugador == null:
+		return
+	var r: Dictionary = Personajes.Receta.desde_vieja(Ajustes.personaje)
+	for lugar in ["torso", "piernas", "pies", "sombrero", "cuello", "manos", "lentes"]:
+		var suyo := _copiar(r, lugar)
+		if _puesto.has(lugar):   # lleva algo encontrado: lo suyo estaba debajo
+			suyo.merge(_puesto[lugar]["antes"], true)
+		for clave in suyo:
+			_creador[clave] = suyo[clave]
+		var op := String(suyo[lugar]) if suyo[lugar] != null else ""
+		var tipo: String = PROPIA.get("%s_%s" % [lugar, op], "")
+		if tipo != "":
+			var nombre: String = Objetos.OBJETOS[tipo]["nombre"]
+			mundo.mochila.contenido[nombre] = mundo.mochila.cantidad(nombre) + 1
+			_propias[tipo] = suyo
+		elif op != "":
+			continue   # sin prenda para eso: se queda como estaba
+		if _puesto.has(lugar):
+			_puesto[lugar]["antes"] = _interior(lugar)
+		elif tipo != "":
+			_puesto[lugar] = {"tipo": tipo, "op": op, "antes": _interior(lugar)}
+	_verbos()
+	mundo.mochila.cambiada.emit()
+
+
+## De qué color sale esa prenda puesta (null = el de fábrica).
+func color_de(tipo: String) -> Variant:
+	var datos: Dictionary = Objetos.OBJETOS[tipo]
+	var suyo = _propias.get(tipo, {}).get("color_" + String(datos["prenda"][0]))
+	return suyo if suyo != null else (datos["color_prenda"] if datos["color_prenda"] != "" else null)
 
 
 func abrigo() -> float:
@@ -23,6 +105,11 @@ func abrigo() -> float:
 func guardar() -> Dictionary:
 	var d := _puesto.duplicate(true)
 	d["_fondo"] = _fondo.duplicate()
+	d["_propias"] = _propias.duplicate(true)
+	d["_creador"] = _creador.duplicate()
+	var ventana: Node = mundo.ventana_inventario
+	if ventana and ventana.has_method("guardar"):
+		d["_armas"] = ventana.guardar()
 	return d
 
 
@@ -30,6 +117,10 @@ func guardar() -> Dictionary:
 func cargar(d: Dictionary) -> void:
 	_puesto = {}
 	_fondo = d.get("_fondo", {}).duplicate()
+	_propias = d.get("_propias", {}).duplicate(true)
+	_creador = d.get("_creador", {}).duplicate()
+	if mundo.ventana_inventario and mundo.ventana_inventario.has_method("cargar"):
+		mundo.ventana_inventario.cargar(d.get("_armas", {}))
 	for lugar in d:
 		if lugar in LUGARES_ROPA and Objetos.OBJETOS.has(d[lugar].get("tipo", "")):
 			_puesto[lugar] = d[lugar].duplicate(true)
@@ -75,9 +166,7 @@ func usar(tipo: String, datos: Dictionary) -> bool:
 			_sacar(lugar)
 		if lugar == "espalda":
 			vaciar_espalda()
-		var antes := {}
-		for clave in [lugar, "color_" + lugar, "color2_" + lugar, "color3_" + lugar]:
-			antes[clave] = Ajustes.personaje.get(clave)
+		var antes := _copiar(Ajustes.personaje, lugar)
 		_puesto[lugar] = {"tipo": tipo, "op": datos["prenda"][1], "antes": antes}
 		_escribir(lugar)
 		var grados := float(Datos.ABRIGA.get("%s_%s" % [lugar, datos["prenda"][1]], 0.0))
@@ -118,7 +207,18 @@ func _escribir(lugar: String) -> void:
 	r[lugar] = p["op"]
 	for n in ["2", "3"]:
 		r.erase("color%s_%s" % [n, lugar])
-	if datos["color_prenda"] != "":
+	if not _creador.is_empty():   # la estampa y el dibujo son de la remera, no del pecho
+		for clave in ["estampa", "dibujo_torso"] if lugar == "torso" else (["dibujo_piernas"] if lugar == "piernas" else []):
+			r[clave] = ""
+	if _propias.has(p["tipo"]):   # la suya, tal como la eligió
+		for clave in _propias[p["tipo"]]:
+			if clave == lugar:
+				continue
+			if _propias[p["tipo"]][clave] == null:
+				r.erase(clave)
+			else:
+				r[clave] = _propias[p["tipo"]][clave]
+	elif datos["color_prenda"] != "":
 		r["color_" + lugar] = datos["color_prenda"]
 	elif p["tipo"] == "mochila_vieja" and _fondo.get("color_espalda") != null:
 		r["color_espalda"] = _fondo["color_espalda"]  # la mochila de siempre, del color que eligió
@@ -161,6 +261,9 @@ func _vestir() -> void:
 ## En el inventario: "Wear", "Flaps down" o "Take off".
 func _verbos() -> void:
 	mundo.mochila.puestos.clear()
+	var ventana: Node = mundo.ventana_inventario
+	if ventana and ventana.has_method("puestos_de_armas"):   # las armas colgadas de sus ranuras tampoco ocupan hueco
+		mundo.mochila.puestos.merge(ventana.puestos_de_armas())
 	for lugar in _puesto:  # lo puesto no ocupa hueco, y la mochila puesta no se pesa a sí misma
 		mundo.mochila.puestos[Objetos.OBJETOS[_puesto[lugar]["tipo"]]["nombre"]] = 0.0 if lugar == "espalda" else 1.0
 	for tipo in Objetos.OBJETOS:
@@ -193,6 +296,15 @@ func _exit_tree() -> void:
 	for lugar in _puesto:
 		_devolver(lugar)
 	_puesto = {}
+	if not _creador.is_empty():
+		var suyo: Dictionary = Ajustes.personaje.duplicate(true)
+		for clave in _creador:
+			if _creador[clave] == null:
+				suyo.erase(clave)
+			else:
+				suyo[clave] = _creador[clave]
+		Ajustes.personaje = suyo
+		_creador = {}
 	if not _fondo.is_empty():
 		var r: Dictionary = Ajustes.personaje.duplicate(true)
 		for clave in _fondo:

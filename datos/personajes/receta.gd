@@ -261,6 +261,8 @@ static func de_texto(texto: Dictionary) -> Dictionary:
 			var base: String = v.get_slice("~", 0)   # sin los rasgos: van aparte, en sus claves
 			if base in CARA_DE.values():
 				r[clave] = base
+		elif clave == "pies" and v is String and v == "":   # descalzo: se quitó el calzado en el inventario
+			r[clave] = ""
 		elif clave in LUGARES and v is String and Catalogo.vale(clave, v):
 			r[clave] = v
 	return r
