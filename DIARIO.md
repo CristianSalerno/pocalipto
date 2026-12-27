@@ -4,6 +4,14 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 27/12/2026 — El kiosco que quedaba enterrado junto a un puente (DE-02)
+- **Qué pasaba:** al elegir dónde poner las tiendas de ruta nadie miraba los puentes. Un kiosco caía pegado a la rampa de tierra de un puente, que sube hasta 3,7 m, y el terreno le tapaba el frente. En las fotos parecía un suelo blanco: la cámara estaba debajo de la tierra.
+- **Qué cambió:** las tiendas de ruta ya no eligen sitios que toquen la rampa de un puente (`junto_a_puente` en `scripts/3d/mar/costa.gd`). Ese kiosco aparece ahora en otro lugar, también en partidas ya empezadas.
+- **Online:** subió la versión de la red a 14, porque el mapa ya no es igual al de antes: todos tienen que tener el mismo juego.
+- **Cómo probarlo:** ir a cualquier kiosco; el pasto llega hasta la puerta.
+- **Comprobado:** en un mapa, el suelo alrededor de los cinco kioscos está a ras, y una foto del más cercano.
+- **Sin comprobar:** otros mapas, jugando online y una partida guardada al lado del kiosco viejo.
+
 ## 27/12/2026 — El desayuno: cigarrillos, vodka y café (DE-01, pedido por Pablo)
 - **Café nuevo:** vaso facetado en portavasos de metal con estrella roja, con café y vapor. Hecho en Blender por script (`_referencias/blender/desayuno/objetos.py`, 2.503 triángulos), con ícono nuevo. Se toma en tres sorbos, en primera y tercera persona, y el café baja y queda a nivel. Conserva la clave `cafe` y sus efectos (agua +12, energía +60). Los sonidos son los que ya usaban los vicios.
 - **Categoría "Breakfast":** filtro nuevo en la mochila y rótulo en la ficha. Cada objeto dice la suya en `datos/` con `"categorias": ["desayuno"]`. Si los filtros no caben en una línea, siguen en otra.

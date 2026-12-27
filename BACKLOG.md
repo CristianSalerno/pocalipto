@@ -313,3 +313,4 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 ## Desayuno (pedido por Pablo, 27/12)
 
 - [x] DE-01 Cigarrillos, vodka y café: el café nuevo en vaso soviético, la categoría "Breakfast" y que los tres aparezcan juntos en el mundo
+- [x] DE-02 Kiosco enterrado junto a la rampa de un puente: las tiendas de ruta ya no se ponen ahí
