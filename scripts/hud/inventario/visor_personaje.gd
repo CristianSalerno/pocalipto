@@ -5,7 +5,6 @@ extends TextureRect
 
 const Encuadre := preload("res://scripts/menus/encuadre_personaje.gd")
 const ModeloArma := preload("res://scripts/3d/armas/modelo_arma.gd")
-const ArmasAjenas := preload("res://scripts/red/armas_ajenas.gd")
 const Armas := preload("res://datos/armas.gd")
 const Maniqui := preload("res://scripts/hud/inventario/maniqui.gd")
 const LEJOS := 2.12
@@ -150,10 +149,6 @@ func _modelo(clave: String) -> Node3D:
 		var n: Node3D
 		if ResourceLoader.exists("res://assets/armas/%s.glb" % clave):
 			n = ModeloArma.crear(clave, 1, true)
-		elif clave == "pistola":
-			n = ArmasAjenas._pistola()
-			for m in n.find_children("*", "MeshInstance3D", true, false):
-				m.layers = 1
 		elif clave == "p" and ResourceLoader.exists("res://assets/armas/zapador.glb"):
 			n = ModeloArma.crear("zapador", 1, true)
 		else:
@@ -243,17 +238,21 @@ func _sostener(respira: float) -> void:
 	var arma: Node3D = _armas[_mano]
 	var base := _raiz.global_basis.orthonormalized()
 	if _larga():
-		var palma := Vector3(0.2, 0.98 + respira * 0.004, -0.36)
+		var palma := Vector3(0.2, 0.98 + respira * 0.004, -0.46)
 		var b := Basis.from_euler(Vector3(0.42, 0.95, 0.0) if Armas.es_fuego(_mano) else Vector3(0.1, 0.2, 0.75))
 		_alcanzar(_rig["hombro_der"], _rig["codo_der"], _rig["mano_der"], palma)
 		arma.global_basis = base * b
 		var izq := arma.find_child("mano_izq", true, false) as Node3D
 		var apoyo := arma.global_transform.affine_inverse() * izq.global_position if izq else Vector3(0, -0.15, 0)
 		_alcanzar(_rig["hombro_izq"], _rig["codo_izq"], _rig["mano_izq"], palma + b * apoyo)
+	elif Armas.es_fuego(_mano):
+		# la corta, en alto junto al pecho, para que se vea
+		_alcanzar(_rig["hombro_der"], _rig["codo_der"], _rig["mano_der"], Vector3(0.27, 1.12 + respira * 0.004, -0.42))
+		arma.global_basis = base * Basis.from_euler(Vector3(0.85, 0.9, 0))
 	else:
 		_rig["hombro_der"].rotation = Vector3(0.12 + respira * 0.02, 0, 0.2)
 		_rig["codo_der"].rotation = Vector3(0.62, 0, 0)
-		arma.global_basis = base * Basis.from_euler(Vector3(-0.55, 0.15, 0) if Armas.es_fuego(_mano) else Vector3(-0.5, 0, -0.25))
+		arma.global_basis = base * Basis.from_euler(Vector3(-0.5, 0, -0.25))
 
 
 ## Dos huesos: lleva la mano a un punto del espacio del muñeco (como arsenal.gd).

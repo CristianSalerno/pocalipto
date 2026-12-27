@@ -30,7 +30,7 @@ const LUGARES := [
 	["espalda", "BACK", "mochila_vieja"], ["manos", "HANDS", "guantes"], ["cintura", "BELT", "cinturon_conscripto"],
 	["piernas", "LEGS", "jean"], ["pies", "FEET", "botas"],
 ]
-const RANURAS := [["principal", "PRIMARY", "asalto"], ["secundaria", "SECONDARY", "doscanos"], ["corta", "SIDEARM", "comisaria"], ["golpe", "MELEE", "hacha"]]
+const RANURAS := [["principal", "PRIMARY", "asalto"], ["secundaria", "SECONDARY", "doscanos"], ["corta", "SIDEARM", "pistola"], ["golpe", "MELEE", "hacha"]]
 const FILTROS := {
 	"WEAR": [["ALL", []], ["HEAD", ["sombrero", "lentes", "cuello"]], ["BODY", ["torso", "pecho", "manos"]], ["LEGS", ["piernas", "pies"]], ["BAGS", ["espalda", "cintura"]]],
 	"WEAPONS": [["ALL", []], ["GUNS", ["fuego"]], ["MELEE", ["golpe"]], ["THROW", ["tirar"]]],
@@ -503,7 +503,7 @@ func _balas(clave: String) -> String:
 	if clave == "" or not Armas.es_fuego(clave):
 		return "×%d" % mochila.cantidad(fachada.nombre_de(clave)) if Armas.TIRAR.has(clave) else ""
 	var a: RefCounted = _mundo().disparos.de_clave(clave)
-	if clave in fachada.SIEMPRE:
+	if _mundo().disparos.infinitas():
 		return "%d / ∞" % a.balas
 	return a.texto(mochila.cantidad(a.d["objeto_cargador"]))
 
@@ -1016,7 +1016,7 @@ func _mostrar_ficha() -> void:
 			frase = FRASES.get(tipo, Ficha.frase(tipo))
 			l = Ficha.arma(tipo, contra)
 			if tipo in fachada.SIEMPRE:
-				extra.append("[color=%s]State property: weightless, endless, undroppable.[/color]" % Ficha.ORO)
+				extra.append("[color=%s]State property: weighs nothing, cannot be dropped.[/color]" % Ficha.ORO)
 		"receta":
 			var r: Dictionary = Recetas.RECETAS[int(tipo)]
 			titulo = Objetos.OBJETOS[r["resultado"]]["nombre"] + (" ×%d" % r["cantidad"] if r["cantidad"] > 1 else "")
@@ -1081,7 +1081,7 @@ func _rival(clave: String) -> String:
 
 func _dibujar_fondo() -> void:
 	var t := _fondo.size
-	_fondo.draw_rect(Rect2(Vector2.ZERO, t), Color(G.FONDO, 0.965))
+	_fondo.draw_rect(Rect2(Vector2.ZERO, t), Color(G.FONDO, 0.985))
 	if _marco.size == Vector2.ZERO:
 		return
 	# el sol del porvenir, detrás del personaje

@@ -30,6 +30,7 @@ func espera(n := 4) -> void:
 
 
 func foto(nombre: String) -> void:
+	root.get_node("Ajustes")._texto_fps.visible = false
 	await espera(26)
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("%s/%s_%d.png" % [carpeta, nombre, tam.y])
@@ -71,6 +72,9 @@ func _todo() -> void:
 		await espera(5)
 		mundo = current_scene
 	await espera(60)
+	root.size = tam  # Ajustes la deja en su tamaño al arrancar
+	await espera(10)
+	print("FOTO tamaño real ", root.size)
 	var m: Node = mundo.mochila
 	var v: Node = mundo.ventana_inventario
 	m.contenido["Wood"] = 0
@@ -112,7 +116,7 @@ func _todo() -> void:
 		if solo != "":
 			await dar([["mochila_militar", 1]])
 			n.ponerse("mochila_militar")
-		await dar([["hacha", 1], ["revolver", 1]])
+		await dar([["hacha", 1], ["botella", 2]])
 		await tecla(KEY_2)
 		mira("tecla 2 = armas", n.pestana == "WEAPONS")
 		v.empunar("asalto")
@@ -144,7 +148,7 @@ func _todo() -> void:
 		n.abrir_menu()
 		await foto("3_backpack_menu")
 		n._cerrar_menu()
-		await tecla(KEY_RIGHT)
+		await tecla(KEY_LEFT)
 		mira("flecha mueve", n.elegida != "o:m")
 		v.tirar(v.nombre_de("asalto"))
 		mira("el asalto no se tira", v.tiene("asalto"))

@@ -95,7 +95,7 @@ func _draw() -> void:
 	if d.get("marca", false) and modo in ["carta", "fila"]:
 		draw_colored_polygon(PackedVector2Array([Vector2(size.x - 26, 1), Vector2(size.x - 1, 1), Vector2(size.x - 1, 26)]), G.ROJO)
 		G.estrella(self, Vector2(size.x - 9, 9.5), 5.5, G.ORO)
-	if not vacia:
+	if not vacia and size.x > 4.0 and size.y > 4.0:
 		var lado := minf(size.x, size.y) * 1.15
 		var medio := size * 0.5 if modo in ["ranura", "arma"] else (Vector2(size.x * 0.5, size.y * 0.4) if modo == "carta" else Vector2(size.y * 0.72, size.y * 0.5))
 		G.halo(self, Rect2(medio - Vector2.ONE * lado * 0.5, Vector2.ONE * lado).intersection(Rect2(Vector2.ONE, size - Vector2.ONE * 2)), 0.26)

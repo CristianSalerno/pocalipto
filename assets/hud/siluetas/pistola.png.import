@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://e2j4t3pa5d36"
-path="res://.godot/imported/comisaria.png-cc99d262ca4464ef32cb0cffdd586c5b.ctex"
+uid="uid://4hbxgicltne8"
+path="res://.godot/imported/pistola.png-c312fe2c9da5291c01dab1a3cc8ac13f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/hud/siluetas/comisaria.png"
-dest_files=["res://.godot/imported/comisaria.png-cc99d262ca4464ef32cb0cffdd586c5b.ctex"]
+source_file="res://assets/hud/siluetas/pistola.png"
+dest_files=["res://.godot/imported/pistola.png-c312fe2c9da5291c01dab1a3cc8ac13f.ctex"]
 
 [params]
 

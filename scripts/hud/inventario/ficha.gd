@@ -68,7 +68,7 @@ static func avisos(mundo: Node, tipo: String, llevada: bool) -> Array:
 static func numeros(clave: String) -> Dictionary:
 	if clave == "p":
 		return {"dano": 34.0, "ruido": 4.0, "ritmo": 1.4, "alcance": 1.7}
-	var a: Dictionary = Armas.de(clave)
+	var a: Dictionary = Armas.de(clave) if Armas.es_fuego(clave) else Armas.GOLPE.get(clave, Armas.TIRAR.get(clave, {}))
 	if Armas.es_fuego(clave):
 		var dano := float(a["dano"]["cuerpo"]) if a["dano"] is Dictionary else float(a["dano"])
 		return {"dano": dano * int(a.get("perdigones", 1)), "ruido": float(a.get("ruido", 0.0)), "ritmo": 1.0 / maxf(float(a.get("espera", 1.0)), 0.02),
