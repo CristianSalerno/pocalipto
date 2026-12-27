@@ -315,6 +315,21 @@ La primera tanda no es concluyente. En ella, tres de las cuatro pasadas nuevas t
 1 segundo o más; en las tres de la segunda no volvió. Lo más probable es la carga de fuera, pero no está demostrado.
 La meta de la sección 3 no se comprobó (`comprobar.sh` no se corrió).
 
+**Todo unido** (los cinco de arriba más `pasto_justo`, `armas_lejos` y el interior de los autos sin sombra; 12 s,
+una pasada por fila):
+
+| Recorrido | Versión | fps medios | Peor 1 % (fps) | Peor fotograma |
+|---|---|---|---|---|
+| Barrio, noche | antes | 61,0 | 33,9 | 282 ms |
+| Barrio, noche | ahora, primera tras importar | 74,8 | 28,0 | 1042 ms |
+| Barrio, noche | ahora, segunda | 92,7 | 62,8 | 256 ms |
+| Bosque, día | antes | 68,9 | 35,1 | 38 ms |
+| Bosque, día | ahora | 98,5 | 36,9 | 41 ms |
+
+La media sube, pero **la meta no se cumple**: el peor 1 % no llega a 80 fps y siguen los tirones de más de 25 ms
+(20 en el bosque, antes y ahora). Es lo próximo a atacar. Una ventana vacía ya mide 8,2 ms aquí. El pasto bajó de
+1.104.853 a 802.093 triángulos.
+
 **Probado y descartado:** tope de 4 farolas con sombra (ahorraba, pero aclaraba la noche); MetalFX espacial en vez
 de FSR (0,5 ms, casi ruido); FSR a cambio de ampliado simple (0,15 ms). **Sin medir:** MetalFX temporal y FSR2.
 

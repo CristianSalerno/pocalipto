@@ -7,9 +7,12 @@ Las entradas nuevas van arriba.
 ## 26/12/2026 — Más fps: los recortes que más rinden (pedido por Pablo)
 - **Qué cambió:** el mundo 3D se calcula al 75 % de la altura elegida y se amplía; las sombras del sol y la luna llegan menos lejos; se quitó el desenfoque de lo lejano; las sombras de las esquinas (SSAO) quedan solo de día; los bordes de sombra usan menos muestras.
 - **Cuánto:** quieto en el barrio de noche, de 22,0 a 15,3 ms por fotograma. Dando vueltas, en seis pasadas alternadas: antes 33, 33 y 38 fps; ahora 53, 51 y 87. Con la computadora más cargada los resultados se mezclaron. Tablas en `PLAN_RENDIMIENTO.md`, sección 9.
+- **Además:** un tercio menos de matas de pasto, más anchas (`pasto_justo`); armas livianas en el suelo y en los demás jugadores (`armas_lejos`); el interior de los autos y el volante ya no hacen sombra.
+- **Todo junto, moviéndose 12 segundos:** barrio de noche, antes 61 fps, ahora 75 y 93 (dos pasadas). Bosque de día, de 69 a 98. Una ventana vacía ya da unos 120 fps en esta computadora: ese es el techo de lo que se puede medir aquí.
+- **Lo que falta:** no se llega a la meta de la regla 8. El peor 1 % sigue entre 28 y 63 fps y quedan tirones de más de 25 ms. En la primera pasada después de importar volvió el tirón de 1 segundo, y en la segunda no: parece trabajo de la primera vez, pero no está demostrado.
 - **Cómo se ve:** en las fotos del barrio, de día y de noche, casi igual y un poco menos nítido. La noche sigue igual de oscura.
 - **Cómo probarlo:** en F2 se apaga cada recorte: `res_75`, `sin_dof`, `ssao_noche`, `sol_corto`, `sombra_filtro`. En Opciones se enciende el contador de fps.
-- **Sin comprobar:** `comprobar.sh`, bosque, campo, horda, primera persona, interiores de noche, calidad baja y Windows. En tres pasadas con la computadora cargada hubo un tirón de cerca de 1 segundo o más al empezar; no volvió en las tres siguientes, y no sé la causa.
+- **Sin comprobar:** `comprobar.sh`, campo, horda, primera persona, interiores de noche, calidad baja y Windows. En tres pasadas con la computadora cargada hubo un tirón de cerca de 1 segundo o más al empezar; no volvió en las tres siguientes, y no sé la causa.
 - **Dudas para Pablo y Cristian:** si se ve borroso, apagar `res_75` lo devuelve como antes, pero es el recorte que más rinde. El menú sigue diciendo 1920×1080 aunque el 3D se calcule a 1440×810.
 
 ## 26/12/2026 — Inventario nuevo con pestañas y tu personaje al lado (pedido por Pablo)
