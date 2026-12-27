@@ -9,7 +9,10 @@ Las entradas nuevas van arriba.
 - **Frase:** "Real communism did work", como texto. El logo de la página ya no lleva la franja roja; el logo del juego no cambió.
 - **Versión:** abajo a la derecha se ve siempre `Alpha 0.4 "Five-Year Plan"`, suave y casi transparente (`scripts/version_visible.gd`).
 - **Cómo verla:** los pasos están en `web/pocalipto/LEEME.md`.
-- **Falta:** compilar la 0.4 y subirla. Hasta entonces los botones dicen "Beta coming soon".
+- **Descargas:** la 0.4 está compilada para Mac y Windows, con los últimos recortes de fps y el inventario nuevo, y se baja desde los botones de la página (unos 550 y 530 MB).
+- **Para jugar en compañía:** todos tienen que bajar esta versión. Las copias anteriores no se conectan con ella.
+- **Cómo se comprobó:** las dos versiones arrancan el menú y una partida en esta Mac (la de Windows, con sus datos dentro del programa de Mac).
+- **Sin comprobar:** el programa de Windows en una computadora con Windows, el botón "Log files", y jugar en compañía con estas copias. Siguen quedando tirones de más de 25 ms.
 - **Duda para Pablo:** ¿los registros los manda cada tester a mano, o preferís que el juego los suba solo (pidiendo permiso)?
 
 ## 26/12/2026 — Más fps: los recortes que más rinden (pedido por Pablo)
