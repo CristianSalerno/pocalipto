@@ -4,7 +4,7 @@ extends "res://tools/rendimiento/medir_recorrido.gd"
 ##   guiones (los _process y lo encargado a Reparto) · dibujo (preparar y mandar la imagen) ·
 ##   física (y cuántos pasos) · otros (esperar a la pantalla, entrada)
 ##   comb = sombreadores compilados en ese fotograma [malla, superficie, dibujo, especialización]
-##   nuevos = qué nodos aparecieron
+##   nuevos = qué nodos aparecieron · sube = KB nuevos en la placa y recursos nuevos, en este fotograma y el anterior
 ## Uso: igual que medir_recorrido.gd. LENTO=18 (ms desde los que avisa).
 ## Con POCALIPTO_REPARTO_LENTO=1 salen también los encargos lentos, justo antes de su fotograma.
 
@@ -20,6 +20,10 @@ var _fis0 := 0  # primer paso de física de este fotograma
 var _pasos := 0
 var _comb := [0, 0, 0, 0]
 var _nuevos := {}
+const MEMORIA := [Performance.RENDER_TEXTURE_MEM_USED, Performance.RENDER_BUFFER_MEM_USED, Performance.OBJECT_RESOURCE_COUNT,
+	Performance.RENDER_TOTAL_OBJECTS_IN_FRAME]
+var _mem := [0, 0, 0, 0]
+var _sube := [0, 0, 0, 0]
 var _sumas := {"guiones": 0.0, "dibujo": 0.0, "fisica": 0.0, "otros": 0.0}
 var _n := 0
 
@@ -65,13 +69,18 @@ func _apuntar(ahora: int) -> void:
 	_sumas.fisica += f
 	_sumas.otros += o
 	_n += 1
+	var antes := _sube.duplicate()
+	for i in 4:
+		var m := int(Performance.get_monitor(MEMORIA[i]))
+		_sube[i] = (m - _mem[i]) / (1024 if i < 2 else 1)
+		_mem[i] = m
 	if total < _lento:
 		return
 	var comb := []
 	for i in 4:
 		comb.append(int(Performance.get_monitor(COMPILAR[i])) - _comb[i])
-	print("LENTO t=%.2f %.1f ms: guiones %.1f · dibujo %.1f · física %.1f (%d) · otros %.1f · comb %s · nuevos %s" % [
-		Time.get_ticks_msec() / 1000.0 - t_inicio - CALENTAR, total, g, d, f, _pasos, o, comb, _nuevos])
+	print("LENTO t=%.2f %.1f ms: guiones %.1f · dibujo %.1f · física %.1f (%d) · otros %.1f · comb %s · sube %s antes %s · nuevos %s" % [
+		Time.get_ticks_msec() / 1000.0 - t_inicio - CALENTAR, total, g, d, f, _pasos, o, comb, _sube, antes, _nuevos])
 
 
 func _guardar() -> void:
