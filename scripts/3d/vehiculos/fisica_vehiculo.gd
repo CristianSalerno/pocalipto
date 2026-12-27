@@ -65,6 +65,7 @@ var rpm := 0.0
 var marcha := 1
 var frenando_ahora := false
 var volcado := false
+const AGUA_TOPE := 0.9  # más honda que esto (m), un vehículo de tierra no avanza
 var hondo_agua := 0.0  # cuánta agua hay debajo (m)
 var _cambio := 0.0
 var _resbala := 0.0
@@ -336,6 +337,15 @@ func _agua_debajo(delta: float) -> void:
 			if not _hondos.has(c.get_instance_id()):
 				_hondos[c.get_instance_id()] = true
 				add_collision_exception_with(c)
+
+
+## (coches y motos) ¿Se está metiendo en agua más honda que AGUA_TOPE? Salir hacia la orilla sí se puede.
+func _demasiada_agua(antes: Vector3) -> bool:
+	var m := get_parent()
+	if not (m and "mundo_grande" in m and m.mundo_grande) or (m.mundo_grande.costa and global_position.y > 0.6):
+		return false
+	var ahora: float = m.mundo_grande.agua_en(global_position.x, global_position.z).x
+	return ahora > AGUA_TOPE and ahora > m.mundo_grande.agua_en(antes.x, antes.z).x
 
 
 ## (barcos) ¿Toca fondo? Con la quilla en la arena no se navega.
@@ -664,7 +674,13 @@ func _mover(delta: float) -> void:
 		return
 	var previa := vel
 	velocity = vel
+	var antes_del_agua := global_position
 	move_and_slide()
+	if not datos.agua and hondo_agua > 0.5 and _demasiada_agua(antes_del_agua):
+		global_position.x = antes_del_agua.x
+		global_position.z = antes_del_agua.z
+		vel = Vector3.ZERO
+		previa = Vector3.ZERO
 	_apoyar(delta)
 	if not celdas_bloqueadas.is_empty() and global_position.distance_to(origen) > 1.5:
 		get_parent().liberar_celdas(celdas_bloqueadas)

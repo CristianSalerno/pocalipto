@@ -3050,7 +3050,8 @@ func cambiar_asiento(n: int) -> void:
 func _pistas_en_coche() -> Array:
 	var c := coche_actual
 	var bajar := {"accion": "interactuar", "texto": "Get out"}
-	var lista := [bajar]
+	# La V de cambiar de cámara se ve SIEMPRE (pedido de Pablo, 26/12): si no, nadie sabe que existe
+	var lista := [bajar, {"accion": "vista", "texto": "Change camera"}]
 	if c.conduzco:
 		var motivo: String = c.porque_no_arranca()
 		if motivo != "":
@@ -3058,9 +3059,10 @@ func _pistas_en_coche() -> Array:
 		else:
 			lista.append({"accion": "@acelerar", "texto": "Drive", "aprender": "conducir"})
 			lista.append({"accion": "@girar", "texto": "Steer", "aprender": "conducir"})
-			lista.append({"accion": "rodar", "texto": "Handbrake", "aprender": "conducir"})
 			if c.datos.caballito > 0.0 and Fisica.on("moto_nueva"):
 				lista.append({"accion": "rodar", "texto": "Wheelie", "detalle": "while accelerating", "aprender": "caballito"})
+			else:
+				lista.append({"accion": "rodar", "texto": "Handbrake", "aprender": "conducir"})
 		if c.datos.bocina > 0.0:
 			lista.append({"accion": "ayuda", "texto": "Horn", "detalle": "attracts zombies", "aprender": "bocina_coche"})
 		if c.datos.luz > 0.0:
@@ -3072,7 +3074,6 @@ func _pistas_en_coche() -> Array:
 		lista.append({"accion": "fabricar", "texto": especial})
 	if c.modelo == "blindado" and mi_asiento == 5:
 		lista.append({"accion": "golpear", "texto": "Fire", "detalle": "%d rounds" % int(c.extra.get("balas", Especial.BALAS_TORRETA))})
-	lista.append({"accion": "vista", "texto": "View", "aprender": "vista_coche"})
 	return lista
 
 
@@ -3083,6 +3084,7 @@ func _pistas_en_bici(b: Node3D) -> Array:
 		bajar["detalle"] = "no battery · pedalling alone"
 	return [
 		bajar,
+		{"accion": "vista", "texto": "Change camera"},  # siempre visible
 		{"accion": "mover_arriba", "texto": "Pedal", "aprender": "pedalear"},
 		{"accion": "@girar", "texto": "Steer", "aprender": "pedalear"},
 		{"accion": "mover_abajo", "texto": "Brake", "aprender": "pedalear"},

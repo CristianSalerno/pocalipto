@@ -28,6 +28,11 @@ uniform bool con_barrio = false;
 uniform float paso_rejilla = 0.3;  // metros entre matas
 uniform float radio_dentro = 0.0;  // las matas más cerca que esto no se dibujan (las pone el anillo de dentro)
 uniform float radio_fuera = 14.0;
+// SIN CÍRCULO (26/12/2026): cada mata entra y sale a su propia distancia, dentro de una franja ancha
+// que comparten los dos anillos vecinos. Así no se ve ninguna línea que te siga.
+uniform float dentro_fin = 0.0;  // hasta aquí van apareciendo las matas de este anillo
+uniform float fuera_ini = 5.0;  // desde aquí van desapareciendo
+uniform float ancho_borde = 2.0;  // metros que tarda cada mata en crecer o encogerse
 uniform float tam_mata = 1.0;  // las matas lejanas son más grandes (hay menos)
 uniform vec3 camara;
 uniform vec4 pisadas[8];  // xyz = dónde, w = radio (0 = nada)
@@ -131,8 +136,15 @@ void vertex() {
 	}
 	// Más lejos, menos matas (pero más grandes), y en el borde se encogen hasta desaparecer
 	float lejos = length(sitio - camara.xz);
-	float borde = 1.0 - smoothstep(radio_fuera * 0.72, radio_fuera, lejos);
-	float dentro = smoothstep(radio_dentro, radio_dentro + 2.5, lejos);
+	vec2 qb = sitio / 3.7;
+	vec2 fb = smoothstep(0.0, 1.0, fract(qb));
+	float nb = mix(mix(azar(floor(qb)), azar(floor(qb) + vec2(1, 0)), fb.x),
+		mix(azar(floor(qb) + vec2(0, 1)), azar(floor(qb) + vec2(1, 1)), fb.x), fb.y);
+	float suerte = clamp(azar(celda + 77.0) * 0.65 + nb * 0.35, 0.0, 1.0);
+	float salida = mix(fuera_ini + ancho_borde, radio_fuera, suerte);
+	float borde = 1.0 - smoothstep(salida - ancho_borde, salida, lejos);
+	float entrada = mix(radio_dentro, dentro_fin, suerte);
+	float dentro = smoothstep(entrada, entrada + ancho_borde, lejos);
 	if (radio_dentro <= 0.0) dentro = 1.0;
 	// Mancha: zonas con más y con menos pasto aunque los datos digan lo mismo
 	float mancha = tupido ? 1.0 : azar(floor(sitio / 3.1)) * 0.35 + 0.65;
@@ -156,7 +168,9 @@ void vertex() {
 		metros = max(metros - hondo, 0.0);
 		if (metros < 0.05 || azar(celda + 9.7) < nevado * 0.6) existe = false;
 	}
-	float escala = existe ? metros * tam_mata * min(borde, dentro) : 0.0;
+	// La altura crece poquito a poco con la distancia, igual en todos los anillos (antes daba un salto en cada uno)
+	float tam_alto = mix(1.0, 1.25, smoothstep(5.0, 32.0, lejos));
+	float escala = existe ? metros * tam_alto * min(borde, dentro) : 0.0;
 	// RENDIMIENTO (21/12/2026): si la mata no existe, se aplasta a un punto YA (el mismo punto en que
 	// terminaba antes) sin calcular viento, pisadas ni color: no se ve nada y la tarjeta se ahorra
 	// la mayor parte del trabajo en las calles, las casas y los claros.
@@ -181,6 +195,7 @@ void vertex() {
 		float ola2 = sin(dot(sitio, dir.yx) * 0.9 + viento_tiempo * 4.7 + a1 * 6.0);
 		float empuje = (0.12 + viento_fuerza * (0.35 + ola * 0.85)) * h * h;
 		vec2 doblar = dir * empuje + vec2(ola2, -ola2) * 0.03 * h;
+		doblar *= mix(1.0, 0.35, smoothstep(12.0, 40.0, lejos));  // a lo lejos se mueve menos, sin corte
 		// Pisadas: el pasto se aparta y se acuesta alrededor de lo que pasa por encima
 		float aplastado = 0.0;
 		for (int i = 0; i < 8; i++) {
