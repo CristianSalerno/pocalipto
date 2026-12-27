@@ -4,6 +4,12 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 27/12/2026 · Primeras canciones cantadas de prueba (rama web-beta, pedido por Pablo)
+
+- **Qué cambió:** `tools/propaganda/cantar.py` genera canciones con voz en la Mac, sin internet, con ACE-Step 1.5 (MIT). Compone, se cierra y otro proceso pasa el resultado a audio: así entra en 18 GB de memoria. Tarda menos de un minuto por canción.
+- **Pruebas:** tres versiones de "Tax the bad man" y tres de "Everything belongs to everyone", guardadas fuera del proyecto en `~/ace-step/canciones/`. Todavía no están en el juego. Al meterlas hay que anotarlas en `CREDITOS.md`.
+- **Dudas para Conie:** qué versiones quedan. En ninguna se detecta el remate "Especially the bullets".
+
 ## 27/12/2026 · RA-01 Cuatro emisoras de radio y botón para cambiarlas (rama web-beta, pedido por Pablo)
 
 - **Qué cambió:** hay cuatro emisoras: Radio Unanimity (canción, noticias, anuncio), Tractor FM (solo música), Ad-Free Radio (solo anuncios) y Radio It Works (charlas sobre lo bien que funciona todo). Cada una sigue su programa aunque no la escuches. Los subtítulos salen abajo, también conduciendo.
