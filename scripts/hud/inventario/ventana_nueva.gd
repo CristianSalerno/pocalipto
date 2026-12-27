@@ -34,7 +34,7 @@ const RANURAS := [["principal", "PRIMARY", "asalto"], ["secundaria", "SECONDARY"
 const FILTROS := {
 	"WEAR": [["ALL", []], ["HEAD", ["sombrero", "lentes", "cuello"]], ["BODY", ["torso", "pecho", "manos"]], ["LEGS", ["piernas", "pies"]], ["BAGS", ["espalda", "cintura"]]],
 	"WEAPONS": [["ALL", []], ["GUNS", ["fuego"]], ["MELEE", ["golpe"]], ["THROW", ["tirar"]]],
-	"BACKPACK": [["ALL", []], ["FOOD", ["comida"]], ["MEDS", ["medicinas"]], ["MATERIALS", ["materiales"]], ["AMMO", ["municion"]], ["OTHER", ["otros"]]],
+	"BACKPACK": [["ALL", []], ["FOOD", ["comida"]], ["MEDS", ["medicinas"]], ["MATERIALS", ["materiales"]], ["AMMO", ["municion"]], ["BREAKFAST", ["desayuno"]], ["OTHER", ["otros"]]],
 	"CRAFT": [["ALL", []], ["READY", ["lista"]]],
 	"STATUS": [],
 }
@@ -134,7 +134,7 @@ func _ready() -> void:
 		var b := _boton("pestana")
 		b.pulsado.connect(ir_a.bind(PESTANAS[i]))
 		_pestanas[PESTANAS[i]] = b
-	for i in 6:
+	for i in 7:
 		var b := _boton("filtro")
 		b.pulsado.connect(_filtrar.bind(i))
 		_filtros.append(b)
@@ -349,15 +349,19 @@ func _acomodar() -> void:
 func _colocar_lista() -> void:
 	var fx := _lista_en.position.x
 	var hay: Array = FILTROS[pestana]
+	var fy := _lista_en.position.y
 	for i in _filtros.size():
 		var b: Control = _filtros[i]
 		b.visible = i < hay.size()
 		if b.visible:
 			b.poner(hay[i][0], "", filtro[pestana] == i)
 			b.size = Vector2(b.ancho(), 26)
-			b.position = Vector2(fx, _lista_en.position.y)
+			if fx > _lista_en.position.x and fx + b.size.x > _lista_en.end.x:  # no caben todos: sigue en otra línea
+				fx = _lista_en.position.x
+				fy += 31.0
+			b.position = Vector2(fx, fy)
 			fx += b.size.x + 6.0
-	var y := _lista_en.position.y + (36.0 if not hay.is_empty() else 0.0)
+	var y := fy + (36.0 if not hay.is_empty() else 0.0)
 	_estado.visible = pestana == "STATUS"
 	if _estado.visible:
 		_estado.position = Vector2(_lista_en.position.x, y)
@@ -540,7 +544,7 @@ func _cosas() -> Array:
 				var lugar: String = Objetos.OBJETOS[tipo].get("prenda", [""])[0]
 				if pestana == "WEAR" and (clase != "prenda" or not (valen.is_empty() or lugar in valen)):
 					continue
-				if pestana == "BACKPACK" and (clase in ["prenda", "arma"] or not (valen.is_empty() or clase in valen)):
+				if pestana == "BACKPACK" and (clase in ["prenda", "arma"] or not (valen.is_empty() or clase in valen or Objetos.categorias(tipo).any(func(c): return c in valen))):
 					continue
 				if pestana == "STATUS" and clase not in ["medicinas", "comida"]:
 					continue
@@ -1030,6 +1034,8 @@ func _mostrar_ficha() -> void:
 		"objeto":
 			titulo = Objetos.OBJETOS[tipo]["nombre"]
 			rotulo = {"medicinas": "MEDICINE", "comida": "FOOD & DRINK", "materiales": "MATERIAL", "municion": "AMMUNITION"}.get(clase_de(tipo), "PERSONAL EFFECTS")
+			for grupo in Objetos.categorias(tipo):
+				rotulo += " · " + Objetos.CATEGORIAS.get(grupo, grupo.to_upper())
 			frase = Ficha.frase(tipo)
 			l = Ficha.objeto(_mundo(), tipo)
 			var nota: String = nota_de.call(tipo) if nota_de.is_valid() else ""
