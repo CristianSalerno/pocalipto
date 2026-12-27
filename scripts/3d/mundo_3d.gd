@@ -4710,6 +4710,10 @@ func _actualizar_dia_y_noche() -> void:
 		# a esa hora todavía parecía de noche). Solo cambia lo que se ve: el reloj, las farolas y
 		# los infectados siguen usando reloj.luz_del_dia() como siempre.
 		dia = pow(dia, 0.55)
+	# El SSAO solo oscurece la luz ambiente, y de noche casi no hay: se paga y no se ve
+	var con_ssao: bool = Ajustes.calidad_alta and (dia_reloj > 0.02 or not Ajustes.con_ahorro("ssao_noche"))
+	if entorno.ssao_enabled != con_ssao:
+		entorno.ssao_enabled = con_ssao
 	var tono := sin(dia * PI)  # fuerte al amanecer y al anochecer
 	var nuevas: bool = Ajustes.luces_nuevas  # luces nuevas o las de antes (ver estilo_luces.gd)
 	var ambiente_noche := N_AMBIENTE_NOCHE if nuevas else AMBIENTE_NOCHE
