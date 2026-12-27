@@ -58,7 +58,7 @@ const CERCA_DE_LA_PLANTA := 95.0  # metros
 
 const CARTA := ["SUMMONS  ·  FORM 27-B", """Comrade citizen:
 
-You have been assigned to the Plant, to put the lid back on the reactor. The previous 340 volunteers are no longer reachable.
+You are the last citizen who still works. You have been assigned to the Plant, to put the lid back on the reactor. The previous 340 volunteers are no longer reachable.
 
 DIRECTIONS: %s. Look for the smoke. The bus will take you there. The bus does not exist.
 
