@@ -66,6 +66,7 @@ extends Node
 ##   - Armas (26/12/2026, ver scripts/3d/armas/):
 ##       "balas_infinitas": el cargador se gasta y hay que recargar, pero siempre hay repuesto y nada se atasca.
 ##                  Apagado: vuelven los cargadores y las balas de la mochila.
+##       "recargas_estilo": una de cada tres recargas sale con estilo: girarla, lanzarla... (datos/armas_estilo.gd).
 ##       "heridas_bala": cabeza, cuerpo y piernas de verdad (heridas.gd), sacudidas, renguera y caídas por tiro.
 ##       "efectos_tiro": fogonazo por arma, vainas que ruedan y quedan, impactos según el material.
 ##       "ruido_tiro": el tiro los lleva al LUGAR del ruido, según distancia, paredes y ráfagas (ruido_tiro.gd).
@@ -144,6 +145,7 @@ const NOMBRES := {
 	"techos": "Rooftops and attics: outside stairs, ladders, hatches (needs restart)",
 	"voz": "Online: voice chat (nearby and phone calls)",
 	"balas_infinitas": "Endless spare ammo (still reload)",
+	"recargas_estilo": "Stylish reloads: spins, tosses and tricks, 1 in 3",
 	"heridas_bala": "Bullets: real head, body and leg hits",
 	"efectos_tiro": "Gunfire: new flashes, casings and impacts",
 	"ruido_tiro": "Gunfire: the infected go to where it sounded",
@@ -168,7 +170,7 @@ var activas := {
 	"infectados_trepan": true,
 	"atropellos": true,
 	"trepados_sueltan": true,
-	"balas_infinitas": true, "heridas_bala": true, "efectos_tiro": true, "ruido_tiro": true, "marca_mira": true,
+	"balas_infinitas": true, "recargas_estilo": true, "heridas_bala": true, "efectos_tiro": true, "ruido_tiro": true, "marca_mira": true,
 	"infectados_podridos": true,
 	"ventanas_entrar": true, "agua_casas": true,
 	"casas_nuevas": true, "tiendas": true, "animales": true, "mascotas": true, "frio": true, "propaganda": true, "limosna": true, "vicios": true, "mar": true, "caminos_secos": true, "planta": true, "campana": true, "radiacion_baja": true,

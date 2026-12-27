@@ -445,6 +445,7 @@ func _ready() -> void:
 		_poner_cemento()
 		_poner_cosas_radiacion()
 		_poner_semillas()
+		_poner_armas()
 	else:
 		if not datos_cargados.get("cemento_puesto", false):
 			_poner_cemento()  # partida de antes de que hubiera cemento: se pone ahora
@@ -452,6 +453,8 @@ func _ready() -> void:
 			_poner_cosas_radiacion()  # partida de antes de la radiación
 		if not datos_cargados.get("semillas_puestas", false):
 			_poner_semillas()  # partida de antes del huerto
+		if not datos_cargados.get("armas_puestas", false):
+			_poner_armas()  # partida de antes de las armas tiradas por ahí
 		if not datos_cargados.get("energia_puesta", false):
 			energia_mundo.poner_objetos(false)  # partida de antes de la energía
 	# Ratón en primera persona: mirar libre (scripts/raton_fp.gd)
@@ -1012,6 +1015,7 @@ func guardar_partida() -> String:
 	d["cemento_puesto"] = true
 	d["radiacion_puesta"] = true
 	d["semillas_puestas"] = true
+	d["armas_puestas"] = true
 	d["energia_puesta"] = true
 	d["energia_mundo"] = energia_mundo.guardar()
 	d["modulos"] = modulos.guardar()
@@ -3613,6 +3617,26 @@ func _poner_semillas() -> void:
 	for lugar in get_tree().get_nodes_in_group("lugares"):
 		if lugar.tipo == "granja":
 			_crear_objeto("s", lugar.to_global(Vector3(-10.5, 0.05, -4.5)), 6)
+
+
+## Armas a la vista donde alguien las habría dejado: la escopeta junto al ropero de la granja, el fusil de cerrojo en el
+## dormitorio del cazador y el de asalto en la garita de la planta (y además salen en armeros, roperos y taquillas).
+func _poner_armas() -> void:
+	if Red.activa() and not Red.es_anfitrion():
+		return
+	for lugar in get_tree().get_nodes_in_group("lugares"):
+		if lugar.tipo == "granja":
+			_crear_objeto("doscanos", lugar.to_global(Vector3(-6.6, 0.05, -8.6)))
+	var casas: Node = modulo("casas")
+	var cabana: Node3D = null
+	for e in casas.edificios if casas else []:
+		if e.nombre == "cabana" and (cabana == null or e.global_position.length_squared() < cabana.global_position.length_squared()):
+			cabana = e
+	if cabana:
+		_crear_objeto("cerrojo", cabana.to_global(Vector3(2.0, 0.05, 1.9)))
+	var planta: Node = modulo("planta")
+	if planta and planta.recinto:
+		_crear_objeto("asalto", planta.recinto.detalle.to_global(Vector3(3.9, 0.05, 50.2)))
 
 
 ## A medianoche, los huertos crecen (si se regaron) o se van secando (P4-01).

@@ -26,7 +26,7 @@ signal jugadores_cambiados
 const Nombres := preload("res://datos/personajes/nombres.gd")
 const PUERTO := 24680
 const MAX_JUGADORES := 5
-const VERSION := 12  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
+const VERSION := 13  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
 const ENVIOS_POR_SEGUNDO := 15.0
 const ZOMBIS_POR_SEGUNDO := 10.0
 const ALFABETO := "0123456789ABCDEFGHJKMNPQRSTVWXYZ"  # sin I, L, O, U para no confundirse
@@ -563,6 +563,12 @@ func _recarga() -> float:
 	return clampf(1.0 - a.recargando / a.recarga_total, 0.01, 1.0) if a.recargando > 0.0 else 0.0
 
 
+## Qué recarga con estilo hago (0 = la normal), para que los demás vean la misma.
+func _estilo_recarga() -> int:
+	var a: ArmaEnMano = mundo.disparos.arma
+	return ArmasEstilo.codigo(a.clave, a.secuencia) if a.recargando > 0.0 else 0
+
+
 ## Un disparo mío (dispersión incluida: van los puntos donde acabó cada bala): los demás lo ven y lo oyen (fogonazo, trazo e impacto). El daño va aparte, como siempre.
 func contar_disparo(clave: String, boca: Vector3, fines: PackedVector3Array) -> void:
 	if activa():
@@ -598,7 +604,7 @@ func _process(delta: float) -> void:
 			String(mundo.coche_actual.name) if mundo.coche_actual else "",
 			mundo.coche_actual.mi_asiento if mundo.coche_actual else 0,
 			mundo.modulo("vicios").para_red() if mundo.modulo("vicios") else 0,
-			_arma_en_mano(), bool(j.apuntando_mira), _recarga()])
+			_arma_en_mano(), bool(j.apuntando_mira), _recarga(), _estilo_recarga()])
 	if es_anfitrion():
 		_enviar_zombis(delta)
 		_t_reloj -= delta

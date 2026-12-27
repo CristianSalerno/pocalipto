@@ -12,7 +12,7 @@ const FALTAN := {
 	"pistola": {"cargador": Vector3(0, -0.03, 0.015), "corredera": Vector3(0, 0.054, -0.05)},
 	"asalto": {"cargador": Vector3(0, 0.044, -0.105), "cerrojo": Vector3(0, 0.092, -0.09)},
 	"doscanos": {"canos": Vector3(0, 0.04, -0.128), "cartucho_1": Vector3(-0.0125, 0.066, -0.13), "cartucho_2": Vector3(0.0125, 0.066, -0.13)},
-	"cerrojo": {"cerrojo": Vector3(0, 0.069, -0.05), "peine": Vector3(0, 0.11, -0.10)},
+	"cerrojo": {"cerrojo": Vector3(0, 0.048, -0.125), "peine": Vector3(0, 0.11, -0.10)},
 }
 const CARTUCHOS := ["cartucho_1", "cartucho_2"]
 
@@ -27,6 +27,9 @@ var secuencia := ""       # la que se está viendo
 var k := 0.0
 var mezcla := 1.0         # 0 → 1 al cambiar de secuencia
 var cambio := false       # justo ahora cambió (las manos también parten de donde estaban)
+var vuelo := Transform3D.IDENTITY   # el arma respecto a la mano: solo se aparta en las recargas con estilo
+var alto := 1.0           # cuánto se exagera el arco (el muñeco se ve de lejos)
+var _vuelo_antes := Transform3D.IDENTITY
 var _balas := []          # balas que asoman del cargador
 var _del_peine := []
 var _ahora := {}          # nombre -> [mover, giro (Quaternion)]
@@ -84,9 +87,9 @@ func _hasta(n: Node3D) -> Transform3D:
 	return t
 
 
-## Dónde está ahora una pieza (espacio del arma). "" = el arma misma.
+## Dónde está ahora una pieza (vista desde la mano que lleva el arma). "" = el sitio del arma, vuele o no.
 func donde(nombre: String) -> Transform3D:
-	return _hasta(pieza[nombre]) if pieza.has(nombre) else Transform3D()
+	return vuelo * _hasta(pieza[nombre]) if pieza.has(nombre) else Transform3D()
 
 
 ## Un punto de agarre del modelo, si lo trae (mano_cargador, mira_atras...), en reposo. null si no.
@@ -99,16 +102,22 @@ func marca(nombre: String) -> Variant:
 func mover(delta: float, arma: ArmaEnMano, una_mano := false) -> void:
 	var anim := arma.animacion()
 	var cual: String = anim[0]
-	if una_mano and cual != "" and not ArmasAnimacion.secuencia(clave, "una_" + cual).is_empty():
-		cual = "una_" + cual
+	k = anim[1]
+	if una_mano and cual != "":
+		if not ArmasAnimacion.secuencia(clave, "una_" + cual).is_empty():
+			cual = "una_" + cual
+		elif ":" in cual:   # sacó el celular en mitad de una de dos manos: sigue con la normal de una
+			k = minf(1.0, k * ArmasEstilo.dura(clave, cual))
+			cual = "una_" + ArmasAnimacion.base(cual)
+	var normal := ArmasAnimacion.base(cual)
 	cambio = cual != secuencia
 	if cambio:
 		secuencia = cual
 		_antes = _ahora.duplicate()
+		_vuelo_antes = vuelo
 		mezcla = 0.0
 	mezcla = minf(1.0, mezcla + delta / SUELTA)
-	k = anim[1]
-	if cual == "peine":
+	if normal == "peine":
 		_entran = arma.entran
 	var sec := ArmasAnimacion.secuencia(clave, cual)
 	var pistas: Dictionary = sec.get("piezas", {})
@@ -118,6 +127,9 @@ func mover(delta: float, arma: ArmaEnMano, una_mano := false) -> void:
 		pistas = ArmasAnimacion.secuencia(clave, "destraba").get("piezas", {})
 		k = 0.0
 	var suave := smoothstep(0.0, 1.0, mezcla)
+	vuelo = ArmasAnimacion.vuelo(sec, k, en_arma["gatillo"].origin if en_arma.has("gatillo") else Vector3(0, 0.03, -0.04), alto)
+	if mezcla < 1.0 and _vuelo_antes != Transform3D.IDENTITY:   # cortada en el aire: vuelve a la mano por lo corto
+		vuelo = _vuelo_antes.interpolate_with(vuelo, suave)
 	# El cierre: atrás de golpe y vuelve con el muelle
 	var t: float = arma.desde_tiro / float(datos["tiempo_corredera"])
 	var atras := 0.0
@@ -128,7 +140,7 @@ func mover(delta: float, arma: ArmaEnMano, una_mano := false) -> void:
 	if arma.tiros != _tiros:
 		_tiros = arma.tiros
 		_amartillado = true
-	if cual == "vacia" or cual == "una_vacia":
+	if normal == "vacia":
 		_amartillado = true
 	if arma.desde_seco < 0.3:
 		_amartillado = false
@@ -167,7 +179,7 @@ func mover(delta: float, arma: ArmaEnMano, una_mano := false) -> void:
 	var lleno := cual != "" and k > ArmasAnimacion.momento(clave, cual.trim_prefix("una_"), "sacar") + 0.12
 	for i in _balas.size():
 		(_balas[i] as Node3D).visible = lleno or arma.balas > i
-	if cual == "peine":
+	if normal == "peine":
 		var baja: Vector3 = ArmasAnimacion.valor(pistas["balas_del_peine"], k)[0]
 		var ve_b := ArmasAnimacion.se_ve(ve["balas_del_peine"], k)
 		for i in _del_peine.size():
