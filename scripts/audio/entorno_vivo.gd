@@ -103,7 +103,7 @@ func _recordar(que: String) -> void:
 ## Algo que pasa muy lejos y no se sabe qué es (lo usa también el menú para probar).
 func misterio() -> void:
 	var que: String = MISTERIOS.pick_random()
-	if que == "campana" and randf() < 0.5:
+	if que == "campana" and randf() < 0.5 and not SonidoVivo.on("zombis_reales"):
 		que = "metal_lejos"
 	var p := _punto(75.0, 130.0, 3.0)
 	if p != Vector3.INF:

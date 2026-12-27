@@ -132,7 +132,7 @@ func _subir(delta: float, entrada: Vector2) -> void:
 			return
 		fase = "salir"
 		t = 0.0
-		Red.extra.hogar.emitir("techos/peldano_" + e["tipo"], j.global_position + Vector3(0, 1.2, 0), &"Pasos", 0.0, 0.8, 25.0)
+		_suena(j.global_position + Vector3(0, 1.2, 0), 0.0, 0.8, 25.0)
 	elif nueva <= 0.0:
 		j.global_position = _punto(0.0) + n * 0.12
 		soltar(false)
@@ -146,7 +146,15 @@ func _mover_a(nueva: float) -> void:
 	var p := floori(h / PELDANO)
 	if p != _peldano:
 		_peldano = p
-		Red.extra.hogar.emitir("techos/peldano_" + e["tipo"], j.global_position, &"Pasos", -5.0, randf_range(0.92, 1.08), 18.0)
+		_suena(j.global_position, -5.0, randf_range(0.92, 1.08), 18.0)
+
+
+## Un peldaño: con las pisadas nuevas, bajito y sin el "boing" del metal viejo.
+func _suena(p: Vector3, db: float, tono: float, alcance: float) -> void:
+	if SonidoVivo.on("pasos_nuevos"):
+		Red.extra.hogar.emitir("pisadas/metal" if e["tipo"] == "metal" else "pisadas/madera_hueca", p, &"Pisadas", -9.0, 1.0, 12.0)
+	else:
+		Red.extra.hogar.emitir("techos/peldano_" + e["tipo"], p, &"Pasos", db, tono, alcance)
 
 
 ## Deja la escalera. cae = se soltó a propósito (la caída y el golpe los pone jugador_3d).

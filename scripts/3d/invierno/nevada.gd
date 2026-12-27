@@ -16,7 +16,8 @@ const HUELLAS := 1024  # píxeles; cada uno 5 cm
 const PIXEL := 0.05
 const TRAMO := 51.2
 const ALCANCE := 24.0
-const COBIJOS := 128
+const Cobijos = preload("res://scripts/3d/cobijos.gd")  # dónde hay techo: ahí no llueve
+const COBIJOS := Cobijos.TAM
 const DE_FUERA := ["tierra", "hormigon", "asfalto", "acera", "tejado", "ladrillo", "hierba", "chapa_oxidada", "metal_pintado"]
 
 static var actual: Nevada
@@ -34,10 +35,7 @@ var _esquina := Vector2.ZERO
 var _techos: Image
 var _tex_techos: ImageTexture
 var _cuantos_techos := -1
-var _cobijos: Image
-var _tex_cobijos: ImageTexture
-var _i_cobijo := 0
-var _cobijos_sucios := false
+var _cobijos: Node  # scripts/3d/cobijos.gd: dónde hay techo (el mismo mapa que usa la lluvia)
 var _huellas: Image
 var _tex_huellas: ImageTexture
 var _huellas_sucias := false
@@ -99,16 +97,14 @@ func preparar(p_mundo: Node3D) -> void:
 	_hacer_mapa()
 	_huellas = Image.create(HUELLAS, HUELLAS, false, Image.FORMAT_R8)
 	_tex_huellas = ImageTexture.create_from_image(_huellas)
-	_cobijos = Image.create(COBIJOS, COBIJOS, false, Image.FORMAT_RF)
-	_cobijos.fill(Color(-1000, 0, 0))
-	_tex_cobijos = ImageTexture.create_from_image(_cobijos)
+	_cobijos = Cobijos.de(mundo)
 	_encima = ShaderMaterial.new()
 	_encima.shader = load("res://shaders/nieve_encima.gdshader")
 	_mirar_techos()
 	_crear_copos()
 	var rs := RenderingServer
 	rs.global_shader_parameter_set("nieve_huellas", _tex_huellas)
-	rs.global_shader_parameter_set("nieve_cobijos", _tex_cobijos)
+	rs.global_shader_parameter_set("nieve_cobijos", _cobijos.textura)
 	poner(con)
 
 
@@ -200,7 +196,7 @@ func _techado(p: Vector3) -> bool:
 	if _techos and c.x >= 0 and c.y >= 0 and c.x < _techos.get_width() and c.y < _techos.get_height():
 		if p.y < 2.35 and _techos.get_pixel(c.x, c.y).r > 0.5:
 			return true
-	return p.y < _cobijos.get_pixel(posmod(c.x, COBIJOS), posmod(c.y, COBIJOS)).r
+	return p.y < _cobijos.alto(p)
 
 
 func _mirar_techos() -> void:
@@ -225,44 +221,13 @@ func _mirar_techos() -> void:
 		(_copos.process_material as ShaderMaterial).set_shader_parameter("techos", _tex_techos)
 
 
-## Las casas y gasolineras del campo no están en el mapa del pueblo: se miran unas pocas casillas por fotograma.
-func _mirar_cobijos(j: Vector3) -> void:
-	var cerca: Array[Node] = []
-	for l in get_tree().get_nodes_in_group("lugares"):
-		if l is Node3D and l.has_method("a_cubierto") and Vector2(l.global_position.x - j.x, l.global_position.z - j.z).length() < 130.0:
-			cerca.append(l)
-	var planta: Node = mundo.modulo("planta")  # (MS-10)
+## Alrededor del pozo de la planta la nieve se derrite (MS-10).
+func _mirar_planta(j: Vector3) -> void:
+	var planta: Node = mundo.modulo("planta")
 	if planta and planta.recinto and planta.sitio.distance_to(j) < 200.0:
-		cerca.append(planta.recinto)
 		_poner_deshielo(planta.recinto.deshielo())
 	else:
 		_poner_deshielo(Vector4.ZERO)
-	var pueblos: Node = mundo.modulo("pueblos")  # (garages)
-	if pueblos and pueblos.hay_cerca():
-		cerca.append(pueblos)
-	var techos: Node = mundo.modulo("techos")  # (casas de los pueblos, con sus áticos y casetas)
-	if techos:
-		cerca.append(techos)
-	for n in 220:
-		_i_cobijo = (_i_cobijo + 1) % (COBIJOS * COBIJOS)
-		var ix := _i_cobijo % COBIJOS
-		var iz := _i_cobijo / COBIJOS
-		# La casilla de ese píxel más cercana al jugador
-		var x := floorf((j.x - ix) / COBIJOS + 0.5) * COBIJOS + ix
-		var z := floorf((j.z - iz) / COBIJOS + 0.5) * COBIJOS + iz
-		var alto := -1000.0
-		if not cerca.is_empty():
-			var p := Vector3(x + 0.5, 0.0, z + 0.5)
-			for l in cerca:
-				if l.a_cubierto(p):
-					alto = l.global_position.y + (l.alto_cobijo(p) if l.has_method("alto_cobijo") else 2.4)
-					break
-		if absf(_cobijos.get_pixel(ix, iz).r - alto) > 0.01:
-			_cobijos.set_pixel(ix, iz, Color(alto, 0, 0))
-			_cobijos_sucios = true
-	if _i_cobijo < 220 and _cobijos_sucios:
-		_cobijos_sucios = false
-		_tex_cobijos.update(_cobijos)
 
 
 func _poner_deshielo(d: Vector4) -> void:
@@ -294,7 +259,8 @@ func _process(delta: float) -> void:
 	var zona_j := zona(j)
 	var hay := maxf(junta, zona_j)
 	if hay > 0.01 or nevando > 0.02:
-		_mirar_cobijos(j)
+		_cobijos.hace_falta = true
+		_mirar_planta(j)
 	# La segunda pasada de los materiales comunes, solo mientras se ve nieve por aquí
 	var cerca_nevado := hay > 0.01
 	if not cerca_nevado:
@@ -500,6 +466,7 @@ func _crear_copos() -> void:
 	var proceso := ShaderMaterial.new()
 	proceso.shader = load("res://shaders/copos.gdshader")
 	proceso.set_shader_parameter("tam_mapa", Vector2(mundo.tamano_mapa))
+	proceso.set_shader_parameter("cobijos", _cobijos.textura)
 	if _tex_techos:
 		proceso.set_shader_parameter("techos", _tex_techos)
 	_copos.process_material = proceso

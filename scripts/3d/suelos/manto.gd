@@ -31,6 +31,7 @@ var minimo := -INF  # con relieve, sobre esta losa ("losa") la capa no baja de e
 var losa := Rect2()
 var parametros := {}   # los del sombreador que cambian (rodada, tinte_tierra, quemado…)
 
+static var tendidos := []  # [malla, manto, caja] de lo tendido: así las pisadas saben qué suelo hay
 static var _ruido: Texture2D
 static var _serpentea: FastNoiseLite
 static var _ondas: FastNoiseLite
@@ -404,6 +405,8 @@ func tender(padre: Node3D, alto: float, relieve = null, lejos := 420.0) -> MeshI
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = lejos
 	mi.add_to_group("mantos")
+	tendidos = tendidos.filter(func(t): return is_instance_valid(t[0]))
+	tendidos.append([mi, self, caja])
 	padre.add_child(mi)
 	if mi.is_inside_tree():
 		mi.global_transform = Transform3D(Basis(), Vector3(0, padre.global_position.y, 0))

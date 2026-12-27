@@ -155,7 +155,7 @@ const PIEZAS := {
 		"descripcion": "Dig a bed with the shovel and plant seeds (E). Water it every day, or let the rain do it: in 3 days you harvest vegetables.",
 	},
 	"cama": {
-		"nombre": "Camp bed",
+		"nombre": "Wooden bed",
 		"coste": {"m": 4, "t": 4, "c": 4},
 		"saltable": false,
 		"alto": 0.5,
@@ -163,7 +163,7 @@ const PIEZAS := {
 		"vida": 60.0,
 		"reparar": {"m": 1, "t": 1},
 		"accion": "sleep",
-		"descripcion": "Sleep until dawn (if there are no infected nearby).",
+		"descripcion": "Sleep until dawn (if there are no infected nearby). Takes two tiles: R turns it.",
 	},
 	"escotilla": {
 		"nombre": "Bunker entrance",

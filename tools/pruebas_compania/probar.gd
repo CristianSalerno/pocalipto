@@ -414,6 +414,8 @@ func botin_host() -> void:
 	e.set_meta("bolsillo", 5)
 	e.morir()
 	await q(0.3)
+	mod.cuerpos[0].maletero["c"] = 6  # (que haya de sobra para sacar dos y que quede)
+	red.extra.botin.sacado(mod.cuerpos[0], "c", 1)  # (así les llega cómo queda)
 	ok(mod.cuerpos.size() == 1, "cae y deja un cuerpo para revisar")
 	if mod.cuerpos.is_empty():
 		return
@@ -432,6 +434,7 @@ func botin_host() -> void:
 	await q(0.5)
 	var h := _hallazgo()
 	ok(h != null and h.registrado, "el hallazgo que revisó el invitado también está abierto para mí")
+	ok("Cabeza" in e.caido.cortes, "le falta la cabeza que le arrancó el invitado")
 	mod._quitar(c)
 	dar("quitado")
 
@@ -477,6 +480,11 @@ func botin_cliente() -> void:
 	ok(h != null, "hay hallazgos en el barrio o cerca")
 	if h:
 		h.usar(m)
+	var caido: Node3D = c.cuerpo.get("caido")
+	ok(caido != null and caido.lado != 0.0, "el cuerpo cayó de verdad")
+	caido.golpe("Cabeza", 70.0, Vector3.FORWARD)
+	ok("Cabeza" in caido.cortes, "le arranco la cabeza")
+	await q(0.5)
 	dar("revisado")
 	await senal("quitado")
 	ok(await hasta(func(): return mod.cuerpos.is_empty(), 4.0), "el cuerpo se va para los dos")

@@ -17,6 +17,49 @@ var patada := Vector2.ZERO
 var _empuje := Vector2.ZERO
 var corredera := 0.0      # 1 = atrás del todo (para el modelo)
 var _pasos_recarga: Array = []
+# --- Para quien la dibuja (interruptor "armas_vivas": manejo_arma.gd, piezas_vivas.gd)
+var secuencia := ""       # la de datos/armas_animacion.gd que toca mientras recarga
+var tiros := 0            # tiros dados en total (el que dibuja se entera de cada uno)
+var desde_tiro := 99.0    # segundos desde el último tiro
+var desde_seco := 99.0    # segundos desde el último clic sin bala
+var apuntando := 0.0      # 0 desde la cadera, 1 con el ojo en la mira
+var entran := 0           # balas que se están metiendo en esta recarga
+var _racha := 0           # por dónde va el dibujo de la ráfaga
+
+const AL_ANDAR := 1.5     # por cuánto se multiplica la dispersión…
+const AL_CORRER := 2.5
+const EN_EL_AIRE := 3.0
+const AGACHADO := 0.75
+const UNA_MANO := 1.4
+const CALOR_MIRA := 0.25  # lo que suma cada tiro seguido, con el ojo en la mira
+const ENFRIA := 0.3       # segundos en perder todo el calor, desde que se suelta (con la espera, medio segundo)
+
+
+## ¿Se mueve con el sistema nuevo?
+func viva() -> bool:
+	return ArmasAnimacion.tiene(clave) and Fisica.on("armas_vivas")
+
+
+## Qué secuencia se está haciendo y por dónde va (0..1). ["", 0] = ninguna.
+func animacion() -> Array:
+	if recargando > 0.0 and secuencia != "":
+		return [secuencia, clampf(1.0 - recargando / recarga_total, 0.0, 1.0)]
+	return ["", 0.0]
+
+
+func _al_tirar(k: float) -> Vector2:
+	var anim: Dictionary = ArmasAnimacion.ARMAS[clave]
+	if desde_tiro > float(d["espera"]) + 0.22:
+		_racha = 0
+	var dibujo: Array = anim["dibujo"]
+	var i := _racha
+	if i >= dibujo.size():   # ráfaga larguísima: sigue meciéndose con el final del dibujo
+		i = dibujo.size() - 1 - (_racha - dibujo.size()) % mini(8, dibujo.size())
+	_racha += 1
+	var v: Vector2 = dibujo[i]
+	var firme := lerpf(1.0, 0.72, apuntando)
+	return Vector2(deg_to_rad(float(d["sube"]) * v.x * randf_range(0.93, 1.07)),
+			deg_to_rad(-float(d["ladea"]) * (v.y + randf_range(-0.12, 0.12)))) * k * firme
 
 
 func _init(cual := "pistola") -> void:
@@ -26,16 +69,39 @@ func _init(cual := "pistola") -> void:
 
 func avanzar(delta: float) -> void:
 	espera -= delta
-	calor = maxf(0.0, calor - float(d["desvio_baja"]) * delta)
+	desde_tiro += delta
+	desde_seco += delta
+	if _nueva():   # mientras dura la ráfaga no afloja; al soltar se va en ENFRIA segundos
+		if desde_tiro > minf(float(d["espera"]), 0.2) * 1.15:
+			calor = maxf(0.0, calor - float(d["calor_tope"]) / ENFRIA * delta)
+	else:
+		calor = maxf(0.0, calor - float(d["desvio_baja"]) * delta)
 	corredera = move_toward(corredera, 1.0 if balas == 0 and recargando <= 0.0 else 0.0, delta * 14.0)
 	# La subida entra en unas centésimas y la mano la baja en un cuarto de segundo
-	patada += _empuje * minf(1.0, delta * 38.0)
-	_empuje -= _empuje * minf(1.0, delta * 38.0)
-	patada *= exp(-delta * 7.5)
+	# (la cuenta exacta de las dos curvas: igual a 30 que a 144 fotogramas)
+	var entra := exp(-delta * 45.0)
+	var baja := exp(-delta * 7.5)
+	patada = patada * baja + _empuje * (45.0 / (45.0 - 7.5)) * (baja - entra)
+	_empuje *= entra
 
 
-## La puntería de ahora mismo, en grados a cada lado.
-func desvio(velocidad: float, corriendo: bool, una_mano: bool) -> float:
+func _nueva() -> bool:
+	return d.has("cadera") and viva()
+
+
+## La puntería de ahora mismo, en grados a cada lado (ningún tiro sale de ahí: es lo que abre la cruz).
+func desvio(velocidad: float, corriendo: bool, una_mano: bool, agachado := false, en_el_aire := false) -> float:
+	if _nueva():
+		var n := lerpf(float(d["cadera"]), float(d["mira"]), apuntando)
+		if en_el_aire:
+			n *= EN_EL_AIRE
+		elif corriendo:
+			n *= AL_CORRER
+		else:
+			n *= lerpf(1.0, AL_ANDAR, clampf(velocidad / 2.0, 0.0, 1.0)) * (AGACHADO if agachado else 1.0)
+		if una_mano:
+			n *= UNA_MANO
+		return n + calor * lerpf(1.0, CALOR_MIRA, apuntando)
 	var g: float = float(d["desvio"]) + calor
 	if corriendo:
 		g += float(d["desvio_corriendo"])
@@ -43,7 +109,7 @@ func desvio(velocidad: float, corriendo: bool, una_mano: bool) -> float:
 		g += float(d["desvio_andando"]) * clampf(velocidad / 2.0, 0.0, 1.0)
 	if una_mano:
 		g += float(d["desvio_una_mano"])
-	return g
+	return g * lerpf(1.0, 0.25, apuntando)
 
 
 ## Una dirección desviada al azar dentro del cono (más tiros cerca del centro que del borde).
@@ -58,10 +124,21 @@ static func desviar(dir: Vector3, grados: float) -> Vector3:
 
 func gastar(una_mano: bool) -> void:
 	balas -= 1
-	espera = float(d["espera"])
-	calor = minf(calor + float(d["desvio_por_tiro"]), float(d["desvio_tope"]))
+	# lo que se pasó del momento justo se descuenta: la cadencia es la misma a 30 que a 144 fotogramas
+	espera = float(d["espera"]) + (espera if espera > -0.034 else 0.0)
+	if _nueva():
+		calor = minf(calor + float(d["calor_tiro"]), float(d["calor_tope"]))
+	else:
+		calor = minf(calor + float(d["desvio_por_tiro"]), float(d["desvio_tope"]))
 	corredera = 1.0
 	var k: float = float(d["una_mano_patea"]) if una_mano else 1.0
+	if viva():
+		_empuje += _al_tirar(k)
+		tiros += 1
+		desde_tiro = 0.0
+		return
+	tiros += 1
+	desde_tiro = 0.0
 	_empuje += Vector2(deg_to_rad(float(d["sube"]) + randfn(0.0, float(d["sube_varia"]))),
 			deg_to_rad(randf_range(-1.0, 1.0) * float(d["ladea"]))) * k
 
@@ -69,9 +146,17 @@ func gastar(una_mano: bool) -> void:
 var prisa := 1.0  # recargar más rápido con cinturón o canana (scripts/modulos/equipo.gd)
 
 
-func empezar_recarga() -> void:
+func empezar_recarga(una_mano := false) -> void:
 	recarga_total = float(d["recarga_vacia"] if balas == 0 else d["recarga"])
 	recargando = recarga_total
+	secuencia = ""
+	if viva():
+		secuencia = ArmasEstilo.elegir(clave, "vacia" if balas == 0 else "tactica", una_mano)
+		if ":" in secuencia:
+			recarga_total *= ArmasEstilo.dura(clave, secuencia)
+			recargando = recarga_total
+		_pasos_recarga = ArmasAnimacion.eventos(clave, secuencia)
+		return
 	_pasos_recarga = [[0.12, "sacar"], [0.62, "meter"]]
 	if balas == 0:
 		_pasos_recarga.append([0.86, "corredera"])
@@ -94,6 +179,7 @@ func avanzar_recarga(delta: float) -> Array:
 
 func cancelar_recarga() -> void:
 	recargando = 0.0
+	secuencia = ""
 	_pasos_recarga.clear()
 
 

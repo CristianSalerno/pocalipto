@@ -127,7 +127,8 @@ func colocar_ya() -> void:
 
 
 ## Datos que llegan por la red: [posición, mirando, modo, rapidez, luz, ruido, muerto, linterna, alto, celular,
-## vehículo, asiento]
+## vehículo, asiento, vicios, arma, apuntando, por dónde va la recarga (0 = no recarga),
+## qué recarga con estilo (0 = la normal; ver datos/armas_estilo.gd)]
 func recibir(d: Array) -> void:
 	_en_vehiculo = d[10] if d.size() > 11 else ""
 	asiento = d[11] if d.size() > 11 else 0
@@ -144,10 +145,14 @@ func recibir(d: Array) -> void:
 	mira_celular = d.size() > 9 and bool(d[9])
 	_vicios = int(d[12]) if d.size() > 12 else 0
 	armas.poner(d[13] if d.size() > 13 and d[13] is String else "")
+	armas.apuntando = d.size() > 14 and d[14] is bool and d[14]
+	armas.recarga = clampf(d[15], 0.0, 1.0) if d.size() > 15 and d[15] is float and is_finite(d[15]) else 0.0
+	armas.estilo = d[16] if d.size() > 16 and d[16] is int else 0   # si el número no existe, sale la normal
 	if muerto and not estaba:
-		var t := create_tween().set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-		t.tween_property(modelo, "rotation:x", PI / 2.0, 0.8)
-		t.parallel().tween_property(modelo, "position:y", 0.25, 0.8)
+		if vehiculo or en_bici or _alto > 0.1 or not GestosAccion.morir(self, modelo, rig, false):
+			var t := create_tween().set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+			t.tween_property(modelo, "rotation:x", PI / 2.0, 0.8)
+			t.parallel().tween_property(modelo, "position:y", 0.25, 0.8)
 		etiqueta.text = nombre + " (down)"
 	elif estaba and not muerto:
 		modelo.rotation.x = 0.0
@@ -189,6 +194,7 @@ func _viajar(delta: float) -> bool:
 
 func _physics_process(delta: float) -> void:
 	if _viajar(delta):
+		GestosAccion.cortar(rig)
 		return
 	# Se acerca suavemente a donde está de verdad (si está muy lejos, salta)
 	if global_position.distance_to(_destino) > 6.0:
@@ -199,7 +205,9 @@ func _physics_process(delta: float) -> void:
 	if muerto:
 		return
 	modelo.position.y = lerpf(modelo.position.y, _alto, 1.0 - exp(-18.0 * delta))
+	GestosAccion.antes(rig)
 	_animar(delta)
+	GestosAccion.remoto(self, rig, delta)
 	var alumbra: bool = linterna.visible and not mira_celular   # su luz es la del celular: lo lleva alumbrando
 	var lado := "Izq" if armas.ocupada() and alumbra else "Der"
 	if lado != celular_lado and celular_t <= 0.0:

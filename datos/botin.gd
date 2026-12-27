@@ -15,6 +15,10 @@ extends RefCounted
 
 const Equipo := preload("res://datos/equipo_botin.gd")  # mochilas, cinturones, chalecos y cascos: dónde sale cada uno
 
+## Armas viejas que por ahora no se encuentran (26/12/2026): no apuntan y se agarran mal. Los dados se tiran igual, así el
+## resto del botín de cada mapa no cambia. Quien ya tenga una en su partida la conserva. Para devolverlas, borrarlas de acá.
+const ESCONDIDAS := ["comisaria", "revolver", "tambor"]
+
 const RAREZA := {
 	"raro": ["comisaria", "revolver", "doscanos", "cerrojo", "asalto", "tambor", "antibiotico", "k", "x", "z", "y", "q", "w", "d", "n",
 		"traje_plomo", "mascara_gas", "contador", "suero", "fusible", "tubo_cosmonauta", "zapador", "hacha", "tapado_piel"],
@@ -94,11 +98,11 @@ const POR_CUARTO := {"cocina": "alacena", "comedor": "alacena", "bano": "bano", 
 const LUGARES := {
 	"consultorio": {"botiquin": [["analgesico", 0.25, 1, 2], ["jeringa", 0.2, 1, 1], ["ferula", 0.15, 1, 1]], "oficina": [["yodo", 0.12, 1, 1], ["v", 0.2, 1, 2]], "taquilla": [["v", 0.3, 1, 2], ["guantes", 0.2, 1, 1]], "basura": [["jeringa", 0.12, 1, 1]]},
 	"farmacia": {"comercio": [["analgesico", 0.25, 1, 2], ["carbon", 0.3, 1, 2], ["yodo", 0.2, 1, 1], ["jabon", 0.3, 1, 1]], "gondola": [["jabon", 0.35, 1, 2], ["v", 0.25, 1, 1], ["carbon", 0.25, 1, 2]]},
-	"milicia": {"oficina": [["balas_pistola", 0.08, 2, 6], ["cigarrillos", 0.25, 1, 4], ["insignia", 0.2, 1, 1]], "taquilla": [["ushanka", 0.12, 1, 1], ["balas_pistola", 0.12, 2, 6], ["cigarrillos", 0.25, 1, 3]], "escritorio": [["cigarrillos", 0.25, 1, 3]]},
+	"milicia": {"oficina": [["balas_pistola", 0.08, 2, 6], ["cigarrillos", 0.25, 1, 4], ["insignia", 0.2, 1, 1]], "taquilla": [["doscanos", 0.06, 1, 1], ["asalto", 0.03, 1, 1], ["ushanka", 0.12, 1, 1], ["balas_pistola", 0.12, 2, 6], ["cigarrillos", 0.25, 1, 3]], "escritorio": [["cigarrillos", 0.25, 1, 3]]},
 	"barraca": {"taquilla": [["galletas", 0.3, 1, 2], ["cigarrillos", 0.3, 1, 4]], "deposito": [["tushonka", 0.2, 1, 2]], "comoda": [["bufanda", 0.12, 1, 1]]},
 	"garajes": {"taller": [["llave", 0.05, 1, 1], ["cigarrillos", 0.2, 1, 3], ["pepinillos", 0.12, 1, 1]], "deposito": [["n", 0.05, 1, 1], ["papa", 0.25, 2, 5], ["pepinillos", 0.25, 1, 2]]},
-	"casa_campo": {"cocina": [["papa", 0.25, 1, 3]], "alacena": [["huevo", 0.12, 1, 3], ["harina", 0.12, 1, 1]], "deposito": [["papa", 0.35, 1, 4], ["s", 0.3, 1, 3]], "ropero": [["valenki", 0.08, 1, 1]]},
-	"cabana": {"cocina": [["te", 0.2, 1, 1], ["pescado", 0.12, 1, 1]], "ropero": [["telogreika", 0.08, 1, 1]], "deposito": [["cana", 0.08, 1, 1], ["alambre", 0.2, 1, 2]], "taller": [["cana", 0.08, 1, 1]]},
+	"casa_campo": {"cocina": [["papa", 0.25, 1, 3]], "alacena": [["huevo", 0.12, 1, 3], ["harina", 0.12, 1, 1]], "deposito": [["papa", 0.35, 1, 4], ["s", 0.3, 1, 3]], "ropero": [["valenki", 0.08, 1, 1], ["doscanos", 0.18, 1, 1]]},
+	"cabana": {"cocina": [["te", 0.2, 1, 1], ["pescado", 0.12, 1, 1]], "ropero": [["telogreika", 0.08, 1, 1], ["cerrojo", 0.25, 1, 1]], "deposito": [["cana", 0.08, 1, 1], ["alambre", 0.2, 1, 2]], "taller": [["cana", 0.08, 1, 1]]},
 	"dacha": {"deposito": [["s", 0.3, 1, 4], ["pepinillos", 0.2, 1, 1]], "alacena": [["te", 0.15, 1, 1], ["pepinillos", 0.15, 1, 1]], "sala": [["balalaika", 0.01, 1, 1]]},
 	"jruschovka": {"recibidor": [["periodico", 0.25, 1, 1]], "comoda": [["medias_ojotas", 0.1, 1, 1]], "alacena": [["te", 0.12, 1, 1]]},
 	"cultura": {"libros": [["periodico", 0.25, 1, 2]], "taquilla": [["balalaika", 0.04, 1, 1]], "escritorio": [["insignia", 0.2, 1, 2]], "oficina": [["insignia", 0.2, 1, 2]]},
@@ -114,24 +118,24 @@ const ARMAS := {
 	# En las casas: herramientas, una escopeta de la abuela muy de vez en cuando
 	"casa": [["balas_pistola", 0.05, 2, 6], ["cartuchos", 0.04, 1, 3], ["martillo", 0.025, 1, 1], ["hoz", 0.02, 1, 1],
 		["llave", 0.015, 1, 1], ["cano", 0.02, 1, 1], ["balalaika", 0.012, 1, 1], ["hacha", 0.01, 1, 1],
-		["doscanos", 0.007, 1, 1], ["revolver", 0.006, 1, 1], ["botella", 0.02, 1, 1]],
+		["doscanos", 0.007, 1, 1], ["balas_pistola", 0.006, 4, 8], ["botella", 0.02, 1, 1]],
 	# En los baúles de los coches corrientes
 	"baul": [["llave", 0.06, 1, 1], ["martillo", 0.05, 1, 1], ["cano", 0.03, 1, 1], ["hoz", 0.03, 1, 1], ["hacha", 0.02, 1, 1],
 		["cartuchos", 0.05, 1, 4], ["balas_pistola", 0.04, 2, 6], ["doscanos", 0.012, 1, 1], ["balalaika", 0.02, 1, 1], ["botella", 0.03, 1, 1]],
 	# Patrulleros y puestos de la milicia
-	"milicia": [["balas_pistola", 0.75, 6, 16], ["comisaria", 0.3, 1, 1], ["revolver", 0.14, 1, 1], ["cartuchos", 0.3, 2, 6],
-		["cerrojo", 0.07, 1, 1], ["tambor", 0.04, 1, 1], ["balas_fusil", 0.18, 3, 8]],
+	"milicia": [["balas_pistola", 0.75, 6, 16], ["balas_pistola", 0.3, 4, 8], ["balas_pistola", 0.14, 4, 8], ["cartuchos", 0.3, 2, 6],
+		["cerrojo", 0.07, 1, 1], ["balas_fusil", 0.04, 4, 10], ["balas_fusil", 0.18, 3, 8]],
 	# Vehículos y sitios del ejército
 	"militar": [["balas_fusil", 0.8, 8, 20], ["zapador", 0.4, 1, 1], ["cerrojo", 0.22, 1, 1], ["asalto", 0.12, 1, 1],
-		["balas_pistola", 0.5, 8, 20], ["tambor", 0.07, 1, 1], ["comisaria", 0.2, 1, 1]],
+		["balas_pistola", 0.5, 8, 20], ["balas_fusil", 0.07, 4, 10], ["balas_pistola", 0.2, 4, 8]],
 	# Lo que lleva encima la gente de otros grupos
-	"rival": [["balas_pistola", 0.22, 2, 6], ["cartuchos", 0.1, 1, 3], ["balas_fusil", 0.08, 2, 5], ["comisaria", 0.05, 1, 1],
-		["cano", 0.06, 1, 1], ["zapador", 0.04, 1, 1], ["revolver", 0.02, 1, 1], ["cerrojo", 0.015, 1, 1], ["botella", 0.06, 1, 1]],
+	"rival": [["balas_pistola", 0.22, 2, 6], ["cartuchos", 0.1, 1, 3], ["balas_fusil", 0.08, 2, 5], ["balas_pistola", 0.05, 4, 8],
+		["cano", 0.06, 1, 1], ["zapador", 0.04, 1, 1], ["balas_pistola", 0.02, 4, 8], ["cerrojo", 0.015, 1, 1], ["botella", 0.06, 1, 1]],
 	# Para la tienda Abundancia (casi nada, como todo allí)
 	"tienda": [["martillo", 0.08, 1, 1], ["hoz", 0.08, 1, 1], ["botella", 0.06, 1, 2], ["cartuchos", 0.04, 1, 2]],
 	# Para la planta: herramienta pesada y lo que dejaron los guardias
 	"planta": [["llave", 0.25, 1, 1], ["cano", 0.25, 1, 1], ["hacha", 0.12, 1, 1], ["balas_pistola", 0.2, 3, 9],
-		["comisaria", 0.06, 1, 1], ["asalto", 0.02, 1, 1], ["tambor", 0.02, 1, 1], ["balas_fusil", 0.1, 3, 8]],
+		["balas_pistola", 0.06, 4, 8], ["asalto", 0.02, 1, 1], ["balas_fusil", 0.02, 4, 10], ["balas_fusil", 0.1, 3, 8]],
 }
 const ARMAS_DE_MUEBLE := {"armero": "militar", "comercio": "tienda", "armario": "casa", "cajonera": "casa"}
 
@@ -165,7 +169,7 @@ const BULTOS_MAS := 1  # tiradas que se suman a las de cada modelo ("bultos" en 
 const CABINA := {
 	"auto": [["papel", 0.35, 1, 2], ["moneda", 0.35, 1, 3], ["cigarrillos", 0.3, 1, 4], ["fosforos", 0.25, 1, 1], ["caramelos", 0.2, 1, 3], ["carnet", 0.2, 1, 1], ["t", 0.2, 1, 1], ["periodico", 0.2, 1, 1], ["guantes", 0.08, 1, 1], ["analgesico", 0.06, 1, 1], ["balas_pistola", 0.02, 1, 4]],
 	"medico": [["v", 0.5, 1, 1], ["guantes", 0.3, 1, 1], ["cigarrillos", 0.5, 1, 4], ["formulario", 0.5, 1, 2], ["yodo", 0.25, 1, 1], ["jeringa", 0.25, 1, 1]],
-	"milicia": [["balas_pistola", 0.45, 2, 6], ["formulario", 0.6, 1, 3], ["cigarrillos", 0.5, 1, 4], ["ushanka", 0.15, 1, 1], ["moneda", 0.6, 2, 7], ["revolver", 0.02, 1, 1]],
+	"milicia": [["balas_pistola", 0.45, 2, 6], ["formulario", 0.6, 1, 3], ["cigarrillos", 0.5, 1, 4], ["ushanka", 0.15, 1, 1], ["moneda", 0.6, 2, 7], ["balas_pistola", 0.02, 4, 8]],
 	"militar": [["balas_fusil", 0.4, 2, 6], ["galletas", 0.5, 1, 2], ["cigarrillos", 0.5, 1, 4], ["contador", 0.05, 1, 1]],
 	"carga": [["formulario", 0.6, 1, 3], ["cigarrillos", 0.5, 1, 5], ["pan_negro", 0.3, 1, 1], ["tocino", 0.2, 1, 1], ["te", 0.2, 1, 1], ["telogreika", 0.08, 1, 1], ["llave", 0.08, 1, 1], ["moneda", 0.3, 1, 4]],
 	"bus": [["moneda", 0.8, 3, 9], ["periodico", 0.5, 1, 2], ["gorro_lana", 0.2, 1, 1], ["mitones", 0.2, 1, 1], ["carnet", 0.4, 1, 2], ["caramelos", 0.3, 1, 4], ["botella_vacia", 0.4, 1, 2]],
@@ -191,7 +195,7 @@ const PERSONAS := {
 	"abuela": {"titulo": "Grandmother", "filas": [["caramelos", 0.45, 1, 3], ["hilo", 0.35, 1, 1], ["moneda", 0.4, 1, 4], ["s", 0.35, 1, 3], ["analgesico", 0.1, 1, 1], ["te", 0.1, 1, 1], ["jabon", 0.12, 1, 1], ["mitones", 0.06, 1, 1], ["racion", 0.15, 1, 1]]},
 	"medico": {"titulo": "Doctor, off duty", "filas": [["v", 0.4, 1, 1], ["analgesico", 0.2, 1, 1], ["yodo", 0.15, 1, 1], ["jeringa", 0.12, 1, 1], ["formulario", 0.35, 1, 2], ["moneda", 0.3, 1, 3], ["antibiotico", 0.025, 1, 1]]},
 	"oficinista": {"titulo": "Deputy of something", "filas": [["formulario", 0.5, 1, 3], ["papel", 0.4, 1, 3], ["sello", 0.07, 1, 1], ["moneda", 0.45, 1, 4], ["carnet", 0.3, 1, 1], ["cigarrillos", 0.25, 1, 3], ["racion", 0.15, 1, 1], ["pegamento", 0.08, 1, 1]]},
-	"miliciano": {"titulo": "Militiaman", "filas": [["balas_pistola", 0.16, 1, 4], ["cigarrillos", 0.4, 1, 4], ["moneda", 0.5, 1, 4], ["formulario", 0.3, 1, 2], ["insignia", 0.3, 1, 1], ["comisaria", 0.012, 1, 1]]},
+	"miliciano": {"titulo": "Militiaman", "filas": [["balas_pistola", 0.16, 1, 4], ["cigarrillos", 0.4, 1, 4], ["moneda", 0.5, 1, 4], ["formulario", 0.3, 1, 2], ["insignia", 0.3, 1, 1], ["balas_pistola", 0.012, 4, 8]]},
 	"soldado": {"titulo": "Conscript", "filas": [["galletas", 0.3, 1, 1], ["balas_fusil", 0.12, 1, 3], ["balas_pistola", 0.08, 1, 3], ["cigarrillos", 0.35, 1, 3], ["tushonka", 0.07, 1, 1], ["v", 0.12, 1, 1], ["insignia", 0.25, 1, 1], ["papel", 0.25, 1, 1]]},
 	"deportista": {"titulo": "Bronze medallist", "filas": [["medalla", 0.12, 1, 1], ["a", 0.18, 1, 1], ["caramelos", 0.2, 1, 2], ["v", 0.12, 1, 1], ["moneda", 0.25, 1, 2], ["leche_condensada", 0.05, 1, 1], ["medias_ojotas", 0.06, 1, 1]]},
 	"pescador": {"titulo": "Ice fisherman", "filas": [["pescado", 0.15, 1, 1], ["alambre", 0.25, 1, 1], ["vodka", 0.12, 1, 1], ["fosforos", 0.3, 1, 1], ["kilka", 0.12, 1, 1], ["mitones", 0.06, 1, 1], ["moneda", 0.2, 1, 2]]},
@@ -303,7 +307,7 @@ static func sortear(l: Array, azar: RandomNumberGenerator, consuelo := CONSUELO)
 	for f in l:
 		var dado := azar.randf()
 		var n := azar.randi_range(int(f[2]), int(f[3]))
-		if dado < Decreto.suerte(f[0], float(f[1])):
+		if dado < Decreto.suerte(f[0], float(f[1])) and not f[0] in ESCONDIDAS:
 			sale.append([f[0], n])
 	var salva := azar.randf()
 	var cual := azar.randf()

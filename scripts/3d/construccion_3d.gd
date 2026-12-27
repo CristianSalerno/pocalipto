@@ -26,6 +26,14 @@ var esquina := -1
 
 ## Hacia dónde salen los dos brazos de cada esquina (norte = -Z, este = +X)
 const BRAZOS := [[Vector2i(0, -1), Vector2i(1, 0)], [Vector2i(1, 0), Vector2i(0, 1)], [Vector2i(0, 1), Vector2i(-1, 0)], [Vector2i(-1, 0), Vector2i(0, -1)]]
+
+## CAMA: ocupa DOS casillas, como una de verdad (0,9 × 1,95 m). "casilla" es la de la almohada y "casilla2" la de los
+## pies. "pies" dice hacia dónde van: 0 = este, 1 = sur, 2 = oeste, 3 = norte; -1 = no cabe: un catre corto de una
+## casilla (camas de partidas viejas metidas en un hueco de un metro). Se guarda y viaja en el sitio de "esquina".
+const PIES := [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
+const CATRE := -2  # (para dibujar_forma) la cama corta
+var pies := -1
+var casilla2 := Vector2i.ZERO  # en las demás piezas, la misma que "casilla"
 var salud := 0.0
 var salud_max := 0.0
 var roto := false
@@ -57,10 +65,24 @@ func configurar(p_pieza: String, p_casilla: Vector2i, p_a_lo_largo_x: bool, p_ni
 	a_lo_largo_x = p_a_lo_largo_x
 	nivel = p_nivel
 	esquina = p_esquina if DatosConstrucciones.PIEZAS[pieza].get("esquina", false) else -1
-	position = Vector3(casilla.x + 0.5, nivel, casilla.y + 0.5)
+	pies = p_esquina if pieza == "cama" and p_esquina >= 0 else -1
+	casilla2 = casilla + (PIES[pies] if pies >= 0 else Vector2i.ZERO)
+	position = Vector3((casilla.x + casilla2.x) / 2.0 + 0.5, nivel, (casilla.y + casilla2.y) / 2.0 + 0.5)
 	if nivel > -1.0:
 		position.y += MundoVivo.altura(position)  # en una loma, la pieza se apoya en el suelo (no queda enterrada)
 	rotation.y = 0.0 if a_lo_largo_x or esquina >= 0 else PI / 2.0
+	if pies >= 0:
+		a_lo_largo_x = pies % 2 == 0
+		rotation.y = -pies * PI / 2.0
+
+
+func ocupa(c: Vector2i) -> bool:
+	return c == casilla or c == casilla2
+
+
+## Lo que se guarda (y se manda a los demás) como forma de la pieza: la esquina o, en la cama, los pies.
+func forma_guardada() -> int:
+	return pies if pieza == "cama" else esquina
 
 
 ## ¿Esta pieza tiene un lado (brazo) que llega al borde de la casilla en esa dirección?
@@ -82,7 +104,13 @@ static func dibujar_forma(padre: Node3D, p_pieza: String, p_esquina: int, materi
 		padre.add_child(estirar)
 		estirar.scale.y = float(datos["alto"]) / float(datos["alto_dibujo"])
 		padre = estirar
-	if p_esquina < 0:
+	if p_esquina == CATRE:
+		var corta := Node3D.new()
+		padre.add_child(corta)
+		corta.scale.x = 0.52
+		dibujar(corta, p_pieza, material, semilla, en_ventana)
+		return
+	if p_esquina < 0 or p_pieza == "cama":
 		dibujar(padre, p_pieza, material, semilla, en_ventana)
 		return
 	for d in BRAZOS[p_esquina]:
@@ -107,7 +135,7 @@ func _ready() -> void:
 	dibujo = Node3D.new()
 	add_child(dibujo)
 	var en_ventana: bool = mundo != null and mundo.ventana_en(casilla) != null
-	dibujar_forma(dibujo, pieza, esquina, null, casilla.x * 31 + casilla.y * 17, en_ventana)
+	dibujar_forma(dibujo, pieza, CATRE if pieza == "cama" and pies < 0 else esquina, null, casilla.x * 31 + casilla.y * 17, en_ventana)
 	barra = Node3D.new()
 	barra.set_script(load("res://scripts/3d/barra_vida_3d.gd"))
 	add_child(barra)
@@ -115,7 +143,7 @@ func _ready() -> void:
 	forma = CollisionShape3D.new()
 	var caja := BoxShape3D.new()
 	var alto: float = datos["alto"]
-	caja.size = Vector3(1.0, alto, datos.get("fondo", 0.14))
+	caja.size = Vector3(1.95 if pies >= 0 else 1.0, alto, datos.get("fondo", 0.14))
 	forma.shape = caja
 	forma.position.y = alto / 2.0
 	add_child(forma)
@@ -782,16 +810,22 @@ static func dibujar(padre: Node3D, p_pieza: String, material: Material = null, s
 			var cara := Atrezo.caja(padre, Vector3(0.21, 0.15, 0.02), Vector3(0, 1.64, -0.065), cristal, Vector3(-0.3, 0, 0))
 			cara.name = "CristalFoco"
 		"cama":
-			# Catre de madera con colchoneta, almohada y una manta arrugada
+			# Cama de madera de una plaza (0,9 × 1,95 m): cabecero, colchón, almohada y manta doblada por arriba
 			var tela: Material = material if material else Atrezo.mat("tela", Color(0.5, 0.55, 0.4), 1.0)
 			var manta: Material = material if material else Atrezo.mat("tela", Color(0.75, 0.32, 0.26), 1.0)
-			for x in [-0.45, 0.45]:
-				for z in [-0.4, 0.4]:
-					Atrezo.caja(padre, Vector3(0.05, 0.3, 0.05), Vector3(x, 0.15, z), oscura)
-			Atrezo.caja(padre, Vector3(1.0, 0.06, 0.88), Vector3(0, 0.3, 0), oscura)
-			Atrezo.caja(padre, Vector3(0.96, 0.1, 0.82), Vector3(0, 0.38, 0), tela)
-			Atrezo.caja(padre, Vector3(0.55, 0.06, 0.84), Vector3(0.18, 0.45, 0), manta, Vector3(0, 0, 0.05))
-			Atrezo.caja(padre, Vector3(0.22, 0.1, 0.5), Vector3(-0.36, 0.47, 0), tela)
+			for z in [-0.41, 0.41]:
+				Atrezo.caja(padre, Vector3(0.07, 0.82, 0.07), Vector3(-0.94, 0.41, z), oscura)
+				Atrezo.caja(padre, Vector3(0.07, 0.56, 0.07), Vector3(0.94, 0.28, z), oscura)
+				Atrezo.caja(padre, Vector3(1.86, 0.14, 0.04), Vector3(0, 0.27, z), _tabla(rnd, material, false))  # largueros
+			for y in [0.5, 0.7]:
+				Atrezo.caja(padre, Vector3(0.035, 0.13, 0.8), Vector3(-0.94, y, 0), _tabla(rnd, material, false))
+			Atrezo.caja(padre, Vector3(0.035, 0.13, 0.8), Vector3(0.94, 0.46, 0), _tabla(rnd, material, false))
+			Atrezo.caja(padre, Vector3(1.84, 0.14, 0.82), Vector3(0, 0.38, 0), tela)
+			Atrezo.caja(padre, Vector3(1.2, 0.05, 0.88), Vector3(0.3, 0.46, 0), manta)
+			for z in [-0.435, 0.435]:  # la manta cuelga por los lados
+				Atrezo.caja(padre, Vector3(1.2, 0.17, 0.02), Vector3(0.3, 0.39, z), manta)
+			Atrezo.caja(padre, Vector3(0.2, 0.035, 0.89), Vector3(-0.25, 0.495, 0), tela)  # la vuelta de la sábana
+			Atrezo.caja(padre, Vector3(0.36, 0.1, 0.58), Vector3(-0.7, 0.49, 0), tela, Vector3(0, 0, 0.1))
 		"almacen":
 			# Arcón grande de tablas con flejes de hierro, tapa con asas y unos sacos encima (PS-05)
 			for i in 4:

@@ -14,6 +14,7 @@ extends Node3D
 ## (lista en assets/audio/clima/CREDITOS_SONIDOS_CLIMA.md).
 ## Cada parte se puede apagar desde la vitrina del clima (F7) para comparar: ver OPCIONES.
 
+const Cobijos = preload("res://scripts/3d/cobijos.gd")  # dónde hay techo: ahí no llueve
 const RAYO := preload("res://scripts/3d/rayo_3d.gd")
 const SONIDOS := "res://assets/audio/clima/"
 const VELOCIDAD_SONIDO := 343.0  # (m/s)
@@ -133,11 +134,6 @@ func _process(delta: float) -> void:
 	_seguir_truenos(cam, delta)
 	_seguir_destello()
 	if _salpicaduras:
-		# (la máscara de tejados cambia al construir: la misma que usa la lluvia)
-		var techos = (mundo.lluvia.process_material as ShaderMaterial).get_shader_parameter("techos")
-		var pm := _salpicaduras.process_material as ShaderMaterial
-		if pm.get_shader_parameter("techos") != techos:
-			pm.set_shader_parameter("techos", techos)
 		var p := jugador.global_position
 		_salpicaduras.global_position = Vector3(p.x, jugador.suelo_y + 0.03, p.z)
 		_salpicaduras.amount_ratio = lluvia
@@ -377,29 +373,21 @@ static func _textura_quemadura() -> ImageTexture:
 
 # ---------------------------------------------------------------- salpicaduras
 
-## Gotitas que rebotan en el suelo alrededor del jugador (con la misma máscara de tejados que la lluvia:
+## Gotitas que rebotan en el suelo alrededor del jugador (con el mismo mapa de techos que la lluvia, cobijos.gd:
 ## dentro de las casas no salpica).
 func _crear_salpicaduras() -> void:
 	if mundo == null or mundo.lluvia == null or not (mundo.lluvia.process_material is ShaderMaterial):
 		return
-	var lluvia_pm := mundo.lluvia.process_material as ShaderMaterial
 	var sombreador := Shader.new()
 	sombreador.code = """
 shader_type particles;
-uniform sampler2D techos : filter_nearest;
-uniform vec2 tam_mapa;
+""" + Cobijos.CODIGO + """
 uniform float radio = 14.0;
 
 float azar(uint n) {
 	n = (n << 13u) ^ n;
 	n = n * (n * n * 15731u + 789221u) + 1376312589u;
 	return float(n & 0x7fffffffu) / float(0x7fffffff);
-}
-
-bool bajo_techo(vec3 p) {
-	vec2 c = floor(p.xz);
-	if (c.x < 0.0 || c.y < 0.0 || c.x >= tam_mapa.x || c.y >= tam_mapa.y) return false;
-	return texture(techos, (c + 0.5) / tam_mapa).r > 0.5;
 }
 
 void start() {
@@ -426,8 +414,7 @@ void process() {
 """
 	var pm := ShaderMaterial.new()
 	pm.shader = sombreador
-	pm.set_shader_parameter("techos", lluvia_pm.get_shader_parameter("techos"))
-	pm.set_shader_parameter("tam_mapa", lluvia_pm.get_shader_parameter("tam_mapa"))
+	pm.set_shader_parameter("cobijos", Cobijos.de(mundo).textura)
 	_salpicaduras = GPUParticles3D.new()
 	_salpicaduras.amount = 900 if Ajustes.calidad_alta else 350
 	_salpicaduras.lifetime = 0.35

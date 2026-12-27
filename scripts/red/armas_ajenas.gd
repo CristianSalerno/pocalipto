@@ -11,13 +11,20 @@ const DURA_GOLPE := 0.45
 const CAPA := 2
 const ROTACION_PALA := Vector3(2.64, 0, 0)
 
-static var _mat_negro: StandardMaterial3D
 static var _mat_gris: StandardMaterial3D
 static var _mat_madera: StandardMaterial3D
 
 var arma := ""                 # la clave que lleva ("" = manos vacías)
 var _cuerpo: Node3D            # el jugador_remoto
 var _modelos := {}             # clave (o clave_izq) -> nodo
+var apuntando := false         # llegan por la red
+var recarga := 0.0             # por dónde va (0 = no recarga)
+var estilo := 0                # cuál recarga con estilo hace (0 = la normal, datos/armas_estilo.gd)
+var _paso := 0.0               # `recarga`, pero suave entre un mensaje y otro
+var _llego := 0.0
+var _ritmo := 0.0
+var _hace := 0.0
+var _obra := 0.0               # 0 → 1 al bajar el arma para recargar
 var _tiro := 0.0
 var _patada := 0.0
 var _golpe := 0.0
@@ -69,9 +76,7 @@ func _modelo(clave: String, izquierda := false) -> Node3D:
 	var id := clave + ("_izq" if izquierda else "")
 	if not _modelos.has(id):
 		var n: Node3D
-		if clave == "pistola":
-			n = _pistola()
-		elif clave == "pala":
+		if clave == "pala":
 			n = _pala()
 		elif clave == "balde":
 			n = _balde()
@@ -96,8 +101,80 @@ func posar(delta: float, mano_libre: bool, izquierda_libre: bool) -> void:
 	_tiro = maxf(_tiro - delta, 0.0)
 	_patada = move_toward(_patada, 0.0, delta * 5.0)
 	_golpe = maxf(_golpe - delta, 0.0)
+	_obra = move_toward(_obra, 1.0 if recarga > 0.0 else 0.0, delta * 6.0)
+	if _adornada:
+		_adornar("", 0.0)   # el arma vuelve a la mano; si sigue por el aire, se la suelta al final
 	if arma == "":
 		return
+	_postura(delta, mano_libre, izquierda_libre)
+	if estilo > 0 and recarga > 0.0 and mano_libre and ArmasAnimacion.tiene(arma):
+		var cual := ArmasEstilo.nombre_de(arma, estilo)
+		if cual != "":
+			_seguir_paso(delta)
+			_adornar(cual, _paso)
+	elif recarga <= 0.0:
+		_paso = 0.0
+		_llego = 0.0
+
+
+## Los mensajes llegan unas pocas veces por segundo: entre uno y otro la recarga sigue a su ritmo.
+func _seguir_paso(delta: float) -> void:
+	_hace += delta
+	if recarga != _llego:
+		if _llego <= 0.0 or recarga < _llego:   # empieza (u otra nueva)
+			_paso = recarga
+			_ritmo = 0.45
+		else:
+			_ritmo = clampf((recarga - _llego) / maxf(_hace, 0.02), 0.1, 1.2)
+		_llego = recarga
+		_hace = 0.0
+	var va := recarga + _ritmo * minf(_hace, 0.3)
+	_paso = minf(lerpf(_paso + _ritmo * delta, va, 1.0 - exp(-8.0 * delta)), 1.0)
+
+
+var _adornada: Node3D          # el arma que está haciendo la recarga con estilo
+var _en_mano := Transform3D()  # cómo estaba en la mano
+var _quietas := {}             # pieza -> [nodo, su sitio, se veía]
+
+
+## La recarga con estilo encima de la postura: el arma suelta por el aire y sus piezas. "" = todo a su sitio.
+func _adornar(cual: String, k: float) -> void:
+	if cual == "":
+		if is_instance_valid(_adornada):
+			_adornada.transform = _en_mano
+			for p in _quietas:
+				_quietas[p][0].transform = _quietas[p][1]
+				_quietas[p][0].visible = _quietas[p][2]
+		_adornada = null
+		return
+	var n := _modelo(arma)
+	var sec := ArmasAnimacion.secuencia(arma, cual)
+	if not n.has_meta("quietas"):
+		var q := {}
+		for p in ["cargador", "corredera", "cerrojo", "canos", "cartucho_1", "cartucho_2", "peine"]:
+			var nd := n.find_child(p, true, false) as Node3D
+			if nd:
+				q[p] = [nd, nd.transform, nd.visible]
+		n.set_meta("quietas", q)
+	_adornada = n
+	_en_mano = n.transform
+	_quietas = n.get_meta("quietas")
+	var v := ArmasAnimacion.valor(sec["arma"], k)
+	var g: Vector3 = v[1] * (PI / 180.0)
+	var gatillo := n.find_child("gatillo", true, false) as Node3D
+	var eje := Arsenal._dentro(n, gatillo) if gatillo else Vector3(0, 0.03, -0.04)
+	n.transform = _en_mano * Transform3D(Basis.from_euler(g * 0.7), v[0] * 0.5) * ArmasAnimacion.vuelo(sec, k, eje, 1.4)
+	for p in _quietas:
+		var nd: Node3D = _quietas[p][0]
+		var r: Transform3D = _quietas[p][1]
+		if sec["piezas"].has(p):
+			var m := ArmasAnimacion.valor(sec["piezas"][p], k)
+			nd.transform = Transform3D(Basis.from_euler(m[1] * (PI / 180.0)) * r.basis, r.origin + m[0])
+		if sec.get("ve", {}).has(p):
+			nd.visible = ArmasAnimacion.se_ve(sec["ve"][p], k)
+
+
+func _postura(delta: float, mano_libre: bool, izquierda_libre: bool) -> void:
 	var doble := arma == "hozymartillo"
 	var n := _modelo("hoz" if doble else arma)
 	n.visible = mano_libre
@@ -119,7 +196,16 @@ func posar(delta: float, mano_libre: bool, izquierda_libre: bool) -> void:
 	if not larga and _golpe <= 0.0:
 		if n.has_meta("suelta"):
 			n.basis = n.get_meta("suelta")
-		if fuego and _tiro > 0.0:   # una mano: el brazo estirado, como el propio
+		_apunta = move_toward(_apunta, 1.0 if (_tiro > 0.0 or apuntando) and recarga <= 0.0 else 0.0, delta * 9.0)
+		if fuego and _obra > 0.0:   # recarga: el arma al pecho y la izquierda va y viene del cinturón
+			var s := smoothstep(0.0, 1.0, _obra)
+			rig["hombro_der"].rotation = Vector3(lerpf(rig["hombro_der"].rotation.x, 0.75, s), 0, -0.25 * s)
+			rig["codo_der"].rotation.x = lerpf(rig["codo_der"].rotation.x, 1.25, s)
+			if izquierda_libre:
+				rig["hombro_izq"].rotation.x = lerpf(rig["hombro_izq"].rotation.x, lerpf(0.75, 0.05, _busca()), s)
+				rig["codo_izq"].rotation.x = lerpf(rig["codo_izq"].rotation.x, lerpf(1.35, 0.8, _busca()), s)
+			rig["tronco"].rotation.y = 0.0
+		elif fuego and (_tiro > 0.0 or apuntando):   # una mano: el brazo estirado, como el propio
 			var patea := _patada * _patada
 			rig["hombro_der"].rotation = Vector3(1.5 + patea * 0.22, 0, 0)
 			rig["codo_der"].rotation.x = 0.05 + patea * 0.3
@@ -133,13 +219,15 @@ func posar(delta: float, mano_libre: bool, izquierda_libre: bool) -> void:
 		return
 	if not n.has_meta("suelta"):
 		n.set_meta("suelta", n.basis)
-	_apunta = move_toward(_apunta, 1.0 if _tiro > 0.0 else 0.0, delta * 9.0)
+	_apunta = move_toward(_apunta, 1.0 if (_tiro > 0.0 or apuntando) and recarga <= 0.0 else 0.0, delta * 9.0)
 	var palma := Vector3(0.24, 1.0, -0.3)
 	var giro := Vector3(-0.35, 0.55, 0.0)
 	if fuego:
 		palma = palma.lerp(Vector3(0.2, 1.36, -0.34), _apunta) + Vector3(0, 0.02, 0.07) * _patada * _apunta
 		giro = giro.lerp(Vector3.ZERO, _apunta)
 		giro.x += 0.12 * _patada * _apunta
+		palma = palma.lerp(Vector3(0.18, 1.14, -0.3), _obra)
+		giro = giro.lerp(Vector3(0.21, 0.35, -0.17), _obra)
 	else:
 		giro = Vector3(0.1, 0.2, 0.75) if larga else Vector3(-0.2, 0, 0)
 	if _golpe > 0.0:
@@ -153,7 +241,12 @@ func posar(delta: float, mano_libre: bool, izquierda_libre: bool) -> void:
 	if arma not in ["pistola", "pala"]:
 		n.global_basis = (_cuerpo.modelo as Node3D).global_basis.orthonormalized() * base
 	if larga and izquierda_libre and rig.has("mano_izq"):
-		Arsenal._alcanzar(rig["hombro_izq"], rig["codo_izq"], rig["mano_izq"], palma + base * _apoyo(n), _cuerpo)
+		Arsenal._alcanzar(rig["hombro_izq"], rig["codo_izq"], rig["mano_izq"], (palma + base * _apoyo(n)).lerp(Vector3(-0.16, 0.92, -0.12), _busca() * _obra), _cuerpo)
+
+
+## La izquierda mientras recarga: 0 en el arma, 1 en el cinturón buscando el cargador.
+func _busca() -> float:
+	return smoothstep(0.12, 0.3, recarga) * (1.0 - smoothstep(0.42, 0.6, recarga))
 
 
 func _apoyo(n: Node3D) -> Vector3:
@@ -168,12 +261,11 @@ func _balde() -> Node3D:
 	return h.balde.para_otro() if h else Node3D.new()
 
 
-# ------------------------------------------------------------------ las dos de siempre, que no tienen modelo aparte
+# ------------------------------------------------------------------ la pala, que no tiene modelo aparte
 
 static func _materiales() -> void:
-	if _mat_negro:
+	if _mat_gris:
 		return
-	_mat_negro = _material(Color(0.07, 0.07, 0.08), 0.35, 0.0)
 	_mat_gris = _material(Color(0.36, 0.37, 0.4), 0.45, 0.6)
 	_mat_madera = _material(Color(0.5, 0.35, 0.2), 0.7, 0.0)
 
@@ -198,13 +290,6 @@ static func _de_cajas(cajas: Array) -> Node3D:
 		mi.layers = CAPA
 		raiz.add_child(mi)
 	return raiz
-
-
-static func _pistola() -> Node3D:
-	_materiales()
-	return _de_cajas([[Vector3(0.035, 0.05, 0.2), Vector3(0, 0.03, -0.06), _mat_negro],
-			[Vector3(0.03, 0.12, 0.05), Vector3(0, -0.035, 0.01), _mat_gris],
-			[Vector3(0.01, 0.035, 0.035), Vector3(0, -0.005, -0.03), _mat_negro]])
 
 
 static func _pala() -> Node3D:

@@ -104,6 +104,10 @@ var red_id := 0
 var semilla_aspecto := 0  # para que se vea igual en todos los ordenadores
 var _dormido := 0.0  # R-07: tiempo acumulado sin pensar (cuando está lejos)
 var muriendo := false
+const Caido := preload("res://scripts/3d/caido.gd")
+var caido: Node3D = null  # su cuerpo al caer (scripts/3d/caido.gd)
+var caida_lado := 0.0  # (invitado) hacia dónde cayó en el ordenador del anfitrión
+var golpe_desde := Vector3.INF  # de dónde vino el último golpe
 var _destino_red := Vector3.INF
 var _mirando_red := 0.0
 var _espera_objetivo := 0.0
@@ -418,6 +422,12 @@ func _seguir_red(delta: float) -> void:
 		global_position = global_position.lerp(_destino_red, 1.0 - exp(-12.0 * delta))
 	velocity = (global_position - antes) / maxf(delta, 0.001)
 	mirando = lerp_angle(mirando, _mirando_red, 1.0 - exp(-12.0 * delta))
+	if heridas and heridas.cae_de_bala and (estado == "caido" or not heridas.en_el_suelo()):
+		_estado_visto = "caido"
+		_rodando = true
+		_levanta_t = 0.0
+		heridas.posar_caida(delta)
+		return
 	if estado == "caido" and Fisica.on("atropellos"):
 		if not _rodando:
 			_empezar_a_rodar(velocity)
@@ -432,11 +442,16 @@ func _seguir_red(delta: float) -> void:
 		# Se pone de pie poco a poco
 		_levanta_t += delta
 		var de_pie := Transform3D(Basis(Vector3.UP, mirando) * Basis.from_scale(_escala), Vector3.ZERO)
+		if GestosAccion.levantarse(modelo, _rig, mirando, _levanta_t, 0.8, delta):
+			if _levanta_t < 0.8:
+				return
 		if _levanta_t < 0.8:
 			modelo.transform = modelo.transform.interpolate_with(de_pie, 1.0 - exp(-6.0 * delta))
 			return
 		modelo.transform = de_pie
 		_rodando = false
+		if heridas:
+			heridas.cae_de_bala = false
 		_pos_pasos = Vector3.INF
 	modelo.rotation.y = mirando
 	_animar(delta)
@@ -622,8 +637,12 @@ func _reaccionar_grunido(delta: float) -> void:
 		estado = "investigar"
 		sospecha = maxf(sospecha, 45.0)
 		_visto_en = _grunido_donde
-		buscar_quedan = 1
+		buscar_quedan = maxi(1, _por_tiro)
 		pausa = 1.0
+		if _por_tiro > 0:  # el tiro ya trae su error (cuanto más lejos lo oye, peor lo ubica)
+			_por_tiro = 0
+			_ir_a(_grunido_donde, true)
+			return
 		_ir_a(_grunido_donde + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-1.5, 1.5)), true)
 
 
@@ -793,6 +812,8 @@ func _moverse(velocidad: float, delta: float) -> void:
 	if mundo.modulo("hogar") and mundo.modulo("hogar").piscinas:
 		_hoyo = mundo.modulo("hogar").piscinas.pisar(self, delta)
 		velocidad *= _hoyo[0]
+	if heridas:
+		velocidad *= heridas.paso()
 	var andar := Fisica.on("zombis_andar")
 	var direccion := Vector3.ZERO
 	# Va tachando los puntos del camino por los que ya pasó (andando natural, un poco antes)
@@ -1154,6 +1175,8 @@ func _golpear() -> void:
 
 func _zarpazo() -> void:
 	espera_golpe = ESPERA_GOLPE
+	if GestosAccion.zarpazo(_rig):
+		return
 	# Animación de zarpazo: los brazos bajan de golpe
 	var t := create_tween().set_parallel(true)
 	for h in hombros:
@@ -1196,8 +1219,118 @@ func _cazar_presa(delta: float) -> bool:
 	return true
 
 
+# ---------------------------------------------------------------- balas (interruptor "heridas_bala")
+const Heridas = preload("res://scripts/3d/armas/heridas.gd")
+var heridas: Heridas = null  # solo la tienen los que ya recibieron un tiro
+
+
+func _con_heridas() -> Heridas:
+	if heridas == null:
+		heridas = Heridas.new(self)
+	return heridas
+
+
+## Un tiro (anfitrión, o partida de uno). `t` viene de disparos.gd: ver heridas.gd, recibir().
+func recibir_tiro(t: Dictionary) -> void:
+	if muriendo:
+		return
+	golpe_desde = t.get("desde", golpe_desde)
+	_con_heridas().recibir(t)
+	Red.contar_herida(red_id, t["zona"], t["dir"], float(t["empuje"]), estado == "caido" and heridas.cae_de_bala)
+
+
+## Lo que se ve del tiro en un invitado: la sacudida, y si el anfitrión lo tumbó, cómo cae.
+func ver_tiro(zona: String, dir: Vector3, empuje: float, cae: bool) -> void:
+	_con_heridas().sacudir(zona, dir, empuje)
+	if cae and not heridas.cae_de_bala:
+		if not _rodando:
+			_escala = modelo.scale
+		_rodando = true
+		_levanta_t = 0.0
+		heridas.empezar_caida(dir, empuje, zona == "cabeza")
+
+
+## ¿Ya está muerto, aunque todavía esté cayendo?
+func esta_rematado() -> bool:
+	return muriendo or salud <= 0.0
+
+
+## Empieza a caer con esta velocidad (y este salto). Lo que sigue lo lleva _fisica_caido.
+func caer(empujon: Vector3, salto: float, muere: bool) -> void:
+	if estado != "caido":
+		_escala = modelo.scale
+	estado = "caido"
+	_empujado = 0.0
+	obstaculo = null
+	ruta.clear()
+	velocity = Vector3(empujon.x, 0.0, empujon.z)
+	_por_atropello = true  # el daño ya lo hizo la bala: el porrazo no suma
+	_pisado = false
+	_caida_suave = false
+	_caida_golpeado = true
+	_caida_vy = salto
+	_caida_alto = maxf(0.0, global_position.y - MundoVivo.altura(global_position))
+	_caida_fase = "aire"
+	_caida_t = 0.0
+	_caida_giro = 0.0
+	_caida_tirado = randf_range(1.0, 2.0)
+	_caida_rumbo = atan2(-empujon.z, empujon.x)
+	_caida_muere = muere
+
+
+## Le han dado: si fue de cerca (o ya te seguía) va a por ti; si no, va a mirar al sitio de donde vino.
+func darse_cuenta_del_tiro(desde: Vector3) -> void:
+	tiempo_sin_ver = 0.0
+	if estado in ["perseguir", "atacar", "romper", "acechar"]:
+		return
+	if global_position.distance_to(desde) < 14.0:
+		estado = "perseguir"
+		sospecha = 100.0
+		return
+	estado = "investigar"
+	sospecha = maxf(sospecha, 90.0)
+	_visto_en = desde
+	buscar_quedan = 3
+	pausa = 0.0
+	_ir_a(desde, true)
+
+
+## Oyó un tiro (scripts/3d/armas/ruido_tiro.gd): gira la cabeza ya y luego va al LUGAR del ruido.
+func oir_tiro(donde: Vector3, retraso: float, lugares: int) -> void:
+	if not estado in ["deambular", "sospechar", "investigar"]:
+		return
+	if _grunido_en < 0.0:
+		_grunido_en = retraso
+	_grunido_donde = donde
+	_por_tiro = lugares
+	_oido_t = 1.6
+
+
+var _por_tiro := 0     # sitios que mira alrededor si lo que oyó fue un tiro (0: fue un gruñido)
+var _oido_t := 0.0     # mientras dura, tiene la cabeza vuelta hacia el ruido
+var _oido_giro := 0.0
+var _cabeza_vuelta := false
+var _cabeza_limpia := Basis.IDENTITY
+
+
+## La cabeza se va hacia el ruido antes que el cuerpo.
+func _volver_la_cabeza(delta: float) -> void:
+	if _oido_t <= 0.0 and absf(_oido_giro) < 0.01:
+		return
+	_oido_t -= delta
+	var quiere := 0.0
+	if _oido_t > 0.0:
+		var h := _grunido_donde - global_position
+		quiere = clampf(angle_difference(mirando, atan2(-h.x, -h.z)), -1.25, 1.25)
+	_oido_giro = lerpf(_oido_giro, quiere, 1.0 - exp(-11.0 * delta))
+	_cabeza_limpia = cabeza.basis
+	_cabeza_vuelta = true
+	cabeza.basis = Basis(Vector3.UP, _oido_giro) * cabeza.basis
+
+
 ## Para el combate (tarea P2-06): resta salud y lo empuja un poco hacia atrás.
 func recibir_golpe(dano: float, desde: Vector3) -> void:
+	golpe_desde = desde
 	if remoto:
 		_parpadeo_rojo()
 		Red.golpe_a_zombi(red_id, dano, desde)  # quien decide es el anfitrión
@@ -1210,6 +1343,8 @@ func recibir_golpe(dano: float, desde: Vector3) -> void:
 	if estado == "trepado" and salud > 0.0:
 		agarre -= 0.5  # un golpe casi lo suelta
 		return
+	if estado == "trepado":
+		soltarse_del_coche(Vector3.ZERO, true)
 	if estado == "caido":
 		if salud <= 0.0:
 			_caida_muere = true  # muere cuando deje de rodar
@@ -1238,6 +1373,8 @@ static func material_rojo() -> StandardMaterial3D:
 
 
 func _parpadeo_rojo() -> void:
+	if not muriendo and salud > 0.0 and estado != "caido" and estado != "trepado":
+		GestosAccion.golpeado(_rig)
 	var rojo := material_rojo()
 	var piezas := modelo.find_children("*", "MeshInstance3D", true, false)
 	for p in piezas:
@@ -1254,7 +1391,6 @@ func morir() -> void:
 	muriendo = true
 	if _rig.has("personaje"):
 		OjosBrillantes.apagar(_rig)
-	Red.zombi_muerto(red_id)
 	if mundo and mundo.has_method("modulo") and mundo.modulo("limosna"):
 		mundo.modulo("limosna").al_morir(self)
 	var tirado := estado == "caido"  # se soltó de un coche y ya está en el suelo: no hace falta tumbarlo
@@ -1265,32 +1401,17 @@ func morir() -> void:
 	set_physics_process(false)
 	remove_from_group("enemigos")
 	forma.set_deferred("disabled", true)
-	var t := create_tween()
+	caido = Caido.poner(self, modelo, _rig, semilla_ropa, true)
+	caido.red_id = red_id
 	if not tirado:
-		t.tween_property(modelo, "rotation:x", PI / 2.0, 0.6).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-		t.parallel().tween_property(modelo, "position:y", 0.2, 0.6)
-	_aflojar()
+		caido.caer(caida_lado if caida_lado != 0.0 else caido.lado_de(golpe_desde))
+	Red.zombi_muerto(red_id, caido.lado)
 	if mundo and mundo.has_method("modulo") and mundo.modulo("botin") and mundo.modulo("botin").activo():
-		if tirado:
-			t.kill()
 		mundo.modulo("botin").al_morir(self)  # desde aquí el cuerpo lo cuida él: se puede revisar
 		return
+	var t := create_tween()
 	t.tween_interval(20.0)
 	t.tween_callback(queue_free)
-
-
-## Al morir se le aflojan los brazos y las piernas: antes quedaba tieso, con los brazos apuntando al cielo.
-func _aflojar() -> void:
-	if hombros.size() < 2 or codos.size() < 2 or muslos.size() < 2 or rodillas.size() < 2:
-		return
-	var v := randf()  # no caen todos igual
-	var flojo := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
-	for f in [[hombros[0], Vector3(0.2 - 0.3 * v, 0, -0.35 - 0.7 * v)], [hombros[1], Vector3(-0.1 + 0.2 * v, 0, 1.0 - 0.6 * v)],
-			[codos[0], Vector3(0.15 + 0.4 * v, 0, 0)], [codos[1], Vector3(0.5 - 0.4 * v, 0, 0)],
-			[muslos[0], Vector3(0.05, 0, -0.08 - 0.12 * v)], [muslos[1], Vector3(0.1 * v, 0, 0.18 - 0.1 * v)],
-			[rodillas[0], Vector3(-0.3 * v, 0, 0)], [rodillas[1], Vector3(-0.25 + 0.25 * v, 0, 0)]]:
-		if is_instance_valid(f[0]):
-			flojo.tween_property(f[0], "rotation", f[1], 0.5)
 
 
 # ---------------------------------------------------------------- trepar a los coches (interruptor "infectados_trepan")
@@ -1373,6 +1494,7 @@ func _intentar_trepar(delta: float) -> bool:
 	coche_trepado = coche
 	hueco_trepado = hueco
 	estado = "trepado"
+	GestosAccion.cortar(_rig)
 	agarre = 1.0
 	_aguante = randf_range(6.0, 10.0)
 	_trepa_t = 0.0
@@ -1522,6 +1644,8 @@ func soltarse_del_coche(empujon: Vector3, suave: bool) -> void:
 	coche_trepado = null
 	set_process(false)
 	estado = "caido"
+	if heridas:
+		heridas.cae_de_bala = false
 	velocity = Vector3(empujon.x, 0.0, empujon.z)
 	_quitar_excepcion_coche()
 	_por_atropello = false
@@ -1639,6 +1763,7 @@ func aplicar_atropello(lanzada: Vector3, golpe: float, vehiculo: Node3D) -> void
 			velocity = Vector3(lanzada.x, 0.0, lanzada.z)
 		return
 	_sin_chocar_con(vehiculo)
+	GestosAccion.cortar(_rig)
 	if estado != "caido":
 		_escala = modelo.scale
 	estado = "caido"
@@ -1658,6 +1783,8 @@ func aplicar_atropello(lanzada: Vector3, golpe: float, vehiculo: Node3D) -> void
 	_caida_tirado = randf_range(1.2, 2.4)
 	_caida_rumbo = atan2(-velocity.z, velocity.x)
 	_caida_muere = false
+	if heridas:
+		heridas.cae_de_bala = false
 	salud -= golpe * (5.0 if nivel == "medio" else 17.0)
 	_parpadeo_rojo()
 	if salud <= 0.0:
@@ -1773,6 +1900,7 @@ func _seguir_golpe(delta: float) -> void:
 
 
 func _empezar_a_rodar(hacia: Vector3) -> void:
+	GestosAccion.cortar(_rig)
 	if not _rodando:
 		_escala = modelo.scale
 	_rodando = true
@@ -1843,6 +1971,10 @@ func _fisica_caido(delta: float) -> void:
 		if _plano(hacia).length() > 0.3:
 			mirando = lerp_angle(mirando, atan2(-hacia.x, -hacia.z), 1.0 - exp(-4.0 * delta))
 		var dura := 0.4 if _caida_suave else 0.85
+		if not _caida_suave and GestosAccion.levantarse(modelo, _rig, mirando, _caida_t, dura, delta):
+			if _caida_t >= dura and _caida_alto <= 0.0:
+				_terminar_caida()
+			return
 		var t := smoothstep(0.0, 1.0, _caida_t / dura)
 		var de_pie := Transform3D(Basis(Vector3.UP, mirando) * Basis.from_scale(_escala), Vector3.ZERO)
 		modelo.transform = _caida_desde.interpolate_with(de_pie, t)
@@ -1854,7 +1986,13 @@ func _fisica_caido(delta: float) -> void:
 		if _caida_t >= dura and _caida_alto <= 0.0:
 			_terminar_caida()
 		return
-	_pose_rodar(delta, rapidez)
+	var de_bala: bool = heridas != null and heridas.cae_de_bala
+	if de_bala:
+		heridas.posar_caida(delta)
+		if not heridas.en_el_suelo():
+			return
+	else:
+		_pose_rodar(delta, rapidez)
 	if _caida_fase == "suelo" and (rapidez < 0.3 or (encima and _caida_t > 1.5)):
 		if _caida_muere:
 			_caida_muere = false
@@ -1871,7 +2009,8 @@ func _pose_rodar(delta: float, rapidez: float) -> void:
 	if rapidez > 0.6:
 		_caida_giro -= clampf(rapidez * 1.8, 0.0, 14.0) * delta
 	else:
-		_caida_giro = move_toward(_caida_giro, roundf(_caida_giro / PI) * PI, 6.0 * delta)  # queda boca arriba o boca abajo
+		var media := TAU if GestosClip.hay() and not _caida_muere else PI  # (el clip de levantarse sale de boca arriba)
+		_caida_giro = move_toward(_caida_giro, roundf(_caida_giro / media) * media, 6.0 * delta)  # queda boca arriba o boca abajo
 	var eje := Vector3(sin(_caida_rumbo), 0.0, cos(_caida_rumbo))  # a lo largo del cuerpo, cruzado a la marcha
 	var tumbado := Basis(Vector3.UP, _caida_rumbo) * Basis(Vector3.RIGHT, PI / 2.0) * Basis(Vector3.UP, _caida_giro)
 	var pose := Transform3D(tumbado * Basis.from_scale(_escala), -eje * 0.85 * _escala.y + Vector3.UP * 0.24)
@@ -1888,6 +2027,8 @@ func _pose_rodar(delta: float, rapidez: float) -> void:
 ## Ya está de pie: vuelve a perseguirte.
 func _terminar_caida() -> void:
 	modelo.transform = Transform3D(Basis(Vector3.UP, mirando) * Basis.from_scale(_escala), Vector3.ZERO)
+	if heridas:
+		heridas.cae_de_bala = false
 	estado = "perseguir"
 	tiempo_sin_ver = 0.0
 	sospecha = 100.0
@@ -1981,6 +2122,19 @@ func _pose_trepado() -> Transform3D:
 # ---------------------------------------------------------------- aspecto
 
 func _animar(delta: float) -> void:
+	if heridas:
+		heridas.antes_de_animar()
+	if _cabeza_vuelta:  # quita el giro del fotograma anterior (si no, se sumaría)
+		_cabeza_vuelta = false
+		cabeza.basis = _cabeza_limpia
+	_animar_cuerpo(delta)
+	_volver_la_cabeza(delta)
+	if heridas:
+		heridas.despues_de_animar(delta)
+
+
+func _animar_cuerpo(delta: float) -> void:
+	GestosAccion.antes(_rig)
 	var rapidez := _plano(velocity).length()
 	var s := 0.0
 	var amplitud := clampf(rapidez / 2.0, 0.0, 1.2)
@@ -2015,6 +2169,7 @@ func _animar(delta: float) -> void:
 	if _marcha:
 		_marcha.aplicar(delta, _rig, fase_paso, clampf(rapidez, 0.0, 1.0),
 			estado in ["perseguir", "atacar", "investigar", "horda", "romper", "acechar"], espera_golpe < ESPERA_GOLPE - 0.5)
+		GestosAccion.infectado(self, _rig, delta)
 		return
 	tronco.rotation.z = lerpf(tronco.rotation.z, s * 0.12 * amplitud + 0.06, k)
 	tronco.rotation.x = lerpf(tronco.rotation.x, -0.25 if estado == "perseguir" else -0.12, k)
@@ -2024,6 +2179,7 @@ func _animar(delta: float) -> void:
 		var alto_brazos := 1.35 if estado in ["perseguir", "atacar", "investigar", "horda", "romper", "acechar"] else 0.25
 		for i in hombros.size():
 			hombros[i].rotation.x = lerpf(hombros[i].rotation.x, alto_brazos + sin(fase_paso + i) * 0.1, k)
+	GestosAccion.infectado(self, _rig, delta)
 
 
 func _material(c: Color) -> StandardMaterial3D:

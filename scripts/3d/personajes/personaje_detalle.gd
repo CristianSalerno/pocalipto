@@ -320,7 +320,11 @@ func _poses_de_mano() -> void:
 		der = "puno"  # el mechero
 	# Con el manubrio o el volante en las manos, la que está libre se cierra para agarrarlo.
 	var libre := "volante" if _agarra_el_mando() else "relajada"
-	brazo_der.poner_pose(libre if der == "relajada" else der)
+	var del_arma: Variant = _dueno.get("manos_de_arma")   # los dedos que ya mueve el arma
+	if del_arma == null or not del_arma.get("der", false):
+		brazo_der.poner_pose(libre if der == "relajada" else der)
+	if del_arma != null and del_arma.get("izq", false):
+		return
 	var vicio = _dueno.get("pose_izq")  # cigarrillo o botella (scripts/3d/vicios/vicioso.gd)
 	brazo_izq.poner_pose(AgarreCelular.POSE if con_celular and en_izq else (vicio if vicio and brazo_izq.tiene_pose(vicio) else libre))
 
