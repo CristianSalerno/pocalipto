@@ -22,7 +22,8 @@ const CERCA := 7.0  # metros: más lejos no piden nada
 const ENTRE_FRASES := [7.0, 14.0]  # segundos de silencio entre dos frases, sea quien sea
 const REPITE := 20.0  # segundos hasta que el mismo vuelve a hablar
 const SPARE := 0.85  # de cada pedido, cuántas veces es "Spare change?" (interruptor "spare_change")
-const SPARE_PEGANDO := 0.5  # lo mismo mientras te está pegando
+const SPARE_PEGANDO := 0.75  # lo mismo mientras te está pegando (con las voces de ataque)
+const SPARE_PEGANDO_DB := 0.0  # medio bajo: las demás frases van a 3
 const SPARE_SIN_REPETIR := 4  # una grabación no vuelve hasta que sonaron estas otras
 # Monedas
 const LA_OYEN := 11.0
@@ -42,6 +43,8 @@ var _ultima := {}  # momento -> id de la última frase
 var _reloj := 0.0
 var _spare := {}  # n -> grabación (se cargan al empezar, no en plena partida)
 var _spare_dichas: Array[int] = []
+var _spare_ataque := {}  # n -> grabación: SOLO mientras te pega
+var _ultimo_ataque := 0
 var _letras: Array[Label3D] = []
 var _duenos: Array = [null, null, null]  # sobre quién va cada letra
 var _monedas: Array[Node3D] = []
@@ -62,6 +65,8 @@ func empezar(nueva: bool) -> void:
 	for garganta in Datos.MONEDA:
 		for v in Datos.MONEDA[garganta]:
 			_spare[v[0]] = load("res://assets/audio/limosna/moneda_%02d.ogg" % v[0])
+	for n in Datos.MONEDA_ATAQUE.values().reduce(func(a, b): return a + b, []):
+		_spare_ataque[n] = load("res://assets/audio/limosna_ataque/ataque_%d.ogg" % n)
 	for i in 3:
 		var l := Label3D.new()
 		l.font = LETRA
@@ -207,7 +212,7 @@ func ofrecer(e: Node3D, voz: Node3D, que: String) -> bool:
 		if _callados_golpe > 0.0 or randf() > 0.5 or e.estado != "atacar":
 			return false
 		_callados_golpe = randf_range(5.0, 9.0)
-		if SonidoVivo.on("spare_change") and randf() < SPARE_PEGANDO and _decir_spare(e, voz):
+		if SonidoVivo.on("spare_change") and randf() < SPARE_PEGANDO and _decir_spare_ataque(e, voz):
 			return true
 		return _decir(e, voz, "pega")
 	if _callados > 0.0 or _reloj - _hablo.get(e.get_instance_id(), -99.0) < REPITE:
@@ -236,6 +241,21 @@ func _decir_spare(e: Node3D, voz: Node3D) -> bool:
 	if _spare_dichas.size() > SPARE_SIN_REPETIR:
 		_spare_dichas.pop_front()
 	_hablado(e, v[1], s)
+	return true
+
+
+## La misma pregunta, a los golpes (27/12/2026): cuatro voces que solo se oyen mientras te está pegando.
+func _decir_spare_ataque(e: Node3D, voz: Node3D) -> bool:
+	if voz == null:
+		return false
+	var de_el: Array = Datos.MONEDA_ATAQUE["radiactivo" if e.radiactivo else _garganta(e)]
+	var libres := de_el.filter(func(n): return n != _ultimo_ataque)
+	var n: int = (de_el if libres.is_empty() else libres).pick_random()
+	var s: AudioStream = _spare_ataque.get(n)
+	if s == null or not voz.decir(s, SPARE_PEGANDO_DB, 13.0):
+		return false
+	_ultimo_ataque = n
+	_hablado(e, "SPARE CHANGE!" if n == 4 else "Spare change?", s)
 	return true
 
 

@@ -308,3 +308,4 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] AR-12 Investigar y aplicar las optimizaciones que más fps dan (hecho; la meta del peor 1 % y los tirones siguen pendientes en AR-13)
 - [x] AR-13 Quitar los tirones que más pesan al recorrer el mapa (hecho en el bosque; la meta del peor 1 % no se alcanzó, sigue en AR-14)
 - [ ] AR-14 Refinado extremo de fps, para más adelante: tirón suelto de 36-58 ms al dibujar, `_bici_abandonada` (7,6 ms de golpe) y peor 1 % a 80 fps
+- [x] AR-15 Voces de "Spare change" solo mientras el zombie te pega
