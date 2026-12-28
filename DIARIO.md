@@ -4,6 +4,13 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 27/12/2026 · Las seis canciones en estilo soviético (rama web-beta, pedido por Pablo)
+
+- **Qué cambió:** `tools/propaganda/cantar.py` tiene ahora las seis letras de `GUIONES_RADIO.md` con estilos de la URSS: kazachok, himno del Ejército Rojo, casamiento borracho, canto de trabajo, romance y marcha de noticiero.
+- **Cuáles sirven:** semilla 21 para C1 a C4, 7 para C5 y 33 para C6. Están fuera del proyecto, en `~/ace-step/canciones/pocalipto_sovieticas/para_escuchar/`. En C2 ahora sí se oye "Especially the bullets".
+- **Cómo se revisaron:** con una transcripción automática. En casi todas falta o cambia algún verso, así que los subtítulos del juego tienen que seguir lo que se oye y no el guion.
+- **Dudas para Conie:** cuáles entran en la radio del juego. Todavía no hay ninguna.
+
 ## 27/12/2026 · Primeras canciones cantadas de prueba (rama web-beta, pedido por Pablo)
 
 - **Qué cambió:** `tools/propaganda/cantar.py` genera canciones con voz en la Mac, sin internet, con ACE-Step 1.5 (MIT). Compone, se cierra y otro proceso pasa el resultado a audio: así entra en 18 GB de memoria. Tarda menos de un minuto por canción.
