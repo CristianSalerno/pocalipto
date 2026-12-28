@@ -21,8 +21,6 @@ func _todo() -> void:
 		for i in range(1, c.letra.size()):
 			orden = orden and float(c.letra[i][0]) > float(c.letra[i - 1][0])
 		mira("%s: dura %.1f y la letra va en orden" % [c.titulo, largo], absf(largo - float(c.duracion)) < 1.5 and orden and float(c.letra[-1][0]) < largo)
-		if c.provisional:
-			continue
 		p.ahora = {"ruta": ruta, "dura": float(c.duracion) + 0.8, "letra": c.letra, "titulo": c.titulo}
 		# el verso más largo de cada una es el que peor puede quedar
 		var peor: Array = c.letra[0]

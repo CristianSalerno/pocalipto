@@ -4,13 +4,19 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 28/12/2026 · Fuera las canciones viejas sin voz (rama web-beta, pedido por Pablo)
+
+- **Qué cambió:** la radio tiene solo las seis canciones cantadas. Las seis primeras, sin voz, están apartadas en `_a_borrar/canciones_sin_voz/` (y en el historial de git). `tools/propaganda/canciones.py` ya no puede pisar la lista nueva.
+- **Cómo probarlo:** Tractor FM en cualquier radio (`B` en un vehículo, `E` en una casa, mochila `I` para la de bolsillo): todas las canciones tienen voz.
+- **Dudas para Conie:** con seis canciones, Tractor FM se repite cada 8 minutos más o menos. ¿Hacemos más?
+
 ## 27/12/2026 · Las canciones cantadas en la radio, con la letra en pantalla (rama web-beta, pedido por Pablo)
 
 - **Qué cambió:** las seis canciones cantadas ya suenan en la radio del juego. Mientras suena una canción, la letra sale abajo en el centro, en una franja oscura chica con una nota musical dorada. Al empezar muestra el título, y si nadie canta no aparece. Las noticias y los anuncios siguen con su subtítulo de siempre, y los altavoces de la calle mandan sobre la letra.
 - **La letra sigue lo que se oye**, no el guion: en "Everything Belongs to Everyone" los primeros 22 segundos no tienen voz y por eso no hay texto.
 - **Cómo probarlo:** en un vehículo cerrado, `B`; en una radio de casa, `E`; la de bolsillo, desde la mochila (`I`). Tractor FM es solo música. Comprobaciones: `tools/propaganda/probar_letra.gd` y `tools/propaganda/probar_radio.gd`.
 - **Sin probar:** online, y la sincronía de la letra escuchada por una persona (los tiempos salen de una transcripción automática).
-- **Dudas para Conie:** siguen las seis canciones viejas sin voz, mezcladas con las nuevas (12 en total). ¿Se sacan?
+- **Dudas para Conie:** siguen las seis canciones viejas sin voz, mezcladas con las nuevas (12 en total). ¿Se sacan? (Sacadas el 28/12.)
 
 ## 27/12/2026 · Las seis canciones en estilo soviético (rama web-beta, pedido por Pablo)
 
