@@ -4,6 +4,14 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 27/12/2026 · Las canciones cantadas en la radio, con la letra en pantalla (rama web-beta, pedido por Pablo)
+
+- **Qué cambió:** las seis canciones cantadas ya suenan en la radio del juego. Mientras suena una canción, la letra sale abajo en el centro, en una franja oscura chica con una nota musical dorada. Al empezar muestra el título, y si nadie canta no aparece. Las noticias y los anuncios siguen con su subtítulo de siempre, y los altavoces de la calle mandan sobre la letra.
+- **La letra sigue lo que se oye**, no el guion: en "Everything Belongs to Everyone" los primeros 22 segundos no tienen voz y por eso no hay texto.
+- **Cómo probarlo:** en un vehículo cerrado, `B`; en una radio de casa, `E`; la de bolsillo, desde la mochila (`I`). Tractor FM es solo música. Comprobaciones: `tools/propaganda/probar_letra.gd` y `tools/propaganda/probar_radio.gd`.
+- **Sin probar:** online, y la sincronía de la letra escuchada por una persona (los tiempos salen de una transcripción automática).
+- **Dudas para Conie:** siguen las seis canciones viejas sin voz, mezcladas con las nuevas (12 en total). ¿Se sacan?
+
 ## 27/12/2026 · Las seis canciones en estilo soviético (rama web-beta, pedido por Pablo)
 
 - **Qué cambió:** `tools/propaganda/cantar.py` tiene ahora las seis letras de `GUIONES_RADIO.md` con estilos de la URSS: kazachok, himno del Ejército Rojo, casamiento borracho, canto de trabajo, romance y marcha de noticiero.

@@ -31,9 +31,9 @@ func _todo() -> void:
 	for n in [1, 2, 3, 4, 0]:
 		var gasta: bool = prop.usar_objeto(tipo, datos)
 		var r = prop._bolsillo
-		await espera(50)
+		await create_timer(2.5).timeout  # que pase la estática del cambio
 		var suena: bool = r != null and is_instance_valid(r) and r.playing
-		mira("bolsillo %d: %s | %s" % [n, em._dial.text, em._etiqueta.text], not gasta and prop._bolsillo_n == n and suena == (n > 0))
+		mira("bolsillo %d: %s | %s" % [n, em._dial.text, em._etiqueta.text + em._verso.text], not gasta and prop._bolsillo_n == n and suena == (n > 0))
 		if n == 2:
 			await foto("bolsillo")
 	prop.usar_objeto(tipo, datos)

@@ -26,6 +26,8 @@ var _calle := ""  # lo que dice ahora un altavoz (manda sobre la radio)
 var _calle_t := 0.0
 var _dial: Label  # el nombre de la emisora, unos segundos al cambiarla
 var _dial_t := 0.0
+var _cartel: CenterContainer  # la letra de la canción, con su notita
+var _verso: Label
 
 
 ## Lo que lleva cada emisora: qué suena, por dónde va, qué viene y sus mazos (para no repetir).
@@ -46,6 +48,7 @@ func _ready() -> void:
 		AudioServer.set_bus_send(AudioServer.bus_count - 1, &"Master")
 	_etiqueta = _letrero(17, CREMA, -150, -92)
 	_dial = _letrero(22, Color("#f0b83c"), -196, -154)
+	_armar_cartel()
 	for e in Textos.EMISORAS:
 		var p := Programa.new()
 		p.emisora = e
@@ -74,6 +77,46 @@ func _letrero(tamano: int, color: Color, arriba: float, abajo: float) -> Label:
 	return l
 
 
+# La letra: una franja oscura y chica, abajo en el centro, con una nota musical dibujada (así no depende de la fuente).
+func _armar_cartel() -> void:
+	_cartel = CenterContainer.new()
+	_cartel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_cartel.offset_top = -138
+	_cartel.offset_bottom = -92
+	_cartel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cartel.visible = false
+	add_child(_cartel)
+	var franja := PanelContainer.new()
+	var fondo := StyleBoxFlat.new()
+	fondo.bg_color = Color(0.08, 0.05, 0.04, 0.62)
+	fondo.set_corner_radius_all(8)
+	fondo.content_margin_left = 12
+	fondo.content_margin_right = 16
+	fondo.content_margin_top = 6
+	fondo.content_margin_bottom = 6
+	franja.add_theme_stylebox_override("panel", fondo)
+	franja.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cartel.add_child(franja)
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 10)
+	fila.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	franja.add_child(fila)
+	var nota := Control.new()
+	nota.custom_minimum_size = Vector2(18, 24)
+	nota.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	nota.draw.connect(func() -> void:
+		var oro := Color("#f0b83c")
+		nota.draw_circle(Vector2(6, 19), 4.5, oro)
+		nota.draw_line(Vector2(9.5, 19), Vector2(9.5, 3), oro, 2.0)
+		nota.draw_line(Vector2(9.5, 3), Vector2(16, 9), oro, 3.0))
+	fila.add_child(nota)
+	_verso = Label.new()
+	_verso.add_theme_font_override("font", LETRA)
+	_verso.add_theme_font_size_override("font_size", 18)
+	_verso.add_theme_color_override("font_color", CREMA)
+	fila.add_child(_verso)
+
+
 func _process(delta: float) -> void:
 	_calle_t -= delta
 	for i in programas.size():
@@ -93,7 +136,11 @@ func _process(delta: float) -> void:
 		_espera = 0.3
 		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(BUS), linear_to_db(maxf(Ajustes.volumen_musica, 0.0001)))
 		_repasar()
-		_etiqueta.text = _subtitulo()
+		var cual := _programa_cerca()
+		var cantando: bool = _calle_t <= 0.0 and cual != null and cual.ahora.has("letra")
+		_etiqueta.text = "" if cantando else _subtitulo(cual)
+		_verso.text = _letra(cual) if cantando else ""
+		_cartel.visible = _verso.text != ""
 
 
 ## Una radio nueva. `db`: qué tan fuerte; `alcance`: metros a los que se oye bien; `numero`: emisora, desde 1.
@@ -190,10 +237,9 @@ func _repasar() -> void:
 			r.play(p.t)
 
 
-func _subtitulo() -> String:
-	if _calle_t > 0.0:
-		return "« " + _calle + " »"
-	var cual: AudioStreamPlayer3D = null  # con varias radios cerca, manda la más próxima
+# Lo que se está oyendo: con varias radios cerca, manda la más próxima. Nada si no suena ninguna.
+func _programa_cerca() -> Programa:
+	var cual: AudioStreamPlayer3D = null
 	var menos := INF
 	for r in _receptores:
 		if is_instance_valid(r) and r.playing and r.stream != ESTATICA:
@@ -201,14 +247,19 @@ func _subtitulo() -> String:
 			if d < float(r.get_meta("alcance")) and d < menos:
 				menos = d
 				cual = r
-	if cual == null:
-		return ""
-	var p := programas[int(cual.get_meta("emisora"))]
-	if p.ahora.has("letra"):
-		if p.t < 3.0:
-			return p.emisora.nombre + " presents: " + p.ahora.titulo
-		return verso(p.ahora.letra, p.t)
-	return p.ahora.get("texto", "")
+	return programas[int(cual.get_meta("emisora"))] if cual != null else null
+
+
+func _subtitulo(p: Programa) -> String:
+	if _calle_t > 0.0:
+		return "« " + _calle + " »"
+	return p.ahora.get("texto", "") if p != null else ""
+
+
+# El verso de ahora; antes de que empiece la voz, el título (y mientras no se canta, nada).
+func _letra(p: Programa) -> String:
+	var dice := verso(p.ahora.letra, p.t)
+	return p.ahora.titulo if dice == "" and p.t < 6.0 else dice
 
 
 static func verso(letra: Array, segundo: float) -> String:
