@@ -359,6 +359,7 @@ func _letrero(cartel: Node3D) -> void:
 	l.shaded = true
 	l.line_spacing = -6.0
 	l.visibility_range_end = 25.0
+	load("res://scripts/3d/letrero.gd").ajustar(l, 0.9)
 	l.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(28.0)), Vector3(-3.45, 0, -2.55)) * Transform3D(Basis(), Vector3(0, 1.3, 0.05))
 	add_child(l)
 

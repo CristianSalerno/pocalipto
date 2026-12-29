@@ -8,10 +8,14 @@ const HORAS := {"tiros": 19.6, "calle": 21.0, "coche": 21.5, "coche_dia": 18.6, 
 	"barrio": 19.6, "zona": 20.0, "planta": 18.8, "granja": 16.0, "casa": 22.0, "horda": 20.6,
 	"bosque": 9.0, "lago": 18.7, "nieve": 10.0, "playa": 17.8, "secarral": 17.0, "campo": 8.0, "dachas": 17.5, "microdistrito": 16.0,
 	"avenida": 18.5, "pueblo": 17.0, "auto_fuera": 17.8, "auto_dentro": 16.5, "atropello": 17.0, "bici_ruta": 17.8, "escopeta": 15.0,
-	"botin": 16.0, "mochila": 16.0, "linterna": 1.0, "linterna_casa": 1.0, "linterna_zombis": 1.0, "editor": 12.0}
+	"botin": 16.0, "mochila": 16.0, "linterna": 1.0, "linterna_casa": 1.0, "linterna_zombis": 1.0, "editor": 12.0,
+	"celular": 19.0, "bici_ojos": 17.6,
+	"ak_nieve": 11.0, "escopeta_koljos": 17.4, "pistola_playa": 18.2, "botin_gasolinera": 9.5, "entra_casa": 18.4,
+	"intro_fondo": 1.0, "intro_zombis": 1.0, "noche_farolas": 23.0, "noche_ojos": 23.0, "noche_solo": 23.0, "heladera": 16.0}
 const CLIMAS := {"tormenta": "tormenta", "coche": "tormenta"}
-const CON_LUZ := ["linterna", "linterna_casa", "linterna_zombis", "tiros", "horda", "calle"]
-const SIN_LETRAS := ["linterna", "linterna_casa", "linterna_zombis", "botin", "escopeta", "atropello"]  # lo que dicen tapa la toma
+const CON_LUZ := ["linterna", "linterna_casa", "linterna_zombis", "tiros", "horda", "calle", "noche_farolas", "noche_ojos", "noche_solo"]
+const SIN_LETRAS := ["ak_nieve", "escopeta_koljos", "pistola_playa", "botin_gasolinera", "linterna", "linterna_casa", "linterna_zombis", "botin", "escopeta", "atropello", "celular",
+	"intro_fondo", "intro_zombis", "noche_farolas", "noche_ojos", "noche_solo"]  # lo que dicen tapa la toma
 const CALENTAR := 90  # fotogramas antes de empezar a actuar (se recortan del video)
 
 var clip := "tiros"
@@ -43,6 +47,8 @@ func _initialize() -> void:
 	a.calidad_alta = true
 	a.mostrar_fps = false
 	a.hora_inicio = int(HORAS[clip])
+	if OS.has_environment("SEMILLA"):  # la misma toma cada vez: SEMILLA=7 tools/web/grabar.sh ...
+		a.semilla_pruebas = int(OS.get_environment("SEMILLA"))
 	if clip != "editor":
 		change_scene_to_file("res://escenas/mundo_3d.tscn")
 	var u := Ultimo.new()
@@ -86,6 +92,10 @@ func actuar() -> void:
 	if clip in CON_LUZ and m.movil:  # la única linterna es la luz del celular
 		m.movil.carga = 100.0
 		m.movil.luz_encendida = true
+	if clip.begins_with("noche_"):
+		_farolas_quietas()
+	if clip == "entra_casa":
+		_casas_enteras()
 	if clip in SIN_LETRAS and m.modulo("limosna"):
 		for l in m.modulo("limosna")._letras:
 			l.visible = false
@@ -251,7 +261,211 @@ func auto_nuevo(p: Vector3, giro: float, modelo: String) -> void:
 	cosa = m.crear_coche(p, giro, Vector2i.ZERO, false, "web_auto", modelo, {"salud": 1.0, "energia": 1.0, "faltan": [], "roto": 0.15, "estado": "bien"})
 
 
+## En los videos las farolas no fallan: todas prendidas y sin parpadeo (el juego sigue igual)
+func _farolas_quietas() -> void:
+	for f in get_nodes_in_group("farolas"):
+		f.light_energy = m.N_FAROLA_ENERGIA
+		f.visible = true
+		f.get_meta("bombilla").emission_energy_multiplier = 2.5
+		var cono = f.get_meta("cono", false)
+		if cono:
+			cono.set_instance_shader_parameter("fuerza", 1.0)
+
+
+## Las casas enteras aunque tapen a Guido (el juego vuelve transparente lo que queda delante)
+func _casas_enteras() -> void:
+	for p in m._con_fantasma.keys():
+		if is_instance_valid(p):
+			m._poner_fantasma_pared(p, 0.0)
+	for x in get_nodes_in_group("techos"):
+		if x.has_method("poner_visto"):
+			x.poner_visto(true, false)
+	if m.modulo("casas"):
+		for e in m.modulo("casas").edificios:
+			if e.global_position.distance_to(j.global_position) < 40.0 and not e.lejos.visible:
+				for x in [e.techo, e.porche] + e.pisos:
+					if x != null:
+						e._fundir(x, true, 1.0)
+
+
+## Dispara a los que vienen, del más cercano al más lejano: `balas` tiros a cada uno y cae siempre.
+## `cada` = fotogramas entre uno y otro. En tercera persona apunta desde Guido, no desde la cámara.
+func _pelea(t: int, desde_t: int, alcance: float, balas: int, cada: int, alto := 1.25) -> void:
+	var b = get_meta("blanco", false)
+	# mientras no le haya tirado a nadie, el blanco es siempre el más cercano
+	if int(get_meta("van", 0)) == 0 or not is_instance_valid(b) or b.muriendo or b.is_queued_for_deletion():
+		b = null
+		for e in vivos():
+			if not e.muriendo and (b == null or e.global_position.distance_to(j.global_position) < b.global_position.distance_to(j.global_position)):
+				b = e
+		set_meta("blanco", b)
+		set_meta("van", 0)
+	if b == null:
+		return
+	var falta: float
+	if m.primera_persona:
+		falta = apuntar(0.2, alto)
+	else:
+		var h: Vector3 = b.global_position - j.global_position
+		var rumbo: float = lerp_angle(float(get_meta("rumbo", j.mirando)), atan2(-h.x, -h.z), 0.3)
+		set_meta("rumbo", rumbo)  # el juego también gira a Guido: aquí manda este
+		girar(rumbo)
+		falta = absf(angle_difference(rumbo, atan2(-h.x, -h.z)))
+	var van: int = get_meta("van")
+	if van >= balas:
+		if t > int(get_meta("ultimo_tiro")):
+			b.recibir_golpe(999.0, j.global_position)
+			set_meta("cayo_t", t)
+		return
+	if t < desde_t or falta > 0.08 or b.global_position.distance_to(j.global_position) > alcance or t - int(get_meta("cayo_t", -99)) < cada:
+		return
+	if "trabada" in m.disparos.arma:  # las escopetas viejas se atascan: aquí no
+		m.disparos.arma.trabada = false
+		m.disparos.arma.suciedad = 0.0
+	var salio: bool = m.disparos.gatillo()
+	if not salio and t % 10 == 0:
+		print("no sale el tiro t=", t, " espera ", m.disparos.arma.espera, " recarga ", m.disparos.arma.recargando, " balas ", m.disparos.arma.balas)
+	if salio:
+		set_meta("van", van + 1)
+		set_meta("ultimo_tiro", t)
+		m.disparos.arma.balas = int(m.disparos.arma.d["cargador"])
+		if van == 0:
+			print("tiro t=", t, " a ", snappedf(b.global_position.distance_to(j.global_position), 0.1), " m")
+
+
+## Por encima del hombro de Guido, mirando hacia `d`
+func _hombro(d: Vector3, atras := 2.5, lado := 0.95, alto := 1.75) -> void:
+	var p: Vector3 = j.global_position
+	var c := p - d * atras + d.cross(Vector3.UP) * lado
+	c.y = maxf(p.y, suelo(c).y) + alto
+	camara(c, p + d * 7.0 + Vector3.UP * 1.0, 58)
+
+
 # ---------- escenas ----------
+
+## AK en la nieve, de día, en tercera persona
+func clip_ak_nieve(t: int) -> void:
+	var d := Vector3(-1, 0, 0)
+	if n == 3:
+		ir(load("res://scripts/3d/invierno/nevada.gd").actual.centro_nevado())
+		girar(PI / 2)
+	if n == 20:
+		arma("asalto")
+	if t == -30:
+		for k in 8:
+			zombi(suelo(j.global_position + d * (8.0 + k * 1.5) + Vector3(0, 0, sin(k * 2.3) * 1.6)))
+	_pelea(t, 8, 12.0, 4, 9)
+	_hombro(d, 1.9, 1.0, 1.65)
+
+
+## Escopeta en el koljós, por los ojos: ninguno llega
+func clip_escopeta_koljos(t: int) -> void:
+	if n == 3:
+		var l := lugar("koljos")
+		ir(l.global_position + l.global_basis.z * 14)
+		girar(PI / 2)
+		ojos()
+	if n == 20:
+		arma("doscanos")
+	if t == -30:
+		for k in 5:
+			zombi(suelo(j.global_position + Vector3(-8.5 - k * 3.2, 0, sin(k * 2.3))))
+	if t > -30:
+		_pelea(t, 5, 5.8, 1, 24, 1.2)
+
+
+## Pistola en la playa, de costado, en tercera persona
+func clip_pistola_playa(t: int) -> void:
+	var d := Vector3(-1, 0, 0)
+	if n == 3:
+		var c = m.mundo_grande.costa
+		var x: float = c.cx + 60.0
+		ir(Vector3(x, 0, c.orilla_mar(x) - 5.0))
+		girar(PI / 2)
+	if n == 6:
+		set_meta("mar", signf(hacia_bioma("lago").dot(d.cross(Vector3.UP))))
+	if n == 20:
+		arma("pistola")
+	if t == -30:
+		for k in 5:
+			zombi(suelo(j.global_position + d * (6.0 + k * 2.2) + Vector3(0, 0, sin(k * 2.3) * 0.8)))
+	if n > 6:
+		_pelea(t, 8, 7.0, 2, 14)
+		var p: Vector3 = j.global_position
+		var l: Vector3 = d.cross(Vector3.UP) * float(get_meta("mar"))
+		var c := p - d * 2.2 - l * 2.3  # del lado de la tierra: detrás se ve el mar
+		c.y = maxf(p.y, suelo(c).y) + 1.6
+		camara(c, p + d * 3.0 + l * 0.8 + Vector3.UP * 1.0, 58)
+
+
+## Revisar los bolsillos, en la gasolinera
+func clip_botin_gasolinera(t: int) -> void:
+	_botin(t, "gasolinera")
+
+
+## Guido llega a una casa del barrio, abre la puerta y entra (la cámara lo sigue de atrás)
+func clip_entra_casa(t: int) -> void:
+	if n == 3:
+		for l in get_nodes_in_group("luces"):
+			if l.get("casillas") != null and not l.encendida:
+				l.alternar()
+		var mejor := 0.0
+		var esp: PhysicsDirectSpaceState3D = j.get_world_3d().direct_space_state
+		for u in get_nodes_in_group("puertas"):
+			for signo in [1.0, -1.0]:
+				var afuera: Vector3 = u.global_basis.z * signo
+				var c := u.global_position as Vector3
+				var dentro: Vector3 = c - afuera
+				var es_cuarto := false
+				var es_calle := true
+				for l in get_nodes_in_group("luces"):
+					if l.get("casillas") == null:
+						continue
+					if Vector2i(floori(dentro.x), floori(dentro.z)) in l.casillas:
+						es_cuarto = true
+					if Vector2i(floori((c + afuera).x), floori((c + afuera).z)) in l.casillas:
+						es_calle = false
+				if not es_cuarto or not es_calle:
+					continue
+				var libre := 9.0
+				for lado in [-0.7, 0.0, 0.7]:
+					for h in [0.4, 1.6]:
+						var a: Vector3 = c + afuera * 0.5 + u.global_basis.x * lado + Vector3.UP * h
+						var r := esp.intersect_ray(PhysicsRayQueryParameters3D.create(a, a + afuera * 9.0))
+						if r:
+							libre = minf(libre, a.distance_to(r.position))
+				print("puerta ", c, " hacia ", afuera, " libre ", snappedf(libre, 0.1))
+				if libre > mejor:
+					mejor = libre
+					cosa = u
+					origen = afuera
+		if cosa == null:
+			print("lugar: ninguna puerta a la calle")
+			return
+		j.global_position = cosa.global_position + origen * minf(mejor, 5.0)
+		girar(atan2(origen.x, origen.z))
+	if cosa == null:
+		return
+	var falta: float = (j.global_position - cosa.global_position).dot(origen)
+	if t == -10:
+		caminar(-origen)
+	if falta < 1.5 and not has_meta("abrio"):
+		set_meta("abrio", t)
+		print("abre t=", t)
+		caminar(Vector3.ZERO)
+		if not cosa.abierta:
+			cosa.alternar()
+	if has_meta("abrio") and t == int(get_meta("abrio")) + 14:
+		caminar(-origen)
+	if falta < -1.6:
+		caminar(Vector3.ZERO)
+	var c: Vector3 = j.global_position + origen * 3.0
+	if falta < 1.5:  # se queda afuera, mirando por la puerta
+		c = cosa.global_position + origen * lerpf(4.5, 3.2, clampf((1.5 - falta) / 3.0, 0.0, 1.0))
+	c += origen.cross(Vector3.UP) * 0.7 + Vector3.UP * 1.65
+	_cam = c if t < -40 else _cam.lerp(c, 0.12)
+	camara(_cam, cosa.global_position + Vector3.UP * 1.15 - origen, 58)
+
 
 func _bioma(t: int, tipo: String) -> void:
 	if n == 3:
@@ -383,6 +597,54 @@ func clip_bici_ruta(t: int) -> void:
 		camara(p + Vector3(3.6 - k * 5.5, 1.35, 3.2), p + Vector3(0, 0.95, 0), 48)
 
 
+## Lo mismo, desde los ojos de Guido
+func clip_bici_ojos(t: int) -> void:
+	if n == 3:
+		var via: float = m.mundo_grande.carreteras_x[0]
+		origen = Vector3(m.tamano_mapa.x + 60.0, 0, via + 1.5)
+		ir(origen + Vector3(0, 0, 2))
+	if n == 30:
+		cosa = m.crear_bici(origen, -PI / 2, "bici_web", "ebike")
+	if n == 45:
+		m.subir_a_bici(cosa)
+	if n == 55:
+		ojos()
+	if t == -30:
+		Input.action_press("mover_arriba")
+	if n > 55:
+		m.mirada_vertical = -0.12
+
+
+## Saca el celular, lee la alerta que llegó, prende la luz... y no estaba solo
+func clip_celular(t: int) -> void:
+	if n == 3:
+		var l := lugar("dachas")
+		ir(l.global_position + l.global_basis.z * 14)
+		girar(PI / 2)
+		ojos()
+	var c = m.movil
+	c.carga = 64.0
+	c.forzar_rayas = 3
+	if t == -45:
+		c._conv("viejo:ALERT").append({"de": "ALERT", "texto": c.ALERTAS[2], "estado": "leido", "hora": c._hora()})
+		c.no_leidos["viejo:ALERT"] = 1
+	if t == -30:
+		c.alternar()
+	if t == 25:
+		c._elegir(0)
+	if t == 45:
+		c._elegir(0)
+	if t == 95:
+		zombi(j.global_position + Vector3(-7.0, 0, 0.6))
+		zombi(j.global_position + Vector3(-9.0, 0, -1.4))
+	if t == 112:
+		c.alternar()
+	if t == 118:
+		c.alternar_luz()
+	if t > 112:
+		apuntar(0.08, 1.4)
+
+
 ## De día, con la de dos caños, muy cerca
 func clip_escopeta(t: int) -> void:
 	if n == 3:
@@ -394,24 +656,43 @@ func clip_escopeta(t: int) -> void:
 		arma("doscanos")
 	if t == -30:
 		for k in 5:
-			zombi(j.global_position + Vector3(-6.0 - k * 2.4, 0, sin(k * 2.3) * 1.2))
+			zombi(j.global_position + Vector3(-8.5 - k * 3.2, 0, sin(k * 2.3) * 1.0))
 	if t > -30:
-		if apuntar(0.2, 1.2) < 0.06 and t > 15 and t % 36 == 0:
+		var falta := apuntar(0.2, 1.2)
+		var cerca_de: Node3D = null
+		for e in vivos():
+			if not e.muriendo and (cerca_de == null or e.global_position.distance_to(j.global_position) < cerca_de.global_position.distance_to(j.global_position)):
+				cerca_de = e
+		if cerca_de == null:
+			return
+		var d: float = cerca_de.global_position.distance_to(j.global_position)
+		if falta < 0.07 and t > 5 and d < 5.2 and t - int(get_meta("tiro", -99)) >= 26:
+			set_meta("tiro", t)
+			set_meta("blanco", cerca_de)
 			m.disparos.gatillo()
 			m.disparos.arma.balas = 2
+			print("escopeta t=", t, " a ", snappedf(d, 0.01), " m")
+		if t == int(get_meta("tiro", -99)) + 1:  # de un tiro cae siempre: nadie llega
+			var b = get_meta("blanco")
+			if is_instance_valid(b) and not b.muriendo:
+				b.recibir_golpe(999.0, j.global_position)
 
 
 ## Revisar un cuerpo: cae uno, te acercas y le das vuelta los bolsillos
 func clip_botin(t: int) -> void:
+	_botin(t, "dachas")
+
+
+func _botin(t: int, donde: String) -> void:
 	if n == 3:
-		var l := lugar("dachas")
+		var l := lugar(donde)
 		ir(l.global_position + l.global_basis.z * 14)
 		girar(PI / 2)
 		ojos()
 	if n == 20:
 		arma("pistola")
 	if t == -30:
-		zombi(j.global_position + Vector3(-8.5, 0, 0))
+		zombi(j.global_position + Vector3(-8.5 if donde != "gasolinera" else -6.0, 0, 0))
 	if t > -30 and cosa == null:
 		if apuntar(0.2, 1.4) < 0.05 and t > 0 and t % 10 == 0:
 			m.disparos.gatillo()
@@ -426,15 +707,17 @@ func clip_botin(t: int) -> void:
 	if cosa and is_instance_valid(cosa):
 		var h: Vector3 = cosa.global_position - j.global_position
 		var pasa: int = t - int(get_meta("cayo"))
-		if pasa < 75:
+		if not has_meta("abierto"):
 			girar(lerp_angle(j.mirando, atan2(-h.x, -h.z), 0.1))
 			m.mirada_vertical = lerpf(m.mirada_vertical, -0.55, 0.06)
 			if h.length() > 1.5:
 				Input.action_press("mover_arriba")
 			else:
 				Input.action_release("mover_arriba")
-		if pasa == 75:
+		if not has_meta("abierto") and pasa > 40 and (h.length() <= 1.5 or pasa > 150):
 			Input.action_release("mover_arriba")
+			set_meta("abierto", t)
+			print("abre t=", t, " a ", snappedf(h.length(), 0.1), " m")
 			cosa.usar(m)
 
 
@@ -506,21 +789,178 @@ func clip_editor(t: int) -> void:
 		root.add_child(cosa)
 	if n < 3:
 		return
-	if t in [0, 25, 50]:
+	if t == 0:
 		cosa.al_azar()
-	var pasos := {72: 1, 98: 3, 124: 4, 150: 6}
-	if pasos.has(t):
-		cosa.abrir_pestana(pasos[t])
-	if t > 72 and t < 176 and (t - 72) % 26 in [8, 14, 20]:
-		cosa._cambiar(0, 1)
-	if t == 178:
-		cosa._cambiar_pose()
-	if t == 192:
-		cosa._cambiar_pose()
-	if t == 208:
+	if t == 50:
+		cosa.receta = _receta_barba(cosa.receta)
+		cosa._rehacer = true
+		cosa.abrir_pestana(3)
+		cosa._marcar(fila("barba"))
+	if t in [85, 110, 135, 160, 185]:
+		cosa._cambiar(fila("barba"), 1)
+	if t == 210:
+		cosa.abrir_pestana(6)
+	if t in [222, 242]:
+		cosa._cambiar(fila("lentes"), 1)
+	if t in [262, 282]:
+		cosa._cambiar(fila("sombrero"), 1)
+	if t == 306:
 		cosa._cambiar_infectado()
-	if t == 226:
+	if t == 340:
+		cosa._cambiar_entero()
+	if t == 372:
 		cosa._cambiar_luz()
+
+
+## Una cara lampiña y sin nada encima: así se nota lo que se le va poniendo
+func _receta_barba(r: Dictionary) -> Dictionary:
+	r = r.duplicate()
+	r.merge({"cuerpo": "gordo", "cara": load("res://datos/personajes/receta.gd").CARA_DE["gordo"], "barba": "", "sombrero": "", "lentes": "", "cuello": "",
+		"pelo": "costados", "color_pelo": "#4a2c17", "color_barba": "#4a2c17"}, true)
+	return r
+
+
+func fila(clave: String) -> int:
+	for i in cosa.filas_ui.size():
+		if cosa.filas_ui[i]["clave"] == clave:
+			return i
+	return 0
+
+
+# ---------- la intro y las noches ----------
+
+var _tenue: SpotLight3D
+var _brillos: Array = []
+
+## Un lugar negro donde una luz débil apenas deja adivinar las casas
+func _intro_lugar(t: int) -> void:
+	if n == 3:
+		var l := lugar("dachas")
+		ir(l.global_position + l.global_basis.z * 14)
+		girar(PI / 2)
+		ojos()
+		_tenue = SpotLight3D.new()
+		_tenue.spot_range = 26.0
+		_tenue.spot_angle = 24.0
+		_tenue.spot_attenuation = 0.7
+		_tenue.light_color = Color(1.0, 0.86, 0.66)
+		m.add_child(_tenue)
+	m.mirada_vertical = -0.02
+	var s := t / 30.0
+	_tenue.global_position = m.camara.global_position + Vector3(0.6, 0.3, 0.5)
+	_tenue.rotation = Vector3(-0.07 + sin(s * 0.31) * 0.03, PI / 2 + sin(s * 0.42) * 0.42, 0)
+	_tenue.light_energy = 1.3 * (0.85 + 0.15 * sin(s * 7.0) * sin(s * 3.1))
+
+
+func clip_intro_fondo(t: int) -> void:
+	_intro_lugar(t)
+
+
+## Se ven los ojos; se enciende la linterna de Guido; son tres y vienen despacio
+func clip_intro_zombis(t: int) -> void:
+	_intro_lugar(t)
+	if t == -20:
+		for k in 3:
+			zombi(j.global_position + Vector3([-6.2, -7.4, -6.9][k], 0, [0.1, -1.25, 1.3][k]))
+			var e = enemigos[k]
+			e.set_physics_process(false)
+			e.mirando = -PI / 2
+			e.modelo.rotation.y = -PI / 2
+	for e in vivos():
+		e.velocidad_perseguir = 0.75
+	if t < 0:
+		return
+	_tenue.light_energy *= 1.0 - smoothstep(0.0, 30.0, t)
+	if t == 1:
+		for e in vivos():
+			_ojos_de(e)
+	for i in _brillos.size():
+		_brillos[i].albedo_color.a = smoothstep(30.0 + i * 14.0, 40.0 + i * 14.0, t) * (0.0 if t in [92, 93, 94] else 1.0) * (1.0 - smoothstep(118.0, 135.0, t))
+	if t == 118:
+		m.movil.carga = 100.0
+		m.movil.alternar_luz()
+	if t in [121, 122, 126]:  # parpadea antes de prender del todo
+		m.movil.luz.visible = false
+	if t == 128:
+		for e in vivos():
+			e.set_physics_process(true)
+
+
+func _ojos_de(e) -> void:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(2.6, 1.9, 0.8, 0.0)  # más de 1: que brillen
+	var bola := SphereMesh.new()
+	bola.radius = 0.042
+	bola.height = 0.06
+	for lado in [-1, 1]:
+		var o := MeshInstance3D.new()
+		o.mesh = bola
+		o.material_override = mat
+		o.position = Vector3(0.055 * lado, 0.135, -0.15)
+		e.cabeza.add_child(o)
+	_brillos.append(mat)
+
+
+## Calle con farolas, desde atrás de Guido: camina con la linterna y hay gente parada bajo la luz
+func clip_noche_farolas(t: int) -> void:
+	if n == 3:
+		var f := farola()
+		j.global_position = Vector3(f.global_position.x + 2.5, 0, f.global_position.z - 1.6)
+		girar(PI / 2)
+		m.lleva_linterna = true
+	if t == -30:
+		for k in 5:
+			zombi(j.global_position + Vector3(-8.5 - k * 1.5, 0, sin(k * 2.0) * 1.5))
+	for e in vivos():
+		e.velocidad_perseguir = 0.8
+	paseo(t, Vector3(-1, 0, 0), 2.6, -0.8, 1.65)
+
+
+## Por los ojos: la linterna barre la calle, y salen de lo oscuro a la luz de la farola
+func clip_noche_ojos(t: int) -> void:
+	if n == 3:
+		var f := farola()
+		j.global_position = Vector3(f.global_position.x + 7.0, 0, f.global_position.z + 1.5)
+		girar(PI / 2 + 0.8)
+		ojos()
+	if t == -10:
+		for k in 5:
+			zombi(j.global_position + Vector3(-9.0 - k * 1.4, 0, sin(k * 1.9) * 2.2))
+	for e in vivos():
+		e.velocidad_perseguir = 1.0
+	if t > 0 and t < 70:
+		girar(PI / 2 + 0.8 - smoothstep(0.0, 70.0, t) * 0.9)
+	if t >= 70:
+		apuntar(0.06, 1.4)
+
+
+## Uno solo, quieto debajo de la farola. Te acercas. Se da vuelta.
+func clip_noche_solo(t: int) -> void:
+	if n == 3:
+		var f := farola()
+		origen = f.global_position
+		j.global_position = Vector3(origen.x + 9.0, 0, origen.z + 1.0)
+		girar(PI / 2)
+		ojos()
+	if t == -20:
+		zombi(Vector3(origen.x - 0.3, 0, origen.z + 0.4))
+		var e = enemigos[0]
+		e.set_physics_process(false)
+		e.mirando = PI / 2
+		e.modelo.rotation.y = PI / 2
+	if t == 0:
+		Input.action_press("mover_arriba", 0.55)
+	if t == 75:
+		Input.action_release("mover_arriba")
+	if t > 80 and t <= 98 and not vivos().is_empty():
+		vivos()[0].modelo.rotation.y = lerp_angle(PI / 2, -PI / 2, smoothstep(80.0, 98.0, t))
+	if t == 99:
+		vivos()[0].mirando = -PI / 2
+		vivos()[0].set_physics_process(true)
+	if t > -20:
+		apuntar(0.05, 1.45)
 
 
 ## Primera persona, de noche, con el AK y la linterna: vienen por la calle
@@ -712,6 +1152,72 @@ func clip_granja(t: int) -> void:
 
 
 ## Dentro de una casa, de noche, con la lámpara
+## ¿Hay sitio delante del mueble para Guido y la cámara? (sin pared en medio)
+func _libre(v: Node3D, d: float) -> bool:
+	var de: Vector3 = v.global_position + v.global_basis.z * 0.5 + Vector3.UP * 1.5
+	for lado in [-0.9, 0.0, 0.9]:
+		var q := PhysicsRayQueryParameters3D.create(de, de + v.global_basis.z * d + v.global_basis.x * lado)
+		if not v.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+			return false
+	return true
+
+
+## Las heladeras cerradas del barrio, de mejor a peor (con sitio delante y con más cosas dentro)
+func _heladeras() -> Array:
+	var lista := get_nodes_in_group("vivos_mueble").filter(func(v): return String(v.id).begins_with("heladera") and not v.registrado and _libre(v, 2.6))
+	lista.sort_custom(func(a, b): return a.lo_que_hay().size() > b.lo_que_hay().size())
+	for v in lista:
+		print("heladera: ", v.id, " ", v.global_position, " ", v.lo_que_hay())
+	return lista
+
+
+## Guido, dentro de una casa, abre una heladera con la función de verdad del juego (la misma de la tecla E).
+## Dos tomas: 0-130 con Guido en cuadro; desde 150, otra heladera con sus ojos y el aviso de lo que encontró.
+var _neveras: Array = []
+var _relleno: OmniLight3D
+func clip_heladera(t: int) -> void:
+	if n == 3:
+		for l in get_nodes_in_group("luces"):
+			if l.get("casillas") != null and not l.encendida:
+				l.alternar()
+		_relleno = OmniLight3D.new()  # luz de rodaje: que se vea bien lo de adentro
+		_relleno.light_color = Color(1.0, 0.9, 0.75)
+		_relleno.light_energy = 1.5
+		_relleno.omni_range = 5.0
+		m.add_child(_relleno)
+	if t == -80:
+		_neveras = _heladeras()
+	if t < -79 or _neveras.size() < 2:
+		return
+	var segunda := t >= 140
+	cosa = _neveras[1 if segunda else 0]
+	var u := t - 150 if segunda else t
+	var z: Vector3 = cosa.global_basis.z
+	var x: Vector3 = cosa.global_basis.x
+	var p: Vector3 = cosa.global_position
+	_relleno.global_position = p + z * 1.9 - x * 0.3 + Vector3.UP * 2.1
+	if t == -79 or t == 140:
+		j.global_position = p + z * (1.9 if segunda else 1.7) - x * (0.0 if segunda else 0.75) + Vector3.UP * 0.05
+		if segunda:
+			ojos()
+		girar(atan2(z.x, z.z))
+	if u == 42:
+		cosa.usar(m)
+	if segunda:
+		m.hud.visible = u > 40
+		if u > 0 and u < 30:
+			j.global_position -= z * 0.022
+		girar(atan2(z.x, z.z))
+		m.mirada_vertical = -0.42
+		return
+	if u == 2:
+		caminar(-z)
+	if u > 2 and (j.global_position - p).dot(z) < 0.95:
+		caminar(Vector3.ZERO)
+	var k := smoothstep(0.0, 1.0, clampf(u / 70.0, 0.0, 1.0))
+	camara(p + z * lerpf(2.7, 2.2, k) + x * lerpf(0.5, 0.25, k) + Vector3.UP * 1.65, p + Vector3.UP * 0.95 - x * 0.2, 56)
+
+
 func clip_casa(t: int) -> void:
 	if n == 3:
 		for l in get_nodes_in_group("luces"):

@@ -355,7 +355,7 @@ func _bloque(y: float) -> void:
 		_llano("techo", q, y, "piedra")
 	var hierro := Color(0.2, 0.32, 0.26)
 	var ult := _nodo(Vector3(7.5, 3.0, 8.4), true)
-	var n := 4
+	var n: int = obra.planta.get("fachada_mas", 3) + 1  # (el de nueve pisos sube más)
 	for i in n:
 		var b := 3.0 + i * 3.0
 		var z := "hueco%d" % i

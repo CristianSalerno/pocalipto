@@ -11,6 +11,7 @@ const Piezas = preload("res://scripts/3d/planta/piezas.gd")
 const Malla = preload("res://scripts/3d/casas/malla_casa.gd")
 const Mat = preload("res://scripts/3d/casas/materiales_casa.gd")
 const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
+const Letrero = preload("res://scripts/3d/letrero.gd")
 
 const POZO := Vector3(36, 0, -5)
 const FUEGOS := [Vector3(-14.5, 0.05, 36), Vector3(47.5, 0.05, -14.5), Vector3(24.5, 0.05, 27)]
@@ -829,6 +830,7 @@ func letrero(padre: Node3D, pos: Vector3, giro: float, grande: String, chico: St
 		l.shaded = true
 		l.position = Vector3(0, q[1], 0.045)
 		l.visibility_range_end = 60.0
+		Letrero.ajustar(l, 1.7)
 		n.add_child(l)
 
 
