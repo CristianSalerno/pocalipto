@@ -4,6 +4,18 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 29/12/2026 — Villa Consigna, la segunda aldea (AL-06, AL-07 y AL-08, pedido por Pablo)
+- **Qué cambió:** aparece al azar una aldea nueva, la que apoya al comunismo desde lejos. Tiene plaza, portón, cinco edificios en los que se entra y seis vehículos de adorno (los que ya había, pintados).
+- **La marcha:** los siete caminan con pancartas y cantos, y pegan la vuelta antes del portón: nunca lo cruzan. De noche se guardan. Si golpeas a uno, se rompe la fila y se enojan todos.
+- **La gente:** Luna, Sol, Río, Teo, Bruno, Ernesto y Kiki, con su ropa, su pelo y lo que llevan en la mano, y el gato Che Miau con boina. Si les ofreces casa, cada uno contesta con su excusa.
+- **Todo hecho por nosotros** (Blender por script y código): nada nuevo para `CREDITOS.md`. Reutiliza piezas y gestos de Fort Mullet. Las piezas nuevas son solo de la aldea: no aparecen al crear tu personaje.
+- **Cuándo sale:** en unas 6 de cada 10 partidas. Pueden salir las dos aldeas en la misma.
+- **Cómo probarlo:** abrir el juego con `POCALIPTO_ALDEA=villa_consigna` (o `todas`, para tener las dos), y en el menú F2 "Go to: Villa Consigna". No hay tecla nueva.
+- **Comprobado:** sin ventana: están los siete, dan la vuelta entera, cantan todos, ninguno pasa el portón y cada uno contesta su excusa; de noche se guardan y de día vuelven a salir; un golpe los pone a todos en contra. Con las dos aldeas en la misma partida, las dos funcionan. En 60 partidas salió en 38, en lugares distintos y sin pisar nada. Online, con dos juegos en esta computadora: el invitado ve la marcha, oye los cantos y charla. Con fotos: la aldea por fuera, la marcha y cada personaje al lado del artefacto.
+- **Sin comprobar:** jugando a mano, los cantos con mucha gente cerca, una partida guardada en disco de verdad, y el rendimiento (sin medir, por pedido de Pablo).
+- **Detalles que se notan de cerca:** el flequillo de Luna y el pelo rosa de Kiki son más oscuros que en el artefacto, y los rulos de Sol más ralos. En las manos se ven manchitas; también las tiene la gente de Fort Mullet, así que vienen del sistema de personajes.
+- **Dudas para Pablo:** ¿los siete personajes están aprobados? ¿Y los textos? Hoy son provisionales (`datos/aldea_villa_consigna.gd`).
+
 ## 29/12/2026 — La gente de Fort Mullet y el perro Duke (AL-02, pedido por Pablo)
 - **Qué cambió:** Dwayne, Darlene, Cody, Brisket, Rhonda, Earl y Skeeter ya tienen su cara, su mullet, su ropa y lo que llevan en la mano, hechos con el sistema de personajes. Las piezas nuevas (mullets, chalecos, delantales, garrafas, lentes espejados) son solo de la aldea: no aparecen al crear tu personaje.
 - **Duke:** se queda sentado en su puesto, te mira, ladra si hay un infectado a menos de 22 m y entonces toda la aldea sale a pelear. Gruñe si la aldea está enojada contigo. Se puede acariciar ("Pat Duke"). Si lo matas, la aldea te ataca.

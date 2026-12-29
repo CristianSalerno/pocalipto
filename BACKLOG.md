@@ -323,7 +323,7 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [ ] AL-05 Fort Mullet, encontrarla (voz de Earl en la radio, huellas, mechones) y unirse, con su precio
 - [x] AL-06 Villa Consigna, el lugar: la segunda aldea, con sus cinco edificios, la plaza, el portón y seis vehículos (los que ya había, pintados)
 - [x] AL-07 Villa Consigna, la marcha: caminan con pancartas y cantos, pegan la vuelta antes del portón, y si les ofreces casa contestan con su excusa
-- [~] AL-08 Villa Consigna, la gente: los siete y el gato Che Miau lo más parecidos posible al artefacto; piezas nuevas en Blender. Espera a que AL-02 esté guardada, para no hacer dos veces lo mismo
+- [!] AL-08 Villa Consigna, la gente: los siete y el gato Che Miau, hechos con el sistema de personajes. Están en el juego; falta el sí de Pablo sobre las fotos
 - [!] AL-09 Villa Consigna, los textos: están puestos como provisionales; Pablo tiene que dar el sí (`datos/aldea_villa_consigna.gd`)
 - [ ] AL-10 Villa Consigna, por dentro: se entra y hay muebles, pero son de adorno; que se puedan usar (café, router, mostrador)
 - [ ] AL-11 Villa Consigna, el ataque: cuando Fort Mullet ataca un pueblo soviético arranca una marcha; da ánimo, y nadie cruza el portón
