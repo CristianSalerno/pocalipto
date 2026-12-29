@@ -45,6 +45,18 @@ Pedido por Pablo el 28/12/2026. Pablo va pasando aldeas (casi siempre un enlace 
 - Manos cerradas: `"agarre": "arma"` o `"megafono"` en la receta. Las arma `tools/aldeas/manos.gd`; solo se repite si cambian los cuerpos o las poses.
 - Un animal con cosas puestas: `adornos` en `datos/animales.gd` (hueso y modelo).
 
+**La ropa y los brazos (lo que más falla: mirarlo siempre)**
+- Se mira cada persona **quieta, caminando y usando lo suyo, desde seis lados**: `tools/capturas_luz/godot_quieto.sh --path . -s res://tools/aldeas/fotos.gd -- detalle dwayne` (nombres en minúscula; sin nombre, todos). De lejos los errores no se ven.
+- Lo que cada prenda se separa del cuerpo está en `ropa_torso.py`: el campo `"pecho"` de cada talla la ciñe junto a las axilas. Son las mismas prendas que usa Guido: si se cambian, mirar también la vitrina.
+- Los chalecos no siguen al brazo, y `cava` abre la sisa. En `aldea_torso.py`, `PIEZAS` guarda los ajustes de cada pieza: `aire` (separación), `ancho`, `arriba`, `sube`, `cinta` y `sigue` (cuánto acompaña el delantal a las piernas). `correr` solo no se los pasa a la función que arma la malla: por eso la última línea usa `functools.partial`.
+- El equipo se mide sobre la remera ancha. Sobre una prenda ceñida queda flotando: bajar `aire`.
+- Las correas del arnés van con `camino_junto`, pegadas al cuerpo.
+- Con la palabra `textura`, el script solo pinta: no rehace la malla. Después de rehacerla, empaquetar con `tools/personajes/empaquetar.gd`; si cambió el dibujo, pasar `tools/personajes/texturas.gd`.
+- Los ajustes de Fort Mullet solo se rehicieron para el cuerpo de quien usa cada prenda. Para ponérsela a otro cuerpo, rehacerla y mirarla.
+- Rehacer ropa de torso necesita los pantalones en la caché (`/private/tmp/ropa_cache`, archivos `pant_*`). Si no están, hacerlos antes con `pantalon()` de `ropa_piernas.py`.
+- La piel de abajo se esconde con `tapado` (`manga`, `pierna`, `pie`, `tronco`, `costado`), y lo aplica `personaje_barato.gd`. Los cuerpos `flaca` y `gorda` traen pintada una camiseta azul grisácea: si asoma en el escote, no es un agujero.
+- Poses en `aldea_gestos.gd`: `codo_izq` abre el codo, `CRUCE` y `cruzar()` son los brazos cruzados, `giro` y `apoyo` acomodan el objeto, `PUNO` y `CUELGA` dicen dónde queda la mano. La manguera de Brisket sale del arma y la sigue.
+
 **Cómo te tratan:** la confianza que ganas o pierdes con uno se contagia en parte al resto. Si el promedio sube de 40 son amigos y pelean a tu lado desde más lejos. Si los golpeas, atacan todos. Se calman si te alejas 100 m durante dos minutos. Los muertos no vuelven.
 
 **Para probar una aldea**

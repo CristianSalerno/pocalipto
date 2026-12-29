@@ -28,6 +28,7 @@ func _hacer() -> void:
 				b.malla.mesh = c.brazo_der if lado == "Der" else c.brazo_izq
 				var p: Dictionary = barato._recortar(_doblado(c, b, lado, POSES[pose][lado], armazon), [_piel(b)], 0.0)
 				b.free()
+				_a_la_piel(p, c.art["Codo" + lado])
 				barato._simplificar(p, CUPO)
 				partes.append(p)
 			var p: Dictionary = barato._juntar(partes)
@@ -36,6 +37,15 @@ func _hacer() -> void:
 			ResourceSaver.save(r, "res://assets/aldeas/manos/%s_%s.res" % [pose, cuerpo], ResourceSaver.FLAG_COMPRESS)
 			print("MANOS %s %s: %d vértices, %d triángulos" % [pose, cuerpo, p["v"].size(), p["niveles"][0].size() / 3])
 	quit()
+
+
+## Los brazos de primera persona traen otras coordenadas de textura: con ellas caían en la ropa interior pintada del cuerpo
+## (manchas violetas en palmas y muñecas). Aquí se llevan a un trozo limpio de piel, igual en los seis cuerpos.
+func _a_la_piel(p: Dictionary, codo: Vector3) -> void:
+	const TROZO := Rect2(0.21, 0.71, 0.20, 0.09)
+	for i in p["v"].size():
+		var d: Vector3 = p["v"][i] - codo
+		p["uv"][i] = TROZO.position + TROZO.size * Vector2(clampf(0.5 + (d.x + d.z) * 2.5, 0.0, 1.0), clampf(-d.y / 0.5, 0.0, 1.0))
 
 
 func _piel(b: Node3D) -> PackedInt32Array:

@@ -17,6 +17,17 @@ Las entradas nuevas van arriba.
 - **Detalles que se notan de cerca:** el flequillo de Luna y el pelo rosa de Kiki son más oscuros que en el artefacto, y los rulos de Sol más ralos. En las manos se ven manchitas; también las tiene la gente de Fort Mullet, así que vienen del sistema de personajes.
 - **Dudas para Pablo:** ¿los siete personajes están aprobados? ¿Y los textos? Hoy son provisionales (`datos/aldea_villa_consigna.gd`).
 
+## 29/12/2026 — La ropa de Fort Mullet ya no tapa los brazos (corrección de AL-02, pedida por Pablo)
+- **Qué pasaba:** musculosas, camisas y chalecos eran demasiado anchos junto a las axilas y pasaban por encima de los brazos.
+- **Qué cambió:** remeras, musculosas y camisas van más ceñidas al pecho según el cuerpo, los chalecos ya no se estiran con el brazo, y los codos se abren un poco más. También se arreglaron los delantales de Darlene y Brisket (siguen a la pierna), las correas y la manguera de Brisket, los tirantes de Earl, el megáfono, las manos, el mono del sombrero de Darlene y el pañuelo de Duke.
+- **Ojo, también cambia a Guido:** usa las mismas remeras, musculosas y camisas, que ahora le quedan un poco más ceñidas.
+- **Todo hecho por nosotros:** nada nuevo para `CREDITOS.md`.
+- **Cómo probarlo:** abrir el juego con `POCALIPTO_ALDEA=fort_mullet`, y en el menú F2 "Go to: Fort Mullet". No hay tecla nueva.
+- **Comprobado:** con fotos, los siete quietos, caminando y usando lo suyo, desde seis lados; la ropa de Guido en los seis cuerpos; mochila, chaleco y canana encima de una remera en tres cuerpos; y la aldea dentro de la partida, sin errores.
+- **Detalles que se notan de cerca:** un pico chico de piel en el hombro de Skeeter y Rhonda, unos huequitos en el hombro izquierdo de Dwayne, y los tirantes de Earl se cruzan torcidos en la espalda.
+- **Sin comprobar:** jugando online y el rendimiento (sin medir, por pedido de Pablo).
+- **Dudas para Pablo:** ¿los personajes están aprobados? Hasta su sí no se empieza AL-03 (los edificios).
+
 ## 29/12/2026 — La gente de Fort Mullet y el perro Duke (AL-02, pedido por Pablo)
 - **Qué cambió:** Dwayne, Darlene, Cody, Brisket, Rhonda, Earl y Skeeter ya tienen su cara, su mullet, su ropa y lo que llevan en la mano, hechos con el sistema de personajes. Las piezas nuevas (mullets, chalecos, delantales, garrafas, lentes espejados) son solo de la aldea: no aparecen al crear tu personaje.
 - **Duke:** se queda sentado en su puesto, te mira, ladra si hay un infectado a menos de 22 m y entonces toda la aldea sale a pelear. Gruñe si la aldea está enojada contigo. Se puede acariciar ("Pat Duke"). Si lo matas, la aldea te ataca.

@@ -1,6 +1,7 @@
 extends SceneTree
 ## FOTOS de la gente de una aldea, tal como se ve en la partida (muñeco barato, con lo que lleva en la mano y su postura).
 ##   tools/capturas_luz/godot_quieto.sh --path . -s res://tools/aldeas/fotos.gd -- [nombre nombre ...]
+##   … -- detalle [nombre ...]   primeros planos de hombro, axila y codo: quieto, andando y usando lo que lleva
 ## Quedan en _capturas_personajes/aldea_<nombre>_{frente,lado,espalda,cara}.png (el perro: duke) y aldea_todos.png
 
 const RUTA_GESTOS := "res://scripts/3d/aldea_gestos.gd"
@@ -52,6 +53,8 @@ func _armar() -> void:
 		n.visible = false
 	root.msaa_3d = Viewport.MSAA_4X
 	var pedidos := OS.get_cmdline_user_args()
+	var detalle := "detalle" in pedidos
+	pedidos.erase("detalle")
 	var gestos: GDScript = load(RUTA_GESTOS) if ResourceLoader.exists(RUTA_GESTOS) else null
 	var gente: Array = []
 	for p in Aldeas.gente():
@@ -69,6 +72,10 @@ func _armar() -> void:
 	for g in gente:
 		g.raiz.visible = true
 		var clave: String = String(g.p["nombre"]).split(" ")[0].to_lower()
+		if detalle:
+			await _detalle(gestos, g, clave)
+			g.raiz.visible = false
+			continue
 		for i in 8:
 			if gestos:
 				_posar(gestos, g)
@@ -85,7 +92,7 @@ func _armar() -> void:
 			else:
 				await _foto("aldea_%s_%s" % [clave, v[0]], Vector3(0, 1.35, -6.4), Vector3(0, 1.0, 0), 22.5)
 		g.raiz.visible = false
-	if gente.size() > 1:
+	if gente.size() > 1 and not detalle:
 		for i in gente.size():
 			var g: Dictionary = gente[i]
 			g.raiz.visible = true
@@ -113,11 +120,46 @@ func _armar() -> void:
 	quit()
 
 
-func _posar(gestos: GDScript, g: Dictionary) -> void:
+## Una hoja por postura con seis vistas: aldea_det_<nombre>_<postura>.png
+func _detalle(gestos: GDScript, g: Dictionary, clave: String) -> void:
+	for postura: String in ["quieto", "andando", "usando"]:
+		var hoja := Image.create_empty(1920, 1280, false, Image.FORMAT_RGB8)
+		var vistas := [0.0, 0.8, 1.5, PI, -0.8, -1.5]
+		for i in vistas.size():
+			g.raiz.rotation.y = vistas[i]
+			for j in 14:
+				_posar(gestos, g, postura)
+				await physics_frame
+			var alto: float = 1.17 * g.modelo.scale.y
+			camara.fov = 13.0 * g.modelo.scale.y
+			camara.look_at_from_position(Vector3(0, alto + 0.25, -5.0), Vector3(0, alto, 0))
+			for j in 3:
+				await process_frame
+			var f := root.get_texture().get_image()
+			f.convert(Image.FORMAT_RGB8)
+			var lado := f.get_height()
+			f = f.get_region(Rect2i((f.get_width() - lado) / 2, 0, lado, lado))
+			f.resize(640, 640, Image.INTERPOLATE_LANCZOS)
+			hoja.blit_rect(f, Rect2i(0, 0, 640, 640), Vector2i(i % 3 * 640, i / 3 * 640))
+		hoja.save_png(carpeta + "aldea_det_%s_%s.png" % [clave, postura])
+
+
+func _posar(gestos: GDScript, g: Dictionary, postura := "quieto") -> void:
+	if postura != "quieto":
+		gestos.antes(g.rig, g.lleva)
+		var paso := 0.42 if postura == "andando" else 0.0
+		for l in ["izq", "der"]:
+			var s := 1.0 if l == "izq" else -1.0
+			g.rig["muslo_" + l].rotation.x = s * paso
+			g.rig["hombro_" + l].rotation = Vector3(-s * paso * 0.8, 0, 0)
+			g.rig["codo_" + l].rotation = Vector3(0.4, 0, 0)
+		if postura == "usando" and not g.lleva.has("arma"):   # el puñetazo
+			g.rig["hombro_der"].rotation.x = 1.9
+		gestos.posar(g.modelo, g.rig, g.lleva, 0.6, 1.0 if postura == "usando" else 0.0)
+		return
 	if g.lleva["pose"] == "cruzados":  # (en la partida lo pide scripts/3d/aldeano_3d.gd)
-		var accion: GDScript = load("res://scripts/3d/personajes/gestos_accion.gd")
-		accion.antes(g.rig)
-		accion._seguido(g.rig, "Idle_FoldArms_Loop", {"entra": 0.05, "parte": load("res://scripts/3d/personajes/gestos_clip.gd").SUPERIOR}, 0.05, 0.25)
+		gestos.antes(g.rig, g.lleva)
+		gestos.cruzar(g.modelo, g.rig, g.lleva, 0.6, 1.0)
 	gestos.posar(g.modelo, g.rig, g.lleva, 0.6)
 
 

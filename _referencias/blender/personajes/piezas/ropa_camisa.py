@@ -78,7 +78,7 @@ def terminar_camisa(n, p, m):
         ta = tapado_torso(n, k, d, m, 0); ta.update(tapado_torso(n, k, p, m, k["manga"], True))
     else:
         ta = tapado_torso(n, k, p, m, k["manga"], abierta)
-        if ci == "tirante": ta.pop("tronco", None)               # entre botón y botón se ve la panza
+        if ci == "tirante": ta["costado"] = ta.pop("tronco") + [.07]   # entre botón y botón se ve la panza: solo se tapa a los lados
     parte = o.parte(); dat = dict(colores=["#5f8a86", "#d8c493", "#b9523a"], tapado=ta); P.guardar_prenda("torso_camisa", n, {"tela": parte}, dat); return parte
 
 

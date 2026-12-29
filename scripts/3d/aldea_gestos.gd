@@ -5,6 +5,8 @@ extends RefCounted
 ##   "mira": true (mira telescópica)                      "cargador": color del cargador
 ##   "espalda": .glb en coordenadas del cuerpo            "boca": .glb que sale de los labios
 ##   "palma": dónde va la mano derecha (si la panza estorba)      "labios": de dónde sale lo de la boca
+##   "giro": hacia dónde apunta el arma      "apoyo": dónde la agarra la mano izquierda (desde la derecha, con el caño en -Z)
+##   "codo_izq": hacia dónde se abre el codo izquierdo (si la panza se lo traga; mismo eje que CODO)
 ##   "pose": "arma" (la normal con arma), "megafono", "cruzados", "libre" (algo en una mano) o "bombo"
 ##   Con "libre" y "bombo": "palma" dónde va la mano derecha, "giro" cómo se gira lo que lleva, "izq" dónde va la mano
 ##   izquierda (si falta, ese brazo queda suelto), "mueve" cuánto sube y baja al ritmo
@@ -12,7 +14,14 @@ extends RefCounted
 
 const RUTA := "res://assets/aldeas/objetos/%s.glb"
 const PALMA := Vector3(0.19, 1.10, -0.27)  # la mano derecha con el arma cruzada ("palma" en "lleva" la cambia)
+const CODO := Vector3(1.0, -0.75, 0.15)  # hacia dónde apunta el codo derecho (el izquierdo, en espejo)
 const GIRO := Vector3(-0.42, 0.95, 0.0)  # el caño: abajo y a su izquierda
+const CRUCE := {"der": Vector3(-0.17, 1.41, -0.33), "izq": Vector3(0.17, 1.33, -0.30)}  # las muñecas con los brazos cruzados
+
+const MANGUERA := [Vector3(0.06, 1.47, 0.36), Vector3(0.29, 1.137, -0.39)]  # dónde empieza y termina manguera.glb (la válvula y el lanzallamas)
+
+const PUNO := 0.027  # de la muñeca al centro del puño cerrado
+const CUELGA := 0.09  # lo que cuelga la mano izquierda por debajo de la muñeca
 
 static var _escenas := {}
 static var _materiales := {}
@@ -64,8 +73,9 @@ static func _material(color: Color) -> StandardMaterial3D:
 
 static func equipar(modelo: Node3D, rig: Dictionary, persona: Dictionary) -> Dictionary:
 	var datos: Dictionary = persona.get("lleva", {})
-	var lleva := {"pose": datos.get("pose", ""), "palma": datos.get("palma", PALMA), "cosas": [],
-		"giro": datos.get("giro", Vector3.ZERO), "izq": datos.get("izq"), "mueve": datos.get("mueve", 0.0)}
+	var suelta: bool = datos.get("pose", "") in ["libre", "bombo"]
+	var lleva := {"pose": datos.get("pose", ""), "palma": datos.get("palma", PALMA), "giro": datos.get("giro", Vector3.ZERO if suelta else GIRO),
+		"codo_izq": datos.get("codo_izq", CODO), "izq": datos.get("izq"), "mueve": datos.get("mueve", 0.0), "cosas": []}
 	if rig.is_empty() or datos.is_empty():
 		return lleva
 	if not rig.has("mano_izq"):
@@ -84,6 +94,8 @@ static func equipar(modelo: Node3D, rig: Dictionary, persona: Dictionary) -> Dic
 		lleva["cosas"].append(arma)
 		var marca := arma.find_child("mano_izq", true, false) as Node3D
 		lleva["apoyo"] = _dentro(arma, marca) if marca else Vector3(0, 0, -0.3)
+		if datos.has("apoyo"):
+			lleva["apoyo"] = datos["apoyo"]
 		if datos.get("mira", false):
 			var mira: Node3D = _escena("mira").instantiate()
 			arma.add_child(mira)
@@ -97,6 +109,9 @@ static func equipar(modelo: Node3D, rig: Dictionary, persona: Dictionary) -> Dic
 		var e: Node3D = _escena(datos["espalda"]).instantiate()
 		modelo.add_child(e)
 		lleva["cosas"].append(e)
+		if datos["espalda"] == "manguera" and arma:
+			lleva["manguera"] = e
+			lleva["enchufe"] = Transform3D(Basis.from_euler(lleva["giro"]), lleva["palma"]).affine_inverse() * (MANGUERA[1] as Vector3)
 	if datos.has("boca"):
 		var b: Node3D = _escena(datos["boca"]).instantiate()
 		var cabeza: Node3D = rig["cabeza"]
@@ -132,6 +147,8 @@ static func mostrar(lleva: Dictionary, si: bool) -> void:
 
 ## Antes de animar: los brazos vuelven a su sitio (la animación de siempre solo cambia un eje).
 static func antes(rig: Dictionary, lleva: Dictionary) -> void:
+	for n: Node3D in lleva.get("sin_cruzar", {}):   # como los dejó la animación, no como quedaron al cruzarlos
+		n.quaternion = lleva["sin_cruzar"][n]
 	if not lleva.has("arma"):
 		return
 	for l in ["izq", "der"]:
@@ -152,11 +169,13 @@ static func posar(modelo: Node3D, rig: Dictionary, lleva: Dictionary, t: float, 
 		rig["hombro_izq"].rotation = rig["hombro_der"].rotation * Vector3(1, -1, -1)
 		rig["codo_izq"].rotation = rig["codo_der"].rotation * Vector3(1, -1, -1)
 	if lleva["pose"] == "megafono":
-		var palma := Vector3(0.36, 1.47, -0.2) + vaiven + Vector3(0, 0.1, -0.35) * golpe
+		var palma := Vector3(0.37, 1.42, -0.2) + vaiven + Vector3(0, 0.1, -0.35) * golpe
 		arma.transform = Transform3D(Basis.from_euler(Vector3(0.55, -0.5 + sin(t * 0.7) * 0.12, 0)), palma)
-		_alcanzar(modelo, rig, "der", palma)
+		_alcanzar(modelo, rig, "der", palma, Vector3(1.0, -1.6, 0.1))
+		# Si el brazo no llega, el megáfono se queda en la mano; el puño está un poco más allá de la muñeca.
+		arma.position = modelo.global_transform.affine_inverse() * (rig["mano_der"] as Node3D).global_position + _antebrazo(modelo, rig, "der") * PUNO
 		if not saluda:
-			_alcanzar(modelo, rig, "izq", Vector3(-0.36, 1.66 + sin(t * 2.3) * 0.015, -0.2))
+			_alcanzar(modelo, rig, "izq", Vector3(-0.4, 1.5 + sin(t * 2.3) * 0.015, -0.2), Vector3(1.0, -1.6, 0.1))
 		return
 	if lleva["pose"] in ["libre", "bombo"]:
 		var ritmo := absf(sin(t * 3.4))
@@ -172,16 +191,50 @@ static func posar(modelo: Node3D, rig: Dictionary, lleva: Dictionary, t: float, 
 		if not saluda and lleva["izq"] != null:
 			_alcanzar(modelo, rig, "izq", (lleva["izq"] as Vector3) + vaiven * 2.0)
 		return
-	var base := Basis.from_euler(GIRO + Vector3(0.5, -0.55, 0) * golpe)
+	var base := Basis.from_euler((lleva["giro"] as Vector3) + Vector3(0.5, -0.55, 0) * golpe)
 	var palma: Vector3 = lleva["palma"] + vaiven + Vector3(-0.05, 0.18, -0.22) * golpe
 	arma.transform = Transform3D(base, palma)
+	if lleva.has("manguera"):   # sigue al arma: gira y se estira desde la válvula
+		var desde: Vector3 = MANGUERA[0]
+		var era: Vector3 = MANGUERA[1] - desde
+		var es: Vector3 = arma.transform * (lleva["enchufe"] as Vector3) - desde
+		var b := Basis(Quaternion(era.normalized(), es.normalized())).scaled(Vector3.ONE * (es.length() / era.length()))
+		(lleva["manguera"] as Node3D).transform = Transform3D(b, desde - b * desde)
 	_alcanzar(modelo, rig, "der", palma)
 	if not saluda:
-		_alcanzar(modelo, rig, "izq", palma + base * (lleva["apoyo"] as Vector3))
+		var agarre: Vector3 = palma + base * (lleva["apoyo"] as Vector3)
+		_alcanzar(modelo, rig, "izq", agarre, lleva["codo_izq"])
+		var baja := maxf(0.0, -_antebrazo(modelo, rig, "izq").y)   # con el antebrazo hacia abajo la mano cuelga de la muñeca: se sube para que agarre el caño
+		if baja > 0.05:
+			_alcanzar(modelo, rig, "izq", agarre + Vector3(0, baja * CUELGA, 0), lleva["codo_izq"])
+
+
+## Los brazos cruzados por delante de la panza, cada mano en el brazo contrario (la animación de siempre está hecha para
+## alguien flaco y mete los dedos en las mangas). k: 0 = como estaban, 1 = cruzados del todo.
+static func cruzar(modelo: Node3D, rig: Dictionary, lleva: Dictionary, t: float, k: float) -> void:
+	lleva["sin_cruzar"] = {}
+	if k <= 0.0 or not rig.has("mano_izq"):
+		return
+	var vaiven := Vector3(0, sin(t * 1.6) * 0.004, 0)
+	for lado in ["der", "izq"]:
+		var hombro: Node3D = rig["hombro_" + lado]
+		var codo: Node3D = rig["codo_" + lado]
+		var h := hombro.quaternion
+		var c := codo.quaternion
+		lleva["sin_cruzar"][hombro] = h
+		lleva["sin_cruzar"][codo] = c
+		_alcanzar(modelo, rig, lado, CRUCE[lado] + vaiven, Vector3(1.0, -0.35, 0.0))
+		hombro.quaternion = h.slerp(hombro.quaternion, k)
+		codo.quaternion = c.slerp(codo.quaternion, k)
 
 
 ## Dobla hombro y codo para que la mano llegue a un punto del cuerpo.
-static func _alcanzar(modelo: Node3D, rig: Dictionary, lado: String, punto: Vector3) -> void:
+static func _antebrazo(modelo: Node3D, rig: Dictionary, lado: String) -> Vector3:
+	var va: Vector3 = (rig["mano_" + lado] as Node3D).global_position - (rig["codo_" + lado] as Node3D).global_position
+	return (modelo.global_transform.basis.inverse() * va).normalized()
+
+
+static func _alcanzar(modelo: Node3D, rig: Dictionary, lado: String, punto: Vector3, abre := CODO) -> void:
 	var hombro: Node3D = rig["hombro_" + lado]
 	var codo: Node3D = rig["codo_" + lado]
 	var mano: Node3D = rig["mano_" + lado]
@@ -195,3 +248,9 @@ static func _alcanzar(modelo: Node3D, rig: Dictionary, lado: String, punto: Vect
 	var va := (codo.position + Basis(Vector3.RIGHT, dobla) * mano.position).normalized()
 	var previo := Basis.from_euler(Vector3(0.2, 0, 0))
 	hombro.basis = Basis(Quaternion((previo * va).normalized(), meta.normalized())) * previo
+	# El codo se abre hacia afuera y abajo: si no, queda metido en la panza y la ropa tapa el brazo.
+	var eje := meta.normalized()
+	var ahora := (hombro.basis * codo.position).slide(eje)
+	var afuera := Vector3(abre.x * (1.0 if lado == "der" else -1.0), abre.y, abre.z).slide(eje)
+	if ahora.length() > 0.01 and afuera.length() > 0.01:
+		hombro.basis = Basis(eje, ahora.signed_angle_to(afuera, eje)) * hombro.basis
