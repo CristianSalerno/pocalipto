@@ -93,6 +93,9 @@ func elegir(id: String) -> Dictionary:
 		return _cambiar(int(id.trim_prefix("cambio:")))
 	if id.begins_with("regalo:"):
 		return _regalar(id.trim_prefix("regalo:"))
+	if id.begins_with("aldea:"):  # lo propio de una aldea (scripts/3d/aldea_union.gd)
+		var r: Dictionary = mundo.modulo("aldeas").responder(persona, id)
+		return r if r.has("opciones") else _pantalla(r["texto"])
 	match id:
 		"quien":
 			if not se_ha_presentado:
@@ -167,6 +170,8 @@ func _pantalla(t: String) -> Dictionary:
 	]
 	if persona.confianza >= 60:
 		opciones.append({"texto": "Could you spare something?", "id": "favor"})
+	if mundo.modulo("aldeas"):
+		opciones.append_array(mundo.modulo("aldeas").opciones(persona))
 	if not persona.get("aldea"):  # la gente de una aldea no se va de su aldea
 		opciones.append({"texto": "Want to come with me?", "id": "unirse"})
 	opciones.append({"texto": "Give me everything you've got. Now.", "id": "amenazar"})
@@ -235,6 +240,8 @@ func _margen() -> float:
 	var m := 1.5 - clampf(persona.confianza, -50.0, 100.0) / 100.0 * 0.6  # de 1,8 (no se fía) a 0,9 (confía)
 	if persona.caracter == "hostil":
 		m += 0.2
+	if mundo.modulo("aldeas"):
+		m *= mundo.modulo("aldeas").precio(persona)
 	return m
 
 

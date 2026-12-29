@@ -33,6 +33,8 @@ var _fuego: OmniLight3D
 var perro: Node3D
 var edificios: Array[Node3D] = []  # los levanta scripts/modulos/aldeas.gd (planos: datos/plantas_aldeas.gd)
 var vehiculos: Array[Node3D] = []  # los suyos, estacionados (también los pone el módulo)
+var union: Node  # encontrarla y unirse: scripts/3d/aldea_union.gd
+var rastros: Node3D  # huellas, latas y alambrados hasta la ruta: scripts/3d/aldea_rastros.gd
 var alarma := 0.0  # segundos: el perro acaba de ladrarle a un infectado y todos salen a buscarlo
 
 
@@ -45,6 +47,9 @@ func construir(p_mundo: Node3D, p_datos: Dictionary, p_giro: int) -> void:
 	for i in datos["piezas"].size():
 		_poner_pieza(datos["piezas"][i], hash(id) % 1000 + i)
 	load("res://scripts/3d/aldea_gestos.gd").precargar(load("res://datos/aldeas.gd").gente().filter(func(p): return p["aldea"] == id))
+	union = load("res://scripts/3d/aldea_union.gd").new()
+	add_child(union)
+	union.preparar(self)
 	visible = false  # (la primera revisión la enciende si estás cerca)
 
 
@@ -246,13 +251,14 @@ func _muerto(j: Node3D) -> bool:
 
 func datos_guardar() -> Dictionary:
 	_ver_como_te_tratan()
-	return {"pos": global_position, "giro": giro, "hostil": hostil, "muertos": _muertos.duplicate(), "confianza": _confianza.duplicate()}
+	return {"pos": global_position, "giro": giro, "hostil": hostil, "muertos": _muertos.duplicate(), "confianza": _confianza.duplicate(), "union": union.guardar()}
 
 
 func cargar(d: Dictionary) -> void:
 	hostil = d.get("hostil", false)
 	_muertos = d.get("muertos", []).duplicate()
 	_confianza = d.get("confianza", {}).duplicate()
+	union.cargar(d.get("union", {}))
 
 
 # ---------------------------------------------------------------- piezas

@@ -7,7 +7,7 @@ const ROPA := ["ushanka", "gorro_lana", "pasamontanas", "telogreika", "tapado", 
 	"remera", "camiseta", "camisa", "short", "jean", "jogging", "zapatillas", "botas", "gorra", "lentes_redondos", "lentes_cuadrados"]
 const EQUIPO := ["avoska", "mochila_vieja", "mochila_pionero", "bolso_cartero", "veshmeshok", "mochila_militar", "mochila_liquidador",
 	"cinturon_conscripto", "cinturon_herramientas", "canana", "chaleco_diarios", "chaleco_alfombra", "chaleco_cartel",
-	"chaleco_miliciano", "casco_obrero", "casco_acero", "casco_moto", "casco_olla", "casco_colador"]
+	"chaleco_miliciano", "casco_obrero", "casco_acero", "casco_moto", "casco_olla", "casco_colador", "sombrero_vaquero"]
 const VICIOS := ["cigarrillos", "vodka", "botella_vacia", "cafe"]
 
 

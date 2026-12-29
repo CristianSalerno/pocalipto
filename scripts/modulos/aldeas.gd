@@ -8,9 +8,14 @@ extends Node3D
 
 const Datos = preload("res://datos/aldeas.gd")
 const INTENTOS := 400
+const BANJO := "res://assets/audio/radio/papaw_fm.ogg"  # hecho con tools/sonidos_aldeas/banjo.py
+const DURA_BANJO := 16.0
+const PIRATA := 0.65  # de noche, cada cuántas vueltas de la radio oficial se cuela la de la aldea
+const COBRA_CADA := 2  # a un traidor el recaudador lo busca cada tantos días
 
 var mundo: Node3D
 var aldeas := {}  # id -> aldea_3d
+var _hablo_earl := false  # la primera noche suena seguro
 var _sin := []  # ids que en esta partida no existen (se guarda: que no aparezcan al cargar)
 
 
@@ -132,3 +137,99 @@ func guardar() -> Dictionary:
 	for id in aldeas:
 		d[id] = aldeas[id].datos_guardar()
 	return d
+
+
+# ---------------------------------------------------------------- encontrarla y unirse (AL-05)
+
+## Las huellas se ponen cuando ya están el mar y todas las rutas, pero antes de que crezcan los árboles de por ahí.
+func empezar(_nueva: bool) -> void:
+	for a in aldeas.values():
+		_rastros(a)
+
+
+func _rastros(a: Node3D) -> void:
+	if not is_instance_valid(a) or a.union.textos.is_empty():
+		return
+	a.rastros = Node3D.new()
+	a.rastros.set_script(load("res://scripts/3d/aldea_rastros.gd"))
+	a.add_child(a.rastros)
+	a.rastros.poner(a)
+
+
+## Lo que la radio pirata mete entre dos programas de la oficial (scripts/3d/propaganda/emisora.gd).
+func por_radio() -> Array:
+	if mundo.reloj == null or mundo.reloj.fase() != "Noche" or (_hablo_earl and randf() > PIRATA):
+		return []
+	for a in aldeas.values():
+		var textos: Dictionary = a.union.textos
+		if textos.is_empty() or "Earl" in a._muertos:
+			continue
+		_hablo_earl = true
+		var lineas: Array = []
+		var rumbo := _rumbo(a)
+		for l in textos["radio_conocida" if a.union.encontrada else "radio"].pick_random():
+			var t: String = String(l[1]).format({"rumbo": rumbo})
+			lineas.append([l[0], t.left(1).to_upper() + t.substr(1)])
+		return [{"ruta": BANJO, "dura": DURA_BANJO, "letra": lineas}]
+	return []
+
+
+## "1.2 km to the north-east", contando desde el centro del pueblo.
+func _rumbo(a: Node3D) -> String:
+	var c: Vector2 = mundo.mundo_grande.barrio.get_center()
+	var campana: Node = mundo.modulo("campana")
+	return campana.rumbo(Vector3(c.x, 0, c.y), a.global_position) if campana else "Out"
+
+
+## La radio oficial avisa de lo que hiciste.
+func anunciar(texto: String) -> void:
+	var propaganda: Node = mundo.modulo("propaganda")
+	var emisora = propaganda.get("emisora") if propaganda else null
+	if emisora:
+		emisora.urgente(texto)
+
+
+func _suya(persona: Node) -> Node3D:
+	for a in aldeas.values():
+		if a.datos["gente"].any(func(p): return p["nombre"] == persona.nombre) and a.cerca(persona.global_position):
+			return a
+	return null
+
+
+func opciones(persona: Node) -> Array:
+	var a := _suya(persona)
+	return a.union.opciones(persona) if a else []
+
+
+func responder(persona: Node, id: String) -> Dictionary:
+	var a := _suya(persona)
+	return a.union.responder(id) if a else {"texto": "..."}
+
+
+func precio(persona: Node) -> float:
+	var a := _suya(persona)
+	return a.union.precio(persona) if a else 1.0
+
+
+func traidor() -> Node3D:
+	for a in aldeas.values():
+		if a.union.unido:
+			return a
+	return null
+
+
+## Las tiendas del Partido no atienden traidores. Avisa y devuelve true si está cerrada para ti.
+func tienda_cerrada() -> bool:
+	var a := traidor()
+	if a:
+		mundo.mostrar_mensaje(a.union.textos.tienda, 3.0)
+	return a != null
+
+
+## A un traidor el recaudador lo busca más seguido.
+func al_nuevo_dia(n: int) -> void:
+	var a := traidor()
+	var limosna: Node = mundo.modulo("limosna")
+	if a and limosna and n % COBRA_CADA == 0:
+		limosna._t_recaudador = minf(limosna._t_recaudador, 60.0)
+		mundo.mostrar_mensaje(a.union.textos.recaudador, 5.0)

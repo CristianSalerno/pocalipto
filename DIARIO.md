@@ -4,6 +4,19 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 29/12/2026 — Fort Mullet: encontrarla y unirse, con su precio (AL-05)
+- **Encontrarla:** de noche, a veces Earl tapa la radio oficial con un banjo y dice a cuánto y hacia dónde está la aldea. Desde la entrada salen huellas de ruedas enormes, con latas y alambrados con mechones rubios.
+- **Unirse:** Rhonda te frena en la entrada, hay que caerle bien a la gente para que Duke te acepte, y Dwayne te ofrece el sombrero.
+- **Lo bueno:** el sombrero, rebaja con Darlene y un encargo por día.
+- **El precio:** las tiendas del Estado te cierran, la radio te llama traidor y el recaudador viene cada dos días. No se puede deshacer.
+- **Todo hecho por nosotros:** el banjo y el sombrero (anotado en `CREDITOS.md`).
+- **Textos míos, para que Pablo los apruebe:** todos los de `datos/aldeas_textos.gd` y el nombre y la frase del sombrero.
+- **Cómo probarlo:** `POCALIPTO_ALDEA=fort_mullet`, menú F2, "Go to: Fort Mullet". Hablar y acariciar, con las teclas de siempre.
+- **Comprobado:** `tools/aldeas/union.gd` lo recorre entero en tres mapas distintos, más fotos de las huellas, los mechones y el sombrero.
+- **Ojo:** las huellas no siempre llegan a la ruta. Si está a más de 420 m, o hay un lugar grande en el medio, se pierden en el bosque (pasó en 2 de los 3 mapas).
+- **Sin comprobar:** jugando online, el rendimiento, el banjo escuchado de oído, y cerrar y volver a abrir una partida guardada de verdad.
+- **Queda para más adelante:** las mejoras de Cody, el mapa de Rhonda, los rangos y las voces grabadas. Ahora hablan solo con texto.
+
 ## 29/12/2026 — Los siete vehículos de Fort Mullet (AL-04)
 - **Qué cambió:** cada vecino tiene el suyo, estacionado en la aldea. Seis salen de vehículos que ya estaban, con otra pintura y otras piezas; se manejan igual que los demás.
 - **Big Bertha (Cody):** ruedas de tractor. Les pasa por arriba a los autos y a los infectados, gasta mucho y se oye de lejos.

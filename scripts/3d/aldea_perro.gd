@@ -157,3 +157,5 @@ func usar(_m: Node) -> void:
 	modelo.gestos.cola = 1.0
 	_hablar(0, -2.0, 22.0)
 	_decir()
+	if aldea and aldea.union and _m == mundo:
+		aldea.union.acariciado()

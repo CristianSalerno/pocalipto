@@ -90,11 +90,21 @@ Qué arregla cada caso (todo en `_referencias/blender/personajes/piezas/`):
 
 **Cómo te tratan:** la confianza que ganas o pierdes con uno se contagia en parte al resto. Si el promedio sube de 40 son amigos y pelean a tu lado desde más lejos. Si los golpeas, atacan todos. Se calman si te alejas 100 m durante dos minutos. Los muertos no vuelven.
 
+**Encontrarla y unirse**
+- Todos los textos están en `datos/aldeas_textos.gd`, uno por aldea. Una aldea sin entrada ahí funciona igual, pero no tiene radio, ni rastros, ni unión.
+- **La radio:** de noche, a veces una estación pirata tapa a la oficial y dice la distancia y el rumbo; cuando ya la encontraste, dice otra cosa (`por_radio()` en `scripts/modulos/aldeas.gd`; `PIRATA` es la probabilidad). El sonido de Fort Mullet es `assets/audio/radio/papaw_fm.ogg`, hecho con `tools/sonidos_aldeas/banjo.py`.
+- **Los rastros:** `scripts/3d/aldea_rastros.gd` dibuja las huellas desde la entrada hasta la ruta, con latas y alambrados con mechones. Si la ruta está a más de 420 m, o hay un lugar grande en el medio, se pierden en el bosque.
+- **Unirse:** `scripts/3d/aldea_union.gd` lleva los pasos (te frena la guardia, el perro te acepta, el jefe ofrece el sombrero), el encargo diario y el guardado. Las opciones al hablar salen por `opciones()` y `responder()` del módulo.
+- **El precio:** las tiendas del Estado te cierran (`tienda_cerrada()`), la radio te declara traidor y el recaudador viene cada dos días (`COBRA_CADA`). Las tiendas de la aldea te rebajan.
+- El sombrero es una prenda normal: `datos/objetos_extra/equipo.gd` y `assets/equipo/sombrero_vaquero.tscn`.
+- **Online:** la unión es del anfitrión y se guarda en su partida. A un invitado le dura la sesión.
+
 **Para probar una aldea**
 - Forzarla: abrir el juego con `POCALIPTO_ALDEA=fort_mullet` (o `todas`). Sin eso, apagar `aldeas_azar` en el menú F2 hace que salgan todas al empezar una partida nueva.
 - Ir hasta ella: menú F2, "Go to: Fort Mullet".
 - Sorteo en 60 partidas, sin ventana: `godot --headless --path . -s res://tools/aldeas/sorteo.gd`
 - Gente, trato y muertos, sin ventana: `POCALIPTO_ALDEA=fort_mullet godot --headless --path . -s res://tools/aldeas/comprobar.gd`
+- Encontrarla y unirse, de punta a punta, sin ventana: `POCALIPTO_SEMILLA=11 POCALIPTO_ALDEA=fort_mullet godot --headless --path . -s res://tools/aldeas/union.gd`
 - Fotos de cada personaje, con ventana quieta: `tools/capturas_luz/godot_quieto.sh --path . -s res://tools/aldeas/fotos.gd`
 - La ropa en movimiento (obligatorio): `tools/aldeas/movimiento.gd`, explicado arriba.
 - Fotos de la aldea en la partida: `POCALIPTO_ALDEA=fort_mullet tools/capturas_luz/godot_quieto.sh --path . -s res://tools/aldeas/en_la_partida.gd`. Las dos dejan las fotos en `_capturas_personajes/`.
@@ -102,4 +112,4 @@ Qué arregla cada caso (todo en `_referencias/blender/personajes/piezas/`):
 ## Aldeas
 | Aldea | Artefacto | Estado |
 |---|---|---|
-| Fort Mullet | https://claude.ai/artifact/MWpfQbzpvTqZhXgFRwpPgu | Aprobada el 28/12/2026, en marcha |
+| Fort Mullet | https://claude.ai/artifact/MWpfQbzpvTqZhXgFRwpPgu | Aprobada el 28/12/2026. Hecha (AL-01 a AL-05, 29/12/2026) |
