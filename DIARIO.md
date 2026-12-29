@@ -4,6 +4,14 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 29/12/2026 · Volumen de la radio en el menú y letra siempre visible (rama web-beta, pedido por Pablo)
+
+- **Qué cambió:** en Options → Sound hay un control nuevo, "Radio in-game volume". Mueve solo las radios (vehículos, casas y la de bolsillo); los altavoces de la calle, el faro y el carillón siguen con "Music volume". Se cambia solo desde el menú y se guarda. Quien ya tenía ajustes guardados empieza con el volumen que tenía la música.
+- **Subtítulos:** mientras se oye una canción siempre hay algo escrito. En las partes sin voz de más de 4 segundos sale el título. Se leen hasta donde llega el sonido, y si un altavoz habla a la vez se ven los dos textos, uno encima del otro.
+- **Cómo probarlo:** `B` en un vehículo cerrado, `E` en una radio de casa, o la de bolsillo desde la mochila (`I`); luego, Options → Sound. Pasan `tools/propaganda/probar_letra.gd`, `tools/propaganda/probar_radio.gd` (16) y `tools/probar_opciones.gd`.
+- **Sin probar:** online, y la letra escuchada por una persona.
+- **Dudas para Conie:** ninguna.
+
 ## 28/12/2026 · Los dos discos definitivos en la radio (rama web-beta, pedido por Pablo)
 
 - **Qué cambió:** las diez canciones de la radio son ahora las de los discos, de unos dos minutos y medio, con más coros y estribillo, en inglés y en español. Dos se reemplazaron: "One Man Works" por "There Is No Soup" y "The Plan Is Working" por "It Did Not Explode". Las versiones largas anteriores están guardadas en `_promo/spotify/revision/radio_larga_vieja/` (carpeta principal, fuera de git).

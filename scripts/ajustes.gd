@@ -20,6 +20,8 @@ var volumen := 0.8
 ## Volumen de la música, de 0 a 1. Se MULTIPLICA con lo que la baja el director de tensión en
 ## partida (scripts/audio/sonido_vivo.gd, volumen_bus), así no se pisan.
 var volumen_musica := 1.0
+## Volumen de las emisoras de radio (vehículos, casas y la de bolsillo), de 0 a 1. No toca la música ni los altavoces.
+var volumen_radio := 1.0
 ## VOZ jugando en compañía (scripts/red/red_voz.gd). El micrófono viene APAGADO: lo enciende cada uno en Options.
 var voz_activa := false
 var volumen_voces := 1.0  # cómo se oye a los demás
@@ -288,6 +290,7 @@ func aplicar() -> void:
 	var sonido := get_node_or_null("/root/SonidoVivo")
 	if sonido and sonido.has_method("reponer_musica"):
 		sonido.reponer_musica()  # el volumen de música (multiplica lo que pida el director de tensión)
+	aplicar_radio()
 	_texto_fps.visible = mostrar_fps
 	Engine.max_fps = LIMITES_FPS[limite_fps]
 	_aplicar_sombras()
@@ -431,10 +434,19 @@ func _process(delta: float) -> void:
 	_texto_fps.text = "%d fps  ·  3D %d×%d\nslowest (5 s): %.0f ms  ·  hitches >25 ms: %d" % [Engine.get_frames_per_second(), tam_3d.x, tam_3d.y, peor, _tirones]
 
 
+## El volumen de las emisoras. Su canal lo crea la partida (scripts/3d/propaganda/emisora.gd): en el menú principal no existe.
+func aplicar_radio() -> void:
+	var canal := AudioServer.get_bus_index(&"Emisoras")
+	if canal >= 0:
+		AudioServer.set_bus_volume_db(canal, linear_to_db(maxf(volumen_radio, 0.0001)))
+		AudioServer.set_bus_mute(canal, volumen_radio <= 0.001)
+
+
 func guardar() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("sonido", "volumen", volumen)
 	cfg.set_value("sonido", "volumen_musica", volumen_musica)
+	cfg.set_value("sonido", "volumen_radio", volumen_radio)
 	cfg.set_value("sonido", "voz_activa", voz_activa)
 	cfg.set_value("sonido", "volumen_voces", volumen_voces)
 	cfg.set_value("pantalla", "pantalla_completa", pantalla_completa)
@@ -474,6 +486,8 @@ func cargar(archivo := ARCHIVO) -> void:
 	if modo_pantalla != 0:
 		_ultimo_completo = modo_pantalla
 	volumen_musica = clampf(cfg.get_value("sonido", "volumen_musica", volumen_musica), 0.0, 1.0)
+	# Antes la radio iba con la música: quien no lo haya tocado nunca, sigue con el volumen que tenía
+	volumen_radio = clampf(cfg.get_value("sonido", "volumen_radio", volumen_musica), 0.0, 1.0)
 	voz_activa = bool(cfg.get_value("sonido", "voz_activa", false))
 	volumen_voces = clampf(cfg.get_value("sonido", "volumen_voces", volumen_voces), 0.0, 1.0)
 	vsync = cfg.get_value("pantalla", "vsync", vsync)

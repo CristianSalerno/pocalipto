@@ -41,20 +41,48 @@ func _todo() -> void:
 		if v.id in ["todos", "sopa", "todos_es", "perro_es"]:
 			p.t = float(peor[0]) + 0.1
 			await foto("letra_" + v.id)
-	# un hueco de verdad: un verso vacío que dure al menos 2 segundos (las largas cantan hasta el final)
+	# un hueco de verdad: un verso vacío que dure al menos 5 segundos (las largas cantan hasta el final)
 	var hueco := -1.0
 	for v in versiones:
 		var letra: Array = v.suena.letra
 		for i in letra.size():
 			var hasta: float = letra[i + 1][0] if i + 1 < letra.size() else v.suena.dura
-			if hueco < 0.0 and letra[i][1] == "" and hasta - float(letra[i][0]) > 2.0:
+			if hueco < 0.0 and letra[i][1] == "" and hasta - float(letra[i][0]) > 5.0:
 				p.ahora = v.suena
 				hueco = float(letra[i][0])
-	mira("hay algún hueco sin voz", hueco >= 0.0)
+	mira("hay algún hueco largo sin voz", hueco >= 0.0)
 	p.t = hueco + 0.3
 	await create_timer(0.7).timeout
-	mira("sin voz no hay cartel", not em._cartel.visible)
+	mira("sin voz queda el título: " + em._verso.text, em._cartel.visible and em._verso.text == p.ahora.titulo)
+	# nunca una canción sin nada escrito, en ningún momento
+	var mudos := 0
+	for v in versiones:
+		p.ahora = v.suena
+		var s := 0.0
+		while s < float(p.ahora.dura):
+			p.t = s
+			mudos += int(em._letra(p) == "")
+			s += 0.25
+	mira("siempre hay algo escrito mientras suena una canción (%d mudos)" % mudos, mudos == 0)
+	p.ahora = versiones[0].suena
+	p.t = 40.0
+	# el volumen de la radio, desde el menú: solo las emisoras
+	var ajustes := root.get_node("Ajustes")
+	var antes: float = ajustes.volumen_radio
+	var otros := AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Radio"))
+	ajustes.volumen_radio = 0.5
+	ajustes.aplicar_radio()
+	var canal := AudioServer.get_bus_index("Emisoras")
+	mira("la radio va por su canal", canal >= 0 and prop._bolsillo.bus == &"Emisoras")
+	mira("al 50 % baja la radio y no los altavoces", absf(db_to_linear(AudioServer.get_bus_volume_db(canal)) - 0.5) < 0.01 and AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Radio")) == otros)
+	ajustes.volumen_radio = 0.0
+	ajustes.aplicar_radio()
+	mira("en 0 queda muda", AudioServer.is_bus_mute(canal))
+	ajustes.volumen_radio = antes
+	ajustes.aplicar_radio()
+	mira("y vuelve", not AudioServer.is_bus_mute(canal))
 	em.subtitulo_calle("Attention, comrades.", 3.0)
 	await espera(20)
-	mira("el altavoz de la calle manda: " + em._etiqueta.text, em._etiqueta.text != "" and not em._cartel.visible)
+	mira("el altavoz de la calle y la canción se leen a la vez: " + em._etiqueta.text, em._etiqueta.text != "" and em._cartel.visible)
+	await foto("letra_y_altavoz")
 	quit()

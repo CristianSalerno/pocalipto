@@ -4,7 +4,7 @@ extends Control
 ##   - Game: hora de inicio, duración del día y tipo de mapa (se notan en la próxima partida nueva)
 ##   - Graphics: modo de pantalla, resolución del 3D, VSync, límite de fps, sombras, campo de visión,
 ##     brillo, contador de fps y calidad gráfica
-##   - Sound: volumen general y de la música
+##   - Sound: volumen general, de la música y de la radio
 ##   - Controls: mandos conectados (y probar la vibración), sensibilidad del ratón y del stick,
 ##     invertir Y, vibración y CAMBIAR TECLAS (cada acción con su tecla y su botón del mando)
 ## Se cambia de pestaña con clic, con L1 / R1 del mando o con Tab / Mayús+Tab (también Re Pág / Av Pág).
@@ -232,6 +232,10 @@ func _pagina_sonido(caja: VBoxContainer) -> void:
 		Ajustes.volumen_musica = v / 100.0
 		Ajustes.aplicar()
 	_fila_deslizador(2, r, "Music volume", 0, 100, 5, roundf(Ajustes.volumen_musica * 100.0), poner_musica, por_ciento)
+	var poner_radio := func(v: float):
+		Ajustes.volumen_radio = v / 100.0
+		Ajustes.aplicar_radio()
+	_fila_deslizador(2, r, "Radio in-game volume", 0, 100, 5, roundf(Ajustes.volumen_radio * 100.0), poner_radio, por_ciento)
 	_nota(caja, "In a game the music also gets quieter by itself when danger is near.")
 	_voz(caja)
 

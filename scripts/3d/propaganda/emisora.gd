@@ -14,7 +14,9 @@ const SINTONIA := "res://assets/audio/radio/sintonia.ogg"
 const ESTATICA := preload("res://assets/audio/radio/estatica.ogg")  # el ruidito de girar el dial
 const LETRA := preload("res://assets/fuentes/RussoOne-Regular.ttf")
 const CREMA := Color("#e6d9b8")
-const BUS := &"Radio"
+const BUS := &"Radio"  # altavoces de la calle, bocina del faro, carillón: va con el volumen de la música
+const BUS_EMISORAS := &"Emisoras"  # solo las radios: va con "Radio in-game volume" (Ajustes.volumen_radio)
+const PAUSA_CORTA := 4.0  # segundos: si el cantante calla menos que esto, el verso se queda; si calla más, sale el título
 
 var mundo: Node3D
 var programas: Array[Programa] = []  # uno por emisora, en el orden de Textos.EMISORAS
@@ -22,7 +24,7 @@ var _azar := RandomNumberGenerator.new()
 var _receptores: Array[AudioStreamPlayer3D] = []
 var _espera := 0.0
 var _etiqueta: Label
-var _calle := ""  # lo que dice ahora un altavoz (manda sobre la radio)
+var _calle := ""  # lo que dice ahora un altavoz (se lee encima de lo de la radio)
 var _calle_t := 0.0
 var _dial: Label  # el nombre de la emisora, unos segundos al cambiarla
 var _dial_t := 0.0
@@ -42,10 +44,12 @@ class Programa:
 func _ready() -> void:
 	layer = 4
 	_azar.seed = hash(str(mundo.semilla_mapa) + "radio")
-	if AudioServer.get_bus_index(BUS) < 0:  # bus propio: ni el eco de fuera ni el director de tensión lo tocan
-		AudioServer.add_bus()
-		AudioServer.set_bus_name(AudioServer.bus_count - 1, BUS)
-		AudioServer.set_bus_send(AudioServer.bus_count - 1, &"Master")
+	for canal in [BUS, BUS_EMISORAS]:  # canales propios: ni el eco de fuera ni el director de tensión los tocan
+		if AudioServer.get_bus_index(canal) < 0:
+			AudioServer.add_bus()
+			AudioServer.set_bus_name(AudioServer.bus_count - 1, canal)
+			AudioServer.set_bus_send(AudioServer.bus_count - 1, &"Master")
+	Ajustes.aplicar_radio()
 	_etiqueta = _letrero(17, CREMA, -150, -92)
 	_dial = _letrero(22, Color("#f0b83c"), -196, -154)
 	_armar_cartel()
@@ -137,8 +141,11 @@ func _process(delta: float) -> void:
 		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(BUS), linear_to_db(maxf(Ajustes.volumen_musica, 0.0001)))
 		_repasar()
 		var cual := _programa_cerca()
-		var cantando: bool = _calle_t <= 0.0 and cual != null and cual.ahora.has("letra")
-		_etiqueta.text = "" if cantando else _subtitulo(cual)
+		var cantando: bool = cual != null and cual.ahora.has("letra")
+		_etiqueta.text = _subtitulo(cual)
+		# Si a la vez habla un altavoz de la calle, su texto sube para no tapar la letra
+		_etiqueta.offset_top = -258.0 if cantando else -150.0
+		_etiqueta.offset_bottom = -200.0 if cantando else -92.0
 		_verso.text = _letra(cual) if cantando else ""
 		_cartel.visible = _verso.text != ""
 
@@ -146,7 +153,7 @@ func _process(delta: float) -> void:
 ## Una radio nueva. `db`: qué tan fuerte; `alcance`: metros a los que se oye bien; `numero`: emisora, desde 1.
 ## Se quita con apagar().
 func encender(padre: Node3D, pos: Vector3, alcance: float, db: float, numero := 1) -> AudioStreamPlayer3D:
-	var r := SonidoVivo.crear_emisor(padre, BUS, alcance)
+	var r := SonidoVivo.crear_emisor(padre, BUS_EMISORAS, alcance)
 	r.position = pos
 	r.set_meta("db", db)
 	r.set_meta("alcance", alcance)
@@ -244,22 +251,36 @@ func _programa_cerca() -> Programa:
 	for r in _receptores:
 		if is_instance_valid(r) and r.playing and r.stream != ESTATICA:
 			var d := r.global_position.distance_to(SonidoVivo.cabeza())
-			if d < float(r.get_meta("alcance")) and d < menos:
+			if d < float(r.get_meta("alcance")) * 1.5 and d < menos:  # hasta donde se oye
 				menos = d
 				cual = r
 	return programas[int(cual.get_meta("emisora"))] if cual != null else null
 
 
 func _subtitulo(p: Programa) -> String:
-	if _calle_t > 0.0:
-		return "« " + _calle + " »"
-	return p.ahora.get("texto", "") if p != null else ""
+	var radio: String = p.ahora.get("texto", "") if p != null else ""
+	if _calle_t <= 0.0:
+		return radio
+	return "« " + _calle + " »" + ("\n" + radio if radio != "" else "")  # hablan los dos: se leen los dos
 
 
-# El verso de ahora; antes de que empiece la voz, el título (y mientras no se canta, nada).
+# Mientras suena una canción siempre hay algo escrito: el verso de ahora; en una pausa corta, el que acaba de cantar;
+# y antes de empezar o si la música sigue sola un rato, el título.
 func _letra(p: Programa) -> String:
-	var dice := verso(p.ahora.letra, p.t)
-	return p.ahora.titulo if dice == "" and p.t < 6.0 else dice
+	var dice := ""
+	var calla := -INF  # desde cuándo está callado
+	var vuelve: float = p.ahora.dura
+	for linea in p.ahora.letra:
+		if float(linea[0]) > p.t:
+			vuelve = linea[0]
+			break
+		calla = linea[0]
+		if linea[1] != "":
+			dice = linea[1]
+			calla = INF
+	if dice == "" or (calla != INF and vuelve - calla >= PAUSA_CORTA):
+		return p.ahora.titulo
+	return dice
 
 
 static func verso(letra: Array, segundo: float) -> String:
