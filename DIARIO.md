@@ -18,6 +18,21 @@ Las entradas nuevas van arriba.
 - **Detalles que se notan de cerca:** el flequillo de Luna y el pelo rosa de Kiki son más oscuros que en el artefacto, y los rulos de Sol más ralos. La franja arcoíris de Sol casi no se ve bajo el cinto. En la ropa que comparten las aldeas quedan tres detalles chicos: un punto del short de Río asoma por la espalda al correr, unos puntitos de piel en los codos de Ernesto, y el borde del short de Bruno asoma bajo la remera.
 - **Dudas para Pablo:** ¿los siete personajes están aprobados? ¿Y los textos? Hoy son provisionales (`datos/aldea_villa_consigna.gd`).
 
+## 29/12/2026 — La ropa de las aldeas, revisada en movimiento (corrección de AL-02, pedida por Pablo)
+- **Regla nueva para todas las aldeas:** ninguna prenda se mete en otra cosa y todas acompañan al cuerpo. Es un paso obligatorio de `ALDEAS.md`, con una herramienta que saca las fotos: `tools/aldeas/movimiento.gd` (caminar, correr, gestos, pelea y suelo, desde cuatro lados).
+- **Qué se arregló:** la pierna ya no atraviesa los delantales de Darlene y Brisket; a Dwayne no se le ve piel por la sisa del chaleco con los brazos cruzados; los tiradores de Earl van pegados a la camisa y sin la mancha oscura; la camisa ya no atraviesa las pecheras; y al morir, sueltan lo que llevaban en la mano.
+- **Ojo, también cambia a Guido:** la camisa de los cuerpos gordo y gorda esconde un poco más de piel en la axila. Se ve igual.
+- **Todo hecho por nosotros:** nada nuevo para `CREDITOS.md`.
+- **Cómo probarlo:** abrir el juego con `POCALIPTO_ALDEA=fort_mullet`, y en el menú F2 "Go to: Fort Mullet". No hay tecla nueva.
+- **Comprobado:** fotos de los siete en movimiento, la camisa en los seis cuerpos, la comprobación de la aldea y la aldea dentro de la partida, sin errores.
+- **Lo que queda y se nota de cerca:**
+  - Al correr, a Cody le asoma un poco de pantalón por atrás de la musculosa (en Rhonda y Skeeter, puntitos). Esa musculosa la usa también otra gente del juego, por eso no se tocó.
+  - A Rhonda se le ve algo azulado en el escote y la sisa: es la camiseta pintada en la piel de ese cuerpo, que comparte con otros.
+  - Al correr, el delantal de Darlene se levanta y tapa parte del cinto y de las letras, y el de Brisket se recoge de un lado.
+  - Al correr, el cinto de Earl se abre un poco por delante, y se le ve una línea fina despegada en la espalda.
+  - La manguera de Brisket queda suelta si empuja un vehículo (pasa poco).
+- **Sin comprobar:** jugando online y el rendimiento (sin medir, por pedido de Pablo).
+
 ## 29/12/2026 — La ropa de Fort Mullet ya no tapa los brazos (corrección de AL-02, pedida por Pablo)
 - **Qué pasaba:** musculosas, camisas y chalecos eran demasiado anchos junto a las axilas y pasaban por encima de los brazos.
 - **Qué cambió:** remeras, musculosas y camisas van más ceñidas al pecho según el cuerpo, los chalecos ya no se estiran con el brazo, y los codos se abren un poco más. También se arreglaron los delantales de Darlene y Brisket (siguen a la pierna), las correas y la manguera de Brisket, los tirantes de Earl, el megáfono, las manos, el mono del sombrero de Darlene y el pañuelo de Duke.

@@ -128,6 +128,8 @@ func _vestir(receta: Dictionary) -> Dictionary:
 			tapado["tronco"] = [minf(a[0], t["tronco"][0]), maxf(a[1], t["tronco"][1])]
 		if t.has("costado"):
 			tapado["costado"] = t["costado"]
+		if t.has("axila"):
+			tapado["axila"] = t["axila"]
 	return tapado
 
 

@@ -152,3 +152,9 @@ func _animar(velocidad: float) -> void:
 func _postura_dormido() -> void:
 	super()
 	Gestos.mostrar(_lleva, false)
+
+
+## Al caer suelta lo que lleva en las manos.
+func _morir() -> void:
+	Gestos.mostrar(_lleva, false)
+	super()

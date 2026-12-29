@@ -18,9 +18,10 @@ Pedido por Pablo el 28/12/2026. Pablo va pasando aldeas (casi siempre un enlace 
 7. **Vehículos:** si hay uno parecido, cambiarle el aspecto y modificarlo. Si no hay, hacerlo nuevo.
 8. **Edificios y muebles:** igual, primero lo que ya hay (`datos/muebles.gd`, `datos/planos.gd`, `scripts/3d/pueblos/`).
 9. **Textos del juego en inglés.** Los nombres y frases del artefacto que Pablo aprobó se pueden usar. Diálogos, canciones o avisos nuevos se le muestran primero en el chat.
-10. **Comparar** cada personaje con su foto del artefacto y mandarle a Pablo las dos juntas. Esperar su sí o no.
-11. **Probar** que la aldea aparece en partidas distintas en lugares distintos, sin pisar casas, rutas ni agua, y que el juego carga sin errores.
-12. **Anotar:** `DIARIO.md`, `BACKLOG.md`, `CREDITOS.md` si entró algo de fuera, y la tabla de abajo.
+10. **Revisar la ropa en movimiento (obligatorio, antes de mandar fotos):** que nada se meta en nada y que todo acompañe al cuerpo. Cómo, más abajo, en "La ropa en movimiento".
+11. **Comparar** cada personaje con su foto del artefacto y mandarle a Pablo las dos juntas. Esperar su sí o no.
+12. **Probar** que la aldea aparece en partidas distintas en lugares distintos, sin pisar casas, rutas ni agua, y que el juego carga sin errores.
+13. **Anotar:** `DIARIO.md`, `BACKLOG.md`, `CREDITOS.md` si entró algo de fuera, y la tabla de abajo.
 
 ## Cuidados
 - No copiar imágenes, fuentes ni código del artefacto sin saber de dónde salen y qué licencia tienen (solo CC0, MIT, Apache 2.0, OFL o CC BY). El artefacto es la referencia; las piezas se hacen con lo nuestro.
@@ -48,14 +49,27 @@ Pedido por Pablo el 28/12/2026. Pablo va pasando aldeas (casi siempre un enlace 
 **La ropa y los brazos (lo que más falla: mirarlo siempre)**
 - Se mira cada persona **quieta, caminando y usando lo suyo, desde seis lados**: `tools/capturas_luz/godot_quieto.sh --path . -s res://tools/aldeas/fotos.gd -- detalle dwayne` (nombres en minúscula; sin nombre, todos). De lejos los errores no se ven.
 - Lo que cada prenda se separa del cuerpo está en `ropa_torso.py`: el campo `"pecho"` de cada talla la ciñe junto a las axilas. Son las mismas prendas que usa Guido: si se cambian, mirar también la vitrina.
-- Los chalecos no siguen al brazo, y `cava` abre la sisa. En `aldea_torso.py`, `PIEZAS` guarda los ajustes de cada pieza: `aire` (separación), `ancho`, `arriba`, `sube`, `cinta` y `sigue` (cuánto acompaña el delantal a las piernas). `correr` solo no se los pasa a la función que arma la malla: por eso la última línea usa `functools.partial`.
+- Los chalecos no siguen al brazo, y `cava` abre la sisa. En `aldea_torso.py`, `PIEZAS` guarda los ajustes de cada pieza: `aire` (separación), `ancho`, `arriba`, `sube` y `cinta`. `correr` solo no se los pasa a la función que arma la malla: por eso la última línea usa `functools.partial`.
 - El equipo se mide sobre la remera ancha. Sobre una prenda ceñida queda flotando: bajar `aire`.
 - Las correas del arnés van con `camino_junto`, pegadas al cuerpo.
 - Con la palabra `textura`, el script solo pinta: no rehace la malla. Después de rehacerla, empaquetar con `tools/personajes/empaquetar.gd`; si cambió el dibujo, pasar `tools/personajes/texturas.gd`.
 - Los ajustes de Fort Mullet solo se rehicieron para el cuerpo de quien usa cada prenda. Para ponérsela a otro cuerpo, rehacerla y mirarla.
 - Rehacer ropa de torso necesita los pantalones en la caché (`/private/tmp/ropa_cache`, archivos `pant_*`). Si no están, hacerlos antes con `pantalon()` de `ropa_piernas.py`.
-- La piel de abajo se esconde con `tapado` (`manga`, `pierna`, `pie`, `tronco`, `costado`), y lo aplica `personaje_barato.gd`. Los cuerpos `flaca` y `gorda` traen pintada una camiseta azul grisácea: si asoma en el escote, no es un agujero.
+- La piel de abajo se esconde con `tapado` (`manga`, `pierna`, `pie`, `tronco`, `costado`, `axila`), y lo aplica `personaje_barato.gd`. Los cuerpos `flaca` y `gorda` traen pintada una camiseta azul grisácea: si asoma en el escote, no es un agujero.
 - Poses en `aldea_gestos.gd`: `codo_izq` abre el codo, `CRUCE` y `cruzar()` son los brazos cruzados, `giro` y `apoyo` acomodan el objeto, `PUNO` y `CUELGA` dicen dónde queda la mano. La manguera de Brisket sale del arma y la sigue.
+
+**La ropa en movimiento (paso OBLIGATORIO, en todas las aldeas, antes de enseñar fotos)**
+Regla de Pablo: ninguna prenda se mete en otra cosa y todas acompañan al cuerpo.
+1. Sacar las hojas: `tools/capturas_luz/godot_quieto.sh --path . -s res://tools/aldeas/movimiento.gd -- fort_mullet dwayne` (sin nombres, todos; con todos hace falta `QUIETO_MAX=280` delante). Usa a la persona de verdad caminando, corriendo, con sus gestos, peleando y en el suelo, desde cuatro lados. Quedan en `_capturas_personajes/mov_<nombre>_*.png`.
+2. Mirar cada hoja **ampliada**: tela contra brazos, manos, cuello, pelo, barba y piernas; una prenda contra otra; lo que lleva en la mano o en la espalda; tela estirada, rígida o despegada.
+3. Corregir y volver a sacar esa hoja. Si algo no se puede quitar del todo, se dice con foto, no se da por bueno.
+
+Qué arregla cada caso (todo en `_referencias/blender/personajes/piezas/`):
+- La prenda de abajo atraviesa a la de arriba: la de arriba tiene que moverse igual. `como_la_ropa` copia los pesos de los huesos de la prenda de abajo.
+- La pierna atraviesa un delantal o faldón: `falda(c, pesos)` prueba seis zancadas contra el pantalón y la camisa y calcula cuánto sigue la tela a cada pierna. No poner números a ojo.
+- Asoma piel por la sisa: clave `axila` en `tapado`, que esconde la piel de ahí.
+- Tiradores despegados: `cenido(c)`. Manchas en las puntas de las tiras: su dibujo se salía del trozo de textura que les toca.
+- Los aldeanos nunca se agachan (`aldeano_3d.gd` lo cambia por estar en su puesto): esa columna de la hoja `suelo` no se ve en el juego.
 
 **Cómo te tratan:** la confianza que ganas o pierdes con uno se contagia en parte al resto. Si el promedio sube de 40 son amigos y pelean a tu lado desde más lejos. Si los golpeas, atacan todos. Se calman si te alejas 100 m durante dos minutos. Los muertos no vuelven.
 
@@ -65,6 +79,7 @@ Pedido por Pablo el 28/12/2026. Pablo va pasando aldeas (casi siempre un enlace 
 - Sorteo en 60 partidas, sin ventana: `godot --headless --path . -s res://tools/aldeas/sorteo.gd`
 - Gente, trato y muertos, sin ventana: `POCALIPTO_ALDEA=fort_mullet godot --headless --path . -s res://tools/aldeas/comprobar.gd`
 - Fotos de cada personaje, con ventana quieta: `tools/capturas_luz/godot_quieto.sh --path . -s res://tools/aldeas/fotos.gd`
+- La ropa en movimiento (obligatorio): `tools/aldeas/movimiento.gd`, explicado arriba.
 - Fotos de la aldea en la partida: `POCALIPTO_ALDEA=fort_mullet tools/capturas_luz/godot_quieto.sh --path . -s res://tools/aldeas/en_la_partida.gd`. Las dos dejan las fotos en `_capturas_personajes/`.
 
 ## Aldeas
