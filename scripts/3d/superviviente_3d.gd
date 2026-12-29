@@ -365,7 +365,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if not trabajo.is_empty() and not infectado and estado not in ["hablando", "mirar", "huir"] and mundo.reloj.fase() != "Noche":
 		_moverse(_seguir_obra(delta), delta)
-		_animar(0.0)
+		_animar_justo(0.0)
 		return
 	if infectado:
 		if estado != "huir" or espera_ruta <= 0.0:
@@ -414,7 +414,7 @@ func _physics_process(delta: float) -> void:
 				estado = "rebuscar"
 				pausa = 1.0
 	_moverse(velocidad, delta)
-	_animar(velocidad)
+	_animar_justo(velocidad)
 
 
 # ---------------------------------------------------------------- obras (construir y arreglar)
@@ -574,7 +574,7 @@ func _perseguir_ladron(delta: float) -> void:
 		decir("...And don't let me see you around here again.", 2.5)
 	atascado = atascado + delta if velocidad > 0.0 and Vector2(velocity.x, velocity.z).length() < 0.4 else 0.0
 	_moverse(velocidad, delta)
-	_animar(velocidad)
+	_animar_justo(velocidad)
 
 
 func _infectado_cerca() -> Node3D:
@@ -644,12 +644,49 @@ func _mirar_hacia(direccion: Vector3, delta: float, rapidez: float) -> void:
 	modelo.rotation.y = mirando
 
 
+var _delta_animar := 1.0 / 60.0  # el tiempo que tiene que avanzar _animar
+var _sin_animar := 0.0
+
+## (29/12, "guiones_justos") Mueve el muñeco como mucho una vez por fotograma dibujado (con el juego lento
+## hay varios pasos de física en cada uno) y menos veces cuanto más lejos. El tiempo saltado se junta.
+var cuadro_saltado := -1  # fotograma en el que no se movió (personaje_barato.gd no copia la postura)
+var _cuadro_animado := -1
+
+func _salta_animacion(junto: float) -> bool:
+	var cuadro := Engine.get_process_frames()
+	if _cuadro_animado == cuadro:
+		return true
+	var cam := get_viewport().get_camera_3d()
+	if cam != null:
+		var d := cam.global_position.distance_to(global_position)
+		var cada := 0.0
+		if Ajustes.muy_baja:
+			cada = 0.12 if d > 45.0 else (0.08 if d > 28.0 else (0.045 if d > 16.0 else 0.0))
+		else:
+			cada = 0.05 if d > 55.0 else (0.03 if d > 32.0 else 0.0)
+		if junto < cada:
+			cuadro_saltado = cuadro
+			return true
+	_cuadro_animado = cuadro
+	cuadro_saltado = -1
+	return false
+
+
+func _animar_justo(velocidad: float) -> void:
+	_sin_animar += get_physics_process_delta_time()
+	if Ajustes.con_ahorro("guiones_justos") and _salta_animacion(_sin_animar):
+		return
+	_delta_animar = _sin_animar
+	_sin_animar = 0.0
+	_animar(velocidad)
+
+
 ## Andar, correr, agacharse (rebuscando o escondido) y golpear, moviendo las articulaciones.
 func _animar(_velocidad: float) -> void:
 	if rig.is_empty():
 		return
 	GestosAccion.antes(rig)
-	var delta := get_physics_process_delta_time()
+	var delta := _delta_animar
 	var real := Vector2(velocity.x, velocity.z).length()
 	var corre := real > 2.5
 	_fase += delta * (real * (2.6 if corre else 3.4) + 0.0)
@@ -940,7 +977,7 @@ func _pensar_aliado(delta: float) -> void:
 		else:
 			velocidad = _seguir(dist_jugador, delta)
 	_moverse(velocidad, delta)
-	_animar(velocidad)
+	_animar_justo(velocidad)
 
 
 ## El infectado al que va a atacar: el más cercano a ti (o al sitio que vigila), si está a tiro.
@@ -1513,4 +1550,4 @@ func _seguir_red(delta: float) -> void:
 	velocity = velocity.lerp((global_position - antes) / maxf(delta, 0.001), 1.0 - exp(-10.0 * delta))
 	mirando = lerp_angle(mirando, _red_mirando, 1.0 - exp(-10.0 * delta))
 	modelo.rotation.y = mirando
-	_animar(velocity.length())
+	_animar_justo(velocity.length())

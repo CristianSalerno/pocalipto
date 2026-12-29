@@ -53,7 +53,7 @@ func _physics_process(delta: float) -> void:
 			espera_golpe -= delta
 			var v := _pelear(e, delta)
 			_moverse(v, delta)
-			_animar(v)
+			_animar_justo(v)
 			return
 		if estado == "pelear":
 			estado = "rebuscar"
@@ -143,7 +143,7 @@ func _animar(velocidad: float) -> void:
 	super(velocidad)
 	estado = de_verdad
 	var golpe := sin((1.0 - _golpe / 0.35) * PI) if _golpe > 0.0 else 0.0
-	_cruce = move_toward(_cruce, 1.0 if cruza else 0.0, get_physics_process_delta_time() * 3.0)
+	_cruce = move_toward(_cruce, 1.0 if cruza else 0.0, _delta_animar * 3.0)
 	Gestos.cruzar(modelo, rig, _lleva, Time.get_ticks_msec() / 1000.0, smoothstep(0.0, 1.0, _cruce))
 	Gestos.posar(modelo, rig, _lleva, Time.get_ticks_msec() / 1000.0 + escala * 7.0 + origen.x, golpe, _saludo > 0.0 or _susto > 0.0)
 

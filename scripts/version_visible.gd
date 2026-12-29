@@ -34,8 +34,14 @@ func _ready() -> void:
 	add_child(_texto)
 
 
+var _espera := 0.0
+
 func _process(delta: float) -> void:
 	_t += delta
+	_espera -= delta
+	if _espera > 0.0:
+		return
+	_espera = 0.1 if Ajustes.con_ahorro("guiones_justos") else 0.0
 	var hueco := _texto.get_viewport_rect().size - _texto.size - MARGEN
 	_texto.position = hueco + Vector2(sin(_t * 0.45) * 3.0, sin(_t * 0.8) * 2.5)
 	_texto.modulate.a = OPACIDAD + sin(_t * 0.6) * 0.06

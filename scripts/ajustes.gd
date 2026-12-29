@@ -120,6 +120,7 @@ var ahorro := {
 	"flojo_sombras": true,  # la sombra del sol en 1 trozo y hasta 20 m; solo 4 lámparas con sombra
 	"flojo_vista": true,  # más niebla y mundo más corto: 7 × 7 parcelas en vez de 9 × 9
 	"flojo_pasto": true,  # menos matas de pasto y más cerca. Cuenta al empezar partida
+	"guiones_justos": true,  # cielo, minimapa, iconos, sonido y personajes de lejos no se recalculan en cada fotograma
 	"flojo_gente": true,  # hordas más chicas, y los infectados que pasean lejos piensan menos
 }
 const NOMBRES_AHORRO := {
@@ -162,6 +163,7 @@ const NOMBRES_AHORRO := {
 	"flojo_sombras": "Very low: short sun shadow, 4 lamp shadows",
 	"flojo_vista": "Very low: shorter view, more fog",
 	"flojo_pasto": "Very low: thinner grass (next game)",
+	"guiones_justos": "Lighter scripts: sky, HUD, items, far characters",
 	"flojo_gente": "Very low: smaller hordes, lazier far infected",
 }
 

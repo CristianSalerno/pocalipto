@@ -2193,6 +2193,7 @@ func _crear_ambiente() -> void:
 	aire.configurar(self)
 	add_child(aire)
 	add_child(preload("res://scripts/3d/calidad_sola.gd").new())
+	add_child(preload("res://scripts/3d/descanso_lejano.gd").new())
 	aplicar_rendimiento()
 
 
@@ -2753,8 +2754,11 @@ var _vista_dia := false
 ## relámpagos, al cambiar de vista o si el juego va lento, en todos). La linterna y la lluvia, siempre.
 func _luz_del_dia(delta: float) -> void:
 	_delta_dia += delta
-	if _toco_dia and Ajustes.con_ahorro("calculo_fino") and delta < 0.025 and clima.destello <= 0.0 and _vista_dia == primera_persona:
-		_toco_dia = false
+	var descansa := delta < 0.025
+	if Ajustes.con_ahorro("guiones_justos"):  # (29/12) por tiempo: también descansa con el juego lento
+		descansa = _delta_dia < (0.2 if Ajustes.muy_baja else 0.05)
+	if _toco_dia and Ajustes.con_ahorro("calculo_fino") and descansa and clima.destello <= 0.0 and _vista_dia == primera_persona:
+		_toco_dia = Ajustes.con_ahorro("guiones_justos")
 		_mover_foco()
 		lluvia.global_position = jugador.global_position + Vector3(0, 12, 0)
 		return
@@ -2917,7 +2921,7 @@ func _process(delta: float) -> void:
 	if buscar and fino:
 		buscar = _repasar_usables(Input.is_action_just_pressed("interactuar"))
 	if buscar:
-		_espera_cercana = 0.0 if fino else 0.1  # (fino: la siguiente vuelta empieza ya, a trozos)
+		_espera_cercana = 0.0 if fino and not Ajustes.con_ahorro("guiones_justos") else 0.1  # (fino: la siguiente vuelta empieza ya, a trozos)
 		cosa_cercana = null
 		var mejor := DISTANCIA_USO
 		var de_alto: float = 1.6 if MundoVivo.techos and jugador.global_position.y > 2.5 and MundoVivo.techos._arriba(jugador.global_position) else 2.4  # (en el techo no se toca lo de la habitación de abajo)

@@ -170,6 +170,10 @@ func _estado() -> Array:
 
 
 func _preparar() -> void:
+	# LENTO=1: a partir de aquí (ya cargado), como una PC lenta: macOS deja este proceso solo en
+	# los núcleos de bajo consumo. Así no hay que esperar cinco minutos a que cargue despacio.
+	if OS.get_environment("LENTO") != "":
+		OS.execute("/usr/sbin/taskpolicy", ["-b", "-p", str(OS.get_process_id())])
 	var m = mundo
 	m.reloj.minutos_por_segundo = 0.0
 	m.reloj.minutos = (23.0 if hora == "noche" else 13.0) * 60.0

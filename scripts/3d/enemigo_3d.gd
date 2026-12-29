@@ -166,6 +166,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var fino: bool = Ajustes.con_ahorro("calculo_fino")
 	if fino and estado == "deambular" and _duerme(delta):
+		cuadro_saltado = Engine.get_process_frames()
 		return
 	if estado == "trepado":
 		_fisica_trepado(delta)
@@ -192,6 +193,7 @@ func _physics_process(delta: float) -> void:
 		if global_position.distance_squared_to(jugador.global_position) > lejos * lejos:
 			_dormido += delta
 			if _dormido < 0.2:
+				cuadro_saltado = Engine.get_process_frames()
 				return
 			delta = _dormido
 		_dormido = 0.0
@@ -327,6 +329,8 @@ func _physics_process(delta: float) -> void:
 		if _sin_animar >= 0.1:
 			_animar(_sin_animar)
 			_sin_animar = 0.0
+	elif Ajustes.con_ahorro("guiones_justos") and _salta_animacion(_sin_animar + delta):
+		_sin_animar += delta
 	else:
 		_animar(delta + _sin_animar)
 		_sin_animar = 0.0
@@ -358,6 +362,31 @@ func _duerme(delta: float) -> bool:
 
 
 var _sin_animar := 0.0  # segundos que lleva sin mover el muñeco
+
+## (29/12, "guiones_justos") Mueve el muñeco como mucho una vez por fotograma dibujado (con el juego lento
+## hay varios pasos de física en cada uno) y menos veces cuanto más lejos. El tiempo saltado se junta.
+var cuadro_saltado := -1  # fotograma en el que no se movió (personaje_barato.gd no copia la postura)
+var _cuadro_animado := -1
+
+func _salta_animacion(junto: float) -> bool:
+	var cuadro := Engine.get_process_frames()
+	if _cuadro_animado == cuadro:
+		return true
+	var cam := get_viewport().get_camera_3d()
+	if cam != null:
+		var d := cam.global_position.distance_to(global_position)
+		var cada := 0.0
+		if Ajustes.muy_baja:
+			cada = 0.12 if d > 45.0 else (0.08 if d > 28.0 else (0.045 if d > 16.0 else 0.0))
+		else:
+			cada = 0.05 if d > 55.0 else (0.03 if d > 32.0 else 0.0)
+		if junto < cada:
+			cuadro_saltado = cuadro
+			return true
+	_cuadro_animado = cuadro
+	cuadro_saltado = -1
+	return false
+
 var _fuera := false
 var _revisar_vista := 0
 

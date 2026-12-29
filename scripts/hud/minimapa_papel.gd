@@ -27,6 +27,8 @@ var _desde := Vector2i(-99999, -99999)  # celda de la esquina del recorte subido
 var _version := -1
 var _version_biomas := -1
 var _espera := 0.0
+var _sin_pintar := 0.0
+var _pintado := Vector3.INF  # x, z y hacia dónde mira Guido en lo último pintado
 var _tex_mascara: ImageTexture
 var _tex_biomas: ImageTexture
 
@@ -76,13 +78,21 @@ func _process(delta: float) -> void:
 	var mat: ShaderMaterial = terreno.material
 	var tam := terreno.size
 	var mpp := METROS / tam.x
+	if Ajustes.con_ahorro("guiones_justos"):  # solo se repinta si algo cambió, y no en cada fotograma
+		_sin_pintar += delta
+		var ahora := Vector3(j.x, j.z, mundo.jugador.mirando)
+		var cambio := absf(ahora.x - _pintado.x) + absf(ahora.y - _pintado.y) > mpp * 0.5 or absf(ahora.z - _pintado.z) > 0.03
+		if _sin_pintar < ((0.15 if Ajustes.muy_baja else 0.03) if cambio else 0.25):
+			return
+		_sin_pintar = 0.0
+		_pintado = ahora
 	mat.set_shader_parameter("vista_origen", Vector2(j.x, j.z) - tam * mpp / 2.0)
 	mat.set_shader_parameter("vista_metros", tam * mpp)
 	mat.set_shader_parameter("px_por_metro", 1.0 / mpp)
 	mat.set_shader_parameter("tam_px", tam)
 	capa.queue_redraw()
 	var aro: Control = get_meta("aro")
-	if aro and Engine.get_process_frames() % 20 == 0:
+	if aro and (Ajustes.con_ahorro("guiones_justos") or Engine.get_process_frames() % 20 == 0):
 		aro.queue_redraw()  # (por si cambia de teclado a mando)
 
 
