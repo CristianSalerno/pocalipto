@@ -292,6 +292,7 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [!] LC-04 Construcciones nuevas para el juego y la historia: Cristian elige de la lista (documento «Pocalipto: qué más podríamos construir»)
 - [x] LC-05 Caída más natural y desmembrar zombies en el suelo
 - [x] LC-06 Poder disparar a los aliados, y que reaccionen
+- [x] LC-07 Elegir en el menú principal con el mando: ✕ acepta y ○ vuelve (falta probarlo con un mando de verdad)
 
 ## Armas y pasos (pedido por Pablo, 26/12)
 - [x] AR-01 Cuatro armas soviéticas con recarga, casquillos, luz, sonido y daño por zonas
@@ -343,3 +344,5 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] LU-06 Los textos se salían de algunos carteles: ahora se parten o se achican para caber
 - [x] VH-ARMA Conducir en primera persona con un arma: una mano relajada al volante y la otra con el arma (antes se veían tres manos); en motos y bicis se guarda sola
 - [x] VH-TIRO Disparar, apuntar, recargar y cambiar de arma dentro del auto; el arma sigue la mirada hasta un tope
+- [x] UI-RUEDA Rueda de acciones con pestañas (armas, acciones y radio), para mando, ratón y teclado (pedida por Cristian)
+- [ ] UI-RUEDA-2 Probar la rueda con un mando de verdad y con dos jugadores online
