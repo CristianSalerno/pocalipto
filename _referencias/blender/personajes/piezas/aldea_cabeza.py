@@ -108,9 +108,11 @@ def mono():
         t = np.linspace(0, 1, 6); C = c + s * u * (.004 + .030 * t)[:, None] - np.array([0, 1., 0]) * (.055 * t ** 1.2)[:, None]; C = D.a_nivel(C, .008, .013)
         partes.append(Te.barrido(C, D.normal(C), Te.biselado(.011, .0012, .0008), (.02, .65), (.60, .85), ancho=np.interp(t, [0, .3, 1], [.4, 1, 1.25])))
     partes.append(esfera(c + n * .006, (.011, .012, .011), (.7, .65, .95, .9)))
-    So.cerrar("mono", partes, {"colores": ["#e0508a"], "pelo": "entero"})
+    for s in (1, -1):   # aros dorados, colgados del lóbulo
+        an = np.linspace(0, 2 * np.pi, 19); o = np.array([s * .094, 1.588, -.078]); partes.append(cano(o + np.stack([s * .004 * np.cos(an), .024 * np.cos(an), .024 * np.sin(an)], -1), .0026, (.02, .90, .60, .98)))
+    So.cerrar("mono", partes, {"colores": ["#e0508a", "#e0a92c"], "pelo": "entero"})
     def detalle(x, y, C, alt, Z, fino, mu): return C, alt + 1.4 * np.sin(x * 70 + 2 * np.sin(y * 9)) * (y < .62), Z
-    muestras("sombrero_mono", [(0, 0, 1, 1, .95, .5, 0, 0)], detalle)
+    muestras("sombrero_mono", [(0, 0, 1, .88, .95, .5, 0, 0), (0, .88, 1, 1, 1., .3, .85, 1)], detalle)
 
 
 # ---------------------------------------------------------------- auriculares de radio

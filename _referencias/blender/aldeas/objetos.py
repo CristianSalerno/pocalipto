@@ -31,7 +31,7 @@ def megafono():
         rev(pz, (0, 0, 0), "z", [(0.092, -0.240), (0.104, -0.243), (0.108, -0.252), (0.102, -0.262), (0.090, -0.258)], "liso", ROJO, 24)
         rev(pz, (0, 0, 0), "z", [(0.0, -0.16), (0.05, -0.17), (0.090, -0.258)], "liso", "7c141c", 24)
         disco(pz, (0, 0, -0.165), "z", 0.022, 0.03, "liso", NEGRO, 14)
-    tubo(pz, [(0, 0.05, 0.0), (0, 0.0, 0.004), (0, -0.055, 0.012)], [0.017, 0.016, 0.018], "liso", NEGRO, 10, True, (1, 1.25))
+    tubo(pz, [(0, 0.05, 0.0), (0, 0.0, 0.004), (0, -0.040, 0.010)], [0.017, 0.016, 0.018], "liso", NEGRO, 10, True, (1, 1.25))
     caja(pz, (0, 0.026, -0.022), (0.012, 0.022, 0.010), "liso", ROJO, 0.003)
 
 
@@ -58,7 +58,7 @@ def lanzallamas():
 def manguera():
     """De las garrafas al lanzallamas, por el costado derecho (en coordenadas del cuerpo)."""
     pz = pieza("manguera")
-    tubo(pz, curva((0.06, 1.47, 0.36), (0.28, 1.60, 0.24), (0.50, 1.38, 0.0), (0.31, 1.17, -0.32), 18), 0.013, "goma", NEGRO, 8)
+    tubo(pz, curva((0.06, 1.47, 0.36), (0.28, 1.60, 0.24), (0.55, 1.36, -0.15), (0.29, 1.137, -0.39), 18), 0.013, "goma", NEGRO, 8)
 
 
 def cigarro():
@@ -148,7 +148,7 @@ def duke_panuelo():
             for i in range(nu + 1):
                 u = 2 * i / nu - 1
                 p = aro(math.radians(78) * u, 0.010 + g).lerp(punta + Vector((0.004 * u, 0, -g)), v)
-                p.z -= 0.034 * math.sin(math.pi * v) * (1 - 0.35 * abs(u)) + 0.004 * math.sin(u * 9) * (1 - v)
+                p.z -= 0.050 * math.sin(math.pi * v ** 0.7) * (1 - 0.35 * abs(u)) + 0.014 * (1 - v) * (1 - u * u) - 0.004 * math.sin(u * 9) * (1 - v)
                 fila.append(pz.vert(p))
             filas.append(fila)
         capas.append(filas)

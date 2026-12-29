@@ -12,6 +12,7 @@ var aldea: Node3D  # (en un invitado, null: aquí solo es un muñeco)
 var escala := 1.0
 var _ficha := {}
 var _lleva := {}  # lo que tiene en las manos, la boca y la espalda (aldea_gestos.gd)
+var _cruce := 0.0  # 0 = brazos sueltos, 1 = cruzados
 var _enemigo: Node3D
 var _t_enemigo := 0.0
 var _t_atasco := 0.0
@@ -138,11 +139,12 @@ func _animar(velocidad: float) -> void:
 		estado = "en_su_puesto"
 	Gestos.mostrar(_lleva, true)
 	Gestos.antes(rig, _lleva)
-	if _lleva.get("pose") == "cruzados" and velocidad < 0.2 and _golpe <= 0.0 and _saludo <= 0.0 and _susto <= 0.0 and _alegria <= 0.0 and not estado in ["hablando", "pelear"]:
-		rig["gestos_cruza"] = Engine.get_physics_frames()
+	var cruza: bool = _lleva.get("pose") == "cruzados" and velocidad < 0.2 and _golpe <= 0.0 and _saludo <= 0.0 and _susto <= 0.0 and _alegria <= 0.0 and not estado in ["hablando", "pelear"]
 	super(velocidad)
 	estado = de_verdad
 	var golpe := sin((1.0 - _golpe / 0.35) * PI) if _golpe > 0.0 else 0.0
+	_cruce = move_toward(_cruce, 1.0 if cruza else 0.0, get_physics_process_delta_time() * 3.0)
+	Gestos.cruzar(modelo, rig, _lleva, Time.get_ticks_msec() / 1000.0, smoothstep(0.0, 1.0, _cruce))
 	Gestos.posar(modelo, rig, _lleva, Time.get_ticks_msec() / 1000.0 + escala * 7.0 + origen.x, golpe, _saludo > 0.0 or _susto > 0.0)
 
 

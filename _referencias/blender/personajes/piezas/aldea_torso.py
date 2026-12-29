@@ -2,7 +2,7 @@
   chaleco   sale de RECORTAR la remera de cada cuerpo (sisas, escote y frente abierto), alisarla, aflojarla y ribetearla
   faldon    paño que cuelga de frente: rodea la panza y cae derecho hasta el muslo (delantales y pechera)
 Uso: python3 aldea_torso.py [textura] [pieza...] [cuerpos...]"""
-import heapq
+import functools, heapq
 import equipo_comun as Q, cabeza_tela as _Te
 Q.T = 1024; _Te.ruido.__kwdefaults__ = {"t": 1024}   # las letras necesitan más detalle que el resto del equipo
 from equipo_comun import *
@@ -151,12 +151,12 @@ def sisa(v, t, b):
     return f
 
 
-_corte = {}
-def base_chaleco(c, abre, escote, aire):
+_corte, _lado = {}, {}   # _lado: qué triángulos son del frente
+def base_chaleco(c, abre, escote, aire, cava=0.):
     """recorte de la remera (una vez por cuerpo, así el de abrigo tiene los mismos puntos)"""
-    k = (c.nombre, abre, escote)
+    k = (c.nombre, abre, escote, cava)
     if k not in _corte:
-        v, t, W = remera(c.nombre); e = c.e; a, h = alturas(c); b = brazos(c.nombre)[0]; v, t, W = cortar(v, t, W, sisa(v, t, b)); v, t, W = mayor(v, t, W)
+        v, t, W = remera(c.nombre); e = c.e; a, h = alturas(c); b = brazos(c.nombre)[0]; v, t, W = cortar(v, t, W, sisa(v, t, b) - cava); v, t, W = mayor(v, t, W)
         zm = np.interp(v[:, 1], c.Y, c.zc); de = suave(-.005, -.05, v[:, 2] - zm); y = (v[:, 1] - a) / (h - a); an = (abre + escote * suave(.35, 1.05, y) + .012 * suave(.25, -.1, y)) * e
         v, t, W = cortar(v, t, W, np.abs(v[:, 0]) - an * de + (1 - de) * .1); v, t, W = cortar(v, t, W, np.maximum(h + .075 * e - v[:, 1], np.abs(v[:, 0]) - .074 * e)); v, t, W = mayor(v, t, W)
         x = np.abs(v[:, 0]) / e; s_ = suave(.10, .20, x); o = orilla(t); o = np.unique(o); ba = o[v[o, 1] < a + .15 * e]; at = v[ba, 2] > np.interp(v[ba, 1], c.Y, c.zc); yb = max(np.percentile(v[ba[~at], 1], 88), np.percentile(v[ba[at], 1], 60)) + .004   # ruedo derecho, apenas más bajo a los costados
@@ -164,14 +164,18 @@ def base_chaleco(c, abre, escote, aire):
         b = lazos(t); me = vecinos(t, len(v))   # orillas parejas
         for _ in range(12):
             for l in b: v[l] += .5 * ((v[np.roll(l, 1)] + v[np.roll(l, -1)]) / 2 - v[l])
-        v0 = v; v, t = ralear(v, t, 1500); _, i = cKDTree(v0).query(v, 4); w = W[i, :12].mean(1); _corte[k] = v, t, w / w.sum(1, keepdims=True)
+        v0 = v; v, t = ralear(v, t, 1500); _, i = cKDTree(v0).query(v, 4); w = W[i, :12].mean(1); w[:, 4:8] *= .3   # el chaleco casi no sigue al brazo: si no, la sisa se sube encima
+        b0 = Cuerpo(c.nombre); f = v[:, 2] - np.interp(v[:, 1], b0.Y, b0.zc) - .004; f[np.abs(f) < .002] = .002; A, B = cortar(v, t, w, f), cortar(v, t, w, -f)   # la costura del costado, derecha
+        v = np.concatenate([A[0], B[0]]); w = np.concatenate([A[2], B[2]]); _lado[k] = np.arange(len(A[1]) + len(B[1])) >= len(A[1]); t = np.concatenate([A[1], B[1] + len(A[0])]); _, i, j = np.unique(np.round(v, 6), axis=0, return_index=True, return_inverse=True); v, w, t = v[i], w[i], j.ravel()[t]
+        _corte[k] = v, t, w / w.sum(1, keepdims=True)
     v, t, W = _corte[k]; return aflojar(c, v, t, aire), t, W
 
 
-def chaleco(c, abre=.034, escote=.034, aire=.0085):
-    v, t, W = base_chaleco(c, abre, escote, aire); v0 = _corte[(c.nombre, abre, escote)][0]; n = normales(v, t); a, h = alturas(c); y0, y1 = v[:, 1].min(), v[:, 1].max(); ax = np.abs(v[:, 0]).max(); zm = np.interp(v[:, 1], c.Y, c.zc)
+def chaleco(c, abre=.034, escote=.034, aire=.0085, cava=0.):
+    """cava: cuánto más grande se corta la sisa (así el borde apoya en el hombro y no en la manga)"""
+    v, t, W = base_chaleco(c, abre, escote, aire, cava); v0 = _corte[(c.nombre, abre, escote, cava)][0]; n = normales(v, t); a, h = alturas(c); y0, y1 = v[:, 1].min(), v[:, 1].max(); ax = np.abs(v[:, 0]).max(); zm = np.interp(v[:, 1], c.Y, c.zc)
     # textura: de costado a costado por ángulo; en los hombros, derecho por x
-    alto = suave(a + .28 * c.e, a + .42 * c.e, v[:, 1]); ps = []; b0 = Cuerpo(c.nombre); ce = v0[t].mean(1); zc = np.interp(ce[:, 1], b0.Y, b0.zc); fr = ce[:, 2] < zc + .004
+    alto = suave(a + .28 * c.e, a + .42 * c.e, v[:, 1]); ps = []; fr = _lado[(c.nombre, abre, escote, cava)]
     for nom, q, s in (("frente", fr, 1), ("espalda", ~fr, -1)):
         u, i = np.unique(t[q], return_inverse=True); p = v[u]; th = np.arctan2(p[:, 0], -(p[:, 2] - zm[u]) * s); x = mezcla(th / (PI / 2) * .92, p[:, 0] / ax, alto[u]); xx = np.clip(.5 + .5 * s * x / 1.04, .004, .996); yy = np.clip((y1 - p[:, 1]) / (y1 - y0), .003, .997)
         ps.append(dict(v=p, n=n[u], uv=M.al_rect(np.stack([1 - xx, yy], -1), nom), tri=i.reshape(-1, 3), W=W[u]))
@@ -182,7 +186,7 @@ def chaleco(c, abre=.034, escote=.034, aire=.0085):
         for _ in range(3): C[:-1] += .4 * ((np.roll(C[:-1], 1, 0) + np.roll(C[:-1], -1, 0)) / 2 - C[:-1]); C[-1] = C[0]
         tg = uni(np.roll(C[:-1], -1, 0) - np.roll(C[:-1], 1, 0)); tg = np.r_[tg, tg[:1]]; N[-1] = N[0]; N = uni(N - tg * (N * tg).sum(1, keepdims=True)); B = np.cross(N, tg); j = ar.query(C + B * .012)[1]; j2 = ar.query(C - B * .012)[1]
         if (np.linalg.norm(v[j] - C - B * .012, axis=1).mean() > np.linalg.norm(v[j2] - C + B * .012, axis=1).mean()): B = -B
-        w = .0095 * c.e ** .5; X = np.stack([C + B * w + N * .0006, C + B * w * .8 + N * .0032, C - B * .0022 + N * .0028, C - B * .0022 - N * .0045, C + B * w * .8 - N * .0065], 1); uu = np.linspace(0, max(1, round(L / .30)), m + 1) % 1.0001
+        w = .0095 * c.e ** .5; X = np.stack([C + B * w + N * .0030, C + B * w * .8 + N * .0085, C - B * .0022 + N * .0070, C - B * .0022 - N * .0045, C + B * w * .8 - N * .0065], 1); uu = np.linspace(0, max(1, round(L / .30)), m + 1) % 1.0001
         p = Te.malla(X, M.al_rect(np.stack([np.broadcast_to(np.linspace(.01, .99, 5)[None], X.shape[:2]), np.broadcast_to(np.abs((uu * 2) % 2 - 1)[:, None], X.shape[:2])], -1).reshape(-1, 2), "vivo").reshape(m + 1, 5, 2), ref=np.repeat((C + B * w * .5 - N * .002)[:, None], 5, 1))
         _, i = ar.query(p["v"], 3); p["W"] = W[i].mean(1); ps.append(p)
     return K.juntar(*[K.al_derecho({k: p[k] for k in ("v", "n", "uv", "tri", "W")}) for p in ps])
@@ -222,9 +226,9 @@ def faldon(c, y0, y1, medio, uv, nu=21, nv=26, grueso=.005, aire=.012, en=None, 
     return K.juntar(*ps), en
 
 
-def pesos_frente(c, p, tieso=.25, pierna=.55):
+def pesos_frente(c, p, tieso=.25, pierna=.55, largo=.30, alto=0.):
     """el pecho sigue al tronco; la falda, a la cadera y un poco a cada muslo"""
-    p = cp(c, p, tieso); a = c.art["Cadera"][1]; v = p["v"]; b = suave(a + .06, a - .10, v[:, 1])[:, None]; F = np.zeros_like(p["W"]); g = (pierna * suave(a - .02, a - .30, v[:, 1])); d = suave(-.09, .09, v[:, 0]); F[:, 0] = 1 - g; F[:, 8] = g * (1 - d); F[:, 10] = g * d; p["W"] = p["W"] * (1 - b) + F * b; return p
+    p = cp(c, p, tieso); a = c.art["Cadera"][1]; v = p["v"]; b = suave(a + .06 + alto * .2, a - .10 + alto * 1.5, v[:, 1])[:, None]; F = np.zeros_like(p["W"]); g = (pierna * suave(a - .02 + alto, a - largo, v[:, 1])); d = suave(-.09, .09, v[:, 0]); F[:, 0] = 1 - g; F[:, 8] = g * (1 - d); F[:, 10] = g * d; p["W"] = p["W"] * (1 - b) + F * b; return p
 
 
 def tiras(c, en, y, x, uv, ancho, yb, xb, grueso=.003, aire=.011):
@@ -233,7 +237,7 @@ def tiras(c, en, y, x, uv, ancho, yb, xb, grueso=.003, aire=.011):
     for l in (1, -1):
         TT = np.linspace(-1.2, 1.2, 97); L = en(TT, np.full(97, y)); a = L[np.argmin(np.abs(L[:, 0] - l * x))]; b = c.punto(PI - l * xb, yb, .012); zc = float(np.interp(H[1] - .05, c.Y, c.zc)); m = np.array([l * H[0] * .52, H[1] + .10 * e, zc]); m2 = np.array([l * H[0] * .50, H[1] - .03 * e, a[2] * .9]); m3 = np.array([l * H[0] * .42, H[1] - .03 * e, b[2]])
         f = holgura(c); C = repartir(np.stack([a, m2, m, m3, b]), 40); G = C.copy()
-        for _ in range(260): C[1:-1] += .45 * ((C[:-2] + C[2:]) / 2 - C[1:-1]) + .012 * (G[1:-1] - C[1:-1]); d, n = f(C); q = np.clip(aire - d, 0, .02); q[0] = q[-1] = 0; C += n * q[:, None]; z = np.clip(d - aire, 0, .02) * .15; z[:8] = 0; z[-1] = 0; C -= n * z[:, None]
+        for _ in range(260): C[1:-1] += .45 * ((C[:-2] + C[2:]) / 2 - C[1:-1]) + .012 * (G[1:-1] - C[1:-1]); d, n = f(C); q = np.clip(aire - d, 0, .02); q[0] = q[-1] = 0; C += n * q[:, None]; z = np.clip(d - aire, 0, .03) * .6; z[:5] = 0; z[-1] = 0; C -= n * z[:, None]
         C = repartir(C, 30); _, n = f(C); n = uni(gaussian_filter1d(n, 2.5, axis=0, mode="nearest")); ps.append(cp(c, M.cinta(C, n, ancho * e ** .5, uv, grueso)))
     return ps
 
@@ -245,10 +249,11 @@ def cinto(c, y, uv, medio=.013, fuera=.010, en=None):
     f[:, [0, 2]] = gaussian_filter1d(f[:-1][:, [0, 2]], 1.2, axis=0, mode="wrap")[np.r_[:72, 0]]; N = uni(np.stack([np.sin(t), 0 * t, -np.cos(t)], -1)); return pesos_frente(c, M.cinta(f, N, medio, uv, .003), .1, .2)
 
 
-def delantal(c, ancho=1., tira="tira"):
-    e = c.e; a, h = alturas(c); gordo = float(c.radio(np.array(PI / 2), np.array(a + .12 * e))) / .16; w = .150 * gordo ** .8 * ancho; y1 = h - .115 * e; y0 = a - .30 * e; yc = (a + .045 * e - y0) / (y1 - y0)
-    med = lambda k: w * mezcla(1.06, 1.12, k / yc) if k < yc else w * mezcla(1.12, .66, suave(yc, 1., k) ** .8)
-    p, en = faldon(c, y0, y1, med, "frente", 21, 28, vivo="vivo", vuela=1.); f = [pesos_frente(c, p)]; f += tiras(c, en, y1 - .012 * e, w * .60, tira, .0135, a + .05 * e, .10); f.append(cinto(c, a + .05 * e, tira, .012, .011, en))
+def delantal(c, ancho=1., tira="tira", arriba=.66, sube=0., cinta=.007, sigue=(.55, .30)):
+    """arriba: ancho del peto en el borde (sobre el de la cintura); sube: metros que el peto trepa de más; sigue: cuánto acompaña la falda a los muslos y a qué distancia de la cadera ya del todo (y cuánto más arriba empieza)"""
+    e = c.e; a, h = alturas(c); gordo = float(c.radio(np.array(PI / 2), np.array(a + .12 * e))) / .16; w = .150 * gordo ** .8 * ancho; y1 = h - .115 * e + sube; y0 = a - .30 * e; yc = (a + .045 * e - y0) / (y1 - y0)
+    med = lambda k: w * mezcla(1.06, 1.12, k / yc) if k < yc else w * mezcla(1.12, arriba, suave(yc, 1., k) ** .8)
+    p, en = faldon(c, y0, y1, med, "frente", 21, 28, vivo="vivo", vuela=1.); f = [pesos_frente(c, p, .25, *sigue)]; f += tiras(c, en, y1 - .012 * e, w * (arriba - .06), tira, .0135, a + .05 * e, .10, aire=.0085); f.append(cinto(c, a + .05 * e, tira, .012, cinta, en))
     for l in (1, -1):   # moño de atrás
         o = c.punto(PI, a + .05 * e, .022); t = np.linspace(0, 2 * PI, 17); C = o + np.stack([l * (.034 - .034 * np.cos(t)), -.012 * (1 - np.cos(t)) + .018 * np.sin(t), .006 * np.sin(t / 2)], -1) * e; f.append(cp(c, M.cinta(C, np.tile(Z, (17, 1)), .007, tira, .002), 1.)); C = o + np.stack([l * np.linspace(0, .03, 9), -np.linspace(0, .15, 9), .004 + 0 * np.linspace(0, 1, 9)], -1) * e; C[:, 2] = np.maximum(C[:, 2], c.punto(PI, C[:, 1], .012)[:, 2]); f.append(cp(c, M.cinta(C, np.tile(Z, (9, 1)), .008, tira, .002), 1.))
     return K.juntar(*f)
@@ -256,7 +261,7 @@ def delantal(c, ancho=1., tira="tira"):
 
 def pechera(c):
     e = c.e; a, h = alturas(c); gordo = float(c.radio(np.array(PI / 2), np.array(a + .12 * e))) / .16; w = .125 * gordo ** .8; y1 = h - .135 * e; y0 = a - .01 * e
-    p, en = faldon(c, y0, y1, lambda k: w * mezcla(1.55, .82, suave(0, .62, k)), "frente", 19, 18, .005, .011); f = [pesos_frente(c, p, .2, 0)]; xt = w * .66; f += tiras(c, en, y1 - .035 * e, xt, "tira", .0165, a + .02 * e, .12, .004); f.append(cinto(c, a + .012 * e, "cinto", .021, .011, en))
+    p, en = faldon(c, y0, y1, lambda k: w * mezcla(1.55, .82, suave(0, .62, k)), "frente", 19, 18, .005, .011); f = [pesos_frente(c, p, .2, 0)]; xt = w * .66; f += tiras(c, en, y1 - .035 * e, xt, "tira", .0165, a + .02 * e, .12, .004, aire=.002); f.append(cinto(c, a + .012 * e, "cinto", .021, .011, en))
     q, n = [], None; TT = np.linspace(-1.2, 1.2, 97); L = en(TT, np.full(97, y1 - .035 * e))
     for l in (1, -1):
         i = int(np.argmin(np.abs(L[:, 0] - l * xt))); n = np.array([np.sin(TT[i]), .05, -np.cos(TT[i])]); n = uni(n); f.append(cp(c, torno(L[i] + n * .010, n, [0, 1, 0], np.array([[.0155, -.004], [.0155, .002], [.0125, .004], [.004, .0035], [.001, .0035]]) * e, "boton", 14), 1.))
@@ -266,6 +271,20 @@ def pechera(c):
 
 
 GAR = dict(tanque=(0, 0, .42, .62), oro=(.44, 0, .60, .25), correa=(.62, 0, .74, .80), acolchado=(.76, 0, .92, .80), goma=(.94, 0, 1, .90), placa=(0, .64, .42, 1), metal=(.44, .27, .60, .45), cinta=(.44, .47, .60, .98))
+def camino_junto(c, b, lado):
+    """arnés: del tanque al lomo del hombro y derecho por el pecho hasta meterse bajo el borde del delantal. No da la vuelta por la axila: ahí el brazo de un gordo toca el cuerpo y la correa se le subía encima"""
+    H = c.art["HombroDer"]; e = b.e; hx = H[0]; y = b.y1 - .045 * e
+    G = np.array([[.40 * b.a, y, b.espalda(y) + .006], [hx * .54, H[1] + .055 * e, H[2] + .045], [hx * .57, H[1] + .055 * e, H[2] - .03], [hx * .58, H[1] - .01, H[2] - .12], [hx * .56, H[1] - .11 * e, H[2] - .17], [hx * .52, H[1] - .23 * e, H[2] - .20]])
+    def repartir(C, n): q = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; return np.stack([np.interp(np.linspace(0, q[-1], n), q, C[:, j]) for j in range(3)], -1)
+    d, n = c(G[-1:]); G[-1] += n[0] * (.002 - d[0]); C = repartir(G, 24)
+    for m, vueltas, guia in ((24, 260, .04), (46, 260, .02), (90, 200, .01)):
+        C = repartir(C, m); G0 = repartir(G, m)
+        for r in range(vueltas):
+            C[1:-1] += .45 * ((C[:-2] + C[2:]) / 2 - C[1:-1]) + np.array([1.5, .7, .7]) * guia * (G0[1:-1] - C[1:-1]); d, n = c(C); k = np.clip(M.AIRE + .007 - d, 0, .02); k[0] = k[-1] = 0; C += n * k[:, None]
+    n = uni(gaussian_filter1d(c(C)[1], 5., axis=0, mode="nearest")); C[:, 0] *= lado; n[:, 0] *= lado; return C, n
+
+
+
 def garrafas(c):
     b = Saco(c, a=.95, d=.35, y0=-.02, y1=.92, ex=6, arruga=0); e = b.e; r = .064 * e; H = .40 * e; f = []; ym = b.y(.46); zb = max(b.espalda(y) for y in np.linspace(b.y0, b.y1, 9)) + .012; zt = zb + .012 * e + r
     f.append(caja(np.array([0, ym, zb + .002]), np.array([.105 * e, H * .47, .007 * e]), "placa", None, .3))
@@ -277,10 +296,9 @@ def garrafas(c):
         t = np.linspace(-PI / 2, PI / 2, 13); x = r + .004 * e; q = r + .003; D = np.concatenate([np.stack([x + q * np.cos(t), q * np.sin(t)], -1), np.stack([-x - q * np.cos(t), -q * np.sin(t)], -1)]); D = np.r_[D, D[:1]]; C = np.stack([D[:, 0], np.full(len(D), ym + dy * e), zt + D[:, 1]], -1); N = np.concatenate([np.stack([np.cos(t), 0 * t, np.sin(t)], -1), np.stack([-np.cos(t), 0 * t, -np.sin(t)], -1)]); N = np.r_[N, N[:1]]; f.append(M.cinta(C, N, .016 * e, "correa", .003)); f.append(caja(np.array([0, ym + dy * e, zt + r + .006]), np.array([.015, .020, .004]) * e, "oro", None, .3))
     y = ym + H / 2 + r * .72 + .062 * e
     def curva(G, n=26): G = np.array(G, float); q = np.linspace(0, 1, len(G)); from_ = np.linspace(0, 1, n); C = np.stack([np.interp(from_, q, G[:, j]) for j in range(3)], -1); return gaussian_filter1d(np.concatenate([np.repeat(C[:1] * 1, 0, 0), C]), 1.6, axis=0, mode="nearest")
-    xt = r + .004 * e; hx = c.punto(PI * .55, b.y(.02), .03)
+    xt = r + .004 * e
     f.append(tubo(curva([[-xt, y, zt], [-xt, y + .05 * e, zt], [0, y + .085 * e, zt - .005], [xt, y + .05 * e, zt], [xt, y, zt]]), .0085 * e, "goma", 8))
-    f.append(tubo(curva([[xt, y + .02 * e, zt], [xt + .05 * e, y + .055 * e, zt + .01], [xt + .13 * e, y - .02 * e, zt + .02], [xt + .13 * e, ym, zt + .01], [max(hx[0], xt + .10 * e), b.y(.12), zt - .03], hx]), .0085 * e, "goma", 8))
-    return cerrar(c, b, f, correas(c, b, pesos_saco(c, b), .024, .010))
+    return cerrar(c, b, f, correas(c, b, pesos_saco(c, b), .024, .010, camino=camino_junto))
 
 
 # ---------------------------------------------------------------- dibujos
@@ -301,7 +319,7 @@ def bandera_t():
     def es(d, w, h, im):
         for k in range(16): d.rectangle([w * k / 16, h * .66, w * (k + 1) / 16, h], fill=ROJO if k % 2 else BLANCO)
         d.rectangle([0, h * .635, w, h * .665], fill=ORO); d.polygon(estrella(w * .5, h * .39, w * .185), fill=ORO)
-    l.dibujar("frente", fr, .12).dibujar("espalda", es, .12, alto=.6).pliegues("frente", 6, 2).pliegues("espalda", 7, 5).mugre("frente", .35, .7).mugre("espalda", .35, .7); l.guardar("pecho_chaleco_bandera")
+    l.dibujar("frente", fr, -.3).dibujar("espalda", es, -.3, alto=.6).pliegues("frente", 6, 2).pliegues("espalda", 7, 5).mugre("frente", .35, .7).mugre("espalda", .35, .7); l.guardar("pecho_chaleco_bandera")
 
 
 def escoces(l, n, a, b, c, paso):
@@ -346,7 +364,7 @@ def wholestock_t():
 
 def parrilla_t():
     l = Lienzo(65); l.lona("frente", "#e4ddcb", .7).lona("canto", "#b9b19c").lona("tira", "#d2cab4", .8).lona("vivo", "#d2cab4", .8)
-    def f(d, w, h, im): texto(d, (w * .5, h * .125), "KISS THE", h * .088, "#b3262a"); texto(d, (w * .5, h * .265), "COOK", h * .145, "#b3262a"); d.rounded_rectangle([w * .22, h * .62, w * .78, h * .80], 20, fill="#d9d1bc", outline="#a49b84", width=8)
+    def f(d, w, h, im): texto(d, (w * .5, h * .085), "KISS THE", h * .078, "#b3262a"); texto(d, (w * .5, h * .200), "COOK", h * .128, "#b3262a"); d.rounded_rectangle([w * .22, h * .62, w * .78, h * .80], 20, fill="#d9d1bc", outline="#a49b84", width=8)
     l.dibujar("frente", f, .10, alto=.8); _manchas(l, "frente", 26, ["#8f3a14", "#a8521c", "#7a1f12", "#b9762c"], 3); l.pliegues("frente", 7, 9).mugre("frente", .55, .6, "#4a2f18"); l.guardar("pecho_delantal_parrilla")
 
 
@@ -363,6 +381,7 @@ def garrafas_t():
     l.mugre("tanque", .5, .75, "#5a3a22"); l.guardar("espalda_garrafas")
 
 
-PIEZAS = {"pecho_chaleco_bandera": (CHA, chaleco, bandera_t, {}), "pecho_chaleco_bertha": (CHA, chaleco, bertha_t, {}), "pecho_chaleco_caza": (CHA, chaleco, caza_t, {}),
-          "pecho_delantal_wholestock": (DEL, delantal, wholestock_t, {}), "pecho_delantal_parrilla": (DEL, delantal, parrilla_t, {}), "pecho_pechera": (PEC, pechera, pechera_t, {}), "espalda_garrafas": (GAR, garrafas, garrafas_t, {})}
-if __name__ == "__main__": correr(PIEZAS)
+PIEZAS = {"pecho_chaleco_bandera": (CHA, chaleco, bandera_t, {"aire": .0085, "cava": .19}), "pecho_chaleco_bertha": (CHA, chaleco, bertha_t, {}), "pecho_chaleco_caza": (CHA, chaleco, caza_t, {}),
+          "pecho_delantal_wholestock": (DEL, delantal, wholestock_t, {"ancho": 1.22, "arriba": .80, "sigue": (1., .11, .045)}), "pecho_delantal_parrilla": (DEL, delantal, parrilla_t, {"ancho": 1.08, "arriba": .74, "cinta": -.003, "sube": .02, "sigue": (1., .11, .045)}), "pecho_pechera": (PEC, pechera, pechera_t, {}), "espalda_garrafas": (GAR, garrafas, garrafas_t, {})}
+# los ajustes van a la función que arma la malla (correr solo los anota en la ficha)
+if __name__ == "__main__": correr({k: (a, functools.partial(f, **d), t, {}) for k, (a, f, t, d) in PIEZAS.items()})

@@ -354,6 +354,8 @@ static func _calcular(r: Dictionary, prendas: Dictionary, salida: Array) -> void
 		if t.has("tronco"):
 			var a: Array = tapado.get("tronco", t["tronco"])
 			tapado["tronco"] = [minf(a[0], t["tronco"][0]), maxf(a[1], t["tronco"][1])]
+		if t.has("costado"):
+			tapado["costado"] = t["costado"]
 	var piel := [_parte_cuerpo(c, tapado, prendas), _parte_manos(c, r.get("agarre", "")), _parte_cabeza(c, cara), _parte_ojos(c, cara)]
 	_unir("piel", piel, false, salida)
 	var pelos := []
@@ -529,10 +531,21 @@ static func _vuelta(a: Array) -> PackedByteArray:
 					if s[i] == 1 or not celdas.has(k + Vector3i(x, y, z)):
 						continue
 					for j: int in celdas[k + Vector3i(x, y, z)]:
-						if sombra[j].r > sombra[i].r * 1.3 and n[j].dot(n[i]) < -0.5 and (v[j] - v[i]).dot(n[j]) > 0.002 and v[j].distance_squared_to(v[i]) < 0.00015:
+						if sombra[j].r > sombra[i].r * 1.3 and n[j].dot(n[i]) < -0.5 and (v[j] - v[i]).dot(n[j]) > 0.002 and v[j].distance_squared_to(v[i]) < 0.00015 and _juntos(a, i, j):
 							s[i] = 1
 							break
 	return s
+
+
+## Si dos puntos se mueven con los mismos huesos. El ruedo de la manga apoya en el costado del cuerpo y parecía su vuelta:
+## se quitaba ese trozo de tela y al levantar el brazo quedaba un agujero en la axila.
+static func _juntos(a: Array, i: int, j: int) -> bool:
+	var igual := 0.0
+	for x in 4:
+		for y in 4:
+			if a[Mesh.ARRAY_BONES][i * 4 + x] == a[Mesh.ARRAY_BONES][j * 4 + y]:
+				igual += minf(a[Mesh.ARRAY_WEIGHTS][i * 4 + x], a[Mesh.ARRAY_WEIGHTS][j * 4 + y])
+	return igual > 0.5
 
 
 static func _sin(idx: PackedInt32Array, quitar: PackedByteArray) -> PackedInt32Array:
@@ -959,12 +972,45 @@ static func _juntar(partes: Array) -> Dictionary:
 	return s
 
 
+## Al quitar triángulos algunos quedan dados vuelta o con la luz de otro lado: se veían como manchas casi negras en
+## axilas, muñecas y dobladillos. Aquí se les da la vuelta, y la luz de esos vértices se acerca a la de su cara.
+static func _enderezar(p: Dictionary) -> void:
+	var v: PackedVector3Array = p["v"]
+	var n: PackedVector3Array = p["n"]
+	var caras := PackedVector3Array()   # hacia dónde miran de verdad los triángulos de cada vértice
+	caras.resize(v.size())
+	var niveles: Array = p["niveles"]
+	for k in niveles.size():
+		var idx: PackedInt32Array = niveles[k]
+		for i in range(0, idx.size(), 3):
+			var x := idx[i]
+			var y := idx[i + 1]
+			var z := idx[i + 2]
+			var g := (v[z] - v[x]).cross(v[y] - v[x])
+			if g.dot(n[x] + n[y] + n[z]) < 0.0:
+				idx[i + 1] = z
+				idx[i + 2] = y
+				g = -g
+			if k == 0:
+				caras[x] += g
+				caras[y] += g
+				caras[z] += g
+		niveles[k] = idx
+	for i in v.size():
+		var g := caras[i].normalized()
+		if g != Vector3.ZERO and g.dot(n[i]) < 0.45:
+			n[i] = (n[i] * 0.4 + g).normalized()
+	p["n"] = n
+
+
 static func _unir(nombre: String, partes: Array, con_color: bool, salida: Array) -> void:
 	if partes.is_empty():
 		return
 	var p := _juntar(partes)
 	if p["niveles"].is_empty() or p["niveles"][0].size() == 0:
 		return
+	if nombre != "pelo":   # (los mechones llevan la luz torcida a propósito)
+		_enderezar(p)
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = p["v"]
