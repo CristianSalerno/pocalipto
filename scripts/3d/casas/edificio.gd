@@ -71,6 +71,9 @@ func configurar(p_modulo: Node3D, p_nombre: String, esquina: Vector2i, giro: int
 	r.seed = semilla + 5
 	riqueza = r.randf_range(0.15, 0.8)
 	estado = r.randf_range(0.1, 0.75)
+	if obra.planta.get("cuidada", false):  # aquí vive gente
+		riqueza = 0.7
+		estado = 0.0
 
 
 func _ready() -> void:
@@ -276,7 +279,7 @@ func hoja_de(d: Dictionary) -> Array:
 func clase_de(i: int) -> Array:
 	var d: Dictionary = obra.puertas[i]
 	var c := Huecos.de_plano(obra.planta, d)
-	if c[0] != "" or c[1] != "" or not Fisica.on("fachadas"):
+	if c[0] != "" or c[1] != "" or not Fisica.on("fachadas") or obra.planta.get("cuidada", false):
 		return c
 	var r := RandomNumberGenerator.new()
 	r.seed = semilla * 7 + 131 * i
@@ -552,11 +555,20 @@ func _montar_luz(i: int, h: Dictionary) -> void:
 	var casillas := {}
 	var l := transform * Vector3(c.x, h["piso"] * 3.0 - 0.2, c.y)
 	luz.configurar(casillas, Vector2i(100000 + indice * 100 + i, 99990), pos, atan2(hacia.x, hacia.z), l, clampf(r.size.length() * 0.75, 3.5, 9.0), h["piso"] == 0)
+	if obra.planta.get("cuidada", false):
+		luz.cuidada = true
+		luz.fuerza = 2.6
+		for q2 in obra.planta.get("lamparas", []) if h["piso"] == 0 else []:  # [x, z, cuánto sube]: la primera es la del interruptor
+			var donde := transform * Vector3(q2[0], q2[2] - 0.2, q2[1])
+			if q2 == obra.planta["lamparas"][0]:
+				luz.pos_lampara = donde
+			else:
+				luz.otras.append(donde)
 	pisos[h["piso"]].add_child(luz)
 	luces.append(luz)
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = semilla + 13 * i
-	var on: bool = luz.clave in guardado["luces"] if guardado.has("luces") else rnd.randf() < 0.14
+	var on: bool = luz.clave in guardado["luces"] if guardado.has("luces") else rnd.randf() < (1.0 if obra.planta.get("cuidada", false) else 0.14)
 	if modulo.ajenos.has(luz.clave):
 		on = modulo.ajenos[luz.clave] == true
 		modulo.ajenos.erase(luz.clave)

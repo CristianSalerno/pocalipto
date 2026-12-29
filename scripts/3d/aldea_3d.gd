@@ -7,6 +7,7 @@ extends Node3D
 ## que te alejes un buen rato. Con confianza de 40 o más de promedio, salen a pelear contra los infectados por ti.
 
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
+const Mat = preload("res://scripts/3d/casas/materiales_casa.gd")
 const APARECER := 150.0  # la gente existe si hay un jugador más cerca que esto
 const QUITAR := 220.0
 const VER := 420.0  # más lejos no se dibuja
@@ -30,6 +31,7 @@ var _t := 0.0
 var _calma := 0.0
 var _fuego: OmniLight3D
 var perro: Node3D
+var edificios: Array[Node3D] = []  # los levanta scripts/modulos/aldeas.gd (planos: datos/plantas_aldeas.gd)
 var alarma := 0.0  # segundos: el perro acaba de ladrarle a un infectado y todos salen a buscarlo
 
 
@@ -282,8 +284,20 @@ func _poner_pieza(p: Dictionary, semilla: int) -> void:
 		"valla":  # a lo largo de X
 			for i in int(p["largo"]) + 1:
 				Atrezo.valla(self, pos + Vector3(i, 0, 0), [false, false, i < p["largo"], i > 0], semilla * 31 + i)
+		"pieza":  # un modelo de assets/casas: {"modelo", "choques": [[tamaño, centro]…], "radio": para no pararse encima}
+			_modelo(p, pos, g)
+			_estorba(p["pos"], p.get("radio", 1.0))
 		_:
 			push_warning("Aldeas: no sé poner la pieza " + str(p["tipo"]))
+
+
+func _modelo(p: Dictionary, pos: Vector3, g: float) -> void:
+	var r := Atrezo.raiz(self, pos, g)
+	var m := MeshInstance3D.new()
+	m.mesh = Mat.pieza(p["modelo"])
+	r.add_child(m)
+	for c in p.get("choques", []):
+		Atrezo.choque_caja(r, c[0], c[1])
 
 
 func _hoguera(pos: Vector3) -> void:

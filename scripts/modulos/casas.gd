@@ -352,6 +352,8 @@ func casa_montada(e: Node3D) -> void:
 	if visitadas.has(e.indice) or (Red.activa() and not Red.es_anfitrion()):
 		return
 	visitadas[e.indice] = true
+	if e.obra.planta.get("cuidada", false):
+		return
 	if DatosLugares.INFECTADOS.has(e.obra.nombre_planta):
 		_poblar_lugar(e, DatosLugares.INFECTADOS[e.obra.nombre_planta])
 		return

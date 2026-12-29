@@ -4,6 +4,16 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 29/12/2026 — Los seis edificios de Fort Mullet, por fuera y por dentro (AL-03)
+- **Qué hay:** El Rancho (Dwayne), Wholestock (Darlene), Bertha's Garage (Cody), la cabaña de Rhonda, Boone's BBQ (Brisket) y Papaw FM (Earl). Se entra a todos y cada uno tiene sus cosas. Afuera: la torre de vigía, el mástil de radio, el molino, mesas de picnic, vallas y el cartel de entrada.
+- **Cómo están hechos:** usan el mismo sistema que las casas del juego, con sus planos en `datos/plantas_aldeas.gd`. Están cuidados: no se cortan las luces ni hay infectados adentro.
+- **La aldea es más grande:** 76 metros de lado (antes 64). Igual sale en 41 de 60 partidas de prueba, sin pisar nada.
+- **Todo hecho por nosotros:** los cuadros, carteles y cabezas son dibujos propios. Nada nuevo para `CREDITOS.md`.
+- **Cómo probarlo:** abrir el juego con `POCALIPTO_ALDEA=fort_mullet`, y en el menú F2 "Go to: Fort Mullet". No hay tecla nueva.
+- **Comprobado:** fotos de los seis por fuera y por dentro de día, tres de noche, la gente y el trato, y la aldea dentro de la partida, sin errores.
+- **Sin comprobar:** jugando online, el rendimiento (sin medir, por pedido de Pablo) y si la gente se traba con las paredes cuando pelea.
+- **Todavía no:** comprar en Wholestock, los encargos y las mejoras. Los edificios ya tienen el lugar.
+
 ## 29/12/2026 — La ropa de las aldeas, revisada en movimiento (corrección de AL-02, pedida por Pablo)
 - **Regla nueva para todas las aldeas:** ninguna prenda se mete en otra cosa y todas acompañan al cuerpo. Es un paso obligatorio de `ALDEAS.md`, con una herramienta que saca las fotos: `tools/aldeas/movimiento.gd` (caminar, correr, gestos, pelea y suelo, desde cuatro lados).
 - **Qué se arregló:** la pierna ya no atraviesa los delantales de Darlene y Brisket; a Dwayne no se le ve piel por la sisa del chaleco con los brazos cruzados; los tiradores de Earl van pegados a la camisa y sin la mancha oscura; la camisa ya no atraviesa las pecheras; y al morir, sueltan lo que llevaban en la mano.

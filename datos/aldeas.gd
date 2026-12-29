@@ -10,6 +10,8 @@ extends RefCounted
 ##   lado           metros de lado del terreno (cuadrado, se aplana y queda sin árboles)
 ##   piezas         lo que hay puesto: {"tipo", "pos" (x, z desde el centro), "giro" en grados, ...}
 ##                  Los tipos están en scripts/3d/aldea_3d.gd (_poner_pieza).
+##   edificios      {"planta" (datos/plantas_aldeas.gd), "pos" (el centro del edificio), "giro": 0 la puerta mira al
+##                  sur (Z+), 1 al este (X+), 2 al norte, 3 al oeste}: se levantan como las casas del barrio
 ##   gente          mismo formato que datos/supervivientes.gd, y además:
 ##                    puesto (x, z desde el centro), escala (1 = normal)
 ##   perro          (opcional) {"nombre", "especie" de datos/animales.gd, "puesto", "frase"}: scripts/3d/aldea_perro.gd
@@ -21,30 +23,44 @@ const GUION := "res://scripts/3d/aldeano_3d.gd"
 const LISTA := [
 	{
 		"id": "fort_mullet", "nombre": "Fort Mullet", "frase": "",
-		"probabilidad": 0.6, "distancia": [700.0, 2200.0], "lado": 64.0,
+		"probabilidad": 0.6, "distancia": [700.0, 2200.0], "lado": 76.0,
 		"piezas": [
 			{"tipo": "hoguera", "pos": Vector2(0, 0)},
 			{"tipo": "tronco", "pos": Vector2(0, 2.6), "giro": 0},
 			{"tipo": "tronco", "pos": Vector2(-2.7, -0.2), "giro": 90},
 			{"tipo": "tronco", "pos": Vector2(2.7, 0.2), "giro": 90},
-			{"tipo": "carpa", "pos": Vector2(-11, -9), "giro": 35, "color": Color("#8a2f28")},
-			{"tipo": "carpa", "pos": Vector2(-4, -13), "giro": 8, "color": Color("#c9b48a")},
-			{"tipo": "carpa", "pos": Vector2(5, -13), "giro": -10, "color": Color("#34507a")},
-			{"tipo": "carpa", "pos": Vector2(12, -8), "giro": -40, "color": Color("#6f7350")},
 			{"tipo": "mastil", "pos": Vector2(0, -7), "color": Color("#a3271f"), "color2": Color("#22396b")},
-			{"tipo": "cartel", "pos": Vector2(0, 17), "giro": 0, "texto": "FORT MULLET"},
+			{"tipo": "cartel", "pos": Vector2(0, 33), "giro": 0, "texto": "FORT MULLET"},
 			{"tipo": "mesa", "pos": Vector2(7, 3), "giro": 20},
 			{"tipo": "barril", "pos": Vector2(9, -3)},
 			{"tipo": "barril", "pos": Vector2(9.8, -2.5)},
 			{"tipo": "cajas", "pos": Vector2(-9, -2)},
-			{"tipo": "neumaticos", "pos": Vector2(-12, 3)},
-			{"tipo": "neumaticos", "pos": Vector2(-12.9, 3.6)},
-			{"tipo": "valla", "pos": Vector2(-16, 17), "largo": 11},
-			{"tipo": "valla", "pos": Vector2(5, 17), "largo": 11},
+			{"tipo": "neumaticos", "pos": Vector2(-16.5, 5)},
+			{"tipo": "neumaticos", "pos": Vector2(-17.4, 5.6)},
+			{"tipo": "carpa", "pos": Vector2(-7, 27), "giro": 35, "color": Color("#8a2f28")},
+			{"tipo": "carpa", "pos": Vector2(9, 27), "giro": -30, "color": Color("#34507a")},
+			{"tipo": "pieza", "modelo": "fm_torre", "pos": Vector2(-13, 27), "giro": 0, "radio": 2.2, "choques": [
+				[Vector3(0.3, 4.6, 0.3), Vector3(-1.3, 2.3, -1.3)], [Vector3(0.3, 4.6, 0.3), Vector3(1.3, 2.3, -1.3)],
+				[Vector3(0.3, 4.6, 0.3), Vector3(-1.3, 2.3, 1.3)], [Vector3(0.3, 4.6, 0.3), Vector3(1.3, 2.3, 1.3)]]},
+			{"tipo": "pieza", "modelo": "fm_mastil", "pos": Vector2(27, -23), "radio": 1.5, "choques": [[Vector3(1.6, 13, 1.6), Vector3(0, 6.5, 0)]]},
+			{"tipo": "pieza", "modelo": "fm_molino", "pos": Vector2(-20, -25), "radio": 2.5, "choques": [
+				[Vector3(1.8, 7, 1.8), Vector3(0, 3.5, 0)], [Vector3(1.6, 1.6, 1.6), Vector3(1.9, 0.8, 0)]]},
+			{"tipo": "pieza", "modelo": "fm_mesa_picnic", "pos": Vector2(12, 21), "giro": 90, "radio": 1.4, "choques": [[Vector3(2.0, 0.78, 1.8), Vector3(0, 0.39, 0)]]},
+			{"tipo": "pieza", "modelo": "fm_mesa_picnic", "pos": Vector2(12, 13.5), "giro": 80, "radio": 1.4, "choques": [[Vector3(2.0, 0.78, 1.8), Vector3(0, 0.39, 0)]]},
+			{"tipo": "valla", "pos": Vector2(-34, 33), "largo": 29},
+			{"tipo": "valla", "pos": Vector2(5, 33), "largo": 29},
 		],
-		"perro": {"nombre": "Duke", "especie": "perro_duke", "puesto": Vector2(3.0, -5.2), "frase": "Woof."},
+		"edificios": [
+			{"planta": "fm_rancho", "pos": Vector2(0, -23), "giro": 0},
+			{"planta": "fm_garage", "pos": Vector2(-27, -4), "giro": 1},
+			{"planta": "fm_wholestock", "pos": Vector2(27, -4), "giro": 3},
+			{"planta": "fm_ahumadero", "pos": Vector2(23, 17), "giro": 3},
+			{"planta": "fm_cabana", "pos": Vector2(-23, 17), "giro": 1},
+			{"planta": "fm_radio", "pos": Vector2(18, -24), "giro": 0},
+		],
+		"perro": {"nombre": "Duke", "especie": "perro_duke", "puesto": Vector2(3.0, -9.0), "frase": "Woof."},
 		"gente": [
-			{"nombre": "Dwayne", "puesto": Vector2(1.5, -4.5), "sexo": "hombre",
+			{"nombre": "Dwayne", "puesto": Vector2(1.5, -8.5), "sexo": "hombre",
 				"ropa": Color("#f0ebe0"), "pantalon": Color("#3d5478"), "gafas": false,
 				"presentacion": "Son, freedom ain't free, but the brisket is.",
 				"lleva": {"pose": "cruzados", "boca": "cigarro"},
@@ -54,7 +70,7 @@ const LISTA := [
 					"piel": Color("#dfa184"), "ojos": Color("#5b86a8"), "color_pelo": Color("#deb060"), "color_barba": Color("#edbf78"),
 					"color_sombrero": Color("#ece6d8"), "color2_sombrero": Color("#a3231c"), "color3_sombrero": Color("#c79a3a"),
 					"color_torso": Color("#ece6d8"), "color_piernas": Color("#3d5478"), "color_pies": Color("#6b4226")}},
-			{"nombre": "Darlene", "puesto": Vector2(6.5, 5.0), "sexo": "mujer",
+			{"nombre": "Darlene", "puesto": Vector2(15.0, -2.0), "sexo": "mujer",
 				"ropa": Color("#e58aa6"), "pantalon": Color("#4a648c"), "gafas": false,
 				"presentacion": "Honey, we don't do queues here.",
 				"lleva": {"pose": "megafono", "objeto": "megafono"},
@@ -63,7 +79,7 @@ const LISTA := [
 					"boca": "carnosa", "cachetes": "inflados", "nariz": "papa", "marca": "maquillaje",
 					"piel": Color("#e8b094"), "ojos": Color("#5fa0b8"), "color_pelo": Color("#dba858"), "color_sombrero": Color("#e0508a"), "color2_sombrero": Color("#e0a92c"),
 					"color_torso": Color("#e58aa6"), "color2_torso": Color("#f4ece6"), "color_piernas": Color("#4a648c"), "color_pies": Color("#d8638c")}},
-			{"nombre": "Cody", "puesto": Vector2(-10.5, 4.5), "sexo": "hombre",
+			{"nombre": "Cody", "puesto": Vector2(-13.5, -1.0), "sexo": "hombre",
 				"ropa": Color("#f0ebe0"), "pantalon": Color("#41597f"), "gafas": true,
 				"presentacion": "If it fits, it ain't big enough.",
 				"lleva": {"pose": "arma", "arma": "doscanos"},
@@ -73,7 +89,7 @@ const LISTA := [
 					"piel": Color("#dba07c"), "ojos": Color("#6b5a3c"), "color_pelo": Color("#dbab5a"), "color_barba": Color("#edbf78"),
 					"color_sombrero": Color("#b3261e"), "color2_sombrero": Color("#1d1d20"), "color_lentes": Color("#d9a637"),
 					"color_torso": Color("#f0ebe0"), "color_piernas": Color("#41597f"), "color_pies": Color("#6b4226")}},
-			{"nombre": "Brisket", "puesto": Vector2(10.5, -0.5), "sexo": "hombre", "escala": 1.12,
+			{"nombre": "Brisket", "puesto": Vector2(13.5, 17.0), "sexo": "hombre", "escala": 1.12,
 				"ropa": Color("#33333a"), "pantalon": Color("#3a4f72"), "gafas": false,
 				"presentacion": "Low and slow, baby.",
 				"lleva": {"pose": "arma", "objeto": "lanzallamas", "espalda": "manguera", "palma": Vector3(0.19, 1.03, -0.43), "giro": Vector3(-0.36, 1.2, 0), "apoyo": Vector3(0, 0.03, -0.2), "codo_izq": Vector3(1.0, -0.1, -0.5)},
@@ -82,7 +98,7 @@ const LISTA := [
 					"tatuaje": "mama", "lugar_tatuaje": "hombro_der", "nariz": "chata", "forma_ojos": "caidos",
 					"piel": Color("#d99a78"), "ojos": Color("#6b4a30"), "color_pelo": Color("#d8a552"), "color_barba": Color("#edbf78"),
 					"color_sombrero": Color("#b3271e"), "color_torso": Color("#33333a"), "color_piernas": Color("#3a4f72"), "color_pies": Color("#3a2c24")}},
-			{"nombre": "Rhonda", "puesto": Vector2(-4.5, 14.0), "sexo": "mujer",
+			{"nombre": "Rhonda", "puesto": Vector2(-10.5, 20.0), "sexo": "mujer",
 				"ropa": Color("#6d7a45"), "pantalon": Color("#5d6641"), "gafas": false,
 				"presentacion": "I seen you comin' since Tuesday.",
 				"lleva": {"pose": "arma", "arma": "cerrojo", "mira": true, "boca": "pajita", "labios": Vector3(0.022, 1.58, -0.178)},
@@ -92,7 +108,7 @@ const LISTA := [
 					"piel": Color("#e3ab8d"), "ojos": Color("#6fb4d6"), "color_pelo": Color("#d6a350"),
 					"color_sombrero": Color("#5d6641"), "color2_sombrero": Color("#1f211c"), "color_torso": Color("#6d7a45"),
 					"color_piernas": Color("#6b7349"), "color2_piernas": Color("#3c4429"), "color_pies": Color("#5e3c25")}},
-			{"nombre": "Earl", "puesto": Vector2(-7.0, -4.5), "sexo": "hombre",
+			{"nombre": "Earl", "puesto": Vector2(16.0, -15.0), "sexo": "hombre",
 				"ropa": Color("#5c7a4c"), "pantalon": Color("#3f587f"), "gafas": true,
 				"presentacion": "That's what they want ya to think.",
 				"lleva": {"pose": "arma", "arma": "doscanos"},

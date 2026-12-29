@@ -32,7 +32,7 @@ func poner_lugares() -> void:
 			var sale: bool = r.randf() < datos["probabilidad"]
 			giro = r.randi() % 4
 			if sale or _forzada(id):
-				sitio = _elegir_sitio(r, datos)
+				sitio = _elegir_sitio(r, datos).round()
 				if sitio == Vector3.INF:
 					push_warning("Aldeas: no hay sitio para " + id)
 		if sitio == Vector3.INF:
@@ -45,9 +45,24 @@ func poner_lugares() -> void:
 		add_child(a)
 		mundo.mundo_grande.reservar(a.zona_de(datos))
 		a.construir(mundo, datos, giro)
+		_levantar(a, datos, giro)
 		if sabido.has(id):
 			a.cargar(sabido[id])
 		aldeas[id] = a
+
+
+## Los edificios de la aldea, con el mismo sistema que las casas del barrio (los planos: datos/plantas_aldeas.gd).
+func _levantar(a: Node3D, datos: Dictionary, giro: int) -> void:
+	var casas: Node3D = mundo.modulo("casas")
+	if casas == null or datos.get("edificios", []).is_empty():
+		return
+	for d in datos["edificios"]:
+		var g: int = (giro + d["giro"]) % 4
+		var t: Vector2i = casas.tamano(d["planta"])
+		var c: Vector3 = a.to_global(Vector3(d["pos"].x, 0, d["pos"].y))
+		var medio := Vector2(t if g % 2 == 0 else Vector2i(t.y, t.x)) / 2.0
+		a.edificios.append(casas.levantar_casa(d["planta"], Vector2i((Vector2(c.x, c.z) - medio).round()), g))
+	casas._precalentar()
 
 
 ## Lo que ya está decidido: lo que manda el anfitrión, o lo guardado en la partida.

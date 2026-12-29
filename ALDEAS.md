@@ -71,6 +71,15 @@ Qué arregla cada caso (todo en `_referencias/blender/personajes/piezas/`):
 - Tiradores despegados: `cenido(c)`. Manchas en las puntas de las tiras: su dibujo se salía del trozo de textura que les toca.
 - Los aldeanos nunca se agachan (`aldeano_3d.gd` lo cambia por estar en su puesto): esa columna de la hoja `suelo` no se ve en el juego.
 
+**Los edificios (por fuera y por dentro)**
+- Son datos: cada uno es un plano en `datos/plantas_aldeas.gd` y lo levanta el mismo sistema que hace las casas del juego (`scripts/modulos/casas.gd`). Se abren, se ven por dentro y se pueden recorrer. Arriba de ese archivo está explicado cada campo.
+- En `datos/aldeas.gd`, la aldea los pone con `edificios`: plano, lugar y giro (0 puerta al sur, 1 al este, 2 al norte, 3 al oeste).
+- Los campos que una casa común no tiene: `cuidada` (sin roturas, sin infectados y con luces que no fallan), `muebles` (cada mueble donde uno quiere), `fijos` (cuadros, carteles, cabezas), `forro`, `suelo`, `damero` y `cielo` (paredes, piso y techo de adentro), `lamparas` (varias en un mismo cuarto), `ciego` y `sin_vestir`.
+- Lo propio de la aldea (fachadas, porches, letreros, cuadros, muebles raros) se modela por script en `_referencias/blender/aldeas/edificios.py` y queda en `assets/casas/fm_*.glb`. Cada aldea usa sus dos letras delante.
+- Los neones se apagan de día: el nombre del local va en letras pintadas y el neón, de marco. Si no, de día no se lee.
+- Las puertas tienen que quedar libres: ni puestos de la gente ni piezas delante.
+- Fotos: `POCALIPTO_ALDEA=fort_mullet POCALIPTO_CUALES=fm_rancho,todo POCALIPTO_HORA=22 QUIETO_MAX=110 tools/capturas_luz/godot_quieto.sh --path . -s res://tools/aldeas/edificios.gd` (sin `POCALIPTO_CUALES`, todos). Mirarlos de día **y** de noche.
+
 **Cómo te tratan:** la confianza que ganas o pierdes con uno se contagia en parte al resto. Si el promedio sube de 40 son amigos y pelean a tu lado desde más lejos. Si los golpeas, atacan todos. Se calman si te alejas 100 m durante dos minutos. Los muertos no vuelven.
 
 **Para probar una aldea**

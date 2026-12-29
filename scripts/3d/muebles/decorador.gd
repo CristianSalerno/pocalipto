@@ -54,6 +54,10 @@ func planear(p_hab: Dictionary) -> Array[Dictionary]:
 		_muro[l].append([_u(l, pos) - a, _u(l, pos) + a, v.get("alfeizar", 0.95), 2.35])
 	for h in hab.get("huecos", []):
 		_reservas.append(h)
+	if hab.has("muebles"):  # ya elegidos uno por uno: [cuál, x, z, giro, cuánto sube]
+		for m in hab["muebles"]:
+			_anotar(m[0], Vector2(m[1], m[2]), deg_to_rad(m[3]), m[4] if m.size() > 4 else 0.0)
+		return puestos
 	var f := "_" + String(hab.get("tipo", "deposito"))
 	if has_method(f):
 		call(f)

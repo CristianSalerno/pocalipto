@@ -114,7 +114,7 @@ func aplicar() -> void:
 		luz.luz.light_color = COLOR_CASA if activa("calidas") else luz.COLOR_LUZ
 		luz.bombilla.emission = luz.luz.light_color
 		luz.luz.light_volumetric_fog_energy = BRUMA_CASA if activa("volumen") else 1.0
-		luz.rota = activa("fallos") and _tipo(luz.clave.x * 1.37, luz.clave.y * 0.71, ROTAS, MUEREN, TIEMBLAN) == ROTA
+		luz.rota = activa("fallos") and not luz.cuidada and _tipo(luz.clave.x * 1.37, luz.clave.y * 0.71, ROTAS, MUEREN, TIEMBLAN) == ROTA
 		luz.brillo(1.0)
 		# Encender o apagar las que esta mejora encendió al empezar (si nadie las tocó)
 		if luz.encendida_al_empezar and not luz.tocada:
@@ -161,7 +161,7 @@ func _process(delta: float) -> void:
 		if lejos > LAMPARA_LEJOS:
 			continue  # ni la luz ni la bombilla se dibujan desde aquí
 		var f := 1.0
-		if fallos or luz.rota:
+		if (fallos and not luz.cuidada) or luz.rota:
 			var tipo: int = ROTA if luz.rota else datos[1]
 			f = _factor(tipo, datos[2], t, _tension_en(luz.pos_lampara))
 			if lejos < ALCANCE_SONIDO + 8.0:
