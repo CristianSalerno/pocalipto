@@ -167,7 +167,8 @@ func _pantalla(t: String) -> Dictionary:
 	]
 	if persona.confianza >= 60:
 		opciones.append({"texto": "Could you spare something?", "id": "favor"})
-	opciones.append({"texto": "Want to come with me?", "id": "unirse"})
+	if not persona.get("aldea"):  # la gente de una aldea no se va de su aldea
+		opciones.append({"texto": "Want to come with me?", "id": "unirse"})
 	opciones.append({"texto": "Give me everything you've got. Now.", "id": "amenazar"})
 	opciones.append({"texto": "Goodbye.", "id": "adios"})
 	return {"texto": t, "opciones": opciones}

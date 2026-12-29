@@ -154,6 +154,9 @@ func _rehacer() -> void:
 	for refugio in get_tree().get_nodes_in_group("refugios"):  # P3-51
 		var r: Node3D = refugio
 		opciones.append(["Go to: shelter of " + r.dueno_nombre, func(): teletransportar(r.global_position + Vector3(0, 0, 9.0), "shelter of " + r.dueno_nombre)])
+	for aldea in get_tree().get_nodes_in_group("aldeas"):  # AL-01
+		var a: Node3D = aldea
+		opciones.append(["Go to: " + a.nombre(), func(): teletransportar(a.to_global(Vector3(0, 0, 24.0)), a.nombre())])
 	for zona in get_tree().get_nodes_in_group("zonas_radiactivas"):
 		var z: Node3D = zona
 		opciones.append(["Go to: " + z.nombre().capitalize(), func(): teletransportar(z.global_position + Vector3(0, 0, 34.0), z.nombre().capitalize())])

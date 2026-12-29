@@ -28,7 +28,21 @@ Pedido por Pablo el 28/12/2026. Pablo va pasando aldeas (casi siempre un enlace 
 - Una sola aldea cargada a la vez si están lejos entre sí: las demás no gastan.
 
 ## Cómo está hecho por dentro
-Pendiente: lo completa quien haga la base (tarea AL-01), con los archivos, los campos de una aldea y cómo forzar que aparezca una para probarla.
+**Archivos**
+- `datos/aldeas.gd`: la lista de aldeas. Es lo único que hay que tocar para una aldea que solo use piezas que ya existen. Arriba del archivo está explicado cada campo.
+- `scripts/modulos/aldeas.gd`: el sorteo. Con la semilla de la partida decide si la aldea existe y dónde, buscando un cuadrado libre de rutas, agua, puentes, casas y otros lugares. Como sale de la semilla, jugando online todos la ven en el mismo sitio. También la guarda y la carga.
+- `scripts/3d/aldea_3d.gd`: la aldea puesta en el mundo. Arma las piezas (`_poner_pieza`), trae a la gente cuando te acercas (150 m) y la quita cuando te vas (220 m), y lleva la cuenta de cómo le caes al pueblo.
+- `scripts/3d/aldeano_3d.gd`: cada vecino. Es un superviviente más, que se queda en su puesto, no huye y pelea.
+
+**Campos de una aldea:** `id`, `nombre`, `frase` (subtítulo del cartel), `probabilidad` (0 a 1), `distancia` ([mínima, máxima] desde el barrio), `lado` del terreno, `piezas` y `gente`. Cada persona usa el formato de `datos/supervivientes.gd` y suma `puesto` y `escala`. Los nombres no se pueden repetir en todo el juego.
+
+**Cómo te tratan:** la confianza que ganas o pierdes con uno se contagia en parte al resto. Si el promedio sube de 40 son amigos y pelean a tu lado desde más lejos. Si los golpeas, atacan todos. Se calman si te alejas 100 m durante dos minutos. Los muertos no vuelven.
+
+**Para probar una aldea**
+- Forzarla: abrir el juego con `POCALIPTO_ALDEA=fort_mullet` (o `todas`). Sin eso, apagar `aldeas_azar` en el menú F2 hace que salgan todas al empezar una partida nueva.
+- Ir hasta ella: menú F2, "Go to: Fort Mullet".
+- Sorteo en 60 partidas, sin ventana: `godot --headless --path . -s res://tools/aldeas/sorteo.gd`
+- Gente, trato y muertos, sin ventana: `POCALIPTO_ALDEA=fort_mullet godot --headless --path . -s res://tools/aldeas/comprobar.gd`
 
 ## Aldeas
 | Aldea | Artefacto | Estado |

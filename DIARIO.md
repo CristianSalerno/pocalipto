@@ -4,6 +4,16 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 28/12/2026 — La base de las aldeas (AL-01, pedido por Pablo)
+- **Qué cambió:** hay aldeas que aparecen al azar en el campo. Una aldea nueva son datos (`datos/aldeas.gd`). La primera es Fort Mullet, por ahora un campamento con carpas y la gente a medio vestir: la ropa buena es AL-02 y los edificios, AL-03.
+- **La gente:** desconfía. Si uno te toma confianza, los demás aflojan un poco; si golpeas a uno, te atacan todos. Pelean contra los infectados y no huyen. Los muertos no vuelven.
+- **Cuándo sale:** en 6 de cada 10 partidas, entre 700 y 2.200 m del barrio. Se anota en el mapa al encontrarla.
+- **Online:** subió la versión de la red a 15: todos tienen que tener el mismo juego.
+- **Cómo probarlo:** abrir el juego con `POCALIPTO_ALDEA=fort_mullet`, y en el menú F2 "Go to: Fort Mullet". No hay tecla nueva.
+- **Comprobado:** sin ventana: en 60 partidas salió en 41, siempre en otro lugar y sin tocar rutas, agua ni casas; aparecen los siete; un golpe los pone a todos en contra; el muerto sigue muerto al volver; los datos guardados se vuelven a cargar igual.
+- **Sin comprobar:** jugando online, una partida guardada en disco de verdad, la pelea contra infectados, que se calmen con el tiempo, y el rendimiento (sin medir, por pedido de Pablo).
+- **Dudas para Pablo:** ¿6 de cada 10 partidas está bien, o la querés más rara? Es un solo número.
+
 ## 27/12/2026 — El kiosco que quedaba enterrado junto a un puente (DE-02)
 - **Qué pasaba:** al elegir dónde poner las tiendas de ruta nadie miraba los puentes. Un kiosco caía pegado a la rampa de tierra de un puente, que sube hasta 3,7 m, y el terreno le tapaba el frente. En las fotos parecía un suelo blanco: la cámara estaba debajo de la tierra.
 - **Qué cambió:** las tiendas de ruta ya no eligen sitios que toquen la rampa de un puente (`junto_a_puente` en `scripts/3d/mar/costa.gd`). Ese kiosco aparece ahora en otro lugar, también en partidas ya empezadas.

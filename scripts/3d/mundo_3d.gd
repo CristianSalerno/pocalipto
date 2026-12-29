@@ -3762,6 +3762,10 @@ func _descubrir_lugares() -> void:
 		if not clave_r in vinetas_vistas and r.cerca(jugador.global_position):
 			vinetas_vistas.append(clave_r)
 			hud.rotulo(r.nombre(), "Someone lives here. They have a chest... and they don't like thieves.", 3.5, false)
+	for a in get_tree().get_nodes_in_group("aldeas"):  # AL-01
+		if not "aldea_" + a.id in vinetas_vistas and a.cerca(jugador.global_position):
+			vinetas_vistas.append("aldea_" + a.id)
+			hud.rotulo(a.nombre().to_upper(), a.datos["frase"], 3.5, false)
 	for lugar in get_tree().get_nodes_in_group("lugares"):
 		var clave: String = "lugar_" + lugar.tipo
 		if not clave in vinetas_vistas and lugar.cerca(jugador.global_position):

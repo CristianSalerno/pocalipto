@@ -103,7 +103,7 @@ static func preparar_partida() -> void:
 		PanueloRival.de_cuerpo(load("res://assets/personajes/cuerpos/%s.res" % rival["cuerpo"]), rival["cara"])
 	for c in Receta.CARA_DE:
 		Brotes.pedir(load("res://assets/personajes/cuerpos/%s.res" % c), Receta.CARA_DE[c])
-	for p in load("res://datos/supervivientes.gd").LISTA:
+	for p in load("res://datos/supervivientes.gd").todos():
 		if p.has("receta"):
 			_preparar(Receta.para_armar(p["receta"]))
 
