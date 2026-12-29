@@ -148,7 +148,7 @@ func _poner_en_cabeza(receta: Dictionary, cara: String) -> void:
 		if lugar in LUGARES_PELO:
 			var c: Color = receta.get(LUGARES_PELO[lugar], receta.get("color_pelo", PELO_BASE))
 			for i in pieza.partes.size():
-				m.set_surface_override_material(i, material_pelo("%s_%s" % [lugar, op], c, pieza.datos))
+				m.set_surface_override_material(i, material_pelo("%s_%s" % [lugar, op], c, pieza.datos, receta.get("color2_pelo", c) if lugar == "pelo" else c))
 		else:
 			_materiales_tela(m, lugar, op, receta, pieza.datos)
 
@@ -240,11 +240,13 @@ static func material_tela(nombre: String, parte: String, lugar: String, receta: 
 
 
 ## datos.textura = nombre de otra textura que se comparte (por ejemplo "mechones"); datos.corte = recorte de puntas
-static func material_pelo(nombre: String, color: Color, datos: Dictionary) -> ShaderMaterial:
+## color2: el segundo color de los pelos teñidos (alfa 0 = el mismo color)
+static func material_pelo(nombre: String, color: Color, datos: Dictionary, color2 := Color(0, 0, 0, 0)) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = _sombreador_pelo
 	_texturas(m, datos.get("textura", nombre), {"mechones": "_color", "normal_pelo": "_normal"})
 	m.set_shader_parameter("color", color)
+	m.set_shader_parameter("color2", color2 if color2.a > 0.0 else color)
 	m.set_shader_parameter("corte", datos.get("corte", 0.0))
 	return m
 

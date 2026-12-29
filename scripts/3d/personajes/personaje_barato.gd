@@ -137,6 +137,7 @@ func poner_colores(r: Dictionary) -> void:
 	var pelo: Color = r.get("color_pelo", PersonajeDetalle.PELO_BASE)
 	malla.set_instance_shader_parameter("colores_cuerpo", Vector4i(_n(r.get("piel", PersonajeDetalle.PIEL_BASE)),
 		_n(Color(String(z["iris"])) if z.has("iris") else r.get("ojos", Color(0.30, 0.19, 0.10))), _n(pelo), _n(r.get("color_barba", pelo))))
+	malla.set_instance_shader_parameter("color2_pelo", _n(r.get("color2_pelo", pelo)))
 	var t: Array[int] = []
 	for n_lugar in LUGARES_TELA.size():
 		var lugar := _lugar(n_lugar, r)

@@ -56,10 +56,10 @@ const EQUIPO := {
 ## Ropa y pelo de la gente de las aldeas (datos/aldeas.gd). También aparte de OPCIONES: solo la llevan ellos, y no cambia a
 ## la gente que sale al azar. Lo del pecho y la espalda se cuelga como el equipo (scripts/3d/equipo/equipo_puesto.gd).
 const ALDEAS := {
-	"pelo": ["mullet", "mullet_largo", "melena_larga"],
-	"sombrero": ["vaquero", "vincha", "mono", "auriculares"],
-	"lentes": ["espejo"],
-	"pecho": ["chaleco_bandera", "chaleco_bertha", "chaleco_caza", "delantal_wholestock", "delantal_parrilla", "pechera"],
+	"pelo": ["mullet", "mullet_largo", "melena_larga", "flequillo_largo", "flequillo_corto", "parado"],
+	"sombrero": ["vaquero", "vincha", "mono", "auriculares", "boina_estrella"],
+	"lentes": ["espejo", "aros"],
+	"pecho": ["chaleco_bandera", "chaleco_bertha", "chaleco_caza", "delantal_wholestock", "delantal_parrilla", "pechera", "delantal_latte"],
 	"espalda": ["garrafas"],
 	"marca": ["maquillaje"],
 }
