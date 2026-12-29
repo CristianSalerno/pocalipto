@@ -215,6 +215,7 @@ var aire: Node3D  # cielo, rayos de sol, polvo, humo lejano y acabado de color (
 var luciernagas: CPUParticles3D
 const TAM_NUBES := 160.0
 var cosa_cercana: Node3D = null
+var _espera_descubrir := 0.0  # para no buscar lugares nuevos en cada fotograma
 var _espera_cercana := 0.0  # R-07: cuándo volver a buscar lo más cercano para usar con E
 var _arbol_campo := Vector3.INF
 var _tiempo_pista_vista := 0.0  # HUD nuevo: segundos que se enseña la pista de V tras cambiar de vista
@@ -2842,7 +2843,11 @@ func _process(delta: float) -> void:
 	# La primera vez que llegas a la fábrica, su viñeta de cómic
 	if fabrica and not "fabrica" in vinetas_vistas and fabrica.en_el_patio(jugador.global_position):
 		mostrar_vineta("fabrica")
-	_descubrir_lugares()
+	# (recorre muchos grupos: con mirar 4 veces por segundo alcanza)
+	_espera_descubrir -= delta
+	if _espera_descubrir <= 0.0:
+		_espera_descubrir = 0.25
+		_descubrir_lugares()
 
 	if Input.is_action_just_pressed("vista"):
 		cambiar_vista()
