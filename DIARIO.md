@@ -10,7 +10,7 @@ Las entradas nuevas van arriba.
 - **Lo bueno:** el sombrero, rebaja con Darlene y un encargo por día.
 - **El precio:** las tiendas del Estado te cierran, la radio te llama traidor y el recaudador viene cada dos días. No se puede deshacer.
 - **Todo hecho por nosotros:** el banjo y el sombrero (anotado en `CREDITOS.md`).
-- **Textos míos, para que Pablo los apruebe:** todos los de `datos/aldeas_textos.gd` y el nombre y la frase del sombrero.
+- **Textos PROVISIONALES: Pablo todavía no los vio ni los aprobó.** Son todos los de `datos/aldeas_textos.gd`, el nombre y las frases del sombrero, y los nombres y lo pintado en los vehículos. No hay ninguna voz grabada y no se graba nada hasta su sí. El cartel de llegada queda sin frase.
 - **Cómo probarlo:** `POCALIPTO_ALDEA=fort_mullet`, menú F2, "Go to: Fort Mullet". Hablar y acariciar, con las teclas de siempre.
 - **Comprobado:** `tools/aldeas/union.gd` lo recorre entero en tres mapas distintos, más fotos de las huellas, los mechones y el sombrero. `tools/aldeas/guardado.gd` guarda una partida, la vuelve a abrir y mira que sigas unido, que los muertos no vuelvan y que el vehículo que moviste esté donde lo dejaste.
 - **Ojo:** las huellas no siempre llegan a la ruta. Si está a más de 420 m, o hay un lugar grande en el medio, se pierden en el bosque (pasó en 2 de los 3 mapas).
