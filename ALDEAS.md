@@ -48,3 +48,4 @@ Pedido por Pablo el 28/12/2026. Pablo va pasando aldeas (casi siempre un enlace 
 | Aldea | Artefacto | Estado |
 |---|---|---|
 | Fort Mullet | https://claude.ai/artifact/MWpfQbzpvTqZhXgFRwpPgu | Aprobada el 28/12/2026, en marcha |
+| Villa Consigna | https://claude.ai/artifact/GKDjfBg9CuxXRN2i5eWqE2 | Aprobada el 28/12/2026, en marcha: lugar y marcha hechos, falta la gente definitiva |

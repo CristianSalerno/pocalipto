@@ -321,3 +321,14 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [ ] AL-03 Fort Mullet, los seis edificios, por fuera y por dentro
 - [ ] AL-04 Fort Mullet, los siete vehículos (primero adaptar los que hay)
 - [ ] AL-05 Fort Mullet, encontrarla (voz de Earl en la radio, huellas, mechones) y unirse, con su precio
+- [x] AL-06 Villa Consigna, el lugar: la segunda aldea, con sus cinco edificios, la plaza, el portón y seis vehículos (los que ya había, pintados)
+- [x] AL-07 Villa Consigna, la marcha: caminan con pancartas y cantos, pegan la vuelta antes del portón, y si les ofreces casa contestan con su excusa
+- [~] AL-08 Villa Consigna, la gente: los siete y el gato Che Miau lo más parecidos posible al artefacto; piezas nuevas en Blender. Espera a que AL-02 esté guardada, para no hacer dos veces lo mismo
+- [!] AL-09 Villa Consigna, los textos: están puestos como provisionales; Pablo tiene que dar el sí (`datos/aldea_villa_consigna.gd`)
+- [ ] AL-10 Villa Consigna, por dentro: se entra y hay muebles, pero son de adorno; que se puedan usar (café, router, mostrador)
+- [ ] AL-11 Villa Consigna, el ataque: cuando Fort Mullet ataca un pueblo soviético arranca una marcha; da ánimo, y nadie cruza el portón
+- [ ] AL-12 Villa Consigna, el convite: juntar las siete excusas hace que Ernesto firme el "Tomo 4"
+- [ ] AL-13 Villa Consigna, el precio: una suscripción mensual en chatarra, y el Partido pregunta de dónde sale la electricidad
+- [ ] AL-14 Villa Consigna, el apagón: cuatro minutos para volver a prender el router
+- [ ] AL-15 Villa Consigna, lo que da cada uno: marchas que distraen enemigos, café y rumores, fama, carteles y pintura, un bombo que atrae hordas, libros, mapa y cámaras, y el gato que encuentra comida
+- [ ] AL-16 Villa Consigna, vehículos que se manejen: hoy son de adorno
