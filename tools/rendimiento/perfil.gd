@@ -239,9 +239,21 @@ func _armar_pruebas() -> void:
 				_pruebas.append(["vivo " + c, func(): vivo.poner(c, false), func(): vivo.poner(c, true)])
 
 
+func _pasos(cuantos: int) -> void:
+	mundo.get_node("DescansoLejano").pasos_a_mano = cuantos  # (si no, el juego lo vuelve a poner en 60)
+	Engine.physics_ticks_per_second = cuantos
+
+
 ## Lo que NO son nuestros scripts: cuánto cuesta cada pieza del motor.
 func _pruebas_del_motor() -> void:
 	_pruebas.append(["motor NADA (control)", func(): pass, func(): pass])
+	_pruebas.append(["motor física a 30 pasos",
+			func(): _pasos(30), func(): _pasos(60)])
+	var chicas: Node = mundo.get_node("ChicasLejos")
+	chicas.set_process(false)
+	chicas.repasar(true, 1000000)
+	print("HILO piezas chicas: ", chicas._todas.size(), " de ", mundo.find_children("*", "MeshInstance3D", true, false).size())
+	_pruebas.append(["motor sin chicas lejos", func(): chicas.repasar(false, 0), func(): chicas.repasar(true, 1000000)])
 	_pruebas.append(["motor todos los scripts y animaciones",
 		func(): mundo.process_mode = Node.PROCESS_MODE_DISABLED,
 		func(): mundo.process_mode = Node.PROCESS_MODE_INHERIT])

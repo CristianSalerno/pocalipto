@@ -121,6 +121,8 @@ var ahorro := {
 	"flojo_vista": true,  # más niebla y mundo más corto: 7 × 7 parcelas en vez de 9 × 9
 	"flojo_pasto": true,  # menos matas de pasto y más cerca. Cuenta al empezar partida
 	"guiones_justos": true,  # cielo, minimapa, iconos, sonido y personajes de lejos no se recalculan en cada fotograma
+	"flojo_pasos": true,  # si la PC no llega, los movimientos se calculan 30 veces por segundo y no 60 (a pie)
+	"flojo_chicas": true,  # las piezas chicas sueltas no se dibujan de lejos (scripts/3d/chicas_lejos.gd)
 	"flojo_gente": true,  # hordas más chicas, y los infectados que pasean lejos piensan menos
 }
 const NOMBRES_AHORRO := {
@@ -164,6 +166,8 @@ const NOMBRES_AHORRO := {
 	"flojo_vista": "Very low: shorter view, more fog",
 	"flojo_pasto": "Very low: thinner grass (next game)",
 	"guiones_justos": "Lighter scripts: sky, HUD, items, far characters",
+	"flojo_pasos": "Very low: 30 movement steps when the PC struggles",
+	"flojo_chicas": "Very low: tiny things not drawn far away",
 	"flojo_gente": "Very low: smaller hordes, lazier far infected",
 }
 
@@ -268,6 +272,7 @@ func _ready() -> void:
 	Input.joy_connection_changed.connect(_al_conectar_mando)
 	usando_mando = not Input.get_connected_joypads().is_empty()
 	cargar()
+	_calidad_de_prueba()
 	aplicar_controles()  # teclas y botones: los de fábrica y, encima, los cambiados (scripts/controles.gd)
 	_crear_contador_fps()
 	get_tree().root.size_changed.connect(ajustar_3d)
@@ -549,6 +554,18 @@ func cargar(archivo := ARCHIVO) -> void:
 		personaje["nombre"] = "Guzman Barbato"
 	brillo = clampf(cfg.get_value("pantalla", "brillo", brillo), 0.6, 1.8)
 	brillo_calibrado = cfg.get_value("pantalla", "brillo_calibrado", brillo_calibrado)
+
+
+## Solo en las herramientas de medir (se lanzan con -s): la calidad que pide la variable CALIDAD
+## (alta, baja o muy_baja). Va aquí, y no en cada herramienta, porque ellas arrancan ANTES de que se
+## lean los ajustes guardados: lo que ponían se perdía y se medía siempre la calidad guardada.
+func _calidad_de_prueba() -> void:
+	var pedida := OS.get_environment("CALIDAD")
+	if pedida == "" or not preload("res://scripts/partida.gd").es_prueba():
+		return
+	calidad_alta = pedida == "alta"
+	muy_baja = pedida == "muy_baja"
+	calidad_sola = false  # que no cambie sola en mitad de una medida
 
 
 ## Del archivo solo se aceptan acciones que existen y números (por si el archivo está viejo o roto).

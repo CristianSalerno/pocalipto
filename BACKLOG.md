@@ -191,6 +191,10 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] R-07 Menos trabajo por fotograma: listas guardadas, comprobaciones 5-10 veces por segundo, infectados lejanos "dormidos"
 - [!] R-08 Pantalla completa de verdad (5K y portátil) e interpolación de físicas
 - [x] R-09 Que no se vuelva a estropear: prueba automática que falla si baja de la meta, y tabla final antes/después
+- [x] R-10 Computadoras lentas: calidad "Very low", calidad automática y menos trabajo de procesador (pedido por Pablo, 29/12; medido solo en una Mac M3 Pro)
+- [ ] R-11 Probar R-10 en una PC lenta de verdad, con Windows, y ajustar con esos números
+- [ ] R-13 Quitar los tirones que quedan (de 0 a 8 de más de 25 ms en 30 s, según el lugar y la calidad): `comprobar.sh` todavía falla
+- [ ] R-12 Infectados que a veces se traban en el pasillo de la casa `dacha_altillo` (fallo anterior a R-10; se ve con `tools/pruebas_casas/infectados.gd` y `CASA=Casa2_dacha_altillo`)
 ## Mundo vivo (rama `experimento/mundo-vivo`; el detalle de cada lote está en `MUNDO_VIVO.md`)
 - [x] MV-01 Terreno: relieve, suelo mezclado, carreteras y viento
 - [x] MV-02 Pasto y plantas bajas

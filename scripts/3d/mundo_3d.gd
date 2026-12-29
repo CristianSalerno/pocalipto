@@ -2194,6 +2194,7 @@ func _crear_ambiente() -> void:
 	add_child(aire)
 	add_child(preload("res://scripts/3d/calidad_sola.gd").new())
 	add_child(preload("res://scripts/3d/descanso_lejano.gd").new())
+	add_child(preload("res://scripts/3d/chicas_lejos.gd").new())
 	aplicar_rendimiento()
 
 
@@ -4801,7 +4802,14 @@ func _bajar_paredes_que_tapan(delta: float) -> void:
 ## real de la cámara, y solo si la línea de la vista pasa por debajo de su altura) se vuelven
 ## transparentes, sin bajarlas: queda un 8 % de la pared para que se entienda la forma de la casa.
 const PARED_QUEDA := 0.08  # lo que se sigue viendo de la pared que tapa
+var _junto_paredes := 0.0
 func _paredes_fantasma(j: Vector3, delta: float) -> void:
+	# (29/12, "guiones_justos") Se aclaran en un cuarto de segundo: alcanza con mirarlo 30 veces por segundo
+	_junto_paredes += delta
+	if _junto_paredes < (0.06 if Ajustes.muy_baja else 0.03) and Ajustes.con_ahorro("guiones_justos"):
+		return
+	delta = _junto_paredes
+	_junto_paredes = 0.0
 	var cam := camara.global_position
 	var hacia := Vector2(cam.x - j.x, cam.z - j.z)
 	var lejos := hacia.length()
@@ -5095,8 +5103,10 @@ func _actualizar_dia_y_noche() -> void:
 	# RENDIMIENTO: la cámara no dibuja más allá de donde la niebla ya lo tapa casi todo (98 %):
 	# lo que hay más lejos se vería del color de la niebla igualmente, así que no se nota.
 	if Ajustes.con_flojo("flojo_vista"):
-		# Calidad muy baja: siempre algo de niebla, y se dibuja solo hasta donde tapa el 95 %
-		entorno.fog_density = maxf(entorno.fog_density, 0.015 * lerpf(1.0, 0.25, _dentro_de_casa))
+		# Calidad muy baja: siempre algo de niebla, y se dibuja solo hasta donde tapa el 95 %.
+		# Desde arriba, muy poca: la cámara no llega a ver el fondo y más niebla solo lava los colores.
+		var minima := 0.015 if primera_persona else 0.003
+		entorno.fog_density = maxf(entorno.fog_density, minima * lerpf(1.0, 0.25, _dentro_de_casa))
 		camara.far = clampf(3.0 / entorno.fog_density, 60.0, 200.0)
 	elif Ajustes.con_ahorro("plano_lejano"):
 		camara.far = clampf(4.0 / maxf(entorno.fog_density, 0.0001), 80.0, 1000.0)

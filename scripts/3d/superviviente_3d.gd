@@ -358,7 +358,7 @@ func _physics_process(delta: float) -> void:
 	var cerca_jugador := global_position.distance_to(jugador.global_position)
 	etiqueta.visible = global_position.distance_to(mundo.jugador.global_position) < 7.0
 	_saludar_si_llegas(cerca_jugador)
-	var infectado := _infectado_cerca()
+	var infectado := _peligro_ahora(delta)
 
 	if furia > 0.0 and not infectado:
 		_perseguir_ladron(delta)
@@ -577,6 +577,22 @@ func _perseguir_ladron(delta: float) -> void:
 	_animar_justo(velocidad)
 
 
+var _peligro: Node3D = null
+var _espera_peligro := 0.0
+
+## (29/12, "guiones_justos") Lo mismo que _infectado_cerca(), pero mirando a todos 7 veces por segundo y no 60.
+func _peligro_ahora(delta: float) -> Node3D:
+	_espera_peligro -= delta
+	if _espera_peligro > 0.0 and Ajustes.con_ahorro("guiones_justos"):
+		if _peligro == null:
+			return null
+		if is_instance_valid(_peligro) and _es_peligro(_peligro):
+			return _peligro
+	_espera_peligro = randf_range(0.12, 0.17)  # (al azar: que no miren todos en el mismo paso)
+	_peligro = _infectado_cerca()
+	return _peligro
+
+
 func _infectado_cerca() -> Node3D:
 	var mejor: Node3D = null
 	var dist := DISTANCIA_PELIGRO
@@ -737,7 +753,7 @@ func _animar(_velocidad: float) -> void:
 	if vicioso:
 		vicioso.posar(rig, delta)
 	_t_empuja -= delta
-	_empuje_k = move_toward(_empuje_k, 1.0 if _t_empuja > 0.0 else 0.0, 0.08)
+	_empuje_k = move_toward(_empuje_k, 1.0 if _t_empuja > 0.0 else 0.0, 4.8 * delta)
 	if _empuje_k > 0.0:
 		rig["tronco"].rotation.x = lerpf(rig["tronco"].rotation.x, -0.6, _empuje_k)
 		for l in ["izq", "der"]:
@@ -919,7 +935,7 @@ func _pensar_aliado(delta: float) -> void:
 	_recibir_mordiscos(delta)
 	if muerto:
 		return
-	var peligro := _infectado_cerca()
+	var peligro := _peligro_ahora(delta)
 	if salud < 100.0 and peligro == null:
 		salud = minf(100.0, salud + RECUPERA_POR_SEGUNDO * delta)
 	var velocidad := 0.0

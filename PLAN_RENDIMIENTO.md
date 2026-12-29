@@ -352,3 +352,61 @@ Bosque de día, 10 s, orden nuevo-viejo-viejo-nuevo (`tools/rendimiento/causa_ti
 | Nuevo 2 | 94 | 41 | 58 | 1 | 22 |
 
 FXAA en vez de MSAA 2x (quieto, barrio de noche): 89 y 83 fps contra 81 y 86. Descartado.
+
+## 10. Computadoras lentas (29/12/2026, rama claude/rendimiento-pc-lenta)
+
+Nos avisaron de que el juego iba muy lento en computadoras más flojas. En ellas el freno suele ser el **procesador**,
+así que esta ronda baja el trabajo de cada fotograma, no solo el dibujo.
+
+**Ojo: todo está medido en esta Mac (M3 Pro). Nadie lo probó todavía en una PC lenta de verdad.**
+
+### Qué cambió
+
+| Mejora | Interruptor (F2) | Cuándo actúa |
+|---|---|---|
+| Calidad "Very low": menos resolución, pasto, luces y distancia | `flojo_*` | al elegirla |
+| Calidad automática: si va a menos de 32 fps dos tramos seguidos de 5 s, baja un nivel | "Automatic quality" en Options | siempre |
+| Guiones justos: lo lejano o repetido no se recalcula en cada fotograma | `guiones_justos` | en todas las calidades |
+| 30 pasos de movimiento por segundo en vez de 60, si va a menos de 42 fps y a pie | `flojo_pasos` | Very low |
+| Cosas muy chicas que no se dibujan de lejos | `flojo_chicas` | Very low |
+| Como mucho 3 pasos de física por fotograma: cuando va mal, no se hunde más | (project.godot) | siempre |
+
+### Medidas: trabajo del procesador por fotograma (ms, hilo principal; menos es mejor)
+
+| Calidad | Barrio noche, antes | Barrio noche, ahora | Campo día, antes | Campo día, ahora |
+|---|---|---|---|---|
+| High | 12,00 | 10,56 | 10,50 | 9,61 |
+| Low | 11,94 | 10,22 | 10,11 | 8,83 |
+| Very low | 10,67 | 9,39 | 9,06 | 7,00 |
+
+"Antes" es con `guiones_justos` apagado. Con los 30 pasos, en Very low el barrio de noche baja además de 8,83 a 7,39.
+De High como estaba a Very low con todo: unos 12,0 contra 7,4 ms, **cerca de un 40 % menos**.
+Las cosas chicas aportan poco: 0,28 ms en el barrio y 0,17 en el campo (medido en High).
+
+En las fotos fijas (con el tope de 120 de la pantalla), Very low pasa de 85-110 fps a 118-120.
+
+### Comprobación oficial (`comprobar.sh`)
+
+Una pasada de 30 s por caso, de noche y sin el tope de la pantalla. Meta: peor 1 % por encima de 80 fps y ningún tirón de más de 25 ms.
+
+| Caso | High: media / peor 1 % / tirones | Very low: media / peor 1 % / tirones |
+|---|---|---|
+| Barrio | 109,5 / 67,8 / 3 | 118,7 / 90,8 / 7 |
+| Horda | 79,8 / 60,4 / 0 | 119,7 / 89,0 / 0 |
+| Auto | 115,9 / 81,5 / 4 | 118,6 / 86,6 / 3 |
+| Pueblo | 105,1 / 68,0 / 8 | 119,5 / 91,0 / 3 |
+| Este | 113,1 / 75,2 / 7 | sin medir |
+| Oeste | 114,7 / 73,0 / 7 | sin medir |
+
+**La meta completa todavía no se cumple.** En High fallan los seis casos. En Very low el peor 1 % ya pasa de 80 en los
+cuatro, pero solo la horda queda sin tirones. Los tirones (3 a 8 en 30 s) son lo próximo a atacar.
+Sin medir: primera persona (`fp`), porque agarra el ratón.
+
+### Cómo se midió, y dos trampas
+
+- `taskpolicy` (`LENTO=1`, `godot_lento.sh`) frena el procesador, pero el freno sube y baja solo: sirve para ver si el
+  juego aguanta, **no para comparar**. Para comparar: `trabajo_hilo.gd` y `perfil.gd`, que prenden y apagan cada mejora
+  en la misma partida, con `--fixed-fps 15`. Ruido: 0,1 a 0,3 ms.
+- **La variable `CALIDAD` no hacía nada:** los ajustes guardados se cargaban después y la pisaban. Toda medida anterior
+  de esta rama rotulada Low o Very low era en realidad High. Arreglado en `Ajustes._calidad_de_prueba()`; la tabla de
+  arriba ya es con el arreglo.

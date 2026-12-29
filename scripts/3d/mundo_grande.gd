@@ -2415,14 +2415,23 @@ func vista_de_arriba(si: bool) -> void:
 		m.set_shader_parameter("desvanecer_cerca", si)
 
 
+var _corte_antes := []  # [radio, fantasma, cuántos materiales] de la última vez
+
 ## Círculo transparente (ver corte_camara.gd): lo que quede entre la cámara y el
 ## jugador se deshace en puntitos alrededor de él. radio = 0 lo apaga.
 func poner_corte(pos_camara: Vector3, pos_jugador: Vector3, radio: float) -> void:
+	var fantasma := CorteCamara.cuanto_fantasma()
+	var cuantos := _materiales_arbol.size() + Flora.materiales.size()
+	var igual: bool = _corte_antes == [radio, fantasma, cuantos] and Ajustes.con_ahorro("guiones_justos")
+	if igual and radio <= 0.0 and not _arriba:
+		return  # en primera persona nada se recorta: da igual dónde estén la cámara y Guido
+	_corte_antes = [radio, fantasma, cuantos]
 	for m in _materiales_arbol + Flora.materiales:
 		m.set_shader_parameter("pos_camara", pos_camara)
 		m.set_shader_parameter("pos_jugador", pos_jugador)
-		m.set_shader_parameter("radio", radio)
-		m.set_shader_parameter("fantasma", CorteCamara.cuanto_fantasma())
+		if not igual:
+			m.set_shader_parameter("radio", radio)
+			m.set_shader_parameter("fantasma", fantasma)
 
 
 ## Material de color por vértice (los colores están escritos "a ojo", en sRGB).
