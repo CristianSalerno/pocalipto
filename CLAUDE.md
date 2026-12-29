@@ -6,6 +6,7 @@
 - **Versión 3D** (desde el 10/12/2026): el juego empieza en el menú `escenas/menu_principal.tscn` (scripts en `scripts/menus/`), y la partida es `escenas/mundo_3d.tscn` (script `scripts/3d/mundo_3d.gd`). Los ajustes (volumen, pantalla completa, hora de inicio) están en el autoload `Ajustes` (`scripts/ajustes.gd`). 1 casilla del mapa = 1 metro. El mapa de texto está en `datos/mapa.gd`. La versión 2D antigua está guardada en `_a_borrar/version_2d/` (Godot la ignora).
 - **Recursos de fuera:** cada vez que se añada algo que no hayamos hecho nosotros (fuente, textura, sonido, librería), anótalo el mismo día en `CREDITOS.md` (autor, enlace, licencia). Solo licencias CC0, MIT, Apache 2.0, OFL o CC BY.
 - **Tecnologías:** `stack-para-compartir.md` (guía de Conie) y `TECNOLOGIAS.md` (qué se ha adoptado, qué está pendiente y qué se descartó). Léelos antes de meter una librería nueva.
+- **Aldeas:** cuando Pablo pase una aldea nueva (casi siempre un enlace a un artefacto), sigue `ALDEAS.md` paso a paso.
 - La lista de trabajo está en `BACKLOG.md`. El registro de lo hecho está en `DIARIO.md`.
 
 ## Reglas de trabajo

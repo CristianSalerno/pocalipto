@@ -4,6 +4,88 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 29/12/2026 — Fort Mullet: encontrarla y unirse, con su precio (AL-05)
+- **Encontrarla:** de noche, a veces Earl tapa la radio oficial con un banjo y dice a cuánto y hacia dónde está la aldea. Desde la entrada salen huellas de ruedas enormes, con latas y alambrados con mechones rubios.
+- **Unirse:** Rhonda te frena en la entrada, hay que caerle bien a la gente para que Duke te acepte, y Dwayne te ofrece el sombrero.
+- **Lo bueno:** el sombrero, rebaja con Darlene y un encargo por día.
+- **El precio:** las tiendas del Estado te cierran, la radio te llama traidor y el recaudador viene cada dos días. No se puede deshacer.
+- **Todo hecho por nosotros:** el banjo y el sombrero (anotado en `CREDITOS.md`).
+- **Textos PROVISIONALES: Pablo todavía no los vio ni los aprobó.** Son todos los de `datos/aldeas_textos.gd`, el nombre y las frases del sombrero, y los nombres y lo pintado en los vehículos. No hay ninguna voz grabada y no se graba nada hasta su sí. El cartel de llegada queda sin frase.
+- **Cómo probarlo:** `POCALIPTO_ALDEA=fort_mullet`, menú F2, "Go to: Fort Mullet". Hablar y acariciar, con las teclas de siempre.
+- **Comprobado:** `tools/aldeas/union.gd` lo recorre entero en tres mapas distintos, más fotos de las huellas, los mechones y el sombrero. `tools/aldeas/guardado.gd` guarda una partida, la vuelve a abrir y mira que sigas unido, que los muertos no vuelvan y que el vehículo que moviste esté donde lo dejaste.
+- **Ojo:** las huellas no siempre llegan a la ruta. Si está a más de 420 m, o hay un lugar grande en el medio, se pierden en el bosque (pasó en 2 de los 3 mapas).
+- **Sin comprobar:** jugando online, el rendimiento y el banjo escuchado de oído.
+- **Online:** cambia lo que se envía al entrar, así que la versión de red pasa a 16. Los dos jugadores necesitan el mismo juego.
+- **Queda para más adelante:** las mejoras de Cody, el mapa de Rhonda, los rangos y las voces grabadas. Ahora hablan solo con texto.
+
+## 29/12/2026 — Los siete vehículos de Fort Mullet (AL-04)
+- **Qué cambió:** cada vecino tiene el suyo, estacionado en la aldea. Seis salen de vehículos que ya estaban, con otra pintura y otras piezas; se manejan igual que los demás.
+- **Big Bertha (Cody):** ruedas de tractor. Les pasa por arriba a los autos y a los infectados, gasta mucho y se oye de lejos.
+- **El cupé del 71 (Dwayne):** el más rápido en la ruta y el peor en el barro.
+- **La ahumadora (Brisket):** siempre echa humo. Con carne cruda en la caja y el motor andando, asa una pieza cada 25 segundos.
+- **También:** el buggy de Rhonda, el micro de radio de Earl, el carrito rosa de Darlene con su acoplado y la moto de Skeeter.
+- **Si no son tus amigos, llevarte uno es robar:** se enoja toda la aldea. Vienen sin averías, porque alguien los cuida.
+- **Textos míos, para que Pablo los apruebe:** los nombres de los vehículos y lo que llevan pintado ("Low & Slow", "Cooks at 60 mph", "They are listening", "Birds: fake", "Mama said no"...).
+- **Cómo probarlo:** `POCALIPTO_ALDEA=fort_mullet`, menú F2, "Go to: Fort Mullet". Las teclas son las de siempre.
+- **Comprobado:** `tools/aldeas/vehiculos.gd` sube, maneja y baja de los siete, aplasta un auto con Bertha, asa carne, roba la moto y mira que ninguno pise nada. Todo bien, y fotos dentro de la partida.
+- **Sin comprobar:** jugando online, el rendimiento, y cerrar y volver a abrir una partida guardada con ellos movidos.
+
+## 29/12/2026 — Los seis edificios de Fort Mullet, por fuera y por dentro (AL-03)
+- **Qué hay:** El Rancho (Dwayne), Wholestock (Darlene), Bertha's Garage (Cody), la cabaña de Rhonda, Boone's BBQ (Brisket) y Papaw FM (Earl). Se entra a todos y cada uno tiene sus cosas. Afuera: la torre de vigía, el mástil de radio, el molino, mesas de picnic, vallas y el cartel de entrada.
+- **Cómo están hechos:** usan el mismo sistema que las casas del juego, con sus planos en `datos/plantas_aldeas.gd`. Están cuidados: no se cortan las luces ni hay infectados adentro.
+- **La aldea es más grande:** 76 metros de lado (antes 64). Igual sale en 41 de 60 partidas de prueba, sin pisar nada.
+- **Todo hecho por nosotros:** los cuadros, carteles y cabezas son dibujos propios. Nada nuevo para `CREDITOS.md`.
+- **Cómo probarlo:** abrir el juego con `POCALIPTO_ALDEA=fort_mullet`, y en el menú F2 "Go to: Fort Mullet". No hay tecla nueva.
+- **Comprobado:** fotos de los seis por fuera y por dentro de día, tres de noche, la gente y el trato, y la aldea dentro de la partida, sin errores.
+- **Sin comprobar:** jugando online, el rendimiento (sin medir, por pedido de Pablo) y si la gente se traba con las paredes cuando pelea.
+- **Todavía no:** comprar en Wholestock, los encargos y las mejoras. Los edificios ya tienen el lugar.
+
+## 29/12/2026 — La ropa de las aldeas, revisada en movimiento (corrección de AL-02, pedida por Pablo)
+- **Regla nueva para todas las aldeas:** ninguna prenda se mete en otra cosa y todas acompañan al cuerpo. Es un paso obligatorio de `ALDEAS.md`, con una herramienta que saca las fotos: `tools/aldeas/movimiento.gd` (caminar, correr, gestos, pelea y suelo, desde cuatro lados).
+- **Qué se arregló:** la pierna ya no atraviesa los delantales de Darlene y Brisket; a Dwayne no se le ve piel por la sisa del chaleco con los brazos cruzados; los tiradores de Earl van pegados a la camisa y sin la mancha oscura; la camisa ya no atraviesa las pecheras; y al morir, sueltan lo que llevaban en la mano.
+- **Ojo, también cambia a Guido:** la camisa de los cuerpos gordo y gorda esconde un poco más de piel en la axila. Se ve igual.
+- **Todo hecho por nosotros:** nada nuevo para `CREDITOS.md`.
+- **Cómo probarlo:** abrir el juego con `POCALIPTO_ALDEA=fort_mullet`, y en el menú F2 "Go to: Fort Mullet". No hay tecla nueva.
+- **Comprobado:** fotos de los siete en movimiento, la camisa en los seis cuerpos, la comprobación de la aldea y la aldea dentro de la partida, sin errores.
+- **Lo que queda y se nota de cerca:**
+  - Al correr, a Cody le asoma un poco de pantalón por atrás de la musculosa (en Rhonda y Skeeter, puntitos). Esa musculosa la usa también otra gente del juego, por eso no se tocó.
+  - A Rhonda se le ve algo azulado en el escote y la sisa: es la camiseta pintada en la piel de ese cuerpo, que comparte con otros.
+  - Al correr, el delantal de Darlene se levanta y tapa parte del cinto y de las letras, y el de Brisket se recoge de un lado.
+  - Al correr, el cinto de Earl se abre un poco por delante, y se le ve una línea fina despegada en la espalda.
+  - La manguera de Brisket queda suelta si empuja un vehículo (pasa poco).
+- **Sin comprobar:** jugando online y el rendimiento (sin medir, por pedido de Pablo).
+
+## 29/12/2026 — La ropa de Fort Mullet ya no tapa los brazos (corrección de AL-02, pedida por Pablo)
+- **Qué pasaba:** musculosas, camisas y chalecos eran demasiado anchos junto a las axilas y pasaban por encima de los brazos.
+- **Qué cambió:** remeras, musculosas y camisas van más ceñidas al pecho según el cuerpo, los chalecos ya no se estiran con el brazo, y los codos se abren un poco más. También se arreglaron los delantales de Darlene y Brisket (siguen a la pierna), las correas y la manguera de Brisket, los tirantes de Earl, el megáfono, las manos, el mono del sombrero de Darlene y el pañuelo de Duke.
+- **Ojo, también cambia a Guido:** usa las mismas remeras, musculosas y camisas, que ahora le quedan un poco más ceñidas.
+- **Todo hecho por nosotros:** nada nuevo para `CREDITOS.md`.
+- **Cómo probarlo:** abrir el juego con `POCALIPTO_ALDEA=fort_mullet`, y en el menú F2 "Go to: Fort Mullet". No hay tecla nueva.
+- **Comprobado:** con fotos, los siete quietos, caminando y usando lo suyo, desde seis lados; la ropa de Guido en los seis cuerpos; mochila, chaleco y canana encima de una remera en tres cuerpos; y la aldea dentro de la partida, sin errores.
+- **Detalles que se notan de cerca:** un pico chico de piel en el hombro de Skeeter y Rhonda, unos huequitos en el hombro izquierdo de Dwayne, y los tirantes de Earl se cruzan torcidos en la espalda.
+- **Sin comprobar:** jugando online y el rendimiento (sin medir, por pedido de Pablo).
+- **Dudas para Pablo:** ¿los personajes están aprobados? Hasta su sí no se empieza AL-03 (los edificios).
+
+## 29/12/2026 — La gente de Fort Mullet y el perro Duke (AL-02, pedido por Pablo)
+- **Qué cambió:** Dwayne, Darlene, Cody, Brisket, Rhonda, Earl y Skeeter ya tienen su cara, su mullet, su ropa y lo que llevan en la mano, hechos con el sistema de personajes. Las piezas nuevas (mullets, chalecos, delantales, garrafas, lentes espejados) son solo de la aldea: no aparecen al crear tu personaje.
+- **Duke:** se queda sentado en su puesto, te mira, ladra si hay un infectado a menos de 22 m y entonces toda la aldea sale a pelear. Gruñe si la aldea está enojada contigo. Se puede acariciar ("Pat Duke"). Si lo matas, la aldea te ataca.
+- **Todo hecho por nosotros** (Blender por script y código): nada nuevo para `CREDITOS.md`. Las armas y el perro de base son los que ya tenía el juego.
+- **Cómo probarlo:** abrir el juego con `POCALIPTO_ALDEA=fort_mullet`, y en el menú F2 "Go to: Fort Mullet". No hay tecla nueva.
+- **Comprobado:** sin ventana: están los siete y Duke; Duke avisa y el infectado cae a los 4 segundos; si golpeas a uno, la aldea se te viene encima; Brisket, muerto, no vuelve, y la muerte de Duke queda anotada. El sorteo sigue igual (41 de 60 partidas). Con fotos: cada personaje al lado del artefacto y todos juntos en la aldea.
+- **Sin comprobar:** jugando online, acariciar a Duke, su aullido de noche, cómo se ven dormidos, que se calmen con el tiempo, y el rendimiento (sin medir, por pedido de Pablo).
+- **Detalles que se notan de cerca:** a Duke se le asoma un poco de pelo blanco por el pañuelo. Las armas de Cody, Earl, Rhonda y Skeeter son las del juego, no copias de las del artefacto.
+- **Dudas para Pablo:** ¿los personajes están aprobados? Hasta su sí no se empieza AL-03 (los edificios).
+
+## 28/12/2026 — La base de las aldeas (AL-01, pedido por Pablo)
+- **Qué cambió:** hay aldeas que aparecen al azar en el campo. Una aldea nueva son datos (`datos/aldeas.gd`). La primera es Fort Mullet, por ahora un campamento con carpas y la gente a medio vestir: la ropa buena es AL-02 y los edificios, AL-03.
+- **La gente:** desconfía. Si uno te toma confianza, los demás aflojan un poco; si golpeas a uno, te atacan todos. Pelean contra los infectados y no huyen. Los muertos no vuelven.
+- **Cuándo sale:** en 6 de cada 10 partidas, entre 700 y 2.200 m del barrio. Se anota en el mapa al encontrarla.
+- **Online:** subió la versión de la red a 15: todos tienen que tener el mismo juego.
+- **Cómo probarlo:** abrir el juego con `POCALIPTO_ALDEA=fort_mullet`, y en el menú F2 "Go to: Fort Mullet". No hay tecla nueva.
+- **Comprobado:** sin ventana: en 60 partidas salió en 41, siempre en otro lugar y sin tocar rutas, agua ni casas; aparecen los siete; un golpe los pone a todos en contra; el muerto sigue muerto al volver; los datos guardados se vuelven a cargar igual.
+- **Sin comprobar:** jugando online, una partida guardada en disco de verdad, la pelea contra infectados, que se calmen con el tiempo, y el rendimiento (sin medir, por pedido de Pablo).
+- **Dudas para Pablo:** ¿6 de cada 10 partidas está bien, o la querés más rara? Es un solo número.
+
 ## 27/12/2026 — Se dispara desde el auto (VH-TIRO, pedido por Cristian)
 - **Qué cambió:** en primera persona, dentro de un vehículo con volante o de acompañante, se puede disparar, apuntar con la mira, recargar y cambiar de arma.
 - **El arma sigue tu mirada hasta un límite:** mirando casi al frente descansa. Al mirar a un lado, apuntar o tirar, la levanta y apunta a donde miras: hasta unos 65 grados a la izquierda, 80 a la derecha y 24 arriba y abajo. Si miras más allá, el arma se queda en el tope y la cruz se queda donde apunta el arma.

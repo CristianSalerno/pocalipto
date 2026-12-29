@@ -40,7 +40,7 @@ def _denso(r, costado):
 
 class Cuerpo(M.Tronco):
     def __init__(s, nombre, abrigo=False):
-        super().__init__(nombre); s.nombre = nombre; s.e = (s.art["HombroDer"][1] - s.art["Cadera"][1]) / .449
+        super().__init__(nombre); s.nombre = nombre; s.abrigo = abrigo; s.e = (s.art["HombroDer"][1] - s.art["Cadera"][1]) / .449
         if abrigo:
             v, n = _capa(nombre, "telogreika"); a = cKDTree(v); mas = np.zeros(len(v))
             for otra in ("tapado", "piel"):

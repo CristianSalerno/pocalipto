@@ -346,6 +346,9 @@ func texto_aparato(v: Node3D) -> String:
 
 
 func usar_aparato(v: Node3D, principal) -> void:
+	var aldeas: Node = mundo.modulo("aldeas")
+	if v.id != "alarma" and aldeas and aldeas.tienda_cerrada():  # te uniste a una aldea: eres un traidor
+		return
 	var d := _datos(v)
 	match v.id:
 		"persiana", "persiana_chica":

@@ -7,6 +7,7 @@ extends RefCounted
 const Plantas = preload("res://datos/plantas_casas.gd")
 const PlantasTiendas = preload("res://datos/plantas_tiendas.gd")
 const PlantasLugares = preload("res://datos/plantas_lugares.gd")
+const PlantasAldeas = preload("res://datos/plantas_aldeas.gd")
 const Mat = preload("res://scripts/3d/casas/materiales_casa.gd")
 const Malla = preload("res://scripts/3d/casas/malla_casa.gd")
 
@@ -62,6 +63,8 @@ static var _hechas := {}
 
 ## Planta por su nombre: casas o tiendas.
 static func plano_de(nombre: String) -> Dictionary:
+	if PlantasAldeas.tiene(nombre):
+		return PlantasAldeas.dar(nombre)
 	if PlantasLugares.tiene(nombre):
 		return PlantasLugares.dar(nombre)
 	return PlantasTiendas.PLANTAS[nombre] if PlantasTiendas.PLANTAS.has(nombre) else Plantas.PLANTAS[nombre]
@@ -74,7 +77,10 @@ static func pedir(nombre: String, semilla: int) -> RefCounted:
 	if Fisica.on("techos"):  # tejados con ático de verdad y huecos para subir (datos/techos.gd)
 		pl = Techos.ajustar(nombre, pl)
 	var n_piel: String = pl["pieles"][r.randi() % pl["pieles"].size()]
-	var p: Dictionary = (PlantasLugares.PIELES[n_piel] if PlantasLugares.PIELES.has(n_piel) else Plantas.PIELES[n_piel]).duplicate()
+	var p: Dictionary = Plantas.PIELES.get(n_piel, {})
+	for otras in [PlantasLugares, PlantasAldeas]:
+		p = otras.PIELES.get(n_piel, p)
+	p = p.duplicate()
 	p["clave"] = n_piel
 	var a: int = r.randi() % p["tintes"].size()
 	var b: int = r.randi() % p["marco"].size()
@@ -368,10 +374,14 @@ func _fijos(p: int, m: Malla) -> void:
 			continue
 		var t := Transform3D(Basis(Vector3.UP, deg_to_rad(f[4])), Vector3(f[1], f[2], f[3]))
 		m.malla(Mat.pieza(f[0]), t, tinte_marco)
-		for c in PlantasLugares.CHOQUES.get(f[0], []):
+		for c in _choques(f[0]):
 			var a := AABB(Vector3(c[0], c[1], c[2]), Vector3(c[3], c[4], c[5]))
 			a = t * a
 			cajas[p].append([a.get_center(), a.size])
+
+
+static func _choques(pieza: String) -> Array:
+	return PlantasLugares.CHOQUES.get(pieza, PlantasAldeas.CHOQUES.get(pieza, []))
 
 
 ## Sitios que las piezas fijas les quitan a los muebles.
@@ -379,7 +389,7 @@ func _tapados(p: int) -> Array:
 	var r := []
 	for f in planta.get("fijos", []):
 		if f[5] == p:
-			for c in PlantasLugares.CHOQUES.get(f[0], []):
+			for c in _choques(f[0]):
 				var a: AABB = Transform3D(Basis(Vector3.UP, deg_to_rad(f[4])), Vector3(f[1], f[2], f[3])) * AABB(Vector3(c[0], c[1], c[2]), Vector3(c[3], c[4], c[5]))
 				if a.position.y < p * ALTO + 2.0:
 					r.append(Rect2(a.position.x, a.position.z, a.size.x, a.size.z).grow(0.1))
@@ -516,7 +526,7 @@ func _ventanas(p: int, t: Dictionary, huecos: Array) -> void:
 		return
 	var dentro: String = t["a"] if t["b"] == "." else t["b"]
 	var tipo := tipo_de(p, dentro)
-	if planta.has("ciego") and planta["ciego"] == (("s" if t["b"] == "." else "n") if t["dir"] == "x" else ("e" if t["b"] == "." else "o")):
+	if planta.has("ciego") and (("s" if t["b"] == "." else "n") if t["dir"] == "x" else ("e" if t["b"] == "." else "o")) in planta["ciego"]:
 		return
 	if tipo in PlantasLugares.CIEGOS or (tipo in ["deposito", "garaje", "trastienda"] and azar.randf() < 0.35):
 		return
@@ -601,6 +611,8 @@ func _franjas(p: int, l: String) -> Array:
 
 
 func _forro(tipo: String, l: String) -> Array:
+	if planta.has("forro"):
+		return planta["forro"]
 	var crema := col("e2d8bf")
 	var zocalo := col("6a4a30")
 	var arriba := func(m: String, c: Color, desde: float) -> Array: return [desde, 3.0, m, c, c * 0.8]
@@ -774,6 +786,8 @@ func _esquinas(p: int, m: Malla) -> void:
 # ---------------------------------------------------------------- suelos y escaleras
 
 func _suelo_de(tipo: String) -> Array:
+	if planta.has("suelo"):
+		return planta["suelo"]
 	var madera: bool = piel["muro"] in ["tabla", "tronco", "ladrillo", "revoque"]
 	match tipo:
 		"sala", "comedor", "despacho", "salon", "sala_comite": return ["parque", Color(0.95, 0.9, 0.85)]
@@ -797,6 +811,8 @@ func _suelo(p: int, m: Malla) -> void:
 			continue
 		var c: Vector2i = s["c"]
 		var d := _suelo_de(tipo_de(p, letra(p, c.x, c.y)))
+		if planta.has("damero") and (c.x + c.y) % 2:
+			d = [d[0], planta["damero"]]
 		var tonos := []
 		var pts := []
 		for q in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
@@ -951,7 +967,8 @@ func _cielo(p: int) -> ArrayMesh:
 				ini = x
 			elif not hay and ini >= 0:
 				var vigas: bool = piel["muro"] in ["tabla", "tronco"]
-				m.plana("tabla" if vigas else "yeso", [Vector3(ini, y, z), Vector3(x, y, z), Vector3(x, y, z + 1), Vector3(ini, y, z + 1)], Vector3.DOWN, [col("c9b48e") if vigas else col("d8cfb8")])
+				var propio: Array = planta.get("cielo", [])  # [material, color] de una planta que lo elige
+				m.plana(propio[0] if propio else ("tabla" if vigas else "yeso"), [Vector3(ini, y, z), Vector3(x, y, z), Vector3(x, y, z + 1), Vector3(ini, y, z + 1)], Vector3.DOWN, [propio[1] if propio else (col("c9b48e") if vigas else col("d8cfb8"))])
 				ini = -1
 	return m.hacer()
 
@@ -976,6 +993,8 @@ func _habitaciones(p: int) -> void:
 					y1 = maxi(y1, y + 1)
 		var r := Rect2(x0, y0, x1 - x0, y1 - y0)
 		var h := {"tipo": d["cuartos"][l], "rect": r.grow(-0.12), "y": p * ALTO + 0.02, "alto": ALTO - 0.22, "piso": p, "puertas": [], "ventanas": [], "huecos": [], "letra": l}
+		if planta.has("muebles"):  # (las aldeas eligen los suyos: datos/plantas_aldeas.gd)
+			h["muebles"] = planta["muebles"].filter(func(q): return (q[5] if q.size() > 5 else 0) == p)
 		for q in puertas:
 			if q["piso"] == p:
 				_al_cuarto(h["puertas"], r, q["pos"], {"ancho": 1.0})
@@ -1071,7 +1090,7 @@ func _tejados() -> void:
 				_extra[z[5]] = Malla.new()
 			m = _extra[z[5]]
 		m.malla(pieza, Transform3D(Basis(Vector3.UP, deg_to_rad(z[4])).scaled(Vector3.ONE * (z[6] if z.size() > 6 else 1.0)), Vector3(z[1], z[2], z[3] + (GRUESO / 2 if z[0] in ["porche", "portal", "portico", "balcon_madera", "balcon_cerrado", "balcon_abierto"] else 0.0))), tinte_marco)
-	if Fisica.on("fachadas") and planta.get("base", 0.0) > -1.0:
+	if Fisica.on("fachadas") and planta.get("base", 0.0) > -1.0 and not planta.get("sin_vestir", false):
 		_vestir_fachada(techo)
 	_hojas_porton(porche)
 	malla_techo = techo.hacer()

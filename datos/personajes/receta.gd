@@ -263,6 +263,8 @@ static func de_texto(texto: Dictionary) -> Dictionary:
 				r[clave] = base
 		elif clave == "pies" and v is String and v == "":   # descalzo: se quitó el calzado en el inventario
 			r[clave] = ""
+		elif clave == "agarre" and v is String and v in ["", "arma", "megafono"]:   # manos cerradas (gente de las aldeas)
+			r[clave] = v
 		elif clave in LUGARES and v is String and Catalogo.vale(clave, v):
 			r[clave] = v
 	return r

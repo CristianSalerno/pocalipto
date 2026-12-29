@@ -126,6 +126,10 @@ func _vestir(receta: Dictionary) -> Dictionary:
 		if t.has("tronco"):
 			var a: Array = tapado.get("tronco", t["tronco"])
 			tapado["tronco"] = [minf(a[0], t["tronco"][0]), maxf(a[1], t["tronco"][1])]
+		if t.has("costado"):
+			tapado["costado"] = t["costado"]
+		if t.has("axila"):
+			tapado["axila"] = t["axila"]
 	return tapado
 
 
@@ -235,7 +239,7 @@ static func material_tela(nombre: String, parte: String, lugar: String, receta: 
 	if lugar == "torso" and dibujo != "" and datos.has("estampa_caja") and ResourceLoader.exists(TEXTURAS + "estampa_%s.webp" % dibujo):
 		var q: Array = datos["estampa_caja"]
 		m.set_shader_parameter("estampa", load(TEXTURAS + "estampa_%s.webp" % dibujo))
-		m.set_shader_parameter("estampa_caja", Vector4(q[0], q[1], q[2], q[3]))
+		m.set_shader_parameter("estampa_caja", CatalogoPersonajes.caja_estampa(dibujo, q))
 	return m
 
 
