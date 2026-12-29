@@ -105,6 +105,7 @@ Qué arregla cada caso (todo en `_referencias/blender/personajes/piezas/`):
 - Sorteo en 60 partidas, sin ventana: `godot --headless --path . -s res://tools/aldeas/sorteo.gd`
 - Gente, trato y muertos, sin ventana: `POCALIPTO_ALDEA=fort_mullet godot --headless --path . -s res://tools/aldeas/comprobar.gd`
 - Encontrarla y unirse, de punta a punta, sin ventana: `POCALIPTO_SEMILLA=11 POCALIPTO_ALDEA=fort_mullet godot --headless --path . -s res://tools/aldeas/union.gd`
+- Guardar y volver a abrir la partida: lo mismo con `tools/aldeas/guardado.gd`.
 - Fotos de cada personaje, con ventana quieta: `tools/capturas_luz/godot_quieto.sh --path . -s res://tools/aldeas/fotos.gd`
 - La ropa en movimiento (obligatorio): `tools/aldeas/movimiento.gd`, explicado arriba.
 - Fotos de la aldea en la partida: `POCALIPTO_ALDEA=fort_mullet tools/capturas_luz/godot_quieto.sh --path . -s res://tools/aldeas/en_la_partida.gd`. Las dos dejan las fotos en `_capturas_personajes/`.

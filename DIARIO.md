@@ -12,9 +12,10 @@ Las entradas nuevas van arriba.
 - **Todo hecho por nosotros:** el banjo y el sombrero (anotado en `CREDITOS.md`).
 - **Textos míos, para que Pablo los apruebe:** todos los de `datos/aldeas_textos.gd` y el nombre y la frase del sombrero.
 - **Cómo probarlo:** `POCALIPTO_ALDEA=fort_mullet`, menú F2, "Go to: Fort Mullet". Hablar y acariciar, con las teclas de siempre.
-- **Comprobado:** `tools/aldeas/union.gd` lo recorre entero en tres mapas distintos, más fotos de las huellas, los mechones y el sombrero.
+- **Comprobado:** `tools/aldeas/union.gd` lo recorre entero en tres mapas distintos, más fotos de las huellas, los mechones y el sombrero. `tools/aldeas/guardado.gd` guarda una partida, la vuelve a abrir y mira que sigas unido, que los muertos no vuelvan y que el vehículo que moviste esté donde lo dejaste.
 - **Ojo:** las huellas no siempre llegan a la ruta. Si está a más de 420 m, o hay un lugar grande en el medio, se pierden en el bosque (pasó en 2 de los 3 mapas).
-- **Sin comprobar:** jugando online, el rendimiento, el banjo escuchado de oído, y cerrar y volver a abrir una partida guardada de verdad.
+- **Sin comprobar:** jugando online, el rendimiento y el banjo escuchado de oído.
+- **Online:** cambia lo que se envía al entrar, así que la versión de red pasa a 16. Los dos jugadores necesitan el mismo juego.
 - **Queda para más adelante:** las mejoras de Cody, el mapa de Rhonda, los rangos y las voces grabadas. Ahora hablan solo con texto.
 
 ## 29/12/2026 — Los siete vehículos de Fort Mullet (AL-04)
