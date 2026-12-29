@@ -167,7 +167,8 @@ const VEHICULOS := {
 const CLASE_DE_VEHICULO := {"lata": "lata", "lata_familiar": "lata", "lata_cargada": "lata", "ambulancia": "medico", "patrullero": "milicia", "blindado": "militar", "bus": "bus", "reparto": "carga",
 	"camioneta": "carga", "acoplado": "carga", "funebre": "funebre", "salchicha": "golosinas", "tractor": "carga", "bote": "agua", "lancha": "agua", "cisne": "agua", "supermercado": "super",
 	"monopatin": "chico", "segway": "chico", "bici_carga": "chico", "silla": "chico", "golf": "chico", "cross": "chico", "sidecar": "chico", "cortadora": "chico", "chocador": "chico", "inodoro": "chico",
-	"cama": "chico", "zapatilla": "chico", "buggy": "chico"}
+	"cama": "chico", "zapatilla": "chico", "buggy": "chico",
+	"fm_bertha": "carga", "fm_ahumadora": "carga", "fm_micro": "carga", "fm_golf": "chico", "fm_buggy": "chico", "fm_cross": "chico"}
 const ARMAS_DE_VEHICULO := {"patrullero": "milicia", "blindado": "militar"}  # los demás, "baul"
 const BULTOS_MAS := 1  # tiradas que se suman a las de cada modelo ("bultos" en datos/vehiculos.gd)
 

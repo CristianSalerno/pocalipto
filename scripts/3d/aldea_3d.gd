@@ -32,6 +32,7 @@ var _calma := 0.0
 var _fuego: OmniLight3D
 var perro: Node3D
 var edificios: Array[Node3D] = []  # los levanta scripts/modulos/aldeas.gd (planos: datos/plantas_aldeas.gd)
+var vehiculos: Array[Node3D] = []  # los suyos, estacionados (también los pone el módulo)
 var alarma := 0.0  # segundos: el perro acaba de ladrarle a un infectado y todos salen a buscarlo
 
 
@@ -195,12 +196,23 @@ func _ver_como_te_tratan() -> void:
 			mayor = cambio
 		if s.enfadado and not hostil:
 			ofendida()
+	_ver_si_les_roban()
 	var parte := roundi(mayor * SE_CONTAGIA)
 	for n in gente:
 		var s: Node3D = gente[n]
 		if absf(s.confianza - _confianza.get(n, s.confianza)) < absf(parte):
 			s.confianza = clampi(s.confianza + parte, -100, 100)
 		_confianza[n] = s.confianza
+
+
+## Llevarse un vehículo suyo sin que te tengan confianza es robar.
+func _ver_si_les_roban() -> void:
+	if hostil or gente.is_empty() or son_amigos():
+		return
+	for v in vehiculos:
+		if is_instance_valid(v) and v.conducido and dentro(v.global_position) and v.global_position.distance_to(v.origen) > 4.0:
+			ofendida()
+			return
 
 
 ## Le hiciste algo feo a uno: ahora es con todos.

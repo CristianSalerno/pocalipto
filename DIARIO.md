@@ -4,6 +4,18 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 29/12/2026 — Los siete vehículos de Fort Mullet (AL-04)
+- **Qué cambió:** cada vecino tiene el suyo, estacionado en la aldea. Seis salen de vehículos que ya estaban, con otra pintura y otras piezas; se manejan igual que los demás.
+- **Big Bertha (Cody):** ruedas de tractor. Les pasa por arriba a los autos y a los infectados, gasta mucho y se oye de lejos.
+- **El cupé del 71 (Dwayne):** el más rápido en la ruta y el peor en el barro.
+- **La ahumadora (Brisket):** siempre echa humo. Con carne cruda en la caja y el motor andando, asa una pieza cada 25 segundos.
+- **También:** el buggy de Rhonda, el micro de radio de Earl, el carrito rosa de Darlene con su acoplado y la moto de Skeeter.
+- **Si no son tus amigos, llevarte uno es robar:** se enoja toda la aldea. Vienen sin averías, porque alguien los cuida.
+- **Textos míos, para que Pablo los apruebe:** los nombres de los vehículos y lo que llevan pintado ("Low & Slow", "Cooks at 60 mph", "They are listening", "Birds: fake", "Mama said no"...).
+- **Cómo probarlo:** `POCALIPTO_ALDEA=fort_mullet`, menú F2, "Go to: Fort Mullet". Las teclas son las de siempre.
+- **Comprobado:** `tools/aldeas/vehiculos.gd` sube, maneja y baja de los siete, aplasta un auto con Bertha, asa carne, roba la moto y mira que ninguno pise nada. Todo bien, y fotos dentro de la partida.
+- **Sin comprobar:** jugando online, el rendimiento, y cerrar y volver a abrir una partida guardada con ellos movidos.
+
 ## 29/12/2026 — Los seis edificios de Fort Mullet, por fuera y por dentro (AL-03)
 - **Qué hay:** El Rancho (Dwayne), Wholestock (Darlene), Bertha's Garage (Cody), la cabaña de Rhonda, Boone's BBQ (Brisket) y Papaw FM (Earl). Se entra a todos y cada uno tiene sus cosas. Afuera: la torre de vigía, el mástil de radio, el molino, mesas de picnic, vallas y el cartel de entrada.
 - **Cómo están hechos:** usan el mismo sistema que las casas del juego, con sus planos en `datos/plantas_aldeas.gd`. Están cuidados: no se cortan las luces ni hay infectados adentro.

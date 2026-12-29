@@ -12,6 +12,8 @@ extends RefCounted
 ##                  Los tipos están en scripts/3d/aldea_3d.gd (_poner_pieza).
 ##   edificios      {"planta" (datos/plantas_aldeas.gd), "pos" (el centro del edificio), "giro": 0 la puerta mira al
 ##                  sur (Z+), 1 al este (X+), 2 al norte, 3 al oeste}: se levantan como las casas del barrio
+##   vehiculos      (opcional) {"modelo" de datos/vehiculos.gd, "pos", "giro" en grados: 0 el frente al norte (Z-),
+##                  90 al oeste, 180 al sur, 270 al este}: quedan estacionados, sanos y con algo de combustible
 ##   gente          mismo formato que datos/supervivientes.gd, y además:
 ##                    puesto (x, z desde el centro), escala (1 = normal)
 ##   perro          (opcional) {"nombre", "especie" de datos/animales.gd, "puesto", "frase"}: scripts/3d/aldea_perro.gd
@@ -57,6 +59,15 @@ const LISTA := [
 			{"planta": "fm_ahumadero", "pos": Vector2(23, 17), "giro": 3},
 			{"planta": "fm_cabana", "pos": Vector2(-23, 17), "giro": 1},
 			{"planta": "fm_radio", "pos": Vector2(18, -24), "giro": 0},
+		],
+		"vehiculos": [
+			{"modelo": "fm_bertha", "pos": Vector2(-15.5, -11.5), "giro": 90},
+			{"modelo": "fm_cupe", "pos": Vector2(-9.5, -15.0), "giro": 200},
+			{"modelo": "fm_golf", "pos": Vector2(17.0, 4.5), "giro": 250},
+			{"modelo": "fm_ahumadora", "pos": Vector2(16.0, 26.0), "giro": 20},
+			{"modelo": "fm_buggy", "pos": Vector2(-14.0, 14.0), "giro": 235},
+			{"modelo": "fm_micro", "pos": Vector2(27.0, -15.5), "giro": 90},
+			{"modelo": "fm_cross", "pos": Vector2(5.5, 14.5), "giro": 300},
 		],
 		"perro": {"nombre": "Duke", "especie": "perro_duke", "puesto": Vector2(3.0, -9.0), "frase": "Woof."},
 		"gente": [

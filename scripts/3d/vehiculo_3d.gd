@@ -22,6 +22,8 @@ const CAJAS := {
 	"silla": Vector3(0, 1.2, 0), "supermercado": Vector3(0, 1.1, 0), "cisne": Vector3(0, 1.4, 0),
 	"lancha": Vector3(0, 1.4, 0), "cama": Vector3(0, 1.1, 0), "patrullero": Vector3(0, 1.6, 0),
 	"lata_cargada": Vector3(0, 1.6, 0),
+	"fm_golf": Vector3(0, 1.98, 0), "fm_buggy": Vector3(0, 1.75, 0), "fm_micro": Vector3(2.4, 2.75, 0),
+	"fm_ahumadora": Vector3(0, 2.0, 0), "fm_bertha": Vector3(0, 2.7, 0),
 }
 
 var mi_asiento := 0  # dónde va sentada la persona de esta computadora (0 = no va)
@@ -155,8 +157,10 @@ func empezar_en_la_calle(e: Dictionary) -> void:
 				explotado = true
 				_quemado_de_antes(azar)
 				ardiendo = true
-	Averias.sortear(self, String(e.estado))
+	if not e.get("cuidado", false):  # (los de una aldea tienen quien los cuide: sin averías)
+		Averias.sortear(self, String(e.estado))
 	_repasar_averia()
+	Especial.mostrar(self)
 	_actualizar_estado()
 
 
@@ -764,11 +768,16 @@ func mover_pieza(n: String, hasta: float, segundos := 0.35) -> void:
 	Red.vehiculo_puerta(String(name), n, hasta)
 
 
+## De qué modelo copia las puertas y los asientos (él mismo, salvo los de las aldeas).
+func familia() -> String:
+	return modelo if datos.familia == "" else String(datos.familia)
+
+
 ## La puerta por la que se entra a ese asiento ("" = se salta adentro).
 func puerta_de(asiento: int) -> String:
 	if datos.abierto:
 		return ""
-	if modelo == "bus":
+	if familia() == "bus":
 		return "puerta_1d"
 	var s := sitio(asiento).origin
 	var mejor := ""
@@ -785,10 +794,10 @@ func puerta_de(asiento: int) -> String:
 
 ## Dónde se para quien va a subir o acaba de bajar de ese asiento (dentro del vehículo).
 func lado_de(asiento: int) -> Vector3:
-	if modelo == "bus":
+	if familia() == "bus":
 		return Vector3(medio_ancho + 0.55, 0, -1.6)
 	var s := sitio(asiento).origin
-	if modelo == "camioneta" and asiento > 2 or modelo == "ambulancia" and asiento > 2 or modelo == "blindado" and asiento > 2:
+	if familia() == "camioneta" and asiento > 2 or modelo == "ambulancia" and asiento > 2 or modelo == "blindado" and asiento > 2:
 		return Vector3(0, 0, _caja.end.z + 0.6)
 	var lado := 1.0 if s.x > 0.05 else -1.0
 	return Vector3(lado * (medio_ancho + 0.5), 0, clampf(s.z, _caja.position.z, _caja.end.z) + 0.05)

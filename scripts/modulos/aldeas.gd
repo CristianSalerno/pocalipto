@@ -46,6 +46,7 @@ func poner_lugares() -> void:
 		mundo.mundo_grande.reservar(a.zona_de(datos))
 		a.construir(mundo, datos, giro)
 		_levantar(a, datos, giro)
+		_estacionar(a, datos)
 		if sabido.has(id):
 			a.cargar(sabido[id])
 		aldeas[id] = a
@@ -63,6 +64,17 @@ func _levantar(a: Node3D, datos: Dictionary, giro: int) -> void:
 		var medio := Vector2(t if g % 2 == 0 else Vector2i(t.y, t.x)) / 2.0
 		a.edificios.append(casas.levantar_casa(d["planta"], Vector2i((Vector2(c.x, c.z) - medio).round()), g))
 	casas._precalentar()
+
+
+## Los vehículos de la aldea: con nombre fijo, así al cargar la partida cada uno vuelve a donde lo dejaron.
+func _estacionar(a: Node3D, datos: Dictionary) -> void:
+	for d in datos.get("vehiculos", []):
+		var nombre := "aldea_%s_%s" % [datos["id"], d["modelo"]]
+		var p: Vector3 = mundo.mundo_grande._en_el_suelo(a.to_global(Vector3(d["pos"].x, 0, d["pos"].y)))
+		var v: Node3D = mundo.crear_coche(p, a.rotation.y + deg_to_rad(d["giro"]), Vector2i(p.x, p.z), true, nombre, d["modelo"],
+			{"estado": "sano", "salud": 1.0, "faltan": [], "energia": 0.6, "roto": 0.0, "cuidado": true})
+		a.vehiculos.append(v)
+		a._estorba(d["pos"], maxf(v.medio_largo, v.medio_ancho) + 0.3)
 
 
 ## Lo que ya está decidido: lo que manda el anfitrión, o lo guardado en la partida.

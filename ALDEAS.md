@@ -46,6 +46,14 @@ Pedido por Pablo el 28/12/2026. Pablo va pasando aldeas (casi siempre un enlace 
 - Manos cerradas: `"agarre": "arma"` o `"megafono"` en la receta. Las arma `tools/aldeas/manos.gd`; solo se repite si cambian los cuerpos o las poses.
 - Un animal con cosas puestas: `adornos` en `datos/animales.gd` (hueso y modelo).
 
+**Cómo se hacen los vehículos**
+- El dibujo: un archivo por vehículo en `_referencias/blender/vehiculos/`. Si se parece a uno que ya está, usar `derivar(...)` de `derivado.py`: toma el script del original, le cambia textos y colores y le suma piezas. Se arma con `./haz.sh <clave>` y deja `assets/vehiculos/nuevos/<clave>.glb`.
+- Los números: una entrada en `LISTA` de `datos/vehiculos.gd`. `familia` dice a cuál se parece para las puertas y los asientos ("bus", "camioneta"), y `aplasta` es para los que pasan por arriba de otros autos.
+- El tamaño del choque va en `CAJAS` de `scripts/3d/vehiculo_3d.gd` si el vehículo tiene cosas que sobresalen (antenas, barras, cuernos).
+- Una rareza propia va en un archivo aparte, como `scripts/3d/vehiculos/ahumadora.gd`, y se llama desde `especial_vehiculo.gd`.
+- Dónde se estaciona: lista `vehiculos` de la aldea en `datos/aldeas.gd` (`modelo`, `pos`, `giro`; giro 0 mira al norte y 90 al oeste). El nombre de cada uno es fijo, y así se guarda. Uno por modelo en cada aldea.
+- Probarlos: `tools/aldeas/vehiculos.gd` (arriba del archivo está cómo).
+
 **La ropa y los brazos (lo que más falla: mirarlo siempre)**
 - Se mira cada persona **quieta, caminando y usando lo suyo, desde seis lados**: `tools/capturas_luz/godot_quieto.sh --path . -s res://tools/aldeas/fotos.gd -- detalle dwayne` (nombres en minúscula; sin nombre, todos). De lejos los errores no se ven.
 - Lo que cada prenda se separa del cuerpo está en `ropa_torso.py`: el campo `"pecho"` de cada talla la ciñe junto a las axilas. Son las mismas prendas que usa Guido: si se cambian, mirar también la vitrina.
