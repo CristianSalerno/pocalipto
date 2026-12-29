@@ -21,15 +21,8 @@ def latte_t():
 
 
 def delantal_latte(c):
-    """el delantal compartido, con la falda abierta por delante de los muslos del jogging: abajo es donde la rodilla empuja al caminar, así que ahí se separa más"""
-    p = delantal(c, ancho=1.22, arriba=.80, cinta=-.002, sigue=(1., .11, .045)); e = c.e; a, _ = A.alturas(c); q, d = P.leer("piernas_jogging_" + c.nombre); J = np.concatenate([q[k + "v"] for k in d["partes"]]); v = p["v"]; zc = float(np.interp(a + .1, c.Y, c.zc))
-    pol = lambda x: (np.arctan2(x[:, 0], zc - x[:, 2]), np.hypot(x[:, 0], x[:, 2] - zc)); tj, rj = pol(J); tv, rv = pol(v); Y = np.linspace(a - .36 * e, a + .06 * e, 30); TH = np.linspace(-1.7, 1.7, 49); F = np.zeros((30, 49)); piel = v[:, 1] < a + .05 * e
-    for i, y in enumerate(Y):
-        for j, t in enumerate(TH):
-            m = (np.abs(J[:, 1] - y) < .022) & (np.abs(tj - t) < .11); n = piel & (np.abs(v[:, 1] - y) < .022) & (np.abs(tv - t) < .11)
-            if m.any() and n.any(): F[i, j] = max(0., rj[m].max() + .012 + .022 * A.suave(a - .06 * e, a - .28 * e, y) - rv[n].min())
-    F = A.gaussian_filter(np.maximum(F, A.gaussian_filter(F, 1.5)), 1.6, mode="nearest") * 1.15; F *= A.suave(a + .04 * e, a - .06 * e, Y)[:, None] * A.suave(1.65, 1.2, np.abs(TH))[None]
-    g = A.RegularGridInterpolator((Y, TH), F, bounds_error=False, fill_value=0.)(np.stack([np.maximum(v[:, 1], Y[0]), tv], -1)) * piel; print(c.nombre, "falda: abre hasta", round(float(g.max()) * 1000), "mm"); v[:, 0] += np.sin(tv) * g; v[:, 2] -= np.cos(tv) * g; return p
+    """el delantal compartido; la falda se prueba también contra el jogging, que es lo que lleva Sol"""
+    return delantal(c, ancho=1.22, arriba=.80, abajo=("piernas_jogging_", "torso_camisa_"))
 
 
 def arnes(c):

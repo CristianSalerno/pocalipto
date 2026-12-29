@@ -67,6 +67,8 @@ Regla de Pablo: ninguna prenda se mete en otra cosa y todas acompañan al cuerpo
 Qué arregla cada caso (todo en `_referencias/blender/personajes/piezas/`):
 - La prenda de abajo atraviesa a la de arriba: la de arriba tiene que moverse igual. `como_la_ropa` copia los pesos de los huesos de la prenda de abajo.
 - La pierna atraviesa un delantal o faldón: `falda(c, pesos)` prueba seis zancadas contra el pantalón y la camisa y calcula cuánto sigue la tela a cada pierna. No poner números a ojo.
+- El pantalón asoma por una remera, musculosa o tapado que ya existe: `aldea_ajuste.py` corrige la prenda sin volver a coserla. Con `espalda` toca solo la mitad de atrás. No correrlo dos veces sobre la misma prenda: la ajusta dos veces. Los valores usados: `torso_remera_flaco piernas_short_flaco piernas_jean_flaco espalda=2.8`, `torso_musculosa_flaco piernas_jean_flaco piernas_short_flaco espalda`, `torso_tapado_neutro` sin `espalda`.
+- Si se cambia una remera, volver a coser lo que va encima en ese cuerpo (pechera, delantales): se calcula sobre ella y, si no, se hunde. Mirar también a los de las otras aldeas que la usan.
 - Asoma piel por la sisa: clave `axila` en `tapado`, que esconde la piel de ahí.
 - Tiradores despegados: `cenido(c)`. Manchas en las puntas de las tiras: su dibujo se salía del trozo de textura que les toca.
 - Los aldeanos nunca se agachan (`aldeano_3d.gd` lo cambia por estar en su puesto): esa columna de la hoja `suelo` no se ve en el juego.
