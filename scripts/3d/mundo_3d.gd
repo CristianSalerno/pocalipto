@@ -3032,6 +3032,7 @@ func _en_coche(delta: float) -> void:
 		mostrar_mensaje("Get out! It's going to blow up", 1.5, "peligro")
 	if Input.is_action_just_pressed("vista"):
 		cambiar_vista()
+	_teclas_arma_en_coche()
 	_espera_torreta -= delta
 	if c.modelo == "blindado" and mi_asiento == 5 and not c.explotado and _espera_torreta <= 0.0 \
 			and (Input.is_action_pressed("golpear") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):
@@ -3066,6 +3067,8 @@ func cambiar_asiento(n: int) -> void:
 	jugador.asiento = mi_asiento
 	mirada_coche = 0.0
 	c.sentarse(n)
+	if n == 1 and c.volante == null:
+		_guardar_arma_al_montar()
 	mostrar_mensaje("Driver's seat" if n == 1 else "Seat %d" % n, 1.0)
 
 
@@ -3092,6 +3095,10 @@ func _pistas_en_coche() -> Array:
 			lista.append({"accion": "linterna", "texto": "Lights", "aprender": "luces_coche"})
 		if modulo("propaganda") and modulo("propaganda").con_radio(c):
 			lista.append({"accion": "radio_coche", "texto": "Radio", "detalle": "attracts zombies", "aprender": "radio_coche"})
+	if tira_desde_el_coche():
+		if lleva_pistola and (arsenal.en_mano == "" or arsenal.de_fuego()):
+			lista.append({"accion": "golpear" if Ajustes.usando_mando else "disparar", "texto": "Shoot", "aprender": "tirar_coche"})
+		lista.append({"accion": "cambiar_arma", "texto": "Change weapon", "aprender": "arma_coche"})
 	var especial := Especial.texto(c, true)
 	if especial != "":
 		lista.append({"accion": "fabricar", "texto": especial})
@@ -3117,11 +3124,20 @@ func _pistas_en_bici(b: Node3D) -> Array:
 func _unhandled_input(evento: InputEvent) -> void:
 	if coche_actual and evento is InputEventKey and evento.pressed and not evento.echo \
 			and evento.physical_keycode >= KEY_1 and evento.physical_keycode <= KEY_9:
-		cambiar_asiento(evento.physical_keycode - KEY_0)
+		var numero: int = evento.physical_keycode - KEY_0
+		# el 1 si ya conduces, y el 8 si no hay tantos asientos, cambian de arma como a pie
+		if numero == 1 and mi_asiento == 1 or numero == 8 and coche_actual.asientos() < 8:
+			cambiar_arma_en_coche()
+		else:
+			cambiar_asiento(numero)
+		return
+	if coche_actual and evento is InputEventMouseButton and evento.pressed and tira_desde_el_coche() \
+			and evento.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		cambiar_arma_en_coche(1 if evento.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
 		return
 	# Primera persona, a pie y con el arma en la mano: el clic izquierdo dispara
 	if evento is InputEventMouseButton and evento.pressed and evento.button_index == MOUSE_BUTTON_LEFT \
-			and primera_persona and (lleva_pistola or (arsenal and arsenal.en_mano != "")) and coche_actual == null:
+			and primera_persona and (lleva_pistola or (arsenal and arsenal.en_mano != "")) and not coche_sin_armas():
 		_clic_disparo = Time.get_ticks_msec()
 	# Rueda del ratón: acercar o alejar la cámara
 	if evento is InputEventMouseButton and evento.pressed and not primera_persona:
@@ -3348,9 +3364,14 @@ func _brazos_en_volante() -> void:
 	var c := coche_actual
 	var volante: Node3D = c.volante
 	luz_brazos.light_energy = 0.1 + jugador.factor_luz * 0.2
+	var armado := _arma_en_el_coche(get_process_delta_time())
 	if not c.conduzco or c.explotado or (volante == null and c.agarre(1.0) == null):
-		brazos_fp.visible = false  # de acompañante (o sin nada que agarrar) no se ven las manos
+		brazos_fp.visible = brazos_fp.visible and armado  # de acompañante (o sin nada que agarrar) solo se ve la del arma
+		brazo_izq_fp.visible = false
+		brazo_der_fp.visible = false
 		return
+	if armado and arsenal.izquierda_ocupada():
+		brazo_izq_fp.visible = false   # recargando suelta un momento el volante
 	if volante == null:
 		if _manos_fp_son_nuevas():
 			manos_conducir.bici(_visual(c, c.transform_camara()), c.agarre(1.0), camara.global_transform)
@@ -3359,7 +3380,8 @@ func _brazos_en_volante() -> void:
 		return
 	if _manos_fp_son_nuevas():
 		manos_conducir.volante(volante, _visual(c, (volante.get_parent() as Node3D).global_transform) * c.dibujo.reposo("volante"),
-			c._ang_volante, c.radio_volante(), camara.global_transform, get_process_delta_time())
+			c._ang_volante, c.radio_volante(), arsenal.frente_coche if armado else camara.global_transform, get_process_delta_time(), armado,
+			armado and arsenal.descanso < 0.5 and mirada_coche > 0.3)
 		return
 	var a_camara: Transform3D = camara.global_transform.affine_inverse() * volante.global_transform
 	for lado in [-1, 1]:
@@ -3370,6 +3392,96 @@ func _brazos_en_volante() -> void:
 
 
 const GIRO_MANO_VOLANTE := 1.1
+
+
+## Hasta dónde llega el brazo con el arma desde el asiento, en radianes (27/12/2026). Más allá miras tú, pero el arma
+## se queda en el tope.
+const ARMA_COCHE_IZQ := 1.15
+const ARMA_COCHE_DER := 1.4
+const ARMA_COCHE_ALTO := 0.42
+
+
+## ¿Se puede usar un arma desde este asiento? En primera persona, con volante o de acompañante (la torreta va aparte).
+func tira_desde_el_coche() -> bool:
+	var c := coche_actual
+	return c != null and primera_persona and arsenal != null and not c.explotado and not supervivencia.esta_muerto \
+			and _manos_fp_son_nuevas() and (c.volante != null if mi_asiento == 1 else not (c.modelo == "blindado" and mi_asiento == 5))
+
+
+## ¿Va en un vehículo en el que no se puede usar el arma?
+func coche_sin_armas() -> bool:
+	return coche_actual != null and not tira_desde_el_coche()
+
+
+## Con un arma en la mano se maneja con la izquierda. La derecha la lleva descansando, y al mirar a los lados o tirar
+## la levanta y sigue la mirada hasta donde da el brazo. Devuelve true si la derecha está ocupada con el arma.
+func _arma_en_el_coche(delta: float) -> bool:
+	if arsenal == null:
+		return false
+	var c := coche_actual
+	var asiento: Basis = _visual(c, c.transform_camara()).basis * c.sitio(mi_asiento).basis
+	var cabeceo: float = c.cabeceo_de(mi_asiento)
+	var ojo := camara.global_position
+	var patada: Vector2 = disparos.arma.patada
+	var giro := clampf(mirada_coche, -ARMA_COCHE_DER, ARMA_COCHE_IZQ)
+	var alto := clampf(mirada_coche_v, -ARMA_COCHE_ALTO, ARMA_COCHE_ALTO)
+	var frente := Transform3D((asiento * Basis(Vector3.RIGHT, cabeceo)).orthonormalized(), ojo)
+	var apunta := Transform3D((asiento * Basis(Vector3.UP, giro + patada.y) * Basis(Vector3.RIGHT, alto + cabeceo + patada.x)).orthonormalized(), ojo)
+	var armado: bool = arsenal.en_el_coche(frente, apunta, Vector2(mirada_coche, mirada_coche_v), absf(c.velocidad), tira_desde_el_coche(), delta)
+	if armado:
+		brazo_der_fp.visible = false
+	return armado
+
+
+## Teclas del arma dentro del vehículo. Con el mando: □ dispara (R2 acelera) y R1 cambia de arma.
+func _teclas_arma_en_coche() -> void:
+	var clic: bool = Time.get_ticks_msec() - _clic_disparo < 150
+	_clic_disparo = -1000
+	if not tira_desde_el_coche() or movil.abierto or subir_bajar.ocupado:
+		return
+	if Ajustes.usando_mando and Input.is_action_just_pressed("cambiar_arma"):
+		cambiar_arma_en_coche()
+	if not lleva_pistola:
+		return
+	if Input.is_action_just_pressed("reparar") and not coche_actual.ardiendo:
+		disparos.recargar()
+	var boton := "golpear" if Ajustes.usando_mando else "disparar"
+	if arsenal.en_mano != "" and not arsenal.de_fuego():
+		return   # con un hacha no se le llega a nadie desde el asiento
+	if arsenal.manejo.pide_mira():
+		_ultima_mirada_coche = Time.get_ticks_msec()
+	var ya := clic or Input.is_action_just_pressed(boton)
+	var sigue: bool = arsenal.en_mano != "" and arsenal.datos().get("auto", false) and disparos.arma.balas > 0 and not disparos.arma.trabada \
+			and (Input.is_action_pressed(boton) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
+	if ya or sigue:
+		arsenal.levantar_en_coche()
+		_ultima_mirada_coche = Time.get_ticks_msec()   # que la vista no se vuelva al frente a mitad de los tiros
+		disparar()
+
+
+## Dentro del auto: nada → pistola → las demás de fuego que lleves → nada.
+func cambiar_arma_en_coche(paso := 1) -> void:
+	if not tira_desde_el_coche() or movil.abierto:
+		return
+	var fila := ["", "pistola"]
+	for clave in arsenal.ORDEN:
+		if Armas.es_fuego(clave) and arsenal.tiene(clave):
+			fila.append(clave)
+	var ahora: int = fila.find(arsenal.en_mano if arsenal.en_mano != "" else ("pistola" if lleva_pistola else ""))
+	var va: String = fila[posmod(maxi(ahora, 0) + paso, fila.size())]
+	if va == "pistola":
+		arsenal.guardar_arma(true)
+		if not lleva_pistola:
+			alternar_pistola()
+	elif va != "":
+		if arsenal.en_mano == "":
+			lleva_pistola = false
+			jugador.lleva_pistola = false
+		arsenal.equipar(va)
+	elif arsenal.en_mano != "":
+		arsenal.guardar_arma()
+	elif lleva_pistola:
+		alternar_pistola()
 
 
 # ---------------------------------------------------------------- la fábrica, la bici y la intro
@@ -3840,6 +3952,7 @@ func subir_a_bici(b: Node3D) -> void:
 		return
 	if b.has_method("levantar"):
 		b.levantar()  # si estaba tirada en el suelo
+	_guardar_arma_al_montar()
 	_guardar_celular()
 	bici_actual = b
 	b.conducido = true
@@ -3852,6 +3965,14 @@ func subir_a_bici(b: Node3D) -> void:
 	jugador.polvo.emitting = false
 	if b.tipo == "ebike" and b.bateria <= 0.0:
 		mostrar_mensaje("The bike's battery is dead: you'll have to pedal on your own (slow)", 2.5)
+
+
+## Motos, bicis, remos: hacen falta las dos manos, así que el arma se guarda sola (27/12/2026).
+func _guardar_arma_al_montar() -> void:
+	if arsenal and arsenal.en_mano != "":
+		arsenal.guardar_arma()
+	elif lleva_pistola:
+		alternar_pistola()
 
 
 ## Al subirte a la bici o al coche, Guido guarda el celular: apaga su linterna (si no, se mezclaba con
@@ -4007,6 +4128,8 @@ func _camara_bici() -> void:
 	brazo_izq_fp.visible = true
 	luz_brazos.light_energy = 0.15 + jugador.factor_luz * 0.4
 	if _manos_fp_son_nuevas():
+		if arsenal:
+			arsenal.esconder_fp()
 		manos_conducir.bici(_visual(b, b.manillar.global_transform), b.puno_manillar, camara.global_transform)
 		return
 	var a_camara: Transform3D = camara.global_transform.affine_inverse() * _visual(b, b.manillar.global_transform)
@@ -4507,10 +4630,12 @@ func _colocar_camara(delta: float) -> void:
 		if coche_actual.modelo == "blindado" and mi_asiento == 5:
 			frente = Basis.IDENTITY  # la torreta ya gira con tu mirada
 		var mira := t.basis * frente * Basis(Vector3.UP, mirada_coche) * Basis(Vector3.RIGHT, mirada_coche_v + coche_actual.cabeceo_de(mi_asiento) - coche_actual.caballito * 0.7) * Vector3.FORWARD
+		if tira_desde_el_coche() and lleva_pistola:   # la patada del arma también mueve la vista
+			mira = mira.rotated(Vector3.UP, disparos.arma.patada.y).rotated(mira.cross(Vector3.UP).normalized(), disparos.arma.patada.x)
 		camara.look_at(camara.global_position + mira)
 		if coche_actual.es_moto():
 			camara.rotate_object_local(Vector3.BACK, coche_actual.ladeo() * 0.45)  # el horizonte se tuerce algo al acostarse
-		camara.fov = FOV_COCHE
+		camara.fov = arsenal.manejo.fov(FOV_COCHE) if tira_desde_el_coche() and lleva_pistola else FOV_COCHE
 		movil.poner_en_3d(false)
 		_brazos_en_volante()
 		return
@@ -4972,6 +5097,8 @@ func subir_al_coche(coche: Node3D) -> void:
 	if asiento == 0:
 		mostrar_mensaje("It's full", 1.5)
 		return
+	if asiento == 1 and coche.volante == null:
+		_guardar_arma_al_montar()
 	_guardar_celular()
 	coche_actual = coche
 	mi_asiento = asiento

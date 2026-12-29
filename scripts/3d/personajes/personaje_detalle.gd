@@ -291,8 +291,13 @@ static func material_ojos(color: Color) -> ShaderMaterial:
 
 
 func _process(_delta: float) -> void:
-	ArmazonPersonaje.copiar(esqueleto, _nodos)
+	copiar_postura()
 	_poses_de_mano()
+
+
+## Pone el esqueleto como están las articulaciones ahora mismo.
+func copiar_postura() -> void:
+	ArmazonPersonaje.copiar(esqueleto, _nodos)
 
 
 ## Las manos cambian de pose según lo que lleva el dueño.
