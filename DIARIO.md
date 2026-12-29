@@ -40,6 +40,21 @@ Las entradas nuevas van arriba.
 - **Sin comprobar:** jugando online, el rendimiento (sin medir, por pedido de Pablo) y si la gente se traba con las paredes cuando pelea.
 - **Todavía no:** comprar en Wholestock, los encargos y las mejoras. Los edificios ya tienen el lugar.
 
+## 29/12/2026 — Villa Consigna, la segunda aldea (AL-06, AL-07 y AL-08, pedido por Pablo)
+- **Qué cambió:** aparece al azar una aldea nueva, la que apoya al comunismo desde lejos. Tiene plaza, portón, cinco edificios en los que se entra y seis vehículos de adorno (los que ya había, pintados).
+- **La marcha:** los siete caminan con pancartas y cantos, y pegan la vuelta antes del portón: nunca lo cruzan. De noche se guardan. Si golpeas a uno, se rompe la fila y se enojan todos.
+- **La gente:** Luna, Sol, Río, Teo, Bruno, Ernesto y Kiki, con su ropa, su pelo y lo que llevan en la mano, y el gato Che Miau con boina. Si les ofreces casa, cada uno contesta con su excusa.
+- **Todo hecho por nosotros** (Blender por script y código): nada nuevo para `CREDITOS.md`. Reutiliza piezas y gestos de Fort Mullet. Las piezas nuevas son solo de la aldea: no aparecen al crear tu personaje.
+- **Cuándo sale:** en unas 6 de cada 10 partidas. Pueden salir las dos aldeas en la misma.
+- **Online:** subió la versión de la red a 16: todos tienen que tener el mismo juego.
+- **Cómo probarlo:** abrir el juego con `POCALIPTO_ALDEA=villa_consigna` (o `todas`, para tener las dos), y en el menú F2 "Go to: Villa Consigna". No hay tecla nueva.
+- **Comprobado:** sin ventana: están los siete, dan la vuelta entera, cantan todos, ninguno pasa el portón y cada uno contesta su excusa; de noche se guardan y de día vuelven a salir; un golpe los pone a todos en contra. Con las dos aldeas en la misma partida, las dos funcionan. En 60 partidas salió en 38, en lugares distintos y sin pisar nada. Online, con dos juegos en esta computadora: el invitado ve la marcha, oye los cantos y charla. Con fotos: la aldea por fuera, la marcha y cada personaje al lado del artefacto.
+- **Sin comprobar:** jugando a mano, los cantos con mucha gente cerca, una partida guardada en disco de verdad, y el rendimiento (sin medir, por pedido de Pablo).
+- **La ropa, revisada en movimiento:** los siete vistos quietos, caminando, corriendo, con gestos, peleando y en el suelo, desde cuatro lados. Se corrigió: las piernas de Sol ya no atraviesan el delantal, el pantalón de Río y de Teo ya no asoma por la espalda, las correas del bombo de Bruno siguen al cuerpo y Ernesto sostiene el libro sin meter los dedos. Foto: `_capturas_villa_consigna/ropa.jpg`.
+- **Ojo, cambió ropa que usa otra gente del juego:** la remera y la musculosa del cuerpo flaco y el tapado del cuerpo neutro ahora se separan un poco más y siguen más a las piernas. Por eso se rehicieron también, para el cuerpo flaco, la pechera de Earl y los delantales. Cody, Earl y Skeeter se volvieron a mirar corriendo y con gestos (Earl, en todas las hojas), y siguen bien.
+- **Detalles que se notan de cerca:** el flequillo de Luna y el pelo rosa de Kiki son más oscuros que en el artefacto, y los rulos de Sol más ralos. La franja arcoíris de Sol casi no se ve bajo el cinto. Al correr, a Ernesto se le ve un trozo gris del forro entre las dos mitades del tapado y puntitos de piel en los codos (última fila de la foto). La remera de Río queda algo despegada por detrás, y su franja de colores se dobla cuando levanta la pierna. A Teo se le abre una rendijita oscura en la cintura, de frente, en un momento de la carrera.
+- **Dudas para Pablo:** ¿los siete personajes están aprobados? ¿Y los textos? Hoy son provisionales (`datos/aldea_villa_consigna.gd`).
+
 ## 29/12/2026 — La ropa de las aldeas, revisada en movimiento (corrección de AL-02, pedida por Pablo)
 - **Regla nueva para todas las aldeas:** ninguna prenda se mete en otra cosa y todas acompañan al cuerpo. Es un paso obligatorio de `ALDEAS.md`, con una herramienta que saca las fotos: `tools/aldeas/movimiento.gd` (caminar, correr, gestos, pelea y suelo, desde cuatro lados).
 - **Qué se arregló:** la pierna ya no atraviesa los delantales de Darlene y Brisket; a Dwayne no se le ve piel por la sisa del chaleco con los brazos cruzados; los tiradores de Earl van pegados a la camisa y sin la mancha oscura; la camisa ya no atraviesa las pecheras; y al morir, sueltan lo que llevaban en la mano.

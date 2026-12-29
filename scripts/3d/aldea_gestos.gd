@@ -7,7 +7,9 @@ extends RefCounted
 ##   "palma": dónde va la mano derecha (si la panza estorba)      "labios": de dónde sale lo de la boca
 ##   "giro": hacia dónde apunta el arma      "apoyo": dónde la agarra la mano izquierda (desde la derecha, con el caño en -Z)
 ##   "codo_izq": hacia dónde se abre el codo izquierdo (si la panza se lo traga; mismo eje que CODO)
-##   "pose": "arma" (la normal con arma), "megafono" o "cruzados"
+##   "pose": "arma" (la normal con arma), "megafono", "cruzados", "libre" (algo en una mano) o "bombo"
+##   Con "libre" y "bombo": "palma" dónde va la mano derecha, "giro" cómo se gira lo que lleva, "izq" dónde va la mano
+##   izquierda (si falta, ese brazo queda suelto), "mueve" cuánto sube y baja al ritmo
 ## Se usa en scripts/3d/aldeano_3d.gd y en tools/aldeas/fotos.gd.
 
 const RUTA := "res://assets/aldeas/objetos/%s.glb"
@@ -71,7 +73,9 @@ static func _material(color: Color) -> StandardMaterial3D:
 
 static func equipar(modelo: Node3D, rig: Dictionary, persona: Dictionary) -> Dictionary:
 	var datos: Dictionary = persona.get("lleva", {})
-	var lleva := {"pose": datos.get("pose", ""), "palma": datos.get("palma", PALMA), "giro": datos.get("giro", GIRO), "codo_izq": datos.get("codo_izq", CODO), "cosas": []}
+	var suelta: bool = datos.get("pose", "") in ["libre", "bombo"]
+	var lleva := {"pose": datos.get("pose", ""), "palma": datos.get("palma", PALMA), "giro": datos.get("giro", Vector3.ZERO if suelta else GIRO),
+		"codo_izq": datos.get("codo_izq", CODO), "izq": datos.get("izq"), "mueve": datos.get("mueve", 0.0), "cosas": []}
 	if rig.is_empty() or datos.is_empty():
 		return lleva
 	if not rig.has("mano_izq"):
@@ -148,6 +152,8 @@ static func antes(rig: Dictionary, lleva: Dictionary) -> void:
 	if not lleva.has("arma"):
 		return
 	for l in ["izq", "der"]:
+		if l == "izq" and lleva["pose"] in ["libre", "bombo"] and lleva["izq"] == null:
+			continue
 		rig["hombro_" + l].rotation = Vector3.ZERO
 		rig["codo_" + l].rotation = Vector3.ZERO
 
@@ -170,6 +176,20 @@ static func posar(modelo: Node3D, rig: Dictionary, lleva: Dictionary, t: float, 
 		arma.position = modelo.global_transform.affine_inverse() * (rig["mano_der"] as Node3D).global_position + _antebrazo(modelo, rig, "der") * PUNO
 		if not saluda:
 			_alcanzar(modelo, rig, "izq", Vector3(-0.4, 1.5 + sin(t * 2.3) * 0.015, -0.2), Vector3(1.0, -1.6, 0.1))
+		return
+	if lleva["pose"] in ["libre", "bombo"]:
+		var ritmo := absf(sin(t * 3.4))
+		var toma: Vector3 = lleva["palma"] + vaiven + Vector3(0, 0.12, -0.2) * golpe
+		var gira: Vector3 = lleva["giro"]
+		if lleva["pose"] == "bombo":   # se abre y vuelve de golpe al parche
+			toma += Vector3(0.13, 0.05, 0.02) * ritmo
+			gira.y -= 0.5 * ritmo
+		else:
+			toma.y += float(lleva["mueve"]) * ritmo
+		arma.transform = Transform3D(Basis.from_euler(gira), toma)
+		_alcanzar(modelo, rig, "der", toma)
+		if not saluda and lleva["izq"] != null:
+			_alcanzar(modelo, rig, "izq", (lleva["izq"] as Vector3) + vaiven * 2.0)
 		return
 	var base := Basis.from_euler((lleva["giro"] as Vector3) + Vector3(0.5, -0.55, 0) * golpe)
 	var palma: Vector3 = lleva["palma"] + vaiven + Vector3(-0.05, 0.18, -0.22) * golpe
