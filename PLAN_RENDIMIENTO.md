@@ -387,7 +387,7 @@ En las fotos fijas (con el tope de 120 de la pantalla), Very low pasa de 85-110 
 
 ### Comprobación oficial (`comprobar.sh`)
 
-Una pasada de 30 s por caso, de noche y sin el tope de la pantalla. Meta: peor 1 % por encima de 80 fps y ningún tirón de más de 25 ms.
+Una pasada de 30 s por caso, de noche. La media de Very low (118-120) parece topada en 120 fps, así que puede dar más de lo que se ve. Meta: peor 1 % por encima de 80 fps y ningún tirón de más de 25 ms.
 
 | Caso | High: media / peor 1 % / tirones | Very low: media / peor 1 % / tirones |
 |---|---|---|
