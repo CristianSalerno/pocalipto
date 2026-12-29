@@ -256,6 +256,8 @@ func _poner_pieza(p: Dictionary, semilla: int) -> void:
 			for i in int(p["largo"]) + 1:
 				Atrezo.valla(self, pos + Vector3(i, 0, 0), [false, false, i < p["largo"], i > 0], semilla * 31 + i)
 		_:
+			if load("res://scripts/3d/aldeas/piezas_consigna.gd").poner(self, p, semilla):
+				return
 			push_warning("Aldeas: no sé poner la pieza " + str(p["tipo"]))
 
 

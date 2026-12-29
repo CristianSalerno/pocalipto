@@ -130,6 +130,8 @@ func elegir(id: String) -> Dictionary:
 			return _amenazar()
 		"unirse":
 			return _unirse()
+		"casa":
+			return _pantalla(persona.excusa)
 		"seguir":
 			persona.seguirte()
 			return _pantalla("Okay, I'm with you. Lead the way.")
@@ -167,7 +169,9 @@ func _pantalla(t: String) -> Dictionary:
 	]
 	if persona.confianza >= 60:
 		opciones.append({"texto": "Could you spare something?", "id": "favor"})
-	if not persona.get("aldea"):  # la gente de una aldea no se va de su aldea
+	if persona.get("excusa"):  # la gente de Villa Consigna: les ofreces casa y se excusan (AL-07)
+		opciones.append({"texto": "There's a free home in my town. Want to move in?", "id": "casa"})
+	elif not persona.get("aldea"):  # la gente de una aldea no se va de su aldea
 		opciones.append({"texto": "Want to come with me?", "id": "unirse"})
 	opciones.append({"texto": "Give me everything you've got. Now.", "id": "amenazar"})
 	opciones.append({"texto": "Goodbye.", "id": "adios"})
