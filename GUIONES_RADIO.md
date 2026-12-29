@@ -74,6 +74,8 @@ Para corregir: tachá, cambiá o escribí encima. Todo es música y letra propia
 > *(uno solo, bajito)* Hey. Nobody has to work.
 
 ### C4. One Man Works
+
+> Fuera de la radio desde el 28/12/2026: la reemplazó "There Is No Soup".
 **Idea:** canto de ida y vuelta. Guido trabaja y el coro, acostado, le explica por qué eso es justicia.
 **Estilo:** una pala que golpea a tiempo, una voz cansada y un coro muy cómodo.
 
@@ -111,6 +113,8 @@ Para corregir: tachá, cambiá o escribí encima. Todo es música y letra propia
 > **and all of us are due.**
 
 ### C6. The Plan Is Working
+
+> Fuera de la radio desde el 28/12/2026: la reemplazó "It Did Not Explode".
 **Idea:** el gobierno festeja los resultados. Cada cifra es un desastre dicho con orgullo.
 **Estilo:** marcha alegre de noticiero, coro de niños.
 

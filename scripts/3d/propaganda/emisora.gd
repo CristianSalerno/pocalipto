@@ -274,7 +274,7 @@ static func verso(letra: Array, segundo: float) -> String:
 func _siguiente(p: Programa) -> void:
 	while p.cola.size() < 2:
 		_llenar(p)
-	p.ahora = p.cola.pop_front()
+	p.ahora = _pieza(p.cola.pop_front())
 	if not p.ahora.has("dura"):  # una voz: dura lo que dure su archivo
 		var dura := 2.0 + String(p.ahora.texto).length() * 0.065
 		if ResourceLoader.exists(p.ahora.ruta):
@@ -282,8 +282,38 @@ func _siguiente(p: Programa) -> void:
 		p.ahora.dura = dura + 0.9
 	p.t = 0.0
 	# Lo que viene después se va leyendo del disco en otro hilo, para que el cambio no dé un tirón
-	if ResourceLoader.exists(p.cola[0].ruta) and DisplayServer.get_name() != "headless":
-		ResourceLoader.load_threaded_request(p.cola[0].ruta)
+	var viene: String = _pieza(p.cola[0]).ruta
+	if ResourceLoader.exists(viene) and DisplayServer.get_name() != "headless":
+		ResourceLoader.load_threaded_request(viene)
+
+
+## EN QUÉ IDIOMA SE CANTA: aquí y en ningún otro sitio. Con el juego en español, en español; con cualquier otro, en inglés.
+## get_locale() empieza siendo el idioma del SISTEMA aunque el juego no esté traducido; por eso se pide además que el
+## juego tenga textos en español cargados. Mientras no los haya, todo suena en inglés. Si algún día el idioma se elige
+## de otra forma (un ajuste propio), se cambia solo esta función.
+static func en_espanol() -> bool:
+	if not _es_espanol(TranslationServer.get_locale()):
+		return false
+	for idioma in TranslationServer.get_loaded_locales():
+		if _es_espanol(idioma):
+			return true
+	return false
+
+
+static func _es_espanol(idioma: String) -> bool:
+	return idioma == "es" or idioma.begins_with("es_") or idioma.begins_with("es-")
+
+
+## Lo que suena de una ficha de Canciones.LISTA. Si le falta la versión en español, la inglesa.
+static func version(c: Dictionary, espanol: bool) -> Dictionary:
+	var cual := "_es" if espanol and c.has("archivo_es") else ""
+	return {"ruta": Canciones.CARPETA + c["archivo" + cual], "dura": float(c["duracion" + cual]) + 0.8,
+		"letra": c["letra" + cual], "titulo": c["titulo" + cual]}
+
+
+# Las canciones esperan en la cola sin idioma: se elige al sonar, así un cambio en plena partida vale desde la próxima.
+func _pieza(que: Dictionary) -> Dictionary:
+	return version(que.cancion, en_espanol()) if que.has("cancion") else que
 
 
 # Otra tanda de la emisora: lo que diga su "pone" (canción, noticias, anuncio, charla) y su saludo.
@@ -291,8 +321,7 @@ func _llenar(p: Programa) -> void:
 	for que in p.emisora.pone:
 		match que:
 			"cancion":
-				var c := _carta(p, "canciones", Canciones.LISTA)
-				p.cola.append({"ruta": Canciones.CARPETA + c.archivo, "dura": float(c.duracion) + 0.8, "letra": c.letra, "titulo": c.titulo})
+				p.cola.append({"cancion": _carta(p, "canciones", Canciones.LISTA)})
 			"noticias":
 				p.cola.append({"ruta": SINTONIA, "dura": 3.8, "texto": Textos.EMISORA})
 				for i in _azar.randi_range(2, 3):

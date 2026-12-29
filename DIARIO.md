@@ -4,6 +4,25 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 28/12/2026 · Los dos discos definitivos en la radio (rama web-beta, pedido por Pablo)
+
+- **Qué cambió:** las diez canciones de la radio son ahora las de los discos, de unos dos minutos y medio, con más coros y estribillo, en inglés y en español. Dos se reemplazaron: "One Man Works" por "There Is No Soup" y "The Plan Is Working" por "It Did Not Explode". Las versiones largas anteriores están guardadas en `_promo/spotify/revision/radio_larga_vieja/` (carpeta principal, fuera de git).
+- **Qué idioma suena:** igual que antes: español solo si el juego está en español; con cualquier otro, inglés.
+- **Cómo probarlo:** en un vehículo cerrado, `B`; en una radio de casa, `E`; la de bolsillo, desde la mochila (`I`). Tractor FM es solo música. Pasan `tools/propaganda/probar_letra.gd` (44) y `tools/propaganda/probar_radio.gd` (16). Para volver a pasar los discos al juego: `tools/propaganda/integrar_discos.py`.
+- **Letra en pantalla:** rehecha verso por verso sobre la voz separada de la música, en los dos idiomas. Dice lo que se canta y cuando nadie canta no sale nada. Comprobada por programa, no de oído.
+- **Peso:** 61 MB las veinte.
+- **Sin probar:** online, el rendimiento (sin medir, por pedido de Pablo) y la letra escuchada por una persona.
+- **Dudas para Conie:** la de abajo sobre el peso en la versión web sigue en pie.
+
+## 28/12/2026 · Diez canciones largas en la radio, en inglés y en español (rama web-beta, pedido por Pablo)
+
+- **Qué cambió:** la radio tiene diez canciones de unos tres minutos: las seis de antes en versión larga y cuatro nuevas (el perro que denuncia, el Lazya, el caballo y el Líder muerto). Cada una está cantada en inglés y en español, con su letra en pantalla. Las seis cortas quedaron en `_a_borrar/canciones_cortas/`.
+- **Qué idioma suena:** en español solo si el juego está en español; con cualquier otro idioma, en inglés. Como el juego todavía no tiene textos en español, por ahora suena todo en inglés. Se decide en `en_espanol()`, en `scripts/3d/propaganda/emisora.gd`.
+- **Cómo probarlo:** en un vehículo cerrado, `B`; en una radio de casa, `E`; la de bolsillo, desde la mochila (`I`). Tractor FM es solo música. Comprobaciones: `tools/propaganda/probar_letra.gd` y `tools/propaganda/probar_radio.gd` (pasan las dos). Para cambiar una toma: `tools/propaganda/integrar_largas.py`.
+- **Peso:** las canciones pasan de unos 9 MB a 66 MB.
+- **Sin probar:** online, el rendimiento (sin medir, por pedido de Pablo) y la sincronía de la letra escuchada por una persona. A casi todas les falta algún verso de la letra escrita; en pantalla sale solo lo que la transcripción automática oyó.
+- **Dudas para Conie:** ¿molestan los 57 MB de más en la versión web? Si molestan, se puede bajar la calidad o dejar el español fuera de esa versión.
+
 ## 28/12/2026 · Fuera las canciones viejas sin voz (rama web-beta, pedido por Pablo)
 
 - **Qué cambió:** la radio tiene solo las seis canciones cantadas. Las seis primeras, sin voz, están apartadas en `_a_borrar/canciones_sin_voz/` (y en el historial de git). `tools/propaganda/canciones.py` ya no puede pisar la lista nueva.
