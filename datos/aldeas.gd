@@ -139,6 +139,7 @@ const LISTA := [
 					"color_torso": Color("#2fa39b"), "color_piernas": Color("#5a78a6"), "color_pies": Color("#c0302a"), "color2_pies": Color("#f0ebe0")}},
 		],
 	},
+	preload("res://datos/aldea_villa_consigna.gd").ALDEA,
 ]
 
 static var _gente: Array = []
@@ -158,7 +159,7 @@ static func gente() -> Array:
 			for g in a["gente"]:
 				var p: Dictionary = g.duplicate()
 				p["aldea"] = a["id"]
-				p["guion"] = GUION
+				p["guion"] = p.get("guion", GUION)
 				p["caracter"] = p.get("caracter", "desconfiado")
 				p["frases"] = p.get("frases", [])
 				_gente.append(p)

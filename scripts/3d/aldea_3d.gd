@@ -306,6 +306,8 @@ func _poner_pieza(p: Dictionary, semilla: int) -> void:
 			_modelo(p, pos, g)
 			_estorba(p["pos"], p.get("radio", 1.0))
 		_:
+			if load("res://scripts/3d/aldeas/piezas_consigna.gd").poner(self, p, semilla):
+				return
 			push_warning("Aldeas: no sé poner la pieza " + str(p["tipo"]))
 
 
