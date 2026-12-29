@@ -235,7 +235,7 @@ static func material_tela(nombre: String, parte: String, lugar: String, receta: 
 	if lugar == "torso" and dibujo != "" and datos.has("estampa_caja") and ResourceLoader.exists(TEXTURAS + "estampa_%s.webp" % dibujo):
 		var q: Array = datos["estampa_caja"]
 		m.set_shader_parameter("estampa", load(TEXTURAS + "estampa_%s.webp" % dibujo))
-		m.set_shader_parameter("estampa_caja", Vector4(q[0], q[1], q[2], q[3]))
+		m.set_shader_parameter("estampa_caja", CatalogoPersonajes.caja_estampa(dibujo, q))
 	return m
 
 

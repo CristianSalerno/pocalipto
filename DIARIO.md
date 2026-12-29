@@ -4,6 +4,16 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 29/12/2026 — La gente de Fort Mullet y el perro Duke (AL-02, pedido por Pablo)
+- **Qué cambió:** Dwayne, Darlene, Cody, Brisket, Rhonda, Earl y Skeeter ya tienen su cara, su mullet, su ropa y lo que llevan en la mano, hechos con el sistema de personajes. Las piezas nuevas (mullets, chalecos, delantales, garrafas, lentes espejados) son solo de la aldea: no aparecen al crear tu personaje.
+- **Duke:** se queda sentado en su puesto, te mira, ladra si hay un infectado a menos de 22 m y entonces toda la aldea sale a pelear. Gruñe si la aldea está enojada contigo. Se puede acariciar ("Pat Duke"). Si lo matas, la aldea te ataca.
+- **Todo hecho por nosotros** (Blender por script y código): nada nuevo para `CREDITOS.md`. Las armas y el perro de base son los que ya tenía el juego.
+- **Cómo probarlo:** abrir el juego con `POCALIPTO_ALDEA=fort_mullet`, y en el menú F2 "Go to: Fort Mullet". No hay tecla nueva.
+- **Comprobado:** sin ventana: están los siete y Duke; Duke avisa y el infectado cae a los 4 segundos; si golpeas a uno, la aldea se te viene encima; Brisket, muerto, no vuelve, y la muerte de Duke queda anotada. El sorteo sigue igual (41 de 60 partidas). Con fotos: cada personaje al lado del artefacto y todos juntos en la aldea.
+- **Sin comprobar:** jugando online, acariciar a Duke, su aullido de noche, cómo se ven dormidos, que se calmen con el tiempo, y el rendimiento (sin medir, por pedido de Pablo).
+- **Detalles que se notan de cerca:** a Duke se le asoma un poco de pelo blanco por el pañuelo. Las armas de Cody, Earl, Rhonda y Skeeter son las del juego, no copias de las del artefacto.
+- **Dudas para Pablo:** ¿los personajes están aprobados? Hasta su sí no se empieza AL-03 (los edificios).
+
 ## 28/12/2026 — La base de las aldeas (AL-01, pedido por Pablo)
 - **Qué cambió:** hay aldeas que aparecen al azar en el campo. Una aldea nueva son datos (`datos/aldeas.gd`). La primera es Fort Mullet, por ahora un campamento con carpas y la gente a medio vestir: la ropa buena es AL-02 y los edificios, AL-03.
 - **La gente:** desconfía. Si uno te toma confianza, los demás aflojan un poco; si golpeas a uno, te atacan todos. Pelean contra los infectados y no huyen. Los muertos no vuelven.

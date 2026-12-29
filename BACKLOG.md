@@ -317,7 +317,7 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 
 ## Aldeas (pedido por Pablo, 28/12; la guía está en `ALDEAS.md`)
 - [x] AL-01 Base de aldeas: aparecen al azar en el mapa, con poca gente que no es enemiga ni amiga; una aldea nueva son datos
-- [~] AL-02 Fort Mullet, la gente: siete personas y el perro Duke, hechos con el sistema de personajes
+- [x] AL-02 Fort Mullet, la gente: siete personas y el perro Duke, hechos con el sistema de personajes
 - [ ] AL-03 Fort Mullet, los seis edificios, por fuera y por dentro
 - [ ] AL-04 Fort Mullet, los siete vehículos (primero adaptar los que hay)
 - [ ] AL-05 Fort Mullet, encontrarla (voz de Earl en la radio, huellas, mechones) y unirse, con su precio

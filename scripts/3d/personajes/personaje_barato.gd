@@ -20,7 +20,8 @@ const CUPO := {"cuerpo": 1000, "manos": 560, "cabeza": 1250, "ojos": 140, "pelo"
 	"torso": 1050, "piernas": 1250, "pies": 440, "espalda": 600, "sombrero": 400, "lentes": 360, "cuello": 420}
 ## Sombreros que tapan media cabeza: con 400 se les notan las puntas
 const CUPO_DE := {"sombrero_ushanka": 760, "sombrero_ushanka_abajo": 820, "sombrero_pasamontanas": 720,
-	"sombrero_obrero": 700, "sombrero_casco_acero": 700, "sombrero_motociclista": 900, "sombrero_olla": 700, "sombrero_colador": 800}
+	"sombrero_obrero": 700, "sombrero_casco_acero": 700, "sombrero_motociclista": 900, "sombrero_olla": 700, "sombrero_colador": 800,
+	"sombrero_vaquero": 1800, "sombrero_gorra": 960, "sombrero_auriculares": 1140}
 ## Error (metros) de las versiones para lejos; Godot elige según lo que mide en pantalla
 const LEJOS := [0.02, 0.045, 0.1, 0.22]
 const Hilos := preload("res://scripts/hilos.gd")
@@ -218,7 +219,7 @@ static func _material(superficie: String, r: Dictionary) -> ShaderMaterial:
 			var datos := _datos("torso", r)
 			if r.get("estampa", "") != "" and datos.has("estampa_caja") and _textura(m, "estampa", "estampa_" + r["estampa"]):
 				var q: Array = datos["estampa_caja"]
-				m.set_shader_parameter("estampa_caja", Vector4(q[0], q[1], q[2], q[3]))
+				m.set_shader_parameter("estampa_caja", CatalogoPersonajes.caja_estampa(r["estampa"], q))
 	return m
 
 
@@ -254,6 +255,8 @@ static func _clave(r: Dictionary) -> String:
 	var s: String = r.get("cuerpo", "neutro") + "|" + _cara(r)
 	for l in LUGARES_PELO + LUGARES_TELA + ["cuello"]:
 		s += "|" + r.get(l, "")
+	if r.get("agarre", "") != "":
+		s += "|" + r["agarre"]
 	return s
 
 
@@ -351,7 +354,7 @@ static func _calcular(r: Dictionary, prendas: Dictionary, salida: Array) -> void
 		if t.has("tronco"):
 			var a: Array = tapado.get("tronco", t["tronco"])
 			tapado["tronco"] = [minf(a[0], t["tronco"][0]), maxf(a[1], t["tronco"][1])]
-	var piel := [_parte_cuerpo(c, tapado, prendas), _parte_manos(c), _parte_cabeza(c, cara), _parte_ojos(c, cara)]
+	var piel := [_parte_cuerpo(c, tapado, prendas), _parte_manos(c, r.get("agarre", "")), _parte_cabeza(c, cara), _parte_ojos(c, cara)]
 	_unir("piel", piel, false, salida)
 	var pelos := []
 	var forma_pelo := ""
@@ -434,11 +437,16 @@ static func _meter_bajo(p: Dictionary, prenda: Dictionary, cuanto := 1.0, es_pie
 
 
 ## Antebrazos y manos: vienen con todo el detalle, se simplifican aquí.
-static func _parte_manos(c: CuerpoPersonaje) -> Dictionary:
-	var clave := "manos|" + c.nombre
+## agarre: "arma" o "megafono" son manos cerradas ya hechas (tools/aldeas/manos.gd); si no, los dedos estirados.
+static func _parte_manos(c: CuerpoPersonaje, agarre := "") -> Dictionary:
+	var clave := "manos|" + c.nombre + agarre
 	if not _partes.has(clave):
-		var p := _recortar(c.arreglos, [c.indices_manos], 0.0)
-		_simplificar(p, CUPO["manos"])
+		var p: Dictionary
+		if agarre != "":
+			p = (load("res://assets/aldeas/manos/%s_%s.res" % [agarre, c.nombre]) as Resource).get_meta("parte").duplicate(true)
+		else:
+			p = _recortar(c.arreglos, [c.indices_manos], 0.0)
+			_simplificar(p, CUPO["manos"])
 		var alto: float = c.art["CodoDer"].y
 		var largo: float = (ArmazonPersonaje.CODO_BRAZO.y - ArmazonPersonaje.AGARRE_BRAZO.y) * c.escala_brazo
 		for i in p["v"].size():
@@ -576,7 +584,7 @@ static func _parte_pieza(pieza: PiezaPersonaje, c: CuerpoPersonaje, cara: String
 			RopaInvierno.despejar(parte, d, c, cara, 0.007)
 			for x in v.size():
 				v[x] = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)[x] + d[x]
-		if lugar == "sombrero":   # un poco más grande que en detalle: que el pelo simplificado no lo atraviese
+		if lugar == "sombrero" and pieza.nombre != "sombrero_mono":   # un poco más grande que en detalle: que el pelo simplificado no lo atraviese
 			var caja := AABB(v[0], Vector3.ZERO)
 			for x in v.size():
 				caja = caja.expand(v[x])

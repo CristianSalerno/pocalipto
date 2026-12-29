@@ -7,7 +7,8 @@ const TOPE := 0.125   ## metros que vale el canal lleno (igual que en equipo_com
 const LUGARES := ["pecho", "cintura", "espalda"]
 ## Cuánto abulta lo que va abajo (1 = abrigo grueso)
 const ABRIGOS := {"telogreika": 1.0, "tapado": 1.0, "piel": 1.0, "deportiva": 0.3}
-const CHALECOS := {"diarios": 0.42, "alfombra": 0.42, "cartel": 0.5, "miliciano": 0.55}
+const CHALECOS := {"diarios": 0.42, "alfombra": 0.42, "cartel": 0.5, "miliciano": 0.55,
+	"chaleco_bandera": 0.12, "chaleco_bertha": 0.12, "chaleco_caza": 0.14, "delantal_wholestock": 0.12, "delantal_parrilla": 0.12, "pechera": 0.12}
 
 static var _corridas := {}
 static var _materiales := {}
@@ -57,7 +58,7 @@ static func acomodada(malla: ArrayMesh, nombre: String, lugar: String, receta: D
 static func sin_equipo(receta: Dictionary) -> Dictionary:
 	var r := receta
 	for lugar: String in LUGARES:
-		if receta.get(lugar, "") in CatalogoPersonajes.EQUIPO[lugar]:
+		if CatalogoPersonajes.colgable(lugar, receta.get(lugar, "")):
 			if is_same(r, receta):
 				r = receta.duplicate()
 			r[lugar] = ""
@@ -69,7 +70,7 @@ static func colgar(p: Node3D, receta: Dictionary, capa: int) -> void:
 	for lugar: String in LUGARES:
 		var op: String = receta.get(lugar, "")
 		var nombre := "%s_%s_%s" % [lugar, op, receta.get("cuerpo", "neutro")]
-		if not op in CatalogoPersonajes.EQUIPO[lugar] or not ResourceLoader.exists(PersonajeDetalle.PIEZAS + nombre + ".res"):
+		if not CatalogoPersonajes.colgable(lugar, op) or not ResourceLoader.exists(PersonajeDetalle.PIEZAS + nombre + ".res"):
 			continue
 		var original: ArrayMesh = load(PersonajeDetalle.PIEZAS + nombre + ".res")
 		var m := MeshInstance3D.new()

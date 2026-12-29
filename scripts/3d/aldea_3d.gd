@@ -29,6 +29,8 @@ var _encargados := 0
 var _t := 0.0
 var _calma := 0.0
 var _fuego: OmniLight3D
+var perro: Node3D
+var alarma := 0.0  # segundos: el perro acaba de ladrarle a un infectado y todos salen a buscarlo
 
 
 func construir(p_mundo: Node3D, p_datos: Dictionary, p_giro: int) -> void:
@@ -39,6 +41,7 @@ func construir(p_mundo: Node3D, p_datos: Dictionary, p_giro: int) -> void:
 	add_to_group("aldeas")
 	for i in datos["piezas"].size():
 		_poner_pieza(datos["piezas"][i], hash(id) % 1000 + i)
+	load("res://scripts/3d/aldea_gestos.gd").precargar(load("res://datos/aldeas.gd").gente().filter(func(p): return p["aldea"] == id))
 	visible = false  # (la primera revisión la enciende si estás cerca)
 
 
@@ -105,6 +108,7 @@ func _process(delta: float) -> void:
 		_llamar_gente(j)
 	elif d > QUITAR and not gente.is_empty():
 		_mandar_a_casa()
+	alarma = maxf(0.0, alarma - 1.0)
 	_ver_como_te_tratan()
 	if hostil:
 		_enojados(j, d)
@@ -116,6 +120,26 @@ func _llamar_gente(j: Node3D) -> void:
 			continue
 		_encargados += 1
 		Reparto.encargar(_crear.bind(p), Reparto.por_distancia(Reparto.NORMAL, global_position, j))
+	if datos.has("perro") and not datos["perro"]["nombre"] in _muertos:
+		_encargados += 1
+		Reparto.encargar(_crear_perro, Reparto.por_distancia(Reparto.NORMAL, global_position, j))
+
+
+func _crear_perro() -> void:
+	_encargados -= 1
+	if not is_inside_tree() or not is_instance_valid(mundo) or is_instance_valid(perro):
+		return
+	var p: Dictionary = datos["perro"]
+	perro = CharacterBody3D.new()
+	perro.set_script(load("res://scripts/3d/aldea_perro.gd"))
+	perro.preparar(mundo, p["especie"], 0, false, 1)
+	perro.aldea = self
+	perro.frase = p["frase"]
+	mundo.add_child(perro)
+	perro.colocar(puesto_de(p), rotation.y + PI)
+	perro.ha_muerto.connect(func(_a):
+		_muertos.append(p["nombre"])
+		ofendida())
 
 
 func _crear(p: Dictionary) -> void:
@@ -147,6 +171,9 @@ func _mandar_a_casa() -> void:
 		if is_instance_valid(gente[n]) and not gente[n].muerto:
 			Reparto.borrar(gente[n])
 	gente.clear()
+	if is_instance_valid(perro) and perro.esta_vivo():
+		Reparto.borrar(perro)
+	perro = null
 
 
 # ---------------------------------------------------------------- cómo te tratan

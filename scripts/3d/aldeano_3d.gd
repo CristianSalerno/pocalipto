@@ -6,8 +6,12 @@ extends "res://scripts/3d/superviviente_3d.gd"
 const DEFENSA := 9.0  # siempre pelean contra los infectados que se acerquen así
 const DEFENSA_AMIGOS := 25.0  # si les caes bien, salen a buscarlos
 
+const Gestos := preload("res://scripts/3d/aldea_gestos.gd")
+
 var aldea: Node3D  # (en un invitado, null: aquí solo es un muñeco)
 var escala := 1.0
+var _ficha := {}
+var _lleva := {}  # lo que tiene en las manos, la boca y la espalda (aldea_gestos.gd)
 var _enemigo: Node3D
 var _t_enemigo := 0.0
 var _t_atasco := 0.0
@@ -17,12 +21,14 @@ func _leer_datos() -> void:
 	super()
 	for p in load("res://datos/supervivientes.gd").todos():
 		if p["nombre"] == nombre:
+			_ficha = p
 			escala = p.get("escala", 1.0)
 
 
 func _crear_modelo() -> void:
 	super()
 	modelo.scale = Vector3.ONE * escala
+	_lleva = Gestos.equipar(modelo, rig, _ficha)
 
 
 func _ready() -> void:
@@ -66,7 +72,7 @@ func _a_quien_pego(delta: float) -> Node3D:
 	if _t_enemigo <= 0.0:
 		_t_enemigo = randf_range(0.25, 0.4)
 		_enemigo = null
-		var mejor := DEFENSA_AMIGOS if aldea and aldea.son_amigos() else DEFENSA
+		var mejor := DEFENSA_AMIGOS if aldea and (aldea.son_amigos() or aldea.alarma > 0.0) else DEFENSA
 		for e in get_tree().get_nodes_in_group("enemigos"):
 			var d := global_position.distance_to(e.global_position)
 			if d < mejor and _es_peligro(e) and origen.distance_to(e.global_position) < 45.0:
@@ -130,5 +136,17 @@ func _animar(velocidad: float) -> void:
 	var de_verdad := estado
 	if estado in ["rebuscar", "esconderse"]:
 		estado = "en_su_puesto"
+	Gestos.mostrar(_lleva, true)
+	Gestos.antes(rig, _lleva)
+	if _lleva.get("pose") == "cruzados" and velocidad < 0.2 and _golpe <= 0.0 and _saludo <= 0.0 and _susto <= 0.0 and _alegria <= 0.0 and not estado in ["hablando", "pelear"]:
+		rig["gestos_cruza"] = Engine.get_physics_frames()
 	super(velocidad)
 	estado = de_verdad
+	var golpe := sin((1.0 - _golpe / 0.35) * PI) if _golpe > 0.0 else 0.0
+	Gestos.posar(modelo, rig, _lleva, Time.get_ticks_msec() / 1000.0 + escala * 7.0 + origen.x, golpe, _saludo > 0.0 or _susto > 0.0)
+
+
+## En la cama no se lleva el fusil.
+func _postura_dormido() -> void:
+	super()
+	Gestos.mostrar(_lleva, false)
