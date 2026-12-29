@@ -356,6 +356,8 @@ static func _calcular(r: Dictionary, prendas: Dictionary, salida: Array) -> void
 			tapado["tronco"] = [minf(a[0], t["tronco"][0]), maxf(a[1], t["tronco"][1])]
 		if t.has("costado"):
 			tapado["costado"] = t["costado"]
+		if t.has("axila"):
+			tapado["axila"] = t["axila"]
 	var piel := [_parte_cuerpo(c, tapado, prendas), _parte_manos(c, r.get("agarre", "")), _parte_cabeza(c, cara), _parte_ojos(c, cara)]
 	_unir("piel", piel, false, salida)
 	var pelos := []

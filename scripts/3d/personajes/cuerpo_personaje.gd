@@ -18,7 +18,8 @@ var _mallas := {}   # tapado -> ArrayMesh (compartida entre todos los que visten
 
 ## La piel del cuerpo sin lo que queda debajo de la ropa (no se dibuja lo que no se ve, ni asoma al moverse).
 ## tapado: {"manga": hasta dónde (0..1), "pierna": hasta dónde (0..1), "tronco": [desde, hasta], "pie": desde,
-##   "costado": [desde, hasta, x]: igual que "tronco" pero dejando el medio (camisas que se abren entre los botones)}
+##   "costado": [desde, hasta, x]: igual que "tronco" pero dejando el medio (camisas que se abren entre los botones);
+##   "axila": [desde, hasta, x]: igual, para la piel de la sisa, que asomaba al cruzar los brazos}
 ## La medida de cada vértice está en su color: ver exportar.py.
 func malla(tapado := {}) -> ArrayMesh:
 	var clave := str(tapado)
@@ -45,6 +46,7 @@ func _visibles(t: Dictionary) -> PackedByteArray:
 	var pie: float = t.get("pie", 2.0)
 	var tronco: Array = t.get("tronco", [2.0, 2.0])
 	var costado: Array = t.get("costado", [2.0, 2.0, 0.0])
+	var axila: Array = t.get("axila", [2.0, 2.0, 0.0])
 	var v: PackedVector3Array = arreglos[Mesh.ARRAY_VERTEX]
 	var s := PackedByteArray()
 	s.resize(col.size())
@@ -52,7 +54,8 @@ func _visibles(t: Dictionary) -> PackedByteArray:
 		var c := col[i]
 		s[i] = 0 if (c.r > 0.0 and c.r < manga) or (c.g > 0.0 and (c.g < pierna or c.g > pie)) \
 			or (c.b > tronco[0] and c.b < tronco[1]) \
-			or (c.b > costado[0] and c.b < costado[1] and absf(v[i].x) > costado[2]) else 1
+			or (c.b > costado[0] and c.b < costado[1] and absf(v[i].x) > costado[2]) \
+			or (c.b > axila[0] and c.b < axila[1] and absf(v[i].x) > axila[2]) else 1
 	return s
 
 
