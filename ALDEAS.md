@@ -33,8 +33,17 @@ Pedido por Pablo el 28/12/2026. Pablo va pasando aldeas (casi siempre un enlace 
 - `scripts/modulos/aldeas.gd`: el sorteo. Con la semilla de la partida decide si la aldea existe y dónde, buscando un cuadrado libre de rutas, agua, puentes, casas y otros lugares. Como sale de la semilla, jugando online todos la ven en el mismo sitio. También la guarda y la carga.
 - `scripts/3d/aldea_3d.gd`: la aldea puesta en el mundo. Arma las piezas (`_poner_pieza`), trae a la gente cuando te acercas (150 m) y la quita cuando te vas (220 m), y lleva la cuenta de cómo le caes al pueblo.
 - `scripts/3d/aldeano_3d.gd`: cada vecino. Es un superviviente más, que se queda en su puesto, no huye y pelea.
+- `scripts/3d/aldea_gestos.gd`: lo que cada uno lleva encima y cómo se para (arma cruzada, megáfono en alto, brazos cruzados). Arriba del archivo está explicado cada campo de `lleva`.
+- `scripts/3d/aldea_perro.gd`: el perro. Ladra a los infectados cercanos y con eso pone `aldea.alarma`: unos segundos en que toda la aldea sale a pelear.
 
-**Campos de una aldea:** `id`, `nombre`, `frase` (subtítulo del cartel), `probabilidad` (0 a 1), `distancia` ([mínima, máxima] desde el barrio), `lado` del terreno, `piezas` y `gente`. Cada persona usa el formato de `datos/supervivientes.gd` y suma `puesto` y `escala`. Los nombres no se pueden repetir en todo el juego.
+**Campos de una aldea:** `id`, `nombre`, `frase` (subtítulo del cartel), `probabilidad` (0 a 1), `distancia` ([mínima, máxima] desde el barrio), `lado` del terreno, `piezas` y `gente`. Cada persona usa el formato de `datos/supervivientes.gd` y suma `puesto`, `escala` y `lleva`. El campo `perro` es opcional. Los nombres no se pueden repetir en todo el juego.
+
+**Cómo se hace la gente**
+- Cada persona es una receta del sistema de personajes (`receta` en `datos/aldeas.gd`). Las piezas y dibujos que son solo de una aldea se anotan en `datos/personajes/catalogo.gd`, fuera de `OPCIONES`, para que no salgan al crear tu personaje.
+- Las piezas nuevas se modelan en Blender por script: `aldea_pelo.py`, `aldea_cabeza.py` y `aldea_torso.py`, en `_referencias/blender/personajes/piezas/`.
+- Lo que llevan en la mano, en la espalda o en la boca, y el mullet y el pañuelo de Duke: `_referencias/blender/aldeas/objetos.py`, que deja los modelos en `assets/aldeas/objetos/`. Las armas pueden ser las del juego.
+- Manos cerradas: `"agarre": "arma"` o `"megafono"` en la receta. Las arma `tools/aldeas/manos.gd`; solo se repite si cambian los cuerpos o las poses.
+- Un animal con cosas puestas: `adornos` en `datos/animales.gd` (hueso y modelo).
 
 **Cómo te tratan:** la confianza que ganas o pierdes con uno se contagia en parte al resto. Si el promedio sube de 40 son amigos y pelean a tu lado desde más lejos. Si los golpeas, atacan todos. Se calman si te alejas 100 m durante dos minutos. Los muertos no vuelven.
 
@@ -43,6 +52,8 @@ Pedido por Pablo el 28/12/2026. Pablo va pasando aldeas (casi siempre un enlace 
 - Ir hasta ella: menú F2, "Go to: Fort Mullet".
 - Sorteo en 60 partidas, sin ventana: `godot --headless --path . -s res://tools/aldeas/sorteo.gd`
 - Gente, trato y muertos, sin ventana: `POCALIPTO_ALDEA=fort_mullet godot --headless --path . -s res://tools/aldeas/comprobar.gd`
+- Fotos de cada personaje, con ventana quieta: `tools/capturas_luz/godot_quieto.sh --path . -s res://tools/aldeas/fotos.gd`
+- Fotos de la aldea en la partida: `POCALIPTO_ALDEA=fort_mullet tools/capturas_luz/godot_quieto.sh --path . -s res://tools/aldeas/en_la_partida.gd`. Las dos dejan las fotos en `_capturas_personajes/`.
 
 ## Aldeas
 | Aldea | Artefacto | Estado |
