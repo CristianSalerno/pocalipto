@@ -34,6 +34,7 @@ var tutorial_paso := -1  # -1 = no ha empezado; 99 = terminado
 var vinetas_vistas: Array = []  # viñetas de cómic que ya has visto
 var intro_activa := false
 var ventana_mapa: CanvasLayer
+var rueda: CanvasLayer  # la rueda de acciones (scripts/hud/rueda_acciones.gd)
 var bunker: Node3D  # el búnker bajo tierra
 var depuracion: CanvasLayer  # menú F2 (scripts/menu_depuracion.gd)
 var precalentador: Node3D = null  # prepara los sombreadores al empezar (scripts/3d/precalentar.gd)
@@ -493,6 +494,12 @@ func _ready() -> void:
 	ventana_mapa.set_script(load("res://scripts/hud/mapa_papel.gd" if Ajustes.hud_nuevo else "res://scripts/ventana_mapa.gd"))
 	ventana_mapa.mundo = self
 	add_child(ventana_mapa)
+	# Rueda de acciones (mantener ← del mando, la rueda del ratón o Q)
+	rueda = CanvasLayer.new()
+	rueda.set_script(load("res://scripts/hud/rueda_acciones.gd"))
+	rueda.mundo = self
+	jugador.rueda = rueda
+	add_child(rueda)
 	if con_intro:
 		_empezar_intro()
 	# Rótulo de entrada
@@ -2768,7 +2775,7 @@ func _process(delta: float) -> void:
 	_luz_del_dia(delta)
 	_actualizar_radiacion(delta)
 	# Zoom (Z / X o el stick derecho). En primera persona no: ahí el stick derecho mira
-	if not primera_persona:
+	if not primera_persona and not rueda.abierta:
 		if Input.is_action_pressed("acercar"):
 			zoom = clampf(zoom - 0.9 * delta, ZOOM_MIN, ZOOM_MAX)
 		if Input.is_action_pressed("alejar"):
@@ -2818,6 +2825,10 @@ func _process(delta: float) -> void:
 	if fabrica and not "fabrica" in vinetas_vistas and fabrica.en_el_patio(jugador.global_position):
 		mostrar_vineta("fabrica")
 	_descubrir_lugares()
+	# Con la rueda abierta se puede andar, pero los botones son de la rueda
+	if rueda.abierta:
+		hud.borrar_aviso()
+		return
 
 	if Input.is_action_just_pressed("vista"):
 		cambiar_vista()
@@ -2859,7 +2870,7 @@ func _process(delta: float) -> void:
 		ventana_inventario.elegir_receta(0)
 		return
 
-	if Input.is_action_just_pressed("construir") and not teclas_al_celular:
+	if rueda.quiere_construir() and not teclas_al_celular:
 		if construccion.activo:
 			construccion.salir()
 		else:
@@ -2974,6 +2985,7 @@ func _pistas_a_pie(arbol_campo: Vector3) -> Array:
 		lista.append({"accion": "golpear", "texto": "Hit", "aprender": "pala"})
 	if construccion.bajo_tierra():
 		lista.append({"accion": "construir", "texto": "Dig & build", "aprender": "bunker"})
+	lista.append({"accion": "rueda", "texto": "Action wheel", "detalle": "hold", "aprender": "rueda"})
 	if _tiempo_pista_vista > 0.0:  # acabas de pulsar V
 		_tiempo_pista_vista -= get_process_delta_time()
 		if primera_persona:
@@ -3094,7 +3106,7 @@ func _pistas_en_coche() -> Array:
 		if c.datos.luz > 0.0:
 			lista.append({"accion": "linterna", "texto": "Lights", "aprender": "luces_coche"})
 		if modulo("propaganda") and modulo("propaganda").con_radio(c):
-			lista.append({"accion": "radio_coche", "texto": "Radio", "detalle": "attracts zombies", "aprender": "radio_coche"})
+			lista.append({"accion": "rueda" if Ajustes.usando_mando else "radio_coche", "texto": "Radio", "detalle": "attracts zombies", "aprender": "radio_coche"})
 	if tira_desde_el_coche():
 		if lleva_pistola and (arsenal.en_mano == "" or arsenal.de_fuego()):
 			lista.append({"accion": "golpear" if Ajustes.usando_mando else "disparar", "texto": "Shoot", "aprender": "tirar_coche"})
@@ -3437,7 +3449,7 @@ func _arma_en_el_coche(delta: float) -> bool:
 func _teclas_arma_en_coche() -> void:
 	var clic: bool = Time.get_ticks_msec() - _clic_disparo < 150
 	_clic_disparo = -1000
-	if not tira_desde_el_coche() or movil.abierto or subir_bajar.ocupado:
+	if not tira_desde_el_coche() or movil.abierto or subir_bajar.ocupado or rueda.abierta:
 		return
 	if Ajustes.usando_mando and Input.is_action_just_pressed("cambiar_arma"):
 		cambiar_arma_en_coche()

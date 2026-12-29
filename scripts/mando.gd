@@ -19,6 +19,7 @@ extends RefCounted
 ##   L1 (mantener) ...... agacharse
 ##   Cruceta ↑ / ↓ ...... linterna / móvil
 ##   Cruceta ← / → ...... modo construcción / fabricar
+##   Cruceta ← mantenida  rueda de acciones: stick derecho apunta, L1 / R1 pestaña, soltar elige, ○ cancela
 ##   R3 (pulsar stick) .. primera persona
 ##   L3 (pulsar stick) .. arreglar el coche que tienes al lado
 ##   Panel táctil ....... mapa
@@ -42,6 +43,7 @@ const BOTONES := {
 	"linterna": [JOY_BUTTON_DPAD_UP],
 	"movil": [JOY_BUTTON_DPAD_DOWN],
 	"construir": [JOY_BUTTON_DPAD_LEFT],
+	"rueda": [JOY_BUTTON_DPAD_LEFT],  # mantener (un toque corto es construir)
 	"fabricar": [JOY_BUTTON_DPAD_RIGHT],
 	"vista": [JOY_BUTTON_RIGHT_STICK],
 	"reparar": [JOY_BUTTON_LEFT_STICK],
@@ -69,7 +71,7 @@ const EJES := [
 ## ande solo si el stick no vuelve del todo al centro).
 const ZONA_MUERTA := 0.22
 
-const AYUDA := "Options: pause  ·  Left stick: move  ·  L2: run  ·  L1: crouch  ·  ○: roll/jump  ·  □: hit  ·  ✕: use  ·  △: inventory  ·  ← D-pad: build (R1 piece · R2 rotate)  ·  → D-pad: craft  ·  R3: view  ·  ↓ D-pad: phone (R1 next · → OK · ← back)  ·  R1: weapon (pistol → shovel → none)  ·  R2: shoot  ·  ↑ D-pad: flashlight  ·  Touchpad: map  ·  Right stick: zoom (first person: look)  ·  L3: fix car  ·  Create: this help"
+const AYUDA := "Options: pause  ·  Left stick: move  ·  L2: run  ·  L1: crouch  ·  ○: roll/jump  ·  □: hit  ·  ✕: use  ·  △: inventory  ·  ← D-pad: build (R1 piece · R2 rotate), hold: wheel (R-stick aim · L1/R1 tab)  ·  → D-pad: craft  ·  R3: view  ·  ↓ D-pad: phone (R1 next · → OK · ← back)  ·  R1: weapon (pistol → shovel → none)  ·  R2: shoot  ·  ↑ D-pad: flashlight  ·  Touchpad: map  ·  Right stick: zoom (first person: look)  ·  L3: fix car  ·  Create: this help"
 
 
 ## Pone los sticks del mando en las acciones del juego (los botones y gatillos los pone controles.gd).

@@ -4,6 +4,19 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 29/12/2026 — Rueda de acciones para elegir arma, usar cosas y cambiar la radio (UI-RUEDA, pedida por Cristian)
+- **Qué cambió:** una rueda con tres pestañas: armas, acciones (luz, teléfono, mapa, construir, fabricar, moneda, fumar, vodka, sentadilla, silbar, cuotas...) y radio. Cristian la eligió entre cuatro ejemplos. Solo sale lo que llevas o puedes hacer en ese momento, y con más de diez armas los golpes van en su propia pestaña.
+- **Con el mando:** mantener `←` de la cruceta, apuntar con el stick derecho y soltar. `L1` / `R1` cambian de pestaña y `○` cancela. Un toque corto de `←` sigue siendo construir.
+- **Con el ratón:** mantener apretada la rueda, apuntar y soltar. Girarla cambia de pestaña y el clic derecho cancela.
+- **Con el teclado:** mantener `Q`, apuntar con el ratón o con `←` / `→`, y soltar. `↑` / `↓` cambian de pestaña y `Esc` cancela.
+- **De paso:** la radio del vehículo no tenía botón en el mando; ahora se elige en la rueda. La tecla y el botón se cambian en Options > Controls ("Action wheel (hold)").
+- **Ojo:** el juego no se para con la rueda abierta. Con el mando, mientras mantienes `←` el pulgar no está en el stick de andar.
+- **La radio:** hoy ofrece encendida o apagada. Con las cuatro emisoras de la rama `web-beta` salen las cuatro solas, y también la radio de bolsillo.
+- **Cómo está hecho:** `scripts/hud/rueda_acciones.gd`. Los dibujos del teléfono y el mapa son nuestros.
+- **Comprobado:** `tools/pruebas_rueda/probar.gd` la maneja con eventos de mando, ratón y teclado, a pie y en un auto, y también con los archivos de radio de `web-beta`. Fotos en `_capturas_rueda/`.
+- **Sin comprobar:** con un mando de verdad, online, la radio de bolsillo y el rendimiento en el Mac.
+- **Dudas para Conie:** ninguna.
+
 ## 29/12/2026 — Fort Mullet: encontrarla y unirse, con su precio (AL-05)
 - **Encontrarla:** de noche, a veces Earl tapa la radio oficial con un banjo y dice a cuánto y hacia dónde está la aldea. Desde la entrada salen huellas de ruedas enormes, con latas y alambrados con mechones rubios.
 - **Unirse:** Rhonda te frena en la entrada, hay que caerle bien a la gente para que Duke te acepte, y Dwayne te ofrece el sombrero.
