@@ -62,6 +62,7 @@ const ALDEAS := {
 	"pecho": ["chaleco_bandera", "chaleco_bertha", "chaleco_caza", "delantal_wholestock", "delantal_parrilla", "pechera", "delantal_latte"],
 	"espalda": ["garrafas"],
 	"marca": ["maquillaje"],
+	"dibujo_torso": ["arcoiris"],
 }
 const DIBUJOS_TELA := [["", "Original"], ["liso", "Plain"], ["rayas", "Stripes"], ["rayas_v", "Pinstripes"], ["cuadros", "Checks"],
 	["camuflado", "Camo"], ["dos_tonos", "Two-tone"], ["batik", "Tie-dye"], ["lunares", "Polka dots"]]

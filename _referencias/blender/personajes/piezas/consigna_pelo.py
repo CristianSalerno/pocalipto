@@ -24,7 +24,8 @@ def rayo_afuera(o, d, e):
 def casco(fin, cara, frente, semilla, aire=.004, disparejo=.006, cuantos=(50, 44), abre=.0):
     """mechones que salen de la coronilla para todos lados: adelante son flequillo hasta las cejas, a los costados tapan
     las orejas y bajan hasta fin(vuelta). `cara` = media abertura de la cara, en radianes"""
-    g = np.random.default_rng(semilla); salen = []; SEG = 13; t = np.linspace(0, 1, SEG + 1)
+    g = np.random.default_rng(semilla); salen = []; SEG = 12;   # 48 triángulos: con más de 50 la versión liviana lo toma por casquete y lo saca
+    t = np.linspace(0, 1, SEG + 1)
     for capa, M in enumerate(cuantos):
         a = ((np.arange(M) + g.uniform(-.35, .35, M)) / M * 2 - 1) * np.pi + (.5 if capa else 0) * 2 * np.pi / M; a = (a + np.pi) % (2 * np.pi) - np.pi
         e = (aire + .0050 * capa) * g.uniform(.8, 1.3, M); adelante = np.abs(a) < cara
@@ -44,7 +45,7 @@ def casco(fin, cara, frente, semilla, aire=.004, disparejo=.006, cuantos=(50, 44
             u = np.stack([np.sin(v), v * 0, -np.cos(v)], -1); C[i] = EJE * [1, 0, 1] + u * r[:, None]; C[i, :, 1] = y
             dr, dy = np.gradient(r), np.gradient(y); N[i] = uni(u * -dy[:, None] + np.array([0, 1., 0]) * dr[:, None])
         grosor = np.array([2 * np.pi / M * .085 * 2.1] * M) * g.uniform(.9, 1.25, M)
-        abanico = np.interp(t, [0, .12, .30, .7, .92, 1], [.25, .65, 1, 1, .95, .6])
+        abanico = np.interp(t, [0, .12, .30, .7, .92, 1], [.25, .65, 1, 1.05, 1.1, 1.0])
         m = K.tiras(C, N, grosor[:, None] * abanico, .18, g.integers(0, 8, M), g.uniform(.78, 1.15, M) * (.85 if capa == 0 else 1), .45, 2, raiz_a=1.)
         salen.append(m); print("   casco", M)
     cap = K.casquete(lambda p: Pe.cubre(frente=1.742, nuca=1.565, patilla=1.668)(p), .0012, tono=.7, nivel=1)

@@ -21,7 +21,7 @@ float franja(float x, float ancho, float fino) {
 	return mix(1.0 - smoothstep(ancho - b, ancho + b, d), ancho, smoothstep(0.4, 1.2, fino));
 }
 
-// 1 lisa, 2 rayas, 3 rayas finas, 4 cuadros, 5 camuflado, 6 dos tonos, 7 batik, 8 lunares. 1 de UV = 1 metro, más o menos.
+// 1 lisa, 2 rayas, 3 rayas finas, 4 cuadros, 5 camuflado, 6 dos tonos, 7 batik, 8 lunares, 9 batik arcoíris. 1 de UV = 1 metro, más o menos.
 vec3 dibujo_tela(vec3 a, vec3 b, vec2 uv, vec2 fino, int cual) {
 	if (cual == 2) {
 		return mix(a, b, franja(uv.y * 14.0, 0.45, fino.y * 14.0));
@@ -55,6 +55,13 @@ vec3 dibujo_tela(vec3 a, vec3 b, vec2 uv, vec2 fino, int cual) {
 		float d = length(fract(p) - 0.5);
 		float lejos = smoothstep(0.4, 1.0, f);
 		return mix(a, b, mix(1.0 - smoothstep(0.27 - f, 0.27 + f + 0.01, d), 0.23, lejos));
+	} else if (cual == 9) {   // espiral de todos los colores, una en el pecho y otra en la espalda
+		vec2 p = vec2(fract(uv.x * 2.0) * 0.5 - 0.247, uv.y - 0.26);
+		float r = length(p);
+		float giro = atan(p.y, p.x) / 6.2832 * 2.0 + r * 5.0 + ruido_d(uv * 24.0) * 0.22;
+		vec3 c = clamp(abs(fract(giro + vec3(0.0, 0.667, 0.333)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
+		c = mix(vec3(0.95, 0.90, 0.80), c * vec3(0.90, 0.72, 0.82) + vec3(0.03, 0.05, 0.05), 0.95);
+		return mix(c, vec3(0.93, 0.89, 0.82), smoothstep(0.62, 0.85, ruido_d(uv * 19.0 + 9.0)) * 0.25);
 	}
 	return a;
 }
