@@ -1250,6 +1250,8 @@ func _lanzar_horda() -> void:
 		return  # durante el tutorial no hay hordas
 	noches_con_horda += 1
 	var cuantos := mini(HORDA_BASE + HORDA_POR_NOCHE * (noches_con_horda - 1), HORDA_MAXIMO)
+	if Ajustes.con_flojo("flojo_gente"):
+		cuantos = ceili(cuantos * 0.6)
 	cuantos = mini(cuantos, tope_enemigos - get_tree().get_nodes_in_group("enemigos").size())
 	var puestos := 0
 	for intento in 400:
@@ -2189,6 +2191,7 @@ func _crear_ambiente() -> void:
 	aire = load("res://scripts/3d/aire.gd").new()
 	aire.configurar(self)
 	add_child(aire)
+	add_child(preload("res://scripts/3d/calidad_sola.gd").new())
 	aplicar_rendimiento()
 
 
@@ -2198,6 +2201,18 @@ func aplicar_rendimiento() -> void:
 	if Ajustes.calidad_alta:
 		vp.msaa_3d = Viewport.MSAA_2X if Ajustes.con_ahorro("msaa_2x") else Viewport.MSAA_4X
 		entorno.ssil_enabled = not Ajustes.con_ahorro("sin_ssil")
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+	else:
+		entorno.ssil_enabled = false
+		entorno.ssao_enabled = false
+		vp.msaa_3d = Viewport.MSAA_DISABLED if Ajustes.con_flojo("flojo_brillos") else Viewport.MSAA_2X
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+	entorno.volumetric_fog_enabled = Ajustes.calidad_alta
+	entorno.glow_enabled = not Ajustes.con_flojo("flojo_brillos")
+	if nubes:
+		nubes.visible = not Ajustes.con_flojo("flojo_brillos")
+	if mundo_grande:
+		mundo_grande.revisar_radio()
 	vp.use_occlusion_culling = Ajustes.con_ahorro("oclusion")
 	# R-06: tope de sombras de luces (farolas, lámparas, faros...). Godot reparte las sombras en un
 	# "álbum" con huecos; dando las más grandes primero. De fábrica había 4+4 huecos grandes y 16+64
@@ -2227,10 +2242,19 @@ func aplicar_rendimiento() -> void:
 	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if corto else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sol.directional_shadow_max_distance = 30.0 if corto else 40.0
 	luna.directional_shadow_max_distance = 22.0 if corto else 30.0
+	# Calidad muy baja: 4 lámparas con sombra (no 8), y la del sol y la luna de un solo trozo y corta
+	var flojo: bool = Ajustes.con_flojo("flojo_sombras")
+	vp.positional_shadow_atlas_quad_1 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_DISABLED if flojo else Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4
+	if flojo:
+		sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+		sol.directional_shadow_max_distance = 20.0
+		luna.directional_shadow_max_distance = 16.0
 	Ajustes.aplicar_filtro_sombras()
 	Ajustes.ajustar_3d()
 	_poner_dof()
 	luna.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if Ajustes.con_ahorro("luna_2") else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	if flojo:
+		luna.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	for luz in get_tree().get_nodes_in_group("luces_cercanas"):
 		luz.distance_fade_enabled = Ajustes.con_ahorro("luces_lejos")
 	if camara and not Ajustes.con_ahorro("plano_lejano"):
@@ -2267,6 +2291,7 @@ func _crear_nubes() -> void:
 	nubes.position = centro_mapa + Vector3(0, 10, 0)
 	nubes.albedo_mix = 1.0
 	nubes.modulate = Color(1, 1, 1, 0.35)
+	nubes.visible = not Ajustes.con_flojo("flojo_brillos")
 	nubes.cull_mask = 1 | (1 << 2) | (1 << 5)  # (capa 3: muebles bajo techo) el muñeco (capa 2) no se oscurece raro
 	add_child(nubes)
 
@@ -5060,7 +5085,11 @@ func _actualizar_dia_y_noche() -> void:
 		aire.aplicar(dia, luz_clima, bruma)
 	# RENDIMIENTO: la cámara no dibuja más allá de donde la niebla ya lo tapa casi todo (98 %):
 	# lo que hay más lejos se vería del color de la niebla igualmente, así que no se nota.
-	if Ajustes.con_ahorro("plano_lejano"):
+	if Ajustes.con_flojo("flojo_vista"):
+		# Calidad muy baja: siempre algo de niebla, y se dibuja solo hasta donde tapa el 95 %
+		entorno.fog_density = maxf(entorno.fog_density, 0.015 * lerpf(1.0, 0.25, _dentro_de_casa))
+		camara.far = clampf(3.0 / entorno.fog_density, 60.0, 200.0)
+	elif Ajustes.con_ahorro("plano_lejano"):
 		camara.far = clampf(4.0 / maxf(entorno.fog_density, 0.0001), 80.0, 1000.0)
 
 

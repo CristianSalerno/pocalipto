@@ -207,9 +207,12 @@ func _pagina_graficos(caja: VBoxContainer) -> void:
 		Ajustes.mostrar_fps = si
 		Ajustes.aplicar()
 	_fila_casilla(1, r, "Show FPS (F3)", Ajustes.mostrar_fps, poner_fps, "Yes", "No")
-	var poner_calidad := func(si: bool): Ajustes.calidad_alta = si
-	_fila_casilla(1, r, "Graphics quality", Ajustes.calidad_alta, poner_calidad, "High", "Low (slower computers)")
-	_nota(caja, "Graphics quality applies when you start a new game. On slow computers, a lower 3D resolution and Low shadows help the most.")
+	var poner_calidad := func(i: int): Ajustes.poner_calidad(i)
+	var nota_calidad := func() -> String: return ["", "slower computers", "blurrier, foggier, much faster"][Ajustes.calidad()]
+	_fila_lista(1, r, "Graphics quality", Ajustes.CALIDADES, Ajustes.calidad(), poner_calidad, nota_calidad)
+	var poner_sola := func(si: bool): Ajustes.calidad_sola = si
+	_fila_casilla(1, r, "Automatic quality", Ajustes.calidad_sola, poner_sola, "Lowers itself if the game runs slow", "No")
+	_nota(caja, "Quality changes right away; grass and lamps, in the next game. On slow computers, Very low quality and Low shadows help the most.")
 
 
 func _al_elegir_resolucion(indice: int) -> void:

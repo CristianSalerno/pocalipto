@@ -188,7 +188,8 @@ func _physics_process(delta: float) -> void:
 	# R-07: los que pasean lejos de ti (a más de 45 m) piensan 5 veces por segundo, no 60.
 	# (Los de la horda, los que te persiguen o investigan siguen pensando en cada fotograma.)
 	if estado == "deambular" and Ajustes.con_ahorro("menos_trabajo") and not Red.activa():
-		if global_position.distance_squared_to(jugador.global_position) > 45.0 * 45.0:
+		var lejos := 25.0 if Ajustes.con_flojo("flojo_gente") else 45.0
+		if global_position.distance_squared_to(jugador.global_position) > lejos * lejos:
 			_dormido += delta
 			if _dormido < 0.2:
 				return
