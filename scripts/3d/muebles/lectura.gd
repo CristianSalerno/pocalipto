@@ -80,7 +80,7 @@ func _process(delta: float) -> void:
 
 
 func _input(e: InputEvent) -> void:
-	if e.is_action_pressed("ui_cancel"):
+	if e is InputEventKey and e.is_action_pressed("ui_cancel"):  # (○ del mando ya se lee en _process)
 		get_viewport().set_input_as_handled()
 		cerrar()
 

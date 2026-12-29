@@ -4,6 +4,13 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 29/12/2026 — El menú principal con el mando (pedido por Cristian)
+- **Qué pasaba:** con el mando se podía recorrer el menú, pero no elegir nada. Godot trae la cruceta y el stick para moverse, y ningún botón para aceptar ni volver.
+- **Qué cambió:** en los menús ✕ acepta y ○ vuelve (`_teclas_de_menu` en `scripts/ajustes.gd`). La ayuda de abajo del menú principal enseña los botones del mando cuando se usa el mando. Al volver de "Play online" queda marcado ese botón, y no otro.
+- **Cómo probarlo:** abrir el juego, moverse con la cruceta o el stick, ✕ para entrar y ○ para salir.
+- **Comprobado:** con pulsaciones simuladas de dos mandos, Options, Credits, Play online y New game (brillo, decreto y personaje) hasta que empieza la partida.
+- **Sin comprobar:** con un mando de verdad, y ✕ y ○ en los menús dentro de la partida. El código de "Join" sigue necesitando teclado.
+
 ## 29/12/2026 — Fort Mullet: encontrarla y unirse, con su precio (AL-05)
 - **Encontrarla:** de noche, a veces Earl tapa la radio oficial con un banjo y dice a cuánto y hacia dónde está la aldea. Desde la entrada salen huellas de ruedas enormes, con latas y alambrados con mechones rubios.
 - **Unirse:** Rhonda te frena en la entrada, hay que caerle bien a la gente para que Duke te acepte, y Dwayne te ofrece el sombrero.
