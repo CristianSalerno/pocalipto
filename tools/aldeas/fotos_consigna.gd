@@ -42,6 +42,13 @@ func _sacar() -> void:
 	var pedidas: PackedStringArray = args[1].split(",") if args.size() > 1 else PackedStringArray(VISTAS.keys())
 	for i in 240:
 		await physics_frame
+	# el suelo de alrededor se calcula en otros núcleos y entra por la cola: hasta que no esté, no hay foto (tope 20 s)
+	var t0 := Time.get_ticks_msec()
+	var quietos := 0
+	while quietos < 30 and Time.get_ticks_msec() - t0 < 20000:
+		await process_frame
+		quietos = quietos + 1 if mundo.mundo_grande._tareas.is_empty() and root.get_node("Reparto").pendientes == 0 else 0
+	print("suelo listo: ", quietos >= 30, " tras ", Time.get_ticks_msec() - t0, " ms más")
 	for v in pedidas:
 		if v == "marcha":
 			var m = a.get_meta("marcha")
