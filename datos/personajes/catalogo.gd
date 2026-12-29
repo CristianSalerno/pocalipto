@@ -59,7 +59,7 @@ const ALDEAS := {
 	"pelo": ["mullet", "mullet_largo", "melena_larga", "flequillo_largo", "flequillo_corto", "parado"],
 	"sombrero": ["vaquero", "vincha", "mono", "auriculares", "boina_estrella"],
 	"lentes": ["espejo", "aros"],
-	"pecho": ["chaleco_bandera", "chaleco_bertha", "chaleco_caza", "delantal_wholestock", "delantal_parrilla", "pechera", "delantal_latte"],
+	"pecho": ["chaleco_bandera", "chaleco_bertha", "chaleco_caza", "delantal_wholestock", "delantal_parrilla", "pechera", "delantal_latte", "correas_bombo"],
 	"espalda": ["garrafas"],
 	"marca": ["maquillaje"],
 	"dibujo_torso": ["arcoiris"],

@@ -105,7 +105,7 @@ const ALDEA := {
 				"Teo, my husband, says I drum over his slogans. I say I underline them.",
 				"The dead follow the drum. Best turnout we've ever had."],
 			"cantos": ["Boom, boom! Live over there?\nNo room! No room!", "Louder for the ones at the back!\nWe ARE the ones at the back!"],
-			"receta": {"agarre": "arma", "cuerpo": "gordo", "cara": "redonda", "pelo": "corto", "cejas": "gruesas", "barba": "barba", "lentes": "", "torso": "remera", "espalda": "", "estampa": "", "dibujo_torso": "arcoiris", "piernas": "short", "pies": "zapatillas",
+			"receta": {"agarre": "arma", "cuerpo": "gordo", "cara": "redonda", "pelo": "corto", "cejas": "gruesas", "barba": "barba", "lentes": "", "torso": "remera", "espalda": "", "estampa": "", "dibujo_torso": "arcoiris", "pecho": "correas_bombo", "piernas": "short", "pies": "zapatillas",
 				"color_pelo": Color("#2f6fe0"), "color_barba": Color("#2f6fe0"), "color_torso": Color("#e4573c"), "color2_torso": Color("#f0b03c"), "color_piernas": Color("#7a5a3c"), "color_pies": Color("#f6cf4a")},
 			"lleva": {"pose": "bombo", "objeto": "vc_mazo", "espalda": "vc_bombo", "palma": Vector3(0.40, 1.08, -0.36), "giro": Vector3(0.0, 0.35, 0.0), "izq": Vector3(-0.25, 1.17, -0.52)}},
 		{"nombre": "Ernesto", "puesto": Vector2(-14.6, -13.2), "sexo": "hombre", "ropa": Color("#6b4a34"), "pantalon": Color("#4a372a"), "gafas": true,

@@ -107,7 +107,7 @@ def vc_pancarta():
 
 
 def vc_bombo():
-    """Bombo de marcha, de costado: un parche a cada lado, aros dorados y correas a los hombros."""
+    """Bombo de marcha, de costado: un parche a cada lado, aros dorados. Las correas son ropa: pecho_correas_bombo (consigna_torso.py)."""
     pz = pieza("vc_bombo")
     c, r, m = (0.0, 0.99, -0.645), 0.265, 0.19
     with mover(*c, rz=5):
@@ -121,10 +121,6 @@ def vc_bombo():
             tubo(pz, [(-m, y, z), (m, y, z)], 0.0055, "liso", ORO, 6)
             for s in (-1, 1):
                 bola(pz, (s * (m - 0.035), y, z), 0.013, "liso", ORO, 8, 5)
-    for s in (-1, 1):   # correas: del aro al hombro y a la espalda
-        x = s * 0.155
-        p = [(x, 1.20, -0.52), (x, 1.32, -0.34), (x * 1.02, 1.43, -0.215), (x * 1.04, 1.512, -0.09), (x * 1.04, 1.527, 0.02), (x * 1.02, 1.46, 0.135), (x * 0.9, 1.30, 0.20)]
-        tubo(pz, p, 0.026, "mate", AZUL, 8, True, (1, 0.30))
 
 
 def vc_mazo():
@@ -134,14 +130,15 @@ def vc_mazo():
 
 
 def vc_tomo():
-    """El Tomo 4: tapa roja, hojas crema. Se sostiene por el lomo de abajo, con la tapa al frente (-Z)."""
+    """El Tomo 4: tapa roja, hojas crema. La mano queda detrás, contra la contratapa, y la tapa mira al frente (-Z)."""
     pz = pieza("vc_tomo")
     w, h, g = 0.175, 0.245, 0.055
-    caja(pz, (0, 0.045, 0), (w - 0.012, h - 0.014, g - 0.012), "mate", "efe5c8", 0.002)
+    q = -0.085   # el libro, por delante de los nudillos
+    caja(pz, (0, 0.045, q), (w - 0.012, h - 0.014, g - 0.012), "mate", "efe5c8", 0.002)
     for z in (-g / 2, g / 2):
-        caja(pz, (0, 0.045, z), (w, h, 0.007), "liso", ROJO, 0.002)
-    caja(pz, (w / 2 - 0.002, 0.045, 0), (0.008, h, g + 0.004), "liso", "a5241f", 0.003)
-    z = -g / 2 - 0.0042
+        caja(pz, (0, 0.045, q + z), (w, h, 0.007), "liso", ROJO, 0.002)
+    caja(pz, (w / 2 - 0.002, 0.045, q), (0.008, h, g + 0.004), "liso", "a5241f", 0.003)
+    z = q - g / 2 - 0.0042
     letras(pz, "VOLUME", (0, 0.125, z), 0.022, CREMA, False)
     letras(pz, "4", (0, 0.055, z), 0.085, AMARILLO, False)
     letras(pz, "OF 11", (0, -0.030, z), 0.022, CREMA, False)
