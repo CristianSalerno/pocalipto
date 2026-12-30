@@ -91,6 +91,7 @@ var gente := {}  # Vector2i -> infectados y supervivientes que salieron en esa p
 const INFECTADOS_CAMPO_MAX := 18  # como mucho, a la vez, por el campo
 var con_fisica := {}  # Vector2i -> Node3D (los choques de esa parcela)
 var arboles_talados := {}  # "x,z" -> true (para que no vuelvan a salir)
+var cumbres: Array[Rect2] = []  # la punta de los cerros legendarios: sin árboles, pero sin aplanar el suelo
 var reservas: Array[Rect2] = []  # zonas sin árboles (la fábrica...)
 var bosques: Array[Rect2] = []  # zonas que siempre son bosque (el camino de la bici)
 var camino: PackedVector2Array = []  # sendero de tierra (x, z) por el bosque
@@ -2542,6 +2543,9 @@ func reservar(zona: Rect2) -> void:
 
 func _reservado(x: float, z: float, margen := 0.0) -> bool:
 	for r in reservas:
+		if r.grow(margen).has_point(Vector2(x, z)):
+			return true
+	for r in cumbres:
 		if r.grow(margen).has_point(Vector2(x, z)):
 			return true
 	return false

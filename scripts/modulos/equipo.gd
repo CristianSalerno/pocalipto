@@ -93,7 +93,7 @@ func numeros(c: Dictionary) -> Dictionary:
 		n.recarga = float(e.get("recarga", 1.0))
 		n.bolsillos = int(e.get("bolsillos", 0))
 	# lo que te da o te quita el cuerpo y la ropa (datos/personajes/rasgos.gd)
-	n.carga = float(n.kilos) * _carga_con(c)
+	n.carga = float(n.kilos) * _carga_con(c) * _fuerza_extra()
 	return n
 
 
@@ -174,10 +174,15 @@ func _enumerar(fuera: Array) -> String:
 	return ", ".join(partes)
 
 
+## El exoesqueleto legendario multiplica lo que se puede cargar.
+func _fuerza_extra() -> float:
+	return mundo.jugador.efecto("carga") if is_instance_valid(mundo.jugador) else 1.0
+
+
 func _limites() -> void:
 	var n := numeros(conjunto())
 	var m: Node = mundo.mochila
-	m.kilos = n.kilos
+	m.kilos = n.kilos * _fuerza_extra()
 	m.huecos_equipo = n.huecos
 	m.peso_municion = n.municion
 	m.cambiada.emit()
