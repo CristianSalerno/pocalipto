@@ -7,7 +7,8 @@ extends "res://tools/rendimiento/medir_recorrido.gd"
 ## Uso (con ventana, sin robar el foco):
 ##   tools/rendimiento/godot_quieto.sh --disable-vsync --path . -s res://tools/rendimiento/perfil.gd -- SITIO HORA salida.json
 ## SITIO: barrio (al lado de una farola) · bosque · campo (este, a 200 m) · quieto (donde empieza)
-## Variables: QUE=scripts,efectos,mejoras (de fábrica, todo) · CUADROS=90 (fotogramas por medida)
+## Variables: QUE=scripts,efectos,mejoras (de fábrica, todo) o QUE=motor (lo que no son scripts:
+## física, animaciones, dibujo de personajes, interfaz, sonido) · LENTO=1 (como PC lenta) · CUADROS=90 (fotogramas por medida)
 ##
 ## Lo que apunta (en la consola y en el JSON): para cada cosa, ms por fotograma "con" y "sin" y
 ## cuánto ahorra apagarla. Ojo: apagar los scripts de algo puede dejarlo quieto o roto un momento;
@@ -94,6 +95,8 @@ func _armar_pruebas() -> void:
 						if is_instance_valid(e[0]):
 							e[0].set_process(e[1])
 							e[0].set_physics_process(e[2])])
+	if "motor" in que:
+		_pruebas_del_motor()
 	if "efectos" in que:
 		var e: Environment = mundo.entorno
 		for prop in ["ssao_enabled", "ssil_enabled", "volumetric_fog_enabled", "glow_enabled", "sdfgi_enabled", "ssr_enabled", "fog_enabled"]:
@@ -236,6 +239,75 @@ func _armar_pruebas() -> void:
 				_pruebas.append(["vivo " + c, func(): vivo.poner(c, false), func(): vivo.poner(c, true)])
 
 
+func _pasos(cuantos: int) -> void:
+	mundo.get_node("DescansoLejano").pasos_a_mano = cuantos  # (si no, el juego lo vuelve a poner en 60)
+	Engine.physics_ticks_per_second = cuantos
+
+
+## Lo que NO son nuestros scripts: cuánto cuesta cada pieza del motor.
+func _pruebas_del_motor() -> void:
+	_pruebas.append(["motor NADA (control)", func(): pass, func(): pass])
+	_pruebas.append(["motor física a 30 pasos",
+			func(): _pasos(30), func(): _pasos(60)])
+	var chicas: Node = mundo.get_node("ChicasLejos")
+	chicas.set_process(false)
+	chicas.repasar(true, 1000000)
+	print("HILO piezas chicas: ", chicas._todas.size(), " de ", mundo.find_children("*", "MeshInstance3D", true, false).size())
+	_pruebas.append(["motor sin chicas lejos", func(): chicas.repasar(false, 0), func(): chicas.repasar(true, 1000000)])
+	_pruebas.append(["motor todos los scripts y animaciones",
+		func(): mundo.process_mode = Node.PROCESS_MODE_DISABLED,
+		func(): mundo.process_mode = Node.PROCESS_MODE_INHERIT])
+	var espacio: RID = mundo.get_world_3d().space
+	_pruebas.append(["motor física",
+		func(): PhysicsServer3D.set_active(false),
+		func(): PhysicsServer3D.set_active(true)])
+	print("PERFIL cuerpos activos %d, pares %d, espacio %s" % [Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS), Performance.get_monitor(Performance.PHYSICS_3D_COLLISION_PAIRS), espacio])
+	_apagar_clase("AnimationMixer", "active", false)
+	_apagar_clase("Skeleton3D", "visible", false)
+	_apagar_clase("SkeletonModifier3D", "active", false)
+	_apagar_clase("CanvasLayer", "visible", false)
+	_apagar_clase("Light3D", "visible", false)
+	_apagar_clase("MultiMeshInstance3D", "visible", false)
+	_apagar_clase("GPUParticles3D", "visible", false)
+	_apagar_clase("CPUParticles3D", "visible", false)
+	_apagar_clase("AudioStreamPlayer3D", "stream_paused", true)
+	_apagar_clase("AudioStreamPlayer", "stream_paused", true)
+	_apagar_clase("Label3D", "visible", false)
+	var mallas := []
+	_pruebas.append(["motor MeshInstance3D sueltas", func():
+		mallas.clear()
+		for m in root.find_children("*", "MeshInstance3D", true, false):
+			if m.visible and not m.get_parent() is Skeleton3D:
+				mallas.append(m)
+				m.visible = false,
+		func(): _devolver(mallas, "visible", true)])
+	_pruebas.append(["motor TODO el 3D escondido", func(): root.disable_3d = true, func(): root.disable_3d = false])
+	_pruebas.append(["motor 3D escondido y scripts parados", func():
+		root.disable_3d = true
+		mundo.process_mode = Node.PROCESS_MODE_DISABLED,
+		func():
+			root.disable_3d = false
+			mundo.process_mode = Node.PROCESS_MODE_INHERIT])
+
+
+func _apagar_clase(clase: String, propiedad: String, apagado: bool) -> void:
+	var lista := []
+	_pruebas.append(["motor " + clase, func():
+		lista.clear()
+		for n in root.find_children("*", clase, true, false):
+			if n.get(propiedad) != apagado:
+				lista.append(n)
+				n.set(propiedad, apagado)
+		print("PERFIL %s: %d" % [clase, lista.size()]),
+		func(): _devolver(lista, propiedad, not apagado)])
+
+
+func _devolver(lista: Array, propiedad: String, valor: bool) -> void:
+	for n in lista:
+		if is_instance_valid(n):
+			n.set(propiedad, valor)
+
+
 func _siguiente() -> void:
 	_i += 1
 	_paso = 0
@@ -266,6 +338,10 @@ func _medir(ms: float) -> void:
 			var con := _mediana(_base)
 			var sin := _mediana(_acum)
 			_resultados.append({"que": prueba[0], "con_ms": snappedf(con, 0.01), "sin_ms": snappedf(sin, 0.01), "ahorra_ms": snappedf(con - sin, 0.01)})
+			print("PERFIL    dibujo_cpu %.2f gpu %.2f proceso %.2f fisica %.2f" % [
+				RenderingServer.viewport_get_measured_render_time_cpu(root.get_viewport_rid()) + RenderingServer.get_frame_setup_time_cpu(),
+				RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()),
+				Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0])
 			print("PERFIL %-55s con %6.2f  sin %6.2f  ahorra %6.2f ms" % [prueba[0], con, sin, con - sin])
 			_siguiente()
 

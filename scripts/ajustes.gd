@@ -115,6 +115,17 @@ var ahorro := {
 	"ssao_noche": true,  # sombras de las esquinas (SSAO) solo de día: de noche no hay luz ambiente que tapar
 	"sol_corto": true,  # sombra del sol en 2 trozos y hasta 30 m (antes 4 y 40 m); la de la luna hasta 22 m (antes 30)
 	"sombra_filtro": true,  # bordes de sombra con menos muestras
+	# Calidad MUY BAJA (29/12/2026, computadoras viejas; PLAN_RENDIMIENTO.md, sección 10). Solo cuentan
+	# con esa calidad elegida (ver con_flojo)
+	"flojo_res": true,  # el 3D en 540 líneas como mucho
+	"flojo_brillos": true,  # sin suavizado de bordes MSAA, sin brillo alrededor de las luces ni sombras de nubes
+	"flojo_sombras": true,  # la sombra del sol en 1 trozo y hasta 20 m; solo 4 lámparas con sombra
+	"flojo_vista": true,  # más niebla y mundo más corto: 7 × 7 parcelas en vez de 9 × 9
+	"flojo_pasto": true,  # menos matas de pasto y más cerca. Cuenta al empezar partida
+	"guiones_justos": true,  # cielo, minimapa, iconos, sonido y personajes de lejos no se recalculan en cada fotograma
+	"flojo_pasos": true,  # si la PC no llega, los movimientos se calculan 30 veces por segundo y no 60 (a pie)
+	"flojo_chicas": true,  # las piezas chicas sueltas no se dibujan de lejos (scripts/3d/chicas_lejos.gd)
+	"flojo_gente": true,  # hordas más chicas, y los infectados que pasean lejos piensan menos
 }
 const NOMBRES_AHORRO := {
 	"general": "Performance savings (all)",
@@ -151,6 +162,15 @@ const NOMBRES_AHORRO := {
 	"ssao_noche": "Corner shadows (SSAO) only by day",
 	"sol_corto": "Shorter sun and moon shadows",
 	"sombra_filtro": "Cheaper shadow edges",
+	"flojo_res": "Very low: 3D at 540 lines",
+	"flojo_brillos": "Very low: no glow, clouds' shadows or MSAA",
+	"flojo_sombras": "Very low: short sun shadow, 4 lamp shadows",
+	"flojo_vista": "Very low: shorter view, more fog",
+	"flojo_pasto": "Very low: thinner grass (next game)",
+	"guiones_justos": "Lighter scripts: sky, HUD, items, far characters",
+	"flojo_pasos": "Very low: 30 movement steps when the PC struggles",
+	"flojo_chicas": "Very low: tiny things not drawn far away",
+	"flojo_gente": "Very low: smaller hordes, lazier far infected",
 }
 
 
@@ -163,6 +183,27 @@ func con_ahorro(cual: String) -> bool:
 	return ahorro["general"] and ahorro[cual]
 
 
+## Lo mismo, para los recortes que solo cuentan con la calidad MUY BAJA
+func con_flojo(cual: String) -> bool:
+	return muy_baja and con_ahorro(cual)
+
+
+## Calidad gráfica en un número: 0 alta, 1 baja, 2 muy baja
+const CALIDADES := ["High", "Low", "Very low (old computers)"]
+func calidad() -> int:
+	return 0 if calidad_alta else (2 if muy_baja else 1)
+
+
+## Cambia la calidad y, si hay partida, la pone en marcha (el pasto y las lámparas, en la próxima partida)
+func poner_calidad(cual: int) -> void:
+	calidad_alta = cual <= 0
+	muy_baja = cual >= 2
+	ajustar_3d()
+	var escena := get_tree().current_scene
+	if escena and escena.has_method("aplicar_rendimiento"):
+		escena.aplicar_rendimiento()
+
+
 ## Contador de fotogramas por segundo en la esquina (también con F3)
 var mostrar_fps := false
 var _texto_fps: Label
@@ -171,6 +212,10 @@ var hora_inicio := 16
 ## Calidad alta: sombras suaves en esquinas, desenfoque de lejos, más hierba y sombras de farolas.
 ## Calidad baja: para ordenadores más justos.
 var calidad_alta := true
+## Calidad MUY BAJA: para computadoras viejas. Va siempre con calidad_alta = false (ver con_flojo).
+var muy_baja := false
+## Si el juego anda lento un rato, baja la calidad solo (scripts/3d/calidad_sola.gd)
+var calidad_sola := true
 ## Luces nuevas (noche más real, conos de luz en la bruma). Siempre activadas; las de antes solo
 ## se usan para sacar capturas de comparación (POCALIPTO_LUCES_VIEJAS=1, ver tools/capturas_luz/).
 var luces_nuevas := OS.get_environment("POCALIPTO_LUCES_VIEJAS") == ""
@@ -233,6 +278,7 @@ func _ready() -> void:
 	Input.joy_connection_changed.connect(_al_conectar_mando)
 	usando_mando = not Input.get_connected_joypads().is_empty()
 	cargar()
+	_calidad_de_prueba()
 	aplicar_controles()  # teclas y botones: los de fábrica y, encima, los cambiados (scripts/controles.gd)
 	_crear_contador_fps()
 	get_tree().root.size_changed.connect(ajustar_3d)
@@ -372,6 +418,8 @@ func ajustar_3d() -> void:
 	if con_ahorro("res_75") and alto_ventana > 0:
 		var alto := escala * alto_ventana
 		escala = maxf(alto * 0.75, minf(alto, 720.0)) / alto_ventana
+	if con_flojo("flojo_res") and alto_ventana > 0:
+		escala = minf(escala, 540.0 / alto_ventana)
 	raiz.scaling_3d_scale = escala
 	# FSR 1: amplía sin que se vea borroso. Si no hay que ampliar, el normal (no gasta nada).
 	raiz.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if escala < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
@@ -471,6 +519,8 @@ func guardar() -> void:
 	cfg.set_value("controles", "botones", botones_propios)
 	cfg.set_value("partida", "hora_inicio", hora_inicio)
 	cfg.set_value("pantalla", "calidad_alta", calidad_alta)
+	cfg.set_value("pantalla", "muy_baja", muy_baja)
+	cfg.set_value("pantalla", "calidad_sola", calidad_sola)
 	cfg.set_value("pantalla", "alto_3d", alto_3d())
 	cfg.set_value("pantalla", "mostrar_fps", mostrar_fps)
 	cfg.set_value("partida", "duracion_dia", duracion_dia)
@@ -511,6 +561,8 @@ func cargar(archivo := ARCHIVO) -> void:
 	botones_propios = _solo_acciones(cfg.get_value("controles", "botones", {}))
 	hora_inicio = clampi(cfg.get_value("partida", "hora_inicio", hora_inicio), 0, 23)
 	calidad_alta = cfg.get_value("pantalla", "calidad_alta", calidad_alta)
+	muy_baja = cfg.get_value("pantalla", "muy_baja", muy_baja) and not calidad_alta
+	calidad_sola = cfg.get_value("pantalla", "calidad_sola", calidad_sola)
 	var alto_guardado: int = cfg.get_value("pantalla", "alto_3d", alto_3d())
 	for i in RESOLUCIONES.size():
 		if RESOLUCIONES[i][1] == alto_guardado:
@@ -524,6 +576,18 @@ func cargar(archivo := ARCHIVO) -> void:
 		personaje["nombre"] = "Guzman Barbato"
 	brillo = clampf(cfg.get_value("pantalla", "brillo", brillo), 0.6, 1.8)
 	brillo_calibrado = cfg.get_value("pantalla", "brillo_calibrado", brillo_calibrado)
+
+
+## Solo en las herramientas de medir (se lanzan con -s): la calidad que pide la variable CALIDAD
+## (alta, baja o muy_baja). Va aquí, y no en cada herramienta, porque ellas arrancan ANTES de que se
+## lean los ajustes guardados: lo que ponían se perdía y se medía siempre la calidad guardada.
+func _calidad_de_prueba() -> void:
+	var pedida := OS.get_environment("CALIDAD")
+	if pedida == "" or not preload("res://scripts/partida.gd").es_prueba():
+		return
+	calidad_alta = pedida == "alta"
+	muy_baja = pedida == "muy_baja"
+	calidad_sola = false  # que no cambie sola en mitad de una medida
 
 
 ## Del archivo solo se aceptan acciones que existen y números (por si el archivo está viejo o roto).

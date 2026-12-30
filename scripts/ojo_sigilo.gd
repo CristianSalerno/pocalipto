@@ -7,6 +7,7 @@ extends Control
 var sigilo: Node
 var _apertura := 1.0  # lo que se ve dibujado (va detrás del valor de verdad, suave)
 var _rojo := 0.0
+var _pintado := Vector2(-1, -1)  # apertura y rojo de lo último dibujado
 
 
 func _ready() -> void:
@@ -22,6 +23,10 @@ func _process(delta: float) -> void:
 	position = Vector2(get_viewport_rect().size.x * 0.5 - size.x * 0.5, 10.0)
 	_apertura = lerpf(_apertura, clampf(sigilo.visibilidad, 0.0, 1.0), 1.0 - exp(-6.0 * delta))
 	_rojo = lerpf(_rojo, 1.0 if not sigilo.perseguidores.is_empty() else 0.0, 1.0 - exp(-5.0 * delta))
+	var ahora := Vector2(_apertura, _rojo)
+	if Ajustes.con_ahorro("guiones_justos") and (ahora - _pintado).length_squared() < 0.0001:
+		return  # se vería igual
+	_pintado = ahora
 	queue_redraw()
 
 

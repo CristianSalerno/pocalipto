@@ -467,6 +467,16 @@ func en_carretera(x: float, z: float, margen := 0.0) -> bool:
 	return false
 
 
+## Parcelas que se ven alrededor: en calidad muy baja, una menos (la niebla ya las tapa)
+static func radio() -> int:
+	return RADIO - 1 if Ajustes.con_flojo("flojo_vista") else RADIO
+
+
+## Vuelve a mirar qué parcelas hacen falta (al cambiar la calidad en mitad de la partida)
+func revisar_radio() -> void:
+	_ultima = Vector2i(999999, 999999)
+
+
 # ---------------------------------------------------------------- crear y borrar parcelas
 
 func _process(_delta: float) -> void:
@@ -481,8 +491,8 @@ func _process(_delta: float) -> void:
 		_pendientes.clear()
 		# Las más cercanas primero
 		var lista: Array[Vector2i] = []
-		for dz in range(-RADIO, RADIO + 1):
-			for dx in range(-RADIO, RADIO + 1):
+		for dz in range(-radio(), radio() + 1):
+			for dx in range(-radio(), radio() + 1):
 				lista.append(aqui + Vector2i(dx, dz))
 		lista.sort_custom(func(a, b): return (a - aqui).length_squared() < (b - aqui).length_squared())
 		for c in lista:
@@ -491,7 +501,7 @@ func _process(_delta: float) -> void:
 		var repartir: bool = Reparto.activo()
 		# Borrar las lejanas
 		for c in parcelas.keys():
-			if absi(c.x - aqui.x) > RADIO + 1 or absi(c.y - aqui.y) > RADIO + 1:
+			if absi(c.x - aqui.x) > radio() + 1 or absi(c.y - aqui.y) > radio() + 1:
 				if parcelas[c] != null:
 					if repartir:
 						Reparto.borrar(parcelas[c])
@@ -1277,7 +1287,7 @@ func _trozos_etapa(nodo: Node3D, c: Vector2i, d: Dictionary, etapa: int) -> Arra
 
 
 func _poner_simple(nodo: Node3D, tipo: String, buf: PackedFloat32Array) -> void:
-	var mmi := _copias(_mallas[tipo], buf, tipo != "arbusto", TAM * (RADIO + 0.5))
+	var mmi := _copias(_mallas[tipo], buf, tipo != "arbusto", TAM * (radio() + 0.5))
 	mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 	nodo.add_child(mmi)
 
@@ -1660,7 +1670,7 @@ func _sitio_pieza(tipo: String, item: Array, v: int) -> Transform3D:
 
 
 func _poner_arboles(nodo: Node3D, datos: Dictionary) -> void:
-	var lejos := TAM * (RADIO + 0.5)
+	var lejos := TAM * (radio() + 0.5)
 	for m in datos["modelos"]:
 		var tipo: String = m[0]
 		var v = m[1]
@@ -2601,14 +2611,23 @@ func vista_de_arriba(si: bool) -> void:
 		m.set_shader_parameter("desvanecer_cerca", si)
 
 
+var _corte_antes := []  # [radio, fantasma, cuántos materiales] de la última vez
+
 ## Círculo transparente (ver corte_camara.gd): lo que quede entre la cámara y el
 ## jugador se deshace en puntitos alrededor de él. radio = 0 lo apaga.
 func poner_corte(pos_camara: Vector3, pos_jugador: Vector3, radio: float) -> void:
+	var fantasma := CorteCamara.cuanto_fantasma()
+	var cuantos := _materiales_arbol.size() + Flora.materiales.size()
+	var igual: bool = _corte_antes == [radio, fantasma, cuantos] and Ajustes.con_ahorro("guiones_justos")
+	if igual and radio <= 0.0 and not _arriba:
+		return  # en primera persona nada se recorta: da igual dónde estén la cámara y Guido
+	_corte_antes = [radio, fantasma, cuantos]
 	for m in _materiales_arbol + Flora.materiales:
 		m.set_shader_parameter("pos_camara", pos_camara)
 		m.set_shader_parameter("pos_jugador", pos_jugador)
-		m.set_shader_parameter("radio", radio)
-		m.set_shader_parameter("fantasma", CorteCamara.cuanto_fantasma())
+		if not igual:
+			m.set_shader_parameter("radio", radio)
+			m.set_shader_parameter("fantasma", fantasma)
 
 
 ## Material de color por vértice (los colores están escritos "a ojo", en sRGB).

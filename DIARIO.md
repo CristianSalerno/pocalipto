@@ -236,6 +236,17 @@ Rama `agua-nueva`. Todo se prende y apaga en F2.
 - **Sin cambiar todavía:** los vehículos, los iconos de comida y muebles, las cosas del puerto, las estampas de la ropa y el "REAL COMMUNISM" del logo.
 - **Dudas para Conie:** ninguna. Pablo tiene que aprobar los textos de Fort Mullet y Villa Consigna.
 
+## 29/12/2026 — Rendimiento para computadoras lentas (R-10)
+- **Qué cambió:** hay una calidad nueva, "Very low", y el juego baja la calidad solo si va muy lento. Además, en todas las calidades hace menos trabajo con lo que está lejos.
+- **Resultado:** el procesador trabaja cerca de un 40 % menos en Very low que antes en High (barrio de noche, de 12,0 a 7,4 ms por fotograma). En High, entre un 8 y un 12 % menos.
+- **Cuando va muy mal:** antes el juego se ponía en cámara lenta por debajo de 20 fps. En Very low ahora aguanta hasta unos 10, según el cálculo.
+- **Cómo probarlo:** Options, calidad "Very low" y "Automatic quality". En el menú F2 cada mejora se prende y se apaga. F3 muestra los fps.
+- **Comprobado:** la prueba de calidades da 0 fallos y el juego arranca y corre sin errores. La comprobación oficial **todavía no pasa la meta**: en High el peor 1 % va de 60 a 82 fps; en Very low va de 87 a 91, pero quedan tirones sueltos (de 0 a 7 en 30 segundos).
+- **Sin probar: una PC lenta de verdad.** Todo se midió en esta Mac. Tampoco online a mano.
+- **Se nota en Very low:** menos pasto, imagen algo menos nítida y, en primera persona, algo más de niebla.
+- **Fallo que ya estaba:** en la casa `dacha_altillo` algún infectado se queda trabado en el pasillo. Pasa con las mejoras prendidas y apagadas (anotado en BACKLOG, R-12).
+- **Detalle:** `PLAN_RENDIMIENTO.md`, sección 10.
+
 ## 29/12/2026 — Rueda de acciones para elegir arma, usar cosas y cambiar la radio (UI-RUEDA, pedida por Cristian)
 - **Qué cambió:** una rueda con tres pestañas: armas, acciones (luz, teléfono, mapa, construir, fabricar, moneda, fumar, vodka, sentadilla, silbar, cuotas...) y radio. Cristian la eligió entre cuatro ejemplos. Solo sale lo que llevas o puedes hacer en ese momento, y con más de diez armas los golpes van en su propia pestaña.
 - **Con el mando:** mantener `←` de la cruceta, apuntar con el stick derecho y soltar. `L1` / `R1` cambian de pestaña y `○` cancela. Un toque corto de `←` sigue siendo construir.

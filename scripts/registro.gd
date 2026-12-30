@@ -327,7 +327,7 @@ func _estado() -> Dictionary:
 
 func _anotar_ajustes() -> void:
 	anotar("ajustes", {"modo_pantalla": Ajustes.modo_pantalla, "vsync": Ajustes.vsync, "limite_fps": Ajustes.limite_fps, "sombras": Ajustes.sombras,
-		"resolucion": Ajustes.resolucion, "calidad_alta": Ajustes.calidad_alta, "volumen": Ajustes.volumen, "voz": Ajustes.voz_activa,
+		"resolucion": Ajustes.resolucion, "calidad_alta": Ajustes.calidad_alta, "muy_baja": Ajustes.muy_baja, "volumen": Ajustes.volumen, "voz": Ajustes.voz_activa,
 		"brillo": Ajustes.brillo, "fov": Ajustes.fov})
 
 

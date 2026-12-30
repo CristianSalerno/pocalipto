@@ -69,7 +69,15 @@ func _ready() -> void:
 		_aire[n] = {"nivel": 0.3, "meta": 0.3, "espera": randf_range(2.0, 20.0), "suena": false}
 
 
+var _junta := 0.0
+
 func _process(delta: float) -> void:
+	if Ajustes.con_ahorro("guiones_justos"):  # 10 veces por segundo alcanza
+		_junta += delta
+		if _junta < 0.1:
+			return
+		delta = _junta
+		_junta = 0.0
 	var sv := SonidoVivo
 	if sv.mundo == null:
 		return

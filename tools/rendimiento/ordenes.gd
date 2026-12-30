@@ -39,7 +39,8 @@ func _initialize() -> void:
 	ajustes.mapa_aleatorio = false
 	ajustes.intro = false
 	ajustes.pantalla_completa = false
-	ajustes.calidad_alta = true
+	ajustes.calidad_alta = not OS.get_environment("CALIDAD") in ["baja", "muy_baja"]
+	ajustes.muy_baja = OS.get_environment("CALIDAD") == "muy_baja"  # CALIDAD=baja mide el modo para PC lentas
 	ajustes.semilla_pruebas = int(OS.get_environment("POCALIPTO_SEMILLA")) if OS.get_environment("POCALIPTO_SEMILLA") != "" else 4242
 	ajustes.hora_inicio = 23 if hora == "noche" else 13
 	for clave in OS.get_environment("APAGAR").split(",", false):

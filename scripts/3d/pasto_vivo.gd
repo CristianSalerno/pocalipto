@@ -37,7 +37,9 @@ func configurar(p_mg: Node) -> void:
 		# PASTO TUPIDO: tres anillos. Cerca, muchas matas finas con curva (lo que se ve de verdad);
 		# al medio, menos detalle; lejos, matas grandes y simples. Cuanto más lejos, menos triángulos
 		# por metro: así se ve un campo espeso sin dibujar millones de briznas que nadie distingue.
-		var f := 1.0 if alta else 1.35  # calidad baja: matas más separadas
+		var flojo: bool = Ajustes.con_flojo("flojo_pasto")
+		var f := 1.0 if alta else (1.9 if flojo else 1.35)  # calidad baja: matas más separadas
+		var fin := 42.0 if alta else (26.0 if flojo else 32.0)
 		# RENDIMIENTO (26/12/2026, mejora "pasto_justo"): un tercio menos de matas en los dos anillos de
 		# cerca, con briznas algo más anchas y matas más abiertas para que el suelo quede igual de tapado.
 		var justo: bool = Ajustes.con_ahorro("pasto_justo")
@@ -53,9 +55,9 @@ func configurar(p_mg: Node) -> void:
 		_anillos.append(_anillo(_mata(5, 1, 0.18 if justo else 0.15, 31, gordas), medio, en_medio, 26.0, 3.0))
 		_otros_materiales.append(medio)
 		# Lejos: 4 briznas cada 60 cm, de 12 a 42 m (unos 75.000)
-		_material_lejos = _material(0.6 * f, 12.0, 42.0 if alta else 32.0, 1.6, 23.0, 20.0, 6.0)
+		_material_lejos = _material(0.6 * f, 12.0, fin, 1.6, 23.0, 20.0, 6.0)
 		_material_lejos.set_shader_parameter("con_pisadas", false)
-		_anillos.append(_anillo(_mata(4, 1, 0.16, 7), _material_lejos, 0.6 * f, 42.0 if alta else 32.0, 12.0))
+		_anillos.append(_anillo(_mata(4, 1, 0.16, 7), _material_lejos, 0.6 * f, fin, 12.0))
 	else:
 		# Anillo cercano: matas de 6 briznas con curva cada 25 cm, hasta 11 m (unos 160.000 triángulos)
 		_material_cerca = _material(0.25 if alta else 0.32, 0.0, 11.0, 1.0, 0.0, 4.5, 1.8)

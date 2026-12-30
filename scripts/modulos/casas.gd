@@ -33,6 +33,7 @@ var _nueva := false
 var _luces_calle: Array = []
 var _chorros: Array = []
 var _cuenta := 0
+var _descansa := {}  # edificio lejano -> fotogramas que faltan para volver a mirarlo
 var _escondidos: Array = []
 var _escalon := 0.0  # altura del último peldaño que crujió
 
@@ -599,8 +600,16 @@ func _process(delta: float) -> void:
 		for r in Red.remotos.values():
 			if is_instance_valid(r):
 				otros.append(r.global_position)
+	var justo: bool = fino and Ajustes.con_ahorro("guiones_justos")
 	for e in edificios:
+		if justo:
+			var faltan: int = _descansa.get(e, 0)
+			if faltan > 0:
+				_descansa[e] = faltan - 1
+				continue
 		var d := _lejos_de(e, j)
+		if justo and d > MONTAR_A + 25.0:
+			_descansa[e] = 6
 		if not e.pedida and (d < MONTAR_A or otros.any(func(p): return _lejos_de(e, p) < MONTAR_A)):
 			e.montar(1)
 		elif d > DESMONTAR_A and e.montada and not Red.activa():

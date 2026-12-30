@@ -35,7 +35,15 @@ func _reproductor() -> AudioStreamPlayer:
 	return p
 
 
+var _junta := 0.0
+
 func _process(delta: float) -> void:
+	if Ajustes.con_ahorro("guiones_justos"):  # 20 veces por segundo alcanza
+		_junta += delta
+		if _junta < 0.05:
+			return
+		delta = _junta
+		_junta = 0.0
 	var sv := SonidoVivo
 	if sv.mundo == null or get_tree().paused:
 		return

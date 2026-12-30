@@ -23,6 +23,7 @@ var casa_inicial: Node3D  # casa_inicial.gd
 var estados := {}
 var _gotas: Array[CPUParticles3D] = []
 var _gota := 0
+var _sitios_sueltas := PackedVector2Array()  # dónde está cada una (no se mueven): se pregunta en cada paso
 var _sueltas: Array = []  # ventanas de Thornville (no son de ningún edificio nuevo)
 var callado := false  # true mientras se aplica algo que ya se sabe (al cargar, al montar, lo que cuenta otro)
 
@@ -175,9 +176,14 @@ func _cambio_ventana(v: Node3D) -> void:
 
 ## ¿Un infectado que está en p pasa ahora por una ventana de Thornville? (se le ve subir)
 func trepando(p: Vector3) -> bool:
-	for v in _sueltas:
-		if absf(v.global_position.x - p.x) < 0.55 and absf(v.global_position.z - p.z) < 0.55:
-			return v.pasable()
+	if _sitios_sueltas.size() != _sueltas.size():
+		_sitios_sueltas.clear()
+		for v in _sueltas:
+			_sitios_sueltas.append(Vector2(v.global_position.x, v.global_position.z))
+	for i in _sitios_sueltas.size():
+		var s := _sitios_sueltas[i]
+		if absf(s.x - p.x) < 0.55 and absf(s.y - p.z) < 0.55:
+			return _sueltas[i].pasable()
 	return false
 
 

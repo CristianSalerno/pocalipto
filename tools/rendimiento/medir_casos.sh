@@ -6,6 +6,7 @@
 #   CASOS="este:noche barrio:noche"  solo esos casos (RUTA:HORA[:CLIMA])
 #   FRIO=1      además mide los casos de FRIO_CASOS con la caché de sombreadores vacía ("primera vez")
 #   SEGUNDOS=30 duración de cada recorrido
+#   ARRANQUE=60 segundos de más para que cargue (con godot_lento.sh hacen falta unos 300)
 #   PANTALLA_COMPLETA=1  ventana sin bordes que llena la pantalla del portátil
 # Antes de cada pasada espera a que no haya otro Godot abierto (ensucia los números).
 cd "$(dirname "$0")/../.." || exit 1
@@ -59,7 +60,7 @@ medir() {  # $1 = caso, $2 = pasada, $3 = prefijo
 		rm -f "$marca" "$CARPETA/$nombre.json"
 		touch "$marca.midiendo"
 		vigilar "$marca" &
-		FOTOS=$([ "$2" = 1 ] && [ -z "$SIN_FOTOS" ] && echo 1) CLIMA="$clima" QUIETO_MAX=$(( ${SEGUNDOS:-30} + 60 )) tools/rendimiento/godot_quieto.sh --disable-vsync --path . \
+		FOTOS=$([ "$2" = 1 ] && [ -z "$SIN_FOTOS" ] && echo 1) CLIMA="$clima" QUIETO_MAX=$(( ${SEGUNDOS:-30} + ${ARRANQUE:-60} )) tools/rendimiento/godot_quieto.sh --disable-vsync --path . \
 			-s res://tools/rendimiento/medir_recorrido.gd -- "$ruta" "$hora" "$CARPETA/$nombre.json" 2>&1 | grep -E "SCRIPT ERROR|SHADER ERROR|^ERROR" | grep -v "resources still" | head -3
 		rm -f "$marca.midiendo"
 		wait
