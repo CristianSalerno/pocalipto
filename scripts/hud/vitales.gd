@@ -42,7 +42,7 @@ func _ready() -> void:
 func _valor(variable: String) -> float:
 	if supervivencia == null:
 		return 100.0
-	return float(supervivencia.get(variable))
+	return 100.0 * float(supervivencia.get(variable)) / supervivencia.tope(variable)
 
 
 func _process(delta: float) -> void:

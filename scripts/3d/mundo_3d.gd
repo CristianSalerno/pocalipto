@@ -134,7 +134,7 @@ var primera_persona := false  # tecla V: vista desde los ojos del personaje
 const PoseSentado := preload("res://scripts/3d/vehiculos/pose_sentado.gd")
 const Especial := preload("res://scripts/3d/vehiculos/especial_vehiculo.gd")
 const DatosVehiculos := preload("res://datos/vehiculos.gd")
-const GRANDES := ["bus", "acoplado", "tractor", "bote", "lancha", "cisne"]  # no entran (o no pegan) aparcados en el barrio
+const GRANDES := ["helicoptero", "bus", "acoplado", "tractor", "bote", "lancha", "cisne"]  # no entran (o no pegan) aparcados en el barrio
 var mi_asiento := 0  # en qué asiento del vehículo vas (1 = conduces)
 var plegado: Node3D  # vehículo plegado que llevas a cuestas (monopatín, silla...)
 var mirada_coche := 0.0  # dentro de un vehículo: cuánto giras la cabeza
@@ -212,6 +212,7 @@ var _altura_ojos := ALTURA_OJOS  # la del cuerpo elegido
 var sol: DirectionalLight3D
 var luna: DirectionalLight3D
 var nubes: Decal  # sombras de nubes que pasan por el suelo
+var tratamiento: CanvasLayer  # el acabado "Chernóbil" de la imagen (ver tratamiento.gd)
 var aire: Node3D  # cielo, rayos de sol, polvo, humo lejano y acabado de color (lote 7, ver aire.gd)
 var luciernagas: CPUParticles3D
 const TAM_NUBES := 160.0
@@ -1418,7 +1419,7 @@ func dormir() -> void:
 		reloj.minutos -= 24.0 * 60.0
 		reloj.dia += 1
 		reloj.nuevo_dia.emit(reloj.dia)  # (P4-01: así el huerto crece aunque duermas)
-	supervivencia.sumar("energia", 100.0)
+	supervivencia.sumar("energia", supervivencia.tope("energia"))
 	supervivencia.sumar("hambre", -15.0)
 	supervivencia.sumar("sed", -20.0)
 	sonar_mano("equipo/tela", -6.0, 0.7)
@@ -2196,6 +2197,9 @@ func _crear_ambiente() -> void:
 	aire = load("res://scripts/3d/aire.gd").new()
 	aire.configurar(self)
 	add_child(aire)
+	tratamiento = load("res://scripts/3d/tratamiento.gd").new()
+	tratamiento.mundo = self
+	add_child(tratamiento)
 	aplicar_rendimiento()
 
 
@@ -3094,6 +3098,10 @@ func _pistas_en_coche() -> Array:
 		var motivo: String = c.porque_no_arranca()
 		if motivo != "":
 			bajar["detalle"] = motivo
+		elif c.datos.vuela:
+			lista.append({"accion": "@heli_altura", "texto": "Up / down", "aprender": "volar"})
+			lista.append({"accion": "@heli_giro", "texto": "Turn", "aprender": "volar"})
+			lista.append({"accion": "@heli_inclinar", "texto": "Fly forward / sideways", "detalle": "or Num 8 4 5 6" if not Ajustes.usando_mando else "", "aprender": "volar"})
 		else:
 			lista.append({"accion": "@acelerar", "texto": "Drive", "aprender": "conducir"})
 			lista.append({"accion": "@girar", "texto": "Steer", "aprender": "conducir"})
@@ -5070,6 +5078,7 @@ func _actualizar_dia_y_noche() -> void:
 	_piso_de_luz()
 	if aire:
 		aire.aplicar(dia, luz_clima, bruma)
+		tratamiento.aplicar()  # siempre después de poner toda la luz
 	# RENDIMIENTO: la cámara no dibuja más allá de donde la niebla ya lo tapa casi todo (98 %):
 	# lo que hay más lejos se vería del color de la niebla igualmente, así que no se nota.
 	if Ajustes.con_ahorro("plano_lejano"):
@@ -5272,7 +5281,7 @@ func consumir(nombre: String) -> void:
 	var hace_falta := false
 	for barra in datos["consumir"]:
 		var cuanto: float = datos["consumir"][barra]
-		if (cuanto > 0.0 and supervivencia.get(barra) < supervivencia.MAXIMO - 1.0) or (cuanto < 0.0 and supervivencia.get(barra) > 1.0):
+		if (cuanto > 0.0 and supervivencia.get(barra) < supervivencia.tope(barra) - 1.0) or (cuanto < 0.0 and supervivencia.get(barra) > 1.0):
 			hace_falta = true
 	if not hace_falta:
 		ventana_inventario.mostrar_nota("You don't need that right now")

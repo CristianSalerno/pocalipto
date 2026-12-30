@@ -12,7 +12,7 @@ func _initialize() -> void:
 			continue
 		var c := Array(linea.trim_prefix("|").trim_suffix("|").split("|")).map(func(x: String) -> String: return x.strip_edges())
 		f.store_string("- %s\n  %s\n  %s\n  %s\n" % [c[0], c[1], c[2], c[3]])
-	for carpeta in ["res://assets/fuentes", "res://assets/animaciones"]:
+	for carpeta in ["res://assets/fuentes", "res://assets/animaciones", "res://assets/vehiculos/licencias"]:
 		for a in DirAccess.get_files_at(carpeta):
 			if a.ends_with(".txt") and ("OFL" in a or "LICENSE" in a):
 				f.store_string("\n\n==== %s ====\n\n%s" % [a, FileAccess.get_file_as_string(carpeta.path_join(a))])
