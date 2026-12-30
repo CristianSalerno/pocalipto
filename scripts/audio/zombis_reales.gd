@@ -8,7 +8,7 @@ extends RefCounted
 const QUIETO := 15.0
 const CAZANDO := 25.0
 const CON_PARED := 0.4
-const CAZAN := ["perseguir", "atacar", "romper", "horda", "trepado"]
+const CAZAN := ["perseguir", "atacar", "romper", "horda", "trepado", "abrazo", "pierna", "ladron"]
 
 # No suenan nunca: se midieron y tienen el tono y la forma de una garganta (o son un gemido, directamente)
 const FANTASMAS := ["entorno/lamento", "entorno/metal_lejos", "entorno/persiana", "pajaros/perro", "cuerpo/jadeo",

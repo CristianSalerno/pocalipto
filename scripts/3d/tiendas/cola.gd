@@ -22,7 +22,7 @@ var _frase := 4.0
 
 
 static func libre(e: Node) -> bool:
-	return is_instance_valid(e) and not e.is_queued_for_deletion() and not e.remoto and not e.muriendo and e.encargo == null and not e.estado in ["trepado", "caido", "romper"]
+	return is_instance_valid(e) and not e.is_queued_for_deletion() and not e.remoto and not e.muriendo and e.encargo == null and not e.estado in ["trepado", "caido", "romper", "esconderse", "escondido", "falso_muerto", "abrazo", "pierna", "ladron"]
 
 
 func _manda() -> bool:

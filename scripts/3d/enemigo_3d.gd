@@ -158,6 +158,20 @@ func _ready() -> void:
 	set_process(false)  # solo hace falta mientras va colgado de un coche
 
 
+## Estados que mueve scripts/modulos/astucia.gd (interruptor "zombis_astutos").
+const ASTUTOS := ["esconderse", "escondido", "falso_muerto", "abrazo", "pierna", "ladron"]
+var _gracia := 0.0  # recién perdido: durante unos segundos le cuesta más volver a verte
+
+
+func _astucia() -> Node:
+	return mundo.modulo("astucia") if mundo and mundo.has_method("modulo") else null
+
+
+## Segundos sin verte hasta que se olvida de ti.
+func _olvida() -> float:
+	return _astucia().olvida_tras(self, OLVIDA_TRAS) if _astucia() else OLVIDA_TRAS
+
+
 func _physics_process(delta: float) -> void:
 	if jugador == null or mundo == null:
 		return
@@ -176,6 +190,11 @@ func _physics_process(delta: float) -> void:
 	if _empujado > 0.0:
 		_fisica_empujado(delta)
 		return
+	if estado in ASTUTOS:  # escondido, agarrado a ti o huyendo con tu arma
+		if _astucia() == null:
+			estado = "perseguir"
+		elif _astucia().lleva(self, delta):
+			return
 	if Red.activa():
 		_espera_objetivo -= delta
 		if _espera_objetivo <= 0.0 or not is_instance_valid(jugador):
@@ -238,7 +257,7 @@ func _physics_process(delta: float) -> void:
 		tiempo_sin_ver += delta
 		if estado == "atacar":
 			estado = "perseguir"
-		if tiempo_sin_ver > OLVIDA_TRAS:
+		if tiempo_sin_ver > _olvida():
 			_perder_rastro()
 	else:
 		_escuchar()
@@ -309,8 +328,15 @@ func _physics_process(delta: float) -> void:
 				origen = objetivo
 		"perseguir":
 			velocidad = velocidad_perseguir
+			var meta := objetivo
+			if ve:
+				meta = jugador.global_position
+			if _astucia():
+				velocidad = _astucia().velocidad(self, velocidad)
+				if ve:
+					meta = _astucia().destino(self)
 			if espera_ruta <= 0.0 and tiempo_sin_ver < OLVIDA_TRAS:
-				_ir_a(jugador.global_position if ve else objetivo, false)
+				_ir_a(meta, false)
 		"atacar":
 			velocidad = 0.0
 			_mirar_hacia(jugador.global_position - global_position, delta, 10.0)
@@ -504,8 +530,9 @@ func _percibir(delta: float) -> bool:
 			_visto_en = jugador.global_position
 	if estado in ["perseguir", "atacar", "acechar"]:
 		return _fuerza_vista > 0.06  # ya te tiene fichado: te sigue mientras quede algo de ti a la vista
+	_gracia = maxf(0.0, _gracia - delta)
 	if _fuerza_vista > 0.0:
-		sospecha = minf(100.0, sospecha + _fuerza_vista * 110.0 * delta)
+		sospecha = minf(100.0, sospecha + _fuerza_vista * (110.0 if _gracia <= 0.0 else 40.0) * delta)
 		_sin_ver = 0.0
 	else:
 		_sin_ver += delta
@@ -613,6 +640,10 @@ func _perder_rastro() -> void:
 		sospecha = 55.0  # sigue con la mosca detrás de la oreja: si te vuelve a ver, te descubre antes
 		buscar_quedan = 3 if Fisica.on("sigilo_cadena") else 0
 		pausa = 1.5
+		if Fisica.on("zombis_astutos") and Fisica.on("astucia_perder"):
+			sospecha = 20.0
+			buscar_quedan = mini(buscar_quedan, 2)
+			_gracia = 8.0
 	if not ruta.is_empty():
 		# Su camino era de los que rompen puertas, y buscando ya no rompe nada: sin otro camino se quedaba
 		# empujando una puerta cerrada para siempre. Si no hay por dónde, busca desde donde está.
@@ -1164,6 +1195,8 @@ func _golpear() -> void:
 	if encargo and encargo.golpea(self):   # el recaudador cobra en vez de pegar
 		espera_golpe = ESPERA_GOLPE
 		return
+	if _astucia() and _astucia().agarra(self):
+		return
 	_zarpazo()
 	if jugador != mundo.jugador and jugador.get("peer") != null:
 		Red.herir(jugador.peer, dano_golpe, global_position, 8.0 if radiactivo else 0.0)  # a un invitado
@@ -1257,6 +1290,8 @@ func esta_rematado() -> bool:
 
 ## Empieza a caer con esta velocidad (y este salto). Lo que sigue lo lleva _fisica_caido.
 func caer(empujon: Vector3, salto: float, muere: bool) -> void:
+	if estado in ASTUTOS and _astucia():
+		_astucia().limpiar(self)
 	if estado != "caido":
 		_escala = modelo.scale
 	estado = "caido"
@@ -1281,8 +1316,10 @@ func caer(empujon: Vector3, salto: float, muere: bool) -> void:
 ## Le han dado: si fue de cerca (o ya te seguía) va a por ti; si no, va a mirar al sitio de donde vino.
 func darse_cuenta_del_tiro(desde: Vector3) -> void:
 	tiempo_sin_ver = 0.0
-	if estado in ["perseguir", "atacar", "romper", "acechar"]:
+	if estado in ["perseguir", "atacar", "romper", "acechar", "abrazo", "pierna"]:
 		return
+	if estado in ASTUTOS and _astucia():
+		_astucia().limpiar(self)
 	if global_position.distance_to(desde) < 14.0:
 		estado = "perseguir"
 		sospecha = 100.0
@@ -1349,6 +1386,8 @@ func recibir_golpe(dano: float, desde: Vector3) -> void:
 		if salud <= 0.0:
 			_caida_muere = true  # muere cuando deje de rodar
 		return
+	if estado in ASTUTOS and salud > 0.0 and _astucia() and _astucia().golpeado(self):
+		return
 	if estado != "atacar":
 		estado = "perseguir"
 		tiempo_sin_ver = 0.0
@@ -1373,7 +1412,7 @@ static func material_rojo() -> StandardMaterial3D:
 
 
 func _parpadeo_rojo() -> void:
-	if not muriendo and salud > 0.0 and estado != "caido" and estado != "trepado":
+	if not muriendo and salud > 0.0 and not estado in ["caido", "trepado", "abrazo", "pierna", "falso_muerto"]:
 		GestosAccion.golpeado(_rig)
 	var rojo := material_rojo()
 	var piezas := modelo.find_children("*", "MeshInstance3D", true, false)
@@ -1394,6 +1433,8 @@ func morir() -> void:
 		OjosBrillantes.apagar(_rig)
 	if mundo and mundo.has_method("modulo") and mundo.modulo("limosna"):
 		mundo.modulo("limosna").al_morir(self)
+	if _astucia():
+		_astucia().al_morir(self)
 	var tirado := estado == "caido"  # se soltó de un coche y ya está en el suelo: no hace falta tumbarlo
 	if estado == "trepado":
 		soltarse_del_coche(Vector3.ZERO, true)

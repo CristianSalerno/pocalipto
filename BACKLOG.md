@@ -314,3 +314,13 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 
 - [x] DE-01 Cigarrillos, vodka y café: el café nuevo en vaso soviético, la categoría "Breakfast" y que los tres aparezcan juntos en el mundo
 - [x] DE-02 Kiosco enterrado junto a la rampa de un puente: las tiendas de ruta ya no se ponen ahí
+
+## Zombies listos (pedido por Pablo, 30/12)
+
+El planteo está en `PLAN_ZOMBIES.md`.
+
+- [~] ZI-01 Perderlos de vista: oscuro, agachado y sin luz te olvidan rápido, con aviso
+- [~] ZI-02 Emboscadas, falsos muertos y sustos
+- [~] ZI-03 Rodeo: uno de frente y los demás por los costados
+- [~] ZI-04 Agarres: abrazo por la espalda y colgado de la pierna
+- [~] ZI-05 Ladrón: te quita el arma y se escapa con ella

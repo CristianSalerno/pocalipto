@@ -63,6 +63,8 @@ extends Node
 ##                  caballito (fisica_vehiculo.gd y pose_sentado.gd).
 ##   - "gestos_clip": movimientos de la Universal Animation Library donde solo había una postura quieta o un gesto
 ##                  suelto: golpes recibidos, muertes, levantarse, zarpazos, trabajar, talar... (gestos_clip.gd).
+##   - "zombis_astutos" y "astucia_...": emboscadas, rodeo, agarrones, ladrones y perderlos de vista
+##                  (scripts/modulos/astucia.gd, PLAN_ZOMBIES.md).
 ##   - "voz":      online: voz por cercanía y en las llamadas del celular (scripts/red/red_voz.gd). El micrófono
 ##                  además se enciende aparte, en Options > Sound.
 ##   - Armas (26/12/2026, ver scripts/3d/armas/):
@@ -156,6 +158,13 @@ const NOMBRES := {
 	"infectados_podridos": "Infected: rotten skin, torn clothes, eyes that glow at night, broken walks (look: new ones only)",
 	"moto_nueva": "Motorbikes: lean steering, rider pose and wheelie (gas + space)",
 	"gestos_clip": "Animations: hits, deaths, getting up, working, chopping, swimming (new motion clips)",
+	"zombis_astutos": "Smart zombies: ALL the smart zombie tricks below (off = as before)",
+	"astucia_emboscada": "Smart zombies: hide and jump at you, play dead",
+	"astucia_rodeo": "Smart zombies: surround you instead of queueing",
+	"astucia_abrazo": "Smart zombies: grab you from behind",
+	"astucia_pierna": "Smart zombies: hang from your leg",
+	"astucia_robo": "Smart zombies: steal your weapon",
+	"astucia_perder": "Smart zombies: easier to lose them (they forget sooner)",
 }
 
 var activas := {
@@ -185,6 +194,13 @@ var activas := {
 	"personajes_rasgos": true,
 	"moto_nueva": true,
 	"gestos_clip": true,
+	"zombis_astutos": true,
+	"astucia_emboscada": true,
+	"astucia_rodeo": true,
+	"astucia_abrazo": true,
+	"astucia_pierna": true,
+	"astucia_robo": true,
+	"astucia_perder": true,
 }
 
 

@@ -353,7 +353,7 @@ func _que_oigan(donde: Vector3, radio: float) -> void:
 		return
 	mundo.energia_mundo.ruido(donde, radio)
 	for e in get_tree().get_nodes_in_group("enemigos"):
-		if e.remoto or e.muriendo or e.encargo != null or e.estado in ["trepado", "caido", "romper", "perseguir", "atacar"]:
+		if e.remoto or e.muriendo or e.encargo != null or e.estado in ["trepado", "caido", "romper", "perseguir", "atacar", "esconderse", "escondido", "falso_muerto", "abrazo", "pierna", "ladron"]:
 			continue
 		if absf(e.global_position.y - donde.y) < 2.5 and e.global_position.distance_to(donde) < radio:
 			e.estado = "investigar"

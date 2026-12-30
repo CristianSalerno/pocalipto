@@ -183,7 +183,8 @@ func _volver_la_luz() -> void:
 ## Devuelve false si no hay armas de época (entonces manda lo de siempre).
 func siguiente(paso := 1) -> bool:
 	var fila := [""]
-	fila.append("pistola")
+	if not mundo.pistola_robada():
+		fila.append("pistola")
 	if mundo.mochila.cantidad("Shovel") > 0:
 		fila.append("pala")
 	var hay := false
