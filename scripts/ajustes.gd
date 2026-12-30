@@ -263,6 +263,8 @@ func _input(evento: InputEvent) -> void:
 ## Los menús se manejan con las flechas, pero también con WASD (arriba/abajo
 ## para elegir, izquierda/derecha para cambiar un valor) y con E para aceptar.
 ## Esc (o P) abre y cierra el menú de pausa.
+## Con el mando: ✕ acepta y ○ vuelve. Godot solo trae de fábrica la cruceta y el stick para moverse:
+## sin esto se podía recorrer el menú con el mando, pero no elegir nada.
 func _teclas_de_menu() -> void:
 	var extra := {
 		"ui_up": [KEY_W],
@@ -279,6 +281,8 @@ func _teclas_de_menu() -> void:
 			var evento := InputEventKey.new()
 			evento.physical_keycode = tecla
 			InputMap.action_add_event(accion, evento)
+	InputMap.action_add_event("ui_accept", Controles.evento_boton(JOY_BUTTON_A))
+	InputMap.action_add_event("ui_cancel", Controles.evento_boton(JOY_BUTTON_B))
 
 
 ## Pone en marcha los ajustes (sonido, sombras, fps y ventana).

@@ -26,6 +26,7 @@ float nieve_ruido(vec2 p) {
 
 // Cuánta nieve hay en este sitio (0..1), sin mirar la forma de la superficie
 float nieve_sitio(vec3 p) {
+	if (p.y < -3.0) return 0.0;  // bajo tierra (metro, túneles, búnker) no nieva
 	float k = max(nieve, textureLod(nieve_mapa, clamp((p.xz - nieve_mapa_caja.xy) * nieve_mapa_caja.z, vec2(0.0), vec2(1.0)), 0.0).r);
 	if (k > 0.0 && p.y < 2.35 && p.x > 0.0 && p.z > 0.0 && p.x < nieve_techos_tam.x && p.z < nieve_techos_tam.y) {
 		// (bajo techo nada, y afuera se va afinando contra la pared: sin línea de casillas)

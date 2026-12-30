@@ -64,7 +64,30 @@ func _physics_process(_delta: float) -> bool:
 		print("  laguna ", l.c, " radio ", l.radio, " agua ", mundo.agua.en(Vector3(l.c.x - l.radio * 0.5, 0, l.c.y - l.radio * 0.4)).x)
 	var isla: Vector2 = costa.lagunas[0].isla
 	_comprobar(mg.relieve.altura(isla.x, isla.y) > 0.3, "la isla asoma (%.2f)" % mg.relieve.altura(isla.x, isla.y))
+	# los barrios, los lugares y las aldeas, en seco (los del mar pueden mojarse los pies)
+	for b in mundo.modulo("casas").barrios:
+		var plano: Dictionary = b.get("plano") if b.get("plano") is Dictionary else {}
+		var tam: Vector2 = plano.get("tam", Vector2(60, 60))
+		var mojados := _mojados(mundo, Rect2(b.position.x, b.position.z, tam.x, tam.y))
+		if mojados > 0:
+			print("  '%s' pisa agua en %d de 1600 puntos (mar: %s)" % [b.clave, mojados, plano.get("mar", false)])
+		_comprobar(mojados == 0 or plano.get("mar", false), "'%s' está en seco" % b.clave)
+	var aldeas = mundo.modulo("aldeas")
+	if aldeas:
+		for id in aldeas.aldeas:
+			var c: Vector3 = aldeas.aldeas[id].global_position
+			_comprobar(_mojados(mundo, Rect2(c.x - 30, c.z - 30, 60, 60)) == 0, "la aldea '%s' está en seco" % id)
 	return _fin()
+
+
+func _mojados(mundo: Node, z: Rect2) -> int:
+	var cuantos := 0
+	for i in 40:
+		for j in 40:
+			var p := z.position + z.size * Vector2(i, j) / 39.0
+			if mundo.mundo_grande.costa.agua(p.x, p.y) > 0.0:
+				cuantos += 1
+	return cuantos
 
 
 func _fin() -> bool:

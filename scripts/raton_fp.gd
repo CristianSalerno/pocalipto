@@ -71,7 +71,7 @@ func _process(delta: float) -> void:
 	if mundo and mundo.jugador:
 		# Con el ratón atrapado o jugando con el mando: el stick izquierdo (o A / D) anda de lado
 		mundo.jugador.raton_fp = atrapar or con_mando
-	if con_mando:
+	if con_mando and not mundo.rueda.abierta:
 		var stick := Input.get_vector("mirar_izquierda", "mirar_derecha", "mirar_arriba", "mirar_abajo")
 		if stick != Vector2.ZERO:
 			# Curva: con el stick a medias gira despacio (para apuntar), del todo gira rápido
@@ -94,7 +94,7 @@ func _input(evento: InputEvent) -> void:
 		return
 	if not (evento is InputEventMouseMotion) or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
-	if mundo == null or not toca_atrapar():
+	if mundo == null or mundo.rueda.abierta or not toca_atrapar():
 		return
 	_mirar(evento.relative, Ajustes.sens_raton)
 

@@ -9,6 +9,7 @@ const Edificio = preload("res://scripts/3d/casas/edificio.gd")
 const BarrioCasas = preload("res://scripts/3d/casas/barrio_casas.gd")
 const LugarCasas = preload("res://scripts/3d/casas/lugar_casas.gd")
 const MueblesBasicos = preload("res://scripts/3d/casas/muebles_basicos.gd")
+const DatosLugares = preload("res://datos/barrios_lugares.gd")
 const Malla = preload("res://scripts/3d/casas/malla_casa.gd")
 const Mat = preload("res://scripts/3d/casas/materiales_casa.gd")
 const MONTAR_A := 110.0
@@ -18,6 +19,7 @@ var mundo: Node3D
 var edificios: Array = []
 var barrios: Array = []
 var de_casilla := {}  # Vector2i del mundo -> edificio
+var bajo_tierra := {}  # lo mismo para el metro y los túneles, a 12 m de profundidad
 var vallas := {}
 var tocadas := {}  # edificios con algo cambiado por el jugador
 var ajenos := {}  # puertas y luces que tocó otro jugador en casas que aquí aún no tienen interior (apuntar())
@@ -73,7 +75,7 @@ func levantar_casa(planta: String, esquina: Vector2i, giro: int) -> Node3D:
 	for x in range(esquina.x, esquina.x + int(e.rect.size.x)):
 		for z in range(esquina.y, esquina.y + int(e.rect.size.y)):
 			if e.dentro(Vector3(x + 0.5, 0, z + 0.5)):
-				de_casilla[Vector2i(x, z)] = e
+				(bajo_tierra if e.bajo_tierra else de_casilla)[Vector2i(x, z)] = e
 	return e
 
 
@@ -107,15 +109,22 @@ func poner_barrio(clave: String, plano: Dictionary, r: RandomNumberGenerator) ->
 	if mejor == INF:
 		push_warning("Casas: no hay sitio para el barrio " + clave)
 		return
+	levantar_barrio(clave, plano, r, sitio, carretera - 3.2)
+
+
+## Con el sitio ya elegido: "hasta" es la z del mundo donde termina su calle de entrada.
+func levantar_barrio(clave: String, plano: Dictionary, r: RandomNumberGenerator, sitio: Vector2, hasta: float) -> void:
+	var mg: Node3D = mundo.mundo_grande
+	var tam: Vector2 = plano["tam"]
 	if mg.costa: mg.costa.secos.append(Rect2(sitio, tam))
-	mg.reservar(Rect2(sitio, Vector2(tam.x, carretera - 3.0 - sitio.y)).grow_individual(5, 5, 5, 0))
+	mg.reservar(Rect2(sitio, Vector2(tam.x, hasta + 0.2 - sitio.y)).grow_individual(5, 5, 5, 0))
 	var b := Node3D.new()
 	b.set_script(BarrioCasas)
 	b.position = Vector3(sitio.x, 0, sitio.y)
 	add_child(b)
 	var p := plano.duplicate(true)
-	var tipo: String = "asfalto" if clave in ["microdistrito", "avenida"] else "tierra"
-	p["calles"].append([tipo, plano["salida"], tam.y, plano["salida"], carretera - sitio.y - 3.2, 6.0])
+	var tipo: String = "asfalto" if clave in ["microdistrito", "avenida"] else plano.get("suelo", "tierra")
+	p["calles"].append([tipo, plano["salida"], tam.y, plano["salida"], hasta - sitio.y, 6.0])
 	b.levantar(self, clave, p, r)
 	barrios.append(b)
 	vallas.merge(b.vallas)
@@ -341,10 +350,17 @@ func casa_montada(e: Node3D) -> void:
 					mundo.luz_de_casilla[Vector2i(floori(g.x), floori(g.z))] = l
 	if mundo.modulo("tiendas"):
 		mundo.modulo("tiendas").casa_montada(e)
+	if mundo.modulo("lugares"):
+		mundo.modulo("lugares").casa_montada(e)
 	# inquilinos (una sola vez por partida; en red los pone el anfitrión)
 	if visitadas.has(e.indice) or (Red.activa() and not Red.es_anfitrion()):
 		return
 	visitadas[e.indice] = true
+	if e.obra.planta.get("cuidada", false):
+		return
+	if DatosLugares.INFECTADOS.has(e.obra.nombre_planta):
+		_poblar_lugar(e, DatosLugares.INFECTADOS[e.obra.nombre_planta])
+		return
 	var r2: RandomNumberGenerator = mundo.modulos.azar(e.semilla, "inquilinos")
 	var j: Vector3 = mundo.jugador.global_position
 	for n in ([0, 0, 1, 1, 2][r2.randi() % 5] + (1 if e.obra.pisos > 1 and r2.randf() < 0.5 else 0)):
@@ -355,6 +371,20 @@ func casa_montada(e: Node3D) -> void:
 		var g: Vector3 = e.transform * Vector3(p.x, c["y"] + 0.05, p.y)
 		if g.distance_to(j) > 14.0:
 			Reparto.encargar(mundo.crear_enemigo.bind(g))  # (cada uno en su fotograma)
+
+
+## Los de un lugar grande: repartidos por todos sus pisos, donde se pueda estar de pie.
+func _poblar_lugar(e: Node3D, cuantos: Array) -> void:
+	var r: RandomNumberGenerator = mundo.modulos.azar(e.semilla, "inquilinos")
+	var j: Vector3 = mundo.jugador.global_position
+	for i in r.randi_range(cuantos[0], cuantos[1]):
+		for prueba in 8:
+			var s: Dictionary = e.obra.superficies[r.randi() % e.obra.superficies.size()]
+			var tipo: String = e.obra.tipo_de(s["piso"], e.obra.letra(s["piso"], s["c"].x, s["c"].y))
+			var g: Vector3 = e.transform * Vector3(s["c"].x + 0.5, s["h0"] + 0.05, s["c"].y + 0.5)
+			if not s["rampa"] and tipo != Edificio.Obra.MACIZO and g.distance_to(j) > 14.0:
+				Reparto.encargar(mundo.crear_enemigo.bind(g))
+				break
 
 
 func casa_desmontada(e: Node3D) -> void:
@@ -376,6 +406,10 @@ func _precalentar() -> void:
 					Malla.copia(p)
 	for n in ["puerta_interior", "puerta_portal", "puerta_dermatina", "puerta_madera"]:
 		Mat.pieza(n)
+	for n in Edificio.Huecos.PUERTAS.values():
+		Edificio.PuertaCasa._malla_hoja(n["modelo"], Edificio.Obra.col("7a8a78") if n["modelo"] == "puerta_hierro" else Color.WHITE)
+	for t in ["5f7a63", "8c3a2c", "6d8fa8", "b98b4a"]:
+		Edificio.VentanaCasa._malla_postigo(Edificio.Obra.col(t))
 	var hechas := {}
 	for e in edificios:
 		for d in e.obra.puertas:  # (el tinte cambia de una casa a otra)
@@ -386,7 +420,7 @@ func _precalentar() -> void:
 		hechas[e.obra] = true
 		for d in e.obra.ventanas:
 			var v := Edificio.VentanaCasa.new()
-			v.modelo_marco = e.obra.piel["ventana"]
+			v.modelo_marco = d["modelo"]
 			v.tinte = e.obra.tinte_marco
 			v.ancho = d["ancho"]
 			v.bajo = d["bajo"]
@@ -423,17 +457,19 @@ func _pegadas(p: Vector3) -> Array:
 
 ## Edificio en ese punto (null si no hay).
 func en(p: Vector3) -> Node3D:
+	if p.y < -6.0:
+		return bajo_tierra.get(Vector2i(floori(p.x), floori(p.z)))
 	return de_casilla.get(Vector2i(floori(p.x), floori(p.z)))
 
 
 ## Altura del suelo de una casa en ese punto (p.y dice en qué piso estás). -INF = aquí no hay casa.
 func altura(p: Vector3) -> float:
-	var e: Node3D = de_casilla.get(Vector2i(floori(p.x), floori(p.z)))
+	var e: Node3D = en(p)
 	if e == null:
 		return -INF
 	var l: Vector3 = e.a_local(p)
 	var i: int = e.obra.superficie(l.x, l.z, l.y)
-	return e.obra.altura_en(e.obra.superficies[i], l.x, l.z) if i >= 0 else 0.0
+	return e.global_position.y + e.obra.altura_en(e.obra.superficies[i], l.x, l.z) if i >= 0 else 0.0
 
 
 ## Camino que pasa por una casa (o la rodea). Vacío = que lo decida el juego de siempre.

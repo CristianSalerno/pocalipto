@@ -292,6 +292,7 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [!] LC-04 Construcciones nuevas para el juego y la historia: Cristian elige de la lista (documento «Pocalipto: qué más podríamos construir»)
 - [x] LC-05 Caída más natural y desmembrar zombies en el suelo
 - [x] LC-06 Poder disparar a los aliados, y que reaccionen
+- [x] LC-07 Elegir en el menú principal con el mando: ✕ acepta y ○ vuelve (falta probarlo con un mando de verdad)
 
 ## Armas y pasos (pedido por Pablo, 26/12)
 - [x] AR-01 Cuatro armas soviéticas con recarga, casquillos, luz, sonido y daño por zonas
@@ -322,3 +323,38 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] AG-03 Lluvia que moja suelo y plantas, sonidos, gotas en el parabrisas y limpiaparabrisas automáticos
 - [x] AG-04 Estar mojado: peso, frío, equipo y sus indicadores
 - [ ] AG-05 Detalles: puente volado en el mapa de papel, prenda mojada tirada al suelo, secarse al fuego sin el interruptor del frío
+
+## Aldeas (pedido por Pablo, 28/12; la guía está en `ALDEAS.md`)
+- [x] AL-01 Base de aldeas: aparecen al azar en el mapa, con poca gente que no es enemiga ni amiga; una aldea nueva son datos
+- [x] AL-02 Fort Mullet, la gente: siete personas y el perro Duke, hechos con el sistema de personajes
+- [x] AL-03 Fort Mullet, los seis edificios, por fuera y por dentro
+- [x] AL-04 Fort Mullet, los siete vehículos (primero adaptar los que hay)
+- [x] AL-05 Fort Mullet, encontrarla (voz de Earl en la radio, huellas, mechones) y unirse, con su precio
+- [x] AL-06 Villa Consigna, el lugar: la segunda aldea, con sus cinco edificios, la plaza, el portón y seis vehículos (los que ya había, pintados)
+- [x] AL-07 Villa Consigna, la marcha: caminan con pancartas y cantos, pegan la vuelta antes del portón, y si les ofreces casa contestan con su excusa
+- [!] AL-08 Villa Consigna, la gente: los siete y el gato Che Miau, hechos con el sistema de personajes. Están en el juego; falta el sí de Pablo sobre las fotos
+- [!] AL-09 Villa Consigna, los textos: están puestos como provisionales; Pablo tiene que dar el sí (`datos/aldea_villa_consigna.gd`)
+- [ ] AL-10 Villa Consigna, por dentro: se entra y hay muebles, pero son de adorno; que se puedan usar (café, router, mostrador)
+- [ ] AL-11 Villa Consigna, el ataque: cuando Fort Mullet ataca un pueblo soviético arranca una marcha; da ánimo, y nadie cruza el portón
+- [ ] AL-12 Villa Consigna, el convite: juntar las siete excusas hace que Ernesto firme el "Tomo 4"
+- [ ] AL-13 Villa Consigna, el precio: una suscripción mensual en chatarra, y el Partido pregunta de dónde sale la electricidad
+- [ ] AL-14 Villa Consigna, el apagón: cuatro minutos para volver a prender el router
+- [ ] AL-15 Villa Consigna, lo que da cada uno: marchas que distraen enemigos, café y rumores, fama, carteles y pintura, un bombo que atrae hordas, libros, mapa y cámaras, y el gato que encuentra comida
+- [ ] AL-16 Villa Consigna, vehículos que se manejen: hoy son de adorno
+
+## Lugares nuevos (pedido por Cristian, 27/12: «impleméntalos todos»)
+
+- [x] LU-01 El Kremlin del Pueblo: muralla con brecha y camino de ronda, torre del reloj, cuatro torres, catedral, campanario, palacio, arsenal y túneles
+- [x] LU-02 Dieciocho edificios repartidos en ocho lugares: centro, estación, cuartel, prisión, radio, iglesia, feria y sanatorio
+- [x] LU-03 Puertas, ventanas y fachadas nuevas (también en las tiendas y la Casa de Cultura)
+- [ ] LU-04 Medir la fluidez en el Mac con `tools/rendimiento/comprobar.sh` (el contenedor no tiene tarjeta gráfica) y corregir lo que baje de la meta
+- [ ] LU-05 Probar los lugares nuevos con dos jugadores online
+- [x] LU-06 Los textos se salían de algunos carteles: ahora se parten o se achican para caber
+- [x] VH-ARMA Conducir en primera persona con un arma: una mano relajada al volante y la otra con el arma (antes se veían tres manos); en motos y bicis se guarda sola
+- [x] VH-TIRO Disparar, apuntar, recargar y cambiar de arma dentro del auto; el arma sigue la mirada hasta un tope
+- [x] UI-RUEDA Rueda de acciones con pestañas (armas, acciones y radio), para mando, ratón y teclado (pedida por Cristian)
+- [ ] UI-RUEDA-2 Probar la rueda con un mando de verdad y con dos jugadores online
+- [x] LETRAS Letras propias para carteles, pintadas, afiches, menús e inventario: una por cada mundo (pedida por Cristian)
+- [ ] LETRAS-2 Medir la fluidez en el Mac con `tools/rendimiento/comprobar.sh` y mirar los carteles en una partida online
+- [!] LETRAS-3 Pablo tiene que aprobar los textos nuevos de Fort Mullet y Villa Consigna
+- [ ] LETRAS-4 Cambiar la letra de los vehículos (cuando se una `web-beta`), los iconos de comida y muebles, las cosas del puerto, las estampas de la ropa y el "REAL COMMUNISM" del logo

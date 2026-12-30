@@ -109,11 +109,11 @@ func _poner_pesos(romper: bool) -> void:
 		var libre := true
 		var peso := 1.0
 		if c.is_in_group("ventanas"):
-			libre = romper
+			libre = romper and not c.firme()
 			peso = 6.0 if c.pasable() else 12.0
 		elif not c.abierta:
 			libre = romper
-			peso = 18.0
+			peso = 18.0 * maxf(1.0, c.vida() / 80.0)  # (una de hierro la rodean si pueden)
 		red.set_point_disabled(id, not libre)
 		red.set_point_weight_scale(id, peso)
 

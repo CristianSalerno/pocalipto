@@ -270,6 +270,8 @@ func _toca() -> String:
 		clave = "pistola"
 	if not ArmasAnimacion.tiene(clave) or not mundo.lleva_pistola or mundo.jugador.muerto:
 		return ""
+	if en_coche:
+		return clave
 	if mundo._sacar_movil >= 0.5 and (Armas.dos_manos(clave) or not mundo.lleva_linterna or mundo._leer_movil > 0.5):
 		return ""
 	if mundo.movil.abierto:
@@ -312,7 +314,7 @@ func mover(golpe: float, una_mano: bool, delta: float) -> bool:
 	_posturas(delta, p, arma)
 	p.mover(delta, arma, una_mano)
 	p.nodo.transform = p.vuelo   # las manos van con _fp; el modelo puede soltarse de ellas (recargas con estilo)
-	vaiven.avanzar(delta, mundo.jugador, float(mundo.get("mirada_vertical")), _energia(), p.datos["peso"], mira)
+	vaiven.avanzar(delta, mundo.jugador, float(mundo.get("mirada_coche_v" if en_coche else "mirada_vertical")), _energia(), p.datos["peso"], mira)
 	_colocar(p, una_mano)
 	# las manos
 	var sec := ArmasAnimacion.secuencia(vista, p.secuencia)
@@ -320,7 +322,12 @@ func mover(golpe: float, una_mano: bool, delta: float) -> bool:
 	var cam: Transform3D = mundo.camara.global_transform
 	var atras := Vector3(0, 0, _x[0] * 0.7)
 	var pose_izq := "guarda" if Armas.dos_manos(vista) else "apoyo"
-	_poner_mano(p, arsenal._der, sec.get("der", [[0.0, "empunadura", "pistola"]]), cam * (CODO_D + Vector3(0.14, -0.16, -0.22) * mira + vaiven.codo_d + atras))
+	if en_coche:
+		cam = marco_apunta
+	var codo_d := cam * (CODO_D + Vector3(0.14, -0.16, -0.22) * mira + vaiven.codo_d + atras)
+	if en_coche:
+		codo_d = codo_d.lerp(marco_frente * Vector3(0.36, -0.52, -0.02), arsenal.descanso)
+	_poner_mano(p, arsenal._der, sec.get("der", [[0.0, "empunadura", "pistola"]]), codo_d)
 	arsenal._izq.visible = not una_mano
 	if not una_mano:
 		_poner_mano(p, arsenal._izq, sec.get("izq", [[0.0, "apoyo", pose_izq]]), cam * (CODO_I + Vector3(-0.16, -0.10, -0.22) * mira + vaiven.codo_i + atras))
@@ -328,6 +335,29 @@ func mover(golpe: float, una_mano: bool, delta: float) -> bool:
 		_mano.erase("Izq")
 		_mano_antes.erase("Izq")
 	return true
+
+
+## Cómo descansa el arma al conducir, vista desde los ojos mirando al frente: [posición, giro en grados]
+const DESCANSO := {
+	"pistola": [Vector3(0.31, -0.215, -0.47), Vector3(12, 16, -20)],
+	"": [Vector3(0.29, -0.27, -0.38), Vector3(46, 4, -16)],   # las largas, con el cañón para arriba
+}
+
+
+## En un vehículo (lo pone arsenal.gd, en_el_coche): entre descansando (marco_frente) y apuntando (marco_apunta).
+var en_coche := false
+var marco_frente := Transform3D()
+var marco_apunta := Transform3D()
+
+
+func _descansando() -> Transform3D:
+	var d: Array = DESCANSO.get(vista, DESCANSO[""])
+	return marco_frente * Transform3D(Basis.from_euler((d[1] as Vector3) * (PI / 180.0)), d[0])
+
+
+## Botón derecho apretado.
+func pide_mira() -> bool:
+	return forzar_mira or (Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
 
 
 func _mostrar(clave: String) -> void:
@@ -388,7 +418,7 @@ func aguanta_tiro() -> bool:
 	if vista == "" or not mundo.primera_persona:
 		return false
 	_levanta = 0.5
-	if _corre > 0.3:
+	if _corre > 0.3 or en_coche and arsenal.descanso > 0.3:
 		_pendiente = true
 		return true
 	return false
@@ -446,9 +476,9 @@ func _posturas(delta: float, p: PiezasVivas, arma: ArmaEnMano) -> void:
 	var j: Node3D = mundo.jugador
 	_levanta = maxf(0.0, _levanta - delta)
 	var ocupada := arma.recargando > 0.0
-	var corre: bool = j.modo == "correr" and j.tiempo_disparo <= 0.0 and _levanta <= 0.0 and not ocupada
+	var corre: bool = not en_coche and j.modo == "correr" and j.tiempo_disparo <= 0.0 and _levanta <= 0.0 and not ocupada
 	_corre = lerpf(_corre, 1.0 if corre else 0.0, 1.0 - exp(-(9.0 if corre else 17.0) * delta))
-	if _pendiente and (_corre < 0.25 or ocupada):
+	if _pendiente and (_corre < 0.25 and not (en_coche and arsenal.descanso > 0.25) or ocupada):
 		_pendiente = false
 		if not ocupada:
 			mundo.disparos.gatillo()
@@ -460,14 +490,14 @@ func _posturas(delta: float, p: PiezasVivas, arma: ArmaEnMano) -> void:
 	var largo: float = p.datos["largo"]
 	_rayo.from = cam.origin
 	_rayo.to = cam.origin - cam.basis.z * largo
-	_rayo.exclude = [j.get_rid()]
+	_rayo.exclude = [j.get_rid(), mundo.coche_actual.get_rid()] if en_coche else [j.get_rid()]
 	var toca: Dictionary = mundo.get_world_3d().direct_space_state.intersect_ray(_rayo)
 	var cerca := 0.0
 	if not toca.is_empty():
 		cerca = clampf((largo - cam.origin.distance_to(toca["position"])) / (largo * 0.55), 0.0, 1.0)
 	_pared = lerpf(_pared, cerca, 1.0 - exp(-12.0 * delta))
 	# la mira: botón derecho apretado
-	var pide: bool = forzar_mira or (Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
+	var pide: bool = pide_mira() and not (en_coche and arsenal.arma_al_tope)
 	pide = pide and not ocupada and _sube >= 0.9 and _pared < 0.6 and j.puede_moverse and _quiere == vista and j.tiempo_golpe <= 0.0
 	if pide and not j.apuntando_mira:
 		SonidoVivo.arma_evento(vista, "apuntar", j.global_position + Vector3.UP)
@@ -484,7 +514,7 @@ func _posturas(delta: float, p: PiezasVivas, arma: ArmaEnMano) -> void:
 
 func _colocar(p: PiezasVivas, una_mano: bool) -> void:
 	var d := p.datos
-	var cadera := _en_la_cadera(d, maxf(_alta, _corre))
+	var cadera := _en_la_cadera(d, 1.0 if en_coche else maxf(_alta, _corre))
 	var en_mira := _en_la_mira(p)
 	if una_mano:   # con el celular en la otra: más abierta, y la mira no queda clavada
 		cadera.origin += Vector3(0.05, -0.01, 0.0)
@@ -519,8 +549,11 @@ func _colocar(p: PiezasVivas, una_mano: bool) -> void:
 	var fuera := f * f * (2.2 * f - 1.2) if _quiere == vista else f * f
 	pos += (d["sacar"][0] as Vector3) * fuera
 	giro += (d["sacar"][1] as Vector3) * fuera
-	arsenal._fp.transform = (mundo.brazos_fp as Node3D).transform.affine_inverse() \
-			* Transform3D(Basis.from_euler(giro * (PI / 180.0)) * base.basis, base.origin + pos)
+	var queda := Transform3D(Basis.from_euler(giro * (PI / 180.0)) * base.basis, base.origin + pos)
+	if en_coche:
+		arsenal._fp.global_transform = (marco_apunta * queda).interpolate_with(_descansando(), arsenal.descanso * _sube)
+		return
+	arsenal._fp.transform = (mundo.brazos_fp as Node3D).transform.affine_inverse() * queda
 
 
 var _seq := [Vector3.ZERO, Vector3.ZERO]

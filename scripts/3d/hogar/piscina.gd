@@ -29,7 +29,7 @@ const COLOR := {
 	"clean": [Color(0.50, 0.86, 0.87), Color(0.07, 0.38, 0.45), 0.36], "cloudy": [Color(0.44, 0.60, 0.30), Color(0.10, 0.21, 0.09), 1.25],
 	"glowing": [Color(0.5, 0.85, 0.22), Color(0.12, 0.36, 0.04), 1.2],
 }
-const LETREROS := ["NO RUNNING\nNO DIVING\nNO PRIVATE\nPROPERTY", "THIS POOL BELONGS\nTO THE PEOPLE.\nTHE PEOPLE MAY\nNOT ENTER."]
+const LETREROS := ["PISCINA 1", "PISCINA 2"]  # claves de Rotulos
 
 var mundo: Node3D
 var hogar: Node3D
@@ -349,18 +349,8 @@ func _superficie_lisa() -> ArrayMesh:
 
 
 func _letrero(cartel: Node3D) -> void:
-	var l := Label3D.new()
-	l.text = LETREROS[0 if suerte < 0.5 else 1]
-	l.font_size = 46
-	l.pixel_size = 0.0023
-	l.outline_size = 0
-	l.modulate = Color("#7e1f17")
-	l.double_sided = false
-	l.shaded = true
-	l.line_spacing = -6.0
-	l.visibility_range_end = 25.0
+	var l: Node3D = load("res://scripts/3d/rotulos.gd").poner(self, LETREROS[0 if suerte < 0.5 else 1], Vector3.ZERO, 0.0, 40.0, 0.004)
 	l.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(28.0)), Vector3(-3.45, 0, -2.55)) * Transform3D(Basis(), Vector3(0, 1.3, 0.05))
-	add_child(l)
 
 
 ## Paredes: la cavada solo frena al jugador (y a los vehículos); a los infectados, nada.

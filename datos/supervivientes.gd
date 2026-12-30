@@ -80,3 +80,13 @@ const LISTA := [
 		"sexo": "hombre", "aspecto": {"peinado": "corto", "barba": "bigote", "pelo": Color("#3b2a22"), "piel": Color("#d59a75"), "mochila": false},
 		"refugio": true},
 ]
+
+
+## Los de siempre y, detrás, la gente de las aldeas (datos/aldeas.gd). Para buscar a alguien por su nombre
+## o por su número (online). LISTA sigue siendo solo la gente suelta: los que salen al azar por el barrio.
+static var _todos: Array = []
+
+static func todos() -> Array:
+	if _todos.is_empty():
+		_todos = LISTA + load("res://datos/aldeas.gd").gente()
+	return _todos

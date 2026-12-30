@@ -45,6 +45,12 @@ static func de(clave: String, r: Dictionary, art: Dictionary) -> Dictionary:
 	return ENTERO.duplicate()
 
 
+## La cara entera, igual para todas las opciones de la cabeza: en el editor la cara queda quieta y solo cambia lo elegido.
+## (las fotitos de los casilleros siguen usando el acercamiento de cada cosa)
+static func de_cara(art: Dictionary) -> Dictionary:
+	return {"punto": Vector3(0, (art["Cabeza"] as Vector3).y + 0.115, 0), "alto": 0.52, "giro": 0.35}
+
+
 static func _tatuaje(lugar: String, art: Dictionary, cabeza: float) -> Dictionary:
 	var lado := -1.0 if lugar.ends_with("izq") else 1.0   # izquierda = x negativa, y se ve girándolo hacia ese lado
 	var l := "Izq" if lado < 0.0 else "Der"

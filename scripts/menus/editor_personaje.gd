@@ -1098,6 +1098,8 @@ func _armar_muneco() -> void:
 	for m in _mallas():
 		_guardadas[m.mesh] = true   # sin esto se soltaría la malla acomodada y habría que rehacerla
 	_animar(0.0)
+	# el muñeco recién llegado copia la postura recién en el fotograma que viene: sin esto se ve un instante con la cabeza derecha
+	(_rig["personaje"] as PersonajeDetalle).copiar_postura()
 	if vieja:
 		vieja.queue_free()
 		vieja.visible = false
@@ -1192,6 +1194,7 @@ func _process(delta: float) -> void:
 	if absf(vuelta) > 0.2:
 		giro += vuelta * delta * 3.0
 		_giro_a_mano = true
+	delta = minf(delta, 0.034)   # armar el muñeco puede tardar: que ese rato no se vea como un salto
 	_tiempo += delta
 	_mover_camara(delta)
 	_animar(delta)
@@ -1221,7 +1224,7 @@ func _animar(delta: float) -> void:
 	var quiere := Vector2(clampf(raton.x, -0.6, 0.9), clampf(raton.y, -0.5, 0.6))
 	quiere += Vector2(sin(_tiempo * 0.37) * 0.15, sin(_tiempo * 0.61) * 0.05)
 	if _foco in Encuadre.DE_CABEZA and not _entero:
-		quiere *= 0.3   # de cerca se queda quieto, que lo estás peinando
+		quiere = Vector2.ZERO   # de cerca se queda quieto, que lo estás peinando
 	_mirada = _mirada.lerp(quiere, 1.0 - exp(-delta * 4.0))
 	var girado := wrapf(giro, -PI, PI)
 	var frente := clampf(1.5 - absf(girado), 0.0, 1.0)   # de espaldas no te busca
@@ -1250,7 +1253,8 @@ func _enfocar() -> void:
 	if filas_ui.is_empty():
 		return
 	var clave: String = filas_ui[fila_activa]["clave"]
-	if clave != _foco or _entero:
+	var misma_cara := clave in Encuadre.DE_CABEZA and _foco in Encuadre.DE_CABEZA and not _entero   # de la barba al pelo nada se mueve
+	if (clave != _foco or _entero) and not misma_cara:
 		_giro_a_mano = false
 		_acercar = 1.0
 		_subir = 0.0
@@ -1270,7 +1274,7 @@ func _mostrar_entero() -> void:
 
 func _mover_camara(delta: float) -> void:
 	var art: Dictionary = (_rig["personaje"] as PersonajeDetalle).cuerpo.art
-	var e: Dictionary = Encuadre.ENTERO if _entero else Encuadre.de(_foco, receta, art)
+	var e: Dictionary = Encuadre.ENTERO if _entero else (Encuadre.de_cara(art) if _foco in Encuadre.DE_CABEZA else Encuadre.de(_foco, receta, art))
 	var suave := 1.0 - exp(-delta * 6.5)
 	if not _arrastrando and not _giro_a_mano and _ruleta == 0:
 		giro = lerp_angle(giro, e["giro"], suave)

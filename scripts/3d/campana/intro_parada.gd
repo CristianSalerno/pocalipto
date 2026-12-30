@@ -41,14 +41,14 @@ func _ready() -> void:
 	_banda_a = _rect(Color.BLACK)
 	_banda_b = _rect(Color.BLACK)
 	_letra = Label.new()
-	_letra.add_theme_font_override("font", load("res://assets/fuentes/RussoOne-Regular.ttf"))
+	_letra.add_theme_font_override("font", load("res://assets/fuentes/Pocalipto-Cartilla.ttf"))
 	_letra.add_theme_font_size_override("font_size", 30)
 	_letra.add_theme_color_override("font_color", Color("e6d9b8"))
 	_letra.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_letra)
 	_saltar = Label.new()
 	_saltar.text = "Press any key to skip"
-	_saltar.add_theme_font_override("font", load("res://assets/fuentes/ChakraPetch-SemiBold.ttf"))
+	_saltar.add_theme_font_override("font", load("res://assets/fuentes/PTSans-Bold.ttf"))
 	_saltar.add_theme_font_size_override("font_size", 18)
 	_saltar.modulate = Color(1, 1, 1, 0.75)
 	_saltar.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
