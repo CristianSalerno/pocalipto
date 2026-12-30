@@ -8,6 +8,7 @@ const PoseSentado := preload("res://scripts/3d/vehiculos/pose_sentado.gd")
 const PoseBici := preload("res://scripts/3d/vehiculos/pose_bici.gd")
 const Datos = preload("res://datos/personaje.gd")
 const Guido = preload("res://scripts/3d/guido_caricatura.gd")
+const LegendarioAjeno = preload("res://scripts/red/legendario_ajeno.gd")
 const CelularEnMano = preload("res://scripts/celular/celular_en_mano.gd")
 
 var peer := 0
@@ -51,6 +52,7 @@ var rig := {}
 var linterna: OmniLight3D
 var etiqueta: Label3D
 var armas: RefCounted  # lo que lleva en la mano (scripts/red/armas_ajenas.gd)
+var legendario: Node  # exoesqueleto, cohete o Laika-2 (se crea la primera vez que lleva algo)
 var _alto := 0.0  # lo que su muñeco se separa del suelo (al saltar una valla)
 var _tapado := false  # está en un piso, un ático o una azotea que la cámara de arriba no dibuja
 var _celular_izq: Node3D
@@ -128,7 +130,8 @@ func colocar_ya() -> void:
 
 ## Datos que llegan por la red: [posición, mirando, modo, rapidez, luz, ruido, muerto, linterna, alto, celular,
 ## vehículo, asiento, vicios, arma, apuntando, por dónde va la recarga (0 = no recarga),
-## qué recarga con estilo (0 = la normal; ver datos/armas_estilo.gd)]
+## qué recarga con estilo (0 = la normal; ver datos/armas_estilo.gd),
+## lo legendario que lleva puesto y su Laika-2 (scripts/red/legendario_ajeno.gd)]
 func recibir(d: Array) -> void:
 	_en_vehiculo = d[10] if d.size() > 11 else ""
 	asiento = d[11] if d.size() > 11 else 0
@@ -148,6 +151,12 @@ func recibir(d: Array) -> void:
 	armas.apuntando = d.size() > 14 and d[14] is bool and d[14]
 	armas.recarga = clampf(d[15], 0.0, 1.0) if d.size() > 15 and d[15] is float and is_finite(d[15]) else 0.0
 	armas.estilo = d[16] if d.size() > 16 and d[16] is int else 0   # si el número no existe, sale la normal
+	var leg: Array = LegendarioAjeno.leer(d[17], d[18]) if d.size() > 18 else [0, []]
+	if legendario == null and (leg[0] > 0 or not leg[1].is_empty()):
+		legendario = LegendarioAjeno.new()
+		add_child(legendario)
+	if legendario != null:
+		legendario.poner(leg)
 	if muerto and not estaba:
 		if vehiculo or en_bici or _alto > 0.1 or not GestosAccion.morir(self, modelo, rig, false):
 			var t := create_tween().set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)

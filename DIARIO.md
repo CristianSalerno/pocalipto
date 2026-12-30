@@ -4,6 +4,14 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 30/12/2026 — Se ve lo legendario que llevan los demás (LEG-3, pedida por Pablo)
+- **Qué cambió:** jugando online, ahora se ve el exoesqueleto y la mochila cohete que lleva puestos otro jugador, la llama y el sonido cuando vuela, y su Laika-2 caminando al lado. Antes se los veía "sin nada" y volando porque sí.
+- **Cómo funciona:** viaja junto con la posición de cada jugador, así que quien entra tarde también lo ve. Es solo dibujo y sonido: la batería, el daño y el ruido los sigue llevando su dueño. La Laika-2 de otro no se puede doblar.
+- **Cómo probarlo:** partida entre dos; uno se pone el exoesqueleto o el cohete, o despierta a Laika-2, y el otro mira. Prueba sin ventana: `tools/pruebas_online/correr.sh legendarios_puestos` (con la máquina ocupada, `POCALIPTO_LENTA=3` delante, para que espere más).
+- **Comprobado:** esa prueba con tres copias en la misma máquina, en los dos sentidos: ponerse, cambiarse de ropa, volar a la altura correcta, aterrizar, sacárselo, Laika-2, entrar tarde y un corte brusco. También que el exoesqueleto y el cohete propios siguen andando igual.
+- **Sin comprobar:** entre dos computadoras de verdad. La prueba online anterior de los legendarios (`legendarios`) dio fallos en una corrida con la máquina muy cargada y no se repitió después. Rendimiento sin medir, por pedido de Pablo (LEG-4).
+- **Dudas para Conie:** ninguna.
+
 ## 30/12/2026 — Helicóptero soviético (VH-16, pedido por Pablo)
 - **Qué cambió:** existe el "Kolibri-2 Air Taxi", un helicóptero chico, soviético y viejo. Lleva 2 personas y solo 4 huecos de carga.
 - **Dónde está:** perdido en claros del campo, uno cada 1,4 km más o menos (unos 50 en todo el mapa de 10 × 10 km). Le faltan una o dos piezas y tiene entre 5 y 14 % de combustible.
