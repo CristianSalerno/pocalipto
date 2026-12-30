@@ -31,6 +31,7 @@ func _initialize() -> void:
 	raiz.add_child(cam)
 	await _edificios()
 	await _planta()
+	await _aldeas()
 	await _campamentos()
 	await _sueltos()
 	var cols := 4
@@ -61,7 +62,7 @@ func _edificios() -> void:
 				e.techo = Node3D.new()
 				var pieza := MeshInstance3D.new()
 				pieza.mesh = Mat.pieza(z[0])
-				pieza.position = Vector3(z[1], z[2], z[3] + 0.1)
+				pieza.position = Vector3(z[1], z[2], z[3] + Obra.GRUESO / 2)  # igual que obra_casa.gd
 				e.techo.add_child(pieza)
 				raiz.add_child(e.techo)  # solo el cartel: el edificio no entra al árbol
 				e._rotulo()
@@ -74,14 +75,59 @@ func _edificios() -> void:
 func _planta() -> void:
 	var R = load("res://scripts/3d/planta/recinto.gd")
 	var r = R.new()
-	for q in [["СТОП", "KEEP OUT.\nNOTHING HAPPENED HERE."], ["ВНИМАНИЕ", "THE WARM SNOW IS NORMAL.\nDO NOT EAT IT."], ["МАШИННЫЙ ЗАЛ", "TURBINE HALL\nSMILING IS MANDATORY"],
-			["РЕАКТОР", "THERE IS NO REACTOR\nBEHIND THIS DOOR"], ["АЭС  →", "POWER PLANT NORTHWEST\nCLOSED. INTACT. DO NOT LOOK."]]:
+	for q in [["СТОП", ""], ["ВНИМАНИЕ", ""], ["МАШИННЫЙ ЗАЛ", ""], ["РЕАКТОР", ""], ["АЭС →", "POWER PLANT NORTHWEST\nROAD CLOSED"]]:
 		var n := Node3D.new()
 		raiz.add_child(n)
-		r.letrero(n, Vector3.ZERO, 0, q[0], q[1], R.ROJO)
-		await _foto(q[0], n, Vector3.ZERO, 4.0, 1.9)
+		r.letrero(n, Vector3.ZERO, 0, q[0], q[1])
+		await _foto(q[0], n, Vector3.ZERO, 3.2, 1.9)
 		n.free()
 	r.free()
+
+
+## Fachadas de Fort Mullet (tablero de Blender + cartel pintado) y Villa Consigna entera, edificio por edificio.
+func _aldeas() -> void:
+	var Mat = load("res://scripts/3d/casas/materiales_casa.gd")
+	var R = load("res://scripts/3d/rotulos.gd")
+	for p in R.EN_PIEZA:
+		var n := MeshInstance3D.new()
+		n.mesh = Mat.pieza(p)
+		raiz.add_child(n)
+		R.poner(n, R.EN_PIEZA[p][0], R.EN_PIEZA[p][1], 0.0, 0.0, 0.004)
+		await _foto(p, n, R.EN_PIEZA[p][1], 4.5 if p == "fm_letrero_rhonda" else 17.0, 99.0)
+		n.free()
+	for p in ["fm_letrero_radio", "fm_neon_bertha", "fm_neon_low", "fm_neon_queues", "fm_cartel_mullet", "fm_cartel_tostadora", "fm_pasillo_1", "fm_mapa_hilos"]:
+		var n := MeshInstance3D.new()
+		n.mesh = Mat.pieza(p)
+		raiz.add_child(n)
+		var a: AABB = n.mesh.get_aabb()
+		await _foto(p, n, a.get_center(), maxf(a.size.x, a.size.y * 1.8) * 1.25 + 0.4, 99.0)
+		n.free()
+	var aldea = load("res://scripts/3d/aldea_3d.gd").new()
+	var n := Node3D.new()
+	raiz.add_child(n)
+	n.add_child(aldea)
+	aldea.set_process(false)
+	aldea.set_physics_process(false)
+	for s in [0.0, 180.0]:
+		aldea._cartel(Vector3.ZERO, deg_to_rad(s), "FORT MULLET")
+		await _foto("fort", n, Vector3(0, 3.4, 0), 9.0, 4.6)
+		for h in aldea.get_children():
+			h.free()
+	var C = load("res://scripts/3d/aldeas/piezas_consigna.gd")
+	for q in [["_porton", 5.0, 17.0, 0.0], ["_porton", 5.0, 17.0, 180.0], ["_cafe", 3.6, 16.0, 0.0], ["_casa", 3.6, 16.0, 0.0], ["_tienda", 3.0, 16.0, 0.0], ["_taller", 3.6, 16.0, 0.0], ["_nodo", 3.4, 16.0, 0.0]]:
+		var r := Node3D.new()
+		n.add_child(r)
+		C.call(q[0], aldea, r)
+		r.rotation_degrees.y = q[3]
+		await _foto(q[0], r, Vector3(0, q[1], 4.0), q[2], 99.0)
+		r.free()
+	for t in ["HANDS OFF\nTHE PARTY", "FEWER BULLETS\nMORE GLITTER"]:
+		var r := Node3D.new()
+		n.add_child(r)
+		C._pancarta(aldea, r, t, Color.WHITE)
+		await _foto(t, r, Vector3(0, 1.8, 0), 4.0, 99.0)
+		r.free()
+	n.free()
 
 
 func _campamentos() -> void:
@@ -97,7 +143,7 @@ func _campamentos() -> void:
 			t.set_process(false)
 			t.set_physics_process(false)
 			t._cartel(Vector3.ZERO, PI / 2.0)
-			await _foto(d["nombre"], t, Vector3(0, 1.45, 0), 3.4, 1.02)  # entre los postes
+			await _foto(d["nombre"], t, Vector3(0, 1.45, 0), 2.6, 1.4)  # lo que mide la tabla
 			t.free()
 
 
@@ -109,15 +155,15 @@ func _sueltos() -> void:
 		var n := Node3D.new()
 		raiz.add_child(n)
 		p._letrero(n)
-		var l: Label3D = p.get_child(0)
+		var l: Node3D = p.get_child(0)
 		p.remove_child(l)
-		l.transform = Transform3D(Basis(), Vector3(0, 0, 0.02))
+		l.transform = Transform3D(Basis(), Vector3(0, 0, 0.014))
 		n.add_child(l)
 		var tabla := MeshInstance3D.new()  # misma medida que la del modelo
 		tabla.mesh = BoxMesh.new()
 		tabla.mesh.size = Vector3(0.98, 0.62, 0.018)
 		n.add_child(tabla)
-		await _foto("piscina", n, Vector3.ZERO, 2.4, 0.96)
+		await _foto("piscina", n, Vector3.ZERO, 2.4, 0.98)
 		n.free()
 		p.free()
 	var z = load("res://scripts/3d/zona_radiactiva.gd").new()
@@ -141,6 +187,10 @@ func _foto(nombre: String, de: Node3D, centro: Vector3, lejos: float, ancho: flo
 		if a > ancho:
 			fallos += 1
 			print("SE SALE  %s: «%s» mide %.2f y la tabla %.2f" % [nombre, l.text.replace("\n", " / "), a, ancho])
+	for m: MeshInstance3D in de.find_children("Rotulo*", "MeshInstance3D", true, false):
+		if m.mesh.get_aabb().size.x > ancho + 0.001:
+			fallos += 1
+			print("SE SALE  %s: el cartel «%s» mide %.2f y la tabla %.2f" % [nombre, m.get_meta("rotulo"), m.mesh.get_aabb().size.x, ancho])
 	await RenderingServer.frame_post_draw
 	var im := root.get_texture().get_image()
 	im.convert(Image.FORMAT_RGB8)

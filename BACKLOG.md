@@ -242,6 +242,9 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] VH-13 Menú del motor con el motor solo sobre un banco, sin un pedazo de auto alrededor
 - [x] VH-14 Chocar infectados con cualquier vehículo: empuja, tira o mata según el peso y la velocidad, con ruido
 - [x] VH-15 Los infectados trepados se sueltan al frenar o sacudir el volante, y no atraviesan el auto si la ventana está sana
+- [x] VH-16 Helicóptero soviético viejo de dos plazas, muy raro en el mapa: se maneja como en GTA, gasta mucho y se repara como los autos, sin ruedas
+- [x] VH-17 Helicóptero: ponerle una grabación de verdad (cabina de un helicóptero en vuelo, CC BY, de Wikimedia Commons)
+- [ ] VH-18 Helicóptero: probarlo a mano, en línea entre dos y con mando
 - [x] SO-09 Quitar el zumbido, el jadeo y el latido que sonaban siempre aunque no hubiera infectados
 - [x] SO-10 Ambiente que cambia: cosas del lugar que suenan (árboles, pasto, carteles, persianas, peces, ruidos raros a lo lejos), pausas, y ruidos cercanos según haya alguien o no
 - [x] SO-11 La lluvia suena según dónde caiga (hojas, calle, chapa del auto) y las manos de los infectados sobre el auto
@@ -296,6 +299,7 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [!] LC-04 Construcciones nuevas para el juego y la historia: Cristian elige de la lista (documento «Pocalipto: qué más podríamos construir»)
 - [x] LC-05 Caída más natural y desmembrar zombies en el suelo
 - [x] LC-06 Poder disparar a los aliados, y que reaccionen
+- [x] LC-07 Elegir en el menú principal con el mando: ✕ acepta y ○ vuelve (falta probarlo con un mando de verdad)
 
 ## Armas y pasos (pedido por Pablo, 26/12)
 - [x] AR-01 Cuatro armas soviéticas con recarga, casquillos, luz, sonido y daño por zonas
@@ -347,3 +351,12 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] LU-06 Los textos se salían de algunos carteles: ahora se parten o se achican para caber
 - [x] VH-ARMA Conducir en primera persona con un arma: una mano relajada al volante y la otra con el arma (antes se veían tres manos); en motos y bicis se guarda sola
 - [x] VH-TIRO Disparar, apuntar, recargar y cambiar de arma dentro del auto; el arma sigue la mirada hasta un tope
+- [x] UI-RUEDA Rueda de acciones con pestañas (armas, acciones y radio), para mando, ratón y teclado (pedida por Cristian)
+- [ ] UI-RUEDA-2 Probar la rueda con un mando de verdad y con dos jugadores online
+- [x] LETRAS Letras propias para carteles, pintadas, afiches, menús e inventario: una por cada mundo (pedida por Cristian)
+- [ ] LETRAS-2 Medir la fluidez en el Mac con `tools/rendimiento/comprobar.sh` y mirar los carteles en una partida online
+- [!] LETRAS-3 Pablo tiene que aprobar los textos nuevos de Fort Mullet y Villa Consigna
+- [ ] LETRAS-4 Cambiar la letra de los vehículos (cuando se una `web-beta`), los iconos de comida y muebles, las cosas del puerto, las estampas de la ropa y el "REAL COMMUNISM" del logo
+- [x] LEG Objetos legendarios: diez objetos muy raros y complicados de usar, en la cima de cerros y torres (pedida por Pablo, rama `legendarios`)
+- [x] LEG-2 Objetos legendarios: probarlos con dos jugadores online y arreglar lo que falle (pedida por Pablo, rama `legendarios`)
+- [ ] LEG-3 Objetos legendarios: que se vean el exoesqueleto, el cohete y Laika-2 de los demás jugadores, y medir el rendimiento

@@ -2,7 +2,7 @@ extends CanvasLayer
 ## VENTANA DE CONVERSACIÓN con otro superviviente (PS-02).
 ## Sale abajo, encima de la franja del HUD: su RETRATO (la cara, en 3D), el nombre, una barra
 ## con cuánto se fía de ti, lo que te dice y tus respuestas (numeradas).
-## Usa la fuente del HUD (VT323); los textos están en inglés.
+## Usa la fuente del HUD (PT Sans Narrow); los textos están en inglés.
 ##
 ## Teclas (todo con teclado, el ratón también vale):
 ##   1, 2, 3... : elegir esa respuesta directamente
@@ -125,7 +125,7 @@ func _ready() -> void:
 	columna.add_child(ayuda)
 
 
-## Un texto con la fuente del HUD (VT323, la del tema).
+## Un texto con la fuente del HUD (PT Sans Narrow, la del tema).
 func _texto(tam: int, color: Color) -> Label:
 	var e := Label.new()
 	e.add_theme_font_size_override("font_size", tam)
@@ -188,7 +188,7 @@ func _mostrar(pantalla: Dictionary) -> void:
 		var op: Dictionary = opciones[i]
 		var b := Estilo.boton("%d.  %s" % [i + 1, op["texto"]], 700)
 		b.custom_minimum_size.y = 30
-		b.remove_theme_font_override("font")  # la del HUD (VT323)
+		b.remove_theme_font_override("font")  # la del HUD (PT Sans Narrow)
 		b.add_theme_font_size_override("font_size", 25)
 		b.focus_mode = Control.FOCUS_NONE  # las teclas las lleva esta ventana (ver _input)
 		if op.get("apagada", false):

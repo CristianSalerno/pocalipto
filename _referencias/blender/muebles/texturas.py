@@ -62,8 +62,8 @@ F = os.path.join(R, "assets/fuentes/")
 ROJO, CREMA, OCRE, VERDE, CEL, HORM, OXI, NEG = "#a8261c", "#e6d9b8", "#c98f2b", "#5f7a63", "#8fb0b5", "#8d8a82", "#7a4426", "#1d1a18"
 
 
-def f(t, cual="RussoOne-Regular.ttf"):
-    return ImageFont.truetype(F + cual, int(t))
+def f(t, cual="Pocalipto-Plan.ttf"):
+    return ImageFont.truetype(F + cual, int(t * (1.18 if "Pocalipto-" in cual else 1)))   # la nuestra es más angosta: entra más grande
 
 
 # La fuente del juego no trae letras rusas: las que se parecen a las nuestras se toman de ella y el resto se dibuja
@@ -134,8 +134,8 @@ def estrella(d, x, y, r, c, **k):
     d.polygon([(x + r * (1 if i % 2 == 0 else 0.4) * math.sin(i * math.pi / 5), y - r * (1 if i % 2 == 0 else 0.4) * math.cos(i * math.pi / 5)) for i in range(10)], fill=c)
 
 
-def txt(d, xy, s, t, c=NEG, an="mm", cual="RussoOne-Regular.ttf", ancho=None):
-    if any("Ѐ" <= q <= "ӿ" or q == "№" for q in s):
+def txt(d, xy, s, t, c=NEG, an="mm", cual="Pocalipto-Plan.ttf", ancho=None):
+    if "Pocalipto-" not in cual and any("Ѐ" <= q <= "ӿ" or q == "№" for q in s):   # las nuestras ya traen ruso
         return _ruso(d, xy, s, t, c, an, ancho)
     if ancho:
         while t > 6 and max(d.textlength(q, f(t, cual)) for q in s.split("\n")) > ancho:

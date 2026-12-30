@@ -4,6 +4,66 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 30/12/2026 — Helicóptero soviético (VH-16, pedido por Pablo)
+- **Qué cambió:** existe el "Kolibri-2 Air Taxi", un helicóptero chico, soviético y viejo. Lleva 2 personas y solo 4 huecos de carga.
+- **Dónde está:** perdido en claros del campo, uno cada 1,4 km más o menos (unos 50 en todo el mapa de 10 × 10 km). Le faltan una o dos piezas y tiene entre 5 y 14 % de combustible.
+- **Cómo se maneja (como GTA V en PC):** `W` sube, `S` baja, `A` / `D` giran. En el teclado numérico, `8` / `5` inclinan adelante y atrás, y `4` / `6` a los lados; las flechas hacen lo mismo. `V` cambia entre la vista de arriba y la cabina. Se cambian en Options > Controls. Si se sueltan las teclas, se queda quieto en el aire.
+- **Combustible:** el tanque lleno dura unos 2 minutos y medio en el aire. Se llena igual que un auto. Si se acaba, el rotor frena la caída: se llega al suelo con daño, no explota.
+- **Mecánica:** batería, radiador, pieza de motor y chapa, igual que los autos y con los mismos repuestos. No tiene ruedas. El panel muestra un bastidor propio con un motor en estrella.
+- **Sonido (VH-17):** una grabación real hecha en la cabina de un helicóptero en vuelo (Fredrik Johansson / Sounds of Changes, CC BY). Pablo dio el sí para bajarla. Es un tramo de 8,8 s que se repite; sube de tono y de volumen con las palas.
+- **Límites:** no pasa de unos 30 m de altura y no deja bajarse en el aire.
+- **Cómo probarlo:** menú > Vehicle yard; está en la pista, cerca de los cargadores.
+- **De dónde sale la física:** de la librería MIT de fbcosentino (ver `CREDITOS.md`), adaptada a nuestros vehículos.
+- **Comprobado:** un vuelo completo en el patio sin ventana (despegar, quedarse quieto, avanzar, girar, aterrizar, quedarse sin combustible), que la grabación suena y sigue a las palas en ese vuelo, que aparece en el mapa con piezas de menos, y fotos en el campo, en el aire y del panel.
+- **Sin comprobar:** en línea entre dos, con mando y de oído (cómo suena la grabación y si se nota la unión al repetirse). Rendimiento sin medir, por pedido de Pablo.
+- **Dudas para Conie:** ninguna.
+
+## 30/12/2026 — Los legendarios con dos jugadores (LEG-2, pedida por Pablo)
+- **Qué se probó:** una partida con anfitrión e invitada, y una tercera persona que entra tarde. Aparecieron tres fallos, ya arreglados:
+  - Si un invitado se iba con un objeto apoyado, el objeto desaparecía. Ahora queda en el suelo y también se guarda con la partida.
+  - Al pasarle a otro un objeto a medio gastar, volvía a tener todos los usos. Ahora los usos viajan con el objeto, y el golpe del Sputnik es uno por día para todos.
+  - Si un golpe despertaba a un infectado que bailaba, el invitado lo seguía viendo bailar. Ahora lo ve parar.
+- **Comprobado online, sin fallos:** los mismos diez lugares para todos, un cofre abierto a la vez da un solo objeto, y funcionan desde el invitado el clima, la bobina, el samovar, el acordeón, Laika-2, la fotocopiadora, el Sputnik (mata a un infectado común) y la valija.
+- **Cómo probarlo:** `tools/pruebas_online/correr.sh legendarios`. La prueba de un jugador (lugares y guardar) también se repitió.
+- **Sin comprobar:** el exoesqueleto y el cohete online, dos ordenadores de verdad por internet (las copias corren en el mismo Mac, sin imagen), un mando y el rendimiento (sin medir, por pedido de Pablo).
+- **Límite que sigue:** no se ve el exoesqueleto, el cohete ni la Laika-2 de los demás.
+- **Dudas para Conie:** ninguna.
+
+## 30/12/2026 — Diez objetos legendarios en la cima de los cerros (LEG, pedida por Pablo)
+- **Qué cambió:** hay diez objetos muy buenos y muy raros: **uno de cada uno por mapa**. Están en cerros nuevos de unos 50 m, lejos de casa (en el mapa de prueba, entre 1,2 y 4 km). Arriba hay una torre de radio, un tanque de agua, un puño gigante, un trampolín de esquí o una cápsula espacial caída, con una luz roja que se ve de lejos, guardianes y un cofre rojo. Romper el sello lleva 6 segundos quieto.
+- **Los diez:**
+  - *Red October Sky*: cambia el clima (3 usos).
+  - *Comrade Volt*: electrocuta a los infectados a 9 m durante 40 s.
+  - *Sputnik-K Uplink*: golpe desde el espacio a los 20 s, uno por día.
+  - *Stakhanov-5*: exoesqueleto; 4 minutos de velocidad, golpe triple y mucha carga.
+  - *Eternal Tea Reactor*: samovar nuclear que cura todo (5 usos). Si se derrama, hay fuga.
+  - *Comrade Bayan*: acordeón; a 25 m todos bailan 30 s.
+  - *Laika-2*: perra robot que muerde y avisa hacia dónde hay otro legendario (12 minutos).
+  - *Gagarin Rocket Pack*: volar 45 s, cuidando el calor.
+  - *Little Comrade*: valija nuclear, un solo uso. Mata todo a 60 m y da 60 s para correr.
+  - *People's Photocopier*: duplica algo de la mochila (3 copias; no copia legendarios).
+- **Son complicados de usar:** se apoyan en el suelo y tienen de 2 a 4 pasos (materiales, bombear, sintonizar, equilibrar, códigos, ritmo). El juego no se para mientras tanto. Si cierras el panel, lo hecho queda.
+- **Cómo probarlo:** solo hay lugares en una **partida nueva**. En `F2`: "Go to: legendary …" lleva a cada cerro, "Legendary: drop all 10 around you" los tira al suelo y "Legendary: drop the materials they need" da los materiales. `E` operar, `R` guardar; en el panel `A/D/W/S` o flechas, `E` y `Esc`. Con el cohete, `Espacio` vuela. Con el cohete o el exoesqueleto, `R` suelta calor y mantenerla los saca. Mapa fijo: `POCALIPTO_SEMILLA=252097`.
+- **Para apagarlo:** en `F2`, "World: legendary items on the high hills (new game)".
+- **Cómo está hecho:** `scripts/modulos/legendarios.gd`, `scripts/3d/legendarios/`, los pasos en `datos/legendarios.gd` y los modelos en `_referencias/blender/legendarios/objetos.py`. La versión online sube a 17: los dos jugadores necesitan la misma versión.
+- **Comprobado:** `tools/legendarios/probar.gd`: los diez paneles y sus efectos, subir y abrir el cofre en los cinco tipos de lugar, y guardar y cargar. Los cerros, en cuatro mapas distintos. Todo sin fallos. Fotos en `_capturas_legendarios/`.
+- **Sin comprobar:** una partida online, un mando de verdad y cuánto daño hace el golpe del Sputnik. Rendimiento sin medir, por pedido de Pablo; en las pruebas con fotos hubo tirones de cerca de 1 segundo al estallar la valija y con la bobina, y no se sabe si son por las fotos.
+- **Límites que se conocen:** online no se ve el exoesqueleto, el cohete ni la Laika-2 de los demás. Un invitado que se va con un objeto apoyado en el suelo podría perderlo.
+- **Dudas para Conie:** ¿está bien uno de cada uno por mapa? ¿Y que la valija mate también a quien la usa si no corre?
+
+## 30/12/2026 — Letras propias para todo el juego (LETRAS, pedida por Cristian)
+- **Qué pasaba:** los carteles y los menús usaban fuentes gratuitas muy vistas y parecían hechos por una IA sin cuidado. Cristian eligió las propuestas recomendadas de una página con ejemplos.
+- **Qué cambió:** hay nueve letras dibujadas para Pocalipto, una por mundo: Plan (lo soviético), Cartilla (menús e inventario), Chapa y Plantilla (la planta), Oeste (Fort Mullet), Papel y Rotulador (Villa Consigna), Parador (gasolineras) y Garra (bandas y pintadas).
+- **Carteles:** 67 carteles pintados con textos nuevos, todos en una sola imagen (`assets/carteles/carteles.jpg`). También cambian los afiches, los decretos, la parada, las etiquetas y las letras de las azoteas.
+- **Menús:** los botones son cupones de papel y el inventario es una cartilla de racionamiento ("RATION BOOK").
+- **Cómo probarlo:** abrir el juego y mirar el menú, Options y New game. En la partida, `Tab` abre la cartilla. Para las aldeas: `POCALIPTO_ALDEA=fort_mullet` o `villa_consigna`.
+- **Cómo está hecho:** los trazos están en `tools/letras/`. `fuentes.py` crea las fuentes, `carteles.py` pinta los carteles y escribe `datos/rotulos.gd`, y `scripts/3d/rotulos.gd` los coloca. Si un edificio no tiene cartel pintado, escribe su nombre con la letra de su mundo.
+- **Para cambiar un texto:** editarlo en `tools/letras/carteles.js` y pasar `python3 tools/letras/carteles.py`.
+- **Comprobado:** `tools/pruebas_casas/letreros.gd`, `tools/inventario/probar.gd` y partidas con el mapa fijo y al azar, con las dos aldeas. Fotos en `_capturas_letras/`.
+- **Sin comprobar:** la fluidez en el Mac (aquí no hay tarjeta gráfica) y una partida online.
+- **Sin cambiar todavía:** los vehículos, los iconos de comida y muebles, las cosas del puerto, las estampas de la ropa y el "REAL COMMUNISM" del logo.
+- **Dudas para Conie:** ninguna. Pablo tiene que aprobar los textos de Fort Mullet y Villa Consigna.
+
 ## 29/12/2026 — Rendimiento para computadoras lentas (R-10)
 - **Qué cambió:** hay una calidad nueva, "Very low", y el juego baja la calidad solo si va muy lento. Además, en todas las calidades hace menos trabajo con lo que está lejos.
 - **Resultado:** el procesador trabaja cerca de un 40 % menos en Very low que antes en High (barrio de noche, de 12,0 a 7,4 ms por fotograma). En High, entre un 8 y un 12 % menos.
@@ -14,6 +74,27 @@ Las entradas nuevas van arriba.
 - **Se nota en Very low:** menos pasto, imagen algo menos nítida y, en primera persona, algo más de niebla.
 - **Fallo que ya estaba:** en la casa `dacha_altillo` algún infectado se queda trabado en el pasillo. Pasa con las mejoras prendidas y apagadas (anotado en BACKLOG, R-12).
 - **Detalle:** `PLAN_RENDIMIENTO.md`, sección 10.
+
+## 29/12/2026 — Rueda de acciones para elegir arma, usar cosas y cambiar la radio (UI-RUEDA, pedida por Cristian)
+- **Qué cambió:** una rueda con tres pestañas: armas, acciones (luz, teléfono, mapa, construir, fabricar, moneda, fumar, vodka, sentadilla, silbar, cuotas...) y radio. Cristian la eligió entre cuatro ejemplos. Solo sale lo que llevas o puedes hacer en ese momento, y con más de diez armas los golpes van en su propia pestaña.
+- **Con el mando:** mantener `←` de la cruceta, apuntar con el stick derecho y soltar. `L1` / `R1` cambian de pestaña y `○` cancela. Un toque corto de `←` sigue siendo construir.
+- **Con el ratón:** mantener apretada la rueda, apuntar y soltar. Girarla cambia de pestaña y el clic derecho cancela.
+- **Con el teclado:** mantener `Q`, apuntar con el ratón o con `←` / `→`, y soltar. `↑` / `↓` cambian de pestaña y `Esc` cancela.
+- **De paso:** la radio del vehículo no tenía botón en el mando; ahora se elige en la rueda. La tecla y el botón se cambian en Options > Controls ("Action wheel (hold)").
+- **Ojo:** el juego no se para con la rueda abierta. Con el mando, mientras mantienes `←` el pulgar no está en el stick de andar.
+- **La radio:** hoy ofrece encendida o apagada. Con las cuatro emisoras de la rama `web-beta` salen las cuatro solas, y también la radio de bolsillo.
+- **Cómo está hecho:** `scripts/hud/rueda_acciones.gd`. Los dibujos del teléfono y el mapa son nuestros.
+- **Comprobado:** `tools/pruebas_rueda/probar.gd` la maneja con eventos de mando, ratón y teclado, a pie y en un auto, y también con los archivos de radio de `web-beta`. Fotos en `_capturas_rueda/`.
+- **Sin comprobar:** con un mando de verdad, online, la radio de bolsillo y el rendimiento en el Mac.
+- **Dudas para Conie:** ninguna.
+
+## 29/12/2026 — El menú principal con el mando (pedido por Cristian)
+- **Qué pasaba:** con el mando se podía recorrer el menú, pero no elegir nada. Godot trae la cruceta y el stick para moverse, y ningún botón para aceptar ni volver.
+- **Qué cambió:** en los menús ✕ acepta y ○ vuelve (`_teclas_de_menu` en `scripts/ajustes.gd`). La ayuda de abajo del menú principal enseña los botones del mando cuando se usa el mando. Al volver de "Play online" queda marcado ese botón, y no otro.
+- **Cómo probarlo:** abrir el juego, moverse con la cruceta o el stick, ✕ para entrar y ○ para salir.
+- **Comprobado:** con pulsaciones simuladas de dos mandos, Options, Credits, Play online y New game (brillo, decreto y personaje) hasta que empieza la partida.
+- **También comprobado:** la pausa y sus opciones, junto con la rueda de acciones (`tools/pruebas_rueda/probar_menu.gd`).
+- **Sin comprobar:** con un mando de verdad. El código de "Join" sigue necesitando teclado.
 
 ## 29/12/2026 — Fort Mullet: encontrarla y unirse, con su precio (AL-05)
 - **Encontrarla:** de noche, a veces Earl tapa la radio oficial con un banjo y dice a cuánto y hacia dónde está la aldea. Desde la entrada salen huellas de ruedas enormes, con latas y alambrados con mechones rubios.

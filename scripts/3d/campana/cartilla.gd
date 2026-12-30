@@ -45,8 +45,8 @@ func _ready() -> void:
 	var pila := VBoxContainer.new()
 	pila.add_theme_constant_override("separation", 7)
 	hoja.add_child(pila)
-	pila.add_child(_letra("PERSONAL QUOTAS", "RussoOne-Regular", 27, ROJO))
-	pila.add_child(_letra("%s  ·  Day %d" % [decreto.numero, cuotas.mundo.reloj.dia], "ChakraPetch-SemiBold", 15, Color(TINTA, 0.7)))
+	pila.add_child(_letra("PERSONAL QUOTAS", "Pocalipto-Cartilla", 27, ROJO))
+	pila.add_child(_letra("%s  ·  Day %d" % [decreto.numero, cuotas.mundo.reloj.dia], "PTSans-Bold", 15, Color(TINTA, 0.7)))
 	pila.add_child(_raya())
 	var toca: String = cuotas.siguiente().get("id", "")
 	for c in cuotas.lista():
@@ -95,7 +95,7 @@ func _cuota(c: Dictionary, dia: int, toca: bool) -> Control:
 		if dia > 0:
 			casilla.draw_polyline([Vector2(4, 13), Vector2(10, 21), Vector2(25, 1)], ROJO, 3.5, true))
 	f.add_child(casilla)
-	var l := _letra(c.corto if toca else c.texto, "RussoOne-Regular" if toca else "ChakraPetch-SemiBold", 18, TINTA if toca else Color(TINTA, 0.45 if dia > 0 else 0.8))
+	var l := _letra(c.corto if toca else c.texto, "Pocalipto-Cartilla" if toca else "PTSans-Bold", 18, TINTA if toca else Color(TINTA, 0.45 if dia > 0 else 0.8))
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	f.add_child(l)
 	if dia > 0:
@@ -104,7 +104,7 @@ func _cuota(c: Dictionary, dia: int, toca: bool) -> Control:
 
 
 func _sello(dia: int) -> Label:
-	var l := _letra("DAY %d" % dia, "RussoOne-Regular", 13, ROJO)
+	var l := _letra("DAY %d" % dia, "Pocalipto-Cartilla", 13, ROJO)
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	var s := StyleBoxFlat.new()
 	s.draw_center = false
@@ -124,7 +124,7 @@ func _process(delta: float) -> void:
 
 
 func _input(e: InputEvent) -> void:
-	if e.is_action_pressed("ui_cancel"):
+	if e is InputEventKey and e.is_action_pressed("ui_cancel"):  # (○ del mando ya se lee en _process)
 		get_viewport().set_input_as_handled()
 		cerrar()
 

@@ -10,7 +10,7 @@ const Textos = preload("res://datos/radio.gd")
 const Canciones = preload("res://datos/radio_canciones.gd")
 const VOZ := "res://assets/audio/radio/voz/"
 const SINTONIA := "res://assets/audio/radio/sintonia.ogg"
-const LETRA := preload("res://assets/fuentes/RussoOne-Regular.ttf")
+const LETRA := preload("res://assets/fuentes/Pocalipto-Cartilla.ttf")
 const CREMA := Color("#e6d9b8")
 const BUS := &"Radio"
 

@@ -21,7 +21,7 @@ ROSA, AZUL, CREMA, NEGRO, ORO, AMARILLO, VIOLETA, ROJO = "e86aa4", "2f5fc4", "f3
 ARCO = ("d8322b", "ef8a34", "f6cf4a", "3fa35a", "2f6fd0", "8a4fc0")
 
 
-def letras(pz, texto, c, alto, tinte, atras=True, fuente="RussoOne-Regular.ttf"):
+def letras(pz, texto, c, alto, tinte, atras=True, fuente="Pocalipto-Rotulador.ttf"):
     """Texto plano de verdad (triángulos), centrado en c. atras: mira a +Z; si no, a -Z."""
     cu = bpy.data.curves.new("t", "FONT")
     cu.body, cu.size, cu.align_x, cu.align_y, cu.resolution_u = texto, alto * 1.35, "CENTER", "CENTER", 2

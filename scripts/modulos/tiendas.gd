@@ -11,7 +11,7 @@ const EfectosFisica := preload("res://scripts/3d/efectos_fisica.gd")
 const Plantas = preload("res://datos/plantas_tiendas.gd")
 const Cola = preload("res://scripts/3d/tiendas/cola.gd")
 const Cuerpo = preload("res://scripts/3d/tiendas/cuerpo.gd")
-const LETRA := preload("res://assets/fuentes/RussoOne-Regular.ttf")
+const LETRA := preload("res://assets/fuentes/Pocalipto-Cartilla.ttf")
 
 const SUBE := 2.3  # lo que sube la persiana
 const CAJON := 2.42  # por encima de esta altura el listón ya está enrollado
