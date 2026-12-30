@@ -3330,19 +3330,21 @@ func _manos_fp_son_nuevas() -> bool:
 
 
 const MANOS_CONDUCIR := preload("res://scripts/3d/manos_conducir.gd")
+const MANOS_ANDANDO := preload("res://scripts/3d/manos_andando.gd")
+var _manos_andando := MANOS_ANDANDO.new()  # los brazos con las manos vacías al andar
 var manos_conducir: RefCounted  # el agarre del manubrio y el volanteo (con las manos nuevas)
 
 
 ## Brazos sueltos (puñetazo, volante, manillar): puño cerrado o mano agarrando.
-func _manos_sueltas(puno: bool) -> void:
+func _manos_sueltas(puno: bool, pose := "puno") -> void:
 	if _manos_fp_son_nuevas():
 		puno_der_fp.visible = true
 		if manos_conducir == null:
 			manos_conducir = MANOS_CONDUCIR.new(manos_fp_nuevas.mano_izq, manos_fp_nuevas.mano_der)
 		if puno:
 			manos_conducir.soltar_todo()
-			manos_fp_nuevas.mano_der.poner_pose("puno")
-			manos_fp_nuevas.mano_izq.poner_pose("puno")
+			manos_fp_nuevas.mano_der.poner_pose(pose)
+			manos_fp_nuevas.mano_izq.poner_pose(pose)
 		return
 	puno_der_fp.visible = puno
 	agarre_der_fp.visible = not puno
@@ -4218,8 +4220,9 @@ func _mover_brazos_fp() -> void:
 			and (una_mano or _sacar_movil < 0.5)
 	# Los brazos viejos solo para el puñetazo (con la pala se golpea con la pala)
 	var punetazo := golpe > 0.01 and not pala_en_mano
+	var manos_libres := Fisica.on("andar_natural") and _manos_fp_son_nuevas()
 	if _manos_fp_son_nuevas():
-		_manos_sueltas(true)
+		_manos_sueltas(true, _manos_andando.pose(punetazo) if manos_libres else "puno")
 	else:
 		puno_der_fp.visible = punetazo
 		agarre_der_fp.visible = false
@@ -4284,6 +4287,14 @@ func _mover_brazos_fp() -> void:
 	luz_brazos.light_energy = 0.15 + jugador.factor_luz * 0.55 + (0.35 if lleva_linterna else 0.0)
 	if arsenal:
 		arsenal.mover_fp(golpe, retroceso, apunta, una_mano)
+	# Manos vacías: asoman apenas y se balancean al andar
+	if manos_libres:
+		var vicios := modulo("vicios")
+		var fumando: bool = vicios != null and vicios._fp != null and vicios._fp.visible
+		var vacias: bool = not pistola_en_mano and not pala_en_mano and not linterna_en_mano and not pose_movil.visible \
+				and not fumando and jugador.modo != "trepar" and (arsenal == null or arsenal.en_mano == "") \
+				and (modulo("cargar") == null or modulo("cargar").llevo() == null)  # con alguien al hombro, no
+		_manos_andando.mover(self, delta, vacias, punetazo)
 
 
 ## ¿Le queda una mano para el celular? Con las manos vacías, o con un arma de una mano.

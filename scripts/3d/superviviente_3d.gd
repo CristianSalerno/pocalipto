@@ -111,6 +111,7 @@ var rig := {}  # las articulaciones del muñeco (cadera, muslos, rodillas, hombr
 var refugio: Node3D = null  # su refugio, si tiene (scripts/3d/refugio_3d.gd)
 var _fase := 0.0
 var _alto_cadera := 0.95  # altura de la cadera de pie (cada cuerpo tiene la suya)
+var _postura: RefCounted = null  # espalda, cabeza y brazos al andar (scripts/3d/postura_natural.gd)
 var _zancada: RefCounted = null  # piernas que pisan sin patinar (scripts/3d/zancada.gd, interruptor "pasos" en F9)
 var _pos_pasos := Vector3.INF
 var radio_paseo := RADIO_PASEO  # los que tienen refugio no se alejan mucho de él
@@ -692,6 +693,8 @@ func _animar(_velocidad: float) -> void:
 		if _zancada == null:
 			_zancada = load("res://scripts/3d/zancada.gd").new()
 			_zancada.medir(rig)
+			_postura = load("res://scripts/3d/postura_natural.gd").new()
+			_postura.estilo(nombre)
 		# Lo que se ha movido de verdad (no lo que quería moverse)
 		var delante := -modelo.global_basis.z
 		delante.y = 0.0
@@ -711,22 +714,31 @@ func _animar(_velocidad: float) -> void:
 		rig["rodilla_izq"].rotation.x = -maxf(0.0, -sin(_fase)) * 0.8 * paso - _agachado * 1.7
 		rig["rodilla_der"].rotation.x = -maxf(0.0, sin(_fase)) * 0.8 * paso - _agachado * 1.7
 		rig["cadera"].position.y = _alto_cadera * (1.0 - _agachado * 0.337) + absf(cos(_fase)) * 0.03 * paso
-	rig["tronco"].rotation.x = (-0.18 if corre else 0.0) - _agachado * 0.35
+	var natural := _zancada != null and Fisica.on("pasos") and Fisica.on("andar_natural")
 	var brazo := -vaiven * 0.8
-	rig["hombro_izq"].rotation.x = brazo
-	rig["codo_izq"].rotation.x = 0.25 + (0.6 if corre else 0.15) * paso
+	if natural:
+		_postura.calcular(_zancada, delta, _zancada.amplitud * minf(paso, 1.0), corre, 0.0, _agachado)
+		_postura.poner(rig, 1.0, _golpe <= 0.0)
+	else:
+		if _postura:
+			_postura.quitar(rig)
+		rig["tronco"].rotation.x = (-0.18 if corre else 0.0) - _agachado * 0.35
+		rig["hombro_izq"].rotation.x = brazo
+		rig["codo_izq"].rotation.x = 0.25 + (0.6 if corre else 0.15) * paso
 	# Golpe (pelear o construir): el brazo derecho baja de arriba a delante
 	if _golpe > 0.0:
 		_golpe = maxf(0.0, _golpe - delta)
 		var f := sin((1.0 - _golpe / 0.35) * PI)
 		rig["hombro_der"].rotation.x = 1.9 * f
 		rig["codo_der"].rotation.x = 0.4 * f
-	else:
+	elif not natural:
 		rig["hombro_der"].rotation.x = -brazo
 		rig["codo_der"].rotation.x = 0.25 + (0.6 if corre else 0.15) * paso
 	# Respirar parado
 	rig["pecho"].scale.y = 1.0 + sin(Time.get_ticks_msec() * 0.003) * 0.012 * (1.0 - paso)
 	_animar_gestos(delta, paso)
+	if natural:  # (los gestos ya han puesto hacia dónde mira)
+		rig["cabeza"].rotation = _postura.cabeza + Vector3(0, _giro_cabeza, 0)
 	if vicioso:
 		vicioso.posar(rig, delta)
 	_t_empuja -= delta
@@ -808,7 +820,8 @@ func _animar_gestos(delta: float, paso: float) -> void:
 		rig["hombro_der"].rotation.z = 0.35
 		rig["codo_der"].rotation.x = 0.4 + sin(t * 14.0) * 0.35
 		return
-	rig["hombro_der"].rotation.z = 0.0
+	if not (_postura and Fisica.on("andar_natural")):
+		rig["hombro_der"].rotation.z = 0.0
 	# Manos en alto (asustado)
 	if _susto > 0.0:
 		_susto -= delta
@@ -1454,6 +1467,8 @@ func _postura_dormido() -> void:
 	modelo.rotation = Vector3(PI / 2.0, mirando, 0)
 	modelo.position = Vector3(0, 0.62, 0)
 	if not rig.is_empty():
+		if _postura:
+			_postura.soltar(rig)
 		var doblado: bool = is_instance_valid(cama) and cama.pies < 0
 		for lado in ["izq", "der"]:
 			rig["muslo_" + lado].rotation.x = 1.3 if doblado else 0.0

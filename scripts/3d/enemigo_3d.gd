@@ -2147,6 +2147,7 @@ func _animar_cuerpo(delta: float) -> void:
 		# Pies que pisan de verdad (scripts/3d/zancada.gd): pasos cortos, arrastrando poco los pies
 		if _zancada == null:
 			_zancada = load("res://scripts/3d/zancada.gd").new()
+			_zancada.persona = false
 			_zancada.medir(_rig)
 			if _marcha:
 				_zancada.arrastra = _marcha.lado
