@@ -119,7 +119,9 @@ func _probar() -> void:
 	_mira("se puede abrir", r.puede_abrir())
 
 	# Mando, a pie
+	var t0 := Time.get_ticks_msec()
 	await _boton(JOY_BUTTON_DPAD_LEFT, true)
+	print("RUEDA: el toque duró %d ms (con %d o más ya es mantener: la máquina va lenta)" % [Time.get_ticks_msec() - t0, r.TOQUE_MS])
 	await _boton(JOY_BUTTON_DPAD_LEFT, false)
 	await _espera(4)
 	_mira("toque corto de ← construye", mundo.construccion.activo and not r.abierta)

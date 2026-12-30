@@ -50,10 +50,23 @@ func _process(delta: float) -> bool:
 	j = m.jugador
 	c = m.modulo("cargar")
 	_empezo = true
+	_vigilar()
 	print("%s: mundo listo a los %d s" % [rol, Time.get_ticks_msec() / 1000])
 	red.jugadores_cambiados.connect(func(): print("%s: %d s, jugadores %s" % [rol, Time.get_ticks_msec() / 1000, red.jugadores.keys()]))
 	call("guion_" + rol)
 	return false
+
+
+## Deja escrito cada vez que alguien empieza o deja de ir al hombro, y por qué podría haber sido.
+func _vigilar() -> void:
+	var antes := []
+	while not _fin:
+		var ahora: Array = c.llevados.keys()
+		if ahora != antes:
+			antes = ahora
+			print("%s: %d ms, llevados %s | libre %s, muerto %s, rueda %.2f, salto %.2f, agua %.2f, trepa %s, remotos %s" % [rol, Time.get_ticks_msec(), ahora,
+					c._libre(j), m.supervivencia.esta_muerto, j.tiempo_rodando, j.tiempo_saltando, j.en_agua, j.trepando != null, red.remotos.keys()])
+		await physics_frame
 
 
 func ok(bien: bool, que: String) -> void:

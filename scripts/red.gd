@@ -26,7 +26,7 @@ signal jugadores_cambiados
 const Nombres := preload("res://datos/personajes/nombres.gd")
 const PUERTO := 24680
 const MAX_JUGADORES := 5
-const VERSION := 18  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
+const VERSION := 19  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
 const ENVIOS_POR_SEGUNDO := 15.0
 const ZOMBIS_POR_SEGUNDO := 10.0
 const ALFABETO := "0123456789ABCDEFGHJKMNPQRSTVWXYZ"  # sin I, L, O, U para no confundirse
@@ -735,15 +735,15 @@ func _limpiar_zombis() -> void:
 
 
 ## (invitado) Ha golpeado a un infectado: se lo pide al anfitrión.
-func golpe_a_zombi(id: int, dano: float, desde: Vector3) -> void:
-	_golpe_zombi.rpc_id(1, id, dano, desde)
+func golpe_a_zombi(id: int, dano: float, desde: Vector3, clave := "") -> void:
+	_golpe_zombi.rpc_id(1, id, dano, desde, clave)
 
 
 @rpc("any_peer", "reliable")
-func _golpe_zombi(id: int, dano: float, desde: Vector3) -> void:
+func _golpe_zombi(id: int, dano: float, desde: Vector3, clave: String) -> void:
 	var e = zombis.get(id)
 	if es_anfitrion() and e and is_instance_valid(e) and e.is_in_group("enemigos"):
-		e.recibir_golpe(dano, desde)
+		e.recibir_golpe_arma(dano, desde, clave)
 
 
 ## (invitado) Un tiro mío le dio a alguno: [[id, zona, punto, perdigones], …]. El daño lo pone el anfitrión.

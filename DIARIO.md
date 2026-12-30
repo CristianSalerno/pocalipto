@@ -11,12 +11,31 @@ Las entradas nuevas van arriba.
 - **Aliados y perro:** dejan en paz al zombie que alguien lleva encima.
 - **Aldeas:** su gente también se puede herir, cargar y curar. Si te llevas a uno que no es aliado ni está herido, responde toda la aldea.
 - **La cara se ve (pedido por Pablo):** el cuerpo quedaba pegado al cuello y tapaba la cara del que carga. Ahora va más afuera y más bajo, apoyado en el hombro, y el brazo cruza por delante de las piernas para sujetarlas.
-- **Online:** funciona en compañía y la versión de la red sube a 18: todos tienen que tener el mismo juego.
+- **Online:** funciona en compañía y la versión de la red sube a 19: todos tienen que tener el mismo juego.
 - **Cómo probarlo:** acercarse a alguien y un toque corto de Q; otro toque para bajarlo. Mantener Q sigue abriendo la rueda de acciones (comparten tecla). Con mando, mantener apretado el stick izquierdo. Se apaga en F2 ("cargar" y "heridos").
-- **Comprobado:** sin ventana, aliado, hostil, herido, venda y zombie; y online con anfitrión e invitado, también si el invitado se desconecta. Con fotos en el mundo: aliado, herido y zombie al hombro.
-- **Sin comprobar:** cargar a un rival, el mando, la primera persona, y el rendimiento (sin medir, por pedido de Pablo).
+- **Comprobado, con todo main junto (caminata nueva, cigarros y armas de mano):** sin ventana, aliado, hostil, herido, venda, zombie, la tecla `Q` y las aldeas; online con anfitrión e invitado, 3 de 3 bien. Con fotos en el mundo: aliado, herido y zombie al hombro, caminando y corriendo.
+- **Ojo:** en una prueba online anterior, con la máquina muy cargada, el invitado soltó al herido antes de tiempo. No se repitió y no se encontró la causa; `tools/cargar/online.gd` ahora escribe cada cambio, para verlo si vuelve a pasar.
+- **La prueba de la rueda** (`tools/pruebas_rueda/probar.gd`) falla a veces, con o sin este cambio (2 de 4 con la rueda de main, 3 de 4 con esta): si la máquina va lenta, el toque simulado de ← dura más de 200 ms y cuenta como mantener. Con toques rápidos pasa. Ahora la prueba escribe cuánto duró.
+- **Sin comprobar:** cargar a un rival, un mando de verdad, la primera persona (al cargar se ocultan las manos vacías), otros cuerpos y el rendimiento (sin medir, por pedido de Pablo).
 - **No se puede todavía:** cargar a otro jugador online ni meter en un coche a quien llevas.
 - **Dudas para Pablo:** ¿quieres poder meter al cargado en el coche? ¿El daño del que se resiste está bien o es poco?
+
+## 30/12/2026 — 16 armas de mano nuevas, con golpes que se sienten y fuego amigo (MELE, pedida por Pablo)
+- **Qué cambió:** hay 16 armas de mano nuevas, modeladas por nosotros. Filos: cuchillo de cocina, bayoneta, cuchilla de carnicero, sable, espadón de teatro, hachuela y hacha de bombero. Cosas encontradas: palanca, hierro con hormigón, tabla con clavos, sartén, maza, palo de hockey, señal de tránsito, palo de amasar y sopapa.
+- **Dónde salen:** cada una donde tiene sentido. El hacha de bombero en los bomberos, el palo de amasar en la panadería, el espadón y el sable en la casa de cultura, la bayoneta en lo militar, la sopapa en los baños. También en talleres, cocinas, tiendas, basura y vehículos.
+- **Agarre y golpe:** hay seis estilos de golpe (tajo, revés, estocada, hachazo, mazazo y barrido). Seis armas son de dos manos y la mano izquierda se cierra sobre el mango, en primera y en tercera persona.
+- **Zombies:** cada arma empuja, aturde, a veces tira al suelo y a veces espanta: el zombie retrocede un rato sin atacar. Matar a uno a golpes asusta a los de al lado. A los radiactivos se los empuja menos y no se asustan; los rivales y los cobradores tampoco se asustan.
+- **Al recibir un golpe:** la cámara da un sacudón y un arco rojo dice de dónde vino. Se apaga en F2 ("Melee: camera kick, and red arcs…").
+- **Fuego amigo:** online, un golpe a un compañero duele el 45 % de lo que le dolería a un zombie, con un tope de 30 de vida por golpe. La versión de red sube a 18: todos los que juegan juntos necesitan la misma versión.
+- **Cómo probarlo:** buscar un arma en casas o talleres, elegirla (rueda del ratón o `Q` mantenida) y pegar con `F` (con mando, `□` / `X`). Para el fuego amigo, dos jugadores cara a cara.
+- **Cómo está hecho:** números en `datos/armas.gd` (`GOLPE`), movimientos en `datos/golpes_estilo.gd`, botín en `datos/botin.gd`, mano izquierda en `scripts/3d/armas/mano_en_mango.gd`, arcos en `scripts/hud/golpe_recibido.gd`. Modelos: `_referencias/blender/armas/armas_mano.py`.
+- **Comprobado:** `tools/pruebas_mele/probar.gd` (56 bien, 0 mal), `tools/pruebas_online/correr.sh mele` (dos juegos conectados pegándose, todo bien) y el inventario. Fotos en `_capturas_mele/`.
+- **Ojo, no es de esta tarea:** `tools/pruebas_tiro/probar.gd` da a veces 1 mal de 33, un tiro a las piernas que cuenta como cuerpo. Medido aparte: 58 de 400 en el juego sin estos cambios y 42 de 400 con ellos. Además, la prueba de la rueda pasa, pero muestra un error en `scripts/3d/vehiculos/pose_sentado.gd:37`, un archivo que no se tocó; sin investigar.
+- **Al unir con main:** había dos mazas y quedó una sola, la "Stakhanov sledgehammer" que rompe paredes; ahora también empuja y aturde a los zombies, y se agarra con las dos manos.
+- **Repetido con todo main junto:** `tools/pruebas_mele/probar.gd`, `tools/destruccion/armas.gd` (la maza abre la pared) y los golpes online, todo bien. La prueba de golpes ahora tiene en cuenta que Guido puede subir de nivel en fuerza justo al pegar.
+- **En esa prueba** se cambiaron dos esperas que contaban fotogramas y ahora cuentan segundos.
+- **Sin comprobar:** el rendimiento (sin medir, por pedido de Pablo), los rivales online y una partida real entre dos personas. Los supervivientes no reciben estos golpes.
+- **Dudas para Conie:** ¿el fuego amigo duele mucho o poco? Se cambia con `PARTE_AMIGA` y `TOPE_AMIGO` en `scripts/red/red_mundo.gd`.
 
 ## 30/12/2026 — Fumar bien: agarre, humo y coolness (CI-01, pedido por Pablo)
 - **Desde el principio:** Guido empieza la partida nueva con 8 cigarrillos en la mochila. El objeto, la tecla y el mechero ya existían.
