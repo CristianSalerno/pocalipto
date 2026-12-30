@@ -38,23 +38,37 @@ func configurar(el_modulo: Node3D, la_clave: String, cuanto: float) -> void:
 	_lienzo.draw.connect(_dibujar)
 	add_child(_lienzo)
 	var j: Node3D = mundo.jugador
-	_modelo = load("res://assets/legendarios/%s.glb" % Fichas.FICHAS[clave]["modelo"]).instantiate()
-	j.modelo.add_child(_modelo)
+	_modelo = colgar(load(ruta(clave)), j.modelo, clave)
 	if clave == "leg_cohete":
-		_modelo.position = Vector3(0, 0.85, 0.2)
 		j.vuelo = self
-		_poner_llama()
+		_llama = poner_llama(_modelo)
 	else:
-		_modelo.position = Vector3(0, 0.05, 0.03)
 		_exo(j, 0.0)
 		_kilos()
 
 
-func _poner_llama() -> void:
-	_llama = GPUParticles3D.new()
-	_llama.amount = 40
-	_llama.lifetime = 0.35
-	_llama.emitting = false
+static func ruta(la_clave: String) -> String:
+	return "res://assets/legendarios/%s.glb" % Fichas.FICHAS[la_clave]["modelo"]
+
+
+## Se lo cuelga a un muñeco: el tuyo o el de otro jugador (red/legendario_ajeno.gd).
+static func colgar(escena: PackedScene, muneco: Node3D, la_clave: String) -> Node3D:
+	var n: Node3D = escena.instantiate()
+	muneco.add_child(n)
+	n.position = Vector3(0, 0.85, 0.2) if la_clave == "leg_cohete" else Vector3(0, 0.05, 0.03)
+	return n
+
+
+## ¿Está echando fuego? (viaja por la red)
+func encendido() -> bool:
+	return _empuja
+
+
+static func poner_llama(mochila: Node3D) -> GPUParticles3D:
+	var llama := GPUParticles3D.new()
+	llama.amount = 40
+	llama.lifetime = 0.35
+	llama.emitting = false
 	var m := ParticleProcessMaterial.new()
 	m.direction = Vector3.DOWN
 	m.spread = 9.0
@@ -73,7 +87,7 @@ func _poner_llama() -> void:
 	m.scale_curve = tam
 	m.color_ramp = _rampa([0.0, 0.25, 0.7, 1.0],
 		[Color(1, 0.95, 0.7), Color(1, 0.65, 0.2), Color(0.85, 0.2, 0.05, 0.7), Color(0.3, 0.1, 0.05, 0)], false)
-	_llama.process_material = m
+	llama.process_material = m
 	var q := QuadMesh.new()
 	q.size = Vector2(0.3, 0.3)
 	var mat := StandardMaterial3D.new()
@@ -84,13 +98,14 @@ func _poner_llama() -> void:
 	mat.vertex_color_use_as_albedo = true
 	mat.albedo_texture = _rampa([0.0, 0.35, 1.0], [Color.WHITE, Color(1, 1, 1, 0.6), Color(1, 1, 1, 0)], true)
 	q.material = mat
-	_llama.draw_pass_1 = q
-	_modelo.add_child(_llama)
-	_llama.position = Vector3(0, 0.03, -0.055)
+	llama.draw_pass_1 = q
+	mochila.add_child(llama)
+	llama.position = Vector3(0, 0.03, -0.055)
+	return llama
 
 
 ## Un degradado hecho textura: redondo (la mancha de la llama) o en tira (sus colores según envejece).
-func _rampa(donde: Array, colores: Array, redondo: bool) -> Texture2D:
+static func _rampa(donde: Array, colores: Array, redondo: bool) -> Texture2D:
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array(donde)
 	g.colors = PackedColorArray(colores)
