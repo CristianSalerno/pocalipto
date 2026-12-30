@@ -46,8 +46,8 @@ const SITIOS := {
 	"bano": [["jabon", 0.55, 1, 2], ["t", 0.45, 1, 2], ["periodico", 0.3, 1, 1], ["v", 0.12, 1, 1], ["moneda", 0.15, 1, 2], ["analgesico", 0.05, 1, 1]],
 	"recibidor": [["moneda", 0.4, 1, 4], ["t", 0.25, 1, 1], ["carnet", 0.15, 1, 1], ["fosforos", 0.2, 1, 1], ["hilo", 0.1, 1, 1]],
 	"correo": [["periodico", 0.7, 1, 1], ["formulario", 0.5, 1, 2], ["racion", 0.25, 1, 1], ["moneda", 0.1, 1, 1]],
-	"taller": [["c", 0.55, 2, 6], ["tornillos", 0.4, 1, 1], ["alambre", 0.35, 1, 2], ["resorte", 0.3, 1, 2], ["engranaje", 0.3, 1, 2], ["cinta", 0.35, 1, 1], ["cobre", 0.2, 1, 1], ["h", 0.35, 1, 2], ["pegamento", 0.2, 1, 1], ["x", 0.08, 1, 1], ["z", 0.05, 1, 1]],
-	"deposito": [["m", 0.4, 1, 2], ["c", 0.3, 1, 4], ["l", 0.2, 1, 2], ["t", 0.25, 1, 1], ["bombilla", 0.25, 1, 2], ["alambre", 0.2, 1, 1], ["engranaje", 0.2, 1, 3], ["h", 0.25, 1, 1]],
+	"taller": [["c", 0.55, 2, 6], ["soga", 0.22, 1, 1], ["tornillos", 0.4, 1, 1], ["alambre", 0.35, 1, 2], ["resorte", 0.3, 1, 2], ["engranaje", 0.3, 1, 2], ["cinta", 0.35, 1, 1], ["cobre", 0.2, 1, 1], ["h", 0.35, 1, 2], ["pegamento", 0.2, 1, 1], ["x", 0.08, 1, 1], ["z", 0.05, 1, 1]],
+	"deposito": [["m", 0.4, 1, 2], ["soga", 0.15, 1, 1], ["c", 0.3, 1, 4], ["l", 0.2, 1, 2], ["t", 0.25, 1, 1], ["bombilla", 0.25, 1, 2], ["alambre", 0.2, 1, 1], ["engranaje", 0.2, 1, 3], ["h", 0.25, 1, 1]],
 	"oficina": [["formulario", 0.7, 1, 4], ["papel", 0.6, 2, 6], ["sello", 0.15, 1, 1], ["moneda", 0.2, 1, 3], ["carnet", 0.15, 1, 1], ["racion", 0.15, 1, 2], ["pegamento", 0.12, 1, 1]],
 	"escuela": [["tiza", 0.6, 1, 3], ["papel", 0.5, 1, 3], ["pegamento", 0.25, 1, 1], ["insignia", 0.3, 1, 1], ["manual", 0.2, 1, 1]],
 	"caja_fuerte": [["moneda", 0.95, 8, 25], ["racion", 0.6, 2, 5], ["medalla", 0.4, 1, 2], ["sello", 0.4, 1, 1], ["f", 0.3, 1, 1], ["balas_pistola", 0.25, 3, 8]],
@@ -70,11 +70,11 @@ const SITIOS := {
 	# cuartos y edificios que faltaban (el que los ponga solo tiene que nombrar la clase en GUARDA)
 	"mesada": [["t", 0.4, 1, 2], ["fosforos", 0.35, 1, 2], ["jabon", 0.3, 1, 1], ["l", 0.22, 1, 1], ["a", 0.2, 1, 1], ["abrelatas", 0.18, 1, 1], ["o", 0.2, 1, 2], ["moneda", 0.15, 1, 3]],
 	"lavadero": [["jabon", 0.6, 1, 2], ["t", 0.5, 1, 3], ["hilo", 0.25, 1, 1], ["tela", 0.2, 1, 1], ["medias_ojotas", 0.15, 1, 1], ["alambre", 0.15, 1, 1], ["moneda", 0.25, 1, 2]],
-	"garaje": [["h", 0.45, 1, 3], ["c", 0.4, 2, 6], ["t", 0.4, 1, 2], ["alambre", 0.25, 1, 2], ["tornillos", 0.35, 1, 2], ["cinta", 0.2, 1, 1], ["o", 0.3, 1, 1], ["pepinillos", 0.15, 1, 2],
+	"garaje": [["h", 0.45, 1, 3], ["soga", 0.35, 1, 1], ["c", 0.4, 2, 6], ["t", 0.4, 1, 2], ["alambre", 0.25, 1, 2], ["tornillos", 0.35, 1, 2], ["cinta", 0.2, 1, 1], ["o", 0.3, 1, 1], ["pepinillos", 0.15, 1, 2],
 		["n", 0.08, 1, 1], ["x", 0.08, 1, 1], ["w", 0.06, 1, 1], ["y", 0.05, 1, 1], ["llave", 0.08, 1, 1], ["vodka", 0.12, 1, 1]],
 	"fabrica": [["engranaje", 0.5, 1, 4], ["tornillos", 0.5, 1, 3], ["cobre", 0.3, 1, 2], ["valvula", 0.3, 1, 2], ["h", 0.5, 1, 3], ["alambre", 0.3, 1, 2], ["resorte", 0.3, 1, 2], ["formulario", 0.3, 1, 2], ["llave", 0.08, 1, 1], ["z", 0.05, 1, 1]],
 	"koljos": [["papa", 0.5, 1, 4], ["s", 0.45, 1, 4], ["remolacha", 0.35, 1, 3], ["t", 0.3, 1, 2], ["leche", 0.15, 1, 1], ["alambre", 0.25, 1, 2], ["hoz", 0.06, 1, 1], ["formulario", 0.2, 1, 2]],
-	"puerto": [["pescado", 0.4, 1, 2], ["kilka", 0.35, 1, 2], ["alga", 0.3, 1, 1], ["t", 0.4, 1, 2], ["c", 0.3, 3, 8], ["cana", 0.08, 1, 1], ["alambre", 0.25, 1, 2], ["vodka", 0.12, 1, 1]],
+	"puerto": [["pescado", 0.4, 1, 2], ["soga", 0.45, 1, 1], ["kilka", 0.35, 1, 2], ["alga", 0.3, 1, 1], ["t", 0.4, 1, 2], ["c", 0.3, 3, 8], ["cana", 0.08, 1, 1], ["alambre", 0.25, 1, 2], ["vodka", 0.12, 1, 1]],
 	"caja_pescado": [["pescado", 0.55, 1, 2], ["kilka", 0.2, 1, 1], ["t", 0.3, 1, 1], ["c", 0.3, 4, 10]],
 	"nasa": [["pescado", 0.35, 1, 1], ["t", 0.35, 1, 2], ["alga", 0.15, 1, 1], ["m", 0.25, 1, 1]],
 	"redes": [["t", 0.8, 1, 3], ["cana", 0.3, 1, 1], ["pescado", 0.2, 1, 1], ["hilo", 0.3, 1, 1]],
@@ -143,7 +143,7 @@ const ARMAS_DE_MUEBLE := {"armero": "militar", "comercio": "tienda", "armario": 
 
 ## Lo del baúl. "vehiculo": de datos/vehiculos.gd  ->  la clase está en CLASE_DE_VEHICULO (el que no esté: "auto").
 const VEHICULOS := {
-	"auto": [["o", 0.16, 1, 1], ["x", 0.12, 1, 1], ["w", 0.14, 1, 1], ["y", 0.08, 1, 1], ["d", 0.07, 1, 1], ["t", 0.4, 1, 2], ["a", 0.3, 1, 1], ["l", 0.25, 1, 2], ["h", 0.35, 1, 2], ["n", 0.07, 1, 1]],
+	"auto": [["o", 0.16, 1, 1], ["soga", 0.1, 1, 1], ["x", 0.12, 1, 1], ["w", 0.14, 1, 1], ["y", 0.08, 1, 1], ["d", 0.07, 1, 1], ["t", 0.4, 1, 2], ["a", 0.3, 1, 1], ["l", 0.25, 1, 2], ["h", 0.35, 1, 2], ["n", 0.07, 1, 1]],
 	"chico": [["a", 0.4, 1, 1], ["l", 0.3, 1, 1], ["t", 0.3, 1, 1], ["v", 0.15, 1, 1]],
 	"lata": [["h", 0.6, 1, 3], ["t", 0.5, 1, 2], ["l", 0.3, 1, 2], ["a", 0.25, 1, 1], ["x", 0.14, 1, 1], ["o", 0.16, 1, 1], ["y", 0.08, 1, 1], ["w", 0.16, 1, 1], ["m", 0.2, 1, 2], ["g", 0.15, 1, 3], ["papa", 0.2, 2, 5]],
 	"medico": [["v", 0.95, 2, 4], ["k", 0.55, 1, 1], ["analgesico", 0.5, 1, 2], ["yodo", 0.5, 1, 1], ["jeringa", 0.4, 1, 2], ["ferula", 0.4, 1, 1], ["antibiotico", 0.18, 1, 1], ["r", 0.4, 1, 2], ["a", 0.4, 1, 2]],
@@ -159,7 +159,7 @@ const VEHICULOS := {
 	"quemado": [["h", 0.85, 1, 3], ["cobre", 0.25, 1, 1], ["alambre", 0.3, 1, 2], ["resorte", 0.2, 1, 1], ["o", 0.1, 1, 1], ["d", 0.03, 1, 1]],
 }
 const CLASE_DE_VEHICULO := {"lata": "lata", "lata_familiar": "lata", "lata_cargada": "lata", "ambulancia": "medico", "patrullero": "milicia", "blindado": "militar", "bus": "bus", "reparto": "carga",
-	"camioneta": "carga", "acoplado": "carga", "funebre": "funebre", "salchicha": "golosinas", "tractor": "carga", "bote": "agua", "lancha": "agua", "cisne": "agua", "supermercado": "super",
+	"camioneta": "carga", "acoplado": "carga", "trailer": "agua", "funebre": "funebre", "salchicha": "golosinas", "tractor": "carga", "bote": "agua", "lancha": "agua", "cisne": "agua", "supermercado": "super",
 	"monopatin": "chico", "segway": "chico", "bici_carga": "chico", "silla": "chico", "golf": "chico", "cross": "chico", "sidecar": "chico", "cortadora": "chico", "chocador": "chico", "inodoro": "chico",
 	"cama": "chico", "zapatilla": "chico", "buggy": "chico"}
 const ARMAS_DE_VEHICULO := {"patrullero": "milicia", "blindado": "militar"}  # los demás, "baul"
@@ -181,7 +181,7 @@ const HISTORIAS := {
 	"exodo": [3, "Packed in four minutes. Mostly hats.", [["telogreika", 0.25, 1, 1], ["tapado", 0.2, 1, 1], ["acolchado", 0.3, 1, 1], ["bufanda", 0.35, 1, 1], ["tushonka", 0.4, 1, 2], ["a", 0.5, 1, 2], ["papa", 0.4, 2, 5], ["despertador", 0.2, 1, 1]], [["caramelos", 0.4, 1, 4], ["carnet", 0.5, 1, 3], ["galletas", 0.3, 1, 1]]],
 	"dacha": [2, "Somebody was going to the dacha. The potatoes are still waiting.", [["papa", 0.8, 3, 7], ["s", 0.6, 1, 4], ["pepinillos", 0.5, 1, 2], ["p", 0.12, 1, 1], ["remolacha", 0.4, 1, 3]], [["s", 0.4, 1, 2]]],
 	"pescador": [1, "It smells of a very old fish and a very new excuse.", [["cana", 0.5, 1, 1], ["pescado", 0.4, 1, 2], ["vodka", 0.6, 1, 2], ["alambre", 0.4, 1, 1], ["kilka", 0.4, 1, 2]], [["vodka", 0.3, 1, 1], ["mitones", 0.3, 1, 1]]],
-	"mecanico": [1, "The owner carried a spare of everything except the car.", [["x", 0.35, 1, 1], ["tornillos", 0.7, 1, 3], ["llave", 0.25, 1, 1], ["w", 0.3, 1, 1], ["cinta", 0.5, 1, 1], ["n", 0.2, 1, 1]], [["llave", 0.1, 1, 1], ["t", 0.5, 1, 2]]],
+	"mecanico": [1, "The owner carried a spare of everything except the car.", [["soga", 0.6, 1, 1], ["x", 0.35, 1, 1], ["tornillos", 0.7, 1, 3], ["llave", 0.25, 1, 1], ["w", 0.3, 1, 1], ["cinta", 0.5, 1, 1], ["n", 0.2, 1, 1]], [["llave", 0.1, 1, 1], ["t", 0.5, 1, 2]]],
 	"contrabando": [1, "Forty pairs of nothing. The goods are under the blanket.", [["cigarrillos", 0.9, 6, 14], ["cafe", 0.5, 1, 1], ["vodka", 0.5, 1, 3], ["medias_ojotas", 0.5, 1, 2], ["leche_condensada", 0.4, 1, 2]], [["moneda", 0.8, 3, 8], ["balas_pistola", 0.15, 2, 6]]],
 	"boda": [1, "JUST MARRIED, says the back window. The cake did not make it.", [["vodka", 0.8, 1, 2], ["tela", 0.7, 1, 1], ["tocino", 0.4, 1, 1], ["pan_negro", 0.5, 1, 1], ["medalla", 0.2, 1, 1]], [["caramelos", 0.8, 2, 5]]],
 }

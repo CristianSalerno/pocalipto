@@ -13,6 +13,7 @@ const LISTA := {
 	"hilo": {"nombre": "Thread and needle", "color": Color(0.75, 0.2, 0.2), "icono": I + "hilo.png", "peso": 0.05, "pila": 5},
 	"cinta": {"nombre": "Blue electrical tape", "color": Color(0.2, 0.35, 0.7), "icono": I + "cinta.png", "peso": 0.1, "pila": 5},
 	"alambre": {"nombre": "Wire", "color": Color(0.55, 0.52, 0.5), "icono": I + "alambre.png", "peso": 0.3, "pila": 5},
+	"soga": {"nombre": "Tow rope", "color": Color(0.77, 0.62, 0.38), "icono": I + "soga.png", "peso": 1.0, "pila": 2},  # ata un vehículo a otro (VR-03)
 	"tornillos": {"nombre": "Jar of assorted screws", "color": Color(0.6, 0.6, 0.62), "icono": I + "tornillos.png", "peso": 0.4, "pila": 5},
 	"resorte": {"nombre": "Spring", "color": Color(0.65, 0.66, 0.7), "icono": I + "resorte.png", "peso": 0.1, "pila": 10},
 	"engranaje": {"nombre": "Gear (surplus to quota)", "color": Color(0.5, 0.45, 0.38), "icono": I + "engranaje.png", "peso": 0.4, "pila": 5},

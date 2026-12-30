@@ -130,6 +130,9 @@ const LISTA := {
 		"colores": [Color(0.66, 0.15, 0.11), Color(0.37, 0.48, 0.39)]},
 	"acoplado": {"nombre": "Kolkhoz Trailer", "maletero": 40, "energia": "", "masa": 700.0, "velocidad": 0.0, "aceleracion": 0.0, "campo": 1.0, "vida": 120.0, "fragil": 0.5, "ruido": 0.0, "motor": "ninguno",
 		"luz": 0.0, "abierto": true, "botin": BOTIN_CARGA, "bultos": 4, "colores": [Color(0.42, 0.3, 0.18), Color(0.3, 0.36, 0.24)]},
+	# Tráiler para lanchas: se engancha, se baja al agua de culata y la cama bascula (remolque_vehiculo.gd, VR-04)
+	"trailer": {"nombre": "Dry Dock No. 1", "maletero": 6, "energia": "", "masa": 420.0, "velocidad": 0.0, "aceleracion": 0.0, "campo": 1.0, "vida": 120.0, "fragil": 0.5, "ruido": 0.0, "motor": "ninguno",
+		"luz": 0.0, "abierto": true, "bultos": 1, "colores": [Color(0.18, 0.37, 0.53), Color(0.55, 0.2, 0.15), Color(0.3, 0.36, 0.24)]},
 	# ------------------------------------------------------------ medianos
 	"camioneta": {"nombre": "Kolkhoz Pickup", "maletero": 36, "tanque": 70.0, "masa": 1950.0, "velocidad": 15.0, "aceleracion": 6.2, "campo": 0.88, "altura": 0.8, "vida": 140.0, "fragil": 1.1, "atropello": 1.2,
 		"ruido": 1.4, "motor": "diesel", "tono": 0.85, "bocina": 0.9, "botin": BOTIN_CARGA, "bultos": 4, "calle": 5.0,

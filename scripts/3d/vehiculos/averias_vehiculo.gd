@@ -76,7 +76,7 @@ static func _decir(v: Node3D, texto: String) -> void:
 
 
 static func despierto(v: Node3D) -> bool:
-	return not v.empujan.is_empty() or v.mundo.jugador.empuja_a == v or pierde(v) and v.has_meta("gotea")
+	return not v.empujan.is_empty() or v.mundo != null and v.mundo.jugador.empuja_a == v or pierde(v) and v.has_meta("gotea")
 
 
 static func paso(v: Node3D, delta: float) -> void:

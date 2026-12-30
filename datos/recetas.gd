@@ -20,6 +20,11 @@ const RECETAS := [
 		"mesa": true,
 	},
 	{
+		"resultado": "soga", "cantidad": 1,
+		"ingredientes": {"t": 4, "alambre": 1},
+		"descripcion": "Ties one car to another. Solidarity, 4.5 metres of it.",
+	},
+	{
 		"resultado": "k", "cantidad": 1,
 		"ingredientes": {"v": 2, "t": 1},
 		"descripcion": "Heals 60 health.",

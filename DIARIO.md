@@ -4,6 +4,20 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 30/12/2026 — Vehículos con peso, soga para remolcar y tráiler con lancha (VR-01 a VR-04, pedido por Pablo)
+- **Qué pasaba:** todos los vehículos se manejaban igual, como carritos de golf: sin peso ni inercia, la suspensión no se veía, las ruedas casi no se notaban girar, y las luces y el sonido eran muy básicos.
+- **Manejo:** cada vehículo tiene su peso, motor con cambios, tracción (delantera, trasera o 4x4) y agarre por eje (`datos/manejo.gd`, `scripts/3d/vehiculos/peso_vehiculo.gd`). Se hunde de cola al acelerar, clava la trompa al frenar, se inclina en las curvas, derrapa y trepa según su tracción.
+- **Se ve:** suspensión que trabaja en cada rueda, cubiertas y llantas nuevas que giran, y faros, luces traseras, de freno y halos nuevos.
+- **Sonido:** motores por tipo que siguen las vueltas y los cambios (`datos/motores.gd`, `assets/audio/motores/`), más amortiguadores, caja y rodar en tierra. Los eléctricos conservan el sonido anterior.
+- **Soga ("Tow rope"):** se fabrica con 4 telas y 1 alambre, o se encuentra en talleres, garajes, puertos y autos. La mayoría de los vehículos tiene gancho y el juego avisa cuando se puede atar.
+- **Tráiler con lancha:** se engancha, se levanta la lanza a mano y se lleva caminando, se inclina la cama con manivela, y en el agua la lancha flota y se suelta. También se vuelve a cargar con el malacate. Hay uno en el patio de pruebas y en una de cada tres orillas de lago.
+- **Online:** subió la versión de la red a 15: todos tienen que tener el mismo juego.
+- **Cómo probarlo:** en el patio de pruebas de vehículos. **Espacio** es el freno de mano (para derrapar). **G**, a pie junto al gancho: atar o desatar la soga, enganchar el tráiler, levantar la lanza, manivela y malacate. En **F2** se prende y se apaga todo junto, o por partes (peso, suspensión, ruedas, luces, sonido, remolque).
+- **Comprobado:** banco de manejo con todos los vehículos (aceleración, frenada, derrape, trepada); soga con tres parejas; tráiler de culata al agua, lancha afuera y cargada otra vez; interruptores cambiados en marcha; salto; reinicio del patio; 140 tráileres de orilla en 6 mapas, ninguno se mueve solo. Fotos de día y de noche.
+- **Sin comprobar:** el sonido de oído (solo medido), online entre dos computadoras, y el rendimiento sin medir, por pedido de Pablo (VR-05).
+- **A saber:** se frena en casi el doble de distancia que antes, a propósito. A fondo y con todo el volante, la SUV, el golf y la salchicha vuelcan (ya pasaba). Con más de 0,8 m de agua el motor se ahoga y hay que sacar el auto a la rastra. Si el remolcado pesa mucho más que el que tira (tractor con bus), en recta va, pero al doblar se cruzan y quedan trabados.
+- **Dudas para Pablo:** ¿la frenada larga se siente bien o la acortamos? ¿Algún motor suena mal?
+
 ## 27/12/2026 — El kiosco que quedaba enterrado junto a un puente (DE-02)
 - **Qué pasaba:** al elegir dónde poner las tiendas de ruta nadie miraba los puentes. Un kiosco caía pegado a la rampa de tierra de un puente, que sube hasta 3,7 m, y el terreno le tapaba el frente. En las fotos parecía un suelo blanco: la cámara estaba debajo de la tierra.
 - **Qué cambió:** las tiendas de ruta ya no eligen sitios que toquen la rampa de un puente (`junto_a_puente` en `scripts/3d/mar/costa.gd`). Ese kiosco aparece ahora en otro lugar, también en partidas ya empezadas.

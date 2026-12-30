@@ -76,10 +76,22 @@ extends Node
 ##   - Mundo soviético (23/12/2026, ver PLAN_MUNDO.md): "casas_nuevas", "tiendas", "animales", "mascotas",
 ##                  "frio", "propaganda", "limosna", "vicios", "mar", "planta" y "campana"; cada una vive en
 ##                  scripts/modulos/ y sin ella el juego queda como antes.
+##   - "vehiculos_reales": la versión nueva de los vehículos de cuatro ruedas (VR-01). Es el interruptor general; cada
+##                  parte tiene el suyo: "vr_peso" (cubiertas, tracción, caja: peso_vehiculo.gd), "vr_suspension"
+##                  (la carrocería se mueve sobre las ruedas), "vr_ruedas" (cubiertas y llantas con dibujo),
+##                  "vr_opticas" (faros y luces de atrás) "vr_sonido" (motores nuevos)
+##                  y "vr_remolque" (cuerda, ganchos y tráiler: remolque_vehiculo.gd). Apagado: los de antes.
 
 signal cambiada(clave: String, valor: bool)
 
 const NOMBRES := {
+	"vehiculos_reales": "Vehicles: NEW handling, suspension, wheels, lights and sound (everything)",
+	"vr_peso": "Vehicles new: weight, tyre grip, front/rear/4x4 drive, gearbox",
+	"vr_suspension": "Vehicles new: suspension that moves on every wheel",
+	"vr_ruedas": "Vehicles new: tyre tread, rims and spinning wheels",
+	"vr_opticas": "Vehicles new: headlamps, tail lights and glow",
+	"vr_sonido": "Vehicles new: engine, gearbox and rolling sounds",
+	"vr_remolque": "Vehicles new: tow rope, hitches and boat trailer",
 	"armas_vivas": "Weapons: new handling, real reloads, aim down sights (right mouse)",
 	"luz_borde": "Rim light: soft edge on characters and animals, sunlight through leaves",
 	"reflejo_agua": "Water: reflects clouds and the shore",
@@ -185,6 +197,7 @@ var activas := {
 	"personajes_rasgos": true,
 	"moto_nueva": true,
 	"gestos_clip": true,
+	"vehiculos_reales": true, "vr_peso": true, "vr_suspension": true, "vr_ruedas": true, "vr_opticas": true, "vr_sonido": true, "vr_remolque": true,
 }
 
 

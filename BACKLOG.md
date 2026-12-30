@@ -314,3 +314,11 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 
 - [x] DE-01 Cigarrillos, vodka y café: el café nuevo en vaso soviético, la categoría "Breakfast" y que los tres aparezcan juntos en el mundo
 - [x] DE-02 Kiosco enterrado junto a la rampa de un puente: las tiendas de ruta ya no se ponen ahí
+
+## Vehículos reales (pedido por Pablo, 30/12)
+
+- [x] VR-01 Manejo con peso, tracción y suspensión; ruedas, luces y sonido nuevos en todos los vehículos
+- [x] VR-02 Que derrapen, se inclinen y trepen fuera del camino según su tracción
+- [x] VR-03 Gancho en la mayoría y soga ("Tow rope") para atar otro vehículo y llevarlo a la rastra
+- [x] VR-04 Tráiler con lancha: se engancha, se levanta a mano o con manivela, se tira al agua y la lancha sale flotando
+- [ ] VR-05 Rendimiento de los vehículos nuevos (no se midió, por pedido de Pablo) y prueba online entre dos computadoras

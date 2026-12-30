@@ -153,7 +153,7 @@ func desgaste(oxido: float, mugre: float) -> void:
 
 func poner(que: String, cuanto: float) -> void:
 	mat.set_shader_parameter(que, cuanto)
-	if que == "dentro":
+	if que in ["dentro", "luces", "opticas"]:
 		mat_vidrio.set_shader_parameter(que, cuanto)
 
 

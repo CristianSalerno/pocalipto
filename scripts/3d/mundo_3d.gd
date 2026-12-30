@@ -133,7 +133,7 @@ var primera_persona := false  # tecla V: vista desde los ojos del personaje
 const PoseSentado := preload("res://scripts/3d/vehiculos/pose_sentado.gd")
 const Especial := preload("res://scripts/3d/vehiculos/especial_vehiculo.gd")
 const DatosVehiculos := preload("res://datos/vehiculos.gd")
-const GRANDES := ["bus", "acoplado", "tractor", "bote", "lancha", "cisne"]  # no entran (o no pegan) aparcados en el barrio
+const GRANDES := ["bus", "acoplado", "trailer", "tractor", "bote", "lancha", "cisne"]  # no entran (o no pegan) aparcados en el barrio
 var mi_asiento := 0  # en qué asiento del vehículo vas (1 = conduces)
 var plegado: Node3D  # vehículo plegado que llevas a cuestas (monopatín, silla...)
 var mirada_coche := 0.0  # dentro de un vehículo: cuánto giras la cabeza
