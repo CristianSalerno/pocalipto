@@ -139,6 +139,9 @@ func _rehacer() -> void:
 		["Start the acid rain", func(): mundo.clima.cambiar_a("acida", 60.0); _aviso("Acid rain is coming (it takes a while to arrive)")],
 		["Remove radiation (dose to 0)", func(): mundo.supervivencia.sumar("radiacion", -100.0); _aviso("Radiation at 0")],
 	]
+	if mundo.modulo("legendarios"):
+		opciones.append(["Legendary: drop all 10 around you", func(): mundo.modulo("legendarios").prueba_soltar(); _aviso("10 legendaries on the ground")])
+		opciones.append(["Legendary: drop the materials they need", func(): mundo.modulo("legendarios").prueba_materiales(); _aviso("Materials on the ground")])
 	if mundo.modulo("equipo"):  # mochilas, cinturones, chalecos y cascos (scripts/modulos/equipo.gd)
 		opciones.append(["Gear: one of each piece on the ground around you", func(): mundo.modulo("equipo").prueba_soltar(); _aviso("Backpacks, belts, vests and helmets on the ground")])
 		opciones.append(["Gear: take a test hit (20 damage)", func(): mundo.modulo("equipo").prueba_golpe()])
@@ -177,6 +180,10 @@ func _rehacer() -> void:
 			var bio: String = b
 			opciones.append(["Go to: the nearest " + {"bosque": "forest", "lago": "lake", "campo": "field", "secarral": "scrubland"}[bio], func(): _ir_a_bioma(bio)])
 		opciones.append(["Go to: a random spot (far)", _ir_al_azar])
+	if mundo.modulo("legendarios"):
+		for st in mundo.modulo("legendarios").sitios:
+			var a_donde := Vector3(st["c"].x, 0, st["c"].y) + Vector3(sin(st["giro"]), 0, cos(st["giro"])) * 7.0
+			opciones.append(["Go to: legendary %s (%s)" % [st["clave"].trim_prefix("leg_"), st["tipo"]], func(): teletransportar(a_donde, "legendary site")])
 	_seccion("Go to")
 	opciones += [
 		["Guido: new 3D model (high quality): " + _si(Ajustes.guido_hd), _alternar_guido_hd],

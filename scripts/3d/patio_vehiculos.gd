@@ -45,6 +45,7 @@ const SURTIDORES := [Vector3(20, 0, 64), Vector3(28, 0, 64)]
 const BARRILES := [Vector3(12, 0, 63), Vector3(13.2, 0, 63.4)]
 const CARGADORES := [Vector3(64, 1, 62.2), Vector3(74, 1, 62.2), Vector3(84, 1, 62.2)]
 const MOLINO := Vector3(94, 0, 62)
+const HELIPUERTO := Vector3(60, 0, 82)  # apartado de las filas: las palas miden casi 8 m
 
 var mundo: Node
 var lago := Vector3.INF  # la orilla donde están los barcos
@@ -97,12 +98,13 @@ func montar(p_mundo: Node) -> void:
 ## Todo lo que hay que aparcar: [nombre, modelo, posición, giro, estado, cartel]
 func _todos() -> Array:
 	var lista := []
-	var tierra: Array = DATOS.LISTA.keys().filter(func(k: String) -> bool: return not k in BARCOS)
+	var tierra: Array = DATOS.LISTA.keys().filter(func(k: String) -> bool: return not k in BARCOS and k != "helicoptero")
 	var mitad := ceili(tierra.size() / 2.0)
 	for f in 2:
 		var fila: Array = tierra.slice(0, mitad) if f == 0 else tierra.slice(mitad)
 		for i in fila.size():
 			lista.append(["patio_" + fila[i], fila[i], Vector3(INF, 0, FILAS[f]), PI, {}, ""])
+	lista.append(["patio_helicoptero", "helicoptero", HELIPUERTO, PI, {}, ""])
 	for i in AVERIADOS.size():
 		var a: Array = AVERIADOS[i]
 		lista.append(["patio_averiado_%d" % i, a[0], Vector3(a[1], 0, a[2]), PI, a[3], a[4]])

@@ -164,6 +164,7 @@ const NOMBRES := {
 	"moto_nueva": "Motorbikes: lean steering, rider pose and wheelie (gas + space)",
 	"gestos_clip": "Animations: hits, deaths, getting up, working, chopping, swimming (new motion clips)",
 	"aldeas_azar": "World: villages appear by chance (off: always there; new game)",
+	"legendarios": "World: legendary items on the high hills (new game)",
 }
 
 var activas := {
@@ -193,7 +194,7 @@ var activas := {
 	"personajes_rasgos": true,
 	"moto_nueva": true,
 	"gestos_clip": true,
-	"aldeas_azar": true,
+	"aldeas_azar": true, "legendarios": true,
 }
 
 
