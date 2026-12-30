@@ -115,6 +115,7 @@ func _probar() -> void:
 	_ver("unido", u.unido and m.traidor() == a)
 	await _esperar(10)
 	var ropero = mundo.modulo("equipo")._ropero()
+	_ver("te da la chaqueta de la planta", u.pieza_dada and mundo.mochila.cantidad(mundo.OBJETOS["chaqueta_nuclear"].nombre) > 0)
 	_ver("sombrero puesto", str(ropero.puesto("sombrero")).contains("vaquero"), ropero.puesto("sombrero"))
 	_ver("Darlene rebaja", vendedora.conversacion._margen() < antes, [antes, vendedora.conversacion._margen()])
 	_ver("tiendas cerradas", m.tienda_cerrada())

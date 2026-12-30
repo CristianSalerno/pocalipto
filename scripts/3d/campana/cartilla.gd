@@ -51,6 +51,7 @@ func _ready() -> void:
 	var toca: String = cuotas.siguiente().get("id", "")
 	for c in cuotas.lista():
 		pila.add_child(_cuota(c, cuotas.hechas.get(c.id, 0), c.id == toca))
+	_poner_traje(pila)
 	var hueco := Control.new()
 	hueco.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pila.add_child(hueco)
@@ -66,6 +67,26 @@ func _ready() -> void:
 	t.tween_property(fila, "modulate:a", 1.0, 0.12)
 	t.tween_property(fila, "rotation", -0.008, 0.25)
 	t.tween_property(fila, "scale", Vector2.ONE, 0.25)
+
+
+## Las siete piezas del traje de la planta: las que tienes, con un +; y dónde buscar la siguiente.
+func _poner_traje(pila: VBoxContainer) -> void:
+	var traje: Node = cuotas.traje()
+	if traje == null:
+		return
+	pila.add_child(_raya())
+	pila.add_child(_letra("PLANT SUIT  %d/%d" % [traje.cuantas(), traje.total()], "PTSans-Bold", 16, ROJO))
+	var rejilla := GridContainer.new()
+	rejilla.columns = 4
+	rejilla.add_theme_constant_override("h_separation", 10)
+	rejilla.add_theme_constant_override("v_separation", 0)
+	pila.add_child(rejilla)
+	for p in traje.Datos.PIEZAS:
+		var ya: bool = traje.tiene(p.tipo)
+		var l := _letra(("+ " if ya else "- ") + p.corto, "PatrickHand-Regular", 18, Color(TINTA, 1.0 if ya else 0.45))
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rejilla.add_child(l)
+	pila.add_child(_letra("All of it. Wear it, and go armed." if traje.faltan().is_empty() else traje.pista(), "PatrickHand-Regular", 17, Color(TINTA, 0.8)))
 
 
 func _raya() -> ColorRect:

@@ -68,6 +68,12 @@ const FRASES := {
 	"valenki": "Pressed felt. Indestructible until it rains.", "acolchado": "A mattress with legs. Very flattering, comrade.",
 	"medias_ojotas": "The people's summer uniform. Nobody is proud.",
 	"traje_plomo": "Radiation stays outside. So does your social life.", "mascara_gas": "Breathe normally. Everything is normal.",
+	"capucha_nuclear": "A window to the future. The future is yellow. Plant suit, 1 of 7 pieces.",
+	"chaqueta_nuclear": "White, so the accident shows. Plant suit, 1 of 7 pieces.",
+	"pantalon_nuclear": "Sealed at the ankle. Plan your breakfast. Plant suit, 1 of 7 pieces.",
+	"guantes_nucleares": "For touching what must not be touched. Plant suit, 1 of 7 pieces.",
+	"botas_nucleares": "They never leave the Plant. These ones did. Plant suit, 1 of 7 pieces.",
+	"tanque_aire": "Forty minutes of air from 1985. A good year. Plant suit, 1 of 7 pieces.",
 }
 
 var fachada: Node

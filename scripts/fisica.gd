@@ -79,6 +79,8 @@ extends Node
 ##   - Mundo soviético (23/12/2026, ver PLAN_MUNDO.md): "casas_nuevas", "tiendas", "animales", "mascotas",
 ##                  "frio", "propaganda", "limosna", "vicios", "mar", "planta" y "campana"; cada una vive en
 ##                  scripts/modulos/ y sin ella el juego queda como antes.
+##   - "traje_nuclear": para entrar a la planta hacen falta las siete piezas del traje (datos/traje_nuclear.gd).
+##                  Apagado: se entra con lo puesto, como antes.
 
 signal cambiada(clave: String, valor: bool)
 
@@ -145,6 +147,7 @@ const NOMBRES := {
 	"cadena": "Bikes: the chain can come off",
 	"empujar": "Vehicles: push a dead one (better between two)",
 	"planta": "The ruined nuclear plant: how the game is won (needs restart)",
+	"traje_nuclear": "The Plant only admits the complete seven-piece suit",
 	"campana": "Wins unlock five-year-plan difficulties",
 	"ventanas_entrar": "Windows: break, open, clear and climb in (noise, random cuts)",
 	"agua_casas": "Water at home: sinks, baths, pools and the bucket that puts out fires",
@@ -185,7 +188,7 @@ var activas := {
 	"balas_infinitas": true, "recargas_estilo": true, "heridas_bala": true, "efectos_tiro": true, "ruido_tiro": true, "marca_mira": true,
 	"infectados_podridos": true,
 	"ventanas_entrar": true, "agua_casas": true,
-	"casas_nuevas": true, "tiendas": true, "animales": true, "mascotas": true, "frio": true, "propaganda": true, "limosna": true, "vicios": true, "mar": true, "caminos_secos": true, "planta": true, "campana": true, "radiacion_baja": true,
+	"casas_nuevas": true, "tiendas": true, "animales": true, "mascotas": true, "frio": true, "propaganda": true, "limosna": true, "vicios": true, "mar": true, "caminos_secos": true, "planta": true, "traje_nuclear": true, "campana": true, "radiacion_baja": true,
 	"frenos": true, "fuga": true, "cadena": true, "empujar": true,
 	"botin": true, "gente_online": true, "bicis_online": true,
 	"voz": true,

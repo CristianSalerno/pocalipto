@@ -4,10 +4,11 @@ extends SceneTree
 
 const ROPA := ["ushanka", "gorro_lana", "pasamontanas", "telogreika", "tapado", "tapado_piel", "campera", "bufanda",
 	"guantes", "mitones", "valenki", "acolchado", "medias_ojotas",
-	"remera", "camiseta", "camisa", "short", "jean", "jogging", "zapatillas", "botas", "gorra", "lentes_redondos", "lentes_cuadrados"]
+	"remera", "camiseta", "camisa", "short", "jean", "jogging", "zapatillas", "botas", "gorra", "lentes_redondos", "lentes_cuadrados",
+	"capucha_nuclear", "chaqueta_nuclear", "pantalon_nuclear", "guantes_nucleares", "botas_nucleares"]
 const EQUIPO := ["avoska", "mochila_vieja", "mochila_pionero", "bolso_cartero", "veshmeshok", "mochila_militar", "mochila_liquidador",
 	"cinturon_conscripto", "cinturon_herramientas", "canana", "chaleco_diarios", "chaleco_alfombra", "chaleco_cartel",
-	"chaleco_miliciano", "casco_obrero", "casco_acero", "casco_moto", "casco_olla", "casco_colador", "sombrero_vaquero"]
+	"chaleco_miliciano", "casco_obrero", "casco_acero", "casco_moto", "casco_olla", "casco_colador", "sombrero_vaquero", "tanque_aire"]
 const VICIOS := ["cigarrillos", "vodka", "botella_vacia", "cafe"]
 
 
@@ -61,7 +62,7 @@ func _sacar() -> void:
 			var donde: String = n.lugar
 			eje.rotation = Vector3({"cintura": 0.45, "sombrero": 0.16}.get(donde, 0.0), (0.0 if donde == "espalda" else PI) + (0.12 if donde == "cintura" else 0.45), 0.0)
 		elif ropa:
-			eje.rotation = Vector3(0.0, PI + (0.0 if nombre in ["guantes", "mitones"] else 0.45), 0.0)
+			eje.rotation = Vector3(0.0, PI + (0.0 if nombre in ["guantes", "mitones", "guantes_nucleares"] else 0.45), 0.0)
 		elif nombre == "cigarrillos":
 			eje.rotation = Vector3(deg_to_rad(68), 0, 0) * 1.0
 		elif nombre == "cafe":

@@ -19,6 +19,8 @@ const Usable = preload("res://scripts/3d/planta/usable.gd")
 const Final = preload("res://scripts/3d/planta/final.gd")
 const Piezas = preload("res://scripts/3d/planta/piezas.gd")
 const Modulos = preload("res://scripts/modulos/modulos.gd")
+const Traje = preload("res://scripts/3d/planta/traje.gd")
+const DatosTraje = preload("res://datos/traje_nuclear.gd")
 const CASA := Vector3(-62, 0, 14)  # esquina de las oficinas, desde el centro de la planta
 const LEJOS := 1000.0
 const ALCANCE_MANIVELA := 2.6
@@ -49,6 +51,8 @@ var interior := {}
 var ataque := false
 var girando := false
 var final: Node = null
+var traje: Node  # las siete piezas para entrar (scripts/3d/planta/traje.gd)
+var _de_antes := false  # partida que ya había empezado la planta antes de que hiciera falta el traje: no se le exige
 var _yodo := 0.0
 var _puesto := {}  # si el módulo del frío no está, aquí se recuerda el traje puesto
 var _muertos := 0
@@ -172,6 +176,7 @@ func cubre(c: Vector2i) -> bool:
 # ------------------------------------------------------------------ cosas que se usan
 
 func empezar(_nueva: bool) -> void:
+	_crear_traje()
 	if recinto == null:
 		return
 	_dia = mundo.reloj.dia
@@ -185,6 +190,14 @@ func empezar(_nueva: bool) -> void:
 	_interfaz()
 	_sonidos()
 	_al_dia()
+
+
+func _crear_traje() -> void:
+	if traje:
+		return
+	traje = Traje.new()
+	traje.planta = self
+	add_child(traje)
 
 
 func _usable(padre: Node3D, pos: Vector3, texto: Callable, accion: Callable, margen := 0.0) -> Node3D:
@@ -647,7 +660,7 @@ func _estoy_cerca() -> bool:
 ## (anfitrión) Cómo está todo, para los demás.
 func estado_red() -> Dictionary:
 	return {"registrado": registrado.duplicate(), "fusibles": fusibles, "gasolina": gasolina, "encendido": encendido,
-		"llave": llave_puesta, "progreso": progreso, "ganada": ganada, "gano_en": gano_en, "ataque": ataque}
+		"llave": llave_puesta, "progreso": progreso, "ganada": ganada, "gano_en": gano_en, "ataque": ataque, "de_antes": _de_antes}
 
 
 ## (invitado) Lo que dice el anfitrión. "de_golpe": al entrar, sin rótulos ni sonidos por lo que ya pasó.
@@ -662,6 +675,7 @@ func poner_estado(d: Dictionary, de_golpe: bool) -> void:
 	progreso = d["progreso"]
 	ganada = d["ganada"]
 	gano_en = d.get("gano_en", -1.0)
+	_de_antes = d.get("de_antes", false)
 	if luz and de_golpe:
 		_encendida_ya()
 	elif luz:
@@ -916,6 +930,11 @@ func _llevo(tipo: String) -> bool:
 	return _puesto.get(tipo, false) and _tengo(tipo) > 0
 
 
+## ¿Hace falta el traje completo para aguantar dentro de la alambrada?
+func pide_traje() -> bool:
+	return traje != null and Traje.prendido() and not ganada and final == null and not _de_antes
+
+
 ## Por cuánto se multiplica la radiación que te llega (lo pregunta el mundo en _actualizar_radiacion).
 func proteccion() -> float:
 	var k := 1.0
@@ -924,6 +943,10 @@ func proteccion() -> float:
 			k *= Datos.PROTEGE[tipo]
 	if _yodo > 0.0:
 		k *= Datos.PROTEGE["yodo"]
+	if traje and Traje.prendido() and traje.completo():
+		k *= DatosTraje.PROTEGE
+	elif pide_traje() and _dentro(mundo.jugador.global_position):
+		k *= DatosTraje.SIN_TRAJE
 	if final:
 		k = 0.0
 	return k
@@ -1008,15 +1031,20 @@ func objetivo() -> String:
 		var barra := "█".repeat(int(progreso * 20.0)).rpad(20, "░")
 		var ayuda := "" if _gente == 0 else "\n%d comrade%s pushing with you" % [_gente, "" if _gente == 1 else "s"]
 		return "LID %s %d%%\nhold the winch, or fight and let it sink slowly%s" % [barra, int(progreso * 100), ayuda]
+	if pide_traje() and not traje.completo():
+		var f: Array = traje.faltan()
+		if f.is_empty():
+			return "YOU HAVE THE WHOLE PLANT SUIT. WEAR IT\nput on: " + Traje.nombres(traje.sin_poner())
+		return "NOT DRESSED FOR WORK  ·  PLANT SUIT %d/%d\nstill missing: %s\ngo in like this and the air kills you" % [traje.cuantas(), traje.total(), Traje.nombres(f)]
 	if not encendido:
 		var falta: Array[String] = ["fuses %d/%d" % [mini(fusibles + _tengo("fusible"), Datos.FUSIBLES), Datos.FUSIBLES],
 			"fuel " + ("ok" if gasolina or _tengo("n") > 0 else "missing"), "key " + ("ok" if _tengo("llave_director") > 0 else "missing")]
-		if not _llevo("traje_plomo") and not registrado.has("vestuario"):
+		if not Traje.prendido() and not _llevo("traje_plomo") and not registrado.has("vestuario"):
 			falta.push_front("find a suit (offices)")
 		return "RESTART THE GENERATOR IN THE TURBINE HALL\n" + "  ·  ".join(falta)
 	if not llave_puesta:
 		return "RELEASE THE WINCH FROM THE CONTROL ROOM\n" + ("offices, upper floor" if _tengo("llave_director") > 0 else "the Director's key is in the Director's office, upper floor")
-	return "LOWER THE LID BY HAND\nreactor hall  ·  suit, mask and iodine first"
+	return "LOWER THE LID BY HAND\nreactor hall  ·  suit on, iodine first, guns loaded"
 
 
 func pistas() -> Array:
@@ -1253,7 +1281,8 @@ func acabar_final() -> void:
 
 func guardar() -> Dictionary:
 	return {"registrado": registrado.duplicate(), "fusibles": fusibles, "gasolina": gasolina, "encendido": encendido, "llave": llave_puesta,
-		"progreso": progreso, "ganada": ganada, "gano_en": gano_en, "monedas": monedas_dadas, "yodo": _yodo, "muertos": _muertos, "radio": _rumor_radio, "puesto": _puesto.duplicate()}
+		"progreso": progreso, "ganada": ganada, "gano_en": gano_en, "monedas": monedas_dadas, "yodo": _yodo, "muertos": _muertos, "radio": _rumor_radio, "puesto": _puesto.duplicate(),
+		"traje": traje.vistas.duplicate() if traje else {}, "de_antes": _de_antes}
 
 
 func cargar(d: Dictionary) -> void:
@@ -1270,6 +1299,9 @@ func cargar(d: Dictionary) -> void:
 	_muertos = d.get("muertos", 0)
 	_rumor_radio = d.get("radio", false)
 	_puesto = d.get("puesto", {}).duplicate()
+	_crear_traje()
+	traje.vistas = d.get("traje", {}).duplicate()
+	_de_antes = d.get("de_antes", not d.has("traje") and not registrado.is_empty())
 	_respiro()
 	if recinto == null:
 		return

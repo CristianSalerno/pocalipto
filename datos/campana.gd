@@ -48,11 +48,13 @@ const CUOTAS := [
 	{"id": "comer", "texto": "Eat or drink something", "corto": "Eat or drink something", "hecha": "Consumption goals exceeded."},
 	{"id": "arma", "texto": "Obtain a tool of production", "corto": "Find something to swing or shoot", "hecha": "The means of production are in your hands."},
 	{"id": "noche", "texto": "Survive one night shift", "corto": "Survive one night", "hecha": "Overtime will not be paid."},
-	{"id": "abrigo", "texto": "Get protection for the Plant", "corto": "Find a gas mask, a suit or iodine", "hecha": "Protection approved. It protects the State."},
+	{"id": "abrigo", "texto": "Assemble the full Plant suit", "corto": "Find the 7 pieces of the Plant suit", "hecha": "Protection approved. It protects the State."},
 	{"id": "planta", "texto": "Report to the Plant", "corto": "Reach the Plant. Follow the smoke", "hecha": "You are 1,340 days late."},
 	{"id": "sellar", "texto": "Put the lid on the reactor", "corto": "Put the lid on the reactor", "hecha": "The Plan has been fulfilled."},
 ]
-## Cosas que valen para la cuota "abrigo" (las que no existan en el juego no cuentan; si no existe ninguna, la cuota no sale).
+## La cuota "abrigo" con el interruptor "traje_nuclear" apagado (como era antes del traje).
+const ABRIGO_ANTES := {"texto": "Get protection for the Plant", "corto": "Find a gas mask, a suit or iodine"}
+## Cosas que valen para esa cuota de antes (las que no existan en el juego no cuentan; si no existe ninguna, la cuota no sale).
 const PROTECCION := ["mascara_gas", "traje_plomo", "pastillas_yodo"]  # ("yodo" es el de curar heridas: ese no vale)
 const CERCA_DE_LA_PLANTA := 95.0  # metros
 
@@ -61,6 +63,8 @@ const CARTA := ["SUMMONS  ·  FORM 27-B", """Comrade citizen:
 You are the last citizen who still works. You have been assigned to the Plant, to put the lid back on the reactor. The previous 340 volunteers are no longer reachable.
 
 DIRECTIONS: %s. Look for the smoke. The bus will take you there. The bus does not exist.
+
+DRESS CODE: the white Plant suit, all 7 pieces. It was issued to people who no longer need it. Search them. Come armed.
 
 On the back you will find your quotas. Tick them off yourself: the inspector has been eaten.
 
