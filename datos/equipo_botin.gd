@@ -29,6 +29,14 @@ const LISTA := {
 	"casco_moto": {"rareza": "util", "donde": {"SITIOS/garaje": 0.06, "VEHICULOS/chico": 0.12, "PERSONAS/deportista": 0.03}},
 	"casco_olla": {"rareza": "comun", "donde": {"SITIOS/cocina": 0.05, "SITIOS/horno": 0.08, "SITIOS/olla": 0.10, "SITIOS/mesada": 0.04}},
 	"casco_colador": {"rareza": "comun", "donde": {"SITIOS/cocina": 0.05, "SITIOS/mesada": 0.05, "SITIOS/comedor": 0.05}},
+	# el traje para la planta (datos/traje_nuclear.gd): cada pieza en pocos sitios, y ninguna dentro de la planta
+	"capucha_nuclear": {"rareza": "raro", "donde": {"LUGARES/milicia/taquilla": 0.10, "SITIOS/taquilla": 0.02, "VEHICULOS/milicia": 0.08, "PERSONAS/soldado": 0.03}},
+	"chaqueta_nuclear": {"rareza": "raro", "donde": {"LUGARES/barraca/taquilla": 0.05, "SITIOS/armero": 0.03, "ESCENAS/ayuda": 0.03}},
+	"pantalon_nuclear": {"rareza": "raro", "donde": {"SITIOS/ropero": 0.012, "SITIOS/taquilla": 0.03, "VEHICULOS/militar": 0.08}},
+	"guantes_nucleares": {"rareza": "raro", "donde": {"SITIOS/fabrica": 0.04, "SITIOS/taller": 0.03, "PERSONAS/obrero": 0.02}},
+	"botas_nucleares": {"rareza": "raro", "donde": {"SITIOS/deposito": 0.02, "SITIOS/garaje": 0.03, "VEHICULOS/carga": 0.05}},
+	"tanque_aire": {"rareza": "raro", "donde": {"ESCENAS/militar": 0.06, "SITIOS/armero": 0.04, "VEHICULOS/militar": 0.08}},
+	"contador": {"rareza": "raro", "donde": {"SITIOS/escuela": 0.04, "SITIOS/armero": 0.04, "ESCENAS/militar": 0.05}},
 }
 
 

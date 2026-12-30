@@ -26,6 +26,7 @@ var frenado := false
 var perro_te_quiere := false
 var unido := false
 var dia_encargo := 0  # el último día que hiciste el encargo
+var pieza_dada := false  # la pieza del traje de la planta: por las buenas al unirte, o en el bolsillo del jefe muerto
 var _t := 0.0
 var _fuera := true
 
@@ -46,6 +47,9 @@ func _process(delta: float) -> void:
 		_fuera = true
 		return
 	encontrada = true
+	if not pieza_dada and textos.has("pieza") and _jefe_muerto():
+		_dar_pieza()
+		mundo.mostrar_mensaje(textos.pieza_muerto, 6.0)
 	if not frenado and not aldea.hostil:
 		_frenar()
 	if unido and _fuera:
@@ -87,7 +91,7 @@ func responder(id: String) -> Dictionary:
 			if unido or _ofrecer().get("opciones", []).is_empty():
 				return {"texto": textos.pensar}
 			unirse()
-			return {"texto": textos.bienvenida}
+			return {"texto": textos.bienvenida + (" " + textos.pieza_vivo if textos.has("pieza") else "")}
 		"aldea:trabajo":
 			return _encargo()
 		"aldea:entregar":
@@ -118,8 +122,22 @@ func unirse() -> void:
 			equipo._ropero().usar_callado(SOMBRERO)
 	else:
 		mundo.soltar_en_suelo(SOMBRERO, 1)
+	_dar_pieza()
 	mundo.mostrar_mensaje(textos.aviso_unido, 6.0)
 	mundo.modulo("aldeas").anunciar(textos.traidor)
+
+
+func _jefe_muerto() -> bool:
+	var jefe: Node = aldea.gente.get(textos.jefe) if is_instance_valid(aldea.gente.get(textos.jefe)) else null
+	return textos.jefe in aldea._muertos or (jefe != null and jefe.muerto)
+
+
+func _dar_pieza() -> void:
+	if pieza_dada or not textos.has("pieza"):
+		return
+	pieza_dada = true
+	if mundo.recoger(textos.pieza, 1) == 0:
+		mundo.soltar_en_suelo(textos.pieza, 1)
 
 
 func _de_los_suyos() -> void:
@@ -171,7 +189,7 @@ func _entregar() -> Dictionary:
 # ---------------------------------------------------------------- partida guardada
 
 func guardar() -> Dictionary:
-	return {"encontrada": encontrada, "frenado": frenado, "perro": perro_te_quiere, "unido": unido, "dia_encargo": dia_encargo}
+	return {"encontrada": encontrada, "frenado": frenado, "perro": perro_te_quiere, "unido": unido, "dia_encargo": dia_encargo, "pieza": pieza_dada}
 
 
 func cargar(d: Dictionary) -> void:
@@ -182,3 +200,4 @@ func cargar(d: Dictionary) -> void:
 	perro_te_quiere = d.get("perro", false)
 	unido = d.get("unido", false)
 	dia_encargo = d.get("dia_encargo", 0)
+	pieza_dada = d.get("pieza", false)

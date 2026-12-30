@@ -6,7 +6,7 @@ extends RefCounted
 const TOPE := 0.125   ## metros que vale el canal lleno (igual que en equipo_comun.py)
 const LUGARES := ["pecho", "cintura", "espalda"]
 ## Cuánto abulta lo que va abajo (1 = abrigo grueso)
-const ABRIGOS := {"telogreika": 1.0, "tapado": 1.0, "piel": 1.0, "deportiva": 0.3}
+const ABRIGOS := {"telogreika": 1.0, "tapado": 1.0, "piel": 1.0, "deportiva": 0.3, "nuclear": 1.0}
 const CHALECOS := {"diarios": 0.42, "alfombra": 0.42, "cartel": 0.5, "miliciano": 0.55,
 	"chaleco_bandera": 0.12, "chaleco_bertha": 0.12, "chaleco_caza": 0.14, "delantal_wholestock": 0.12, "delantal_parrilla": 0.12, "pechera": 0.12}
 

@@ -38,6 +38,10 @@ const DE := {
 		"pensar": "Take your time. The hat ain't goin' nowhere. Neither's the brisket.",
 		"bienvenida": "Well, look at that. Fits like freedom. Welcome to Fort Mullet, son.",
 		"aviso_unido": "You joined Fort Mullet. State shops are now closed to you.",
+		## La pieza del traje de la planta (datos/traje_nuclear.gd): por las buenas, o del bolsillo del jefe
+		"pieza": "chaqueta_nuclear",
+		"pieza_vivo": "And take this white jacket. Fell off a government truck. Twice.",
+		"pieza_muerto": "Dwayne was keeping a white jacket with a yellow sign on it. He won't need it. The Plant will.",
 		## La radio oficial, al rato de unirte
 		"traidor": "Attention. A citizen has been seen wearing a very large hat. The citizen is now a traitor. The hat is now evidence.",
 		"tienda": "CLOSED TO TRAITORS. The shutter recognises the hat.",
