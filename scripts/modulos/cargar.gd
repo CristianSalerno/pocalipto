@@ -326,6 +326,8 @@ func quitar(id: int, sitio: Vector3, ya := false) -> void:
 func _agarrar(f: Dictionary, j: Node3D) -> void:
 	var n: Node3D = f["nodo"]
 	f["visto"] = true
+	if n.is_in_group("enemigos") and mundo.modulo("astucia"):
+		mundo.modulo("astucia").limpiar(n)  # si estaba agarrado a alguien, escondido o robando, lo suelta
 	n.cargado_por = j
 	f["desde"] = n.modelo.global_transform
 	f["escala"] = n.modelo.global_basis.get_scale()

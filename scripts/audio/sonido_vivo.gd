@@ -89,6 +89,8 @@ var _archivos := {}  # "grupo" → PackedStringArray con los archivos de esa car
 var _voces: Array[AudioStreamPlayer3D] = []
 var _siguiente_voz := 0
 var _espera_peligro := 0.0
+var _espera_vigilar := 0.0
+var _espera_oidos := 0.0
 var _agachos: Array[AudioEffectAmplify] = []
 
 
@@ -134,10 +136,17 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not _por_leer.is_empty():
 		_leer_uno()
-	_vigilar_partida()
+	var justo: bool = Ajustes.con_ahorro("guiones_justos")
+	_espera_vigilar -= delta
+	if not justo or _espera_vigilar <= 0.0 or not is_instance_valid(raiz) or not is_instance_valid(mundo) or get_tree().current_scene != mundo:
+		_espera_vigilar = 0.25
+		_vigilar_partida()
 	if raiz == null:
 		return
-	_mover_oidos()
+	_espera_oidos -= delta
+	if not justo or _espera_oidos <= 0.0:
+		_espera_oidos = 0.1 if Ajustes.muy_baja else 0.03
+		_mover_oidos()
 	if get_tree().paused:
 		return
 	_espera_peligro -= delta

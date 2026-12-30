@@ -349,13 +349,13 @@ func _texto_panel() -> String:
 	if datos["coste"].is_empty():
 		linea1 = "BUILD: %s" % datos["nombre"]
 	if datos.has("herramienta"):
-		linea1 += "  ·  needs %s" % String(DatosObjetos.OBJETOS[datos["herramienta"]]["nombre"]).to_lower()
+		linea1 += "  ·  needs %s" % String(DatosObjetos.OBJETOS[datos["herramienta"]]["nombre"])
 	if bajo_tierra():
 		linea1 = "BUNKER · " + linea1
 	var linea2: String = datos["descripcion"]
 	if pieza_debajo:
 		var suya: Dictionary = DatosConstrucciones.PIEZAS[pieza_debajo.pieza]
-		linea2 = "E: dismantle %s (you get back %s)" % [suya["nombre"].to_lower(), _texto_coste(_devolucion(pieza_debajo), false)]
+		linea2 = "E: dismantle %s (you get back %s)" % [suya["nombre"], _texto_coste(_devolucion(pieza_debajo), false)]
 		if pieza_debajo.has_meta("refugio"):
 			linea2 += "  ·  It belongs to %s: stealing!" % pieza_debajo.get_meta("refugio").dueno_nombre
 		if pieza_debajo.danada():
@@ -427,7 +427,7 @@ func _blindar(coche: Node3D) -> void:
 	for tipo in coste:
 		var nombre: String = DatosObjetos.OBJETOS[tipo]["nombre"]
 		if mundo.mochila.cantidad(nombre) < coste[tipo]:
-			falta.append("%d %s" % [coste[tipo] - mundo.mochila.cantidad(nombre), nombre.to_lower()])
+			falta.append("%d %s" % [coste[tipo] - mundo.mochila.cantidad(nombre), nombre])
 	if not falta.is_empty():
 		mundo.mostrar_mensaje("To armour it you need: " + ", ".join(falta), 2.0)
 		return
@@ -446,7 +446,7 @@ func _texto_mueble(mueble: Node3D) -> String:
 	if mueble.get("registrado") == false:
 		return "%s: search it before dismantling it (exit with B and press E next to it)" % datos["nombre"]
 	return "E: dismantle %s (takes %d s and makes noise · gives %s)" % [
-		String(datos["nombre"]).to_lower(), int(datos["segundos"]), _texto_coste(datos["da"], false)]
+		String(datos["nombre"]), int(datos["segundos"]), _texto_coste(datos["da"], false)]
 
 
 func _empezar_a_desmontar(mueble: Node3D) -> void:
@@ -507,7 +507,7 @@ func _texto_coste(coste: Dictionary, con_lo_que_tienes := true) -> String:
 	var partes := []
 	for tipo in coste:
 		var nombre: String = DatosObjetos.OBJETOS[tipo]["nombre"]
-		var texto := "%d %s" % [coste[tipo], nombre.to_lower()]
+		var texto := "%d %s" % [coste[tipo], nombre]
 		if con_lo_que_tienes:
 			texto += ", you have %d" % mundo.mochila.cantidad(nombre)
 		partes.append(texto)
@@ -620,7 +620,7 @@ func _motivo_faltan_materiales() -> String:
 		var nombre: String = DatosObjetos.OBJETOS[tipo]["nombre"]
 		var tengo: int = mundo.mochila.cantidad(nombre)
 		if tengo < coste[tipo]:
-			falta.append("%d %s" % [coste[tipo] - tengo, nombre.to_lower()])
+			falta.append("%d %s" % [coste[tipo] - tengo, nombre])
 	if not falta.is_empty():
 		return "You need: " + ", ".join(falta)
 	return ""
@@ -651,7 +651,7 @@ func colocar() -> void:
 			mundo.avisar_techo = true
 			mundo.crear_construccion(pieza, donde, a_lo_largo_x, 0.0, nivel, esquina).recien_puesta()
 			Registro.anotar("construir", {"pieza": pieza})
-			mundo.mostrar_mensaje("You built: " + String(datos["nombre"]).to_lower(), 1.2)
+			mundo.mostrar_mensaje("You built: " + String(datos["nombre"]), 1.2)
 		if datos.has("segundos") and not activo:
 			entrar()  # vuelves al modo construcción para seguir cavando
 		elif activo:
@@ -695,7 +695,7 @@ func reparar(p: Node3D) -> void:
 		mundo.mochila.quitar(DatosObjetos.OBJETOS[tipo]["nombre"], coste[tipo])
 	p.reparar()
 	p.martillazos()
-	mundo.mostrar_mensaje("You repaired: " + datos["nombre"].to_lower(), 1.2)
+	mundo.mostrar_mensaje("You repaired: " + datos["nombre"], 1.2)
 
 
 ## Quita una pieza y devuelve sus materiales (si no caben, caen al suelo).
@@ -710,6 +710,6 @@ func desmontar(p: Node3D) -> void:
 	Construccion3D.astillas(mundo, p.global_position + Vector3(0, 0.6, 0))
 	Red.extra.base.desmontada(p, coste)
 	mundo.quitar_construccion(p)
-	mundo.mostrar_mensaje("You dismantled: " + datos["nombre"].to_lower(), 1.2)
+	mundo.mostrar_mensaje("You dismantled: " + datos["nombre"], 1.2)
 	if p.has_meta("refugio") and is_instance_valid(p.get_meta("refugio")):
 		p.get_meta("refugio").pieza_quitada(p)  # P3-51: era del refugio de alguien (es robar)

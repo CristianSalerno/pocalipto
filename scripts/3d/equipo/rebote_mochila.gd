@@ -26,6 +26,10 @@ func _process(delta: float) -> void:
 	if delta <= 0.0 or not _malla.is_visible_in_tree() or cam == null or cam.global_position.distance_squared_to(_esqueleto.global_position) > LEJOS * LEJOS:
 		_alto = INF
 		return
+	if Ajustes.con_flojo("guiones_justos"):  # en calidad muy baja va fija a la espalda
+		_alto = INF
+		_malla.position.y = 0.0
+		return
 	var alto := (_esqueleto.global_transform * _esqueleto.get_bone_global_pose(_hueso)).origin.y
 	if absf(alto - _alto) > 0.4:   # recién aparece o lo movieron de golpe
 		_alto = alto

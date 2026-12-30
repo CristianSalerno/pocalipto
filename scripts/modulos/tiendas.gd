@@ -516,8 +516,12 @@ func _expendedora(v: Node3D) -> void:
 
 
 func _dar(tipo: String) -> void:
-	if mundo.OBJETOS.has(tipo) and mundo.recoger(tipo, 1) < 1:
+	if not mundo.OBJETOS.has(tipo):
+		return
+	if mundo.recoger(tipo, 1) < 1:
 		mundo.soltar_en_suelo(tipo, 1)
+	else:
+		mundo.mostrar_mensaje("+1 %s" % mundo.OBJETOS[tipo]["nombre"], 2.0, "botin")
 
 
 ## Al montar el cuarto (o el lugar): si ya la tiraste, sigue caída.

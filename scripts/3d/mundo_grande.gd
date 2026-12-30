@@ -83,6 +83,7 @@ const ANCHO_CARRETERA := 7.0
 var mundo: Node  # el mundo del barrio (mundo_3d.gd)
 var semilla := 1
 var centro := Vector3.ZERO  # centro del barrio
+var cerros: Array = []  # los cerros (scripts/3d/cerros/cerro.gd): los apunta scripts/modulos/cerros.gd
 var barrio := Rect2()  # zona del barrio (ahí no se crea campo)
 var carreteras_x: Array[float] = []  # carreteras que van de oeste a este (su z)
 var carreteras_z: Array[float] = []  # carreteras que van de norte a sur (su x)
@@ -117,6 +118,10 @@ var _mat_teja: Material
 var costa: RefCounted  # el mar y el río (scripts/3d/mar/costa.gd); null con el interruptor "mar" apagado
 var relieve: RefCounted  # lomas, taludes y de qué está hecho el suelo (scripts/3d/relieve.gd)
 var _mat_carretera: ShaderMaterial
+var red: RedCaminos = null  # montañas y caminos que siguen el terreno (red_caminos.gd); null = calles rectas de antes
+var pueblos: Array = []  # los pueblos nuevos {r: lo reservado, puntos: [[entrada, hacia fuera]], nivel}
+var semaforos: Array = []  # [punto, giro] (los apuntan los pueblos y los dibuja red_malla)
+var red_malla: RedMalla = null  # y cómo se dibujan (red_malla.gd)
 
 
 func configurar(p_mundo: Node, p_semilla: int, tam_barrio: Vector2i) -> void:
@@ -216,8 +221,23 @@ func _al_cambiar_fisica(clave: String, valor: bool) -> void:
 ## Con todos los lugares ya puestos, las lagunas se apartan de las carreteras y de los lugares que
 ## pisaban (interruptor "caminos_secos").
 func secar_caminos() -> void:
+	var seco := _apartar_lagunas()
+	if mundo.calles_nuevas and MundoVivo.on("relieve"):
+		var nueva := RedCaminos.new(self, mundo.semilla_mapa)
+		red_malla = RedMalla.new(self, nueva)
+		relieve.montes = nueva
+		nueva.construir()
+		red = nueva
+		relieve.material.set_shader_parameter("sendas", 1.0)  # (los senderos se ven también en la roca)
+	if red or seco:
+		rehacer()
+	if red and mundo.modulo("propaganda") and mundo.modulo("propaganda").has_method("seguir_red"):
+		mundo.modulo("propaganda").seguir_red()
+
+
+func _apartar_lagunas() -> bool:
 	if costa == null or not Fisica.on("caminos_secos"):
-		return
+		return false
 	costa.caminos_eo = carreteras_x.duplicate()
 	costa.caminos_ns = carreteras_z.duplicate()
 	costa.margen_rio = 160.0
@@ -230,7 +250,7 @@ func secar_caminos() -> void:
 	_cache_piedras.clear()
 	_cache_agua.clear()
 	if ambiente: ambiente.olvidar()
-	rehacer()
+	return true
 
 
 ## ¿Hay laguna (no mar ni río) en ese rectángulo?
@@ -435,6 +455,9 @@ func _color_bioma(nombre: String, x: float, z: float) -> Color:
 
 
 func en_carretera(x: float, z: float, margen := 0.0) -> bool:
+	if red:
+		var ds := red.distancias(x, z)
+		return minf(ds.x, ds.y) < margen or red.tunel(x, z, 12.0, 6.0) != -INF
 	for cz in carreteras_x:
 		if absf(z - cz) < ANCHO_CARRETERA / 2.0 + margen:
 			return true
@@ -444,20 +467,32 @@ func en_carretera(x: float, z: float, margen := 0.0) -> bool:
 	return false
 
 
+## Parcelas que se ven alrededor: en calidad muy baja, una menos (la niebla ya las tapa)
+static func radio() -> int:
+	return RADIO - 1 if Ajustes.con_flojo("flojo_vista") else RADIO
+
+
+## Vuelve a mirar qué parcelas hacen falta (al cambiar la calidad en mitad de la partida)
+func revisar_radio() -> void:
+	_ultima = Vector2i(999999, 999999)
+
+
 # ---------------------------------------------------------------- crear y borrar parcelas
 
 func _process(_delta: float) -> void:
 	if mundo == null or mundo.jugador == null:
 		return
 	var p: Vector3 = foco if foco.is_finite() else mundo.jugador.global_position
+	if red:
+		red_malla.seguir(mundo.jugador.global_position)
 	var aqui := Vector2i(floori(p.x / TAM), floori(p.z / TAM))
 	if aqui != _ultima:
 		_ultima = aqui
 		_pendientes.clear()
 		# Las más cercanas primero
 		var lista: Array[Vector2i] = []
-		for dz in range(-RADIO, RADIO + 1):
-			for dx in range(-RADIO, RADIO + 1):
+		for dz in range(-radio(), radio() + 1):
+			for dx in range(-radio(), radio() + 1):
 				lista.append(aqui + Vector2i(dx, dz))
 		lista.sort_custom(func(a, b): return (a - aqui).length_squared() < (b - aqui).length_squared())
 		for c in lista:
@@ -466,7 +501,7 @@ func _process(_delta: float) -> void:
 		var repartir: bool = Reparto.activo()
 		# Borrar las lejanas
 		for c in parcelas.keys():
-			if absi(c.x - aqui.x) > RADIO + 1 or absi(c.y - aqui.y) > RADIO + 1:
+			if absi(c.x - aqui.x) > radio() + 1 or absi(c.y - aqui.y) > radio() + 1:
 				if parcelas[c] != null:
 					if repartir:
 						Reparto.borrar(parcelas[c])
@@ -534,6 +569,8 @@ func materiales_para_precalentar() -> Array:
 	var lista: Array = [_mat_suelo, _mat_agua, _mat_asfalto, _mat_raya, _mat_madera, _mat_teja, _mat_carretera]
 	if relieve and relieve.material:
 		lista.append(relieve.material)
+	if red_malla:
+		lista.append_array(red_malla.materiales())
 	return lista + _precargar_modelos() + _materiales_arbol
 
 
@@ -645,7 +682,7 @@ func _calcular_cosas(c: Vector2i, talados: Dictionary) -> Dictionary:
 			var px := origen.x + x + rnd.randf_range(0.0, paso)
 			var pz := origen.y + y + rnd.randf_range(0.0, paso)
 			x += paso
-			if barrio.grow(6.0).has_point(Vector2(px, pz)) or en_carretera(px, pz, 2.5) or _reservado(px, pz) or _en_camino(px, pz, 2.6):
+			if barrio.grow(6.0).has_point(Vector2(px, pz)) or en_carretera(px, pz, 2.5) or _tapado(px, pz, 1.5) or _en_camino(px, pz, 2.6):
 				continue
 			var b := bioma(px, pz)
 			var tirada := rnd.randf()
@@ -784,7 +821,7 @@ func _bosquecitos(c: Vector2i, cosas: Dictionary, talados: Dictionary) -> void:
 		var mezcla := rnd.randf()
 		if rnd.randf() >= prob:
 			continue
-		if barrio.grow(18.0).has_point(centro_b) or en_carretera(centro_b.x, centro_b.y, radio + 5.0) or _reservado(centro_b.x, centro_b.y, radio + 4.0) or _en_camino(centro_b.x, centro_b.y, radio + 4.0):
+		if barrio.grow(18.0).has_point(centro_b) or en_carretera(centro_b.x, centro_b.y, radio + 5.0) or _tapado(centro_b.x, centro_b.y, radio + 4.0) or _en_camino(centro_b.x, centro_b.y, radio + 4.0):
 			continue
 		var cerca_cabana := false
 		for cab in cosas["cabana"]:
@@ -852,6 +889,8 @@ func _huecos_fuentes() -> Array:
 					huecos.append(f.hueco())
 			elif is_instance_valid(f):
 				huecos.append(Rect2(f.global_position.x - 4.6, f.global_position.z - 4.6, 9.2, 9.2))
+	for c in cerros:  # la boca de cada cueva
+		huecos.append(c.hueco())
 	return huecos
 
 
@@ -958,6 +997,8 @@ func _choques_en_hilo(c: Vector2i, talados: Dictionary, res: Dictionary) -> void
 	var amb: Dictionary = ambiente.calcular(c) if MundoVivo.on("ambiente") and ambiente else {}
 	res.merge(_calcular_fisica_agua(Vector3(c.x * TAM, 0, c.y * TAM)))
 	res["choques"] = _calcular_choques(cosas, piedras, amb)
+	if red:
+		res["choques"].append_array(red_malla.choques(c))
 
 
 ## Crea el cuerpo de choques de una parcela en varios fotogramas. Entra al mundo entero, al final.
@@ -1027,6 +1068,8 @@ func _calcular_parcela(c: Vector2i, talados: Dictionary, huecos: Array) -> Dicti
 	if MundoVivo.on("ambiente") and ambiente:
 		d["ambiente"] = ambiente.calcular(c)
 	d["fisica_agua"]["choques"] = _calcular_choques(cosas, d.get("piedras", {}), d.get("ambiente", {}))
+	if red:
+		d["fisica_agua"]["choques"].append_array(red_malla.choques(c))
 	var del_suelo = d["suelo"]["datos"]
 	if MundoVivo.on("plantas") and del_suelo != null:
 		d["plantas"] = _calcular_plantas(c, del_suelo)
@@ -1073,6 +1116,11 @@ func _armar_parcela(c: Vector2i, d: Dictionary, por_partes := false) -> Node3D:
 	var suelo := MeshInstance3D.new()
 	suelo.mesh = malla_suelo
 	suelo.material_override = relieve.material if s["material"] == "relieve" else _mat_suelo
+	if red and suelo.mesh and suelo.mesh.get_aabb().end.y > 6.0:
+		# Dentro de un túnel el shader agacha la ladera (ver "excavar" en suelo.gdshader): si la caja no lo sabe,
+		# Godot cree que el monte está fuera de la vista y deja un agujero
+		var caja: AABB = suelo.mesh.get_aabb()
+		suelo.custom_aabb = caja.merge(AABB(Vector3(caja.position.x, minf(caja.position.y, 0.0), caja.position.z), Vector3.ONE))
 	if s["material"] != "plano":
 		suelo.position = origen  # (la malla del relieve va en metros desde la esquina de la parcela)
 	suelo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1092,6 +1140,8 @@ func _armar_parcela(c: Vector2i, d: Dictionary, por_partes := false) -> Node3D:
 		pasos.append(_poner_malla.bind(nodo, d["rayas"], _mat_raya))
 	for arrays in d.get("tramos", []):
 		pasos.append(_poner_malla.bind(nodo, arrays, _mat_carretera))
+	if d.has("vias"):
+		pasos.append_array(red_malla.pasos(nodo, d["vias"]))
 	if por_partes:
 		_encargar_trozos(nodo, c, pasos)
 	else:
@@ -1135,8 +1185,10 @@ func _armar_parcela(c: Vector2i, d: Dictionary, por_partes := false) -> Node3D:
 			_coche_abandonado(coche[0], coche[1], coche[3] if coche.size() > 3 else {})
 	if Reparto.activo():
 		Reparto.encargar(_barco_en_la_orilla.bind(c), Reparto.NORMAL + 1.0)
+		Reparto.encargar(_trailer_en_la_orilla.bind(c), Reparto.NORMAL + 1.5)
 	else:
 		_barco_en_la_orilla(c)
+		_trailer_en_la_orilla(c)
 	if d.get("helicoptero", Vector3.INF) != Vector3.INF:
 		if Reparto.activo():
 			Reparto.encargar(_helicoptero_perdido.bind(c, d["helicoptero"]), Reparto.NORMAL + 1.0)
@@ -1235,7 +1287,7 @@ func _trozos_etapa(nodo: Node3D, c: Vector2i, d: Dictionary, etapa: int) -> Arra
 
 
 func _poner_simple(nodo: Node3D, tipo: String, buf: PackedFloat32Array) -> void:
-	var mmi := _copias(_mallas[tipo], buf, tipo != "arbusto", TAM * (RADIO + 0.5))
+	var mmi := _copias(_mallas[tipo], buf, tipo != "arbusto", TAM * (radio() + 0.5))
 	mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 	nodo.add_child(mmi)
 
@@ -1316,6 +1368,86 @@ func _barco_en_la_orilla(c: Vector2i) -> void:
 		var modelo: String = ["bote", "cisne", "bote", "lancha", "cisne"][(h / 7) % 5]
 		mundo.crear_coche(Vector3(x, agua_y(), z), giro, Vector2i(roundi(x), roundi(z)), true, clave, modelo)
 		return
+
+
+## Dónde estacionar un tráiler de lancha para tirarla en (x, z), que tiene que ser agua: en seco, con la
+## cola hacia el lago. Devuelve [posición, giro], o vacío si ahí no entra.
+func sitio_de_trailer(x: float, z: float) -> Array:
+	var hacia := Vector2(agua_en(x + 3.0, z).x - agua_en(x - 3.0, z).x, agua_en(x, z + 3.0).x - agua_en(x, z - 3.0).x)
+	if hacia.length() < 0.02:
+		return []
+	var tierra := -hacia.normalized()
+	var p := Vector2(x, z)
+	var pasos := 0
+	while agua_en(p.x, p.y).x > 0.0:
+		p += tierra * 0.5
+		pasos += 1
+		if pasos > 24:
+			return []
+	p += tierra * 4.2  # la mitad del tráiler y un poco de playa
+	var de_lado := tierra.orthogonal() * 1.4
+	for largo: float in [-3.0, 0.0, 3.5, 7.0]:  # todo el largo en seco, y lugar para arrimar un auto
+		for lado: float in [-1.0, 1.0]:
+			var q := p + tierra * largo + de_lado * lado
+			if agua_en(q.x, q.y).x > 0.0 or en_carretera(q.x, q.y, 1.0):
+				return []
+	for largo: float in [-2.0, -1.0, 0.0, 1.0, 2.0]:  # en una orilla empinada el freno no aguanta y se va solo al agua
+		var a := p + tierra * (largo - 0.5)
+		var b := p + tierra * (largo + 0.5)
+		if absf(altura(b.x, b.y) - altura(a.x, a.y)) > 0.12:
+			return []
+	return [Vector3(p.x, altura(p.x, p.y), p.y), atan2(-tierra.x, -tierra.y)]
+
+
+## Que no haya otro barco justo detrás, por donde se tira la lancha al agua. sitio: lo que da sitio_de_trailer.
+func bajada_libre(sitio: Array, barcos: Array) -> bool:
+	var atras := Vector3(0, 0, 1).rotated(Vector3.UP, sitio[1])
+	for b: Vector3 in barcos:
+		var d := b - (sitio[0] as Vector3)
+		d.y = 0.0
+		var largo := d.dot(atras)
+		if largo > -8.0 and largo < 22.0 and (d - atras * largo).length() < 5.5:
+			return false
+	return true
+
+
+## Otra de cada tres parcelas con lago tiene el tráiler en la orilla, casi siempre con la lancha arriba.
+func _trailer_en_la_orilla(c: Vector2i) -> void:
+	var h := absi(hash(Vector2i(c.x * 7 + 3, c.y * 13 + 5)))
+	var clave := "trailer_%d_%d" % [c.x, c.y]
+	if h % 3 != 1 or not Fisica.on("vr_remolque") or mundo.has_node(clave) or (costa and costa.hondura(c.x * TAM + 32.0, c.y * TAM + 32.0) > 0.0):
+		return
+	for i in 49:
+		var n := (i * 18 + h / 3) % 49
+		var x := c.x * TAM + 5.0 + (n % 7) * 9.0
+		var z := c.y * TAM + 5.0 + (n / 7) * 9.0
+		var hondo := agua_en(x, z).x
+		if hondo < 0.45 or hondo > 1.6:
+			continue
+		var s := sitio_de_trailer(x, z)
+		if s.is_empty() or not bajada_libre(s, get_tree().get_nodes_in_group("vehiculos").map(func(v: Node3D) -> Vector3: return v.global_position)):
+			continue
+		trailer_con_lancha(s[0], s[1], clave, (h / 7) % 5 != 0)
+		return
+
+
+## Un tráiler, con su lancha arriba si se pide.
+func trailer_con_lancha(pos: Vector3, giro: float, clave: String, con_lancha := true, estado := {}) -> Node3D:
+	if estado.is_empty():  # nunca al azar: si uno de los dos nace quemado, la lancha no se queda arriba
+		var azar := RandomNumberGenerator.new()
+		azar.seed = hash(clave)
+		estado = {"estado": "sano", "salud": azar.randf_range(0.6, 1.0), "faltan": [], "energia": azar.randf_range(0.15, 0.6),
+			"roto": azar.randf_range(0.0, 0.3)}
+	var t: Node3D = mundo.crear_coche(pos, giro, Vector2i(roundi(pos.x), roundi(pos.z)), true, clave, "trailer", estado)
+	if not con_lancha or mundo.has_node(clave + "_lancha"):
+		return t
+	var b: Node3D = mundo.crear_coche(pos, giro, Vector2i(roundi(pos.x) + 1, roundi(pos.z)), true, clave + "_lancha", "lancha", estado)
+	if not Red.vehiculos.has(clave) and not Red.vehiculos.has(clave + "_lancha"):  # nadie los tocó todavía
+		t.extra["carga"] = String(b.name)
+		b.extra["sobre"] = String(t.name)
+		t.despertar()
+		b.despertar()
+	return t
 
 
 const REGION_HELICOPTERO := 12  # parcelas de lado: como mucho uno cada 768 × 768 m
@@ -1538,7 +1670,7 @@ func _sitio_pieza(tipo: String, item: Array, v: int) -> Transform3D:
 
 
 func _poner_arboles(nodo: Node3D, datos: Dictionary) -> void:
-	var lejos := TAM * (RADIO + 0.5)
+	var lejos := TAM * (radio() + 0.5)
 	for m in datos["modelos"]:
 		var tipo: String = m[0]
 		var v = m[1]
@@ -1655,7 +1787,7 @@ func _calcular_piedras(c: Vector2i, cosas: Dictionary) -> Dictionary:
 		if tipo == "grande" or (tipo == "mediana" and alto * esc > 0.75):
 			res["choques"].append([Vector3(p.x, suelo - 0.2, p.z), alto * esc * (0.55 if tipo == "grande" else 0.45), alto * esc * (1.0 - hundir) + 0.2])
 	var libre := func(px: float, pz: float) -> bool:
-		return not (barrio.grow(3.0).has_point(Vector2(px, pz)) or _reservado(px, pz, 2.0) or en_carretera(px, pz, 0.8) or bioma(px, pz) == "lago")
+		return not (barrio.grow(3.0).has_point(Vector2(px, pz)) or _tapado(px, pz, 2.0) or en_carretera(px, pz, 0.8) or bioma(px, pz) == "lago")
 	# Un grupo: rocas alrededor de un centro
 	var grupo := func(p: Vector3, grandes: int, medianas: int, chicas: int, radio: float, musgo: bool) -> void:
 		for k in grandes:
@@ -1910,7 +2042,7 @@ func _calcular_plantas(c: Vector2i, del_suelo: Dictionary) -> Dictionary:
 		var i := clampi(roundi((px - x0) / Relieve.PASO), 0, n - 1)
 		var j := clampi(roundi((pz - z0) / Relieve.PASO), 0, n - 1)
 		var o := (j * n + i) * 7
-		if pend[j * n + i] > 0.12 or barrio.grow(2.0).has_point(Vector2(px, pz)) or _reservado(px, pz, 1.0) or en_carretera(px, pz, 0.3):
+		if pend[j * n + i] > 0.12 or barrio.grow(2.0).has_point(Vector2(px, pz)) or _tapado(px, pz, 1.0) or en_carretera(px, pz, 0.3):
 			continue
 		var tirada := rnd.randf()
 		var hum := m[o + 6]
@@ -2118,6 +2250,9 @@ func _poner_agua(nodo: Node3D, arrays: Array) -> void:
 ## Las carreteras de una parcela. Con "carreteras" (mundo vivo): tiras que siguen el relieve
 ## ("tramos"); si no, los planos de asfalto de antes ("asfalto") y TODAS las rayas en una malla.
 func _calcular_carreteras(origen: Vector3, d: Dictionary) -> void:
+	if red:
+		d["vias"] = red_malla.calcular(Vector2i(roundi(origen.x / TAM), roundi(origen.z / TAM)))
+		return
 	var trozos := []  # [Rect2, va de este a oeste]
 	for cz in carreteras_x:
 		if cz + ANCHO_CARRETERA < origen.z or cz - ANCHO_CARRETERA > origen.z + TAM:
@@ -2313,7 +2448,7 @@ func _crear_fisica(c: Vector2i) -> Node3D:
 	var cosas := _cosas_de(c)
 	var piedras := _piedras_de(c) if MundoVivo.on("piedras") else {}
 	var amb: Dictionary = ambiente.datos(c) if MundoVivo.on("ambiente") else {}
-	for d in _calcular_choques(cosas, piedras, amb):
+	for d in _calcular_choques(cosas, piedras, amb) + (red_malla.choques(c) if red else []):
 		cuerpo.add_child(_forma_choque(d))
 	_terminar_fisica(c, cuerpo)
 	return cuerpo
@@ -2476,14 +2611,23 @@ func vista_de_arriba(si: bool) -> void:
 		m.set_shader_parameter("desvanecer_cerca", si)
 
 
+var _corte_antes := []  # [radio, fantasma, cuántos materiales] de la última vez
+
 ## Círculo transparente (ver corte_camara.gd): lo que quede entre la cámara y el
 ## jugador se deshace en puntitos alrededor de él. radio = 0 lo apaga.
 func poner_corte(pos_camara: Vector3, pos_jugador: Vector3, radio: float) -> void:
+	var fantasma := CorteCamara.cuanto_fantasma()
+	var cuantos := _materiales_arbol.size() + Flora.materiales.size()
+	var igual: bool = _corte_antes == [radio, fantasma, cuantos] and Ajustes.con_ahorro("guiones_justos")
+	if igual and radio <= 0.0 and not _arriba:
+		return  # en primera persona nada se recorta: da igual dónde estén la cámara y Guido
+	_corte_antes = [radio, fantasma, cuantos]
 	for m in _materiales_arbol + Flora.materiales:
 		m.set_shader_parameter("pos_camara", pos_camara)
 		m.set_shader_parameter("pos_jugador", pos_jugador)
-		m.set_shader_parameter("radio", radio)
-		m.set_shader_parameter("fantasma", CorteCamara.cuanto_fantasma())
+		if not igual:
+			m.set_shader_parameter("radio", radio)
+			m.set_shader_parameter("fantasma", fantasma)
 
 
 ## Material de color por vértice (los colores están escritos "a ojo", en sRGB).
@@ -2604,6 +2748,11 @@ func reservar(zona: Rect2) -> void:
 	reservas.append(zona)
 	if costa and minf(zona.size.x, zona.size.y) > 10.0:
 		costa.llanos.append(zona)
+	olvidar_suelo()
+
+
+## Cambió algo del terreno o de las zonas despejadas: lo ya calculado no sirve.
+func olvidar_suelo() -> void:
 	_generacion += 1
 	_cache.clear()
 	_cache_piedras.clear()
@@ -2621,7 +2770,18 @@ func _reservado(x: float, z: float, margen := 0.0) -> bool:
 	return false
 
 
+## Lo mismo, para árboles, piedras y plantas: en los cerros (que están reservados enteros) solo está
+## tapado el camino, los llanos con construcciones y la cima; en las laderas sí crece monte.
+func _tapado(x: float, z: float, margen := 0.0) -> bool:
+	for c in cerros:
+		if c.zona.has_point(Vector2(x, z)):
+			return c.ocupado(x, z, margen)
+	return _reservado(x, z, margen)
+
+
 func _en_camino(x: float, z: float, ancho: float) -> bool:
+	if red and red.distancias(x, z).z < ancho - 0.6:
+		return true
 	if camino.size() < 2:
 		return false
 	var p := Vector2(x, z)

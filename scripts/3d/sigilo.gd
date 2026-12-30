@@ -172,7 +172,8 @@ func grunir(quien: Node3D, donde: Vector3) -> void:
 	for otro in get_tree().get_nodes_in_group("enemigos"):
 		if otro == quien or otro.remoto or otro.muriendo:
 			continue
-		if otro.estado in ["perseguir", "atacar", "romper", "horda", "acechar"]:
+		if otro.estado in ["perseguir", "atacar", "romper", "horda", "acechar",
+				"esconderse", "escondido", "falso_muerto", "abrazo", "pierna", "ladron"]:
 			continue
 		var d: float = otro.global_position.distance_to(quien.global_position)
 		if d < RADIO_GRUNIDO:

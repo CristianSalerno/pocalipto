@@ -15,7 +15,7 @@ const Moneda = preload("res://scripts/3d/limosna/moneda_3d.gd")
 const Recaudador = preload("res://scripts/3d/limosna/recaudador.gd")
 const Maletin = preload("res://scripts/3d/limosna/maletin_3d.gd")
 const LETRA := preload("res://assets/fuentes/Pocalipto-Cartilla.ttf")
-const KOPECK := "Kopeck"
+const KOPECK := "Spare Changeski"
 
 # Hablar
 const CERCA := 7.0  # metros: más lejos no piden nada
@@ -33,7 +33,7 @@ const EMPIEZA_CON := 5
 const PRIMERA_VEZ := [240.0, 600.0]
 const OTRAS_VECES := [600.0, 1200.0]
 const PARTE := 0.4
-const NO_COBRA := ["Shovel"]  # la herramienta no: te dejaría sin poder jugar
+const NO_COBRA := ["Diglater Shovel"]  # la herramienta no: te dejaría sin poder jugar
 
 var mundo: Node3D
 var _callados := 5.0  # segundos hasta que alguien pueda volver a pedir
@@ -393,7 +393,7 @@ func _cayo(m: Node3D) -> void:
 		return
 	mundo.energia_mundo.ruido(m.global_position, LA_OYEN + 1.0)
 	var van := get_tree().get_nodes_in_group("enemigos").filter(func(e):
-		return not e.remoto and not e.muriendo and e.encargo == null and not e.estado in ["trepado", "caido", "romper"] \
+		return not e.remoto and not e.muriendo and e.encargo == null and not e.estado in ["trepado", "caido", "romper", "esconderse", "escondido", "falso_muerto", "abrazo", "pierna", "ladron"] \
 			and absf(e.global_position.y - m.global_position.y) < 2.0 and e.global_position.distance_to(m.global_position) < LA_OYEN)
 	van.sort_custom(func(a, b): return a.global_position.distance_squared_to(m.global_position) < b.global_position.distance_squared_to(m.global_position))
 	for e in van.slice(0, MAXIMOS):

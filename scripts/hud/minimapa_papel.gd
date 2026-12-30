@@ -27,6 +27,8 @@ var _desde := Vector2i(-99999, -99999)  # celda de la esquina del recorte subido
 var _version := -1
 var _version_biomas := -1
 var _espera := 0.0
+var _sin_pintar := 0.0
+var _pintado := Vector3.INF  # x, z y hacia dónde mira Guido en lo último pintado
 var _tex_mascara: ImageTexture
 var _tex_biomas: ImageTexture
 
@@ -76,13 +78,21 @@ func _process(delta: float) -> void:
 	var mat: ShaderMaterial = terreno.material
 	var tam := terreno.size
 	var mpp := METROS / tam.x
+	if Ajustes.con_ahorro("guiones_justos"):  # solo se repinta si algo cambió, y no en cada fotograma
+		_sin_pintar += delta
+		var ahora := Vector3(j.x, j.z, mundo.jugador.mirando)
+		var cambio := absf(ahora.x - _pintado.x) + absf(ahora.y - _pintado.y) > mpp * 0.5 or absf(ahora.z - _pintado.z) > 0.03
+		if _sin_pintar < ((0.15 if Ajustes.muy_baja else 0.03) if cambio else 0.25):
+			return
+		_sin_pintar = 0.0
+		_pintado = ahora
 	mat.set_shader_parameter("vista_origen", Vector2(j.x, j.z) - tam * mpp / 2.0)
 	mat.set_shader_parameter("vista_metros", tam * mpp)
 	mat.set_shader_parameter("px_por_metro", 1.0 / mpp)
 	mat.set_shader_parameter("tam_px", tam)
 	capa.queue_redraw()
 	var aro: Control = get_meta("aro")
-	if aro and Engine.get_process_frames() % 20 == 0:
+	if aro and (Ajustes.con_ahorro("guiones_justos") or Engine.get_process_frames() % 20 == 0):
 		aro.queue_redraw()  # (por si cambia de teclado a mando)
 
 
@@ -134,10 +144,12 @@ func _dibujar_capa() -> void:
 	var mg = mundo.get("mundo_grande")
 	if mg:
 		var medio: float = mg.ANCHO_CARRETERA / 2.0 * ppm
-		for cz in mg.carreteras_x:
+		if mg.red:
+			_dibujar_red(lienzo, mg.red, j, alcance, ppm, mg.barrio)
+		for cz in ([] if mg.red else mg.carreteras_x):
 			if absf(cz - j.z) < alcance:
 				_carretera(lienzo, Vector3(j.x - alcance, 0, cz), Vector3(j.x + alcance, 0, cz), medio, mg.barrio)
-		for cx in mg.carreteras_z:
+		for cx in ([] if mg.red else mg.carreteras_z):
 			if absf(cx - j.x) < alcance:
 				_carretera(lienzo, Vector3(cx, 0, maxf(j.z - alcance, mg.costa.fin_carretera() if mg.costa else -INF)), Vector3(cx, 0, j.z + alcance), medio, mg.barrio)
 		for q in (mg.costa.pasarelas() if mg.costa else []):  # muelles de madera
@@ -247,6 +259,34 @@ func _icono(lienzo, tipo: String, donde: Vector2, t: float, col: Color) -> void:
 		Iconos.dibujar(capa, tipo, donde, t, col)
 	else:
 		lienzo.icono(Iconos, tipo, donde, t, col)
+
+
+## La red de caminos nueva: asfalto con dos rayas, tierra con una, senderos a puntos.
+func _dibujar_red(lienzo, red: RedCaminos, j: Vector3, alcance: float, ppm: float, barrio: Rect2) -> void:
+	for cx in range(floori((j.x - alcance) / 64.0), floori((j.x + alcance) / 64.0) + 1):
+		for cz in range(floori((j.z - alcance) / 64.0), floori((j.z + alcance) / 64.0) + 1):
+			for e in red.tramos_de(Vector2i(cx, cz)):
+				if red.en_tunel(e):
+					continue
+				var q := red.puntas(e)
+				var medio := (q[0] + q[1]) / 2.0
+				if barrio.has_point(medio) or not descubierto.visto(medio.x, medio.y):
+					continue
+				var a := _a_capa(Vector3(q[0].x, 0, q[0].y))
+				var b := _a_capa(Vector3(q[1].x, 0, q[1].y))
+				if not _dentro(a, 2.0) or not _dentro(b, 2.0):
+					continue
+				var nivel := red.nivel_de(e)
+				if nivel == RedCaminos.SENDERO:
+					lienzo.draw_circle(a, 1.0, Estilo.TINTA)
+				elif nivel == RedCaminos.TIERRA:
+					lienzo.draw_line(a, b, Color(Estilo.TINTA, 0.55), 2.0, true)
+				else:
+					var ancho: float = RedCaminos.MEDIO[nivel] * ppm
+					var n := (b - a).orthogonal().normalized() * ancho
+					lienzo.draw_line(a, b, Color(0.95, 0.9, 0.78, 0.7), ancho * 2.0)
+					lienzo.draw_line(a + n, b + n, Estilo.TINTA, 1.3, true)
+					lienzo.draw_line(a - n, b - n, Estilo.TINTA, 1.3, true)
 
 
 func _carretera(lienzo, a3: Vector3, b3: Vector3, medio: float, barrio: Rect2) -> void:

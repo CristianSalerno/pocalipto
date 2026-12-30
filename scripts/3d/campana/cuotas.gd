@@ -6,6 +6,7 @@ extends CanvasLayer
 const Datos = preload("res://datos/campana.gd")
 const Decretos = preload("res://scripts/3d/campana/decretos.gd")
 const Armas = preload("res://datos/armas.gd")
+const Mochila = preload("res://scripts/mochila.gd")
 const Papel = preload("res://scripts/hud/estilo_papel.gd")
 const Cartilla = preload("res://scripts/3d/campana/cartilla.gd")
 const SE_VE := 16.0  # segundos que el renglón se queda
@@ -58,7 +59,13 @@ func lista() -> Array:
 			"carta": return modulo.parada != null
 			"abrigo": return Datos.PROTECCION.any(func(t): return mundo.OBJETOS.has(t))
 			"sellar": return hay_planta
-		return true)
+		return true).map(func(c): return c if c.id != "abrigo" or traje() else c.merged(Datos.ABRIGO_ANTES, true))
+
+
+## Quien cuenta las piezas del traje de la planta (null = interruptor apagado: vale la cuota de antes).
+func traje() -> Node:
+	var planta: Node = mundo.modulo("planta")
+	return planta.traje if planta and Fisica.on("traje_nuclear") else null
 
 
 ## La primera sin cumplir ({} = todas).
@@ -80,7 +87,7 @@ func cumplir(id: String, callado := false) -> void:
 func avisar() -> void:  # vuelve a enseñar la que toca
 	_visto = SE_VE
 	var c := siguiente()
-	_texto.text = "" if c.is_empty() else "QUOTA  ·  %s     [%s]" % [c.corto, "Pause" if Ajustes.usando_mando else _tecla()]
+	_texto.text = "" if c.is_empty() else "QUOTA  ·  %s     [%s]" % [c.corto + ("  (%d/%d)" % [traje().cuantas(), traje().total()] if c.id == "abrigo" and traje() else ""), "Pause" if Ajustes.usando_mando else _tecla()]
 	_raya.size.x = 0.0
 
 
@@ -121,7 +128,7 @@ func _process(delta: float) -> void:
 func _tachar(id: String) -> void:
 	_mostrando = true
 	var c: Dictionary = {}
-	for q in Datos.CUOTAS:
+	for q in lista():
 		if q.id == id:
 			c = q
 	_visto = SE_VE
@@ -156,12 +163,14 @@ func _mirar() -> void:
 		cumplir("pueblo")
 	if not hechas.has("noche") and r.dia >= 2 and r.hora() >= 6.0:
 		cumplir("noche")
+	if not hechas.has("abrigo") and traje() and traje().faltan().is_empty():
+		cumplir("abrigo")
 	if not hechas.has("arma") or not hechas.has("abrigo"):
 		for nombre in mundo.mochila.contenido:
 			if nombre in de_serie:
 				continue
 			var tipo: String = mundo.mochila.tipo_de(nombre)
-			if tipo in Datos.PROTECCION:
+			if tipo in Datos.PROTECCION and traje() == null:
 				cumplir("abrigo")
 			if tipo in ["p", "f"] or Armas.ARMAS.has(tipo) or Armas.GOLPE.has(tipo) or Armas.TIRAR.has(tipo):
 				cumplir("arma")
@@ -195,5 +204,5 @@ func guardar() -> Dictionary:
 func cargar(d: Dictionary) -> void:
 	hechas = d.get("hechas", {}).duplicate()
 	parte_pendiente = d.get("parte", false)
-	de_serie = d.get("de_serie", [])
+	de_serie = d.get("de_serie", []).map(func(n): return Mochila.NOMBRES_VIEJOS.get(n, n))
 	avisar()

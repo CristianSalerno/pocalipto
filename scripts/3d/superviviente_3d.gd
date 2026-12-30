@@ -381,14 +381,14 @@ func _physics_process(delta: float) -> void:
 	var cerca_jugador := global_position.distance_to(jugador.global_position)
 	etiqueta.visible = global_position.distance_to(mundo.jugador.global_position) < 7.0
 	_saludar_si_llegas(cerca_jugador)
-	var infectado := _infectado_cerca()
+	var infectado := _peligro_ahora(delta)
 
 	if furia > 0.0 and not infectado:
 		_perseguir_ladron(delta)
 		return
 	if not trabajo.is_empty() and not infectado and estado not in ["hablando", "mirar", "huir"] and mundo.reloj.fase() != "Noche":
 		_moverse(_seguir_obra(delta), delta)
-		_animar(0.0)
+		_animar_justo(0.0)
 		return
 	if infectado:
 		if estado != "huir" or espera_ruta <= 0.0:
@@ -437,7 +437,7 @@ func _physics_process(delta: float) -> void:
 				estado = "rebuscar"
 				pausa = 1.0
 	_moverse(velocidad, delta)
-	_animar(velocidad)
+	_animar_justo(velocidad)
 
 
 # ---------------------------------------------------------------- obras (construir y arreglar)
@@ -492,7 +492,7 @@ func _buscar_obras_de_aliado() -> void:
 			encargar_obra(p.global_position + Vector3(0.0, 0, 0.9), 4.0, func():
 				if is_instance_valid(pieza):
 					pieza.reparar()
-					decir("Fixed: " + String(load("res://datos/construcciones.gd").PIEZAS[pieza.pieza]["nombre"]).to_lower() + ".", 2.0))
+					decir("Fixed: " + String(load("res://datos/construcciones.gd").PIEZAS[pieza.pieza]["nombre"]) + ".", 2.0))
 			return
 	# 2) Pinchos alrededor (como mucho 4 al día)
 	if obras_hoy >= 4 or global_position.y < -1.0:
@@ -603,7 +603,23 @@ func _perseguir_ladron(delta: float) -> void:
 		decir("...And don't let me see you around here again.", 2.5)
 	atascado = atascado + delta if velocidad > 0.0 and Vector2(velocity.x, velocity.z).length() < 0.4 else 0.0
 	_moverse(velocidad, delta)
-	_animar(velocidad)
+	_animar_justo(velocidad)
+
+
+var _peligro: Node3D = null
+var _espera_peligro := 0.0
+
+## (29/12, "guiones_justos") Lo mismo que _infectado_cerca(), pero mirando a todos 7 veces por segundo y no 60.
+func _peligro_ahora(delta: float) -> Node3D:
+	_espera_peligro -= delta
+	if _espera_peligro > 0.0 and Ajustes.con_ahorro("guiones_justos"):
+		if _peligro == null:
+			return null
+		if is_instance_valid(_peligro) and _es_peligro(_peligro):
+			return _peligro
+	_espera_peligro = randf_range(0.12, 0.17)  # (al azar: que no miren todos en el mismo paso)
+	_peligro = _infectado_cerca()
+	return _peligro
 
 
 func _infectado_cerca() -> Node3D:
@@ -675,12 +691,49 @@ func _mirar_hacia(direccion: Vector3, delta: float, rapidez: float) -> void:
 	modelo.rotation.y = mirando
 
 
+var _delta_animar := 1.0 / 60.0  # el tiempo que tiene que avanzar _animar
+var _sin_animar := 0.0
+
+## (29/12, "guiones_justos") Mueve el muñeco como mucho una vez por fotograma dibujado (con el juego lento
+## hay varios pasos de física en cada uno) y menos veces cuanto más lejos. El tiempo saltado se junta.
+var cuadro_saltado := -1  # fotograma en el que no se movió (personaje_barato.gd no copia la postura)
+var _cuadro_animado := -1
+
+func _salta_animacion(junto: float) -> bool:
+	var cuadro := Engine.get_process_frames()
+	if _cuadro_animado == cuadro:
+		return true
+	var cam := get_viewport().get_camera_3d()
+	if cam != null:
+		var d := cam.global_position.distance_to(global_position)
+		var cada := 0.0
+		if Ajustes.muy_baja:
+			cada = 0.12 if d > 45.0 else (0.08 if d > 28.0 else (0.045 if d > 16.0 else 0.0))
+		else:
+			cada = 0.05 if d > 55.0 else (0.03 if d > 32.0 else 0.0)
+		if junto < cada:
+			cuadro_saltado = cuadro
+			return true
+	_cuadro_animado = cuadro
+	cuadro_saltado = -1
+	return false
+
+
+func _animar_justo(velocidad: float) -> void:
+	_sin_animar += get_physics_process_delta_time()
+	if Ajustes.con_ahorro("guiones_justos") and _salta_animacion(_sin_animar):
+		return
+	_delta_animar = _sin_animar
+	_sin_animar = 0.0
+	_animar(velocidad)
+
+
 ## Andar, correr, agacharse (rebuscando o escondido) y golpear, moviendo las articulaciones.
 func _animar(_velocidad: float) -> void:
 	if rig.is_empty():
 		return
 	GestosAccion.antes(rig)
-	var delta := get_physics_process_delta_time()
+	var delta := _delta_animar
 	var real := Vector2(velocity.x, velocity.z).length()
 	var corre := real > 2.5
 	_fase += delta * (real * (2.6 if corre else 3.4) + 0.0)
@@ -742,7 +795,7 @@ func _animar(_velocidad: float) -> void:
 	if vicioso:
 		vicioso.posar(rig, delta)
 	_t_empuja -= delta
-	_empuje_k = move_toward(_empuje_k, 1.0 if _t_empuja > 0.0 else 0.0, 0.08)
+	_empuje_k = move_toward(_empuje_k, 1.0 if _t_empuja > 0.0 else 0.0, 4.8 * delta)
 	if _empuje_k > 0.0:
 		rig["tronco"].rotation.x = lerpf(rig["tronco"].rotation.x, -0.6, _empuje_k)
 		for l in ["izq", "der"]:
@@ -925,7 +978,7 @@ func _pensar_aliado(delta: float) -> void:
 	_recibir_mordiscos(delta)
 	if muerto:
 		return
-	var peligro := _infectado_cerca()
+	var peligro := _peligro_ahora(delta)
 	if salud < 100.0 and peligro == null:
 		salud = minf(100.0, salud + RECUPERA_POR_SEGUNDO * delta)
 	var velocidad := 0.0
@@ -983,7 +1036,7 @@ func _pensar_aliado(delta: float) -> void:
 		else:
 			velocidad = _seguir(dist_jugador, delta)
 	_moverse(velocidad, delta)
-	_animar(velocidad)
+	_animar_justo(velocidad)
 
 
 ## El infectado al que va a atacar: el más cercano a ti (o al sitio que vigila), si está a tiro.
@@ -1224,7 +1277,7 @@ func _postura_herido() -> void:
 
 ## Una venda (E) lo pone de pie al momento.
 func _vendar() -> void:
-	var venda := "Bandage"
+	var venda := "Stickov Bandage"
 	if mundo.mochila.cantidad(venda) <= 0:
 		mundo.mostrar_mensaje("No bandages. Carry %s somewhere quiet to recover." % nombre, 3.0)
 		return
@@ -1374,7 +1427,7 @@ func _rutina_de_la_manana() -> void:
 		var a: Array = APORTES[randi() % APORTES.size()]
 		var n := randi_range(a[1], a[2])
 		mundo.almacen_meter(a[0], n)
-		traido.append("%d %s" % [n, String(load("res://datos/objetos.gd").OBJETOS[a[0]]["nombre"]).to_lower()])
+		traido.append("%d %s" % [n, String(load("res://datos/objetos.gd").OBJETOS[a[0]]["nombre"])])
 	mundo.almacen_nota("%s stored: %s" % [nombre, ", ".join(PackedStringArray(traido))])
 	if cerca:
 		decir(frase if frase != "" else "I left in the storage: %s." % ", ".join(PackedStringArray(traido)), 4.0)
@@ -1699,4 +1752,4 @@ func _seguir_red(delta: float) -> void:
 	velocity = velocity.lerp((global_position - antes) / maxf(delta, 0.001), 1.0 - exp(-10.0 * delta))
 	mirando = lerp_angle(mirando, _red_mirando, 1.0 - exp(-10.0 * delta))
 	modelo.rotation.y = mirando
-	_animar(velocity.length())
+	_animar_justo(velocity.length())

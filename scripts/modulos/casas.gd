@@ -7,6 +7,7 @@ const Plantas = preload("res://datos/plantas_casas.gd")
 const Barrios = preload("res://datos/barrios.gd")
 const Edificio = preload("res://scripts/3d/casas/edificio.gd")
 const BarrioCasas = preload("res://scripts/3d/casas/barrio_casas.gd")
+const PueblosNuevos = preload("res://scripts/3d/pueblos/pueblos_nuevos.gd")
 const LugarCasas = preload("res://scripts/3d/casas/lugar_casas.gd")
 const MueblesBasicos = preload("res://scripts/3d/casas/muebles_basicos.gd")
 const DatosLugares = preload("res://datos/barrios_lugares.gd")
@@ -32,6 +33,7 @@ var _nueva := false
 var _luces_calle: Array = []
 var _chorros: Array = []
 var _cuenta := 0
+var _descansa := {}  # edificio lejano -> fotogramas que faltan para volver a mirarlo
 var _escondidos: Array = []
 var _escalon := 0.0  # altura del último peldaño que crujió
 
@@ -58,6 +60,8 @@ func poner_lugares() -> void:
 	_poner_salvajes(r)
 	if Fisica.on("tiendas") and mundo.modulo("tiendas"):
 		mundo.modulo("tiendas").levantar_en(self)
+	if mundo.calles_nuevas:  # pueblos con traza propia, unidos por la red de caminos (CA-01)
+		PueblosNuevos.new(self, mundo.modulos.azar(mundo.semilla_mapa, "pueblos_nuevos")).poner()
 	_precalentar()
 
 
@@ -90,7 +94,11 @@ func poner_barrio(clave: String, plano: Dictionary, r: RandomNumberGenerator) ->
 	var mejor := INF
 	var sitio := Vector2.ZERO
 	var carretera := 0.0
-	for cz in mg.carreteras_x:
+	if mg.costa and mg.costa.ciudad.has(clave):  # (el sitio que le guardó la costa, a la orilla del canal)
+		sitio = mg.costa.ciudad[clave].position
+		carretera = mg.carreteras_x.max()
+		mejor = 0.0
+	for cz in mg.carreteras_x if mejor == INF else []:
 		for lado in [-1, 1]:
 			for paso in 70:
 				var x: float = roundf(mg.centro.x + lado * (60.0 + paso * 20.0) - tam.x / 2)
@@ -114,14 +122,20 @@ func levantar_barrio(clave: String, plano: Dictionary, r: RandomNumberGenerator,
 	var tam: Vector2 = plano["tam"]
 	if mg.costa: mg.costa.secos.append(Rect2(sitio, tam))
 	mg.reservar(Rect2(sitio, Vector2(tam.x, hasta + 0.2 - sitio.y)).grow_individual(5, 5, 5, 0))
+	var p := plano.duplicate(true)
+	var tipo: String = "asfalto" if clave in ["microdistrito", "avenida"] else plano.get("suelo", "tierra")
+	p["calles"].append([tipo, plano["salida"], tam.y, plano["salida"], hasta - sitio.y, 6.0])
+	levantar_planeado(clave, p, sitio, r)
+
+
+## Un barrio ya planeado del todo, con su esquina en "sitio": casas, calles, vallas y su nombre en el mapa.
+func levantar_planeado(clave: String, plano: Dictionary, sitio: Vector2, r: RandomNumberGenerator) -> void:
+	var tam: Vector2 = plano["tam"]
 	var b := Node3D.new()
 	b.set_script(BarrioCasas)
 	b.position = Vector3(sitio.x, 0, sitio.y)
 	add_child(b)
-	var p := plano.duplicate(true)
-	var tipo: String = "asfalto" if clave in ["microdistrito", "avenida"] else plano.get("suelo", "tierra")
-	p["calles"].append([tipo, plano["salida"], tam.y, plano["salida"], hasta - sitio.y, 6.0])
-	b.levantar(self, clave, p, r)
+	b.levantar(self, clave, plano, r)
 	barrios.append(b)
 	vallas.merge(b.vallas)
 	var l := Node3D.new()
@@ -586,8 +600,16 @@ func _process(delta: float) -> void:
 		for r in Red.remotos.values():
 			if is_instance_valid(r):
 				otros.append(r.global_position)
+	var justo: bool = fino and Ajustes.con_ahorro("guiones_justos")
 	for e in edificios:
+		if justo:
+			var faltan: int = _descansa.get(e, 0)
+			if faltan > 0:
+				_descansa[e] = faltan - 1
+				continue
 		var d := _lejos_de(e, j)
+		if justo and d > MONTAR_A + 25.0:
+			_descansa[e] = 6
 		if not e.pedida and (d < MONTAR_A or otros.any(func(p): return _lejos_de(e, p) < MONTAR_A)):
 			e.montar(1)
 		elif d > DESMONTAR_A and e.montada and not Red.activa():

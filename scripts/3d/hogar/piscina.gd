@@ -26,7 +26,7 @@ const CAIDA_SECA := [5.0, 11.0]  # vida que cuesta tirarse a una piscina vacía
 const ZOMBI_LENTO := 0.42
 const ZOMBI_ATRAPADO := 7.0  # s que tarda un infectado en encontrar la salida
 const COLOR := {
-	"clean": [Color(0.36, 0.66, 0.66), Color(0.03, 0.2, 0.24), 0.7], "cloudy": [Color(0.36, 0.5, 0.2), Color(0.05, 0.12, 0.04), 1.7],
+	"clean": [Color(0.50, 0.86, 0.87), Color(0.07, 0.38, 0.45), 0.36], "cloudy": [Color(0.44, 0.60, 0.30), Color(0.10, 0.21, 0.09), 1.25],
 	"glowing": [Color(0.5, 0.85, 0.22), Color(0.12, 0.36, 0.04), 1.2],
 }
 const LETREROS := ["PISCINA 1", "PISCINA 2"]  # claves de Rotulos

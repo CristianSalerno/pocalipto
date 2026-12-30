@@ -37,7 +37,7 @@ const ORDEN_BUNKER := ["cavar", "revestir", "hormigon", "puerta_blindada", "muro
 const PIEZAS := {
 	"valla": {
 		"esquina": true,
-		"nombre": "Wooden fence",
+		"nombre": "Wooden Fenceski",
 		"coste": {"m": 2, "c": 4},
 		"saltable": true,
 		"alto": 1.1,
@@ -47,7 +47,7 @@ const PIEZAS := {
 	},
 	"muro": {
 		"esquina": true,
-		"nombre": "Plank wall",
+		"nombre": "Plank Wallski",
 		"coste": {"m": 4, "c": 8},
 		"saltable": false,
 		"alto": 2.6,
@@ -57,7 +57,7 @@ const PIEZAS := {
 		"descripcion": "Tall and solid: nobody gets through.",
 	},
 	"barricada": {
-		"nombre": "Barricade",
+		"nombre": "Barricadeski",
 		"coste": {"m": 3, "c": 6},
 		"saltable": false,
 		"alto": 1.55,
@@ -68,7 +68,7 @@ const PIEZAS := {
 	},
 	"chapa": {
 		"esquina": true,
-		"nombre": "Sheet metal wall",
+		"nombre": "Metal Wallski",
 		"coste": {"h": 3, "c": 6, "m": 1},
 		"saltable": false,
 		"alto": 2.6,
@@ -78,7 +78,7 @@ const PIEZAS := {
 		"descripcion": "Rusty sheets on posts: twice as strong as wood.",
 	},
 	"puerta": {
-		"nombre": "Plank door",
+		"nombre": "Plank Doorski",
 		"coste": {"m": 5, "c": 8, "h": 1},
 		"saltable": false,
 		"alto": 2.6,
@@ -89,7 +89,7 @@ const PIEZAS := {
 		"descripcion": "To get in and out of your base. E: open or close. The infected break it down if it's closed.",
 	},
 	"pinchos": {
-		"nombre": "Spike trap",
+		"nombre": "Spike Trapski",
 		"coste": {"m": 3, "c": 10},
 		"saltable": false,
 		"alto": 0.45,
@@ -102,7 +102,7 @@ const PIEZAS := {
 		"descripcion": "Stakes in the ground: hurts the infected that walk over it (and wears out).",
 	},
 	"suelo": {
-		"nombre": "Plank floor",
+		"nombre": "Plank Floorski",
 		"coste": {"m": 2, "c": 2},
 		"saltable": false,
 		"alto": 0.06,
@@ -114,7 +114,7 @@ const PIEZAS := {
 		"descripcion": "Planks for the floor of your base or bunker.",
 	},
 	"techo": {
-		"nombre": "Sheet metal canopy",
+		"nombre": "Metal Roofski",
 		"coste": {"m": 3, "h": 2, "c": 4},
 		"saltable": false,
 		"alto": 2.5,
@@ -127,7 +127,7 @@ const PIEZAS := {
 		"descripcion": "Four posts and a metal sheet on top: a porch or a shed.",
 	},
 	"hoguera": {
-		"nombre": "Campfire",
+		"nombre": "Campfireski",
 		"coste": {"m": 4},
 		"saltable": false,
 		"alto": 0.5,
@@ -139,7 +139,7 @@ const PIEZAS := {
 	},
 	"huerto": {
 		# P4-01: los días que tarda en crecer y lo que da están en scripts/3d/construccion_3d.gd (DIAS_COSECHA...)
-		"nombre": "Vegetable patch",
+		"nombre": "Veggie Patchski",
 		"coste": {"m": 2, "c": 4},
 		"saltable": false,
 		"alto": 0.3,
@@ -155,7 +155,7 @@ const PIEZAS := {
 		"descripcion": "Dig a bed with the shovel and plant seeds (E). Water it every day, or let the rain do it: in 3 days you harvest vegetables.",
 	},
 	"cama": {
-		"nombre": "Wooden bed",
+		"nombre": "Assemblov Wooden Bed",
 		"coste": {"m": 4, "t": 4, "c": 4},
 		"saltable": false,
 		"alto": 0.5,
@@ -166,7 +166,7 @@ const PIEZAS := {
 		"descripcion": "Sleep until dawn (if there are no infected nearby). Takes two tiles: R turns it.",
 	},
 	"escotilla": {
-		"nombre": "Bunker entrance",
+		"nombre": "Bunkerski Entrance",
 		"coste": {"m": 6, "h": 4, "c": 10},
 		"saltable": false,
 		"alto": 0.25,
@@ -182,7 +182,7 @@ const PIEZAS := {
 		"descripcion": "Dig a hole with the shovel and add a hatch: your bunker starts below.",
 	},
 	"cavar": {
-		"nombre": "Dig (bunker)",
+		"nombre": "Digski (bunker)",
 		"coste": {},
 		"saltable": false,
 		"alto": 2.6,
@@ -195,7 +195,7 @@ const PIEZAS := {
 		"descripcion": "Dig the earth with the shovel and the bunker gets bigger.",
 	},
 	"hormigon": {
-		"nombre": "Concrete wall",
+		"nombre": "Concrete Wallski",
 		"coste": {"b": 3},
 		"saltable": false,
 		"alto": 2.6,
@@ -206,7 +206,7 @@ const PIEZAS := {
 		"descripcion": "A real wall, like the ones in houses: fills the whole tile and is extremely tough.",
 	},
 	"puerta_blindada": {
-		"nombre": "Armoured door",
+		"nombre": "Armoured Doorski",
 		"coste": {"h": 6, "b": 2, "c": 6},
 		"saltable": false,
 		"alto": 2.3,
@@ -216,7 +216,7 @@ const PIEZAS := {
 		"descripcion": "Steel door in a concrete frame. E: open and close.",
 	},
 	"suelo_hormigon": {
-		"nombre": "Concrete floor",
+		"nombre": "Concrete Floorski",
 		"coste": {"b": 1},
 		"saltable": false,
 		"alto": 0.06,
@@ -229,7 +229,7 @@ const PIEZAS := {
 		"descripcion": "Concrete slab for the floor of your house.",
 	},
 	"revestir": {
-		"nombre": "Line with concrete",
+		"nombre": "Concrete Liningski",
 		"coste": {"b": 1},
 		"saltable": false,
 		"alto": 0.05,
@@ -240,7 +240,7 @@ const PIEZAS := {
 		"descripcion": "Concrete floor, ceiling and walls on this bunker tile: like a house.",
 	},
 	"lampara": {
-		"nombre": "Work lamp",
+		"nombre": "Assemblov Work Lamp",
 		"coste": {"h": 2, "c": 2},
 		"saltable": false,
 		"alto": 1.7,
@@ -252,7 +252,7 @@ const PIEZAS := {
 		"descripcion": "A floodlight on a tripod that lights up the room (E: on and off).",
 	},
 	"mesa": {
-		"nombre": "Workbench",
+		"nombre": "Assemblov Workbench",
 		"coste": {"m": 6, "c": 10},
 		"saltable": false,
 		"alto": 0.95,
@@ -263,7 +263,7 @@ const PIEZAS := {
 		"descripcion": "Next to it you can craft more things (in the inventory).",
 	},
 	"almacen": {
-		"nombre": "Storage chest",
+		"nombre": "Assemblov Storage Chest",
 		"coste": {"m": 6, "c": 6, "h": 1},
 		"saltable": false,
 		"alto": 0.85,

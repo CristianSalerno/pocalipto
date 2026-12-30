@@ -24,6 +24,8 @@ var avance := COLA
 var vueltas := 0
 var furgon: AnimatableBody3D
 var furgon_s := 0.0
+var _mirar_delante_ms := 0
+var _tapado := false
 var _t := 12.0
 var _t_canto := 3.0
 var _turno := 0
@@ -195,7 +197,17 @@ func _poner_furgon() -> void:
 	furgon.rotation.y = atan2(-d.x, -d.z)
 
 
+## (rendimiento, 29/12/2026: mira 6 veces por segundo, no en cada paso de física, y descarta por
+## distancia antes de hacer la cuenta de verdad)
 func _hay_alguien_delante() -> bool:
+	var ahora := Time.get_ticks_msec()
+	if ahora >= _mirar_delante_ms:
+		_mirar_delante_ms = ahora + 160
+		_tapado = _buscar_delante()
+	return _tapado
+
+
+func _buscar_delante() -> bool:
 	for grupo in ["supervivientes", "enemigos", "jugadores", "vehiculos"]:
 		for n in get_tree().get_nodes_in_group(grupo):
 			if n is Node3D and _estorba_paso(n):
@@ -204,5 +216,8 @@ func _hay_alguien_delante() -> bool:
 
 
 func _estorba_paso(n: Node3D) -> bool:
-	var l := furgon.to_local(n.global_position)
+	var p := n.global_position
+	if p.distance_squared_to(furgon.global_position) > 36.0:
+		return false
+	var l := furgon.to_local(p)
 	return absf(l.x) < 1.7 and l.z < 0.0 and l.z > -4.1 and absf(l.y) < 3.0

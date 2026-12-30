@@ -7,6 +7,7 @@ import json, os, re, signal, subprocess, sys, tempfile, time
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 GODOT = os.environ.get("GODOT", "/Applications/Godot.app/Contents/MacOS/Godot")
 PUERTO = os.environ.get("POCALIPTO_PUERTO", "24710")
+LENTA = float(os.environ.get("POCALIPTO_LENTA", "1"))  # con la máquina ocupada: 3 = esperar el triple antes de dar algo por fallado
 RUIDO = re.compile(r"SCRIPT ERROR|Parse Error|^ERROR: .*(rpc|RPC|node_path|Node not found|get_node)")
 
 
@@ -83,7 +84,7 @@ class Partida:
 
     def pronto(self, rol, codigo, que, vale=lambda x: bool(x), espera=6):
         """Pregunta hasta que la respuesta valga o se acabe el tiempo."""
-        fin, r = time.time() + espera, None
+        fin, r = time.time() + espera * LENTA, None
         while time.time() < fin:
             r = self.en(rol, codigo)
             if vale(r):

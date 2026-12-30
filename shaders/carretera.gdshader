@@ -6,11 +6,13 @@ render_mode alpha_to_coverage;  // borde suave con el MSAA, sin dejar de ser opa
 
 global uniform float noche;
 #include "res://shaders/nieve.gdshaderinc"
+#include "res://shaders/lluvia_mundo.gdshaderinc"
 uniform sampler2D color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D relieve : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
 uniform float mojado = 0.0;  // lluvia (0..1)
 uniform float medio = 3.5;  // medio ancho de la carretera
+uniform float comido = 1.0;  // cuánto se rompe el borde por tramos (0 = nada)
 
 varying vec3 pos_mundo;
 
@@ -30,7 +32,7 @@ void fragment() {
 	float n_medio = texture(ruido, uv * 0.023 + vec2(0.2, 0.6)).r;
 	// Borde roto: en algunos tramos el asfalto se comió más de un metro
 	float n_grano = texture(ruido, uv * 2.1).r;
-	float fin = medio + 0.15 - n_fino * 0.55 - smoothstep(0.5, 0.7, n_medio) * 1.4 + (n_grano - 0.5) * 0.28;
+	float fin = medio + 0.15 - n_fino * 0.55 - smoothstep(0.5, 0.7, n_medio) * 1.4 * comido + (n_grano - 0.5) * 0.28;
 	fin += smoothstep(7.0, 2.5, UV2.y) * 1.1;              // en los cruces la esquina se abre
 	fin = min(fin, (UV2.x - 0.4 - n_fino * 2.6) * 2.2);    // donde se corta, se deshace en punta
 	float bache = smoothstep(0.71, 0.74, n_fino * 0.7 + texture(ruido, uv * 0.47 + vec2(0.3, 0.8)).r * 0.3) * smoothstep(1.2, 2.2, lado);
@@ -65,8 +67,16 @@ void fragment() {
 	float linea = step(abs(lado - (medio - 0.55)), 0.055) * step(lado, fin - 0.15);
 	c = mix(c, vec3(0.62, 0.53, 0.26), raya * gasto * 0.9);
 	c = mix(c, vec3(0.6, 0.6, 0.57), linea * gasto * 0.55);
+	// Mojado y charcos: en las rodadas hundidas y hacia los bordes (lluvia_mundo)
+	c *= 1.0 - 0.3 * mojado;
+	float asp = mix(mix(r.b, 0.75, parche * 0.5), 0.16, mojado * 0.9);
+	float charco = 0.0;
+	if (lluvia_mundo.y > 0.01) {
+		float hueco = texture(ruido, uv * 0.05 + vec2(0.9, 0.2)).r * 0.6 + n_medio * 0.25 + n_fino * 0.15;
+		hueco += 0.05 * exp(-pow((abs(lado - medio * 0.5) - 0.75) / 0.3, 2.0)) + 0.05 * smoothstep(medio - 1.6, medio - 0.5, lado);
+		charco = lluvia_charco(uv, hueco, smoothstep(0.05, 0.015, 1.0 - abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y)), length(VERTEX), c, r.rg, asp);
+	}
 	// Nieve: en las rodadas queda apretada y con hielo oscuro que brilla
-	float asp = mix(r.b, 0.75, parche * 0.5);
 	float cuanta = nieve_sitio(pos_mundo);
 	if (cuanta > 0.002) {
 		float rodada = exp(-pow((abs(lado - medio * 0.5) - 0.75) / 0.24, 2.0));
@@ -79,8 +89,8 @@ void fragment() {
 		asp = mix(asp, 0.85, k);
 		r.rg = mix(r.rg, vec2(0.5), k * 0.8) + h.yz * vec2(0.8, -0.8) * k;
 	}
-	ALBEDO = c * (1.0 - 0.3 * mojado);
-	ROUGHNESS = mix(asp, 0.16, mojado * 0.9);
+	ALBEDO = c;
+	ROUGHNESS = asp;
 	NORMAL_MAP = vec3(r.rg, 1.0);
-	NORMAL_MAP_DEPTH = 1.0 - parche * 0.6;
+	NORMAL_MAP_DEPTH = mix(1.0 - parche * 0.6, 1.0, charco);
 }

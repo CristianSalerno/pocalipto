@@ -279,7 +279,7 @@ func _armas() -> Array:
 			continue
 		if mundo.arsenal.tiene(clave) and (Armas.es_fuego(clave) or not en_coche):
 			claves.append(clave)
-	if not en_coche and mundo.mochila.cantidad("Shovel") > 0:
+	if not en_coche and mundo.mochila.cantidad("Diglater Shovel") > 0:
 		claves.append("pala")
 	claves.append("")
 	return claves.map(func(c): return _arma(c, c == ahora))

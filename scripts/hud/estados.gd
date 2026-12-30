@@ -18,7 +18,9 @@ extends Control
 ##   scripts/hud/iconos_tinta.gd; "svg:hambre" usa el dibujo SVG), intensidad (Callable -> 0..1),
 ##   gravedad (número o Callable -> 1..4), late (opcional: Callable -> latidos por segundo),
 ##   aro (opcional: Callable -> 0..1 si el aro debe mostrar otra cosa que la intensidad),
-##   nombre_dinamico (opcional: Callable -> nombre según lo grave que esté).
+##   nombre_dinamico (opcional: Callable -> nombre según lo grave que esté),
+##   aviso (opcional: Callable -> texto; el nombre y el efecto vuelven a salir cuando este cambia, y no con cada
+##   cambio del efecto: para efectos con números que se mueven todo el rato). "icono" también puede ser Callable.
 ## Aquí solo se MUESTRA lo que el juego ya calcula: los efectos de verdad están en
 ## scripts/supervivencia.gd, scripts/3d/jugador_agua.gd y scripts/3d/mundo_3d.gd.
 
@@ -210,16 +212,18 @@ func _revisar() -> void:
 			var efecto := str(_valor(def, "efecto", ""))
 			var nombre := str(_valor(def, "nombre_dinamico", def.get("nombre", "")))
 			var gravedad := int(_valor(def, "gravedad", 1))
+			var aviso := str(_valor(def, "aviso", efecto))
 			if chip.is_empty():
 				chip = {"def": def, "alfa": 0.0, "y": _chips.size() * ALTO, "texto_t": SEGUNDOS_TEXTO,
-					"efecto": efecto, "nombre": nombre, "gravedad": gravedad, "saliendo": false, "pop": 1.0, "aro": 0.0}
+					"efecto": efecto, "aviso": aviso, "nombre": nombre, "gravedad": gravedad, "saliendo": false, "pop": 1.0, "aro": 0.0}
 				_chips.append(chip)
 			elif chip["saliendo"]:
 				chip["saliendo"] = false
-			if efecto != chip["efecto"] or gravedad > int(chip["gravedad"]):
+			if aviso != chip["aviso"] or gravedad > int(chip["gravedad"]):
 				chip["texto_t"] = SEGUNDOS_TEXTO  # empeoró o cambió: se vuelve a explicar
 				chip["pop"] = 1.0
 			chip["efecto"] = efecto
+			chip["aviso"] = aviso
 			chip["nombre"] = nombre
 			chip["gravedad"] = gravedad
 			chip["intensidad"] = intensidad
@@ -311,7 +315,7 @@ func _draw() -> void:
 		# Chasquido del geiger: el trébol se ilumina un instante
 		if def.get("id") == "radiacion" and hud and hud.geiger and hud.geiger.has_method("chasquido_reciente") and hud.geiger.chasquido_reciente():
 			draw_circle(centro, r - 3.0, Color(color, 0.25 * alfa))
-		Iconos.dibujar(self, def.get("icono", ""), centro, 17.0 * escala, Color(tinta, alfa))
+		Iconos.dibujar(self, str(_valor(def, "icono", "")), centro, 17.0 * escala, Color(tinta, alfa))
 		# Nombre y efecto, al lado, los primeros segundos
 		var t: float = c["texto_t"]
 		if t > 0.0 and not c["saliendo"]:

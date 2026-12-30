@@ -86,7 +86,8 @@ func _initialize() -> void:
 	ajustes.mapa_aleatorio = false
 	ajustes.intro = false
 	ajustes.pantalla_completa = false
-	ajustes.calidad_alta = true
+	ajustes.calidad_alta = not OS.get_environment("CALIDAD") in ["baja", "muy_baja"]
+	ajustes.muy_baja = OS.get_environment("CALIDAD") == "muy_baja"  # CALIDAD=baja mide el modo para PC lentas
 	ajustes.hora_inicio = 23 if hora == "noche" else 13
 	# APAGAR=reparto,barrio... apaga esas mejoras de rendimiento (Ajustes.ahorro) para comparar
 	for clave in OS.get_environment("APAGAR").split(",", false):
@@ -169,6 +170,10 @@ func _estado() -> Array:
 
 
 func _preparar() -> void:
+	# LENTO=1: a partir de aquí (ya cargado), como una PC lenta: macOS deja este proceso solo en
+	# los núcleos de bajo consumo. Así no hay que esperar cinco minutos a que cargue despacio.
+	if OS.get_environment("LENTO") != "":
+		OS.execute("/usr/sbin/taskpolicy", ["-b", "-p", str(OS.get_process_id())])
 	var m = mundo
 	m.reloj.minutos_por_segundo = 0.0
 	m.reloj.minutos = (23.0 if hora == "noche" else 13.0) * 60.0

@@ -24,6 +24,7 @@ signal fallo(motivo: String)  # no se pudo conectar, o se ha cortado
 signal jugadores_cambiados
 
 const Nombres := preload("res://datos/personajes/nombres.gd")
+const LegendarioAjeno = preload("res://scripts/red/legendario_ajeno.gd")
 const PUERTO := 24680
 const MAX_JUGADORES := 5
 const VERSION := 19  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
@@ -241,10 +242,10 @@ func _paciencia(id: int, cargando: bool) -> void:
 @rpc("any_peer", "reliable")
 func _ya_dentro() -> void:
 	if es_anfitrion():
-		# Unos segundos después: lo que se le mandó mientras cargaba aún está sin confirmar, y con la paciencia corta
+		# Bastante después: lo que se le mandó mientras cargaba aún está sin confirmar, y con la paciencia corta
 		# ya cuenta como "20 s sin noticias" (a quien tardaba más de eso en cargar se le echaba justo al entrar).
 		var quien := multiplayer.get_remote_sender_id()
-		get_tree().create_timer(8.0).timeout.connect(func(): _paciencia(quien, false))
+		get_tree().create_timer(40.0).timeout.connect(func(): _paciencia(quien, false))
 
 
 func _al_irse_alguien(id: int) -> void:
@@ -348,7 +349,7 @@ func estado_del_mundo() -> Dictionary:
 	return {
 		"extra": extra.estado(),
 		"gente": mundo.con_gente,
-		"semilla": mundo.semilla_mapa, "mapa_aleatorio": mundo.MAPA_ALEATORIO,
+		"semilla": mundo.semilla_mapa, "agua_entra": mundo.agua_entra, "mapa_aleatorio": mundo.MAPA_ALEATORIO, "calles_nuevas": mundo.calles_nuevas,
 		"dia": mundo.reloj.dia, "minutos": mundo.reloj.minutos, "decreto": Decreto.activo(),
 		"lugares": mundo.modulo("lugares") != null and mundo.modulo("lugares").activo,
 		"legendarios": mundo.modulo("legendarios") != null and mundo.modulo("legendarios").activo,
@@ -381,7 +382,7 @@ func mundo_listo(el_mundo: Node) -> void:
 		for c in pendientes:  # lo que pasó mientras cargaba
 			c.call()
 		pendientes.clear()
-		get_tree().create_timer(3.0).timeout.connect(func(): _paciencia(1, false))  # (cuando ya se han puesto al día)
+		get_tree().create_timer(30.0).timeout.connect(func(): _paciencia(1, false))  # (con holgura: recién entrado, el ida y vuelta llega a 20 s y se cortaba)
 		_ya_dentro.rpc_id(1)
 		if _cambio_de_nombre:
 			_cambio_de_nombre = false
@@ -603,13 +604,14 @@ func _process(delta: float) -> void:
 	if _t_envio <= 0.0:
 		_t_envio = 1.0 / ENVIOS_POR_SEGUNDO
 		var j: Node3D = mundo.jugador
+		var leg: Array = LegendarioAjeno.mio(mundo.modulo("legendarios"))
 		_estado_jugador.rpc([j.global_position, j.mirando, j.modo, Vector2(j.velocity.x, j.velocity.z).length(),
 			j.factor_luz if mundo.get("lleva_linterna") else 0.0, j.nivel_ruido(), mundo.supervivencia.esta_muerto,
 			bool(mundo.get("lleva_linterna")), j.modelo.position.y, bool(j.get("mira_celular")),
 			String(mundo.coche_actual.name) if mundo.coche_actual else "",
 			mundo.coche_actual.mi_asiento if mundo.coche_actual else 0,
 			mundo.modulo("vicios").para_red() if mundo.modulo("vicios") else 0,
-			_arma_en_mano(), bool(j.apuntando_mira), _recarga(), _estilo_recarga()])
+			_arma_en_mano(), bool(j.apuntando_mira), _recarga(), _estilo_recarga(), leg[0], leg[1]])
 	if es_anfitrion():
 		_enviar_zombis(delta)
 		_t_reloj -= delta

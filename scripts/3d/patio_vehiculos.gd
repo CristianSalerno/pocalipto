@@ -1,10 +1,11 @@
 extends Node3D
 ## PATIO DE PRUEBAS DE LOS VEHÍCULOS (menú principal > "Vehicle yard", o tools/patio_vehiculos.sh).
-## Una explanada de asfalto con los 35 vehículos, sin infectados, sin hambre y sin horas:
+## Una explanada de asfalto con todos los vehículos, sin infectados, sin hambre y sin horas:
 ##   1. Dos filas con todos los de tierra, sanos y llenos.
 ##   2. Una fila de averiados: a cada uno le falta algo. Los repuestos están en el suelo, enfrente.
 ##   3. Surtidores, barriles y cargadores que nunca se acaban, con uno seco y dos descargados al lado.
-##   4. Los barcos, en el lago más cercano (se va y se vuelve con un poste).
+##   4. Los barcos, en el lago más cercano (se va y se vuelve con un poste), con un tráiler con la lancha
+##      arriba y una camioneta enganchada, listos para tirarla al agua.
 ## No es una partida: no se guarda, y morir aquí no borra la partida guardada.
 ## Para cambiar qué hay o dónde está, basta con tocar las listas de aquí abajo.
 
@@ -39,7 +40,8 @@ const AVERIADOS := [
 ]
 ## Lo que hay en el suelo, delante de los averiados: [letra del objeto, x, cantidad]
 const REPUESTOS := [["y", 14.0, 2], ["y", 16.0, 2], ["w", 22.0, 2], ["w", 24.0, 2], ["z", 30.0, 2], ["z", 32.0, 2],
-	["d", 38.0, 2], ["y", 44.0, 1], ["z", 46.0, 1], ["h", 52.0, 6], ["h", 54.0, 6], ["n", 60.0, 2], ["n", 62.0, 2], ["o", 64.0, 2], ["q", 68.0, 2]]
+	["d", 38.0, 2], ["y", 44.0, 1], ["z", 46.0, 1], ["h", 52.0, 6], ["h", 54.0, 6], ["n", 60.0, 2], ["n", 62.0, 2], ["o", 64.0, 2], ["q", 68.0, 2],
+	["soga", 58.0, 1], ["soga", 72.0, 1]]
 const Z_REPUESTOS := 42.5
 const SURTIDORES := [Vector3(20, 0, 64), Vector3(28, 0, 64)]
 const BARRILES := [Vector3(12, 0, 63), Vector3(13.2, 0, 63.4)]
@@ -90,6 +92,7 @@ func montar(p_mundo: Node) -> void:
 	_letrero("CHARGING", Vector3(74, 2.6, 62), 150)
 	for lista in _todos():
 		_poner(lista)
+	_armar_tren()
 	_poner_repuestos()
 
 
@@ -112,7 +115,36 @@ func _todos() -> Array:
 		var puestos := _orillas(lago)
 		for i in mini(BARCOS.size(), puestos.size()):
 			lista.append(["patio_" + BARCOS[i], BARCOS[i], puestos[i][0], puestos[i][1], {}, ""])
+		lista.append_array(_tren_de_lancha(puestos))
 	return lista
+
+
+## Camioneta, tráiler y lancha arriba, en seco y de cola al lago (al lado de donde te deja el poste).
+func _tren_de_lancha(puestos: Array) -> Array:
+	var mg: Node = mundo.mundo_grande
+	for p: Array in puestos:
+		for i in 15:
+			var de_lado := Vector3(roundi(i / 2.0) * (7.0 if i % 2 else -7.0), 0, 0).rotated(Vector3.UP, p[1])
+			var s: Array = mg.sitio_de_trailer(p[0].x + de_lado.x, p[0].z + de_lado.z)
+			if s.is_empty() or not mg.bajada_libre(s, puestos.map(func(o: Array) -> Vector3: return o[0])):
+				continue
+			var delante := Vector3(0, 0, -6.1).rotated(Vector3.UP, s[1])
+			return [["patio_tren_trailer", "trailer", s[0], s[1], {}, "launch me"], ["patio_tren_lancha", "lancha", s[0], s[1], {}, ""],
+				["patio_tren_auto", "camioneta", s[0] + delante, s[1], {}, ""]]
+	return []
+
+
+## Los engancha entre ellos (cuando ya están los tres).
+func _armar_tren() -> void:
+	var t := mundo.get_node_or_null("patio_tren_trailer")
+	var b := mundo.get_node_or_null("patio_tren_lancha")
+	var a := mundo.get_node_or_null("patio_tren_auto")
+	if t == null or b == null or a == null:
+		return
+	b.poner_extra("sobre", String(t.name))
+	t.poner_extra("carga", String(b.name))
+	a.poner_extra("remolque", String(t.name))
+	t.poner_extra("tira", String(a.name))
 
 
 var _x := {}  # por dónde va cada fila (se reparte según lo ancho que es cada vehículo)
@@ -164,6 +196,7 @@ func restaurar() -> void:
 	for d in _todos():
 		_poner(d)
 		await get_tree().process_frame
+	_armar_tren()
 	_poner_repuestos()
 	_poner_barriles()
 	colocando = false

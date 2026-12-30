@@ -8,12 +8,15 @@ shader_type spatial;
 
 global uniform float noche;
 #include "res://shaders/nieve.gdshaderinc"
+#include "res://shaders/lluvia_mundo.gdshaderinc"
 uniform sampler2DArray capas_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray capas_relieve : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
 uniform float escalas[8];
 uniform float fuerza_relieve = 1.1;
 uniform float mojado = 0.0;  // lluvia (0..1)
+uniform float sendas = 0.0;  // 1 con la red de caminos nueva: lo pisado tapa también la roca de las laderas
+uniform vec4 excavar = vec4(0.0);  // el jugador, si va por un túnel (w = 1): ver vertex()
 
 varying vec3 pos_mundo;
 varying vec3 normal_mundo;
@@ -22,6 +25,16 @@ varying vec4 mezcla_b;  // secarral, grava, humedad, mojado
 
 void vertex() {
 	pos_mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	// Dentro de un túnel la cámara mira desde arriba y desde el sur (+Z): el terreno que queda en medio
+	// se baja por debajo de su línea de visión (que sube 1,24 m por metro), solo alrededor del jugador.
+	if (excavar.w > 0.5) {
+		vec2 d = pos_mundo.xz - excavar.xz;
+		float tope = excavar.y + 0.3 + max(d.y, 0.0) * 0.7 + max(abs(d.x) - 14.0, 0.0) * 2.0;
+		if (d.y > -1.0) {
+			VERTEX.y -= max(pos_mundo.y - tope, 0.0);
+			pos_mundo.y = min(pos_mundo.y, tope);
+		}
+	}
 	normal_mundo = NORMAL;
 	mezcla_a = COLOR;
 	mezcla_b = CUSTOM0;
@@ -65,7 +78,9 @@ void fragment() {
 	float queda = 1.0;
 	float pendiente = 1.0 - normalize(normal_mundo).y;
 	// De arriba (roca, grava...) hacia abajo (pasto): el mismo orden de antes, al revés
-	capa(7, smoothstep(0.07, 0.15, pendiente + (n_fino - 0.5) * 0.05), uv, dx, dy, color, relieve, queda);
+	float roca = smoothstep(0.07, 0.15, pendiente + (n_fino - 0.5) * 0.05);
+	roca *= 1.0 - 0.85 * sendas * smoothstep(0.35, 0.8, mezcla_a.g + n * 0.5);
+	capa(7, roca, uv, dx, dy, color, relieve, queda);
 	capa(6, borde(mezcla_b.g, n * 0.6), uv, dx, dy, color, relieve, queda);
 	capa(2, borde(mezcla_a.g, n), uv, dx, dy, color, relieve, queda);
 	capa(4, borde(mezcla_a.a, n), uv, dx, dy, color, relieve, queda);
@@ -80,9 +95,13 @@ void fragment() {
 	// Tierra mojada junto al agua (lote 5): más oscura y brillante
 	float barro = max(mezcla_b.a, mojado * 0.5);
 	color = mix(color, color * vec3(0.45, 0.4, 0.36), barro);
+	// Charcos en los huecos llanos (lluvia_mundo)
+	float hueco = lluvia_mundo.y > 0.01 ? texture(ruido, uv * 0.05 + vec2(0.9, 0.2)).r * 0.75 + n_fino * 0.25 - (dot(color, vec3(0.33)) - 0.12) * 0.16 : 0.0;  // (las matas claras asoman)
+	float asp = mix(relieve.b, 0.3, barro);
+	float charco = lluvia_charco(uv, hueco, smoothstep(0.05, 0.012, pendiente) * mix(0.8, 1.0, max(mezcla_a.g, mezcla_a.b)), length(VERTEX), color, relieve.rg, asp);
 	// Nieve: tapa el suelo; las pisadas la aprietan y dejan ver algo de tierra
 	float nevado = nieve_tapa(pos_mundo, normalize(normal_mundo), nieve_sitio(pos_mundo)) * (1.0 - barro * 0.8);
-	float fuerza = fuerza_relieve;
+	float fuerza = mix(fuerza_relieve, 1.0, charco);
 	if (nevado > 0.0) {
 		vec3 h = nieve_pisada(uv);
 		color = mix(color, nieve_color(pos_mundo, noche) * (1.0 - h.x * 0.42), nevado * (1.0 - h.x * 0.3));
@@ -91,7 +110,7 @@ void fragment() {
 		fuerza = mix(fuerza, 1.0, nevado);
 	}
 	ALBEDO = color;
-	ROUGHNESS = mix(relieve.b, 0.3, barro);
+	ROUGHNESS = mix(asp, relieve.b, nevado);
 	NORMAL_MAP = vec3(relieve.rg, 1.0);
 	NORMAL_MAP_DEPTH = fuerza;
 }

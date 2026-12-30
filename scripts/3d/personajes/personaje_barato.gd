@@ -21,7 +21,7 @@ const CUPO := {"cuerpo": 1000, "manos": 560, "cabeza": 1250, "ojos": 140, "pelo"
 ## Sombreros que tapan media cabeza: con 400 se les notan las puntas
 const CUPO_DE := {"sombrero_ushanka": 760, "sombrero_ushanka_abajo": 820, "sombrero_pasamontanas": 720,
 	"sombrero_obrero": 700, "sombrero_casco_acero": 700, "sombrero_motociclista": 900, "sombrero_olla": 700, "sombrero_colador": 800,
-	"sombrero_vaquero": 1800, "sombrero_gorra": 960, "sombrero_auriculares": 1140}
+	"sombrero_vaquero": 1800, "sombrero_gorra": 960, "sombrero_auriculares": 1140, "sombrero_nuclear": 1300}
 ## Error (metros) de las versiones para lejos; Godot elige según lo que mide en pantalla
 const LEJOS := [0.02, 0.045, 0.1, 0.22]
 const Hilos := preload("res://scripts/hilos.gd")
@@ -44,6 +44,7 @@ var esqueleto: Skeleton3D
 var malla: MeshInstance3D
 var receta := {}
 var _nodos: Array[Node3D] = []
+var _copias := 0
 var _turno := int(get_instance_id() / 2) % 4   # (sin randi: no hay que gastar el azar de la partida)
 
 
@@ -157,6 +158,9 @@ func poner_colores(r: Dictionary) -> void:
 	malla.set_instance_shader_parameter("tatuaje_matriz", tatuaje[1])
 
 
+var _dueno: Node  # el infectado o vecino que mueve las articulaciones
+var _dueno_buscado := false
+
 func _process(_delta: float) -> void:
 	# De lejos la postura se copia cada 2 o 4 fotogramas: no se nota y son muchos personajes
 	var cam := get_viewport().get_camera_3d()
@@ -165,6 +169,18 @@ func _process(_delta: float) -> void:
 		var d := cam.global_position.distance_squared_to(global_position)
 		if (d > 3600.0 and _turno % 4 != 0) or (d > 900.0 and _turno % 2 != 0):
 			return
+		if Ajustes.con_ahorro("guiones_justos") and _copias > 3:
+			if not _dueno_buscado:
+				_dueno_buscado = true
+				_dueno = get_parent()
+				while _dueno != null and not ("cuadro_saltado" in _dueno):
+					_dueno = _dueno.get_parent()
+			# En este fotograma nadie movió sus articulaciones, o la cámara no lo enfoca
+			if _dueno != null and _dueno.cuadro_saltado == Engine.get_process_frames():
+				return
+			if d > 196.0 and _turno % 6 != 0 and not cam.is_position_in_frustum(global_position + Vector3.UP):
+				return
+	_copias += 1
 	ArmazonPersonaje.copiar(esqueleto, _nodos)
 
 

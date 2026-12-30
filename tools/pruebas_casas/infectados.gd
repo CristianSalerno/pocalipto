@@ -1,6 +1,6 @@
 extends SceneTree
 ## Infectados que te buscan en el piso de arriba (MS-26). Con y sin "zombis_rodean".
-## Uso: -s tools/pruebas_casas/infectados.gd -- [plantas,separadas,por,comas]
+## Uso: [APAGAR=ahorro,…] [CASA=Casa2_] -s tools/pruebas_casas/infectados.gd -- [plantas,separadas,por,comas]
 var a
 var m: Node3D
 
@@ -13,6 +13,9 @@ func _initialize() -> void:
 	Engine.time_scale = 4.0
 	Engine.physics_ticks_per_second = 240
 	Engine.max_physics_steps_per_frame = 60
+	# APAGAR=guiones_justos,… para comparar con y sin un ahorro
+	for clave in OS.get_environment("APAGAR").split(",", false):
+		root.get_node("Ajustes").ahorro[clave] = false
 	var arg := OS.get_cmdline_user_args()
 	var plantas: PackedStringArray = (arg[0] if arg.size() > 0 else "dacha_torre,casa_dos,dacha_altillo,jruschovka").split(",")
 	for e in get_nodes_in_group("enemigos"):
@@ -20,7 +23,7 @@ func _initialize() -> void:
 	for planta in plantas:
 		var van := 0
 		for e in a.casas.edificios:
-			if e.nombre != planta or van >= 2:
+			if e.nombre != planta or van >= 2 or not String(e.name).begins_with(OS.get_environment("CASA")):
 				continue
 			van += 1
 			await a.montar(e)

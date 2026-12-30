@@ -38,6 +38,10 @@ extends Node
 ##   - "luz_borde": filo de luz suave en gente, infectados y animales, del color del cielo, el sol, la
 ##                  luna o la lámpara que tengan detrás; y con el sol bajo, más luz a través de hojas,
 ##                  pasto y telas (ver shaders/borde.gdshaderinc y scripts/3d/aire.gd).
+##   - "agua_entra": el mar se mete en la tierra: una ría, un canal que parte una ciudad en dos (con el puente
+##                  volado) y lagunas (scripts/3d/mar/costa.gd). Cambia el mapa: hace falta empezar de nuevo.
+##   - "agua_blender": el agua nueva: olas horneadas en Blender, luz en el fondo y ondas vivas
+##                  (shaders/agua_blender.gdshader). Apagado: el agua de antes (shaders/agua.gdshader).
 ##   - "reflejo_agua": el agua refleja las nubes y lo que hay en la orilla (shaders/agua.gdshader).
 ##   - "personajes_rasgos": lo que eliges en tu personaje te da ventajas y desventajas de verdad
 ##     (datos/personajes/rasgos.gd)
@@ -66,6 +70,10 @@ extends Node
 ##                  caballito (fisica_vehiculo.gd y pose_sentado.gd).
 ##   - "gestos_clip": movimientos de la Universal Animation Library donde solo había una postura quieta o un gesto
 ##                  suelto: golpes recibidos, muertes, levantarse, zarpazos, trabajar, talar... (gestos_clip.gd).
+##   - "zombis_astutos" y "astucia_...": emboscadas, rodeo, agarrones, ladrones y perderlos de vista
+##                  (scripts/modulos/astucia.gd, PLAN_ZOMBIES.md).
+##   - "mojado_pesa": la ropa y la mochila mojadas pesan (cada prenda lo suyo), cansan y enfrían; la pólvora húmeda
+##                  falla a veces y el fuego seca. Apagado: mojado como antes (scripts/modulos/empapado.gd).
 ##   - "aldeas_azar": las aldeas (datos/aldeas.gd) salen solo en algunas partidas. Apagado: siempre (para probarlas).
 ##   - "destruccion": los edificios se rompen (scripts/modulos/destruccion.gd). Apagado: los explosivos solo hacen daño.
 ##   - "habilidades": mejorás en lo que hacés, engordás al comer y hay ayudas de un rato (datos/habilidades.gd).
@@ -81,15 +89,33 @@ extends Node
 ##       "golpes_vista": el cabezazo de la cámara al pegar y al recibir, y el arco rojo que dice de dónde vino.
 ##       "marca_mira": la marca al acertar (blanca al cuerpo, amarilla a la cabeza, roja al matar).
 ##   - Mundo soviético (23/12/2026, ver PLAN_MUNDO.md): "casas_nuevas", "tiendas", "animales", "mascotas",
-##                  "frio", "propaganda", "limosna", "vicios", "mar", "planta" y "campana"; cada una vive en
+##                  "frio", "propaganda", "limosna", "vicios", "mar", "planta", "campana" y "cerros"; cada una vive en
 ##                  scripts/modulos/ y sin ella el juego queda como antes.
+##   - "vehiculos_reales": la versión nueva de los vehículos de cuatro ruedas (VR-01). Es el interruptor general; cada
+##                  parte tiene el suyo: "vr_peso" (cubiertas, tracción, caja: peso_vehiculo.gd), "vr_suspension"
+##                  (la carrocería se mueve sobre las ruedas), "vr_ruedas" (cubiertas y llantas con dibujo),
+##                  "vr_opticas" (faros y luces de atrás) "vr_sonido" (motores nuevos)
+##                  y "vr_remolque" (cuerda, ganchos y tráiler: remolque_vehiculo.gd). Apagado: los de antes.
+##   - Lluvia (30/12/2026): "lluvia_vidrio" (gotas, chorros y limpiaparabrisas; scripts/3d/vehiculos/lluvia_vidrio.gd) y
+##                  "lluvia_mundo" (charcos con anillos, plantas mojadas, goteo bajo las copas; scripts/3d/lluvia_mundo.gd).
+##   - "traje_nuclear": para entrar a la planta hacen falta las siete piezas del traje (datos/traje_nuclear.gd).
+##                  Apagado: se entra con lo puesto, como antes.
 
 signal cambiada(clave: String, valor: bool)
 
 const NOMBRES := {
+	"vehiculos_reales": "Vehicles: NEW handling, suspension, wheels, lights and sound (everything)",
+	"vr_peso": "Vehicles new: weight, tyre grip, front/rear/4x4 drive, gearbox",
+	"vr_suspension": "Vehicles new: suspension that moves on every wheel",
+	"vr_ruedas": "Vehicles new: tyre tread, rims and spinning wheels",
+	"vr_opticas": "Vehicles new: headlamps, tail lights and glow",
+	"vr_sonido": "Vehicles new: engine, gearbox and rolling sounds",
+	"vr_remolque": "Vehicles new: tow rope, hitches and boat trailer",
 	"armas_vivas": "Weapons: new handling, real reloads, aim down sights (right mouse)",
 	"luz_borde": "Rim light: soft edge on characters and animals, sunlight through leaves",
 	"reflejo_agua": "Water: reflects clouds and the shore",
+	"agua_blender": "Water: new look (Blender waves, light on the bottom, live ripples)",
+	"agua_entra": "Water: the sea comes inland (split city, blown bridge, lakes) (needs restart)",
 	"auto": "Car: grip, drift, weight and crashes",
 	"bici": "Bike: lean, pedal strokes and scrapes",
 	"jugador": "Player: inertia and weight when moving",
@@ -143,6 +169,7 @@ const NOMBRES := {
 	"botin": "Loot: searchable bodies and finds along the road",
 	"vicios": "Smoke, vodka and slav squat",
 	"caminos_secos": "Roads and places: lakes stay away from them (needs restart)",
+	"calles_nuevas": "Roads: mountains, winding roads, tunnels, dirt roads and footpaths (new game, needs restart)",
 	"mar": "Sea, river and docks; the world ends in water (needs restart)",
 	"radiacion_baja": "After winning: radiation fades over three days",
 	"frenos": "Vehicles: worn brakes",
@@ -150,11 +177,13 @@ const NOMBRES := {
 	"cadena": "Bikes: the chain can come off",
 	"empujar": "Vehicles: push a dead one (better between two)",
 	"planta": "The ruined nuclear plant: how the game is won (needs restart)",
+	"traje_nuclear": "The Plant only admits the complete seven-piece suit",
 	"campana": "Wins unlock five-year-plan difficulties",
 	"ventanas_entrar": "Windows: break, open, clear and climb in (noise, random cuts)",
 	"agua_casas": "Water at home: sinks, baths, pools and the bucket that puts out fires",
 	"fachadas": "Buildings: iron doors, shutters, window bars, ivy, soot and graffiti (needs restart)",
 	"lugares": "New places: Kremlin, metro, prison, sanatorium, fair and more (needs restart)",
+	"cerros": "Hills: S-shaped road, town letters, antennas and a mine inside (needs restart)",
 	"techos": "Rooftops and attics: outside stairs, ladders, hatches (needs restart)",
 	"voz": "Online: voice chat (nearby and phone calls)",
 	"balas_infinitas": "Endless spare ammo (still reload)",
@@ -170,6 +199,16 @@ const NOMBRES := {
 	"heridos": "Survivors can fall wounded instead of dying",
 	"habilidades": "Skills: you get better at what you do, get fat, and vodka helps for a while",
 	"gestos_clip": "Animations: hits, deaths, getting up, working, chopping, swimming (new motion clips)",
+	"zombis_astutos": "Smart zombies: ALL the smart zombie tricks below (off = as before)",
+	"astucia_emboscada": "Smart zombies: hide and jump at you, play dead",
+	"astucia_rodeo": "Smart zombies: surround you instead of queueing",
+	"astucia_abrazo": "Smart zombies: grab you from behind",
+	"astucia_pierna": "Smart zombies: hang from your leg",
+	"astucia_robo": "Smart zombies: steal your weapon",
+	"astucia_perder": "Smart zombies: easier to lose them (they forget sooner)",
+	"mojado_pesa": "Water: wet clothes weigh, tire and chill you, damp ammo clicks, fire dries",
+	"lluvia_vidrio": "Rain on car windows: drops, streaks and windscreen wipers",
+	"lluvia_mundo": "Rain on the world: puddles, ripples, wet plants, dripping trees",
 	"aldeas_azar": "World: villages appear by chance (off: always there; new game)",
 	"destruccion": "Destruction: every building breaks (rockets, dynamite, car crashes)",
 	"legendarios": "World: legendary items on the high hills (new game)",
@@ -177,7 +216,7 @@ const NOMBRES := {
 
 var activas := {
 	"armas_vivas": true,
-	"luz_borde": true, "reflejo_agua": true,
+	"luz_borde": true, "reflejo_agua": true, "agua_blender": true, "agua_entra": true,
 	"techos": true, "fachadas": true, "lugares": true,
 	"auto": true, "bici": true, "jugador": true, "objetos": true, "muebles_pasar": true,
 	"camara": true, "sonido": true, "efectos": true, "suavizado": true, "subir_bajar": true,
@@ -193,7 +232,7 @@ var activas := {
 	"balas_infinitas": true, "recargas_estilo": true, "heridas_bala": true, "efectos_tiro": true, "ruido_tiro": true, "marca_mira": true, "golpes_vista": true,
 	"infectados_podridos": true,
 	"ventanas_entrar": true, "agua_casas": true,
-	"casas_nuevas": true, "tiendas": true, "animales": true, "mascotas": true, "frio": true, "propaganda": true, "limosna": true, "vicios": true, "mar": true, "caminos_secos": true, "planta": true, "campana": true, "radiacion_baja": true,
+	"casas_nuevas": true, "tiendas": true, "animales": true, "mascotas": true, "frio": true, "propaganda": true, "limosna": true, "vicios": true, "mar": true, "caminos_secos": true, "calles_nuevas": true, "planta": true, "traje_nuclear": true, "campana": true, "cerros": true, "radiacion_baja": true,
 	"frenos": true, "fuga": true, "cadena": true, "empujar": true,
 	"botin": true, "gente_online": true, "bicis_online": true,
 	"voz": true,
@@ -202,7 +241,17 @@ var activas := {
 	"personajes_rasgos": true,
 	"moto_nueva": true,
 	"gestos_clip": true,
+	"vehiculos_reales": true, "vr_peso": true, "vr_suspension": true, "vr_ruedas": true, "vr_opticas": true, "vr_sonido": true, "vr_remolque": true,
+	"zombis_astutos": true,
+	"astucia_emboscada": true,
+	"astucia_rodeo": true,
+	"astucia_abrazo": true,
+	"astucia_pierna": true,
+	"astucia_robo": true,
+	"astucia_perder": true,
 	"cargar": true, "heridos": true,
+	"mojado_pesa": true,
+	"lluvia_vidrio": true, "lluvia_mundo": true,
 	"aldeas_azar": true,
 	"destruccion": true,
 	"habilidades": true,

@@ -95,9 +95,9 @@ func _physics_process(_delta: float) -> bool:
 			if t_fase == 150:
 				var mo = mundo.mochila
 				_comprobar(j.en_agua > 0.95, "junto al pedestal el agua llega a la mochila (%.2f m)" % j.en_agua)
-				_comprobar(mo.cantidad("Bandage") == 0 and mo.cantidad("Rag") >= 3, "las vendas mojadas son trapos")
-				_comprobar(mo.cantidad("Cement") == 0, "el cemento mojado se pierde")
-				_comprobar(mo.cantidad("Wood") == 2, "la madera aguanta")
+				_comprobar(mo.cantidad("Stickov Bandage") == 0 and mo.cantidad("Ragski") >= 3, "las vendas mojadas son trapos")
+				_comprobar(mo.cantidad("Cementski") == 0, "el cemento mojado se pierde")
+				_comprobar(mo.cantidad("Woodski") == 2, "la madera aguanta")
 				# A secarse al sol: 2 horas de juego
 				j.global_position = fuente.global_position + Vector3(0, 0, 7.0)
 				fase = 4

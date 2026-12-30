@@ -1,11 +1,12 @@
 extends Node3D
 ## RADIO de pilas, en la casa más cercana a donde empiezas, sobre una mesita.
-## Con el interruptor "propaganda" sintoniza Radio Unanimidad (scripts/3d/propaganda/emisora.gd): E la
-## enciende y la apaga, suena de verdad y el ruido atrae infectados.
+## Con el interruptor "propaganda" sintoniza las emisoras (scripts/3d/propaganda/emisora.gd): E la enciende,
+## pasa a la siguiente y después de la última la apaga. Suena de verdad y el ruido atrae infectados.
 ## Con el interruptor apagado, como antes: con E se escucha (en texto) lo que dicen, y cada día hay
 ## emisiones nuevas; si ya las has oído, solo hay ruido.
 
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
+const Emisora = preload("res://scripts/3d/propaganda/emisora.gd")
 const EMISIONES := [
 	# día 1
 	["«...we repeat: do not leave your homes. The infected are drawn to noise and light...»",
@@ -28,6 +29,7 @@ const EMISIONES := [
 var oidas := {}  # "dia_indice" -> true
 var lista := []
 var receptor: AudioStreamPlayer3D  # encendida: por aquí suena la emisora
+var emisora_n := 0  # en qué emisora está (0 = apagada)
 var _espera_ruido := 0.0
 
 
@@ -70,22 +72,28 @@ func apagar(emisora: Node) -> void:
 	if receptor:
 		emisora.apagar(receptor)
 		receptor = null
+	emisora_n = 0
 
 
 func texto_accion() -> String:
 	if Fisica.on("propaganda"):
-		return "turn off the radio" if receptor else "turn on the radio"
+		return Emisora.accion(emisora_n)
 	return "listen to the radio"
 
 
 func usar(principal) -> void:
 	var propaganda: Node = principal.modulo("propaganda")
 	if propaganda and Fisica.on("propaganda"):
-		if receptor:
+		var n: int = Emisora.siguiente(emisora_n)
+		if n == 0:
 			apagar(propaganda.emisora)
+		elif receptor:
+			propaganda.emisora.sintonizar(receptor, n)
 		else:
-			receptor = propaganda.emisora.encender(self, Vector3(0, 0.75, 0), 11.0, 0.0)
+			receptor = propaganda.emisora.encender(self, Vector3(0, 0.75, 0), 11.0, 0.0, n)
 			_espera_ruido = 2.0
+		emisora_n = n
+		propaganda.emisora.anunciar(n)
 		return
 	var dia: int = principal.reloj.dia
 	var bloque: Array = EMISIONES[mini(dia, EMISIONES.size()) - 1]

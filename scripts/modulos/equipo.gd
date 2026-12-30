@@ -275,7 +275,7 @@ func arreglar(tipo: String) -> void:
 		return
 	var nombre: String = Objetos.OBJETOS[con_que]["nombre"]
 	if mundo.mochila.quitar(nombre, 1) < 1:
-		_decir("You need 1 %s to patch it up" % nombre.to_lower())
+		_decir("You need 1 %s to patch it up" % nombre)
 		return
 	var total := float(de(tipo)["vida"])
 	vida[tipo] = minf(total, float(vida.get(tipo, total)) + total * 0.35)

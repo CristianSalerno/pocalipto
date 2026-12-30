@@ -16,8 +16,8 @@ extends Node3D
 ## Lo demás (su _process, su _unhandled_input, sus grupos) lo lleva cada módulo por su cuenta.
 ## Desde fuera: mundo.modulo("animales") (null si no está).
 
-const LISTA := ["casas", "muebles", "tiendas", "pueblos", "animales", "mascota", "frio", "equipo", "propaganda", "limosna",
-	"sovietico", "vicios", "mar", "planta", "lugares", "campana", "interiores", "botin", "techos", "nafta", "gestos", "hogar", "aldeas", "destruccion", "habilidades", "legendarios", "cargar"]
+const LISTA := ["casas", "muebles", "tiendas", "pueblos", "animales", "mascota", "frio", "equipo", "empapado", "propaganda", "limosna",
+	"sovietico", "vicios", "mar", "planta", "lugares", "campana", "interiores", "botin", "techos", "nafta", "gestos", "hogar", "aldeas", "destruccion", "habilidades", "legendarios", "cerros", "astucia", "cargar"]
 
 var mundo: Node3D
 var activos := {}

@@ -98,14 +98,14 @@ func _disponible(accion: String) -> bool:
 	match accion:
 		"pala":
 			var mochila = mundo.get("mochila")
-			return mochila != null and (mochila.infinito or mochila.cantidad("Shovel") >= 1)
+			return mochila != null and (mochila.infinito or mochila.cantidad("Diglater Shovel") >= 1)
 		"pistola":
 			return bool(mundo.get_script().get_script_constant_map().get("ARMA_DE_PRUEBAS", false))
 	return true
 
 
 ## Las armas colgadas en las ranuras del inventario que no tienen tecla propia: se pasa de una a otra con "cambiar_arma".
-## Van seguidas detrás de una sola tecla, por el nombre corto ("Edinstvo", "Babushka"); la que está en la mano, clara.
+## Van seguidas detrás de una sola tecla, por el nombre corto ("Naptimov", "Babushka"); la que está en la mano, clara.
 func _colgadas() -> Array:
 	var l := []
 	var v = mundo.get("ventana_inventario")

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pocalipto: Alpha 0.4.2</title>
+<title>Pocalipto: Alpha 0.4.3</title>
 <meta name="description" content="You are the last person on Earth with a job, at a power plant that has not exploded yet. A work in progress for beta testers, on Mac and Windows.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#17100c">
 <meta property="og:site_name" content="Pocalipto">
-<meta property="og:title" content="Pocalipto: Alpha 0.4.2">
+<meta property="og:title" content="Pocalipto: Alpha 0.4.3">
 <meta property="og:description" content="You are the last person on Earth with a job, at a power plant that has not exploded yet. A work in progress for beta testers.">
 <meta property="og:image" content="https://pocalipto.tuggsy.com/img/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -126,6 +126,7 @@ b { font-weight: 700; }
 /* ---------- vehículos ---------- */
 .lead2 { margin-top: 16px; max-width: 44em; }
 .autos { background: var(--red); color: #fff1d3; padding-block: 84px; }
+.autos h3 .marca { display: block; width: min(100%, 230px); height: auto; aspect-ratio: 2; margin: -6px auto -6px; position: relative; filter: drop-shadow(0 4px 8px rgba(0,0,0,.45)); }
 .tabs { display: flex; flex-wrap: wrap; gap: 10px; margin: 28px 0 34px; }
 .tabs button { min-height: 44px; padding: 0 16px; border: 2px solid #fff1d3; background: none; color: inherit; cursor: pointer; font: 700 16px "Chakra", sans-serif; }
 .tabs button:hover { background: rgba(255,241,211,.16); }
@@ -176,6 +177,92 @@ b { font-weight: 700; }
 .pronto img { opacity: .4; }
 .cines h3 { font-size: 21px; margin: 16px 0 5px; }
 .cines p { font-size: 16px; color: #d8c8a4; }
+
+/* ---------- la radio ---------- */
+.radio { background: var(--paper); color: var(--ink); padding-block: 84px; }
+.radio :focus-visible { outline-color: var(--red); }
+.radio-duo { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 34px 48px; align-items: start; margin-top: 36px; }
+.radio-caja { position: relative; padding: 24px; margin-bottom: 14px; border-radius: 30px 30px 10px 10px; color: var(--paper);
+	background: repeating-linear-gradient(91deg, rgba(20,8,2,.2) 0 2px, transparent 2px 7px, rgba(255,190,120,.05) 7px 9px, transparent 9px 17px), linear-gradient(#74401f, #4a2412);
+	box-shadow: inset 0 0 0 5px #38190b, inset 0 0 0 7px rgba(219,161,53,.55), 0 18px 34px rgba(60,30,4,.4); }
+.radio-caja::before, .radio-caja::after { content: ""; position: absolute; bottom: -14px; width: 15%; height: 14px; background: #2a1207; }
+.radio-caja::before { left: 9%; } .radio-caja::after { right: 9%; }
+.radio-caja :focus-visible { outline-color: #ffd98a; }
+.radio-frente { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; }
+.radio-tapa { width: 100%; aspect-ratio: 16/9; object-fit: cover; border: 5px solid #1c0d06; filter: brightness(.55) saturate(.6); transition: filter .4s; }
+.radio-viva .radio-tapa { filter: none; }
+.radio-lado { display: flex; flex-direction: column; gap: 14px; }
+.radio-tela { flex: 1; min-height: 40px; display: grid; place-items: center; border: 5px solid #1c0d06;
+	background: repeating-linear-gradient(90deg, #1c0d06 0 5px, transparent 5px 14px), repeating-linear-gradient(0deg, #a5824c 0 2px, #8b6a3a 2px 4px); }
+.radio-tela span { background: var(--red); color: #fff1d3; padding: 6px 14px 4px; font: 400 clamp(16px, 1.7vw, 21px)/1.1 "Russo", sans-serif; text-transform: uppercase; box-shadow: 0 3px 0 var(--red-dark); }
+
+/* El interruptor EN / ES: una placa que corre de un lado al otro */
+.radio-idioma { position: relative; display: grid; grid-template-columns: 1fr 1fr; background: #1c0d06; padding: 5px; }
+.radio-idioma::before { content: ""; position: absolute; left: 5px; top: 5px; bottom: 5px; width: calc(50% - 5px); background: var(--mustard); box-shadow: inset 0 -4px 0 #a87518; transition: transform .2s; }
+.radio-idioma[data-idioma="es"]::before { transform: translateX(100%); }
+.radio-idioma button { position: relative; min-height: 56px; padding: 0 4px; border: 0; background: none; color: var(--paper); cursor: pointer; font: 400 25px/1 "Russo", sans-serif; transition: color .2s; }
+.radio-idioma small { display: block; margin-top: 2px; font: 700 14px/1 "Chakra", sans-serif; }
+.radio-idioma [aria-pressed="true"] { color: var(--ink); }
+
+/* La ventanita: apagada es marrón; prendida, ámbar */
+.radio-vidrio { position: relative; margin-top: 18px; padding: 14px 0 0; border: 5px solid #1c0d06; background: #2b1a10; color: #d8c08f; box-shadow: inset 0 4px 16px rgba(0,0,0,.6); transition: background .4s, color .4s; }
+.radio-viva .radio-vidrio { background: radial-gradient(ellipse at 50% 30%, #ffdf9a, #f0b54e 60%, #cf8a2b); color: var(--ink); box-shadow: inset 0 4px 16px rgba(110,50,0,.5), 0 0 34px rgba(255,190,90,.35); }
+.radio-letrero { padding-inline: 18px; min-height: 92px; }
+.radio-onda { font-weight: 700; font-size: 15px; line-height: 1.2; }
+.radio-titulo { font: 400 clamp(20px, 2.5vw, 29px)/1.1 "Russo", sans-serif; margin: 2px 0 4px; }
+.radio-nota { font-size: 16px; line-height: 1.3; }
+.radio-dial { position: relative; height: 74px; cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; border-top: 2px solid currentColor; margin-top: 10px; }
+.radio-escala { position: absolute; inset: 0 24px; }
+.radio-escala i { position: absolute; left: var(--x); top: 0; width: 2px; height: 10px; margin-left: -1px; background: currentColor; opacity: .6; }
+.radio-escala i.emisora { height: 24px; width: 4px; margin-left: -2px; opacity: 1; }
+.radio-escala b { position: absolute; left: var(--x); top: 32px; transform: translateX(-50%); font: 400 clamp(12px, 1.5vw, 17px)/1 "Russo", sans-serif; }
+.radio-escala .aguja { left: 0; top: -8px; width: 4px; height: 82px; margin-left: -2px; opacity: 1; background: var(--red); box-shadow: 2px 0 4px rgba(0,0,0,.4); }
+
+.radio-tiempo { display: flex; align-items: center; gap: 14px; margin-top: 12px; font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+.radio-tiempo input { flex: 1; min-width: 0; }
+.radio input[type="range"] { --lleno: 0%; appearance: none; -webkit-appearance: none; height: 32px; background: linear-gradient(90deg, var(--mustard) var(--lleno), #1c0d06 var(--lleno)) center / 100% 8px no-repeat; cursor: pointer; }
+.radio input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 26px; background: var(--paper); border: 0; box-shadow: 0 2px 0 #a08f68; }
+.radio input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; border-radius: 0; background: var(--paper); box-shadow: 0 2px 0 #a08f68; }
+.radio input[type="range"]:disabled { opacity: .5; cursor: default; }
+
+.radio-mandos { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 10px; }
+.radio-botones { display: flex; align-items: center; gap: 12px; }
+.radio-botones button { display: grid; place-items: center; width: 54px; height: 54px; border: 0; cursor: pointer; background: var(--paper); color: var(--ink); box-shadow: 0 5px 0 #a08f68; transition: transform .12s, box-shadow .12s, background .12s; }
+.radio-botones .radio-prender { width: 84px; height: 84px; border-radius: 50%; background: var(--red); color: #fff6df; box-shadow: 0 6px 0 var(--red-dark); }
+.radio-botones button:hover { background: #fff6df; } .radio-botones .radio-prender:hover { background: #d23225; }
+.radio-botones button:active { transform: translateY(4px); box-shadow: 0 1px 0 #1c0d06; }
+.radio-botones svg { width: 24px; height: 24px; fill: currentColor; } .radio-prender svg { width: 34px; height: 34px; }
+.radio-viva .radio-prender .ver-play, .radio-caja:not(.radio-viva) .radio-prender .ver-pausa { display: none; }
+.radio-volumen { flex: 1; max-width: 170px; font-weight: 700; font-size: 15px; }
+.radio-volumen input { display: block; width: 100%; }
+.radio-volumen[hidden] { display: none; }
+.radio-sintonia { text-align: center; font-weight: 700; font-size: 15px; }
+.radio-perilla { position: relative; width: 104px; height: 104px; margin: 0 auto 5px; border-radius: 50%; cursor: grab; touch-action: none;
+	background: repeating-conic-gradient(#1c0d06 0 6deg, #4b382a 6deg 12deg); box-shadow: 0 6px 12px rgba(0,0,0,.55); }
+.radio-perilla:active { cursor: grabbing; }
+.radio-perilla i { position: absolute; inset: 9px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #f7ecd0 0 34%, #cdb98b 36% 62%, #efe3c2 64%); transform: rotate(var(--giro, 0deg)); }
+.radio-perilla i::after { content: ""; position: absolute; left: 50%; top: 4px; width: 8px; height: 26px; margin-left: -4px; background: var(--red); }
+
+.radio-lista h3 { font-size: 23px; padding-bottom: 12px; border-bottom: 5px solid var(--red); }
+.radio-lista ol { list-style: none; }
+.radio-lista button { display: grid; grid-template-columns: 2.6em 1fr; gap: 10px; align-items: baseline; width: 100%; min-height: 48px; padding: 11px 10px; border: 0; border-bottom: 1px solid rgba(29,21,18,.3); background: none; color: inherit; cursor: pointer; text-align: left; font: 700 17px/1.3 "Chakra", sans-serif; }
+.radio-lista button span:first-child { font: 400 16px/1 "Russo", sans-serif; color: var(--red-dark); }
+.radio-lista button:hover { background: var(--paper2); }
+.radio-lista [aria-current="true"], .radio-lista [aria-current="true"]:hover { background: var(--red); color: #fff1d3; }
+.radio-lista [aria-current="true"] span:first-child { color: inherit; }
+.radio-lista small { font-size: 14px; font-weight: 400; }
+@media (max-width: 1000px) { .radio-duo { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+	.radio { padding-block: 60px; }
+	.radio-caja { padding: 16px; border-radius: 22px 22px 8px 8px; }
+	.radio-frente { grid-template-columns: 1fr; gap: 12px; } .radio-tela { display: none; }
+	.radio-letrero { padding-inline: 12px; min-height: 112px; }
+	.radio-escala { inset-inline: 16px; }
+	.radio-mandos { flex-wrap: wrap; justify-content: space-between; gap: 14px 10px; }
+	.radio-botones { gap: 9px; } .radio-botones button { width: 48px; height: 48px; } .radio-botones .radio-prender { width: 72px; height: 72px; }
+	.radio-perilla { width: 88px; height: 88px; }
+	.radio-volumen { order: 3; flex: 1 0 100%; max-width: none; }
+}
 
 /* ---------- redes ---------- */
 .redes { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 14px 30px; margin-top: 34px; align-items: center; }
@@ -360,10 +447,11 @@ footer { padding: 34px var(--side) 46px; text-align: center; color: var(--dim); 
 			<p class="pitch">You are the last person on Earth with a job. The salary, though, is for everyone: it is <b>our</b> salary! You work at the power plant, which has not exploded yet. Please ignore the hole.</p>
 			<p class="pitch">They look like zombies. They move like zombies. But all they want is spare change: a little of what is already theirs. It is everybody's money.</p>
 			<div class="get">
-				<a class="btn" href="https://descargas.tuggsy.com/pocalipto/Pocalipto-mac-0.4.2-alpha.zip" download>Mac<small>Download the beta</small></a>
-				<a class="btn" href="https://descargas.tuggsy.com/pocalipto/Pocalipto-win-0.4.2-alpha.zip" download>Windows<small>Download the beta</small></a>
+				<a class="btn" href="https://descargas.tuggsy.com/pocalipto/Pocalipto-mac-0.4.3-alpha.zip" download>Mac<small>Download the beta</small></a>
+				<a class="btn" href="https://descargas.tuggsy.com/pocalipto/Pocalipto-win-0.4.3-alpha.zip" download>Windows<small>Download the beta</small></a>
 			</div>
-			<p class="ver"><b>Alpha 0.4.2 “Five-Year Plan”</b> <span>Free test build, about 500 MB</span></p>
+			<p class="ver"><b>Alpha 0.4.3 “Five-Year Plan”</b> <span>Free test build, about 500 MB</span></p>
+			<p><a class="enlace" href="#radio">Listen to the State radio</a></p>
 		</div></div>
 	</section>
 
@@ -488,6 +576,52 @@ footer { padding: 34px var(--side) 46px; text-align: center; color: var(--dim); 
 			<p class="lead2">Or press Random and live with it.</p>
 		</div>
 		<video class="alla" id="lazo" muted loop playsinline preload="none" width="1280" height="720" poster="img/lazo_personaje.jpg?v=3" aria-label="The character editor in use: faces, features, hair, beards, clothes and hats, then Random."><source src="https://descargas.tuggsy.com/pocalipto/video/lazo_personaje-4.mp4" type="video/mp4"></video>
+	</div></section>
+
+	<section class="radio" id="radio" aria-labelledby="radio-t"><div class="wrap">
+		<h2 id="radio-t">The State would like to sing to you</h2>
+		<p class="lead2">All music on Radio Unanimity is approved in advance. So is your reaction.</p>
+		<div class="radio-duo">
+			<div class="radio-caja" id="radio-caja" role="group" aria-label="Radio">
+				<audio id="radio-audio" preload="none"></audio>
+				<div class="radio-frente">
+					<img class="radio-tapa" id="radio-tapa" src="img/radio/en-01.jpg" width="768" height="432" loading="lazy" alt="">
+					<div class="radio-lado">
+						<div class="radio-tela" aria-hidden="true"><span>Unanimity</span></div>
+						<div class="radio-idioma" id="radio-idioma" data-idioma="en" role="group" aria-label="Song language">
+							<button type="button" data-l="en" aria-pressed="true">EN<small>English</small></button>
+							<button type="button" data-l="es" aria-pressed="false" lang="es">ES<small>Español</small></button>
+						</div>
+					</div>
+				</div>
+				<div class="radio-vidrio">
+					<div class="radio-letrero" role="status">
+						<p class="radio-onda" id="radio-onda"></p>
+						<p class="radio-titulo" id="radio-titulo"></p>
+						<p class="radio-nota" id="radio-nota"></p>
+					</div>
+					<div class="radio-dial" id="radio-dial" aria-hidden="true"><div class="radio-escala" id="radio-escala"></div></div>
+				</div>
+				<div class="radio-tiempo">
+					<span id="radio-va">0:00</span>
+					<input type="range" id="radio-progreso" min="0" max="1" step="1" value="0" disabled aria-label="Position in the song">
+					<span id="radio-dura">0:00</span>
+				</div>
+				<div class="radio-mandos">
+					<label class="radio-volumen" id="radio-volumen">Volume<input type="range" min="0" max="100" value="80"></label>
+					<div class="radio-botones">
+						<button type="button" id="radio-antes" aria-label="Previous song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h4v18H3zM21 3v18L8 12z"/></svg></button>
+						<button type="button" class="radio-prender" id="radio-prender" aria-label="Turn the radio on"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ver-play" d="M6 2l16 10L6 22z"/><path class="ver-pausa" d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg></button>
+						<button type="button" id="radio-despues" aria-label="Next song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3h4v18h-4zM3 3v18l13-9z"/></svg></button>
+					</div>
+					<div class="radio-sintonia"><div class="radio-perilla" id="radio-perilla" role="slider" tabindex="0" aria-label="Tuning"><i></i></div><span aria-hidden="true">Tuning</span></div>
+				</div>
+			</div>
+			<div class="radio-lista">
+				<h3>Songs you already like</h3>
+				<ol id="radio-lista"></ol>
+			</div>
+		</div>
 	</div></section>
 
 	<section class="sec" aria-labelledby="vi"><div class="wrap">
@@ -766,46 +900,46 @@ const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Los vehículos: [archivo, nombre, grupo, km/h, con qué anda, baúl, texto]
 const autos = [
-	['lata', 'Auto Lata 1300', 'car', 45, 'Fuel', 18, 'The people\'s car, and the most common one on the road. It starts when it feels like it, but scrap and a few blows will fix it.'],
-	['lata_familiar', 'Auto Lata Estate', 'car', 43, 'Fuel', 28, 'The same moody engine with room for the whole queue\'s shopping.'],
-	['lata_cargada', 'Auto Lata, Moving Day', 'car', 41, 'Fuel', 34, 'Somebody packed their whole life on the roof and did not get far. Lots to search.'],
-	['hatch', '\'86 Hatchback', 'car', 47, 'Fuel', 14, 'Small, light, turns on a coin and falls apart if you look at it.'],
-	['sedan', '\'95 Family Saloon', 'car', 50, 'Fuel', 18, 'Does everything reasonably well. Suspicious.'],
-	['rural', '2005 Estate', 'car', 50, 'Fuel', 28, 'Long, solid and full of other people\'s luggage. Slow to stop.'],
-	['cupe', '\'71 V8 Coupé', 'car', 76, 'Fuel', 8, 'The fastest thing here. It drinks, it slides and everybody hears it coming.'],
-	['suv', '2016 E-SUV', 'car', 58, 'Electric', 22, 'Quiet and good off the road. Hates water and can roll over.'],
-	['electrico', '2025 Electric Saloon', 'car', 65, 'Electric', 20, 'Almost silent and very quick. Hit something hard and the battery may catch fire.'],
-	['camioneta', 'Kolkhoz Pickup', 'work', 54, 'Fuel', 36, 'Farm truck with horns on the hood. Carries a lot and does not mind mud.'],
-	['patrullero', 'Militsiya Lata', 'work', 59, 'Fuel', 18, 'A Lata that passed an inspection. Has a siren, in case you want company.'],
-	['ambulancia', 'Skoraya Ambulance', 'work', 54, 'Fuel', 26, 'Tough windows, a siren and the best place to look for medicine.'],
-	['reparto', 'People\'s Bread Van', 'work', 47, 'Electric', 48, 'The biggest trunk of all. The more you load, the faster the battery goes.'],
-	['funebre', '\'88 Hearse', 'work', 47, 'Fuel', 24, 'You can open the coffin. Sometimes the passenger is not dead enough.'],
-	['bus', 'Factory No. 4 Bus', 'work', 47, 'Fuel', 40, 'Eight and a half tonnes to work and back. Needs a wide road and flattens what is on it.'],
-	['blindado', 'Druzhba Armoured Truck', 'work', 43, 'Fuel', 36, 'Windows that do not break and military loot inside. Rare, loud and very thirsty.'],
-	['tractor', 'Trud-44 Tractor', 'work', 23, 'Fuel', 4, 'As happy in a field as on a road. Hitch the trailer behind it.'],
-	['acoplado', 'Kolkhoz Trailer', 'work', 0, 'Towed', 40, 'Goes nowhere alone. Hook it to the tractor and take the farm with you.'],
-	['cross', 'Pchela 125', 'small', 65, 'Fuel', 0, 'Dirt bike. Fast anywhere, with nothing between you and them.'],
-	['sidecar', 'Tovarishch Sidecar', 'small', 50, 'Fuel', 6, 'Take a comrade along. You can also drop the sidecar on the move.'],
-	['bici_carga', 'Cargo Bike', 'small', 25, 'Pedals', 10, 'Silent, free to run and still smells of fresh-ish bread.'],
-	['monopatin', 'Electric Scooter', 'small', 29, 'Electric', 0, 'Fold it up and carry it with you. Terrible on grass.'],
-	['segway', 'Two-Wheeled Hero', 'small', 23, 'Electric', 0, 'Mall patrol never surrendered. Turns on the spot.'],
-	['silla', 'Power Wheelchair', 'small', 12, 'Electric', 4, 'Not fast, but one of the quietest rides in the country.'],
-	['golf', 'Golf Cart', 'small', 29, 'Electric', 8, 'Good on grass, open on every side and easy to tip over.'],
-	['buggy', 'Dune Buggy', 'small', 61, 'Fuel', 6, 'Made for leaving the road at full speed, without doors.'],
-	['inodoro', 'The Throne', 'silly', 32, 'Fuel', 3, 'A motorised toilet that turns on the spot. Comes with paper.'],
-	['supermercado', 'Turbo Trolley', 'silly', 40, 'Fuel', 16, 'Finally, a trolley with an engine. It still will not go straight.'],
-	['cama', 'Bed on Wheels', 'silly', 36, 'Fuel', 8, 'For citizens who sleep on the job.'],
-	['zapatilla', 'The Sneaker', 'silly', 50, 'Fuel', 14, 'Half price, left shoe only. Drives better than most cars here.'],
-	['salchicha', 'The Wiener Wagon', 'silly', 47, 'Fuel', 14, 'Top heavy and cheerful. There is usually food inside.'],
-	['chocador', 'Bumper Car', 'silly', 29, 'Electric', 0, 'Bounces off everything and hardly notices. Hits the infected very hard.'],
-	['cortadora', 'Ride-On Mower', 'silly', 16, 'Fuel', 4, 'Slow, until you switch on the blades.'],
-	['lancha', 'Speedboat', 'boat', 54, 'Fuel', 14, 'Down the river, out to sea, and back when the State\'s buoys tell you to.'],
-	['bote', 'Rowing Boat', 'boat', 12, 'Oars', 8, 'No fuel, no noise, sore arms.'],
-	['cisne', 'Swan Pedalo', 'boat', 9, 'Pedals', 4, 'The slowest escape in the game, and the most romantic.']
+	['lata', 'Lazya Offski', 'car', 45, 'Fuel', 18, 'The people\'s car, and the most common one on the road. It starts when it feels like it, but scrap and a few blows will fix it.'],
+	['lata_familiar', 'Lazya Napwagon', 'car', 43, 'Fuel', 28, 'The same moody engine with room for the whole queue\'s shopping.'],
+	['lata_cargada', 'Lazya Evictsky', 'car', 41, 'Fuel', 34, 'Somebody packed their whole life on the roof and did not get far. Lots to search.'],
+	['hatch', 'Napsburg Parknyet', 'car', 47, 'Fuel', 14, 'Small, light, turns on a coin and falls apart if you look at it.'],
+	['sedan', 'Mondayoff Sickdayov', 'car', 50, 'Fuel', 18, 'Does everything reasonably well. Suspicious.'],
+	['rural', 'Nopevo Workov', 'car', 50, 'Fuel', 28, 'Long, solid and full of other people\'s luggage. Slow to stop.'],
+	['cupe', 'Skipwork Slacker V8', 'car', 76, 'Fuel', 8, 'The fastest thing here. It drinks, it slides and everybody hears it coming.'],
+	['suv', 'Hungover Mornink', 'car', 58, 'Electric', 22, 'Quiet and good off the road. Hates water and can roll over.'],
+	['electrico', 'Chargelater Voltnyet', 'car', 65, 'Electric', 20, 'Almost silent and very quick. Hit something hard and the battery may catch fire.'],
+	['camioneta', 'Loadnyet Pickuplater', 'work', 54, 'Fuel', 36, 'Farm truck with horns on the hood. Carries a lot and does not mind mud.'],
+	['patrullero', 'Bribemobil Officerov', 'work', 59, 'Fuel', 18, 'A Lazya that passed an inspection. Has a siren, in case you want company.'],
+	['ambulancia', 'Wuz Alive Maybe Still', 'work', 54, 'Fuel', 26, 'Tough windows, a siren and the best place to look for medicine.'],
+	['reparto', 'Gasnyet Krumbsky', 'work', 47, 'Electric', 48, 'The biggest trunk of all. The more you load, the faster the battery goes.'],
+	['funebre', 'Casketski Deadlinov', 'work', 47, 'Fuel', 24, 'You can open the coffin. Sometimes the passenger is not dead enough.'],
+	['bus', 'Busnyet Nevercomesky', 'work', 47, 'Fuel', 40, 'Eight and a half tonnes to work and back. Needs a wide road and flattens what is on it.'],
+	['blindado', 'Ourmoneyski Vaultnyet', 'work', 43, 'Fuel', 36, 'Windows that do not break and military loot inside. Rare, loud and very thirsty.'],
+	['tractor', 'Yawn Potatov', 'work', 23, 'Fuel', 4, 'As happy in a field as on a road. Hitch the trailer behind it.'],
+	['acoplado', 'Lazyrus Dragski', 'work', 0, 'Towed', 40, 'Goes nowhere alone. Hook it to the tractor and take the farm with you.'],
+	['cross', 'Oversleepi 125', 'small', 65, 'Fuel', 0, 'Dirt bike. Fast anywhere, with nothing between you and them.'],
+	['sidecar', 'Barely Workinov', 'small', 50, 'Fuel', 6, 'Take a comrade along. You can also drop the sidecar on the move.'],
+	['bici_carga', 'Pedalazy', 'small', 25, 'Pedals', 10, 'Silent, free to run and still smells of fresh-ish bread.'],
+	['monopatin', 'Scootnyet', 'small', 29, 'Electric', 0, 'Fold it up and carry it with you. Terrible on grass.'],
+	['segway', 'Leanski', 'small', 23, 'Electric', 0, 'Mall patrol never surrendered. Turns on the spot.'],
+	['silla', 'Nostandski', 'small', 12, 'Electric', 4, 'Not fast, but one of the quietest rides in the country.'],
+	['golf', 'Bourgeoiski', 'small', 29, 'Electric', 8, 'Good on grass, open on every side and easy to tip over.'],
+	['buggy', 'Cheapski Dunebumov', 'small', 61, 'Fuel', 6, 'Made for leaving the road at full speed, without doors.'],
+	['inodoro', 'Flushnik Turdbo', 'silly', 32, 'Fuel', 3, 'A motorised toilet that turns on the spot. Comes with paper.'],
+	['supermercado', 'Shopliftski', 'silly', 40, 'Fuel', 16, 'Finally, a trolley with an engine. It still will not go straight.'],
+	['cama', 'Bednik Zzz', 'silly', 36, 'Fuel', 8, 'For citizens who sleep on the job.'],
+	['zapatilla', 'Shoeviet Stinkov', 'silly', 50, 'Fuel', 14, 'Half price, left shoe only. Drives better than most cars here.'],
+	['salchicha', 'Maybe Meatski', 'silly', 47, 'Fuel', 14, 'Top heavy and cheerful. There is usually food inside.'],
+	['chocador', 'Crashnik', 'silly', 29, 'Electric', 0, 'Bounces off everything and hardly notices. Hits the infected very hard.'],
+	['cortadora', 'Grassnap Mowlaterov', 'silly', 16, 'Fuel', 4, 'Slow, until you switch on the blades.'],
+	['lancha', 'Snooznik', 'boat', 54, 'Fuel', 14, 'Down the river, out to sea, and back when the State\'s buoys tell you to.'],
+	['bote', 'Manyana Rowski', 'boat', 12, 'Oars', 8, 'No fuel, no noise, sore arms.'],
+	['cisne', 'Swanski', 'boat', 9, 'Pedals', 4, 'The slowest escape in the game, and the most romantic.']
 ];
 const grupos = [['all', 'All'], ['car', 'Cars'], ['work', 'Work and service'], ['small', 'Two wheels and small'], ['silly', 'Ridiculous'], ['boat', 'Boats']];
 let grupo = "all", todos = false;
-$("autos").innerHTML = autos.map((c) => `<article data-g="${c[2]}"><img loading="lazy" width="480" height="320" src="img/veh/${c[0]}.webp" alt=""><h3>${c[1]}</h3><p>${c[6]}</p><dl><div><dt>Top speed</dt><dd>${c[3] ? c[3] + " km/h" : "None"}</dd></div><div><dt>Runs on</dt><dd>${c[4]}</dd></div><div><dt>Trunk</dt><dd>${c[5] ? c[5] + " slots" : "None"}</dd></div></dl></article>`).join("");
+$("autos").innerHTML = autos.map((c) => `<article data-g="${c[2]}"><img loading="lazy" width="480" height="320" src="img/veh/${c[0]}.webp" alt=""><h3><img class="marca" loading="lazy" width="512" height="256" src="img/marcas/${c[0]}.webp" alt="${c[1]}"></h3><p>${c[6]}</p><dl><div><dt>Top speed</dt><dd>${c[3] ? c[3] + " km/h" : "None"}</dd></div><div><dt>Runs on</dt><dd>${c[4]}</dd></div><div><dt>Trunk</dt><dd>${c[5] ? c[5] + " slots" : "None"}</dd></div></dl></article>`).join("");
 $("tabs").innerHTML = grupos.map((g) => `<button type="button" data-g="${g[0]}">${g[1]} (${g[0] === "all" ? autos.length : autos.filter((c) => c[2] === g[0]).length})</button>`).join("");
 const verAutos = () => {
 	for (const b of $("tabs").children) b.setAttribute("aria-pressed", b.dataset.g === grupo);
@@ -821,24 +955,24 @@ verAutos();
 // Los gadgets: [archivo, nombre, texto, [dato, valor]...]. Un texto suelto es un título. Números de datos/armas.gd y scripts/modulos/vicios.gd
 const gadgets = [
 	"Breakfast",
-	["cigarrillos", "Trud Cigarettes", "Steady your hands and your fear. Cost a little health, and the glow and smoke give you away.", ["Lasts", "about 1 min"], ["Key", "4"]],
-	["vodka", "Vodka Pueblo", "Takes away the cold and the fear, along with your aim. Too much and you pass out. Throw the empty bottle to distract them.", ["Sips", "5"], ["Key", "5"]],
-	["cafe", "Coffee, No Coffee", "Roasted barley, chicory and willpower. It wakes you up anyway.", ["Energy", "+60"], ["Thirst", "+12"]],
-	["blini", "Blini", "The first one is always ruined. Eat it and say nothing.", ["Energy", "+20"], ["Hunger", "+45"]],
+	["cigarrillos", "Smokebreak Cigarettes", "Steady your hands and your fear. Cost a little health, and the glow and smoke give you away.", ["Lasts", "about 1 min"], ["Key", "4"]],
+	["vodka", "Blackoutski Vodka", "Takes away the cold and the fear, along with your aim. Too much and you pass out. Throw the empty bottle to distract them.", ["Sips", "5"], ["Key", "5"]],
+	["cafe", "Coffee Nyet", "Roasted barley, chicory and willpower. It wakes you up anyway.", ["Energy", "+60"], ["Thirst", "+12"]],
+	["blini", "Pancakeski", "The first one is always ruined. Eat it and say nothing.", ["Energy", "+20"], ["Hunger", "+45"]],
 	"Firearms",
-	["pistola", "Pistol", "You start with it. The other hand is free for the phone's flashlight.", ["Rounds", "8"], ["Heard from", "34 m"]],
-	["doscanos", "Babushka Double-Barrel", "Two shells and no patience. It never jams.", ["Rounds", "2"], ["Heard from", "62 m"]],
-	["cerrojo", "Terpenie Bolt Rifle", "Terpenie means patience. One good headshot is worth the wait.", ["Rounds", "5"], ["Heard from", "75 m"]],
-	["asalto", "Edinstvo Assault Rifle", "Unity, thirty times in a row.", ["Rounds", "30"], ["Heard from", "52 m"]],
+	["pistola", "Dayoff 17 Pistol", "You start with it. The other hand is free for the phone's flashlight.", ["Rounds", "8"], ["Heard from", "34 m"]],
+	["doscanos", "Babushka Double Shotgun", "Two shells and no patience. It never jams.", ["Rounds", "2"], ["Heard from", "62 m"]],
+	["cerrojo", "Slowshot Bolt Rifle", "It takes its time, like everyone here. One good headshot is worth the wait.", ["Rounds", "5"], ["Heard from", "75 m"]],
+	["asalto", "Naptimov N-30 Rifle", "Thirty opinions in a row. Then it needs a rest.", ["Rounds", "30"], ["Heard from", "52 m"]],
 	"Tools of the working class",
-	["hoz", "Sickle", "For the harvest. The harvest walks now.", ["Damage", "42"], ["Hits up to", "3"]],
-	["martillo", "Hammer", "Carry the sickle too and use both at once.", ["Damage", "52"], ["Hits up to", "1"]],
-	["hacha", "Axe", "The strongest swing here. Needs both hands.", ["Damage", "88"], ["Hits up to", "2"]],
-	["zapador", "Sapper Spade", "Digs holes, in one thing or another.", ["Damage", "50"], ["Hits up to", "2"]],
-	["llave", "Pipe Wrench", "Fixes pipes and disagreements.", ["Damage", "46"], ["Hits up to", "1"]],
-	["cano", "Heating Pipe", "The heating was off anyway.", ["Damage", "38"], ["Hits up to", "3"]],
-	["balalaika", "Balalaika", "Every hit is a note, and they can hear it.", ["Damage", "34"], ["Hits up to", "3"]],
-	["botella", "Fire Bottle", "Throw it and stand somewhere else.", ["Burns for", "9 s"], ["Heard from", "20 m"]],
+	["hoz", "Sick Leave Sickle", "For the harvest. The harvest walks now.", ["Damage", "42"], ["Hits up to", "3"]],
+	["martillo", "Standby Hammer", "Carry the sickle too and use both at once.", ["Damage", "52"], ["Hits up to", "1"]],
+	["hacha", "Choplater Axe", "The strongest swing here. Needs both hands.", ["Damage", "88"], ["Hits up to", "2"]],
+	["zapador", "Diglater Sapper Spade", "Digs holes, in one thing or another.", ["Damage", "50"], ["Hits up to", "2"]],
+	["llave", "Unionbreak Wrench", "Fixes pipes and disagreements.", ["Damage", "46"], ["Hits up to", "1"]],
+	["cano", "Heatingoff Pipe", "The heating was off anyway.", ["Damage", "38"], ["Hits up to", "3"]],
+	["balalaika", "Offkeyski Balalaika", "Every hit is a note, and they can hear it.", ["Damage", "34"], ["Hits up to", "3"]],
+	["botella", "Molotoff Fire Bottle", "Throw it and stand somewhere else.", ["Burns for", "9 s"], ["Heard from", "20 m"]],
 ];
 $("gadgets").innerHTML = gadgets.map((g) => typeof g === "string" ? `<h3 class="titulo">${g}</h3>` : `<article><img loading="lazy" width="256" height="256" src="img/gad/${g[0]}.webp" alt=""><h3>${g[1]}</h3><p>${g[2]}</p><dl>${g.slice(3).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl></article>`).join("");
 const pestanas = [...$("pestanas").children];
@@ -850,7 +984,7 @@ $("pestanas").onkeydown = (e) => { if (e.key === "ArrowLeft" || e.key === "Arrow
 const VIDEOS = [
 	["Beta Trailer", "How communism finally worked, and what Guido did about it.", "https://descargas.tuggsy.com/pocalipto/video/intro-3.mp4", "img/shots/shotgun-1920.jpg"],
 	["Dynamic weather", "Night, day, rain and snow. The weather also belongs to everyone.", "https://descargas.tuggsy.com/pocalipto/video/clima-1.mp4", "img/video_clima.jpg"],
-	["The character editor", "How to build a citizen, step by step.", "https://descargas.tuggsy.com/pocalipto/video/personaje-1.mp4", "img/video_personaje.jpg"],
+	["The character editor", "Your nose belongs to everyone. Choose it carefully.", "https://descargas.tuggsy.com/pocalipto/video/personaje-2.mp4", "img/video_personaje.jpg?v=2"],
 	["Vehicles", "Find it, fix it, fill the trunk and share the road.", "https://descargas.tuggsy.com/pocalipto/video/vehiculos-1.mp4", "img/video_vehiculos.jpg"],
 ];
 $("cines").innerHTML = VIDEOS.map(([n, d, v, p], i) => `<li>${v ? `<button class="marco" type="button" data-i="${i}" aria-label="Play: ${n}"><img loading="lazy" src="${p}" alt=""><span class="play"></span></button>` : `<div class="marco pronto"><img loading="lazy" src="${p}" alt=""></div>`}<h3>${n}</h3><p>${d}</p></li>`).join("");
@@ -867,6 +1001,253 @@ document.addEventListener("play", (e) => { if (!e.target.muted) for (const v of 
 if (quieto) $("lazo").controls = !!$("lazo").querySelector("source");
 else new IntersectionObserver(([v]) => { v.isIntersecting ? $("lazo").play().catch(() => {}) : $("lazo").pause(); }, { threshold: .3 }).observe($("lazo"));
 
+// ---------- la radio ----------
+// Para sumar un tema: audio/en/NN.mp3 (y audio/es/NN.mp3), img/radio/en-NN.jpg (y es-NN.jpg) y una línea acá. El dial y la lista se acomodan solos.
+// Si un tema está en un solo idioma, no se pone el otro (en o es): suena ese con el interruptor en cualquier lado.
+const TEMAS = [
+	{ n: "01", en: "Nobody Works", es: "Nadie trabaja", nota: "The national anthem, until somebody gets up to write one." },
+	{ n: "02", en: "Everything Belongs to Everyone", es: "Todo es de todos", nota: "Including this song. Return it when you finish." },
+	{ n: "03", en: "Tax the Bad Man", es: "Cóbrenle al malo", nota: "A love song from the Ministry of Finance." },
+	{ n: "04", en: "There Is No Soup", es: "No hay sopa", nota: "This week's menu, read aloud." },
+	{ n: "05", en: "Spare Change", es: "Monedita", nota: "Death does not cancel your contributions." },
+	{ n: "06", en: "It Did Not Explode", es: "No explotó", nota: "Official statement. The choir glows for unrelated reasons." },
+	{ n: "07", en: "My Dog Filed a Report", es: "Mi perro me denunció", nota: "The dog was promoted. The owner was relocated." },
+	{ n: "08", en: "Eleven Years for a Lazya", es: "Once años por un Lazya", nota: "Delivered on time, to the widow." },
+	{ n: "09", en: "The Gayest Horse in the Nation", es: "El caballo más gay de la nación", nota: "Decorated twice. He outranks you." },
+	{ n: "10", en: "The Leader Is Dead", es: "El Líder está muerto", nota: "His approval has not moved. Neither has he." },
+	{ n: "11", en: "Queue for the Bread", nota: "Electro. The beat drops. The bread does not." },
+	{ n: "12", en: "Your Money Is Our Money", nota: "Electro. Dance freely. Hands up, wallets open." },
+];
+(() => {
+	const caja = $("radio-caja"), audio = $("radio-audio"), perilla = $("radio-perilla"), dial = $("radio-dial"), escala = $("radio-escala"),
+		progreso = $("radio-progreso"), volumen = $("radio-volumen").querySelector("input"), lista = $("radio-lista");
+	const ULTIMO = TEMAS.length - 1, ENGANCHE = .3, GRADOS = 36; // GRADOS de perilla entre una emisora y la siguiente
+	let idioma = "en", prendida = false, tocada = false;
+	let tema = 0;       // la emisora cargada
+	let aguja = 0;      // dónde está la aguja, en emisoras (2.5 = entre la tercera y la cuarta)
+	let rumbo = 0;      // adónde va la aguja
+	let arrastra = false, viaje = 0, espera = 0;
+	// via: "" (nada cargado), "directo", "bajando", "blob" o "fallo"
+	let cargado = "", via = "", turno = 0, blob = "", desde = 0, cargando = false, frenada = false, saltando = false;
+
+	$("radio-tapa").onerror = (e) => { e.target.style.opacity = 0; }; $("radio-tapa").onload = (e) => { e.target.style.opacity = 1; };
+	const datos = (i) => { const t = TEMAS[i], l = t[idioma] ? idioma : t.en ? "en" : "es"; return { l, titulo: t[l], clave: `${l}/${t.n}`, foto: `img/radio/${l}-${t.n}.jpg`, nota: t.nota }; };
+	const onda = (p) => Math.round(54 + 106 * p / ULTIMO); // como en los diales viejos: 54 son 540 kHz
+	const reloj = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+	const escribir = (id, texto) => { if ($(id).textContent !== texto) $(id).textContent = texto; };
+
+	/* ----- la estática: ruido blanco con chasquidos, hecho acá ----- */
+	let ctx = null, ganancia = null, siesta = 0;
+	const abrirRuido = () => {
+		const Contexto = window.AudioContext || window.webkitAudioContext;
+		if (ctx || !Contexto) return;
+		ctx = new Contexto();
+		const cinta = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), muestras = cinta.getChannelData(0);
+		let chasquido = 0;
+		for (let i = 0; i < muestras.length; i++) {
+			if (Math.random() < .0002) chasquido = Math.random() * 2;
+			chasquido *= .985;
+			muestras[i] = (Math.random() * 2 - 1) * (.45 + chasquido);
+		}
+		const fuente = ctx.createBufferSource(), filtro = ctx.createBiquadFilter();
+		fuente.buffer = cinta; fuente.loop = true;
+		filtro.type = "bandpass"; filtro.frequency.value = 1700; filtro.Q.value = .6;
+		ganancia = ctx.createGain(); ganancia.gain.value = 0;
+		fuente.connect(filtro).connect(ganancia).connect(ctx.destination);
+		fuente.start();
+	};
+	const ruido = (nivel) => {
+		if (!ctx) return;
+		clearTimeout(siesta);
+		if (nivel > 0 && ctx.state !== "running") ctx.resume().catch(() => {});
+		ganancia.gain.setTargetAtTime(nivel, ctx.currentTime, .05);
+		if (!nivel) siesta = setTimeout(() => ctx.suspend().catch(() => {}), 500); // en silencio no gasta
+	};
+
+	/* ----- mezcla y dibujo ----- */
+	const mezclar = () => {
+		const lejos = Math.abs(aguja - tema), claro = Math.min(1, Math.max(0, 1 - (lejos - .1) / .35)), v = volumen.value / 100;
+		audio.volume = v * claro * claro;
+		ruido(prendida ? v * .3 * Math.min(1, 1 - claro + (via === "fallo" ? .5 : cargando ? .3 : 0)) : 0);
+	};
+	const pintar = () => {
+		const i = Math.round(rumbo), enganchada = Math.abs(rumbo - i) <= ENGANCHE, d = datos(i);
+		caja.classList.toggle("radio-viva", prendida);
+		$("radio-prender").setAttribute("aria-label", prendida ? "Pause the radio" : "Turn the radio on");
+		escribir("radio-onda", `${onda(rumbo)}0 kHz`);
+		escribir("radio-titulo", enganchada ? d.titulo : "Static");
+		$("radio-titulo").lang = enganchada ? d.l : "en";
+		escribir("radio-nota", !enganchada ? "You are between stations. The noise is also approved."
+			: !prendida ? (tocada ? "Paused. The choir is holding its breath." : "Press the red button. It is voluntary until Friday.")
+			: via === "fallo" ? "This song has been arrested. Try another while it confesses."
+			: cargando ? "Warming up the valves. Somebody has to be woken." : d.nota);
+		if (enganchada && $("radio-tapa").getAttribute("src") !== d.foto) $("radio-tapa").src = d.foto;
+		perilla.setAttribute("aria-valuenow", onda(rumbo));
+		perilla.setAttribute("aria-valuetext", `${onda(rumbo)}0 kHz, ${enganchada ? d.titulo : "static"}`);
+		[...lista.children].forEach((li, k) => { const b = li.firstChild; if (enganchada && k === i) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
+	};
+	const ponerAguja = (p) => {
+		aguja = p;
+		escala.lastChild.style.left = `${p / ULTIMO * 100}%`;
+		perilla.style.setProperty("--giro", `${p * GRADOS}deg`);
+		mezclar();
+	};
+	// Con setTimeout y no con cuadros: también llega si la pestaña queda tapada
+	const llevarAguja = (p) => {
+		clearTimeout(viaje); rumbo = p;
+		const a = aguja, inicio = performance.now(), ms = quieto || document.hidden ? 0 : Math.min(700, 180 + Math.abs(p - a) * 90);
+		const paso = () => {
+			const t = ms ? Math.min(1, (performance.now() - inicio) / ms) : 1;
+			ponerAguja(a + (p - a) * t * t * (3 - 2 * t));
+			if (t < 1) viaje = setTimeout(paso, 16);
+		};
+		paso();
+	};
+	const pintarTiempo = () => {
+		const total = Number.isFinite(audio.duration) ? audio.duration : 0, va = via === "bajando" ? desde : audio.currentTime;
+		progreso.disabled = !total; progreso.max = Math.floor(total) || 1;
+		if (!saltando) progreso.value = va;
+		progreso.style.setProperty("--lleno", `${progreso.value / progreso.max * 100}%`);
+		progreso.setAttribute("aria-valuetext", `${reloj(progreso.value)} of ${reloj(total)}`);
+		escribir("radio-va", reloj(+progreso.value)); escribir("radio-dura", reloj(total));
+	};
+
+	/* ----- la música ----- */
+	const frenar = () => { if (!audio.paused) { frenada = true; audio.pause(); } };
+	const apagar = () => { prendida = cargando = false; frenar(); mezclar(); pintar(); };
+	const reproducir = () => {
+		const t = turno;
+		audio.play().catch((error) => {
+			if (t !== turno || error.name === "AbortError") return; // lo cortó un cambio nuestro
+			if (error.name === "NotAllowedError") apagar(); else rescatar();
+		});
+	};
+	// Los temas salen de descargas.tuggsy.com, que los manda por partes (Safari lo necesita).
+	// Si eso falla, se baja entera la copia de esta página (unos 2,5 MB) y suena desde la memoria.
+	const rescatar = async (segundo = audio.currentTime || 0) => {
+		if (via === "bajando") { desde = segundo; return; }
+		if (via === "blob") { via = "fallo"; cargando = false; mezclar(); pintar(); return; }
+		if (via !== "directo") return;
+		const t = turno;
+		via = "bajando"; desde = segundo; cargando = prendida; mezclar(); pintar();
+		try {
+			const r = await fetch(`audio/${cargado}.mp3`);
+			if (!r.ok) throw new Error(r.status);
+			const bytes = await r.blob();
+			if (t !== turno) return;
+			blob = URL.createObjectURL(bytes); via = "blob";
+			audio.src = blob; audio.load(); audio.currentTime = desde;
+			if (prendida) reproducir();
+		} catch {
+			if (t !== turno) return;
+			via = "fallo"; cargando = false; frenar(); mezclar(); pintar();
+		}
+	};
+	const sonar = () => {
+		const d = datos(tema);
+		if (cargado !== d.clave || via === "fallo") {
+			turno++; cargado = d.clave; via = "directo"; desde = 0; cargando = true;
+			if (blob) { URL.revokeObjectURL(blob); blob = ""; }
+			audio.src = `https://descargas.tuggsy.com/pocalipto/radio/1/${d.clave}.mp3`;
+			pintarTiempo();
+			if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: d.titulo, artist: "Radio Unanimity, Pocalipto", artwork: [{ src: d.foto, sizes: "768x432", type: "image/jpeg" }] });
+		}
+		if (via === "bajando") cargando = true; else reproducir();
+		mezclar(); pintar();
+	};
+	const prender = () => {
+		prendida = tocada = true; abrirRuido();
+		// Entre dos emisoras se prende igual: solo hay ruido
+		if (Math.abs(rumbo - Math.round(rumbo)) <= ENGANCHE) sonar(); else { mezclar(); pintar(); }
+	};
+	const sintonizar = (i) => { clearTimeout(espera); tema = i; llevarAguja(i); if (prendida) sonar(); else pintar(); };
+	const vecina = (paso) => sintonizar(((paso > 0 ? Math.floor(rumbo) + 1 : Math.ceil(rumbo) - 1) + TEMAS.length) % TEMAS.length);
+
+	audio.addEventListener("playing", () => { cargando = frenada = false; mezclar(); pintar(); });
+	audio.addEventListener("waiting", () => { cargando = prendida; mezclar(); pintar(); });
+	audio.addEventListener("error", () => { if (audio.error) rescatar(); });
+	audio.addEventListener("ended", () => { if (prendida && !arrastra) sintonizar((tema + 1) % TEMAS.length); });
+	// Lo pausó otro (auriculares desconectados, el sistema)
+	audio.addEventListener("pause", () => { if (frenada) frenada = false; else if (prendida && audio.paused && !audio.ended && via !== "bajando") apagar(); });
+	for (const aviso of ["timeupdate", "durationchange", "emptied"]) audio.addEventListener(aviso, pintarTiempo);
+	// Si un video de la página empieza a sonar, la radio se calla (al revés lo hace el "play" de más arriba)
+	for (const aviso of ["play", "volumechange"]) document.addEventListener(aviso, ({ target: v }) => { if (prendida && v.tagName === "VIDEO" && !v.muted && !v.paused && v.volume > 0) apagar(); }, true);
+
+	/* ----- arrastrar: la perilla gira y el dial va directo ----- */
+	const correr = (p) => {
+		clearTimeout(viaje); clearTimeout(espera);
+		rumbo = Math.min(ULTIMO, Math.max(0, p)); ponerAguja(rumbo); pintar();
+		if (!prendida) return;
+		const cerca = Math.round(rumbo), engancha = Math.abs(rumbo - cerca) <= ENGANCHE;
+		if (Math.abs(rumbo - tema) >= .45) frenar();
+		// La espera evita bajar todos los temas por los que pasa la aguja
+		if (engancha) { if (cerca !== tema || audio.paused) espera = setTimeout(() => { tema = cerca; sonar(); }, 220); }
+	};
+	const soltar = () => {
+		arrastra = false; clearTimeout(espera);
+		const cerca = Math.round(rumbo);
+		if (Math.abs(rumbo - cerca) <= ENGANCHE) sintonizar(cerca); else { cargando = false; mezclar(); pintar(); }
+	};
+	const arrastrable = (pieza, empezar, mover) => {
+		pieza.addEventListener("pointerdown", (e) => {
+			if (e.button) return;
+			e.preventDefault(); pieza.setPointerCapture(e.pointerId); arrastra = true;
+			perilla.focus({ preventScroll: true, focusVisible: false }); // así siguen andando las flechas
+			empezar(e);
+		});
+		pieza.addEventListener("pointermove", (e) => { if (arrastra && pieza.hasPointerCapture(e.pointerId)) mover(e); });
+		pieza.addEventListener("lostpointercapture", () => { if (arrastra) soltar(); });
+	};
+	const enDial = (e) => { const r = escala.getBoundingClientRect(); correr((e.clientX - r.left) / r.width * ULTIMO); };
+	arrastrable(dial, enDial, enDial);
+	let angulo = 0;
+	const medirAngulo = (e) => { const r = perilla.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI; };
+	arrastrable(perilla, (e) => { angulo = medirAngulo(e); }, (e) => {
+		const nuevo = medirAngulo(e), giro = ((nuevo - angulo + 540) % 360) - 180;
+		angulo = nuevo; correr(rumbo + giro / GRADOS);
+	});
+	// Flechas: de emisora en emisora. Con Shift: de a poco, para quien quiera escuchar el ruido
+	perilla.addEventListener("keydown", (e) => {
+		const lado = { ArrowRight: 1, ArrowUp: 1, PageUp: 1, ArrowLeft: -1, ArrowDown: -1, PageDown: -1 }[e.key];
+		if (lado && e.shiftKey) correr(rumbo + lado * .25);
+		else if (lado) { const p = lado > 0 ? Math.floor(rumbo) + 1 : Math.ceil(rumbo) - 1; if (p >= 0 && p <= ULTIMO) sintonizar(p); }
+		else if (e.key === "Home") sintonizar(0);
+		else if (e.key === "End") sintonizar(ULTIMO);
+		else return;
+		e.preventDefault();
+	});
+
+	/* ----- botones, lista e idioma ----- */
+	$("radio-prender").onclick = () => prendida ? apagar() : prender();
+	$("radio-antes").onclick = () => vecina(-1);
+	$("radio-despues").onclick = () => vecina(1);
+	volumen.oninput = () => { volumen.style.setProperty("--lleno", `${volumen.value}%`); mezclar(); };
+	progreso.oninput = () => { saltando = true; pintarTiempo(); };
+	progreso.onpointerup = progreso.onblur = () => { saltando = false; };
+	progreso.onchange = () => {
+		const s = +progreso.value; saltando = false;
+		let llega = false;
+		for (let k = 0; k < audio.seekable.length; k++) llega ||= audio.seekable.start(k) <= s && audio.seekable.end(k) >= s;
+		if (llega && via !== "bajando") audio.currentTime = s; else { frenar(); rescatar(s); }
+	};
+	lista.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; const i = [...lista.children].indexOf(b.parentNode); sintonizar(i); if (!prendida) prender(); };
+	const listar = () => { lista.innerHTML = TEMAS.map((t, i) => { const d = datos(i); return `<li><button type="button"><span>${onda(i)}</span><span lang="${d.l}">${d.titulo}${d.l === idioma ? "" : ` <small lang="en">${d.l === "en" ? "English" : "Spanish"} only</small>`}</span></button></li>`; }).join(""); };
+	$("radio-idioma").onclick = (e) => {
+		const b = e.target.closest("button"); if (!b || b.dataset.l === idioma) return;
+		idioma = $("radio-idioma").dataset.idioma = b.dataset.l;
+		for (const otro of $("radio-idioma").children) otro.setAttribute("aria-pressed", otro === b);
+		listar();
+		if (Math.abs(rumbo - Math.round(rumbo)) <= ENGANCHE) sintonizar(Math.round(rumbo)); else pintar();
+	};
+	if ("mediaSession" in navigator) for (const [accion, hacer] of [["play", prender], ["pause", apagar], ["previoustrack", () => vecina(-1)], ["nexttrack", () => vecina(1)]]) navigator.mediaSession.setActionHandler(accion, hacer);
+
+	const FINAS = ULTIMO * 4;
+	escala.innerHTML = Array.from({ length: FINAS + 1 }, (_, k) => `<i style="--x:${k / FINAS * 100}%"${k % 4 ? "" : ' class="emisora"'}></i>${k % 4 ? "" : `<b style="--x:${k / FINAS * 100}%">${onda(k / 4)}</b>`}`).join("") + '<i class="aguja"></i>';
+	perilla.setAttribute("aria-valuemin", onda(0)); perilla.setAttribute("aria-valuemax", onda(ULTIMO));
+	audio.volume = .5; $("radio-volumen").hidden = audio.volume !== .5; // en iPhone el volumen es solo el del teléfono
+	volumen.oninput(); listar(); ponerAguja(0); pintar(); pintarTiempo();
+})();
+
 // Al bajar el juego: gracias y la lista de qué mirar
 const gracias = $("gracias");
 const abrir = (bajando) => { $("bajando").hidden = !bajando; $("gr").textContent = bajando ? "Thank you!" : "Checklist"; gracias.showModal(); };
@@ -876,8 +1257,8 @@ gracias.onclick = (e) => { if (e.target === gracias || e.target.closest("[data-c
 
 // Lo tildado se guarda solo en esta computadora
 const cajas = [...document.querySelectorAll("#focus input")];
-try { const v = JSON.parse(localStorage.getItem("pocalipto_0.4.2") || "[]"); cajas.forEach((c, i) => c.checked = !!v[i]); } catch {}
-$("focus").onchange = () => { try { localStorage.setItem("pocalipto_0.4.2", JSON.stringify(cajas.map((c) => c.checked))); } catch {} };
+try { const v = JSON.parse(localStorage.getItem("pocalipto_0.4.3") || "[]"); cajas.forEach((c, i) => c.checked = !!v[i]); } catch {}
+$("focus").onchange = () => { try { localStorage.setItem("pocalipto_0.4.3", JSON.stringify(cajas.map((c) => c.checked))); } catch {} };
 
 // El formulario de Steam. SERVIDOR en false: abre el mail de la persona con todo escrito. En true (cuando el Worker pueda mandar mails): solo dice que salió bien si el servidor confirma que mandó el mail
 {

@@ -2,6 +2,7 @@ extends Node3D
 ## LO QUE SE PUEDE TOCAR de un mueble soviético: sus puertas y cajones, lo que guarda y lo que hace al usarlo con E.
 ## El cuerpo quieto del mueble no está aquí (va fundido con los demás del cuarto); aquí solo cuelga lo que se mueve o brilla.
 
+const Emisora = preload("res://scripts/3d/propaganda/emisora.gd")
 const GIRO_PUERTA := 1.75
 const CHORRO := {"mesada_pileta": Vector3(-0.24, 1.0, -0.055), "mesada_pileta_celeste": Vector3(-0.29, 1.0, -0.055), "lavabo_pie": Vector3(0, 0.93, -0.06),
 	"lavabo_pared": Vector3(0, 0.95, 0.0), "banera_patas": Vector3(0, 0.9, -0.62), "ducha": Vector3(0, 1.95, 0.3), "bomba_agua": Vector3(0, 0.72, 0.42)}
@@ -31,7 +32,8 @@ var _cerrado: MeshInstance3D
 var _botin: MeshInstance3D
 var _luz: Light3D
 var _bucle: AudioStreamPlayer3D
-var _receptor: AudioStreamPlayer3D  # radio encendida con Radio Unanimidad
+var _receptor: AudioStreamPlayer3D  # radio encendida con las emisoras de propaganda
+var _emisora_n := 0  # en cuál está (0 = apagada); la radio de punto solo tiene la 1
 var _clave := ""
 var _caja := AABB()
 var _ocupado := 0.0
@@ -310,7 +312,7 @@ func texto_accion() -> String:
 			return "stand up" if modulo.sentado_en == self else "sit down"
 		"dormir": return "sleep"
 		"tele": return "turn off the TV" if encendido else "turn on the TV"
-		"radio": return "turn off the radio" if encendido else "turn on the radio"
+		"radio": return Emisora.accion(_emisora_n) if Fisica.on("propaganda") else "turn off the radio" if encendido else "turn on the radio"
 		"radio_punto": return "turn off the radio" if encendido else "turn on the radio"
 		"tocadiscos": return "lift the needle" if encendido else "play the record"
 		"lampara": return "turn off the lamp" if encendido else "turn on the lamp"
@@ -455,6 +457,12 @@ func _eje_disco() -> Vector3:
 
 func _electrico(principal) -> void:
 	modulo.sonar("tecla_2", global_position, 0.7)
+	if uso == "radio" and encendido and is_instance_valid(_receptor) and Emisora.siguiente(_emisora_n) > 0:
+		_emisora_n = Emisora.siguiente(_emisora_n)
+		var emisora: Node = modulo.mundo.modulo("propaganda").emisora
+		emisora.sintonizar(_receptor, _emisora_n)
+		emisora.anunciar(_emisora_n)
+		return
 	if encendido:
 		encender(false)
 	elif not modulo.hay_corriente(global_position):
@@ -542,8 +550,7 @@ func encender(si: bool) -> void:
 	set_process(si and uso != "lampara" and uso != "techo" and uso != "gas" and uso != "estufa")
 
 
-# Con "propaganda", todas las radios del mundo son la misma: sintonizan Radio Unanimidad (que pone voz,
-# canciones y subtítulos). Sin ella, el murmullo y los textos propios de siempre. Devuelve si la hay.
+# Con "propaganda", las radios sintonizan las emisoras de verdad (voz, canciones y subtítulos). Sin ella, el murmullo y los textos propios de siempre. Devuelve si la hay.
 func _unanimidad(si: bool) -> bool:
 	var prop: Node = modulo.mundo.modulo("propaganda") if Fisica.on("propaganda") else null
 	var emisora: Node = prop.emisora if prop else null
@@ -551,11 +558,13 @@ func _unanimidad(si: bool) -> bool:
 		if not si and emisora:
 			emisora.apagar(_receptor)
 			_receptor = null
+			_emisora_n = 0
 		return true
 	if emisora == null:
 		return false
 	if si:
 		_receptor = emisora.encender(self, _caja.get_center(), 9.0, -7.0 if uso == "radio_punto" else -4.0)
+		_emisora_n = 1
 	return true
 
 

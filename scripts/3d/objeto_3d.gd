@@ -40,6 +40,7 @@ func _ready() -> void:
 	icono.shaded = true
 	icono.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD  # para que proyecte sombra
 	add_child(icono)
+	add_to_group("iconos_sueltos")  # de lejos no gira (scripts/3d/descanso_lejano.gd)
 
 
 ## El modelo 3D de un objeto, con sus colores: vienen pintados en los vértices y Godot, al importar, no lo marca
@@ -73,6 +74,8 @@ func texto_accion() -> String:
 func usar(principal) -> void:
 	var n: int = principal.recoger(tipo, cantidad)
 	cantidad -= n
+	if n > 0:
+		principal.mostrar_mensaje("+%d %s" % [n, datos.get("nombre", "?")], 2.0, "botin")
 	Red.extra.base.objeto_cogido(tipo, global_position, n, cantidad)  # (online) que los demás lo vean
 	if cantidad <= 0:
 		queue_free()

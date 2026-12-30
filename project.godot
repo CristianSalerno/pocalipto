@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Pocalipto - Caricatura"
-config/version="0.4.2-alpha"
+config/version="0.4.3-alpha"
 run/main_scene="res://escenas/menu_principal.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Pocalipto-Caricatura"
@@ -43,6 +43,7 @@ theme/custom="res://assets/tema.tres"
 
 [physics]
 
+common/max_physics_steps_per_frame=3
 3d/physics_engine="Jolt Physics"
 
 [rendering]

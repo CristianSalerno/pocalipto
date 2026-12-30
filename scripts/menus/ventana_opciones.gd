@@ -4,7 +4,7 @@ extends Control
 ##   - Game: hora de inicio, duración del día y tipo de mapa (se notan en la próxima partida nueva)
 ##   - Graphics: modo de pantalla, resolución del 3D, VSync, límite de fps, sombras, campo de visión,
 ##     brillo, contador de fps y calidad gráfica
-##   - Sound: volumen general y de la música
+##   - Sound: volumen general, de la música y de la radio
 ##   - Controls: mandos conectados (y probar la vibración), sensibilidad del ratón y del stick,
 ##     invertir Y, vibración y CAMBIAR TECLAS (cada acción con su tecla y su botón del mando)
 ## Se cambia de pestaña con clic, con L1 / R1 del mando o con Tab / Mayús+Tab (también Re Pág / Av Pág).
@@ -207,9 +207,12 @@ func _pagina_graficos(caja: VBoxContainer) -> void:
 		Ajustes.mostrar_fps = si
 		Ajustes.aplicar()
 	_fila_casilla(1, r, "Show FPS (F3)", Ajustes.mostrar_fps, poner_fps, "Yes", "No")
-	var poner_calidad := func(si: bool): Ajustes.calidad_alta = si
-	_fila_casilla(1, r, "Graphics quality", Ajustes.calidad_alta, poner_calidad, "High", "Low (slower computers)")
-	_nota(caja, "Graphics quality applies when you start a new game. On slow computers, a lower 3D resolution and Low shadows help the most.")
+	var poner_calidad := func(i: int): Ajustes.poner_calidad(i)
+	var nota_calidad := func() -> String: return ["", "slower computers", "blurrier, foggier, much faster"][Ajustes.calidad()]
+	_fila_lista(1, r, "Graphics quality", Ajustes.CALIDADES, Ajustes.calidad(), poner_calidad, nota_calidad)
+	var poner_sola := func(si: bool): Ajustes.calidad_sola = si
+	_fila_casilla(1, r, "Automatic quality", Ajustes.calidad_sola, poner_sola, "Lowers itself if the game runs slow", "No")
+	_nota(caja, "Quality changes right away; grass and lamps, in the next game. On slow computers, Very low quality and Low shadows help the most.")
 
 
 func _al_elegir_resolucion(indice: int) -> void:
@@ -232,6 +235,10 @@ func _pagina_sonido(caja: VBoxContainer) -> void:
 		Ajustes.volumen_musica = v / 100.0
 		Ajustes.aplicar()
 	_fila_deslizador(2, r, "Music volume", 0, 100, 5, roundf(Ajustes.volumen_musica * 100.0), poner_musica, por_ciento)
+	var poner_radio := func(v: float):
+		Ajustes.volumen_radio = v / 100.0
+		Ajustes.aplicar_radio()
+	_fila_deslizador(2, r, "Radio in-game volume", 0, 100, 5, roundf(Ajustes.volumen_radio * 100.0), poner_radio, por_ciento)
 	_nota(caja, "In a game the music also gets quieter by itself when danger is near.")
 	_voz(caja)
 

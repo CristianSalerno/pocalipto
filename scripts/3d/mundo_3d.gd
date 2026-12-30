@@ -41,6 +41,7 @@ var precalentador: Node3D = null  # prepara los sombreadores al empezar (scripts
 var _llegada := false
 var _sin_bateria_avisado := false
 var semilla_mapa := 0
+var agua_entra := true  # el mapa tiene el mar metido en la tierra (se guarda: una partida vieja conserva su mapa)
 ## ¿Hay supervivientes, refugios y grupos rivales? En compañía lo decide el anfitrión (F2, "gente_online") al crear el mundo.
 var con_gente := true
 var centro_mapa := Vector3(23, 0, 12)
@@ -130,11 +131,12 @@ var entorno: Environment
 var atributos_camara: CameraAttributesPractical  # desenfoque de lo lejano (solo en la vista de arriba)
 var _dentro_de_casa := 0.0  # 0 = fuera, 1 = bajo un techo (para quitar bruma)
 var respiro_niebla_fijo := -1.0  # para las capturas: deja la niebla que va y viene quieta (0,3 a 0,85); -1 = suelta
+var calles_nuevas := false  # montañas y red de caminos nueva (CA-01): se decide al empezar y se guarda
 var primera_persona := false  # tecla V: vista desde los ojos del personaje
 const PoseSentado := preload("res://scripts/3d/vehiculos/pose_sentado.gd")
 const Especial := preload("res://scripts/3d/vehiculos/especial_vehiculo.gd")
 const DatosVehiculos := preload("res://datos/vehiculos.gd")
-const GRANDES := ["helicoptero", "bus", "acoplado", "tractor", "bote", "lancha", "cisne"]  # no entran (o no pegan) aparcados en el barrio
+const GRANDES := ["helicoptero", "bus", "acoplado", "trailer", "tractor", "bote", "lancha", "cisne"]  # no entran (o no pegan) aparcados en el barrio
 var mi_asiento := 0  # en qué asiento del vehículo vas (1 = conduces)
 var plegado: Node3D  # vehículo plegado que llevas a cuestas (monopatín, silla...)
 var mirada_coche := 0.0  # dentro de un vehículo: cuánto giras la cabeza
@@ -218,6 +220,7 @@ var aire: Node3D  # cielo, rayos de sol, polvo, humo lejano y acabado de color (
 var luciernagas: CPUParticles3D
 const TAM_NUBES := 160.0
 var cosa_cercana: Node3D = null
+var _espera_descubrir := 0.0  # para no buscar lugares nuevos en cada fotograma
 var _espera_cercana := 0.0  # R-07: cuándo volver a buscar lo más cercano para usar con E
 var _arbol_campo := Vector3.INF
 var _tiempo_pista_vista := 0.0  # HUD nuevo: segundos que se enseña la pista de V tras cambiar de vista
@@ -377,6 +380,7 @@ func _ready() -> void:
 	mojado.set_script(load("res://scripts/3d/mojado_3d.gd"))
 	mojado.mundo = self
 	add_child(mojado)
+	load("res://scripts/3d/lluvia_mundo.gd").poner_en(self)  # charcos, plantas mojadas y goteo
 
 	camara = Camera3D.new()
 	camara.fov = 40.0
@@ -586,6 +590,7 @@ func _elegir_mapa() -> void:
 	if Red.activa():
 		con_gente = bool(Red.bienvenida.get("gente", false)) if Red.es_cliente() else Fisica.on("gente_online")
 	MAPA_ALEATORIO = Ajustes.mapa_aleatorio
+	calles_nuevas = Fisica.on("calles_nuevas") and not en_patio()
 	if en_patio():
 		var Patio = load("res://scripts/3d/patio_vehiculos.gd")
 		Ajustes.cargar_partida = false
@@ -597,18 +602,23 @@ func _elegir_mapa() -> void:
 	if Red.es_cliente():  # (online) el mismo barrio que el anfitrión
 		Ajustes.cargar_partida = false
 		MAPA_ALEATORIO = Red.bienvenida["mapa_aleatorio"]
+		calles_nuevas = bool(Red.bienvenida.get("calles_nuevas", false))
 		semilla_mapa = Red.bienvenida["semilla"]
+		agua_entra = Red.bienvenida.get("agua_entra", false)  # el mapa del anfitrión, no mi interruptor
 		MAPA = Generador.generar(semilla_mapa) if MAPA_ALEATORIO else MAPA_FIJO
 		var ancho_c := 0
 		for fila in MAPA:
 			ancho_c = max(ancho_c, fila.length())
 		centro_mapa = Vector3(ancho_c / 2.0, 0, MAPA.size() / 2.0)
 		return
+	agua_entra = Fisica.on("agua_entra")
 	if Ajustes.cargar_partida:
 		Ajustes.cargar_partida = false
 		datos_cargados = Partida.cargar()
 		if not datos_cargados.is_empty():
 			MAPA_ALEATORIO = datos_cargados["mapa_aleatorio"]
+			calles_nuevas = bool(datos_cargados.get("calles_nuevas", false))  # (una partida vieja sigue con sus calles)
+			agua_entra = datos_cargados.get("agua_entra", false)
 	if MAPA_ALEATORIO:
 		semilla_mapa = SEMILLA_FIJA if SEMILLA_FIJA != 0 else randi() % 1000000
 		if OS.get_environment("POCALIPTO_SEMILLA") != "":  # para las pruebas y capturas: siempre el mismo mapa
@@ -974,7 +984,9 @@ func guardar_partida() -> String:
 		return "Get off the bike to save"
 	var d := {}
 	d["mapa_aleatorio"] = MAPA_ALEATORIO
+	d["calles_nuevas"] = calles_nuevas
 	d["semilla"] = semilla_mapa
+	d["agua_entra"] = agua_entra
 	d["dia"] = reloj.dia
 	d["minutos"] = reloj.minutos
 	d["hora_inicio"] = reloj.hora_inicio
@@ -1262,6 +1274,8 @@ func _lanzar_horda() -> void:
 		return  # durante el tutorial no hay hordas
 	noches_con_horda += 1
 	var cuantos := mini(HORDA_BASE + HORDA_POR_NOCHE * (noches_con_horda - 1), HORDA_MAXIMO)
+	if Ajustes.con_flojo("flojo_gente"):
+		cuantos = ceili(cuantos * 0.6)
 	cuantos = mini(cuantos, tope_enemigos - get_tree().get_nodes_in_group("enemigos").size())
 	var puestos := 0
 	for intento in 400:
@@ -1515,7 +1529,7 @@ func construccion_rota(p: Node3D) -> void:
 	_crear_objeto("m", p.global_position + Vector3(randf_range(-0.2, 0.2), 0, 0.3))
 	quitar_construccion(p)
 	if p.global_position.distance_to(jugador.global_position) < 30.0:
-		mostrar_mensaje("The infected broke your %s!" % nombre.to_lower(), 2.5)
+		mostrar_mensaje("The infected broke your %s!" % nombre, 2.5)
 
 
 ## La pieza construida que hay en esa casilla, o null.
@@ -2132,8 +2146,8 @@ func _dar_desmontado(datos: Dictionary) -> void:
 		var metidos: int = mochila.anadir(tipo, cuantos)
 		if metidos < cuantos:
 			soltar_en_suelo(tipo, cuantos - metidos)
-		partes.append("+%d %s" % [cuantos, String(OBJETOS[tipo]["nombre"]).to_lower()])
-	mostrar_mensaje("You dismantled: %s  (%s)" % [String(datos["nombre"]).to_lower(), ", ".join(partes)], 2.5)
+		partes.append("+%d %s" % [cuantos, String(OBJETOS[tipo]["nombre"])])
+	mostrar_mensaje("You dismantled: %s  (%s)" % [String(datos["nombre"]), ", ".join(partes)], 2.5)
 
 
 func _crear_objeto(tipo: String, pos: Vector3, cantidad := 1) -> void:
@@ -2205,6 +2219,9 @@ func _crear_ambiente() -> void:
 	tratamiento = load("res://scripts/3d/tratamiento.gd").new()
 	tratamiento.mundo = self
 	add_child(tratamiento)
+	add_child(preload("res://scripts/3d/calidad_sola.gd").new())
+	add_child(preload("res://scripts/3d/descanso_lejano.gd").new())
+	add_child(preload("res://scripts/3d/chicas_lejos.gd").new())
 	aplicar_rendimiento()
 
 
@@ -2214,6 +2231,18 @@ func aplicar_rendimiento() -> void:
 	if Ajustes.calidad_alta:
 		vp.msaa_3d = Viewport.MSAA_2X if Ajustes.con_ahorro("msaa_2x") else Viewport.MSAA_4X
 		entorno.ssil_enabled = not Ajustes.con_ahorro("sin_ssil")
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+	else:
+		entorno.ssil_enabled = false
+		entorno.ssao_enabled = false
+		vp.msaa_3d = Viewport.MSAA_DISABLED if Ajustes.con_flojo("flojo_brillos") else Viewport.MSAA_2X
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+	entorno.volumetric_fog_enabled = Ajustes.calidad_alta
+	entorno.glow_enabled = not Ajustes.con_flojo("flojo_brillos")
+	if nubes:
+		nubes.visible = not Ajustes.con_flojo("flojo_brillos")
+	if mundo_grande:
+		mundo_grande.revisar_radio()
 	vp.use_occlusion_culling = Ajustes.con_ahorro("oclusion")
 	# R-06: tope de sombras de luces (farolas, lámparas, faros...). Godot reparte las sombras en un
 	# "álbum" con huecos; dando las más grandes primero. De fábrica había 4+4 huecos grandes y 16+64
@@ -2243,10 +2272,19 @@ func aplicar_rendimiento() -> void:
 	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if corto else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sol.directional_shadow_max_distance = 30.0 if corto else 40.0
 	luna.directional_shadow_max_distance = 22.0 if corto else 30.0
+	# Calidad muy baja: 4 lámparas con sombra (no 8), y la del sol y la luna de un solo trozo y corta
+	var flojo: bool = Ajustes.con_flojo("flojo_sombras")
+	vp.positional_shadow_atlas_quad_1 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_DISABLED if flojo else Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4
+	if flojo:
+		sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+		sol.directional_shadow_max_distance = 20.0
+		luna.directional_shadow_max_distance = 16.0
 	Ajustes.aplicar_filtro_sombras()
 	Ajustes.ajustar_3d()
 	_poner_dof()
 	luna.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if Ajustes.con_ahorro("luna_2") else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	if flojo:
+		luna.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	for luz in get_tree().get_nodes_in_group("luces_cercanas"):
 		luz.distance_fade_enabled = Ajustes.con_ahorro("luces_lejos")
 	if camara and not Ajustes.con_ahorro("plano_lejano"):
@@ -2283,6 +2321,7 @@ func _crear_nubes() -> void:
 	nubes.position = centro_mapa + Vector3(0, 10, 0)
 	nubes.albedo_mix = 1.0
 	nubes.modulate = Color(1, 1, 1, 0.35)
+	nubes.visible = not Ajustes.con_flojo("flojo_brillos")
 	nubes.cull_mask = 1 | (1 << 2) | (1 << 5)  # (capa 3: muebles bajo techo) el muñeco (capa 2) no se oscurece raro
 	add_child(nubes)
 
@@ -2743,8 +2782,11 @@ var _vista_dia := false
 ## relámpagos, al cambiar de vista o si el juego va lento, en todos). La linterna y la lluvia, siempre.
 func _luz_del_dia(delta: float) -> void:
 	_delta_dia += delta
-	if _toco_dia and Ajustes.con_ahorro("calculo_fino") and delta < 0.025 and clima.destello <= 0.0 and _vista_dia == primera_persona:
-		_toco_dia = false
+	var descansa := delta < 0.025
+	if Ajustes.con_ahorro("guiones_justos"):  # (29/12) por tiempo: también descansa con el juego lento
+		descansa = _delta_dia < (0.2 if Ajustes.muy_baja else 0.05)
+	if _toco_dia and Ajustes.con_ahorro("calculo_fino") and descansa and clima.destello <= 0.0 and _vista_dia == primera_persona:
+		_toco_dia = Ajustes.con_ahorro("guiones_justos")
 		_mover_foco()
 		lluvia.global_position = jugador.global_position + Vector3(0, 12, 0)
 		return
@@ -2833,7 +2875,11 @@ func _process(delta: float) -> void:
 	# La primera vez que llegas a la fábrica, su viñeta de cómic
 	if fabrica and not "fabrica" in vinetas_vistas and fabrica.en_el_patio(jugador.global_position):
 		mostrar_vineta("fabrica")
-	_descubrir_lugares()
+	# (recorre muchos grupos: con mirar 4 veces por segundo alcanza)
+	_espera_descubrir -= delta
+	if _espera_descubrir <= 0.0:
+		_espera_descubrir = 0.25
+		_descubrir_lugares()
 	# Con la rueda abierta se puede andar, pero los botones son de la rueda
 	if rueda.abierta:
 		hud.borrar_aviso()
@@ -2857,7 +2903,7 @@ func _process(delta: float) -> void:
 		alternar_linterna()
 	if Input.is_action_just_pressed("pala") and not teclas_al_celular:
 		alternar_pala()
-	if lleva_pala and mochila.cantidad("Shovel") < 1:
+	if lleva_pala and mochila.cantidad("Diglater Shovel") < 1:
 		lleva_pala = false  # la has tirado o la has dejado en un baúl
 		jugador.lleva_pala = false
 	var clic: bool = Time.get_ticks_msec() - _clic_disparo < 150
@@ -2907,7 +2953,7 @@ func _process(delta: float) -> void:
 	if buscar and fino:
 		buscar = _repasar_usables(Input.is_action_just_pressed("interactuar"))
 	if buscar:
-		_espera_cercana = 0.0 if fino else 0.1  # (fino: la siguiente vuelta empieza ya, a trozos)
+		_espera_cercana = 0.0 if fino and not Ajustes.con_ahorro("guiones_justos") else 0.1  # (fino: la siguiente vuelta empieza ya, a trozos)
 		cosa_cercana = null
 		var mejor := DISTANCIA_USO
 		var de_alto: float = 1.6 if MundoVivo.techos and jugador.global_position.y > 2.5 and MundoVivo.techos._arriba(jugador.global_position) else 2.4  # (en el techo no se toca lo de la habitación de abajo)
@@ -3119,7 +3165,7 @@ func _pistas_en_coche() -> Array:
 		if c.datos.luz > 0.0:
 			lista.append({"accion": "linterna", "texto": "Lights", "aprender": "luces_coche"})
 		if modulo("propaganda") and modulo("propaganda").con_radio(c):
-			lista.append({"accion": "rueda" if Ajustes.usando_mando else "radio_coche", "texto": "Radio", "detalle": "attracts zombies", "aprender": "radio_coche"})
+			lista.append({"accion": "rueda" if Ajustes.usando_mando else "radio_coche", "texto": "Radio" if Ajustes.usando_mando else "Radio: next station", "detalle": "attracts zombies", "aprender": "radio_coche"})
 	if tira_desde_el_coche():
 		if lleva_pistola and (arsenal.en_mano == "" or arsenal.de_fuego()):
 			lista.append({"accion": "golpear" if Ajustes.usando_mando else "disparar", "texto": "Shoot", "aprender": "tirar_coche"})
@@ -3827,6 +3873,8 @@ func a_cubierto() -> bool:
 		return true
 	if fabrica and fabrica.dentro(p):
 		return true
+	if mundo_grande and mundo_grande.red_malla and mundo_grande.red_malla.techo.dentro(p):
+		return true  # (en un túnel)
 	for lugar in get_tree().get_nodes_in_group("lugares"):
 		if lugar.has_method("a_cubierto") and lugar.a_cubierto(p):
 			return true
@@ -4495,7 +4543,14 @@ func _mover_foco() -> void:
 		foco.look_at(desde + delante + Vector3(0, -0.18, 0))
 
 
+func pistola_robada() -> bool:
+	return modulo("astucia") != null and modulo("astucia").pistola_robada
+
+
 func alternar_pistola() -> void:
+	if not lleva_pistola and pistola_robada():
+		mostrar_mensaje("They stole your pistol: go get it back", 2.0)
+		return
 	if arsenal:
 		arsenal.guardar_arma(true)
 	lleva_pistola = not lleva_pistola
@@ -4516,7 +4571,7 @@ func siguiente_de_fuego() -> void:
 	if arsenal == null or not (lleva_pistola or arsenal.en_mano != ""):
 		alternar_pistola()
 		return
-	var fila := ["pistola"]
+	var fila := [] if pistola_robada() else ["pistola"]
 	for clave in arsenal.ORDEN:
 		if Armas.es_fuego(clave) and arsenal.tiene(clave):
 			fila.append(clave)
@@ -4541,20 +4596,20 @@ func cambiar_arma() -> void:
 	if lleva_pala:
 		alternar_pala()  # guardar la pala: manos vacías
 	elif lleva_pistola:
-		if mochila.cantidad("Shovel") >= 1:
+		if mochila.cantidad("Diglater Shovel") >= 1:
 			alternar_pala()  # saca la pala (y guarda la pistola)
 		else:
 			alternar_pistola()
-	elif ARMA_DE_PRUEBAS:
+	elif ARMA_DE_PRUEBAS and not pistola_robada():
 		alternar_pistola()
-	elif mochila.cantidad("Shovel") >= 1:
+	elif mochila.cantidad("Diglater Shovel") >= 1:
 		alternar_pala()
 
 
 ## Tecla 2: sacar o guardar la pala (si la llevas en la mochila).
 ## Con la pala en la mano golpeas más fuerte y más lejos (F), y es con lo que se cava.
 func alternar_pala() -> void:
-	if not lleva_pala and mochila.cantidad("Shovel") < 1:
+	if not lleva_pala and mochila.cantidad("Diglater Shovel") < 1:
 		mostrar_mensaje("You have no shovel (craft it at the workbench: 2 wood + 2 scrap)", 2.0)
 		return
 	if arsenal:
@@ -4573,7 +4628,7 @@ func alternar_pala() -> void:
 
 ## Saca la pala sin mensajes (al ponerte a cavar).
 func sacar_pala() -> void:
-	if not lleva_pala and mochila.cantidad("Shovel") >= 1:
+	if not lleva_pala and mochila.cantidad("Diglater Shovel") >= 1:
 		alternar_pala()
 
 
@@ -4728,6 +4783,8 @@ func _colocar_camara(delta: float) -> void:
 	# delta grande (1 o 10) = "ponla ya en su sitio" (al empezar, al cambiar de vista, en el búnker)
 	camara_arriba.colocar(camara, pos_dibujada, jugador.mirando, lejos,
 		jugador.modo == "correr" and not en_vehiculo, en_vehiculo, delta, delta >= 0.5)
+	if modulo("cerros"):
+		modulo("cerros").sobre_la_ladera(camara, pos_dibujada, delta)
 	if modulo("vicios"):
 		modulo("vicios").mover_camara(camara, false)
 	_poner_corte(camara_arriba.nueva and camara_arriba.con_corte)
@@ -4804,7 +4861,14 @@ func _bajar_paredes_que_tapan(delta: float) -> void:
 ## real de la cámara, y solo si la línea de la vista pasa por debajo de su altura) se vuelven
 ## transparentes, sin bajarlas: queda un 8 % de la pared para que se entienda la forma de la casa.
 const PARED_QUEDA := 0.08  # lo que se sigue viendo de la pared que tapa
+var _junto_paredes := 0.0
 func _paredes_fantasma(j: Vector3, delta: float) -> void:
+	# (29/12, "guiones_justos") Se aclaran en un cuarto de segundo: alcanza con mirarlo 30 veces por segundo
+	_junto_paredes += delta
+	if _junto_paredes < (0.06 if Ajustes.muy_baja else 0.03) and Ajustes.con_ahorro("guiones_justos"):
+		return
+	delta = _junto_paredes
+	_junto_paredes = 0.0
 	var cam := camara.global_position
 	var hacia := Vector2(cam.x - j.x, cam.z - j.z)
 	var lejos := hacia.length()
@@ -4973,6 +5037,10 @@ func _actualizar_dia_y_noche() -> void:
 				bajo_techo = 1.0
 	_dentro_de_casa = lerpf(_dentro_de_casa, bajo_techo, 1.0 - exp(-4.0 * _delta_dia))
 	entorno.fog_density *= lerpf(1.0, 0.25, _dentro_de_casa)
+	# Cerca de un cerro el aire está más limpio: desde el pie se leen las letras de la cima
+	var cerros: Node3D = modulo("cerros")
+	if cerros:
+		entorno.fog_density *= lerpf(1.0, 0.45, cerros.cerca() * dia)
 	entorno.fog_height = 0.8
 	entorno.fog_height_density = clima.valor("bruma_suelo") * respiro
 	# Niebla con volumen: casi nada con sol, más de noche y con lluvia o niebla
@@ -5093,12 +5161,21 @@ func _actualizar_dia_y_noche() -> void:
 		lluvia.emitting = false
 		luciernagas.emitting = false
 	_piso_de_luz()
+	if cerros and cerros.oscuridad() > 0.0:  # dentro de la mina no llega la luz del cielo
+		entorno.ambient_light_energy *= lerpf(1.0, 0.45, cerros.oscuridad())
+		jugador.factor_luz = maxf(jugador.factor_luz, cerros.oscuridad())
 	if aire:
 		aire.aplicar(dia, luz_clima, bruma)
 		tratamiento.aplicar()  # siempre después de poner toda la luz
 	# RENDIMIENTO: la cámara no dibuja más allá de donde la niebla ya lo tapa casi todo (98 %):
 	# lo que hay más lejos se vería del color de la niebla igualmente, así que no se nota.
-	if Ajustes.con_ahorro("plano_lejano"):
+	if Ajustes.con_flojo("flojo_vista"):
+		# Calidad muy baja: siempre algo de niebla, y se dibuja solo hasta donde tapa el 95 %.
+		# Desde arriba, muy poca: la cámara no llega a ver el fondo y más niebla solo lava los colores.
+		var minima := 0.015 if primera_persona else 0.003
+		entorno.fog_density = maxf(entorno.fog_density, minima * lerpf(1.0, 0.25, _dentro_de_casa))
+		camara.far = clampf(3.0 / entorno.fog_density, 60.0, 200.0)
+	elif Ajustes.con_ahorro("plano_lejano"):
 		camara.far = clampf(4.0 / maxf(entorno.fog_density, 0.0001), 80.0, 1000.0)
 
 
@@ -5361,7 +5438,7 @@ func fabricar(indice: int) -> void:
 	var receta: Dictionary = DatosRecetas.RECETAS[indice]
 	var nombre: String = OBJETOS[receta["resultado"]]["nombre"]
 	if ventana_inventario.falta_mesa(indice):
-		ventana_inventario.mostrar_nota("To craft %s you need to be next to a workbench" % nombre.to_lower())
+		ventana_inventario.mostrar_nota("To craft %s you need to be next to a workbench" % nombre)
 		return
 	if not ventana_inventario.faltan_para(indice).is_empty():
 		ventana_inventario.mostrar_nota("You're missing things to craft: " + nombre)

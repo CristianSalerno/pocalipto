@@ -156,7 +156,7 @@ func equipar(clave: String, callado := false) -> void:
 	_poner_tp(clave)
 	if callado:
 		return
-	var texto := "You take out the %s" % String(datos()["nombre"]).trim_suffix(" pistol").to_lower() if not fuego else String(datos()["nombre"])
+	var texto := "You take out the %s" % String(datos()["nombre"]) if not fuego else String(datos()["nombre"])
 	if clave == "hozymartillo":
 		texto = "Sickle AND hammer. The workers are united, comrade"
 		mundo.disparos.efectos.sonar("sarten_hoz_martillo", mundo.jugador.global_position + Vector3.UP, 0.0)
@@ -202,8 +202,9 @@ func _volver_la_luz() -> void:
 ## Devuelve false si no hay armas de época (entonces manda lo de siempre).
 func siguiente(paso := 1) -> bool:
 	var fila := [""]
-	fila.append("pistola")
-	if mundo.mochila.cantidad("Shovel") > 0:
+	if not mundo.pistola_robada():
+		fila.append("pistola")
+	if mundo.mochila.cantidad("Diglater Shovel") > 0:
 		fila.append("pala")
 	var hay := false
 	for clave in ORDEN:

@@ -51,7 +51,7 @@ const FRASES := {
 	"doscanos": "Grandmother's. She never needed the second barrel.",
 	"cerrojo": "Patience, in 7.62. Built for queues and long distances.",
 	"comisaria": "It belonged to a commissar. He no longer objects.",
-	"revolver": "Nadezhda means hope. There are six left.",
+	"revolver": "It spins. So does your head. There are six left.",
 	"tambor": "The five-year plan, delivered in five seconds.",
 	"hoz": "Half of the flag. The sharp half.", "martillo": "The other half of the flag. For nails, and other arguments.",
 	"llave": "Fixes pipes, taps and opinions.", "zapador": "Digs, cuts, rows and fries eggs. The manual insists.",
@@ -76,6 +76,12 @@ const FRASES := {
 	"valenki": "Pressed felt. Indestructible until it rains.", "acolchado": "A mattress with legs. Very flattering, comrade.",
 	"medias_ojotas": "The people's summer uniform. Nobody is proud.",
 	"traje_plomo": "Radiation stays outside. So does your social life.", "mascara_gas": "Breathe normally. Everything is normal.",
+	"capucha_nuclear": "A window to the future. The future is yellow. Plant suit, 1 of 7 pieces.",
+	"chaqueta_nuclear": "White, so the accident shows. Plant suit, 1 of 7 pieces.",
+	"pantalon_nuclear": "Sealed at the ankle. Plan your breakfast. Plant suit, 1 of 7 pieces.",
+	"guantes_nucleares": "For touching what must not be touched. Plant suit, 1 of 7 pieces.",
+	"botas_nucleares": "They never leave the Plant. These ones did. Plant suit, 1 of 7 pieces.",
+	"tanque_aire": "Forty minutes of air from 1985. A good year. Plant suit, 1 of 7 pieces.",
 }
 
 var fachada: Node
@@ -648,7 +654,7 @@ func _acciones_de(id: String) -> Array:
 				l.append({"texto": "Take off", "hacer": sacarse.bind(tipo)} if llevada else {"texto": "Wear", "hacer": ponerse.bind(tipo)})
 			var e: Node = _mundo().modulo("equipo")
 			if e and e.arreglo(tipo) != "":
-				l.append({"texto": "Patch up (1 %s)" % Objetos.OBJETOS[e.arreglo(tipo)]["nombre"].to_lower(), "hacer": func(): e.arreglar(tipo); actualizar()})
+				l.append({"texto": "Patch up (1 %s)" % Objetos.OBJETOS[e.arreglo(tipo)]["nombre"], "hacer": func(): e.arreglar(tipo); actualizar()})
 			l.append({"texto": "Drop", "tecla": "inv_tirar", "peligro": true, "hacer": _tirar.bind(tipo, 1)})
 		"arma":
 			var ranura: String = fachada.ranura_de(tipo)
@@ -1205,7 +1211,7 @@ func _dibujar_resumen() -> void:
 	if equipo:
 		para = 0.6 * float(equipo.de(pecho).get("golpe", 0.0) if pecho != "" else 0.0) + 0.4 * float(equipo.de(cabeza).get("golpe", 0.0) if cabeza != "" else 0.0)
 	var abrigo: float = _ropero().abrigo() if _ropero() else 0.0
-	var datos := [["WEIGHT", "%.1f / %d kg" % [peso, roundi(tope)], G.PEOR if peso > tope * 0.9 else G.TINTA], ["SLOTS", "%d / %d" % [mochila.huecos_usados(), mochila.HUECOS], G.PEOR if mochila.huecos_usados() >= mochila.HUECOS else G.TINTA],
+	var datos := [["WEIGHT", "%.1f / %d kg" % [peso, roundi(tope)] + (" (%.1f water)" % mochila.agua if mochila.agua >= 0.1 else ""), G.PEOR if peso > tope * 0.9 else G.TINTA], ["SLOTS", "%d / %d" % [mochila.huecos_usados(), mochila.HUECOS], G.PEOR if mochila.huecos_usados() >= mochila.HUECOS else G.TINTA],
 		["WARMTH", "+%d°" % roundi(abrigo), G.TINTA], ["ARMOR", "%d%%" % roundi(para * 100.0), G.TINTA]]
 	if mochila.infinito:
 		datos[0][1] = "unlimited"
@@ -1270,6 +1276,10 @@ func _males() -> Array:
 	var frio: Node = _mundo().modulo("frio")
 	if frio and frio.nivel() > 0:
 		l.append([["", "Cold", "Freezing", "Frozen"][frio.nivel()], "find a fire or a coat", Color(0.2, 0.42, 0.66)])
+	var empapado: Node = _mundo().modulo("empapado")
+	if empapado:
+		for m in empapado.males():
+			l.append([m[0], m[1], Color("4a6a86")])
 	return l
 
 
@@ -1289,7 +1299,7 @@ func _dibujar_estado() -> void:
 		filas.append([b[1], _supervivencia.get(b[0]) / maximo, b[2], ("%d" if maximo <= 100.0 else "%d / {0}".format([roundi(maximo)])) % roundi(_supervivencia.get(b[0]))])
 	filas.append(["BODY HEAT", (frio.calor / 100.0) if frio else 1.0, Color("b0522a"), "%d° outside" % roundi(frio.grados) if frio else ""])
 	filas.append(["RADIATION", _supervivencia.radiacion / 100.0, Color("56762a"), "%d" % roundi(_supervivencia.radiacion)])
-	filas.append(["WETNESS", _supervivencia.mojado, Color("4a6a86"), "%d" % roundi(_supervivencia.mojado * 100.0)])
+	filas.append(["WETNESS", _supervivencia.mojado, Color("4a6a86"), "%d%%" % roundi(_supervivencia.mojado * 100.0)])
 	var y := 27.0
 	for f in filas:
 		G.escribir(_estado, G.letra(), f[0], 14, y, 13, G.TENUE)

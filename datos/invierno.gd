@@ -10,6 +10,7 @@ const ABRIGA := {
 	"pies_zapatillas": 0.5, "pies_botas": 1.5, "pies_valenki": 4.5, "pies_ojotas": 0.0,
 	"cuello_bufanda": 2.5, "manos_guantes": 2.0, "manos_mitones": 3.0,
 	"pecho_diarios": 2.0, "pecho_alfombra": 4.5, "sombrero_motociclista": 2.0,
+	"sombrero_nuclear": 3.0, "torso_nuclear": 6.0, "piernas_nuclear": 4.0, "pies_nuclear": 2.0, "manos_nuclear": 2.0,
 }
 
 

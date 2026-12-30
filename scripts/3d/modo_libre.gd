@@ -387,7 +387,7 @@ func motivo(it: Dictionary) -> String:
 			return "There's already a bed planned there"
 	var hay: Node3D = mundo.construccion_en(c, nivel)
 	if hay:
-		return "ya" if hay.pieza == tipo else "There's already " + String(DatosConstrucciones.PIEZAS[hay.pieza]["nombre"]).to_lower()
+		return "ya" if hay.pieza == tipo else "There's already " + String(DatosConstrucciones.PIEZAS[hay.pieza]["nombre"])
 	return ""
 
 
@@ -572,8 +572,8 @@ func faltan() -> Array:
 		var nombre: String = DatosObjetos.OBJETOS[letra]["nombre"]
 		var tengo: int = mundo.mochila.cantidad(nombre)
 		if tengo < total[letra]:
-			falta.append("%d %s" % [total[letra] - tengo, nombre.to_lower()])
-	if _hace_falta_pala() and mundo.mochila.cantidad("Shovel") < 1:
+			falta.append("%d %s" % [total[letra] - tengo, nombre])
+	if _hace_falta_pala() and mundo.mochila.cantidad("Diglater Shovel") < 1:
 		falta.append("a shovel")
 	return falta
 
@@ -581,7 +581,7 @@ func faltan() -> Array:
 func _texto_coste(coste: Dictionary) -> String:
 	var partes := []
 	for letra in coste:
-		partes.append("%d %s" % [coste[letra], String(DatosObjetos.OBJETOS[letra]["nombre"]).to_lower()])
+		partes.append("%d %s" % [coste[letra], String(DatosObjetos.OBJETOS[letra]["nombre"])])
 	return ", ".join(partes) if not partes.is_empty() else "nada"
 
 

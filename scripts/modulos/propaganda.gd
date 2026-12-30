@@ -2,6 +2,8 @@ extends Node3D
 ## PROPAGANDA (23/12/2026): afiches en las paredes, vallas de carretera, paradas, columnas, tablones,
 ## pancartas y altavoces; y Radio Unanimidad en las radios de casa y en los vehículos.
 ## Lo de las carreteras se levanta cuando te acercas (cola Reparto) y se quita al alejarte.
+## La radio (scripts/3d/propaganda/emisora.gd): el botón pasa apagada -> emisora 1, 2, 3, 4 -> apagada, igual en
+## el vehículo (extra "radio" = número), en las radios de casa y en la de bolsillo (objeto "radio_portatil").
 ## Interruptor F2 "propaganda": apagado, no hay nada de esto y la radio es la de antes.
 ## Para otros módulos: pegar_afiche(padre, posición, giro) pone un afiche al azar en cualquier pared,
 ## y altavoz(posición, giro) planta un altavoz que funciona.
@@ -14,7 +16,7 @@ const Modulos = preload("res://scripts/modulos/modulos.gd")
 const LEJOS := 1500.0  # metros de carretera con propaganda, a cada lado del barrio
 const VER := 230.0  # a menos de esto se levanta; a más de VER + 40 se quita
 ## Los vehículos sin radio (los demás la traen)
-const SIN_RADIO := ["monopatin", "segway", "bici_carga", "silla", "cross", "fm_cross", "sidecar", "cortadora", "chocador", "acoplado",
+const SIN_RADIO := ["monopatin", "segway", "bici_carga", "silla", "cross", "fm_cross", "sidecar", "cortadora", "chocador", "acoplado", "trailer",
 	"bote", "cisne", "inodoro", "supermercado", "cama", "zapatilla"]
 
 var mundo: Node3D
@@ -23,6 +25,8 @@ var altavoces: Array[Node3D] = []
 var _sitios: Array = []  # {"tipo", "pos", "giro", "cual", "nodo"} de las carreteras
 var _afiches: Array[Node3D] = []  # los pegados en paredes
 var _radios := {}  # vehículo -> receptor encendido
+var _bolsillo: AudioStreamPlayer3D  # la radio de bolsillo encendida
+var _bolsillo_n := 0  # y en qué emisora está
 var _espera := 0.0
 var _espera_ruido := 0.0
 var _mazo: Array = []
@@ -43,7 +47,7 @@ func poner_lugares() -> void:
 	_carreteras()
 
 
-func empezar(_nueva: bool) -> void:
+func empezar(nueva: bool) -> void:
 	emisora = Emisora.new()
 	emisora.mundo = mundo
 	add_child(emisora)
@@ -56,6 +60,8 @@ func empezar(_nueva: bool) -> void:
 		if clave == "propaganda":
 			_segun_interruptor())
 	_segun_interruptor.call_deferred()
+	if nueva and (not Red.activa() or Red.es_anfitrion()):
+		_radios_por_el_suelo.call_deferred()
 
 
 func guardar() -> Dictionary:
@@ -87,6 +93,7 @@ func _segun_interruptor() -> void:
 		for v in _radios.keys():
 			emisora.apagar(_radios[v])
 		_radios.clear()
+		_poner_bolsillo(0)
 		if is_instance_valid(mundo.radio):
 			mundo.radio.apagar(emisora)
 
@@ -250,6 +257,27 @@ func _carreteras() -> void:
 				_sitios.append({"tipo": tipo, "pos": Vector3(p.x, mg.altura(p.x, p.y), p.y), "giro": giro, "cual": _rnd.randi(), "valla": _sitios.size(), "nodo": null})
 
 
+## Con las calles nuevas ya trazadas: los carteles de donde la carretera dobló se van a la orilla de
+## la nueva más cercana (o se quitan), y todos se apoyan en el suelo de ahora.
+func seguir_red() -> void:
+	var mg: Node3D = mundo.mundo_grande
+	var red: RedCaminos = mg.red
+	var quedan := []
+	for s: Dictionary in _sitios:
+		var p := Vector2(s.pos.x, s.pos.z)
+		var cerca := red.cerca(p.x, p.y, 1, 1)
+		if cerca.x > 14.0 or red.tunel(p.x, p.y, 8.0) > -INF:
+			continue
+		if s.tipo != "pancarta" and red.cerca(p.x, p.y, 2, 4).x < 1.5:
+			continue
+		s.pos.y = mg.altura(p.x, p.y)
+		quedan.append(s)
+	_sitios = quedan
+	for n in get_children():
+		if n is Node3D and n not in _afiches and not mg.barrio.has_point(Vector2(n.position.x, n.position.z)) and absf(n.position.y) < 30.0:
+			n.position.y = mg.altura(n.position.x, n.position.z)
+
+
 func _process(delta: float) -> void:
 	_espera -= delta
 	if _espera > 0.0:
@@ -341,24 +369,78 @@ func con_radio(v: Node3D) -> bool:
 func _unhandled_input(evento: InputEvent) -> void:
 	var v: Node3D = mundo.coche_actual
 	if v and evento.is_action_pressed("radio_coche") and con_radio(v):
-		v.poner_extra("radio", not v.extra.get("radio", false))
+		var n: int = Emisora.siguiente(numero_radio(v))
+		v.poner_extra("radio", n)
+		emisora.anunciar(n)
 		_espera = 0.0
+
+
+## La emisora de un vehículo (0 = apagada). Las partidas viejas guardaban solo sí o no.
+static func numero_radio(v: Node3D) -> int:
+	return clampi(int(v.extra.get("radio", 0)), 0, Emisora.Textos.EMISORAS.size())
 
 
 func _radios_de_vehiculos() -> void:
 	var suena := {}
 	for v in get_tree().get_nodes_in_group("vehiculos"):
-		if v.extra.get("radio", false) and con_radio(v):
+		var n := numero_radio(v)
+		if n > 0 and con_radio(v):
 			suena[v] = true
 			if not _radios.has(v):
-				_radios[v] = emisora.encender(v, Vector3(0, 1.0, 0), 13.0, 1.0)
+				_radios[v] = emisora.encender(v, Vector3(0, 1.0, 0), 13.0, 1.0, n)
+			elif int(_radios[v].get_meta("emisora")) != n - 1:
+				emisora.sintonizar(_radios[v], n)
 	for v in _radios.keys():
 		if not suena.has(v):
 			emisora.apagar(_radios[v])
 			_radios.erase(v)
+	if _bolsillo and mundo.mochila.cantidad(mundo.OBJETOS["radio_portatil"]["nombre"]) <= 0:
+		_poner_bolsillo(0)  # la tiraste o la guardaste: ya no la llevas
 	_espera_ruido -= 0.4
 	if _espera_ruido <= 0.0:
 		_espera_ruido = 6.0
 		for v in _radios:
 			if v.mio():
 				mundo.energia_mundo.ruido(v.global_position, 14.0)
+		if _bolsillo:
+			mundo.energia_mundo.ruido(mundo.jugador.global_position, 8.0)
+
+
+# ---------------------------------------------------------------- la radio de bolsillo
+
+## Usarla desde la mochila: enciende, cambia de emisora y al final apaga. No se gasta (devuelve false).
+func usar_objeto(tipo: String, _datos: Dictionary) -> bool:
+	if tipo == "radio_portatil" and Fisica.on("propaganda"):
+		var n: int = Emisora.siguiente(_bolsillo_n)
+		_poner_bolsillo(n)
+		emisora.anunciar(n)
+		mundo.ventana_inventario.mostrar_nota("Radio off" if n == 0 else "Now playing: " + Emisora.nombre(n))
+	return false
+
+
+func _poner_bolsillo(n: int) -> void:
+	_bolsillo_n = n
+	if n == 0:
+		if _bolsillo:
+			emisora.apagar(_bolsillo)
+			_bolsillo = null
+	elif _bolsillo:
+		emisora.sintonizar(_bolsillo, n)
+	else:
+		_bolsillo = emisora.encender(mundo.jugador, Vector3(0, 1.0, 0), 8.0, -5.0, n)
+
+
+## Unas pocas tiradas por las aceras del barrio (las demás salen al registrar: datos/botin.gd).
+func _radios_por_el_suelo() -> void:
+	var rnd: RandomNumberGenerator = Modulos.azar(mundo.semilla_mapa, "radios")
+	var puestas := 0
+	for intento in 300:
+		if puestas >= 3:
+			return
+		var x := rnd.randi_range(1, mundo.tamano_mapa.x - 2)
+		var y := rnd.randi_range(1, mundo.tamano_mapa.y - 2)
+		if mundo._letra(x, y) == "_" and not mundo.rejilla.is_point_solid(Vector2i(x, y)):
+			var p := Vector3(x + 0.5, 0, y + 0.5)
+			p.y = maxf(p.y, MundoVivo.altura(p))
+			mundo._crear_objeto("radio_portatil", p, 1)
+			puestas += 1

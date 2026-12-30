@@ -113,6 +113,12 @@ func _barcos() -> void:
 				lista.append(["cisne_playa", "cisne", Vector3(r.end.x + 1.5, y, r.position.y + 6.0), 0.2])
 			"barrio":
 				lista.append(["lancha_barrio", "lancha", Vector3(r.position.x + 1.2, y, r.position.y - 1.55), PI / 2.0])
+			"canal_oeste":
+				lista.append(["bote_canal_oeste", "bote", Vector3(c.x, y, r.position.y - 1.6), PI / 2.0])
+			"canal_este":
+				lista.append(["lancha_canal_este", "lancha", Vector3(c.x, y, r.end.y + 1.6), PI / 2.0])
+			"ria":
+				lista.append(["bote_ria", "bote", Vector3(r.position.x + 3.0, y, r.position.y - 1.6), PI / 2.0])
 			"pescadores":
 				lista.append(["bote_pescadores", "bote", Vector3(c.x - 3.0, y, r.position.y - 1.6), PI / 2.0])
 	for q in lista:

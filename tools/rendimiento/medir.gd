@@ -60,7 +60,8 @@ func _initialize() -> void:
 	ajustes.mapa_aleatorio = false
 	ajustes.intro = false
 	ajustes.pantalla_completa = false
-	ajustes.calidad_alta = true
+	ajustes.calidad_alta = not OS.get_environment("CALIDAD") in ["baja", "muy_baja"]
+	ajustes.muy_baja = OS.get_environment("CALIDAD") == "muy_baja"  # CALIDAD=baja mide el modo para PC lentas
 	ajustes.hora_inicio = 23 if situacion == "noche" else 13
 	if situacion in ["campo", "bosque"]:
 		ajustes.mapa_aleatorio = true

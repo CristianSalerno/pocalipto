@@ -1,7 +1,7 @@
-"""Canciones PROVISIONALES de Radio Unanimidad (23/12/2026): compuestas y tocadas por código, sin nada de fuera.
-Pablo las cambiará por las definitivas (con letra cantada). Melodías y letras propias.
-  python3 tools/propaganda/canciones.py            -> assets/audio/radio/canciones/<id>.ogg y sintonías y tintineos
-  python3 tools/propaganda/canciones.py fichas     -> además REESCRIBE datos/radio_canciones.gd (¡pisa lo editado a mano!)
+"""Sintonías de la radio, tintineo de monedas y las primeras canciones SIN VOZ (23/12/2026), por código, sin nada de fuera.
+Las canciones de aquí ya NO están en el juego (28/12/2026): las reemplazan las cantadas de cantar.py.
+  python3 tools/propaganda/canciones.py            -> sintonías y tintineos
+  python3 tools/propaganda/canciones.py viejas     -> además las canciones sin voz y sus fichas, en _a_borrar/canciones_sin_voz/
 La voz es un coro de «oh» y «ah»: la letra sale en los subtítulos."""
 import os
 import sys
@@ -341,11 +341,13 @@ const LISTA := [
 
 if __name__ == "__main__":
     txt = FICHAS
-    for c in CANCIONES:
+    VIEJAS = os.path.join(RAIZ, "_a_borrar/canciones_sin_voz")
+    os.makedirs(VIEJAS, exist_ok=True)
+    for c in CANCIONES if "viejas" in sys.argv else []:
         for k, v in enumerate(c["A"] + c["B"]):
             assert abs(sum(n[2] for n in notas(v)) - (8 if c["comp"] == 4 else 12)) < 1e-6, (c["id"], k)
         x, letra = tocar(c)
-        guardar(os.path.join(RAIZ, "assets/audio/radio/canciones", c["id"] + ".ogg"), x)
+        guardar(os.path.join(VIEJAS, c["id"] + ".ogg"), x)
         print(c["id"], round(len(x) / HZ, 1))
         txt += '\t{\n\t\t"id": "%s", "titulo": "%s", "titulo_es": "%s",\n\t\t"archivo": "%s.ogg", "duracion": %.1f, "emisora": "Radio Unanimity", "provisional": true,\n\t\t"letra": [\n' % (c["id"], c["titulo"], c["es"], c["id"], len(x) / HZ)
         for k, (s, v) in enumerate(letra):
@@ -353,8 +355,8 @@ if __name__ == "__main__":
                 txt += "\t\t\t# %s\n" % ("Estribillo" if k % 8 == 4 else "Estrofa")
             txt += '\t\t\t[%.2f, "%s"],\n' % (s, v.replace('"', '\\"'))
         txt += "\t\t],\n\t},\n"
-    if "fichas" in sys.argv:
-        open(os.path.join(RAIZ, "datos/radio_canciones.gd"), "w", encoding="utf-8").write(txt + "]\n")
+    if "viejas" in sys.argv:
+        open(os.path.join(VIEJAS, "fichas.gd.txt"), "w", encoding="utf-8").write(txt + "]\n")
     guardar(os.path.join(RAIZ, "assets/audio/radio/sintonia.ogg"), sintonia())
     guardar(os.path.join(RAIZ, "assets/audio/radio/sintonia_calle.ogg"), sintonia(False))
     guardar(os.path.join(RAIZ, "assets/audio/limosna/moneda_1.ogg"), tintineo(1, 6))

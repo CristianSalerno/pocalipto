@@ -5,10 +5,14 @@ extends Control
 
 var tipo := "corazon":
 	set(v):
+		if v == tipo:
+			return  # (igual que antes: no hace falta dibujarlo de nuevo)
 		tipo = v
 		queue_redraw()
 var color := Color.WHITE:
 	set(v):
+		if v == color:
+			return
 		color = v
 		queue_redraw()
 

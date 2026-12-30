@@ -191,6 +191,10 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] R-07 Menos trabajo por fotograma: listas guardadas, comprobaciones 5-10 veces por segundo, infectados lejanos "dormidos"
 - [!] R-08 Pantalla completa de verdad (5K y portátil) e interpolación de físicas
 - [x] R-09 Que no se vuelva a estropear: prueba automática que falla si baja de la meta, y tabla final antes/después
+- [x] R-10 Computadoras lentas: calidad "Very low", calidad automática y menos trabajo de procesador (pedido por Pablo, 29/12; medido solo en una Mac M3 Pro)
+- [ ] R-11 Probar R-10 en una PC lenta de verdad, con Windows, y ajustar con esos números
+- [ ] R-13 Quitar los tirones que quedan (de 0 a 8 de más de 25 ms en 30 s, según el lugar y la calidad): `comprobar.sh` todavía falla
+- [ ] R-12 Infectados que a veces se traban en el pasillo de la casa `dacha_altillo` (fallo anterior a R-10; se ve con `tools/pruebas_casas/infectados.gd` y `CASA=Casa2_dacha_altillo`)
 ## Mundo vivo (rama `experimento/mundo-vivo`; el detalle de cada lote está en `MUNDO_VIVO.md`)
 - [x] MV-01 Terreno: relieve, suelo mezclado, carreteras y viento
 - [x] MV-02 Pasto y plantas bajas
@@ -267,7 +271,8 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [ ] MS-10b Jugar la planta de verdad (una persona) y ajustar la dificultad. La muerte adentro ya se probó con guion y se arregló (MS-28)
 - [x] MS-10c La planta en online: progreso, tapa y final para los invitados
 - [x] MS-11 Empezar en el medio de la nada y dificultades del Plan Quinquenal (falta probar el online y el selector con ratón y mando)
-- [!] MS-12 Música con creadores de IA, con letra y voz, para radios y vehículos (falta que Pablo elija el creador; ver `PLAN_MUNDO.md`, punto 5)
+- [x] MS-12 Música con creadores de IA, con letra y voz, para radios y vehículos (creador elegido: ACE-Step 1.5; los dos discos de diez canciones en la radio, en inglés y en español, 28/12/2026; textos de la radio en `GUIONES_RADIO.md`)
+- [x] RA-01 Cuatro emisoras de radio, botón para cambiarlas en vehículos y radios de casa, y radio de bolsillo
 - [x] MS-13 Limosna online: monedas de los invitados y recaudador para todos
 - [x] MS-14 Rendimiento del mundo nuevo: buscar los parones al montar casas y desmontar las lejanas; medir los fps dentro de las casas amuebladas (se vieron 12 a 22; no se pudo repetir). Hecho: choques en otro hilo y menos trabajo de golpe; quedaban tirones de 25 a 60 ms al moverse. 24/12: creación por trozos, sombras unidas y cálculo más barato (`PLAN_RENDIMIENTO.md`, punto 8)
 - [x] MS-15 Animales y mascota visibles para los invitados en online (el perro del invitado no se guarda; los loros de los demás no se ven)
@@ -319,8 +324,38 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] DE-01 Cigarrillos, vodka y café: el café nuevo en vaso soviético, la categoría "Breakfast" y que los tres aparezcan juntos en el mundo
 - [x] DE-02 Kiosco enterrado junto a la rampa de un puente: las tiendas de ruta ya no se ponen ahí
 
+## Cerros (pedido por Pablo, 30/12)
+
+- [x] CE-01 Cerros altos con calle en S, construcciones, letras gigantes, antenas, carteles y una mina para explorar por dentro
+## Calles y montañas (pedido por Pablo, 30/12)
+
+- [x] CA-01 Montañas, túneles, riscos, pueblos con trazado y red de caminos que sigue el terreno (rama `calles-montanas`, interruptor "calles_nuevas")
+- [ ] CA-02 Vestir las carreteras con curvas: escenas, cercas y basura al costado, y prolijar los cruces donde dos caminos se pisan
+## Vehículos reales (pedido por Pablo, 30/12)
+
+- [x] VR-01 Manejo con peso, tracción y suspensión; ruedas, luces y sonido nuevos en todos los vehículos
+- [x] VR-02 Que derrapen, se inclinen y trepen fuera del camino según su tracción
+- [x] VR-03 Gancho en la mayoría y soga ("Tow rope") para atar otro vehículo y llevarlo a la rastra
+- [x] VR-04 Tráiler con lancha: se engancha, se levanta a mano o con manivela, se tira al agua y la lancha sale flotando
+- [ ] VR-05 Rendimiento de los vehículos nuevos (no se midió, por pedido de Pablo) y prueba online entre dos computadoras
+## Zombies listos (pedido por Pablo, 30/12)
+
+El planteo está en `PLAN_ZOMBIES.md`.
+
+- [~] ZI-01 Perderlos de vista: oscuro, agachado y sin luz te olvidan rápido, con aviso
+- [~] ZI-02 Emboscadas, falsos muertos y sustos
+- [~] ZI-03 Rodeo: uno de frente y los demás por los costados
+- [~] ZI-04 Agarres: abrazo por la espalda y colgado de la pierna
+- [~] ZI-05 Ladrón: te quita el arma y se escapa con ella
 ## Cargar gente (pedido por Pablo, 30/12)
 - [x] CG-01 Levantar a heridos, aliados, cualquier superviviente, rivales e infectados, y llevarlos al hombro. Si el cargado se resiste, te pega.
+## Agua (pedido por Pablo, 30/12)
+
+- [x] AG-01 Agua nueva con olas hechas en Blender: mar, ríos, lagos, fuentes y piletas
+- [x] AG-02 El mar entra en la tierra: ría, canal que parte una ciudad, puente volado, lagunas, botes y más piletas
+- [x] AG-03 Lluvia que moja suelo y plantas, sonidos, gotas en el parabrisas y limpiaparabrisas automáticos
+- [x] AG-04 Estar mojado: peso, frío, equipo y sus indicadores
+- [ ] AG-05 Detalles: puente volado en el mapa de papel, prenda mojada tirada al suelo, secarse al fuego sin el interruptor del frío
 
 ## Aldeas (pedido por Pablo, 28/12; la guía está en `ALDEAS.md`)
 - [x] AL-01 Base de aldeas: aparecen al azar en el mapa, con poca gente que no es enemiga ni amiga; una aldea nueva son datos
@@ -356,10 +391,10 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [ ] LETRAS-2 Medir la fluidez en el Mac con `tools/rendimiento/comprobar.sh` y mirar los carteles en una partida online
 - [!] LETRAS-3 Pablo tiene que aprobar los textos nuevos de Fort Mullet y Villa Consigna
 - [ ] LETRAS-4 Cambiar la letra de los vehículos (cuando se una `web-beta`), los iconos de comida y muebles, las cosas del puerto, las estampas de la ropa y el "REAL COMMUNISM" del logo
-- [x] MELE 16 armas de mano nuevas (cuchillos, espadas, hachas y cosas encontradas), con agarre, golpes propios, zombies que se espantan, golpes recibidos en pantalla y fuego amigo (pedida por Pablo)
 - [x] LEG Objetos legendarios: diez objetos muy raros y complicados de usar, en la cima de cerros y torres (pedida por Pablo, rama `legendarios`)
 - [x] LEG-2 Objetos legendarios: probarlos con dos jugadores online y arreglar lo que falle (pedida por Pablo, rama `legendarios`)
-- [ ] LEG-3 Objetos legendarios: que se vean el exoesqueleto, el cohete y Laika-2 de los demás jugadores, y medir el rendimiento
+- [x] LEG-3 Objetos legendarios: que se vean el exoesqueleto, el cohete y Laika-2 de los demás jugadores (pedida por Pablo, rama `legendarios-ajenos`)
+- [ ] LEG-4 Objetos legendarios: medir el rendimiento
 
 ## Caminar natural (pedido por Pablo, 30/12)
 
@@ -386,10 +421,22 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [ ] HA-04 Mejorar las armas en el banco (la otra parte de la vuelta del juego)
 - [ ] HA-05 Que el personaje engorde a la vista
 
+## Imagen (pedido por Pablo, 30/12)
+- [x] IMG-01 Tratamiento visual "Chernóbil": colores apagados y verdosos, más volumen, viñeta y grano, con interruptor en F2 (elegido por Pablo entre tres opciones con capturas)
+- [ ] IMG-02 Medir lo que cuesta el tratamiento con `tools/rendimiento/comprobar.sh`, sin otros Godot abiertos
+- [x] MELE 16 armas de mano nuevas (cuchillos, espadas, hachas y cosas encontradas), con agarre, golpes propios, zombies que se espantan, golpes recibidos en pantalla y fuego amigo (pedida por Pablo)
 ## Cigarros (pedido por Pablo, 30/12)
 
 - [x] CI-01 Fumar perfecto: el agarre de la mano, los gestos, el humo y la brasa; coolness por fumar y cigarrillos desde el principio
 
-## Imagen (pedido por Pablo, 30/12)
-- [x] IMG-01 Tratamiento visual "Chernóbil": colores apagados y verdosos, más volumen, viñeta y grano, con interruptor en F2 (elegido por Pablo entre tres opciones con capturas)
-- [ ] IMG-02 Medir lo que cuesta el tratamiento con `tools/rendimiento/comprobar.sh`, sin otros Godot abiertos
+## Traje nuclear, el objetivo del juego (pedido por Pablo, 30/12)
+
+- [x] TN-01 Traje blanco para los seis cuerpos: capucha con ventanita, chaqueta, pantalón, guantes, botas y tanque de aire, con logo nuclear en cada pieza
+- [x] TN-02 Siete piezas raras repartidas por el mundo (la séptima es el contador de radiación)
+- [x] TN-03 Que el juego explique qué falta: aviso X/7, pista de la siguiente pieza, lista en la cartilla y cuota de la campaña
+- [x] TN-04 Sin el traje completo puesto, la radiación de la planta mata; con él se puede trabajar
+- [x] TN-05 Fort Mullet entrega la chaqueta, por las buenas o por las malas
+- [ ] TN-06 Jugar varios días y ajustar lo difícil que es encontrar cada pieza
+- [ ] TN-07 Ver en pantalla la lista de piezas en la cartilla y probar online
+- [!] TN-08 Decidir qué otras aldeas dan una pieza y cómo
+- [!] TN-09 La bomba de la planta (Pablo: "lo vamos viendo después")

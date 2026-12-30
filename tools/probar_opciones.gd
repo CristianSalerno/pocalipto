@@ -119,6 +119,13 @@ func _process(_d: float) -> bool:
 		_comprobar(absf(db_to_linear(db) - 0.25) < 0.01, "música 0,5 × tensión 0,5 = 0,25 (%.3f)" % db_to_linear(db))
 		sv.volumen_bus("Musica", 1.0)
 		ajustes.volumen_musica = 1.0
+		# Radio: su volumen se guarda aparte del de la música
+		ajustes.volumen_radio = 0.35
+		ajustes.guardar()
+		ajustes.volumen_radio = 1.0
+		ajustes.cargar("user://ajustes_prueba.cfg")
+		_comprobar(absf(ajustes.volumen_radio - 0.35) < 0.001 and ajustes.volumen_musica == 1.0, "el volumen de la radio se guarda y se vuelve a cargar")
+		ajustes.volumen_radio = 1.0
 		ajustes.sombras = 2
 		ajustes.aplicar()
 		_comprobar(root.positional_shadow_atlas_size == 8192, "sombras altas")

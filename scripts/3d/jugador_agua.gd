@@ -27,6 +27,7 @@ var jugador: Node3D
 var agua: Node  # scripts/3d/agua.gd
 var hondo := 0.0  # metros de agua donde estás
 var fondo := 0.0  # altura del fondo que pisas
+var empapado: Node = null  # scripts/modulos/empapado.gd, si "mojado_pesa" está prendido
 var _hundido := 0.0  # lo que baja el muñeco (suave)
 var _antes_hondo := 0.0
 var _t_mochila := 0.0
@@ -135,7 +136,7 @@ func ruido_extra() -> float:
 		return 0.0
 	if hondo > 0.0:
 		return 0.8
-	return mojado() * 0.3
+	return empapado.ruido_pies() if empapado else mojado() * 0.3
 
 
 # ---------------------------------------------------------------- mojarse y secarse
@@ -179,9 +180,12 @@ func _secarse() -> void:
 		var ritmo := SECADO_TECHO if techo else (SECADO_NOCHE if noche else SECADO_DIA)
 		if llueve > 0.3 and not techo:
 			ritmo = 0.0
-			if s.mojado < MAX_LLUVIA:
-				s.mojado = minf(MAX_LLUVIA, s.mojado + MOJA_LLUVIA * llueve * minutos)
+			var pasa: float = empapado.deja_pasar_lluvia() if empapado else 1.0
+			if s.mojado < MAX_LLUVIA * pasa:
+				s.mojado = minf(MAX_LLUVIA * pasa, s.mojado + MOJA_LLUVIA * pasa * llueve * minutos)
 				s.altura_mojado = maxf(s.altura_mojado, 1.8)  # la lluvia moja de arriba abajo
+		if empapado:
+			ritmo *= empapado.factor_secado()
 		s.mojado = maxf(0.0, s.mojado - ritmo * minutos)
 	# Frío: empapado, de noche y sin techo
 	if s.mojado > 0.4 and noche and not techo and not Fisica.on("frio"):  # (con "frio", lo lleva scripts/modulos/frio.gd)
@@ -238,6 +242,8 @@ func mojar_mochila() -> void:
 	var mundo := _mundo()
 	if mundo == null or mundo.get("mochila") == null:
 		return
+	if empapado:
+		empapado.al_hundir_mochila()
 	var mochila: Node = mundo.mochila
 	if mochila.infinito:
 		return

@@ -60,6 +60,7 @@ var pose_arma := ""  # (arsenal) cómo cierra la mano el muñeco; "" = lo de sie
 var apuntando_mira := false  # con el ojo en la mira (botón derecho): no se corre
 var golpe_arma := 0.0  # 1 al salir el tiro → 0: la patada del arma en los brazos
 var pistola: Node3D = null  # el arma en la mano derecha
+var forcejeo := Callable()  # agarrado por un infectado: recibe "golpear" o "rodar" y devuelve true si gastó la tecla
 var suelo_y := 0.0  # altura del suelo que pisas: 0 arriba; negativo en el búnker
 
 
@@ -220,11 +221,13 @@ func _physics_process(delta: float) -> void:
 		return
 	espera_golpe = max(0.0, espera_golpe - delta)
 	var en_rueda: bool = rueda != null and rueda.manda()
-	if puede_moverse and not en_rueda and Input.is_action_just_pressed("golpear") and espera_golpe <= 0.0 and tiempo_rodando <= 0.0 and not efectos.has("cargar"):
+	if puede_moverse and not en_rueda and Input.is_action_just_pressed("golpear") and forcejeo.is_valid() and forcejeo.call("golpear"):
+		pass  # se está sacando a uno de encima
+	elif puede_moverse and not en_rueda and Input.is_action_just_pressed("golpear") and espera_golpe <= 0.0 and tiempo_rodando <= 0.0 and not efectos.has("cargar"):
 		_golpear()
 	valla_cerca = not ventana_delante and _hueco_tras_valla() != Vector3.INF
 	espera_rodar = max(0.0, espera_rodar - delta)
-	if puede_moverse and not en_rueda and vuelo == null and Input.is_action_just_pressed("rodar"):
+	if puede_moverse and not en_rueda and vuelo == null and Input.is_action_just_pressed("rodar") and not (forcejeo.is_valid() and forcejeo.call("rodar")):
 		if trepador.is_valid() and trepador.call():
 			return
 		if valla_cerca:
@@ -270,7 +273,10 @@ func _physics_process(delta: float) -> void:
 		plano = plano.move_toward(objetivo, (ACELERACION if direccion != Vector3.ZERO else FRENADO) * delta)
 	velocity = Vector3(plano.x, 0, plano.z)
 	var previa := velocity
+	var antes := global_position
 	move_and_slide()
+	if suelo_y > -1.0 and global_position.y < _altura_suelo() + 0.6:  # (ni en el búnker ni en un techo)
+		global_position = MundoVivo.sin_trepar(antes, global_position, MundoVivo.CUESTA_TOPE)
 	_pegar_al_suelo(delta)  # siempre pegado al suelo (bajo tierra, al del búnker)
 	if Fisica.on("objetos"):
 		_empujar_objetos(objetivo)
@@ -279,7 +285,7 @@ func _physics_process(delta: float) -> void:
 
 	if supervivencia:
 		if corre and plano.length() > vel_andar():
-			supervivencia.gastar_energia(ENERGIA_POR_SEGUNDO * delta * Personajes.rasgo("cansancio"))
+			supervivencia.gastar_energia(ENERGIA_POR_SEGUNDO * delta * Personajes.rasgo("cansancio") * efecto("cansancio"))
 			if _energia() <= 0.0:
 				agotado = true
 		else:
@@ -595,7 +601,7 @@ func _sonar_caida() -> void:
 
 
 ## Lo que te hacen el frío, el alcohol y los vicios: cada módulo deja sus multiplicadores
-## (vel, correr, ruido, pulso, manos) con su nombre, y aquí se juntan todos.
+## (vel, correr, ruido, cansancio, pulso, manos) con su nombre, y aquí se juntan todos.
 var efectos := {}
 var vicioso: Vicioso = null  # fumar, beber y la sentadilla (scripts/modulos/vicios.gd)
 var pose_izq := ""  # pose de la mano izquierda que piden los vicios ("" = la normal)

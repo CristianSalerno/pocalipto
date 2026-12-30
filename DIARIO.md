@@ -4,6 +4,70 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 30/12/2026 — Todo lo de la noche, unido en main: versión 0.4.3 (pedido por Pablo)
+- **Qué cambió:** se juntó el trabajo de todas las sesiones: montañas, túneles y calles nuevas; cerros con letras gigantes y mina; agua nueva; vehículos con peso, remolque y lancha; armas cuerpo a cuerpo y daño entre compañeros; zombies más listos; cargar gente al hombro y heridos; equipo legendario visible online; traje de la planta; radio con dos temas más; mejoras para computadoras lentas; y la página web, que ahora queda guardada en el repositorio.
+- **Arreglos al unir:** vendar a un herido buscaba "Bandage" y la venda ahora se llama "Stickov Bandage"; el daño entre compañeros daba un error de tipo. Al entrar online, a veces se cortaba la conexión: ahora se espera 30-40 s (antes 3-8) para exigir respuesta rápida (`scripts/red.gd`). La causa es una sospecha, no está confirmada.
+- **Cómo probarlo:** empezar una **partida nueva** para ver el mapa nuevo. Tocar `Q` carga o suelta a alguien; mantenerla abre la rueda de acciones. Online, todos necesitan esta versión (la red es la 19).
+- **Sin comprobar:** dos computadoras de verdad online, mando, Windows y el rendimiento con todo junto.
+- **Dudas para Conie:** ninguna.
+
+## 30/12/2026 — El traje para entrar a la planta (TN-01 a TN-05, pedido por Pablo)
+- **Qué cambió:** el juego tiene su gran objetivo. Guido quiere volver a trabajar en la planta dañada y para eso necesita un traje nuclear de siete piezas: capucha, chaqueta, pantalón, guantes, botas, tanque de aire y contador de radiación.
+- **El traje:** blanco, con amarillo nuclear y un logo en cada pieza, hecho por nosotros para los seis cuerpos. La capucha es grande, con una ventanita.
+- **Dónde están las piezas:** son raras y cada una sale en pocos sitios (milicia, cuarteles, fábricas, garajes, camiones militares, escuelas...). Ninguna está dentro de la planta. Fort Mullet da la chaqueta al unirte, o la deja Dwayne si muere.
+- **Cómo te ayuda el juego:** cada pieza nueva avisa "PLANT SUIT n/7" y da una pista de la siguiente. La cartilla tiene la lista y la campaña una cuota nueva.
+- **La planta:** sin las siete piezas puestas la radiación de dentro se multiplica por 8 y quita vida. Con el traje completo llega solo el 6 %. Llevarlas en la mochila no alcanza.
+- **Cómo probarlo:** conseguir las piezas, ponérselas en el inventario y entrar a la planta. En el menú F2, el interruptor `traje_nuclear` lo apaga y vuelve a lo de antes.
+- **Comprobado (sobre la mezcla con main, sin ventana):** `tools/traje_nuclear/probar.gd` (cuenta y avisa, los textos de qué falta, con y sin traje dentro de la planta, guardar y cargar) y `tools/aldeas/union.gd` (Fort Mullet y la chaqueta), las dos sin fallos. El traje se miró en fotos de estudio: `_capturas_traje_nuclear/`.
+- **Ojo:** `union.gd` corrida en otro mapa, sin las variables que pide su cabecera, dio 4 fallos al unirse sin Duke. Lo más probable es que el perro estuviera caído (en ese caso el juego deja unirse sin él), pero no se confirmó.
+- **Sin comprobar:** la lista de la cartilla no se vio en pantalla (las dos fotos con ventana se cortaron porque la computadora estaba muy cargada); tampoco la entrega de la chaqueta si muere Dwayne, las mangas en primera persona, el online ni cuánto cuesta juntar las siete jugando. Rendimiento sin medir, por pedido de Pablo.
+- **Detalles que quedan:** la correa del tanque sobresale en un hombro; al enano se le ve un huequito bajo la chaqueta al andar; de lejos no se dibujan los guantes; quien ya estaba unido a Fort Mullet en una partida vieja no recibe la chaqueta (puede encontrarla o sacársela a Dwayne).
+- **Dudas para Conie y Pablo:** ¿qué otras aldeas dan una pieza, y a cambio de qué? ¿El juego debe exigir también ir armado, o alcanza con lo peligrosos que son los infectados de la planta?
+
+## 30/12/2026 — Se ve lo legendario que llevan los demás (LEG-3, pedida por Pablo)
+- **Qué cambió:** jugando online, ahora se ve el exoesqueleto y la mochila cohete que lleva puestos otro jugador, la llama y el sonido cuando vuela, y su Laika-2 caminando al lado. Antes se los veía "sin nada" y volando porque sí.
+- **Cómo funciona:** viaja junto con la posición de cada jugador, así que quien entra tarde también lo ve. Es solo dibujo y sonido: la batería, el daño y el ruido los sigue llevando su dueño. La Laika-2 de otro no se puede doblar.
+- **Cómo probarlo:** partida entre dos; uno se pone el exoesqueleto o el cohete, o despierta a Laika-2, y el otro mira. Prueba sin ventana: `tools/pruebas_online/correr.sh legendarios_puestos` (con la máquina ocupada, `POCALIPTO_LENTA=3` delante, para que espere más).
+- **Comprobado:** esa prueba con tres copias en la misma máquina, en los dos sentidos: ponerse, cambiarse de ropa, volar a la altura correcta, aterrizar, sacárselo, Laika-2, entrar tarde y un corte brusco. También que el exoesqueleto y el cohete propios siguen andando igual.
+- **Foto:** `_capturas_legendarios/ajenos.jpg` (escena armada con los tres a la vez).
+- **Ojo, corte al entrar (sin resolver):** a veces al invitado se le corta la conexión justo al entrar, vuelve al menú y entra de nuevo. Con las armas de mano ya unidas, `legendarios_puestos` falló dos veces seguidas por eso; después, tres entradas medidas con el mismo código no se cortaron. También pasó en una corrida de `mele` sin LEG-3. No se sabe la causa.
+- **Sin comprobar:** entre dos computadoras de verdad. La prueba online anterior de los legendarios (`legendarios`) dio fallos en una corrida con la máquina muy cargada y no se repitió después. Rendimiento sin medir, por pedido de Pablo (LEG-4).
+- **Dudas para Conie:** ninguna.
+
+## 29/12/2026 · Dos temas electro en la radio (rama web-beta, pedido por Pablo)
+
+- **Qué cambió:** la radio tiene dos canciones más, "Queue for the Bread" y "Your Money Is Our Money", de unos 2:40, electro house con frases sueltas cuando corta el ritmo. Están solo en inglés: con el juego en español suenan igual. También están en la radio de la página.
+- **Ojo:** `tools/propaganda/integrar_discos.py` reescribe la lista de `datos/radio_canciones.gd`; si se vuelve a pasar, hay que agregar estas dos otra vez.
+- **Cómo probarlo:** `B` en un vehículo cerrado, `E` en una radio de casa, o la de bolsillo desde la mochila (`I`). Pasan `tools/propaganda/probar_letra.gd` (53) y `tools/propaganda/probar_radio.gd` (16).
+- **Peso:** 7 MB más.
+- **Sin probar:** online y el rendimiento.
+- **Dudas para Conie:** ninguna.
+
+## 30/12/2026 — Agua nueva, ciudad partida en dos, lluvia que moja y ropa empapada (AG-01 a AG-04, pedido por Pablo)
+Rama `agua-nueva`. Todo se prende y apaga en F2.
+
+**El agua (`agua_blender`)**
+- **Qué cambió:** las olas se simulan en Blender (`tools/agua/hornear_olas.py`) y quedan guardadas en `assets/agua/`: mar, lago calmo y las luces del fondo. El agua se tiñe con la profundidad, brilla con el sol y la luna, las crestas dejan pasar la luz y las ondas de lo que se mueve chocan entre sí. Sirve para mar, ríos, lagos, fuentes y piletas.
+- Técnicas tomadas de tres proyectos MIT: están en `CREDITOS.md`.
+
+**El mapa (`agua_entra`)**
+- **Qué cambió:** el mar entra en la tierra: una ría, un canal que parte una ciudad en dos, seis lagunas (una con isla y monumento) y muelles con botes en las dos orillas. El puente de la ciudad está volado: hay que nadar, ir en bote o dar la vuelta por la ruta. También hay 13 piletas en vez de 6.
+- **Cartel nuevo:** "THE BRIDGE IS NOT BROKEN / IT IS RESTING. SWIM, COMRADE".
+- **Hace falta empezar una partida nueva.** Las partidas guardadas conservan su mapa de antes, y quien entra online usa el mapa del anfitrión. La versión de la red subió a 18.
+
+**La lluvia (`lluvia_mundo`, `lluvia_vidrio`)**
+- **Qué cambió:** se forman charcos de a poco y tardan en secarse; hojas y troncos se oscurecen, brillan y gotean. Hay sonidos nuevos de lluvia en charcos y en el agua. En el parabrisas se pegan gotas y los limpiaparabrisas andan solos con el motor en marcha, más rápido si llueve más. Sin batería se quedan trabados.
+
+**Estar mojado (`mojado_pesa`)**
+- **Qué cambió:** cada prenda chupa agua y pesa más (un tapado, hasta 2,8 kg). Empapado hasta el cuello son unos 7 kg: se corre 14 % menos, se gasta 30 % más de energía y se pasa mucho más frío. La pólvora húmeda falla hasta en 12 % de los tiros y la luz del celular titila. Se seca con el tiempo, más rápido bajo techo y mucho más junto al fuego.
+- **Indicadores:** se sumaron a los que ya había: "Soaked", "Drying" y "Wet gear" en la pantalla, y el agua en STATUS, en el peso y en la ficha de cada prenda. De paso se arregló la barra WETNESS, que estaba siempre casi en cero.
+
+- **Cómo probarlo:** partida nueva; ir a la costa. F7 elige el clima (lluvia o tormenta). Subir a un coche y arrancar para ver los limpiaparabrisas. Meterse al agua y salir; Tab y después 5 (STATUS) o 1 (WEAR). F2 para comparar con y sin.
+- **Comprobado:** el juego carga sin errores de código, sin ventana, y el canal, los barrios, el puente volado, las 13 piletas, las lagunas y la isla están donde deben. Sin `agua_entra` sale el mapa de antes. Peso, frío, tiros fallados e indicadores: su prueba da 0 fallos. Fotos en el juego: mar de día y con luna, canal con y sin lluvia, puente volado, isla y pileta; las del parabrisas y los charcos son de un estudio de prueba.
+- **Sin comprobar:** jugarlo de punta a punta, cómo suena, el online, la versión web, los 32 vehículos uno por uno, y cargar una partida vieja de verdad. Rendimiento sin medir, por pedido de Pablo.
+- **Falta:** una prenda mojada que se tira al suelo se olvida de que estaba mojada; secarse al fuego necesita el interruptor del frío; el mapa de papel dibuja entero el puente volado.
+- **Decidido por Pablo:** el puente de la ruta principal queda sano, para que siempre haya un paso en coche.
+
 ## 30/12/2026 — Cargar gente al hombro (CG-01, pedido por Pablo)
 - **Qué cambió:** se puede levantar, llevar al hombro como un militar y soltar a heridos, aliados, cualquier superviviente, rivales y zombies. Con peso encima caminas más despacio (×0,74), corres menos y haces más ruido. El código está en `scripts/modulos/cargar.gd`.
 - **Si se resiste, te pega:** cada 2 o 3 segundos, 6 de daño un superviviente, 8 un rival, 7 un zombie (los radiactivos además contagian). Los aliados y los heridos no hacen nada. Llevarse a alguien que no es aliado le baja la confianza, y agarrar a uno de un grupo rival pacífico vuelve hostil al grupo.
@@ -20,22 +84,14 @@ Las entradas nuevas van arriba.
 - **No se puede todavía:** cargar a otro jugador online ni meter en un coche a quien llevas.
 - **Dudas para Pablo:** ¿quieres poder meter al cargado en el coche? ¿El daño del que se resiste está bien o es poco?
 
-## 30/12/2026 — 16 armas de mano nuevas, con golpes que se sienten y fuego amigo (MELE, pedida por Pablo)
-- **Qué cambió:** hay 16 armas de mano nuevas, modeladas por nosotros. Filos: cuchillo de cocina, bayoneta, cuchilla de carnicero, sable, espadón de teatro, hachuela y hacha de bombero. Cosas encontradas: palanca, hierro con hormigón, tabla con clavos, sartén, maza, palo de hockey, señal de tránsito, palo de amasar y sopapa.
-- **Dónde salen:** cada una donde tiene sentido. El hacha de bombero en los bomberos, el palo de amasar en la panadería, el espadón y el sable en la casa de cultura, la bayoneta en lo militar, la sopapa en los baños. También en talleres, cocinas, tiendas, basura y vehículos.
-- **Agarre y golpe:** hay seis estilos de golpe (tajo, revés, estocada, hachazo, mazazo y barrido). Seis armas son de dos manos y la mano izquierda se cierra sobre el mango, en primera y en tercera persona.
-- **Zombies:** cada arma empuja, aturde, a veces tira al suelo y a veces espanta: el zombie retrocede un rato sin atacar. Matar a uno a golpes asusta a los de al lado. A los radiactivos se los empuja menos y no se asustan; los rivales y los cobradores tampoco se asustan.
-- **Al recibir un golpe:** la cámara da un sacudón y un arco rojo dice de dónde vino. Se apaga en F2 ("Melee: camera kick, and red arcs…").
-- **Fuego amigo:** online, un golpe a un compañero duele el 45 % de lo que le dolería a un zombie, con un tope de 30 de vida por golpe. La versión de red sube a 18: todos los que juegan juntos necesitan la misma versión.
-- **Cómo probarlo:** buscar un arma en casas o talleres, elegirla (rueda del ratón o `Q` mantenida) y pegar con `F` (con mando, `□` / `X`). Para el fuego amigo, dos jugadores cara a cara.
-- **Cómo está hecho:** números en `datos/armas.gd` (`GOLPE`), movimientos en `datos/golpes_estilo.gd`, botín en `datos/botin.gd`, mano izquierda en `scripts/3d/armas/mano_en_mango.gd`, arcos en `scripts/hud/golpe_recibido.gd`. Modelos: `_referencias/blender/armas/armas_mano.py`.
-- **Comprobado:** `tools/pruebas_mele/probar.gd` (56 bien, 0 mal), `tools/pruebas_online/correr.sh mele` (dos juegos conectados pegándose, todo bien) y el inventario. Fotos en `_capturas_mele/`.
-- **Ojo, no es de esta tarea:** `tools/pruebas_tiro/probar.gd` da a veces 1 mal de 33, un tiro a las piernas que cuenta como cuerpo. Medido aparte: 58 de 400 en el juego sin estos cambios y 42 de 400 con ellos. Además, la prueba de la rueda pasa, pero muestra un error en `scripts/3d/vehiculos/pose_sentado.gd:37`, un archivo que no se tocó; sin investigar.
-- **Al unir con main:** había dos mazas y quedó una sola, la "Stakhanov sledgehammer" que rompe paredes; ahora también empuja y aturde a los zombies, y se agarra con las dos manos.
-- **Repetido con todo main junto:** `tools/pruebas_mele/probar.gd`, `tools/destruccion/armas.gd` (la maza abre la pared) y los golpes online, todo bien. La prueba de golpes ahora tiene en cuenta que Guido puede subir de nivel en fuerza justo al pegar.
-- **En esa prueba** se cambiaron dos esperas que contaban fotogramas y ahora cuentan segundos.
-- **Sin comprobar:** el rendimiento (sin medir, por pedido de Pablo), los rivales online y una partida real entre dos personas. Los supervivientes no reciben estos golpes.
-- **Dudas para Conie:** ¿el fuego amigo duele mucho o poco? Se cambia con `PARTE_AMIGA` y `TOPE_AMIGO` en `scripts/red/red_mundo.gd`.
+## 30/12/2026 — Zombies listos (ZI-01…ZI-05, pedido por Pablo) — en curso
+- **Qué cambió:** módulo nuevo `scripts/modulos/astucia.gd`; el planteo completo está en `PLAN_ZOMBIES.md`. Los zombies se esconden y saltan, se hacen los muertos y te agarran al pasar, te rodean, te abrazan por la espalda, se cuelgan de una pierna mientras corrés y te roban el arma. Treparse al auto queda igual.
+- **Para sacárselos de encima:** F varias veces o Espacio. Al ladrón, un golpe o un tiro y suelta el arma. Todo agarre termina solo.
+- **Para perderlos:** te olvidan a los 4 segundos de no verte; en lo oscuro, agachado y sin luz, a los 2. Corriendo les ganás a todos.
+- **Cómo probarlo:** acercarse a varios zombies y dejar que lleguen por atrás. `zombis_astutos` en el menú F2 apaga todo, y hay un interruptor por truco.
+- **Comprobado (sin ventana):** abrazo, pierna, robo, emboscada, falso muerto, rodeo y el interruptor apagado, sin fallos en `tools/pruebas_zombis/prueba_astucia.gd`. Repetido el 30/12 con helicóptero, legendarios, edificios que se rompen y habilidades ya unidos: 32 comprobaciones, 0 fallos. Después entraron el tratamiento visual, la caminata natural, los cigarros y las armas de mano, y con ellos falta repetirlo.
+- **Sin comprobar:** cómo se ven las posturas (todavía no hay ninguna foto). Perderlos de vista hay que volver a medirlo: una de las mediciones contaba un agarre como "perdido", y en `prueba_sigilo.gd` un zombie volvió a encontrar al jugador quieto a los 19,5 segundos. Online no se probó jugando, solo se revisó el código: los agarres y el robo le pasan únicamente al anfitrión, así que un invitado no queda trabado, pero tampoco lo agarran. El invitado puede ver de pie a un falso muerto o a uno colgado de la pierna del anfitrión. El rendimiento quedó sin medir, por pedido de Pablo.
+- **Ojo al unir:** la carpeta principal tiene cambios de otra sesión en `enemigo_3d.gd`, `jugador_3d.gd`, `mundo_3d.gd` y `fisica.gd`.
 
 ## 30/12/2026 — Fumar bien: agarre, humo y coolness (CI-01, pedido por Pablo)
 - **Desde el principio:** Guido empieza la partida nueva con 8 cigarrillos en la mochila. El objeto, la tecla y el mechero ya existían.
@@ -49,6 +105,20 @@ Las entradas nuevas van arriba.
 - **Sin comprobar:** jugando online, y si los shaders nuevos se precalientan al cargar. Rendimiento sin medir, por pedido de Pablo.
 - **Duda:** ¿para qué va a servir la coolness?
 
+## 30/12/2026 — Vehículos con peso, soga para remolcar y tráiler con lancha (VR-01 a VR-04, pedido por Pablo)
+- **Qué pasaba:** todos los vehículos se manejaban igual, como carritos de golf: sin peso ni inercia, la suspensión no se veía, las ruedas casi no se notaban girar, y las luces y el sonido eran muy básicos.
+- **Manejo:** cada vehículo tiene su peso, motor con cambios, tracción (delantera, trasera o 4x4) y agarre por eje (`datos/manejo.gd`, `scripts/3d/vehiculos/peso_vehiculo.gd`). Se hunde de cola al acelerar, clava la trompa al frenar, se inclina en las curvas, derrapa y trepa según su tracción.
+- **Se ve:** suspensión que trabaja en cada rueda, cubiertas y llantas nuevas que giran, y faros, luces traseras, de freno y halos nuevos.
+- **Sonido:** motores por tipo que siguen las vueltas y los cambios (`datos/motores.gd`, `assets/audio/motores/`), más amortiguadores, caja y rodar en tierra. Los eléctricos conservan el sonido anterior.
+- **Soga ("Tow rope"):** se fabrica con 4 telas y 1 alambre, o se encuentra en talleres, garajes, puertos y autos. La mayoría de los vehículos tiene gancho y el juego avisa cuando se puede atar.
+- **Tráiler con lancha:** se engancha, se levanta la lanza a mano y se lleva caminando, se inclina la cama con manivela, y en el agua la lancha flota y se suelta. También se vuelve a cargar con el malacate. Hay uno en el patio de pruebas y en una de cada tres orillas de lago.
+- **Online:** subió la versión de la red a 18: todos tienen que tener el mismo juego.
+- **Cómo probarlo:** en el patio de pruebas de vehículos. **Espacio** es el freno de mano (para derrapar). **G**, a pie junto al gancho: atar o desatar la soga, enganchar el tráiler, levantar la lanza, manivela y malacate. En **F2** se prende y se apaga todo junto, o por partes (peso, suspensión, ruedas, luces, sonido, remolque).
+- **Comprobado:** banco de manejo con todos los vehículos (aceleración, frenada, derrape, trepada); soga con tres parejas; tráiler de culata al agua, lancha afuera y cargada otra vez; interruptores cambiados en marcha; salto; reinicio del patio; 140 tráileres de orilla en 6 mapas, ninguno se mueve solo. Fotos de día y de noche.
+- **Sin comprobar:** el sonido de oído (solo medido), online entre dos computadoras, y el rendimiento sin medir, por pedido de Pablo (VR-05).
+- **A saber:** se frena en casi el doble de distancia que antes, a propósito. A fondo y con todo el volante, la SUV, el golf y la salchicha vuelcan (ya pasaba). Con más de 0,8 m de agua el motor se ahoga y hay que sacar el auto a la rastra. Si el remolcado pesa mucho más que el que tira (tractor con bus), en recta va, pero al doblar se cruzan y quedan trabados.
+- **Dudas para Pablo:** ¿la frenada larga se siente bien o la acortamos? ¿Algún motor suena mal?
+
 ## 30/12/2026 — Caminar y correr más natural (CN-01, pedido por Pablo)
 
 - **Qué cambió:** las personas (Guido, los supervivientes, los rivales y los otros jugadores online) ya no andan con las piernas abiertas ni tiesas. Pisan con los pies más juntos, la cadera acompaña, la espalda va suelta y algo inclinada, y los brazos cuelgan y se balancean al revés que las piernas, con el codo flojo. Al correr se inclinan más y doblan los codos. Cada cuerpo lo hace un poco distinto (a los panzones los brazos les cuelgan por fuera de la panza). Los infectados siguen andando como antes.
@@ -60,6 +130,22 @@ Las entradas nuevas van arriba.
 - **De dónde salió:** datos generales de la marcha humana (ancho del paso, giro de la cadera, balanceo de los brazos). No se copió ninguna animación ni código, así que no hay nada que añadir en `CREDITOS.md`.
 - **Dudas para Pablo:** ninguna. Pablo vio las fotos y dio por buenas las manos en primera persona.
 
+## 30/12/2026 — Cerros que se suben, con letras gigantes y una mina (CE-01, pedido por Pablo)
+- **Qué cambió:** cada mapa tiene ahora tres cerros (como mucho; si no encuentra sitio, menos), de unos 40 a 105 metros de alto. Lugar, altura, nombre y edificio de la cima salen de la semilla del mapa. Se suben por una calle en S que nace en la carretera.
+- **En la subida:** construcciones chicas y carteles. **En la cima:** letras gigantes con el nombre del pueblo (NYETLYWOOD, VODKAGRAD, QUEUEGRAD...), pararrayos, tanque de agua, vallas de propaganda y un edificio distinto: torre de radio, observatorio o monumento.
+- **De noche:** las letras brillan (menos una, fundida a propósito) y las balizas rojas laten.
+- **La mina:** en un costado, "ШАХТА No 7 — Closed. Also, it never existed". Se entra caminando y recorre el cerro por dentro, con vías, pasillos y salas grandes.
+- **Online:** la versión de la red sube a 15, porque el mapa cambia: todos tienen que tener el mismo juego.
+- **Cómo probarlo:** empezar una partida nueva. El cerro más cercano queda a unos 450 metros del barrio. Interruptor "cerros" en el menú F2 (pide reiniciar).
+- **Comprobado:** en un mapa, sin ventana (`tools/cerros/comprobar.gd`): la calle pega con el suelo y no tiene saltos, y en las tres minas el piso, las paredes y los pasillos están bien. Con fotos de día, con nieve y de noche.
+- **Sin comprobar:** subir jugando, a pie o en coche; otros mapas; jugar online; las balizas latiendo en movimiento. Rendimiento sin medir, por pedido de Pablo.
+- **Con la rama `calles-montanas`:** todavía no se probaron juntas. El empalme con la carretera se apaga solo si están las calles nuevas (`acceso()` en `scripts/modulos/cerros.gd`). La que se una segunda tiene que subir la versión de la red a 16.
+- **Dudas para Pablo:**
+  - En una partida guardada vieja, un cerro podría caer encima de algo que el jugador construyó. ¿Mejor que solo salgan en partidas nuevas?
+  - La mina no tiene enemigos. ¿Ponemos?
+  - Los cerros no aparecen en los mapas del juego. ¿Los marcamos o que se descubran?
+  - Donde cae un cerro se quitan los carteles de propaganda sueltos de la ruta.
+
 ## 30/12/2026 — Tratamiento visual "Chernóbil" (IMG-01, pedido por Pablo)
 - **Qué cambió:** la imagen del juego tiene un acabado nuevo: colores apagados y verdosos, esquinas más marcadas, un poco más de niebla, brillo suave en las luces, bordes oscuros y grano de película. No se añadió nada al mundo. Pablo lo eligió entre tres opciones con capturas.
 - **Cómo probarlo:** entrar a una partida; ya viene prendido. Con `F2`, en "Look & HUD", la fila "Chernobyl look" lo apaga y lo prende para comparar. También se puede abrir el juego con `POCALIPTO_TRATAMIENTO_VIEJO=1`.
@@ -68,6 +154,22 @@ Las entradas nuevas van arriba.
 - **Sin comprobar:** la versión liviana de calidad gráfica baja (la prueba se cortó al cargar), las fotos sobre el main más nuevo (solo se importó, sin errores) y cuánto cuesta en fotogramas por segundo (IMG-02).
 - **Dudas para Conie:** ninguna.
 
+## 30/12/2026 — Montañas, túneles y una red de caminos que sigue el terreno (CA-01, pedido por Pablo)
+- **Montañas:** hay macizos de hasta unos 110 m. Los caminos doblan porque buscan la ruta más barata: rodean la ladera, suben en zigzag, van por riscos con quitamiedos y, si rodear sale muy caro, cruzan por un túnel.
+- **Cuatro clases de camino:** carretera principal, secundaria más angosta, camino de tierra con huellas y sendero apenas marcado para ir a pie. El campo sigue igual, con muchos más caminos de tierra.
+- **Todo conectado:** los pueblos y lugares quedan unidos en una sola red. La semilla del mapa la decide entera, así que cada partida tiene la suya.
+- **Seis pueblos con trazado propio:** cruces con plaza, un asentamiento obrero y tres aldeas de calle con huertas ("Lower Potatoes", "Tikhaya Ochered", "Glory to the Ditch"...).
+- **Semáforos** en algunos pueblos y cruces, y **túneles** con bóveda, lámparas y cartel. Dentro no llueve, no nieva ni entra el sol, y el monte de encima se abre para que la cámara te vea.
+- **Mapas:** el grande, el de papel y el minimapa dibujan los caminos nuevos.
+- **Interruptor:** "calles_nuevas" en el menú F2. Se decide al empezar una partida nueva; las guardadas siguen con sus calles de antes.
+- **Online:** la versión de la red sube a 15 y el anfitrión manda qué calles usar.
+- **Cómo probarlo:** empezar una partida NUEVA, abrir el mapa (J) y seguir una carretera hacia la montaña. No hay teclas nuevas.
+- **De dónde sale la idea:** de dos trabajos de investigación sobre caminos procedurales y uno sobre aldeas (están en `CREDITOS.md`). El código es propio.
+- **Comprobado:** con Godot sin ventana, el mapa fijo y las semillas 7 y 23: cargan sin errores de script y todos los pueblos y caminos quedan unidos en una sola red. El mapa fijo y la semilla 7, repetidos, dan exactamente la misma red (hace falta para jugar online). Con `calles_nuevas` apagado cargan las calles de antes. Fotos de día de túnel, portal, risco, curvas, semáforo, sendero y pueblos.
+- **Sin comprobar:** jugar una partida de verdad (a pie o en vehículo) por estos caminos, jugar online, cómo se ve de noche, y el rendimiento (sin medir, por pedido de Pablo). Calcular la red alarga la carga: unos 5 segundos en una medición con la computadora ocupada.
+- **Falta:** las carreteras principales con curvas todavía no llevan escenas, cercas ni basura al costado. Donde dos caminos se pisan se nota algún corte en el dibujo.
+- **Al juntar ramas:** `cerros` (montañas para explorar) y `agua-nueva` tocan los mismos archivos (`relieve.gd`, `mundo_grande.gd`, `mundo_vivo.gd`); hay que conservar los dos enganches. `agua-nueva` también cambia `suelo.gdshader` y `carretera.gdshader`, y tiene un puente volado (`roto`) que esta red no debe contar como cruce. Las dos ramas juntas no están probadas: ahí hay que correr `tools/caminos/revisar.gd`. `cerros` también usa la versión 15 de la red: la que entre segunda pasa a 16.
+- **Dudas para Pablo:** ¿110 m de alto está bien o las querés más bajas? ¿Los senderos se notan lo justo?
 
 ## 30/12/2026 — Helicóptero soviético (VH-16, pedido por Pablo)
 - **Qué cambió:** existe el "Kolibri-2 Air Taxi", un helicóptero chico, soviético y viejo. Lleva 2 personas y solo 4 huecos de carga.
@@ -147,6 +249,21 @@ Las entradas nuevas van arriba.
 - **Sin comprobar:** jugando online, jugando un rato largo (si suben rápido o lento) y el rendimiento, por pedido de Pablo.
 - **Dudas para Pablo:** al morir se borra la partida y con ella las habilidades: ¿querés que algo quede para la siguiente? Online, el daño extra de bala de un invitado no cuenta, porque lo calcula el anfitrión.
 
+## 30/12/2026 — 16 armas de mano nuevas, con golpes que se sienten y fuego amigo (MELE, pedida por Pablo)
+- **Qué cambió:** hay 16 armas de mano nuevas, modeladas por nosotros. Filos: cuchillo de cocina, bayoneta, cuchilla de carnicero, sable, espadón de teatro, hachuela y hacha de bombero. Cosas encontradas: palanca, hierro con hormigón, tabla con clavos, sartén, maza, palo de hockey, señal de tránsito, palo de amasar y sopapa.
+- **Dónde salen:** cada una donde tiene sentido. El hacha de bombero en los bomberos, el palo de amasar en la panadería, el espadón y el sable en la casa de cultura, la bayoneta en lo militar, la sopapa en los baños. También en talleres, cocinas, tiendas, basura y vehículos.
+- **Agarre y golpe:** hay seis estilos de golpe (tajo, revés, estocada, hachazo, mazazo y barrido). Seis armas son de dos manos y la mano izquierda se cierra sobre el mango, en primera y en tercera persona.
+- **Zombies:** cada arma empuja, aturde, a veces tira al suelo y a veces espanta: el zombie retrocede un rato sin atacar. Matar a uno a golpes asusta a los de al lado. A los radiactivos se los empuja menos y no se asustan; los rivales y los cobradores tampoco se asustan.
+- **Al recibir un golpe:** la cámara da un sacudón y un arco rojo dice de dónde vino. Se apaga en F2 ("Melee: camera kick, and red arcs…").
+- **Fuego amigo:** online, un golpe a un compañero duele el 45 % de lo que le dolería a un zombie, con un tope de 30 de vida por golpe. La versión de red sube a 17: todos los que juegan juntos necesitan la misma versión.
+- **Cómo probarlo:** buscar un arma en casas o talleres, elegirla (rueda del ratón o `Q` mantenida) y pegar con `F` (con mando, `□` / `X`). Para el fuego amigo, dos jugadores cara a cara.
+- **Cómo está hecho:** números en `datos/armas.gd` (`GOLPE`), movimientos en `datos/golpes_estilo.gd`, botín en `datos/botin.gd`, mano izquierda en `scripts/3d/armas/mano_en_mango.gd`, arcos en `scripts/hud/golpe_recibido.gd`. Modelos: `_referencias/blender/armas/armas_mano.py`.
+- **Comprobado:** `tools/pruebas_mele/probar.gd` (56 bien, 0 mal), `tools/pruebas_online/correr.sh mele` (dos juegos conectados pegándose, todo bien) y el inventario. Fotos en `_capturas_mele/`.
+- **Ojo, no es de esta tarea:** `tools/pruebas_tiro/probar.gd` da a veces 1 mal de 33, un tiro a las piernas que cuenta como cuerpo. Medido aparte: 58 de 400 en el juego sin estos cambios y 42 de 400 con ellos. Además, la prueba de la rueda pasa, pero muestra un error en `scripts/3d/vehiculos/pose_sentado.gd:37`, un archivo que no se tocó; sin investigar.
+- **En esa prueba** se cambiaron dos esperas que contaban fotogramas y ahora cuentan segundos.
+- **Sin comprobar:** el rendimiento (sin medir, por pedido de Pablo), los rivales online y una partida real entre dos personas. Los supervivientes no reciben estos golpes.
+- **Dudas para Conie:** ¿el fuego amigo duele mucho o poco? Se cambia con `PARTE_AMIGA` y `TOPE_AMIGO` en `scripts/red/red_mundo.gd`.
+
 ## 30/12/2026 — Letras propias para todo el juego (LETRAS, pedida por Cristian)
 - **Qué pasaba:** los carteles y los menús usaban fuentes gratuitas muy vistas y parecían hechos por una IA sin cuidado. Cristian eligió las propuestas recomendadas de una página con ejemplos.
 - **Qué cambió:** hay nueve letras dibujadas para Pocalipto, una por mundo: Plan (lo soviético), Cartilla (menús e inventario), Chapa y Plantilla (la planta), Oeste (Fort Mullet), Papel y Rotulador (Villa Consigna), Parador (gasolineras) y Garra (bandas y pintadas).
@@ -159,6 +276,17 @@ Las entradas nuevas van arriba.
 - **Sin comprobar:** la fluidez en el Mac (aquí no hay tarjeta gráfica) y una partida online.
 - **Sin cambiar todavía:** los vehículos, los iconos de comida y muebles, las cosas del puerto, las estampas de la ropa y el "REAL COMMUNISM" del logo.
 - **Dudas para Conie:** ninguna. Pablo tiene que aprobar los textos de Fort Mullet y Villa Consigna.
+
+## 29/12/2026 — Rendimiento para computadoras lentas (R-10)
+- **Qué cambió:** hay una calidad nueva, "Very low", y el juego baja la calidad solo si va muy lento. Además, en todas las calidades hace menos trabajo con lo que está lejos.
+- **Resultado:** el procesador trabaja cerca de un 40 % menos en Very low que antes en High (barrio de noche, de 12,0 a 7,4 ms por fotograma). En High, entre un 8 y un 12 % menos.
+- **Cuando va muy mal:** antes el juego se ponía en cámara lenta por debajo de 20 fps. En Very low ahora aguanta hasta unos 10, según el cálculo.
+- **Cómo probarlo:** Options, calidad "Very low" y "Automatic quality". En el menú F2 cada mejora se prende y se apaga. F3 muestra los fps.
+- **Comprobado:** la prueba de calidades da 0 fallos y el juego arranca y corre sin errores. La comprobación oficial **todavía no pasa la meta**: en High el peor 1 % va de 60 a 82 fps; en Very low va de 87 a 91, pero quedan tirones sueltos (de 0 a 7 en 30 segundos).
+- **Sin probar: una PC lenta de verdad.** Todo se midió en esta Mac. Tampoco online a mano.
+- **Se nota en Very low:** menos pasto, imagen algo menos nítida y, en primera persona, algo más de niebla.
+- **Fallo que ya estaba:** en la casa `dacha_altillo` algún infectado se queda trabado en el pasillo. Pasa con las mejoras prendidas y apagadas (anotado en BACKLOG, R-12).
+- **Detalle:** `PLAN_RENDIMIENTO.md`, sección 10.
 
 ## 29/12/2026 — Rueda de acciones para elegir arma, usar cosas y cambiar la radio (UI-RUEDA, pedida por Cristian)
 - **Qué cambió:** una rueda con tres pestañas: armas, acciones (luz, teléfono, mapa, construir, fabricar, moneda, fumar, vodka, sentadilla, silbar, cuotas...) y radio. Cristian la eligió entre cuatro ejemplos. Solo sale lo que llevas o puedes hacer en ese momento, y con más de diez armas los golpes van en su propia pestaña.
@@ -268,6 +396,14 @@ Las entradas nuevas van arriba.
 - **Detalles que se notan de cerca:** a Duke se le asoma un poco de pelo blanco por el pañuelo. Las armas de Cody, Earl, Rhonda y Skeeter son las del juego, no copias de las del artefacto.
 - **Dudas para Pablo:** ¿los personajes están aprobados? Hasta su sí no se empieza AL-03 (los edificios).
 
+## 29/12/2026 · Volumen de la radio en el menú y letra siempre visible (rama web-beta, pedido por Pablo)
+
+- **Qué cambió:** en Options → Sound hay un control nuevo, "Radio in-game volume". Mueve solo las radios (vehículos, casas y la de bolsillo); los altavoces de la calle, el faro y el carillón siguen con "Music volume". Se cambia solo desde el menú y se guarda. Quien ya tenía ajustes guardados empieza con el volumen que tenía la música.
+- **Subtítulos:** mientras se oye una canción siempre hay algo escrito. En las partes sin voz de más de 4 segundos sale el título. Se leen hasta donde llega el sonido, y si un altavoz habla a la vez se ven los dos textos, uno encima del otro.
+- **Cómo probarlo:** `B` en un vehículo cerrado, `E` en una radio de casa, o la de bolsillo desde la mochila (`I`); luego, Options → Sound. Pasan `tools/propaganda/probar_letra.gd`, `tools/propaganda/probar_radio.gd` (16) y `tools/probar_opciones.gd`.
+- **Sin probar:** online, y la letra escuchada por una persona.
+- **Dudas para Conie:** ninguna.
+
 ## 28/12/2026 — La base de las aldeas (AL-01, pedido por Pablo)
 - **Qué cambió:** hay aldeas que aparecen al azar en el campo. Una aldea nueva son datos (`datos/aldeas.gd`). La primera es Fort Mullet, por ahora un campamento con carpas y la gente a medio vestir: la ropa buena es AL-02 y los edificios, AL-03.
 - **La gente:** desconfía. Si uno te toma confianza, los demás aflojan un poco; si golpeas a uno, te atacan todos. Pelean contra los infectados y no huyen. Los muertos no vuelven.
@@ -277,6 +413,31 @@ Las entradas nuevas van arriba.
 - **Comprobado:** sin ventana: en 60 partidas salió en 41, siempre en otro lugar y sin tocar rutas, agua ni casas; aparecen los siete; un golpe los pone a todos en contra; el muerto sigue muerto al volver; los datos guardados se vuelven a cargar igual.
 - **Sin comprobar:** jugando online, una partida guardada en disco de verdad, la pelea contra infectados, que se calmen con el tiempo, y el rendimiento (sin medir, por pedido de Pablo).
 - **Dudas para Pablo:** ¿6 de cada 10 partidas está bien, o la querés más rara? Es un solo número.
+
+## 28/12/2026 · Los dos discos definitivos en la radio (rama web-beta, pedido por Pablo)
+
+- **Qué cambió:** las diez canciones de la radio son ahora las de los discos, de unos dos minutos y medio, con más coros y estribillo, en inglés y en español. Dos se reemplazaron: "One Man Works" por "There Is No Soup" y "The Plan Is Working" por "It Did Not Explode". Las versiones largas anteriores están guardadas en `_promo/spotify/revision/radio_larga_vieja/` (carpeta principal, fuera de git).
+- **Qué idioma suena:** igual que antes: español solo si el juego está en español; con cualquier otro, inglés.
+- **Cómo probarlo:** en un vehículo cerrado, `B`; en una radio de casa, `E`; la de bolsillo, desde la mochila (`I`). Tractor FM es solo música. Pasan `tools/propaganda/probar_letra.gd` (44) y `tools/propaganda/probar_radio.gd` (16). Para volver a pasar los discos al juego: `tools/propaganda/integrar_discos.py`.
+- **Letra en pantalla:** rehecha verso por verso sobre la voz separada de la música, en los dos idiomas. Dice lo que se canta y cuando nadie canta no sale nada. Comprobada por programa, no de oído.
+- **Peso:** 61 MB las veinte.
+- **Sin probar:** online, el rendimiento (sin medir, por pedido de Pablo) y la letra escuchada por una persona.
+- **Dudas para Conie:** la de abajo sobre el peso en la versión web sigue en pie.
+
+## 28/12/2026 · Diez canciones largas en la radio, en inglés y en español (rama web-beta, pedido por Pablo)
+
+- **Qué cambió:** la radio tiene diez canciones de unos tres minutos: las seis de antes en versión larga y cuatro nuevas (el perro que denuncia, el Lazya, el caballo y el Líder muerto). Cada una está cantada en inglés y en español, con su letra en pantalla. Las seis cortas quedaron en `_a_borrar/canciones_cortas/`.
+- **Qué idioma suena:** en español solo si el juego está en español; con cualquier otro idioma, en inglés. Como el juego todavía no tiene textos en español, por ahora suena todo en inglés. Se decide en `en_espanol()`, en `scripts/3d/propaganda/emisora.gd`.
+- **Cómo probarlo:** en un vehículo cerrado, `B`; en una radio de casa, `E`; la de bolsillo, desde la mochila (`I`). Tractor FM es solo música. Comprobaciones: `tools/propaganda/probar_letra.gd` y `tools/propaganda/probar_radio.gd` (pasan las dos). Para cambiar una toma: `tools/propaganda/integrar_largas.py`.
+- **Peso:** las canciones pasan de unos 9 MB a 66 MB.
+- **Sin probar:** online, el rendimiento (sin medir, por pedido de Pablo) y la sincronía de la letra escuchada por una persona. A casi todas les falta algún verso de la letra escrita; en pantalla sale solo lo que la transcripción automática oyó.
+- **Dudas para Conie:** ¿molestan los 57 MB de más en la versión web? Si molestan, se puede bajar la calidad o dejar el español fuera de esa versión.
+
+## 28/12/2026 · Fuera las canciones viejas sin voz (rama web-beta, pedido por Pablo)
+
+- **Qué cambió:** la radio tiene solo las seis canciones cantadas. Las seis primeras, sin voz, están apartadas en `_a_borrar/canciones_sin_voz/` (y en el historial de git). `tools/propaganda/canciones.py` ya no puede pisar la lista nueva.
+- **Cómo probarlo:** Tractor FM en cualquier radio (`B` en un vehículo, `E` en una casa, mochila `I` para la de bolsillo): todas las canciones tienen voz.
+- **Dudas para Conie:** con seis canciones, Tractor FM se repite cada 8 minutos más o menos. ¿Hacemos más?
 
 ## 27/12/2026 — Se dispara desde el auto (VH-TIRO, pedido por Cristian)
 - **Qué cambió:** en primera persona, dentro de un vehículo con volante o de acompañante, se puede disparar, apuntar con la mira, recargar y cambiar de arma.
@@ -321,6 +482,53 @@ Las entradas nuevas van arriba.
 - **A tener en cuenta:** cargar la partida tarda más: de 21 a 27 segundos en el contenedor (sin ventana). `tools/pruebas_casas/guardar.gd` da dos diferencias de muebles, las mismas que ya daba antes de este cambio.
 - **Sin comprobar:** la fluidez en una computadora de verdad (`comprobar.sh` necesita el Mac), jugando online, y el sonido de oído.
 - **Dudas para Cristian:** ¿las partidas ya empezadas también deberían recibir los lugares nuevos? ¿El Kremlin queda bien donde está, a unos 640 metros del barrio, o lo quieres más cerca?
+
+## 27/12/2026 · Las canciones cantadas en la radio, con la letra en pantalla (rama web-beta, pedido por Pablo)
+
+- **Qué cambió:** las seis canciones cantadas ya suenan en la radio del juego. Mientras suena una canción, la letra sale abajo en el centro, en una franja oscura chica con una nota musical dorada. Al empezar muestra el título, y si nadie canta no aparece. Las noticias y los anuncios siguen con su subtítulo de siempre, y los altavoces de la calle mandan sobre la letra.
+- **La letra sigue lo que se oye**, no el guion: en "Everything Belongs to Everyone" los primeros 22 segundos no tienen voz y por eso no hay texto.
+- **Cómo probarlo:** en un vehículo cerrado, `B`; en una radio de casa, `E`; la de bolsillo, desde la mochila (`I`). Tractor FM es solo música. Comprobaciones: `tools/propaganda/probar_letra.gd` y `tools/propaganda/probar_radio.gd`.
+- **Sin probar:** online, y la sincronía de la letra escuchada por una persona (los tiempos salen de una transcripción automática).
+- **Dudas para Conie:** siguen las seis canciones viejas sin voz, mezcladas con las nuevas (12 en total). ¿Se sacan? (Sacadas el 28/12.)
+
+## 27/12/2026 · Las seis canciones en estilo soviético (rama web-beta, pedido por Pablo)
+
+- **Qué cambió:** `tools/propaganda/cantar.py` tiene ahora las seis letras de `GUIONES_RADIO.md` con estilos de la URSS: kazachok, himno del Ejército Rojo, casamiento borracho, canto de trabajo, romance y marcha de noticiero.
+- **Cuáles sirven:** semilla 21 para C1 a C4, 7 para C5 y 33 para C6. Están fuera del proyecto, en `~/ace-step/canciones/pocalipto_sovieticas/para_escuchar/`. En C2 ahora sí se oye "Especially the bullets".
+- **Cómo se revisaron:** con una transcripción automática. En casi todas falta o cambia algún verso, así que los subtítulos del juego tienen que seguir lo que se oye y no el guion.
+- **Dudas para Conie:** cuáles entran en la radio del juego. Todavía no hay ninguna.
+
+## 27/12/2026 · Primeras canciones cantadas de prueba (rama web-beta, pedido por Pablo)
+
+- **Qué cambió:** `tools/propaganda/cantar.py` genera canciones con voz en la Mac, sin internet, con ACE-Step 1.5 (MIT). Compone, se cierra y otro proceso pasa el resultado a audio: así entra en 18 GB de memoria. Tarda menos de un minuto por canción.
+- **Pruebas:** tres versiones de "Tax the bad man" y tres de "Everything belongs to everyone", guardadas fuera del proyecto en `~/ace-step/canciones/`. Todavía no están en el juego. Al meterlas hay que anotarlas en `CREDITOS.md`.
+- **Dudas para Conie:** qué versiones quedan. En ninguna se detecta el remate "Especially the bullets".
+
+## 27/12/2026 · RA-01 Cuatro emisoras de radio y botón para cambiarlas (rama web-beta, pedido por Pablo)
+
+- **Qué cambió:** hay cuatro emisoras: Radio Unanimity (canción, noticias, anuncio), Tractor FM (solo música), Ad-Free Radio (solo anuncios) y Radio It Works (charlas sobre lo bien que funciona todo). Cada una sigue su programa aunque no la escuches. Los subtítulos salen abajo, también conduciendo.
+- **Radio de bolsillo nueva:** Loudski Pocket Radio. Hay tres tiradas por las aceras y también sale al registrar bares, garajes y contrabando. No se gasta y, encendida, atrae infectados.
+- **Cómo probarlo:** en un vehículo cerrado, `B`: enciende, pasa de emisora y después de la cuarta apaga. En una radio de casa, lo mismo con `E`. La de bolsillo se usa desde la mochila (`I`). El nombre de la emisora sale unos segundos en pantalla. Comprobación: `tools/propaganda/probar_radio.gd`.
+- **Sin probar:** online con dos personas y las voces nuevas escuchadas de punta a punta.
+- **Dudas para Conie:** ninguna por ahora. Las canciones cantadas de prueba (ACE-Step 1.5) todavía no se generaron: el primer intento llenó la memoria de la Mac y se frenó.
+
+## 27/12/2026 · Guiones de la radio y primeras pruebas (rama web-beta)
+
+- **Qué cambió:** `GUIONES_RADIO.md` con 6 canciones y 6 publicidades en texto, para corregir juntos. `tools/propaganda/pruebas_radio.py` arma pruebas para escuchar: tres publicidades actuadas y la canción «Tax the Bad Man» con voz de robot. En el juego todavía no cambia nada.
+- **Cómo probarlo:** no hay teclas; las pruebas son archivos .mp3 (el uso está al principio del script).
+- **Dudas para Conie:** qué letras y avisos quedan. Las canciones con cantante necesitan bajar ACE-Step 1.5. Después van los controles de radio en autos y radios.
+
+## 27/12/2026 - Nombres inventados para todo, y el logo del vehículo al subirte (pedido por Pablo)
+- **Qué cambió:** los 36 vehículos, los 163 objetos y las 20 construcciones tienen nombres tontos con aire ruso que se entienden en inglés (Lazya Napwagon, Blackoutski Vodka, Dayoff 17 Pistol, Woodski). Ninguno se repite.
+- **Vehículos:** al subirte sale grande, a la izquierda, el logo con el modelo. A los pocos segundos se achica y se va abajo a la izquierda, donde queda hasta que te bajas (`scripts/hud/cartel_vehiculo.gd`). Los logos son los mismos de la página (`tools/marcas/hacer_marcas.py`).
+- **Objetos:** el nombre sale al acercarte, al agarrarlo ("+1 Blackoutski Vodka") y en la mochila.
+- **Partidas viejas:** los nombres de antes se cambian solos al cargar. Para jugar online todos necesitan esta versión (la de red pasa de 14 a 15).
+- **Cómo probarlo:** agarrar algo del suelo, abrir la mochila (Tab) y subirse a un vehículo (E). Prueba automática: `tools/pruebas_hud/nombres.gd`.
+- **Se dejaron como estaban:** la ropa del editor de personaje, las etiquetas cortas de teclas (Pistol, Shovel) y los anuncios de radio ya grabados, que todavía dicen "Auto Lata" y "Vodka Pueblo".
+- **Sin comprobar:** jugar online con los nombres nuevos.
+- **Pruebas viejas que fallan:** `tools/pruebas_agua/prueba_agua.gd` ("te hundes") ya fallaba antes de este cambio; `tools/pruebas_menu_dev/probar.gd` se corta al llegar a la mochila porque mira piezas de la ventana anterior.
+- **Duda para Pablo:** ¿regrabamos esos dos anuncios de radio con las marcas nuevas?
+
 
 ## 27/12/2026 - Página: videos del clima y de los vehículos
 - **Qué cambió:** ya están los cuatro videos de la página. "Dynamic weather" (42 s): amanecer, nevada, lluvia ácida, atardecer y tormenta. "Vehicles" (49 s): el patio, el Auto Lata, la moto con sidecar, el ómnibus, cambiar la batería, guardar cosas en el baúl, la lancha, el cisne, el auto salchicha y el inodoro con ruedas. Los dos con música del juego y textos cortos en inglés, sin voz.

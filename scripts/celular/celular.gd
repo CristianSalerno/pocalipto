@@ -710,6 +710,9 @@ func _crear_haz() -> void:
 
 func _mover_luz() -> void:
 	var on: bool = luz_encendida and funciona() and not mundo.supervivencia.esta_muerto and mundo.get("coche_actual") == null
+	if on and humedad > 0.35 and Fisica.on("mojado_pesa"):  # mojado: la luz titila (guiños cortos, pocos por segundo)
+		var t := Time.get_ticks_msec() / 1000.0
+		on = sin(t * 2.3) * sin(t * 5.1) < 1.05 - humedad * 0.4
 	if luz.visible != on:
 		luz.visible = on
 	if not on:

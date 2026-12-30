@@ -4,6 +4,7 @@ extends RefCounted
 const Objetos := preload("res://datos/objetos.gd")
 const Invierno := preload("res://datos/invierno.gd")
 const Armas := preload("res://datos/armas.gd")
+const Mojado := preload("res://datos/mojado.gd")
 const VERDE := "#3f6b2a"
 const ROJO := "#b3301f"
 const TENUE := "#6d5f4a"
@@ -45,6 +46,26 @@ static func prenda(mundo: Node, tipo: String, puesta: String) -> Array:
 	l.append(linea("Warmth", antes, ahora, "°", 1))
 	l.append(linea("Weight", 0.0 if puesta == "" or llevada else float(Objetos.OBJETOS[puesta]["peso"]), float(Objetos.OBJETOS[tipo]["peso"]), " kg", 2, true)
 		if puesta != "" and not llevada else "[color=%s]Weight[/color]\t%.2f kg" % [TENUE, float(Objetos.OBJETOS[tipo]["peso"])])
+	l.append_array(_agua(mundo, tipo))
+	return l
+
+
+## El agua: la que tiene ahora, la que se chupa y la lluvia que para.
+static func _agua(mundo: Node, tipo: String) -> Array:
+	var empapado: Node = mundo.modulo("empapado")
+	if empapado == null or not Fisica.on("mojado_pesa"):
+		return []
+	var l := []
+	var cabe: float = Mojado.chupa(tipo)
+	var ahora: float = empapado.agua_de(tipo)
+	if ahora >= 0.05:
+		l.append("[color=%s]Water[/color]\t[color=%s]+%.1f kg[/color] of %.1f" % [TENUE, ROJO, ahora, cabe])
+	elif cabe >= 0.05:
+		l.append("[color=%s]Soaks up[/color]\t%.1f kg" % [TENUE, cabe])
+	else:
+		l.append("[color=%s]Soaks up[/color]\t[color=%s]nothing[/color]" % [TENUE, VERDE])
+	if Mojado.PARA_LLUVIA.has(tipo):
+		l.append("[color=%s]Stops rain[/color]\t%d%%" % [TENUE, roundi(Mojado.PARA_LLUVIA[tipo] * 100.0)])
 	return l
 
 
@@ -96,6 +117,9 @@ static func objeto(mundo: Node, tipo: String) -> Array:
 		l.append("[color=%s]%s[/color]\t[color=%s]%+d[/color]" % [TENUE, BARRAS.get(barra, barra.capitalize()), VERDE if bueno else ROJO, roundi(n)])
 	var n: int = mundo.mochila.cantidad(d["nombre"])
 	l.append("[color=%s]Weight[/color]\t%.2f kg%s" % [TENUE, float(d["peso"]), "  (%.1f in all)" % (float(d["peso"]) * n) if n > 1 else ""])
+	var empapado: Node = mundo.modulo("empapado")
+	if empapado and empapado.polvora > 0.05 and tipo in mundo.mochila.MUNICION:
+		l.append("[color=%s]Damp[/color]\t[color=%s]%d%% of shots click[/color]" % [TENUE, ROJO, maxi(1, roundi(empapado.FALLA_TIRO * empapado.polvora * 100.0))])
 	l.append("[color=%s]Stack[/color]\t%d / %d" % [TENUE, n, int(d.get("pila", 1))] if int(d.get("pila", 1)) > 1 else "")
 	return l.filter(func(t): return t != "")
 
