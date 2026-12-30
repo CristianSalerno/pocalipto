@@ -193,6 +193,9 @@ func subir_a_bici(b: Node3D) -> void:
 # ================================================================== bajar
 ## E dentro del coche o de la bici.
 func pedir_bajar(vehiculo: Node3D) -> void:
+	if vehiculo.is_in_group("vehiculos") and vehiculo.datos.vuela and not vehiculo.posado and vehiculo.Vuelo.altura(vehiculo) > 1.2:
+		mundo.mostrar_mensaje("Land first. The People's Air Taxi has no stairs", 2.0)
+		return
 	if not _activo():
 		_bajar_ya(vehiculo)
 		return

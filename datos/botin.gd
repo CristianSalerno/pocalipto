@@ -22,7 +22,8 @@ const ESCONDIDAS := ["comisaria", "revolver", "tambor"]
 const RAREZA := {
 	"raro": ["comisaria", "revolver", "doscanos", "cerrojo", "asalto", "tambor", "antibiotico", "k", "x", "z", "y", "q", "w", "d", "n",
 		"traje_plomo", "mascara_gas", "contador", "suero", "fusible", "tubo_cosmonauta", "zapador", "hacha", "tapado_piel",
-		"sable", "espadon", "hacha_bombero", "maza", "bayoneta"],
+		"sable", "espadon", "hacha_bombero", "bayoneta",
+		"lanzacohetes", "cohete", "dinamita", "granada", "maza", "carga"],
 	"util": ["moneda", "racion", "l", "tushonka", "v", "r", "f", "balas_pistola", "cartuchos", "balas_fusil", "analgesico", "yodo", "yoduro",
 		"jeringa", "ferula", "pastillas_yodo", "martillo", "hoz", "llave", "cano", "balalaika", "botella", "p", "cana", "telogreika", "tapado",
 		"campera", "valenki", "medalla", "vodka", "abrelatas",
@@ -130,21 +131,24 @@ const ARMAS := {
 		["doscanos", 0.007, 1, 1], ["balas_pistola", 0.006, 4, 8], ["botella", 0.02, 1, 1], ["cuchillo", 0.02, 1, 1], ["sarten", 0.012, 1, 1], ["tabla", 0.012, 1, 1]],
 	# En los baúles de los coches corrientes
 	"baul": [["llave", 0.06, 1, 1], ["martillo", 0.05, 1, 1], ["cano", 0.03, 1, 1], ["hoz", 0.03, 1, 1], ["hacha", 0.02, 1, 1],
-		["cartuchos", 0.05, 1, 4], ["balas_pistola", 0.04, 2, 6], ["doscanos", 0.012, 1, 1], ["balalaika", 0.02, 1, 1], ["botella", 0.03, 1, 1], ["palanca", 0.05, 1, 1], ["senal", 0.02, 1, 1], ["hockey", 0.02, 1, 1], ["maza", 0.008, 1, 1]],
+		["cartuchos", 0.05, 1, 4], ["balas_pistola", 0.04, 2, 6], ["doscanos", 0.012, 1, 1], ["balalaika", 0.02, 1, 1], ["botella", 0.03, 1, 1], ["palanca", 0.05, 1, 1], ["senal", 0.02, 1, 1], ["hockey", 0.02, 1, 1], ["maza", 0.02, 1, 1], ["dinamita", 0.012, 1, 2]],
 	# Patrulleros y puestos de la milicia
 	"milicia": [["balas_pistola", 0.75, 6, 16], ["balas_pistola", 0.3, 4, 8], ["balas_pistola", 0.14, 4, 8], ["cartuchos", 0.3, 2, 6],
 		["cerrojo", 0.07, 1, 1], ["balas_fusil", 0.04, 4, 10], ["balas_fusil", 0.18, 3, 8]],
 	# Vehículos y sitios del ejército
 	"militar": [["balas_fusil", 0.8, 8, 20], ["zapador", 0.4, 1, 1], ["cerrojo", 0.22, 1, 1], ["asalto", 0.12, 1, 1],
-		["balas_pistola", 0.5, 8, 20], ["balas_fusil", 0.07, 4, 10], ["balas_pistola", 0.2, 4, 8], ["bayoneta", 0.25, 1, 1]],
+		["balas_pistola", 0.5, 8, 20], ["balas_fusil", 0.07, 4, 10], ["balas_pistola", 0.2, 4, 8], ["bayoneta", 0.25, 1, 1],
+		["granada", 0.16, 1, 2], ["cohete", 0.12, 1, 2], ["lanzacohetes", 0.05, 1, 1], ["carga", 0.05, 1, 1]],
 	# Lo que lleva encima la gente de otros grupos
 	"rival": [["balas_pistola", 0.22, 2, 6], ["cartuchos", 0.1, 1, 3], ["balas_fusil", 0.08, 2, 5], ["balas_pistola", 0.05, 4, 8],
-		["cano", 0.06, 1, 1], ["zapador", 0.04, 1, 1], ["balas_pistola", 0.02, 4, 8], ["cerrojo", 0.015, 1, 1], ["botella", 0.06, 1, 1], ["cuchillo", 0.08, 1, 1], ["tabla", 0.05, 1, 1], ["bayoneta", 0.03, 1, 1]],
+		["cano", 0.06, 1, 1], ["zapador", 0.04, 1, 1], ["balas_pistola", 0.02, 4, 8], ["cerrojo", 0.015, 1, 1], ["botella", 0.06, 1, 1], ["cuchillo", 0.08, 1, 1], ["tabla", 0.05, 1, 1], ["bayoneta", 0.03, 1, 1],
+		["granada", 0.03, 1, 1], ["dinamita", 0.02, 1, 1]],
 	# Para la tienda Abundancia (casi nada, como todo allí)
-	"tienda": [["martillo", 0.08, 1, 1], ["hoz", 0.08, 1, 1], ["botella", 0.06, 1, 2], ["cartuchos", 0.04, 1, 2], ["hachuela", 0.05, 1, 1], ["cuchillo", 0.05, 1, 1]],
+	"tienda": [["martillo", 0.08, 1, 1], ["hoz", 0.08, 1, 1], ["botella", 0.06, 1, 2], ["cartuchos", 0.04, 1, 2], ["hachuela", 0.05, 1, 1], ["cuchillo", 0.05, 1, 1], ["maza", 0.03, 1, 1]],
 	# Para la planta: herramienta pesada y lo que dejaron los guardias
 	"planta": [["llave", 0.25, 1, 1], ["cano", 0.25, 1, 1], ["hacha", 0.12, 1, 1], ["balas_pistola", 0.2, 3, 9],
-		["balas_pistola", 0.06, 4, 8], ["asalto", 0.02, 1, 1], ["balas_fusil", 0.02, 4, 10], ["balas_fusil", 0.1, 3, 8], ["palanca", 0.12, 1, 1], ["cabilla", 0.1, 1, 1], ["hacha_bombero", 0.08, 1, 1], ["maza", 0.06, 1, 1]],
+		["balas_pistola", 0.06, 4, 8], ["asalto", 0.02, 1, 1], ["balas_fusil", 0.02, 4, 10], ["balas_fusil", 0.1, 3, 8], ["palanca", 0.12, 1, 1], ["cabilla", 0.1, 1, 1], ["hacha_bombero", 0.08, 1, 1],
+		["maza", 0.1, 1, 1], ["dinamita", 0.1, 1, 2], ["carga", 0.03, 1, 1]],
 }
 const ARMAS_DE_MUEBLE := {"armero": "militar", "comercio": "tienda", "armario": "casa", "cajonera": "casa"}
 

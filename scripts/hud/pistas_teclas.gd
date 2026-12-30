@@ -42,6 +42,9 @@ const COMPUESTAS := {
 	"@mover": {"acciones": ["mover_arriba", "mover_izquierda", "mover_abajo", "mover_derecha"], "mando": "L-stick"},
 	"@acelerar": {"acciones": ["mover_arriba", "mover_abajo"], "mando": "L-stick"},
 	"@girar": {"acciones": ["mover_izquierda", "mover_derecha"], "mando": "L-stick"},
+	"@heli_altura": {"acciones": ["mover_arriba", "mover_abajo"], "mando": "R2/L2"},
+	"@heli_giro": {"acciones": ["mover_izquierda", "mover_derecha"], "mando": "L1/R1"},
+	"@heli_inclinar": {"acciones": [], "teclado": "Arrows", "mando": "L-stick"},
 	"@raton": {"acciones": [], "teclado": "Mouse", "mando": "R-stick"},
 }
 

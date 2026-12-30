@@ -41,6 +41,7 @@ var montada := false  # ya tiene interior
 var pedida := false
 var cuartos: Array = []
 var rutas: RefCounted
+var rotura: RefCounted  # los agujeros que lleva (scripts/3d/destruccion/rotura_casa.gd); null = entero
 var guardado := {}  # lo que cambió (de una partida guardada)
 var muros: Array = []  # por piso: [{nodo, dir, k, a, b}]
 var juntas: Array = []  # por piso: MeshInstance de todas las paredes fundidas
@@ -488,6 +489,8 @@ func _recoger_rutas(esperar := false) -> void:
 	_tarea = -1
 	rutas = _rutas_nuevas
 	_rutas_nuevas = null
+	if rotura != null:
+		rotura.abrir_rutas(rutas)
 	for h in cuartos:
 		if h.has("con_muebles"):
 			if esperar or not Ajustes.con_ahorro("creacion_fina"):
