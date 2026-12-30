@@ -296,6 +296,9 @@ func _vias() -> void:
 	var lleva := 0.0
 	var antes := []
 	var puntal := 3.0
+	var cruce: Vector2 = cerro.salas[0][0]
+	var g1: Vector2 = cerro.pasillos[5][1]
+	var vagoneta := cruce.lerp(g1, 0.72)
 	var lampara := 0
 	for i in pts.size() - 1:
 		var a: Vector2 = pts[i]
@@ -317,7 +320,7 @@ func _vias() -> void:
 			o.caja(madera, Vector3(1.5, 0.1, 0.22), Vector3(0, alza - 0.08, 0), Vector3(0, sin(c.x * 7.0) * 0.06, 0))
 			puntal -= 0.8
 			var q: float = -cerro.distancia_cueva(c)
-			if puntal <= 0.0 and c.x > 5.0 and q < 3.4:
+			if puntal <= 0.0 and c.x > 5.0 and q < 3.4 and c.distance_to(vagoneta) > 4.5:  # (al lado de la vagoneta hay que pasar)
 				puntal = 5.6
 				var w := q - 0.45
 				for s in [-1.0, 1.0]:
@@ -333,9 +336,7 @@ func _vias() -> void:
 			lleva += 0.8
 		lleva -= largo
 	# Dos vagonetas: una en la vía y otra volcada en el cruce
-	var cruce: Vector2 = cerro.salas[0][0]
-	var g1: Vector2 = cerro.pasillos[5][1]
-	_marco(o, cruce.lerp(g1, 0.72), g1 - cruce)
+	_marco(o, vagoneta, g1 - cruce)
 	_vagoneta(o, true)
 	_marco(o, cruce + (cruce - g1).normalized() * 3.6, Vector2(1, 0.4))
 	o.base = o.base * Transform3D(Basis(Vector3.BACK, 1.5), Vector3(0, 0.55, 0))
