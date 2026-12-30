@@ -203,6 +203,7 @@ func _rehacer() -> void:
 		["Hands: new (same arm in 1st and 3rd person, fingers grip things): " + _si(Ajustes.manos_nuevas), _alternar_manos],
 		["Dirt paths: new style (blend into the grass, ruts): " + _si(Ajustes.caminos_nuevos), _alternar_caminos],
 		["New sky (real dawn/sunset colours, bright day fog that comes and goes): " + _si(Ajustes.cielo_nuevo), func(): Ajustes.cielo_nuevo = not Ajustes.cielo_nuevo; _aviso("Sky: " + ("NEW" if Ajustes.cielo_nuevo else "OLD (as before)"))],
+		["Chernobyl look (muted green colours, grain, dark corners): " + _si(Ajustes.tratamiento_visual), func(): Ajustes.tratamiento_visual = not Ajustes.tratamiento_visual; _aviso("Chernobyl look: " + ("ON" if Ajustes.tratamiento_visual else "OFF (as before)"))],
 		["Bike: new 3D model (high quality): " + _si(Ajustes.bici_hd), _alternar_bici_hd],
 		["New HUD (paper) — applies from the next game: " + _si(Ajustes.hud_nuevo), func(): Ajustes.hud_nuevo = not Ajustes.hud_nuevo; _aviso("HUD: " + ("NEW (paper)" if Ajustes.hud_nuevo else "OLD (as before)") + " · start a new game or load to see it")],
 		["Phone: new (signal, battery, messages, location, send map, flashlight): " + _si(Ajustes.celular_nuevo), _alternar_celular],

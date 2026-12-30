@@ -10,14 +10,34 @@ Las entradas nuevas van arriba.
 - **Agarre y golpe:** hay seis estilos de golpe (tajo, revés, estocada, hachazo, mazazo y barrido). Seis armas son de dos manos y la mano izquierda se cierra sobre el mango, en primera y en tercera persona.
 - **Zombies:** cada arma empuja, aturde, a veces tira al suelo y a veces espanta: el zombie retrocede un rato sin atacar. Matar a uno a golpes asusta a los de al lado. A los radiactivos se los empuja menos y no se asustan; los rivales y los cobradores tampoco se asustan.
 - **Al recibir un golpe:** la cámara da un sacudón y un arco rojo dice de dónde vino. Se apaga en F2 ("Melee: camera kick, and red arcs…").
-- **Fuego amigo:** online, un golpe a un compañero duele el 45 % de lo que le dolería a un zombie, con un tope de 30 de vida por golpe. La versión de red sube a 17: todos los que juegan juntos necesitan la misma versión.
+- **Fuego amigo:** online, un golpe a un compañero duele el 45 % de lo que le dolería a un zombie, con un tope de 30 de vida por golpe. La versión de red sube a 18: todos los que juegan juntos necesitan la misma versión.
 - **Cómo probarlo:** buscar un arma en casas o talleres, elegirla (rueda del ratón o `Q` mantenida) y pegar con `F` (con mando, `□` / `X`). Para el fuego amigo, dos jugadores cara a cara.
 - **Cómo está hecho:** números en `datos/armas.gd` (`GOLPE`), movimientos en `datos/golpes_estilo.gd`, botín en `datos/botin.gd`, mano izquierda en `scripts/3d/armas/mano_en_mango.gd`, arcos en `scripts/hud/golpe_recibido.gd`. Modelos: `_referencias/blender/armas/armas_mano.py`.
 - **Comprobado:** `tools/pruebas_mele/probar.gd` (56 bien, 0 mal), `tools/pruebas_online/correr.sh mele` (dos juegos conectados pegándose, todo bien) y el inventario. Fotos en `_capturas_mele/`.
 - **Ojo, no es de esta tarea:** `tools/pruebas_tiro/probar.gd` da a veces 1 mal de 33, un tiro a las piernas que cuenta como cuerpo. Medido aparte: 58 de 400 en el juego sin estos cambios y 42 de 400 con ellos. Además, la prueba de la rueda pasa, pero muestra un error en `scripts/3d/vehiculos/pose_sentado.gd:37`, un archivo que no se tocó; sin investigar.
+- **Al unir con main:** había dos mazas y quedó una sola, la "Stakhanov sledgehammer" que rompe paredes; ahora también empuja y aturde a los zombies, y se agarra con las dos manos.
 - **En esa prueba** se cambiaron dos esperas que contaban fotogramas y ahora cuentan segundos.
 - **Sin comprobar:** el rendimiento (sin medir, por pedido de Pablo), los rivales online y una partida real entre dos personas. Los supervivientes no reciben estos golpes.
 - **Dudas para Conie:** ¿el fuego amigo duele mucho o poco? Se cambia con `PARTE_AMIGA` y `TOPE_AMIGO` en `scripts/red/red_mundo.gd`.
+
+## 30/12/2026 — Caminar y correr más natural (CN-01, pedido por Pablo)
+
+- **Qué cambió:** las personas (Guido, los supervivientes, los rivales y los otros jugadores online) ya no andan con las piernas abiertas ni tiesas. Pisan con los pies más juntos, la cadera acompaña, la espalda va suelta y algo inclinada, y los brazos cuelgan y se balancean al revés que las piernas, con el codo flojo. Al correr se inclinan más y doblan los codos. Cada cuerpo lo hace un poco distinto (a los panzones los brazos les cuelgan por fuera de la panza). Los infectados siguen andando como antes.
+- **Primera persona:** con las manos vacías, al caminar asoman apenas las manos, una y otra, al ritmo de los pasos; al correr suben algo más, con el puño cerrado. Quieto o con algo en la mano no aparecen.
+- **Dónde está:** `scripts/3d/zancada.gd` (piernas y cadera), `scripts/3d/postura_natural.gd` (espalda y brazos) y `scripts/3d/manos_andando.gd` (primera persona).
+- **Cómo probarlo:** caminar con WASD, correr con Shift, y V para cambiar de vista. Se prende y se apaga en el menú F2, "Natural walk" (`andar_natural`).
+- **Comprobado:** fotos en el juego de antes y después (de frente y en primera persona) y en un estudio vacío (`tools/pruebas_pasos/estudio.gd`: Guido, un gordo y un flaco). El mundo carga sin errores de estos archivos. La velocidad es la misma y los pies no patinan más que antes.
+- **Sin comprobar:** rendimiento sin medir, por pedido de Pablo. Tampoco se probó online con dos jugadores ni en cuestas.
+- **De dónde salió:** datos generales de la marcha humana (ancho del paso, giro de la cadera, balanceo de los brazos). No se copió ninguna animación ni código, así que no hay nada que añadir en `CREDITOS.md`.
+- **Dudas para Pablo:** ninguna. Pablo vio las fotos y dio por buenas las manos en primera persona.
+
+## 30/12/2026 — Tratamiento visual "Chernóbil" (IMG-01, pedido por Pablo)
+- **Qué cambió:** la imagen del juego tiene un acabado nuevo: colores apagados y verdosos, esquinas más marcadas, un poco más de niebla, brillo suave en las luces, bordes oscuros y grano de película. No se añadió nada al mundo. Pablo lo eligió entre tres opciones con capturas.
+- **Cómo probarlo:** entrar a una partida; ya viene prendido. Con `F2`, en "Look & HUD", la fila "Chernobyl look" lo apaga y lo prende para comparar. También se puede abrir el juego con `POCALIPTO_TRATAMIENTO_VIEJO=1`.
+- **Cómo está hecho:** `scripts/3d/tratamiento.gd` tiene todos los valores juntos, y `shaders/tratamiento.gdshaderinc` hace el color. Va debajo de los textos y los iconos, así que no los tiñe. En calidad gráfica baja se usa una versión más liviana, que solo hace color, viñeta y grano.
+- **Comprobado (calidad alta, antes de unir los edificios destructibles):** `tools/capturas_luz/tratamiento.gd` saca fotos con y sin el tratamiento (día, noche, lluvia y primera persona) y revisa que al apagarlo todo vuelva a como estaba. Fotos en `_capturas_tratamiento_visual/`.
+- **Sin comprobar:** la versión liviana de calidad gráfica baja (la prueba se cortó al cargar), las fotos sobre el main más nuevo (solo se importó, sin errores) y cuánto cuesta en fotogramas por segundo (IMG-02).
+- **Dudas para Conie:** ninguna.
 
 ## 30/12/2026 — Helicóptero soviético (VH-16, pedido por Pablo)
 - **Qué cambió:** existe el "Kolibri-2 Air Taxi", un helicóptero chico, soviético y viejo. Lleva 2 personas y solo 4 huecos de carga.

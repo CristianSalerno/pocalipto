@@ -25,6 +25,7 @@ var tiempo_en_base := 0.0
 var animacion: AnimationPlayer
 var _arma_mano: Node3D = null  # el bate o la barra (personajes nuevos)
 var _golpeando := 0.0
+var _postura: RefCounted = null  # espalda, cabeza y brazo libre al andar (scripts/3d/postura_natural.gd)
 var _pos_antes := Vector3.INF
 
 
@@ -231,6 +232,8 @@ func _animar_articulado(delta: float) -> void:
 	if _zancada == null:
 		_zancada = load("res://scripts/3d/zancada.gd").new()
 		_zancada.medir(_rig)
+		_postura = load("res://scripts/3d/postura_natural.gd").new()
+		_postura.estilo(str(semilla_ropa))
 	var movido := global_position - _pos_antes if _pos_antes != Vector3.INF else Vector3.ZERO
 	_pos_antes = global_position
 	movido.y = 0.0
@@ -244,13 +247,19 @@ func _animar_articulado(delta: float) -> void:
 	var como := "correr" if corre else ("andar" if real > 0.1 else "parado")
 	var vaiven: float = _zancada.animar(delta, movido.dot(delante.normalized()), real, real / (5.0 if corre else 2.5), como, modelo) * 0.55 * minf(paso, 1.0)
 	var k := 1.0 - exp(-14.0 * delta)
-	tronco.rotation.x = lerpf(tronco.rotation.x, -0.18 if corre else 0.0, k)
-	hombros[0].rotation.x = lerpf(hombros[0].rotation.x, -vaiven * 0.8, k)
-	codos[0].rotation.x = lerpf(codos[0].rotation.x, 0.25 + (0.6 if corre else 0.15) * paso, k)
+	var natural := Fisica.on("andar_natural")
+	if natural:
+		_postura.calcular(_zancada, delta, _zancada.amplitud * minf(paso, 1.0), corre)
+		_postura.poner(_rig, k, false)
+	else:
+		_postura.quitar(_rig)
+		tronco.rotation.x = lerpf(tronco.rotation.x, -0.18 if corre else 0.0, k)
+		hombros[0].rotation.x = lerpf(hombros[0].rotation.x, -vaiven * 0.8, k)
+		codos[0].rotation.x = lerpf(codos[0].rotation.x, 0.25 + (0.6 if corre else 0.15) * paso, k)
 	# El brazo del bate se mueve menos: pesa. Al avisarte lo levanta
 	var hombro := vaiven * 0.4
 	var codo := 0.35 + (0.5 if corre else 0.1) * paso
-	var giro := 0.0
+	var giro: float = _postura.tronco.y if natural and _golpeando <= 0.0 else 0.0
 	if estado == "avisar":
 		hombro = 0.35
 		codo = 1.5 + sin(Time.get_ticks_msec() * 0.005) * 0.12
