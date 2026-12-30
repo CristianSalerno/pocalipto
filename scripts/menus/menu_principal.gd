@@ -335,7 +335,7 @@ func _abrir_creditos() -> void:
 		["Graphics and textures", 14, true], ["Made for Pocalipto, with free CC0 work from Poly Haven, Quaternius and MakeHuman", 17, false],
 		["Sounds", 14, true], ["Made for Pocalipto, with CC0 recordings from Freesound", 17, false],
 		["Made with", 14, true], ["Godot Engine and Jolt physics (MIT licence)", 17, false],
-		["Fonts", 14, true], ["Bungee, Russo One, VT323, Press Start 2P, Chakra Petch, Bangers, Patrick Hand · Google Fonts (OFL licence)", 17, false],
+		["Fonts", 14, true], ["Pocalipto lettering, drawn for this game · PT Sans, PT Mono, VT323, Patrick Hand (OFL) · Yellowtail (Apache 2.0)", 17, false],
 		["Thanks for playing.", 18, true],
 	]
 	for l in lineas:

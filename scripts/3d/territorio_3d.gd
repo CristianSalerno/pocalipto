@@ -23,6 +23,7 @@ extends Node3D
 
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
 const Letrero = preload("res://scripts/3d/letrero.gd")
+const Rotulos := preload("res://scripts/3d/rotulos.gd")
 const RADIO_CAMPAMENTO := 16.0  # zona sin árboles del campamento
 const DISTANCIA_APARECER := 150.0  # los guardias salen cuando estás a esta distancia
 const DISTANCIA_QUITAR := 230.0  # ...y se quitan (si no te persiguen) cuando te alejas más
@@ -553,10 +554,15 @@ func _cartel(p: Vector3, ang_entrada: float) -> void:
 	for x in [-0.55, 0.55]:
 		Atrezo.caja(raiz, Vector3(0.08, 1.9, 0.08), Vector3(x, 0.95, 0), madera)
 	Atrezo.caja(raiz, Vector3(1.4, 0.75, 0.05), Vector3(0, 1.45, 0), madera)
-	for s in [1, -1]:  # el texto por las dos caras
-		var letras := Label3D.new()
+	var pintado: String = {"cuervos": "CUERVOS", "carroneros": "CARROÑEROS"}.get(datos.get("id", ""), "")
+	for s in [1, -1]:  # por las dos caras
+		if pintado != "":  # clavado por delante de los postes
+			Rotulos.poner(raiz, pintado, Vector3(0, 1.45, 0.055 * s), 0.0 if s > 0 else PI, 90.0, 0.014)
+			continue
+		var letras := Label3D.new()  # una banda nueva que todavía no tiene cartel pintado
 		letras.text = nombre().to_upper() + "\nKEEP OUT"
-		letras.font_size = 52
+		letras.font = load("res://assets/fuentes/Pocalipto-Garra.ttf")
+		letras.font_size = 60
 		letras.pixel_size = 0.004
 		letras.modulate = datos["panuelo"].lightened(0.15)
 		letras.outline_size = 10

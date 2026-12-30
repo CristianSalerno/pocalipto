@@ -40,7 +40,7 @@ func _ready() -> void:
 		l.text = r[0]
 		l.custom_minimum_size.x = 330
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.add_theme_font_override("font", load("res://assets/fuentes/%s.ttf" % ("RussoOne-Regular" if r[1] >= 16 and r[0] != decreto.efecto else "ChakraPetch-SemiBold")))
+		l.add_theme_font_override("font", load("res://assets/fuentes/%s.ttf" % ("Pocalipto-Cartilla" if r[1] >= 16 and r[0] != decreto.efecto else "PTSans-Bold")))
 		l.add_theme_font_size_override("font_size", r[1])
 		l.add_theme_color_override("font_color", r[2])
 		pila.add_child(l)

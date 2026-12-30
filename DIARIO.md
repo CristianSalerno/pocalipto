@@ -4,6 +4,19 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 30/12/2026 — Letras propias para todo el juego (LETRAS, pedida por Cristian)
+- **Qué pasaba:** los carteles y los menús usaban fuentes gratuitas muy vistas y parecían hechos por una IA sin cuidado. Cristian eligió las propuestas recomendadas de una página con ejemplos.
+- **Qué cambió:** hay nueve letras dibujadas para Pocalipto, una por mundo: Plan (lo soviético), Cartilla (menús e inventario), Chapa y Plantilla (la planta), Oeste (Fort Mullet), Papel y Rotulador (Villa Consigna), Parador (gasolineras) y Garra (bandas y pintadas).
+- **Carteles:** 67 carteles pintados con textos nuevos, todos en una sola imagen (`assets/carteles/carteles.jpg`). También cambian los afiches, los decretos, la parada, las etiquetas y las letras de las azoteas.
+- **Menús:** los botones son cupones de papel y el inventario es una cartilla de racionamiento ("RATION BOOK").
+- **Cómo probarlo:** abrir el juego y mirar el menú, Options y New game. En la partida, `Tab` abre la cartilla. Para las aldeas: `POCALIPTO_ALDEA=fort_mullet` o `villa_consigna`.
+- **Cómo está hecho:** los trazos están en `tools/letras/`. `fuentes.py` crea las fuentes, `carteles.py` pinta los carteles y escribe `datos/rotulos.gd`, y `scripts/3d/rotulos.gd` los coloca. Si un edificio no tiene cartel pintado, escribe su nombre con la letra de su mundo.
+- **Para cambiar un texto:** editarlo en `tools/letras/carteles.js` y pasar `python3 tools/letras/carteles.py`.
+- **Comprobado:** `tools/pruebas_casas/letreros.gd`, `tools/inventario/probar.gd` y partidas con el mapa fijo y al azar, con las dos aldeas. Fotos en `_capturas_letras/`.
+- **Sin comprobar:** la fluidez en el Mac (aquí no hay tarjeta gráfica) y una partida online.
+- **Sin cambiar todavía:** los vehículos, los iconos de comida y muebles, las cosas del puerto, las estampas de la ropa y el "REAL COMMUNISM" del logo.
+- **Dudas para Conie:** ninguna. Pablo tiene que aprobar los textos de Fort Mullet y Villa Consigna.
+
 ## 29/12/2026 — Rueda de acciones para elegir arma, usar cosas y cambiar la radio (UI-RUEDA, pedida por Cristian)
 - **Qué cambió:** una rueda con tres pestañas: armas, acciones (luz, teléfono, mapa, construir, fabricar, moneda, fumar, vodka, sentadilla, silbar, cuotas...) y radio. Cristian la eligió entre cuatro ejemplos. Solo sale lo que llevas o puedes hacer en ese momento, y con más de diez armas los golpes van en su propia pestaña.
 - **Con el mando:** mantener `←` de la cruceta, apuntar con el stick derecho y soltar. `L1` / `R1` cambian de pestaña y `○` cancela. Un toque corto de `←` sigue siendo construir.

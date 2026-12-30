@@ -165,7 +165,7 @@ func _ready() -> void:
 	_papelera.visible = false
 	_papelera.set_drag_forwarding(Callable(), func(_p, d): return vale_en("suelo", d), func(_p, d): soltar_en("suelo", d))
 	_menu = PanelContainer.new()
-	_menu.add_theme_stylebox_override("panel", G.caja(Color(0.08, 0.065, 0.055, 0.98), G.ORO, 1, 6, 6))
+	_menu.add_theme_stylebox_override("panel", G.caja(G.PAPEL, G.SELLO, 2, 0, 6))
 	_menu.visible = false
 	_menu.z_index = 20
 	_raiz.add_child(_menu)
@@ -218,8 +218,8 @@ func _crear_hoja() -> void:
 	caja.add_theme_constant_override("separation", 5)
 	caja.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hoja.add_child(caja)
-	_tipo = _letrero(caja, G.letra(), 12, G.ORO)
-	_nombre = _letrero(caja, G.titulo(), 25, G.CREMA)
+	_tipo = _letrero(caja, G.letra(), 12, G.SELLO)
+	_nombre = _letrero(caja, G.titulo(), 25, G.TINTA)
 	_nombre.add_theme_constant_override("line_spacing", -6)
 	_frase = _letrero(caja, G.mano(), 17, G.TENUE)
 	_datos = RichTextLabel.new()
@@ -229,7 +229,7 @@ func _crear_hoja() -> void:
 	_datos.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_datos.add_theme_font_override("normal_font", G.letra())
 	_datos.add_theme_font_size_override("normal_font_size", 14)
-	_datos.add_theme_color_override("default_color", G.CREMA)
+	_datos.add_theme_color_override("default_color", G.TINTA)
 	_datos.add_theme_constant_override("line_separation", 3)
 	_datos.tab_size = 1
 	caja.add_child(_datos)
@@ -1090,9 +1090,20 @@ func _dibujar_fondo() -> void:
 	_fondo.draw_rect(Rect2(Vector2.ZERO, t), Color(G.FONDO, 0.985))
 	if _marco.size == Vector2.ZERO:
 		return
+	# la cartilla abierta sobre la mesa: papel, doble filete rojo y la banda del título
+	var hoja := Rect2(_marco.position.x - 16, 8, _marco.size.x + 32, t.y - 14)
+	_fondo.draw_rect(Rect2(hoja.position + Vector2(5, 6), hoja.size), Color(0, 0, 0, 0.4))
+	_fondo.draw_rect(hoja, G.PAPEL)
+	for i in 7:   # manchas de té y de dedos: siempre las mismas
+		var p := hoja.position + hoja.size * Vector2(G.Estilo.azar(i * 3.1), G.Estilo.azar(i * 7.7 + 2.0))
+		var radio := 30.0 + 70.0 * G.Estilo.azar(i + 0.5)
+		if hoja.grow(-radio).has_point(p):
+			_fondo.draw_circle(p, radio, Color(0.55, 0.42, 0.22, 0.045))
+	_fondo.draw_rect(hoja.grow(-5), G.SELLO, false, 1.5)
+	_fondo.draw_rect(Rect2(hoja.position + Vector2(5, 5), Vector2(hoja.size.x - 10, 49)), G.ROJO)
 	# el sol del porvenir, detrás del personaje
 	var caja := Rect2(visor.position, visor.size)
-	_fondo.draw_style_box(G.caja(Color(0.15, 0.062, 0.045), G.BORDE, 1, 6), caja)
+	_fondo.draw_style_box(G.caja(Color(0.15, 0.062, 0.045), G.TINTA, 1, 0), caja)
 	var c := caja.get_center() + Vector2(0, caja.size.y * 0.02)
 	for i in 24:
 		var a := TAU * i / 24.0
@@ -1100,24 +1111,23 @@ func _dibujar_fondo() -> void:
 		_fondo.draw_colored_polygon(PackedVector2Array([c, _borde(c, a, caja), _borde(c, b, caja)]), Color(0.52, 0.1, 0.065, 0.42))
 	for i in 5:
 		_fondo.draw_circle(c, caja.size.x * (0.44 - i * 0.05), Color(0.95, 0.55, 0.25, 0.035))
-	G.escribir(_fondo, G.letra(), _pista_visor(), caja.get_center().x, caja.end.y - 9, 11, Color(G.CREMA, 0.5), 0)
+	G.escribir(_fondo, G.letra(), _pista_visor(), caja.get_center().x, caja.end.y - 9, 11, Color(G.CREMA, 0.6), 0)
 	# cabecera
 	var x := _marco.position.x
-	G.estrella(_fondo, Vector2(x + 14, 38), 15, G.ROJO)
-	var w := G.escribir(_fondo, G.titulo(), "INVENTORY", x + 38, 49, 32, G.CREMA)
+	G.estrella(_fondo, Vector2(x + 14, 37), 14, G.CREMA)
+	var w := G.escribir(_fondo, G.titulo(), "RATION BOOK", x + 38, 49, 32, G.CREMA)
 	var quien: String = Red.nombre_propio() if Red.activa() else String(Ajustes.personaje.get("nombre", ""))
-	G.escribir(_fondo, G.mano(), G.corto(G.mano(), "Property on loan to comrade " + (quien if quien != "" else "Nobody"), 16, _pestanas["WEAR"].position.x - x - w - 70), x + w + 54, 46, 16, G.TENUE)
-	_fondo.draw_rect(Rect2(x, 62, _marco.size.x, 2), G.ROJO)
+	G.escribir(_fondo, G.mano(), G.corto(G.mano(), "Bearer: " + (quien if quien != "" else "nobody in particular"), 16, _pestanas["WEAR"].position.x - x - w - 70), x + w + 54, 47, 17, Color(G.CREMA, 0.8))
 	# lo vacío
 	if _ids.is_empty():
 		var r := Rect2(_soltar_lista.position, _soltar_lista.size)
 		var frases := {"WEAR": "Nothing to wear.", "WEAPONS": "Nothing here. Talk to them.", "BACKPACK": "Nothing. As promised.", "CRAFT": "Nothing you can make right now.", "STATUS": "No food, no medicine. Stay healthy."}
 		G.escribir(_fondo, G.mano(), frases[pestana], r.get_center().x, r.position.y + minf(120.0, r.size.y * 0.5), 20, G.TENUE, 0)
 	# pie: la nota, o las teclas
-	var y := _fondo.size.y - 22.0
+	var y := _fondo.size.y - 21.0
 	if _nota_t > 0.0:
-		G.estrella(_fondo, Vector2(x + 8, y - 5), 7, G.ORO)
-		G.escribir(_fondo, G.letra(), G.corto(G.letra(), _nota, 15, _marco.size.x - 30), x + 24, y, 15, Color(G.ORO, clampf(_nota_t / 0.4, 0.0, 1.0)))
+		G.estrella(_fondo, Vector2(x + 8, y - 5), 7, G.SELLO)
+		G.escribir(_fondo, G.letra(), G.corto(G.letra(), _nota, 15, _marco.size.x - 30), x + 24, y, 15, Color(G.SELLO, clampf(_nota_t / 0.4, 0.0, 1.0)))
 		return
 	var mando: bool = Ajustes.usando_mando
 	for p in [["L stick" if mando else "Arrows", "Select"], [_tecla("inv_usar"), "Main action"], ["□" if mando else "X", "Options"], [_tecla("inv_tirar"), "Drop"],
@@ -1145,7 +1155,7 @@ func _borde(c: Vector2, a: float, r: Rect2) -> Vector2:
 
 func _dibujar_resumen() -> void:
 	var s := _resumen.size
-	_resumen.draw_style_box(G.caja(G.PANEL, Color.TRANSPARENT, 0, 6), Rect2(Vector2.ZERO, s))
+	_resumen.draw_style_box(G.caja(G.PANEL, Color.TRANSPARENT, 0, 0), Rect2(Vector2.ZERO, s))
 	if mochila == null:
 		return
 	var equipo: Node = _mundo().modulo("equipo")
@@ -1157,8 +1167,8 @@ func _dibujar_resumen() -> void:
 	if equipo:
 		para = 0.6 * float(equipo.de(pecho).get("golpe", 0.0) if pecho != "" else 0.0) + 0.4 * float(equipo.de(cabeza).get("golpe", 0.0) if cabeza != "" else 0.0)
 	var abrigo: float = _ropero().abrigo() if _ropero() else 0.0
-	var datos := [["WEIGHT", "%.1f / %d kg" % [peso, roundi(tope)], G.PEOR if peso > tope * 0.9 else G.CREMA], ["SLOTS", "%d / %d" % [mochila.huecos_usados(), mochila.HUECOS], G.PEOR if mochila.huecos_usados() >= mochila.HUECOS else G.CREMA],
-		["WARMTH", "+%d°" % roundi(abrigo), G.CREMA], ["ARMOR", "%d%%" % roundi(para * 100.0), G.CREMA]]
+	var datos := [["WEIGHT", "%.1f / %d kg" % [peso, roundi(tope)], G.PEOR if peso > tope * 0.9 else G.TINTA], ["SLOTS", "%d / %d" % [mochila.huecos_usados(), mochila.HUECOS], G.PEOR if mochila.huecos_usados() >= mochila.HUECOS else G.TINTA],
+		["WARMTH", "+%d°" % roundi(abrigo), G.TINTA], ["ARMOR", "%d%%" % roundi(para * 100.0), G.TINTA]]
 	if mochila.infinito:
 		datos[0][1] = "unlimited"
 		datos[1][1] = "∞"
@@ -1177,10 +1187,10 @@ func _medir(texto: String, tam: int) -> float:
 
 
 func _dibujar_hoja() -> void:
-	_hoja.draw_style_box(G.caja(G.PANEL, G.BORDE, 1, 6), Rect2(Vector2.ZERO, _hoja.size))
+	_hoja.draw_style_box(G.caja(G.PANEL, G.BORDE, 1, 0), Rect2(Vector2.ZERO, _hoja.size))
 	var r := Rect2(14, 14, _hoja.size.x - 28, 150)
-	_hoja.draw_style_box(G.caja(G.HUECO, Color.TRANSPARENT, 0, 5), r)
 	var c := _cosa(_actual())
+	_hoja.draw_rect(r, G.HUECO if c["clase"] == "vacia" else G.FOTO)
 	var tipo: String = c["tipo"]
 	if c["clase"] == "receta":
 		tipo = Recetas.RECETAS[int(tipo)]["resultado"]
@@ -1190,7 +1200,7 @@ func _dibujar_hoja() -> void:
 		for l in LUGARES + RANURAS:
 			if l[0] == tipo:
 				icono = _silueta(l[2])
-		tinte = Color(0.72, 0.58, 0.42, 0.3)
+		tinte = Color(0.36, 0.28, 0.18, 0.3)
 	else:
 		icono = _icono(tipo)
 	_hoja.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if icono and icono.get_width() <= 64 else CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -1198,16 +1208,16 @@ func _dibujar_hoja() -> void:
 		G.halo(_hoja, Rect2(r.get_center() - Vector2(r.size.x * 0.5, r.size.y * 0.5), r.size), 0.34)
 	G.icono(_hoja, icono, r.grow(-10), tinte)
 	if c["clase"] == "arma" and _balas(tipo) != "":
-		G.escribir(_hoja, G.letra(), _balas(tipo), r.end.x - 8, r.end.y - 9, 18, G.ORO, 1)
+		G.escribir(_hoja, G.letra(), _balas(tipo), r.end.x - 8, r.end.y - 9, 18, G.CREMA, 1)
 	var equipo: Node = _mundo().modulo("equipo")
 	if c["clase"] == "prenda" and equipo and equipo.estado(tipo) >= 0.0:
 		var e: float = equipo.estado(tipo)
 		G.escribir(_hoja, G.letra(), "%d%%" % roundi(e * 100.0), r.end.x - 8, r.end.y - 10, 13, G.CREMA, 1)
-		G.barra(_hoja, Rect2(r.position.x + 1, r.end.y - 4, r.size.x - 2, 3), e, G.MEJOR if e > 0.6 else (G.ORO if e > 0.3 else G.PEOR))
+		G.barra(_hoja, Rect2(r.position.x + 1, r.end.y - 4, r.size.x - 2, 3), e, G.MEJOR if e > 0.6 else (G.REGULAR if e > 0.3 else G.PEOR))
 
 
 func _dibujar_papelera() -> void:
-	_papelera.draw_style_box(G.caja(Color(0.3, 0.07, 0.05, 0.97), G.PEOR, 2, 6), Rect2(Vector2.ZERO, _papelera.size))
+	_papelera.draw_style_box(G.caja(Color(0.3, 0.07, 0.05, 0.97), G.PEOR, 2, 0), Rect2(Vector2.ZERO, _papelera.size))
 	G.escribir(_papelera, G.titulo(), "DROP HERE TO THROW AWAY", _papelera.size.x * 0.5, 37, 22, G.CREMA, 0)
 
 
@@ -1218,10 +1228,10 @@ func _males() -> Array:
 	if cuerpo:
 		for f in cuerpo.FICHAS:
 			if cuerpo.tiene(f[0]):
-				l.append([f[1], f[2], Color(f[3]).lightened(0.25)])
+				l.append([f[1], f[2], Color(f[3]).darkened(0.15)])
 	var frio: Node = _mundo().modulo("frio")
 	if frio and frio.nivel() > 0:
-		l.append([["", "Cold", "Freezing", "Frozen"][frio.nivel()], "find a fire or a coat", Color(0.6, 0.8, 1.0)])
+		l.append([["", "Cold", "Freezing", "Frozen"][frio.nivel()], "find a fire or a coat", Color(0.2, 0.42, 0.66)])
 	return l
 
 
@@ -1233,19 +1243,19 @@ func _dibujar_estado() -> void:
 	var s := _estado.size
 	if _supervivencia == null:
 		return
-	_estado.draw_style_box(G.caja(G.PANEL, Color.TRANSPARENT, 0, 6), Rect2(0, 0, s.x, s.y - 34))
+	_estado.draw_style_box(G.caja(G.PANEL, Color.TRANSPARENT, 0, 0), Rect2(0, 0, s.x, s.y - 34))
 	var frio: Node = _mundo().modulo("frio")
 	var filas := []
-	for b in [["salud", "HEALTH", Color(0.86, 0.28, 0.22)], ["hambre", "FOOD", Color(0.93, 0.62, 0.27)], ["sed", "WATER", Color(0.42, 0.7, 0.9)], ["energia", "ENERGY", Color(0.95, 0.83, 0.4)]]:
+	for b in [["salud", "HEALTH", Color("a8261c")], ["hambre", "FOOD", Color("b8791c")], ["sed", "WATER", Color("2f6690")], ["energia", "ENERGY", Color("8a7a1e")]]:
 		filas.append([b[1], _supervivencia.get(b[0]) / 100.0, b[2], "%d" % roundi(_supervivencia.get(b[0]))])
-	filas.append(["BODY HEAT", (frio.calor / 100.0) if frio else 1.0, Color(0.95, 0.5, 0.3), "%d° outside" % roundi(frio.grados) if frio else ""])
-	filas.append(["RADIATION", _supervivencia.radiacion / 100.0, Color(0.68, 0.85, 0.3), "%d" % roundi(_supervivencia.radiacion)])
-	filas.append(["WETNESS", _supervivencia.mojado / 100.0, Color(0.5, 0.68, 0.85), "%d" % roundi(_supervivencia.mojado)])
+	filas.append(["BODY HEAT", (frio.calor / 100.0) if frio else 1.0, Color("b0522a"), "%d° outside" % roundi(frio.grados) if frio else ""])
+	filas.append(["RADIATION", _supervivencia.radiacion / 100.0, Color("56762a"), "%d" % roundi(_supervivencia.radiacion)])
+	filas.append(["WETNESS", _supervivencia.mojado / 100.0, Color("4a6a86"), "%d" % roundi(_supervivencia.mojado)])
 	var y := 27.0
 	for f in filas:
 		G.escribir(_estado, G.letra(), f[0], 14, y, 13, G.TENUE)
 		G.barra(_estado, Rect2(106, y - 9, s.x - 106 - 92, 9), f[1], f[2])
-		G.escribir(_estado, G.letra(), f[3], s.x - 14, y, 13, G.CREMA, 1)
+		G.escribir(_estado, G.letra(), f[3], s.x - 14, y, 13, G.TINTA, 1)
 		y += 31.0
 	_estado.draw_rect(Rect2(14, y - 14, s.x - 28, 1), G.BORDE)
 	y += 10.0
@@ -1254,10 +1264,10 @@ func _dibujar_estado() -> void:
 		G.escribir(_estado, G.mano(), "No complaints on file. Complaints are not filed.", 14, y + 2, 17, G.TENUE)
 	for m in males:
 		_estado.draw_circle(Vector2(20, y - 4), 5, m[2])
-		var w := G.escribir(_estado, G.letra(), m[0], 34, y, 14, G.CREMA)
+		var w := G.escribir(_estado, G.letra(), m[0], 34, y, 14, G.TINTA)
 		G.escribir(_estado, G.letra(), m[1], 34 + w + 10, y, 12, G.TENUE)
 		y += 24.0
-	G.escribir(_estado, G.letra(), "WITHIN REACH", 2, s.y - 8, 13, G.ORO)
+	G.escribir(_estado, G.letra(), "WITHIN REACH", 2, s.y - 8, 13, G.SELLO)
 
 
 # ---------------------------------------------------------------- lo que pide la fachada

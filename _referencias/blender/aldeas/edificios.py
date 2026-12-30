@@ -8,6 +8,13 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lugares"))
 from taller_lugares import *  # noqa: E402,F401,F403
 from taller_lugares import rng  # noqa: E402
+from taller_casas import texto as _texto_comun  # noqa: E402
+
+
+def texto(*a, **k):
+    """Aquí todo lo rotula el mismo letrista del pueblo."""
+    _texto_comun(*a, **{"fuente": "Pocalipto-Oeste.ttf", **k})
+
 
 ORO, TABLA, TABLA_O, NEGRO, CROMO, HUESO = "c9992e", "8a5a34", "4a3020", "1c1b1d", "c9ccd0", "e2d8bf"
 ROJO_T, AZUL_T, BLANCO_T, AMARILLO = "a3271f", "22396b", "ece6d8", "e0b83a"
@@ -29,13 +36,10 @@ def _frente(nombre, w, h, t, letra, alto, tl, sub="", luz=False, cuernos=False):
         tubo(p, [(s * w * .38, h * .8, -.05), (s * w * .38, -.1, -1.5)], .05, "madera", TABLA_O, 5)
     caja(p, (0, h + .55, .05), (w * .6 + .16, .14, .22), "madera", TABLA_O, .015)
     caja(p, (0, h * .5 + .1, .06), (w * .74, alto * 1.75 + (.3 if sub else 0), .06), "madera", TABLA_O, .02)
-    y = h * .5 + .1 + (.16 if sub else 0)
-    texto(p, letra, (0, y, .12), alto, .06, "liso", tl)
+    # (el nombre va pintado: lámina de carteles, scripts/3d/rotulos.gd EN_PIEZA)
     if luz:  # marco de neón: las letras se leen de día y el marco brilla de noche
         mw, my, mh = w * .355, h * .5 + .1, (alto * 1.75 + (.3 if sub else 0)) / 2 - .07
         tubo(p, [(-mw, my - mh, .11), (mw, my - mh, .11), (mw, my + mh, .11), (-mw, my + mh, .11), (-mw, my - mh, .11)], .028, "neon", tl, 6)
-    if sub:
-        texto(p, sub, (0, y - alto * .95, .11), .24, .03, "liso", BLANCO_T)
     for i in range(4):  # brazos con lámpara
         x = w * .74 * (-.42 + i * .28)
         yy = h * .5 + .1 + alto * .9 + .3
@@ -49,7 +53,7 @@ def _frente(nombre, w, h, t, letra, alto, tl, sub="", luz=False, cuernos=False):
 
 
 def fm_frente_rancho(): _frente("fm_frente_rancho", 11, 2.0, "9a5a30", "EL RANCHO", .8, "f2c24a", cuernos=True)
-def fm_frente_wholestock(): _frente("fm_frente_wholestock", 15, 2.3, "b03028", "WHOLESTOCK", .95, "ffe9c0", "NO QUEUES", luz=True)
+def fm_frente_wholestock(): _frente("fm_frente_wholestock", 15, 2.3, "b03028", "WHOLESTOCK", .95, "ffe9c0", "Feed, Ammo & Perms", luz=True)
 def fm_frente_bbq(): _frente("fm_frente_bbq", 8.6, 1.8, "7a3a24", "BOONE'S BBQ", .62, "ff7a30", "LOW & SLOW", luz=True)
 def fm_frente_garage(): _frente("fm_frente_garage", 12, 1.5, "8e2620", "BERTHA'S GARAGE", .6, "f0e6cc")
 
@@ -101,7 +105,6 @@ def fm_letrero_rhonda():
     p = pieza("fm_letrero_rhonda")
     for y, w in ((.34, 2.3), (0, 2.5)):
         caja(p, (0, y, 0), (w, .3, .05), "tabla", varia(TABLA, .1), .012)
-    texto(p, "RHONDA'S CABIN", (0, .17, .035), .25, .02, "liso", HUESO)
     for s in (-1, 1):
         caja(p, (s * .95, .17, .03), (.07, .7, .03), "madera", TABLA_O, .006)
 

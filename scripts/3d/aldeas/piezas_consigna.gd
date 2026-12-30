@@ -4,6 +4,7 @@ extends RefCounted
 ## arma con Obra (una malla por color). Se llama al cargar el mundo desde aldea_3d.gd.
 
 const Atrezo = preload("res://scripts/3d/atrezo.gd")
+const Rotulos := preload("res://scripts/3d/rotulos.gd")
 const Obra = preload("res://scripts/3d/aldeas/obra.gd")
 const DATOS = preload("res://datos/aldea_villa_consigna.gd")
 const MEDIDAS = preload("res://datos/muebles_medidas.gd")
@@ -82,13 +83,21 @@ static func _mueble(r: Node3D, clave: String, pos: Vector3, giro := 0.0, choca :
 
 
 static func _texto(aldea: Node3D, r: Node3D, texto: String, pos: Vector3, tam: int, color := Color.WHITE, giro := 0.0, hasta := 60.0, ancho := 0.0) -> Label3D:
-	aldea._texto(r, texto, pos, deg_to_rad(giro), tam, color)
+	# grande = papel recortado; chico = rotulador
+	aldea._texto(r, texto, pos, deg_to_rad(giro), tam, color, "Pocalipto-Papel" if tam >= 60 else "Pocalipto-Rotulador")
 	var l: Label3D = r.get_child(r.get_child_count() - 1)
 	l.line_spacing = -6
 	l.visibility_range_end = hasta
 	if ancho > 0.0:
 		l.width = ancho / l.pixel_size
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
+
+
+## La letra lisa y sin gracia de la tienda de teléfonos.
+static func _limpio(aldea: Node3D, r: Node3D, texto: String, pos: Vector3, tam: int, color := Color.WHITE, giro := 0.0, hasta := 60.0) -> Label3D:
+	var l := _texto(aldea, r, texto, pos, tam, color, giro, hasta)
+	l.font = load("res://assets/fuentes/PTSans-Regular.ttf")
 	return l
 
 
@@ -282,14 +291,12 @@ static func _porton(aldea: Node3D, r: Node3D) -> void:
 		o.choque(Vector3(11.0, 1.1, 0.12), Vector3(l * 10.2, 0.55, 0))
 	o.blanda(Vector3(9.6, 1.3, 0.3), Vector3(0, 4.9, 0), _c(NOCHE))
 	o.caja(Vector3(9.3, 0.08, 0.34), Vector3(0, 4.4, 0), Obra.brillo(Color("#ff7fb0"), 1.2))
-	_texto(aldea, r, "VILLA CONSIGNA", Vector3(0, 5.08, 0.17), 130, CREMA, 0, 160)
-	_texto(aldea, r, "in solidarity with somewhere else", Vector3(0, 4.62, 0.17), 48, Color("#ffb3cf"), 0, 90)
-	_texto(aldea, r, "THEY SHALL NOT PASS", Vector3(0, 5.08, -0.17), 105, CREMA, 180, 160)
-	_texto(aldea, r, "(neither shall we. march turns around here)", Vector3(0, 4.62, -0.17), 48, Color("#ffb3cf"), 180, 90)
+	Rotulos.poner(r, "VILLA CONSIGNA", Vector3(0, 5.0, 0.165), 0.0, 220.0, 0.01)
+	Rotulos.poner(r, "VILLA CONSIGNA SALIDA", Vector3(0, 5.0, -0.165), PI, 220.0, 0.01)
 	# El cartel de los 2 km, del lado de afuera
 	o.cilindro(0.06, 0.06, 2.2, Vector3(6.6, 1.1, 2.2), _c(MADERA), Vector3.ZERO, 8)
 	_cartel(o, Vector2(2.7, 1.0), Vector3(6.6, 2.0, 2.27), CREMA, Color("#c0392b"))
-	_texto(aldea, r, "REAL COMMUNISM: 2 KM\nWe support it from here", Vector3(6.6, 2.0, 2.36), 40, Color("#a02c22"))
+	Rotulos.poner(r, "2 KM", Vector3(6.6, 2.0, 2.36), 0.0, 90.0, 0.01)
 	o.cerrar()
 
 
@@ -302,8 +309,7 @@ static func _cafe(aldea: Node3D, r: Node3D) -> void:
 		o.caja(Vector3(0.5, 0.05, 1.5), Vector3(-4.75 + i * 0.5, 2.85, 4.65), _c(AZUL if i % 2 == 0 else Color.WHITE), Vector3(0.32, 0, 0))
 		o.cilindro(0.25, 0.25, 0.05, Vector3(-4.75 + i * 0.5, 2.6, 5.36), _c(AZUL if i % 2 == 0 else Color.WHITE), Vector3(PI / 2, 0, 0), 12)
 	_cartel(o, Vector2(6.4, 1.2), Vector3(0, 4.35, 3.9), AZUL, CREMA)
-	_texto(aldea, r, "THE PEOPLE'S LATTE", Vector3(0, 4.5, 4.0), 115, CREMA, 0, 160)
-	_texto(aldea, r, "at capital prices", Vector3(0, 4.02, 4.0), 52, AMARILLO, 0, 90)
+	Rotulos.poner(r, "LATTE", Vector3(0, 4.35, 3.99), 0.0, 160.0, 0.01)
 	# Taza gigante en el techo
 	o.cilindro(0.75, 0.5, 1.1, Vector3(-3.7, 4.2, 2.0), _c(Color.WHITE), Vector3.ZERO, 20)
 	o.cilindro(0.66, 0.66, 0.05, Vector3(-3.7, 4.74, 2.0), _c(Color("#8a5a3a")), Vector3.ZERO, 20)
@@ -368,8 +374,7 @@ static func _casa(aldea: Node3D, r: Node3D) -> void:
 		o.blanda(Vector3(0.9, 0.5, 0.4), Vector3(x + 0.1, 3.95, 2.6), _c(Color("#eceff1")))
 		o.cilindro(0.18, 0.18, 0.03, Vector3(x - 0.05, 3.95, 2.81), _c(Color("#8c969c")), Vector3(PI / 2, 0, 0), 14)
 	_cartel(o, Vector2(4.6, 0.95), Vector3(0, 3.35, 4.1), ROSA, CREMA)
-	_texto(aldea, r, "COMMON HOUSE", Vector3(0, 3.47, 4.2), 90, Color.WHITE, 0, 160)
-	_texto(aldea, r, "air con in every room", Vector3(0, 3.08, 4.2), 44, NOCHE, 0, 90)
+	Rotulos.poner(r, "COMMON HOUSE", Vector3(0, 3.35, 4.19), 0.0, 160.0, 0.01)
 	o.cerrar()
 	# Adentro: la tele gigante, sofás en ronda y las cajas del delivery
 	o.blanda(Vector3(3.8, 2.1, 0.14), Vector3(0, 1.8, -3.72), _c(NEGRO))
@@ -407,7 +412,7 @@ static func _tienda(aldea: Node3D, r: Node3D) -> void:
 	var o := Obra.new(r)
 	var blanco := Color("#f4f5f6")
 	_casco(o, 12.0, 8.0, 3.8, blanco, Color.WHITE, [0.0, 2.2, 2.9], [[-3.5, 4.2, 3.0, 0.12], [3.5, 4.2, 3.0, 0.12]], Color("#dfe3e6"))
-	_texto(aldea, r, "yoStore", Vector3(0, 3.43, 4.02), 120, Color("#3a3f47"), 0, 160)
+	_limpio(aldea, r, "yoStore", Vector3(0, 3.43, 4.02), 120, Color("#3a3f47"), 0, 160)
 	o.cerrar()
 	for x in [-3.3, 0.0, 3.3]:
 		o.blanda(Vector3(2.2, 0.1, 1.1), Vector3(x, 0.9, -0.4 if x != 0.0 else -1.6), _c(MADERA, 0.5))
@@ -418,9 +423,9 @@ static func _tienda(aldea: Node3D, r: Node3D) -> void:
 			var p := Vector3(x - 0.8 + i * 0.4, 1.03, -0.4 if x != 0.0 else -1.6)
 			o.caja(Vector3(0.16, 0.012, 0.3), p + Vector3(0, 0, 0.02), _c(ARCOIRIS[i]), Vector3(0.6, 0, 0))
 			o.caja(Vector3(0.14, 0.012, 0.27), p + Vector3(0, 0.01, 0.026), Obra.brillo(Color("#d6efff"), 0.6), Vector3(0.6, 0, 0))
-	_texto(aldea, r, "yoPhone 27", Vector3(-3.4, 2.9, -3.78), 90, Color("#3a3f47"), 0, DENTRO)
-	_texto(aldea, r, "Same as the 26. But yours.", Vector3(-3.4, 2.4, -3.78), 46, Color("#7a818a"), 0, DENTRO)
-	_texto(aldea, r, "36 anti-system instalments\n(with interest)", Vector3(3.4, 2.6, -3.78), 52, Color("#d0447c"), 0, DENTRO)
+	_limpio(aldea, r, "yoPhone 27", Vector3(-3.4, 2.9, -3.78), 90, Color("#3a3f47"), 0, DENTRO)
+	_limpio(aldea, r, "Same as the 26. But yours.", Vector3(-3.4, 2.4, -3.78), 46, Color("#7a818a"), 0, DENTRO)
+	_limpio(aldea, r, "36 anti-system instalments\n(with interest)", Vector3(3.4, 2.6, -3.78), 52, Color("#d0447c"), 0, DENTRO)
 	for x in [-4.0, 0.0, 4.0]:
 		o.caja(Vector3(2.4, 0.04, 0.3), Vector3(x, 3.7, -0.4), Obra.brillo(Color.WHITE, 1.4))
 	o.cerrar(DENTRO, false)
@@ -438,7 +443,7 @@ static func _tienda(aldea: Node3D, r: Node3D) -> void:
 	for i in 3:
 		o.cilindro(0.13, 0.13, 0.05, Vector3(-0.45, 1.05 - i * 0.32, -0.12), _c(NEGRO, 0.2), Vector3(PI / 2, 0, 0))
 	o.cerrar()
-	_texto(aldea, gira, "● LIVE\nin line\nsince\nTuesday", Vector3(0, 0, 0.12), 62, Color.WHITE, 0, 120)
+	_limpio(aldea, gira, "● LIVE\nin line\nsince\nTuesday", Vector3(0, 0, 0.12), 62, Color.WHITE, 0, 120)
 	var t := gira.create_tween().set_loops()
 	t.tween_property(gira, "rotation:y", TAU, 14.0).from(0.0)
 	_luz(r, Vector3(0, 3.2, 0), Color("#f2f6ff"), 1.8, 9.0)
@@ -451,8 +456,7 @@ static func _taller(aldea: Node3D, r: Node3D) -> void:
 		o.caja(Vector3(0.16, 2.9, 0.3), Vector3(l * 2.75, 1.45, 3.95), _c(NEGRO))
 	o.caja(Vector3(5.7, 0.18, 0.3), Vector3(0, 2.95, 3.95), _c(NEGRO))
 	_cartel(o, Vector2(6.4, 1.05), Vector3(0, 4.55, 3.9), Color("#e4573c"), CREMA)
-	_texto(aldea, r, "SLOGAN WORKSHOP", Vector3(0, 4.67, 4.0), 105, CREMA, 0, 160)
-	_texto(aldea, r, "protest today, reprint tomorrow", Vector3(0, 4.23, 4.0), 42, AMARILLO, 0, 90)
+	Rotulos.poner(r, "TALLER", Vector3(0, 4.55, 3.99), 0.0, 160.0, 0.01)
 	o.cerrar()
 	# Tachos y manchas de pintura
 	for i in 9:
@@ -476,7 +480,10 @@ static func _taller(aldea: Node3D, r: Node3D) -> void:
 		if i / 3 == 1 and i % 3 == 2:
 			x = 1.2
 		_cartel(o, Vector2(2.1, 0.68), Vector3(x, y, -3.76), [ROSA, AGUA, Color.WHITE][i % 3], NEGRO)
-		_texto(aldea, r, hechas[i], Vector3(x, y, -3.66), 27, NOCHE, 0, DENTRO)
+		if Rotulos.hay("TALLER " + hechas[i]):
+			Rotulos.poner(r, "TALLER " + hechas[i], Vector3(x, y, -3.67), 0.0, DENTRO, 0.005)
+		else:
+			_texto(aldea, r, hechas[i], Vector3(x, y, -3.66), 27, NOCHE, 0, DENTRO)
 	o.cerrar(DENTRO, false)
 	_mueble(r, "mesa_plegable", Vector3(0, 0.05, -1.0))
 	_mueble(r, "escalera_mano", Vector3(-4.4, 0.05, 0.6), 90, false)
@@ -500,8 +507,7 @@ static func _nodo(aldea: Node3D, r: Node3D) -> void:
 	o.blanda(Vector3(3.3, 0.12, 0.2), Vector3(1.9, 0.85, 4.0), _c(AGUA))
 	o.blanda(Vector3(3.3, 0.12, 0.2), Vector3(1.9, 2.45, 4.0), _c(AGUA))
 	_cartel(o, Vector2(4.6, 1.1), Vector3(0, 4.15, 3.9), AGUA, CREMA)
-	_texto(aldea, r, "THE NODE", Vector3(0, 4.3, 4.0), 105, NOCHE, 0, 160)
-	_texto(aldea, r, "wi-fi or death", Vector3(0, 3.83, 4.0), 50, Color.WHITE, 0, 90)
+	Rotulos.poner(r, "NODO", Vector3(0, 4.15, 3.99), 0.0, 160.0, 0.01)
 	# Techo: paneles solares y la antena
 	for i in 3:
 		o.caja(Vector3(2.0, 0.06, 1.5), Vector3(-2.9 + i * 2.2, 3.85, -1.6), _c(Color("#1d3a78"), 0.25), Vector3(0.45, 0, 0))
@@ -624,7 +630,10 @@ static func _pancarta(aldea: Node3D, r: Node3D, texto: String, color: Color) -> 
 	o.cilindro(0.03, 0.03, 2.0, Vector3(0, 1.0, 0), _c(MADERA), Vector3.ZERO, 6)
 	_cartel(o, Vector2(1.9, 0.9), Vector3(0, 2.0, 0.04), color, CREMA)
 	o.cerrar()
-	_texto(aldea, r, texto, Vector3(0, 2.0, 0.14), 38, Color.WHITE, 0, 60)
+	if Rotulos.hay(texto):
+		Rotulos.poner(r, texto, Vector3(0, 2.0, 0.13), 0.0, 90.0, 0.01)
+	else:
+		_texto(aldea, r, texto, Vector3(0, 2.0, 0.14), 38, Color.WHITE, 0, 60)
 
 
 ## Che Miau, Comandante de la siesta. Duerme en su almohadón y no se le puede hablar.

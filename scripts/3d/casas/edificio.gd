@@ -11,6 +11,7 @@ const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
 const PuertaCasa = preload("res://scripts/3d/casas/puerta_casa.gd")
 const VentanaCasa = preload("res://scripts/3d/casas/ventana_casa.gd")
 const Letrero = preload("res://scripts/3d/letrero.gd")
+const Rotulos := preload("res://scripts/3d/rotulos.gd")
 const Huecos = preload("res://datos/huecos.gd")
 const VISTA := 430.0
 const DE_CERCA := 60.0
@@ -115,12 +116,26 @@ func _dibujo(malla: Mesh, padre: Node, n: String) -> MeshInstance3D:
 	return d
 
 
-## Letrero ruso y, debajo, lo que de verdad quiere decir.
+## El letrero de la entrada. Los pintados salen de Rotulos (clave: el nombre en ruso); si un edificio nuevo
+## todavía no tiene el suyo en la lámina, se escribe con las letras del juego.
 func _rotulo() -> void:
+	for q in obra.planta["piezas"]:  # los tableros que ya vienen en la pieza (Fort Mullet)
+		if Rotulos.EN_PIEZA.has(q[0]):
+			var e: Array = Rotulos.EN_PIEZA[q[0]]
+			Rotulos.poner(porche if porche != null and q[5] == 0 else techo, e[0], Vector3(q[1], q[2], q[3]) + e[1], 0.0, 220.0, 0.004)
 	var t: Array = obra.planta.get("rotulo", [])
 	if t.is_empty():
 		return
 	var z: Array = obra.planta["piezas"][0]
+	var padre: Node = porche if porche != null and z[0] != "portico" else techo
+	if Rotulos.hay(t[0]):
+		var cara := Vector3(z[1], 3.04, z[3] + Obra.GRUESO / 2 + 1.3)
+		if z[0] == "portico":
+			cara = Vector3(z[1], 5.52, z[3] + Obra.GRUESO / 2 + 2.01)  # entre las dos cornisas
+		elif z[0] == "porche":
+			cara = Vector3(z[1] - 2.2, 2.45, z[3] + 0.2)
+		Rotulos.poner(padre, t[0], cara, 0.0, 160.0, 0.06 if z[0] == "porche" else 0.02)
+		return
 	var lugar := Vector3(z[1], 3.16, z[3] + 1.42)
 	var tam := 0.36
 	var ancho := 2.76  # lo que cabe dentro del marco
@@ -134,7 +149,7 @@ func _rotulo() -> void:
 	for i in 2:
 		var l := Label3D.new()
 		l.text = t[i]
-		l.font = load("res://assets/fuentes/RussoOne-Regular.ttf")
+		l.font = load("res://assets/fuentes/Pocalipto-Plan.ttf" if i == 0 else "res://assets/fuentes/PTSansNarrow-Bold.ttf")
 		l.font_size = 96
 		l.pixel_size = (tam if i == 0 else tam * 0.36) / 96.0
 		l.outline_size = 0
@@ -143,7 +158,7 @@ func _rotulo() -> void:
 		l.position = lugar + Vector3(0, 0.0 if i == 0 else -tam * 0.78, 0)
 		l.visibility_range_end = 140.0 if i == 0 else 40.0
 		Letrero.ajustar(l, ancho, i == 1)
-		(porche if porche != null and z[0] != "portico" else techo).add_child(l)
+		padre.add_child(l)
 
 
 # ---------------------------------------------------------------- interior (al acercarse)

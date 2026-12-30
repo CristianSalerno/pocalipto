@@ -7,7 +7,7 @@ extends SceneTree
 ## Los primeros CALENTAR fotogramas se recortan. No guarda nada: ni el personaje, ni los ajustes, ni los nombres usados.
 
 const CALENTAR := 90
-const LETRA := "res://assets/fuentes/RussoOne-Regular.ttf"
+const LETRA := "res://assets/fuentes/Pocalipto-Cartilla.ttf"
 const VIAJE := 0.42   # lo que tarda el puntero en llegar al botón
 
 var Receta = null   # se carga en marcha: con preload se compilaría antes de que existan los autoloads

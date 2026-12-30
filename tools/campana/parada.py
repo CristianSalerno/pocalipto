@@ -111,7 +111,7 @@ def mosaico():
 def letreros():
     im = Image.new("RGB", (1024, 1024), CREMA)
     d = ImageDraw.Draw(im)
-    ruso = lambda t: ImageFont.truetype(os.path.join(RAIZ, "assets/fuentes/RussoOne-Regular.ttf"), t)
+    ruso = lambda t: ImageFont.truetype(os.path.join(RAIZ, "assets/fuentes/Pocalipto-Plan.ttf"), t)
     mano = lambda t: ImageFont.truetype(os.path.join(RAIZ, "assets/fuentes/PatrickHand-Regular.ttf"), t)
 
     def caber(x, y, w, h, texto, c, tam):
@@ -154,7 +154,7 @@ def letreros():
     d.rectangle((0, 508, 400, 588), fill=ROJO)                                # buzón
     caber(0, 508, 400, 80, "STATE MAIL", CREMA, 48)
     d.rectangle((0, 600, 200, 740), fill=(240, 230, 204))                     # el número del ciudadano
-    d.text((100, 662), "Nº 47", font=ruso(62), fill=ROJO, anchor="mm")
+    d.text((100, 662), "№ 47", font=ruso(62), fill=ROJO, anchor="mm")
     d.text((100, 716), "please wait", font=ruso(20), fill=NEGRO, anchor="mm")
     d.rectangle((520, 756, 1016, 900), fill=(230, 217, 184))                  # cartel del pueblo en el mosaico
     caber(520, 756, 496, 80, "STOP:  NOWHERE", NEGRO, 50)
