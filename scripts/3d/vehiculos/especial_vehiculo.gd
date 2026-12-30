@@ -316,6 +316,8 @@ static func animar(v: Node3D, delta: float) -> void:
 				remo.transform = Transform3D(Basis(Vector3.UP, -s * va) * Basis(Vector3.BACK, s * hunde) * t.basis, t.origin)
 		"cisne":
 			_girar(d, "paletas", Vector3.RIGHT, -v.velocidad * delta * 2.4)
+		"helicoptero":
+			v.Vuelo.animar(v, delta)
 		"lancha":
 			var m: MeshInstance3D = d.pieza("motor_fuera")
 			if m:

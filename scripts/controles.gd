@@ -54,6 +54,10 @@ const TECLAS := {
 	"mapa": [KEY_J],  # abrir y cerrar el mapa
 	"cuotas": [KEY_0],  # la cartilla de cuotas (campaña); con mando, desde la pausa
 	"reparar": [KEY_R],  # arreglar el coche que tienes al lado
+	"heli_adelante": [KEY_KP_8],  # volando (como en GTA); las flechas hacen lo mismo
+	"heli_atras": [KEY_KP_5],
+	"heli_izquierda": [KEY_KP_4],
+	"heli_derecha": [KEY_KP_6],
 	"radio_coche": [KEY_B],  # conduciendo: encender y apagar Radio Unanimidad
 	"moneda": [KEY_3],  # tirar una moneda (distrae a los infectados)
 	"fumar": [KEY_4],
@@ -112,6 +116,10 @@ const FILAS := [
 	["ayuda", "Show keys", "pie"],
 	["moneda", "Throw a coin", "pie"],
 	["radio_coche", "Vehicle radio", "coche"],
+	["heli_adelante", "Helicopter: nose down", "coche"],
+	["heli_atras", "Helicopter: nose up", "coche"],
+	["heli_izquierda", "Helicopter: tilt left", "coche"],
+	["heli_derecha", "Helicopter: tilt right", "coche"],
 	["fumar", "Smoke", "pie"],
 	["vodka", "Drink vodka", "pie"],
 	["cuclillas", "Slav squat", "pie"],

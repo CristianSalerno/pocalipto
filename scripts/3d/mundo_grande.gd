@@ -1029,6 +1029,8 @@ func _calcular_parcela(c: Vector2i, talados: Dictionary, huecos: Array) -> Dicti
 	var del_suelo = d["suelo"]["datos"]
 	if MundoVivo.on("plantas") and del_suelo != null:
 		d["plantas"] = _calcular_plantas(c, del_suelo)
+	if _parcela_del_helicoptero(c):
+		d["helicoptero"] = _claro_del_helicoptero(c, cosas)  # (en el hilo: buscar el claro es lento)
 	return d
 
 
@@ -1134,6 +1136,11 @@ func _armar_parcela(c: Vector2i, d: Dictionary, por_partes := false) -> Node3D:
 		Reparto.encargar(_barco_en_la_orilla.bind(c), Reparto.NORMAL + 1.0)
 	else:
 		_barco_en_la_orilla(c)
+	if d.get("helicoptero", Vector3.INF) != Vector3.INF:
+		if Reparto.activo():
+			Reparto.encargar(_helicoptero_perdido.bind(c, d["helicoptero"]), Reparto.NORMAL + 1.0)
+		else:
+			_helicoptero_perdido(c, d["helicoptero"])
 	# Las bicis abandonadas, igual: se quedan aunque te alejes
 	for b in cosas.get("bici", []):
 		if Reparto.activo():
@@ -1308,6 +1315,69 @@ func _barco_en_la_orilla(c: Vector2i) -> void:
 		var modelo: String = ["bote", "cisne", "bote", "lancha", "cisne"][(h / 7) % 5]
 		mundo.crear_coche(Vector3(x, agua_y(), z), giro, Vector2i(roundi(x), roundi(z)), true, clave, modelo)
 		return
+
+
+const REGION_HELICOPTERO := 12  # parcelas de lado: como mucho uno cada 768 × 768 m
+
+
+## El helicóptero es rarísimo: cada región tiene una sola parcela sorteada, y 4 de cada 10 regiones, ninguna.
+func _parcela_del_helicoptero(c: Vector2i) -> bool:
+	var region := Vector2i(floori(c.x / float(REGION_HELICOPTERO)), floori(c.y / float(REGION_HELICOPTERO)))
+	var h := absi(hash([region.x, region.y, semilla, "helicoptero"]))
+	if h % 10 >= 6:
+		return false
+	return c == region * REGION_HELICOPTERO + Vector2i((h / 10) % REGION_HELICOPTERO, (h / 1000) % REGION_HELICOPTERO)
+
+
+## Lo deja en un claro llano y seco, lejos de árboles, casas y carreteras (necesita sitio para las palas).
+## Siempre el mismo y en el mismo lugar: en línea lo crean igual todas las computadoras.
+func _helicoptero_perdido(c: Vector2i, sitio: Vector3) -> void:
+	var clave := "helicoptero_%d_%d" % [c.x, c.y]
+	if mundo.has_node(clave):
+		return
+	var h := absi(hash([c.x, c.y, semilla, "claro"]))
+	# Nunca listo para volar: poca nafta y una o dos piezas de menos
+	var piezas := ["bateria", "motor", "radiador"]
+	var faltan := [piezas[h % 3]]
+	if (h / 3) % 2 == 0:
+		faltan.append(piezas[(h + 1) % 3])
+	var estado := {"estado": "golpeado", "salud": 0.55, "faltan": faltan, "energia": 0.05 + (h / 7) % 10 * 0.01, "roto": 0.3}
+	mundo.crear_coche(sitio, (h % 628) / 100.0, Vector2i(roundi(sitio.x), roundi(sitio.z)), true, clave, "helicoptero", estado)
+
+
+## El sitio más despejado de la parcela donde caben las palas, o INF si no hay ninguno.
+func _claro_del_helicoptero(c: Vector2i, cosas: Dictionary) -> Vector3:
+	var estorbos: Array[Vector2] = []
+	for tipo in cosas:
+		if not cosas[tipo] is Array:
+			continue
+		for item in cosas[tipo]:
+			var p: Variant = item[0] if item is Array and not item.is_empty() else item
+			if p is Vector3:
+				estorbos.append(Vector2(p.x, p.z))
+	var mejor := Vector3.INF
+	var mejor_libre := 5.0
+	for i in 100:
+		var x := c.x * TAM + 5.0 + (i % 10) * 6.0
+		var z := c.y * TAM + 5.0 + (i / 10) * 6.0
+		if barrio.grow(20.0).has_point(Vector2(x, z)) or en_carretera(x, z, 7.0) or _reservado(x, z, 7.0) or _en_camino(x, z, 6.0):
+			continue
+		if costa and costa.hondura(x, z) > 0.0:
+			continue
+		var libre := 14.0
+		for e in estorbos:
+			libre = minf(libre, e.distance_to(Vector2(x, z)))
+		if libre <= mejor_libre:
+			continue
+		var y: float = relieve.pisable(x, z)
+		var sirve := true
+		for d in [Vector2(3, 0), Vector2(-3, 0), Vector2(0, 4), Vector2(0, -4)]:
+			if absf(relieve.pisable(x + d.x, z + d.y) - y) > 0.45 or agua_en(x + d.x, z + d.y).x > 0.0:
+				sirve = false
+		if sirve:
+			mejor = Vector3(x, y, z)
+			mejor_libre = libre
+	return mejor
 
 
 # ---------------------------------------------------------------- ayudas para mallas y copias
