@@ -64,7 +64,7 @@ func _process(delta: float) -> void:
 		var mejor := 10.0
 		for e in get_tree().get_nodes_in_group("enemigos"):
 			var de: float = e.global_position.distance_to(j.global_position)
-			if de < mejor and not e.muriendo and absf(e.global_position.y - global_position.y) < 2.5:
+			if de < mejor and not e.muriendo and e.get("cargado_por") == null and absf(e.global_position.y - global_position.y) < 2.5:
 				mejor = de
 				_presa = e
 	var caza: bool = is_instance_valid(_presa) and not _presa.muriendo

@@ -58,7 +58,7 @@ func _physics_process(delta: float) -> void:
 
 
 func puede_marchar() -> bool:
-	return aldea != null and not muerto and not aliado and furia <= 0.0 and trabajo.is_empty() and estado != "hablando" \
+	return aldea != null and not muerto and not herido and cargado_por == null and not aliado and furia <= 0.0 and trabajo.is_empty() and estado != "hablando" \
 		and not aldea.hostil and aldea.has_meta("marcha") and aldea.get_meta("marcha").en_marcha()
 
 

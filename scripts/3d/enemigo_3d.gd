@@ -74,6 +74,7 @@ var espera_golpe := 0.0
 var tiempo_sin_ver := 0.0
 var pausa := 0.0  # se queda quieto un rato al llegar a un sitio
 var fase_paso := 0.0
+var cargado_por: Node3D = null  # quien lo lleva al hombro (scripts/modulos/cargar.gd)
 var _rig: Dictionary = {}  # articulaciones del muñeco (y medidas de su cuerpo)
 var _marcha: MarchaInfectado = null  # cómo renguea, se tuerce y se sacude este infectado ("infectados_podridos")
 var _zancada: RefCounted = null  # piernas que pisan sin patinar (scripts/3d/zancada.gd, "pasos" en F9)
@@ -173,7 +174,7 @@ func _olvida() -> float:
 
 
 func _physics_process(delta: float) -> void:
-	if jugador == null or mundo == null:
+	if jugador == null or mundo == null or cargado_por != null:
 		return
 	if remoto:
 		_seguir_red(delta)
@@ -1319,7 +1320,7 @@ func caer(empujon: Vector3, salto: float, muere: bool) -> void:
 ## Le han dado: si fue de cerca (o ya te seguía) va a por ti; si no, va a mirar al sitio de donde vino.
 func darse_cuenta_del_tiro(desde: Vector3) -> void:
 	tiempo_sin_ver = 0.0
-	if estado in ["perseguir", "atacar", "romper", "acechar", "abrazo", "pierna"]:
+	if cargado_por != null or estado in ["perseguir", "atacar", "romper", "acechar", "abrazo", "pierna"]:
 		return
 	if estado in ASTUTOS and _astucia():
 		_astucia().limpiar(self)
@@ -1389,9 +1390,9 @@ func recibir_golpe(dano: float, desde: Vector3) -> void:
 		if salud <= 0.0:
 			_caida_muere = true  # muere cuando deje de rodar
 		return
-	if estado in ASTUTOS and salud > 0.0 and _astucia() and _astucia().golpeado(self):
+	if cargado_por == null and estado in ASTUTOS and salud > 0.0 and _astucia() and _astucia().golpeado(self):
 		return
-	if estado != "atacar":
+	if estado != "atacar" and cargado_por == null:
 		estado = "perseguir"
 		tiempo_sin_ver = 0.0
 		sospecha = 100.0
@@ -1499,6 +1500,8 @@ func _parpadeo_rojo() -> void:
 func morir() -> void:
 	if muriendo:
 		return
+	if cargado_por != null:
+		mundo.modulo("cargar").soltar_a(self)
 	muriendo = true
 	Registro.anotar("infectado_muere", {"a_metros": roundi(global_position.distance_to(mundo.jugador.global_position)) if mundo and mundo.get("jugador") else -1})
 	if _rig.has("personaje"):

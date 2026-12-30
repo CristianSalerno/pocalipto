@@ -498,6 +498,7 @@ func _quitar_remoto(id: int) -> void:
 	extra.hogar.se_fue(id)
 	extra.legendarios.se_fue(id)
 	extra.bicis.se_fue(id)
+	extra.cargar.se_fue(id)
 	if remotos.has(id):
 		if is_instance_valid(remotos[id]):
 			remotos[id].queue_free()

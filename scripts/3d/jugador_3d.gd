@@ -223,7 +223,7 @@ func _physics_process(delta: float) -> void:
 	var en_rueda: bool = rueda != null and rueda.manda()
 	if puede_moverse and not en_rueda and Input.is_action_just_pressed("golpear") and forcejeo.is_valid() and forcejeo.call("golpear"):
 		pass  # se está sacando a uno de encima
-	elif puede_moverse and not en_rueda and Input.is_action_just_pressed("golpear") and espera_golpe <= 0.0 and tiempo_rodando <= 0.0:
+	elif puede_moverse and not en_rueda and Input.is_action_just_pressed("golpear") and espera_golpe <= 0.0 and tiempo_rodando <= 0.0 and not efectos.has("cargar"):
 		_golpear()
 	valla_cerca = not ventana_delante and _hueco_tras_valla() != Vector3.INF
 	espera_rodar = max(0.0, espera_rodar - delta)

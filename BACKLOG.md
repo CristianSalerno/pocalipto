@@ -342,6 +342,8 @@ El planteo está en `PLAN_ZOMBIES.md`.
 - [~] ZI-03 Rodeo: uno de frente y los demás por los costados
 - [~] ZI-04 Agarres: abrazo por la espalda y colgado de la pierna
 - [~] ZI-05 Ladrón: te quita el arma y se escapa con ella
+## Cargar gente (pedido por Pablo, 30/12)
+- [x] CG-01 Levantar a heridos, aliados, cualquier superviviente, rivales e infectados, y llevarlos al hombro. Si el cargado se resiste, te pega.
 
 ## Aldeas (pedido por Pablo, 28/12; la guía está en `ALDEAS.md`)
 - [x] AL-01 Base de aldeas: aparecen al azar en el mapa, con poca gente que no es enemiga ni amiga; una aldea nueva son datos
