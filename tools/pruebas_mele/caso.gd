@@ -44,7 +44,7 @@ func todo() -> void:
 				break
 			await arbol.process_frame
 		var quito: float = 1000.0 - e.salud
-		ok(is_equal_approx(quito, float(d["dano"]) * Personajes.rasgo("golpe")), "%s: pega %.0f (una sola vez), %s" % [clave, quito, e.estado])
+		ok(is_equal_approx(quito, float(d["dano"]) * Personajes.rasgo("golpe")), "%s: pega %.2f (una sola vez), %s" % [clave, quito, e.estado])
 		e.free()
 		j.pausa_golpe = 0.0
 		j.tiempo_golpe = 0.0
