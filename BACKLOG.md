@@ -333,6 +333,15 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] VR-03 Gancho en la mayoría y soga ("Tow rope") para atar otro vehículo y llevarlo a la rastra
 - [x] VR-04 Tráiler con lancha: se engancha, se levanta a mano o con manivela, se tira al agua y la lancha sale flotando
 - [ ] VR-05 Rendimiento de los vehículos nuevos (no se midió, por pedido de Pablo) y prueba online entre dos computadoras
+## Zombies listos (pedido por Pablo, 30/12)
+
+El planteo está en `PLAN_ZOMBIES.md`.
+
+- [~] ZI-01 Perderlos de vista: oscuro, agachado y sin luz te olvidan rápido, con aviso
+- [~] ZI-02 Emboscadas, falsos muertos y sustos
+- [~] ZI-03 Rodeo: uno de frente y los demás por los costados
+- [~] ZI-04 Agarres: abrazo por la espalda y colgado de la pierna
+- [~] ZI-05 Ladrón: te quita el arma y se escapa con ella
 
 ## Aldeas (pedido por Pablo, 28/12; la guía está en `ALDEAS.md`)
 - [x] AL-01 Base de aldeas: aparecen al azar en el mapa, con poca gente que no es enemiga ni amiga; una aldea nueva son datos

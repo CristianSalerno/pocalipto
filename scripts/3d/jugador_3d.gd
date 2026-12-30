@@ -60,6 +60,7 @@ var pose_arma := ""  # (arsenal) cómo cierra la mano el muñeco; "" = lo de sie
 var apuntando_mira := false  # con el ojo en la mira (botón derecho): no se corre
 var golpe_arma := 0.0  # 1 al salir el tiro → 0: la patada del arma en los brazos
 var pistola: Node3D = null  # el arma en la mano derecha
+var forcejeo := Callable()  # agarrado por un infectado: recibe "golpear" o "rodar" y devuelve true si gastó la tecla
 var suelo_y := 0.0  # altura del suelo que pisas: 0 arriba; negativo en el búnker
 
 
@@ -220,11 +221,13 @@ func _physics_process(delta: float) -> void:
 		return
 	espera_golpe = max(0.0, espera_golpe - delta)
 	var en_rueda: bool = rueda != null and rueda.manda()
-	if puede_moverse and not en_rueda and Input.is_action_just_pressed("golpear") and espera_golpe <= 0.0 and tiempo_rodando <= 0.0:
+	if puede_moverse and not en_rueda and Input.is_action_just_pressed("golpear") and forcejeo.is_valid() and forcejeo.call("golpear"):
+		pass  # se está sacando a uno de encima
+	elif puede_moverse and not en_rueda and Input.is_action_just_pressed("golpear") and espera_golpe <= 0.0 and tiempo_rodando <= 0.0:
 		_golpear()
 	valla_cerca = not ventana_delante and _hueco_tras_valla() != Vector3.INF
 	espera_rodar = max(0.0, espera_rodar - delta)
-	if puede_moverse and not en_rueda and vuelo == null and Input.is_action_just_pressed("rodar"):
+	if puede_moverse and not en_rueda and vuelo == null and Input.is_action_just_pressed("rodar") and not (forcejeo.is_valid() and forcejeo.call("rodar")):
 		if trepador.is_valid() and trepador.call():
 			return
 		if valla_cerca:

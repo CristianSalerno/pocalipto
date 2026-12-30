@@ -102,6 +102,10 @@ func _process(delta: float) -> void:
 	_estado_antes = estado
 	# Lo de siempre, cada tanto según lo que hace
 	_espera -= delta
+	if estado in ["esconderse", "escondido", "falso_muerto"]:
+		_espera = 1.0  # callado: si no, se delata
+		if _voz.playing:
+			_voz.stop()
 	if _espera <= 0.0:
 		var que := _que_dice(estado)
 		var rango: Array = CADA.get(que, [5.0, 10.0])
@@ -129,7 +133,7 @@ func _mirar_alcance(delta: float) -> void:
 
 func _que_dice(estado: String) -> String:
 	match estado:
-		"perseguir", "atacar", "romper", "horda", "trepado":
+		"perseguir", "atacar", "romper", "horda", "trepado", "abrazo", "pierna", "ladron":
 			return "persigue"
 		"caido":
 			return "alerta"

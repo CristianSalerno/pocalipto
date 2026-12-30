@@ -4501,7 +4501,14 @@ func _mover_foco() -> void:
 		foco.look_at(desde + delante + Vector3(0, -0.18, 0))
 
 
+func pistola_robada() -> bool:
+	return modulo("astucia") != null and modulo("astucia").pistola_robada
+
+
 func alternar_pistola() -> void:
+	if not lleva_pistola and pistola_robada():
+		mostrar_mensaje("They stole your pistol: go get it back", 2.0)
+		return
 	if arsenal:
 		arsenal.guardar_arma(true)
 	lleva_pistola = not lleva_pistola
@@ -4522,7 +4529,7 @@ func siguiente_de_fuego() -> void:
 	if arsenal == null or not (lleva_pistola or arsenal.en_mano != ""):
 		alternar_pistola()
 		return
-	var fila := ["pistola"]
+	var fila := [] if pistola_robada() else ["pistola"]
 	for clave in arsenal.ORDEN:
 		if Armas.es_fuego(clave) and arsenal.tiene(clave):
 			fila.append(clave)
@@ -4551,7 +4558,7 @@ func cambiar_arma() -> void:
 			alternar_pala()  # saca la pala (y guarda la pistola)
 		else:
 			alternar_pistola()
-	elif ARMA_DE_PRUEBAS:
+	elif ARMA_DE_PRUEBAS and not pistola_robada():
 		alternar_pistola()
 	elif mochila.cantidad("Shovel") >= 1:
 		alternar_pala()

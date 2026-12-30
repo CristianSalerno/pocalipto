@@ -4,6 +4,15 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 30/12/2026 — Zombies listos (ZI-01…ZI-05, pedido por Pablo) — en curso
+- **Qué cambió:** módulo nuevo `scripts/modulos/astucia.gd`; el planteo completo está en `PLAN_ZOMBIES.md`. Los zombies se esconden y saltan, se hacen los muertos y te agarran al pasar, te rodean, te abrazan por la espalda, se cuelgan de una pierna mientras corrés y te roban el arma. Treparse al auto queda igual.
+- **Para sacárselos de encima:** F varias veces o Espacio. Al ladrón, un golpe o un tiro y suelta el arma. Todo agarre termina solo.
+- **Para perderlos:** te olvidan a los 4 segundos de no verte; en lo oscuro, agachado y sin luz, a los 2. Corriendo les ganás a todos.
+- **Cómo probarlo:** acercarse a varios zombies y dejar que lleguen por atrás. `zombis_astutos` en el menú F2 apaga todo, y hay un interruptor por truco.
+- **Comprobado (sin ventana):** abrazo, pierna, robo, emboscada, falso muerto, rodeo y el interruptor apagado, sin fallos en `tools/pruebas_zombis/prueba_astucia.gd`. Repetido después de traer `main`: 32 comprobaciones, 0 fallos. Después entraron el helicóptero y los legendarios, y con ellos falta repetirlo.
+- **Sin comprobar:** cómo se ven las posturas (todavía no hay ninguna foto). Perderlos de vista hay que volver a medirlo: una de las mediciones contaba un agarre como "perdido", y en `prueba_sigilo.gd` un zombie volvió a encontrar al jugador quieto a los 19,5 segundos. Online no se probó jugando, solo se revisó el código: los agarres y el robo le pasan únicamente al anfitrión, así que un invitado no queda trabado, pero tampoco lo agarran. El invitado puede ver de pie a un falso muerto o a uno colgado de la pierna del anfitrión. El rendimiento quedó sin medir, por pedido de Pablo.
+- **Ojo al unir:** la carpeta principal tiene cambios de otra sesión en `enemigo_3d.gd`, `jugador_3d.gd`, `mundo_3d.gd` y `fisica.gd`.
+
 ## 30/12/2026 — Fumar bien: agarre, humo y coolness (CI-01, pedido por Pablo)
 - **Desde el principio:** Guido empieza la partida nueva con 8 cigarrillos en la mochila. El objeto, la tecla y el mechero ya existían.
 - **Coolness:** encender da +2, cada calada +1 y terminarlo +3. Sale en pantalla con un ícono de gafas y tiene rangos: Uncool, Almost cool (10), Cool (30), Bus stop legend (75), Smooth operative (150) y People's icon (300). Se guarda con la partida. Por ahora no ayuda en nada.

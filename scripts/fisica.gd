@@ -66,6 +66,8 @@ extends Node
 ##                  caballito (fisica_vehiculo.gd y pose_sentado.gd).
 ##   - "gestos_clip": movimientos de la Universal Animation Library donde solo había una postura quieta o un gesto
 ##                  suelto: golpes recibidos, muertes, levantarse, zarpazos, trabajar, talar... (gestos_clip.gd).
+##   - "zombis_astutos" y "astucia_...": emboscadas, rodeo, agarrones, ladrones y perderlos de vista
+##                  (scripts/modulos/astucia.gd, PLAN_ZOMBIES.md).
 ##   - "aldeas_azar": las aldeas (datos/aldeas.gd) salen solo en algunas partidas. Apagado: siempre (para probarlas).
 ##   - "destruccion": los edificios se rompen (scripts/modulos/destruccion.gd). Apagado: los explosivos solo hacen daño.
 ##   - "habilidades": mejorás en lo que hacés, engordás al comer y hay ayudas de un rato (datos/habilidades.gd).
@@ -182,6 +184,13 @@ const NOMBRES := {
 	"moto_nueva": "Motorbikes: lean steering, rider pose and wheelie (gas + space)",
 	"habilidades": "Skills: you get better at what you do, get fat, and vodka helps for a while",
 	"gestos_clip": "Animations: hits, deaths, getting up, working, chopping, swimming (new motion clips)",
+	"zombis_astutos": "Smart zombies: ALL the smart zombie tricks below (off = as before)",
+	"astucia_emboscada": "Smart zombies: hide and jump at you, play dead",
+	"astucia_rodeo": "Smart zombies: surround you instead of queueing",
+	"astucia_abrazo": "Smart zombies: grab you from behind",
+	"astucia_pierna": "Smart zombies: hang from your leg",
+	"astucia_robo": "Smart zombies: steal your weapon",
+	"astucia_perder": "Smart zombies: easier to lose them (they forget sooner)",
 	"aldeas_azar": "World: villages appear by chance (off: always there; new game)",
 	"destruccion": "Destruction: every building breaks (rockets, dynamite, car crashes)",
 	"legendarios": "World: legendary items on the high hills (new game)",
@@ -215,6 +224,13 @@ var activas := {
 	"moto_nueva": true,
 	"gestos_clip": true,
 	"vehiculos_reales": true, "vr_peso": true, "vr_suspension": true, "vr_ruedas": true, "vr_opticas": true, "vr_sonido": true, "vr_remolque": true,
+	"zombis_astutos": true,
+	"astucia_emboscada": true,
+	"astucia_rodeo": true,
+	"astucia_abrazo": true,
+	"astucia_pierna": true,
+	"astucia_robo": true,
+	"astucia_perder": true,
 	"aldeas_azar": true,
 	"destruccion": true,
 	"habilidades": true,
