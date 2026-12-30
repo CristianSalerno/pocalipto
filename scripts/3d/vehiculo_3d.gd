@@ -22,6 +22,9 @@ const CAJAS := {
 	"silla": Vector3(0, 1.2, 0), "supermercado": Vector3(0, 1.1, 0), "cisne": Vector3(0, 1.4, 0),
 	"lancha": Vector3(0, 1.4, 0), "cama": Vector3(0, 1.1, 0), "patrullero": Vector3(0, 1.6, 0),
 	"lata_cargada": Vector3(0, 1.6, 0),
+	"fm_golf": Vector3(0, 1.98, 0), "fm_buggy": Vector3(0, 1.75, 0), "fm_micro": Vector3(2.4, 2.75, 0),
+	"fm_ahumadora": Vector3(0, 2.0, 0), "fm_bertha": Vector3(0, 2.7, 0),
+	"helicoptero": Vector3(1.7, 2.3, 3.4),
 }
 
 var mi_asiento := 0  # dónde va sentada la persona de esta computadora (0 = no va)
@@ -91,7 +94,7 @@ func _ready() -> void:
 		if String(r.name).contains("_t"):
 			_ejes_traseros.append(r)
 	batalla = _medir_batalla()
-	volante = dibujo.pieza("volante")
+	volante = dibujo.pieza("volante") if not datos.vuela else null  # la palanca no se agarra como un aro
 	ojos = ojos_de(1)
 	var boca := Node3D.new()  # donde se enchufa el cable o se mete el pico del bidón
 	boca.name = "tanque_boca"
@@ -102,6 +105,8 @@ func _ready() -> void:
 
 func _medidas() -> void:
 	_caja = dibujo.caja
+	if datos.vuela:  # solo la cabina y el motor: ni las palas ni la cola
+		_caja = AABB(Vector3(-0.85, 0.0, -2.1), Vector3(1.7, 2.3, 3.6))
 	var c: Vector3 = CAJAS.get(modelo, Vector3.ZERO)
 	var ancho := c.x if c.x > 0.0 else (_caja.size.x - (0.25 if dibujo.piezas.has("espejo_i") else 0.0))
 	var alto := c.y if c.y > 0.0 else _caja.end.y
@@ -109,7 +114,7 @@ func _medidas() -> void:
 	medio_ancho = ancho * 0.5
 	medio_largo = largo * 0.5
 	alto_choque = alto
-	var abajo := 0.2 if not datos.agua else -0.2
+	var abajo := 0.05 if datos.vuela else (0.2 if not datos.agua else -0.2)
 	var forma := BoxShape3D.new()
 	forma.size = Vector3(ancho, alto - abajo, largo)
 	var choque := CollisionShape3D.new()
@@ -155,8 +160,10 @@ func empezar_en_la_calle(e: Dictionary) -> void:
 				explotado = true
 				_quemado_de_antes(azar)
 				ardiendo = true
-	Averias.sortear(self, String(e.estado))
+	if not e.get("cuidado", false):  # (los de una aldea tienen quien los cuide: sin averías)
+		Averias.sortear(self, String(e.estado))
 	_repasar_averia()
+	Especial.mostrar(self)
 	_actualizar_estado()
 
 
@@ -264,6 +271,9 @@ func radio_volante() -> float:
 
 ## Dónde agarra cada mano (-1 izquierda, 1 derecha), dentro del cuerpo. null = no agarra nada.
 func agarre(lado: float) -> Variant:
+	if datos.vuela:
+		var mano: Transform3D = dibujo.marcas["mano_i" if lado < 0.0 else "mano_d"]
+		return mano.origin
 	if volante and dibujo.tiene("volante"):
 		var r: float = volante.get_aabb().size.x * 0.48
 		var a := clampf(_ang_volante, -0.8, 0.8)
@@ -333,6 +343,8 @@ func sin_conductor() -> void:
 	bocina = false
 	gas = 0.0
 	giro_pedido = 0.0
+	pide_adelante = 0.0
+	pide_lado = 0.0
 	_actualizar_estado()
 	avisar()
 
@@ -367,6 +379,8 @@ func levantarse() -> void:
 		bocina = false
 		gas = 0.0
 		giro_pedido = 0.0
+		pide_adelante = 0.0
+		pide_lado = 0.0
 		freno_forzado = false
 		avisar()
 	mi_asiento = 0
@@ -449,6 +463,8 @@ func _paso_motor(delta: float) -> void:
 		var gasto := absf(velocidad) * delta / float(datos.alcance) * energia_max
 		if datos.desventaja == "carga_pesa":
 			gasto *= 1.0 + 0.35 * maxf(ocupantes.size() - 1, 0) + minf(maletero_usados() * 0.03, 1.0)
+		if datos.vuela:
+			gasto = Vuelo.gasto(self, delta)
 		energia = maxf(energia - gasto - energia_max / 1800.0 * delta, 0.0)
 		if le_falta("radiador") and absf(gas) > 0.1:  # sin radiador se recalienta
 			salud = maxf(salud - vida_max * 0.006 * delta, vida_max * 0.04)
@@ -661,6 +677,11 @@ func _leer_teclas() -> void:
 		gas = 0.0
 		giro_pedido = 0.0
 		pide_caballito = false
+		pide_adelante = 0.0
+		pide_lado = 0.0
+		return
+	if datos.vuela:
+		Vuelo.leer_teclas(self)
 		return
 	gas = Input.get_axis("mover_abajo", "mover_arriba")
 	giro_pedido = Input.get_axis("mover_derecha", "mover_izquierda")
@@ -677,7 +698,7 @@ func _leer_teclas() -> void:
 
 func _dormir_si_puede(delta: float) -> void:
 	if conducido or absf(velocidad) > 0.05 or vel.length_squared() > 0.01 or bocina or _avisar \
-			or (ardiendo and not explotado) or datos.agua or Especial.despierto(self) \
+			or (ardiendo and not explotado) or datos.agua or Especial.despierto(self) or Vuelo.despierto(self) \
 			or (_tumbo > 0.0 and _tumbo < 1.0) or (volcado and _tumbo < 1.0):
 		_quieto = 0.0
 		return
@@ -764,11 +785,16 @@ func mover_pieza(n: String, hasta: float, segundos := 0.35) -> void:
 	Red.vehiculo_puerta(String(name), n, hasta)
 
 
+## De qué modelo copia las puertas y los asientos (él mismo, salvo los de las aldeas).
+func familia() -> String:
+	return modelo if datos.familia == "" else String(datos.familia)
+
+
 ## La puerta por la que se entra a ese asiento ("" = se salta adentro).
 func puerta_de(asiento: int) -> String:
 	if datos.abierto:
 		return ""
-	if modelo == "bus":
+	if familia() == "bus":
 		return "puerta_1d"
 	var s := sitio(asiento).origin
 	var mejor := ""
@@ -785,10 +811,10 @@ func puerta_de(asiento: int) -> String:
 
 ## Dónde se para quien va a subir o acaba de bajar de ese asiento (dentro del vehículo).
 func lado_de(asiento: int) -> Vector3:
-	if modelo == "bus":
+	if familia() == "bus":
 		return Vector3(medio_ancho + 0.55, 0, -1.6)
 	var s := sitio(asiento).origin
-	if modelo == "camioneta" and asiento > 2 or modelo == "ambulancia" and asiento > 2 or modelo == "blindado" and asiento > 2:
+	if familia() == "camioneta" and asiento > 2 or modelo == "ambulancia" and asiento > 2 or modelo == "blindado" and asiento > 2:
 		return Vector3(0, 0, _caja.end.z + 0.6)
 	var lado := 1.0 if s.x > 0.05 else -1.0
 	return Vector3(lado * (medio_ancho + 0.5), 0, clampf(s.z, _caja.position.z, _caja.end.z) + 0.05)
@@ -838,6 +864,8 @@ func _accion() -> String:
 	if volcado and not explotado:
 		return "enderezar"
 	var z := _zona()
+	if datos.vuela and z != "lado":  # el motor va atrás y el cajón de la carga en el morro
+		z = "atras" if z == "frente" else "frente"
 	if explotado:
 		return "baul" if huecos_maletero() > 0 else ""
 	if z == "frente" and not partes.is_empty():
@@ -1139,6 +1167,16 @@ func _seguir_copia(delta: float) -> void:
 		rotation.y = lerp_angle(rotation.y, _cop_giro, k)
 	vel = _cop_vel
 	velocidad = vel.dot(-global_transform.basis.z)
+	if datos.vuela:
+		if _cop_vieja < 5.0:
+			global_position.y = lerpf(global_position.y, _cop_pos.y, 1.0 - exp(-10.0 * delta))
+		Vuelo.copia(self, delta)
+		_medir_movimiento(delta)
+		_animar(delta)
+		_carroceria(delta, gas)
+		if _snd_ruedas:
+			_sonidos(delta, gas)
+		return
 	angulo_ruedas = giro_volante * deg_to_rad(datos.giro) * (1.0 - 0.6 * clampf(absf(velocidad) / VELOCIDAD_MAX, 0.0, 1.0))
 	_paso_caballito(delta, _copia_en_caballito and _cop_vieja < 1.0)
 	if es_moto() and conducido:

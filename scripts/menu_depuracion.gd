@@ -125,6 +125,17 @@ func _anadir_item(tipo: String) -> void:
 		_aviso("+%d %s: %s" % [n, nombre, mundo.mochila.motivo_lleno(tipo)])
 
 
+## Todo lo que tira paredes, a la mochila aunque no quepa (DT-08).
+func _kit_demolicion() -> void:
+	if not mundo.mochila.infinito:
+		for x: Array in [["lanzacohetes", 1], ["cohete", 20], ["dinamita", 8], ["granada", 8], ["carga", 6], ["maza", 1]]:
+			var nombre: String = DatosObjetos.OBJETOS[x[0]]["nombre"]
+			mundo.mochila.contenido[nombre] = maxi(mundo.mochila.cantidad(nombre), x[1])
+		mundo.mochila.cambiada.emit()
+	mundo.arsenal.equipar("lanzacohetes", true)
+	_aviso("Demolition kit in your backpack. The housing committee has been notified")
+
+
 func _rehacer() -> void:
 	secciones = []
 	opciones = [
@@ -139,9 +150,14 @@ func _rehacer() -> void:
 		["Start the acid rain", func(): mundo.clima.cambiar_a("acida", 60.0); _aviso("Acid rain is coming (it takes a while to arrive)")],
 		["Remove radiation (dose to 0)", func(): mundo.supervivencia.sumar("radiacion", -100.0); _aviso("Radiation at 0")],
 	]
+	if mundo.modulo("legendarios"):
+		opciones.append(["Legendary: drop all 10 around you", func(): mundo.modulo("legendarios").prueba_soltar(); _aviso("10 legendaries on the ground")])
+		opciones.append(["Legendary: drop the materials they need", func(): mundo.modulo("legendarios").prueba_materiales(); _aviso("Materials on the ground")])
 	if mundo.modulo("equipo"):  # mochilas, cinturones, chalecos y cascos (scripts/modulos/equipo.gd)
 		opciones.append(["Gear: one of each piece on the ground around you", func(): mundo.modulo("equipo").prueba_soltar(); _aviso("Backpacks, belts, vests and helmets on the ground")])
 		opciones.append(["Gear: take a test hit (20 damage)", func(): mundo.modulo("equipo").prueba_golpe()])
+	if mundo.modulo("destruccion"):
+		opciones.append(["DEMOLITION KIT: rocket launcher, dynamite, grenades, satchels and sledgehammer", _kit_demolicion])
 	opciones.append(["Bike: put one next to you (full battery)", _poner_bici])
 	opciones.append(["Bike: empty the battery (pedal on your own)", _vaciar_bici])
 	_seccion("Main")
@@ -154,6 +170,9 @@ func _rehacer() -> void:
 	for refugio in get_tree().get_nodes_in_group("refugios"):  # P3-51
 		var r: Node3D = refugio
 		opciones.append(["Go to: shelter of " + r.dueno_nombre, func(): teletransportar(r.global_position + Vector3(0, 0, 9.0), "shelter of " + r.dueno_nombre)])
+	for aldea in get_tree().get_nodes_in_group("aldeas"):  # AL-01
+		var a: Node3D = aldea
+		opciones.append(["Go to: " + a.nombre(), func(): teletransportar(a.to_global(Vector3(0, 0, 24.0)), a.nombre())])
 	for zona in get_tree().get_nodes_in_group("zonas_radiactivas"):
 		var z: Node3D = zona
 		opciones.append(["Go to: " + z.nombre().capitalize(), func(): teletransportar(z.global_position + Vector3(0, 0, 34.0), z.nombre().capitalize())])
@@ -174,12 +193,17 @@ func _rehacer() -> void:
 			var bio: String = b
 			opciones.append(["Go to: the nearest " + {"bosque": "forest", "lago": "lake", "campo": "field", "secarral": "scrubland"}[bio], func(): _ir_a_bioma(bio)])
 		opciones.append(["Go to: a random spot (far)", _ir_al_azar])
+	if mundo.modulo("legendarios"):
+		for st in mundo.modulo("legendarios").sitios:
+			var a_donde := Vector3(st["c"].x, 0, st["c"].y) + Vector3(sin(st["giro"]), 0, cos(st["giro"])) * 7.0
+			opciones.append(["Go to: legendary %s (%s)" % [st["clave"].trim_prefix("leg_"), st["tipo"]], func(): teletransportar(a_donde, "legendary site")])
 	_seccion("Go to")
 	opciones += [
 		["Guido: new 3D model (high quality): " + _si(Ajustes.guido_hd), _alternar_guido_hd],
 		["Hands: new (same arm in 1st and 3rd person, fingers grip things): " + _si(Ajustes.manos_nuevas), _alternar_manos],
 		["Dirt paths: new style (blend into the grass, ruts): " + _si(Ajustes.caminos_nuevos), _alternar_caminos],
 		["New sky (real dawn/sunset colours, bright day fog that comes and goes): " + _si(Ajustes.cielo_nuevo), func(): Ajustes.cielo_nuevo = not Ajustes.cielo_nuevo; _aviso("Sky: " + ("NEW" if Ajustes.cielo_nuevo else "OLD (as before)"))],
+		["Chernobyl look (muted green colours, grain, dark corners): " + _si(Ajustes.tratamiento_visual), func(): Ajustes.tratamiento_visual = not Ajustes.tratamiento_visual; _aviso("Chernobyl look: " + ("ON" if Ajustes.tratamiento_visual else "OFF (as before)"))],
 		["Bike: new 3D model (high quality): " + _si(Ajustes.bici_hd), _alternar_bici_hd],
 		["New HUD (paper) — applies from the next game: " + _si(Ajustes.hud_nuevo), func(): Ajustes.hud_nuevo = not Ajustes.hud_nuevo; _aviso("HUD: " + ("NEW (paper)" if Ajustes.hud_nuevo else "OLD (as before)") + " · start a new game or load to see it")],
 		["Phone: new (signal, battery, messages, location, send map, flashlight): " + _si(Ajustes.celular_nuevo), _alternar_celular],
@@ -498,7 +522,7 @@ func _alternar_inmortal() -> void:
 func _process(_delta: float) -> void:
 	if inmortal and mundo and not mundo.supervivencia.esta_muerto:
 		for barra in ["salud", "hambre", "sed", "energia"]:
-			mundo.supervivencia.set(barra, mundo.supervivencia.MAXIMO)
+			mundo.supervivencia.set(barra, mundo.supervivencia.tope(barra))
 		mundo.supervivencia.radiacion = 0.0
 
 

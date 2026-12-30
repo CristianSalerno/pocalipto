@@ -45,6 +45,12 @@ func _process(_d: float) -> bool:
 		if cs == null or cs.lista.is_empty():
 			quit(1)
 		return false
+	if i == 0 and espera == 0:
+		for o in cs.lista:
+			for q: Dictionary in m.mundo_grande.relieve.cerros:
+				if o.zona.grow(q["radio"]).has_point(q["c"]):
+					_ok(false, "%s pisa el cerro de un legendario" % o.nombre)
+		print("   cerros de legendarios en el mapa: ", m.mundo_grande.relieve.cerros.size())
 	if i >= cs.lista.size():
 		print("FALLOS: ", fallos)
 		quit(1 if fallos else 0)

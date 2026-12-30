@@ -60,7 +60,7 @@ func _ready() -> void:
 	_negro.color = Color(0.02, 0.02, 0.025, 0.0)
 	_negro.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_capa.add_child(_negro)
-	_frase = _texto("", 25, Color("e6d9b8"), "ChakraPetch-SemiBold")
+	_frase = _texto("", 25, Color("e6d9b8"), "PTSans-Bold")
 	_frase.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_frase.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_frase.offset_top = -54
@@ -127,7 +127,7 @@ func _polvo() -> void:
 	_golpe.position = planta.Recinto.POZO + Vector3(0, 0.9, 0)
 
 
-func _texto(txt: String, tam: int, col: Color, fuente := "ChakraPetch-SemiBold") -> Label:
+func _texto(txt: String, tam: int, col: Color, fuente := "PTSans-Bold") -> Label:
 	var l := Label.new()
 	l.text = txt
 	l.add_theme_font_override("font", load("res://assets/fuentes/%s.ttf" % fuente))
@@ -257,7 +257,7 @@ func _resultado() -> void:
 	var tinta := Color("2b2320")
 	var rojo := Color("a8261c")
 	var crema := Color("e6d9b8")
-	_en(hoja, _texto("THE PLANT DID NOT EXPLODE", 43, crema, "RussoOne-Regular"), Vector2(40, 26))
+	_en(hoja, _texto("THE PLANT DID NOT EXPLODE", 43, crema, "Pocalipto-Cartilla"), Vector2(40, 26))
 	_en(hoja, _texto("AND NOW IT WON'T DO IT AGAIN   ·   ОТЧЁТ № 1", 18, crema), Vector2(43, 80))
 	var filas := [
 		["Days since the plant did not explode", str(datos["dias"])],
@@ -269,12 +269,12 @@ func _resultado() -> void:
 	for i in filas.size():
 		var y := 136.0 + i * 42.0
 		_en(hoja, _texto(filas[i][0], 21, tinta), Vector2(44, y))
-		var v := _texto(filas[i][1], 24, rojo, "RussoOne-Regular")
+		var v := _texto(filas[i][1], 24, rojo, "Pocalipto-Cartilla")
 		v.size = Vector2(400, 30)
 		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		v.clip_text = true
 		_en(hoja, v, Vector2(416, y - 3))
-	var d1 := _texto("UNLOCKED:  " + decreto.titulo if decreto else "ALL DECREES ALREADY SIGNED", 22, crema, "RussoOne-Regular")
+	var d1 := _texto("UNLOCKED:  " + decreto.titulo if decreto else "ALL DECREES ALREADY SIGNED", 22, crema, "Pocalipto-Cartilla")
 	_en(hoja, d1, Vector2(62, 378))
 	_en(hoja, _texto(decreto.efecto if decreto else "The Plan has no more ideas. It is very proud.", 19, crema), Vector2(62, 412))
 	if not planta.de_otro:
@@ -326,7 +326,7 @@ func _dibujar_hoja(h: Control) -> void:
 func _boton(padre: Control, txt: String, pos: Vector2, col: Color, accion: Callable) -> void:
 	var b := Button.new()
 	b.text = txt
-	b.add_theme_font_override("font", load("res://assets/fuentes/RussoOne-Regular.ttf"))
+	b.add_theme_font_override("font", load("res://assets/fuentes/Pocalipto-Cartilla.ttf"))
 	b.add_theme_font_size_override("font_size", 22)
 	for e in ["normal", "hover", "pressed", "focus"]:
 		var caja := StyleBoxFlat.new()

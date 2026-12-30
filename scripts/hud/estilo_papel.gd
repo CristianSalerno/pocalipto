@@ -35,8 +35,8 @@ const TINTA_ROJA := Color(0.66, 0.14, 0.1)  # marcas tuyas: cruces, peligro, tu 
 const TINTA_AZUL := Color(0.16, 0.32, 0.5)  # agua y notas azules
 const SIN_DESCUBRIR := Color(0.02, 0.02, 0.02)  # lo que aún no has pisado
 
-const FUENTE_HUD := "res://assets/fuentes/ChakraPetch-SemiBold.ttf"
-const FUENTE_TITULO := "res://assets/fuentes/Bangers.ttf"  # títulos sobre papel
+const FUENTE_HUD := "res://assets/fuentes/PTSans-Bold.ttf"
+const FUENTE_TITULO := "res://assets/fuentes/Pocalipto-Cartilla.ttf"  # títulos sobre papel
 ## Letra "a mano" para las notas del mapa: Patrick Hand (licencia OFL, anotada en CREDITOS.md).
 const FUENTE_MANO := "res://assets/fuentes/PatrickHand-Regular.ttf"
 

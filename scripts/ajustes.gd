@@ -175,6 +175,10 @@ var luces_nuevas := OS.get_environment("POCALIPTO_LUCES_VIEJAS") == ""
 ## Cielo nuevo (20/12/2026): colores de verdad según la hora (amanecer azulado, atardecer naranja),
 ## niebla de día clara que va y viene. Se apaga en el menú F2 o con POCALIPTO_CIELO_VIEJO=1.
 var cielo_nuevo := OS.get_environment("POCALIPTO_CIELO_VIEJO") == ""
+## Tratamiento visual "Chernóbil" (30/12/2026): colores apagados y verdosos, más volumen, viñeta y grano.
+## Solo cambia la imagen, no el mundo (scripts/3d/tratamiento.gd). Se apaga en el menú F2 o con
+## POCALIPTO_TRATAMIENTO_VIEJO=1.
+var tratamiento_visual := OS.get_environment("POCALIPTO_TRATAMIENTO_VIEJO") == ""
 ## Guido nuevo de alta calidad (rondas de fidelidad, 19/12/2026). Se apaga en el menú F2 o con
 ## POCALIPTO_GUIDO_VIEJO=1 para comparar con el muñeco de caricatura de antes.
 var guido_hd := OS.get_environment("POCALIPTO_GUIDO_VIEJO") == ""
@@ -263,6 +267,8 @@ func _input(evento: InputEvent) -> void:
 ## Los menús se manejan con las flechas, pero también con WASD (arriba/abajo
 ## para elegir, izquierda/derecha para cambiar un valor) y con E para aceptar.
 ## Esc (o P) abre y cierra el menú de pausa.
+## Con el mando: ✕ acepta y ○ vuelve. Godot solo trae de fábrica la cruceta y el stick para moverse:
+## sin esto se podía recorrer el menú con el mando, pero no elegir nada.
 func _teclas_de_menu() -> void:
 	var extra := {
 		"ui_up": [KEY_W],
@@ -279,6 +285,8 @@ func _teclas_de_menu() -> void:
 			var evento := InputEventKey.new()
 			evento.physical_keycode = tecla
 			InputMap.action_add_event(accion, evento)
+	InputMap.action_add_event("ui_accept", Controles.evento_boton(JOY_BUTTON_A))
+	InputMap.action_add_event("ui_cancel", Controles.evento_boton(JOY_BUTTON_B))
 
 
 ## Pone en marcha los ajustes (sonido, sombras, fps y ventana).

@@ -6,6 +6,7 @@ extends RefCounted
 ## Quien juega se guarda en Ajustes.personaje como receta (datos/personajes/receta.gd). Si lo guardado es
 ## de la pantalla vieja, se convierte solo.
 
+const Habilidades = preload("res://datos/habilidades.gd")
 const Receta := preload("res://datos/personajes/receta.gd")
 const Rasgos := preload("res://datos/personajes/rasgos.gd")
 const BAJO_LA_CORONILLA := 0.11   # los ojos están esto por debajo de lo más alto de la cabeza
@@ -103,7 +104,7 @@ static func preparar_partida() -> void:
 		PanueloRival.de_cuerpo(load("res://assets/personajes/cuerpos/%s.res" % rival["cuerpo"]), rival["cara"])
 	for c in Receta.CARA_DE:
 		Brotes.pedir(load("res://assets/personajes/cuerpos/%s.res" % c), Receta.CARA_DE[c])
-	for p in load("res://datos/supervivientes.gd").LISTA:
+	for p in load("res://datos/supervivientes.gd").todos():
 		if p.has("receta"):
 			_preparar(Receta.para_armar(p["receta"]))
 
@@ -157,13 +158,14 @@ static func altura_ojos(eleccion: Dictionary, de_siempre: float) -> float:
 ## Ventajas y desventajas de quien juega en este ordenador: multiplicador de "clave" (1.0 = como siempre).
 ## Las claves están en datos/personajes/rasgos.gd.
 static func rasgo(clave: String) -> float:
+	var propio: float = Habilidades.factor(clave)  # lo que mejoraste, tu peso y lo que tomaste (HA-01)
 	if not Fisica.on("personajes_rasgos") or not nuevos():
-		return 1.0
+		return propio
 	var de := hash([Ajustes.personaje, Decreto.activo()])
 	if _rasgos.is_empty() or de != _rasgos_de:
 		_rasgos_de = de
 		_rasgos = Rasgos.numeros(Decreto.igualar(Receta.de_texto(Receta.desde_vieja(Ajustes.personaje))))
-	return _rasgos.get(clave, 1.0)
+	return float(_rasgos.get(clave, 1.0)) * propio
 
 
 static func _aspecto_viejo(eleccion: Dictionary) -> Dictionary:

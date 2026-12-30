@@ -3,10 +3,12 @@ extends RefCounted
 ##   vida, dano (por golpe), corre / trota / anda en m/s, oido (m a los que oye a alguien andando), vista (m)
 ##   caracter: "manso" (se aparta), "huye", "embiste", "caza", "ave"
 ##   radio y alto: el cuerpo para choques, balas y golpes. masa en kg (cuánto frena a un auto).
+##   adornos: (opcional) {hueso: .glb de assets/aldeas/objetos}, modelado sobre el animal en reposo.
 ##   da: lo que se saca al faenarlo {objeto: cantidad}. voz: carpeta de sonidos (animales/<voz>).
 
 const LISTA := {
 	"perro_mestizo": {"nombre": "Mongrel", "modelo": "perro_mestizo", "vida": 90.0, "dano": 14.0, "anda": 1.15, "trota": 3.0, "corre": 7.8, "vista": 16.0, "oido": 14.0, "caracter": "huye", "radio": 0.22, "alto": 0.62, "masa": 22.0, "pelo": 0.026, "voz": "perro", "da": {"carne_cruda": 1, "hueso": 1}},
+	"perro_duke": {"nombre": "Duke", "modelo": "perro_mestizo", "vida": 90.0, "dano": 14.0, "anda": 1.15, "trota": 3.0, "corre": 7.8, "vista": 16.0, "oido": 14.0, "caracter": "huye", "radio": 0.22, "alto": 0.62, "masa": 22.0, "pelo": 0.026, "voz": "perro", "da": {}, "adornos": {"cabeza": "duke_mullet", "cuello": "duke_panuelo"}},
 	"perro_laika": {"nombre": "Laika", "modelo": "perro_laika", "vida": 95.0, "dano": 15.0, "anda": 1.15, "trota": 3.0, "corre": 7.8, "vista": 18.0, "oido": 15.0, "caracter": "huye", "radio": 0.22, "alto": 0.62, "masa": 21.0, "pelo": 0.036, "voz": "perro", "da": {"carne_cruda": 1, "hueso": 1}},
 	"perro_salchicha": {"nombre": "Dachshund", "modelo": "perro_salchicha", "vida": 65.0, "dano": 9.0, "anda": 0.95, "trota": 2.4, "corre": 6.6, "vista": 14.0, "oido": 14.0, "caracter": "huye", "radio": 0.17, "alto": 0.40, "masa": 9.0, "pelo": 0.008, "voz": "perro_chico", "da": {"carne_cruda": 1}},
 	"lobo": {"nombre": "Wolf", "modelo": "lobo", "vida": 85.0, "dano": 9.0, "anda": 1.3, "trota": 3.4, "corre": 7.4, "vista": 30.0, "oido": 26.0, "caracter": "caza", "radio": 0.26, "alto": 0.85, "masa": 42.0, "pelo": 0.042, "voz": "lobo", "da": {"carne_cruda": 2, "cuero": 1, "hueso": 1}},
@@ -38,6 +40,7 @@ const PELAJES := {
 		["black", Color(0.012, 0.011, 0.012), Color(0.030, 0.026, 0.025), Color(0.50, 0.44, 0.35), Color.WHITE, 0.0, 5.0],
 		["grey", Color(0.06, 0.06, 0.06), Color(0.21, 0.20, 0.18), Color(0.55, 0.52, 0.46), Color(0.10, 0.095, 0.09), 0.36, 7.0],
 		["brindle", Color(0.03, 0.02, 0.014), Color(0.17, 0.085, 0.036), Color(0.46, 0.36, 0.24), Color(0.035, 0.022, 0.015), 0.44, 13.0]],
+	"perro_duke": [["duke", Color(0.17, 0.085, 0.035), Color(0.42, 0.23, 0.10), Color(0.80, 0.75, 0.66), Color.WHITE, 0.0, 5.0]],
 	"perro_laika": [
 		["grey", Color(0.06, 0.06, 0.065), Color(0.22, 0.20, 0.19), Color(0.66, 0.62, 0.55), Color.WHITE, 0.0, 5.0],
 		["cosmonaut", Color(0.045, 0.028, 0.018), Color(0.62, 0.57, 0.48), Color(0.70, 0.66, 0.58), Color(0.10, 0.052, 0.028), 0.38, 4.0],
@@ -50,7 +53,8 @@ const PELAJES := {
 	"zorro": [["red", Color(0.035, 0.018, 0.012), Color(0.46, 0.16, 0.035), Color(0.72, 0.66, 0.56), Color.WHITE, 0.0, 5.0]],
 	"gato": [["tabby", Color(0.06, 0.05, 0.045), Color(0.24, 0.20, 0.16), Color(0.60, 0.56, 0.50), Color(0.05, 0.04, 0.034), 0.44, 17.0],
 		["black", Color(0.01, 0.01, 0.01), Color(0.018, 0.017, 0.017), Color(0.03, 0.028, 0.027), Color.WHITE, 0.0, 5.0],
-		["ginger", Color(0.26, 0.10, 0.025), Color(0.50, 0.23, 0.07), Color(0.72, 0.62, 0.48), Color(0.30, 0.11, 0.03), 0.42, 17.0]],
+		["ginger", Color(0.26, 0.10, 0.025), Color(0.50, 0.23, 0.07), Color(0.72, 0.62, 0.48), Color(0.30, 0.11, 0.03), 0.42, 17.0],
+		["grey and white", Color(0.20, 0.21, 0.23), Color(0.36, 0.37, 0.39), Color(0.86, 0.85, 0.82), Color(0.17, 0.18, 0.20), 0.30, 15.0]],
 	"rata": [["brown", Color(0.035, 0.03, 0.028), Color(0.13, 0.10, 0.08), Color(0.32, 0.27, 0.22), Color.WHITE, 0.0, 5.0]],
 	"liebre": [["brown", Color(0.09, 0.06, 0.035), Color(0.27, 0.19, 0.11), Color(0.60, 0.54, 0.45), Color.WHITE, 0.0, 5.0]],
 	"oso": [["brown", Color(0.030, 0.018, 0.010), Color(0.10, 0.055, 0.028), Color(0.22, 0.13, 0.07), Color.WHITE, 0.0, 5.0]],

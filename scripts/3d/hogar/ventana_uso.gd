@@ -98,6 +98,13 @@ func con_herramienta() -> bool:
 func texto(v: Node3D) -> String:
 	if not _activo():
 		return ""
+	if v.get("tapa") == "postigos":
+		if v.postigos_cerrados:
+			return "Open the shutters" if v.piso == 0 or not _desde_fuera(v) else ""
+		if Input.is_action_pressed("agacharse"):
+			return "Close the shutters"
+	if v.get("tapa") == "reja" or (v.get("clase") and v.clase.get("no_abre", false) and not v.pasable()) or v.get("modelo_marco") == "ventana_escaparate" and not v.pasable():
+		return ""  # con reja, de bloques o de tienda: no se abre (a golpes, el cristal sí se rompe)
 	if v.pasable():
 		if v.rota and not v.limpia:
 			return "Clear the glass"
@@ -116,6 +123,8 @@ func pistas_de(v: Node3D) -> Array:
 		p["detalle"] = "slow · quiet"
 	elif t == "Climb through" and v.abierta:
 		p["detalle"] = "crouch: close it"
+	elif v.get("tapa") == "postigos" and not v.postigos_cerrados and t != "Close the shutters":
+		p["detalle"] = "crouch: shutters"
 	return [p]
 
 
@@ -127,11 +136,21 @@ func pistas() -> Array:
 		if delante.trepable() and delante.rota and not delante.limpia:
 			return [{"accion": "rodar", "texto": "Climb through", "detalle": "glass in the frame"}]
 		return []
+	if delante.rota:  # (con reja o con los postigos echados)
+		return []
 	return [{"accion": "golpear", "texto": "Break the glass", "detalle": "loud" if con_herramienta() else "loud · bare hands"}]
 
 
 func usar(v: Node3D) -> void:
 	if mundo.subir_bajar.ocupado:
+		return
+	if v.get("tapa") == "postigos" and (v.postigos_cerrados or Input.is_action_pressed("agacharse")):
+		_encarar_ya(v)
+		_sonar("hogar/ventana_abre", v, -4.0, 0.7)
+		_ruido(v, "abrir")
+		v.alternar_postigos()
+		return
+	if v.get("tapa") == "reja":
 		return
 	if v.rota and not v.limpia:
 		_limpiar(v)

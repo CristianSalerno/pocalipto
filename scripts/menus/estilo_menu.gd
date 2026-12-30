@@ -3,20 +3,21 @@ extends RefCounted
 ## colores, botones y paneles. Si quieres cambiar los colores de todos los
 ## menús a la vez, cámbialos aquí.
 
-## Fuentes (Google Fonts, licencia OFL; ver CREDITOS.md):
-## Russo One para los menús, Bungee para el logo y Press Start 2P para la pantalla de carga.
-## (El HUD y el inventario usan VT323: es la fuente por defecto, en assets/tema.tres.)
-const FUENTE_TITULO := preload("res://assets/fuentes/RussoOne-Regular.ttf")
-const FUENTE_BOTON := preload("res://assets/fuentes/RussoOne-Regular.ttf")
-const FUENTE_TEXTO := preload("res://assets/fuentes/RussoOne-Regular.ttf")
-const FUENTE_LOGO := preload("res://assets/fuentes/Bungee-Regular.ttf")
-const FUENTE_CARGA := preload("res://assets/fuentes/PressStart2P-Regular.ttf")
+## Letras: Pocalipto Cartilla (nuestra, hecha con tools/letras) para títulos y botones; PT Sans (OFL, la letra
+## de los formularios rusos; ver CREDITOS.md) para lo que hay que leer. PT Sans Narrow es la del tema (assets/tema.tres).
+const FUENTE_TITULO := preload("res://assets/fuentes/Pocalipto-Cartilla.ttf")
+const FUENTE_BOTON := preload("res://assets/fuentes/Pocalipto-Cartilla.ttf")
+const FUENTE_TEXTO := preload("res://assets/fuentes/PTSans-Bold.ttf")
+const FUENTE_LOGO := preload("res://assets/fuentes/Pocalipto-Cartilla.ttf")
+const FUENTE_CARGA := preload("res://assets/fuentes/Pocalipto-Cartilla.ttf")
 
 const COLOR_TEXTO := Color(0.93, 0.87, 0.75)
 const COLOR_TEXTO_APAGADO := Color(0.62, 0.6, 0.55)
 const COLOR_ACENTO := Color(0.78, 0.19, 0.13)  # rojo de cartel viejo: el botón elegido
 const COLOR_ROJO := Color(0.66, 0.15, 0.11)
 const COLOR_CREMA := Color(0.9, 0.85, 0.72)
+const COLOR_PAPEL := Color(0.906, 0.859, 0.741)
+const COLOR_TINTA := Color(0.106, 0.086, 0.075)
 const COLOR_PANEL := Color(0.08, 0.075, 0.07, 0.92)
 const COLOR_BORDE := Color(0.45, 0.36, 0.25)
 
@@ -26,8 +27,6 @@ static func caja(fondo: Color, borde: Color, grosor: int, margen_h: int, margen_
 	s.bg_color = fondo
 	s.border_color = borde
 	s.set_border_width_all(grosor)
-	s.set_corner_radius_all(6)
-	s.corner_detail = 1  # esquinas cortadas en diagonal (chaflán), no redondas
 	s.content_margin_left = margen_h
 	s.content_margin_right = margen_h
 	s.content_margin_top = margen_v
@@ -41,17 +40,21 @@ static func boton(texto: String, ancho := 300) -> Button:
 	b.text = texto
 	b.custom_minimum_size = Vector2(ancho, 46)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_font_size_override("font_size", 22)
+	b.add_theme_font_size_override("font_size", 27)
 	b.add_theme_font_override("font", FUENTE_BOTON)
-	b.add_theme_color_override("font_color", COLOR_TEXTO)
+	b.add_theme_color_override("font_color", COLOR_TINTA)
+	b.add_theme_color_override("font_disabled_color", Color(COLOR_TINTA, 0.45))
 	b.add_theme_color_override("font_hover_color", Color.WHITE)
 	b.add_theme_color_override("font_focus_color", Color.WHITE)
 	b.add_theme_color_override("font_pressed_color", Color.WHITE)
 	b.add_theme_color_override("font_hover_pressed_color", Color.WHITE)
-	var normal := caja(Color(0.1, 0.09, 0.085, 0.75), Color(0.3, 0.25, 0.2, 0.8), 1, 18, 6)
-	var elegido := caja(Color(0.45, 0.09, 0.06, 0.94), COLOR_ACENTO, 2, 18, 6)
-	elegido.border_width_left = 6  # una barra a la izquierda marca el botón elegido
+	var normal := caja(COLOR_PAPEL, COLOR_TINTA, 0, 18, 4)  # un cupón de papel
+	normal.border_width_left = 6
+	normal.border_color = COLOR_ROJO
+	var elegido := caja(COLOR_ROJO, COLOR_CREMA, 0, 26, 4)
+	elegido.border_width_left = 14  # una barra a la izquierda marca el botón elegido
 	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("disabled", normal)
 	b.add_theme_stylebox_override("hover", elegido)
 	b.add_theme_stylebox_override("focus", elegido)
 	b.add_theme_stylebox_override("pressed", elegido)

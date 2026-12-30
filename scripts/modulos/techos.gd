@@ -204,6 +204,8 @@ func _calcular(obra: RefCounted, v: Dictionary, semilla: int, hecho: RefCounted)
 func _montar(e: Node3D, plan: RefCounted, trastos: Dictionary, ya := false) -> void:
 	if not is_instance_valid(e) or e.alto != null:
 		return
+	if e.rotura != null and e.rotura.caido < 99:  # (se vino abajo: ya no tiene azotea)
+		return
 	var t := TechoEdificio.new()
 	t.modulo = self
 	t.edificio = e
@@ -294,6 +296,8 @@ func poner_botin(t: Node3D) -> void:
 	for q in t.trastos["botin"]:  # (cuelga del módulo: su clave es la posición en el mundo)
 		var h: Node3D = load("res://scripts/3d/botin/hallazgo.gd").poner(self, b, q[0], t.edificio.transform * (q[1] as Vector3), q[2] + t.edificio.rotation.y)
 		t.hallazgos.append([h, (q[1] as Vector3).y])
+		if t.edificio.rotura != null and t.edificio.rotura.caido < 99:  # (llegó tarde: el techo ya se vino abajo)
+			mundo.modulo("destruccion").bajar_hallazgo(t.edificio, h)
 
 
 # ---------------------------------------------------------------- pisar
@@ -335,6 +339,8 @@ func altura(p: Vector3) -> float:
 	var mejor := -INF
 	for t in _cerca(p):
 		var l: Vector3 = t.edificio.a_local(p)
+		if t.edificio.rotura != null and t.edificio.rotura.sin_techo(p):
+			continue
 		mejor = maxf(mejor, t.plan.altura(l.x, l.z, l.y, t.abiertas))
 	return mejor
 
@@ -343,6 +349,8 @@ func altura(p: Vector3) -> float:
 func _pisa(p: Vector3) -> Array:
 	for t in _cerca(p):
 		var l: Vector3 = t.edificio.a_local(p)
+		if t.edificio.rotura != null and t.edificio.rotura.sin_techo(p):
+			continue
 		var s: Dictionary = t.plan.superficie(l.x, l.z, l.y)
 		if not s.is_empty() and l.y - t.plan.altura(l.x, l.z, l.y, {}) < 0.3:
 			return [s, t]

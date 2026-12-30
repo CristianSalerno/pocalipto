@@ -146,15 +146,24 @@ var casas: Node3D = null  # módulo de casas nuevas (scripts/modulos/casas.gd), 
 var techos: Node3D = null  # escaleras de fuera, áticos y azoteas (scripts/modulos/techos.gd), se apunta solo
 var cerros: Node3D = null  # las cuevas de los cerros (scripts/modulos/cerros.gd), se apunta solo
 var tarima: Node3D = null  # la parada del principio (scripts/3d/campana/parada_inicio.gd): su plataforma levanta los pies
+var epicos: Node3D = null  # las torres de los objetos legendarios (scripts/modulos/legendarios.gd)
 
 
 ## Altura del suelo en un punto del mundo (0 si no hay relieve). La usan el jugador, los
 ## infectados, los supervivientes y los vehículos para ir pegados al suelo.
 func altura(p: Vector3) -> float:
+	if p.y < -6.0 and casas != null:  # metro y túneles (lo de arriba no cuenta)
+		var abajo: float = casas.altura(p)
+		if abajo > -INF:
+			return abajo
 	if techos != null:  # lo de arriba manda: si ahí no hay nada que pisar, sigue lo de siempre
 		var arriba: float = techos.altura(p)
 		if arriba > -INF:
 			return arriba
+	if is_instance_valid(epicos):
+		var e: float = epicos.altura(p)
+		if e > -INF:
+			return e
 	if casas != null:  # casas nuevas: p.y dice en qué piso estás
 		var h: float = casas.altura(p)
 		if h > -INF:

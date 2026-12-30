@@ -1,5 +1,5 @@
 # VANOS DEL MOTOR (22/12/2026): lo que se ve al abrir el capó, con cuatro huecos para poner los repuestos.
-#   Blender -b --python _referencias/blender/energia/vano.py -- <repo> [radiador vano_nafta vano_electrico vano_chico]
+#   Blender -b --python _referencias/blender/energia/vano.py -- <repo> [radiador vano_nafta vano_electrico vano_chico vano_helicoptero]
 import math
 import os
 import sys
@@ -468,13 +468,97 @@ def vano_chico():
     exportar("vano_chico", 0.35, 0.40)
 
 
+def vano_helicoptero():
+    """Motor en estrella de siete cilindros, con el mástil del rotor saliendo de arriba. Sin rueda. El radiador es el del aceite, al costado."""
+    pz = T.pieza("vano_helicoptero", (0, ALZA, 0))
+    VERDE, C = "7d8a62", (0, -0.03, 0.215)
+    with mover(0, ALZA, 0):
+        caballete(pz, (-0.53, -0.36, -0.115, 0.115, 0.36), y=-0.560, fondo=0.40)
+        # ---- marco de caños que sostiene la estrella por atrás
+        for s in (-1, 1):
+            tubo(pz, [(s * 0.40, -0.560, 0.40), (s * 0.17, -0.12, 0.33)], 0.016, FUN, VERDE, 12)
+            tubo(pz, [(s * 0.40, -0.560, 0.05), (s * 0.17, -0.12, 0.33)], 0.014, FUN, VERDE, 12)
+            pernos(pz, [(s * 0.40, -0.535, z) for z in (0.06, 0.39)], r=0.009)
+        with mover(*C):
+            # ---- cárter redondo y tapa de delante con el reductor
+            rev(pz, (0, 0, 0.13), "z", [(0, -0.255), (0.030, -0.255), (0.034, -0.225), (0.060, -0.215), (0.090, -0.190), (0.128, -0.165), (0.150, -0.160), (0.152, -0.145), (0.160, -0.140),
+                                       (0.160, 0.0), (0.150, 0.012), (0.120, 0.03), (0, 0.03)], FUN, "b8aca0", 40)
+            for k in range(14):
+                a = math.radians(360 / 14 * (k + 0.5))
+                perno(pz, (0.140 * math.cos(a), 0.140 * math.sin(a), -0.034), (0, 0, -1), 0.0068)
+            for k in range(6):
+                a = math.radians(60 * k)
+                perno(pz, (0.050 * math.cos(a), 0.050 * math.sin(a), -0.090), (0, 0, -1), 0.0055)
+            for k in range(7):                                       # ---- los siete cilindros
+                with mover(0, 0, 0.055, rz=360 * k / 7):
+                    tubo(pz, [(0, 0.13, 0), (0, 0.355, 0)], 0.050, FUN, "9a9084", 18)
+                    with detalle(0.45):
+                        for j in range(9):
+                            rev(pz, (0, 0.172 + 0.0165 * j, 0), "y", [(0.048, 0), (0.071, 0.001), (0.071, 0.005), (0.048, 0.006)], FUN, "c8beb0", 22)
+                        for j in range(4):
+                            with arriba(0, 0.322 + 0.0125 * j, 0):
+                                extruir(pz, redondeo(0.150 - 0.010 * j, 0.140 - 0.010 * j, 0.040, 4), 0, 0.005, FUN, "dcd4c8", 0.001)
+                    with arriba(0, 0.330, 0):
+                        extruir(pz, redondeo(0.090, 0.090, 0.030, 4), 0, 0.050, FUN, "a89c90", 0.012, 2)
+                    for q in (-1, 1):                                # tapas de válvula, varillas y tornillos
+                        rev(pz, (q * 0.046, 0.350, -0.030), (q * 0.35, 1, 0), [(0.026, 0), (0.028, 0.006), (0.026, 0.030), (0.016, 0.037), (0, 0.037)], FUN, "a8402c", 18)
+                        tubo(pz, [(q * 0.030, 0.140, -0.080), (q * 0.043, 0.356, -0.056)], 0.0068, MET, "c8c0b0", 10)
+                        perno(pz, (q * 0.058, 0.390, -0.030), (q * 0.35, 1, 0), 0.0055)
+                    rev(pz, (0, 0.348, -0.062), (0, 0.25, -1), [(0.011, 0), (0.011, 0.010), (0.013, 0.012), (0.012, 0.036), (0, 0.040)], NEG, None, 12)     # bujía
+                    cable(pz, (0, 0.356, -0.100), (0.03, 0.350, -0.130), (0.075, 0.250, -0.110), (0.070, 0.168, -0.078), 0.0048, "a83c20", 12, 7, NEG)
+                    tubo(pz, curva((0.045, 0.352, 0.045), (0.050, 0.350, 0.115), (0.050, 0.300, 0.135), (0.050, 0.268, 0.135), 8), 0.0185, OXI, "b08468", 12)
+            n = 48                                                   # corona de los cables y anillo del escape
+            tubo(pz, [(0.180 * math.cos(2 * math.pi * k / n), 0.180 * math.sin(2 * math.pi * k / n), -0.022) for k in range(n + 1)], 0.0095, MET, "b8a060", 10)
+            tubo(pz, [(0.275 * math.cos(2 * math.pi * k / n), 0.275 * math.sin(2 * math.pi * k / n), 0.190) for k in range(n + 1)], 0.030, OXI, "a87c60", 12)
+            tubo(pz, curva((0.270, -0.05, 0.19), (0.40, -0.10, 0.19), (0.52, -0.10, 0.20), (0.62, -0.13, 0.24), 12), 0.030, OXI, "a87c60", 14, False)
+            tubo(pz, [(0.612, -0.127, 0.236), (0.6195, -0.1295, 0.2395)], 0.027, NEG, "141210", 12)
+            # ---- caja de engranajes y mástil del rotor
+            rev(pz, (0, 0.13, 0.225), "y", [(0.095, 0), (0.100, 0.20), (0.120, 0.215), (0.120, 0.235), (0.098, 0.245), (0.080, 0.330), (0.056, 0.350), (0.056, 0.372), (0.030, 0.378)], FUN, VERDE, 30)
+            for k in range(10):
+                a = math.radians(36 * k)
+                perno(pz, (0.110 * math.cos(a), 0.366, 0.225 + 0.110 * math.sin(a)), r=0.0065)
+            tubo(pz, [(0, 0.48, 0.225), (0, 0.72, 0.225)], 0.026, MET, "c8c0b0", 20)
+            rev(pz, (0, 0.560, 0.225), "y", [(0.028, 0), (0.095, 0.003), (0.100, 0.012), (0.095, 0.022), (0.028, 0.026)], MET, "9a9184", 28)       # plato oscilante
+            for k in range(3):
+                with mover(0, 0.655, 0.225, ry=30 + 120 * k):
+                    caja(pz, (0.085, 0, 0), (0.130, 0.034, 0.044), FUN, None, 0.006)
+                    caja(pz, (0.190, 0, 0), (0.090, 0.016, 0.078), MET, "6c6a66", 0.005)          # la pala, desmontada
+                    for q in (-1, 1):
+                        perno(pz, (0.160, 0.008, q * 0.022), r=0.0075)
+                    tubo(pz, [(0.085, -0.088, 0.03), (0.105, -0.010, 0.03)], 0.0065, MET, "c8c0b0", 8)
+        # ---- cuna de la pieza de motor, sobre una ménsula delante de la estrella
+        caja(pz, (0, -0.455, -0.170), (0.300, 0.150, 0.210), FUN, VERDE, 0.012, 0.06)
+        for s in (-1, 1):
+            caja(pz, (s * 0.115, -0.535, -0.170), (0.050, 0.030, 0.250), FUN, "a89c90", 0.005)
+            pernos(pz, [(s * 0.115, -0.520, z) for z in (-0.283, -0.057)], r=0.009)
+            pernos(pz, [(s * 0.125, -0.455 + q * 0.05, -0.276) for q in (-1, 1)], (0, 0, -1), 0.007)
+        cuna_motor(pz, (0, -0.335, -0.170), 0, 0.72, bocas=(0.0,))
+        tubo(pz, curva((0.06, -0.45, -0.07), (0.06, -0.45, 0.02), (0.05, -0.30, 0.06), (0.05, -0.18, 0.10), 12), 0.020, FUN, "9a9084", 12)
+        # ---- batería a la izquierda
+        bandeja_bateria(pz, (-0.480, -0.435, -0.215), 0.82, 0.110)
+        borne(pz, (-0.330, -0.275, -0.110), 205, "a8281c", (-0.200, -0.300, 0.120), 0.06, rz=-10)
+        borne(pz, (-0.620, -0.285, -0.120), 70, "222222", (-0.250, -0.460, 0.170), 0.06, rz=8)
+        # ---- radiador del aceite a la derecha, medio girado
+        with mover(0.475, -0.535, -0.190, ry=-24, esc=0.72):
+            soporte_radiador(pz, 0, 0, 0.60, 0.42, 0.330)
+            caja(pz, (0, -0.012, 0), (0.62, 0.022, 0.080), OXI, None, 0.003)
+            hueco("hueco_radiador")
+        for k in (0, 1):
+            manguera(pz, (0.090 + 0.05 * k, -0.200, 0.120), (0.200, -0.230 - 0.08 * k, 0.060), (0.300, -0.200 - 0.18 * k, 0.040), (0.400, -0.270 - 0.16 * k, -0.080), 0.0145, 14, (1, 0), (0, 1), seg=12)
+        # ---- filtro de aceite
+        rev(pz, (0.250, -0.440, 0.120), "y", [(0, -0.09), (0.042, -0.09), (0.046, -0.08), (0.046, 0.06), (0.030, 0.075), (0, 0.075)], PLA, "c8a028", 24)
+        caja(pz, (0.250, -0.355, 0.120), (0.080, 0.022, 0.060), FUN, None, 0.005)
+        tubo(pz, [(0.250, -0.360, 0.120), (0.170, -0.200, 0.170)], 0.010, MET, "b08048", 10)
+    exportar("vano_helicoptero", 0.35, 0.40)
+
+
 def f_radiador():
     pz = T.pieza("radiador")
     radiador(pz)
     exportar("radiador", 0.10, 0.25, 0.6, alza=0.0)
 
 
-CLAVES = {"radiador": f_radiador, "vano_nafta": vano_nafta, "vano_electrico": vano_electrico, "vano_chico": vano_chico}
+CLAVES = {"radiador": f_radiador, "vano_nafta": vano_nafta, "vano_electrico": vano_electrico, "vano_chico": vano_chico, "vano_helicoptero": vano_helicoptero}
 
 if __name__ == "__main__":
     for clave in sys.argv[sys.argv.index("--") + 2:] or list(CLAVES):

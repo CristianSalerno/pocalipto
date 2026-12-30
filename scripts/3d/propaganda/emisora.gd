@@ -10,7 +10,7 @@ const Textos = preload("res://datos/radio.gd")
 const Canciones = preload("res://datos/radio_canciones.gd")
 const VOZ := "res://assets/audio/radio/voz/"
 const SINTONIA := "res://assets/audio/radio/sintonia.ogg"
-const LETRA := preload("res://assets/fuentes/RussoOne-Regular.ttf")
+const LETRA := preload("res://assets/fuentes/Pocalipto-Cartilla.ttf")
 const CREMA := Color("#e6d9b8")
 const BUS := &"Radio"
 
@@ -97,6 +97,11 @@ func subtitulo_calle(texto: String, segundos: float) -> void:
 	_espera = 0.0
 
 
+## Algo urgente: es lo próximo que dice el locutor.
+func urgente(texto: String) -> void:
+	_cola.push_front({"ruta": SINTONIA, "dura": 2.0 + texto.length() * 0.065, "texto": texto})
+
+
 ## Texto e identificador de un anuncio para los altavoces.
 func anuncio_de_calle() -> Dictionary:
 	var lista: Array = Textos.LOCUTOR.filter(func(n): return n.get("calle", false) and int(n.get("dia", 1)) <= mundo.reloj.dia)
@@ -127,7 +132,7 @@ func _subtitulo() -> String:
 	for r in _receptores:
 		if is_instance_valid(r) and r.playing and r.global_position.distance_to(SonidoVivo.cabeza()) < float(r.get_meta("alcance")):
 			if ahora.has("letra"):
-				if t < 3.0:
+				if t < 3.0 and ahora.has("titulo"):
 					return "Radio Unanimity presents: " + ahora.titulo
 				return verso(ahora.letra, t)
 			return ahora.get("texto", "")
@@ -171,6 +176,9 @@ func _llenar() -> void:
 		if ResourceLoader.exists(ruta):
 			dura = (load(ruta) as AudioStream).get_length()
 		_cola.append({"ruta": ruta, "dura": dura + 0.9, "texto": n.texto})
+	var aldeas: Node = mundo.modulo("aldeas")
+	if aldeas:  # de noche se cuela la radio pirata de una aldea
+		_cola.append_array(aldeas.por_radio())
 
 
 func _barajar(lista: Array) -> Array:

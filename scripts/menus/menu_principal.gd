@@ -2,6 +2,7 @@ extends Control
 ## Menú principal: es lo primero que se ve al abrir el juego.
 ## Botones: Nueva partida, Opciones, Créditos y Salir.
 ## Se maneja con flechas o W/S y se elige con Intro, Espacio o E (o con el ratón).
+## Con el mando: cruceta o stick para moverse, ✕ para elegir y ○ para volver.
 ## El fondo es una escena 3D hecha para el menú (escenas/fondo_menu_3d.tscn): una calle del barrio
 ## de noche, con la luna, farolas que parpadean y un infectado que pasa despacio.
 ## Encima, un degradado oscuro a la izquierda para que el título y los botones se lean bien.
@@ -19,6 +20,7 @@ var ventana: Control = null  # opciones o créditos, cuando están abiertos
 var boton_anterior: Control = null  # para volver a él al cerrar la ventana
 var velo: ColorRect  # fundido a negro al empezar la partida
 var empezando := false
+var ayuda: Label  # abajo: con qué se maneja el menú (teclas o botones del mando)
 var _esperando: Label = null  # "Connecting to the host..." mientras se entra en una partida online
 
 
@@ -74,7 +76,7 @@ func _ready() -> void:
 	_anadir_boton("Log files", Registro.abrir_carpeta)  # beta: la carpeta con lo que pasó en tus partidas (scripts/registro.gd)
 	_anadir_boton("Quit", _salir)
 
-	var ayuda := Estilo.etiqueta("Arrows / W S: select    ·    Enter / Space / E: accept", 15, Estilo.COLOR_TEXTO_APAGADO)
+	ayuda = Estilo.etiqueta("", 15, Estilo.COLOR_TEXTO_APAGADO)
 	ayuda.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	ayuda.offset_left = 74
 	ayuda.offset_top = -46
@@ -91,6 +93,12 @@ func _ready() -> void:
 		boton_continuar.grab_focus.call_deferred()
 	else:
 		boton_nueva.grab_focus.call_deferred()
+
+
+## La ayuda de abajo enseña los botones del mando o las teclas, según lo último que se haya tocado.
+func _process(_delta: float) -> void:
+	ayuda.text = "D-pad / Left stick: select    ·    ✕: accept    ·    ○: back" if Ajustes.usando_mando \
+		else "Arrows / W S: select    ·    Enter / Space / E: accept"
 
 
 func _anadir_boton(texto: String, accion: Callable) -> Button:
@@ -208,7 +216,7 @@ func _abrir_creador(despues: Callable) -> void:
 func _abrir_online(aviso := "") -> void:
 	if empezando or ventana != null:
 		return
-	if boton_anterior == null or not is_instance_valid(boton_anterior):
+	if aviso == "" or not is_instance_valid(boton_anterior):  # (con aviso se vuelve a abrir tras un fallo: vale el de antes)
 		boton_anterior = get_viewport().gui_get_focus_owner()
 	ventana = Control.new()
 	ventana.set_script(load("res://scripts/menus/ventana_online.gd"))
@@ -327,7 +335,7 @@ func _abrir_creditos() -> void:
 		["Graphics and textures", 14, true], ["Made for Pocalipto, with free CC0 work from Poly Haven, Quaternius and MakeHuman", 17, false],
 		["Sounds", 14, true], ["Made for Pocalipto, with CC0 recordings from Freesound", 17, false],
 		["Made with", 14, true], ["Godot Engine and Jolt physics (MIT licence)", 17, false],
-		["Fonts", 14, true], ["Bungee, Russo One, VT323, Press Start 2P, Chakra Petch, Bangers, Patrick Hand · Google Fonts (OFL licence)", 17, false],
+		["Fonts", 14, true], ["Pocalipto lettering, drawn for this game · PT Sans, PT Mono, VT323, Patrick Hand (OFL) · Yellowtail (Apache 2.0)", 17, false],
 		["Thanks for playing.", 18, true],
 	]
 	for l in lineas:

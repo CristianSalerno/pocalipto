@@ -106,7 +106,7 @@ def rapado():
 
 
 # ---------------------------------------------------------------- melena
-def melena():
+def melena(nombre="melena", bajo=0., inflado=0., separar=None):
     """larga y grasosa: raya al medio (corrida), mechones pesados pegados a la cabeza que caen hasta la base del cuello"""
     g = np.random.default_rng(21); k = dict(frente=1.742, nuca=1.565, patilla=1.668); raya = .006
     cap = K.casquete(lambda p: np.maximum(cubre(**k)(p), .62 * suave(-.004, .016, nacimiento(p, frente=1.735, nuca=1.560, patilla=1.640))), .0012, tono=.7, nivel=1); mech = []; base = []
@@ -120,13 +120,13 @@ def melena():
     def rodear(p, q): s, d = oreja(p); return uni(q) * (1 - s) + tangente(d, p) * s * 1.6
     for capa, (r, gr) in enumerate([(.0235, .002), (.0205, .0045)]):
         v, n = raices(lambda v: (nacimiento(v, **k) > .002) & ((v[:, 1] > 1.684) | (v[:, 2] > -.040)) & ((v[:, 1] > (1.60 if capa == 0 else 1.69))), r, 31 + capa); M = len(v); s = np.where(v[:, 0] >= raya, 1., -1.)
-        fin = g.normal(1.475, .022, M) + .02 * capa + .035 * suave(-.09, -.13, v[:, 2]); largo = np.clip(v[:, 1] - fin + np.abs(.085 - np.abs(v[:, 0])) * .55, .05, .34)
+        fin = g.normal(1.475 - bajo, .022, M) + .02 * capa + .035 * suave(-.09, -.13, v[:, 2]); largo = np.clip(v[:, 1] - fin + np.abs(.085 - np.abs(v[:, 0])) * .55, .05, .34 + bajo)
         d0 = uni(tangente(peinado(v), v, n) + n * .15); onda = g.normal(0, .10, (M, 3)); fase = g.random(M) * 6
         def campo(p, t, onda=onda, fase=fase, e=gr): q = peinado(p); libre = suave(1.665, 1.62, p[:, 1])[:, None]; w = np.sin(t * 7 + fase)[:, None] * .10; return (tangente(rodear(p, q), p) + pegar(p, e, .004)) * (1 - libre) + (ABAJO + onda + np.stack([w[:, 0], w[:, 0] * 0, w[:, 0]], -1) - D.normal(p) * [.45, 0, .45]) * libre
-        e = gr * g.uniform(.6, 1.4, M); C = K.crecer(v - n * .001, d0, largo, 10, campo, lambda t: e * min(1, t * 4) + .0025, .30, D, lambda t, p: e + mezcla(.05, .0065, suave(1.655, 1.69, p[:, 1]))); t = np.linspace(0, 1, 11)
+        e = (gr + inflado) * g.uniform(.6, 1.4, M); C = K.crecer(v - n * .001, d0, largo, 10, campo, lambda t: e * min(1, t * 4) + .0025, .30, D, lambda t, p: e + mezcla(.05, .0065, suave(1.655, 1.69, p[:, 1]))); t = np.linspace(0, 1, 11)
         mech.append(K.tiras(C, D.normal(C), g.uniform(.027, .038, M)[:, None] * np.interp(t, [0, .12, .6, 1], [.7, 1, .85, .4]), .20, g.integers(0, 8, M), g.uniform(.7, 1.15, M) * (.8 if capa == 0 else 1), .85, 1 + capa, raiz_a=.72)); base.append(None)
-    mech = [despegar(m) for m in mech]
-    cerrar("melena", cap, mech, base, .02)
+    mech = [(separar or despegar)(m) for m in mech]
+    cerrar(nombre, cap, mech, base, .02)
 
 
 # ---------------------------------------------------------------- coleta

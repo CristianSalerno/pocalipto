@@ -347,8 +347,8 @@ def celda_solar():
 
 # ------------------------------------------------------------------ láminas de carteles
 FUENTES = {k: os.path.join(REPO, "assets", "fuentes", v) for k, v in
-           {"bang": "Bangers.ttf", "bung": "Bungee-Regular.ttf", "mano": "PatrickHand-Regular.ttf",
-            "ruso": "RussoOne-Regular.ttf", "tec": "ChakraPetch-Bold.ttf", "led": "VT323-Regular.ttf"}.items()}
+           {"bang": "Pocalipto-Parador.ttf", "bung": "Pocalipto-Papel.ttf", "mano": "Pocalipto-Rotulador.ttf", "oeste": "Pocalipto-Oeste.ttf", "cinta": "Yellowtail-Regular.ttf",
+            "ruso": "PTSansNarrow-Bold.ttf", "tec": "ChakraPetch-Bold.ttf", "led": "VT323-Regular.ttf"}.items()}
 REG = {}
 
 
@@ -388,6 +388,8 @@ class Cartel:
         self.d.rectangle([m * 2, m * 2, (self.w - m) * 2, (self.h - m) * 2], outline=c, width=g * 2)
 
     def texto(self, t, cx, cy, tam, f, c, borde=None, gb=0, ancho=None, giro=0):
+        tam = int(tam * {"bang": .84, "mano": .9}.get(f, 1))    # las nuestras son más anchas que las de antes
+        ancho = min(ancho or 9999, 2 * min(cx, self.w - cx) * .95)   # nunca se sale de su cartel
         fu = fuente(f, tam * 2)
         l, a, r, b = self.d.textbbox((0, 0), t, font=fu, stroke_width=gb * 2)
         if ancho and r - l > ancho * 2:
@@ -450,12 +452,12 @@ ROJO, CREMA, TURQ, AMAR, NEGRO = "#ab1d15", "#efe3c2", "#1f7f7c", "#f0b020", "#1
 def carteles():
     L = Lamina("carteles")
     with L.region("lg_tienda", 0, 0, 1024, 112, ROJO) as c:
-        c.texto("LAST GASP MART", 512, 56, 98, "bang", CREMA, "#4a0c08", 4)
+        c.texto("LAST GASP MART", 512, 56, 98, "bang", CREMA, "#4a0c08", 4, ancho=640)
         for x in (150, 874):
             c.gota(x, 66, 30, AMAR, "#2a1208")
     with L.region("lg_techo", 0, 112, 640, 112, CREMA) as c:
         c.caja(0, 88, 640, 112, ROJO)
-        c.texto("LAST GASP", 335, 45, 86, "bang", ROJO)
+        c.texto("LAST GASP", 360, 45, 86, "bang", ROJO, ancho=440)
         c.gota(92, 52, 28, AMAR, "#2a1208")
     with L.region("lg_lema", 640, 112, 384, 112, CREMA) as c:
         c.caja(0, 88, 384, 112, ROJO)
@@ -475,14 +477,14 @@ def carteles():
     with L.region("dj_logo", 640, 224, 384, 208, AMAR) as c:
         c.caja(8, 8, 376, 200, TURQ, 20)
         c.huella(72, 96, 46, AMAR)
-        c.texto("DINO", 236, 62, 100, "bang", CREMA, "#0b3a39", 4)
-        c.texto("JUICE", 236, 146, 100, "bang", AMAR, "#0b3a39", 4)
+        c.texto("DINO", 236, 62, 100, "bang", CREMA, "#0b3a39", 4, ancho=210)
+        c.texto("JUICE", 236, 146, 100, "bang", AMAR, "#0b3a39", 4, ancho=210)
     with L.region("dj_lema", 640, 432, 384, 72, TURQ) as c:
         c.texto("65 MILLION YEARS IN THE MAKING", 192, 36, 40, "bang", CREMA, ancho=364)
     with L.region("dj_tienda", 0, 576, 640, 96, CREMA) as c:
         c.caja(0, 0, 640, 8, TURQ)
         c.caja(0, 88, 640, 96, TURQ)
-        c.texto("JURASSIC SNACKS", 335, 48, 78, "bang", TURQ, "#0b3a39", 2)
+        c.texto("JURASSIC SNACKS", 335, 48, 78, "bang", TURQ, "#0b3a39", 2, ancho=460)
         c.huella(66, 46, 28, "#d9721e")
         c.huella(604, 46, 28, "#d9721e")
     with L.region("dj_precios", 640, 504, 256, 176, CREMA) as c:
@@ -496,8 +498,8 @@ def carteles():
         c.texto("GAS", 64, 44, 58, "bang", CREMA, "#4a1c04", 3)
         c.pol([(38, 80), (90, 80), (90, 118), (116, 118), (64, 166), (12, 118), (38, 118)], CREMA)
     with L.region("earl", 0, 672, 512, 176, "#cdbf9c") as c:
-        c.texto("EARL'S GAS", 256, 66, 118, "bang", "#8e1f14", "#f3e7c6", 3, ancho=480)
-        c.texto("& LIVE BAIT  -  SINCE 1961", 256, 146, 44, "mano", "#2c241c")
+        c.texto("EARL'S GAS", 256, 66, 104, "oeste", "#8e1f14", "#f3e7c6", 3, ancho=480)
+        c.texto("& live bait, since 1961", 256, 146, 50, "cinta", "#2c241c")
     with L.region("earl_lista", 512, 680, 192, 168, "#d8cda9") as c:
         for i, (t, k) in enumerate((("WORMS", "#8e1f14"), ("COLD BEER", "#1f4a6b"), ("AMMO", "#2c241c"), ("ADVICE", "#3f5a24"))):
             c.texto(t, 96 + (i % 2) * 5 - 2, 24 + i * 40, 42, "mano", k, giro=(-2, 1.5, -1, 2)[i])
@@ -507,8 +509,8 @@ def carteles():
         c.texto("NO BITING", 96, 130, 46, "mano", "#241c14", giro=1.5)
     with L.region("earl_circulo", 896, 680, 128, 128, "#8e1f14") as c:
         c.ovalo(64, 64, 60, 60, "#e9dcb8", "#1c1a18", 4)
-        c.texto("EARL'S", 64, 52, 44, "bang", "#8e1f14")
-        c.texto("ETHYL-ISH", 64, 88, 24, "mano", "#1c1a18")
+        c.texto("EARL'S", 64, 50, 34, "oeste", "#8e1f14")
+        c.texto("Ethyl-ish", 64, 88, 26, "cinta", "#1c1a18")
     with L.region("hielo", 0, 848, 256, 88, "#dfe7ea") as c:
         c.texto("ICE", 128, 46, 88, "bang", "#2a6a98", "#ffffff", 3)
     with L.region("tablero_menu", 256, 848, 256, 176, "#232a26") as c:
@@ -517,7 +519,7 @@ def carteles():
             c.texto(t, 128, 52 + i * 25, 22, "mano", ("#e8dcb8", "#e6b35a")[i % 2], ancho=236)
     with L.region("banos", 512, 848, 160, 88, "#24506b") as c:
         c.texto("RESTROOMS", 80, 28, 28, "ruso", "#e9e4d4", ancho=146)
-        c.texto("hold your breath", 80, 62, 26, "mano", "#e9e4d4")
+        c.texto("key at the counter", 80, 62, 24, "cinta", "#e9e4d4")
     with L.region("hombres", 672, 848, 88, 88, "#24506b") as c:
         c.ovalo(44, 20, 9, 9, "#e9e4d4")
         c.caja(30, 32, 58, 58, "#e9e4d4", 5)
@@ -531,13 +533,13 @@ def carteles():
     with L.region("cerrado", 848, 848, 176, 88, "#e8dfc8") as c:
         c.marco(ROJO, 4, 3)
         c.texto("CLOSED", 88, 34, 46, "ruso", ROJO, ancho=150)
-        c.texto("forever, probably", 88, 67, 25, "mano", NEGRO)
+        c.texto("back in 10 min.", 88, 67, 27, "cinta", NEGRO)
     with L.region("no_fumar", 512, 936, 176, 88, "#e8dfc8") as c:
         c.ovalo(40, 44, 32, 32, "#e8dfc8", ROJO, 7)
         c.caja(20, 40, 58, 48, NEGRO)
         c.linea([(18, 22), (62, 66)], ROJO, 7)
         c.texto("NO SMOKING", 122, 28, 20, "ruso", ROJO, ancho=94)
-        c.texto("unless already", 124, 52, 18, "mano", NEGRO)
+        c.texto("unless already", 124, 52, 18, "mano", NEGRO, ancho=88)
         c.texto("on fire", 124, 70, 18, "mano", NEGRO)
     with L.region("propano", 688, 936, 176, 88, "#e8dfc8") as c:
         c.caja(0, 0, 176, 26, "#d9721e")
@@ -548,7 +550,7 @@ def carteles():
             c.pol([(i * 40, 88), (i * 40 + 20, 88), (i * 40 + 64, 0), (i * 40 + 44, 0)], "#1c1a18")
     with L.region("salida", 0, 936, 256, 88, "#2f5a34") as c:
         c.texto("AIR & WATER", 128, 30, 40, "bang", CREMA)
-        c.texto("free, while civilization lasts", 128, 66, 24, "mano", CREMA, ancho=240)
+        c.texto("free, both of them", 128, 66, 28, "cinta", CREMA, ancho=240)
     with L.region("lg_cartel_chico", 0, 480, 384, 96, AMAR) as c:
         c.texto("BUY 8 GALLONS,", 192, 28, 40, "bang", ROJO)
         c.texto("GET A FREE FUNERAL", 192, 68, 46, "bang", NEGRO, ancho=360)
