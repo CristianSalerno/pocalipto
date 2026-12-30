@@ -175,6 +175,10 @@ var luces_nuevas := OS.get_environment("POCALIPTO_LUCES_VIEJAS") == ""
 ## Cielo nuevo (20/12/2026): colores de verdad según la hora (amanecer azulado, atardecer naranja),
 ## niebla de día clara que va y viene. Se apaga en el menú F2 o con POCALIPTO_CIELO_VIEJO=1.
 var cielo_nuevo := OS.get_environment("POCALIPTO_CIELO_VIEJO") == ""
+## Tratamiento visual "Chernóbil" (30/12/2026): colores apagados y verdosos, más volumen, viñeta y grano.
+## Solo cambia la imagen, no el mundo (scripts/3d/tratamiento.gd). Se apaga en el menú F2 o con
+## POCALIPTO_TRATAMIENTO_VIEJO=1.
+var tratamiento_visual := OS.get_environment("POCALIPTO_TRATAMIENTO_VIEJO") == ""
 ## Guido nuevo de alta calidad (rondas de fidelidad, 19/12/2026). Se apaga en el menú F2 o con
 ## POCALIPTO_GUIDO_VIEJO=1 para comparar con el muñeco de caricatura de antes.
 var guido_hd := OS.get_environment("POCALIPTO_GUIDO_VIEJO") == ""

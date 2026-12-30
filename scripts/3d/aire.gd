@@ -185,6 +185,12 @@ func aplicar(dia: float, luz_clima: float, bruma: float) -> void:
 		e.adjustment_contrast = 1.06
 
 
+## Vuelve a poner la corrección de color y la viñeta (al apagar tratamiento.gd, que las quita).
+func reponer_imagen() -> void:
+	mundo.entorno.adjustment_color_correction = _correccion if _con_imagen else null
+	vineta.visible = _con_imagen
+
+
 # ---------------------------------------------------------------- luz de borde y reflejos
 
 ## El filo de luz de personajes y animales, y el contraluz de las plantas (shaders/borde.gdshaderinc).

@@ -16,6 +16,26 @@ Las entradas nuevas van arriba.
 - **Sin comprobar:** jugando online, y si los shaders nuevos se precalientan al cargar. Rendimiento sin medir, por pedido de Pablo.
 - **Duda:** ¿para qué va a servir la coolness?
 
+## 30/12/2026 — Caminar y correr más natural (CN-01, pedido por Pablo)
+
+- **Qué cambió:** las personas (Guido, los supervivientes, los rivales y los otros jugadores online) ya no andan con las piernas abiertas ni tiesas. Pisan con los pies más juntos, la cadera acompaña, la espalda va suelta y algo inclinada, y los brazos cuelgan y se balancean al revés que las piernas, con el codo flojo. Al correr se inclinan más y doblan los codos. Cada cuerpo lo hace un poco distinto (a los panzones los brazos les cuelgan por fuera de la panza). Los infectados siguen andando como antes.
+- **Primera persona:** con las manos vacías, al caminar asoman apenas las manos, una y otra, al ritmo de los pasos; al correr suben algo más, con el puño cerrado. Quieto o con algo en la mano no aparecen.
+- **Dónde está:** `scripts/3d/zancada.gd` (piernas y cadera), `scripts/3d/postura_natural.gd` (espalda y brazos) y `scripts/3d/manos_andando.gd` (primera persona).
+- **Cómo probarlo:** caminar con WASD, correr con Shift, y V para cambiar de vista. Se prende y se apaga en el menú F2, "Natural walk" (`andar_natural`).
+- **Comprobado:** fotos en el juego de antes y después (de frente y en primera persona) y en un estudio vacío (`tools/pruebas_pasos/estudio.gd`: Guido, un gordo y un flaco). El mundo carga sin errores de estos archivos. La velocidad es la misma y los pies no patinan más que antes.
+- **Sin comprobar:** rendimiento sin medir, por pedido de Pablo. Tampoco se probó online con dos jugadores ni en cuestas.
+- **De dónde salió:** datos generales de la marcha humana (ancho del paso, giro de la cadera, balanceo de los brazos). No se copió ninguna animación ni código, así que no hay nada que añadir en `CREDITOS.md`.
+- **Dudas para Pablo:** ninguna. Pablo vio las fotos y dio por buenas las manos en primera persona.
+
+## 30/12/2026 — Tratamiento visual "Chernóbil" (IMG-01, pedido por Pablo)
+- **Qué cambió:** la imagen del juego tiene un acabado nuevo: colores apagados y verdosos, esquinas más marcadas, un poco más de niebla, brillo suave en las luces, bordes oscuros y grano de película. No se añadió nada al mundo. Pablo lo eligió entre tres opciones con capturas.
+- **Cómo probarlo:** entrar a una partida; ya viene prendido. Con `F2`, en "Look & HUD", la fila "Chernobyl look" lo apaga y lo prende para comparar. También se puede abrir el juego con `POCALIPTO_TRATAMIENTO_VIEJO=1`.
+- **Cómo está hecho:** `scripts/3d/tratamiento.gd` tiene todos los valores juntos, y `shaders/tratamiento.gdshaderinc` hace el color. Va debajo de los textos y los iconos, así que no los tiñe. En calidad gráfica baja se usa una versión más liviana, que solo hace color, viñeta y grano.
+- **Comprobado (calidad alta, antes de unir los edificios destructibles):** `tools/capturas_luz/tratamiento.gd` saca fotos con y sin el tratamiento (día, noche, lluvia y primera persona) y revisa que al apagarlo todo vuelva a como estaba. Fotos en `_capturas_tratamiento_visual/`.
+- **Sin comprobar:** la versión liviana de calidad gráfica baja (la prueba se cortó al cargar), las fotos sobre el main más nuevo (solo se importó, sin errores) y cuánto cuesta en fotogramas por segundo (IMG-02).
+- **Dudas para Conie:** ninguna.
+
+
 ## 30/12/2026 — Helicóptero soviético (VH-16, pedido por Pablo)
 - **Qué cambió:** existe el "Kolibri-2 Air Taxi", un helicóptero chico, soviético y viejo. Lleva 2 personas y solo 4 huecos de carga.
 - **Dónde está:** perdido en claros del campo, uno cada 1,4 km más o menos (unos 50 en todo el mapa de 10 × 10 km). Le faltan una o dos piezas y tiene entre 5 y 14 % de combustible.
