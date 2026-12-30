@@ -238,6 +238,9 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] VH-13 Menú del motor con el motor solo sobre un banco, sin un pedazo de auto alrededor
 - [x] VH-14 Chocar infectados con cualquier vehículo: empuja, tira o mata según el peso y la velocidad, con ruido
 - [x] VH-15 Los infectados trepados se sueltan al frenar o sacudir el volante, y no atraviesan el auto si la ventana está sana
+- [x] VH-16 Helicóptero soviético viejo de dos plazas, muy raro en el mapa: se maneja como en GTA, gasta mucho y se repara como los autos, sin ruedas
+- [x] VH-17 Helicóptero: ponerle una grabación de verdad (cabina de un helicóptero en vuelo, CC BY, de Wikimedia Commons)
+- [ ] VH-18 Helicóptero: probarlo a mano, en línea entre dos y con mando
 - [x] SO-09 Quitar el zumbido, el jadeo y el latido que sonaban siempre aunque no hubiera infectados
 - [x] SO-10 Ambiente que cambia: cosas del lugar que suenan (árboles, pasto, carteles, persianas, peces, ruidos raros a lo lejos), pausas, y ruidos cercanos según haya alguien o no
 - [x] SO-11 La lluvia suena según dónde caiga (hojas, calle, chapa del auto) y las manos de los infectados sobre el auto
@@ -350,6 +353,30 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [ ] LETRAS-2 Medir la fluidez en el Mac con `tools/rendimiento/comprobar.sh` y mirar los carteles en una partida online
 - [!] LETRAS-3 Pablo tiene que aprobar los textos nuevos de Fort Mullet y Villa Consigna
 - [ ] LETRAS-4 Cambiar la letra de los vehículos (cuando se una `web-beta`), los iconos de comida y muebles, las cosas del puerto, las estampas de la ropa y el "REAL COMMUNISM" del logo
+- [x] LEG Objetos legendarios: diez objetos muy raros y complicados de usar, en la cima de cerros y torres (pedida por Pablo, rama `legendarios`)
+- [x] LEG-2 Objetos legendarios: probarlos con dos jugadores online y arreglar lo que falle (pedida por Pablo, rama `legendarios`)
+- [ ] LEG-3 Objetos legendarios: que se vean el exoesqueleto, el cohete y Laika-2 de los demás jugadores, y medir el rendimiento
+
+## Edificios destructibles (pedido por Pablo, 30/12, ver `PLAN_DESTRUCCION.md`)
+
+- [x] DT-01 Cortador de paredes, losas y techos: agujeros por los que se pasa
+- [x] DT-02 Escombros con física, polvo, fuego, humo, sonido y hollín
+- [x] DT-03 Lanzamisiles, dinamita, granada y maza
+- [x] DT-04 Choques de vehículos que rompen la pared
+- [x] DT-05 Derrumbe de edificios enteros
+- [x] DT-06 Los demás edificios: tiendas, fábrica, planta, barrio y aldeas (los de bajo tierra no: ver DT-10)
+- [x] DT-07 Online, guardado y rutas de los infectados
+- [x] DT-08 Pruebas y capturas
+- [ ] DT-09 Escuchar los sonidos nuevos, probar online con dos ordenadores y medir la fluidez con `tools/rendimiento/comprobar.sh`
+- [!] DT-10 Decidir si los edificios bajo tierra también se rompen
+
+## Habilidades (pedido por Pablo, 30/12; el detalle está en PLAN_HABILIDADES.md)
+
+- [x] HA-01 Habilidades que suben con el uso: aguante, puntería, boxeo, carga, sigilo y aguantar golpes
+- [x] HA-02 Peso del cuerpo (comer) y mejoras momentáneas (vodka, cigarrillo, café, desayuno)
+- [x] HA-03 Frase de cómo estás sobre el personaje y pestaña SKILLS en el inventario
+- [ ] HA-04 Mejorar las armas en el banco (la otra parte de la vuelta del juego)
+- [ ] HA-05 Que el personaje engorde a la vista
 
 ## Cigarros (pedido por Pablo, 30/12)
 

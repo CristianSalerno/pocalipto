@@ -12,8 +12,87 @@ Las entradas nuevas van arriba.
 - **Cómo probarlo:** partida nueva, tecla 4 (o "Smoke" en el inventario). Quedarse quieto y esperar: las caladas salen solas.
 - **Comprobado:** sin ventana (`tools/cigarros/cuentas.gd`): los 8 cigarrillos, la coolness al encender, pitar y terminar, el dato en pantalla, y guardar y cargar. Con fotos de estudio (`tools/cigarros/estudio.gd`, partes `humo` y `humofp`): el agarre, la brasa y el humo en las dos vistas.
 - **Visto dentro del mundo:** de día (10:00) y de noche (23:00), en las dos vistas, con `tools/cigarros/probar.gd`: gestos, humo y el ícono de gafas en pantalla. De noche la brasa se veía apagada y la llama blanquecina, y se corrigió: ahora son naranjas, y en tercera persona el resplandor de la calada asoma entre los dedos. Ojo si se tocan esos colores: el filtro de imagen del juego (AgX) vuelve blanco cualquier naranja demasiado fuerte.
+- **Repetido al unir con main:** la comprobación sin ventana y las fotos en primera persona, sin errores.
 - **Sin comprobar:** jugando online, y si los shaders nuevos se precalientan al cargar. Rendimiento sin medir, por pedido de Pablo.
 - **Duda:** ¿para qué va a servir la coolness?
+
+## 30/12/2026 — Helicóptero soviético (VH-16, pedido por Pablo)
+- **Qué cambió:** existe el "Kolibri-2 Air Taxi", un helicóptero chico, soviético y viejo. Lleva 2 personas y solo 4 huecos de carga.
+- **Dónde está:** perdido en claros del campo, uno cada 1,4 km más o menos (unos 50 en todo el mapa de 10 × 10 km). Le faltan una o dos piezas y tiene entre 5 y 14 % de combustible.
+- **Cómo se maneja (como GTA V en PC):** `W` sube, `S` baja, `A` / `D` giran. En el teclado numérico, `8` / `5` inclinan adelante y atrás, y `4` / `6` a los lados; las flechas hacen lo mismo. `V` cambia entre la vista de arriba y la cabina. Se cambian en Options > Controls. Si se sueltan las teclas, se queda quieto en el aire.
+- **Combustible:** el tanque lleno dura unos 2 minutos y medio en el aire. Se llena igual que un auto. Si se acaba, el rotor frena la caída: se llega al suelo con daño, no explota.
+- **Mecánica:** batería, radiador, pieza de motor y chapa, igual que los autos y con los mismos repuestos. No tiene ruedas. El panel muestra un bastidor propio con un motor en estrella.
+- **Sonido (VH-17):** una grabación real hecha en la cabina de un helicóptero en vuelo (Fredrik Johansson / Sounds of Changes, CC BY). Pablo dio el sí para bajarla. Es un tramo de 8,8 s que se repite; sube de tono y de volumen con las palas.
+- **Límites:** no pasa de unos 30 m de altura y no deja bajarse en el aire.
+- **Cómo probarlo:** menú > Vehicle yard; está en la pista, cerca de los cargadores.
+- **De dónde sale la física:** de la librería MIT de fbcosentino (ver `CREDITOS.md`), adaptada a nuestros vehículos.
+- **Comprobado:** un vuelo completo en el patio sin ventana (despegar, quedarse quieto, avanzar, girar, aterrizar, quedarse sin combustible), que la grabación suena y sigue a las palas en ese vuelo, que aparece en el mapa con piezas de menos, y fotos en el campo, en el aire y del panel.
+- **Sin comprobar:** en línea entre dos, con mando y de oído (cómo suena la grabación y si se nota la unión al repetirse). Rendimiento sin medir, por pedido de Pablo.
+- **Dudas para Conie:** ninguna.
+
+## 30/12/2026 — Los legendarios con dos jugadores (LEG-2, pedida por Pablo)
+- **Qué se probó:** una partida con anfitrión e invitada, y una tercera persona que entra tarde. Aparecieron tres fallos, ya arreglados:
+  - Si un invitado se iba con un objeto apoyado, el objeto desaparecía. Ahora queda en el suelo y también se guarda con la partida.
+  - Al pasarle a otro un objeto a medio gastar, volvía a tener todos los usos. Ahora los usos viajan con el objeto, y el golpe del Sputnik es uno por día para todos.
+  - Si un golpe despertaba a un infectado que bailaba, el invitado lo seguía viendo bailar. Ahora lo ve parar.
+- **Comprobado online, sin fallos:** los mismos diez lugares para todos, un cofre abierto a la vez da un solo objeto, y funcionan desde el invitado el clima, la bobina, el samovar, el acordeón, Laika-2, la fotocopiadora, el Sputnik (mata a un infectado común) y la valija.
+- **Cómo probarlo:** `tools/pruebas_online/correr.sh legendarios`. La prueba de un jugador (lugares y guardar) también se repitió.
+- **Sin comprobar:** el exoesqueleto y el cohete online, dos ordenadores de verdad por internet (las copias corren en el mismo Mac, sin imagen), un mando y el rendimiento (sin medir, por pedido de Pablo).
+- **Límite que sigue:** no se ve el exoesqueleto, el cohete ni la Laika-2 de los demás.
+- **Dudas para Conie:** ninguna.
+
+## 30/12/2026 — Diez objetos legendarios en la cima de los cerros (LEG, pedida por Pablo)
+- **Qué cambió:** hay diez objetos muy buenos y muy raros: **uno de cada uno por mapa**. Están en cerros nuevos de unos 50 m, lejos de casa (en el mapa de prueba, entre 1,2 y 4 km). Arriba hay una torre de radio, un tanque de agua, un puño gigante, un trampolín de esquí o una cápsula espacial caída, con una luz roja que se ve de lejos, guardianes y un cofre rojo. Romper el sello lleva 6 segundos quieto.
+- **Los diez:**
+  - *Red October Sky*: cambia el clima (3 usos).
+  - *Comrade Volt*: electrocuta a los infectados a 9 m durante 40 s.
+  - *Sputnik-K Uplink*: golpe desde el espacio a los 20 s, uno por día.
+  - *Stakhanov-5*: exoesqueleto; 4 minutos de velocidad, golpe triple y mucha carga.
+  - *Eternal Tea Reactor*: samovar nuclear que cura todo (5 usos). Si se derrama, hay fuga.
+  - *Comrade Bayan*: acordeón; a 25 m todos bailan 30 s.
+  - *Laika-2*: perra robot que muerde y avisa hacia dónde hay otro legendario (12 minutos).
+  - *Gagarin Rocket Pack*: volar 45 s, cuidando el calor.
+  - *Little Comrade*: valija nuclear, un solo uso. Mata todo a 60 m y da 60 s para correr.
+  - *People's Photocopier*: duplica algo de la mochila (3 copias; no copia legendarios).
+- **Son complicados de usar:** se apoyan en el suelo y tienen de 2 a 4 pasos (materiales, bombear, sintonizar, equilibrar, códigos, ritmo). El juego no se para mientras tanto. Si cierras el panel, lo hecho queda.
+- **Cómo probarlo:** solo hay lugares en una **partida nueva**. En `F2`: "Go to: legendary …" lleva a cada cerro, "Legendary: drop all 10 around you" los tira al suelo y "Legendary: drop the materials they need" da los materiales. `E` operar, `R` guardar; en el panel `A/D/W/S` o flechas, `E` y `Esc`. Con el cohete, `Espacio` vuela. Con el cohete o el exoesqueleto, `R` suelta calor y mantenerla los saca. Mapa fijo: `POCALIPTO_SEMILLA=252097`.
+- **Para apagarlo:** en `F2`, "World: legendary items on the high hills (new game)".
+- **Cómo está hecho:** `scripts/modulos/legendarios.gd`, `scripts/3d/legendarios/`, los pasos en `datos/legendarios.gd` y los modelos en `_referencias/blender/legendarios/objetos.py`. La versión online sube a 17: los dos jugadores necesitan la misma versión.
+- **Comprobado:** `tools/legendarios/probar.gd`: los diez paneles y sus efectos, subir y abrir el cofre en los cinco tipos de lugar, y guardar y cargar. Los cerros, en cuatro mapas distintos. Todo sin fallos. Fotos en `_capturas_legendarios/`.
+- **Sin comprobar:** una partida online, un mando de verdad y cuánto daño hace el golpe del Sputnik. Rendimiento sin medir, por pedido de Pablo; en las pruebas con fotos hubo tirones de cerca de 1 segundo al estallar la valija y con la bobina, y no se sabe si son por las fotos.
+- **Límites que se conocen:** online no se ve el exoesqueleto, el cohete ni la Laika-2 de los demás. Un invitado que se va con un objeto apoyado en el suelo podría perderlo.
+- **Dudas para Conie:** ¿está bien uno de cada uno por mapa? ¿Y que la valija mate también a quien la usa si no corre?
+
+## 30/12/2026 — Habilidades y destrucción, juntas en una sola versión (pedido por Pablo)
+- **Qué cambió:** la rama `destruccion` tiene ahora también las habilidades, encima de lo último de `main`. La pestaña SKILLS y la frase sobre el personaje usan los colores de la cartilla de papel.
+- **Online:** la versión de la red pasa de 16 a 17, porque los edificios rotos mandan mensajes nuevos. Ojo: la rama `legendarios` también usa el 17; al juntarlas hay que pasar al 18.
+- **Cómo probarlo:** romper una pared (F2 tiene el kit de explosivos), y después Tab y 6 para ver las habilidades.
+- **Comprobado:** las pruebas de habilidades, de casas, de choques y de lugares, y online con dos juegos en la misma máquina, sin fallos. Fotos de SKILLS y STATUS.
+- **Sin comprobar:** una partida larga, los sonidos de oído, online con dos ordenadores y el rendimiento.
+
+## 30/12/2026 — Edificios destructibles (DT-01 a DT-08, pedido por Pablo)
+- **Qué cambió:** los edificios se rompen con explosivos y con choques de auto. El agujero es de verdad: se entra, se mira y se dispara por ahí, y los infectados también pasan. Con varios misiles el edificio entero se viene abajo y queda un montón de escombros.
+- **Con qué:** lanzamisiles (`Glasnost rocket launcher`), dinamita, granada, carga que se pega a la pared (`Urban planning satchel`) y maza. Se encuentran en el botín; la dinamita, la carga y los cohetes también se fabrican. Las balas gastan la madera de a poco, pero no abren hormigón.
+- **Cómo se ve:** cada material se rompe a su manera (ladrillo a escalones, hormigón con hierros, madera astillada, chapa), con polvo, fuego, humo, hollín y pedazos con física. Al derrumbarse, las paredes caen con su propio dibujo y pintura. Fotos en `_capturas_destruccion/`.
+- **Cómo probarlo:** en la partida, `F9` > Main > "DEMOLITION KIT" da todo de una vez. Apuntar a una pared y disparar; o entrar con un auto a buena velocidad. El interruptor "Destruction" de ese menú lo apaga.
+- **Online y guardado:** los agujeros y los derrumbes son los mismos para todos y se guardan con la partida. Los pedazos sueltos los mueve cada ordenador por su cuenta.
+- **Errores que ya estaban o salieron de paso:** el juego podía quedarse congelado al copiar la malla de una casa (`scripts/3d/casas/malla_casa.gd`); y los muebles volvían a tapar los agujeros.
+- **Cómo está hecho:** `PLAN_DESTRUCCION.md`. El código está en `scripts/modulos/destruccion.gd`, `scripts/3d/destruccion/`, `scripts/3d/armas/explosivos.gd` y `scripts/red/red_destruccion.gd`.
+- **Comprobado:** las pruebas de `tools/destruccion/` sin fallos en casas, tiendas, fábrica, gasolinera, garajes, puerto, aldea, lugares, muros y recinto: entrar por el agujero, choques, derrumbes, guardar y volver a cargar. También una partida online con dos juegos en el mismo ordenador (agujeros, dinamita, maza, cohete y choque iguales en los dos).
+- **Límites:** los edificios bajo tierra no se rompen. Los muros largos se agujerean, pero no se derrumban como una casa. En casas de tronco o de hormigón el auto entra solo hasta la mitad. Lo que había en la azotea de un edificio derrumbado no vuelve al recargar. Una carga pegada a un pedazo de pared que desaparece puede quedar flotando.
+- **Sin comprobar:** los sonidos (hechos por nosotros, nadie los escuchó todavía), online con dos ordenadores de verdad y el rendimiento, que no se midió por pedido de Pablo.
+- **Dudas para Conie:** ¿los búnkeres también tienen que romperse, o quedan como único refugio seguro?
+
+## 30/12/2026 — Habilidades: mejorás en lo que hacés (HA-01, HA-02 y HA-03, pedido por Pablo)
+- **Qué cambió:** seis habilidades de 0 a 10 que suben solas con el uso: aguante (correr, nadar, trepar), puntería (disparar), boxeo (pegar), carga (mochila pesada), sigilo (agachado cerca de infectados) y aguantar golpes. La tabla de cuánto da cada una está en `PLAN_HABILIDADES.md` y los números, en `datos/habilidades.gd`.
+- **Comer engorda:** más si comés sin hambre. Gordo corrés menos y te cansás más, pero pegás más fuerte y te duele menos. Se baja corriendo, nadando o pasando hambre.
+- **Mejoras de un rato:** el vodka ahora también pega más y duele menos; el café recupera la energía más rápido; comer de más te deja lento un minuto.
+- **La pantalla (Tab):** sobre el personaje, una frase de cómo estás y lo que te cambia por un rato, con su tiempo. En STATUS, la energía original y la lograda. Pestaña nueva SKILLS (tecla 6).
+- **De paso:** el inventario medía mal lo mojado (de 0 a 100 en vez de 0 a 1) y casi nunca lo mostraba. Arreglado.
+- **Cómo probarlo:** correr un minuto y abrir Tab, 6. El interruptor "habilidades" del menú F2 deja el juego como antes.
+- **Comprobado:** `tools/habilidades/probar.gd`, 18 pruebas bien, con y sin ventana (cada habilidad sube con lo suyo, el tope es 10, se guarda y se carga, el vodka y el empacho hacen efecto, con el interruptor apagado queda como antes). La prueba del inventario, sin fallos. Con fotos a 1280×720: SKILLS, STATUS y BACKPACK. Después de la última foto sólo se juntaron 3 píxeles los números de SKILLS.
+- **Sin comprobar:** jugando online, jugando un rato largo (si suben rápido o lento) y el rendimiento, por pedido de Pablo.
+- **Dudas para Pablo:** al morir se borra la partida y con ella las habilidades: ¿querés que algo quede para la siguiente? Online, el daño extra de bala de un invitado no cuenta, porque lo calcula el anfitrión.
 
 ## 30/12/2026 — Letras propias para todo el juego (LETRAS, pedida por Cristian)
 - **Qué pasaba:** los carteles y los menús usaban fuentes gratuitas muy vistas y parecían hechos por una IA sin cuidado. Cristian eligió las propuestas recomendadas de una página con ejemplos.
