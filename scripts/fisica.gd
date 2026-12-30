@@ -64,6 +64,7 @@ extends Node
 ##   - "gestos_clip": movimientos de la Universal Animation Library donde solo había una postura quieta o un gesto
 ##                  suelto: golpes recibidos, muertes, levantarse, zarpazos, trabajar, talar... (gestos_clip.gd).
 ##   - "aldeas_azar": las aldeas (datos/aldeas.gd) salen solo en algunas partidas. Apagado: siempre (para probarlas).
+##   - "destruccion": los edificios se rompen (scripts/modulos/destruccion.gd). Apagado: los explosivos solo hacen daño.
 ##   - "voz":      online: voz por cercanía y en las llamadas del celular (scripts/red/red_voz.gd). El micrófono
 ##                  además se enciende aparte, en Options > Sound.
 ##   - Armas (26/12/2026, ver scripts/3d/armas/):
@@ -160,6 +161,7 @@ const NOMBRES := {
 	"moto_nueva": "Motorbikes: lean steering, rider pose and wheelie (gas + space)",
 	"gestos_clip": "Animations: hits, deaths, getting up, working, chopping, swimming (new motion clips)",
 	"aldeas_azar": "World: villages appear by chance (off: always there; new game)",
+	"destruccion": "Destruction: every building breaks (rockets, dynamite, car crashes)",
 }
 
 var activas := {
@@ -190,6 +192,7 @@ var activas := {
 	"moto_nueva": true,
 	"gestos_clip": true,
 	"aldeas_azar": true,
+	"destruccion": true,
 }
 
 

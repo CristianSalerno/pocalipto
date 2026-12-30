@@ -125,6 +125,17 @@ func _anadir_item(tipo: String) -> void:
 		_aviso("+%d %s: %s" % [n, nombre, mundo.mochila.motivo_lleno(tipo)])
 
 
+## Todo lo que tira paredes, a la mochila aunque no quepa (DT-08).
+func _kit_demolicion() -> void:
+	if not mundo.mochila.infinito:
+		for x: Array in [["lanzacohetes", 1], ["cohete", 20], ["dinamita", 8], ["granada", 8], ["carga", 6], ["maza", 1]]:
+			var nombre: String = DatosObjetos.OBJETOS[x[0]]["nombre"]
+			mundo.mochila.contenido[nombre] = maxi(mundo.mochila.cantidad(nombre), x[1])
+		mundo.mochila.cambiada.emit()
+	mundo.arsenal.equipar("lanzacohetes", true)
+	_aviso("Demolition kit in your backpack. The housing committee has been notified")
+
+
 func _rehacer() -> void:
 	secciones = []
 	opciones = [
@@ -142,6 +153,8 @@ func _rehacer() -> void:
 	if mundo.modulo("equipo"):  # mochilas, cinturones, chalecos y cascos (scripts/modulos/equipo.gd)
 		opciones.append(["Gear: one of each piece on the ground around you", func(): mundo.modulo("equipo").prueba_soltar(); _aviso("Backpacks, belts, vests and helmets on the ground")])
 		opciones.append(["Gear: take a test hit (20 damage)", func(): mundo.modulo("equipo").prueba_golpe()])
+	if mundo.modulo("destruccion"):
+		opciones.append(["DEMOLITION KIT: rocket launcher, dynamite, grenades, satchels and sledgehammer", _kit_demolicion])
 	opciones.append(["Bike: put one next to you (full battery)", _poner_bici])
 	opciones.append(["Bike: empty the battery (pedal on your own)", _vaciar_bici])
 	_seccion("Main")

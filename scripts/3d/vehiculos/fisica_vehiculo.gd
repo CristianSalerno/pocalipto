@@ -766,6 +766,12 @@ func _aplastar(otro: Node3D, n: Vector3, vn: float, previa: Vector3, golpe: floa
 		_sacudir(ef, clampf(golpe / 13.0, 0.06, 0.5))
 
 
+## ¿Rompe esa pared? (módulo destruccion) Devuelve qué parte de la velocidad le queda, o -1.
+func _atravesar(previa: Vector3, n: Vector3, punto: Vector3, otro: Object) -> float:
+	var m: Node = get_tree().get_first_node_in_group("destruccion")
+	return -1.0 if m == null or -previa.dot(n) < 2.0 else m.chocar(self, previa, n, punto, otro, masa)
+
+
 func _choques_nuevos(previa: Vector3, delta: float) -> void:
 	var ef := EfectosFisica.de(self)
 	var pared_hecha := false
@@ -838,6 +844,18 @@ func _choques_nuevos(previa: Vector3, delta: float) -> void:
 		if vn < -0.6:
 			pared_hecha = true
 			var impacto := -vn
+			var queda := _atravesar(previa, n, punto, otro)
+			if queda > 0.0:  # la pared cedió: sigue de largo, más lento
+				vel = previa * queda
+				_espera_golpe = 0.4
+				romper_por_golpe(impacto * 0.6, punto)
+				recibir_dano((impacto - 2.0) * (0.7 if blindaje >= 1 else 1.6) * datos.fragil, punto)
+				_cab.y -= impacto * 0.05
+				if ef:
+					ef.choque_vehiculo("auto", EfectosFisica.material_de(otro), impacto, punto)
+					_sacudir(ef, clampf(impacto / 11.0, 0.35, 0.95))
+					_pausa(ef, 0.05)
+				continue
 			var tangente := previa - n * vn
 			var friccion := clampf(0.1 + impacto * 0.025, 0.1, 0.45)
 			vel = tangente * (1.0 - friccion) - n * vn * datos.rebote

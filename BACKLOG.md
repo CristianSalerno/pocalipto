@@ -350,3 +350,16 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [ ] LETRAS-2 Medir la fluidez en el Mac con `tools/rendimiento/comprobar.sh` y mirar los carteles en una partida online
 - [!] LETRAS-3 Pablo tiene que aprobar los textos nuevos de Fort Mullet y Villa Consigna
 - [ ] LETRAS-4 Cambiar la letra de los vehículos (cuando se una `web-beta`), los iconos de comida y muebles, las cosas del puerto, las estampas de la ropa y el "REAL COMMUNISM" del logo
+
+## Edificios destructibles (pedido por Pablo, 30/12, ver `PLAN_DESTRUCCION.md`)
+
+- [x] DT-01 Cortador de paredes, losas y techos: agujeros por los que se pasa
+- [x] DT-02 Escombros con física, polvo, fuego, humo, sonido y hollín
+- [x] DT-03 Lanzamisiles, dinamita, granada y maza
+- [x] DT-04 Choques de vehículos que rompen la pared
+- [x] DT-05 Derrumbe de edificios enteros
+- [x] DT-06 Los demás edificios: tiendas, fábrica, planta, barrio y aldeas (los de bajo tierra no: ver DT-10)
+- [x] DT-07 Online, guardado y rutas de los infectados
+- [x] DT-08 Pruebas y capturas
+- [ ] DT-09 Escuchar los sonidos nuevos, probar online con dos ordenadores y medir la fluidez con `tools/rendimiento/comprobar.sh`
+- [!] DT-10 Decidir si los edificios bajo tierra también se rompen

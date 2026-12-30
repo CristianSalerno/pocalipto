@@ -4,6 +4,19 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 30/12/2026 — Edificios destructibles (DT-01 a DT-08, pedido por Pablo)
+- **Qué cambió:** los edificios se rompen con explosivos y con choques de auto. El agujero es de verdad: se entra, se mira y se dispara por ahí, y los infectados también pasan. Con varios misiles el edificio entero se viene abajo y queda un montón de escombros.
+- **Con qué:** lanzamisiles (`Glasnost rocket launcher`), dinamita, granada, carga que se pega a la pared (`Urban planning satchel`) y maza. Se encuentran en el botín; la dinamita, la carga y los cohetes también se fabrican. Las balas gastan la madera de a poco, pero no abren hormigón.
+- **Cómo se ve:** cada material se rompe a su manera (ladrillo a escalones, hormigón con hierros, madera astillada, chapa), con polvo, fuego, humo, hollín y pedazos con física. Al derrumbarse, las paredes caen con su propio dibujo y pintura. Fotos en `_capturas_destruccion/`.
+- **Cómo probarlo:** en la partida, `F9` > Main > "DEMOLITION KIT" da todo de una vez. Apuntar a una pared y disparar; o entrar con un auto a buena velocidad. El interruptor "Destruction" de ese menú lo apaga.
+- **Online y guardado:** los agujeros y los derrumbes son los mismos para todos y se guardan con la partida. Los pedazos sueltos los mueve cada ordenador por su cuenta.
+- **Errores que ya estaban o salieron de paso:** el juego podía quedarse congelado al copiar la malla de una casa (`scripts/3d/casas/malla_casa.gd`); y los muebles volvían a tapar los agujeros.
+- **Cómo está hecho:** `PLAN_DESTRUCCION.md`. El código está en `scripts/modulos/destruccion.gd`, `scripts/3d/destruccion/`, `scripts/3d/armas/explosivos.gd` y `scripts/red/red_destruccion.gd`.
+- **Comprobado:** las pruebas de `tools/destruccion/` sin fallos en casas, tiendas, fábrica, gasolinera, garajes, puerto, aldea, lugares, muros y recinto: entrar por el agujero, choques, derrumbes, guardar y volver a cargar. También una partida online con dos juegos en el mismo ordenador (agujeros, dinamita, maza, cohete y choque iguales en los dos).
+- **Límites:** los edificios bajo tierra no se rompen. Los muros largos se agujerean, pero no se derrumban como una casa. En casas de tronco o de hormigón el auto entra solo hasta la mitad. Lo que había en la azotea de un edificio derrumbado no vuelve al recargar. Una carga pegada a un pedazo de pared que desaparece puede quedar flotando.
+- **Sin comprobar:** los sonidos (hechos por nosotros, nadie los escuchó todavía), online con dos ordenadores de verdad y el rendimiento, que no se midió por pedido de Pablo.
+- **Dudas para Conie:** ¿los búnkeres también tienen que romperse, o quedan como único refugio seguro?
+
 ## 30/12/2026 — Letras propias para todo el juego (LETRAS, pedida por Cristian)
 - **Qué pasaba:** los carteles y los menús usaban fuentes gratuitas muy vistas y parecían hechos por una IA sin cuidado. Cristian eligió las propuestas recomendadas de una página con ejemplos.
 - **Qué cambió:** hay nueve letras dibujadas para Pocalipto, una por mundo: Plan (lo soviético), Cartilla (menús e inventario), Chapa y Plantilla (la planta), Oeste (Fort Mullet), Papel y Rotulador (Villa Consigna), Parador (gasolineras) y Garra (bandas y pintadas).

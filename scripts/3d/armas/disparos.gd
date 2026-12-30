@@ -301,7 +301,15 @@ func gatillo() -> bool:
 	var boca := _boca()
 	_para_red.clear()
 	_fines.clear()
-	var fin := _tirar(desde, dir, boca) if not arma.d.has("perdigones") else _perdigonada(desde, dir, boca)
+	var fin: Vector3
+	var cohete: bool = arma.d.has("cohete")  # el lanzamisiles no dispara balas: suelta algo que vuela y revienta
+	if cohete:
+		fin = _hasta_donde(desde, dir, float(arma.d["alcance"]), true)
+		_fines.append(fin)
+		ultimo = {"pega": "nada", "zona": "", "fin": fin, "tapado": false}
+		mundo.arsenal.explosivos.lanzar(boca, (fin - boca).normalized() if boca.distance_to(fin) > 1.0 else dir)
+	else:
+		fin = _tirar(desde, dir, boca) if not arma.d.has("perdigones") else _perdigonada(desde, dir, boca)
 	ultimo["desvio"] = grados
 	ultimo["desde"] = desde
 	ultimo["derecho"] = derecho
@@ -558,6 +566,9 @@ func tiro_ajeno(clave: String, boca: Vector3, fines: PackedVector3Array) -> void
 	efectos.clave = clave
 	efectos.propio = false
 	efectos.tiro(datos, boca, dir, fin)
+	if datos.has("cohete"):
+		mundo.arsenal.explosivos.lanzar(boca, dir, Red.extra.quien_tiro(boca))
+		return
 	efectos._sonido_vivo("arma_bala_pasa", [clave, boca, fin])
 	var recamara := boca - dir * float(RECAMARA.get(clave, 0.5 if datos.get("larga") else 0.13)) + dir.cross(Vector3.UP).normalized() * 0.02
 	if datos.get("casquillo_al", "tiro") == "tiro":
@@ -759,6 +770,8 @@ func _bala(desde: Vector3, dir: Vector3, datos: Dictionary) -> Vector3:
 			con_bala = con_bala.get_parent()
 		if con_bala:
 			con_bala.recibir_bala(fin)
+		if cosa is StaticBody3D and mundo.modulo("destruccion"):
+			mundo.modulo("destruccion").balazo(fin, normal, float(datos["dano"]["cuerpo"]), cosa)
 		if cosa and cosa.has_method("al_tiro"):  # botellas, sillas... (módulo muebles)
 			cosa.al_tiro(fin, dir)
 	return fin
