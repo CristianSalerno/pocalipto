@@ -10,8 +10,8 @@ Las entradas nuevas van arriba.
 - **De noche:** las letras brillan (menos una, fundida a propósito) y las balizas rojas laten.
 - **La mina:** en un costado, "ШАХТА No 7 — Closed. Also, it never existed". Se entra caminando y recorre el cerro por dentro, con vías, pasillos y salas grandes.
 - **Online:** la versión de la red sube a 18, porque el mapa cambia: todos tienen que tener el mismo juego.
-- **Cómo probarlo:** empezar una partida nueva. En el mapa de prueba, el cerro más cercano queda a unos 1300 metros del barrio. Interruptor "cerros" en el menú F2 (pide reiniciar).
-- **Comprobado:** en un mapa, sin ventana (`tools/cerros/comprobar.gd`): la calle pega con el suelo y no tiene saltos, y en las tres minas el piso, las paredes y los pasillos están bien; ninguno pisa un cerro de los legendarios. Con fotos de día, con nieve y de noche.
+- **Cómo probarlo:** empezar una partida nueva. El cerro más cercano queda a unos 1100 a 1300 metros del barrio (cambia con el mapa). Interruptor "cerros" en el menú F2 (pide reiniciar).
+- **Comprobado:** en dos mapas, sin ventana (`tools/cerros/comprobar.gd`): la calle pega con el suelo y no tiene saltos, y en las tres minas el piso, las paredes y los pasillos están bien; ninguno pisa un cerro de los legendarios. En uno de los mapas, unos puntales casi tapaban el paso junto a la vagoneta: se sacaron, y la prueba siguiente (en el otro mapa) salió bien. Con fotos de día, con nieve y de noche.
 - **Sin comprobar:** subir jugando, a pie o en coche; otros mapas; jugar online; las balizas latiendo en movimiento. Rendimiento sin medir, por pedido de Pablo.
 - **Con los cerros de los legendarios:** son otros, más bajos y redondos. Los de esta tarea se ponen después y buscan sitio lejos de ellos.
 - **Con la rama `calles-montanas`:** todavía no se probaron juntas. El empalme con la carretera se apaga solo si están las calles nuevas (`acceso()` en `scripts/modulos/cerros.gd`). La que se una segunda tiene que subir la versión de la red en uno.
