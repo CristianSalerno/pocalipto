@@ -85,7 +85,7 @@ func _definir() -> void:
 	registrar({"id": "agotado", "nombre": "Exhausted", "efecto": "can't run until you catch your breath",
 		"color": Estilo.ENERGIA, "icono": "agotado", "gravedad": 1,
 		"intensidad": func(): return 1.0 if _jugador_dice("agotado") else 0.0,
-		"aro": func(): return _sup("energia") / 100.0})
+		"aro": func(): return _sup("energia") / (hud._superviv.tope("energia") if hud and hud._superviv else 100.0)})
 
 
 ## Añade (o cambia) un tipo de estado. Ver los campos arriba.
