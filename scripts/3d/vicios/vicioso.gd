@@ -11,11 +11,23 @@ const BOTELLA := preload("res://assets/vicios/botella.glb")
 const VASO := preload("res://assets/vicios/vaso_cafe.glb")
 const MECHERO := preload("res://assets/vicios/encendedor.glb")
 const BRASA_EN := Vector3(0, 0, -0.09)  # la punta encendida, vista desde la boquilla
+const AGARRE := 0.044  # de la boquilla a los dedos
+const T_ENCENDER := 2.75
+const T_CALADA := 2.5
 const CUELLO := Vector3(0, 0.286, 0)  # la boca de la botella
 const ESCALA_VASO := 1.35  # como en el mundo: las manos son grandes y si no, el puño lo tapa
 const BORDE := Vector2(0.046, 0.137)  # radio y altura del borde del vaso (el lado que toca los labios se busca)
 const GIRO_VASO := -1.9  # el asa sale de la palma, hacia el lado del pulgar
 const LABIOS := Vector3(0.012, 0.03, -0.135)  # en coordenadas de la cabeza
+# Hacia dónde mira la brasa y hacia dónde apuntan los dedos, y por dónde cae el codo (X derecha, -Z delante)
+const BOCA_BRASA := Vector3(-0.22, -0.12, -1.0)
+const BOCA_DEDOS := Vector3(0.75, 0.75, 0.0)
+const BOCA_CODO := Vector3(-0.9, -1.0, -0.1)
+const PECHO_EN := Vector3(-0.02, -0.12, -0.34)  # desde el hombro
+const PECHO_BRASA := Vector3(-0.75, 0.25, -0.65)
+const PECHO_DEDOS := Vector3(0.35, 0.9, -0.2)
+const PECHO_CODO := Vector3(-0.5, -1.0, 0.3)
+const DOBLA := 0.95  # lo más que se dobla la muñeca
 const LICOR_LLENO := 1.0
 const HUMO := Color(0.78, 0.78, 0.76)
 
@@ -24,6 +36,8 @@ var cuclillas := false
 var fuma := false  # lleva un cigarrillo (en la mano o en los labios)
 var brasa := 0.0  # 0 apagado · 0.35 encendido · 1 calada
 var calada := 0.0  # 0..1: la mano en los labios
+var porte := 0.0  # 0..1: quieto, con el cigarrillo a la altura del pecho; 0 = el brazo cuelga
+var exhala := 0.0  # 0..1: la cabeza un poco atrás al echar el humo
 var en_labios := false  # lo sujeta con la boca (tiene las manos ocupadas)
 var trago := 0.0  # 0..1: la botella en los labios
 var saca := 0.0  # 0..1: la botella en la mano
@@ -53,7 +67,8 @@ var _luz: OmniLight3D
 var _fuego: MeshInstance3D
 var _licor: Node3D
 var _cafe: Node3D
-var _mat_brasa: StandardMaterial3D
+var quemado := 0.0  # 0 recién encendido · 1 colilla
+var _mat_brasa: ShaderMaterial
 var _mat_halo: StandardMaterial3D
 var _brazo_izq: Node3D
 var _mano_izq := Transform3D.IDENTITY  # la muñeca vista desde el codo
@@ -61,6 +76,7 @@ var _mano_der := Transform3D.IDENTITY
 var _giro := {"izq": -0.6, "der": 0.6}
 var _reloj := 0.0
 var _torcido := 0.0
+var _doblada := false
 var _lado_vaso := Vector2(-0.93, 0.36)
 
 
@@ -82,14 +98,17 @@ static func preparar_mano(b: Node3D) -> void:
 		if h.begins_with("Pulgar"):
 			k = 0.45
 			kb = 0.35
-		elif h.begins_with("Indice") or h.begins_with("Medio"):
-			k = 0.12 if h.ends_with("1") else 0.2
+		elif h.begins_with("Indice"):
+			k = 0.2 if h.ends_with("1") else 0.26
+			kb = 0.6
+		elif h.begins_with("Medio"):
+			k = 0.17 if h.ends_with("1") else 0.24
 			kb = 0.6
 		elif h.begins_with("Anular"):
-			k = 0.55
+			k = 0.42
 			kb = 0.62
 		elif h.begins_with("Menique"):
-			k = 0.62
+			k = 0.5
 			kb = 0.64
 		cig[h] = a.slerp(puno[h], k)
 		bot[h] = a.slerp(puno[h], kb)
@@ -119,12 +138,13 @@ static func _enderezar(b: Node3D, pose: Dictionary, hueso: String, hacia: Vector
 	pose[hueso] = (padre.inverse() * Quaternion((q * largo).normalized(), hacia.normalized()) * q).normalized()
 
 
-## Dónde va el cigarrillo visto desde la muñeca: entre el índice y el medio, la brasa hacia el dorso.
+## Dónde va el cigarrillo visto desde la muñeca: entre las últimas falanges del índice y el medio, la brasa hacia
+## el dorso. Lejos de los nudillos: así la mano queda al lado de la boca y no encima de la cara.
 static func cigarro_en_mano(b: Node3D) -> Transform3D:
 	var p := Vector3.ZERO
-	for h in ["Indice2", "Medio2"]:
+	for h in ["Indice3", "Medio3"]:
 		p += _hueso(b, "cigarro", h) * 0.5
-	return Transform3D(Basis.IDENTITY, p + Vector3(0, 0, 0.034))
+	return Transform3D(Basis.IDENTITY, p + Vector3(0, 0, AGARRE))
 
 
 ## La botella en el puño: de pie cuando el pulgar mira arriba.
@@ -181,18 +201,18 @@ static func pieza(escena: PackedScene, p_capa: int, sombra: bool) -> Node3D:
 
 
 ## La brasa: material propio (sube con la calada) y un resplandor que se ve de lejos.
-static func vestir_brasa(cig: Node3D, p_capa: int) -> Array:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.25, 0.1, 0.06)
-	mat.emission_enabled = true
-	mat.emission = Color(1.0, 0.32, 0.08)
-	mat.emission_energy_multiplier = 0.0
+## "de_lejos" es para el cuerpo entero: resplandor más grande y por delante de los dedos, que tapan la punta.
+static func vestir_brasa(cig: Node3D, p_capa: int, de_lejos := false) -> Array:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://assets/shaders/brasa.gdshader")
 	var m := cig.find_child("Brasa", true, false) as MeshInstance3D
 	if m:
 		m.material_override = mat
 	var halo := MeshInstance3D.new()
+	halo.name = "Halo"
 	var q := QuadMesh.new()
-	q.size = Vector2(0.11, 0.11)
+	q.size = Vector2.ONE * (0.1 if de_lejos else 0.05)
+	q.center_offset.z = 0.03 if de_lejos else 0.0  # hacia la cámara
 	halo.mesh = q
 	var mh := StandardMaterial3D.new()
 	mh.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -200,13 +220,35 @@ static func vestir_brasa(cig: Node3D, p_capa: int) -> Array:
 	mh.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	mh.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	mh.albedo_texture = _resplandor()
-	mh.albedo_color = Color(1.0, 0.36, 0.1, 0.0)
+	mh.albedo_color = Color(1.0, 0.12, 0.01, 0.0)
 	halo.material_override = mh
 	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	halo.layers = p_capa
 	halo.position = BRASA_EN
 	cig.add_child(halo)
 	return [mat, mh, halo]
+
+
+## El cigarrillo se acorta al fumarlo: "q" 0 entero · 1 colilla. El filtro no cambia.
+static func quemar(cig: Node3D, q: float) -> void:
+	var largo := 1.0 - 0.62 * clampf(q, 0.0, 1.0)
+	if absf(cig.get_meta("largo", 1.0) - largo) < 0.002:
+		return
+	cig.set_meta("largo", largo)
+	var papel := cig.find_child("Papel", true, false) as Node3D
+	var ascua := cig.find_child("Brasa", true, false) as Node3D
+	var halo := cig.find_child("Halo", true, false) as Node3D
+	if papel:
+		papel.scale.z = largo
+	if ascua:
+		ascua.position.z = punta_en(cig).z + 0.002
+	if halo:
+		halo.position = punta_en(cig)
+
+
+## La punta encendida, vista desde la boquilla (se acerca a los dedos según se quema).
+static func punta_en(cig: Node3D) -> Vector3:
+	return Vector3(0, 0, -0.036 - 0.054 * float(cig.get_meta("largo", 1.0)))
 
 
 static var _tex: GradientTexture2D
@@ -226,24 +268,19 @@ static func _resplandor() -> Texture2D:
 	return _tex
 
 
-## La llama del mechero (dos hojas cruzadas, naranja con el pie azul).
+## La llama del mechero: una gota con el pie azul (llama_mechero.gdshader). Su origen es el pie.
 static func crear_llama(p_capa: int) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
-	var e := SphereMesh.new()
-	e.radius = 0.0045
-	e.height = 0.026
-	e.radial_segments = 8
-	e.rings = 5
-	m.mesh = e
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(1.0, 0.62, 0.2, 0.95)
+	var q := QuadMesh.new()
+	q.size = Vector2(0.015, 0.034)
+	q.center_offset = Vector3(0, 0.017, 0)
+	m.mesh = q
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://assets/shaders/llama_mechero.gdshader")
 	m.material_override = mat
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.layers = p_capa
-	m.position = Vector3(-0.002, 0.066, 0)
+	m.position = Vector3(-0.002, 0.056, 0)
 	return m
 
 
@@ -268,7 +305,7 @@ func _montar(rig: Dictionary) -> void:
 	else:
 		_mano_der = _muneca_simple(rig, "der")
 	cigarro = pieza(CIGARRO, capa, false)
-	var b := vestir_brasa(cigarro, capa)
+	var b := vestir_brasa(cigarro, capa, true)
 	_mat_brasa = b[0]
 	_mat_halo = b[1]
 	_halo = b[2]
@@ -287,7 +324,7 @@ func _montar(rig: Dictionary) -> void:
 	if es_jugador:
 		_luz = OmniLight3D.new()
 		_luz.light_color = Color(1.0, 0.5, 0.2)
-		_luz.omni_range = 1.6
+		_luz.omni_range = 1.1
 		_luz.light_energy = 0.0
 		_luz.shadow_enabled = false
 		cigarro.add_child(_luz)
@@ -322,7 +359,7 @@ func ocupado() -> bool:
 
 
 func brasa_global() -> Vector3:
-	return cigarro.global_transform * BRASA_EN if cigarro and cigarro.is_inside_tree() else Vector3.ZERO
+	return cigarro.global_transform * punta_en(cigarro) if cigarro and cigarro.is_inside_tree() else Vector3.ZERO
 
 
 ## Con unas copas no se anda derecho: el rumbo se va para un lado y para el otro.
@@ -343,6 +380,7 @@ func posar(rig: Dictionary, delta: float) -> void:
 			botella.visible = false
 			vaso.visible = false
 			mechero.visible = false
+		_soltar_muneca()
 		return
 	if _cadera != rig["cadera"] or not is_instance_valid(cigarro):
 		_montar(rig)
@@ -370,6 +408,10 @@ func posar(rig: Dictionary, delta: float) -> void:
 		rig["tronco"].rotation.x = lerpf(rig["tronco"].rotation.x, -1.0, c)
 		rig["cabeza"].rotation.x = lerpf(rig["cabeza"].rotation.x, -0.85, c)
 		rig["cabeza"].rotation.z = lerpf(rig["cabeza"].rotation.z, 0.35, c)
+	if exhala > 0.0:
+		rig["cabeza"].rotation.x += 0.2 * exhala
+	if not fuma or en_labios or not izquierda_libre:
+		_soltar_muneca()
 	_cosas(rig)
 
 
@@ -441,9 +483,8 @@ func _cosas(rig: Dictionary) -> void:
 	botella.visible = bebe and saca > 0.35 and not cafe
 	vaso.visible = bebe and saca > 0.35 and cafe
 	cigarro.visible = fuma and not (bebe and trago > 0.1)
-	mechero.visible = enciende > 0.25 and derecha_libre
+	mechero.visible = enciende > 0.45 and derecha_libre
 	_fuego.visible = llama
-	_fuego.scale = Vector3.ONE * randf_range(0.85, 1.15)
 	if empina > 0.0:
 		var atras := 0.45 if cafe else 1.0  # un sorbo, no un trago
 		cab.rotation.x += 0.42 * empina * atras
@@ -483,14 +524,15 @@ func _cosas(rig: Dictionary) -> void:
 	elif fuma:
 		var mano := izquierda_libre and not en_labios
 		if mano:
-			if _brazo_izq:
-				_mano_izq = _muneca(_brazo_izq, "cigarro")
-			var en_mano := _mano_izq * (cigarro_en_mano(_brazo_izq) if _brazo_izq else Transform3D(Basis.IDENTITY, Vector3(0, 0.1, 0.03)))
 			if cigarro.get_parent() != codo:
 				cigarro.reparent(codo, false)
-			cigarro.transform = en_mano
-			if calada > 0.0:
-				_apuntar(rig, "izq", en_mano.origin, -en_mano.basis.z, labios, ojos * Vector3(-0.12, -0.15, -1.0), smoothstep(0.0, 1.0, calada))
+			if _brazo_izq:
+				_mano_con_cigarro(rig, labios, ojos)
+			else:
+				var en_mano := _mano_izq * Transform3D(Basis.IDENTITY, Vector3(0, 0.1, 0.03))
+				cigarro.transform = en_mano
+				if calada > 0.0:
+					_apuntar(rig, "izq", en_mano.origin, -en_mano.basis.z, labios, ojos * Vector3(-0.12, -0.15, -1.0), smoothstep(0.0, 1.0, calada))
 		else:
 			if cigarro.get_parent() != cab:
 				cigarro.reparent(cab, false)
@@ -499,16 +541,106 @@ func _cosas(rig: Dictionary) -> void:
 		var b: Transform3D = _mano_der * Transform3D(Basis(Vector3(0, 1, 0), Vector3(1, 0, 0), Vector3(0, 0, -1)), Vector3(0.05, 0.065, 0.035))
 		mechero.transform = b
 		var punta: Vector3 = brasa_global() if fuma else labios
-		_apuntar(rig, "der", b * Vector3(-0.002, 0.078, 0), b.basis.y, punta + Vector3(0, -0.006, 0), Vector3.UP, smoothstep(0.0, 1.0, enciende))
+		_apuntar(rig, "der", b * Vector3(-0.002, 0.078, 0), b.basis.y, punta + Vector3(0, 0.002, 0), Vector3.UP, smoothstep(0.0, 1.0, enciende))
+	quemar(cigarro, quemado)
 	pintar_brasa(_mat_brasa, _mat_halo, _halo, brasa)
 	if _luz:
-		_luz.light_energy = (0.3 + randf() * 0.08) if llama else 0.09 * brasa
+		_luz.position = punta_en(cigarro) + Vector3(0, 0.02, -0.04)
+		_luz.light_energy = (0.045 + randf() * 0.012) if llama else 0.012 * brasa
 
 
-static func pintar_brasa(mat: StandardMaterial3D, mh: StandardMaterial3D, halo: Node3D, b: float) -> void:
-	mat.emission_energy_multiplier = b * 5.0
-	mh.albedo_color.a = b * 0.75
-	halo.visible = b > 0.01
+## La mano con el cigarrillo. Se decide dónde va el cigarrillo (en los labios, o delante del pecho si estás quieto),
+## y de ahí salen la muñeca, el codo y el hombro: por eso la boquilla cae siempre en los labios.
+func _mano_con_cigarro(rig: Dictionary, labios: Vector3, ojos: Basis) -> void:
+	var raiz: Node3D = rig["hombro_izq"]
+	var medio: Node3D = rig["codo_izq"]
+	var b := _brazo_izq
+	var en_mano := cigarro_en_mano(b)
+	var natural := _muneca(b, "cigarro")  # la muñeca sin doblar, vista desde el codo
+	var esc := natural.basis.get_scale().x
+	var q_natural := natural.basis.orthonormalized().get_rotation_quaternion()
+	var k_boca := smoothstep(0.0, 1.0, calada)
+	var k := lerpf(smoothstep(0.0, 1.0, porte) * (1.0 - k_cuclillas), 1.0, k_boca)
+	var doblez := Quaternion.IDENTITY
+	if k > 0.001:
+		var cuerpo := (raiz.get_parent() as Node3D).global_transform.orthonormalized()
+		var vaiven := Vector3(sin(_reloj * 0.9) * 0.006, sin(_reloj * 1.7) * 0.005, 0)
+		var pecho := Transform3D(cuerpo.basis * Basis.looking_at(PECHO_BRASA, PECHO_DEDOS), cuerpo * (raiz.position + PECHO_EN + vaiven))
+		var boca := Transform3D(ojos * Basis.looking_at(BOCA_BRASA, BOCA_DEDOS), labios)
+		var meta := pecho.interpolate_with(boca, k_boca)
+		var q_meta := (meta.basis * en_mano.basis.inverse()).orthonormalized().get_rotation_quaternion()
+		var polo := PECHO_CODO.lerp(BOCA_CODO, k_boca)
+		var q0 := raiz.quaternion.normalized()
+		var m0 := medio.quaternion.normalized()
+		var q_mano := q_meta
+		var tuerce := 0.0
+		for i in 4:  # si la muñeca no da para tanto, se corre el brazo: la boquilla no se mueve del sitio
+			var en_muneca := meta.origin - Basis(q_mano) * (en_mano.origin * esc * medio.global_basis.get_scale().x)
+			raiz.quaternion = q0
+			medio.quaternion = m0
+			_miembro(raiz, medio, natural.origin, tuerce, en_muneca, polo, 1.0, 1.0)
+			var q_codo := medio.global_basis.orthonormalized().get_rotation_quaternion() * Quaternion(Vector3.UP, -tuerce)
+			var d := (q_codo.inverse() * q_meta * q_natural.inverse()).normalized()
+			if d.w < 0.0:
+				d = -d
+			var gira := Quaternion(0, d.y, 0, d.w).normalized() if absf(d.y) + absf(d.w) > 0.001 else Quaternion.IDENTITY
+			tuerce = clampf(2.0 * atan2(gira.y, gira.w), -2.0, 2.0)
+			doblez = (Quaternion(Vector3.UP, tuerce).inverse() * d).normalized()
+			if doblez.get_angle() > DOBLA:
+				doblez = Quaternion.IDENTITY.slerp(doblez, DOBLA / doblez.get_angle())
+			q_mano = q_codo * Quaternion(Vector3.UP, tuerce) * doblez * q_natural
+		var en_muneca_fin := meta.origin - Basis(q_mano) * (en_mano.origin * esc * medio.global_basis.get_scale().x)
+		raiz.quaternion = q0
+		medio.quaternion = m0
+		_miembro(raiz, medio, natural.origin, tuerce, en_muneca_fin, polo, 1.0, k)
+		doblez = Quaternion.IDENTITY.slerp(doblez, k)
+	_doblar_muneca(doblez)
+	_mano_izq = Transform3D(Basis(doblez) * natural.basis, natural.origin)
+	cigarro.transform = _mano_izq * en_mano
+
+
+## Dobla la muñeca del muñeco ("doblez" visto desde el codo) encima de la que trae la pose.
+func _doblar_muneca(doblez: Quaternion) -> void:
+	var b := _brazo_izq
+	if b == null:
+		return
+	var e: Skeleton3D = b.esqueleto
+	var i: int = b._indice["Muneca"]
+	var q_pose: Quaternion = b._poses["cigarro"]["Muneca"]
+	var p: Quaternion = (b.transform * b._nodo_glb.transform * e.transform * e.get_bone_rest(b._indice["Antebrazo"])).basis.orthonormalized().get_rotation_quaternion()
+	b._giro_muneca = ((p * q_pose).inverse() * doblez * p * q_pose).normalized()
+	e.set_bone_pose_rotation(i, (q_pose * b._giro_muneca).normalized())
+	_doblada = true
+
+
+func _soltar_muneca() -> void:
+	if _doblada and is_instance_valid(_brazo_izq):
+		_brazo_izq.soltar_muneca()
+	_doblada = false
+
+
+# ---------------------------------------------------------------- los gestos, según el reloj
+
+## Encender: la mano lleva el cigarrillo a los labios y lo sujeta mientras la otra acerca el mechero.
+static func gesto_encender(v: Vicioso, t: float) -> void:
+	v.calada = smoothstep(0.0, 0.6, t) * (1.0 - smoothstep(2.05, 2.7, t))
+	v.enciende = smoothstep(0.4, 0.95, t) * (1.0 - smoothstep(1.75, 2.3, t))
+	v.llama = t > 1.0 and t < 1.85
+	v.brasa = smoothstep(1.2, 1.6, t) * lerpf(1.0, 0.4, smoothstep(1.95, 2.6, t))
+	v.exhala = smoothstep(2.1, 2.45, t) * (1.0 - smoothstep(2.5, T_ENCENDER, t))
+
+
+## Una calada: sube, tira, baja y echa el humo con la cabeza un poco atrás.
+static func gesto_calada(v: Vicioso, t: float) -> void:
+	v.calada = smoothstep(0.0, 0.6, t) * (1.0 - smoothstep(1.4, 2.05, t))
+	v.brasa = lerpf(0.35, 1.0, smoothstep(0.6, 0.95, t) * (1.0 - smoothstep(1.3, 2.0, t)))
+	v.exhala = smoothstep(1.55, 1.9, t) * (1.0 - smoothstep(2.1, T_CALADA, t))
+
+
+static func pintar_brasa(mat: ShaderMaterial, mh: StandardMaterial3D, halo: Node3D, b: float) -> void:
+	mat.set_shader_parameter("fuerza", b)
+	mh.albedo_color.a = clampf(b * 0.3 + b * b * 0.45, 0.0, 0.75)
+	halo.visible = b > 0.05
 
 
 static func _botella_simple() -> Transform3D:

@@ -401,3 +401,6 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] IMG-01 Tratamiento visual "Chernóbil": colores apagados y verdosos, más volumen, viñeta y grano, con interruptor en F2 (elegido por Pablo entre tres opciones con capturas)
 - [ ] IMG-02 Medir lo que cuesta el tratamiento con `tools/rendimiento/comprobar.sh`, sin otros Godot abiertos
 - [x] MELE 16 armas de mano nuevas (cuchillos, espadas, hachas y cosas encontradas), con agarre, golpes propios, zombies que se espantan, golpes recibidos en pantalla y fuego amigo (pedida por Pablo)
+## Cigarros (pedido por Pablo, 30/12)
+
+- [x] CI-01 Fumar perfecto: el agarre de la mano, los gestos, el humo y la brasa; coolness por fumar y cigarrillos desde el principio

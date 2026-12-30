@@ -4,6 +4,18 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 30/12/2026 — Fumar bien: agarre, humo y coolness (CI-01, pedido por Pablo)
+- **Desde el principio:** Guido empieza la partida nueva con 8 cigarrillos en la mochila. El objeto, la tecla y el mechero ya existían.
+- **Coolness:** encender da +2, cada calada +1 y terminarlo +3. Sale en pantalla con un ícono de gafas y tiene rangos: Uncool, Almost cool (10), Cool (30), Bus stop legend (75), Smooth operative (150) y People's icon (300). Se guarda con la partida. Por ahora no ayuda en nada.
+- **La mano:** el cigarrillo va entre el índice y el medio, en primera y tercera persona, y no se suelta en todo el gesto. Encender dura 2,75 s y cada calada 2,5 s.
+- **El humo y el fuego:** brasa que se aviva al pitar, ceniza, llama de mechero nueva, un hilo fino que sube de la punta y una bocanada al soltar el aire. El hilo se desvanece si la mano se mueve rápido. Está en `scripts/3d/vicios/humo_cigarro.gd` y cuatro shaders propios (`brasa`, `llama_mechero`, `humo_cigarro`, `hilo_humo`); nada de fuera.
+- **Cómo probarlo:** partida nueva, tecla 4 (o "Smoke" en el inventario). Quedarse quieto y esperar: las caladas salen solas.
+- **Comprobado:** sin ventana (`tools/cigarros/cuentas.gd`): los 8 cigarrillos, la coolness al encender, pitar y terminar, el dato en pantalla, y guardar y cargar. Con fotos de estudio (`tools/cigarros/estudio.gd`, partes `humo` y `humofp`): el agarre, la brasa y el humo en las dos vistas.
+- **Visto dentro del mundo:** de día (10:00) y de noche (23:00), en las dos vistas, con `tools/cigarros/probar.gd`: gestos, humo y el ícono de gafas en pantalla. De noche la brasa se veía apagada y la llama blanquecina, y se corrigió: ahora son naranjas, y en tercera persona el resplandor de la calada asoma entre los dedos. Ojo si se tocan esos colores: el filtro de imagen del juego (AgX) vuelve blanco cualquier naranja demasiado fuerte.
+- **Repetido al unir con main:** la comprobación sin ventana y las fotos en primera persona, sin errores.
+- **Sin comprobar:** jugando online, y si los shaders nuevos se precalientan al cargar. Rendimiento sin medir, por pedido de Pablo.
+- **Duda:** ¿para qué va a servir la coolness?
+
 ## 30/12/2026 — Vehículos con peso, soga para remolcar y tráiler con lancha (VR-01 a VR-04, pedido por Pablo)
 - **Qué pasaba:** todos los vehículos se manejaban igual, como carritos de golf: sin peso ni inercia, la suspensión no se veía, las ruedas casi no se notaban girar, y las luces y el sonido eran muy básicos.
 - **Manejo:** cada vehículo tiene su peso, motor con cambios, tracción (delantera, trasera o 4x4) y agarre por eje (`datos/manejo.gd`, `scripts/3d/vehiculos/peso_vehiculo.gd`). Se hunde de cola al acelerar, clava la trompa al frenar, se inclina en las curvas, derrapa y trepa según su tracción.
