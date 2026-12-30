@@ -116,6 +116,11 @@ func _elegir(mg: Node) -> void:
 	for q in mg.red_malla.semaforos:
 		if not mejor.has("semaforo") or q[0].length() < mejor["semaforo"][1].length():
 			mejor["semaforo"] = [0, q[0], Vector2(0, -1)]
+	for c in mg.relieve.cerros:  # el cerro de un legendario: tiene que seguir en pie entre las calles nuevas
+		var q: Vector2 = c["c"]
+		print("CERRO ", q.round(), " alto ", mg.relieve.natural(q.x, q.y), " base ", c["base"], " vía a menos de 90 m: ", red.distancias(q.x + 90.0, q.y))
+		if not mejor.has("cerro") or q.length() < mejor["cerro"][1].length():
+			mejor["cerro"] = [0, q, Vector2(0, -1)]
 	if mejor.has("dentro"):  # pegado a la pared de delante, donde la ladera más estorba a la cámara
 		var u: Vector2 = mejor["dentro"][2]
 		var sur := Vector2(-u.y, u.x) * (1.0 if u.x > 0.0 else -1.0)
@@ -148,6 +153,9 @@ func _encuadrar(m: Node, l: Array) -> void:
 	var alto: float = 2.6 if l[0].begins_with("dentro") else 17.0
 	if l[0].begins_with("pueblo"):  # el pueblo entero, desde el aire
 		camara.look_at_from_position(p + Vector3(0, 105, 75), p + Vector3(0, 0, 6))
+		return
+	if l[0].begins_with("cerro"):
+		camara.look_at_from_position(p + Vector3(60, 25, 190), p - Vector3(0, 18, 0))
 		return
 	var ojo := p - u * lejos + u.cross(Vector3.UP) * (0.0 if l[0].begins_with("dentro") else 14.0)
 	ojo.y = maxf(p.y, 0.0 if lejos < 10.0 else m.mundo_grande.relieve.altura(ojo.x, ojo.z)) + alto
