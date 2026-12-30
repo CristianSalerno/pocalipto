@@ -21,14 +21,21 @@ static var _llave := Mutex.new()
 ## Los datos de una malla, en memoria: [[puntos, material], ...]. Pedírselos a la malla es leerlos de la
 ## tarjeta gráfica, y eso la para unos 10 ms (hecho desde un hilo también: el tirón le cae al dibujo).
 ## Se leen UNA vez, al cargar (Mat.pieza), y quedan guardados en la propia malla: se van con ella.
+## El candado NO se tiene mientras se lee: leer espera al hilo principal, y si este quiere el candado se cuelga todo.
 static func copia(m: Mesh) -> Array:
 	_llave.lock()
-	if not m.has_meta(&"copia"):
-		var c := []
-		for s in m.get_surface_count():
-			c.append([m.surface_get_arrays(s), m.surface_get_material(s)])
+	var lista: Array = m.get_meta(&"copia", [])
+	_llave.unlock()
+	if not lista.is_empty():
+		return lista
+	var c := []
+	for s in m.get_surface_count():
+		c.append([m.surface_get_arrays(s), m.surface_get_material(s)])
+	_llave.lock()
+	lista = m.get_meta(&"copia", [])  # (otro hilo la pudo leer a la vez: vale la primera)
+	if lista.is_empty():
 		m.set_meta(&"copia", c)
-	var lista: Array = m.get_meta(&"copia")
+		lista = c
 	_llave.unlock()
 	return lista
 

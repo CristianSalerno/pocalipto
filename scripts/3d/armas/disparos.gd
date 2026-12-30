@@ -4,6 +4,10 @@
 ## Lo crea y lo mueve mundo_3d.gd (`disparos`).
 extends Node3D
 
+signal disparado  # salió un tiro propio
+signal acertado(zona: String, murio: bool)  # un tiro propio le dio a alguien
+
+const Habilidades = preload("res://datos/habilidades.gd")
 const Mando = preload("res://scripts/mando.gd")
 const EfectosFisica = preload("res://scripts/3d/efectos_fisica.gd")
 
@@ -138,7 +142,7 @@ func texto() -> String:
 
 ## ¿Va con una sola mano porque la otra lleva el celular alumbrando?
 func con_una_mano() -> bool:
-	return mundo.jugador.alumbra_celular and mundo.lleva_pistola
+	return mundo.lleva_pistola and (mundo.jugador.alumbra_celular or mundo.coche_actual != null)
 
 
 ## ¿El arma deja libre la izquierda?
@@ -155,7 +159,7 @@ func _process(delta: float) -> void:
 		_apretado -= delta
 		if arma.espera <= 0.0 and arma.recargando <= 0.0:
 			_apretado = 0.0
-			if mundo.lleva_pistola and mundo.coche_actual == null and not mundo.supervivencia.esta_muerto:
+			if mundo.lleva_pistola and not mundo.coche_sin_armas() and not mundo.supervivencia.esta_muerto:
 				mundo.disparar()
 
 
@@ -166,7 +170,7 @@ func _avanzar_arma(delta: float) -> void:
 			_pendientes.erase(p)
 			efectos.casquillo(p[1], p[2], p[3], _suelo_bajo(p[2]), Vector3.ZERO)
 	if arma.recargando > 0.0:
-		if not mundo.lleva_pistola or mundo.coche_actual or mundo.supervivencia.esta_muerto:
+		if not mundo.lleva_pistola or mundo.coche_sin_armas() or mundo.supervivencia.esta_muerto:
 			arma.cancelar_recarga()
 			return
 		for paso in arma.avanzar_recarga(delta):
@@ -224,7 +228,7 @@ func _sonido(cual: String, db: float) -> void:
 
 
 func recargar() -> void:
-	if arma.recargando > 0.0 or mundo.coche_actual:
+	if arma.recargando > 0.0 or mundo.coche_sin_armas():
 		return
 	var epoca := arma as ArmaEpoca
 	if epoca and epoca.trabada:
@@ -291,13 +295,25 @@ func gatillo() -> bool:
 	Mando.vibrar(0.2, 0.6, 0.12)
 	mundo.camara_arriba.sacudir(float(arma.d["temblor"]))
 	if fp:  # la mano no vuelve del todo al sitio: un tercio de la subida la corriges tú
-		mundo.mirada_vertical = minf(mundo.mirada_vertical + deg_to_rad(float(arma.d["sube"])) * 0.3, 1.3)
+		var sube := deg_to_rad(float(arma.d["sube"])) * 0.3
+		if mundo.coche_actual:
+			mundo.mirada_coche_v = minf(mundo.mirada_coche_v + sube, 0.8)
+		else:
+			mundo.mirada_vertical = minf(mundo.mirada_vertical + sube, 1.3)
 	j.tiempo_disparo = 0.6
 	j.golpe_arma = 1.0
 	var boca := _boca()
 	_para_red.clear()
 	_fines.clear()
-	var fin := _tirar(desde, dir, boca) if not arma.d.has("perdigones") else _perdigonada(desde, dir, boca)
+	var fin: Vector3
+	var cohete: bool = arma.d.has("cohete")  # el lanzamisiles no dispara balas: suelta algo que vuela y revienta
+	if cohete:
+		fin = _hasta_donde(desde, dir, float(arma.d["alcance"]), true)
+		_fines.append(fin)
+		ultimo = {"pega": "nada", "zona": "", "fin": fin, "tapado": false}
+		mundo.arsenal.explosivos.lanzar(boca, (fin - boca).normalized() if boca.distance_to(fin) > 1.0 else dir)
+	else:
+		fin = _tirar(desde, dir, boca) if not arma.d.has("perdigones") else _perdigonada(desde, dir, boca)
 	ultimo["desvio"] = grados
 	ultimo["desde"] = desde
 	ultimo["derecho"] = derecho
@@ -314,6 +330,7 @@ func gatillo() -> bool:
 		if not _para_red.is_empty():
 			Red.tiro_a_zombis(arma.clave, desde, _para_red)
 	ruido_tiro.sonar(j.global_position, float(arma.d["ruido"]), 0)
+	disparado.emit()
 	Registro.anotar("tiro", {"arma": arma.clave, "balas": arma.balas, "primera_persona": fp})
 	return true
 
@@ -322,6 +339,8 @@ func gatillo() -> bool:
 ## arriba, al infectado de delante, con la subida de la ráfaga encima (en primera ya la lleva la cámara).
 func _linea() -> Array:
 	if mundo.primera_persona:
+		if mundo.coche_actual:   # donde apunta el arma: lo mismo que miras, hasta el tope del brazo
+			return [mundo.camara.global_position, mundo.arsenal.linea_coche]
 		return [mundo.camara.global_position, -mundo.camara.global_basis.z]
 	var desde: Vector3 = mundo.jugador.global_position + Vector3(0, 1.35, 0)
 	var dir := _apuntar_solo(desde)
@@ -334,9 +353,11 @@ func _linea() -> Array:
 func _grados_ahora() -> float:
 	var j: Node3D = mundo.jugador
 	var pulso: float = j.efecto("pulso")  # frío y vodka
+	if mundo.coche_actual:   # en marcha se apunta peor, como andando
+		return arma.desvio(absf(mundo.coche_actual.velocidad) * 0.25, false, true) * pulso + maxf(pulso - 1.0, 0.0)
 	var aire: bool = j.tiempo_saltando > 0.0 or j.modelo.position.y > 0.15 and j.vehiculo == null
 	return arma.desvio(Vector2(j.velocity.x, j.velocity.z).length(), j.modo == "correr", con_una_mano(), j.modo == "agachado", aire) \
-			* pulso + maxf(pulso - 1.0, 0.0)
+			* pulso * Habilidades.factor("dispersion") + maxf(pulso - 1.0, 0.0)
 
 
 ## Lo que se abren los perdigones (grados a cada lado), además de la dispersión.
@@ -476,6 +497,7 @@ func _aplicar(e: Node3D, h: Dictionary, desde: Vector3, dir: Vector3, datos: Dic
 		e.recibir_tiro(_golpe_de(datos, h, desde, dir))
 	var murio: bool = is_instance_valid(e) and _murio(e)
 	ultimo["muere"] = murio
+	acertado.emit(h["zona"], murio)
 	marca.dar(h["zona"], murio, h["punto"])
 	efectos._sonido_vivo("arma_acierto", [h["zona"]])
 	if murio and h["zona"] == "cabeza":
@@ -550,6 +572,9 @@ func tiro_ajeno(clave: String, boca: Vector3, fines: PackedVector3Array) -> void
 	efectos.clave = clave
 	efectos.propio = false
 	efectos.tiro(datos, boca, dir, fin)
+	if datos.has("cohete"):
+		mundo.arsenal.explosivos.lanzar(boca, dir, Red.extra.quien_tiro(boca))
+		return
 	efectos._sonido_vivo("arma_bala_pasa", [clave, boca, fin])
 	var recamara := boca - dir * float(RECAMARA.get(clave, 0.5 if datos.get("larga") else 0.13)) + dir.cross(Vector3.UP).normalized() * 0.02
 	if datos.get("casquillo_al", "tiro") == "tiro":
@@ -583,7 +608,7 @@ func _boca() -> Vector3:
 		var punta = mundo.arsenal.boca()
 		if punta != null:
 			return punta
-	if mundo.primera_persona and mundo.coche_actual == null and mundo.boca_fp:
+	if mundo.primera_persona and not mundo.coche_sin_armas() and mundo.boca_fp:
 		return mundo.boca_fp.global_position
 	return mundo.jugador.boca_del_arma()
 
@@ -751,6 +776,8 @@ func _bala(desde: Vector3, dir: Vector3, datos: Dictionary) -> Vector3:
 			con_bala = con_bala.get_parent()
 		if con_bala:
 			con_bala.recibir_bala(fin)
+		if cosa is StaticBody3D and mundo.modulo("destruccion"):
+			mundo.modulo("destruccion").balazo(fin, normal, float(datos["dano"]["cuerpo"]), cosa)
 		if cosa and cosa.has_method("al_tiro"):  # botellas, sillas... (módulo muebles)
 			cosa.al_tiro(fin, dir)
 	return fin
@@ -802,7 +829,7 @@ func _a_quienes(desde: Vector3, dir: Vector3, hasta: float) -> Array:
 func _herir(e: Node3D, h: Dictionary, desde: Vector3, dir: Vector3, datos: Dictionary, fuerza: float) -> void:
 	var zona: String = h["zona"]
 	var punto: Vector3 = h["punto"]
-	var dano := dano_de(datos, zona, h["d"]) * fuerza
+	var dano := dano_de(datos, zona, h["d"]) * fuerza * Habilidades.factor("dano_bala")
 	ultimo["pega"] = "persona" if e.is_in_group("supervivientes") else "infectado"
 	ultimo["zona"] = zona
 	ultimo["dano"] = dano

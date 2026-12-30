@@ -38,7 +38,7 @@ static func prendido() -> bool:
 
 ## ¿Tiene gancho? Los de cuatro ruedas de más de 150 kg.
 static func apto(v: Node3D) -> bool:
-	return not v.datos.agua and not v.es_moto() and v.masa >= 150.0 and not v.explotado and not v.volcado \
+	return not v.datos.agua and not v.datos.vuela and not v.es_moto() and v.masa >= 150.0 and not v.explotado and not v.volcado \
 		and v.modelo != "supermercado" and not v.modelo in REMOLQUES
 
 

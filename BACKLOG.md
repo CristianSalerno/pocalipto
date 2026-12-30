@@ -238,6 +238,9 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] VH-13 Menú del motor con el motor solo sobre un banco, sin un pedazo de auto alrededor
 - [x] VH-14 Chocar infectados con cualquier vehículo: empuja, tira o mata según el peso y la velocidad, con ruido
 - [x] VH-15 Los infectados trepados se sueltan al frenar o sacudir el volante, y no atraviesan el auto si la ventana está sana
+- [x] VH-16 Helicóptero soviético viejo de dos plazas, muy raro en el mapa: se maneja como en GTA, gasta mucho y se repara como los autos, sin ruedas
+- [x] VH-17 Helicóptero: ponerle una grabación de verdad (cabina de un helicóptero en vuelo, CC BY, de Wikimedia Commons)
+- [ ] VH-18 Helicóptero: probarlo a mano, en línea entre dos y con mando
 - [x] SO-09 Quitar el zumbido, el jadeo y el latido que sonaban siempre aunque no hubiera infectados
 - [x] SO-10 Ambiente que cambia: cosas del lugar que suenan (árboles, pasto, carteles, persianas, peces, ruidos raros a lo lejos), pausas, y ruidos cercanos según haya alguien o no
 - [x] SO-11 La lluvia suena según dónde caiga (hojas, calle, chapa del auto) y las manos de los infectados sobre el auto
@@ -292,6 +295,7 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [!] LC-04 Construcciones nuevas para el juego y la historia: Cristian elige de la lista (documento «Pocalipto: qué más podríamos construir»)
 - [x] LC-05 Caída más natural y desmembrar zombies en el suelo
 - [x] LC-06 Poder disparar a los aliados, y que reaccionen
+- [x] LC-07 Elegir en el menú principal con el mando: ✕ acepta y ○ vuelve (falta probarlo con un mando de verdad)
 
 ## Armas y pasos (pedido por Pablo, 26/12)
 - [x] AR-01 Cuatro armas soviéticas con recarga, casquillos, luz, sonido y daño por zonas
@@ -322,3 +326,66 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] VR-03 Gancho en la mayoría y soga ("Tow rope") para atar otro vehículo y llevarlo a la rastra
 - [x] VR-04 Tráiler con lancha: se engancha, se levanta a mano o con manivela, se tira al agua y la lancha sale flotando
 - [ ] VR-05 Rendimiento de los vehículos nuevos (no se midió, por pedido de Pablo) y prueba online entre dos computadoras
+
+## Aldeas (pedido por Pablo, 28/12; la guía está en `ALDEAS.md`)
+- [x] AL-01 Base de aldeas: aparecen al azar en el mapa, con poca gente que no es enemiga ni amiga; una aldea nueva son datos
+- [x] AL-02 Fort Mullet, la gente: siete personas y el perro Duke, hechos con el sistema de personajes
+- [x] AL-03 Fort Mullet, los seis edificios, por fuera y por dentro
+- [x] AL-04 Fort Mullet, los siete vehículos (primero adaptar los que hay)
+- [x] AL-05 Fort Mullet, encontrarla (voz de Earl en la radio, huellas, mechones) y unirse, con su precio
+- [x] AL-06 Villa Consigna, el lugar: la segunda aldea, con sus cinco edificios, la plaza, el portón y seis vehículos (los que ya había, pintados)
+- [x] AL-07 Villa Consigna, la marcha: caminan con pancartas y cantos, pegan la vuelta antes del portón, y si les ofreces casa contestan con su excusa
+- [!] AL-08 Villa Consigna, la gente: los siete y el gato Che Miau, hechos con el sistema de personajes. Están en el juego; falta el sí de Pablo sobre las fotos
+- [!] AL-09 Villa Consigna, los textos: están puestos como provisionales; Pablo tiene que dar el sí (`datos/aldea_villa_consigna.gd`)
+- [ ] AL-10 Villa Consigna, por dentro: se entra y hay muebles, pero son de adorno; que se puedan usar (café, router, mostrador)
+- [ ] AL-11 Villa Consigna, el ataque: cuando Fort Mullet ataca un pueblo soviético arranca una marcha; da ánimo, y nadie cruza el portón
+- [ ] AL-12 Villa Consigna, el convite: juntar las siete excusas hace que Ernesto firme el "Tomo 4"
+- [ ] AL-13 Villa Consigna, el precio: una suscripción mensual en chatarra, y el Partido pregunta de dónde sale la electricidad
+- [ ] AL-14 Villa Consigna, el apagón: cuatro minutos para volver a prender el router
+- [ ] AL-15 Villa Consigna, lo que da cada uno: marchas que distraen enemigos, café y rumores, fama, carteles y pintura, un bombo que atrae hordas, libros, mapa y cámaras, y el gato que encuentra comida
+- [ ] AL-16 Villa Consigna, vehículos que se manejen: hoy son de adorno
+
+## Lugares nuevos (pedido por Cristian, 27/12: «impleméntalos todos»)
+
+- [x] LU-01 El Kremlin del Pueblo: muralla con brecha y camino de ronda, torre del reloj, cuatro torres, catedral, campanario, palacio, arsenal y túneles
+- [x] LU-02 Dieciocho edificios repartidos en ocho lugares: centro, estación, cuartel, prisión, radio, iglesia, feria y sanatorio
+- [x] LU-03 Puertas, ventanas y fachadas nuevas (también en las tiendas y la Casa de Cultura)
+- [ ] LU-04 Medir la fluidez en el Mac con `tools/rendimiento/comprobar.sh` (el contenedor no tiene tarjeta gráfica) y corregir lo que baje de la meta
+- [ ] LU-05 Probar los lugares nuevos con dos jugadores online
+- [x] LU-06 Los textos se salían de algunos carteles: ahora se parten o se achican para caber
+- [x] VH-ARMA Conducir en primera persona con un arma: una mano relajada al volante y la otra con el arma (antes se veían tres manos); en motos y bicis se guarda sola
+- [x] VH-TIRO Disparar, apuntar, recargar y cambiar de arma dentro del auto; el arma sigue la mirada hasta un tope
+- [x] UI-RUEDA Rueda de acciones con pestañas (armas, acciones y radio), para mando, ratón y teclado (pedida por Cristian)
+- [ ] UI-RUEDA-2 Probar la rueda con un mando de verdad y con dos jugadores online
+- [x] LETRAS Letras propias para carteles, pintadas, afiches, menús e inventario: una por cada mundo (pedida por Cristian)
+- [ ] LETRAS-2 Medir la fluidez en el Mac con `tools/rendimiento/comprobar.sh` y mirar los carteles en una partida online
+- [!] LETRAS-3 Pablo tiene que aprobar los textos nuevos de Fort Mullet y Villa Consigna
+- [ ] LETRAS-4 Cambiar la letra de los vehículos (cuando se una `web-beta`), los iconos de comida y muebles, las cosas del puerto, las estampas de la ropa y el "REAL COMMUNISM" del logo
+- [x] LEG Objetos legendarios: diez objetos muy raros y complicados de usar, en la cima de cerros y torres (pedida por Pablo, rama `legendarios`)
+- [x] LEG-2 Objetos legendarios: probarlos con dos jugadores online y arreglar lo que falle (pedida por Pablo, rama `legendarios`)
+- [ ] LEG-3 Objetos legendarios: que se vean el exoesqueleto, el cohete y Laika-2 de los demás jugadores, y medir el rendimiento
+
+## Edificios destructibles (pedido por Pablo, 30/12, ver `PLAN_DESTRUCCION.md`)
+
+- [x] DT-01 Cortador de paredes, losas y techos: agujeros por los que se pasa
+- [x] DT-02 Escombros con física, polvo, fuego, humo, sonido y hollín
+- [x] DT-03 Lanzamisiles, dinamita, granada y maza
+- [x] DT-04 Choques de vehículos que rompen la pared
+- [x] DT-05 Derrumbe de edificios enteros
+- [x] DT-06 Los demás edificios: tiendas, fábrica, planta, barrio y aldeas (los de bajo tierra no: ver DT-10)
+- [x] DT-07 Online, guardado y rutas de los infectados
+- [x] DT-08 Pruebas y capturas
+- [ ] DT-09 Escuchar los sonidos nuevos, probar online con dos ordenadores y medir la fluidez con `tools/rendimiento/comprobar.sh`
+- [!] DT-10 Decidir si los edificios bajo tierra también se rompen
+
+## Habilidades (pedido por Pablo, 30/12; el detalle está en PLAN_HABILIDADES.md)
+
+- [x] HA-01 Habilidades que suben con el uso: aguante, puntería, boxeo, carga, sigilo y aguantar golpes
+- [x] HA-02 Peso del cuerpo (comer) y mejoras momentáneas (vodka, cigarrillo, café, desayuno)
+- [x] HA-03 Frase de cómo estás sobre el personaje y pestaña SKILLS en el inventario
+- [ ] HA-04 Mejorar las armas en el banco (la otra parte de la vuelta del juego)
+- [ ] HA-05 Que el personaje engorde a la vista
+
+## Imagen (pedido por Pablo, 30/12)
+- [x] IMG-01 Tratamiento visual "Chernóbil": colores apagados y verdosos, más volumen, viñeta y grano, con interruptor en F2 (elegido por Pablo entre tres opciones con capturas)
+- [ ] IMG-02 Medir lo que cuesta el tratamiento con `tools/rendimiento/comprobar.sh`, sin otros Godot abiertos

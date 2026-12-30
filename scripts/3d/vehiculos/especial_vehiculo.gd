@@ -6,6 +6,7 @@ extends RefCounted
 const Averias := preload("res://scripts/3d/vehiculos/averias_vehiculo.gd")
 const EfectosFisica := preload("res://scripts/3d/efectos_fisica.gd")
 const Remolque := preload("res://scripts/3d/vehiculos/remolque_vehiculo.gd")
+const Ahumadora := preload("res://scripts/3d/vehiculos/ahumadora.gd")
 const CURA := 1.2  # vida por segundo de quien viaja en la caja de la ambulancia
 const BALAS_TORRETA := 150
 
@@ -103,6 +104,8 @@ static func desplegar(v: Node3D, donde: Vector3, giro: float) -> void:
 
 ## Pone a la vista lo que diga `extra` (lo llama cada cambio, venga de acá o de otra computadora).
 static func mostrar(v: Node3D) -> void:
+	if v.modelo == "fm_ahumadora":
+		Ahumadora.humo(v)
 	var plegado: bool = int(v.extra.get("plegado", 0)) != 0
 	if v.modelo == "monopatin":
 		v.visible = not plegado
@@ -259,6 +262,8 @@ static func paso(v: Node3D, delta: float) -> void:
 			_paso_cuchillas(v, delta)
 		"bote":
 			v.VELOCIDAD_MAX = float(v.datos.velocidad) * (1.0 + 0.25 * maxi(v.ocupantes.size() - 1, 0))
+		"fm_ahumadora":
+			Ahumadora.paso(v, delta)
 
 
 static func _volar(v: Node3D, dano: float) -> void:
@@ -323,6 +328,8 @@ static func animar(v: Node3D, delta: float) -> void:
 				remo.transform = Transform3D(Basis(Vector3.UP, -s * va) * Basis(Vector3.BACK, s * hunde) * t.basis, t.origin)
 		"cisne":
 			_girar(d, "paletas", Vector3.RIGHT, -v.velocidad * delta * 2.4)
+		"helicoptero":
+			v.Vuelo.animar(v, delta)
 		"lancha":
 			var m: MeshInstance3D = d.pieza("motor_fuera")
 			if m:

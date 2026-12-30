@@ -3,6 +3,8 @@ extends RefCounted
 ## Lo usa scripts/3d/vehiculos/peso_vehiculo.gd junto con los números de datos/vehiculos.gd (velocidad,
 ## aceleración, agarre...). Lo que no se escribe en un vehículo vale lo que dice BASE.
 
+const VEHICULOS := preload("res://datos/vehiculos.gd")
+
 const BASE := {
 	"traccion": "delantera",  # qué ruedas empujan: "delantera", "trasera" o "4x4"
 	"adelante": 0.58,  # qué parte del peso va sobre las ruedas de adelante
@@ -53,6 +55,8 @@ const LISTA := {
 	"blindado": {"traccion": "4x4", "adelante": 0.52, "centro": 1.0, "inercia": 1.45, "hz": 1.1, "amort": 0.33, "viaje": 0.15, "balanceo": 0.95, "cabeceo": 1.15, "marchas": 4, "cambio": 0.42, "tacos": 1.0, "eje_rigido": true, "sonido": "camion"},
 	"cama": {"traccion": "trasera", "adelante": 0.5, "centro": 0.55, "cola": 0.98, "hz": 2.2, "amort": 0.12, "viaje": 0.03, "marchas": 1, "sonido": "chico"},
 	"zapatilla": {"traccion": "trasera", "adelante": 0.5, "centro": 0.6, "hz": 1.3, "amort": 0.16, "viaje": 0.08, "balanceo": 1.3, "cabeceo": 1.5, "sonido": "boxer"},
+	# Fort Mullet: lo que no se escribe acá sale de su familia (la camioneta, el cupé, el bus...)
+	"fm_bertha": {"centro": 1.15, "inercia": 1.5, "hz": 0.95, "viaje": 0.2, "balanceo": 1.2, "tacos": 1.0},
 	# Estos doblan a su manera (se acuestan o giran en el lugar), pero el motor también se renueva
 	"cross": {"marchas": 5, "sonido": "moto"},
 	"lancha": {"sonido": "v8"},
@@ -64,6 +68,7 @@ static var _hechos := {}
 static func de(clave: String) -> Dictionary:
 	if not _hechos.has(clave):
 		var d: Dictionary = BASE.duplicate()
+		d.merge(LISTA.get(VEHICULOS.LISTA.get(clave, {}).get("familia", ""), {}), true)
 		d.merge(LISTA.get(clave, {}), true)
 		_hechos[clave] = d
 	return _hechos[clave]

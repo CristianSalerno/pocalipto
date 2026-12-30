@@ -30,7 +30,7 @@ static func hay(v: Node3D) -> bool:
 
 ## Con qué viene de la calle. Azar propio (semilla del vehículo): no mueve el de los golpes.
 static func sortear(v: Node3D, estado: String) -> void:
-	if v.explotado or v.datos.energia == "" or v.datos.agua:
+	if v.explotado or v.datos.energia == "" or v.datos.agua or v.datos.vuela:
 		return
 	var azar := RandomNumberGenerator.new()
 	azar.seed = v.semilla + 4099
@@ -44,7 +44,7 @@ static func sortear(v: Node3D, estado: String) -> void:
 
 ## Un golpe fuerte puede dejar una avería (lo decide el dueño del vehículo).
 static func por_golpe(v: Node3D, cantidad: float) -> void:
-	if v.explotado or v.datos.agua:
+	if v.explotado or v.datos.agua or v.datos.vuela:
 		return
 	if cantidad >= 14.0 and v.datos.energia == "nafta" and not v.ardiendo and Fisica.on("fuga") \
 			and not v.extra.get("fuga", false) and randf() < clampf(cantidad / 60.0, 0.2, 0.6):
@@ -145,7 +145,7 @@ static func _paso_fuga(v: Node3D, delta: float) -> void:
 # --- Empujar -------------------------------------------------------------------
 
 static func se_empuja(v: Node3D) -> bool:
-	return Fisica.on("empujar") and not v.explotado and not v.volcado and not v.ardiendo and not v.datos.agua \
+	return Fisica.on("empujar") and not v.explotado and not v.volcado and not v.ardiendo and not v.datos.agua and not v.datos.vuela \
 		and v.datos.energia != "" and v.masa > 200.0 and not v.conduzco
 
 

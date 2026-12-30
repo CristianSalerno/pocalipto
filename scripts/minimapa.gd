@@ -191,6 +191,11 @@ func _dibujar_capa() -> void:
 		if _dentro(m) and ("refugio_" + r.dueno_nombre) in mundo.vinetas_vistas:
 			capa.draw_rect(Rect2(m - Vector2(4, 4), Vector2(8, 8)), Color(0.1, 0.07, 0.04))
 			capa.draw_rect(Rect2(m - Vector2(3, 3), Vector2(6, 6)), Color(0.45, 0.85, 0.45))
+	for a in get_tree().get_nodes_in_group("aldeas"):  # AL-01
+		var m := _a_capa(a.global_position)
+		if _dentro(m) and ("aldea_" + a.id) in mundo.vinetas_vistas:
+			capa.draw_rect(Rect2(m - Vector2(5, 5), Vector2(10, 10)), Color(0.1, 0.07, 0.04))
+			capa.draw_rect(Rect2(m - Vector2(4, 4), Vector2(8, 8)), Color(0.95, 0.6, 0.25))
 	for z in get_tree().get_nodes_in_group("zonas_radiactivas"):
 		var m := _a_capa(z.global_position)
 		if _dentro(m):

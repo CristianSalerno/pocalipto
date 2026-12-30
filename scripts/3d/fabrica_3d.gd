@@ -323,8 +323,8 @@ func _textura_alambrada() -> Texture2D:
 func _letrero() -> void:
 	var letras := Label3D.new()
 	letras.text = "RIVERDALE\nFACTORY"
-	letras.font = load("res://assets/fuentes/Bangers.ttf")
-	letras.font_size = 160
+	letras.font = load("res://assets/fuentes/Pocalipto-Oeste.ttf")
+	letras.font_size = 170
 	letras.pixel_size = 0.009
 	letras.modulate = Color(0.86, 0.8, 0.72)
 	letras.outline_size = 0

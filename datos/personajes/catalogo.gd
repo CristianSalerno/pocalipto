@@ -53,6 +53,17 @@ const EQUIPO := {
 	"cintura": ["conscripto", "herramientas", "canana"],
 	"sombrero": ["obrero", "casco_acero", "motociclista", "olla", "colador"],
 }
+## Ropa y pelo de la gente de las aldeas (datos/aldeas.gd). También aparte de OPCIONES: solo la llevan ellos, y no cambia a
+## la gente que sale al azar. Lo del pecho y la espalda se cuelga como el equipo (scripts/3d/equipo/equipo_puesto.gd).
+const ALDEAS := {
+	"pelo": ["mullet", "mullet_largo", "melena_larga", "flequillo_largo", "flequillo_corto", "parado"],
+	"sombrero": ["vaquero", "vincha", "mono", "auriculares", "boina_estrella"],
+	"lentes": ["espejo", "aros"],
+	"pecho": ["chaleco_bandera", "chaleco_bertha", "chaleco_caza", "delantal_wholestock", "delantal_parrilla", "pechera", "delantal_latte", "correas_bombo"],
+	"espalda": ["garrafas"],
+	"marca": ["maquillaje"],
+	"dibujo_torso": ["arcoiris"],
+}
 const DIBUJOS_TELA := [["", "Original"], ["liso", "Plain"], ["rayas", "Stripes"], ["rayas_v", "Pinstripes"], ["cuadros", "Checks"],
 	["camuflado", "Camo"], ["dos_tonos", "Two-tone"], ["batik", "Tie-dye"], ["lunares", "Polka dots"]]
 ## Los rasgos que deforman la cara, en el orden en que se escriben en su nombre ("redonda~102030")
@@ -102,7 +113,12 @@ const ROPA_INVIERNO := {
 ## ¿Existe el archivo de esta opción? (la ropa tiene un archivo por cuerpo)
 ## Si esa opción existe en ese lugar, sea ropa del armario o equipo del mundo
 static func vale(lugar: String, id: String) -> bool:
-	return OPCIONES.get(lugar, [["", ""]]).any(func(o): return o[0] == id) or id in EQUIPO.get(lugar, [])
+	return OPCIONES.get(lugar, [["", ""]]).any(func(o): return o[0] == id) or id in EQUIPO.get(lugar, []) or id in ALDEAS.get(lugar, [])
+
+
+## Si eso se cuelga aparte del cuerpo, con su propia malla (equipo del mundo o ropa de aldea)
+static func colgable(lugar: String, id: String) -> bool:
+	return lugar in ["pecho", "cintura", "espalda"] and (id in EQUIPO.get(lugar, []) or id in ALDEAS.get(lugar, []))
 
 
 static func hay(lugar: String, id: String, cuerpo := "neutro") -> bool:
@@ -138,9 +154,15 @@ static func estampas() -> Array[String]:
 	if _estampas.is_empty():
 		_estampas.append("")
 		for a in ResourceLoader.list_directory(TEXTURAS):
-			if a.begins_with("estampa_") and a.get_extension() == "webp":
+			if a.begins_with("estampa_") and a.get_extension() == "webp" and not a.begins_with("estampa_doble_"):  # (esas son de alguien)
 				_estampas.append(a.trim_prefix("estampa_").get_basename())
 	return _estampas
+
+
+## Las estampas "doble_..." llevan el pecho (a la izquierda) y la espalda (a la derecha) en una sola imagen.
+## caja = la del pecho que trae la prenda (remera y musculosa reparten igual la tela).
+static func caja_estampa(id: String, caja: Array) -> Vector4:
+	return Vector4(caja[0], caja[1], 0.748 if id.begins_with("doble_") else float(caja[2]), caja[3])
 
 
 ## Los tatuajes de la carpeta ("" = ninguno), por orden alfabético.
@@ -159,7 +181,8 @@ static func numero(lugar: String, id: String) -> int:
 	for i in OPCIONES[lugar].size():
 		if OPCIONES[lugar][i][0] == id:
 			return i
-	return 0
+	var propia: int = ALDEAS.get(lugar, []).find(id)   # las de las aldeas siguen la cuenta después de las de todos
+	return OPCIONES[lugar].size() + propia if propia >= 0 else 0
 
 
 static func nombre(lugar: String, id: String) -> String:

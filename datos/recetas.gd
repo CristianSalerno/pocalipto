@@ -57,6 +57,22 @@ const RECETAS := [
 		"ingredientes": {"n": 1, "t": 2},
 		"descripcion": "Two bottles of fuel with a rag in the neck. Throw them. Then step back.",
 	},
+	# Para tirar paredes (DT-03)
+	{
+		"resultado": "dinamita", "cantidad": 1,
+		"ingredientes": {"n": 1, "papel": 2, "cinta": 1},
+		"descripcion": "Persuasion in stick form. Four seconds to reconsider.",
+	},
+	{
+		"resultado": "carga", "cantidad": 1,
+		"ingredientes": {"dinamita": 3, "cinta": 1, "cobre": 1},
+		"descripcion": "Sticks to a wall. Then there is no wall.",
+	},
+	{
+		"resultado": "cohete", "cantidad": 1,
+		"ingredientes": {"dinamita": 1, "valvula": 1, "h": 1},
+		"descripcion": "Homemade openness for the Glasnost launcher.",
+	},
 	# Con los materiales que salen en los muebles (hilo, cinta, tornillos...)
 	{
 		"resultado": "ferula", "cantidad": 1,

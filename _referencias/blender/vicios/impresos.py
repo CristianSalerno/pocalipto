@@ -7,7 +7,7 @@ import sys
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 REPO = sys.argv[1]
-F = REPO + "/assets/fuentes/RussoOne-Regular.ttf"
+F = REPO + "/assets/fuentes/Pocalipto-Plan.ttf"
 ROJO, CREMA, OCRE, NEGRO, VERDE = (168, 38, 28), (230, 217, 184), (201, 143, 43), (40, 34, 30), (95, 122, 99)
 im = Image.new("RGB", (1024, 1024), CREMA)
 d = ImageDraw.Draw(im)
@@ -15,6 +15,7 @@ random.seed(4)
 
 
 def texto(x, y, t, alto, color, ancho=None):
+    alto = int(alto * 1.22)  # la letra Plan es estrecha
     f = ImageFont.truetype(F, alto)
     a = d.textlength(t, font=f)
     while ancho and a > ancho:
@@ -25,30 +26,8 @@ def texto(x, y, t, alto, color, ancho=None):
 
 
 def ruso(x, y, t, alto, color):
-    """Rótulo en ruso: la fuente no trae cirílico, así que Д, У y Л se dibujan a mano y el resto son letras gemelas."""
-    gem = dict(zip("ВОКАТРНЕС", "BOKATPHEC"))
-    f = ImageFont.truetype(F, alto)
-    c = d.textbbox((0, 0), "H", font=f, anchor="ls")
-    h, g = -c[1], alto * 0.155                           # alto de mayúscula y grueso del trazo
-    ancho = {"Д": h * 1.12, "У": h * 1.0, "Л": h * 1.0, " ": h * 0.4}
-    sep = alto * 0.045
-    ws = [ancho[k] if k in ancho else d.textlength(gem[k], font=f) for k in t]
-    px, b = x - (sum(ws) + sep * (len(t) - 1)) / 2, y + h / 2
-    for k, w in zip(t, ws):
-        if k in gem:
-            d.text((px, b), gem[k], font=f, fill=color, anchor="ls")
-        elif k in "ДЛ":
-            i, dd = (g * 0.75, w - g * 0.75) if k == "Д" else (0, w)
-            pie = b - g if k == "Д" else b
-            d.polygon([(px + i, pie), (px + i + h * 0.20, b - h), (px + dd, b - h), (px + dd, pie), (px + dd - g * 1.15, pie),
-                       (px + dd - g * 1.15, b - h + g), (px + i + h * 0.20 + g * 0.95, b - h + g), (px + i + g * 1.15, pie)], fill=color)
-            if k == "Д":
-                d.polygon([(px, b + g * 0.75), (px, b - g), (px + w, b - g), (px + w, b + g * 0.75), (px + w - g, b + g * 0.75),
-                           (px + w - g, b), (px + g, b), (px + g, b + g * 0.75)], fill=color)
-        elif k == "У":
-            d.polygon([(px, b - h), (px + g * 1.2, b - h), (px + w * 0.52, b - h * 0.42), (px + w - g * 1.2, b - h), (px + w, b - h),
-                       (px + w * 0.56, b), (px + w * 0.16, b), (px + w * 0.16, b - g), (px + w * 0.42, b - g), (px + w * 0.46, b - h * 0.2)], fill=color)
-        px += w + sep
+    """Rótulo en ruso: la letra Plan (tools/letras) ya trae el cirílico."""
+    texto(x, y, t, alto, color)
 
 
 def estrella(x, y, r, color):

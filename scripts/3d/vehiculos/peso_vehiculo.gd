@@ -83,7 +83,7 @@ func preparar(ruedas: Array) -> void:
 		else:
 			d += Vector2(-p.z, 1.0)
 		_ruedas.append({"nodo": r, "sitio": p, "atras": atras, "y": 0.0, "vy": 0.0, "piso": 0.0})
-	sirve = d.y > 0.0 and t.y > 0.0 and not (v.datos.agua or v.datos.inclina or v.datos.gira_en_el_lugar) and v.modelo != "supermercado" and v.VELOCIDAD_MAX > 0.5
+	sirve = d.y > 0.0 and t.y > 0.0 and not (v.datos.agua or v.datos.vuela or v.datos.inclina or v.datos.gira_en_el_lugar) and v.modelo != "supermercado" and v.VELOCIDAD_MAX > 0.5
 	if d.y > 0.0 and t.y > 0.0:
 		_adel = d.x / d.y
 		_atr = t.x / t.y

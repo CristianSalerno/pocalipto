@@ -33,12 +33,15 @@ const DATOS := {
 	"pintura_roja": [1.5, C + "pintura_roja.jpg", C + "pintura_roja_relieve.jpg", 0.55, 0.0, 0.7],
 	"brea": [1.0, "", "", 0.95, 0.0, 0.0],
 	"liso": [1.0, "", "", 0.85, 0.0, 0.0],
+	"neon": [1.0, "", "", 0.5, 0.0, 0.0],
+	"vitral": [1.0, "", "", 0.15, 0.1, 0.0],
 	"bronce": [1.2, E + "hormigon.jpg", E + "hormigon_relieve.jpg", 0.5, 0.25, 0.4],
 }
 
 static var _mats := {}
 static var _mallas := {}
 static var _ventana_lejos: ShaderMaterial
+static var _neon: ShaderMaterial
 static var _vidrio: StandardMaterial3D
 static var _vidrio_roto: StandardMaterial3D
 
@@ -60,6 +63,36 @@ void fragment() {
 """
 
 
+## Tubos de neón y pilotos: de día, apagados y sucios; de noche se encienden con su color (y alguno parpadea).
+const SHADER_NEON := """
+shader_type spatial;
+global uniform float noche;
+varying vec3 tinte;
+varying float fase;
+void vertex() {
+	tinte = COLOR.rgb;
+	vec3 o = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	fase = fract(sin(dot(o.xz, vec2(12.9898, 78.233))) * 43758.5453);
+}
+void fragment() {
+	float falla = step(0.72, fase) * step(0.93, fract(sin(floor(TIME * 9.0) + fase * 91.0) * 437.58));
+	ALBEDO = tinte * 0.45 + 0.05;
+	ROUGHNESS = 0.4;
+	EMISSION = tinte * 2.6 * smoothstep(0.35, 0.8, noche) * (1.0 - falla * 0.85);
+}
+"""
+
+
+static func neon() -> ShaderMaterial:
+	if _neon == null:
+		var s := Shader.new()
+		s.code = SHADER_NEON
+		_neon = ShaderMaterial.new()
+		_neon.resource_name = "neon"
+		_neon.shader = s
+	return _neon
+
+
 static func metros(nombre: String) -> float:
 	return DATOS[nombre][0] if DATOS.has(nombre) else 1.0
 
@@ -71,6 +104,8 @@ static func mat(nombre: String) -> Material:
 		return vidrio()
 	if nombre == "vidrio_roto":
 		return vidrio_roto()
+	if nombre == "neon":
+		return neon()
 	if nombre == "ventana_lejos":
 		return ventana_lejos()
 	var d: Array = DATOS.get(nombre, DATOS["liso"])
@@ -93,6 +128,9 @@ static func mat(nombre: String) -> Material:
 		m.albedo_color = Color(1.5, 1.4, 1.15)
 	if nombre == "lampara":
 		m.albedo_color = Color(0.9, 0.85, 0.7)
+	if nombre == "vitral":  # vidrio de color: deja pasar la luz
+		m.albedo_color = Color(1.25, 1.25, 1.25, 0.82)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	if nombre == "hierba":
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_mats[nombre] = m
