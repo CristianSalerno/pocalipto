@@ -5,7 +5,9 @@ extends Node3D
 
 const BrazoGuido := preload("res://scripts/3d/brazo_guido.gd")
 
-const LEJOS_AL_ENCENDER := Vector3(0.02, 0.012, -0.07)  # al encender, en los labios pero un poco más lejos: que se vea la llama
+const REPOSO := Vector3(-0.175, -0.17, -0.36)
+## En los labios de verdad estaría debajo de la cámara: se queda un poco más lejos, donde se ven los dedos y la brasa.
+const LABIOS := Vector3(-0.035, -0.135, -0.2)
 
 var capa := 1
 var izq: Node3D
@@ -71,7 +73,7 @@ func vestir(aspecto: Dictionary) -> void:
 func mover(v: Vicioso, delta: float) -> void:
 	_reloj += delta
 	var bebe: bool = v.saca > 0.0 and v.izquierda_libre
-	var en_mano: bool = v.fuma and v.izquierda_libre and not v.en_labios and not bebe and v.enciende <= 0.0
+	var en_mano: bool = v.fuma and v.izquierda_libre and not v.en_labios and not bebe
 	_k = move_toward(_k, 1.0 if en_mano else 0.0, delta * 3.0)
 	visible = bebe or v.fuma or _k > 0.0 or v.enciende > 0.0
 	if not visible:
@@ -84,7 +86,7 @@ func mover(v: Vicioso, delta: float) -> void:
 	vaso.visible = bebe and v.cafe
 	izq.visible = bebe or _k > 0.0
 	if colgado.visible:
-		colgado.transform = Transform3D(Basis.looking_at(Vector3(-0.35, -0.22 + sin(_reloj * 2.0) * 0.02, -1.0)), Vector3(-0.004, -0.083, -0.09) + LEJOS_AL_ENCENDER * v.enciende)
+		colgado.transform = Transform3D(Basis.looking_at(Vector3(-0.35, -0.22 + sin(_reloj * 2.0) * 0.02, -1.0)), Vector3(-0.004, -0.083, -0.09) + Vector3(0.02, 0.012, -0.07) * v.enciende)
 	if bebe and v.cafe:
 		_mover_vaso(v, g, respira)
 	elif bebe:
@@ -107,8 +109,8 @@ func mover(v: Vicioso, delta: float) -> void:
 		izq.poner_pose("cigarro")
 		var s := smoothstep(0.0, 1.0, _k)
 		var t := smoothstep(0.0, 1.0, v.calada)
-		var p := (Vector3(-0.175, -0.17, -0.36) + Vector3(-0.05, -0.3, 0.05) * (1.0 - s)).lerp(Vector3(-0.012, -0.088, -0.115), t) + respira
-		var dir := Vector3(-0.45, 0.5, -0.7).normalized().slerp(Vector3(-0.22, -0.16, -1.0).normalized(), t)
+		var p := (REPOSO + Vector3(-0.05, -0.3, 0.05) * (1.0 - s)).lerp(LABIOS, t) + respira
+		var dir := Vector3(-0.45, 0.5, -0.7).normalized().slerp(Vector3(-0.12, 0.1, -1.0).normalized(), t)
 		var cig := Transform3D(Basis.looking_at(dir, Vector3(0.75, 0.75, 0.1)), p)
 		cigarro.transform = cig
 		izq.colocar_muneca(g * cig * _cig_en.affine_inverse(), g * Vector3(-0.38, -0.5, -0.05))
@@ -117,12 +119,14 @@ func mover(v: Vicioso, delta: float) -> void:
 	mechero.visible = con_mechero
 	_llama.visible = v.llama
 	if con_mechero:
-		_llama.scale = Vector3.ONE * randf_range(0.85, 1.15)
 		var e := smoothstep(0.0, 1.0, v.enciende)
-		var punta: Vector3 = colgado.transform * Vicioso.BRASA_EN + Vector3(0, -0.012, 0)
+		var c := cigarro if en_mano else colgado
+		var punta: Vector3 = c.transform * Vicioso.punta_en(c) + Vector3(0, 0.002, 0)
 		var m := Transform3D(Basis(Vector3(-0.6, 0.0, 0.8).normalized(), Vector3.UP, Vector3(-0.6, 0.0, 0.8).normalized().cross(Vector3.UP)), punta + Vector3(0.0, -0.078, 0) + Vector3(0.12, -0.35, 0.05) * (1.0 - e))
 		mechero.transform = m
 		der.colocar_muneca(g * m * _mec_en.affine_inverse(), g * Vector3(0.36, -0.45, -0.02))
+	Vicioso.quemar(cigarro, v.quemado)
+	Vicioso.quemar(colgado, v.quemado)
 	for b in _brasas:
 		Vicioso.pintar_brasa(b[0], b[1], b[2], v.brasa)
 
