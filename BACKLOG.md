@@ -319,6 +319,9 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] DE-01 Cigarrillos, vodka y café: el café nuevo en vaso soviético, la categoría "Breakfast" y que los tres aparezcan juntos en el mundo
 - [x] DE-02 Kiosco enterrado junto a la rampa de un puente: las tiendas de ruta ya no se ponen ahí
 
+## Cerros (pedido por Pablo, 30/12)
+
+- [x] CE-01 Cerros altos con calle en S, construcciones, letras gigantes, antenas, carteles y una mina para explorar por dentro
 ## Calles y montañas (pedido por Pablo, 30/12)
 
 - [x] CA-01 Montañas, túneles, riscos, pueblos con trazado y red de caminos que sigue el terreno (rama `calles-montanas`, interruptor "calles_nuevas")

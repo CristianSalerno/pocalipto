@@ -83,6 +83,7 @@ const ANCHO_CARRETERA := 7.0
 var mundo: Node  # el mundo del barrio (mundo_3d.gd)
 var semilla := 1
 var centro := Vector3.ZERO  # centro del barrio
+var cerros: Array = []  # los cerros (scripts/3d/cerros/cerro.gd): los apunta scripts/modulos/cerros.gd
 var barrio := Rect2()  # zona del barrio (ahí no se crea campo)
 var carreteras_x: Array[float] = []  # carreteras que van de oeste a este (su z)
 var carreteras_z: Array[float] = []  # carreteras que van de norte a sur (su x)
@@ -671,7 +672,7 @@ func _calcular_cosas(c: Vector2i, talados: Dictionary) -> Dictionary:
 			var px := origen.x + x + rnd.randf_range(0.0, paso)
 			var pz := origen.y + y + rnd.randf_range(0.0, paso)
 			x += paso
-			if barrio.grow(6.0).has_point(Vector2(px, pz)) or en_carretera(px, pz, 2.5) or _reservado(px, pz) or _en_camino(px, pz, 2.6):
+			if barrio.grow(6.0).has_point(Vector2(px, pz)) or en_carretera(px, pz, 2.5) or _tapado(px, pz, 1.5) or _en_camino(px, pz, 2.6):
 				continue
 			var b := bioma(px, pz)
 			var tirada := rnd.randf()
@@ -810,7 +811,7 @@ func _bosquecitos(c: Vector2i, cosas: Dictionary, talados: Dictionary) -> void:
 		var mezcla := rnd.randf()
 		if rnd.randf() >= prob:
 			continue
-		if barrio.grow(18.0).has_point(centro_b) or en_carretera(centro_b.x, centro_b.y, radio + 5.0) or _reservado(centro_b.x, centro_b.y, radio + 4.0) or _en_camino(centro_b.x, centro_b.y, radio + 4.0):
+		if barrio.grow(18.0).has_point(centro_b) or en_carretera(centro_b.x, centro_b.y, radio + 5.0) or _tapado(centro_b.x, centro_b.y, radio + 4.0) or _en_camino(centro_b.x, centro_b.y, radio + 4.0):
 			continue
 		var cerca_cabana := false
 		for cab in cosas["cabana"]:
@@ -878,6 +879,8 @@ func _huecos_fuentes() -> Array:
 					huecos.append(f.hueco())
 			elif is_instance_valid(f):
 				huecos.append(Rect2(f.global_position.x - 4.6, f.global_position.z - 4.6, 9.2, 9.2))
+	for c in cerros:  # la boca de cada cueva
+		huecos.append(c.hueco())
 	return huecos
 
 
@@ -1692,7 +1695,7 @@ func _calcular_piedras(c: Vector2i, cosas: Dictionary) -> Dictionary:
 		if tipo == "grande" or (tipo == "mediana" and alto * esc > 0.75):
 			res["choques"].append([Vector3(p.x, suelo - 0.2, p.z), alto * esc * (0.55 if tipo == "grande" else 0.45), alto * esc * (1.0 - hundir) + 0.2])
 	var libre := func(px: float, pz: float) -> bool:
-		return not (barrio.grow(3.0).has_point(Vector2(px, pz)) or _reservado(px, pz, 2.0) or en_carretera(px, pz, 0.8) or bioma(px, pz) == "lago")
+		return not (barrio.grow(3.0).has_point(Vector2(px, pz)) or _tapado(px, pz, 2.0) or en_carretera(px, pz, 0.8) or bioma(px, pz) == "lago")
 	# Un grupo: rocas alrededor de un centro
 	var grupo := func(p: Vector3, grandes: int, medianas: int, chicas: int, radio: float, musgo: bool) -> void:
 		for k in grandes:
@@ -1947,7 +1950,7 @@ func _calcular_plantas(c: Vector2i, del_suelo: Dictionary) -> Dictionary:
 		var i := clampi(roundi((px - x0) / Relieve.PASO), 0, n - 1)
 		var j := clampi(roundi((pz - z0) / Relieve.PASO), 0, n - 1)
 		var o := (j * n + i) * 7
-		if pend[j * n + i] > 0.12 or barrio.grow(2.0).has_point(Vector2(px, pz)) or _reservado(px, pz, 1.0) or en_carretera(px, pz, 0.3):
+		if pend[j * n + i] > 0.12 or barrio.grow(2.0).has_point(Vector2(px, pz)) or _tapado(px, pz, 1.0) or en_carretera(px, pz, 0.3):
 			continue
 		var tirada := rnd.randf()
 		var hum := m[o + 6]
@@ -2659,6 +2662,15 @@ func _reservado(x: float, z: float, margen := 0.0) -> bool:
 		if r.grow(margen).has_point(Vector2(x, z)):
 			return true
 	return false
+
+
+## Lo mismo, para árboles, piedras y plantas: en los cerros (que están reservados enteros) solo está
+## tapado el camino, los llanos con construcciones y la cima; en las laderas sí crece monte.
+func _tapado(x: float, z: float, margen := 0.0) -> bool:
+	for c in cerros:
+		if c.zona.has_point(Vector2(x, z)):
+			return c.ocupado(x, z, margen)
+	return _reservado(x, z, margen)
 
 
 func _en_camino(x: float, z: float, ancho: float) -> bool:

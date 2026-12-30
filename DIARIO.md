@@ -4,6 +4,22 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 30/12/2026 — Cerros que se suben, con letras gigantes y una mina (CE-01, pedido por Pablo)
+- **Qué cambió:** cada mapa tiene ahora tres cerros (como mucho; si no encuentra sitio, menos), de unos 40 a 105 metros de alto. Lugar, altura, nombre y edificio de la cima salen de la semilla del mapa. Se suben por una calle en S que nace en la carretera.
+- **En la subida:** construcciones chicas y carteles. **En la cima:** letras gigantes con el nombre del pueblo (NYETLYWOOD, VODKAGRAD, QUEUEGRAD...), pararrayos, tanque de agua, vallas de propaganda y un edificio distinto: torre de radio, observatorio o monumento.
+- **De noche:** las letras brillan (menos una, fundida a propósito) y las balizas rojas laten.
+- **La mina:** en un costado, "ШАХТА No 7 — Closed. Also, it never existed". Se entra caminando y recorre el cerro por dentro, con vías, pasillos y salas grandes.
+- **Online:** la versión de la red sube a 15, porque el mapa cambia: todos tienen que tener el mismo juego.
+- **Cómo probarlo:** empezar una partida nueva. El cerro más cercano queda a unos 450 metros del barrio. Interruptor "cerros" en el menú F2 (pide reiniciar).
+- **Comprobado:** en un mapa, sin ventana (`tools/cerros/comprobar.gd`): la calle pega con el suelo y no tiene saltos, y en las tres minas el piso, las paredes y los pasillos están bien. Con fotos de día, con nieve y de noche.
+- **Sin comprobar:** subir jugando, a pie o en coche; otros mapas; jugar online; las balizas latiendo en movimiento. Rendimiento sin medir, por pedido de Pablo.
+- **Con la rama `calles-montanas`:** todavía no se probaron juntas. El empalme con la carretera se apaga solo si están las calles nuevas (`acceso()` en `scripts/modulos/cerros.gd`). La que se una segunda tiene que subir la versión de la red a 16.
+- **Dudas para Pablo:**
+  - En una partida guardada vieja, un cerro podría caer encima de algo que el jugador construyó. ¿Mejor que solo salgan en partidas nuevas?
+  - La mina no tiene enemigos. ¿Ponemos?
+  - Los cerros no aparecen en los mapas del juego. ¿Los marcamos o que se descubran?
+  - Donde cae un cerro se quitan los carteles de propaganda sueltos de la ruta.
+
 ## 30/12/2026 — Tratamiento visual "Chernóbil" (IMG-01, pedido por Pablo)
 - **Qué cambió:** la imagen del juego tiene un acabado nuevo: colores apagados y verdosos, esquinas más marcadas, un poco más de niebla, brillo suave en las luces, bordes oscuros y grano de película. No se añadió nada al mundo. Pablo lo eligió entre tres opciones con capturas.
 - **Cómo probarlo:** entrar a una partida; ya viene prendido. Con `F2`, en "Look & HUD", la fila "Chernobyl look" lo apaga y lo prende para comparar. También se puede abrir el juego con `POCALIPTO_TRATAMIENTO_VIEJO=1`.

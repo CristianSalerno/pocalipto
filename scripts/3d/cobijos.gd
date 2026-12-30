@@ -121,6 +121,9 @@ func _buscar_fuentes(j: Vector3) -> void:
 		_fuentes.append(techos)
 	if mundo.mundo_grande and mundo.mundo_grande.red_malla:  # (túneles, CA-01)
 		_fuentes.append(mundo.mundo_grande.red_malla.techo)
+	var cerros: Node = mundo.modulo("cerros")  # (las minas y las casetas de los cerros)
+	if cerros and not cerros.lista.is_empty():
+		_fuentes.append(cerros)
 	_sueltos.clear()
 	for t in get_tree().get_nodes_in_group("techos"):
 		for c: Vector2i in t.casillas:  # (los módulos de casas y de la planta las tienen vacías)

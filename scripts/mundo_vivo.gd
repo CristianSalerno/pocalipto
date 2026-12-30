@@ -144,6 +144,7 @@ func alternar_todas() -> bool:
 var mar: RefCounted = null  # la costa (scripts/3d/mar/costa.gd): puentes, muelles y nadar; la apunta scripts/modulos/mar.gd
 var casas: Node3D = null  # módulo de casas nuevas (scripts/modulos/casas.gd), se apunta solo
 var techos: Node3D = null  # escaleras de fuera, áticos y azoteas (scripts/modulos/techos.gd), se apunta solo
+var cerros: Node3D = null  # las cuevas de los cerros (scripts/modulos/cerros.gd), se apunta solo
 var tarima: Node3D = null  # la parada del principio (scripts/3d/campana/parada_inicio.gd): su plataforma levanta los pies
 var epicos: Node3D = null  # las torres de los objetos legendarios (scripts/modulos/legendarios.gd)
 
@@ -167,6 +168,10 @@ func altura(p: Vector3) -> float:
 		var h: float = casas.altura(p)
 		if h > -INF:
 			return h
+	if cerros != null:  # dentro de una cueva: el piso de la cueva, no la ladera de encima
+		var c: float = cerros.pisa(p)
+		if c > -INF:
+			return c
 	var monte := _sobre_un_tunel(p)
 	if monte > -INF:
 		return monte
@@ -212,6 +217,8 @@ func sin_trepar(antes: Vector3, ahora: Vector3, tope: float) -> Vector3:
 ## Hacia dónde mira el suelo en un punto (Vector3.UP si es llano). Para inclinar vehículos.
 func normal(p: Vector3) -> Vector3:
 	if mar != null and mar.pisa(p) > -INF:
+		return Vector3.UP
+	if cerros != null and cerros.pisa(p) > -INF:
 		return Vector3.UP
 	if _sobre_un_tunel(p) > -INF:
 		return Vector3(relieve.natural(p.x - 1.2, p.z) - relieve.natural(p.x + 1.2, p.z), 2.4, relieve.natural(p.x, p.z - 1.2) - relieve.natural(p.x, p.z + 1.2)).normalized()
