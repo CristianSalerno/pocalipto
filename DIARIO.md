@@ -18,6 +18,39 @@ Las entradas nuevas van arriba.
 - **Sin comprobar:** en línea entre dos, con mando y de oído (cómo suena la grabación y si se nota la unión al repetirse). Rendimiento sin medir, por pedido de Pablo.
 - **Dudas para Conie:** ninguna.
 
+## 30/12/2026 — Los legendarios con dos jugadores (LEG-2, pedida por Pablo)
+- **Qué se probó:** una partida con anfitrión e invitada, y una tercera persona que entra tarde. Aparecieron tres fallos, ya arreglados:
+  - Si un invitado se iba con un objeto apoyado, el objeto desaparecía. Ahora queda en el suelo y también se guarda con la partida.
+  - Al pasarle a otro un objeto a medio gastar, volvía a tener todos los usos. Ahora los usos viajan con el objeto, y el golpe del Sputnik es uno por día para todos.
+  - Si un golpe despertaba a un infectado que bailaba, el invitado lo seguía viendo bailar. Ahora lo ve parar.
+- **Comprobado online, sin fallos:** los mismos diez lugares para todos, un cofre abierto a la vez da un solo objeto, y funcionan desde el invitado el clima, la bobina, el samovar, el acordeón, Laika-2, la fotocopiadora, el Sputnik (mata a un infectado común) y la valija.
+- **Cómo probarlo:** `tools/pruebas_online/correr.sh legendarios`. La prueba de un jugador (lugares y guardar) también se repitió.
+- **Sin comprobar:** el exoesqueleto y el cohete online, dos ordenadores de verdad por internet (las copias corren en el mismo Mac, sin imagen), un mando y el rendimiento (sin medir, por pedido de Pablo).
+- **Límite que sigue:** no se ve el exoesqueleto, el cohete ni la Laika-2 de los demás.
+- **Dudas para Conie:** ninguna.
+
+## 30/12/2026 — Diez objetos legendarios en la cima de los cerros (LEG, pedida por Pablo)
+- **Qué cambió:** hay diez objetos muy buenos y muy raros: **uno de cada uno por mapa**. Están en cerros nuevos de unos 50 m, lejos de casa (en el mapa de prueba, entre 1,2 y 4 km). Arriba hay una torre de radio, un tanque de agua, un puño gigante, un trampolín de esquí o una cápsula espacial caída, con una luz roja que se ve de lejos, guardianes y un cofre rojo. Romper el sello lleva 6 segundos quieto.
+- **Los diez:**
+  - *Red October Sky*: cambia el clima (3 usos).
+  - *Comrade Volt*: electrocuta a los infectados a 9 m durante 40 s.
+  - *Sputnik-K Uplink*: golpe desde el espacio a los 20 s, uno por día.
+  - *Stakhanov-5*: exoesqueleto; 4 minutos de velocidad, golpe triple y mucha carga.
+  - *Eternal Tea Reactor*: samovar nuclear que cura todo (5 usos). Si se derrama, hay fuga.
+  - *Comrade Bayan*: acordeón; a 25 m todos bailan 30 s.
+  - *Laika-2*: perra robot que muerde y avisa hacia dónde hay otro legendario (12 minutos).
+  - *Gagarin Rocket Pack*: volar 45 s, cuidando el calor.
+  - *Little Comrade*: valija nuclear, un solo uso. Mata todo a 60 m y da 60 s para correr.
+  - *People's Photocopier*: duplica algo de la mochila (3 copias; no copia legendarios).
+- **Son complicados de usar:** se apoyan en el suelo y tienen de 2 a 4 pasos (materiales, bombear, sintonizar, equilibrar, códigos, ritmo). El juego no se para mientras tanto. Si cierras el panel, lo hecho queda.
+- **Cómo probarlo:** solo hay lugares en una **partida nueva**. En `F2`: "Go to: legendary …" lleva a cada cerro, "Legendary: drop all 10 around you" los tira al suelo y "Legendary: drop the materials they need" da los materiales. `E` operar, `R` guardar; en el panel `A/D/W/S` o flechas, `E` y `Esc`. Con el cohete, `Espacio` vuela. Con el cohete o el exoesqueleto, `R` suelta calor y mantenerla los saca. Mapa fijo: `POCALIPTO_SEMILLA=252097`.
+- **Para apagarlo:** en `F2`, "World: legendary items on the high hills (new game)".
+- **Cómo está hecho:** `scripts/modulos/legendarios.gd`, `scripts/3d/legendarios/`, los pasos en `datos/legendarios.gd` y los modelos en `_referencias/blender/legendarios/objetos.py`. La versión online sube a 17: los dos jugadores necesitan la misma versión.
+- **Comprobado:** `tools/legendarios/probar.gd`: los diez paneles y sus efectos, subir y abrir el cofre en los cinco tipos de lugar, y guardar y cargar. Los cerros, en cuatro mapas distintos. Todo sin fallos. Fotos en `_capturas_legendarios/`.
+- **Sin comprobar:** una partida online, un mando de verdad y cuánto daño hace el golpe del Sputnik. Rendimiento sin medir, por pedido de Pablo; en las pruebas con fotos hubo tirones de cerca de 1 segundo al estallar la valija y con la bobina, y no se sabe si son por las fotos.
+- **Límites que se conocen:** online no se ve el exoesqueleto, el cohete ni la Laika-2 de los demás. Un invitado que se va con un objeto apoyado en el suelo podría perderlo.
+- **Dudas para Conie:** ¿está bien uno de cada uno por mapa? ¿Y que la valija mate también a quien la usa si no corre?
+
 ## 30/12/2026 — Letras propias para todo el juego (LETRAS, pedida por Cristian)
 - **Qué pasaba:** los carteles y los menús usaban fuentes gratuitas muy vistas y parecían hechos por una IA sin cuidado. Cristian eligió las propuestas recomendadas de una página con ejemplos.
 - **Qué cambió:** hay nueve letras dibujadas para Pocalipto, una por mundo: Plan (lo soviético), Cartilla (menús e inventario), Chapa y Plantilla (la planta), Oeste (Fort Mullet), Papel y Rotulador (Villa Consigna), Parador (gasolineras) y Garra (bandas y pintadas).
