@@ -4,6 +4,20 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 30/12/2026 — Helicóptero soviético (VH-16, pedido por Pablo)
+- **Qué cambió:** existe el "Kolibri-2 Air Taxi", un helicóptero chico, soviético y viejo. Lleva 2 personas y solo 4 huecos de carga.
+- **Dónde está:** perdido en claros del campo, uno cada 1,4 km más o menos (unos 50 en todo el mapa de 10 × 10 km). Le faltan una o dos piezas y tiene entre 5 y 14 % de combustible.
+- **Cómo se maneja (como GTA V en PC):** `W` sube, `S` baja, `A` / `D` giran. En el teclado numérico, `8` / `5` inclinan adelante y atrás, y `4` / `6` a los lados; las flechas hacen lo mismo. `V` cambia entre la vista de arriba y la cabina. Se cambian en Options > Controls. Si se sueltan las teclas, se queda quieto en el aire.
+- **Combustible:** el tanque lleno dura unos 2 minutos y medio en el aire. Se llena igual que un auto. Si se acaba, el rotor frena la caída: se llega al suelo con daño, no explota.
+- **Mecánica:** batería, radiador, pieza de motor y chapa, igual que los autos y con los mismos repuestos. No tiene ruedas. El panel muestra un bastidor propio con un motor en estrella.
+- **Sonido (VH-17):** una grabación real hecha en la cabina de un helicóptero en vuelo (Fredrik Johansson / Sounds of Changes, CC BY). Pablo dio el sí para bajarla. Es un tramo de 8,8 s que se repite; sube de tono y de volumen con las palas.
+- **Límites:** no pasa de unos 30 m de altura y no deja bajarse en el aire.
+- **Cómo probarlo:** menú > Vehicle yard; está en la pista, cerca de los cargadores.
+- **De dónde sale la física:** de la librería MIT de fbcosentino (ver `CREDITOS.md`), adaptada a nuestros vehículos.
+- **Comprobado:** un vuelo completo en el patio sin ventana (despegar, quedarse quieto, avanzar, girar, aterrizar, quedarse sin combustible), que la grabación suena y sigue a las palas en ese vuelo, que aparece en el mapa con piezas de menos, y fotos en el campo, en el aire y del panel.
+- **Sin comprobar:** en línea entre dos, con mando y de oído (cómo suena la grabación y si se nota la unión al repetirse). Rendimiento sin medir, por pedido de Pablo.
+- **Dudas para Conie:** ninguna.
+
 ## 30/12/2026 — Los legendarios con dos jugadores (LEG-2, pedida por Pablo)
 - **Qué se probó:** una partida con anfitrión e invitada, y una tercera persona que entra tarde. Aparecieron tres fallos, ya arreglados:
   - Si un invitado se iba con un objeto apoyado, el objeto desaparecía. Ahora queda en el suelo y también se guarda con la partida.
