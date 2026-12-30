@@ -357,6 +357,10 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] LEG-2 Objetos legendarios: probarlos con dos jugadores online y arreglar lo que falle (pedida por Pablo, rama `legendarios`)
 - [ ] LEG-3 Objetos legendarios: que se vean el exoesqueleto, el cohete y Laika-2 de los demás jugadores, y medir el rendimiento
 
+## Caminar natural (pedido por Pablo, 30/12)
+
+- [x] CN-01 Caminar y correr con postura natural (todos los personajes) y brazos que asoman apenas en primera persona
+
 ## Edificios destructibles (pedido por Pablo, 30/12, ver `PLAN_DESTRUCCION.md`)
 
 - [x] DT-01 Cortador de paredes, losas y techos: agujeros por los que se pasa
