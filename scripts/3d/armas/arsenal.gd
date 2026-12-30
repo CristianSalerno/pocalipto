@@ -26,12 +26,10 @@ const CAPA_CUERPO := 2
 const ORDEN := ["comisaria", "revolver", "doscanos", "cerrojo", "asalto", "tambor", "hozymartillo", "hoz", "martillo",
 	"llave", "zapador", "hacha", "cano", "balalaika",
 	"cuchillo", "bayoneta", "cuchilla", "sable", "espadon", "hachuela", "hacha_bombero", "palanca", "cabilla",
-	"tabla", "sarten", "hockey", "senal", "rodillo", "sopapa", "botella",
-	"lanzacohetes", "maza", "dinamita", "granada", "carga"]
+	"tabla", "sarten", "maza", "hockey", "senal", "rodillo", "sopapa", "botella",
+	"lanzacohetes", "dinamita", "granada", "carga"]
 const PEGA_A := 0.11   # segundos entre empezar el golpe y que llegue
 const TIEMPO_GOLPE := 0.3
-const PALMA_MAZA := Vector3(0.2, 1.02, -0.42)  # cómo se lleva la maza
-const GIRO_MAZA := Vector3(-0.45, 0.0, 0.75)
 
 var mundo: Node3D
 var en_mano := ""
@@ -348,6 +346,7 @@ func _pegar() -> void:
 			_contra_la_pared(d, delante, alcance)
 			return
 		pared = true
+		_rebota = true
 	var suenan: Array = d["sonidos"]
 	mundo.disparos.efectos.sonar(suenan[_golpe_que % suenan.size()] if en_mano != "balalaika" else suenan.pick_random(),
 			punto, 0.0, randf_range(0.94, 1.06))
@@ -885,9 +884,6 @@ func _postura(delta: float) -> void:
 	else:
 		giro = GolpesEstilo.REPOSO_LARGA[1] if larga else Vector3(-0.2, 0, 0)
 		palma = GolpesEstilo.REPOSO_LARGA[0] if larga else palma
-		if en_mano == "maza":  # (el mango es largo: va por delante de la panza)
-			palma = PALMA_MAZA
-			giro = GIRO_MAZA
 	var k_golpe := 0.0
 	if golpeando:
 		k_golpe = clampf(1.0 - j.tiempo_golpe / j.dura_golpe, 0.0, 1.0)

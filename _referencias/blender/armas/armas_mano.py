@@ -190,18 +190,6 @@ def sarten():
     N.revolucion(a, P(.0115, .272, .012), -ADELANTE, [(.0135, 0), (.0120, .005), (.0070, .008), (0, .009)], color("e0a020"), 14)
 
 
-def maza():
-    a = N.pieza("arma")
-    mango(a, [(-.255, 0, .0120, .0130), (-.240, 0, .0160, .0185), (-.20, 0, .0140, .0160), (0, 0, .0135, .0155), (.25, 0, .0140, .0160), (.452, 0, .0145, .0170)], "madera_y", 16)
-    N.caja(a, P(0, .410), (.030, .032, .036), "acero_osc", .006)
-    for s in (1, -1):
-        N.revolucion(a, P(0, .410), ADELANTE * s, [(.030, .030), (.0385, .044), (.0385, .076), (.0345, .084), (0, .085)], "acero_osc", 8, ["acero_osc", "acero_osc", "acero_claro", "acero_claro"])
-    N.caja(a, P(0, .452), (.003, .003, .012), "acero_claro", .0005)
-    N.revolucion(a, P(0, .345), ARRIBA, [(.0145, 0), (.0185, .002), (.0185, .028), (.0145, .030)], "goma", 14)
-    letrero(a, "10 KG", 0, .410, .0300, .026, color("e6d9b8"), .055)
-    N.marca("mano_izq", P(0, -.185))
-
-
 def hockey():
     a = N.pieza("arma")
     N.caja(a, P(0, .235), (.0105, .515, .0150), "madera_clara", .003)
