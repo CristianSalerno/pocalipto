@@ -124,6 +124,7 @@ func natural(x: float, z: float) -> float:
 	var h := 0.0
 	if k > 0.0:
 		h = _campo(x, z) * k * 1.4 + montes.montana(x, z) * k
+	h = _con_cerros(h, x, z)
 	if o < 0.2:
 		h = h * (1.0 - _borde_lago(o)) + _perfil_orilla(o)
 	return mg.costa.altura(x, z, h) if mg.costa else h
@@ -181,7 +182,10 @@ func _perfil_orilla(o: float) -> float:
 ## El campo con los cerros de los legendarios encima: {c, radio, alto, base}. Van después de los llanos (k): si alguien
 ## reserva un pedacito cerca más tarde (las huellas de una aldea), el cerro no se aplana y lo de arriba no queda en el aire.
 func altura_campo(x: float, z: float, k: float) -> float:
-	var h := _campo_llano(x, z, k)
+	return _con_cerros(_campo_llano(x, z, k), x, z)
+
+
+func _con_cerros(h: float, x: float, z: float) -> float:
 	for c in cerros:
 		var d: float = c["c"].distance_to(Vector2(x, z))
 		if d < c["radio"]:

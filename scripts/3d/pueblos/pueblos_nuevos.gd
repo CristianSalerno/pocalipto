@@ -6,7 +6,7 @@ extends RefCounted
 ## Sale un plano con el mismo formato que datos/barrios.gd, y además:
 ##   entradas   [[punto, dirección hacia fuera]] por dónde entran los caminos (metros del barrio)
 ##   semaforos  [[punto, giro]]
-##   vestido    lo mismo que datos/pueblos.gd BARRIOS
+##   pueblo     lo mismo que datos/pueblos.gd BARRIOS
 
 const COMUNES := ["lata", "lata", "lata_familiar", "hatch", "sedan", "rural"]
 const CASITAS := [["dacha", 20], ["dacha_altillo", 21], ["dacha_torre", 18], ["dacha_galeria", 21], ["casa_dos", 21], ["casa_doble", 25], ["casa_campo", 26]]
@@ -91,7 +91,7 @@ func _en_seco(mg: Node3D, z: Rect2) -> bool:
 
 func hacer(tipo: String) -> Dictionary:
 	p = {"tam": Vector2.ZERO, "parcelas": [], "casas": [], "calles": [], "plazas": [], "piezas": [], "entradas": [], "semaforos": [],
-		"vestido": {"piezas": [], "autos": [], "zonas": []}}
+		"pueblo": {"piezas": [], "autos": [], "zonas": []}}
 	call("_" + tipo)
 	if r.randf() < 0.5:
 		_espejo()
@@ -128,7 +128,7 @@ func _aldea() -> void:
 		_casitas(medio + hueco, 149.0, eje, lado)
 	for x: float in [18.0, 42.0, 108.0, 134.0]:
 		_postes(x, eje.call(x) - 3.0)
-	var d: Dictionary = p.vestido
+	var d: Dictionary = p.pueblo
 	d.autos.append(["tractor" if r.randf() < 0.5 else "camioneta", medio + 14, eje.call(medio + 14) + 1.0, 84, "calle"])
 	d.autos.append([COMUNES, 30, eje.call(30.0) - 1.2, 90, "roto", 0.6])
 	d.zonas.append(["granja", Rect2(medio - 11, arriba - 33, 22, 10)])
@@ -174,7 +174,7 @@ func _cruce() -> void:
 	for z: float in [16.0, 106.0, 120.0]:
 		_pieza("farola", 80.5, z, -90)
 	p.semaforos.append_array([[Vector2(70.4, 60.4), 0.0], [Vector2(79.6, 69.6), PI]])
-	var d: Dictionary = p.vestido
+	var d: Dictionary = p.pueblo
 	d.piezas.append_array([["parada", 91, 60.2, 0], ["bicicletero", 41, 59.8, 0], ["poste", 5, 60.2, 0], ["poste", 125, 69.8, 180]])
 	d.autos.append_array([["patrullero", 89, 67.6, -90, "calle"], ["ambulancia", 105, 67.6, -90, "calle", 0.8], ["bus", 98, 62.6, 90, "calle", 0.8], [COMUNES, 36, 62.6, 90, "calle", 0.8],
 		[COMUNES, 27, 67.6, -90, "roto", 0.7], [COMUNES, 122, 67.4, -90, "calle", 0.7], [COMUNES, 72.6, 28, 0, "calle", 0.7], ["reparto", 77.4, 108, 180, "calle", 0.6]])
@@ -221,7 +221,7 @@ func _obrero() -> void:
 	p.parcelas.append(["dacha_torre", 1, 67, 18, 32, "s"])
 	p.parcelas.append(["dacha_torre", 1, 22, 18, 32, "n"])
 	p.semaforos.append_array([[Vector2(65.4, 101.4), PI], [Vector2(74.6, 92.6), 0.0]])
-	var d: Dictionary = p.vestido
+	var d: Dictionary = p.pueblo
 	d.piezas.append_array([["parada", 54, 101.6, 180], ["bicicletero", 57, 24, 0], ["poste", 30, 21.6, 0], ["poste", 110, 21.6, 0], ["poste", 117.6, 62, 90]])
 	d.autos.append_array([["bus", 52, 98.4, -90, "calle", 0.8], [COMUNES, 50, 25.4, 90, "calle", 0.7], [COMUNES, 90, 25.4, 90, "calle", 0.7], [COMUNES, 27.6, 50, 0, "roto", 0.7],
 		[COMUNES, 112.4, 72, 0, "calle", 0.7], ["patrullero", 97, 98.6, -90, "calle", 0.8], ["reparto", 71.8, 108, 0, "calle", 0.6]])
@@ -243,7 +243,7 @@ func _pieza(cual: String, x: float, z: float, giro: float) -> void:
 
 
 func _postes(x: float, z: float) -> void:
-	p.vestido.piezas.append(["poste", x, z, 0])
+	p.pueblo.piezas.append(["poste", x, z, 0])
 
 
 func _entrada(punto: Vector2, fuera: Vector2) -> void:
@@ -298,11 +298,11 @@ func _espejo() -> void:
 	for q in p.calles:
 		q[1] = w - q[1]
 		q[3] = w - q[3]
-	for lista in [p.piezas, p.vestido.piezas, p.vestido.autos]:
+	for lista in [p.piezas, p.pueblo.piezas, p.pueblo.autos]:
 		for q in lista:
 			q[1] = w - q[1]
 			q[3] = -q[3]
-	for q in p.vestido.zonas:
+	for q in p.pueblo.zonas:
 		q[1] = Rect2(w - q[1].end.x, q[1].position.y, q[1].size.x, q[1].size.y)
 	for q in p.entradas:
 		q[0].x = w - q[0].x

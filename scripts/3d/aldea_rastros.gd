@@ -59,7 +59,9 @@ func _trazar() -> void:
 	var a := Vector2(sale.x, sale.z)
 	var fuera := Vector2(aldea.global_basis.z.x, aldea.global_basis.z.z)
 	var metas: Array[Vector2] = []
-	for desvio in [0.0, 70.0, -70.0, 150.0, -150.0]:  # si algo estorba en el medio, dar un rodeo
+	if mg.red:
+		metas = _rutas_cerca(a)
+	for desvio in [] if mg.red else [0.0, 70.0, -70.0, 150.0, -150.0]:  # si algo estorba en el medio, dar un rodeo
 		for z in mg.carreteras_x:
 			metas.append(Vector2(a.x + fuera.x * 25.0 + desvio, z))
 		for x in mg.carreteras_z:
@@ -78,7 +80,31 @@ func _trazar() -> void:
 		var zona := Rect2(camino[i].x, camino[i].z, 0, 0)
 		for k in range(i, mini(i + 10, camino.size())):
 			zona = zona.expand(Vector2(camino[k].x, camino[k].z))
-		mg.reservar(zona.grow(2.3))
+		if mg.red:
+			mg.cumbres.append(zona.grow(2.3))  # solo despejar: aplanar aquí movería el suelo de las calles ya trazadas
+		else:
+			mg.reservar(zona.grow(2.3))
+	if mg.red:
+		mg.olvidar_suelo()
+
+
+## Puntos de la red de calles alrededor de la aldea, mirando en anillos cada vez más grandes.
+func _rutas_cerca(a: Vector2) -> Array[Vector2]:
+	var red: RefCounted = mundo.mundo_grande.red
+	var r: Array[Vector2] = []
+	for anillo in range(20, int(LARGO), 20):
+		for i in 24:
+			var p := a + Vector2.from_angle(TAU * i / 24.0) * anillo
+			var c: Vector3 = red.cerca(p.x, p.y, 1, 3)
+			if c.x > 14.0:
+				continue
+			var e: PackedVector2Array = red.puntas(int(c.y))
+			var q := e[0].lerp(e[1], c.z)
+			if not r.any(func(o: Vector2) -> bool: return o.distance_to(q) < 25.0):
+				r.append(q)
+		if r.size() >= 10:
+			break
+	return r
 
 
 var _llega := false  # la última curva llegó a la ruta sin tropezar con nada

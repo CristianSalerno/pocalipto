@@ -406,6 +406,10 @@ func _poner_mascara() -> void:
 		if grande > 8.0:
 			_apagar(r, 10.0, 120.0 if grande < 40.0 else 190.0)
 			_tapar(r.grow(16.0))
+	for c: Dictionary in mg.relieve.cerros:  # los cerros de los legendarios: ni montaña encima ni calles por la ladera
+		var r := Rect2(c["c"], Vector2.ZERO)
+		_apagar(r, c["radio"], c["radio"] + 120.0)
+		_tapar(r.grow(c["radio"] + 20.0))
 	_tapar(mg.barrio.grow(20.0))
 	if costa and costa.zona_planta.has_area():
 		_apagar(costa.zona_planta, 20.0, 200.0)

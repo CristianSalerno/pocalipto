@@ -2647,6 +2647,11 @@ func reservar(zona: Rect2) -> void:
 	reservas.append(zona)
 	if costa and minf(zona.size.x, zona.size.y) > 10.0:
 		costa.llanos.append(zona)
+	olvidar_suelo()
+
+
+## Cambió algo del terreno o de las zonas despejadas: lo ya calculado no sirve.
+func olvidar_suelo() -> void:
 	_generacion += 1
 	_cache.clear()
 	_cache_piedras.clear()
