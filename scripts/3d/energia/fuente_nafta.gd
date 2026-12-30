@@ -55,7 +55,7 @@ func pistas_accion() -> Array:
 	var para := "nothing to fill"
 	if _vehiculo():
 		para = "into the vehicle"
-	elif gestor.mundo.mochila.cantidad("Empty can") > 0:
+	elif gestor.mundo.mochila.cantidad("Empty Canski") > 0:
 		para = "into the can"
 	return [{"accion": "interactuar", "texto": "Hold to take fuel", "detalle": "%s · %d L left" % [para, ceili(litros)]}]
 
@@ -66,7 +66,7 @@ func usar(_principal: Node) -> void:
 	if litros <= 0.05:
 		gestor.mundo.mostrar_mensaje("Bone dry. Not a drop left.", 2.0)
 		return
-	if _vehiculo() == null and gestor.mundo.mochila.cantidad("Empty can") <= 0:
+	if _vehiculo() == null and gestor.mundo.mochila.cantidad("Empty Canski") <= 0:
 		gestor.mundo.mostrar_mensaje("You need an empty can, or a fuel vehicle parked close", 2.5)
 		return
 	_espera_ruido = 0.0
@@ -91,7 +91,7 @@ func _process(delta: float) -> void:
 		if v:
 			sacado = v.cargar_energia(quiero)
 			mundo.hud.poner_construccion("Filling the tank   %d / %d L" % [roundi(v.energia), roundi(v.energia_max)])
-		elif mundo.mochila.cantidad("Empty can") > 0:
+		elif mundo.mochila.cantidad("Empty Canski") > 0:
 			sacado = minf(quiero, BIDON - gestor.bidon_a_medias)
 			gestor.bidon_a_medias += sacado
 			mundo.hud.poner_construccion("Filling the can   %.1f / %d L" % [gestor.bidon_a_medias, int(BIDON)])
@@ -118,7 +118,7 @@ func _process(delta: float) -> void:
 func _bidon_lleno() -> void:
 	var mundo: Node = gestor.mundo
 	gestor.bidon_a_medias = 0.0
-	mundo.mochila.quitar("Empty can", 1)
+	mundo.mochila.quitar("Empty Canski", 1)
 	if mundo.mochila.anadir("n", 1) < 1:  # lleno pesa más: si no cabe, se queda en el suelo
 		mundo.soltar_en_suelo("n", 1)
 		mundo.mostrar_mensaje("The can is full, but too heavy for your bag: it's on the ground", 3.0)

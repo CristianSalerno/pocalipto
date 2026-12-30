@@ -497,7 +497,7 @@ func corriente_cerca(pos: Vector3) -> float:
 ## Echa nafta de un bidón lleno de la mochila en un vehículo. Devuelve los litros que han entrado
 ## (0 = no tienes bidón o no cabe). Lo que sobra queda en el bidón para la próxima vez.
 func echar_bidon(vehiculo: Node) -> float:
-	if mundo.mochila.cantidad("Fuel can") <= 0 or not vehiculo.has_method("cargar_energia") or vehiculo.tipo_energia() != "nafta":
+	if mundo.mochila.cantidad("Fuel Canski") <= 0 or not vehiculo.has_method("cargar_energia") or vehiculo.tipo_energia() != "nafta":
 		return 0.0
 	if nafta_abierta <= 0.0:
 		nafta_abierta = Barril.BIDON
@@ -505,7 +505,7 @@ func echar_bidon(vehiculo: Node) -> float:
 	nafta_abierta -= entra
 	if nafta_abierta <= 0.05:
 		nafta_abierta = 0.0
-		mundo.mochila.quitar("Fuel can", 1)
+		mundo.mochila.quitar("Fuel Canski", 1)
 		mundo.mochila.anadir("o", 1)
 	if entra > 0.0 and mundo.efectos:
 		mundo.efectos.sonar("agua_fuente", vehiculo.global_position, 0.5, 0.8)
@@ -531,7 +531,7 @@ func poner_panel() -> void:
 	if mundo.coche_actual or mundo.bici_actual or mundo.a_cubierto():
 		mundo.ventana_inventario.mostrar_nota("It needs open ground under the sky")
 		return
-	if mundo.mochila.quitar("Solar panel", 1) < 1:
+	if mundo.mochila.quitar("Solar Panelski", 1) < 1:
 		return
 	var pos := j.global_position + Vector3(-sin(j.mirando), 0, -cos(j.mirando)) * 0.9
 	pos.y = MundoVivo.altura(pos)

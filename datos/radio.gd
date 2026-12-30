@@ -1,22 +1,75 @@
 extends RefCounted
-## RADIO UNANIMIDAD (23/12/2026): lo que dice el locutor (y los altavoces de la calle).
-## Cada texto tiene su voz en assets/audio/radio/voz/<id>.ogg (tools/propaganda/locutor.py la hace leyendo este archivo).
+## LAS RADIOS (23/12/2026; cuatro emisoras desde el 27/12): lo que dicen los locutores (y los altavoces de la calle).
+## Cada texto tiene su voz en assets/audio/radio/voz/<id>.ogg (tools/propaganda/voces_radio.py las hace leyendo este archivo).
 ## Para cambiar una voz por otra grabada: pon otro .ogg con el mismo nombre. Si no hay archivo, sale solo el texto.
 ## Las CANCIONES están en datos/radio_canciones.gd.
 ## calle = true: también lo dicen los altavoces. dia = desde qué día puede salir.
 
 const EMISORA := "Radio Unanimity"
 
+## Las cuatro emisoras, en el orden del botón. "pone": qué suena en cada tanda. "hola": el identificador que la presenta.
+const EMISORAS := [
+	{"nombre": "Radio Unanimity", "dial": "66.6 FM", "lema": "News, songs and agreement", "hola": "", "pone": ["cancion", "noticias", "anuncio"]},
+	{"nombre": "Tractor FM", "dial": "88.8 FM", "lema": "Only music. The tractor insists", "hola": "e02", "pone": ["cancion", "cancion"]},
+	{"nombre": "Ad-Free Radio", "dial": "99.9 FM", "lema": "Only ads. The ads are free", "hola": "e03", "pone": ["anuncio", "anuncio", "anuncio", "anuncio"]},
+	{"nombre": "Radio It Works", "dial": "101 FM", "lema": "Communism works. Ask anyone. Anyone", "hola": "e04", "pone": ["charla", "charla", "charla"]},
+]
+
+## Los identificadores de emisora (los dice cada una cada tanto).
+const SALUDOS := [
+	{"id": "e02", "texto": "Tractor FM. All music, no talking. This was the talking.", "voz": "musica"},
+	{"id": "e03", "texto": "This is Ad-Free Radio. The ads are free. Everything else has a queue.", "voz": "anuncio"},
+	{"id": "e04", "texto": "Radio It Works. The station that explains how well it is going.", "voz": "charla"},
+]
+
+## ANUNCIOS de las marcas del juego (tools/marcas/hacer_marcas.py). "chica": la letra chica, leída a toda velocidad.
+const ANUNCIOS := [
+	{"id": "a01", "texto": "The new Lazya Offski! Zero to sixty. Eventually.", "chica": "Sixty not included. Zero is standard."},
+	{"id": "a02", "texto": "Lazya Napwagon. Room for five comrades, or one comrade and his furniture.", "chica": "The furniture belongs to everyone."},
+	{"id": "a03", "texto": "Napsburg Parknyet. So small, you can park it anywhere. So broken, you already did."},
+	{"id": "a04", "texto": "Mondayoff Sickdayov. The only car that calls in sick for you.", "chica": "Doctor's note sold separately."},
+	{"id": "a05", "texto": "Nopevo Workov. Does it work? The answer is in the name."},
+	{"id": "a06", "texto": "Hungover Mornink. Starts slowly. Makes terrible noises. Just like you.", "chica": "Do not drive the Hungover while hungover."},
+	{"id": "a07", "texto": "Skipwork Slacker, with a V8 engine! Eight cylinders. One of them is employed."},
+	{"id": "a08", "texto": "Chargelater Voltnyet. One hundred percent electric. Zero percent electricity.", "chica": "Range: the driveway."},
+	{"id": "a09", "texto": "Cheapski Dunebumov. Built for sand, mud and unpaid leave."},
+	{"id": "a10", "texto": "Loadnyet Pickuplater. It carries one ton of promises.", "chica": "Actual ton arrives next year."},
+	{"id": "a11", "texto": "Bribemobil Officerov. You were not speeding, comrade. But you could have been.", "chica": "Payment in coins or cigarettes."},
+	{"id": "a12", "texto": "Wuz Alive ambulances, model Maybe Still. We arrive. That is the promise."},
+	{"id": "a13", "texto": "Casketski Deadlinov. The last car you will ever share.", "chica": "One careful owner. Many careless passengers."},
+	{"id": "a14", "texto": "Busnyet Nevercomesky. Your bus is on its way. It has always been on its way."},
+	{"id": "a15", "texto": "Yawn Potatov. The tractor that feeds the nation. The nation is still hungry, but it is a lovely tractor."},
+	{"id": "a16", "texto": "Trade in your old Lazya for a new Lazya! It is the same Lazya.", "chica": "Waiting time eleven years. Morning or afternoon? The plumber comes in the morning."},
+]
+
+## CHARLAS: vecinos contando lo bien que funciona el comunismo.
+const CHARLAS := [
+	{"id": "h01", "texto": "People ask me: does communism work? Of course. It is the only one that does.", "voz": "charla"},
+	{"id": "h02", "texto": "Before, I had nothing. Now we all have nothing, together. The company is much better.", "voz": "vecina"},
+	{"id": "h03", "texto": "Inequality is finished. Yesterday I was dead and my boss was alive. Today, we are both dead.", "voz": "vecino"},
+	{"id": "h04", "texto": "My car is everyone's car. I have not seen it since March. I am very proud.", "voz": "vecino"},
+	{"id": "h05", "texto": "Unemployment has been solved. We stopped asking.", "voz": "charla"},
+	{"id": "h06", "texto": "One man works, and eight billion rest. That is not a flaw. That is efficiency.", "voz": "charla"},
+	{"id": "h07", "texto": "I shared my sandwich with the whole building. I now own a crumb. It is a very good crumb.", "voz": "vecina"},
+	{"id": "h08", "texto": "In the old system, only the rich had two houses. Now, nobody has a door.", "voz": "vecino"},
+	{"id": "h09", "texto": "A listener asks: when will the queue end? Dear listener. The queue is the destination.", "voz": "charla"},
+	{"id": "h10", "texto": "My husband bit the neighbour. The neighbour bit me. This is what I call community.", "voz": "vecina"},
+	{"id": "h11", "texto": "They said it would never work. And look around you! Nobody is saying that any more.", "voz": "charla"},
+	{"id": "h12", "texto": "I gave according to my ability. I received according to my need. It turns out that I need very little.", "voz": "vecino"},
+	{"id": "h13", "texto": "We have free healthcare, free housing and free time. The healthcare is mostly the free time.", "voz": "vecina"},
+	{"id": "h14", "texto": "Tonight's debate: is it perfect, or only excellent? Both guests agreed. The third guest has left us.", "voz": "charla"},
+]
+
 const LOCUTOR := [
-	{"id": "n35", "texto": "You are listening to Radio Unanimity. There is no other station. We checked."},
+	{"id": "n35", "texto": "You are listening to Radio Unanimity. There are four stations. They all agree."},
 	{"id": "n01", "texto": "Good morning, comrades. The plant did not explode. It has simply expanded.", "calle": true},
 	{"id": "n02", "texto": "Today's weather: warm, green, with light ash in the afternoon. Do not eat the snow."},
 	{"id": "n03", "texto": "The bread queue has reached the next town. The next town has also run out of bread.", "calle": true},
 	{"id": "n04", "texto": "Production of shoes rose forty percent. All of them are for the left foot."},
 	{"id": "n05", "texto": "Money belongs to everyone. If you have a coin, the dead will kindly remind you.", "calle": true},
 	{"id": "n06", "texto": "Citizens who glow at night are asked to stand near the road. This saves on street lamps.", "calle": true},
-	{"id": "n07", "texto": "Auto Lata. The people's car. It is mostly a car. Waiting time: eleven years."},
-	{"id": "n08", "texto": "Vodka Pueblo. It cleans the wound, the engine and the memory."},
+	{"id": "n07", "texto": "Lazya. The people's car. It is mostly a car. Waiting time: eleven years."},
+	{"id": "n08", "texto": "Blackoutski Vodka. It cleans the wound, the engine and the memory."},
 	{"id": "n09", "texto": "Collective Mattress. One bed, nine comrades, no secrets."},
 	{"id": "n10", "texto": "Truth toilet paper. Yesterday's news, today's comfort."},
 	{"id": "n11", "texto": "Radiation is at a normal level. We have changed the word normal.", "calle": true},
@@ -69,3 +122,8 @@ static func parte(dia: int) -> Dictionary:
 			return p
 	return siempre[dia % siempre.size()]
 
+
+
+## Lo que dice entero (con la letra chica, si tiene).
+static func dicho(n: Dictionary) -> String:
+	return n.texto + (" " + n.chica if n.has("chica") else "")

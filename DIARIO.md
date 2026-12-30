@@ -344,6 +344,14 @@ Rama `agua-nueva`. Todo se prende y apaga en F2.
 - **Detalles que se notan de cerca:** a Duke se le asoma un poco de pelo blanco por el pañuelo. Las armas de Cody, Earl, Rhonda y Skeeter son las del juego, no copias de las del artefacto.
 - **Dudas para Pablo:** ¿los personajes están aprobados? Hasta su sí no se empieza AL-03 (los edificios).
 
+## 29/12/2026 · Volumen de la radio en el menú y letra siempre visible (rama web-beta, pedido por Pablo)
+
+- **Qué cambió:** en Options → Sound hay un control nuevo, "Radio in-game volume". Mueve solo las radios (vehículos, casas y la de bolsillo); los altavoces de la calle, el faro y el carillón siguen con "Music volume". Se cambia solo desde el menú y se guarda. Quien ya tenía ajustes guardados empieza con el volumen que tenía la música.
+- **Subtítulos:** mientras se oye una canción siempre hay algo escrito. En las partes sin voz de más de 4 segundos sale el título. Se leen hasta donde llega el sonido, y si un altavoz habla a la vez se ven los dos textos, uno encima del otro.
+- **Cómo probarlo:** `B` en un vehículo cerrado, `E` en una radio de casa, o la de bolsillo desde la mochila (`I`); luego, Options → Sound. Pasan `tools/propaganda/probar_letra.gd`, `tools/propaganda/probar_radio.gd` (16) y `tools/probar_opciones.gd`.
+- **Sin probar:** online, y la letra escuchada por una persona.
+- **Dudas para Conie:** ninguna.
+
 ## 28/12/2026 — La base de las aldeas (AL-01, pedido por Pablo)
 - **Qué cambió:** hay aldeas que aparecen al azar en el campo. Una aldea nueva son datos (`datos/aldeas.gd`). La primera es Fort Mullet, por ahora un campamento con carpas y la gente a medio vestir: la ropa buena es AL-02 y los edificios, AL-03.
 - **La gente:** desconfía. Si uno te toma confianza, los demás aflojan un poco; si golpeas a uno, te atacan todos. Pelean contra los infectados y no huyen. Los muertos no vuelven.
@@ -353,6 +361,31 @@ Rama `agua-nueva`. Todo se prende y apaga en F2.
 - **Comprobado:** sin ventana: en 60 partidas salió en 41, siempre en otro lugar y sin tocar rutas, agua ni casas; aparecen los siete; un golpe los pone a todos en contra; el muerto sigue muerto al volver; los datos guardados se vuelven a cargar igual.
 - **Sin comprobar:** jugando online, una partida guardada en disco de verdad, la pelea contra infectados, que se calmen con el tiempo, y el rendimiento (sin medir, por pedido de Pablo).
 - **Dudas para Pablo:** ¿6 de cada 10 partidas está bien, o la querés más rara? Es un solo número.
+
+## 28/12/2026 · Los dos discos definitivos en la radio (rama web-beta, pedido por Pablo)
+
+- **Qué cambió:** las diez canciones de la radio son ahora las de los discos, de unos dos minutos y medio, con más coros y estribillo, en inglés y en español. Dos se reemplazaron: "One Man Works" por "There Is No Soup" y "The Plan Is Working" por "It Did Not Explode". Las versiones largas anteriores están guardadas en `_promo/spotify/revision/radio_larga_vieja/` (carpeta principal, fuera de git).
+- **Qué idioma suena:** igual que antes: español solo si el juego está en español; con cualquier otro, inglés.
+- **Cómo probarlo:** en un vehículo cerrado, `B`; en una radio de casa, `E`; la de bolsillo, desde la mochila (`I`). Tractor FM es solo música. Pasan `tools/propaganda/probar_letra.gd` (44) y `tools/propaganda/probar_radio.gd` (16). Para volver a pasar los discos al juego: `tools/propaganda/integrar_discos.py`.
+- **Letra en pantalla:** rehecha verso por verso sobre la voz separada de la música, en los dos idiomas. Dice lo que se canta y cuando nadie canta no sale nada. Comprobada por programa, no de oído.
+- **Peso:** 61 MB las veinte.
+- **Sin probar:** online, el rendimiento (sin medir, por pedido de Pablo) y la letra escuchada por una persona.
+- **Dudas para Conie:** la de abajo sobre el peso en la versión web sigue en pie.
+
+## 28/12/2026 · Diez canciones largas en la radio, en inglés y en español (rama web-beta, pedido por Pablo)
+
+- **Qué cambió:** la radio tiene diez canciones de unos tres minutos: las seis de antes en versión larga y cuatro nuevas (el perro que denuncia, el Lazya, el caballo y el Líder muerto). Cada una está cantada en inglés y en español, con su letra en pantalla. Las seis cortas quedaron en `_a_borrar/canciones_cortas/`.
+- **Qué idioma suena:** en español solo si el juego está en español; con cualquier otro idioma, en inglés. Como el juego todavía no tiene textos en español, por ahora suena todo en inglés. Se decide en `en_espanol()`, en `scripts/3d/propaganda/emisora.gd`.
+- **Cómo probarlo:** en un vehículo cerrado, `B`; en una radio de casa, `E`; la de bolsillo, desde la mochila (`I`). Tractor FM es solo música. Comprobaciones: `tools/propaganda/probar_letra.gd` y `tools/propaganda/probar_radio.gd` (pasan las dos). Para cambiar una toma: `tools/propaganda/integrar_largas.py`.
+- **Peso:** las canciones pasan de unos 9 MB a 66 MB.
+- **Sin probar:** online, el rendimiento (sin medir, por pedido de Pablo) y la sincronía de la letra escuchada por una persona. A casi todas les falta algún verso de la letra escrita; en pantalla sale solo lo que la transcripción automática oyó.
+- **Dudas para Conie:** ¿molestan los 57 MB de más en la versión web? Si molestan, se puede bajar la calidad o dejar el español fuera de esa versión.
+
+## 28/12/2026 · Fuera las canciones viejas sin voz (rama web-beta, pedido por Pablo)
+
+- **Qué cambió:** la radio tiene solo las seis canciones cantadas. Las seis primeras, sin voz, están apartadas en `_a_borrar/canciones_sin_voz/` (y en el historial de git). `tools/propaganda/canciones.py` ya no puede pisar la lista nueva.
+- **Cómo probarlo:** Tractor FM en cualquier radio (`B` en un vehículo, `E` en una casa, mochila `I` para la de bolsillo): todas las canciones tienen voz.
+- **Dudas para Conie:** con seis canciones, Tractor FM se repite cada 8 minutos más o menos. ¿Hacemos más?
 
 ## 27/12/2026 — Se dispara desde el auto (VH-TIRO, pedido por Cristian)
 - **Qué cambió:** en primera persona, dentro de un vehículo con volante o de acompañante, se puede disparar, apuntar con la mira, recargar y cambiar de arma.
@@ -397,6 +430,53 @@ Rama `agua-nueva`. Todo se prende y apaga en F2.
 - **A tener en cuenta:** cargar la partida tarda más: de 21 a 27 segundos en el contenedor (sin ventana). `tools/pruebas_casas/guardar.gd` da dos diferencias de muebles, las mismas que ya daba antes de este cambio.
 - **Sin comprobar:** la fluidez en una computadora de verdad (`comprobar.sh` necesita el Mac), jugando online, y el sonido de oído.
 - **Dudas para Cristian:** ¿las partidas ya empezadas también deberían recibir los lugares nuevos? ¿El Kremlin queda bien donde está, a unos 640 metros del barrio, o lo quieres más cerca?
+
+## 27/12/2026 · Las canciones cantadas en la radio, con la letra en pantalla (rama web-beta, pedido por Pablo)
+
+- **Qué cambió:** las seis canciones cantadas ya suenan en la radio del juego. Mientras suena una canción, la letra sale abajo en el centro, en una franja oscura chica con una nota musical dorada. Al empezar muestra el título, y si nadie canta no aparece. Las noticias y los anuncios siguen con su subtítulo de siempre, y los altavoces de la calle mandan sobre la letra.
+- **La letra sigue lo que se oye**, no el guion: en "Everything Belongs to Everyone" los primeros 22 segundos no tienen voz y por eso no hay texto.
+- **Cómo probarlo:** en un vehículo cerrado, `B`; en una radio de casa, `E`; la de bolsillo, desde la mochila (`I`). Tractor FM es solo música. Comprobaciones: `tools/propaganda/probar_letra.gd` y `tools/propaganda/probar_radio.gd`.
+- **Sin probar:** online, y la sincronía de la letra escuchada por una persona (los tiempos salen de una transcripción automática).
+- **Dudas para Conie:** siguen las seis canciones viejas sin voz, mezcladas con las nuevas (12 en total). ¿Se sacan? (Sacadas el 28/12.)
+
+## 27/12/2026 · Las seis canciones en estilo soviético (rama web-beta, pedido por Pablo)
+
+- **Qué cambió:** `tools/propaganda/cantar.py` tiene ahora las seis letras de `GUIONES_RADIO.md` con estilos de la URSS: kazachok, himno del Ejército Rojo, casamiento borracho, canto de trabajo, romance y marcha de noticiero.
+- **Cuáles sirven:** semilla 21 para C1 a C4, 7 para C5 y 33 para C6. Están fuera del proyecto, en `~/ace-step/canciones/pocalipto_sovieticas/para_escuchar/`. En C2 ahora sí se oye "Especially the bullets".
+- **Cómo se revisaron:** con una transcripción automática. En casi todas falta o cambia algún verso, así que los subtítulos del juego tienen que seguir lo que se oye y no el guion.
+- **Dudas para Conie:** cuáles entran en la radio del juego. Todavía no hay ninguna.
+
+## 27/12/2026 · Primeras canciones cantadas de prueba (rama web-beta, pedido por Pablo)
+
+- **Qué cambió:** `tools/propaganda/cantar.py` genera canciones con voz en la Mac, sin internet, con ACE-Step 1.5 (MIT). Compone, se cierra y otro proceso pasa el resultado a audio: así entra en 18 GB de memoria. Tarda menos de un minuto por canción.
+- **Pruebas:** tres versiones de "Tax the bad man" y tres de "Everything belongs to everyone", guardadas fuera del proyecto en `~/ace-step/canciones/`. Todavía no están en el juego. Al meterlas hay que anotarlas en `CREDITOS.md`.
+- **Dudas para Conie:** qué versiones quedan. En ninguna se detecta el remate "Especially the bullets".
+
+## 27/12/2026 · RA-01 Cuatro emisoras de radio y botón para cambiarlas (rama web-beta, pedido por Pablo)
+
+- **Qué cambió:** hay cuatro emisoras: Radio Unanimity (canción, noticias, anuncio), Tractor FM (solo música), Ad-Free Radio (solo anuncios) y Radio It Works (charlas sobre lo bien que funciona todo). Cada una sigue su programa aunque no la escuches. Los subtítulos salen abajo, también conduciendo.
+- **Radio de bolsillo nueva:** Loudski Pocket Radio. Hay tres tiradas por las aceras y también sale al registrar bares, garajes y contrabando. No se gasta y, encendida, atrae infectados.
+- **Cómo probarlo:** en un vehículo cerrado, `B`: enciende, pasa de emisora y después de la cuarta apaga. En una radio de casa, lo mismo con `E`. La de bolsillo se usa desde la mochila (`I`). El nombre de la emisora sale unos segundos en pantalla. Comprobación: `tools/propaganda/probar_radio.gd`.
+- **Sin probar:** online con dos personas y las voces nuevas escuchadas de punta a punta.
+- **Dudas para Conie:** ninguna por ahora. Las canciones cantadas de prueba (ACE-Step 1.5) todavía no se generaron: el primer intento llenó la memoria de la Mac y se frenó.
+
+## 27/12/2026 · Guiones de la radio y primeras pruebas (rama web-beta)
+
+- **Qué cambió:** `GUIONES_RADIO.md` con 6 canciones y 6 publicidades en texto, para corregir juntos. `tools/propaganda/pruebas_radio.py` arma pruebas para escuchar: tres publicidades actuadas y la canción «Tax the Bad Man» con voz de robot. En el juego todavía no cambia nada.
+- **Cómo probarlo:** no hay teclas; las pruebas son archivos .mp3 (el uso está al principio del script).
+- **Dudas para Conie:** qué letras y avisos quedan. Las canciones con cantante necesitan bajar ACE-Step 1.5. Después van los controles de radio en autos y radios.
+
+## 27/12/2026 - Nombres inventados para todo, y el logo del vehículo al subirte (pedido por Pablo)
+- **Qué cambió:** los 36 vehículos, los 163 objetos y las 20 construcciones tienen nombres tontos con aire ruso que se entienden en inglés (Lazya Napwagon, Blackoutski Vodka, Dayoff 17 Pistol, Woodski). Ninguno se repite.
+- **Vehículos:** al subirte sale grande, a la izquierda, el logo con el modelo. A los pocos segundos se achica y se va abajo a la izquierda, donde queda hasta que te bajas (`scripts/hud/cartel_vehiculo.gd`). Los logos son los mismos de la página (`tools/marcas/hacer_marcas.py`).
+- **Objetos:** el nombre sale al acercarte, al agarrarlo ("+1 Blackoutski Vodka") y en la mochila.
+- **Partidas viejas:** los nombres de antes se cambian solos al cargar. Para jugar online todos necesitan esta versión (la de red pasa de 14 a 15).
+- **Cómo probarlo:** agarrar algo del suelo, abrir la mochila (Tab) y subirse a un vehículo (E). Prueba automática: `tools/pruebas_hud/nombres.gd`.
+- **Se dejaron como estaban:** la ropa del editor de personaje, las etiquetas cortas de teclas (Pistol, Shovel) y los anuncios de radio ya grabados, que todavía dicen "Auto Lata" y "Vodka Pueblo".
+- **Sin comprobar:** jugar online con los nombres nuevos.
+- **Pruebas viejas que fallan:** `tools/pruebas_agua/prueba_agua.gd` ("te hundes") ya fallaba antes de este cambio; `tools/pruebas_menu_dev/probar.gd` se corta al llegar a la mochila porque mira piezas de la ventana anterior.
+- **Duda para Pablo:** ¿regrabamos esos dos anuncios de radio con las marcas nuevas?
+
 
 ## 27/12/2026 - Página: videos del clima y de los vehículos
 - **Qué cambió:** ya están los cuatro videos de la página. "Dynamic weather" (42 s): amanecer, nevada, lluvia ácida, atardecer y tormenta. "Vehicles" (49 s): el patio, el Auto Lata, la moto con sidecar, el ómnibus, cambiar la batería, guardar cosas en el baúl, la lancha, el cisne, el auto salchicha y el inodoro con ruedas. Los dos con música del juego y textos cortos en inglés, sin voz.

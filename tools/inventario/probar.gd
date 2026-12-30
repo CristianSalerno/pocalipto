@@ -77,7 +77,7 @@ func _todo() -> void:
 	print("FOTO tamaño real ", root.size)
 	var m: Node = mundo.mochila
 	var v: Node = mundo.ventana_inventario
-	m.contenido["Wood"] = 0
+	m.contenido["Woodski"] = 0
 	await espera(6)
 	await tecla(KEY_TAB)
 	await espera(10)
@@ -139,12 +139,12 @@ func _todo() -> void:
 			n.ponerse("mochila_militar")
 		await dar([["l", 2], ["a", 2], ["v", 3], ["m", 7], ["c", 30], ["t", 5], ["k", 1], ["tushonka", 1], ["analgesico", 2], ["cartuchos", 9], ["moneda", 14], ["vodka", 1]])
 		await tecla(KEY_3)
-		var antes: int = m.cantidad("Wood")
+		var antes: int = m.cantidad("Woodski")
 		n.elegida = "o:m"
 		n._refrescar(true)
 		await espera(4)
 		await tecla(KEY_Q)
-		mira("Q tira uno", m.cantidad("Wood") == antes - 1)
+		mira("Q tira uno", m.cantidad("Woodski") == antes - 1)
 		n.abrir_menu()
 		await foto("3_backpack_menu")
 		n._cerrar_menu()

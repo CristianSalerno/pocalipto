@@ -535,6 +535,8 @@ func respuesta(que: String, clave: String, bien: bool) -> void:
 func _dar(tipo: String) -> void:
 	if mundo.recoger(tipo, 1) < 1:
 		mundo.soltar_en_suelo(tipo, 1)
+	else:
+		mundo.mostrar_mensaje("+1 %s" % mundo.OBJETOS[tipo]["nombre"], 2.0, "botin")
 
 
 func _devolver(tipo: String) -> void:

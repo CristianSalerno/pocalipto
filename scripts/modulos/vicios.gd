@@ -474,7 +474,7 @@ func _seguir_cigarro(delta: float) -> void:
 			_espera_calada = 4.0
 			if not _avisado.has("cig"):
 				_avisado["cig"] = true
-				mundo.mostrar_mensaje("Trud: rich in labour, low in tobacco. The ember can be seen from afar.", 4.0)
+				mundo.mostrar_mensaje("Smokebreak: rich in break, low in tobacco. The ember can be seen from afar.", 4.0)
 		return
 	cigarro -= delta
 	if cigarro <= 0.0:

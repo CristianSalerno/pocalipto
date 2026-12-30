@@ -171,7 +171,7 @@ func robar() -> void:
 	for letra in baul.keys():
 		var metidos: int = mundo.mochila.anadir(letra, baul[letra])
 		if metidos > 0:
-			cogido.append("%d %s" % [metidos, String(load("res://datos/objetos.gd").OBJETOS[letra]["nombre"]).to_lower()])
+			cogido.append("%d %s" % [metidos, String(load("res://datos/objetos.gd").OBJETOS[letra]["nombre"])])
 			baul[letra] -= metidos
 			cosas[letra] = metidos
 			robado_sin_saber += metidos

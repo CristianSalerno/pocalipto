@@ -1,0 +1,197 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="rojo"]
+albedo_color = Color(0.6, 0.16, 0.11, 1)
+roughness = 0.45
+metallic = 0
+
+[sub_resource type="StandardMaterial3D" id="crema"]
+albedo_color = Color(0.86, 0.79, 0.62, 1)
+roughness = 0.6
+metallic = 0
+
+[sub_resource type="StandardMaterial3D" id="oscuro"]
+albedo_color = Color(0.1, 0.09, 0.09, 1)
+roughness = 0.8
+metallic = 0
+
+[sub_resource type="StandardMaterial3D" id="dorado"]
+albedo_color = Color(0.86, 0.66, 0.25, 1)
+roughness = 0.35
+metallic = 0.6
+
+[sub_resource type="StandardMaterial3D" id="metal"]
+albedo_color = Color(0.72, 0.72, 0.74, 1)
+roughness = 0.3
+metallic = 0.8
+
+[sub_resource type="StandardMaterial3D" id="cuero"]
+albedo_color = Color(0.22, 0.13, 0.08, 1)
+roughness = 0.8
+metallic = 0
+
+[sub_resource type="BoxMesh" id="mCuerpo"]
+material = SubResource("rojo")
+size = Vector3(0.17, 0.1, 0.045)
+
+[sub_resource type="BoxMesh" id="mFrente"]
+material = SubResource("crema")
+size = Vector3(0.158, 0.088, 0.004)
+
+[sub_resource type="CylinderMesh" id="mAltavoz"]
+material = SubResource("oscuro")
+top_radius = 0.034
+bottom_radius = 0.034
+height = 0.004
+radial_segments = 16
+rings = 0
+
+[sub_resource type="BoxMesh" id="mRejilla0"]
+material = SubResource("dorado")
+size = Vector3(0.05, 0.0025, 0.002)
+
+[sub_resource type="BoxMesh" id="mRejilla1"]
+material = SubResource("dorado")
+size = Vector3(0.064, 0.0025, 0.002)
+
+[sub_resource type="BoxMesh" id="mRejilla2"]
+material = SubResource("dorado")
+size = Vector3(0.064, 0.0025, 0.002)
+
+[sub_resource type="BoxMesh" id="mRejilla3"]
+material = SubResource("dorado")
+size = Vector3(0.064, 0.0025, 0.002)
+
+[sub_resource type="BoxMesh" id="mRejilla4"]
+material = SubResource("dorado")
+size = Vector3(0.05, 0.0025, 0.002)
+
+[sub_resource type="BoxMesh" id="mDial"]
+material = SubResource("oscuro")
+size = Vector3(0.066, 0.02, 0.003)
+
+[sub_resource type="BoxMesh" id="mAguja"]
+material = SubResource("dorado")
+size = Vector3(0.002, 0.016, 0.002)
+
+[sub_resource type="CylinderMesh" id="mBoton1"]
+material = SubResource("oscuro")
+top_radius = 0.0115
+bottom_radius = 0.0115
+height = 0.012
+radial_segments = 16
+rings = 0
+
+[sub_resource type="CylinderMesh" id="mBoton2"]
+material = SubResource("oscuro")
+top_radius = 0.0115
+bottom_radius = 0.0115
+height = 0.012
+radial_segments = 16
+rings = 0
+
+[sub_resource type="BoxMesh" id="mMarca"]
+material = SubResource("rojo")
+size = Vector3(0.02, 0.0035, 0.002)
+
+[sub_resource type="BoxMesh" id="mAsa1"]
+material = SubResource("cuero")
+size = Vector3(0.008, 0.022, 0.012)
+
+[sub_resource type="BoxMesh" id="mAsa2"]
+material = SubResource("cuero")
+size = Vector3(0.008, 0.022, 0.012)
+
+[sub_resource type="BoxMesh" id="mAsa"]
+material = SubResource("cuero")
+size = Vector3(0.148, 0.008, 0.014)
+
+[sub_resource type="CylinderMesh" id="mAntena"]
+material = SubResource("metal")
+top_radius = 0.0018
+bottom_radius = 0.0018
+height = 0.17
+radial_segments = 16
+rings = 0
+
+[sub_resource type="CylinderMesh" id="mPunta"]
+material = SubResource("metal")
+top_radius = 0.004
+bottom_radius = 0.004
+height = 0.008
+radial_segments = 16
+rings = 0
+
+[node name="RadioPortatil" type="Node3D"]
+
+[node name="Cuerpo" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+mesh = SubResource("mCuerpo")
+
+[node name="Frente" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0.0235)
+mesh = SubResource("mFrente")
+
+[node name="Altavoz" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.038, 0.045, 0.026)
+mesh = SubResource("mAltavoz")
+
+[node name="Rejilla0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.038, 0.021, 0.029)
+mesh = SubResource("mRejilla0")
+
+[node name="Rejilla1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.038, 0.033, 0.029)
+mesh = SubResource("mRejilla1")
+
+[node name="Rejilla2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.038, 0.045, 0.029)
+mesh = SubResource("mRejilla2")
+
+[node name="Rejilla3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.038, 0.05700000000000001, 0.029)
+mesh = SubResource("mRejilla3")
+
+[node name="Rejilla4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.038, 0.069, 0.029)
+mesh = SubResource("mRejilla4")
+
+[node name="Dial" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.037, 0.073, 0.0265)
+mesh = SubResource("mDial")
+
+[node name="Aguja" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.03, 0.073, 0.0285)
+mesh = SubResource("mAguja")
+
+[node name="Boton1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.02, 0.034, 0.03)
+mesh = SubResource("mBoton1")
+
+[node name="Boton2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.054, 0.034, 0.03)
+mesh = SubResource("mBoton2")
+
+[node name="Marca" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.037, 0.055, 0.0265)
+mesh = SubResource("mMarca")
+
+[node name="Asa1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.07, 0.111, 0)
+mesh = SubResource("mAsa1")
+
+[node name="Asa2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.07, 0.111, 0)
+mesh = SubResource("mAsa2")
+
+[node name="Asa" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.124, 0)
+mesh = SubResource("mAsa")
+
+[node name="Antena" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.066, 0.18, -0.014)
+mesh = SubResource("mAntena")
+
+[node name="Punta" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.066, 0.266, -0.014)
+mesh = SubResource("mPunta")

@@ -299,7 +299,7 @@ func _abrir_maleta() -> void:
 		var metidos: int = mundo.recoger(c[0], c[1])
 		if metidos < c[1]:
 			mundo.soltar_en_suelo(c[0], c[1] - metidos)
-		nombres.append(String(mundo.OBJETOS[c[0]]["nombre"]).to_lower())
+		nombres.append(String(mundo.OBJETOS[c[0]]["nombre"]))
 	mundo.mostrar_mensaje("The suitcase: %s. It belonged to everyone." % ", ".join(nombres), 4.0, "botin")
 
 
