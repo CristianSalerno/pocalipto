@@ -13,8 +13,11 @@ const FP = preload("res://scripts/3d/vicios/vicios_fp.gd")
 const Botella = preload("res://scripts/3d/vicios/botella_volando.gd")
 
 const DURA_CIGARRO := 62.0
-const T_ENCENDER := 2.0
-const T_CALADA := 2.3
+const EMPIEZA_CON := 8  # cigarrillos en el bolsillo al empezar partida
+const COOL_ENCENDER := 2
+const COOL_CALADA := 1
+const COOL_TERMINAR := 3  # fumárselo entero
+const RANGOS_COOL := [[0, "Uncool"], [10, "Almost cool"], [30, "Cool"], [75, "Bus stop legend"], [150, "Smooth operative"], [300, "People's icon"]]
 const T_TRAGO := 2.9
 const T_CAFE := 6.0
 const SORBOS := [1.25, 2.6, 3.95]  # cuándo empieza cada sorbo de café
@@ -64,7 +67,9 @@ var _hechos := {}  # lo que ya sonó en esta animación
 var _pulsada := -1.0
 var _fp: Node3D
 var _humo: Vaho
-var _hilo: CPUParticles3D
+var _humazo: HumoCigarro  # el del cigarrillo; _humo es para tos, eructos y vómito
+var coolness := 0  # la que da fumar (se guarda)
+var _t_cool := 0.0  # segundos que sigue en pantalla después de ganar
 var _velo: ColorRect
 var _vidrios: Array[Node3D] = []
 var _gente := {}  # superviviente → {"t": espera, "fuma": bool}
@@ -82,8 +87,9 @@ func empezar(_nueva: bool) -> void:
 	_humo = Vaho.new()
 	_humo.name = "Humo"
 	add_child(_humo)
-	_hilo = _crear_hilo()
-	add_child(_hilo)
+	_humazo = HumoCigarro.new()
+	_humazo.name = "HumoCigarro"
+	add_child(_humazo)
 	_vapor = VaporCafe.new()
 	_vapor.solo = false
 	_vapor.local_coords = true  # el de la mano sigue al vaso (si no, al subirlo quedan nubes en el pecho)
@@ -101,6 +107,8 @@ func empezar(_nueva: bool) -> void:
 		if clave == "vicios" and not valor:
 			_apagar())
 	_crear_fp.call_deferred()
+	if _nueva and Fisica.on("vicios"):
+		mundo.mochila.anadir("cigarrillos", EMPIEZA_CON)
 	if _nueva and (not Red.activa() or Red.es_anfitrion()):
 		_por_el_suelo.call_deferred()
 
@@ -118,34 +126,6 @@ func _crear_fp() -> void:
 func vestir(aspecto: Dictionary) -> void:
 	if _fp:
 		_fp.vestir(aspecto)
-
-
-## El hilo de humo que sube de la brasa.
-func _crear_hilo() -> CPUParticles3D:
-	var p := CPUParticles3D.new()
-	p.emitting = false
-	p.amount = 14
-	p.lifetime = 1.9
-	p.local_coords = false
-	p.mesh = Vaho._malla
-	p.direction = Vector3.UP
-	p.spread = 5.0
-	p.gravity = Vector3(0.02, 0.05, 0)
-	p.initial_velocity_min = 0.13
-	p.initial_velocity_max = 0.2
-	p.angle_max = 360.0
-	p.scale_amount_min = 0.35
-	p.scale_amount_max = 0.6
-	var c := Curve.new()
-	c.add_point(Vector2(0, 0.1))
-	c.add_point(Vector2(1, 1))
-	p.scale_amount_curve = c
-	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 0.15, 1.0])
-	g.colors = PackedColorArray([Color(0.8, 0.8, 0.78, 0.0), Color(0.8, 0.8, 0.78, 0.22), Color(0.8, 0.8, 0.78, 0.0)])
-	p.color_ramp = g
-	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return p
 
 
 # ---------------------------------------------------------------- objetos por el mundo
@@ -225,7 +205,7 @@ func pistas() -> Array:
 
 
 func guardar() -> Dictionary:
-	return {"ebrio": ebrio, "tragos": tragos, "cigarro": cigarro, "fumados": _fumados,
+	return {"ebrio": ebrio, "tragos": tragos, "cigarro": cigarro, "fumados": _fumados, "coolness": coolness,
 		"desayuno": {"tomado": _tomado.keys(), "dia": _dia_tomado, "premio": _dia_premio, "queda": desayunado}}
 
 
@@ -234,6 +214,7 @@ func cargar(d: Dictionary) -> void:
 	tragos = int(d.get("tragos", 0))
 	cigarro = d.get("cigarro", 0.0)
 	_fumados = int(d.get("fumados", 0))
+	coolness = int(d.get("coolness", 0))
 	_espera_calada = 3.0
 	var m: Dictionary = d.get("desayuno", {})
 	_tomado.clear()
@@ -259,6 +240,7 @@ func _encender() -> bool:
 	cigarro = DURA_CIGARRO
 	yo.fuma = true
 	yo.brasa = 0.0
+	yo.quemado = 0.0
 	return true
 
 
@@ -301,7 +283,7 @@ func _tomar_cafe(datos: Dictionary) -> bool:
 	_datos_cafe = datos
 	_t_cafe = 0.0
 	_t_calada = -1.0
-	yo.calada = 0.0
+	_soltar_gesto()
 	yo.cafe = true
 	yo.nivel = 1.0
 	_hechos.clear()
@@ -313,7 +295,7 @@ func _empezar_trago() -> void:
 	yo.cafe = false
 	_t_trago = 0.0
 	_t_calada = -1.0
-	yo.calada = 0.0
+	_soltar_gesto()
 	_hechos.clear()
 
 
@@ -460,7 +442,11 @@ func _manos() -> void:
 func _seguir_cigarro(delta: float) -> void:
 	calma = move_toward(calma, 1.0 if cigarro > 0.0 and _t_encender < 0.0 else 0.0, delta * (0.25 if cigarro > 0.0 else 0.05))
 	yo.fuma = cigarro > 0.0
-	_hilo.emitting = false
+	_humazo.punta = null
+	_humazo.brillo = _humo.brillo()
+	_t_cool = maxf(_t_cool - delta, 0.0)
+	var quieto: bool = yo.fuma and Vector2(mundo.jugador.velocity.x, mundo.jugador.velocity.z).length() < 0.4 and _t_trago < 0.0 and _t_cafe < 0.0
+	yo.porte = move_toward(yo.porte, 1.0 if quieto else 0.0, delta * 1.6)
 	if cigarro <= 0.0:
 		return
 	if mundo.jugador.en_agua > 0.9 or mundo.supervivencia.esta_muerto:
@@ -469,21 +455,21 @@ func _seguir_cigarro(delta: float) -> void:
 	if _t_encender >= 0.0:
 		_t_encender += delta
 		var t := _t_encender
-		yo.enciende = smoothstep(0.0, 0.45, t) * (1.0 - smoothstep(1.5, T_ENCENDER, t))
-		yo.calada = smoothstep(0.0, 0.4, t) * (1.0 - smoothstep(1.6, T_ENCENDER + 0.1, t))
-		if _una_vez("chispa", 0.45, t):
+		Vicioso.gesto_encender(yo, t)
+		if _una_vez("chispa", 0.85, t):
 			_sonar("vicios/chispa", -8.0)
-		if _una_vez("mechero", 0.72, t):
+		if _una_vez("mechero", 0.98, t):
 			_sonar("vicios/encendedor", -5.0)
-		yo.llama = t > 0.8 and t < 1.5
-		if _una_vez("tira", 0.95, t):
+		if _una_vez("tira", 1.2, t):
 			_sonar("vicios/calada", -8.0)
-		yo.brasa = smoothstep(0.9, 1.3, t) * (1.0 if t < 1.6 else lerpf(1.0, 0.4, (t - 1.6) / 0.5))
-		if t >= T_ENCENDER:
+		if _una_vez("suelta", 2.15, t):
+			_soltar_humo(0.9)
+		if t > 1.75:
+			_echar_hilo()
+		if t >= Vicioso.T_ENCENDER:
 			_t_encender = -1.0
-			yo.enciende = 0.0
-			yo.calada = 0.0
-			_soltar_humo(1.4)
+			_soltar_gesto()
+			_sumar_coolness(COOL_ENCENDER)
 			_desayunar("cigarrillos")
 			_espera_calada = 4.0
 			if not _avisado.has("cig"):
@@ -493,10 +479,12 @@ func _seguir_cigarro(delta: float) -> void:
 	cigarro -= delta
 	if cigarro <= 0.0:
 		_fumados += 1
+		_sumar_coolness(COOL_TERMINAR)
 		_tirar_colilla()
 		return
-	yo.brasa = move_toward(yo.brasa, 0.34 + sin(_reloj * 3.0) * 0.05, delta * 0.9)
+	yo.quemado = 1.0 - cigarro / DURA_CIGARRO
 	if _t_calada < 0.0:
+		yo.brasa = move_toward(yo.brasa, 0.34 + sin(_reloj * 3.0) * 0.05, delta * 0.9)
 		_espera_calada -= delta
 		if _espera_calada <= 0.0 and _t_trago < 0.0 and _t_cafe < 0.0 and _t_vomito < 0.0:
 			_t_calada = 0.0
@@ -504,40 +492,74 @@ func _seguir_cigarro(delta: float) -> void:
 	else:
 		_t_calada += delta
 		var t := _t_calada
-		yo.calada = smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(1.35, 1.95, t))
-		if _una_vez("tira", 0.55, t):
+		Vicioso.gesto_calada(yo, t)
+		if _una_vez("tira", 0.62, t):
 			_sonar("vicios/calada", -9.0)
-		if t > 0.55 and t < 1.3:
-			yo.brasa = move_toward(yo.brasa, 1.0, delta * 3.0)
-		if t >= T_CALADA:
+		if _una_vez("suelta", 1.62, t):
+			_soltar_humo(1.0)
+		if t >= Vicioso.T_CALADA:
 			_t_calada = -1.0
-			yo.calada = 0.0
+			_soltar_gesto()
 			_espera_calada = randf_range(4.2, 6.5)
-			_soltar_humo(1.9)
+			_sumar_coolness(COOL_CALADA)
 			if mundo.supervivencia.salud > 6.0:
 				mundo.supervivencia.sumar("salud", -0.22)
 			if randf() < 0.1 + minf(_fumados, 10) * 0.03:
 				_espera_tos = 0.7
-	# El hilo que sube de la brasa, donde se vea
+	_echar_hilo()
+
+
+## La mano vuelve a su sitio y la cabeza también.
+func _soltar_gesto() -> void:
+	yo.calada = 0.0
+	yo.enciende = 0.0
+	yo.exhala = 0.0
+	yo.llama = false
+
+
+## El hilo que sube de la brasa, donde se vea.
+func _echar_hilo() -> void:
 	var punta := _punta()
 	if punta != Vector3.ZERO and mundo.jugador.modo != "correr" and mundo.jugador.vehiculo == null:
-		_hilo.global_position = punta
-		var b := _humo.brillo()
-		_hilo.color = Color(b, b, b)
-		_hilo.emitting = true
+		_humazo.punta = punta
+		_humazo.fuerza = yo.brasa
+
+
+## Fumar da coolness (CI-01). De momento solo se ve en pantalla: no cambia nada del juego.
+func _sumar_coolness(cuanto: int) -> void:
+	var antes := rango_cool()
+	coolness += cuanto
+	_t_cool = 7.0
+	if rango_cool() > antes:
+		mundo.mostrar_mensaje("Coolness rank: %s. The Party pretends not to look." % RANGOS_COOL[rango_cool()][1], 3.5)
+
+
+func rango_cool() -> int:
+	var r := 0
+	for i in RANGOS_COOL.size():
+		if coolness >= RANGOS_COOL[i][0]:
+			r = i
+	return r
+
+
+## Lo que falta para el siguiente rango (0..1).
+func _aro_cool() -> float:
+	var r := rango_cool()
+	if r + 1 >= RANGOS_COOL.size():
+		return 1.0
+	return clampf(inverse_lerp(float(RANGOS_COOL[r][0]), float(RANGOS_COOL[r + 1][0]), float(coolness)), 0.0, 1.0)
 
 
 func _punta() -> Vector3:
 	if mundo.primera_persona and _fp:
 		var c: Node3D = _fp.colgado if _fp.colgado.visible else _fp.cigarro
-		return c.global_transform * Vicioso.BRASA_EN
+		return c.global_transform * Vicioso.punta_en(c)
 	return yo.brasa_global()
 
 
 func _soltar_humo(cuanto: float) -> void:
-	var b := _boca()
 	_sonar("vicios/soltar", -11.0)
-	_humo.soplar(b[0], b[1], cuanto, 2.8, Vicioso.HUMO, mundo.jugador.velocity * 0.4)
+	_humazo.echar(_boca, cuanto, mundo.jugador.velocity * 0.4)
 
 
 func _seguir_trago(delta: float) -> void:
@@ -704,7 +726,7 @@ func _seguir_borrachera(delta: float) -> void:
 			_avisado["vomito"] = true
 			_hechos.clear()
 			_t_calada = -1.0
-			yo.calada = 0.0
+			_soltar_gesto()
 	if _t_vomito >= 0.0:
 		_t_vomito += delta
 		yo.arcada = smoothstep(0.0, 0.4, _t_vomito) * (1.0 - smoothstep(2.3, 3.0, _t_vomito))
@@ -800,15 +822,20 @@ func _fumar_acompanado(s: Node3D, g: Dictionary, delta: float) -> void:
 	if brazo and brazo.has_method("tiene_pose") and brazo.tiene_pose("cigarro"):
 		brazo.poner_pose("cigarro" if v.fuma else "relajada")
 	if not v.fuma:
+		v.calada = 0.0
+		v.exhala = 0.0
 		return
 	g.calada -= delta
 	var t: float = -g.calada
-	v.calada = smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(1.35, 1.95, t))
-	v.brasa = 1.0 if t > 0.55 and t < 1.35 else 0.35
-	if t > 2.3:
+	Vicioso.gesto_calada(v, maxf(t, 0.0))
+	if t > 1.62 and not g.get("echo", false):
+		g["echo"] = true
+		var frio: Node = mundo.modulo("frio")
+		var quien: WeakRef = weakref(s)  # por si se va del mundo mientras sale el humo
+		_humazo.echar(func(): return frio.boca_de(quien.get_ref()) if quien.get_ref() else [], 1.0)
+	if t > Vicioso.T_CALADA:
 		g.calada = randf_range(4.0, 8.0)
-		var bo: Array = mundo.modulo("frio").boca_de(s)
-		_humo.soplar(bo[0], bo[1], 1.6, 2.6, Vicioso.HUMO)
+		g["echo"] = false
 
 
 func _efectos(_delta: float) -> void:
@@ -872,6 +899,12 @@ func _registrar_estados() -> void:
 		"gravedad": func(): return 0,
 		"aro": func(): return clampf(cigarro / DURA_CIGARRO, 0.0, 1.0),
 		"intensidad": func(): return 1.0 if cigarro > 0.0 else calma * 0.6})
+	mundo.hud.estados.registrar({"id": "coolness", "nombre": "Coolness", "color": Color("#d9b24a"), "icono": "gafas",
+		"nombre_dinamico": func(): return RANGOS_COOL[rango_cool()][1],
+		"efecto": func(): return "coolness %d" % coolness,
+		"gravedad": func(): return 0,
+		"aro": _aro_cool,
+		"intensidad": func(): return 1.0 if coolness > 0 and (cigarro > 0.0 or _t_cool > 0.0) else 0.0})
 	mundo.hud.estados.registrar({"id": "borrachera", "nombre": "Tipsy", "color": Color("#8fb0b5"), "icono": "botella",
 		"nombre_dinamico": func(): return "Tipsy" if ebrio < 0.45 else ("Drunk" if ebrio < 0.85 else "Heroically drunk"),
 		"efecto": func(): return "warm and brave" if ebrio < 0.45 else ("warm · poor aim · crooked walk" if ebrio < 0.85 else "one more and it comes back up"),
@@ -924,7 +957,9 @@ func _apagar() -> void:
 	_t_vomito = -1.0
 	_t_caida = -1.0
 	_velo.color.a = 0.0
-	_hilo.emitting = false
+	_humazo.punta = null
+	yo.porte = 0.0
+	yo.exhala = 0.0
 	for clave in ["calada", "trago", "saca", "empina", "enciende", "arcada", "caido", "brasa", "ebrio"]:
 		yo.set(clave, 0.0)
 	yo.fuma = false

@@ -24,16 +24,23 @@ extends RefCounted
 ##           dos pies en el suelo); corriendo menos (hay un momento con los dos en el aire)
 ##   alzada: cuánto sube el pie al llevarlo hacia delante
 ##   altura: altura de la cadera (1 = pierna estirada)
+##   huella: (andar natural) cómo de separados pisan los pies: 1 = como estando de pie, 0 = en una línea
 const FORMAS := {
-	"parado":   {"media": 0.30, "apoyo": 0.60, "alzada": 0.00, "altura": 0.99},
-	"andar":    {"media": 0.46, "apoyo": 0.58, "alzada": 0.07, "altura": 0.975},
-	"correr":   {"media": 0.50, "apoyo": 0.36, "alzada": 0.24, "altura": 0.95},
-	"agachado": {"media": 0.36, "apoyo": 0.66, "alzada": 0.09, "altura": 0.63},
-	"zombi":    {"media": 0.42, "apoyo": 0.62, "alzada": 0.05, "altura": 0.98},
+	"parado":   {"media": 0.30, "apoyo": 0.60, "alzada": 0.00, "altura": 0.99, "huella": 0.82},
+	"andar":    {"media": 0.46, "apoyo": 0.58, "alzada": 0.07, "altura": 0.975, "huella": 0.50},
+	"correr":   {"media": 0.50, "apoyo": 0.36, "alzada": 0.24, "altura": 0.95, "huella": 0.40},
+	"agachado": {"media": 0.36, "apoyo": 0.66, "alzada": 0.09, "altura": 0.63, "huella": 0.90},
+	"zombi":    {"media": 0.42, "apoyo": 0.62, "alzada": 0.05, "altura": 0.98, "huella": 1.0},
 }
 const ANDAR_BAJA := 0.05  # (andar suave) cuánto baja la cadera al andar, en largos de pierna
 const REDONDEO := 0.09  # (andar suave) cuánto se redondea el paso de un pie al otro
 const JUNTAR_PIERNAS := 0.05  # (andar suave) radianes que se cierra cada muslo hacia el centro
+# Andar natural (interruptor "andar_natural"): al andar de verdad los pies pisan casi en línea, y la cadera
+# gira con la pierna que se adelanta, cae un poco del lado de la que va en el aire y se va hacia la que apoya
+const CADERA_GIRA := 0.07  # radianes (4 grados)
+const CADERA_CAE := 0.045
+const CADERA_VA := 0.014  # metros
+const HUELLA_MINIMA := 0.075  # metros del centro a cada pie: menos, y los zapatos se pisan
 const CADERA_REPOSO := 0.95  # altura de la cadera de pie en los muñecos que no dicen la suya (rig "altura_cadera")
 
 var ciclo := 0.0  # pasos dados (1 = una zancada entera: un paso de cada pie). El izquierdo pisa en 0, el derecho en 0.5
@@ -42,6 +49,13 @@ var amplitud := 0.0  # 0 = parado (pies juntos), 1 = andando del todo
 ## (infectados) una pierna mala que va arrastrando: cuál (0 izquierda, 1 derecha, -1 ninguna) y cuánto renguea (0..1)
 var arrastra := -1
 var renguea := 0.0
+
+## Los infectados no: ellos tienen su propia forma de andar (marcha_infectado.gd)
+var persona := true
+var pesado := 0.0  # 1 = de muslos gordos (la medida sale de medir): pisa más abierto y se bambolea más
+var cierra_brazos := 0.0  # radianes que hay que cerrar los brazos para que cuelguen (los modelos los traen abiertos)
+
+var panza := 0.0  # 1 = con barriga (Guido y los gordos): los brazos cuelgan por fuera, si no se le meten dentro
 
 var _cadera: Node3D
 var _muslos: Array[Node3D] = []
@@ -55,6 +69,8 @@ var _ancho := 1.0  # complexión del muñeco de caricatura: el muslo va escalado
 var _muslo_v := Vector2(0, 0.45)  # muslo (adelante, abajo) en reposo
 var _pantorrilla_v := Vector2(0, 0.5)
 var _juntar := JUNTAR_PIERNAS  # los de muslos gordos no las pueden juntar
+var _rodilla_x := 0.0  # la rodilla izquierda respecto a su cadera, de lado (la derecha, al revés)
+var _abre := 0.1  # del centro del cuerpo a cada pie, en reposo
 var _forma := {}  # la forma actual (se mezcla poco a poco con la nueva para no dar saltos)
 var _ultimo_fotograma := -10
 var _mezcla := 1.0  # 0 = acaba de venir de otra postura (bici, rodar...): entra suave
@@ -70,6 +86,13 @@ func medir(rig: Dictionary) -> void:
 	# La suela, en reposo, está en el suelo (altura 0 del muñeco) justo debajo de la rodilla
 	var pantorrilla := Vector3(0, -(float(rig.get("altura_cadera", CADERA_REPOSO)) + m.position.y + muslo.y), 0)
 	_juntar = float(rig.get("juntar_piernas", JUNTAR_PIERNAS))
+	pesado = 1.0 if _juntar <= 0.0 else 0.0
+	panza = 1.0 if pesado > 0.0 or rig.get("panza", false) else 0.0
+	_rodilla_x = muslo.x
+	_abre = absf(m.position.x + muslo.x)
+	if rig.has("codo_der"):
+		var brazo: Vector3 = (rig["codo_der"] as Node3D).position
+		cierra_brazos = atan2(absf(brazo.x), absf(brazo.y)) * (0.0 if panza > 0.0 else 0.4)
 	_l1 = Vector2(muslo.y, muslo.z).length()
 	_a1 = atan2(-muslo.z, -muslo.y)
 	_l2 = Vector2(pantorrilla.y, pantorrilla.z).length()
@@ -80,6 +103,11 @@ func medir(rig: Dictionary) -> void:
 	_pantorrilla_v = Vector2(-pantorrilla.z, -pantorrilla.y)
 	if _forma.is_empty():
 		_forma = FORMAS["parado"].duplicate()
+
+
+## ¿Se está usando ahora mismo? (en bici, en coche o rodando, no)
+func andando() -> bool:
+	return Engine.get_physics_frames() - _ultimo_fotograma <= 2
 
 
 ## Largo de la pierna en metros de verdad (con la altura del muñeco).
@@ -124,6 +152,10 @@ func animar(delta: float, avance: float, rapidez: float, r: float, forma: String
 		# La mala no se levanta, queda siempre un poco atrás (siempre lo mismo: así no patina) y al pisarla se hunde
 		pies[arrastra].y *= 1.0 - renguea
 		pies[arrastra].x -= renguea * 0.16 * zancada * apoyo * amplitud
+	var natural := persona and arrastra < 0 and is_equal_approx(_ancho, 1.0) and Fisica.on("andar_natural")
+	if natural:
+		_animar_natural(delta, pies, raiz.rotation.x)
+		return cos(TAU * ciclo) * amplitud
 	# La cadera: la que pide la forma, pero sin pasarse de lo que llegan las piernas
 	var cadera_m := _muslos[0].position  # articulación de la cadera, vista desde la pelvis
 	var alto: float = _forma["altura"] * _largo
@@ -159,6 +191,52 @@ func animar(delta: float, avance: float, rapidez: float, r: float, forma: String
 		m.rotation = m.rotation.lerp(Vector3(angulos.x, afuera, juntar), k)
 		rd.rotation = rd.rotation.lerp(Vector3(angulos.y, 0.0, 0.0), k)
 	return cos(TAU * ciclo) * amplitud
+
+
+## Lo mismo, pero con la cadera viva y los pies pisando más juntos. Aquí la cuenta es en 3D: la cadera se
+## mueve y gira, y aun así cada suela llega a su sitio en el suelo.
+func _animar_natural(delta: float, pies: Array[Vector2], inclinacion: float) -> void:
+	var s := cos(TAU * ciclo) * amplitud  # 1 = pierna izquierda delante
+	var apoya := sin(TAU * ciclo) * amplitud  # 1 = el peso en la izquierda
+	var viva := clampf((float(_forma["altura"]) - 0.63) / 0.3, 0.3, 1.0)  # agachado se mueve menos
+	var k := 1.0 if _mezcla >= 1.0 else 1.0 - exp(-16.0 * delta)
+	_cadera.rotation.y = lerpf(_cadera.rotation.y, -CADERA_GIRA * s * viva, k)
+	_cadera.rotation.z = lerpf(_cadera.rotation.z, -CADERA_CAE * apoya * viva * (1.0 + 0.3 * pesado), k)
+	_cadera.position.x = lerpf(_cadera.position.x, -CADERA_VA * apoya * viva * (1.0 + 0.6 * pesado), k)
+	var base := Basis.from_euler(Vector3(0.0, _cadera.rotation.y, _cadera.rotation.z))
+	var huella: float = maxf(_abre * lerpf(_forma["huella"], 1.0, 0.45 * pesado), minf(HUELLA_MINIMA, _abre))
+
+	var anda := _cuanto_anda()
+	var alto: float = (float(_forma["altura"]) - ANDAR_BAJA * anda) * _largo - _muslos[0].position.y
+	var alcance := _largo * 0.998
+	var radio := REDONDEO * _largo * anda
+	var metas: Array[Vector3] = []
+	for lado in 2:
+		var signo := -1.0 if lado == 0 else 1.0
+		var p := pies[lado]
+		# De la articulación de la cadera a la suela (sin contar la altura de la pelvis, que sale ahora)
+		var meta := Vector3(signo * huella - _cadera.position.x, p.y, -p.x) - base * _muslos[lado].position
+		metas.append(meta)
+		var llega := meta.y + sqrt(maxf(alcance * alcance + _rodilla_x * _rodilla_x - meta.x * meta.x - meta.z * meta.z, 0.0))
+		alto = _min_suave(alto, llega, radio) if radio > 0.001 else minf(alto, llega)
+	_cadera.position.y = lerpf(_cadera.position.y, alto, k)
+
+	var al_cuerpo := base.inverse() * Basis(Vector3.RIGHT, -inclinacion)
+	for lado in 2:
+		var meta := al_cuerpo * (metas[lado] - Vector3(0, alto, 0))
+		var rodilla := Vector3(_rodilla_x if lado == 0 else -_rodilla_x, -_muslo_v.y, -_muslo_v.x)
+		# La rodilla: lo que hay que doblarla para que la pierna mida justo esa distancia
+		var d := clampf(sqrt(maxf(meta.length_squared() - rodilla.x * rodilla.x, 0.0)), absf(_l1 - _l2) + 0.01, (_l1 + _l2) * 0.9999)
+		var en_cadera := acos(clampf((_l1 * _l1 + d * d - _l2 * _l2) / (2.0 * _l1 * d), -1.0, 1.0))
+		var en_pie := acos(clampf((_l2 * _l2 + d * d - _l1 * _l1) / (2.0 * _l2 * d), -1.0, 1.0))
+		var dobla := _a1 - _a2 - en_cadera - en_pie
+		# El muslo: primero de lado (que el pie caiga en su huella) y luego adelante o atrás
+		var v := rodilla + Basis(Vector3.RIGHT, dobla) * Vector3(0, -_pantorrilla_v.y, -_pantorrilla_v.x)
+		var de_lado := asin(clampf(meta.x / maxf(Vector2(v.x, v.y).length(), 0.01), -1.0, 1.0)) - atan2(v.x, -v.y)
+		var y := v.x * sin(de_lado) + v.y * cos(de_lado)
+		var adelante := wrapf(atan2(meta.z, meta.y) - atan2(v.z, y), -PI, PI)
+		_muslos[lado].rotation = _muslos[lado].rotation.lerp(Vector3(adelante, 0.0, de_lado), k)
+		_rodillas[lado].rotation = _rodillas[lado].rotation.lerp(Vector3(dobla, 0.0, 0.0), k)
 
 
 ## 1 andando, 0 corriendo o en otra forma (sale de cuánto se parece la forma actual a "andar").
