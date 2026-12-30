@@ -4,6 +4,17 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 30/12/2026 — Los legendarios con dos jugadores (LEG-2, pedida por Pablo)
+- **Qué se probó:** una partida con anfitrión e invitada, y una tercera persona que entra tarde. Aparecieron tres fallos, ya arreglados:
+  - Si un invitado se iba con un objeto apoyado, el objeto desaparecía. Ahora queda en el suelo y también se guarda con la partida.
+  - Al pasarle a otro un objeto a medio gastar, volvía a tener todos los usos. Ahora los usos viajan con el objeto, y el golpe del Sputnik es uno por día para todos.
+  - Si un golpe despertaba a un infectado que bailaba, el invitado lo seguía viendo bailar. Ahora lo ve parar.
+- **Comprobado online, sin fallos:** los mismos diez lugares para todos, un cofre abierto a la vez da un solo objeto, y funcionan desde el invitado el clima, la bobina, el samovar, el acordeón, Laika-2, la fotocopiadora, el Sputnik (mata a un infectado común) y la valija.
+- **Cómo probarlo:** `tools/pruebas_online/correr.sh legendarios`. La prueba de un jugador (lugares y guardar) también se repitió.
+- **Sin comprobar:** el exoesqueleto y el cohete online, dos ordenadores de verdad por internet (las copias corren en el mismo Mac, sin imagen), un mando y el rendimiento (sin medir, por pedido de Pablo).
+- **Límite que sigue:** no se ve el exoesqueleto, el cohete ni la Laika-2 de los demás.
+- **Dudas para Conie:** ninguna.
+
 ## 30/12/2026 — Diez objetos legendarios en la cima de los cerros (LEG, pedida por Pablo)
 - **Qué cambió:** hay diez objetos muy buenos y muy raros: **uno de cada uno por mapa**. Están en cerros nuevos de unos 50 m, lejos de casa (en el mapa de prueba, entre 1,2 y 4 km). Arriba hay una torre de radio, un tanque de agua, un puño gigante, un trampolín de esquí o una cápsula espacial caída, con una luz roja que se ve de lejos, guardianes y un cofre rojo. Romper el sello lleva 6 segundos quieto.
 - **Los diez:**

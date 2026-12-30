@@ -87,6 +87,7 @@ func hacer(nombre: String, pos: Vector3, datos: Dictionary) -> void:
 		"tesla": _tesla(pos)
 		"orbital": _orbital(pos)
 		"baile": _baile(pos)
+		"despierta": _despierta(int(datos.get("id", 0)))
 		"te": _te(pos)
 		"fuga": _zona(pos, "fuga", 8.0, 1.6, 60.0)
 		"bomba": _bomba(pos)
@@ -233,6 +234,13 @@ func _baile(pos: Vector3) -> void:
 		t.tween_interval(2.0)
 
 
+## (invitado) El anfitrión avisa de que un golpe lo despertó: aquí el muñeco no sabe cuánta salud le queda.
+func _despierta(id: int) -> void:
+	var e = Red.zombis.get(id)
+	if is_instance_valid(e) and _bailan.has(e):
+		_bailan[e]["resta"] = 0.0
+
+
 func _seguir_baile(delta: float) -> void:
 	for e in _bailan.keys():
 		if not is_instance_valid(e):
@@ -246,6 +254,8 @@ func _seguir_baile(delta: float) -> void:
 			e.modelo.rotation.y = b["giro"]
 			if _manda():
 				e.set_physics_process(true)
+				if b["resta"] > 0.0 and not e.muriendo:
+					modulo._avisar("despierta", e.global_position, {"id": e.red_id})
 			_bailan.erase(e)
 			continue
 		e.modelo.position.y = b["y"] + absf(sin(b["fase"] * TAU)) * 0.28

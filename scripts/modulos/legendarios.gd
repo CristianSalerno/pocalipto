@@ -176,6 +176,8 @@ func guardar() -> Dictionary:
 	var l: Array = []
 	for a in aparatos:
 		l.append([a.clave, a.global_position, a.rotation.y])
+	for a in ajenos.values():  # (lo que dejó apoyado un invitado sigue ahí al volver a cargar)
+		l.append([a.clave, a.global_position, a.rotation.y])
 	var d := {"aparatos": l, "estados": estados.duplicate(true), "hongos": hongos.duplicate()}
 	if puesto != null:
 		d["puesto"] = [puesto.clave, puesto.resta]
@@ -254,7 +256,7 @@ func _apoyar(clave: String, pos: Vector3, giro: float) -> Node3D:
 
 func _quitar_del_suelo(a: Node3D) -> void:
 	aparatos.erase(a)
-	_avisar("quitado", a.global_position, {"clave": a.clave})
+	_avisar("quitado", a.global_position, {"clave": a.clave, "estado": estado_de(a.clave).duplicate(true)})
 	a.queue_free()
 
 
@@ -327,6 +329,8 @@ func lanzar(a: Node3D) -> void:
 			mundo._crear_objeto("h", pos, 4)
 			mundo._crear_objeto("cobre", pos + Vector3(0.5, 0, 0), 2)
 			mundo.mostrar_mensaje("%s has served the people. It is scrap now." % String(ficha["titulo"]).capitalize(), 4.0)
+			return
+	_avisar("cuenta", pos, {"clave": clave, "estado": e.duplicate(true)})
 
 
 func ponerse(clave: String, cuanto: float) -> void:
@@ -385,6 +389,10 @@ func _avisar(nombre: String, pos: Vector3, datos: Dictionary) -> void:
 
 ## Llega de otro jugador (red_legendarios.gd).
 func de_otro(quien: int, nombre: String, pos: Vector3, datos: Dictionary) -> void:
+	if datos.has("estado"):
+		poner_estado(datos.get("clave", ""), datos["estado"])
+	if nombre == "cuenta":
+		return
 	var id := "%d_%s" % [quien, datos.get("clave", "")]
 	if nombre in ["puesto", "quitado"]:
 		if ajenos.has(id):
@@ -402,9 +410,22 @@ func de_otro(quien: int, nombre: String, pos: Vector3, datos: Dictionary) -> voi
 	efectos.hacer(nombre, pos, datos)
 
 
+## Los usos gastados y los pasos hechos van con el objeto: si me lo pasan, sigue como estaba.
+func poner_estado(clave: String, estado: Dictionary) -> void:
+	if not Fichas.FICHAS.has(clave) or aparatos.any(func(a): return a.clave == clave):
+		return
+	if int(Fichas.FICHAS[clave]["cargas"]) > 0 and int(estado.get("cargas", 0)) <= 0:
+		estados.erase(clave)  # se gastó del todo: el próximo será nuevo
+	else:
+		estados[clave] = estado.duplicate(true)
+
+
+## Se fue un jugador: lo que tenía apoyado queda en el suelo, para que no se pierda un objeto único.
 func se_fue(quien: int) -> void:
 	for id in ajenos.keys():
 		if id.begins_with("%d_" % quien):
+			if Red.es_anfitrion():
+				mundo._crear_objeto(ajenos[id].clave, ajenos[id].global_position, 1)
 			ajenos[id].queue_free()
 			ajenos.erase(id)
 

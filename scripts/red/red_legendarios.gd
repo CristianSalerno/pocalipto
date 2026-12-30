@@ -2,7 +2,7 @@
 ## baile, la bomba…). Quien lo usa ya vio lo suyo; el anfitrión lo reparte y es quien hace daño a los infectados.
 extends Node
 
-const NOMBRES := ["clima", "tesla", "orbital", "baile", "te", "fuga", "bomba", "humo", "puesto", "quitado"]
+const NOMBRES := ["clima", "tesla", "orbital", "baile", "te", "fuga", "bomba", "humo", "puesto", "quitado", "cuenta", "despierta"]
 
 
 func limpiar() -> void:
@@ -55,13 +55,15 @@ func estado() -> Dictionary:
 	for id in p.ajenos:
 		var a: Node3D = p.ajenos[id]
 		l.append([int(String(id).get_slice("_", 0)), a.clave, a.global_position, a.rotation.y])
-	return {"aparatos": l, "hongos": p.hongos.duplicate()}
+	return {"aparatos": l, "hongos": p.hongos.duplicate(), "estados": p.estados.duplicate(true)}
 
 
 func aplicar(d: Dictionary) -> void:
 	var p := _parte()
 	if p == null:
 		return
+	for clave in d.get("estados", {}):
+		p.poner_estado(clave, d["estados"][clave])
 	for f in d.get("aparatos", []):
 		p.de_otro(f[0], "puesto", f[2], {"clave": f[1], "giro": f[3]})
 	for h in d.get("hongos", []):
