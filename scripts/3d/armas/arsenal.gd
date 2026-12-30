@@ -5,6 +5,7 @@
 ## - De golpe y de tirar: todo está aquí.
 extends Node3D
 
+const Habilidades = preload("res://datos/habilidades.gd")
 const ModeloArma := preload("res://scripts/3d/armas/modelo_arma.gd")
 const Animar := preload("res://scripts/3d/armas/animar_arma.gd")
 const Manejo := preload("res://scripts/3d/armas/manejo_arma.gd")
@@ -270,7 +271,7 @@ func _golpear() -> bool:
 	j.espera_golpe = float(d["espera"])
 	j.tiempo_golpe = TIEMPO_GOLPE
 	if j.supervivencia:
-		j.supervivencia.gastar_energia(float(d["energia"]) * Personajes.rasgo("cansancio"))
+		j.supervivencia.gastar_energia(float(d["energia"]) * Personajes.rasgo("cansancio") * Habilidades.factor("cansancio_golpe"))
 	_pega_en = PEGA_A
 	_golpe_que += 1
 	mundo.disparos.efectos.sonar(d["aire"], j.global_position + Vector3(0, 1.3, 0), -6.0, randf_range(0.92, 1.08))

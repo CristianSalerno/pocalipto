@@ -363,3 +363,11 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] DT-08 Pruebas y capturas
 - [ ] DT-09 Escuchar los sonidos nuevos, probar online con dos ordenadores y medir la fluidez con `tools/rendimiento/comprobar.sh`
 - [!] DT-10 Decidir si los edificios bajo tierra también se rompen
+
+## Habilidades (pedido por Pablo, 30/12; el detalle está en PLAN_HABILIDADES.md)
+
+- [x] HA-01 Habilidades que suben con el uso: aguante, puntería, boxeo, carga, sigilo y aguantar golpes
+- [x] HA-02 Peso del cuerpo (comer) y mejoras momentáneas (vodka, cigarrillo, café, desayuno)
+- [x] HA-03 Frase de cómo estás sobre el personaje y pestaña SKILLS en el inventario
+- [ ] HA-04 Mejorar las armas en el banco (la otra parte de la vuelta del juego)
+- [ ] HA-05 Que el personaje engorde a la vista

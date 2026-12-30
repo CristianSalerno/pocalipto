@@ -2,6 +2,7 @@ extends CanvasLayer
 ## LA VENTANA DE INVENTARIO NUEVA. A la izquierda, el personaje en vivo (visor_personaje.gd) con sus ranuras de ropa
 ## alrededor y las cuatro de armas debajo; a la derecha, la lista de la pestaña y la ficha de lo que estés mirando.
 ##   WEAR: lo que se puede poner · WEAPONS: armas · BACKPACK: todo lo demás · CRAFT: recetas · STATUS: cómo estás
+##   SKILLS: lo que aprendiste usando el cuerpo (HA-01). Encima del personaje, una frase de cómo estás y lo que dura un rato.
 ##
 ## No decide nada del juego: usar, ponerse, tirar y fabricar salen por las señales de siempre, y las ranuras de armas
 ## las guarda la fachada (scripts/ventana_inventario.gd). Todo se puede hacer con ratón, teclado o mando.
@@ -20,8 +21,9 @@ const Objetos := preload("res://datos/objetos.gd")
 const Recetas := preload("res://datos/recetas.gd")
 const Armas := preload("res://datos/armas.gd")
 const Controles := preload("res://scripts/controles.gd")
+const Habilidades := preload("res://datos/habilidades.gd")
 
-const PESTANAS := ["WEAR", "WEAPONS", "BACKPACK", "CRAFT", "STATUS"]
+const PESTANAS := ["WEAR", "WEAPONS", "BACKPACK", "CRAFT", "STATUS", "SKILLS"]
 const ANCHO_MAXIMO := 1480.0
 ## lugar de la receta del personaje, rótulo, silueta cuando está vacía
 const LUGARES := [
@@ -37,6 +39,7 @@ const FILTROS := {
 	"BACKPACK": [["ALL", []], ["FOOD", ["comida"]], ["MEDS", ["medicinas"]], ["MATERIALS", ["materiales"]], ["AMMO", ["municion"]], ["BREAKFAST", ["desayuno"]], ["OTHER", ["otros"]]],
 	"CRAFT": [["ALL", []], ["READY", ["lista"]]],
 	"STATUS": [],
+	"SKILLS": [],
 }
 const MEDICINAS := ["v", "k", "r", "pastillas_yodo", "suero"]
 const COMIDAS := ["l", "a", "g", "carne_cruda", "carne_asada", "leche", "huevo", "pescado", "pescado_asado", "vodka"]
@@ -75,7 +78,7 @@ var lleva_pistola := false
 var nota_de := Callable()
 
 var pestana := "WEAR"
-var filtro := {"WEAR": 0, "WEAPONS": 0, "BACKPACK": 0, "CRAFT": 0, "STATUS": 0}
+var filtro := {"WEAR": 0, "WEAPONS": 0, "BACKPACK": 0, "CRAFT": 0, "STATUS": 0, "SKILLS": 0}
 var elegida := ""        # id de lo elegido (clic, teclado o mando)
 var encima := ""         # id de lo que tiene el ratón encima
 var _anterior := "WEAR"  # la pestaña con la que se abre (fabricar, con G, no cuenta)
@@ -95,6 +98,8 @@ var _pestanas := {}
 var _filtros: Array = []
 var _resumen: Control
 var _estado: Control
+var _habilidades: Control  # la hoja de SKILLS
+var _como: Control  # la frase de cómo estás, sobre el personaje
 var _hoja: Control
 var _nombre: Label
 var _tipo: Label
@@ -145,6 +150,8 @@ func _ready() -> void:
 	_soltar_lista.set_drag_forwarding(Callable(), func(_p, d): return vale_en("lista", d), func(_p, d): soltar_en("lista", d))
 	_raiz.add_child(_soltar_lista)
 	_estado = _lienzo(_dibujar_estado)
+	_habilidades = _lienzo(_dibujar_habilidades)
+	_como = _lienzo(_dibujar_como)
 	_rollo = ScrollContainer.new()
 	_rollo.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_rollo.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -291,7 +298,7 @@ func alternar() -> void:
 	_rumbo = Vector2i.ZERO
 	_son("equipo/hebilla" if abierta else "equipo/tela", -9.0, 1.0 if abierta else 0.9)
 	if abierta:
-		pestana = _anterior
+		pestana = _anterior if _anterior != "SKILLS" or _con_habilidades() else "WEAR"
 		_acomodar()
 		_refrescar(true)
 		_raiz.modulate.a = 0.0
@@ -313,6 +320,9 @@ func _acomodar() -> void:
 	var px := x + w
 	for i in range(PESTANAS.size() - 1, -1, -1):
 		var b: Control = _pestanas[PESTANAS[i]]
+		b.visible = PESTANAS[i] != "SKILLS" or _con_habilidades()
+		if not b.visible:
+			continue
 		b.poner(PESTANAS[i], str(i + 1), PESTANAS[i] == pestana)
 		b.size = Vector2(b.ancho(), 38)
 		px -= b.size.x
@@ -330,6 +340,9 @@ func _acomodar() -> void:
 		c.position = Vector2(x if i < 5 else x + izq - lado.x, arriba + (i % 5) * (lado.y + 8.0)).round()
 	visor.position = Vector2(x + lado.x + 8.0, arriba)
 	visor.size = Vector2(izq - 2.0 * lado.x - 16.0, alto)
+	_como.position = visor.position
+	_como.size = visor.size
+	_como.visible = _con_habilidades()
 	var wa := (izq - 3 * 8.0) / 4.0
 	for i in 4:
 		var c: Control = _ranuras["r:" + RANURAS[i][0]]
@@ -370,6 +383,11 @@ func _colocar_lista() -> void:
 		_estado.position = Vector2(_lista_en.position.x, y)
 		_estado.size = Vector2(_lista_en.size.x, _alto_estado())
 		y += _estado.size.y + 6.0
+	_habilidades.visible = pestana == "SKILLS"
+	if _habilidades.visible:
+		_habilidades.position = _lista_en.position
+		_habilidades.size = _lista_en.size
+		_habilidades.queue_redraw()
 	_soltar_lista.position = Vector2(_lista_en.position.x, y)
 	_soltar_lista.size = Vector2(_lista_en.size.x, _lista_en.end.y - y)
 	_rollo.size = _soltar_lista.size
@@ -381,7 +399,7 @@ func _colocar_lista() -> void:
 # ---------------------------------------------------------------- qué hay
 
 func ir_a(cual: String) -> void:
-	if cual == pestana:
+	if cual == pestana or cual == "SKILLS" and not _con_habilidades():
 		return
 	pestana = cual
 	if cual != "CRAFT":
@@ -483,6 +501,8 @@ func _refrescar(elegir_primera := false) -> void:
 			c.grab_focus.call_deferred()
 	_estado.queue_redraw()
 	_resumen.queue_redraw()
+	_como.queue_redraw()
+	_habilidades.queue_redraw()
 	_soltar_lista.queue_redraw()
 	_fondo.queue_redraw()
 	_mostrar_ficha()
@@ -494,7 +514,7 @@ func _poner_ranuras() -> void:
 		var tipo := puesto(l[0])
 		_ranuras["s:" + l[0]].poner({"id": "s:" + l[0], "rotulo": l[1], "silueta": _silueta(l[2]), "icono": _icono(tipo) if tipo != "" else null,
 			"nombre": Objetos.OBJETOS[tipo]["nombre"] if tipo != "" else "", "estado": equipo.estado(tipo) if equipo and tipo != "" else -1.0,
-			"dato": "WET" if tipo != "" and _supervivencia and l[0] == "torso" and _supervivencia.mojado > 40.0 else ""})
+			"dato": "WET" if tipo != "" and _supervivencia and l[0] == "torso" and _supervivencia.mojado > 0.4 else ""})
 	var mano: String = fachada.en_mano()
 	var espalda := []
 	for r in RANURAS:
@@ -519,6 +539,8 @@ func _cosas() -> Array:
 	var valen: Array = FILTROS[pestana][filtro[pestana]][1] if not FILTROS[pestana].is_empty() else []
 	var l := []
 	match pestana:
+		"SKILLS":
+			pass
 		"WEAPONS":
 			for clave in fachada.mis_armas():
 				var clase := "fuego" if Armas.es_fuego(clave) else ("tirar" if Armas.TIRAR.has(clave) else "golpe")
@@ -934,7 +956,8 @@ func _input(e: InputEvent) -> void:
 
 
 func _otra_pestana(paso: int) -> void:
-	ir_a(PESTANAS[posmod(PESTANAS.find(pestana) + paso, PESTANAS.size())])
+	var cuantas := PESTANAS.size() if _con_habilidades() else PESTANAS.size() - 1  # SKILLS es la última
+	ir_a(PESTANAS[posmod(PESTANAS.find(pestana) + paso, cuantas)])
 
 
 func _process(delta: float) -> void:
@@ -945,6 +968,10 @@ func _process(delta: float) -> void:
 			_fondo.queue_redraw()
 	if _estado.visible and fmod(_t, 0.5) < delta:
 		_estado.queue_redraw()
+	if fmod(_t, 0.5) < delta:
+		_como.queue_redraw()
+		if _habilidades.visible:
+			_habilidades.queue_redraw()
 	var v := Vector2i(int(Input.is_action_pressed("mover_derecha") or Input.is_joy_button_pressed(0, JOY_BUTTON_DPAD_RIGHT)) - int(Input.is_action_pressed("mover_izquierda") or Input.is_joy_button_pressed(0, JOY_BUTTON_DPAD_LEFT)),
 		int(Input.is_action_pressed("mover_abajo") or Input.is_joy_button_pressed(0, JOY_BUTTON_DPAD_DOWN)) - int(Input.is_action_pressed("mover_arriba") or Input.is_joy_button_pressed(0, JOY_BUTTON_DPAD_UP)))
 	if v.x != 0 and v.y != 0:
@@ -1122,7 +1149,7 @@ func _dibujar_fondo() -> void:
 	var quien: String = Red.nombre_propio() if Red.activa() else String(Ajustes.personaje.get("nombre", ""))
 	G.escribir(_fondo, G.mano(), G.corto(G.mano(), "Bearer: " + (quien if quien != "" else "nobody in particular"), 16, _pestanas["WEAR"].position.x - x - w - 70), x + w + 54, 47, 17, Color(G.CREMA, 0.8))
 	# lo vacío
-	if _ids.is_empty():
+	if _ids.is_empty() and pestana != "SKILLS":
 		var r := Rect2(_soltar_lista.position, _soltar_lista.size)
 		var frases := {"WEAR": "Nothing to wear.", "WEAPONS": "Nothing here. Talk to them.", "BACKPACK": "Nothing. As promised.", "CRAFT": "Nothing you can make right now.", "STATUS": "No food, no medicine. Stay healthy."}
 		G.escribir(_fondo, G.mano(), frases[pestana], r.get_center().x, r.position.y + minf(120.0, r.size.y * 0.5), 20, G.TENUE, 0)
@@ -1134,7 +1161,7 @@ func _dibujar_fondo() -> void:
 		return
 	var mando: bool = Ajustes.usando_mando
 	for p in [["L stick" if mando else "Arrows", "Select"], [_tecla("inv_usar"), "Main action"], ["□" if mando else "X", "Options"], [_tecla("inv_tirar"), "Drop"],
-			["L1 R1" if mando else "1-5", "Tabs"], [_tecla("inventario"), "Close"]]:
+			["L1 R1" if mando else "1-%d" % (PESTANAS.size() if _con_habilidades() else PESTANAS.size() - 1), "Tabs"], [_tecla("inventario"), "Close"]]:
 		x += G.tecla(_fondo, p[0], x, y - 5) + 7.0
 		x += G.escribir(_fondo, G.letra(), p[1], x, y, 13, G.TENUE) + 20.0
 	if not mando:
@@ -1250,10 +1277,11 @@ func _dibujar_estado() -> void:
 	var frio: Node = _mundo().modulo("frio")
 	var filas := []
 	for b in [["salud", "HEALTH", Color("a8261c")], ["hambre", "FOOD", Color("b8791c")], ["sed", "WATER", Color("2f6690")], ["energia", "ENERGY", Color("8a7a1e")]]:
-		filas.append([b[1], _supervivencia.get(b[0]) / 100.0, b[2], "%d" % roundi(_supervivencia.get(b[0]))])
+		var maximo: float = _supervivencia.tope(b[0])
+		filas.append([b[1], _supervivencia.get(b[0]) / maximo, b[2], ("%d" if maximo <= 100.0 else "%d / {0}".format([roundi(maximo)])) % roundi(_supervivencia.get(b[0]))])
 	filas.append(["BODY HEAT", (frio.calor / 100.0) if frio else 1.0, Color("b0522a"), "%d° outside" % roundi(frio.grados) if frio else ""])
 	filas.append(["RADIATION", _supervivencia.radiacion / 100.0, Color("56762a"), "%d" % roundi(_supervivencia.radiacion)])
-	filas.append(["WETNESS", _supervivencia.mojado / 100.0, Color("4a6a86"), "%d" % roundi(_supervivencia.mojado)])
+	filas.append(["WETNESS", _supervivencia.mojado, Color("4a6a86"), "%d" % roundi(_supervivencia.mojado * 100.0)])
 	var y := 27.0
 	for f in filas:
 		G.escribir(_estado, G.letra(), f[0], 14, y, 13, G.TENUE)
@@ -1271,6 +1299,76 @@ func _dibujar_estado() -> void:
 		G.escribir(_estado, G.letra(), m[1], 34 + w + 10, y, 12, G.TENUE)
 		y += 24.0
 	G.escribir(_estado, G.letra(), "WITHIN REACH", 2, s.y - 8, 13, G.SELLO)
+
+
+# ---------------------------------------------------------------- habilidades y cómo estás (HA-02)
+
+func _con_habilidades() -> bool:
+	return Fisica.on("habilidades") and _mundo().modulo("habilidades") != null
+
+
+## La frase arriba y, abajo, lo que dura un rato con lo que le queda.
+func _dibujar_como() -> void:
+	if not _con_habilidades() or _supervivencia == null:
+		return
+	var m: Node = _mundo().modulo("habilidades")
+	var s := _como.size
+	var f := G.mano()
+	var frase: String = m.frase()
+	var alto := f.get_multiline_string_size(frase, HORIZONTAL_ALIGNMENT_CENTER, s.x - 24, 18).y
+	_como.draw_rect(Rect2(1, 1, s.x - 2, alto + 12), Color(0.06, 0.035, 0.03, 0.62))
+	_como.draw_multiline_string(f, Vector2(12, 6 + f.get_ascent(18)), frase, HORIZONTAL_ALIGNMENT_CENTER, s.x - 24, 18, -1, G.CREMA)
+	var l: Array = m.momentaneos()
+	if l.is_empty():
+		return
+	var y := s.y - 26.0 - l.size() * 20.0
+	_como.draw_rect(Rect2(1, y - 4, s.x - 2, l.size() * 20.0 + 6), Color(0.06, 0.035, 0.03, 0.72))
+	for e in l:
+		var color := Color("9cc46a") if e[3] else Color("ef7a5f")
+		var w := G.escribir(_como, G.letra(), e[0], 10, y + 11, 13, color)
+		var t := ceili(e[2])
+		var wt := G.escribir(_como, G.letra(), "%d:%02d" % [t / 60, t % 60], s.x - 10, y + 11, 13, G.CREMA, 1)
+		G.escribir(_como, G.letra(), G.corto(G.letra(), e[1], 11, s.x - w - wt - 36), 18 + w, y + 11, 11, Color(G.CREMA, 0.65))
+		y += 20.0
+
+
+## Cada habilidad: nivel, cuánto falta, cómo se aprende y "original → lograda".
+func _dibujar_habilidades() -> void:
+	var s := _habilidades.size
+	var alto := (s.y - 6 * 6.0) / 7.0
+	var y := 0.0
+	for h in Habilidades.LISTA:
+		var d: Dictionary = Habilidades.LISTA[h]
+		var n := Habilidades.nivel(h)
+		_habilidades.draw_style_box(G.caja(G.PANEL, Color.TRANSPARENT, 0, 0), Rect2(0, y, s.x, alto))
+		var w := G.escribir(_habilidades, G.titulo(), d["nombre"].to_upper(), 12, y + 23, 19, G.TINTA)
+		G.escribir(_habilidades, G.letra(), G.corto(G.letra(), d["como"], 11, s.x - w - 80), 20 + w, y + 22, 11, G.TENUE)
+		G.escribir(_habilidades, G.titulo(), "MAX" if n >= Habilidades.TOPE else str(n), s.x - 12, y + 24, 21, G.SELLO if n > 0 else G.TENUE, 1)
+		G.barra(_habilidades, Rect2(12, y + 32, s.x - 24, 5), 1.0 if n >= Habilidades.TOPE else float(Habilidades.puntos.get(h, 0.0)) / Habilidades.pide(h), G.SELLO)
+		_cuentas(Habilidades.cuentas(h), y + alto - 13)
+		y += alto + 6.0
+	# el cuerpo: lo que comiste
+	_habilidades.draw_style_box(G.caja(G.PANEL, Color.TRANSPARENT, 0, 0), Rect2(0, y, s.x, alto))
+	var w := G.escribir(_habilidades, G.titulo(), "BODY", 12, y + 23, 19, G.TINTA)
+	G.escribir(_habilidades, G.letra(), "eat when full to grow · run to shrink", 20 + w, y + 22, 11, G.TENUE)
+	G.escribir(_habilidades, G.letra(), Habilidades.talle(), s.x - 12, y + 22, 13, G.SELLO, 1)
+	G.barra(_habilidades, Rect2(12, y + 32, s.x - 24, 5), Habilidades.panza, Color("b8791c"))
+	var filas := []
+	for c in [["Run", "correr"], ["Punch", "golpe"], ["Pain", "dano"]]:
+		var x: float = 1.0 + Habilidades.PANZA[c[1]] * Habilidades.panza
+		filas.append([c[0], "100%", "%d%%" % roundi(x * 100.0), roundi(x * 100.0) != 100, c[1] == "correr"])
+	_cuentas(filas, y + alto - 13)
+
+
+func _cuentas(filas: Array, y: float) -> void:
+	var x := 12.0
+	for c in filas:
+		x += G.escribir(_habilidades, G.letra(), c[0], x, y, 12, G.TENUE) + 6.0
+		x += G.escribir(_habilidades, G.letra(), c[1], x, y, 12, G.TENUE if c[3] else G.TINTA)
+		if c[3]:
+			x += G.escribir(_habilidades, G.letra(), "→", x + 2.0, y, 12, G.TENUE) + 4.0
+			x += G.escribir(_habilidades, G.letra(), c[2], x, y, 13, G.PEOR if c.size() > 4 and c[4] else G.MEJOR)
+		x += 9.0
 
 
 # ---------------------------------------------------------------- lo que pide la fachada

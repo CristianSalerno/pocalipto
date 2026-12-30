@@ -4,6 +4,10 @@
 ## Lo crea y lo mueve mundo_3d.gd (`disparos`).
 extends Node3D
 
+signal disparado  # salió un tiro propio
+signal acertado(zona: String, murio: bool)  # un tiro propio le dio a alguien
+
+const Habilidades = preload("res://datos/habilidades.gd")
 const Mando = preload("res://scripts/mando.gd")
 const EfectosFisica = preload("res://scripts/3d/efectos_fisica.gd")
 
@@ -326,6 +330,7 @@ func gatillo() -> bool:
 		if not _para_red.is_empty():
 			Red.tiro_a_zombis(arma.clave, desde, _para_red)
 	ruido_tiro.sonar(j.global_position, float(arma.d["ruido"]), 0)
+	disparado.emit()
 	Registro.anotar("tiro", {"arma": arma.clave, "balas": arma.balas, "primera_persona": fp})
 	return true
 
@@ -352,7 +357,7 @@ func _grados_ahora() -> float:
 		return arma.desvio(absf(mundo.coche_actual.velocidad) * 0.25, false, true) * pulso + maxf(pulso - 1.0, 0.0)
 	var aire: bool = j.tiempo_saltando > 0.0 or j.modelo.position.y > 0.15 and j.vehiculo == null
 	return arma.desvio(Vector2(j.velocity.x, j.velocity.z).length(), j.modo == "correr", con_una_mano(), j.modo == "agachado", aire) \
-			* pulso + maxf(pulso - 1.0, 0.0)
+			* pulso * Habilidades.factor("dispersion") + maxf(pulso - 1.0, 0.0)
 
 
 ## Lo que se abren los perdigones (grados a cada lado), además de la dispersión.
@@ -492,6 +497,7 @@ func _aplicar(e: Node3D, h: Dictionary, desde: Vector3, dir: Vector3, datos: Dic
 		e.recibir_tiro(_golpe_de(datos, h, desde, dir))
 	var murio: bool = is_instance_valid(e) and _murio(e)
 	ultimo["muere"] = murio
+	acertado.emit(h["zona"], murio)
 	marca.dar(h["zona"], murio, h["punto"])
 	efectos._sonido_vivo("arma_acierto", [h["zona"]])
 	if murio and h["zona"] == "cabeza":
@@ -823,7 +829,7 @@ func _a_quienes(desde: Vector3, dir: Vector3, hasta: float) -> Array:
 func _herir(e: Node3D, h: Dictionary, desde: Vector3, dir: Vector3, datos: Dictionary, fuerza: float) -> void:
 	var zona: String = h["zona"]
 	var punto: Vector3 = h["punto"]
-	var dano := dano_de(datos, zona, h["d"]) * fuerza
+	var dano := dano_de(datos, zona, h["d"]) * fuerza * Habilidades.factor("dano_bala")
 	ultimo["pega"] = "persona" if e.is_in_group("supervivientes") else "infectado"
 	ultimo["zona"] = zona
 	ultimo["dano"] = dano
