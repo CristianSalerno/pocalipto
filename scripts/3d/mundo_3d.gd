@@ -4345,7 +4345,8 @@ func _mover_brazos_fp() -> void:
 		var vicios := modulo("vicios")
 		var fumando: bool = vicios != null and vicios._fp != null and vicios._fp.visible
 		var vacias: bool = not pistola_en_mano and not pala_en_mano and not linterna_en_mano and not pose_movil.visible \
-				and not fumando and jugador.modo != "trepar" and (arsenal == null or arsenal.en_mano == "")
+				and not fumando and jugador.modo != "trepar" and (arsenal == null or arsenal.en_mano == "") \
+				and (modulo("cargar") == null or modulo("cargar").llevo() == null)  # con alguien al hombro, no
 		_manos_andando.mover(self, delta, vacias, punetazo)
 
 
