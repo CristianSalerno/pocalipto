@@ -65,7 +65,15 @@ func _physics_process(_delta: float) -> bool:
 	var isla: Vector2 = costa.lagunas[0].isla
 	_comprobar(mg.relieve.altura(isla.x, isla.y) > 0.3, "la isla asoma (%.2f)" % mg.relieve.altura(isla.x, isla.y))
 	# los barrios, los lugares y las aldeas, en seco (los del mar pueden mojarse los pies)
+	var casas_mojadas := 0
+	for e in mundo.modulo("casas").edificios:
+		if not e.bajo_tierra and _mojados(mundo, e.rect) > 0:
+			casas_mojadas += 1
+			print("  casa en el agua: ", e.nombre, " ", e.rect)
+	_comprobar(casas_mojadas == 0, "ninguna casa está en el agua (%d)" % casas_mojadas)
 	for b in mundo.modulo("casas").barrios:
+		if b.clave == "":
+			continue  # (casas sueltas: ya se miraron arriba)
 		var plano: Dictionary = b.get("plano") if b.get("plano") is Dictionary else {}
 		var tam: Vector2 = plano.get("tam", Vector2(60, 60))
 		var mojados := _mojados(mundo, Rect2(b.position.x, b.position.z, tam.x, tam.y))
