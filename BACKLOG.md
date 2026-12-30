@@ -344,6 +344,13 @@ El planteo está en `PLAN_ZOMBIES.md`.
 - [~] ZI-05 Ladrón: te quita el arma y se escapa con ella
 ## Cargar gente (pedido por Pablo, 30/12)
 - [x] CG-01 Levantar a heridos, aliados, cualquier superviviente, rivales e infectados, y llevarlos al hombro. Si el cargado se resiste, te pega.
+## Agua (pedido por Pablo, 30/12)
+
+- [x] AG-01 Agua nueva con olas hechas en Blender: mar, ríos, lagos, fuentes y piletas
+- [x] AG-02 El mar entra en la tierra: ría, canal que parte una ciudad, puente volado, lagunas, botes y más piletas
+- [x] AG-03 Lluvia que moja suelo y plantas, sonidos, gotas en el parabrisas y limpiaparabrisas automáticos
+- [x] AG-04 Estar mojado: peso, frío, equipo y sus indicadores
+- [ ] AG-05 Detalles: puente volado en el mapa de papel, prenda mojada tirada al suelo, secarse al fuego sin el interruptor del frío
 
 ## Aldeas (pedido por Pablo, 28/12; la guía está en `ALDEAS.md`)
 - [x] AL-01 Base de aldeas: aparecen al azar en el mapa, con poca gente que no es enemiga ni amiga; una aldea nueva son datos

@@ -79,6 +79,9 @@ func _avanzar_trozo(minutos: float) -> void:
 		muerto.emit()
 
 
+var recupera_mojado := -1.0  # lo pone scripts/modulos/empapado.gd según los kilos de agua (-1 = la cuenta de antes)
+
+
 ## Lo más que puede tener esa barra: la energía crece con el aguante (HA-01), las demás no.
 func tope(barra: String) -> float:
 	return Habilidades.energia_maxima() if barra == "energia" else MAXIMO
@@ -96,7 +99,7 @@ func recuperar_energia(segundos: float) -> void:
 	var ritmo := ENERGIA_RECUPERACION * Personajes.rasgo("recuperacion")
 	if hambre < 25.0 or sed < 25.0 or radiacion > 75.0:
 		ritmo /= 2.0
-	ritmo *= 1.0 - 0.35 * mojado  # la ropa empapada pesa y da frío
+	ritmo *= recupera_mojado if recupera_mojado >= 0.0 else 1.0 - 0.35 * mojado  # la ropa empapada pesa y da frío
 	energia = min(tope("energia"), energia + ritmo * segundos)
 	cambiado.emit()
 

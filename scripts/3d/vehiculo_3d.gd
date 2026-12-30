@@ -106,6 +106,7 @@ func _ready() -> void:
 	boca.position = dibujo.marca("tanque", Vector3(medio_ancho, 0.8, medio_largo * 0.5))
 	cuerpo.add_child(boca)
 	_actualizar_estado()
+	preload("res://scripts/3d/vehiculos/lluvia_vidrio.gd").poner_en(self)  # gotas en los vidrios y limpiaparabrisas
 
 
 func _cambio_interruptor(clave: String, _valor: bool) -> void:

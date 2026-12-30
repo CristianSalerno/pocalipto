@@ -13,6 +13,7 @@ render_mode cull_disabled, specular_schlick_ggx;
 
 global uniform float noche;
 #include "res://shaders/nieve.gdshaderinc"
+#include "res://shaders/lluvia_mundo.gdshaderinc"
 global uniform vec2 viento_direccion;
 global uniform float viento_fuerza;
 global uniform float viento_tiempo;
@@ -236,8 +237,9 @@ void vertex() {
 void fragment() {
 	vec3 c = mix(color_raiz, v_color, smoothstep(0.0, 0.85, v_alto));
 	ALBEDO = c * (1.0 + v_brillo);
-	ROUGHNESS = 0.85;
-	SPECULAR = 0.25;
+	ROUGHNESS = mix(0.85, 0.38, lluvia_mundo.x * v_alto);  // mojado (lluvia_mundo): puntas con brillo
+	SPECULAR = mix(0.25, 0.5, lluvia_mundo.x * v_alto);
+	ALBEDO *= 1.0 - 0.22 * lluvia_mundo.x;
 	BACKLIGHT = c * 0.6 * mas_contraluz(VIEW, INV_VIEW_MATRIX);  // la luz atraviesa las briznas a contraluz
 	AO = mix(0.45, 1.0, v_alto);
 	AO_LIGHT_AFFECT = 0.4;

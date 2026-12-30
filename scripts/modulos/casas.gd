@@ -93,7 +93,11 @@ func poner_barrio(clave: String, plano: Dictionary, r: RandomNumberGenerator) ->
 	var mejor := INF
 	var sitio := Vector2.ZERO
 	var carretera := 0.0
-	for cz in mg.carreteras_x:
+	if mg.costa and mg.costa.ciudad.has(clave):  # (el sitio que le guardó la costa, a la orilla del canal)
+		sitio = mg.costa.ciudad[clave].position
+		carretera = mg.carreteras_x.max()
+		mejor = 0.0
+	for cz in mg.carreteras_x if mejor == INF else []:
 		for lado in [-1, 1]:
 			for paso in 70:
 				var x: float = roundf(mg.centro.x + lado * (60.0 + paso * 20.0) - tam.x / 2)

@@ -38,6 +38,10 @@ extends Node
 ##   - "luz_borde": filo de luz suave en gente, infectados y animales, del color del cielo, el sol, la
 ##                  luna o la lámpara que tengan detrás; y con el sol bajo, más luz a través de hojas,
 ##                  pasto y telas (ver shaders/borde.gdshaderinc y scripts/3d/aire.gd).
+##   - "agua_entra": el mar se mete en la tierra: una ría, un canal que parte una ciudad en dos (con el puente
+##                  volado) y lagunas (scripts/3d/mar/costa.gd). Cambia el mapa: hace falta empezar de nuevo.
+##   - "agua_blender": el agua nueva: olas horneadas en Blender, luz en el fondo y ondas vivas
+##                  (shaders/agua_blender.gdshader). Apagado: el agua de antes (shaders/agua.gdshader).
 ##   - "reflejo_agua": el agua refleja las nubes y lo que hay en la orilla (shaders/agua.gdshader).
 ##   - "personajes_rasgos": lo que eliges en tu personaje te da ventajas y desventajas de verdad
 ##     (datos/personajes/rasgos.gd)
@@ -68,6 +72,8 @@ extends Node
 ##                  suelto: golpes recibidos, muertes, levantarse, zarpazos, trabajar, talar... (gestos_clip.gd).
 ##   - "zombis_astutos" y "astucia_...": emboscadas, rodeo, agarrones, ladrones y perderlos de vista
 ##                  (scripts/modulos/astucia.gd, PLAN_ZOMBIES.md).
+##   - "mojado_pesa": la ropa y la mochila mojadas pesan (cada prenda lo suyo), cansan y enfrían; la pólvora húmeda
+##                  falla a veces y el fuego seca. Apagado: mojado como antes (scripts/modulos/empapado.gd).
 ##   - "aldeas_azar": las aldeas (datos/aldeas.gd) salen solo en algunas partidas. Apagado: siempre (para probarlas).
 ##   - "destruccion": los edificios se rompen (scripts/modulos/destruccion.gd). Apagado: los explosivos solo hacen daño.
 ##   - "habilidades": mejorás en lo que hacés, engordás al comer y hay ayudas de un rato (datos/habilidades.gd).
@@ -90,6 +96,8 @@ extends Node
 ##                  (la carrocería se mueve sobre las ruedas), "vr_ruedas" (cubiertas y llantas con dibujo),
 ##                  "vr_opticas" (faros y luces de atrás) "vr_sonido" (motores nuevos)
 ##                  y "vr_remolque" (cuerda, ganchos y tráiler: remolque_vehiculo.gd). Apagado: los de antes.
+##   - Lluvia (30/12/2026): "lluvia_vidrio" (gotas, chorros y limpiaparabrisas; scripts/3d/vehiculos/lluvia_vidrio.gd) y
+##                  "lluvia_mundo" (charcos con anillos, plantas mojadas, goteo bajo las copas; scripts/3d/lluvia_mundo.gd).
 
 signal cambiada(clave: String, valor: bool)
 
@@ -104,6 +112,8 @@ const NOMBRES := {
 	"armas_vivas": "Weapons: new handling, real reloads, aim down sights (right mouse)",
 	"luz_borde": "Rim light: soft edge on characters and animals, sunlight through leaves",
 	"reflejo_agua": "Water: reflects clouds and the shore",
+	"agua_blender": "Water: new look (Blender waves, light on the bottom, live ripples)",
+	"agua_entra": "Water: the sea comes inland (split city, blown bridge, lakes) (needs restart)",
 	"auto": "Car: grip, drift, weight and crashes",
 	"bici": "Bike: lean, pedal strokes and scrapes",
 	"jugador": "Player: inertia and weight when moving",
@@ -193,6 +203,9 @@ const NOMBRES := {
 	"astucia_pierna": "Smart zombies: hang from your leg",
 	"astucia_robo": "Smart zombies: steal your weapon",
 	"astucia_perder": "Smart zombies: easier to lose them (they forget sooner)",
+	"mojado_pesa": "Water: wet clothes weigh, tire and chill you, damp ammo clicks, fire dries",
+	"lluvia_vidrio": "Rain on car windows: drops, streaks and windscreen wipers",
+	"lluvia_mundo": "Rain on the world: puddles, ripples, wet plants, dripping trees",
 	"aldeas_azar": "World: villages appear by chance (off: always there; new game)",
 	"destruccion": "Destruction: every building breaks (rockets, dynamite, car crashes)",
 	"legendarios": "World: legendary items on the high hills (new game)",
@@ -200,7 +213,7 @@ const NOMBRES := {
 
 var activas := {
 	"armas_vivas": true,
-	"luz_borde": true, "reflejo_agua": true,
+	"luz_borde": true, "reflejo_agua": true, "agua_blender": true, "agua_entra": true,
 	"techos": true, "fachadas": true, "lugares": true,
 	"auto": true, "bici": true, "jugador": true, "objetos": true, "muebles_pasar": true,
 	"camara": true, "sonido": true, "efectos": true, "suavizado": true, "subir_bajar": true,
@@ -234,6 +247,8 @@ var activas := {
 	"astucia_robo": true,
 	"astucia_perder": true,
 	"cargar": true, "heridos": true,
+	"mojado_pesa": true,
+	"lluvia_vidrio": true, "lluvia_mundo": true,
 	"aldeas_azar": true,
 	"destruccion": true,
 	"habilidades": true,

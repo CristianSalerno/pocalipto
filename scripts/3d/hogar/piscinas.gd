@@ -9,6 +9,8 @@ const DONDE := [
 	["dachas", "casa_dos", "cavada", 1.0, true], ["dachas", "dacha_galeria", "lona", 1.0, true],
 	["koljos", "casa_campo", "tanque", 1.0, false], ["microdistrito", "cultura", "cavada", 1.0, false],
 	["", "casa_campo", "tanque", 0.8, false], ["", "casa_dos", "cavada", 0.8, false], ["", "dacha_galeria", "lona", 0.7, true],
+	["dachas", "dacha_altillo", "lona", 1.0, false], ["dachas", "casa_doble", "cavada", 1.0, true], ["dachas", "dacha_torre", "tanque", 1.0, false],
+	["koljos", "casa_doble", "lona", 1.0, true], ["", "dacha_altillo", "cavada", 0.7, false], ["", "dacha_torre", "lona", 0.8, true], ["", "cabana", "tanque", 0.6, false],
 ]
 const MEDIDA := {"cavada": Vector2(9.9, 8.0), "lona": Vector2(4.8, 3.6), "tanque": Vector2(6.0, 6.0)}
 

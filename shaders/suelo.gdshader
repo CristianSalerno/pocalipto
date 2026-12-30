@@ -8,6 +8,7 @@ shader_type spatial;
 
 global uniform float noche;
 #include "res://shaders/nieve.gdshaderinc"
+#include "res://shaders/lluvia_mundo.gdshaderinc"
 uniform sampler2DArray capas_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray capas_relieve : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
@@ -94,9 +95,13 @@ void fragment() {
 	// Tierra mojada junto al agua (lote 5): más oscura y brillante
 	float barro = max(mezcla_b.a, mojado * 0.5);
 	color = mix(color, color * vec3(0.45, 0.4, 0.36), barro);
+	// Charcos en los huecos llanos (lluvia_mundo)
+	float hueco = lluvia_mundo.y > 0.01 ? texture(ruido, uv * 0.05 + vec2(0.9, 0.2)).r * 0.75 + n_fino * 0.25 - (dot(color, vec3(0.33)) - 0.12) * 0.16 : 0.0;  // (las matas claras asoman)
+	float asp = mix(relieve.b, 0.3, barro);
+	float charco = lluvia_charco(uv, hueco, smoothstep(0.05, 0.012, pendiente) * mix(0.8, 1.0, max(mezcla_a.g, mezcla_a.b)), length(VERTEX), color, relieve.rg, asp);
 	// Nieve: tapa el suelo; las pisadas la aprietan y dejan ver algo de tierra
 	float nevado = nieve_tapa(pos_mundo, normalize(normal_mundo), nieve_sitio(pos_mundo)) * (1.0 - barro * 0.8);
-	float fuerza = fuerza_relieve;
+	float fuerza = mix(fuerza_relieve, 1.0, charco);
 	if (nevado > 0.0) {
 		vec3 h = nieve_pisada(uv);
 		color = mix(color, nieve_color(pos_mundo, noche) * (1.0 - h.x * 0.42), nevado * (1.0 - h.x * 0.3));
@@ -105,7 +110,7 @@ void fragment() {
 		fuerza = mix(fuerza, 1.0, nevado);
 	}
 	ALBEDO = color;
-	ROUGHNESS = mix(relieve.b, 0.3, barro);
+	ROUGHNESS = mix(asp, relieve.b, nevado);
 	NORMAL_MAP = vec3(relieve.rg, 1.0);
 	NORMAL_MAP_DEPTH = fuerza;
 }

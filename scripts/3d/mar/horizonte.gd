@@ -30,9 +30,10 @@ func _process(_d: float) -> void:
 	if agua == null:
 		return
 	var m: ShaderMaterial = agua.material
-	for u in ["normal_a", "t", "luz_ambiente", "luna_agua", "dir_luna", "reflejo", "cenit", "horizonte", "color_nubes", "nubes", "ruido_cielo"]:
+	for u in ["normal_a", "t", "luz_ambiente", "luna_agua", "dir_luna", "reflejo", "cenit", "horizonte", "color_nubes", "nubes", "ruido_cielo", "tex_mar", "dat_mar"]:
 		_mat.set_shader_parameter(u, m.get_shader_parameter(u))
 	_mat.set_shader_parameter("jugador", Vector2(p.x, p.z))
+	_mat.set_shader_parameter("de_blender", Fisica.on("agua_blender") and m.get_shader_parameter("tex_mar") != null)
 
 
 ## La luna en toda el agua: mismo rumbo que la del cielo. Con la cámara alta el reflejo caería fuera

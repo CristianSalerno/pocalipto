@@ -30,6 +30,7 @@ var ropero: Node
 
 var calor := 100.0  # el del cuerpo (se guarda)
 var grados := 11.0  # la temperatura del sitio, para el HUD
+var frio_mojado := 0.0  # grados que te quita ir mojado, ya contados en "nota"
 var nota := 11.0  # grados + ropa
 var fuego := 0.0  # 0..1, lo cerca que está el fuego
 var tragos := 0.0  # 0..1, lo que calienta el vodka (lo pone el módulo vicios)
@@ -140,7 +141,10 @@ func _medir() -> void:
 	g += fuego * 32.0
 	grados = lerpf(grados, g, 0.35)
 	var mojado: float = mundo.supervivencia.mojado if mundo.supervivencia else 0.0
-	nota = g + ropero.abrigo() - mojado * 12.0 * (1.0 - fuego * 0.7)
+	frio_mojado = mojado * 12.0 * (1.0 - fuego * 0.7)
+	if Fisica.on("mojado_pesa") and mundo.modulo("empapado"):  # ropa seca encima, viento...
+		frio_mojado *= mundo.modulo("empapado").factor_frio()
+	nota = g + ropero.abrigo() - frio_mojado
 	if j.modo == "correr":
 		nota += 4.0
 	nota += tragos * 9.0
@@ -309,7 +313,8 @@ func _registrar_estado() -> void:
 		return
 	mundo.hud.estados.registrar({"id": "frio", "nombre": "Cold", "color": Color(0.561, 0.69, 0.71), "icono": "copo",
 		"nombre_dinamico": func(): return "%s · %d°" % [["Warm enough", "Chilly", "Cold", "Freezing"][nivel()] if fuego < 0.3 or nivel() == 3 else "Warming up", roundi(grados)],
-		"efecto": _texto_estado,
+		"efecto": func(): return _texto_estado() + (" · %d° from wet clothes" % -roundi(frio_mojado) if frio_mojado >= 2.0 and Fisica.on("mojado_pesa") else ""),
+		"aviso": func(): return "%s %s" % [_texto_estado(), frio_mojado >= 2.0],
 		"gravedad": func(): return clampi(nivel(), 1, 4) + (1 if calor < CONGELADO * 0.5 else 0),
 		"aro": func(): return calor / 100.0,
 		"intensidad": func(): return clampf(1.0 - calor / 100.0, 0.05, 1.0) if _con and calor < LEVE + 8.0 else 0.0})
