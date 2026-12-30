@@ -250,6 +250,27 @@ func _carreteras() -> void:
 				_sitios.append({"tipo": tipo, "pos": Vector3(p.x, mg.altura(p.x, p.y), p.y), "giro": giro, "cual": _rnd.randi(), "valla": _sitios.size(), "nodo": null})
 
 
+## Con las calles nuevas ya trazadas: los carteles de donde la carretera dobló se van a la orilla de
+## la nueva más cercana (o se quitan), y todos se apoyan en el suelo de ahora.
+func seguir_red() -> void:
+	var mg: Node3D = mundo.mundo_grande
+	var red: RedCaminos = mg.red
+	var quedan := []
+	for s: Dictionary in _sitios:
+		var p := Vector2(s.pos.x, s.pos.z)
+		var cerca := red.cerca(p.x, p.y, 1, 1)
+		if cerca.x > 14.0 or red.tunel(p.x, p.y, 8.0) > -INF:
+			continue
+		if s.tipo != "pancarta" and red.cerca(p.x, p.y, 2, 4).x < 1.5:
+			continue
+		s.pos.y = mg.altura(p.x, p.y)
+		quedan.append(s)
+	_sitios = quedan
+	for n in get_children():
+		if n is Node3D and n not in _afiches and not mg.barrio.has_point(Vector2(n.position.x, n.position.z)) and absf(n.position.y) < 30.0:
+			n.position.y = mg.altura(n.position.x, n.position.z)
+
+
 func _process(delta: float) -> void:
 	_espera -= delta
 	if _espera > 0.0:

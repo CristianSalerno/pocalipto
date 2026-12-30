@@ -162,6 +162,23 @@ func _marca(p: Vector3, texto: String, color: Color, a_la_izquierda := false) ->
 	capa.draw_string(f, m + Vector2(10, 5), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(1, 1, 1, 0.9))
 
 
+## La red de caminos nueva: cada vía con su color y su grosor. Lo que va por un túnel no se dibuja.
+func _dibujar_red(red: RedCaminos) -> void:
+	var colores := [Color.WHITE, Color(0.85, 0.85, 0.82, 0.75), Color(0.75, 0.75, 0.72, 0.65), Color(0.7, 0.55, 0.36, 0.6), Color(0.7, 0.6, 0.45, 0.3)]
+	var gruesos := [0.0, 3.0, 2.2, 1.6, 1.0]
+	for v: Dictionary in red.vias:
+		var linea := PackedVector2Array()
+		var pts: PackedVector2Array = v.pts
+		for i in pts.size():
+			if i % 3 and i < pts.size() - 1 and not v.tun[i] and not v.tun[i - 1]:
+				continue
+			linea.append(_a_mapa(Vector3(pts[i].x, 0, pts[i].y)))
+			if v.tun[i] or i == pts.size() - 1:
+				if linea.size() > 1:
+					capa.draw_polyline(linea, colores[v.nivel], gruesos[v.nivel])
+				linea.clear()
+
+
 func _dibujar_capa() -> void:
 	if mundo == null:
 		return
@@ -169,9 +186,11 @@ func _dibujar_capa() -> void:
 	var mg: Node = mundo.mundo_grande
 	if mg:
 		var lejos := 6000.0
-		for cz in mg.carreteras_x:
+		if mg.red:
+			_dibujar_red(mg.red)
+		for cz in ([] if mg.red else mg.carreteras_x):
 			capa.draw_line(_a_mapa(Vector3(mg.centro.x - lejos, 0, cz)), _a_mapa(Vector3(mg.centro.x + lejos, 0, cz)), Color(0.75, 0.75, 0.75, 0.55), 2.0)
-		for cx in mg.carreteras_z:
+		for cx in ([] if mg.red else mg.carreteras_z):
 			capa.draw_line(_a_mapa(Vector3(cx, 0, mg.costa.fin_carretera() if mg.costa else mg.centro.z - lejos)), _a_mapa(Vector3(cx, 0, mg.centro.z + lejos)), Color(0.75, 0.75, 0.75, 0.55), 2.0)
 		for i in range(1, mg.camino.size()):
 			capa.draw_line(_a_mapa(Vector3(mg.camino[i - 1].x, 0, mg.camino[i - 1].y)), _a_mapa(Vector3(mg.camino[i].x, 0, mg.camino[i].y)), Color(0.8, 0.65, 0.45, 0.7), 2.0)

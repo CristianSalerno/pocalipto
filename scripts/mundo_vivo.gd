@@ -167,6 +167,9 @@ func altura(p: Vector3) -> float:
 		var h: float = casas.altura(p)
 		if h > -INF:
 			return h
+	var monte := _sobre_un_tunel(p)
+	if monte > -INF:
+		return monte
 	var extra: float = tarima.alto_en(p) if is_instance_valid(tarima) else 0.0
 	if mar != null and relieve != null:
 		var t: float = mar.pisa(p)
@@ -174,10 +177,44 @@ func altura(p: Vector3) -> float:
 	return extra + (relieve.pisable(p.x, p.z) if relieve != null else 0.0)
 
 
+## Con las calles nuevas: si vas por la montaña y debajo hay un túnel, el suelo es la montaña (-INF: no).
+func _sobre_un_tunel(p: Vector3) -> float:
+	if relieve == null or relieve.montes == null:
+		return -INF
+	var piso: float = relieve.montes.tunel(p.x, p.z)
+	return relieve.natural(p.x, p.z) if piso > -INF and p.y > piso + 5.5 else -INF
+
+
+const CUESTA_TOPE := 1.15  # metros que sube por metro que avanza: más que eso no hay quien trepe
+const CUESTA_TOPE_RUEDAS := 0.8
+
+
+## Con las calles nuevas: adónde llega quien iba de "antes" a "ahora" si la ladera es muy empinada:
+## no la sube, resbala de costado. Bajar siempre se puede, y por un camino o sendero también se sube.
+func sin_trepar(antes: Vector3, ahora: Vector3, tope: float) -> Vector3:
+	if relieve == null or relieve.montes == null or not on("relieve"):
+		return ahora
+	var paso := Vector3(ahora.x - antes.x, 0.0, ahora.z - antes.z)
+	if paso.length_squared() < 0.000001:
+		return ahora
+	var n := normal(antes + paso.normalized() * 0.6)
+	var llano := Vector3(n.x, 0.0, n.z)  # hacia abajo
+	if llano.length() < tope * n.y:
+		return ahora
+	var abajo := llano.normalized()
+	var sube := -paso.dot(abajo)
+	if sube <= 0.0 or relieve.montes.cerca(antes.x, antes.z).x < 1.0:
+		return ahora
+	var fin := antes + paso + abajo * sube
+	return Vector3(fin.x, ahora.y, fin.z)
+
+
 ## Hacia dónde mira el suelo en un punto (Vector3.UP si es llano). Para inclinar vehículos.
 func normal(p: Vector3) -> Vector3:
 	if mar != null and mar.pisa(p) > -INF:
 		return Vector3.UP
+	if _sobre_un_tunel(p) > -INF:
+		return Vector3(relieve.natural(p.x - 1.2, p.z) - relieve.natural(p.x + 1.2, p.z), 2.4, relieve.natural(p.x, p.z - 1.2) - relieve.natural(p.x, p.z + 1.2)).normalized()
 	return relieve.normal(p.x, p.z) if relieve != null else Vector3.UP
 
 

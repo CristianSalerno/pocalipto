@@ -7,6 +7,7 @@ const Plantas = preload("res://datos/plantas_casas.gd")
 const Barrios = preload("res://datos/barrios.gd")
 const Edificio = preload("res://scripts/3d/casas/edificio.gd")
 const BarrioCasas = preload("res://scripts/3d/casas/barrio_casas.gd")
+const PueblosNuevos = preload("res://scripts/3d/pueblos/pueblos_nuevos.gd")
 const LugarCasas = preload("res://scripts/3d/casas/lugar_casas.gd")
 const MueblesBasicos = preload("res://scripts/3d/casas/muebles_basicos.gd")
 const DatosLugares = preload("res://datos/barrios_lugares.gd")
@@ -58,6 +59,8 @@ func poner_lugares() -> void:
 	_poner_salvajes(r)
 	if Fisica.on("tiendas") and mundo.modulo("tiendas"):
 		mundo.modulo("tiendas").levantar_en(self)
+	if mundo.calles_nuevas:  # pueblos con traza propia, unidos por la red de caminos (CA-01)
+		PueblosNuevos.new(self, mundo.modulos.azar(mundo.semilla_mapa, "pueblos_nuevos")).poner()
 	_precalentar()
 
 
@@ -114,14 +117,20 @@ func levantar_barrio(clave: String, plano: Dictionary, r: RandomNumberGenerator,
 	var tam: Vector2 = plano["tam"]
 	if mg.costa: mg.costa.secos.append(Rect2(sitio, tam))
 	mg.reservar(Rect2(sitio, Vector2(tam.x, hasta + 0.2 - sitio.y)).grow_individual(5, 5, 5, 0))
+	var p := plano.duplicate(true)
+	var tipo: String = "asfalto" if clave in ["microdistrito", "avenida"] else plano.get("suelo", "tierra")
+	p["calles"].append([tipo, plano["salida"], tam.y, plano["salida"], hasta - sitio.y, 6.0])
+	levantar_planeado(clave, p, sitio, r)
+
+
+## Un barrio ya planeado del todo, con su esquina en "sitio": casas, calles, vallas y su nombre en el mapa.
+func levantar_planeado(clave: String, plano: Dictionary, sitio: Vector2, r: RandomNumberGenerator) -> void:
+	var tam: Vector2 = plano["tam"]
 	var b := Node3D.new()
 	b.set_script(BarrioCasas)
 	b.position = Vector3(sitio.x, 0, sitio.y)
 	add_child(b)
-	var p := plano.duplicate(true)
-	var tipo: String = "asfalto" if clave in ["microdistrito", "avenida"] else plano.get("suelo", "tierra")
-	p["calles"].append([tipo, plano["salida"], tam.y, plano["salida"], hasta - sitio.y, 6.0])
-	b.levantar(self, clave, p, r)
+	b.levantar(self, clave, plano, r)
 	barrios.append(b)
 	vallas.merge(b.vallas)
 	var l := Node3D.new()

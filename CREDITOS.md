@@ -33,6 +33,9 @@ Licencias aceptadas: CC0, MIT, Apache 2.0, OFL y CC BY (dando crédito). Nunca "
 | Física de vuelo del helicóptero (adaptada de "Simplified Flight Simulation Library", solo el código; sus sonidos no se usan) | fbcosentino | https://github.com/fbcosentino/godot-simplified-flightsim | MIT | 30/12/2026 | `scripts/3d/vehiculos/vuelo_vehiculo.gd` (licencia en `assets/vehiculos/licencias/`) |
 | Sonido del helicóptero: grabación real "HKP inside the cockpit during flight" (modificada: un tramo de 8,8 s, pasado a mono, nivelado y unido para que se repita) | Fredrik Johansson / Sounds of Changes | https://commons.wikimedia.org/wiki/File:HKP_inside_the_cockpit_during_flight.webm | CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/) | 30/12/2026 | `assets/audio/sfx/helicoptero_vuelo.wav` |
 
+## Ideas de investigación (sin copiar código ni archivos)
+- Red de caminos y montañas (30/12/2026, `scripts/3d/red_caminos.gd`): la idea de buscar la ruta más barata sobre el terreno, con túneles y jerarquía de caminos, viene de Galin y otros, "Procedural Generation of Roads" (2010, https://perso.liris.cnrs.fr/egalin/Articles/2010-roads.pdf) y "Authoring Hierarchical Road Networks" (2011, https://www.cs.purdue.edu/homes/bbenes/papers/Galin11CGF.pdf). La de los pueblos, de Emilien y otros (2012, https://perso.liris.cnrs.fr/egalin/Articles/2012-villages.pdf). Se leyeron solo extractos encontrados al buscar, no los trabajos enteros; el código es propio y no se usó ningún repositorio.
+
 ## Hecho para el juego (propio)
 - Todo el código (`scripts/`), los modelos 3D hechos con formas (`scripts/3d/atrezo.gd`, personajes) y las texturas de `assets/texturas/`, `assets/tiles/`, `assets/objetos/`, `assets/decoracion/` y `assets/personaje/`: generados por código para Pocalipto (con ayuda de Claude).
 - Steam pide declarar el contenido hecho con ayuda de IA: aquí entra el código, las texturas y los modelos generados por código.

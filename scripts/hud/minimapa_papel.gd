@@ -134,10 +134,12 @@ func _dibujar_capa() -> void:
 	var mg = mundo.get("mundo_grande")
 	if mg:
 		var medio: float = mg.ANCHO_CARRETERA / 2.0 * ppm
-		for cz in mg.carreteras_x:
+		if mg.red:
+			_dibujar_red(lienzo, mg.red, j, alcance, ppm, mg.barrio)
+		for cz in ([] if mg.red else mg.carreteras_x):
 			if absf(cz - j.z) < alcance:
 				_carretera(lienzo, Vector3(j.x - alcance, 0, cz), Vector3(j.x + alcance, 0, cz), medio, mg.barrio)
-		for cx in mg.carreteras_z:
+		for cx in ([] if mg.red else mg.carreteras_z):
 			if absf(cx - j.x) < alcance:
 				_carretera(lienzo, Vector3(cx, 0, maxf(j.z - alcance, mg.costa.fin_carretera() if mg.costa else -INF)), Vector3(cx, 0, j.z + alcance), medio, mg.barrio)
 		for q in (mg.costa.pasarelas() if mg.costa else []):  # muelles de madera
@@ -247,6 +249,34 @@ func _icono(lienzo, tipo: String, donde: Vector2, t: float, col: Color) -> void:
 		Iconos.dibujar(capa, tipo, donde, t, col)
 	else:
 		lienzo.icono(Iconos, tipo, donde, t, col)
+
+
+## La red de caminos nueva: asfalto con dos rayas, tierra con una, senderos a puntos.
+func _dibujar_red(lienzo, red: RedCaminos, j: Vector3, alcance: float, ppm: float, barrio: Rect2) -> void:
+	for cx in range(floori((j.x - alcance) / 64.0), floori((j.x + alcance) / 64.0) + 1):
+		for cz in range(floori((j.z - alcance) / 64.0), floori((j.z + alcance) / 64.0) + 1):
+			for e in red.tramos_de(Vector2i(cx, cz)):
+				if red.en_tunel(e):
+					continue
+				var q := red.puntas(e)
+				var medio := (q[0] + q[1]) / 2.0
+				if barrio.has_point(medio) or not descubierto.visto(medio.x, medio.y):
+					continue
+				var a := _a_capa(Vector3(q[0].x, 0, q[0].y))
+				var b := _a_capa(Vector3(q[1].x, 0, q[1].y))
+				if not _dentro(a, 2.0) or not _dentro(b, 2.0):
+					continue
+				var nivel := red.nivel_de(e)
+				if nivel == RedCaminos.SENDERO:
+					lienzo.draw_circle(a, 1.0, Estilo.TINTA)
+				elif nivel == RedCaminos.TIERRA:
+					lienzo.draw_line(a, b, Color(Estilo.TINTA, 0.55), 2.0, true)
+				else:
+					var ancho: float = RedCaminos.MEDIO[nivel] * ppm
+					var n := (b - a).orthogonal().normalized() * ancho
+					lienzo.draw_line(a, b, Color(0.95, 0.9, 0.78, 0.7), ancho * 2.0)
+					lienzo.draw_line(a + n, b + n, Estilo.TINTA, 1.3, true)
+					lienzo.draw_line(a - n, b - n, Estilo.TINTA, 1.3, true)
 
 
 func _carretera(lienzo, a3: Vector3, b3: Vector3, medio: float, barrio: Rect2) -> void:

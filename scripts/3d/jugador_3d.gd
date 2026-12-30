@@ -268,7 +268,10 @@ func _physics_process(delta: float) -> void:
 		plano = plano.move_toward(objetivo, (ACELERACION if direccion != Vector3.ZERO else FRENADO) * delta)
 	velocity = Vector3(plano.x, 0, plano.z)
 	var previa := velocity
+	var antes := global_position
 	move_and_slide()
+	if suelo_y > -1.0 and global_position.y < _altura_suelo() + 0.6:  # (ni en el búnker ni en un techo)
+		global_position = MundoVivo.sin_trepar(antes, global_position, MundoVivo.CUESTA_TOPE)
 	_pegar_al_suelo(delta)  # siempre pegado al suelo (bajo tierra, al del búnker)
 	if Fisica.on("objetos"):
 		_empujar_objetos(objetivo)

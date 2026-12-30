@@ -4,6 +4,23 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 30/12/2026 — Montañas, túneles y una red de caminos que sigue el terreno (CA-01, pedido por Pablo)
+- **Montañas:** hay macizos de hasta unos 110 m. Los caminos doblan porque buscan la ruta más barata: rodean la ladera, suben en zigzag, van por riscos con quitamiedos y, si rodear sale muy caro, cruzan por un túnel.
+- **Cuatro clases de camino:** carretera principal, secundaria más angosta, camino de tierra con huellas y sendero apenas marcado para ir a pie. El campo sigue igual, con muchos más caminos de tierra.
+- **Todo conectado:** los pueblos y lugares quedan unidos en una sola red. La semilla del mapa la decide entera, así que cada partida tiene la suya.
+- **Seis pueblos con trazado propio:** cruces con plaza, un asentamiento obrero y tres aldeas de calle con huertas ("Lower Potatoes", "Tikhaya Ochered", "Glory to the Ditch"...).
+- **Semáforos** en algunos pueblos y cruces, y **túneles** con bóveda, lámparas y cartel. Dentro no llueve, no nieva ni entra el sol, y el monte de encima se abre para que la cámara te vea.
+- **Mapas:** el grande, el de papel y el minimapa dibujan los caminos nuevos.
+- **Interruptor:** "calles_nuevas" en el menú F2. Se decide al empezar una partida nueva; las guardadas siguen con sus calles de antes.
+- **Online:** la versión de la red sube a 15 y el anfitrión manda qué calles usar.
+- **Cómo probarlo:** empezar una partida NUEVA, abrir el mapa (J) y seguir una carretera hacia la montaña. No hay teclas nuevas.
+- **De dónde sale la idea:** de dos trabajos de investigación sobre caminos procedurales y uno sobre aldeas (están en `CREDITOS.md`). El código es propio.
+- **Comprobado:** con Godot sin ventana, el mapa fijo y las semillas 7 y 23: cargan sin errores de script y todos los pueblos y caminos quedan unidos en una sola red. El mapa fijo y la semilla 7, repetidos, dan exactamente la misma red (hace falta para jugar online). Con `calles_nuevas` apagado cargan las calles de antes. Fotos de día de túnel, portal, risco, curvas, semáforo, sendero y pueblos.
+- **Sin comprobar:** jugar una partida de verdad (a pie o en vehículo) por estos caminos, jugar online, cómo se ve de noche, y el rendimiento (sin medir, por pedido de Pablo). Calcular la red alarga la carga: unos 5 segundos en una medición con la computadora ocupada.
+- **Falta:** las carreteras principales con curvas todavía no llevan escenas, cercas ni basura al costado. Donde dos caminos se pisan se nota algún corte en el dibujo.
+- **Al juntar ramas:** `cerros` (montañas para explorar) y `agua-nueva` tocan los mismos archivos (`relieve.gd`, `mundo_grande.gd`, `mundo_vivo.gd`); hay que conservar los dos enganches. `agua-nueva` también cambia `suelo.gdshader` y `carretera.gdshader`, y tiene un puente volado (`roto`) que esta red no debe contar como cruce. Las dos ramas juntas no están probadas: ahí hay que correr `tools/caminos/revisar.gd`. `cerros` también usa la versión 15 de la red: la que entre segunda pasa a 16.
+- **Dudas para Pablo:** ¿110 m de alto está bien o las querés más bajas? ¿Los senderos se notan lo justo?
+
 ## 30/12/2026 — Helicóptero soviético (VH-16, pedido por Pablo)
 - **Qué cambió:** existe el "Kolibri-2 Air Taxi", un helicóptero chico, soviético y viejo. Lleva 2 personas y solo 4 huecos de carga.
 - **Dónde está:** perdido en claros del campo, uno cada 1,4 km más o menos (unos 50 en todo el mapa de 10 × 10 km). Le faltan una o dos piezas y tiene entre 5 y 14 % de combustible.

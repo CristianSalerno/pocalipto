@@ -68,6 +68,8 @@ func de_parcela(c: Vector2i, cosas: Dictionary) -> Array:
 			var desde: float = o.y if eo else o.x
 			if fijo < desde or fijo >= desde + t:
 				continue
+			if mg.red and not mg.red.sigue_recta(eo, fijo, o.x if eo else o.y, (o.x if eo else o.y) + t):
+				continue  # la carretera nueva se fue para otro lado
 			var toca: bool = azar.randf() < (CAMINO_CERCA if habitado else CAMINO_LEJOS)
 			var cual := _sortear(CAMINO, azar)
 			for intento in 6:

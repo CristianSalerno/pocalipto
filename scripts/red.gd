@@ -26,7 +26,7 @@ signal jugadores_cambiados
 const Nombres := preload("res://datos/personajes/nombres.gd")
 const PUERTO := 24680
 const MAX_JUGADORES := 5
-const VERSION := 17  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
+const VERSION := 18  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
 const ENVIOS_POR_SEGUNDO := 15.0
 const ZOMBIS_POR_SEGUNDO := 10.0
 const ALFABETO := "0123456789ABCDEFGHJKMNPQRSTVWXYZ"  # sin I, L, O, U para no confundirse
@@ -348,7 +348,7 @@ func estado_del_mundo() -> Dictionary:
 	return {
 		"extra": extra.estado(),
 		"gente": mundo.con_gente,
-		"semilla": mundo.semilla_mapa, "mapa_aleatorio": mundo.MAPA_ALEATORIO,
+		"semilla": mundo.semilla_mapa, "mapa_aleatorio": mundo.MAPA_ALEATORIO, "calles_nuevas": mundo.calles_nuevas,
 		"dia": mundo.reloj.dia, "minutos": mundo.reloj.minutos, "decreto": Decreto.activo(),
 		"lugares": mundo.modulo("lugares") != null and mundo.modulo("lugares").activo,
 		"legendarios": mundo.modulo("legendarios") != null and mundo.modulo("legendarios").activo,
