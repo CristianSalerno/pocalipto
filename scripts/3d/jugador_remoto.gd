@@ -46,6 +46,7 @@ var _rapidez := 0.0
 var _agachado := 0.0
 var _fase := 0.0
 var _alto_cadera := 0.95  # altura de la cadera de pie (cada cuerpo tiene la suya)
+var _postura: RefCounted = null  # espalda, cabeza y brazos al andar (scripts/3d/postura_natural.gd)
 var _zancada: RefCounted = null  # piernas que pisan sin patinar (scripts/3d/zancada.gd)
 var modelo: Node3D
 var rig := {}
@@ -203,6 +204,8 @@ func _viajar(delta: float) -> bool:
 
 func _physics_process(delta: float) -> void:
 	if _viajar(delta):
+		if _postura:
+			_postura.soltar(rig)
 		GestosAccion.cortar(rig)
 		return
 	# Se acerca suavemente a donde está de verdad (si está muy lejos, salta)
@@ -246,6 +249,8 @@ func _animar(delta: float) -> void:
 		if _zancada == null:
 			_zancada = load("res://scripts/3d/zancada.gd").new()
 			_zancada.medir(rig)
+			_postura = load("res://scripts/3d/postura_natural.gd").new()
+			_postura.estilo(nombre)
 		var forma: String = modo if modo in ["andar", "correr", "agachado"] else "parado"
 		var normal := 5.0 if forma == "correr" else (1.0 if forma == "agachado" else 2.5)
 		vaiven = _zancada.animar(delta, _rapidez * delta, _rapidez, _rapidez / normal, forma, modelo) * 0.55 * minf(paso, 1.0)
@@ -255,6 +260,12 @@ func _animar(delta: float) -> void:
 		rig["rodilla_izq"].rotation.x = -maxf(0.0, -sin(_fase)) * 0.8 * paso - _agachado * 1.7
 		rig["rodilla_der"].rotation.x = -maxf(0.0, sin(_fase)) * 0.8 * paso - _agachado * 1.7
 		rig["cadera"].position.y = _alto_cadera * (1.0 - _agachado * 0.337) + absf(cos(_fase)) * 0.03 * paso
+	if _postura and Fisica.on("pasos") and Fisica.on("andar_natural"):
+		_postura.calcular(_zancada, delta, _zancada.amplitud * minf(paso * 1.2, 1.0), corre, 0.0, _agachado)
+		_postura.poner(rig)
+		return
+	if _postura:
+		_postura.quitar(rig)
 	rig["tronco"].rotation.x = (-0.18 if corre else 0.0) - _agachado * 0.35
 	rig["hombro_izq"].rotation.x = -vaiven * 0.8
 	rig["hombro_der"].rotation.x = vaiven * 0.8
