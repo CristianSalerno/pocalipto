@@ -4,6 +4,17 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 30/12/2026 — Caminar y correr más natural (CN-01, pedido por Pablo)
+
+- **Qué cambió:** las personas (Guido, los supervivientes, los rivales y los otros jugadores online) ya no andan con las piernas abiertas ni tiesas. Pisan con los pies más juntos, la cadera acompaña, la espalda va suelta y algo inclinada, y los brazos cuelgan y se balancean al revés que las piernas, con el codo flojo. Al correr se inclinan más y doblan los codos. Cada cuerpo lo hace un poco distinto (a los panzones los brazos les cuelgan por fuera de la panza). Los infectados siguen andando como antes.
+- **Primera persona:** con las manos vacías, al caminar asoman apenas las manos, una y otra, al ritmo de los pasos; al correr suben algo más, con el puño cerrado. Quieto o con algo en la mano no aparecen.
+- **Dónde está:** `scripts/3d/zancada.gd` (piernas y cadera), `scripts/3d/postura_natural.gd` (espalda y brazos) y `scripts/3d/manos_andando.gd` (primera persona).
+- **Cómo probarlo:** caminar con WASD, correr con Shift, y V para cambiar de vista. Se prende y se apaga en el menú F2, "Natural walk" (`andar_natural`).
+- **Comprobado:** fotos en el juego de antes y después (de frente y en primera persona) y en un estudio vacío (`tools/pruebas_pasos/estudio.gd`: Guido, un gordo y un flaco). El mundo carga sin errores de estos archivos. La velocidad es la misma y los pies no patinan más que antes.
+- **Sin comprobar:** rendimiento sin medir, por pedido de Pablo. Tampoco se probó online con dos jugadores ni en cuestas.
+- **De dónde salió:** datos generales de la marcha humana (ancho del paso, giro de la cadera, balanceo de los brazos). No se copió ninguna animación ni código, así que no hay nada que añadir en `CREDITOS.md`.
+- **Dudas para Pablo:** ninguna. Pablo vio las fotos y dio por buenas las manos en primera persona.
+
 ## 30/12/2026 — Cerros que se suben, con letras gigantes y una mina (CE-01, pedido por Pablo)
 - **Qué cambió:** cada mapa tiene ahora tres cerros (como mucho; si no encuentra sitio, menos), de unos 40 a 105 metros de alto. Lugar, altura, nombre y edificio de la cima salen de la semilla del mapa. Se suben por una calle en S que nace en la carretera.
 - **En la subida:** construcciones chicas y carteles. **En la cima:** letras gigantes con el nombre del pueblo (NYETLYWOOD, VODKAGRAD, QUEUEGRAD...), pararrayos, tanque de agua, vallas de propaganda y un edificio distinto: torre de radio, observatorio o monumento.

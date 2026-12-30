@@ -156,6 +156,8 @@ var _vel_rodar := VELOCIDAD_RODAR
 var _vueltas_rodar := 1.0
 const GUIDO_CARICATURA = preload("res://scripts/3d/guido_caricatura.gd")
 const Zancada = preload("res://scripts/3d/zancada.gd")
+const PosturaNatural = preload("res://scripts/3d/postura_natural.gd")
+var postura := PosturaNatural.new()  # espalda, cabeza y brazos al andar (interruptor "andar_natural")
 var zancada := Zancada.new()  # piernas que pisan sin patinar (interruptor "pasos" en F9)
 const EstiloLuces = preload("res://scripts/3d/estilo_luces.gd")
 const CAPA_PERSONAJE := 2  # capa de dibujo del muñeco (para que su linterna no le haga sombra)
@@ -736,16 +738,27 @@ func _animar_pisando(delta: float, rapidez: float) -> void:
 	fase_paso = TAU * zancada.ciclo  # (cámara en primera persona y pasos que suenan)
 	_sonar_pasos()
 	var amplitud := zancada.amplitud * clampf(rapidez / vel_andar(), 0.0, 1.3)
-	cadera.position.x = lerpf(cadera.position.x, 0.0, 1.0 - exp(-14.0 * delta))
+	var natural := Fisica.on("andar_natural")
+	if not natural:
+		postura.quitar(_rig)
+		cadera.position.x = lerpf(cadera.position.x, 0.0, 1.0 - exp(-14.0 * delta))
 	cadera.position.z = lerpf(cadera.position.z, 0.0, 1.0 - exp(-14.0 * delta))
 	if agachado:
 		var mov := zancada.amplitud
+		if natural:
+			pecho.rotation.x = lerpf(pecho.rotation.x, 0.0, 1.0 - exp(-14.0 * delta))
 		_girar(tronco, -0.5, delta, s * 0.1)
 		_girar(hombro_izq, 0.5 - s * 0.3 * mov, delta)
 		_girar(hombro_der, 0.5 + s * 0.3 * mov, delta)
 		_girar(codo_izq, 0.9, delta)
 		_girar(codo_der, 0.9, delta)
 		_girar(cabeza, 0.35, delta)  # mira al frente aunque vaya inclinado
+		return
+	tiempo_respiracion += delta
+	pecho.scale = Vector3(1.0, 1.0 + sin(tiempo_respiracion * 2.2) * 0.015 * (1.0 - zancada.amplitud), 1.0)
+	if natural:
+		postura.calcular(zancada, delta, amplitud, corriendo, modelo.rotation.x)
+		postura.poner(_rig, 1.0 - exp(-22.0 * delta))
 		return
 	# Brazos: al revés que las piernas; al correr los codos van más doblados
 	var brazo := (0.4 if not corriendo else 0.75) * minf(amplitud, 1.2)
@@ -757,8 +770,6 @@ func _animar_pisando(delta: float, rapidez: float) -> void:
 	# Tronco: se inclina al correr y gira un poco con cada paso
 	_girar(tronco, (-0.05 if not corriendo else -0.22) * minf(amplitud, 1.0), delta, s * 0.12)
 	_girar(cabeza, 0.0, delta, -s * 0.08)
-	tiempo_respiracion += delta
-	pecho.scale = Vector3(1.0, 1.0 + sin(tiempo_respiracion * 2.2) * 0.015 * (1.0 - zancada.amplitud), 1.0)
 
 
 ## Montado en la bici (lo llama el mundo cada fotograma con la bici en la que va).
@@ -927,6 +938,8 @@ func _postura_rodar(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if not zancada.andando():
+		postura.soltar(_rig, 1.0 - exp(-14.0 * delta))  # en bici, rodando, trepando...: el pecho y la cadera, derechos
 	var mano_libre := celular_t <= CelularEnMano.BOLSILLO or celular_lado == "Izq"  # con el teléfono en la mano no lleva otra cosa
 	if pistola:
 		pistola.visible = lleva_pistola and mano_libre and pose_arma == ""
@@ -1081,6 +1094,7 @@ func _construir_muneco() -> void:
 	_alto_cadera = rig.get("altura_cadera", 0.95)
 	_pantorrilla = rig.get("pantorrilla", rodilla_izq.position.length() * PIERNA_BAJA)
 	zancada.medir(rig)
+	postura.estilo("Guido")
 	_poner_pistola(rig.mano_der)
 	_poner_pala(rig.mano_der)
 	_rig = rig

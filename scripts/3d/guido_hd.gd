@@ -93,6 +93,7 @@ static func poner(raiz: Node3D, rig: Dictionary, aspecto: Dictionary, capa: int)
 		var n: Node3D = nodos[h]
 		# la complexión escala el padre: la posición se guarda sin esa escala
 		n.position = en_padre
+	rig["panza"] = true  # (zancada.gd: los brazos cuelgan por fuera de la barriga)
 	if rig.has("mano_der"):
 		var mano: Node3D = rig["mano_der"]
 		mano.position = D.AGARRE_DER - D.ARTICULACIONES["CodoDer"]
