@@ -26,6 +26,7 @@ const BASE := {
 	"vuelca": false,  # doblar fuerte lo puede volcar
 	# --- interruptores de la misma física
 	"inclina": false, "gira_en_el_lugar": false, "agua": false,
+	"vuela": false, "autonomia": 0.0,  # (lo que vuela) segundos que dura el tanque lleno quieto en el aire
 	"caballito": 0.0,  # cuánto levanta la rueda de adelante con gas + espacio (0 = no puede)
 	# --- golpes
 	"vida": 100.0, "fragil": 1.35,  # daño por choque ×esto
@@ -148,6 +149,9 @@ const LISTA := {
 	"buggy": {"nombre": "Dune Buggy", "maletero": 6, "tanque": 25.0, "alcance": 1800.0, "masa": 560.0, "velocidad": 17.0, "aceleracion": 8.5, "agarre": 0.85, "campo": 1.0, "altura": 0.6, "vida": 85.0, "fragil": 1.0,
 		"ruido": 1.6, "motor": "moto", "tono": 0.85, "bocina": 1.5, "abierto": true, "atropello": 0.8, "calle": 0.8, "bultos": 1, "botin": BOTIN_CHICO,
 		"colores": [Color(0.85, 0.4, 0.05), Color(0.2, 0.5, 0.5), Color(0.8, 0.7, 0.15), Color(0.6, 0.08, 0.08)]},
+	"helicoptero": {"nombre": "Kolibri-2 Air Taxi", "maletero": 4, "tanque": 90.0, "alcance": 2600.0, "autonomia": 150.0, "masa": 1100.0, "velocidad": 19.0, "aceleracion": 4.0, "calle": 0.0, "bultos": 1,
+		"vida": 90.0, "fragil": 1.4, "ruido": 3.0, "motor": "diesel", "tono": 1.35, "bocina": 0.0, "vuela": true, "botin": BOTIN_CHICO,
+		"colores": [Color("#6f7d56"), Color("#7d8a7c")], "color2": Color("#d9d2bd")},
 	"tractor": {"nombre": "Trud-44 Tractor", "maletero": 4, "tanque": 70.0, "alcance": 3500.0, "masa": 3200.0, "velocidad": 6.5, "atras": 3.0, "aceleracion": 2.2, "frenada": 9.0, "giro": 45.0, "campo": 1.0, "altura": 0.8,
 		"vida": 190.0, "fragil": 0.6, "atropello": 1.6, "ruido": 1.5, "motor": "diesel", "tono": 0.65, "bocina": 0.9, "luz": 0.8, "abierto": true,
 		"especial": "acoplar", "pista": "Hitch / drop trailer", "calle": 1.6, "bultos": 0,
@@ -256,7 +260,7 @@ static func partes_de(clave: String) -> PackedStringArray:
 		lista.append("motor")
 		if d.energia == "nafta" and d.masa >= 700.0 and not d.agua:
 			lista.append("radiador")
-	if not d.agua:
+	if not d.agua and not d.vuela:
 		lista.append("rueda")
 	return lista
 

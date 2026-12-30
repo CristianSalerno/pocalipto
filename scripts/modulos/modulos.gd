@@ -17,7 +17,7 @@ extends Node3D
 ## Desde fuera: mundo.modulo("animales") (null si no está).
 
 const LISTA := ["casas", "muebles", "tiendas", "pueblos", "animales", "mascota", "frio", "equipo", "empapado", "propaganda", "limosna",
-	"sovietico", "vicios", "mar", "planta", "lugares", "campana", "interiores", "botin", "techos", "nafta", "gestos", "hogar", "aldeas"]
+	"sovietico", "vicios", "mar", "planta", "lugares", "campana", "interiores", "botin", "techos", "nafta", "gestos", "hogar", "aldeas", "destruccion", "habilidades", "legendarios"]
 
 var mundo: Node3D
 var activos := {}
@@ -56,7 +56,11 @@ func guardar() -> Dictionary:
 
 
 func cargar(d: Dictionary) -> void:
-	for nombre in d:
+	var orden: Array = d.keys()
+	if "habilidades" in orden:  # primero: de ella depende cuánto peso cabe en la mochila
+		orden.erase("habilidades")
+		orden.push_front("habilidades")
+	for nombre in orden:
 		if activos.has(nombre) and activos[nombre].has_method("cargar"):
 			activos[nombre].cargar(d[nombre])
 

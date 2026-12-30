@@ -13,6 +13,7 @@ extends CharacterBody3D
 
 signal golpe_acertado  # un puñetazo o un palazo ha dado a alguien (la cámara se sacude)
 
+const Habilidades = preload("res://datos/habilidades.gd")
 const CelularEnMano = preload("res://scripts/celular/celular_en_mano.gd")
 const VELOCIDAD_ANDAR := 4.4  # metros por segundo (las de antes: con "pasos" apagado en F9)
 const VELOCIDAD_CORRER := 7.2
@@ -215,7 +216,7 @@ func _physics_process(delta: float) -> void:
 		_golpear()
 	valla_cerca = not ventana_delante and _hueco_tras_valla() != Vector3.INF
 	espera_rodar = max(0.0, espera_rodar - delta)
-	if puede_moverse and not en_rueda and Input.is_action_just_pressed("rodar"):
+	if puede_moverse and not en_rueda and vuelo == null and Input.is_action_just_pressed("rodar"):
 		if trepador.is_valid() and trepador.call():
 			return
 		if valla_cerca:
@@ -321,11 +322,14 @@ var trepando: RefCounted = null  # la escalera a la que vas agarrado
 var borde_trepado := Vector3.ZERO  # hacia dónde queda la escalera que acabas de dejar arriba (hasta soltar la tecla)
 var _cae_vy := 0.0
 var _cae_desde := 0.0
+var vuelo: Object = null  # la mochila cohete (legendarios/puesto_encima.gd), si la lleva puesta
 
 
 ## Los pies en el suelo. Si el suelo está bastante más abajo (te saliste de un techo), se cae de verdad.
 func _pegar_al_suelo(delta: float) -> void:
 	var h := _altura_suelo()
+	if vuelo != null and vuelo.volar(self, h, delta):
+		return
 	if suelo_y < -1.0 or MundoVivo.techos == null or (_cae_vy == 0.0 and global_position.y - h < 0.6):
 		global_position.y = h
 		_cae_vy = 0.0
@@ -496,7 +500,7 @@ func _golpear() -> void:
 	espera_golpe = ESPERA_GOLPE
 	tiempo_golpe = 0.3
 	if supervivencia:
-		supervivencia.gastar_energia(ENERGIA_GOLPE * Personajes.rasgo("cansancio"))
+		supervivencia.gastar_energia(ENERGIA_GOLPE * Personajes.rasgo("cansancio") * Habilidades.factor("cansancio_golpe"))
 	var delante := Vector3(-sin(mirando), 0, -cos(mirando))
 	var alcance := (ALCANCE_PALA if lleva_pala else ALCANCE_GOLPE) * Personajes.rasgo("alcance")
 	var acertado := false

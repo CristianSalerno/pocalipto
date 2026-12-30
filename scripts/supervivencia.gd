@@ -11,6 +11,7 @@ extends Node
 signal cambiado  # algo ha cambiado (para redibujar las barras)
 signal muerto  # la salud ha llegado a 0
 
+const Habilidades = preload("res://datos/habilidades.gd")
 const MAXIMO := 100.0
 
 ## Cuánto bajan por cada HORA de juego (un día tiene 24 horas)
@@ -81,19 +82,25 @@ func _avanzar_trozo(minutos: float) -> void:
 var recupera_mojado := -1.0  # lo pone scripts/modulos/empapado.gd según los kilos de agua (-1 = la cuenta de antes)
 
 
+## Lo más que puede tener esa barra: la energía crece con el aguante (HA-01), las demás no.
+func tope(barra: String) -> float:
+	return Habilidades.energia_maxima() if barra == "energia" else MAXIMO
+
+
 func gastar_energia(cantidad: float) -> void:
 	energia = max(0.0, energia - cantidad)
 	cambiado.emit()
 
 
 func recuperar_energia(segundos: float) -> void:
-	if energia >= MAXIMO:
+	if energia >= tope("energia"):
+		energia = tope("energia")
 		return
 	var ritmo := ENERGIA_RECUPERACION * Personajes.rasgo("recuperacion")
 	if hambre < 25.0 or sed < 25.0 or radiacion > 75.0:
 		ritmo /= 2.0
 	ritmo *= recupera_mojado if recupera_mojado >= 0.0 else 1.0 - 0.35 * mojado  # la ropa empapada pesa y da frío
-	energia = min(MAXIMO, energia + ritmo * segundos)
+	energia = min(tope("energia"), energia + ritmo * segundos)
 	cambiado.emit()
 
 
@@ -101,7 +108,7 @@ func recuperar_energia(segundos: float) -> void:
 func sumar(barra: String, cantidad: float) -> void:
 	if intocable and (cantidad < 0.0 if barra != "radiacion" else cantidad > 0.0):
 		return
-	set(barra, clamp(get(barra) + cantidad, 0.0, MAXIMO))
+	set(barra, clamp(get(barra) + cantidad, 0.0, tope(barra)))
 	cambiado.emit()
 	if barra == "salud" and salud <= 0.0 and not esta_muerto:
 		esta_muerto = true

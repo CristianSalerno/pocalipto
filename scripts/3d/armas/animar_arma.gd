@@ -2,7 +2,7 @@
 ## Lo usan el arma de primera persona y la que lleva el muñeco. No crea nada: solo cambia posiciones.
 extends RefCounted
 
-const PIEZAS := ["corredera", "martillo", "cargador", "gatillo", "tambor", "canos", "cerrojo", "trapo"]
+const PIEZAS := ["corredera", "martillo", "cargador", "gatillo", "tambor", "canos", "cerrojo", "trapo", "cohete"]
 
 
 ## Apunta las piezas que tiene un modelo y su posición de reposo.
@@ -70,6 +70,10 @@ static func mover(p: Dictionary, arma: ArmaEpoca) -> void:
 			fuera = bulto(k, 0.1, 0.62, 0.17)
 		_pon(p, "cargador", Vector3(0, -0.24, 0.02) * fuera, Vector3(0.35 * fuera, 0, 0))
 		(p["cargador"][0] as Node3D).visible = fuera < 0.97
+	if p.has("cohete"):  # el lanzamisiles: se ve si está cargado, y al recargar entra por la boca
+		var entra := smoothstep(0.42, 0.7, k) if recarga and not arma.destrabando else 1.0
+		_pon(p, "cohete", Vector3(0, 0, -0.34) * (1.0 - entra))
+		(p["cohete"][0] as Node3D).visible = arma.balas > 0 or (recarga and k > 0.42)
 
 
 ## Cuánto se aparta la mano izquierda de su sitio mientras recarga (en el espacio del arma).

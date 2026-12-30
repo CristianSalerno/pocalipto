@@ -147,6 +147,7 @@ var mar: RefCounted = null  # la costa (scripts/3d/mar/costa.gd): puentes, muell
 var casas: Node3D = null  # módulo de casas nuevas (scripts/modulos/casas.gd), se apunta solo
 var techos: Node3D = null  # escaleras de fuera, áticos y azoteas (scripts/modulos/techos.gd), se apunta solo
 var tarima: Node3D = null  # la parada del principio (scripts/3d/campana/parada_inicio.gd): su plataforma levanta los pies
+var epicos: Node3D = null  # las torres de los objetos legendarios (scripts/modulos/legendarios.gd)
 
 
 ## Altura del suelo en un punto del mundo (0 si no hay relieve). La usan el jugador, los
@@ -160,6 +161,10 @@ func altura(p: Vector3) -> float:
 		var arriba: float = techos.altura(p)
 		if arriba > -INF:
 			return arriba
+	if is_instance_valid(epicos):
+		var e: float = epicos.altura(p)
+		if e > -INF:
+			return e
 	if casas != null:  # casas nuevas: p.y dice en qué piso estás
 		var h: float = casas.altura(p)
 		if h > -INF:
