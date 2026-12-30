@@ -362,6 +362,10 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] LEG-2 Objetos legendarios: probarlos con dos jugadores online y arreglar lo que falle (pedida por Pablo, rama `legendarios`)
 - [ ] LEG-3 Objetos legendarios: que se vean el exoesqueleto, el cohete y Laika-2 de los demás jugadores, y medir el rendimiento
 
+## Caminar natural (pedido por Pablo, 30/12)
+
+- [x] CN-01 Caminar y correr con postura natural (todos los personajes) y brazos que asoman apenas en primera persona
+
 ## Edificios destructibles (pedido por Pablo, 30/12, ver `PLAN_DESTRUCCION.md`)
 
 - [x] DT-01 Cortador de paredes, losas y techos: agujeros por los que se pasa
@@ -382,6 +386,10 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] HA-03 Frase de cómo estás sobre el personaje y pestaña SKILLS en el inventario
 - [ ] HA-04 Mejorar las armas en el banco (la otra parte de la vuelta del juego)
 - [ ] HA-05 Que el personaje engorde a la vista
+
+## Cigarros (pedido por Pablo, 30/12)
+
+- [x] CI-01 Fumar perfecto: el agarre de la mano, los gestos, el humo y la brasa; coolness por fumar y cigarrillos desde el principio
 
 ## Imagen (pedido por Pablo, 30/12)
 - [x] IMG-01 Tratamiento visual "Chernóbil": colores apagados y verdosos, más volumen, viñeta y grano, con interruptor en F2 (elegido por Pablo entre tres opciones con capturas)

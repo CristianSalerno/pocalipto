@@ -21,6 +21,30 @@ Las entradas nuevas van arriba.
 - **Al juntar ramas:** `cerros` (montañas para explorar) y `agua-nueva` tocan los mismos archivos (`relieve.gd`, `mundo_grande.gd`, `mundo_vivo.gd`); hay que conservar los dos enganches. `agua-nueva` también cambia `suelo.gdshader` y `carretera.gdshader`, y tiene un puente volado (`roto`) que esta red no debe contar como cruce. Las dos ramas juntas no están probadas: ahí hay que correr `tools/caminos/revisar.gd`. La versión de la red queda en 18: la próxima rama que entre la sube otra vez.
 - **Dudas para Pablo:** ¿110 m de alto está bien o las querés más bajas? ¿Los senderos se notan lo justo?
 
+## 30/12/2026 — Fumar bien: agarre, humo y coolness (CI-01, pedido por Pablo)
+- **Desde el principio:** Guido empieza la partida nueva con 8 cigarrillos en la mochila. El objeto, la tecla y el mechero ya existían.
+- **Coolness:** encender da +2, cada calada +1 y terminarlo +3. Sale en pantalla con un ícono de gafas y tiene rangos: Uncool, Almost cool (10), Cool (30), Bus stop legend (75), Smooth operative (150) y People's icon (300). Se guarda con la partida. Por ahora no ayuda en nada.
+- **La mano:** el cigarrillo va entre el índice y el medio, en primera y tercera persona, y no se suelta en todo el gesto. Encender dura 2,75 s y cada calada 2,5 s.
+- **El humo y el fuego:** brasa que se aviva al pitar, ceniza, llama de mechero nueva, un hilo fino que sube de la punta y una bocanada al soltar el aire. El hilo se desvanece si la mano se mueve rápido. Está en `scripts/3d/vicios/humo_cigarro.gd` y cuatro shaders propios (`brasa`, `llama_mechero`, `humo_cigarro`, `hilo_humo`); nada de fuera.
+- **Cómo probarlo:** partida nueva, tecla 4 (o "Smoke" en el inventario). Quedarse quieto y esperar: las caladas salen solas.
+- **Comprobado:** sin ventana (`tools/cigarros/cuentas.gd`): los 8 cigarrillos, la coolness al encender, pitar y terminar, el dato en pantalla, y guardar y cargar. Con fotos de estudio (`tools/cigarros/estudio.gd`, partes `humo` y `humofp`): el agarre, la brasa y el humo en las dos vistas.
+- **Visto dentro del mundo:** de día (10:00) y de noche (23:00), en las dos vistas, con `tools/cigarros/probar.gd`: gestos, humo y el ícono de gafas en pantalla. De noche la brasa se veía apagada y la llama blanquecina, y se corrigió: ahora son naranjas, y en tercera persona el resplandor de la calada asoma entre los dedos. Ojo si se tocan esos colores: el filtro de imagen del juego (AgX) vuelve blanco cualquier naranja demasiado fuerte.
+- **Repetido al unir con main:** la comprobación sin ventana y las fotos en primera persona, sin errores.
+- **Sin comprobar:** jugando online, y si los shaders nuevos se precalientan al cargar. Rendimiento sin medir, por pedido de Pablo.
+- **Duda:** ¿para qué va a servir la coolness?
+
+## 30/12/2026 — Caminar y correr más natural (CN-01, pedido por Pablo)
+
+- **Qué cambió:** las personas (Guido, los supervivientes, los rivales y los otros jugadores online) ya no andan con las piernas abiertas ni tiesas. Pisan con los pies más juntos, la cadera acompaña, la espalda va suelta y algo inclinada, y los brazos cuelgan y se balancean al revés que las piernas, con el codo flojo. Al correr se inclinan más y doblan los codos. Cada cuerpo lo hace un poco distinto (a los panzones los brazos les cuelgan por fuera de la panza). Los infectados siguen andando como antes.
+- **Primera persona:** con las manos vacías, al caminar asoman apenas las manos, una y otra, al ritmo de los pasos; al correr suben algo más, con el puño cerrado. Quieto o con algo en la mano no aparecen.
+- **Dónde está:** `scripts/3d/zancada.gd` (piernas y cadera), `scripts/3d/postura_natural.gd` (espalda y brazos) y `scripts/3d/manos_andando.gd` (primera persona).
+- **Cómo probarlo:** caminar con WASD, correr con Shift, y V para cambiar de vista. Se prende y se apaga en el menú F2, "Natural walk" (`andar_natural`).
+- **Comprobado:** fotos en el juego de antes y después (de frente y en primera persona) y en un estudio vacío (`tools/pruebas_pasos/estudio.gd`: Guido, un gordo y un flaco). El mundo carga sin errores de estos archivos. La velocidad es la misma y los pies no patinan más que antes.
+- **Sin comprobar:** rendimiento sin medir, por pedido de Pablo. Tampoco se probó online con dos jugadores ni en cuestas.
+- **De dónde salió:** datos generales de la marcha humana (ancho del paso, giro de la cadera, balanceo de los brazos). No se copió ninguna animación ni código, así que no hay nada que añadir en `CREDITOS.md`.
+- **Dudas para Pablo:** ninguna. Pablo vio las fotos y dio por buenas las manos en primera persona.
+
+
 ## 30/12/2026 — Tratamiento visual "Chernóbil" (IMG-01, pedido por Pablo)
 - **Qué cambió:** la imagen del juego tiene un acabado nuevo: colores apagados y verdosos, esquinas más marcadas, un poco más de niebla, brillo suave en las luces, bordes oscuros y grano de película. No se añadió nada al mundo. Pablo lo eligió entre tres opciones con capturas.
 - **Cómo probarlo:** entrar a una partida; ya viene prendido. Con `F2`, en "Look & HUD", la fila "Chernobyl look" lo apaga y lo prende para comparar. También se puede abrir el juego con `POCALIPTO_TRATAMIENTO_VIEJO=1`.
