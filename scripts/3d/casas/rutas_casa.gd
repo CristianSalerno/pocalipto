@@ -82,6 +82,12 @@ func preparar(p_casa: Node3D) -> void:
 const Obra_DIR := {"n": Vector2i(0, -1), "s": Vector2i(0, 1), "e": Vector2i(1, 0), "o": Vector2i(-1, 0)}
 
 
+## La superficie de esa casilla en ese piso; en la planta baja también vale la de la calle (los agujeros en las paredes unen las dos).
+func sitio(c: Vector2i, p: int) -> int:
+	var i := _llana(c, p)
+	return i if i >= 0 or p > 0 else int(fuera.get(c, -1))
+
+
 func _llana(c: Vector2i, p: int) -> int:
 	for i in obra.de_casilla.get(c, []):
 		if obra.superficies[i]["piso"] == p and not obra.superficies[i]["rampa"]:
@@ -108,7 +114,9 @@ func _poner_pesos(romper: bool) -> void:
 		var c: Node3D = pasos[id]
 		var libre := true
 		var peso := 1.0
-		if c.is_in_group("ventanas"):
+		if c.has_meta("arrancada"):  # se la llevó una explosión
+			pass
+		elif c.is_in_group("ventanas"):
 			libre = romper and not c.firme()
 			peso = 6.0 if c.pasable() else 12.0
 		elif not c.abierta:

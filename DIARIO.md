@@ -51,6 +51,37 @@ Las entradas nuevas van arriba.
 - **Límites que se conocen:** online no se ve el exoesqueleto, el cohete ni la Laika-2 de los demás. Un invitado que se va con un objeto apoyado en el suelo podría perderlo.
 - **Dudas para Conie:** ¿está bien uno de cada uno por mapa? ¿Y que la valija mate también a quien la usa si no corre?
 
+## 30/12/2026 — Habilidades y destrucción, juntas en una sola versión (pedido por Pablo)
+- **Qué cambió:** la rama `destruccion` tiene ahora también las habilidades, encima de lo último de `main`. La pestaña SKILLS y la frase sobre el personaje usan los colores de la cartilla de papel.
+- **Online:** la versión de la red pasa de 16 a 17, porque los edificios rotos mandan mensajes nuevos. Ojo: la rama `legendarios` también usa el 17; al juntarlas hay que pasar al 18.
+- **Cómo probarlo:** romper una pared (F2 tiene el kit de explosivos), y después Tab y 6 para ver las habilidades.
+- **Comprobado:** las pruebas de habilidades, de casas, de choques y de lugares, y online con dos juegos en la misma máquina, sin fallos. Fotos de SKILLS y STATUS.
+- **Sin comprobar:** una partida larga, los sonidos de oído, online con dos ordenadores y el rendimiento.
+
+## 30/12/2026 — Edificios destructibles (DT-01 a DT-08, pedido por Pablo)
+- **Qué cambió:** los edificios se rompen con explosivos y con choques de auto. El agujero es de verdad: se entra, se mira y se dispara por ahí, y los infectados también pasan. Con varios misiles el edificio entero se viene abajo y queda un montón de escombros.
+- **Con qué:** lanzamisiles (`Glasnost rocket launcher`), dinamita, granada, carga que se pega a la pared (`Urban planning satchel`) y maza. Se encuentran en el botín; la dinamita, la carga y los cohetes también se fabrican. Las balas gastan la madera de a poco, pero no abren hormigón.
+- **Cómo se ve:** cada material se rompe a su manera (ladrillo a escalones, hormigón con hierros, madera astillada, chapa), con polvo, fuego, humo, hollín y pedazos con física. Al derrumbarse, las paredes caen con su propio dibujo y pintura. Fotos en `_capturas_destruccion/`.
+- **Cómo probarlo:** en la partida, `F9` > Main > "DEMOLITION KIT" da todo de una vez. Apuntar a una pared y disparar; o entrar con un auto a buena velocidad. El interruptor "Destruction" de ese menú lo apaga.
+- **Online y guardado:** los agujeros y los derrumbes son los mismos para todos y se guardan con la partida. Los pedazos sueltos los mueve cada ordenador por su cuenta.
+- **Errores que ya estaban o salieron de paso:** el juego podía quedarse congelado al copiar la malla de una casa (`scripts/3d/casas/malla_casa.gd`); y los muebles volvían a tapar los agujeros.
+- **Cómo está hecho:** `PLAN_DESTRUCCION.md`. El código está en `scripts/modulos/destruccion.gd`, `scripts/3d/destruccion/`, `scripts/3d/armas/explosivos.gd` y `scripts/red/red_destruccion.gd`.
+- **Comprobado:** las pruebas de `tools/destruccion/` sin fallos en casas, tiendas, fábrica, gasolinera, garajes, puerto, aldea, lugares, muros y recinto: entrar por el agujero, choques, derrumbes, guardar y volver a cargar. También una partida online con dos juegos en el mismo ordenador (agujeros, dinamita, maza, cohete y choque iguales en los dos).
+- **Límites:** los edificios bajo tierra no se rompen. Los muros largos se agujerean, pero no se derrumban como una casa. En casas de tronco o de hormigón el auto entra solo hasta la mitad. Lo que había en la azotea de un edificio derrumbado no vuelve al recargar. Una carga pegada a un pedazo de pared que desaparece puede quedar flotando.
+- **Sin comprobar:** los sonidos (hechos por nosotros, nadie los escuchó todavía), online con dos ordenadores de verdad y el rendimiento, que no se midió por pedido de Pablo.
+- **Dudas para Conie:** ¿los búnkeres también tienen que romperse, o quedan como único refugio seguro?
+
+## 30/12/2026 — Habilidades: mejorás en lo que hacés (HA-01, HA-02 y HA-03, pedido por Pablo)
+- **Qué cambió:** seis habilidades de 0 a 10 que suben solas con el uso: aguante (correr, nadar, trepar), puntería (disparar), boxeo (pegar), carga (mochila pesada), sigilo (agachado cerca de infectados) y aguantar golpes. La tabla de cuánto da cada una está en `PLAN_HABILIDADES.md` y los números, en `datos/habilidades.gd`.
+- **Comer engorda:** más si comés sin hambre. Gordo corrés menos y te cansás más, pero pegás más fuerte y te duele menos. Se baja corriendo, nadando o pasando hambre.
+- **Mejoras de un rato:** el vodka ahora también pega más y duele menos; el café recupera la energía más rápido; comer de más te deja lento un minuto.
+- **La pantalla (Tab):** sobre el personaje, una frase de cómo estás y lo que te cambia por un rato, con su tiempo. En STATUS, la energía original y la lograda. Pestaña nueva SKILLS (tecla 6).
+- **De paso:** el inventario medía mal lo mojado (de 0 a 100 en vez de 0 a 1) y casi nunca lo mostraba. Arreglado.
+- **Cómo probarlo:** correr un minuto y abrir Tab, 6. El interruptor "habilidades" del menú F2 deja el juego como antes.
+- **Comprobado:** `tools/habilidades/probar.gd`, 18 pruebas bien, con y sin ventana (cada habilidad sube con lo suyo, el tope es 10, se guarda y se carga, el vodka y el empacho hacen efecto, con el interruptor apagado queda como antes). La prueba del inventario, sin fallos. Con fotos a 1280×720: SKILLS, STATUS y BACKPACK. Después de la última foto sólo se juntaron 3 píxeles los números de SKILLS.
+- **Sin comprobar:** jugando online, jugando un rato largo (si suben rápido o lento) y el rendimiento, por pedido de Pablo.
+- **Dudas para Pablo:** al morir se borra la partida y con ella las habilidades: ¿querés que algo quede para la siguiente? Online, el daño extra de bala de un invitado no cuenta, porque lo calcula el anfitrión.
+
 ## 30/12/2026 — Letras propias para todo el juego (LETRAS, pedida por Cristian)
 - **Qué pasaba:** los carteles y los menús usaban fuentes gratuitas muy vistas y parecían hechos por una IA sin cuidado. Cristian eligió las propuestas recomendadas de una página con ejemplos.
 - **Qué cambió:** hay nueve letras dibujadas para Pocalipto, una por mundo: Plan (lo soviético), Cartilla (menús e inventario), Chapa y Plantilla (la planta), Oeste (Fort Mullet), Papel y Rotulador (Villa Consigna), Parador (gasolineras) y Garra (bandas y pintadas).

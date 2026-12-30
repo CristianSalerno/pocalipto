@@ -15,7 +15,8 @@ static var _vidrio: StandardMaterial3D
 static var _escenas := {}
 
 ## Cómo queda tirada en el suelo: de costado, a la altura de su medio grosor
-const ALTO_SUELO := {"balas_pistola": 0.0, "cartuchos": 0.0, "balas_fusil": 0.0, "botella": 0.045, "tambor": 0.05, "balalaika": 0.06}
+const ALTO_SUELO := {"balas_pistola": 0.0, "cartuchos": 0.0, "balas_fusil": 0.0, "botella": 0.045, "tambor": 0.05, "balalaika": 0.06,
+	"cohete": 0.0, "granada": 0.04, "dinamita": 0.03, "carga": 0.0, "lanzacohetes": 0.06, "maza": 0.05}
 
 
 func _ready() -> void:

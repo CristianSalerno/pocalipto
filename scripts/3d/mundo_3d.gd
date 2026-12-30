@@ -1418,7 +1418,7 @@ func dormir() -> void:
 		reloj.minutos -= 24.0 * 60.0
 		reloj.dia += 1
 		reloj.nuevo_dia.emit(reloj.dia)  # (P4-01: así el huerto crece aunque duermas)
-	supervivencia.sumar("energia", 100.0)
+	supervivencia.sumar("energia", supervivencia.tope("energia"))
 	supervivencia.sumar("hambre", -15.0)
 	supervivencia.sumar("sed", -20.0)
 	sonar_mano("equipo/tela", -6.0, 0.7)
@@ -5276,7 +5276,7 @@ func consumir(nombre: String) -> void:
 	var hace_falta := false
 	for barra in datos["consumir"]:
 		var cuanto: float = datos["consumir"][barra]
-		if (cuanto > 0.0 and supervivencia.get(barra) < supervivencia.MAXIMO - 1.0) or (cuanto < 0.0 and supervivencia.get(barra) > 1.0):
+		if (cuanto > 0.0 and supervivencia.get(barra) < supervivencia.tope(barra) - 1.0) or (cuanto < 0.0 and supervivencia.get(barra) > 1.0):
 			hace_falta = true
 	if not hace_falta:
 		ventana_inventario.mostrar_nota("You don't need that right now")
