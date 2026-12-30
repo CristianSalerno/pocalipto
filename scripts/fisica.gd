@@ -162,6 +162,7 @@ const NOMBRES := {
 	"heridos": "Survivors can fall wounded instead of dying",
 	"gestos_clip": "Animations: hits, deaths, getting up, working, chopping, swimming (new motion clips)",
 	"aldeas_azar": "World: villages appear by chance (off: always there; new game)",
+	"legendarios": "World: legendary items on the high hills (new game)",
 }
 
 var activas := {
@@ -192,7 +193,7 @@ var activas := {
 	"moto_nueva": true,
 	"gestos_clip": true,
 	"cargar": true, "heridos": true,
-	"aldeas_azar": true,
+	"aldeas_azar": true, "legendarios": true,
 }
 
 
