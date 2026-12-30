@@ -28,7 +28,7 @@ const PIELES := {
 		"techo": "chapa_techo", "tinte_techo": ["7c3a2c", "56705c"], "ventana": "ventana_moldura", "piso_techo": "revoque"},
 	"ladrillo": {"muro": "ladrillo", "tintes": ["d8c9b4", "c0a590"], "marco": ["dcd2bc"],
 		"techo": "pizarra", "tinte_techo": ["d8d8d0"], "ventana": "ventana_simple", "piso_techo": "tabla"},
-	"panel": {"muro": "panel", "tintes": ["ffffff", "e6d9c0", "d2dcd8"], "marco": ["d8d2c2", "7d6a50"],
+	"panel": {"muro": "panel", "tintes": ["ffffff", "e6d9c0", "d2dcd8", "e0b48a", "b7ccae", "dfa38c", "a6c2cf"], "marco": ["d8d2c2", "7d6a50"],
 		"techo": "brea", "tinte_techo": ["ffffff"], "ventana": "ventana_panel", "piso_techo": "panel"},
 	"oficial": {"muro": "revoque", "tintes": ["e0b45c", "c9a06a"], "marco": ["f2ead6"],
 		"techo": "chapa_techo", "tinte_techo": ["7c2a22", "6f6a62"], "ventana": "ventana_moldura", "piso_techo": "revoque"},
@@ -103,7 +103,7 @@ const PLANTAS := {
 		"tejados": [{"r": [0, 0, 9, 6], "y": 3.0, "tipo": "dos_x", "alto": 2.1}, {"r": [9, 0, 7, 9], "y": 3.0, "tipo": "dos_z", "alto": 3.3}],
 		"piezas": [["porche", 4.5, 0, 6.0, 0, 0], ["chimenea", 2.6, 4.2, 2.0, 0, 9]]},
 	# ---------------------------------------------------------------- ciudad y servicios
-	"jruschovka": {"nombre": "a Khrushchyovka block", "pieles": ["panel"], "rotulo": ["ПОДЪЕЗД №1", "Entrance no. 1. There is no no. 2."], "fachada_mas": 3, "pisos": [{
+	"jruschovka": {"nombre": "a Khrushchyovka block", "pieles": ["panel"], "rotulo": ["ПОДЪЕЗД №1", "ENTRANCE 1 · FLATS 1–40"], "fachada_mas": 3, "pisos": [{
 			"plano": ["DDDSSSTTTsssddd", "DDDSSSTTTsssddd", "DDDSSSTTTsssddd", "DDDSSSEEEsssddd", "BBBSSSEEEsssbbb", "BBBPPPEEEpppbbb", "KKKPPPEEEpppkkk", "KKKPPPEEEpppkkk", "KKKNNNEEEnnnkkk", "KKKNNNEEEnnnkkk"],
 			"cuartos": {"D": "dormitorio", "S": "sala", "T": "deposito", "B": "bano", "P": "pasillo", "K": "cocina", "N": "dormitorio_ninos", "E": "escalera",
 				"d": "dormitorio", "s": "sala", "b": "bano", "p": "pasillo", "k": "cocina", "n": "dormitorio_ninos"},
@@ -131,7 +131,7 @@ const PLANTAS := {
 			"cuartos": {"A": "garaje", "C": "taller", "D": "garaje", "F": "deposito"},
 			"puertas": ["12,3,o"], "portones": [[1, 5, "s", 2], [5, 5, "s", 2], [9, 5, "s", 2]]}],
 		"tejados": [{"r": [0, 0, 16, 6], "y": 3.0, "tipo": "agua_n", "alto": 0.7}], "piezas": []},
-	"planta_admin": {"nombre": "the plant offices", "pieles": ["panel"], "rotulo": ["УПРАВЛЕНИЕ", "Everything is normal. Please hurry."], "pisos": [{
+	"planta_admin": {"nombre": "the plant offices", "pieles": ["panel"], "rotulo": ["УПРАВЛЕНИЕ", "PLANT OFFICES · passes at window 2"], "pisos": [{
 			"plano": ["AAAAAAAUUUUUUCCCCCCC", "AAAAAAAUUUUUUCCCCCCC", "AAAAAAAUUUUUUCCCCCCC", "AAAAAAAUUUUUUCCCCCCC", "AAAAAAAUUUUUUCCCCCCC", "HHHHHHHHHHHHHHHHHHHH", "HHHHHHHHHHHHHHHHHHHH", "OOOOBBBRRRRRRMMMMMMM", "OOOOBBBRRRRRRMMMMMMM", "OOOOBBBRRRRRRMMMMMMM", "OOOOBBBRRRRRRMMMMMMM", "OOOOBBBRRRRRRMMMMMMM"],
 			"cuartos": {"A": "vestuario", "U": "escalera", "C": "deposito", "H": "pasillo", "O": "consultorio", "B": "bano", "R": "recibidor", "M": "comedor"},
 			"puertas": ["9,11,s", "10,11,s", "3,5,n", "16,5,n", "2,6,s", "5,6,s", "19,5,e"], "arcos": ["8,5,n", "11,5,n", "9,7,n", "10,7,n", "15,6,s", "16,6,s"]},
@@ -141,7 +141,7 @@ const PLANTAS := {
 		"escaleras": [{"piso": 0, "material": "hormigon", "tramos": [{"r": [8, 0, 4, 2], "dir": "e", "de": 0.0, "a": 3.0}]}],
 		"tejados": [{"r": [0, 0, 20, 12], "y": 6.0, "tipo": "plano", "alto": 0.7}],
 		"piezas": [["portico", 10.0, 0, 12.0, 0, 9]]},
-	"cultura": {"nombre": "the House of Culture", "pieles": ["oficial"], "rotulo": ["ДОМ КУЛЬТУРЫ", "Fun is on Thursdays. It is Friday."], "pisos": [{
+	"cultura": {"nombre": "the House of Culture", "pieles": ["oficial"], "rotulo": ["ДОМ КУЛЬТУРЫ", "HOUSE OF CULTURE · dancing Thursdays, 19 h"], "pisos": [{
 			"plano": ["AAAAAAAUUUUUUCCCCCCC", "AAAAAAAUUUUUUCCCCCCC", "AAAAAAAUUUUUUCCCCCCC", "AAAAAAAUUUUUUCCCCCCC", "AAAAAAAUUUUUUCCCCCCC", "HHHHHHHHHHHHHHHHHHHH", "HHHHHHHHHHHHHHHHHHHH",
 				"OOOOBBBRRRRRRMMMMMMM", "OOOOBBBRRRRRRMMMMMMM", "OOOOBBBRRRRRRMMMMMMM", "OOOOBBBRRRRRRMMMMMMM", "OOOOBBBRRRRRRMMMMMMM"],
 			"cuartos": {"A": "aula", "U": "escalera", "C": "aula", "H": "pasillo", "O": "oficina", "B": "bano", "R": "recibidor", "M": "comedor"},
@@ -151,27 +151,28 @@ const PLANTAS := {
 			"cuartos": {"A": "aula", "U": "escalera", "C": "aula", "H": "pasillo", "O": "despacho", "B": "deposito", "L": "sala", "M": "aula"},
 			"puertas": ["3,5,n", "16,5,n", "2,6,s", "5,6,s", "16,6,s"], "arcos": ["8,5,n", "12,5,n", "9,6,s", "10,6,s"]}],
 		"escaleras": [{"piso": 0, "material": "hormigon", "tramos": [{"r": [8, 0, 4, 2], "dir": "e", "de": 0.0, "a": 3.0}]}],
+		"hojas": {"9,11,s,0": "vidrio", "10,11,s,0": "vidrio"}, "ventana_de": {"escalera": "ventana_vitral", "recibidor": "ventana_vitral", "sala": "ventana_vitral"},
 		"tejados": [{"r": [0, 0, 20, 12], "y": 6.0, "tipo": "cuatro", "alto": 2.4}],
 		"piezas": [["portico", 10.0, 0, 12.0, 0, 9]]},
-	"milicia": {"nombre": "the militia station", "pieles": ["milicia"], "rotulo": ["МИЛИЦИЯ", "Your complaint is important to nobody"], "pisos": [{
+	"milicia": {"nombre": "the militia station", "pieles": ["milicia"], "rotulo": ["МИЛИЦИЯ", "MILITIA · POST 3"], "pisos": [{
 			"plano": ["CCCJJJJOOOOO", "CCCJJJJOOOOO", "CCCJJJJOOOOO", "HHHHHHHHHHHH", "HHHHHHHHHHHH", "RRRRRBBBDDDD", "RRRRRBBBDDDD", "RRRRRBBBDDDD"],
 			"cuartos": {"C": "deposito", "J": "cuartel", "O": "oficina", "H": "pasillo", "R": "recibidor", "B": "bano", "D": "despacho"},
 			"puertas": ["2,7,s", "1,3,n", "5,3,n", "9,3,n", "6,4,s", "10,4,s", "11,3,e"], "arcos": ["2,5,n"]}],
 		"tejados": [{"r": [0, 0, 12, 8], "y": 3.0, "tipo": "cuatro", "alto": 1.9}],
 		"piezas": [["portal", 2.5, 0, 8.0, 0, 0], ["antena", 9.0, 4.4, 4.0, 0, 9]]},
-	"consultorio": {"nombre": "the clinic", "pieles": ["revoque"], "rotulo": ["АМБУЛАТОРИЯ", "Free medicine. If there is any."], "pisos": [{
+	"consultorio": {"nombre": "the clinic", "pieles": ["revoque"], "rotulo": ["АМБУЛАТОРИЯ", "CLINIC · 8–14 · TAKE A NUMBER"], "pisos": [{
 			"plano": ["CCCCEEEEFFFF", "CCCCEEEEFFFF", "CCCCEEEEFFFF", "HHHHHHHHHHHH", "HHHHHHHHHHHH", "RRRRRBBBDDDD", "RRRRRBBBDDDD", "RRRRRBBBDDDD"],
 			"cuartos": {"C": "consultorio", "E": "consultorio", "F": "farmacia", "H": "pasillo", "R": "recibidor", "B": "bano", "D": "despacho"},
 			"puertas": ["2,7,s", "1,3,n", "6,3,n", "9,3,n", "6,4,s", "10,4,s", "0,4,o"], "arcos": ["2,5,n"]}],
 		"tejados": [{"r": [0, 0, 12, 8], "y": 3.0, "tipo": "dos_x", "alto": 2.2}],
 		"piezas": [["portal", 2.5, 0, 8.0, 0, 0], ["chimenea", 7.0, 4.2, 3.0, 0, 9]]},
-	"tienda": {"nombre": "the village shop", "pieles": ["revoque", "ladrillo"], "rotulo": ["ПРОДУКТЫ", "Today: queue. Tomorrow: also queue."], "pisos": [{
+	"tienda": {"nombre": "the village shop", "pieles": ["revoque", "ladrillo"], "rotulo": ["ПРОДУКТЫ", "GROCERIES No. 12 · 8–20 · BREAK 13–14"], "pisos": [{
 			"plano": ["WWWWWOOOBB", "WWWWWOOOBB", "WWWWWOOOBB", "TTTTTTTTTT", "TTTTTTTTTT", "TTTTTTTTTT", "TTTTTTTTTT", "TTTTTTTTTT"],
 			"cuartos": {"W": "deposito", "O": "oficina", "B": "bano", "T": "tienda"},
-			"puertas": ["4,7,s", "5,7,s", "2,3,n", "6,3,n", "7,1,e", "1,0,n"]}],
-		"tejados": [{"r": [0, 0, 10, 8], "y": 3.0, "tipo": "plano", "alto": 0.7}],
-		"piezas": [["portal", 5.0, 0, 8.0, 0, 0]]},
-	"oficina": {"nombre": "the kolkhoz office", "pieles": ["oficial", "tabla"], "rotulo": ["КОНТОРА", "The plan is fulfilled. Do not ask which."], "pisos": [{
+			"puertas": ["4,7,s", "5,7,s", "2,3,n", "6,3,n", "7,1,e", "1,0,n"], "vidrieras": ["1,7,s", "8,7,s"]}],
+		"hojas": {"4,7,s,0": "reja", "5,7,s,0": "reja"}, "tejados": [{"r": [0, 0, 10, 8], "y": 3.0, "tipo": "plano", "alto": 0.7}],
+		"piezas": [["portal", 5.0, 0, 8.0, 0, 0], ["letras_productos", 5.0, 3.68, 7.95, 0, 9]]},
+	"oficina": {"nombre": "the kolkhoz office", "pieles": ["oficial", "tabla"], "rotulo": ["КОНТОРА", "KOLKHOZ OFFICE · MON–FRI 9–17"], "pisos": [{
 			"plano": ["OOOODDDBB", "OOOODDDBB", "OOOODDDBB", "OOOOHHHHH", "OOOOHHHHH", "LLLLRRRWW", "LLLLRRRWW", "LLLLRRRWW"],
 			"cuartos": {"O": "oficina", "D": "despacho", "B": "bano", "H": "pasillo", "L": "sala", "R": "recibidor", "W": "deposito"},
 			"puertas": ["5,7,s", "4,4,o", "5,3,n", "7,3,n", "7,4,s", "4,6,o"], "arcos": ["5,5,n"]}],

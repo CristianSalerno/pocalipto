@@ -11,7 +11,7 @@ const EfectosFisica := preload("res://scripts/3d/efectos_fisica.gd")
 const Plantas = preload("res://datos/plantas_tiendas.gd")
 const Cola = preload("res://scripts/3d/tiendas/cola.gd")
 const Cuerpo = preload("res://scripts/3d/tiendas/cuerpo.gd")
-const LETRA := preload("res://assets/fuentes/RussoOne-Regular.ttf")
+const LETRA := preload("res://assets/fuentes/Pocalipto-Cartilla.ttf")
 
 const SUBE := 2.3  # lo que sube la persiana
 const CAJON := 2.42  # por encima de esta altura el listón ya está enrollado
@@ -209,9 +209,8 @@ func _trabar(v: Node3D, echada: bool, e: Node3D) -> void:
 		if echada:
 			q.remove_from_group("interactuables")
 			if q.abierta:
-				q.abierta = false
+				q.poner(false)
 				q.forma.set_deferred("disabled", false)
-				q.bisagra.rotation.y = 0.0
 		elif not q.is_in_group("interactuables"):
 			q.add_to_group("interactuables")
 
@@ -347,6 +346,9 @@ func texto_aparato(v: Node3D) -> String:
 
 
 func usar_aparato(v: Node3D, principal) -> void:
+	var aldeas: Node = mundo.modulo("aldeas")
+	if v.id != "alarma" and aldeas and aldeas.tienda_cerrada():  # te uniste a una aldea: eres un traidor
+		return
 	var d := _datos(v)
 	match v.id:
 		"persiana", "persiana_chica":

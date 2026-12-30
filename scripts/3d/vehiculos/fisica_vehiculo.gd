@@ -751,6 +751,21 @@ func pisar_cuerpo(rapidez: float) -> void:
 		_sacudir(ef, clampf(bote * 0.6, 0.04, 0.2))
 
 
+## Las ruedas gigantes le pasan por arriba a otro coche: lo destrozan y ella apenas se frena.
+func _aplastar(otro: Node3D, n: Vector3, vn: float, previa: Vector3, golpe: float, punto: Vector3, ef: Node) -> void:
+	vel = previa - n * vn * 0.3
+	if golpe < 2.0 or _espera_golpe > 0.0:
+		return
+	_espera_golpe = 0.35
+	otro.recibir_dano(golpe * 9.0 * datos.aplasta, punto)
+	otro.romper_por_golpe(golpe * 1.8, punto)
+	_bal.x += golpe * 0.03
+	if ef:
+		ef.choque_vehiculo("auto", EfectosFisica.material_de(otro), golpe, punto)
+		ef.chispas(punto + Vector3.UP * 0.4, n, clampf(golpe / 8.0, 0.2, 1.0))
+		_sacudir(ef, clampf(golpe / 13.0, 0.06, 0.5))
+
+
 func _choques_nuevos(previa: Vector3, delta: float) -> void:
 	var ef := EfectosFisica.de(self)
 	var pared_hecha := false
@@ -815,6 +830,9 @@ func _choques_nuevos(previa: Vector3, delta: float) -> void:
 				otro.recibir_dano((golpe2 - 2.0) * 3.0, punto)
 				if otro.has_method("romper_por_golpe"):
 					otro.romper_por_golpe(golpe2, punto)
+			if datos.aplasta > 0.0 and otro.has_method("recibir_dano") and su_masa < masa * 0.6 and vn < -0.6:
+				_aplastar(otro, n, vn, previa, golpe2, punto, ef)
+				continue
 		if pared_hecha:
 			continue
 		if vn < -0.6:

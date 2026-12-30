@@ -47,7 +47,7 @@ func _poner_pantalla() -> void:
 	_capa.add_child(fondo)
 	var texto := Label.new()
 	texto.text = "LOADING..."
-	texto.add_theme_font_override("font", load("res://assets/fuentes/PressStart2P-Regular.ttf"))
+	texto.add_theme_font_override("font", load("res://assets/fuentes/Pocalipto-Cartilla.ttf"))
 	texto.add_theme_font_size_override("font_size", 18)
 	texto.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	texto.grow_horizontal = Control.GROW_DIRECTION_BOTH

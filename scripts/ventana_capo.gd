@@ -11,8 +11,8 @@ extends CanvasLayer
 const Estilo = preload("res://scripts/menus/estilo_menu.gd")
 const DatosObjetos = preload("res://datos/objetos.gd")
 const DatosVehiculos = preload("res://datos/vehiculos.gd")
-const FUENTE = preload("res://assets/fuentes/ChakraPetch-Bold.ttf")
-const FUENTE_FINA = preload("res://assets/fuentes/ChakraPetch-SemiBold.ttf")
+const FUENTE = preload("res://assets/fuentes/PTSans-Bold.ttf")
+const FUENTE_FINA = preload("res://assets/fuentes/PTSans-Bold.ttf")
 const DISTANCIA_MAXIMA := 3.0
 const MODELOS := {"bateria": "bateria_auto", "motor": "pieza_motor", "radiador": "radiador", "rueda": "rueda_auxilio"}
 const ORDEN := ["rueda", "motor", "radiador", "bateria"]  # de izquierda a derecha en pantalla

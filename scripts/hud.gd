@@ -22,7 +22,7 @@ const ICONO := preload("res://scripts/hud_icono.gd")
 const FASES_EN := {"Amanecer": "Dawn", "Día": "Day", "Atardecer": "Dusk", "Noche": "Night"}
 const CLIMAS_EN := {"Despejado": "Clear", "Nublado": "Cloudy", "Niebla": "Fog", "Niebla espesa": "Thick fog", "Llovizna": "Drizzle", "Lluvia": "Rain", "Tormenta": "Storm", "Relámpagos": "Lightning", "Lluvia ácida": "Acid rain", "Nevada": "Snow", "Ventisca": "Blizzard"}
 const Mando = preload("res://scripts/mando.gd")
-const AYUDA := "Esc: pause  ·  WASD: move  ·  Shift: run  ·  Ctrl/C: crouch  ·  Space: roll/jump  ·  F: hit  ·  E: use  ·  Tab: inventory  ·  B: build  ·  O: blueprint (build from above)  ·  V: view  ·  G: craft  ·  M: phone (1-9 choose, N next, 0 back)  ·  1: pistol  ·  2: shovel  ·  K: shoot  ·  L: flashlight  ·  J: map  ·  Z/X: zoom  ·  T: fast time  ·  F11: fullscreen  ·  F7: weather showcase  ·  F9 (or F2, º): dev menu  ·  U: new / old physics"
+const AYUDA := "Esc: pause  ·  WASD: move  ·  Shift: run  ·  Ctrl/C: crouch  ·  Space: roll/jump  ·  F: hit  ·  E: use  ·  Tab: inventory  ·  Q (hold): action wheel  ·  B: build  ·  O: blueprint (build from above)  ·  V: view  ·  G: craft  ·  M: phone (1-9 choose, N next, 0 back)  ·  1: pistol  ·  2: shovel  ·  K: shoot  ·  L: flashlight  ·  J: map  ·  Z/X: zoom  ·  T: fast time  ·  F11: fullscreen  ·  F7: weather showcase  ·  F9 (or F2, º): dev menu  ·  U: new / old physics"
 
 var franja: Control  # lo de abajo (barra, mochila, manos)
 var placa_der: PanelContainer
@@ -443,7 +443,7 @@ func rotulo(grande: String, pequeno: String, segundos := 4.0, negro := false) ->
 		caja.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 		caja.offset_top = 90
 	capa.add_child(caja)
-	var fuente := load("res://assets/fuentes/VT323-Regular.ttf")
+	var fuente := load("res://assets/fuentes/PTSansNarrow-Bold.ttf")
 	var t1 := Label.new()
 	t1.text = grande
 	t1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

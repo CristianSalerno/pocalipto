@@ -92,13 +92,17 @@ const POR_NOMBRE := {"heladera": "heladera", "botiquin": "botiquin", "alacena": 
 const POR_CUARTO := {"cocina": "alacena", "comedor": "alacena", "bano": "bano", "lavadero": "lavadero", "dormitorio": "comoda", "dormitorio_ninos": "comoda", "sala": "sala", "despacho": "escritorio",
 	"taller": "taller", "garaje": "garaje", "deposito": "deposito", "sotano": "conservas", "despensa": "conservas", "oficina": "oficina", "consultorio": "botiquin", "farmacia": "botiquin",
 	"tienda": "comercio", "cuartel": "taquilla", "aula": "escuela", "escuela": "escuela", "entrada": "recibidor", "recibidor": "recibidor", "pasillo": "recibidor", "establo": "koljos",
-	"frigorifica": "carniceria", "bar": "bar", "biblioteca": "libros", "fabrica": "fabrica", "puerto": "puerto"}
+	"frigorifica": "carniceria", "bar": "bar", "biblioteca": "libros", "fabrica": "fabrica", "puerto": "puerto",
+	"enfermeria": "botiquin", "quirofano": "botiquin", "morgue": "botiquin", "correo": "correo", "arsenal": "taquilla", "cuerpo_guardia": "taquilla", "celda": "nada_claro", "hangar": "garaje",
+	"mercado": "verdura", "vestuario": "taquilla", "vagon": "ropero", "torre_alta": "taquilla", "torre": "deposito", "salon": "oficina", "sala_comite": "escritorio", "estudio": "oficina", "calderas": "taller"}
 
 ## Edificio (edificio.nombre) -> lo que se suma a cada clase de sus muebles. "*" = a todos.
 const LUGARES := {
 	"consultorio": {"botiquin": [["analgesico", 0.25, 1, 2], ["jeringa", 0.2, 1, 1], ["ferula", 0.15, 1, 1]], "oficina": [["yodo", 0.12, 1, 1], ["v", 0.2, 1, 2]], "taquilla": [["v", 0.3, 1, 2], ["guantes", 0.2, 1, 1]], "basura": [["jeringa", 0.12, 1, 1]]},
 	"farmacia": {"comercio": [["analgesico", 0.25, 1, 2], ["carbon", 0.3, 1, 2], ["yodo", 0.2, 1, 1], ["jabon", 0.3, 1, 1]], "gondola": [["jabon", 0.35, 1, 2], ["v", 0.25, 1, 1], ["carbon", 0.25, 1, 2]]},
 	"milicia": {"oficina": [["balas_pistola", 0.08, 2, 6], ["cigarrillos", 0.25, 1, 4], ["insignia", 0.2, 1, 1]], "taquilla": [["doscanos", 0.06, 1, 1], ["asalto", 0.03, 1, 1], ["ushanka", 0.12, 1, 1], ["balas_pistola", 0.12, 2, 6], ["cigarrillos", 0.25, 1, 3]], "escritorio": [["cigarrillos", 0.25, 1, 3]]},
+	"militares": {"taquilla": [["balas_fusil", 0.3, 4, 12], ["balas_pistola", 0.3, 4, 12], ["asalto", 0.05, 1, 1], ["cerrojo", 0.1, 1, 1], ["mascara_gas", 0.1, 1, 1], ["cigarrillos", 0.25, 1, 4]],
+		"armero": [["asalto", 0.1, 1, 1], ["cerrojo", 0.15, 1, 1], ["zapador", 0.2, 1, 1]], "deposito": [["tushonka", 0.35, 1, 3], ["balas_fusil", 0.15, 4, 10], ["galletas", 0.25, 1, 2]], "oficina": [["formulario", 0.4, 1, 2], ["sello", 0.1, 1, 1]]},
 	"barraca": {"taquilla": [["galletas", 0.3, 1, 2], ["cigarrillos", 0.3, 1, 4]], "deposito": [["tushonka", 0.2, 1, 2]], "comoda": [["bufanda", 0.12, 1, 1]]},
 	"garajes": {"taller": [["llave", 0.05, 1, 1], ["cigarrillos", 0.2, 1, 3], ["pepinillos", 0.12, 1, 1]], "deposito": [["n", 0.05, 1, 1], ["papa", 0.25, 2, 5], ["pepinillos", 0.25, 1, 2]]},
 	"casa_campo": {"cocina": [["papa", 0.25, 1, 3]], "alacena": [["huevo", 0.12, 1, 3], ["harina", 0.12, 1, 1]], "deposito": [["papa", 0.35, 1, 4], ["s", 0.3, 1, 3]], "ropero": [["valenki", 0.08, 1, 1], ["doscanos", 0.18, 1, 1]]},
@@ -111,7 +115,9 @@ const LUGARES := {
 	"panaderia": {"comercio": [["pan_negro", 0.25, 1, 1]], "deposito": [["harina", 0.35, 1, 2]], "gondola": [["pan_negro", 0.35, 1, 2]]},
 	"bar": {"deposito": [["botella_vacia", 0.5, 1, 4], ["vodka", 0.15, 1, 2]], "basura": [["botella_vacia", 0.5, 1, 3]]},
 }
-const LUGAR_COMO := {"dacha_galeria": "dacha", "dacha_altillo": "dacha", "dacha_torre": "dacha", "casa_dos": "jruschovka", "casa_doble": "jruschovka", "koljos": "casa_campo"}
+const LUGAR_COMO := {"hospital": "consultorio", "sanatorio": "consultorio", "prision": "milicia", "tropa": "militares", "k_arsenal": "militares", "k_puerta": "militares", "k_torre_no": "militares", "k_torre_ne": "militares",
+	"k_torre_so": "militares", "k_torre_se": "militares", "k_tuneles": "militares", "metro_anden": "milicia", "k_palacio": "cultura", "cine": "cultura", "bloque9": "jruschovka", "jruschovka_mosaico": "jruschovka", "ruina": "jruschovka",
+	"mercado": "comedor", "bomberos": "garajes", "hangar": "garajes", "vagon": "barraca", "estacion": "barraca", "dacha_galeria": "dacha", "dacha_altillo": "dacha", "dacha_torre": "dacha", "casa_dos": "jruschovka", "casa_doble": "jruschovka", "koljos": "casa_campo"}
 
 ## Armas de época y munición (MS-07): escasas a propósito. Se suman a su clase sin sortearse dos veces.
 const ARMAS := {
@@ -161,7 +167,8 @@ const VEHICULOS := {
 const CLASE_DE_VEHICULO := {"lata": "lata", "lata_familiar": "lata", "lata_cargada": "lata", "ambulancia": "medico", "patrullero": "milicia", "blindado": "militar", "bus": "bus", "reparto": "carga",
 	"camioneta": "carga", "acoplado": "carga", "funebre": "funebre", "salchicha": "golosinas", "tractor": "carga", "bote": "agua", "lancha": "agua", "cisne": "agua", "supermercado": "super",
 	"monopatin": "chico", "segway": "chico", "bici_carga": "chico", "silla": "chico", "golf": "chico", "cross": "chico", "sidecar": "chico", "cortadora": "chico", "chocador": "chico", "inodoro": "chico",
-	"cama": "chico", "zapatilla": "chico", "buggy": "chico"}
+	"cama": "chico", "zapatilla": "chico", "buggy": "chico",
+	"fm_bertha": "carga", "fm_ahumadora": "carga", "fm_micro": "carga", "fm_golf": "chico", "fm_buggy": "chico", "fm_cross": "chico"}
 const ARMAS_DE_VEHICULO := {"patrullero": "milicia", "blindado": "militar"}  # los demás, "baul"
 const BULTOS_MAS := 1  # tiradas que se suman a las de cada modelo ("bultos" en datos/vehiculos.gd)
 

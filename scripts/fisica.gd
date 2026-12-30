@@ -65,6 +65,7 @@ extends Node
 ##                  suelto: golpes recibidos, muertes, levantarse, zarpazos, trabajar, talar... (gestos_clip.gd).
 ##   - "zombis_astutos" y "astucia_...": emboscadas, rodeo, agarrones, ladrones y perderlos de vista
 ##                  (scripts/modulos/astucia.gd, PLAN_ZOMBIES.md).
+##   - "aldeas_azar": las aldeas (datos/aldeas.gd) salen solo en algunas partidas. Apagado: siempre (para probarlas).
 ##   - "voz":      online: voz por cercanía y en las llamadas del celular (scripts/red/red_voz.gd). El micrófono
 ##                  además se enciende aparte, en Options > Sound.
 ##   - Armas (26/12/2026, ver scripts/3d/armas/):
@@ -147,6 +148,8 @@ const NOMBRES := {
 	"campana": "Wins unlock five-year-plan difficulties",
 	"ventanas_entrar": "Windows: break, open, clear and climb in (noise, random cuts)",
 	"agua_casas": "Water at home: sinks, baths, pools and the bucket that puts out fires",
+	"fachadas": "Buildings: iron doors, shutters, window bars, ivy, soot and graffiti (needs restart)",
+	"lugares": "New places: Kremlin, metro, prison, sanatorium, fair and more (needs restart)",
 	"techos": "Rooftops and attics: outside stairs, ladders, hatches (needs restart)",
 	"voz": "Online: voice chat (nearby and phone calls)",
 	"balas_infinitas": "Endless spare ammo (still reload)",
@@ -165,12 +168,13 @@ const NOMBRES := {
 	"astucia_pierna": "Smart zombies: hang from your leg",
 	"astucia_robo": "Smart zombies: steal your weapon",
 	"astucia_perder": "Smart zombies: easier to lose them (they forget sooner)",
+	"aldeas_azar": "World: villages appear by chance (off: always there; new game)",
 }
 
 var activas := {
 	"armas_vivas": true,
 	"luz_borde": true, "reflejo_agua": true,
-	"techos": true,
+	"techos": true, "fachadas": true, "lugares": true,
 	"auto": true, "bici": true, "jugador": true, "objetos": true, "muebles_pasar": true,
 	"camara": true, "sonido": true, "efectos": true, "suavizado": true, "subir_bajar": true,
 	"ciclista": true, "agua": true, "zombis_grupo": true, "zombis_rodean": true, "zombis_andar": true, "pasos": true, "andar_suave": true, "paredes_fantasma": true, "pasto_tupido": true, "vehiculos_suaves": true, "cielo_noche_ff": true,
@@ -201,6 +205,7 @@ var activas := {
 	"astucia_pierna": true,
 	"astucia_robo": true,
 	"astucia_perder": true,
+	"aldeas_azar": true,
 }
 
 

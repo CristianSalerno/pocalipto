@@ -22,7 +22,7 @@ func _ready() -> void:
 	layer = 6
 	add_to_group("dialogo_abierto")
 	mundo.jugador.puede_moverse = false
-	var fuente: Font = load("res://assets/fuentes/RussoOne-Regular.ttf")
+	var fuente: Font = load("res://assets/fuentes/Pocalipto-Cartilla.ttf")
 	var mano: Font = load("res://assets/fuentes/PatrickHand-Regular.ttf") if ResourceLoader.exists("res://assets/fuentes/PatrickHand-Regular.ttf") else fuente
 	var sombra := ColorRect.new()
 	sombra.color = Color(0, 0, 0, 0.42)

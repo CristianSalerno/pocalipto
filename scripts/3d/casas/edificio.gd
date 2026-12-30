@@ -10,6 +10,9 @@ const Mat = preload("res://scripts/3d/casas/materiales_casa.gd")
 const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
 const PuertaCasa = preload("res://scripts/3d/casas/puerta_casa.gd")
 const VentanaCasa = preload("res://scripts/3d/casas/ventana_casa.gd")
+const Letrero = preload("res://scripts/3d/letrero.gd")
+const Rotulos := preload("res://scripts/3d/rotulos.gd")
+const Huecos = preload("res://datos/huecos.gd")
 const VISTA := 430.0
 const DE_CERCA := 60.0
 const GIROS := {"s": 0.0, "n": PI, "e": PI / 2, "o": -PI / 2}
@@ -44,6 +47,7 @@ var juntas: Array = []  # por piso: MeshInstance de todas las paredes fundidas
 var _sueltas := false
 var _aire := -1  # piso con el sol o la luna a la vista (ver _poner_al_aire)
 var _inv: Transform3D
+var bajo_tierra := false  # metro y túneles (planta con "base" muy por debajo del suelo)
 var _pasos_pendientes := 0
 var _tarea := -1  # las rutas se calculan en otro hilo
 var _rutas_nuevas: RefCounted
@@ -61,12 +65,16 @@ func configurar(p_modulo: Node3D, p_nombre: String, esquina: Vector2i, giro: int
 	rect = Rect2(Vector2(esquina), tam)
 	var base := Basis(Vector3.UP, giro * PI / 2)
 	var c := rect.get_center()
-	transform = Transform3D(base.orthonormalized(), Vector3(c.x, 0, c.y) - base * Vector3(obra.ancho / 2.0, 0, obra.fondo / 2.0))
+	transform = Transform3D(base.orthonormalized(), Vector3(c.x, obra.planta.get("base", 0.0), c.y) - base * Vector3(obra.ancho / 2.0, 0, obra.fondo / 2.0))
 	_inv = transform.affine_inverse()
+	bajo_tierra = transform.origin.y < -3.0
 	var r := RandomNumberGenerator.new()
 	r.seed = semilla + 5
 	riqueza = r.randf_range(0.15, 0.8)
 	estado = r.randf_range(0.1, 0.75)
+	if obra.planta.get("cuidada", false):  # aquí vive gente
+		riqueza = 0.7
+		estado = 0.0
 
 
 func _ready() -> void:
@@ -108,24 +116,40 @@ func _dibujo(malla: Mesh, padre: Node, n: String) -> MeshInstance3D:
 	return d
 
 
-## Letrero ruso y, debajo, lo que de verdad quiere decir.
+## El letrero de la entrada. Los pintados salen de Rotulos (clave: el nombre en ruso); si un edificio nuevo
+## todavía no tiene el suyo en la lámina, se escribe con las letras del juego.
 func _rotulo() -> void:
+	for q in obra.planta["piezas"]:  # los tableros que ya vienen en la pieza (Fort Mullet)
+		if Rotulos.EN_PIEZA.has(q[0]):
+			var e: Array = Rotulos.EN_PIEZA[q[0]]
+			Rotulos.poner(porche if porche != null and q[5] == 0 else techo, e[0], Vector3(q[1], q[2], q[3]) + e[1], 0.0, 220.0, 0.004)
 	var t: Array = obra.planta.get("rotulo", [])
 	if t.is_empty():
 		return
 	var z: Array = obra.planta["piezas"][0]
+	var padre: Node = porche if porche != null and z[0] != "portico" else techo
+	if Rotulos.hay(t[0]):
+		var cara := Vector3(z[1], 3.04, z[3] + Obra.GRUESO / 2 + 1.3)
+		if z[0] == "portico":
+			cara = Vector3(z[1], 5.52, z[3] + Obra.GRUESO / 2 + 2.01)  # entre las dos cornisas
+		elif z[0] == "porche":
+			cara = Vector3(z[1] - 2.2, 2.45, z[3] + 0.2)
+		Rotulos.poner(padre, t[0], cara, 0.0, 160.0, 0.06 if z[0] == "porche" else 0.02)
+		return
 	var lugar := Vector3(z[1], 3.16, z[3] + 1.42)
 	var tam := 0.36
+	var ancho := 2.76  # lo que cabe dentro del marco
 	if z[0] == "portico":
 		lugar = Vector3(z[1], 5.42, z[3] + 2.2)
 		tam = 0.62
+		ancho = 7.2
 	elif z[0] == "porche":
 		lugar = Vector3(z[1] - 2.2, 2.62, z[3] + 0.2)
 		tam = 0.3
 	for i in 2:
 		var l := Label3D.new()
 		l.text = t[i]
-		l.font = load("res://assets/fuentes/RussoOne-Regular.ttf")
+		l.font = load("res://assets/fuentes/Pocalipto-Plan.ttf" if i == 0 else "res://assets/fuentes/PTSansNarrow-Bold.ttf")
 		l.font_size = 96
 		l.pixel_size = (tam if i == 0 else tam * 0.36) / 96.0
 		l.outline_size = 0
@@ -133,7 +157,8 @@ func _rotulo() -> void:
 		l.shaded = true
 		l.position = lugar + Vector3(0, 0.0 if i == 0 else -tam * 0.78, 0)
 		l.visibility_range_end = 140.0 if i == 0 else 40.0
-		(porche if porche != null and z[0] != "portico" else techo).add_child(l)
+		Letrero.ajustar(l, ancho, i == 1)
+		padre.add_child(l)
 
 
 # ---------------------------------------------------------------- interior (al acercarse)
@@ -265,6 +290,43 @@ func hoja_de(d: Dictionary) -> Array:
 	return ["puerta_dermatina" if obra.nombre_cuarto_pasillo(d) else "puerta_interior", Obra.col("d9cdb0")]
 
 
+## [clase, traba] que le toca a una puerta: lo que diga el plano y, si no dice nada, la suerte de este edificio.
+func clase_de(i: int) -> Array:
+	var d: Dictionary = obra.puertas[i]
+	var c := Huecos.de_plano(obra.planta, d)
+	if c[0] != "" or c[1] != "" or not Fisica.on("fachadas") or obra.planta.get("cuidada", false):
+		return c
+	var r := RandomNumberGenerator.new()
+	r.seed = semilla * 7 + 131 * i
+	var suerte := r.randf()
+	var muro: String = obra.piel["muro"]
+	if not d["fuera"]:
+		if hoja_de(d)[0] == "puerta_dermatina" and suerte < Huecos.ACOLCHADA_ROTA:
+			return ["acolchada_rota", ""]
+		return c
+	if doble(i) >= 0 and muro in ["revoque", "ladrillo"]:
+		return ["vidrio", ""]
+	if muro == "panel":
+		return ["hierro", ""]
+	var principal: bool = d["lado"] == "s"
+	if not principal and d["piso"] == 0:
+		if suerte < Huecos.CANDADO:
+			return ["", "candado"]
+		if suerte < Huecos.CANDADO + Huecos.TABLAS:
+			return ["", "tablas"]
+	return c
+
+
+## La otra hoja si esta puerta de calle es de dos (dos puertas seguidas en la misma pared). -1 si no.
+func doble(i: int) -> int:
+	var d: Dictionary = obra.puertas[i]
+	for j in obra.puertas.size():
+		var o: Dictionary = obra.puertas[j]
+		if j != i and o["piso"] == d["piso"] and o["dir"] == d["dir"] and o["fuera"] == d["fuera"] and absf(o["pos"].distance_to(d["pos"]) - 1.0) < 0.01:
+			return j
+	return -1
+
+
 func _montar_puerta(i: int) -> void:
 	var d: Dictionary = obra.puertas[i]
 	var q := StaticBody3D.new()
@@ -276,12 +338,29 @@ func _montar_puerta(i: int) -> void:
 	var h := hoja_de(d)
 	q.modelo_hoja = h[0]
 	q.tinte = h[1]
+	var cl := clase_de(i)
+	if cl[0] != "":
+		q.clase = Huecos.PUERTAS[cl[0]]
+		q.modelo_hoja = q.clase["modelo"]
+		q.tinte = Obra.col("7a8a78") if cl[0] == "hierro" else Color.WHITE
+	if cl[1] != "" and not q.casilla in guardado.get("libres", []) and not q.casilla in guardado.get("abiertas", []):
+		q.traba = cl[1]
+	var otra := doble(i)
+	if otra >= 0 and cl[0] != "reja":  # bisagras a los lados de fuera, y se abren a la vez
+		var lado: Vector3 = Basis(Vector3.UP, q.rotation.y).x
+		q.espejo = (obra.puertas[otra]["pos"] - d["pos"]).dot(lado) < 0.0
 	pisos[d["piso"]].add_child(q)
 	puertas.append(q)
+	if otra >= 0 and otra < i:
+		q.pareja = puertas[otra]
+		puertas[otra].pareja = q
 	if guardado.is_empty():
 		var r := RandomNumberGenerator.new()
 		r.seed = semilla + 31 * i
-		if r.randf() < (0.2 if d["fuera"] else 0.45):
+		if q.pareja != null:
+			if q.pareja.abierta:
+				_abrir(q)
+		elif q.traba == "" and r.randf() < (0.2 if d["fuera"] else 0.45) and not q.clase.has("tarda"):
 			_abrir(q)
 	else:
 		if q.casilla in guardado.get("rotas", []):
@@ -303,9 +382,7 @@ func _puerta_ajena(q: Node3D, como: String) -> void:
 	elif como == "abierta":
 		_abrir(q)
 	else:
-		q.abierta = false
-		q.forma.disabled = false
-		q.bisagra.rotation.y = 0.0
+		q.poner(false)
 
 
 ## Lo que cambió otro jugador (casas.gd apuntar). Devuelve false si esa puerta o esa luz todavía no está puesta.
@@ -328,9 +405,31 @@ func poner_ajeno(clave: Vector2i, valor) -> bool:
 
 
 func _abrir(q: Node3D) -> void:
-	q.abierta = true
-	q.forma.disabled = true
-	q.bisagra.rotation.y = -PI / 2
+	q.poner(true)
+
+
+## Lo que lleva cada ventana delante o detrás: lo decide el edificio entero (rejas, postigos) o ella sola.
+func tapa_de(i: int) -> String:
+	var d: Dictionary = obra.ventanas[i]
+	var cuarto: String = obra.tipo_de(d["piso"], obra.letra(d["piso"], d["casilla"].x, d["casilla"].y))
+	var pide: Dictionary = obra.planta.get("tapa_de", {})
+	if pide.has(cuarto):
+		return pide[cuarto]
+	if not Fisica.on("fachadas") or d["modelo"] in ["ventana_escaparate", "ventana_bloques", "ventana_vitral"] or obra.planta.has("sin_tapas"):
+		return ""
+	var r := RandomNumberGenerator.new()
+	r.seed = semilla * 3 + 17
+	var clave: String = obra.piel.get("clave", "")
+	var rejas: bool = r.randf() < Huecos.REJAS.get(clave, 0.0)
+	var postigos: bool = r.randf() < Huecos.POSTIGOS.get(clave, 0.0)
+	r.seed = semilla * 3 + 101 * i
+	if rejas and d["piso"] == 0:
+		return "reja"
+	if postigos and d["bajo"] < 1.2:
+		return "postigos"
+	if r.randf() < Huecos.DIARIOS:
+		return "diarios"
+	return "cortina" if r.randf() < Huecos.CORTINAS.get(cuarto, 0.0) else ""
 
 
 func _montar_ventana(i: int) -> void:
@@ -338,7 +437,10 @@ func _montar_ventana(i: int) -> void:
 	var v := Node3D.new()
 	v.set_script(VentanaCasa)
 	v.casilla = _clave(i, 100 + d["piso"])
-	v.modelo_marco = obra.piel["ventana"]
+	v.modelo_marco = d["modelo"]
+	v.clase = Huecos.VENTANAS.get(d["modelo"], {})
+	v.tapa = tapa_de(i)
+	v.tinte_muro = [Obra.col("5f7a63"), Obra.col("8c3a2c"), Obra.col("6d8fa8"), Obra.col("b98b4a")][semilla % 4]
 	v.tinte = obra.tinte_marco
 	v.ancho = d["ancho"]
 	v.bajo = d["bajo"]
@@ -351,7 +453,9 @@ func _montar_ventana(i: int) -> void:
 	ventanas.append(v)
 	var r := RandomNumberGenerator.new()
 	r.seed = semilla + 97 * i
-	if v.casilla in guardado.get("cristales", []) or (guardado.is_empty() and r.randf() < estado * 0.22):
+	if v.tapa == "postigos" and (v.casilla in guardado["postigos"] if guardado.has("postigos") else r.randf() < 0.3):
+		v.alternar_postigos(false)
+	if v.casilla in guardado.get("cristales", []) or (guardado.is_empty() and r.randf() < (0.95 if obra.planta.get("quemada", false) else estado * 0.22)):
 		v.romper(false)
 	v.cambiada.connect(_cambio)
 	# se vuelve transparente con su pared
@@ -359,7 +463,7 @@ func _montar_ventana(i: int) -> void:
 	var u: float = d["pos"].x if d["dir"] == "x" else d["pos"].z
 	for w in muros[d["piso"]]:
 		if w["dir"] == d["dir"] and absf(w["k"] - k) < 0.1 and u > w["a"] and u < w["b"]:
-			w["nodo"].get_meta("piezas_pared").append_array([v.marco, v.cristal])
+			w["nodo"].get_meta("piezas_pared").append_array([v.marco, v.cristal] + v.dibujo.find_children("*", "MeshInstance3D", true, false).filter(func(x): return x != v.marco and x != v.cristal))
 			v.piezas_pared = w["nodo"].get_meta("piezas_pared")
 
 
@@ -444,7 +548,7 @@ func _montar_cuarto(i: int) -> void:
 
 ## Lámpara en medio del cuarto e interruptor junto a la primera puerta.
 func _montar_luz(i: int, h: Dictionary) -> void:
-	if h["puertas"].is_empty() or h["tipo"] in ["deposito", "altillo", "establo"] or Fisica.on("casas_nuevas") == false:
+	if h["puertas"].is_empty() or h["tipo"] in ["deposito", "altillo", "establo"] or Obra.AL_AIRE.has(h["tipo"]) or Fisica.on("casas_nuevas") == false:
 		return
 	var r: Rect2 = h["rect"]
 	var q: Dictionary = h["puertas"][0]
@@ -466,11 +570,20 @@ func _montar_luz(i: int, h: Dictionary) -> void:
 	var casillas := {}
 	var l := transform * Vector3(c.x, h["piso"] * 3.0 - 0.2, c.y)
 	luz.configurar(casillas, Vector2i(100000 + indice * 100 + i, 99990), pos, atan2(hacia.x, hacia.z), l, clampf(r.size.length() * 0.75, 3.5, 9.0), h["piso"] == 0)
+	if obra.planta.get("cuidada", false):
+		luz.cuidada = true
+		luz.fuerza = 2.6
+		for q2 in obra.planta.get("lamparas", []) if h["piso"] == 0 else []:  # [x, z, cuánto sube]: la primera es la del interruptor
+			var donde := transform * Vector3(q2[0], q2[2] - 0.2, q2[1])
+			if q2 == obra.planta["lamparas"][0]:
+				luz.pos_lampara = donde
+			else:
+				luz.otras.append(donde)
 	pisos[h["piso"]].add_child(luz)
 	luces.append(luz)
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = semilla + 13 * i
-	var on: bool = luz.clave in guardado["luces"] if guardado.has("luces") else rnd.randf() < 0.14
+	var on: bool = luz.clave in guardado["luces"] if guardado.has("luces") else rnd.randf() < (1.0 if obra.planta.get("cuidada", false) else 0.14)
 	if modulo.ajenos.has(luz.clave):
 		on = modulo.ajenos[luz.clave] == true
 		modulo.ajenos.erase(luz.clave)
@@ -493,6 +606,8 @@ func guardar() -> Dictionary:
 	return {"abiertas": puertas.filter(func(p): return p.abierta and not p.rota).map(func(p): return p.casilla),
 		"rotas": puertas.filter(func(p): return p.rota).map(func(p): return p.casilla),
 		"cristales": ventanas.filter(func(v): return v.rota).map(func(v): return v.casilla),
+		"libres": puertas.filter(func(p): return p.traba == "").map(func(p): return p.casilla),
+		"postigos": ventanas.filter(func(v): return v.postigos_cerrados).map(func(v): return v.casilla),
 		"luces": luces.filter(func(l): return l.encendida).map(func(l): return l.clave)}
 
 
@@ -511,11 +626,14 @@ func aplicar(d: Dictionary) -> void:
 			if not p.rota:
 				p.romper(false)
 		elif p.abierta != (p.casilla in abiertas) and not p.rota:
-			p.abierta = not p.abierta
-			p.forma.disabled = p.abierta
+			p.poner(not p.abierta)
+		if p.casilla in d.get("libres", []):
+			p.quitar_traba(false)
 	for v in ventanas:
 		if v.casilla in cristales and not v.rota:
 			v.romper(false)
+		if d.has("postigos") and v.tapa == "postigos" and v.postigos_cerrados != (v.casilla in d["postigos"]):
+			v.alternar_postigos(false)
 	for l in luces:
 		l.tocada = true  # (ya no la enciende por su cuenta luces_terror.gd)
 		if l.encendida != (l.clave in encendidas):
@@ -530,6 +648,10 @@ func aplicar(d: Dictionary) -> void:
 ## d: distancia del jugador al borde de la casa.
 func actualizar(j: Vector3, cam: Vector3, d: float, primera: bool, delta: float) -> void:
 	_recoger_rutas()
+	if bajo_tierra:  # el suelo del campo la tapa: solo existe para quien está abajo
+		visible = mundo.jugador.suelo_y < -1.0
+		if not visible:
+			return
 	var cerca := montada and d < DE_CERCA + (8.0 if not lejos.visible else 0.0)
 	if lejos.visible == cerca:
 		lejos.visible = not cerca
@@ -555,7 +677,7 @@ func actualizar(j: Vector3, cam: Vector3, d: float, primera: bool, delta: float)
 	var en := sitio in ["atico", "hueco"] or (sitio != "techo" and dentro(j))
 	var piso := 0
 	if en:
-		piso = clampi(floori((j.y + 0.45) / 3.0), 0, pisos.size() - 1)
+		piso = clampi(floori((j.y - global_position.y + 0.45) / 3.0), 0, pisos.size() - 1)
 	elif tapa:
 		piso = 0
 	# el tejado deja su fantasma solo en el último piso; los pisos de encima se van del todo (si no, se amontonan)

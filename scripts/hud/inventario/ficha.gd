@@ -4,10 +4,10 @@ extends RefCounted
 const Objetos := preload("res://datos/objetos.gd")
 const Invierno := preload("res://datos/invierno.gd")
 const Armas := preload("res://datos/armas.gd")
-const VERDE := "#9ad970"
-const ROJO := "#f5785e"
-const TENUE := "#b3a38c"
-const ORO := "#facc5c"
+const VERDE := "#3f6b2a"
+const ROJO := "#b3301f"
+const TENUE := "#6d5f4a"
+const ORO := "#8f5a10"
 const BARRAS := {"salud": "Health", "hambre": "Food", "sed": "Water", "energia": "Energy", "radiacion": "Radiation", "mojado": "Wetness"}
 const MALAS := ["radiacion", "mojado"]  # subir es malo
 

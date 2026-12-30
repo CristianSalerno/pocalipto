@@ -82,6 +82,10 @@ func _poner_hoja() -> void:
 	bisagra.add_child(pomo)
 
 
+func vida() -> float:
+	return VIDA
+
+
 ## Un infectado la golpea.
 func recibir_dano(cantidad: float) -> void:
 	if rota:
@@ -91,7 +95,7 @@ func recibir_dano(cantidad: float) -> void:
 	var t := create_tween()
 	t.tween_property(bisagra, "rotation:y", -0.12, 0.05)
 	t.tween_property(bisagra, "rotation:y", 0.0, 0.1)
-	barra.poner(salud / VIDA, global_position + Vector3(0, ALTO + 0.4, 0))
+	barra.poner(salud / vida(), global_position + Vector3(0, ALTO + 0.4, 0))
 	Red.puerta_golpeada(casilla, salud)  # (online)
 	if salud <= 0.0:
 		romper()
