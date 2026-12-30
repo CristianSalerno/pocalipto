@@ -164,15 +164,14 @@ func todo() -> void:
 			d.gatillo()  # si llega un pelo antes, el clic queda guardado y sale en el cuadro que toca
 			await arbol.process_frame
 			salieron += maxi(habia - d.arma.balas, 0)
-		for i in 60:
-			await arbol.process_frame
+		await arbol.create_timer(1.6).timeout  # en segundos: sin ventana, 60 cuadros no alcanzan para el cerrojo
 		d.arma.espera = 0.0
 		var vacio: String = d.texto()
 		d.gatillo()  # vacía: recarga sola
 		var recarga: bool = d.arma.recargando > 0.0
 		var t0 := Time.get_ticks_msec()
 		vueltas = 0
-		while d.arma.recargando > 0.0 and vueltas < 3000:
+		while d.arma.recargando > 0.0 and Time.get_ticks_msec() - t0 < 8000:
 			vueltas += 1
 			await arbol.process_frame
 		var hay: int = d.efectos.casquillos.cuantas() - antes

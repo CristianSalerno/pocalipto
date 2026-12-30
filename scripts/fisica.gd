@@ -73,6 +73,7 @@ extends Node
 ##       "heridas_bala": cabeza, cuerpo y piernas de verdad (heridas.gd), sacudidas, renguera y caídas por tiro.
 ##       "efectos_tiro": fogonazo por arma, vainas que ruedan y quedan, impactos según el material.
 ##       "ruido_tiro": el tiro los lleva al LUGAR del ruido, según distancia, paredes y ráfagas (ruido_tiro.gd).
+##       "golpes_vista": el cabezazo de la cámara al pegar y al recibir, y el arco rojo que dice de dónde vino.
 ##       "marca_mira": la marca al acertar (blanca al cuerpo, amarilla a la cabeza, roja al matar).
 ##   - Mundo soviético (23/12/2026, ver PLAN_MUNDO.md): "casas_nuevas", "tiendas", "animales", "mascotas",
 ##                  "frio", "propaganda", "limosna", "vicios", "mar", "planta" y "campana"; cada una vive en
@@ -155,6 +156,7 @@ const NOMBRES := {
 	"heridas_bala": "Bullets: real head, body and leg hits",
 	"efectos_tiro": "Gunfire: new flashes, casings and impacts",
 	"ruido_tiro": "Gunfire: the infected go to where it sounded",
+	"golpes_vista": "Melee: camera kick, and red arcs showing where a hit came from",
 	"marca_mira": "Hit marker (white hit, yellow head, red kill)",
 	"infectados_podridos": "Infected: rotten skin, torn clothes, eyes that glow at night, broken walks (look: new ones only)",
 	"moto_nueva": "Motorbikes: lean steering, rider pose and wheelie (gas + space)",
@@ -177,7 +179,7 @@ var activas := {
 	"infectados_trepan": true,
 	"atropellos": true,
 	"trepados_sueltan": true,
-	"balas_infinitas": true, "recargas_estilo": true, "heridas_bala": true, "efectos_tiro": true, "ruido_tiro": true, "marca_mira": true,
+	"balas_infinitas": true, "recargas_estilo": true, "heridas_bala": true, "efectos_tiro": true, "ruido_tiro": true, "marca_mira": true, "golpes_vista": true,
 	"infectados_podridos": true,
 	"ventanas_entrar": true, "agua_casas": true,
 	"casas_nuevas": true, "tiendas": true, "animales": true, "mascotas": true, "frio": true, "propaganda": true, "limosna": true, "vicios": true, "mar": true, "caminos_secos": true, "planta": true, "campana": true, "radiacion_baja": true,

@@ -147,6 +147,7 @@ var raton_fp: Node  # atrapa el ratón en primera persona (scripts/raton_fp.gd)
 ## LA PISTOLA DE INICIO (pedida por Conie para probar el juego): se empieza con ella, el cargador lleno y
 ## otro de repuesto en la mochila, hasta que haya armas y balas para encontrar. En false, no hay pistola.
 const ARMA_DE_PRUEBAS := true
+var golpes_vista: CanvasLayer  # arcos de "te pegaron de allá" y cabezazo de cámara (scripts/hud/golpe_recibido.gd)
 var disparos: Node3D  # las armas de fuego (scripts/3d/armas/disparos.gd): balas, recarga y tiros
 var arsenal = null  # armas de época (MS-07): scripts/3d/armas/arsenal.gd; lo pone el módulo «sovietico»
 var _clic_disparo := -1000  # cuándo se hizo clic para disparar (primera persona)
@@ -305,6 +306,9 @@ func _ready() -> void:
 	mochila.set_script(load("res://scripts/mochila.gd"))
 	add_child(mochila)
 	inventario = mochila.contenido
+	golpes_vista = preload("res://scripts/hud/golpe_recibido.gd").new()
+	golpes_vista.mundo = self
+	add_child(golpes_vista)
 	disparos = Node3D.new()
 	disparos.name = "Disparos"
 	disparos.set_script(load("res://scripts/3d/armas/disparos.gd"))
@@ -1621,6 +1625,7 @@ func jugador_herido(dano: float, desde: Vector3, tipo := "mordida") -> void:
 	modulos.llamar("al_herir", [dano * Personajes.rasgo("dano")])
 	hud.destello_dano()
 	camara_arriba.sacudir(clampf(0.25 + dano / 40.0, 0.3, 0.7))  # la cámara se sacude con el golpe
+	golpes_vista.recibir(desde, dano / 30.0)
 	Mando.vibrar(0.5, 0.8, 0.3)  # el mando vibra al recibir un golpe
 	var empuje := jugador.global_position - desde
 	empuje.y = 0
@@ -4198,7 +4203,7 @@ func _mover_brazos_fp() -> void:
 	var baja_d := Vector3(0, -0.35, 0.1) * (1.0 - ease(_sacar_pistola, 0.5))
 	var baja_i := Vector3(0, -0.35, 0.1) * (1.0 - ease(maxf(_sacar_pistola, _sacar_linterna), 0.5))
 	# Golpe (F) o martillazos: el puño derecho sale hacia delante
-	var golpe: float = sin(clampf(1.0 - jugador.tiempo_golpe / 0.3, 0.0, 1.0) * PI) if jugador.tiempo_golpe > 0.0 else 0.0
+	var golpe: float = sin(clampf(1.0 - jugador.tiempo_golpe / jugador.dura_golpe, 0.0, 1.0) * PI) if jugador.tiempo_golpe > 0.0 else 0.0
 	# Disparo: la pistola da un culatazo hacia arriba
 	_patada_fp = lerpf(_patada_fp, jugador.golpe_arma * (1.3 if una_mano else 1.0), 1.0 - exp(-40.0 * delta))
 	var retroceso := _patada_fp
@@ -4666,10 +4671,11 @@ func _colocar_camara(delta: float) -> void:
 		camara.global_position = j + Vector3(0, altura, 0) + delante * 0.15
 		_ojos_fp = j.y + altura - balanceo
 		# Hacia donde miras: el giro del personaje y la inclinación del ratón (arriba / abajo)
-		var mira_v: float = mirada_vertical - 0.14 * ease(_leer_movil, 0.6) + disparos.arma.patada.x  # con el celular, la cabeza baja un poco a mirarlo
-		delante = delante.rotated(Vector3.UP, disparos.arma.patada.y)  # la patada del arma también ladea
+		var mira_v: float = mirada_vertical - 0.14 * ease(_leer_movil, 0.6) + disparos.arma.patada.x + golpes_vista.camara.x  # con el celular, la cabeza baja un poco a mirarlo
+		delante = delante.rotated(Vector3.UP, disparos.arma.patada.y + golpes_vista.camara.y)  # la patada del arma también ladea
 		var mira := delante * cos(mira_v) + Vector3(0, sin(mira_v), 0)
 		camara.look_at(camara.global_position + mira)
+		camara.rotate_object_local(Vector3.BACK, golpes_vista.camara.z)
 		camara.fov = arsenal.manejo.fov(Ajustes.fov) if arsenal else Ajustes.fov
 		camara_arriba.aplicar_temblor(camara, delta, false)  # en primera persona solo se ladea
 		if modulo("vicios"):

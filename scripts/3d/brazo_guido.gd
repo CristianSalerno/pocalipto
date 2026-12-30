@@ -224,9 +224,9 @@ func _aplicar(k: float) -> void:
 ## Primera persona: pone el brazo para que el agarre de la pose actual quede en "objeto" (transform global)
 ## y dobla la muñeca (hasta MUNECA_MAX) para que el antebrazo vaya hacia "codo" (punto global).
 ## agarre_de: usar el punto de agarre de otra pose (la mano que suelta el volante abre los dedos en el sitio).
-func colocar_agarre(objeto: Transform3D, codo: Vector3, agarre_de := "") -> void:
+func colocar_agarre(objeto: Transform3D, codo: Vector3, agarre_de := "", tope := MUNECA_MAX) -> void:
 	var g: Transform3D = _agarres_datos.get(agarre_de if agarre_de != "" else pose, Transform3D.IDENTITY)
-	colocar_muneca(objeto * g.affine_inverse(), codo)
+	colocar_muneca(objeto * g.affine_inverse(), codo, tope)
 
 
 ## Hacia dónde sale el antebrazo visto desde la muñeca, si no se dobla de más (con la pose de ahora).
