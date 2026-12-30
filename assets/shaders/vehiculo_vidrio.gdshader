@@ -6,6 +6,10 @@ uniform sampler2D manchas : filter_linear_mipmap, repeat_enable;
 uniform float suciedad = 0.4;
 uniform float mojado = 0.0;
 uniform float semilla = 0.0;
+// VR-01: el vidrio de los faros tiene estrías y se enciende (ver vehiculo.gdshader)
+uniform float opticas = 0.0;
+uniform float luces = 0.0;
+uniform vec4 focos[6];
 uniform float dentro = 0.0;    // 1 = la cámara va adentro: vidrio limpio donde se mira
 instance uniform vec3 pieza_en = vec3(0.0);
 instance uniform float rajado = 0.0;  // 0 sano … 1 a punto de caerse
@@ -67,5 +71,25 @@ void fragment() {
 	ROUGHNESS = mix(0.05, 0.6, clamp(mugre * 2.0, 0.0, 1.0));
 	SPECULAR = mix(0.6, 0.15, dentro);
 	METALLIC = 0.0;
+	if (opticas > 0.5 && v_color.g > 0.75 && rajado < 0.95) {
+		float cerca = 0.0;
+		float hay = 0.0;
+		for (int i = 0; i < 6; i++) {
+			if (focos[i].w > 0.0) {
+				float d = distance(v_lugar.xy, focos[i].xy) + abs(v_lugar.z - focos[i].z) * 0.35;
+				cerca = max(cerca, exp(-d * d / 0.0042));
+				hay = max(hay, 1.0 - smoothstep(0.16, 0.24, d));
+			}
+		}
+		float q = v_lugar.x / 0.013;
+		float ver = (1.0 - smoothstep(0.3, 0.8, fwidth(q))) * hay;
+		float s = fract(q) - 0.5;
+		NORMAL = normalize(NORMAL + vec3(s * 0.75 * ver, 0.0, 0.0));
+		float filo = smoothstep(0.30, 0.5, abs(s)) * ver;
+		ALBEDO = mix(ALBEDO, vec3(0.62, 0.68, 0.70), hay * 0.4);
+		ALPHA = clamp(ALPHA * mix(1.0, 0.6, hay) + hay * (0.05 + 0.13 * filo + luces * (0.12 + 0.5 * cerca)), 0.0, 0.95);
+		SPECULAR = mix(SPECULAR, 0.8, hay);
+		EMISSION = vec3(1.0, 0.84, 0.60) * luces * hay * (0.5 + 7.0 * cerca) * (0.75 + 0.5 * filo);
+	}
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }
 }

@@ -1175,8 +1175,10 @@ func _armar_parcela(c: Vector2i, d: Dictionary, por_partes := false) -> Node3D:
 			_coche_abandonado(coche[0], coche[1], coche[3] if coche.size() > 3 else {})
 	if Reparto.activo():
 		Reparto.encargar(_barco_en_la_orilla.bind(c), Reparto.NORMAL + 1.0)
+		Reparto.encargar(_trailer_en_la_orilla.bind(c), Reparto.NORMAL + 1.5)
 	else:
 		_barco_en_la_orilla(c)
+		_trailer_en_la_orilla(c)
 	if d.get("helicoptero", Vector3.INF) != Vector3.INF:
 		if Reparto.activo():
 			Reparto.encargar(_helicoptero_perdido.bind(c, d["helicoptero"]), Reparto.NORMAL + 1.0)
@@ -1356,6 +1358,86 @@ func _barco_en_la_orilla(c: Vector2i) -> void:
 		var modelo: String = ["bote", "cisne", "bote", "lancha", "cisne"][(h / 7) % 5]
 		mundo.crear_coche(Vector3(x, agua_y(), z), giro, Vector2i(roundi(x), roundi(z)), true, clave, modelo)
 		return
+
+
+## Dónde estacionar un tráiler de lancha para tirarla en (x, z), que tiene que ser agua: en seco, con la
+## cola hacia el lago. Devuelve [posición, giro], o vacío si ahí no entra.
+func sitio_de_trailer(x: float, z: float) -> Array:
+	var hacia := Vector2(agua_en(x + 3.0, z).x - agua_en(x - 3.0, z).x, agua_en(x, z + 3.0).x - agua_en(x, z - 3.0).x)
+	if hacia.length() < 0.02:
+		return []
+	var tierra := -hacia.normalized()
+	var p := Vector2(x, z)
+	var pasos := 0
+	while agua_en(p.x, p.y).x > 0.0:
+		p += tierra * 0.5
+		pasos += 1
+		if pasos > 24:
+			return []
+	p += tierra * 4.2  # la mitad del tráiler y un poco de playa
+	var de_lado := tierra.orthogonal() * 1.4
+	for largo: float in [-3.0, 0.0, 3.5, 7.0]:  # todo el largo en seco, y lugar para arrimar un auto
+		for lado: float in [-1.0, 1.0]:
+			var q := p + tierra * largo + de_lado * lado
+			if agua_en(q.x, q.y).x > 0.0 or en_carretera(q.x, q.y, 1.0):
+				return []
+	for largo: float in [-2.0, -1.0, 0.0, 1.0, 2.0]:  # en una orilla empinada el freno no aguanta y se va solo al agua
+		var a := p + tierra * (largo - 0.5)
+		var b := p + tierra * (largo + 0.5)
+		if absf(altura(b.x, b.y) - altura(a.x, a.y)) > 0.12:
+			return []
+	return [Vector3(p.x, altura(p.x, p.y), p.y), atan2(-tierra.x, -tierra.y)]
+
+
+## Que no haya otro barco justo detrás, por donde se tira la lancha al agua. sitio: lo que da sitio_de_trailer.
+func bajada_libre(sitio: Array, barcos: Array) -> bool:
+	var atras := Vector3(0, 0, 1).rotated(Vector3.UP, sitio[1])
+	for b: Vector3 in barcos:
+		var d := b - (sitio[0] as Vector3)
+		d.y = 0.0
+		var largo := d.dot(atras)
+		if largo > -8.0 and largo < 22.0 and (d - atras * largo).length() < 5.5:
+			return false
+	return true
+
+
+## Otra de cada tres parcelas con lago tiene el tráiler en la orilla, casi siempre con la lancha arriba.
+func _trailer_en_la_orilla(c: Vector2i) -> void:
+	var h := absi(hash(Vector2i(c.x * 7 + 3, c.y * 13 + 5)))
+	var clave := "trailer_%d_%d" % [c.x, c.y]
+	if h % 3 != 1 or not Fisica.on("vr_remolque") or mundo.has_node(clave) or (costa and costa.hondura(c.x * TAM + 32.0, c.y * TAM + 32.0) > 0.0):
+		return
+	for i in 49:
+		var n := (i * 18 + h / 3) % 49
+		var x := c.x * TAM + 5.0 + (n % 7) * 9.0
+		var z := c.y * TAM + 5.0 + (n / 7) * 9.0
+		var hondo := agua_en(x, z).x
+		if hondo < 0.45 or hondo > 1.6:
+			continue
+		var s := sitio_de_trailer(x, z)
+		if s.is_empty() or not bajada_libre(s, get_tree().get_nodes_in_group("vehiculos").map(func(v: Node3D) -> Vector3: return v.global_position)):
+			continue
+		trailer_con_lancha(s[0], s[1], clave, (h / 7) % 5 != 0)
+		return
+
+
+## Un tráiler, con su lancha arriba si se pide.
+func trailer_con_lancha(pos: Vector3, giro: float, clave: String, con_lancha := true, estado := {}) -> Node3D:
+	if estado.is_empty():  # nunca al azar: si uno de los dos nace quemado, la lancha no se queda arriba
+		var azar := RandomNumberGenerator.new()
+		azar.seed = hash(clave)
+		estado = {"estado": "sano", "salud": azar.randf_range(0.6, 1.0), "faltan": [], "energia": azar.randf_range(0.15, 0.6),
+			"roto": azar.randf_range(0.0, 0.3)}
+	var t: Node3D = mundo.crear_coche(pos, giro, Vector2i(roundi(pos.x), roundi(pos.z)), true, clave, "trailer", estado)
+	if not con_lancha or mundo.has_node(clave + "_lancha"):
+		return t
+	var b: Node3D = mundo.crear_coche(pos, giro, Vector2i(roundi(pos.x) + 1, roundi(pos.z)), true, clave + "_lancha", "lancha", estado)
+	if not Red.vehiculos.has(clave) and not Red.vehiculos.has(clave + "_lancha"):  # nadie los tocó todavía
+		t.extra["carga"] = String(b.name)
+		b.extra["sobre"] = String(t.name)
+		t.despertar()
+		b.despertar()
+	return t
 
 
 const REGION_HELICOPTERO := 12  # parcelas de lado: como mucho uno cada 768 × 768 m

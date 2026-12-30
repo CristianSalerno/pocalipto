@@ -18,7 +18,7 @@ const OJO := Vector3(0.0, 0.64, -0.26)  # del asiento (cadera) a los ojos
 const CAJAS := {
 	"salchicha": Vector3(1.7, 1.5, 3.5), "golf": Vector3(0, 1.98, 0), "chocador": Vector3(0, 0.95, 0),
 	"bus": Vector3(2.4, 0, 0), "blindado": Vector3(2.45, 2.5, 0), "bote": Vector3(1.5, 1.0, 4.06),
-	"tractor": Vector3(0, 1.9, 0), "acoplado": Vector3(0, 1.86, 0), "buggy": Vector3(0, 1.75, 0),
+	"tractor": Vector3(0, 1.9, 0), "acoplado": Vector3(0, 1.86, 0), "trailer": Vector3(0, 1.0, 0), "buggy": Vector3(0, 1.75, 0),
 	"silla": Vector3(0, 1.2, 0), "supermercado": Vector3(0, 1.1, 0), "cisne": Vector3(0, 1.4, 0),
 	"lancha": Vector3(0, 1.4, 0), "cama": Vector3(0, 1.1, 0), "patrullero": Vector3(0, 1.6, 0),
 	"lata_cargada": Vector3(0, 1.6, 0),
@@ -45,6 +45,7 @@ var maletero_listo := false  # ya se sorteó lo que traía
 var bocina := false
 var tomado := false  # alguien lo usó: hay que guardarlo aunque sea de los de la calle
 var piezas_blindaje: Node3D
+var opticas: LucesVehiculo  # ruedas con detalle, bombitas, giros y halos (VR-01)
 
 var _ang_volante := 0.0
 var _arrancando := 0.0
@@ -94,6 +95,10 @@ func _ready() -> void:
 		if String(r.name).contains("_t"):
 			_ejes_traseros.append(r)
 	batalla = _medir_batalla()
+	peso = PesoVehiculo.new(self)
+	peso.preparar(ruedas)
+	opticas = LucesVehiculo.new(self)
+	Fisica.cambiada.connect(_cambio_interruptor)
 	volante = dibujo.pieza("volante") if not datos.vuela else null  # la palanca no se agarra como un aro
 	ojos = ojos_de(1)
 	var boca := Node3D.new()  # donde se enchufa el cable o se mete el pico del bidón
@@ -101,6 +106,14 @@ func _ready() -> void:
 	boca.position = dibujo.marca("tanque", Vector3(medio_ancho, 0.8, medio_largo * 0.5))
 	cuerpo.add_child(boca)
 	_actualizar_estado()
+
+
+func _cambio_interruptor(clave: String, _valor: bool) -> void:
+	if clave.begins_with("vr_") or clave == "vehiculos_reales" or clave == "":
+		opticas.repasar()
+		Especial.Remolque.repasar(self)
+		_actualizar_estado()
+		despertar()
 
 
 func _medidas() -> void:
@@ -564,6 +577,8 @@ func _crear_faros() -> void:
 		f.set_meta("lente", "lente_d" + String(lado))
 		f.set_meta("energia", f.light_energy)
 		faros.append(f)
+		if opticas:
+			opticas._haz(f)
 	if not faros.is_empty():
 		_luz_cabina = OmniLight3D.new()
 		_luz_cabina.light_color = Color(0.75, 0.95, 0.85)
@@ -586,7 +601,10 @@ func _actualizar_estado() -> void:
 	_fuerza_faros()
 	if _luz_cabina:
 		_luz_cabina.visible = con_luz and desde_dentro and not datos.abierto
-	dibujo.poner("luces", 1.0 if con_luz else 0.0)
+	if opticas == null or not PesoVehiculo.on("opticas"):
+		dibujo.poner("luces", 1.0 if con_luz else 0.0)
+	elif opticas.despiertas():
+		despertar()  # la bombita calienta o se enfría de a poco
 	dibujo.poner("tablero", 1.0 if (motor_encendido or con_luz) else 0.0)
 	dibujo.poner("dentro", 1.0 if desde_dentro else 0.0)
 	dibujo.poner("techado", 1.0 if desde_dentro and not datos.abierto else 0.0)
@@ -599,9 +617,8 @@ func _fuerza_faros() -> void:
 		f.light_energy = float(f.get_meta("energia")) * float(datos.luz) * lerpf(0.06, 1.0, clampf(factor_luz * 1.4, 0.0, 1.0))
 
 
-func _luces_de_freno() -> void:
-	dibujo.poner("freno", 1.0 if frenando_ahora and conducido else 0.0)
-	dibujo.poner("reversa", 1.0 if conducido and velocidad < -0.4 else 0.0)
+func _luces_de_freno(delta: float) -> void:
+	opticas.paso(delta)
 
 
 ## ¿Los faros le dan en la cara a quien está ahí?
@@ -639,7 +656,7 @@ func _paso_bocina(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	_espera_golpe = maxf(_espera_golpe - delta, 0.0)
-	if datos.agua and not conducido and _lejos_de_todo():
+	if datos.agua and not conducido and String(extra.get("sobre", "")) == "" and _lejos_de_todo():
 		return
 	if Especial.mueve(self, delta):  # lo arrastra otro (acoplado) o lo llevan plegado
 		_medir_movimiento(delta)
@@ -650,7 +667,8 @@ func _physics_process(delta: float) -> void:
 			_leer_teclas()
 		elif not conducido:
 			gas = 0.0
-			giro_pedido = 0.0
+			if remolcado <= 0.0:  # de la cuerda, las ruedas miran hacia donde tiran
+				giro_pedido = 0.0
 		_paso_motor(delta)
 		_mover(delta)
 		_medir_movimiento(delta)
@@ -660,7 +678,7 @@ func _physics_process(delta: float) -> void:
 		_seguir_copia(delta)
 	Especial.paso(self, delta)
 	_paso_bocina(delta)
-	_luces_de_freno()
+	_luces_de_freno(delta)
 	_dormir_si_puede(delta)
 
 
@@ -698,7 +716,7 @@ func _leer_teclas() -> void:
 
 func _dormir_si_puede(delta: float) -> void:
 	if conducido or absf(velocidad) > 0.05 or vel.length_squared() > 0.01 or bocina or _avisar \
-			or (ardiendo and not explotado) or datos.agua or Especial.despierto(self) or Vuelo.despierto(self) \
+			or (ardiendo and not explotado) or datos.agua or Especial.despierto(self) or Vuelo.despierto(self) or opticas.despiertas() \
 			or (_tumbo > 0.0 and _tumbo < 1.0) or (volcado and _tumbo < 1.0):
 		_quieto = 0.0
 		return
@@ -740,7 +758,14 @@ func enderezar() -> void:
 # --- Lo que se mueve a la vista ------------------------------------------------
 
 func _animar(delta: float) -> void:
+	var nueva := peso != null and peso.usa_suspension()
+	if nueva:
+		if mio() and not peso.usa_peso():
+			peso.rodar(freno_mano, delta)
+		peso.poner_ruedas(delta, _giro_ruedas)
 	for r in _giro_ruedas:
+		if nueva and r.get_parent() == dibujo:
+			continue
 		var g: Array = _giro_ruedas[r]
 		g[1] = fposmod(g[1] - velocidad * delta / g[0], TAU)
 		var nombre := String(r.name)
@@ -868,6 +893,8 @@ func _accion() -> String:
 		z = "atras" if z == "frente" else "frente"
 	if explotado:
 		return "baul" if huecos_maletero() > 0 else ""
+	if modelo == "trailer":  # nadie viaja arriba: lo único que se abre es el cajón de la lanza
+		return "baul"
 	if z == "frente" and not partes.is_empty():
 		return "capo"
 	if z == "atras" and huecos_maletero() > 0:
@@ -882,7 +909,7 @@ func _accion() -> String:
 func texto_accion() -> String:
 	match _accion():
 		"enderezar": return "Flip it back"
-		"baul": return "Search the wreck" if explotado else "Open the trunk"
+		"baul": return "Search the wreck" if explotado else ("Open the tool box" if modelo == "trailer" else "Open the trunk")
 		"capo": return "Open the hood" if dibujo.piezas.has("capo") else "Check the parts"
 		"cabina": return "Search the glovebox and seats"
 		"subir": return "Get in" if not datos.abierto else "Hop on"
@@ -1185,6 +1212,9 @@ func _seguir_copia(delta: float) -> void:
 	_agua_debajo(delta)
 	_apoyar(delta)
 	_medir_movimiento(delta)
+	if peso:
+		_acel_lon = -acel_local.z
+		peso.copiar(frenando_ahora and freno_mano, delta)
 	_animar(delta)
 	_carroceria(delta, gas)
 	if _snd_ruedas:

@@ -326,6 +326,14 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 
 - [x] CA-01 Montañas, túneles, riscos, pueblos con trazado y red de caminos que sigue el terreno (rama `calles-montanas`, interruptor "calles_nuevas")
 - [ ] CA-02 Vestir las carreteras con curvas: escenas, cercas y basura al costado, y prolijar los cruces donde dos caminos se pisan
+## Vehículos reales (pedido por Pablo, 30/12)
+
+- [x] VR-01 Manejo con peso, tracción y suspensión; ruedas, luces y sonido nuevos en todos los vehículos
+- [x] VR-02 Que derrapen, se inclinen y trepen fuera del camino según su tracción
+- [x] VR-03 Gancho en la mayoría y soga ("Tow rope") para atar otro vehículo y llevarlo a la rastra
+- [x] VR-04 Tráiler con lancha: se engancha, se levanta a mano o con manivela, se tira al agua y la lancha sale flotando
+- [ ] VR-05 Rendimiento de los vehículos nuevos (no se midió, por pedido de Pablo) y prueba online entre dos computadoras
+
 ## Aldeas (pedido por Pablo, 28/12; la guía está en `ALDEAS.md`)
 - [x] AL-01 Base de aldeas: aparecen al azar en el mapa, con poca gente que no es enemiga ni amiga; una aldea nueva son datos
 - [x] AL-02 Fort Mullet, la gente: siete personas y el perro Duke, hechos con el sistema de personajes

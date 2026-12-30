@@ -52,6 +52,7 @@ var freno_mano := false
 var freno_forzado := false
 var frenos_flojos := false  # gastados: muerden tarde y poco (averias_vehiculo.gd)
 var empujado := 0.0         # > 0: lo están empujando a mano, va sin freno de aparcado
+var remolcado := 0.0        # > 0: lo llevan de la cuerda, va en punto muerto
 
 var conducido := false  # hay alguien en el asiento 1
 var velocidad := 0.0
@@ -77,6 +78,7 @@ var _cab := Vector2.ZERO
 var _bal := Vector2.ZERO
 var _ladeo := 0.0  # motos y monopatines se acuestan en las curvas
 var _ladeo_averia := 0.0
+var peso: PesoVehiculo  # cubiertas, tracción y suspensión (VR-01, ver peso_vehiculo.gd)
 # --- Motos (interruptor "moto_nueva")
 const CABALLITO_MAX := 0.62  # radianes que levanta la trompa (≈ 35 grados)
 const INCLINADA_MAX := 0.62  # lo más que se acuesta en una curva
@@ -118,6 +120,7 @@ var _hondos := {}  # (barcos) los cuerpos de agua honda que ya no me frenan
 
 var _snd_motor: AudioStreamPlayer3D
 var _capas_motor: Array[AudioStreamPlayer3D] = []
+var sonido: SonidoVehiculo  # motores y rodar nuevos (VR-01, interruptor vr_sonido)
 var _hz_motor := 28.0
 var _gas_motor := 0.0
 var _tiempo_motor := 0.0
@@ -152,6 +155,10 @@ func _animar(_delta: float) -> void:
 	pass
 
 
+func mio() -> bool:  # danos_vehiculo.gd dice quién lo mueve en línea
+	return true
+
+
 func recibir_dano(_cantidad: float, _punto: Vector3) -> void:
 	pass
 
@@ -178,7 +185,8 @@ func _preparar_fisica() -> void:
 	wall_min_slide_angle = 0.0
 	if not datos.agua and not datos.vuela:
 		collision_mask |= 128  # las piscinas cavadas (los infectados sí se caen)
-		collision_mask |= 64  # la orilla para a los de tierra
+		if modelo != "trailer":  # el de la lancha entra marcha atrás al agua (VR-04)
+			collision_mask |= 64  # la orilla para a los de tierra
 
 
 ## Los sonidos se crean la primera vez que alguien se sube: los parados no gastan nada.
@@ -204,6 +212,8 @@ func _crear_sonidos() -> void:
 	_snd_derrape = EfectosFisica.crear_bucle(self, "derrape", 45.0, CANAL)
 	_snd_viento = EfectosFisica.crear_bucle(self, "viento", 10.0, CANAL)
 	_snd_roce = EfectosFisica.crear_bucle(self, "roce_metal", 30.0, CANAL)
+	if peso and peso.sirve and PesoVehiculo.on("sonido"):
+		sonido = SonidoVehiculo.new(self, CANAL)
 
 
 ## Mide lo que hace el coche: velocidad, aceleración (frenazos,
@@ -347,7 +357,7 @@ func _agua_debajo(delta: float) -> void:
 			_mojado = _parte_mojada(global_position)
 			if _mojado < 1.0 or _saliendo > 0.0:
 				_hacia_agua = _buscar_agua()
-	if datos.agua:  # lo hondo es un muro para los demás, no para un barco
+	if datos.agua or modelo == "trailer":  # lo hondo es un muro para los demás, no para un barco (ni para su tráiler)
 		for c in get_tree().get_nodes_in_group("agua_honda"):
 			if not _hondos.has(c.get_instance_id()):
 				_hondos[c.get_instance_id()] = true
@@ -432,6 +442,9 @@ func _desencallar(delta: float) -> void:
 
 ## Al suelo (o al agua, si flota)
 func _apoyar(delta: float) -> void:
+	if peso and peso.usa_peso() and mio():
+		peso.apoyar(delta)
+		return
 	if datos.agua and get_parent().mundo_grande:
 		# Flota, o descansa la quilla en la arena: lo que esté más alto. Siempre de a poco.
 		var quilla := maxf(-_caja.position.y, 0.0) * 0.7
@@ -460,7 +473,10 @@ func _apoyar(delta: float) -> void:
 func _mirar_vuelco(a_lat: float, delta: float) -> void:
 	if not datos.vuelca or volcado:
 		return
-	if absf(a_lat) > datos.lateral * 0.93 and absf(velocidad) > VELOCIDAD_MAX * 0.62:
+	# con peso de verdad las ruedas ya se van de costado antes de llegar al tope: vuelca un poco antes
+	var tope: float = datos.lateral * (0.8 if peso and peso.usa_peso() else 0.93)
+	var solo: bool = String(get("extra").get("remolque", "")) == ""  # el remolque lo sujeta: se cierra en tijera, no vuelca
+	if solo and absf(a_lat) > tope and absf(velocidad) > VELOCIDAD_MAX * 0.62:
 		_por_volcar += delta
 		if _por_volcar > 0.9:
 			_por_volcar = 0.0
@@ -543,7 +559,7 @@ func _mover(delta: float) -> void:
 	var hielo := 1.0 if datos.agua else Nevada.agarre(global_position + Vector3.UP * 0.1)  # nieve y hielo (MS-06)
 	_agua_debajo(delta)
 	var acelerar := gas if conducido else 0.0
-	var girar := giro_pedido if conducido else 0.0
+	var girar := giro_pedido if conducido or remolcado > 0.0 else 0.0
 	if not conducido or datos.agua:
 		freno_mano = false
 	if conducido:
@@ -567,6 +583,13 @@ func _mover(delta: float) -> void:
 	var v_lon := vel.dot(adelante)
 	var v_lat := vel.dot(derecha)
 	var rapidez := absf(v_lon)
+
+	if peso and peso.usa_peso():
+		var frena := peso.mover(delta, acelerar, girar, tope, hielo)
+		derecha = global_transform.basis.x
+		rpm = clampf(peso.vueltas, 0.0, 1.0)
+		_mover_y_chocar(delta, acelerar, frena, vel.dot(-global_transform.basis.z), vel.dot(derecha), levantada)
+		return
 
 	# --- Motor, frenos y rozamientos (aceleración a lo largo del coche)
 	var a_lon := 0.0
@@ -596,7 +619,7 @@ func _mover(delta: float) -> void:
 	if acelerar == 0.0:
 		resistencia += 0.8 * clampf(rapidez / 3.0, 0.0, 1.0)  # freno motor (suave: el coche sigue rodando)
 	if not conducido:
-		resistencia += 0.15 if empujado > 0.0 or datos.agua or modelo == "supermercado" and rapidez > 0.4 else (1.2 if VELOCIDAD_MAX < 0.2 else 6.0)  # aparcado: freno de mano (un bote queda a la deriva)
+		resistencia += 0.15 if empujado > 0.0 or remolcado > 0.0 or datos.agua or modelo == "supermercado" and rapidez > 0.4 else (1.2 if VELOCIDAD_MAX < 0.2 else 6.0)  # aparcado: freno de mano (un bote queda a la deriva)
 	if volcado:
 		resistencia += 7.0
 	if not datos.agua and hondo_agua > 0.25:
@@ -685,8 +708,14 @@ func _mover(delta: float) -> void:
 	var alto: float = MARCHAS[marcha]
 	rpm = clampf((fr - bajo) / (alto - bajo), 0.0, 1.0)
 
-	# --- Mover y chocar
-	if not conducido and empujado <= 0.0 and vel.length() < 0.03 and absf(giro_vel) < 0.01:
+	_mover_y_chocar(delta, acelerar, frenando, v_lon, v_lat, levantada)
+
+
+## La segunda mitad de _mover, común a las dos físicas: moverse, chocar, apoyar en el suelo, marcas y sonido.
+func _mover_y_chocar(delta: float, acelerar: float, frenando: bool, v_lon: float, v_lat: float, levantada: float) -> void:
+	var rapidez := absf(v_lon)
+	var con_peso := peso != null and peso.usa_peso()
+	if not conducido and empujado <= 0.0 and remolcado <= 0.0 and vel.length() < 0.03 and absf(giro_vel) < 0.01:
 		vel = Vector3.ZERO
 		giro_vel = 0.0
 		velocidad = 0.0
@@ -730,6 +759,8 @@ func _mover(delta: float) -> void:
 		patina = maxf(patina, 0.25)  # sale "quemando rueda"
 	if datos.agua:
 		patina = 0.0
+	if con_peso:
+		patina = maxf(peso.patina[0], peso.patina[1])
 	deslizamiento = patina
 	frenando_ahora = frenando or freno_mano
 	_marcas_y_polvo(delta, patina)
@@ -934,6 +965,16 @@ func _carroceria(delta: float, acelerar: float) -> void:
 		Vuelo.carroceria(self)
 		return
 	var a_lat := velocidad * giro_vel
+	if peso and peso.usa_suspension():
+		peso.carroceria(delta, _acel_lon, a_lat)
+		_tumbo = move_toward(_tumbo, 1.0 if volcado else 0.0, delta * 1.6)
+		var tirado := _tumbo * _tumbo * (3.0 - 2.0 * _tumbo)
+		var tiembla := 0.0
+		if _capas_motor.size() > 1 and motor_andando() and conducido and absf(velocidad) < 0.3:
+			tiembla = sin(Time.get_ticks_msec() * 0.09) * 0.0014  # ralentí
+		cuerpo.rotation = Vector3(_cab.x, 0.0, _bal.x + tiembla + _ladeo_averia + tirado * 1.5 * _lado_vuelco)
+		cuerpo.position = Vector3(0.0, peso.alto_carroceria() + tirado * medio_ancho * 0.92, 0.0)
+		return
 	var cab_obj := clampf(_acel_lon * 0.0075, -0.055, 0.05)
 	var bal_obj := clampf(-a_lat * 0.0065, -0.065, 0.065)
 	if _cambio > 0.0:
@@ -992,6 +1033,9 @@ func _marcas_y_polvo(delta: float, patina: float) -> void:
 		return
 	var derecha := global_transform.basis.x
 	var i := 0
+	if peso and peso.usa_peso():  # marca la rueda que de verdad patina, también adelante
+		peso.marcar(ef, derecha, delta)
+		return
 	for eje in _ejes_traseros:
 		var p := eje.global_position
 		ef.marcar(get_instance_id() * 8 + i, p, derecha, 0.24, patina)
@@ -1013,12 +1057,19 @@ func _sonidos(delta: float, acelerar: float) -> void:
 		return
 	var en_marcha := motor_andando()
 	var rapidez := absf(velocidad)
+	if sonido == null and peso and peso.usa_peso() and PesoVehiculo.on("sonido"):
+		sonido = SonidoVehiculo.new(self, CANAL)  # (lo prendieron desde F2 ya andando)
+	var nuevo := sonido != null and peso.usa_peso() and PesoVehiculo.on("sonido")
+	var asfalto := 1.0
+	if sonido:
+		sonido.motor(delta, nuevo, en_marcha)
+		asfalto = sonido.rodar(delta, rapidez, nuevo)
 	if _snd_motor:
-		_sonido_motor(delta, absf(acelerar), rapidez, en_marcha)
+		_sonido_motor(delta, absf(acelerar), rapidez, en_marcha and not (nuevo and sonido.tiene_motor()))
 	var dentro := 0.6 if desde_dentro else 1.0
-	EfectosFisica.ajustar_bucle(_snd_ruedas, clampf(rapidez / 12.0, 0.0, 1.0) * 0.42 * dentro, 0.7 + rapidez / 25.0, delta)
+	EfectosFisica.ajustar_bucle(_snd_ruedas, clampf(rapidez / 12.0, 0.0, 1.0) * 0.42 * dentro * asfalto, 0.7 + rapidez / 25.0, delta)
 	var chirrido := deslizamiento
-	EfectosFisica.ajustar_bucle(_snd_derrape, chirrido * 0.55, 0.9 + chirrido * 0.15 + rapidez * 0.005, delta)
+	EfectosFisica.ajustar_bucle(_snd_derrape, chirrido * 0.55 * asfalto, 0.9 + chirrido * 0.15 + rapidez * 0.005, delta)
 	EfectosFisica.ajustar_bucle(_snd_viento, clampf((rapidez - 7.0) / 10.0, 0.0, 1.0) * 0.32 * dentro if conducido else 0.0, 0.8 + rapidez / 40.0, delta)
 	# Chapa que roza la pared (no contra un árbol: ahí solo la madera del choque)
 	var roce := clampf(rapidez / 8.0, 0.0, 1.0) * 0.6 if _rozando_ahora and not _roce_madera else 0.0

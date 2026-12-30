@@ -5,6 +5,7 @@ extends RefCounted
 
 const Averias := preload("res://scripts/3d/vehiculos/averias_vehiculo.gd")
 const EfectosFisica := preload("res://scripts/3d/efectos_fisica.gd")
+const Remolque := preload("res://scripts/3d/vehiculos/remolque_vehiculo.gd")
 const Ahumadora := preload("res://scripts/3d/vehiculos/ahumadora.gd")
 const CURA := 1.2  # vida por segundo de quien viaja en la caja de la ambulancia
 const BALAS_TORRETA := 150
@@ -14,6 +15,9 @@ const BALAS_TORRETA := 150
 static func texto(v: Node3D, dentro: bool) -> String:
 	if v.explotado or v.volcado:
 		return ""
+	var tira := Remolque.texto(v, dentro)
+	if tira != "":
+		return tira
 	match String(v.datos.especial):
 		"sirena":
 			if dentro and v.mi_asiento <= 2 and not v.le_falta("bateria"):
@@ -22,7 +26,7 @@ static func texto(v: Node3D, dentro: bool) -> String:
 			if dentro:
 				return "Stop the blades" if v.extra.get("activo", false) else "Start the blades"
 		"acoplar":
-			if dentro and v.conduzco:
+			if dentro and v.conduzco and not Remolque.prendido():
 				if String(v.extra.get("remolque", "")) != "":
 					return "Drop the trailer"
 				if _acoplado_cerca(v):
@@ -36,15 +40,20 @@ static func texto(v: Node3D, dentro: bool) -> String:
 		"plegar":
 			if not dentro and v.ocupantes.is_empty():
 				return "Fold and carry"
-	return Averias.texto_empujar(v, dentro)
+	tira = Remolque.texto(v, dentro, true)
+	return tira if tira != "" else Averias.texto_empujar(v, dentro)
 
 
 static func usar(v: Node3D, dentro: bool) -> void:
+	if not v.explotado and not v.volcado and Remolque.usar(v, dentro):
+		return
 	var que := texto(v, dentro)
 	if que == "":
 		return
 	if que == Averias.texto_empujar(v, dentro):
 		Averias.alternar_empuje(v)
+		return
+	if que == Remolque.texto(v, dentro, true) and Remolque.usar(v, dentro, true):
 		return
 	match String(v.datos.especial):
 		"sirena":
@@ -109,10 +118,10 @@ static func mostrar(v: Node3D) -> void:
 		v.mundo.herir_en_vehiculo(8.0)
 		v.mundo.mostrar_mensaje("They let you go!", 2.5)
 		v.mundo.bajar_del_coche(true)
-	if v.modelo == "acoplado":
+	if v.modelo in Remolque.REMOLQUES:
 		var pata: MeshInstance3D = v.dibujo.pieza("pata")
 		if pata:
-			pata.visible = String(v.extra.get("tira", "")) == ""
+			pata.visible = String(v.extra.get("tira", "")) == "" and int(v.extra.get("mano", 0)) == 0
 
 
 ## La primera vez que se abre algo puede haber sorpresa. true = hoy no se sube, ya pasó algo.
@@ -186,7 +195,9 @@ static func mueve(v: Node3D, delta: float) -> bool:
 		if quien == Red.mi_id() and v.mundo:
 			v.global_position = v.mundo.jugador.global_position
 		return true
-	if v.modelo != "acoplado":
+	if Remolque.prendido():
+		return Remolque.mueve(v, delta)
+	if not v.modelo in Remolque.REMOLQUES:
 		return false
 	var tractor := _por_nombre(v, String(v.extra.get("tira", "")))
 	if tractor == null or tractor.explotado:
@@ -223,7 +234,7 @@ static func mueve(v: Node3D, delta: float) -> bool:
 
 
 static func despierto(v: Node3D) -> bool:
-	return Averias.despierto(v) or String(v.extra.get("tira", "")) != "" or v.extra.get("sirena", false) or v.extra.get("activo", false) \
+	return Averias.despierto(v) or Remolque.despierto(v) or v.extra.get("sirena", false) or v.extra.get("activo", false) \
 		or int(v.extra.get("plegado", 0)) != 0 \
 		or (v.modelo == "ambulancia" and v.mi_asiento >= 3)  # estacionada también cura (dormida dejaba de hacerlo)
 
@@ -231,6 +242,7 @@ static func despierto(v: Node3D) -> bool:
 ## Lo que pasa solo, cada paso, en todas las computadoras.
 static func paso(v: Node3D, delta: float) -> void:
 	Averias.paso(v, delta)
+	Remolque.paso(v, delta)
 	match String(v.modelo):
 		"patrullero", "ambulancia":
 			_paso_sirena(v, delta)
@@ -331,6 +343,7 @@ static func animar(v: Node3D, delta: float) -> void:
 				v._vuelta = lerp_angle(v._vuelta, hacia, 1.0 - exp(-8.0 * delta))
 				var t: Transform3D = d.reposo("torreta")
 				torreta.transform = Transform3D(Basis(Vector3.UP, v._vuelta) * t.basis, t.origin)
+	Remolque.animar(v)
 
 
 static func _girar(d: ModeloVehiculo, n: String, eje: Vector3, cuanto: float) -> void:
