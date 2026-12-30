@@ -95,6 +95,9 @@ func _buscar_materiales() -> void:
 				_guardar(mat, 1.0)
 		if mg.relieve:
 			_guardar(mg.relieve.material, 1.0)
+		if mg.red_malla:
+			for mat in mg.red_malla.materiales():
+				_guardar(mat, 1.0)
 		for mm in mg.find_children("*", "MultiMeshInstance3D", true, false):
 			var malla: Mesh = (mm as MultiMeshInstance3D).multimesh.mesh if (mm as MultiMeshInstance3D).multimesh else null
 			if malla:

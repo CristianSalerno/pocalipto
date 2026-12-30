@@ -104,6 +104,9 @@ func calcular(c: Vector2i) -> Dictionary:
 	for cx in mg.carreteras_z:
 		if cx >= zona.position.x - 12.0 and cx < zona.end.x + 12.0:
 			tramos.append([cx, false])
+	if mg.red:  # donde la carretera nueva se fue para otro lado, lo de la vieja no se pone
+		tramos = tramos.filter(func(tr): return mg.red.sigue_recta(tr[1], tr[0], zona.position.x if tr[1] else zona.position.y, zona.end.x if tr[1] else zona.end.y))
+		_postes_de_la_red(d, c)
 	for tr in tramos:
 		var fijo: float = tr[0]
 		var eo: bool = tr[1]
@@ -258,8 +261,53 @@ func _poste_en(fijo: float, eo: bool, lado: float, k: int) -> Dictionary:
 	var pos := _en_tramo(fijo, eo, a, lado * (MG.ANCHO_CARRETERA * 0.5 + 4.2))
 	if mg.barrio.grow(15.0).has_point(Vector2(pos.x, pos.z)) or mg._reservado(pos.x, pos.z, 3.0) or mg.bioma(pos.x, pos.z) == "lago" or _cruce(pos, eo, 6.0) or (mg.costa and mg.costa.impide(pos.x, pos.z, eo)):
 		return {}
-	var h := absi(hash(Vector3i(k, int(fijo), 7))) % 1000 / 1000.0
-	var giro := 0.0 if eo else PI / 2.0  # el travesaño, cruzado a la carretera
+	return _un_poste(pos, 0.0 if eo else PI / 2.0, absi(hash(Vector3i(k, int(fijo), 7))) % 1000 / 1000.0)
+
+
+## Los postes de las carreteras principales que doblan: siguen la curva, y en los túneles se cortan.
+func _postes_de_la_red(d: Dictionary, c: Vector2i) -> void:
+	var red: RedCaminos = mg.red
+	var vistas := {}
+	for e in red.tramos_de(c):
+		if red.nivel_de(e) == RedCaminos.PRINCIPAL:
+			vistas[red.via_de(e)] = true
+	var zona := Rect2(Vector2(c) * MG.TAM, Vector2.ONE * MG.TAM)
+	for via: int in vistas:
+		for k in range(1, floori(red.vias[via].largo / SEPARACION_POSTES)):
+			var eje: Vector2 = red.punto(via, k * SEPARACION_POSTES)[0]
+			if not zona.has_point(eje):
+				continue
+			var p := _poste_red(via, k)
+			if p.is_empty():
+				continue
+			d["postes"].append(p["t"])
+			if p["estado"] != "caido" and p["estado"] != "cortado":
+				d["choques"].append([Transform3D(Basis(), p["t"].origin + Vector3(0, 2.0, 0)), Vector3(0.3, 4.0, 0.3)])
+			var sig := _poste_red(via, k + 1)
+			if p["estado"] in ["bien", "torcido"] and not sig.is_empty() and sig["estado"] in ["bien", "torcido"]:
+				_cables(d["cables"], p["t"], sig["t"], hash(Vector2i(k, via + 5000)))
+
+
+func _poste_red(via: int, k: int) -> Dictionary:
+	var red: RedCaminos = mg.red
+	var v: Dictionary = red.vias[via]
+	var s := k * SEPARACION_POSTES
+	if s > v.largo - 4.0:
+		return {}
+	var q: Array = red.punto(via, s)
+	var eje: Vector2 = q[0]
+	var u: Vector2 = q[1]
+	var eo := absf(u.x) > absf(u.y)
+	if absf(u.x if eo else u.y) > 0.9999 and red.sigue_recta(eo, eje.y if eo else eje.x, (eje.x if eo else eje.y) - 40.0, (eje.x if eo else eje.y) + 40.0):
+		return {}  # ahí ya los pone la carretera recta
+	var p := eje + Vector2(-u.y, u.x) * (MG.ANCHO_CARRETERA * 0.5 + 4.2) * (1.0 if via % 2 == 0 else -1.0)
+	if red.tunel(eje.x, eje.y, 8.0) > -INF or red.cerca(p.x, p.y).x < 1.4 or mg._reservado(p.x, p.y, 3.0) or mg.bioma(p.x, p.y) == "lago" or mg.barrio.grow(15.0).has_point(p) or (mg.costa and mg.costa.impide(p.x, p.y, eo)):
+		return {}
+	return _un_poste(Vector3(p.x, 0.0, p.y), atan2(-u.y, u.x), absi(hash(Vector3i(k, via, 77))) % 1000 / 1000.0)
+
+
+## h (0..1) decide si está sano, torcido, cortado o caído. giro: hacia dónde va la carretera.
+func _un_poste(pos: Vector3, giro: float, h: float) -> Dictionary:
 	var t := Transform3D(Basis(Vector3.UP, giro + PI / 2.0), Vector3(pos.x, _suelo(pos.x, pos.z) - 0.2, pos.z))
 	var estado := "bien"
 	if h < 0.04:
@@ -338,6 +386,8 @@ func _en_tramo(fijo: float, eo: bool, a: float, lado: float) -> Vector3:
 
 ## ¿Está cerca de una carretera que cruza (la otra dirección)?
 func _cruce(p: Vector3, eo: bool, margen := 9.0) -> bool:
+	if mg.red and mg.red.cerca(p.x, p.z, 2, 3).x < 1.4:
+		return true  # sale un camino nuevo
 	for c in (mg.carreteras_z if eo else mg.carreteras_x):
 		if absf((p.x if eo else p.z) - c) < MG.ANCHO_CARRETERA * 0.5 + margen:
 			return true

@@ -28,6 +28,9 @@ static func desvio(mg: Node, este_oeste: bool, eje: float, s: float) -> float:
 ## Distancia de un punto al eje (ya corrido) de la carretera más cercana. INF si no hay ninguna a mano.
 static func distancia(mg: Node, x: float, z: float, tope := 12.0) -> float:
 	var d := INF
+	if mg.red:  # (medida como si todas tuvieran el ancho de las principales)
+		d = mg.red.distancias(x, z).x + mg.ANCHO_CARRETERA / 2.0
+		return d if d < tope else INF
 	for cz: float in mg.carreteras_x:
 		if absf(z - cz) < tope:
 			d = minf(d, absf(z - cz - desvio(mg, true, cz, x)))

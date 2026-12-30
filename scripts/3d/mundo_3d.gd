@@ -129,6 +129,7 @@ var entorno: Environment
 var atributos_camara: CameraAttributesPractical  # desenfoque de lo lejano (solo en la vista de arriba)
 var _dentro_de_casa := 0.0  # 0 = fuera, 1 = bajo un techo (para quitar bruma)
 var respiro_niebla_fijo := -1.0  # para las capturas: deja la niebla que va y viene quieta (0,3 a 0,85); -1 = suelta
+var calles_nuevas := false  # montañas y red de caminos nueva (CA-01): se decide al empezar y se guarda
 var primera_persona := false  # tecla V: vista desde los ojos del personaje
 const PoseSentado := preload("res://scripts/3d/vehiculos/pose_sentado.gd")
 const Especial := preload("res://scripts/3d/vehiculos/especial_vehiculo.gd")
@@ -574,6 +575,7 @@ func _elegir_mapa() -> void:
 	if Red.activa():
 		con_gente = bool(Red.bienvenida.get("gente", false)) if Red.es_cliente() else Fisica.on("gente_online")
 	MAPA_ALEATORIO = Ajustes.mapa_aleatorio
+	calles_nuevas = Fisica.on("calles_nuevas") and not en_patio()
 	if en_patio():
 		var Patio = load("res://scripts/3d/patio_vehiculos.gd")
 		Ajustes.cargar_partida = false
@@ -585,6 +587,7 @@ func _elegir_mapa() -> void:
 	if Red.es_cliente():  # (online) el mismo barrio que el anfitrión
 		Ajustes.cargar_partida = false
 		MAPA_ALEATORIO = Red.bienvenida["mapa_aleatorio"]
+		calles_nuevas = bool(Red.bienvenida.get("calles_nuevas", false))
 		semilla_mapa = Red.bienvenida["semilla"]
 		MAPA = Generador.generar(semilla_mapa) if MAPA_ALEATORIO else MAPA_FIJO
 		var ancho_c := 0
@@ -597,6 +600,7 @@ func _elegir_mapa() -> void:
 		datos_cargados = Partida.cargar()
 		if not datos_cargados.is_empty():
 			MAPA_ALEATORIO = datos_cargados["mapa_aleatorio"]
+			calles_nuevas = bool(datos_cargados.get("calles_nuevas", false))  # (una partida vieja sigue con sus calles)
 	if MAPA_ALEATORIO:
 		semilla_mapa = SEMILLA_FIJA if SEMILLA_FIJA != 0 else randi() % 1000000
 		if OS.get_environment("POCALIPTO_SEMILLA") != "":  # para las pruebas y capturas: siempre el mismo mapa
@@ -962,6 +966,7 @@ func guardar_partida() -> String:
 		return "Get off the bike to save"
 	var d := {}
 	d["mapa_aleatorio"] = MAPA_ALEATORIO
+	d["calles_nuevas"] = calles_nuevas
 	d["semilla"] = semilla_mapa
 	d["dia"] = reloj.dia
 	d["minutos"] = reloj.minutos
@@ -3688,6 +3693,8 @@ func a_cubierto() -> bool:
 		return true
 	if fabrica and fabrica.dentro(p):
 		return true
+	if mundo_grande and mundo_grande.red_malla and mundo_grande.red_malla.techo.dentro(p):
+		return true  # (en un túnel)
 	for lugar in get_tree().get_nodes_in_group("lugares"):
 		if lugar.has_method("a_cubierto") and lugar.a_cubierto(p):
 			return true

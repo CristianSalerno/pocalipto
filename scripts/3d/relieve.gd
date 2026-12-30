@@ -98,11 +98,29 @@ func olvidar_todo() -> void:
 
 # ---------------------------------------------------------------- altura
 
+var montes: RedCaminos = null  # las montañas (CA-01): se apunta antes que mg.red, para poder trazar los caminos
+
 ## Altura exacta del relieve en un punto (lenta: varias capas de ruido). Para pisar, usa pisable().
 func altura(x: float, z: float) -> float:
 	if not MundoVivo.on("relieve"):
 		return 0.0
+	if mg.red:  # montañas y red de caminos nueva (CA-01)
+		return mg.red.asentar(x, z, natural(x, z))
 	var h := _altura_tierra(x, z)
+	return mg.costa.altura(x, z, h) if mg.costa else h
+
+
+## La altura del terreno como si no hubiera caminos: lomas más altas, montañas, orillas y mar.
+func natural(x: float, z: float) -> float:
+	if not MundoVivo.on("relieve"):
+		return 0.0
+	var k := _cuanto_relieve(x, z)
+	var o := _orilla_lago(x, z)
+	var h := 0.0
+	if k > 0.0:
+		h = _campo(x, z) * k * 1.4 + montes.montana(x, z) * k
+	if o < 0.2:
+		h = h * (1.0 - _borde_lago(o)) + _perfil_orilla(o)
 	return mg.costa.altura(x, z, h) if mg.costa else h
 
 
@@ -342,6 +360,12 @@ func mezcla(x: float, z: float) -> PackedFloat32Array:
 	var grava := 0.0
 	var medio: float = mg.ANCHO_CARRETERA * 0.5
 	var a_calle: float = Trazado.distancia(mg, x, z)
+	if mg.red:
+		var ds: Vector3 = mg.red.distancias(x, z)
+		if ds.y < 6.0:  # los bordes de los caminos de tierra
+			tierra = maxf(tierra, 1.0 - smoothstep(-0.3, 2.6, ds.y + _medio.get_noise_2d(x * 3.0, z * 3.0) * 2.2))
+		if ds.z < 4.0 and _medio.get_noise_2d(x * 1.1 + 70.0, z * 1.1) > -0.32:  # senderos apenas marcados, a ratos se pierden
+			tierra = maxf(tierra, (1.0 - smoothstep(0.1, 1.5, ds.z)) * 0.92)
 	if a_calle < 12.0:
 		grava = 1.0 - smoothstep(medio - 0.6, medio + 3.2, a_calle + _medio.get_noise_2d(x * 3.0, z * 3.0) * 2.6)
 	var v := PackedFloat32Array([seco, tierra, bosque, arena, secarral, grava, clampf(hum * 0.5 + 0.5, 0.0, 1.0)])
@@ -378,6 +402,9 @@ func _imagen_pasto(c: Vector2i, vertices: PackedVector3Array, m: PackedFloat32Ar
 			var z := z0 + j * PASO
 			var d := cuanto_pasto(m, o, pendientes[v])
 			var libre := minf(Trazado.distancia(mg, x, z) - mg.ANCHO_CARRETERA / 2.0 - 0.6, 14.0)
+			if mg.red:
+				var ds: Vector3 = mg.red.distancias(x, z)
+				libre = minf(libre, minf(ds.y - 0.3, ds.z + 0.5))
 			for r in limpios:
 				libre = minf(libre, _distancia(r, x, z) - 1.0)
 			var fuera: bool = libre <= 0.0 or (_zona_camino.has_point(Vector2(x, z)) and mg._en_camino(x, z, 1.6))

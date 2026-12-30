@@ -467,9 +467,11 @@ func _buscar_tramos() -> void:
 	var paso: float = Descubierto.CELDA
 	var lado: float = Descubierto.LADO * paso
 	var barrio: Rect2 = mg.barrio
-	for cz in mg.carreteras_x:
+	if mg.red:
+		_tramos_red(mg.red, barrio)
+	for cz in ([] if mg.red else mg.carreteras_x):
 		_tramos_recta(func(t): return Vector2(o.x + t, cz), lado, paso, barrio, "carretera")
-	for cx in mg.carreteras_z:
+	for cx in ([] if mg.red else mg.carreteras_z):
 		_tramos_recta(func(t): return Vector2(cx, maxf(o.y + t, mg.costa.fin_carretera() if mg.costa else -INF)), lado, paso, barrio, "carretera")
 	for q in (mg.costa.pasarelas() if mg.costa else []):  # muelles de madera
 		if descubierto.visto(q[0].x, q[0].y) or descubierto.visto(q[1].x, q[1].y):
@@ -480,6 +482,20 @@ func _buscar_tramos() -> void:
 		var medio := (a + b) / 2.0
 		if descubierto.visto(medio.x, medio.y):
 			_tramos.append([a, b, "sendero"])
+
+
+## La red de caminos nueva, de a ~24 m, solo lo descubierto y fuera del barrio.
+func _tramos_red(red: RedCaminos, barrio: Rect2) -> void:
+	for v: Dictionary in red.vias:
+		var pts: PackedVector2Array = v.pts
+		var tipo: String = ["", "carretera", "carretera", "tierra", "sendero"][v.nivel]
+		var i := 0
+		while i < pts.size() - 1:
+			var j := mini(i + 3, pts.size() - 1)
+			var medio := (pts[i] + pts[j]) / 2.0
+			if not v.tun[i] and descubierto.visto(medio.x, medio.y) and not barrio.has_point(medio):
+				_tramos.append([pts[i], pts[j], tipo])
+			i = j
 
 
 func _tramos_recta(punto: Callable, lado: float, paso: float, barrio: Rect2, tipo: String) -> void:
@@ -540,6 +556,8 @@ func _dibujar_capa() -> void:
 				Estilo.trazo(capa, a - n * medio, b - n * medio, Estilo.TINTA, 1.5, 0.8)
 			else:
 				Estilo.trazo(capa, a, b, Estilo.TINTA, 2.2, 0.6)
+		elif tramo[2] == "tierra":  # camino de tierra: una sola raya fina
+			capa.draw_line(a, b, Color(Estilo.TINTA, 0.6), maxf(1.2, medio * 0.5), true)
 		else:
 			var largo := a.distance_to(b)
 			var k := 0.0

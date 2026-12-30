@@ -116,6 +116,10 @@ var _mat_teja: Material
 var costa: RefCounted  # el mar y el río (scripts/3d/mar/costa.gd); null con el interruptor "mar" apagado
 var relieve: RefCounted  # lomas, taludes y de qué está hecho el suelo (scripts/3d/relieve.gd)
 var _mat_carretera: ShaderMaterial
+var red: RedCaminos = null  # montañas y caminos que siguen el terreno (red_caminos.gd); null = calles rectas de antes
+var pueblos: Array = []  # los pueblos nuevos {r: lo reservado, puntos: [[entrada, hacia fuera]], nivel}
+var semaforos: Array = []  # [punto, giro] (los apuntan los pueblos y los dibuja red_malla)
+var red_malla: RedMalla = null  # y cómo se dibujan (red_malla.gd)
 
 
 func configurar(p_mundo: Node, p_semilla: int, tam_barrio: Vector2i) -> void:
@@ -215,8 +219,23 @@ func _al_cambiar_fisica(clave: String, valor: bool) -> void:
 ## Con todos los lugares ya puestos, las lagunas se apartan de las carreteras y de los lugares que
 ## pisaban (interruptor "caminos_secos").
 func secar_caminos() -> void:
+	var seco := _apartar_lagunas()
+	if mundo.calles_nuevas and MundoVivo.on("relieve"):
+		var nueva := RedCaminos.new(self, mundo.semilla_mapa)
+		red_malla = RedMalla.new(self, nueva)
+		relieve.montes = nueva
+		nueva.construir()
+		red = nueva
+		relieve.material.set_shader_parameter("sendas", 1.0)  # (los senderos se ven también en la roca)
+	if red or seco:
+		rehacer()
+	if red and mundo.modulo("propaganda") and mundo.modulo("propaganda").has_method("seguir_red"):
+		mundo.modulo("propaganda").seguir_red()
+
+
+func _apartar_lagunas() -> bool:
 	if costa == null or not Fisica.on("caminos_secos"):
-		return
+		return false
 	costa.caminos_eo = carreteras_x.duplicate()
 	costa.caminos_ns = carreteras_z.duplicate()
 	costa.margen_rio = 160.0
@@ -229,7 +248,7 @@ func secar_caminos() -> void:
 	_cache_piedras.clear()
 	_cache_agua.clear()
 	if ambiente: ambiente.olvidar()
-	rehacer()
+	return true
 
 
 ## ¿Hay laguna (no mar ni río) en ese rectángulo?
@@ -434,6 +453,9 @@ func _color_bioma(nombre: String, x: float, z: float) -> Color:
 
 
 func en_carretera(x: float, z: float, margen := 0.0) -> bool:
+	if red:
+		var ds := red.distancias(x, z)
+		return minf(ds.x, ds.y) < margen or red.tunel(x, z, 12.0, 6.0) != -INF
 	for cz in carreteras_x:
 		if absf(z - cz) < ANCHO_CARRETERA / 2.0 + margen:
 			return true
@@ -449,6 +471,8 @@ func _process(_delta: float) -> void:
 	if mundo == null or mundo.jugador == null:
 		return
 	var p: Vector3 = foco if foco.is_finite() else mundo.jugador.global_position
+	if red:
+		red_malla.seguir(mundo.jugador.global_position)
 	var aqui := Vector2i(floori(p.x / TAM), floori(p.z / TAM))
 	if aqui != _ultima:
 		_ultima = aqui
@@ -533,6 +557,8 @@ func materiales_para_precalentar() -> Array:
 	var lista: Array = [_mat_suelo, _mat_agua, _mat_asfalto, _mat_raya, _mat_madera, _mat_teja, _mat_carretera]
 	if relieve and relieve.material:
 		lista.append(relieve.material)
+	if red_malla:
+		lista.append_array(red_malla.materiales())
 	return lista + _precargar_modelos() + _materiales_arbol
 
 
@@ -957,6 +983,8 @@ func _choques_en_hilo(c: Vector2i, talados: Dictionary, res: Dictionary) -> void
 	var amb: Dictionary = ambiente.calcular(c) if MundoVivo.on("ambiente") and ambiente else {}
 	res.merge(_calcular_fisica_agua(Vector3(c.x * TAM, 0, c.y * TAM)))
 	res["choques"] = _calcular_choques(cosas, piedras, amb)
+	if red:
+		res["choques"].append_array(red_malla.choques(c))
 
 
 ## Crea el cuerpo de choques de una parcela en varios fotogramas. Entra al mundo entero, al final.
@@ -1026,6 +1054,8 @@ func _calcular_parcela(c: Vector2i, talados: Dictionary, huecos: Array) -> Dicti
 	if MundoVivo.on("ambiente") and ambiente:
 		d["ambiente"] = ambiente.calcular(c)
 	d["fisica_agua"]["choques"] = _calcular_choques(cosas, d.get("piedras", {}), d.get("ambiente", {}))
+	if red:
+		d["fisica_agua"]["choques"].append_array(red_malla.choques(c))
 	var del_suelo = d["suelo"]["datos"]
 	if MundoVivo.on("plantas") and del_suelo != null:
 		d["plantas"] = _calcular_plantas(c, del_suelo)
@@ -1070,6 +1100,11 @@ func _armar_parcela(c: Vector2i, d: Dictionary, por_partes := false) -> Node3D:
 	var suelo := MeshInstance3D.new()
 	suelo.mesh = malla_suelo
 	suelo.material_override = relieve.material if s["material"] == "relieve" else _mat_suelo
+	if red and suelo.mesh and suelo.mesh.get_aabb().end.y > 6.0:
+		# Dentro de un túnel el shader agacha la ladera (ver "excavar" en suelo.gdshader): si la caja no lo sabe,
+		# Godot cree que el monte está fuera de la vista y deja un agujero
+		var caja: AABB = suelo.mesh.get_aabb()
+		suelo.custom_aabb = caja.merge(AABB(Vector3(caja.position.x, minf(caja.position.y, 0.0), caja.position.z), Vector3.ONE))
 	if s["material"] != "plano":
 		suelo.position = origen  # (la malla del relieve va en metros desde la esquina de la parcela)
 	suelo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1089,6 +1124,8 @@ func _armar_parcela(c: Vector2i, d: Dictionary, por_partes := false) -> Node3D:
 		pasos.append(_poner_malla.bind(nodo, d["rayas"], _mat_raya))
 	for arrays in d.get("tramos", []):
 		pasos.append(_poner_malla.bind(nodo, arrays, _mat_carretera))
+	if d.has("vias"):
+		pasos.append_array(red_malla.pasos(nodo, d["vias"]))
 	if por_partes:
 		_encargar_trozos(nodo, c, pasos)
 	else:
@@ -2047,6 +2084,9 @@ func _poner_agua(nodo: Node3D, arrays: Array) -> void:
 ## Las carreteras de una parcela. Con "carreteras" (mundo vivo): tiras que siguen el relieve
 ## ("tramos"); si no, los planos de asfalto de antes ("asfalto") y TODAS las rayas en una malla.
 func _calcular_carreteras(origen: Vector3, d: Dictionary) -> void:
+	if red:
+		d["vias"] = red_malla.calcular(Vector2i(roundi(origen.x / TAM), roundi(origen.z / TAM)))
+		return
 	var trozos := []  # [Rect2, va de este a oeste]
 	for cz in carreteras_x:
 		if cz + ANCHO_CARRETERA < origen.z or cz - ANCHO_CARRETERA > origen.z + TAM:
@@ -2242,7 +2282,7 @@ func _crear_fisica(c: Vector2i) -> Node3D:
 	var cosas := _cosas_de(c)
 	var piedras := _piedras_de(c) if MundoVivo.on("piedras") else {}
 	var amb: Dictionary = ambiente.datos(c) if MundoVivo.on("ambiente") else {}
-	for d in _calcular_choques(cosas, piedras, amb):
+	for d in _calcular_choques(cosas, piedras, amb) + (red_malla.choques(c) if red else []):
 		cuerpo.add_child(_forma_choque(d))
 	_terminar_fisica(c, cuerpo)
 	return cuerpo
@@ -2548,6 +2588,8 @@ func _reservado(x: float, z: float, margen := 0.0) -> bool:
 
 
 func _en_camino(x: float, z: float, ancho: float) -> bool:
+	if red and red.distancias(x, z).z < ancho - 0.6:
+		return true
 	if camino.size() < 2:
 		return false
 	var p := Vector2(x, z)

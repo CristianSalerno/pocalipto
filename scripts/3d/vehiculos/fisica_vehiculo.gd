@@ -309,6 +309,8 @@ func _factor_suelo() -> float:
 			return 1.0  # el barrio
 		if not m.mundo_grande.en_carretera(p.x, p.z, 1.0):
 			return datos.campo
+		if m.mundo_grande.red and m.mundo_grande.red.distancias(p.x, p.z).x > 1.0 and m.mundo_grande.red.tunel(p.x, p.z) == -INF:
+			return lerpf(datos.campo, 1.0, 0.6)  # camino de tierra: ni el campo ni el asfalto
 	return 1.0
 
 
@@ -321,7 +323,7 @@ func _agua_debajo(delta: float) -> void:
 	var m := get_parent()
 	if m and "mundo_grande" in m and m.mundo_grande:
 		var aqui: Vector2 = m.mundo_grande.agua_en(global_position.x, global_position.z)
-		if m.mundo_grande.costa and global_position.y > 0.6:
+		if m.mundo_grande.costa and _por_encima():
 			aqui = Vector2.ZERO  # por encima del agua: un puente o un muelle
 		hondo_agua = aqui.x
 		if datos.agua:
@@ -339,10 +341,17 @@ func _agua_debajo(delta: float) -> void:
 				add_collision_exception_with(c)
 
 
+## Va por un puente o un muelle, por encima del agua (las montañas también son altas: se mira el fondo).
+func _por_encima() -> bool:
+	var relieve = MundoVivo.relieve
+	var fondo: float = relieve.pisable(global_position.x, global_position.z) if relieve != null else 0.0
+	return global_position.y > maxf(fondo, 0.0) + 0.6
+
+
 ## (coches y motos) ¿Se está metiendo en agua más honda que AGUA_TOPE? Salir hacia la orilla sí se puede.
 func _demasiada_agua(antes: Vector3) -> bool:
 	var m := get_parent()
-	if not (m and "mundo_grande" in m and m.mundo_grande) or (m.mundo_grande.costa and global_position.y > 0.6):
+	if not (m and "mundo_grande" in m and m.mundo_grande) or (m.mundo_grande.costa and _por_encima()):
 		return false
 	var ahora: float = m.mundo_grande.agua_en(global_position.x, global_position.z).x
 	return ahora > AGUA_TOPE and ahora > m.mundo_grande.agua_en(antes.x, antes.z).x
@@ -681,6 +690,13 @@ func _mover(delta: float) -> void:
 		global_position.z = antes_del_agua.z
 		vel = Vector3.ZERO
 		previa = Vector3.ZERO
+	if not datos.agua and not _por_encima():
+		var llega := MundoVivo.sin_trepar(antes_del_agua, global_position, MundoVivo.CUESTA_TOPE_RUEDAS)
+		if not llega.is_equal_approx(global_position):  # ladera de montaña: las ruedas no agarran
+			vel = (llega - antes_del_agua) / maxf(delta, 0.001)
+			vel.y = 0.0
+			previa = vel
+			global_position = llega
 	_apoyar(delta)
 	if not celdas_bloqueadas.is_empty() and global_position.distance_to(origen) > 1.5:
 		get_parent().liberar_celdas(celdas_bloqueadas)

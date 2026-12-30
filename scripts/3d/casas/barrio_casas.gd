@@ -111,7 +111,7 @@ func levantar(p_modulo: Node3D, p_clave: String, p_plano: Dictionary, p_azar: Ra
 	for p in plano["piezas"]:
 		poner(p[0], p[1], p[2], p[3])
 	if vestidor:
-		vestidor.barrio(plano, DatosPueblos.BARRIOS.get(clave, {}))
+		vestidor.barrio(plano, plano.get("vestido", DatosPueblos.BARRIOS.get(clave, {})))
 	terminar()
 
 

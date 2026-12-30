@@ -119,6 +119,8 @@ func _buscar_fuentes(j: Vector3) -> void:
 	var techos: Node = mundo.modulo("techos")  # (casas de los pueblos, con sus áticos y casetas)
 	if techos:
 		_fuentes.append(techos)
+	if mundo.mundo_grande and mundo.mundo_grande.red_malla:  # (túneles, CA-01)
+		_fuentes.append(mundo.mundo_grande.red_malla.techo)
 	_sueltos.clear()
 	for t in get_tree().get_nodes_in_group("techos"):
 		for c: Vector2i in t.casillas:  # (los módulos de casas y de la planta las tienen vacías)

@@ -134,6 +134,8 @@ func _color(x: float, z: float, mg: Node) -> Color:
 		var de_costa: Color = mg.costa.color_mapa(x, z)
 		if de_costa.a > 0.0:
 			return de_costa
+	if mg.red and mg.red.distancias(x, z).y < 0.0 and mg.red.distancias(x, z).x > 0.0:
+		return Color(0.5, 0.4, 0.29)  # camino de tierra
 	if mg.en_carretera(x, z):
 		return Color(0.3, 0.3, 0.32)
 	if mg._en_camino(x, z, 1.8):
