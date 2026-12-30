@@ -321,7 +321,7 @@ func _pegar() -> void:
 	for par in cerca:
 		if dados >= int(d["varios"]):
 			break
-		var dano := float(d["dano"]) * Personajes.rasgo("golpe") * (1.0 if dados == 0 else 0.6) * j.efecto("golpe")
+		var dano: float = float(d["dano"]) * Personajes.rasgo("golpe") * (1.0 if dados == 0 else 0.6) * j.efecto("golpe")
 		if par[1].has_method("recibir_golpe_arma"):
 			par[1].recibir_golpe_arma(dano, j.global_position, en_mano)
 		else:
