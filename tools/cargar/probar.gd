@@ -239,10 +239,10 @@ func _heridos(gente: Array) -> void:
 	await pasos(0.8)
 	mira("sigue herido en el suelo", h.herido and h.cargado_por == null and h.modelo.rotation.x > 1.4)
 	mundo.mochila.anadir("v", 1)
-	var vendas: int = mundo.mochila.cantidad("Bandage")
+	var vendas: int = mundo.mochila.cantidad("Stickov Bandage")
 	h.usar(true)
 	await pasos(0.3)
-	mira("la venda lo levanta", not h.herido and mundo.mochila.cantidad("Bandage") == vendas - 1 and absf(h.modelo.rotation.x) < 0.3)
+	mira("la venda lo levanta", not h.herido and mundo.mochila.cantidad("Stickov Bandage") == vendas - 1 and absf(h.modelo.rotation.x) < 0.3)
 	h.global_position += Vector3(0, 0, 40)
 
 	var z: Node3D = mundo.crear_enemigo(j.global_position + Vector3(0, 0, -1))

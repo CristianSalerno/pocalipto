@@ -4,6 +4,15 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 29/12/2026 · Dos temas electro en la radio (rama web-beta, pedido por Pablo)
+
+- **Qué cambió:** la radio tiene dos canciones más, "Queue for the Bread" y "Your Money Is Our Money", de unos 2:40, electro house con frases sueltas cuando corta el ritmo. Están solo en inglés: con el juego en español suenan igual. También están en la radio de la página.
+- **Ojo:** `tools/propaganda/integrar_discos.py` reescribe la lista de `datos/radio_canciones.gd`; si se vuelve a pasar, hay que agregar estas dos otra vez.
+- **Cómo probarlo:** `B` en un vehículo cerrado, `E` en una radio de casa, o la de bolsillo desde la mochila (`I`). Pasan `tools/propaganda/probar_letra.gd` (53) y `tools/propaganda/probar_radio.gd` (16).
+- **Peso:** 7 MB más.
+- **Sin probar:** online y el rendimiento.
+- **Dudas para Conie:** ninguna.
+
 ## 30/12/2026 — Agua nueva, ciudad partida en dos, lluvia que moja y ropa empapada (AG-01 a AG-04, pedido por Pablo)
 Rama `agua-nueva`. Todo se prende y apaga en F2.
 
