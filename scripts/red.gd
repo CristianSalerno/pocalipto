@@ -242,10 +242,10 @@ func _paciencia(id: int, cargando: bool) -> void:
 @rpc("any_peer", "reliable")
 func _ya_dentro() -> void:
 	if es_anfitrion():
-		# Unos segundos después: lo que se le mandó mientras cargaba aún está sin confirmar, y con la paciencia corta
+		# Bastante después: lo que se le mandó mientras cargaba aún está sin confirmar, y con la paciencia corta
 		# ya cuenta como "20 s sin noticias" (a quien tardaba más de eso en cargar se le echaba justo al entrar).
 		var quien := multiplayer.get_remote_sender_id()
-		get_tree().create_timer(8.0).timeout.connect(func(): _paciencia(quien, false))
+		get_tree().create_timer(40.0).timeout.connect(func(): _paciencia(quien, false))
 
 
 func _al_irse_alguien(id: int) -> void:
@@ -382,7 +382,7 @@ func mundo_listo(el_mundo: Node) -> void:
 		for c in pendientes:  # lo que pasó mientras cargaba
 			c.call()
 		pendientes.clear()
-		get_tree().create_timer(3.0).timeout.connect(func(): _paciencia(1, false))  # (cuando ya se han puesto al día)
+		get_tree().create_timer(30.0).timeout.connect(func(): _paciencia(1, false))  # (con holgura: recién entrado, el ida y vuelta llega a 20 s y se cortaba)
 		_ya_dentro.rpc_id(1)
 		if _cambio_de_nombre:
 			_cambio_de_nombre = false
