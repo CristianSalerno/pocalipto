@@ -21,6 +21,15 @@ Las entradas nuevas van arriba.
 - **Al juntar ramas:** `cerros` (montañas para explorar) y `agua-nueva` tocan los mismos archivos (`relieve.gd`, `mundo_grande.gd`, `mundo_vivo.gd`); hay que conservar los dos enganches. `agua-nueva` también cambia `suelo.gdshader` y `carretera.gdshader`, y tiene un puente volado (`roto`) que esta red no debe contar como cruce. Las dos ramas juntas no están probadas: ahí hay que correr `tools/caminos/revisar.gd`. La versión de la red queda en 18: la próxima rama que entre la sube otra vez.
 - **Dudas para Pablo:** ¿110 m de alto está bien o las querés más bajas? ¿Los senderos se notan lo justo?
 
+## 30/12/2026 — Tratamiento visual "Chernóbil" (IMG-01, pedido por Pablo)
+- **Qué cambió:** la imagen del juego tiene un acabado nuevo: colores apagados y verdosos, esquinas más marcadas, un poco más de niebla, brillo suave en las luces, bordes oscuros y grano de película. No se añadió nada al mundo. Pablo lo eligió entre tres opciones con capturas.
+- **Cómo probarlo:** entrar a una partida; ya viene prendido. Con `F2`, en "Look & HUD", la fila "Chernobyl look" lo apaga y lo prende para comparar. También se puede abrir el juego con `POCALIPTO_TRATAMIENTO_VIEJO=1`.
+- **Cómo está hecho:** `scripts/3d/tratamiento.gd` tiene todos los valores juntos, y `shaders/tratamiento.gdshaderinc` hace el color. Va debajo de los textos y los iconos, así que no los tiñe. En calidad gráfica baja se usa una versión más liviana, que solo hace color, viñeta y grano.
+- **Comprobado (calidad alta, antes de unir los edificios destructibles):** `tools/capturas_luz/tratamiento.gd` saca fotos con y sin el tratamiento (día, noche, lluvia y primera persona) y revisa que al apagarlo todo vuelva a como estaba. Fotos en `_capturas_tratamiento_visual/`.
+- **Sin comprobar:** la versión liviana de calidad gráfica baja (la prueba se cortó al cargar), las fotos sobre el main más nuevo (solo se importó, sin errores) y cuánto cuesta en fotogramas por segundo (IMG-02).
+- **Dudas para Conie:** ninguna.
+
+
 ## 30/12/2026 — Helicóptero soviético (VH-16, pedido por Pablo)
 - **Qué cambió:** existe el "Kolibri-2 Air Taxi", un helicóptero chico, soviético y viejo. Lleva 2 personas y solo 4 huecos de carga.
 - **Dónde está:** perdido en claros del campo, uno cada 1,4 km más o menos (unos 50 en todo el mapa de 10 × 10 km). Le faltan una o dos piezas y tiene entre 5 y 14 % de combustible.
