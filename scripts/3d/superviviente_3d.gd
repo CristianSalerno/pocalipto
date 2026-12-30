@@ -1277,7 +1277,7 @@ func _postura_herido() -> void:
 
 ## Una venda (E) lo pone de pie al momento.
 func _vendar() -> void:
-	var venda := "Bandage"
+	var venda := "Stickov Bandage"
 	if mundo.mochila.cantidad(venda) <= 0:
 		mundo.mostrar_mensaje("No bandages. Carry %s somewhere quiet to recover." % nombre, 3.0)
 		return
