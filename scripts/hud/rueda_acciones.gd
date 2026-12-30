@@ -6,6 +6,7 @@ extends CanvasLayer
 ##               Un toque corto de ← sigue siendo construir (comparten botón: ver quiere_construir).
 ##   Ratón ..... mantener la rueda apretada, apuntar y soltar. Girarla: pestaña. Clic derecho: cancelar.
 ##   Teclado ... mantener Q, apuntar con el ratón o con ← / →, y soltar. ↑ / ↓: pestaña. Esc: cancelar.
+##               Con alguien al lado o al hombro, un toque corto de Q lo carga o lo baja (ver quiere_cargar).
 ##
 ## El juego NO se para mientras está abierta. Las acciones no se repiten aquí: se "pulsa" la acción de siempre
 ## (InputEventAction), así que si cambia lo que hace una tecla, la rueda hace lo mismo.
@@ -34,6 +35,8 @@ var _raton := Vector2.ZERO
 var _angulo := NAN  # hacia dónde se apunta (0 = arriba), NAN = a ningún lado
 var _apretada_en := -1  # ← del mando pulsada: aún no se sabe si es toque o rueda
 var _toque_en := -10000  # cuándo se pidió construir (toque corto o desde la rueda); caduca enseguida
+var _es_cargar := false  # lo que está pulsado es la Q con alguien para cargar (no la ← del mando)
+var _toque_cargar_en := -10000  # cuándo se pidió cargar o bajar a alguien con un toque corto
 var _agachado := false
 var _iconos := {}  # ruta -> textura (guardadas: si no, Godot las suelta antes de dibujarlas)
 var _cerrada_en := -10  # fotograma en que se cerró
@@ -78,6 +81,20 @@ func quiere_construir() -> bool:
 		_toque_en = -10000
 		return true
 	return Input.is_action_just_pressed("construir") and _apretada_en < 0 and not abierta
+
+
+## Lo pregunta el módulo "cargar": la Q es un toque corto para él y la rueda si se mantiene.
+func quiere_cargar() -> bool:
+	if Time.get_ticks_msec() - _toque_cargar_en < 250:
+		_toque_cargar_en = -10000
+		return true
+	return Input.is_action_just_pressed("cargar") and _apretada_en < 0 and not abierta
+
+
+## ¿Esta tecla también es la de cargar, y hay a quien cargar o bajar? (si no, la rueda se abre al instante)
+func _puede_ser_cargar(evento: InputEvent) -> bool:
+	var cargar: Node = mundo.modulo("cargar")
+	return cargar != null and evento.is_action("cargar") and cargar.hay_a_quien()
 
 
 func abrir() -> void:
@@ -129,6 +146,10 @@ func _input(evento: InputEvent) -> void:
 			return
 		if evento is InputEventJoypadButton and evento.is_action("construir") and _a_pie():
 			_apretada_en = Time.get_ticks_msec()
+			_es_cargar = false
+		elif _puede_ser_cargar(evento):
+			_apretada_en = Time.get_ticks_msec()
+			_es_cargar = true
 		else:
 			abrir()
 			get_viewport().set_input_as_handled()
@@ -137,7 +158,10 @@ func _input(evento: InputEvent) -> void:
 		if _apretada_en >= 0:
 			_apretada_en = -1
 			if puede_abrir():
-				_toque_en = Time.get_ticks_msec()
+				if _es_cargar:
+					_toque_cargar_en = Time.get_ticks_msec()
+				else:
+					_toque_en = Time.get_ticks_msec()
 		elif abierta:
 			cerrar(true)
 			get_viewport().set_input_as_handled()

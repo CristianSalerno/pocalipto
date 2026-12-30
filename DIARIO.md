@@ -4,6 +4,22 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 30/12/2026 — Cargar gente al hombro (CG-01, pedido por Pablo)
+- **Qué cambió:** se puede levantar, llevar al hombro como un militar y soltar a heridos, aliados, cualquier superviviente, rivales y zombies. Con peso encima caminas más despacio (×0,74), corres menos y haces más ruido. El código está en `scripts/modulos/cargar.gd`.
+- **Si se resiste, te pega:** cada 2 o 3 segundos, 6 de daño un superviviente, 8 un rival, 7 un zombie (los radiactivos además contagian). Los aliados y los heridos no hacen nada. Llevarse a alguien que no es aliado le baja la confianza, y agarrar a uno de un grupo rival pacífico vuelve hostil al grupo.
+- **Heridos (nuevo):** un aliado que se queda sin salud cae herido en vez de morir; los demás, 6 de cada 10 veces. Con zombies cerca se desangra en 3 minutos; en un sitio tranquilo se recupera solo. Con una venda (E) se levanta al momento.
+- **Aliados y perro:** dejan en paz al zombie que alguien lleva encima.
+- **Aldeas:** su gente también se puede herir, cargar y curar. Si te llevas a uno que no es aliado ni está herido, responde toda la aldea.
+- **La cara se ve (pedido por Pablo):** el cuerpo quedaba pegado al cuello y tapaba la cara del que carga. Ahora va más afuera y más bajo, apoyado en el hombro, y el brazo cruza por delante de las piernas para sujetarlas.
+- **Online:** funciona en compañía y la versión de la red sube a 19: todos tienen que tener el mismo juego.
+- **Cómo probarlo:** acercarse a alguien y un toque corto de Q; otro toque para bajarlo. Mantener Q sigue abriendo la rueda de acciones (comparten tecla). Con mando, mantener apretado el stick izquierdo. Se apaga en F2 ("cargar" y "heridos").
+- **Comprobado, con todo main junto (caminata nueva, cigarros y armas de mano):** sin ventana, aliado, hostil, herido, venda, zombie, la tecla `Q` y las aldeas; online con anfitrión e invitado, 3 de 3 bien. Con fotos en el mundo: aliado, herido y zombie al hombro, caminando y corriendo.
+- **Ojo:** en una prueba online anterior, con la máquina muy cargada, el invitado soltó al herido antes de tiempo. No se repitió y no se encontró la causa; `tools/cargar/online.gd` ahora escribe cada cambio, para verlo si vuelve a pasar.
+- **La prueba de la rueda** (`tools/pruebas_rueda/probar.gd`) falla a veces, con o sin este cambio (2 de 4 con la rueda de main, 3 de 4 con esta): si la máquina va lenta, el toque simulado de ← dura más de 200 ms y cuenta como mantener. Con toques rápidos pasa. Ahora la prueba escribe cuánto duró.
+- **Sin comprobar:** cargar a un rival, un mando de verdad, la primera persona (al cargar se ocultan las manos vacías), otros cuerpos y el rendimiento (sin medir, por pedido de Pablo).
+- **No se puede todavía:** cargar a otro jugador online ni meter en un coche a quien llevas.
+- **Dudas para Pablo:** ¿quieres poder meter al cargado en el coche? ¿El daño del que se resiste está bien o es poco?
+
 ## 30/12/2026 — 16 armas de mano nuevas, con golpes que se sienten y fuego amigo (MELE, pedida por Pablo)
 - **Qué cambió:** hay 16 armas de mano nuevas, modeladas por nosotros. Filos: cuchillo de cocina, bayoneta, cuchilla de carnicero, sable, espadón de teatro, hachuela y hacha de bombero. Cosas encontradas: palanca, hierro con hormigón, tabla con clavos, sartén, maza, palo de hockey, señal de tránsito, palo de amasar y sopapa.
 - **Dónde salen:** cada una donde tiene sentido. El hacha de bombero en los bomberos, el palo de amasar en la panadería, el espadón y el sable en la casa de cultura, la bayoneta en lo militar, la sopapa en los baños. También en talleres, cocinas, tiendas, basura y vehículos.

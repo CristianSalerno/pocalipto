@@ -39,6 +39,10 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if herido or cargado_por != null:  # en el suelo o al hombro de alguien: ni pelea ni pasea (CG-01)
+		Gestos.mostrar(_lleva, false)
+		super(delta)
+		return
 	if mundo == null or muerto or remoto or aliado:
 		super(delta)
 		return
@@ -82,9 +86,9 @@ func _a_quien_pego(delta: float) -> Node3D:
 	return _enemigo if is_instance_valid(_enemigo) else null
 
 
-## (para lo que hace un superviviente: no huye de ninguno)
+## (para lo que hace un superviviente: no huye de ninguno; herido en el suelo sí le importan)
 func _infectado_cerca() -> Node3D:
-	return null
+	return super() if herido else null
 
 
 ## Un superviviente amenazado se va corriendo; esta gente no.

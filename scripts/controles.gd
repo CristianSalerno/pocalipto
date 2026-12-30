@@ -41,6 +41,7 @@ const TECLAS := {
 	"inv_usar": [KEY_E, KEY_ENTER],  # dentro del inventario: comer o beber
 	"inv_tirar": [KEY_Q],  # dentro del inventario: tirar al suelo
 	"golpear": [KEY_F],
+	"cargar": [KEY_Q],  # levantar a alguien al hombro y bajarlo (toque corto; mantener = rueda. Mando: mantener L3; scripts/modulos/cargar.gd)
 	"reiniciar": [KEY_ENTER, KEY_R],  # en la pantalla de muerte
 	"vista": [KEY_V],  # cambiar entre la vista de arriba y la primera persona
 	"fabricar": [KEY_G],  # abre el inventario directamente en la lista FABRICAR
@@ -96,6 +97,7 @@ const FILAS := [
 	["rodar", "Roll / jump fence", "pie"],
 	["interactuar", "Use / pick up / talk", "pie"],
 	["golpear", "Hit", "pie"],
+	["cargar", "Carry someone / put down", "pie"],
 	["disparar", "Shoot", "pie"],
 	["pistola", "Pistol", "pie"],
 	["pala", "Shovel", "pie"],
@@ -138,6 +140,8 @@ const FILAS := [
 
 ## Estas dos pueden tener el MISMO botón del mando: un toque corto construye y mantenerlo abre la rueda.
 const COMPARTEN := ["construir", "rueda"]
+## Y estas dos, la misma TECLA: un toque corto carga o baja a alguien y mantenerla abre la rueda.
+const COMPARTEN_TECLA := ["cargar", "rueda"]
 
 ## Acciones que en el mando van con un stick (no se cambian: se enseñan como "Stick")
 const CON_STICK := {
@@ -234,7 +238,7 @@ static func poner_tecla(accion: String, codigo: int, teclas_propias: Dictionary)
 	var aviso := ""
 	for f in FILAS:
 		var otra: String = f[0]
-		if otra == accion or f[2] != grupo_de(accion):
+		if otra == accion or f[2] != grupo_de(accion) or (otra in COMPARTEN_TECLA and accion in COMPARTEN_TECLA):
 			continue
 		if tecla_principal(otra, teclas_propias) == codigo:
 			_poner_o_quitar(teclas_propias, otra, antes, TECLAS.get(otra, [NINGUNO]))

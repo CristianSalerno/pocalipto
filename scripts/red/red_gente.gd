@@ -336,6 +336,10 @@ func _orden(nombre: String, cual: String) -> void:
 		s.jugador = j
 		s.huir_de_ti()
 		return
+	if cual == "curar":  # le ha puesto una venda
+		if j.global_position.distance_to(s.global_position) < 4.0:
+			s.curado()
+		return
 	if s.ocupado_con != quien:
 		return
 	match cual:

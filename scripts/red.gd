@@ -26,7 +26,7 @@ signal jugadores_cambiados
 const Nombres := preload("res://datos/personajes/nombres.gd")
 const PUERTO := 24680
 const MAX_JUGADORES := 5
-const VERSION := 18  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
+const VERSION := 19  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
 const ENVIOS_POR_SEGUNDO := 15.0
 const ZOMBIS_POR_SEGUNDO := 10.0
 const ALFABETO := "0123456789ABCDEFGHJKMNPQRSTVWXYZ"  # sin I, L, O, U para no confundirse
@@ -497,6 +497,7 @@ func _quitar_remoto(id: int) -> void:
 	extra.hogar.se_fue(id)
 	extra.legendarios.se_fue(id)
 	extra.bicis.se_fue(id)
+	extra.cargar.se_fue(id)
 	if remotos.has(id):
 		if is_instance_valid(remotos[id]):
 			remotos[id].queue_free()
