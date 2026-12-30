@@ -12,6 +12,7 @@ const PASO := 2.0  # metros entre vértices del suelo
 const ALTO_LOMAS := 10.0  # metros de la loma más alta
 const Suelo = preload("res://shaders/suelo.gdshader")
 
+var cerros: Array = []  # cerros altos puestos a mano (modulos/legendarios.gd); fijos antes de empezar
 var mg: Node  # mundo_grande.gd
 var n_lado := 32  # cuadros por lado de una parcela (TAM / PASO)
 var material: ShaderMaterial
@@ -155,7 +156,24 @@ func _perfil_orilla(o: float) -> float:
 	return (agua + 0.2 * smoothstep(0.0, 0.012, o)) * _borde_lago(o)
 
 
+## El campo con los cerros de los legendarios encima: {c, radio, alto, base}. Van después de los llanos (k): si alguien
+## reserva un pedacito cerca más tarde (las huellas de una aldea), el cerro no se aplana y lo de arriba no queda en el aire.
 func altura_campo(x: float, z: float, k: float) -> float:
+	var h := _campo_llano(x, z, k)
+	for c in cerros:
+		var d: float = c["c"].distance_to(Vector2(x, z))
+		if d < c["radio"]:
+			var m: float = 1.0 - smoothstep(10.0, c["radio"], d)
+			h = lerpf(h, c["base"], m) + c["alto"] * m
+	return h
+
+
+## ¿Cae en la ladera de un cerro de legendario?
+func en_cerro(x: float, z: float, margen := 0.0) -> bool:
+	return cerros.any(func(c: Dictionary) -> bool: return c["c"].distance_to(Vector2(x, z)) < c["radio"] + margen)
+
+
+func _campo_llano(x: float, z: float, k: float) -> float:
 	if k <= 0.0:
 		return 0.0
 	var h := _campo(x, z)

@@ -348,6 +348,8 @@ func casa_montada(e: Node3D) -> void:
 		mundo.modulo("tiendas").casa_montada(e)
 	if mundo.modulo("lugares"):
 		mundo.modulo("lugares").casa_montada(e)
+	if e.rotura != null and mundo.modulo("destruccion"):
+		mundo.modulo("destruccion").casa_montada(e)
 	# inquilinos (una sola vez por partida; en red los pone el anfitrión)
 	if visitadas.has(e.indice) or (Red.activa() and not Red.es_anfitrion()):
 		return
@@ -464,6 +466,8 @@ func altura(p: Vector3) -> float:
 	if e == null:
 		return -INF
 	var l: Vector3 = e.a_local(p)
+	if e.rotura != null:
+		return e.rotura.altura(p, l)
 	var i: int = e.obra.superficie(l.x, l.z, l.y)
 	return e.global_position.y + e.obra.altura_en(e.obra.superficies[i], l.x, l.z) if i >= 0 else 0.0
 

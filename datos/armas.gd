@@ -131,6 +131,17 @@ const ARMAS := {
 		"sonidos": {"tiro": ["tambor_tiro", 3], "vacio": "pistola_vacio", "sacar": "fusil_cargador_sale", "meter": "fusil_cargador_entra",
 			"corredera": "fusil_cerrojo", "casquillo": ["casquillo", 4], "atasco": "arma_atasco", "destraba": "arma_destraba"},
 	},
+	# DT-03: tumba paredes. No dispara balas: "cohete" le dice a disparos.gd que suelte uno (scripts/3d/armas/explosivos.gd)
+	"lanzacohetes": {"nombre": "Glasnost rocket launcher", "epoca": true, "larga": true, "cohete": true, "recarga_por": "suelta", "cargador": 1, "objeto_cargador": "Rocket", "repuestos_al_empezar": 0,
+		"una_mano": false, "espera": 1.2, "alcance": 160.0, "recarga": 1.5, "recarga_vacia": 1.5, "cada_bala": 1.3,
+		"dano": {"cabeza": 150.0, "cuerpo": 150.0, "piernas": 150.0}, "cae_desde": 160.0, "dano_lejos": 1.0,
+		"desvio": 0.35, "desvio_andando": 1.8, "desvio_corriendo": 5.0, "desvio_una_mano": 0.0, "desvio_por_tiro": 2.0, "desvio_tope": 3.0, "desvio_baja": 2.4,
+		"sube": 5.0, "sube_varia": 0.6, "ladea": 1.4, "una_mano_patea": 1.0, "temblor": 0.6, "luz": 14.0, "luz_radio": 18.0, "llama": 0.5, "ruido": 60.0,
+		"casquillo": 0.034, "casquillo_al": "nada", "atasco": 0.0, "ensucia": 0.01,
+		"fp": {"pos": Vector3(0.17, -0.13, -0.24), "apunta": Vector3(0.11, -0.1, -0.2)},
+		"sonidos": {"tiro": ["cohete_sale", 1], "vacio": "pistola_vacio", "sacar": "cerrojo_abre", "meter": "peine_entra", "corredera": "cerrojo_cierra",
+			"casquillo": ["casquillo", 4], "atasco": "arma_atasco", "destraba": "cerrojo_abre"},
+		"cadera": 3.0, "mira": 0.3, "calor_tiro": 1.6, "calor_tope": 1.6, "empuje": 6.0, "tira": 0.6, "boca": "escopeta", "vaina": "762r", "atraviesa": 0.0},
 }
 
 ## Cuerpo a cuerpo de época. "espera" entre golpes, "angulo" que barre, "varios": a cuántos puede pegar de una vez,
@@ -196,9 +207,6 @@ const GOLPE := {
 	"sarten": {"nombre": "Frying pan", "dano": 36.0, "alcance": 1.5, "angulo": 100.0, "espera": 0.5, "energia": 7.0, "varios": 2, "manos": 1,
 		"aire": "aire_pesado", "sonidos": ["mazazo_cano"], "ruido": 14.0,
 		"golpes": ["reves", "tajo", "mazazo"], "empuje": 4.5, "aturde": 1.0, "tira": 0.3, "espanta": 0.3},
-	"maza": {"nombre": "Sledgehammer", "dano": 110.0, "alcance": 1.9, "angulo": 80.0, "espera": 1.1, "energia": 18.0, "varios": 2, "manos": 2,
-		"aire": "aire_pesado", "sonidos": ["mazazo_1", "mazazo_2"],
-		"golpes": ["mazazo", "barrido"], "empuje": 6.5, "aturde": 0.9, "tira": 0.6, "espanta": 0.3},
 	"hockey": {"nombre": "Hockey stick", "dano": 44.0, "alcance": 2.0, "angulo": 130.0, "espera": 0.6, "energia": 9.0, "varios": 3, "manos": 2,
 		"aire": "aire_filo", "sonidos": ["mazazo_1", "mazazo_2"],
 		"golpes": ["barrido", "reves"], "empuje": 3.0, "aturde": 0.4, "tira": 0.15, "espanta": 0.1},
@@ -211,11 +219,19 @@ const GOLPE := {
 	"sopapa": {"nombre": "Plunger", "dano": 8.0, "alcance": 1.7, "angulo": 60.0, "espera": 0.5, "energia": 5.0, "varios": 1, "manos": 1,
 		"aire": "aire_filo", "sonidos": ["mazazo_1"],
 		"golpes": ["estocada"], "empuje": 7.0, "aturde": 0.6, "tira": 0.1, "espanta": 0.85},
+	# DT-03: además de cabezas, abre paredes a golpes ("rompe": clase de rotura en modulos/destruccion.gd)
+	"maza": {"nombre": "Stakhanov sledgehammer", "dano": 96.0, "alcance": 2.05, "angulo": 90.0, "espera": 1.05, "energia": 17.0, "varios": 2, "manos": 2,
+		"aire": "aire_pesado", "sonidos": ["maza_1", "maza_2"], "rompe": "mazazo", "ruido": 26.0,
+		"golpes": ["mazazo", "barrido"], "empuje": 6.5, "aturde": 0.9, "tira": 0.6, "espanta": 0.3},
 }
 
 ## Se tiran.
 const TIRAR := {
 	"botella": {"nombre": "Fire bottle", "manos": 1, "espera": 0.9, "fuerza": 13.0, "dura": 9.0, "radio": 2.6, "dano": 26.0, "ruido": 20.0},
+	# DT-03: revientan ("clase" de modulos/destruccion.gd). "mecha": segundos hasta el estallido; "pega": se queda donde toca
+	"dinamita": {"nombre": "Collective dynamite", "manos": 1, "espera": 1.0, "fuerza": 12.0, "clase": "dinamita", "mecha": 4.0, "rebota": 0.22, "ruido": 10.0},
+	"granada": {"nombre": "Limonka grenade", "manos": 1, "espera": 0.9, "fuerza": 16.0, "clase": "granada", "mecha": 3.2, "rebota": 0.42, "ruido": 10.0},
+	"carga": {"nombre": "Urban planning satchel", "manos": 1, "espera": 1.3, "fuerza": 6.0, "clase": "carga", "mecha": 6.0, "pega": true, "rebota": 0.0, "ruido": 8.0},
 }
 
 

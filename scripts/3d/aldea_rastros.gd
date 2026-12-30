@@ -98,7 +98,8 @@ func _curva(a: Vector2, m: Vector2, b: Vector2) -> Array[Vector3]:
 		if mg.en_carretera(p.x, p.y, 0.3):
 			_llega = true
 			break
-		if linea.size() >= int(LARGO) or (mg.costa and mg.costa.agua(p.x, p.y) > 0.0):
+		if linea.size() >= int(LARGO) or (mg.costa and mg.costa.agua(p.x, p.y) > 0.0) \
+				or mg.relieve.en_cerro(p.x, p.y, 4.0):  # (los cerros de los legendarios se rodean)
 			break
 		var ajeno: bool = mg._reservado(p.x, p.y, 1.5) and not aldea.dentro(Vector3(p.x, 0, p.y))
 		if ajeno and p.distance_to(a) > 8.0:

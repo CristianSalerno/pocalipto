@@ -238,6 +238,9 @@ func _postura(delta: float, mano_libre: bool, izquierda_libre: bool) -> void:
 	else:
 		giro = GolpesEstilo.REPOSO_LARGA[1] if larga else Vector3(-0.2, 0, 0)
 		palma = GolpesEstilo.REPOSO_LARGA[0] if larga else palma
+		if arma == "maza":  # (el mango es largo: va por delante de la panza)
+			palma = Arsenal.PALMA_MAZA
+			giro = Arsenal.GIRO_MAZA
 	var k := clampf(1.0 - _golpe / _dura, 0.0, 1.0)
 	if _golpe > 0.0 and _estilo == "":
 		var s := smoothstep(0.15, 0.6, k)

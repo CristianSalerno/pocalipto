@@ -16,7 +16,8 @@ static var _escenas := {}
 
 ## Cómo queda tirada en el suelo: de costado, a la altura de su medio grosor
 const ALTO_SUELO := {"balas_pistola": 0.0, "cartuchos": 0.0, "balas_fusil": 0.0, "botella": 0.045, "tambor": 0.05, "balalaika": 0.06,
-	"rodillo": 0.033, "cabilla": 0.06, "maza": 0.04, "sopapa": 0.074, "sarten": 0.03, "senal": 0.03, "tabla": 0.03}
+	"rodillo": 0.033, "cabilla": 0.06, "sopapa": 0.074, "sarten": 0.03, "senal": 0.03, "tabla": 0.03,
+	"cohete": 0.0, "granada": 0.04, "dinamita": 0.03, "carga": 0.0, "lanzacohetes": 0.06, "maza": 0.05}
 ## Las chatas: se apoyan de plano, no de canto
 const DE_PLANO := ["balalaika", "sarten", "senal", "tabla"]
 

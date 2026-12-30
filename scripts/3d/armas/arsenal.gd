@@ -5,11 +5,13 @@
 ## - De golpe y de tirar: todo está aquí.
 extends Node3D
 
+const Habilidades = preload("res://datos/habilidades.gd")
 const ModeloArma := preload("res://scripts/3d/armas/modelo_arma.gd")
 const ManoEnMango := preload("res://scripts/3d/armas/mano_en_mango.gd")
 const Animar := preload("res://scripts/3d/armas/animar_arma.gd")
 const Manejo := preload("res://scripts/3d/armas/manejo_arma.gd")
 const PosturaMuneco := preload("res://scripts/3d/armas/postura_muneco.gd")
+const Explosivos := preload("res://scripts/3d/armas/explosivos.gd")
 const BotellaFuego := preload("res://scripts/3d/armas/botella_fuego.gd")
 const BrazoGuido := preload("res://scripts/3d/brazo_guido.gd")
 const CelularEnMano := preload("res://scripts/celular/celular_en_mano.gd")
@@ -24,13 +26,17 @@ const CAPA_CUERPO := 2
 const ORDEN := ["comisaria", "revolver", "doscanos", "cerrojo", "asalto", "tambor", "hozymartillo", "hoz", "martillo",
 	"llave", "zapador", "hacha", "cano", "balalaika",
 	"cuchillo", "bayoneta", "cuchilla", "sable", "espadon", "hachuela", "hacha_bombero", "palanca", "cabilla",
-	"tabla", "sarten", "maza", "hockey", "senal", "rodillo", "sopapa", "botella"]
+	"tabla", "sarten", "hockey", "senal", "rodillo", "sopapa", "botella",
+	"lanzacohetes", "maza", "dinamita", "granada", "carga"]
 const PEGA_A := 0.11   # segundos entre empezar el golpe y que llegue
 const TIEMPO_GOLPE := 0.3
+const PALMA_MAZA := Vector3(0.2, 1.02, -0.42)  # cómo se lleva la maza
+const GIRO_MAZA := Vector3(-0.45, 0.0, 0.75)
 
 var mundo: Node3D
 var en_mano := ""
 var botellas: Node3D
+var explosivos: Node3D       # cohetes, dinamita, granadas y cargas (DT-03)
 var _golpe_que := 0
 var _estilo := ""             # el movimiento en marcha (datos/golpes_estilo.gd); "" = el de siempre
 var _rebota := false          # dio contra algo duro: vuelve por donde vino
@@ -68,6 +74,9 @@ func preparar(p_mundo: Node3D) -> void:
 	botellas = BotellaFuego.new()
 	botellas.mundo = mundo
 	add_child(botellas)
+	explosivos = Explosivos.new()
+	add_child(explosivos)
+	explosivos.preparar(mundo)
 	var efectos = mundo.disparos.efectos
 	for d in Armas.GOLPE.values():
 		efectos._cargar(d["aire"])
@@ -281,7 +290,7 @@ func _golpear() -> bool:
 	j.tiempo_golpe = 0.0
 	j.tiempo_golpe = dura
 	if j.supervivencia:
-		j.supervivencia.gastar_energia(float(d["energia"]) * Personajes.rasgo("cansancio"))
+		j.supervivencia.gastar_energia(float(d["energia"]) * Personajes.rasgo("cansancio") * Habilidades.factor("cansancio_golpe"))
 	_pega_en = PEGA_A if _estilo == "" else dura * GolpesEstilo.PEGA
 	mundo.disparos.efectos.sonar(d["aire"], j.global_position + Vector3(0, 1.3, 0), -6.0, randf_range(0.92, 1.08))
 	return true
@@ -314,7 +323,7 @@ func _pegar() -> void:
 	for par in cerca:
 		if dados >= int(d["varios"]):
 			break
-		var dano := float(d["dano"]) * Personajes.rasgo("golpe") * (1.0 if dados == 0 else 0.6)
+		var dano := float(d["dano"]) * Personajes.rasgo("golpe") * (1.0 if dados == 0 else 0.6) * j.efecto("golpe")
 		if par[1].has_method("recibir_golpe_arma"):
 			par[1].recibir_golpe_arma(dano, j.global_position, en_mano)
 		else:
@@ -324,6 +333,7 @@ func _pegar() -> void:
 	var amigos := 0
 	if dados < int(d["varios"]) and Red.activa():
 		amigos = Red.extra.fuego_amigo(j.global_position, delante, alcance, float(d["angulo"]), en_mano, int(d["varios"]) - dados)
+	var pared := false
 	var punto := j.global_position + delante + Vector3(0, 0.2, 0)
 	var mata := false
 	if dados > 0:
@@ -332,12 +342,16 @@ func _pegar() -> void:
 		mata = primero.has_method("esta_rematado") and primero.esta_rematado()
 	elif amigos > 0:
 		punto = j.global_position + delante * 0.9 + Vector3(0, 1.2, 0)
-	elif not preload("res://scripts/3d/caido.gd").golpear_cerca(get_tree(), j.global_position, delante, alcance, float(d["dano"]) * Personajes.rasgo("golpe")):
-		_contra_la_pared(d, delante, alcance)
-		return
+	elif not preload("res://scripts/3d/caido.gd").golpear_cerca(get_tree(), j.global_position, delante, alcance, float(d["dano"]) * Personajes.rasgo("golpe") * j.efecto("golpe")):
+		if not d.has("rompe") or not _mazazo(d, delante, alcance):
+			_contra_la_pared(d, delante, alcance)
+			return
+		pared = true
 	var suenan: Array = d["sonidos"]
 	mundo.disparos.efectos.sonar(suenan[_golpe_que % suenan.size()] if en_mano != "balalaika" else suenan.pick_random(),
 			punto, 0.0, randf_range(0.94, 1.06))
+	if pared:
+		return
 	if mundo.efectos:
 		mundo.efectos.polvo(punto, 0.35, Color(0.22, 0.015, 0.015))
 		if d["aire"] == "aire_filo" or mata:
@@ -379,6 +393,28 @@ func _contra_la_pared(d: Dictionary, delante: Vector3, alcance: float) -> void:
 	Mando.vibrar(0.2, 0.1, 0.08)
 
 
+## La maza contra una pared: abre un pedazo donde pega. Devuelve si había algo duro delante.
+func _mazazo(d: Dictionary, delante: Vector3, alcance: float) -> bool:
+	var j: Node3D = mundo.jugador
+	var desde: Vector3 = j.global_position + Vector3(0, 1.35, 0)
+	var dir := delante
+	if mundo.primera_persona:
+		desde = mundo.camara.global_position
+		dir = -mundo.camara.global_basis.z
+	var q := PhysicsRayQueryParameters3D.create(desde, desde + dir * (alcance + 0.35), 1, [j.get_rid()])
+	var x := get_world_3d().direct_space_state.intersect_ray(q)
+	if x.is_empty() or not x["collider"] is StaticBody3D:
+		return false
+	var punto: Vector3 = x["position"] + dir * 0.12  # (un pelo adentro: la maza entra)
+	mundo.disparos.efectos.sonar(String((d["sonidos"] as Array).pick_random()), punto, 2.0, randf_range(0.92, 1.05))
+	mundo.camara_arriba.sacudir(0.35)
+	Mando.vibrar(0.6, 0.7, 0.16)
+	mundo.energia_mundo.ruido(j.global_position, float(d["ruido"]))
+	j.golpe_acertado.emit()
+	mundo.modulo("destruccion").explotar(punto, String(d["rompe"]))
+	return true
+
+
 func _tirar() -> void:
 	var nombre := _nombre_objeto(en_mano)
 	if not Armas.TIRAR.has(en_mano) or mundo.mochila.cantidad(nombre) < 1:
@@ -394,8 +430,12 @@ func _tirar() -> void:
 	else:
 		fuerza *= 0.72
 	var vel: Vector3 = (dir + Vector3.UP * 0.32).normalized() * fuerza + j.velocity * 0.5
-	botellas.tirar(desde, vel)
-	Red.extra.botella_tirada(desde, vel)
+	if en_mano == "botella":
+		botellas.tirar(desde, vel)
+		Red.extra.botella_tirada(desde, vel)
+	else:
+		explosivos.tirar(en_mano, desde, vel)
+		Red.extra.explosivo_tirado(en_mano, desde, vel)
 	mundo.disparos.efectos.sonar("aire_pesado", desde, -6.0, 1.15)
 	mundo.mochila.quitar(nombre, 1)
 
@@ -844,6 +884,9 @@ func _postura(delta: float) -> void:
 	else:
 		giro = GolpesEstilo.REPOSO_LARGA[1] if larga else Vector3(-0.2, 0, 0)
 		palma = GolpesEstilo.REPOSO_LARGA[0] if larga else palma
+		if en_mano == "maza":  # (el mango es largo: va por delante de la panza)
+			palma = PALMA_MAZA
+			giro = GIRO_MAZA
 	var k_golpe := 0.0
 	if golpeando:
 		k_golpe = clampf(1.0 - j.tiempo_golpe / j.dura_golpe, 0.0, 1.0)
