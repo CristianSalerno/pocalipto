@@ -4,6 +4,13 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 30/12/2026 — Todo lo de la noche, unido en main: versión 0.4.3 (pedido por Pablo)
+- **Qué cambió:** se juntó el trabajo de todas las sesiones: montañas, túneles y calles nuevas; cerros con letras gigantes y mina; agua nueva; vehículos con peso, remolque y lancha; armas cuerpo a cuerpo y daño entre compañeros; zombies más listos; cargar gente al hombro y heridos; equipo legendario visible online; traje de la planta; radio con dos temas más; mejoras para computadoras lentas; y la página web, que ahora queda guardada en el repositorio.
+- **Arreglos al unir:** vendar a un herido buscaba "Bandage" y la venda ahora se llama "Stickov Bandage"; el daño entre compañeros daba un error de tipo.
+- **Cómo probarlo:** empezar una **partida nueva** para ver el mapa nuevo. Tocar `Q` carga o suelta a alguien; mantenerla abre la rueda de acciones. Online, todos necesitan esta versión (la red es la 18).
+- **Sin comprobar:** dos computadoras de verdad online, mando, Windows y el rendimiento con todo junto.
+- **Dudas para Conie:** ninguna.
+
 ## 30/12/2026 — El traje para entrar a la planta (TN-01 a TN-05, pedido por Pablo)
 - **Qué cambió:** el juego tiene su gran objetivo. Guido quiere volver a trabajar en la planta dañada y para eso necesita un traje nuclear de siete piezas: capucha, chaqueta, pantalón, guantes, botas, tanque de aire y contador de radiación.
 - **El traje:** blanco, con amarillo nuclear y un logo en cada pieza, hecho por nosotros para los seis cuerpos. La capucha es grande, con una ventanita.
