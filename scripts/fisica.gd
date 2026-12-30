@@ -64,6 +64,8 @@ extends Node
 ##   - "gestos_clip": movimientos de la Universal Animation Library donde solo había una postura quieta o un gesto
 ##                  suelto: golpes recibidos, muertes, levantarse, zarpazos, trabajar, talar... (gestos_clip.gd).
 ##   - "aldeas_azar": las aldeas (datos/aldeas.gd) salen solo en algunas partidas. Apagado: siempre (para probarlas).
+##   - "destruccion": los edificios se rompen (scripts/modulos/destruccion.gd). Apagado: los explosivos solo hacen daño.
+##   - "habilidades": mejorás en lo que hacés, engordás al comer y hay ayudas de un rato (datos/habilidades.gd).
 ##   - "voz":      online: voz por cercanía y en las llamadas del celular (scripts/red/red_voz.gd). El micrófono
 ##                  además se enciende aparte, en Options > Sound.
 ##   - Armas (26/12/2026, ver scripts/3d/armas/):
@@ -160,8 +162,10 @@ const NOMBRES := {
 	"moto_nueva": "Motorbikes: lean steering, rider pose and wheelie (gas + space)",
 	"cargar": "Carry people and infected over the shoulder (tap Q)",
 	"heridos": "Survivors can fall wounded instead of dying",
+	"habilidades": "Skills: you get better at what you do, get fat, and vodka helps for a while",
 	"gestos_clip": "Animations: hits, deaths, getting up, working, chopping, swimming (new motion clips)",
 	"aldeas_azar": "World: villages appear by chance (off: always there; new game)",
+	"destruccion": "Destruction: every building breaks (rockets, dynamite, car crashes)",
 	"legendarios": "World: legendary items on the high hills (new game)",
 }
 
@@ -193,7 +197,10 @@ var activas := {
 	"moto_nueva": true,
 	"gestos_clip": true,
 	"cargar": true, "heridos": true,
-	"aldeas_azar": true, "legendarios": true,
+	"aldeas_azar": true,
+	"destruccion": true,
+	"habilidades": true,
+	"legendarios": true,
 }
 
 

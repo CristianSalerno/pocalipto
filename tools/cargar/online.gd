@@ -50,6 +50,8 @@ func _process(delta: float) -> bool:
 	j = m.jugador
 	c = m.modulo("cargar")
 	_empezo = true
+	print("%s: mundo listo a los %d s" % [rol, Time.get_ticks_msec() / 1000])
+	red.jugadores_cambiados.connect(func(): print("%s: %d s, jugadores %s" % [rol, Time.get_ticks_msec() / 1000, red.jugadores.keys()]))
 	call("guion_" + rol)
 	return false
 

@@ -20,6 +20,8 @@ var contenido: Node3D
 var cosas: Node3D  # lo suelto
 var lampara: Node3D
 var _pendientes := 0
+var _otra_vez := false
+var _viejos: Array = []
 
 
 ## Lo que se hace en otro hilo: solo cuentas y mallas, ningún nodo.
@@ -35,6 +37,8 @@ class Trabajo:
 			puestos.assign(hab["puestos"])
 		else:
 			puestos = DecoradorMuebles.new().planear(hab)
+		if hab.has("rotos"):  # lo que se llevó una explosión (scripts/modulos/destruccion.gd)
+			puestos = puestos.filter(_entero)
 		var f := ModelosMuebles.Fundidor.new()
 		for p in puestos:
 			if p["suelto"]:
@@ -49,6 +53,18 @@ class Trabajo:
 			if not p.get("colgado", false) and not p["chico"]:
 				cajas.append_array(MueblesNuevos.cajas(id, t))
 		malla = f.malla()
+
+	func _entero(p: Dictionary) -> bool:
+		var suyas: Array = [] if p["suelto"] or p["chico"] else MueblesNuevos.cajas(p["id"], p["t"])
+		for x: Array in hab["rotos"]:  # [centro en el edificio, radio]; radio negativo = todo el cuarto
+			if x[1] < 0.0 or (p["t"] as Transform3D).origin.distance_to(x[0]) < x[1]:
+				return false
+			for c: Array in suyas:  # (un mueble largo tiene el centro lejos y una punta en el agujero)
+				var medio: Vector3 = c[1] * 0.5
+				var q: Vector3 = (c[0] as Transform3D).affine_inverse() * (x[0] as Vector3)
+				if q.distance_to(q.clamp(-medio, medio)) < x[1] * 0.75:
+					return false
+		return true
 
 
 func configurar(p_modulo: Node3D, p_hab: Dictionary) -> void:
@@ -79,11 +95,14 @@ func mirar(d: float) -> void:
 	d -= float(hab.get("mas_lejos", 0.0))  # (al aire libre se ve de más lejos que en un cuarto)
 	if fase == "nada" and d < CERCA:
 		fase = "pensando"
+		var destruccion: Node = modulo.mundo.modulo("destruccion")
+		if destruccion:
+			destruccion.al_amueblar(self)
 		trabajo = Trabajo.new()
 		trabajo.hab = hab.duplicate()
 		trabajo.hab.erase("edificio")
 		trabajo.hab.erase("padre")  # (los nodos no se tocan desde otro hilo)
-		modulo.en_otro_hilo(trabajo.hacer, _montar)
+		modulo.en_otro_hilo(trabajo.hacer, _montar, hab.has("rotos"))
 	elif fase == "puesta":
 		if d > LEJOS:
 			vaciar()
@@ -119,7 +138,46 @@ func vaciar() -> void:
 	fase = "nada"
 
 
+## Algo del cuarto se rompió: se piensa otra vez sin lo que falta. Lo de antes sigue a la vista mientras tanto.
+func rehacer() -> void:
+	if fase != "puesta":
+		_otra_vez = fase != "nada"
+		for v in [contenido] + _viejos:
+			if is_instance_valid(v):
+				_soltar_choques(v)
+		return
+	var c := contenido
+	var s := cosas
+	contenido = null
+	cosas = null
+	vaciar()
+	_viejos = [c, s]
+	_soltar_choques(c)
+	mirar(0.0)
+
+
+## Lo que choca y está en lo roto se quita ya: por el agujero se pasa enseguida, aunque el dibujo tarde un momento.
+func _soltar_choques(donde: Node3D) -> void:
+	if donde == null:
+		return
+	var aca := global_transform.affine_inverse()
+	for f: CollisionShape3D in donde.find_children("*", "CollisionShape3D", true, false):
+		if not (f.shape is BoxShape3D):
+			continue
+		var t := aca * f.global_transform
+		var medio: Vector3 = f.shape.size * 0.5
+		for x: Array in hab["rotos"]:
+			var q := t.affine_inverse() * (x[0] as Vector3)
+			if x[1] < 0.0 or q.distance_to(q.clamp(-medio, medio)) < x[1] * 0.75:
+				f.queue_free()
+				break
+
+
 func _montar() -> void:
+	for v in _viejos:
+		if is_instance_valid(v):
+			v.queue_free()
+	_viejos = []
 	if not is_inside_tree():
 		return
 	fase = "montando"
@@ -142,6 +200,10 @@ func _listo() -> void:
 	if fase != "montando":
 		return
 	fase = "puesta"
+	if _otra_vez:
+		_otra_vez = false
+		rehacer()
+		return
 	await get_tree().physics_frame  # (los choques nuevos tardan un paso en contar)
 	await get_tree().physics_frame
 	var e = hab.get("edificio")
@@ -168,6 +230,9 @@ func _poner_fijo(donde: Node3D) -> void:
 	for c in trabajo.cajas:
 		cuerpo.add_child(MueblesNuevos.forma(c[0], c[1]))
 	donde.add_child(cuerpo)  # (al final: con el cuerpo ya puesto, la física se rehace con cada forma)
+	for x: Array in hab.get("rotos", []):
+		if x[1] < 0.0:  # (el cuarto entero se vino abajo: no hay suelo que valga)
+			return
 	# Suelo fino que solo tocan las cosas sueltas (el dibujo del suelo está un poco por encima del de verdad)
 	var r: Rect2 = hab["rect"]
 	var suelo := StaticBody3D.new()
