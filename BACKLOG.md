@@ -350,3 +350,7 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [ ] LETRAS-2 Medir la fluidez en el Mac con `tools/rendimiento/comprobar.sh` y mirar los carteles en una partida online
 - [!] LETRAS-3 Pablo tiene que aprobar los textos nuevos de Fort Mullet y Villa Consigna
 - [ ] LETRAS-4 Cambiar la letra de los vehículos (cuando se una `web-beta`), los iconos de comida y muebles, las cosas del puerto, las estampas de la ropa y el "REAL COMMUNISM" del logo
+
+## Cigarros (pedido por Pablo, 30/12)
+
+- [x] CI-01 Fumar perfecto: el agarre de la mano, los gestos, el humo y la brasa; coolness por fumar y cigarrillos desde el principio
