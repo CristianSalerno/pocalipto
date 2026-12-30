@@ -144,6 +144,7 @@ func alternar_todas() -> bool:
 var mar: RefCounted = null  # la costa (scripts/3d/mar/costa.gd): puentes, muelles y nadar; la apunta scripts/modulos/mar.gd
 var casas: Node3D = null  # módulo de casas nuevas (scripts/modulos/casas.gd), se apunta solo
 var techos: Node3D = null  # escaleras de fuera, áticos y azoteas (scripts/modulos/techos.gd), se apunta solo
+var cerros: Node3D = null  # las cuevas de los cerros (scripts/modulos/cerros.gd), se apunta solo
 var tarima: Node3D = null  # la parada del principio (scripts/3d/campana/parada_inicio.gd): su plataforma levanta los pies
 
 
@@ -158,6 +159,10 @@ func altura(p: Vector3) -> float:
 		var h: float = casas.altura(p)
 		if h > -INF:
 			return h
+	if cerros != null:  # dentro de una cueva: el piso de la cueva, no la ladera de encima
+		var c: float = cerros.pisa(p)
+		if c > -INF:
+			return c
 	var extra: float = tarima.alto_en(p) if is_instance_valid(tarima) else 0.0
 	if mar != null and relieve != null:
 		var t: float = mar.pisa(p)
@@ -168,6 +173,8 @@ func altura(p: Vector3) -> float:
 ## Hacia dónde mira el suelo en un punto (Vector3.UP si es llano). Para inclinar vehículos.
 func normal(p: Vector3) -> Vector3:
 	if mar != null and mar.pisa(p) > -INF:
+		return Vector3.UP
+	if cerros != null and cerros.pisa(p) > -INF:
 		return Vector3.UP
 	return relieve.normal(p.x, p.z) if relieve != null else Vector3.UP
 

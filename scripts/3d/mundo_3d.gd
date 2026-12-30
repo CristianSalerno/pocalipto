@@ -4562,6 +4562,8 @@ func _colocar_camara(delta: float) -> void:
 	# delta grande (1 o 10) = "ponla ya en su sitio" (al empezar, al cambiar de vista, en el búnker)
 	camara_arriba.colocar(camara, pos_dibujada, jugador.mirando, lejos,
 		jugador.modo == "correr" and not en_vehiculo, en_vehiculo, delta, delta >= 0.5)
+	if modulo("cerros"):
+		modulo("cerros").sobre_la_ladera(camara, pos_dibujada, delta)
 	if modulo("vicios"):
 		modulo("vicios").mover_camara(camara, false)
 	_poner_corte(camara_arriba.nueva and camara_arriba.con_corte)
@@ -4807,6 +4809,10 @@ func _actualizar_dia_y_noche() -> void:
 				bajo_techo = 1.0
 	_dentro_de_casa = lerpf(_dentro_de_casa, bajo_techo, 1.0 - exp(-4.0 * _delta_dia))
 	entorno.fog_density *= lerpf(1.0, 0.25, _dentro_de_casa)
+	# Cerca de un cerro el aire está más limpio: desde el pie se leen las letras de la cima
+	var cerros: Node3D = modulo("cerros")
+	if cerros:
+		entorno.fog_density *= lerpf(1.0, 0.45, cerros.cerca() * dia)
 	entorno.fog_height = 0.8
 	entorno.fog_height_density = clima.valor("bruma_suelo") * respiro
 	# Niebla con volumen: casi nada con sol, más de noche y con lluvia o niebla
@@ -4927,6 +4933,9 @@ func _actualizar_dia_y_noche() -> void:
 		lluvia.emitting = false
 		luciernagas.emitting = false
 	_piso_de_luz()
+	if cerros and cerros.oscuridad() > 0.0:  # dentro de la mina no llega la luz del cielo
+		entorno.ambient_light_energy *= lerpf(1.0, 0.45, cerros.oscuridad())
+		jugador.factor_luz = maxf(jugador.factor_luz, cerros.oscuridad())
 	if aire:
 		aire.aplicar(dia, luz_clima, bruma)
 	# RENDIMIENTO: la cámara no dibuja más allá de donde la niebla ya lo tapa casi todo (98 %):

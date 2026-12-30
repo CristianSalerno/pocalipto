@@ -74,7 +74,7 @@ extends Node
 ##       "ruido_tiro": el tiro los lleva al LUGAR del ruido, según distancia, paredes y ráfagas (ruido_tiro.gd).
 ##       "marca_mira": la marca al acertar (blanca al cuerpo, amarilla a la cabeza, roja al matar).
 ##   - Mundo soviético (23/12/2026, ver PLAN_MUNDO.md): "casas_nuevas", "tiendas", "animales", "mascotas",
-##                  "frio", "propaganda", "limosna", "vicios", "mar", "planta" y "campana"; cada una vive en
+##                  "frio", "propaganda", "limosna", "vicios", "mar", "planta", "campana" y "cerros"; cada una vive en
 ##                  scripts/modulos/ y sin ella el juego queda como antes.
 
 signal cambiada(clave: String, valor: bool)
@@ -145,6 +145,7 @@ const NOMBRES := {
 	"campana": "Wins unlock five-year-plan difficulties",
 	"ventanas_entrar": "Windows: break, open, clear and climb in (noise, random cuts)",
 	"agua_casas": "Water at home: sinks, baths, pools and the bucket that puts out fires",
+	"cerros": "Hills: S-shaped road, town letters, antennas and a mine inside (needs restart)",
 	"techos": "Rooftops and attics: outside stairs, ladders, hatches (needs restart)",
 	"voz": "Online: voice chat (nearby and phone calls)",
 	"balas_infinitas": "Endless spare ammo (still reload)",
@@ -176,7 +177,7 @@ var activas := {
 	"balas_infinitas": true, "recargas_estilo": true, "heridas_bala": true, "efectos_tiro": true, "ruido_tiro": true, "marca_mira": true,
 	"infectados_podridos": true,
 	"ventanas_entrar": true, "agua_casas": true,
-	"casas_nuevas": true, "tiendas": true, "animales": true, "mascotas": true, "frio": true, "propaganda": true, "limosna": true, "vicios": true, "mar": true, "caminos_secos": true, "planta": true, "campana": true, "radiacion_baja": true,
+	"casas_nuevas": true, "tiendas": true, "animales": true, "mascotas": true, "frio": true, "propaganda": true, "limosna": true, "vicios": true, "mar": true, "caminos_secos": true, "planta": true, "campana": true, "cerros": true, "radiacion_baja": true,
 	"frenos": true, "fuga": true, "cadena": true, "empujar": true,
 	"botin": true, "gente_online": true, "bicis_online": true,
 	"voz": true,

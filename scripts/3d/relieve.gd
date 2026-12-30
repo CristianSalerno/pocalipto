@@ -103,7 +103,11 @@ func altura(x: float, z: float) -> float:
 	if not MundoVivo.on("relieve"):
 		return 0.0
 	var h := _altura_tierra(x, z)
-	return mg.costa.altura(x, z, h) if mg.costa else h
+	if mg.costa:
+		h = mg.costa.altura(x, z, h)
+	for c in mg.cerros:
+		h += c.altura(x, z)
+	return h
 
 
 func _altura_tierra(x: float, z: float) -> float:
@@ -370,6 +374,11 @@ func _imagen_pasto(c: Vector2i, vertices: PackedVector3Array, m: PackedFloat32Ar
 	for r: Rect2 in mg.reservas + [mg.barrio]:
 		if r.intersects(parcela):
 			limpios.append(r)
+	var cerro: RefCounted = null  # en un cerro solo se limpia el camino y lo construido
+	for q in mg.cerros:
+		if q.zona.intersects(parcela):
+			cerro = q
+			limpios.erase(q.zona)
 	for j in n_lado:
 		for i in n_lado:
 			var v := j * n + i
@@ -380,6 +389,8 @@ func _imagen_pasto(c: Vector2i, vertices: PackedVector3Array, m: PackedFloat32Ar
 			var libre := minf(Trazado.distancia(mg, x, z) - mg.ANCHO_CARRETERA / 2.0 - 0.6, 14.0)
 			for r in limpios:
 				libre = minf(libre, _distancia(r, x, z) - 1.0)
+			if cerro != null:
+				libre = minf(libre, cerro.libre(x, z))
 			var fuera: bool = libre <= 0.0 or (_zona_camino.has_point(Vector2(x, z)) and mg._en_camino(x, z, 1.6))
 			if not fuera and libre < 14.0:
 				var ondas := _medio.get_noise_2d(x * 5.0, z * 5.0) * 4.0 + _manchas.get_noise_2d(x * 5.0, z * 5.0) * 2.0
