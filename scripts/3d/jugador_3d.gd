@@ -96,7 +96,13 @@ var espera_golpe := 0.0
 var gesto_mano := 0.0  # > 0: acariciar, dar de comer, ordeñar (scripts/3d/animales/)
 var gesto_abajo := true  # agachado (perro, gallina) o de pie (vaca, caballo)
 var _gesto_k := 0.0
-var tiempo_golpe := 0.0  # > 0 mientras dura la animación del puñetazo
+var tiempo_golpe := 0.0:  # > 0 mientras dura la animación del puñetazo
+	set(v):
+		if v > tiempo_golpe and v > 0.0:
+			dura_golpe = v
+		tiempo_golpe = v
+var dura_golpe := 0.3    # cuánto dura entera la que está en marcha
+var pausa_golpe := 0.0   # > 0: el arma se clava un instante al dar (el golpe "pesa")
 var muerto := false
 var vehiculo: Node = null  # el coche en el que va montado (o null)
 var asiento := 0  # en qué asiento va (1 = conduce); lo pone el mundo
@@ -520,6 +526,8 @@ func _golpear() -> void:
 			continue
 		enemigo.recibir_golpe((DANO_PALA if lleva_pala else DANO_GOLPE) * Personajes.rasgo("golpe"), global_position)
 		acertado = true
+	if Red.activa() and Red.extra.fuego_amigo(global_position, delante, alcance, ANGULO_GOLPE, "pala" if lleva_pala else "", 1):
+		acertado = true
 	if not acertado and lleva_pala:  # nadie de pie: la pala le da al que está en el suelo
 		acertado = preload("res://scripts/3d/caido.gd").golpear_cerca(get_tree(), global_position, delante, alcance, DANO_PALA * Personajes.rasgo("golpe"))
 	if acertado:
@@ -527,8 +535,11 @@ func _golpear() -> void:
 
 
 func _animar_golpe(delta: float) -> void:
-	tiempo_golpe -= delta
-	var avance := 1.0 - tiempo_golpe / 0.3  # 0 → 1
+	if pausa_golpe > 0.0:
+		pausa_golpe -= delta
+	else:
+		tiempo_golpe -= delta
+	var avance := clampf(1.0 - tiempo_golpe / dura_golpe, 0.0, 1.0)  # 0 → 1
 	# El brazo derecho sale disparado hacia delante y vuelve; el tronco gira un poco
 	var fuerza := sin(avance * PI)
 	hombro_der.rotation.x = lerpf(0.4, 1.65, fuerza)

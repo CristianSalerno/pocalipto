@@ -5,9 +5,11 @@
 extends RefCounted
 
 const Arsenal := preload("res://scripts/3d/armas/arsenal.gd")
+const ManoEnMango := preload("res://scripts/3d/armas/mano_en_mango.gd")
 const ModeloArma := preload("res://scripts/3d/armas/modelo_arma.gd")
 const DURA_TIRO := 0.6
 const DURA_GOLPE := 0.45
+const GolpesEstilo := preload("res://datos/golpes_estilo.gd")
 const CAPA := 2
 const ROTACION_PALA := Vector3(2.64, 0, 0)
 
@@ -28,6 +30,8 @@ var _obra := 0.0               # 0 → 1 al bajar el arma para recargar
 var _tiro := 0.0
 var _patada := 0.0
 var _golpe := 0.0
+var _estilo := ""
+var _dura := DURA_GOLPE
 var _apunta := 0.0
 var _lado := 1.0
 
@@ -58,8 +62,11 @@ func tiro() -> void:
 	_patada = 1.0
 
 
-func golpe() -> void:
-	_golpe = DURA_GOLPE
+## "cual" es el número de golpe de su dueño: con él sale el mismo movimiento que ve quien pega (-1: el de siempre).
+func golpe(cual := -1) -> void:
+	_estilo = GolpesEstilo.cual(Armas.GOLPE[arma], cual) if cual >= 0 and Armas.GOLPE.has(arma) else ""
+	_dura = DURA_GOLPE if _estilo == "" else GolpesEstilo.dura(Armas.GOLPE[arma])
+	_golpe = _dura
 	_lado = -_lado
 
 
@@ -229,21 +236,25 @@ func _postura(delta: float, mano_libre: bool, izquierda_libre: bool) -> void:
 		palma = palma.lerp(Vector3(0.18, 1.14, -0.3), _obra)
 		giro = giro.lerp(Vector3(0.21, 0.35, -0.17), _obra)
 	else:
-		giro = Vector3(0.1, 0.2, 0.75) if larga else Vector3(-0.2, 0, 0)
-		if arma == "maza":
-			palma = Arsenal.PALMA_MAZA
-			giro = Arsenal.GIRO_MAZA
-	if _golpe > 0.0:
-		var k := clampf(1.0 - _golpe / DURA_GOLPE, 0.0, 1.0)
+		giro = GolpesEstilo.REPOSO_LARGA[1] if larga else Vector3(-0.2, 0, 0)
+		palma = GolpesEstilo.REPOSO_LARGA[0] if larga else palma
+	var k := clampf(1.0 - _golpe / _dura, 0.0, 1.0)
+	if _golpe > 0.0 and _estilo == "":
 		var s := smoothstep(0.15, 0.6, k)
 		var fin := smoothstep(0.75, 1.0, k)
 		palma = palma.lerp(Vector3(0.3, 1.6, -0.12).lerp(Vector3(0.02, 1.1, -0.62), s), 1.0 - fin)
 		giro = giro.lerp(Vector3(0.9, 0.0, -0.3 * _lado).lerp(Vector3(-1.5, 0.2 * _lado, 0.35 * _lado), s), 1.0 - fin)
 	var base := Basis.from_euler(giro)
+	if _golpe > 0.0 and _estilo != "":
+		var p := GolpesEstilo.pose(_estilo, k, Transform3D(base, palma), false)
+		palma = p.origin
+		base = p.basis
 	Arsenal._alcanzar(rig["hombro_der"], rig["codo_der"], rig["mano_der"], palma, _cuerpo)
 	if arma not in ["pistola", "pala"]:
 		n.global_basis = (_cuerpo.modelo as Node3D).global_basis.orthonormalized() * base
 	if larga and izquierda_libre and rig.has("mano_izq"):
+		if not fuego and ManoEnMango.agarrar(_cuerpo.modelo, rig, n, (_cuerpo.modelo as Node3D).global_basis.orthonormalized() * base, _apoyo(n), delta):
+			return
 		Arsenal._alcanzar(rig["hombro_izq"], rig["codo_izq"], rig["mano_izq"], (palma + base * _apoyo(n)).lerp(Vector3(-0.16, 0.92, -0.12), _busca() * _obra), _cuerpo)
 
 

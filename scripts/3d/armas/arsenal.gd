@@ -7,6 +7,7 @@ extends Node3D
 
 const Habilidades = preload("res://datos/habilidades.gd")
 const ModeloArma := preload("res://scripts/3d/armas/modelo_arma.gd")
+const ManoEnMango := preload("res://scripts/3d/armas/mano_en_mango.gd")
 const Animar := preload("res://scripts/3d/armas/animar_arma.gd")
 const Manejo := preload("res://scripts/3d/armas/manejo_arma.gd")
 const PosturaMuneco := preload("res://scripts/3d/armas/postura_muneco.gd")
@@ -15,21 +16,28 @@ const BotellaFuego := preload("res://scripts/3d/armas/botella_fuego.gd")
 const BrazoGuido := preload("res://scripts/3d/brazo_guido.gd")
 const CelularEnMano := preload("res://scripts/celular/celular_en_mano.gd")
 const Mando := preload("res://scripts/mando.gd")
+const GolpesEstilo := preload("res://datos/golpes_estilo.gd")
+const CODO_FP_D := Vector3(0.27, -0.5, 0.0)     # dónde caen los codos en primera persona (cámara)
+const CODO_FP_I := Vector3(-0.26, -0.5, -0.05)
+const MUNECA_GOLPE := 1.7                       # cuánto se deja doblar la muñeca en pleno golpe (rad)
 const CAPA_FP := 1 << 18
 const PIEL_FP := 0.78
 const CAPA_CUERPO := 2
 const ORDEN := ["comisaria", "revolver", "doscanos", "cerrojo", "asalto", "tambor", "hozymartillo", "hoz", "martillo",
-	"llave", "zapador", "hacha", "cano", "balalaika", "botella", "lanzacohetes", "maza", "dinamita", "granada", "carga"]
+	"llave", "zapador", "hacha", "cano", "balalaika",
+	"cuchillo", "bayoneta", "cuchilla", "sable", "espadon", "hachuela", "hacha_bombero", "palanca", "cabilla",
+	"tabla", "sarten", "maza", "hockey", "senal", "rodillo", "sopapa", "botella",
+	"lanzacohetes", "dinamita", "granada", "carga"]
 const PEGA_A := 0.11   # segundos entre empezar el golpe y que llegue
 const TIEMPO_GOLPE := 0.3
-const PALMA_MAZA := Vector3(0.2, 1.02, -0.42)  # cómo se lleva la maza
-const GIRO_MAZA := Vector3(-0.45, 0.0, 0.75)
 
 var mundo: Node3D
 var en_mano := ""
 var botellas: Node3D
 var explosivos: Node3D       # cohetes, dinamita, granadas y cargas (DT-03)
 var _golpe_que := 0
+var _estilo := ""             # el movimiento en marcha (datos/golpes_estilo.gd); "" = el de siempre
+var _rebota := false          # dio contra algo duro: vuelve por donde vino
 var _guardadas := []
 var _pega_en := 0.0
 var _tira_en := 0.0
@@ -44,6 +52,9 @@ var _izq_base := Transform3D()
 var _sacar := 0.0
 var manejo: RefCounted        # las armas nuevas (interruptor "armas_vivas")
 var _ve_izq := false
+var _agarres := {}             # brazo → dónde agarra el arma (para recolocarlo durante los golpes)
+var _brazos_girados := false
+var _ruedas := {}              # brazo → cuánto rodó el puño sobre el mango (rad)
 var _visto_fp := ""
 
 # Tercera persona (el muñeco)
@@ -264,17 +275,22 @@ func _golpear() -> bool:
 	var d := datos()
 	if Armas.TIRAR.has(en_mano):
 		j.espera_golpe = float(d["espera"])
+		_estilo = ""
 		j.tiempo_golpe = TIEMPO_GOLPE
 		_tira_en = 0.14
 		return true
 	if j.supervivencia and j.supervivencia.energia < float(d["energia"]):
 		return true
 	j.espera_golpe = float(d["espera"])
-	j.tiempo_golpe = TIEMPO_GOLPE
+	_golpe_que += 1
+	_estilo = GolpesEstilo.cual(d, _golpe_que)
+	_rebota = false
+	var dura := TIEMPO_GOLPE if _estilo == "" else GolpesEstilo.dura(d)
+	j.tiempo_golpe = 0.0
+	j.tiempo_golpe = dura
 	if j.supervivencia:
 		j.supervivencia.gastar_energia(float(d["energia"]) * Personajes.rasgo("cansancio") * Habilidades.factor("cansancio_golpe"))
-	_pega_en = PEGA_A
-	_golpe_que += 1
+	_pega_en = PEGA_A if _estilo == "" else dura * GolpesEstilo.PEGA
 	mundo.disparos.efectos.sonar(d["aire"], j.global_position + Vector3(0, 1.3, 0), -6.0, randf_range(0.92, 1.08))
 	return true
 
@@ -288,7 +304,11 @@ func _pegar() -> void:
 	var delante := Vector3(-sin(j.mirando), 0, -cos(j.mirando))
 	var alcance: float = float(d["alcance"]) * Personajes.rasgo("alcance")
 	var cerca := []
+	var vistos := {}   # los rivales están en dos grupos: que no cobren doble
 	for e in get_tree().get_nodes_in_group("enemigos") + get_tree().get_nodes_in_group("rivales") + get_tree().get_nodes_in_group("animales"):
+		if vistos.has(e):
+			continue
+		vistos[e] = true
 		var hacia: Vector3 = e.global_position - j.global_position
 		if absf(hacia.y) > 3.0:
 			continue
@@ -302,16 +322,31 @@ func _pegar() -> void:
 	for par in cerca:
 		if dados >= int(d["varios"]):
 			break
-		par[1].recibir_golpe(float(d["dano"]) * Personajes.rasgo("golpe") * (1.0 if dados == 0 else 0.6) * j.efecto("golpe"), j.global_position)
+		var dano: float = float(d["dano"]) * Personajes.rasgo("golpe") * (1.0 if dados == 0 else 0.6) * j.efecto("golpe")
+		if par[1].has_method("recibir_golpe_arma"):
+			par[1].recibir_golpe_arma(dano, j.global_position, en_mano)
+		else:
+			par[1].recibir_golpe(dano, j.global_position)
 		dados += 1
+	# FUEGO AMIGO: un compañero delante también cobra
+	var amigos := 0
+	if dados < int(d["varios"]) and Red.activa():
+		amigos = Red.extra.fuego_amigo(j.global_position, delante, alcance, float(d["angulo"]), en_mano, int(d["varios"]) - dados)
 	var pared := false
 	var punto := j.global_position + delante + Vector3(0, 0.2, 0)
+	var mata := false
 	if dados > 0:
-		punto = cerca[0][1].global_position + Vector3(0, 1.2, 0)
+		var primero: Node3D = cerca[0][1]
+		punto = primero.global_position + Vector3(0, 1.2, 0)
+		mata = primero.has_method("esta_rematado") and primero.esta_rematado()
+	elif amigos > 0:
+		punto = j.global_position + delante * 0.9 + Vector3(0, 1.2, 0)
 	elif not preload("res://scripts/3d/caido.gd").golpear_cerca(get_tree(), j.global_position, delante, alcance, float(d["dano"]) * Personajes.rasgo("golpe") * j.efecto("golpe")):
 		if not d.has("rompe") or not _mazazo(d, delante, alcance):
+			_contra_la_pared(d, delante, alcance)
 			return
 		pared = true
+		_rebota = true
 	var suenan: Array = d["sonidos"]
 	mundo.disparos.efectos.sonar(suenan[_golpe_que % suenan.size()] if en_mano != "balalaika" else suenan.pick_random(),
 			punto, 0.0, randf_range(0.94, 1.06))
@@ -319,10 +354,43 @@ func _pegar() -> void:
 		return
 	if mundo.efectos:
 		mundo.efectos.polvo(punto, 0.35, Color(0.22, 0.015, 0.015))
+		if d["aire"] == "aire_filo" or mata:
+			mundo.efectos.sangre(punto, delante * 2.0, 0.8 if mata else 0.4)
 	if d.has("ruido"):
 		mundo.energia_mundo.ruido(j.global_position, float(d["ruido"]))
+	# el golpe pesa: el arma se clava un instante, la cámara acompaña y sale la marca
+	j.pausa_golpe = clampf(0.035 + float(d.get("empuje", 3.0)) * 0.008, 0.045, 0.09) * (1.3 if mata else 1.0)
+	if mundo.golpes_vista:
+		mundo.golpes_vista.patear(GolpesEstilo.PATADA.get(_estilo, Vector3(-0.03, 0.01, 0.0)))
+	mundo.disparos.marca.dar("cuerpo", mata, punto)
 	Mando.vibrar(0.35, 0.2, 0.1)
 	j.golpe_acertado.emit()
+
+
+## No había nadie: si delante hay algo duro, el arma suena, salta polvo (o chispas) y rebota.
+func _contra_la_pared(d: Dictionary, delante: Vector3, alcance: float) -> void:
+	var j: Node3D = mundo.jugador
+	var a: Vector3 = j.global_position + Vector3(0, 1.25, 0)
+	var dir := delante
+	if mundo.primera_persona and mundo.camara:
+		a = mundo.camara.global_position
+		dir = -mundo.camara.global_transform.basis.z
+	var q := PhysicsRayQueryParameters3D.create(a, a + dir * alcance * 0.9, 1 | 16, [j.get_rid()])
+	var da := j.get_world_3d().direct_space_state.intersect_ray(q)
+	if da.is_empty():
+		return
+	_rebota = true
+	var suenan: Array = d["sonidos"]
+	var metal: bool = suenan.has("mazazo_cano") or d["aire"] == "aire_filo"
+	mundo.disparos.efectos.sonar("mazazo_cano" if metal else "mazazo_1", da["position"], -5.0, randf_range(1.05, 1.2))
+	if mundo.efectos:
+		mundo.efectos.polvo(da["position"], 0.4)
+		if metal:
+			mundo.efectos.chispas(da["position"], da["normal"], 0.25)
+	if mundo.golpes_vista:
+		mundo.golpes_vista.patear(Vector3(0.012, -0.012, -0.015))
+	j.pausa_golpe = 0.04
+	Mando.vibrar(0.2, 0.1, 0.08)
 
 
 ## La maza contra una pared: abre un pedazo donde pega. Devuelve si había algo duro delante.
@@ -433,8 +501,10 @@ func _poner_fp(clave: String) -> void:
 	# las manos se ponen con el arma ya inclinada como se lleva: si no, el codo gira con ella y sube
 	_fp.transform = Transform3D(Basis.from_euler(_inclinada()), _reposo())
 	var cam: Transform3D = mundo.brazos_fp.global_transform
-	var codo_d: Vector3 = cam * Vector3(0.27, -0.5, 0.0)
-	var codo_i: Vector3 = cam * Vector3(-0.26, -0.5, -0.05)
+	var codo_d: Vector3 = cam * CODO_FP_D
+	var codo_i: Vector3 = cam * CODO_FP_I
+	_agarres = {}
+	_brazos_girados = false
 	if Armas.es_fuego(clave):
 		_agarrar(_der, "pistola", [Transform3D()], codo_d)
 	else:
@@ -485,6 +555,42 @@ func _agarrar(b: Node3D, pose: String, opciones: Array, codo: Vector3) -> void:
 				menos = b.doblez_pedido
 				mejor = o
 	b.colocar_agarre(_fp.global_transform * mejor, codo)
+	_agarres[b] = mejor
+
+
+## Durante un golpe el codo se queda abajo, fuera de cuadro, y lo que gira es la muñeca: si el antebrazo
+## fuera pegado al arma, se le vería la punta cortada. fuerza: 0 en reposo, 1 en pleno golpe.
+func _acomodar_brazos(fuerza: float) -> void:
+	var cam: Transform3D = mundo.brazos_fp.global_transform
+	for b in _agarres:
+		if not b.visible:
+			continue
+		var codo := CODO_FP_D if b == _der else CODO_FP_I
+		var mano: Vector3 = _fp.transform * (_agarres[b] as Transform3D).origin
+		var alla := Vector3(codo.x + mano.x * 0.5, codo.y - 0.1, 0.12)
+		var meta: Vector3 = cam * codo.lerp(alla, fuerza)
+		var tope := lerpf(BrazoGuido.MUNECA_MAX, MUNECA_GOLPE, fuerza)
+		# el puño rueda sobre el mango hasta donde la muñeca se dobla menos
+		var rueda := 0.0
+		if fuerza > 0.0:
+			var menos := INF
+			for i in range(-6, 7):
+				var g := i * 0.26
+				b.colocar_agarre(_fp.global_transform * _rodado(b, g), meta, "", tope)
+				var cuesta: float = b.doblez_pedido + absf(g) * 0.3
+				if cuesta < menos:
+					menos = cuesta
+					rueda = g
+			rueda *= fuerza
+			rueda = lerpf(float(_ruedas.get(b, 0.0)), rueda, 1.0 - exp(-22.0 * get_process_delta_time()))
+		_ruedas[b] = rueda
+		b.colocar_agarre(_fp.global_transform * _rodado(b, rueda), meta, "", tope)
+	_brazos_girados = fuerza > 0.0
+
+
+## El agarre de ese brazo, girado sobre el mango (el eje Y del arma)
+func _rodado(b: Node3D, angulo: float) -> Transform3D:
+	return (_agarres[b] as Transform3D) * Transform3D(Basis(Vector3.UP, angulo), Vector3.ZERO)
 
 
 ## Cómo va inclinada en reposo (en radianes)
@@ -674,7 +780,7 @@ func mover_fp(golpe: float, retroceso: float, apunta: float, una_mano: bool) -> 
 		if en_mano == "hozymartillo":
 			_fp_de("martillo")["nodo"].visible = true   # (al conducir se guarda)
 		var tira := Armas.TIRAR.has(en_mano)
-		var k := clampf(1.0 - mundo.jugador.tiempo_golpe / TIEMPO_GOLPE, 0.0, 1.0) if mundo.jugador.tiempo_golpe > 0.0 else 0.0
+		var k := clampf(1.0 - mundo.jugador.tiempo_golpe / mundo.jugador.dura_golpe, 0.0, 1.0) if mundo.jugador.tiempo_golpe > 0.0 else 0.0
 		var carga := Animar.bulto(k, 0.0, 0.42, 0.2)
 		var baja := Animar.bulto(k, 0.2, 1.0, 0.24)
 		var alterna := 1.0 if en_mano != "hozymartillo" or _golpe_que % 2 == 0 else -1.0
@@ -683,10 +789,19 @@ func mover_fp(golpe: float, retroceso: float, apunta: float, una_mano: bool) -> 
 			giro = Vector3(-0.1, 0.0, -0.15) + Vector3(0.9, 0, 0) * carga + Vector3(-1.0, 0, 0) * baja
 			pos += Vector3(0.0, 0.16, 0.08) * carga + Vector3(-0.08, 0.1, -0.3) * baja
 			_fp.visible = k <= 0.6   # ya voló; la siguiente sale después
+		elif _estilo != "" and k > 0.0:
+			var reposo := Transform3D(Basis.from_euler(giro + Vector3(-0.9, 0, 0.25) * fuera), pos + Vector3(0.03, -0.34, 0.08) * fuera)
+			_izq.visible = _ve_izq
+			_fp.transform = GolpesEstilo.pose(_estilo, k, reposo, true, _rebota)
+			_acomodar_brazos(smoothstep(0.0, 0.18, k) * (1.0 - smoothstep(0.75, 1.0, k)))
+			return
 		else:
 			giro += Vector3(0.75, -0.1, -0.25 * alterna) * carga + Vector3(-0.85, 0.35 * alterna, 0.55 * alterna) * baja
 			pos += Vector3(0.05 * alterna, 0.15, 0.05) * carga + Vector3(-0.15 * alterna, 0.05, -0.2) * baja
 		_izq.visible = _ve_izq
+		if _brazos_girados:   # terminó el golpe: los brazos vuelven a su sitio
+			_fp.transform = Transform3D(Basis.from_euler(_inclinada()), _reposo())
+			_acomodar_brazos(0.0)
 	giro += Vector3(-0.9, 0, 0.25) * fuera
 	pos += Vector3(0.03, -0.34, 0.08) * fuera
 	_fp.transform = Transform3D(Basis.from_euler(giro), pos)
@@ -767,25 +882,38 @@ func _postura(delta: float) -> void:
 		giro.x += 0.12 * j.golpe_arma * _apunta_tp
 		giro.x += 0.3 * mundo.disparos.arma.bajada_recarga()
 	else:
-		giro = Vector3(0.1, 0.2, 0.75) if larga else Vector3(-0.2, 0, 0)
-		if en_mano == "maza":  # (el mango es largo: va por delante de la panza)
-			palma = PALMA_MAZA
-			giro = GIRO_MAZA
+		giro = GolpesEstilo.REPOSO_LARGA[1] if larga else Vector3(-0.2, 0, 0)
+		palma = GolpesEstilo.REPOSO_LARGA[0] if larga else palma
+	var k_golpe := 0.0
 	if golpeando:
-		var k := clampf(1.0 - j.tiempo_golpe / TIEMPO_GOLPE, 0.0, 1.0)
-		var s := smoothstep(0.15, 0.6, k)
-		var fin := smoothstep(0.75, 1.0, k)
+		k_golpe = clampf(1.0 - j.tiempo_golpe / j.dura_golpe, 0.0, 1.0)
+	var base := Basis.from_euler(giro)
+	if golpeando and _estilo != "":
+		var p := GolpesEstilo.pose(_estilo, k_golpe, Transform3D(base, palma), false, _rebota)
+		palma = p.origin
+		base = p.basis
+	elif golpeando:
+		var s := smoothstep(0.15, 0.6, k_golpe)
+		var fin := smoothstep(0.75, 1.0, k_golpe)
 		var lado := 1.0 if _golpe_que % 2 == 0 else -1.0
 		palma = palma.lerp(Vector3(0.3, 1.6, -0.12).lerp(Vector3(0.02, 1.1, -0.62), s), 1.0 - fin)
 		giro = giro.lerp(Vector3(0.9, 0.0, -0.3 * lado).lerp(Vector3(-1.5, 0.2 * lado, 0.35 * lado), s), 1.0 - fin)
-	var base := Basis.from_euler(giro)
+		base = Basis.from_euler(giro)
+	var hombro: Quaternion = j.hombro_der.quaternion
+	var codo: Quaternion = j.codo_der.quaternion
 	_alcanzar(j.hombro_der, j.codo_der, j._rig["mano_der"], palma, j)
+	if golpeando and not larga and _estilo != "":   # a una mano el brazo sale de donde estaba y vuelve ahí, sin saltos
+		var w := smoothstep(0.0, 0.18, k_golpe) * (1.0 - smoothstep(0.75, 1.0, k_golpe))
+		j.hombro_der.quaternion = hombro.slerp(j.hombro_der.quaternion, w)
+		j.codo_der.quaternion = codo.slerp(j.codo_der.quaternion, w)
 	_orientar(_tp, base, j)
 	if larga:
 		var m: Dictionary = _tp_modelos[en_mano]
 		var apoyo := _apoyo(en_mano, m)
 		if de_fuego():
 			apoyo += Animar.mano_izquierda(mundo.disparos.arma as ArmaEpoca, apoyo)
+		elif ManoEnMango.agarrar(j.modelo, j._rig, _tp, (j.modelo as Node3D).global_basis.orthonormalized() * base, apoyo, delta):
+			return
 		_alcanzar(j.hombro_izq, j.codo_izq, j._rig["mano_izq"], palma + base * apoyo, j)
 
 
@@ -833,6 +961,8 @@ static func _alcanzar(hombro: Node3D, codo: Node3D, mano: Node3D, punto: Vector3
 
 
 func _process(delta: float) -> void:
+	if _estilo != "" and mundo.jugador.tiempo_golpe <= 0.0:
+		_estilo = ""   # (talar o martillar usan el movimiento de siempre)
 	if _pega_en > 0.0:
 		_pega_en -= delta
 		if _pega_en <= 0.0:

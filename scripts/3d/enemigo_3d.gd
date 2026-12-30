@@ -217,6 +217,9 @@ func _physics_process(delta: float) -> void:
 	espera_ruta -= delta
 	if encargo and encargo.lleva(self, delta):
 		return
+	if _asustado > 0.0:
+		_fisica_asustado(delta)
+		return
 	var ve := _percibir(delta) if Fisica.on("sigilo_sospecha") else _ve_al_jugador()
 	_reaccionar_grunido(delta)
 	var distancia := _plano(global_position).distance_to(_plano(jugador.global_position))
@@ -1396,6 +1399,77 @@ func recibir_golpe(dano: float, desde: Vector3) -> void:
 		morir()
 
 
+## Un golpe con un arma de mano (datos/armas.gd, GOLPE): además del daño lo empuja, lo aturde, a veces lo tira al
+## suelo y a veces lo ESPANTA: retrocede un rato sin atacar. Matar a uno a golpes también asusta a los de al lado.
+func recibir_golpe_arma(dano: float, desde: Vector3, clave: String) -> void:
+	var d: Dictionary = Armas.GOLPE.get(clave, {})
+	if remoto:
+		golpe_desde = desde
+		_parpadeo_rojo()
+		Red.golpe_a_zombi(red_id, dano, desde, clave)
+		return
+	if d.is_empty() or muriendo:
+		recibir_golpe(dano, desde)
+		return
+	var dir := global_position - desde
+	dir.y = 0.0
+	dir = dir.normalized() if dir.length() > 0.01 else Vector3.FORWARD
+	var fuerza := float(d["empuje"]) * (0.45 if radiactivo else 1.0)
+	var persona := is_in_group("rivales")
+	if estado in ["caido", "trepado"] or persona:
+		recibir_golpe(dano, desde)
+		if persona and salud > 0.0 and not estado in ["caido", "trepado"]:
+			velocity = dir * fuerza
+			_empujado = float(d["aturde"]) * 0.6
+		return
+	golpe_desde = desde
+	var muere := salud <= dano
+	var cae := muere or randf() < float(d["tira"]) * (0.45 if radiactivo else 1.0)
+	_con_heridas().sacudir("cuerpo", dir, fuerza)
+	if cae:
+		salud -= dano
+		_parpadeo_rojo()
+		heridas._desplomar(dir, fuerza * 1.4, muere, false)
+		if muere:
+			heridas._apagar()
+			_espantar_cerca(float(d["espanta"]))
+	else:
+		recibir_golpe(dano, desde)
+		if estado in ["abrazo", "pierna"]:  # sigue agarrado a ti: el golpe lo afloja (astucia.gd), no lo aparta ni lo espanta
+			return
+		velocity = dir * fuerza
+		_empujado = float(d["aturde"]) * (0.5 if radiactivo else 1.0)
+		if randf() < float(d["espanta"]):
+			espantar(randf_range(1.4, 2.4))
+	Red.contar_herida(red_id, "cuerpo", dir, fuerza, cae)
+
+
+## Le da miedo: durante estos segundos retrocede de cara a ti y no ataca. (Ni los radiactivos ni los que cobran.)
+func espantar(segundos: float) -> void:
+	if radiactivo or encargo or muriendo or is_in_group("rivales") or estado in ["caido", "trepado"]:
+		return
+	_asustado = maxf(_asustado, segundos)
+
+
+func _espantar_cerca(ganas: float) -> void:
+	for e in get_tree().get_nodes_in_group("enemigos"):
+		if e != self and e.has_method("espantar") and e.global_position.distance_to(global_position) < 4.5 and randf() < 0.3 + ganas:
+			e.espantar(randf_range(1.2, 2.2))
+
+
+func _fisica_asustado(delta: float) -> void:
+	_asustado -= delta
+	var huye: Vector3 = global_position - jugador.global_position
+	huye.y = 0.0
+	huye = huye.normalized()
+	velocity = velocity.move_toward(huye * 1.9, 9.0 * delta)
+	velocity.y = 0.0
+	move_and_slide()
+	global_position.y = _a_suelo(delta)
+	_mirar_hacia(-huye, delta, 6.0)
+	_animar(delta)
+
+
 ## Parpadea en rojo un momento al recibir un golpe.
 ## Material rojo del golpe, uno solo para todos (crear uno en cada golpe obligaba a la tarjeta
 ## gráfica a prepararlo en mitad de la pelea). También lo usa superviviente_3d.gd.
@@ -1728,6 +1802,7 @@ func soltarse_del_coche(empujon: Vector3, suave: bool) -> void:
 
 const Atropello := preload("res://scripts/3d/vehiculos/atropello.gd")
 var _empujado := 0.0  # segundos que sigue trastabillando
+var _asustado := 0.0  # segundos que retrocede sin atacar (golpe con un arma de mano)
 var _por_atropello := false  # cayó por un golpe de un vehículo (no por soltarse)
 var _pisado := false
 var _rodando := false  # (invitado) tirado en el suelo
