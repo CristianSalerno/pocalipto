@@ -152,7 +152,7 @@ def _pintada(nombre, lineas, t, alto=.34, giro=-3):
     p = pieza(nombre)
     for i, l in enumerate(lineas):
         with mover(0, 1.55 - i * alto * 1.45, .012, rz=giro):
-            texto(p, l, (0, 0, 0), alto, 0, "liso", t)
+            texto(p, l, (0, 0, 0), alto, 0, "liso", t, fuente="Pocalipto-Garra.ttf")
             for k in range(4):                                # chorretones
                 x = rng.uniform(-alto * len(l) * .3, alto * len(l) * .3)
                 b = rng.uniform(.12, .4)
@@ -279,7 +279,7 @@ def cartel_kiosco():
 def _letras(nombre, frase, alto, t, sub=None):
     """Letras grandes de tubo sobre bastidor, para el borde de la azotea o encima de la puerta."""
     p = pieza(nombre)
-    w = alto * .82 * len(frase)
+    w = alto * .66 * len(frase)
     texto(p, frase, (0, alto * .75, .1), alto, .07, "neon", t)
     texto(p, frase, (0, alto * .75, .055), alto * 1.04, .03, "liso", "5a2a22")
     for y in (alto * .2, alto * 1.25):

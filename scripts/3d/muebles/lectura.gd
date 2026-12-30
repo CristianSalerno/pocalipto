@@ -2,7 +2,7 @@ extends CanvasLayer
 ## Una hoja de papel en pantalla (cartas, formularios, diarios, manuales). Se cierra con E, Esc, Espacio o un clic.
 
 const PAPEL := {"maquina": Color("e6d9b8"), "mano": Color("efe6cc"), "diario": Color("d6cfbb"), "rojo": Color("a8261c")}
-const FUENTE := {"maquina": "VT323-Regular", "mano": "PatrickHand-Regular", "diario": "RussoOne-Regular", "rojo": "RussoOne-Regular"}
+const FUENTE := {"maquina": "PTMono-Regular", "mano": "PatrickHand-Regular", "diario": "Pocalipto-Cartilla", "rojo": "Pocalipto-Cartilla"}
 
 var mundo: Node
 var nota: Array  # [título, texto, estilo]
@@ -40,15 +40,15 @@ func _ready() -> void:
 	var pila := VBoxContainer.new()
 	pila.add_theme_constant_override("separation", 18)
 	hoja.add_child(pila)
-	pila.add_child(_letra(nota[0], "RussoOne-Regular", 27, Color("a8261c") if estilo != "rojo" else tinta))
+	pila.add_child(_letra(nota[0], "Pocalipto-Cartilla", 27, Color("a8261c") if estilo != "rojo" else tinta))
 	var raya := ColorRect.new()
 	raya.color = Color(tinta, 0.5)
 	raya.custom_minimum_size = Vector2(0, 2)
 	pila.add_child(raya)
-	var cuerpo := _letra(nota[1], FUENTE.get(estilo, "VT323-Regular"), 25 if estilo in ["maquina", "mano"] else 18, tinta)
+	var cuerpo := _letra(nota[1], FUENTE.get(estilo, "PTMono-Regular"), 25 if estilo in ["maquina", "mano"] else 18, tinta)
 	cuerpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pila.add_child(cuerpo)
-	var pie := _letra("E  ·  put it back", "ChakraPetch-SemiBold", 14, Color(tinta, 0.6))
+	var pie := _letra("E  ·  put it back", "PTSans-Bold", 14, Color(tinta, 0.6))
 	pie.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	pila.add_child(pie)
 	hoja.modulate.a = 0.0

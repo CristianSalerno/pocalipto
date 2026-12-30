@@ -416,14 +416,19 @@ func _cartel(pos: Vector3, g: float, texto: String) -> void:
 		Atrezo.choque_cilindro(poste, 0.14, 4.4)
 	Atrezo.caja(r, Vector3(6.9, 0.18, 0.2), Vector3(0, 4.35, 0), madera)
 	Atrezo.caja(r, Vector3(4.6, 1.0, 0.08), Vector3(0, 3.65, 0), madera)
+	var rotulos := load("res://scripts/3d/rotulos.gd")
 	for s in [1.0, -1.0]:
-		_texto(r, texto, Vector3(0, 3.62, 0.05 * s), 0.0 if s > 0 else PI, 128, Color(0.93, 0.88, 0.76))
+		var clave := texto if s > 0 or not rotulos.hay(texto + " SALIDA") else texto + " SALIDA"  # la cara de adentro despide
+		if rotulos.hay(clave):
+			rotulos.poner(r, clave, Vector3(0, 3.65, 0.055 * s), 0.0 if s > 0 else PI, 220.0, 0.01)
+		else:
+			_texto(r, texto, Vector3(0, 3.62, 0.05 * s), 0.0 if s > 0 else PI, 128, Color(0.93, 0.88, 0.76))
 
 
-func _texto(padre: Node3D, texto: String, pos: Vector3, g: float, tam: int, color: Color) -> void:
+func _texto(padre: Node3D, texto: String, pos: Vector3, g: float, tam: int, color: Color, letra := "Pocalipto-Oeste") -> void:
 	var l := Label3D.new()
 	l.text = texto
-	l.font = load("res://assets/fuentes/Bangers.ttf")
+	l.font = load("res://assets/fuentes/%s.ttf" % letra)
 	l.font_size = tam
 	l.pixel_size = 0.0065
 	l.modulate = color

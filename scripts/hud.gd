@@ -443,7 +443,7 @@ func rotulo(grande: String, pequeno: String, segundos := 4.0, negro := false) ->
 		caja.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 		caja.offset_top = 90
 	capa.add_child(caja)
-	var fuente := load("res://assets/fuentes/VT323-Regular.ttf")
+	var fuente := load("res://assets/fuentes/PTSansNarrow-Bold.ttf")
 	var t1 := Label.new()
 	t1.text = grande
 	t1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

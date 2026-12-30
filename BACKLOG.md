@@ -346,3 +346,7 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] VH-TIRO Disparar, apuntar, recargar y cambiar de arma dentro del auto; el arma sigue la mirada hasta un tope
 - [x] UI-RUEDA Rueda de acciones con pestañas (armas, acciones y radio), para mando, ratón y teclado (pedida por Cristian)
 - [ ] UI-RUEDA-2 Probar la rueda con un mando de verdad y con dos jugadores online
+- [x] LETRAS Letras propias para carteles, pintadas, afiches, menús e inventario: una por cada mundo (pedida por Cristian)
+- [ ] LETRAS-2 Medir la fluidez en el Mac con `tools/rendimiento/comprobar.sh` y mirar los carteles en una partida online
+- [!] LETRAS-3 Pablo tiene que aprobar los textos nuevos de Fort Mullet y Villa Consigna
+- [ ] LETRAS-4 Cambiar la letra de los vehículos (cuando se una `web-beta`), los iconos de comida y muebles, las cosas del puerto, las estampas de la ropa y el "REAL COMMUNISM" del logo

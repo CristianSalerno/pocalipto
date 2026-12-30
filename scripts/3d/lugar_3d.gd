@@ -151,15 +151,7 @@ func _gasolinera() -> void:
 	add_child(techo_tienda)
 	Atrezo.caja(techo_tienda, Vector3(14.4, 0.25, 9.4), tienda + Vector3(0, 3.7, 0), gris)
 	Atrezo.caja(self, Vector3(14, 0.05, 9), tienda + Vector3(0, 0.03, 0), Atrezo.mat("acera", Color(0.8, 0.8, 0.78), 0.5, true))
-	var letras := Label3D.new()
-	letras.text = "GAS STATION · 24 H"
-	letras.font = load("res://assets/fuentes/Bangers.ttf")
-	letras.font_size = 96
-	letras.pixel_size = 0.008
-	letras.modulate = Color(0.95, 0.92, 0.85)
-	letras.position = tienda + Vector3(0, 3.2, 4.85)
-	letras.shaded = true
-	add_child(letras)
+	load("res://scripts/3d/rotulos.gd").poner(self, "GASOLINERA", tienda + Vector3(0, 3.2, 4.815), 0.0, 220.0, 0.01)
 	# Estanterías y mostrador
 	var madera := Atrezo.color(Color(0.42, 0.32, 0.24), 0.9)
 	for i in 3:
@@ -168,7 +160,8 @@ func _gasolinera() -> void:
 	# Cartel alto con el precio
 	_bloque(Vector3(0.3, 7.0, 0.3), Vector3(13.0, 3.5, 9.0), gris)
 	Atrezo.caja(self, Vector3(2.6, 2.2, 0.3), Vector3(13.0, 7.4, 9.0), rojo)
-	Atrezo.caja(self, Vector3(2.2, 0.8, 0.32), Vector3(13.0, 7.1, 9.0), Atrezo.color(Color(0.1, 0.1, 0.1), 0.3))
+	for cara in [1.0, -1.0]:
+		load("res://scripts/3d/rotulos.gd").poner(self, "PRECIOS", Vector3(13.0, 7.4, 9.0 + 0.165 * cara), 0.0 if cara > 0 else PI, 220.0, 0.01)
 
 
 func _granja() -> void:
@@ -357,16 +350,8 @@ func _pueblo() -> void:
 		var placa := Atrezo.caja(self, Vector3(0.06, 0.6, 1.9), poste + Vector3(0, 2.2, 0), Atrezo.color(Color(0.92, 0.9, 0.84), 0.6))
 		placa.rotation.z = 0.05 * lado  # un poco torcido
 		for cara in [-1.0, 1.0]:
-			var letras := Label3D.new()
-			letras.text = "THORNVILLE"
-			letras.font = load("res://assets/fuentes/Bangers.ttf")
-			letras.font_size = 64
-			letras.pixel_size = 0.005
-			letras.modulate = Color(0.12, 0.12, 0.12)
-			letras.position = poste + Vector3(cara * 0.04, 2.2, 0)
-			letras.rotation.y = cara * PI / 2.0
-			letras.shaded = true
-			add_child(letras)
+			var chapa: Node3D = load("res://scripts/3d/rotulos.gd").poner(self, "THORNVILLE", poste + Vector3(cara * 0.045, 2.2, 0), cara * PI / 2.0, 120.0, 0.01)
+			chapa.rotation.z = -0.05 * lado * cara  # tan torcido como la placa
 	# Un coche abandonado en medio de la calle, contenedores y barriles
 	Atrezo.coche(self, Vector3(-3.0, 0, 1.4), 0.25, "lata_familiar")
 	Atrezo.contenedor(self, Vector3(18.0, 0, -5.6), PI, 3)
@@ -484,16 +469,7 @@ func _casa_pueblo(i: int, d: Array) -> void:
 
 ## Cartel encima de la puerta de la tienda.
 func _rotulo_tienda(casa: Node3D, z1: float) -> void:
-	var rotulo := Label3D.new()
-	rotulo.text = "ГАСТРОНОМ\nGROCERIES · WHEN AVAILABLE"
-	rotulo.font = load("res://assets/fuentes/RussoOne-Regular.ttf")
-	rotulo.font_size = 52
-	rotulo.line_spacing = -10
-	rotulo.pixel_size = 0.0042  # los dos renglones caben en el alto de la tabla
-	rotulo.modulate = Color("e6d9b8")
-	rotulo.position = Vector3(0, ALTO_CASA + 0.35, z1 + 0.2)
-	rotulo.shaded = true
-	casa.add_child(rotulo)
+	load("res://scripts/3d/rotulos.gd").poner(casa, "ГАСТРОНОМ", Vector3(0, ALTO_CASA + 0.35, z1 + 0.2), 0.0, 160.0, 0.01)
 	Atrezo.caja(casa, Vector3(4.6, 0.6, 0.08), Vector3(0, ALTO_CASA + 0.35, z1 + 0.15), Atrezo.color(Color("8c2a20"), 0.8))
 
 

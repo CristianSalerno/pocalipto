@@ -67,7 +67,7 @@ const LISTA := {
 		"subidas": [[1, 0, 4]], "tejados": [{"r": [0, 0, 6, 6], "y": 15.5, "tipo": "plano", "alto": 0.5}],
 		"piezas": [["pilar_obra", 0.3, 12, 0.3, 0, 9, 1.05], ["pilar_obra", 5.7, 12, 0.3, 0, 9, 1.05], ["pilar_obra", 0.3, 12, 5.7, 0, 9, 1.05], ["pilar_obra", 5.7, 12, 5.7, 0, 9, 1.05], ["cupula_ocre", 3, 15.6, 3, 0, 9, 1.7], ["campana", 3, 16.2, 4.5, 0, 4, 0.75]],
 		"usos": [["campana", 3.0, 12, 4.4, []]]},
-	"k_palacio": {"nombre": "the Palace of the Committee", "pieles": ["palacio"], "rotulo": ["ДВОРЕЦ КОМИТЕТА", "All in favour? There is no other button."], "tam": [30, 16], "pisos": [
+	"k_palacio": {"nombre": "the Palace of the Committee", "pieles": ["palacio"], "rotulo": ["ДВОРЕЦ КОМИТЕТА", "PALACE OF THE COMMITTEE · side door for petitions"], "tam": [30, 16], "pisos": [
 			{"r": [["salon", 0, 0, 16, 10], ["escalera", 16, 0, 5, 10], ["despacho", 21, 0, 9, 5], ["oficina", 21, 5, 9, 5], ["oficina", 0, 10, 5, 6], ["deposito", 5, 10, 5, 6], ["recibidor", 10, 10, 10, 6], ["sala", 20, 10, 10, 6]],
 				"puertas": ["14,15,s", "15,15,s", "12,10,n", "13,10,n", "21,2,o", "21,7,o", "2,10,n", "10,13,o", "20,13,o"], "arcos": ["17,10,n", "18,10,n"]},
 			{"r": [["salon", 0, 0, 16, 10], ["escalera", 16, 0, 5, 10], ["despacho", 21, 0, 9, 5], ["oficina", 21, 5, 9, 5], ["despacho", 0, 10, 5, 6], ["sala_comite", 5, 10, 15, 6], ["dormitorio", 20, 10, 10, 6]],
@@ -77,7 +77,7 @@ const LISTA := {
 			["escano", 5, 0, 1.7, -90, 0], ["escano", 5, 0, 4.4, -90, 0], ["escano", 5, 0, 7.6, -90, 0], ["escano", 7, 0, 1.7, -90, 0], ["escano", 7, 0, 4.4, -90, 0], ["escano", 7, 0, 7.6, -90, 0],
 			["escano", 9, 0, 1.7, -90, 0], ["escano", 9, 0, 4.4, -90, 0], ["escano", 9, 0, 7.6, -90, 0], ["escano", 11, 0, 1.7, -90, 0], ["escano", 11, 0, 4.4, -90, 0]],
 		"libre": [[2, 4, 13, 2, 0], [12, 6, 4, 4, 0]], "usos": [["voto", 1.6, 0, 5.9, []], ["viaje", 8.6, 0, 11.0, ["k_tuneles", 43.5, 43.4, "Move the crate off the trapdoor"]]]},
-	"k_arsenal": {"nombre": "the Arsenal", "pieles": ["kremlin"], "rotulo": ["АРСЕНАЛ", "Weapons against form 27-B, stamped. One per citizen."], "sin_tapas": true, "tam": [14, 8], "pisos": [
+	"k_arsenal": {"nombre": "the Arsenal", "pieles": ["kremlin"], "rotulo": ["АРСЕНАЛ", "ARSENAL · FORM 27-B, STAMPED"], "sin_tapas": true, "tam": [14, 8], "pisos": [
 			{"r": [["cuerpo_guardia", 0, 0, 5, 8], ["arsenal", 5, 0, 9, 8]], "puertas": ["2,7,s", "5,4,o"]}],
 		"hojas": {"2,7,s,0": "hierro", "5,4,o,0": "blindada+tramite"}, "tapa_de": {"cuerpo_guardia": "reja"},
 		"tejados": [{"r": [0, 0, 14, 8], "y": 3.0, "tipo": "cuatro", "alto": 2.4}], "piezas": [["portal", 2.5, 0, 8.0, 0, 0]],
@@ -91,14 +91,14 @@ const LISTA := {
 	"k_caseta": {"nombre": "a forester's shed", "pieles": ["tabla"], "tam": [4, 4], "pisos": [{"r": [["tunel", 0, 0, 4, 4]], "puertas": ["1,3,s"]}], "sin_ventanas": true,
 		"tejados": [{"r": [0, 0, 4, 4], "y": 3.0, "tipo": "dos_x", "alto": 1.2}], "piezas": [], "usos": [["viaje", 2.0, 0, 1.0, ["k_tuneles", 28.5, 2.6, "Go down the old shaft"]]]},
 	# ------------------------------------------------------------ CENTRO DEL DISTRITO
-	"escuela": {"nombre": "School No. 3", "pieles": ["rosa", "oficial"], "rotulo": ["ШКОЛА № 3", "Knowledge is power. Power is out."], "tam": [40, 16], "pisos": [
+	"escuela": {"nombre": "School No. 3", "pieles": ["rosa", "oficial"], "rotulo": ["ШКОЛА № 3", "SCHOOL No. 3 · FIRST BELL 8:30"], "tam": [40, 16], "pisos": [
 			{"r": [["aula", 0, 0, 8, 6], ["aula", 8, 0, 8, 6], ["escalera", 16, 0, 4, 6], ["aula", 20, 0, 8, 6], ["pasillo", 0, 6, 28, 3], ["cocina_popular", 0, 9, 5, 7], ["comedor_popular", 5, 9, 9, 7],
 				["recibidor", 14, 9, 5, 7], ["oficina", 19, 9, 5, 7], ["bano", 24, 9, 4, 7], ["gimnasio", 28, 2, 12, 12]],
 				"puertas": ["16,15,s", "17,15,s", "6,5,s", "14,5,s", "22,5,s", "5,12,o", "9,9,n", "21,9,n", "26,9,n", "28,7,o", "28,8,o", "34,13,s", "0,7,o"], "arcos": ["16,9,n", "17,9,n", "17,5,s", "18,5,s"]},
 			{"r": [["aula", 0, 0, 8, 6], ["aula", 8, 0, 8, 6], ["escalera", 16, 0, 4, 6], ["aula", 20, 0, 8, 6], ["pasillo", 0, 6, 28, 3], ["aula", 0, 9, 9, 7], ["despacho", 9, 9, 5, 7], ["sala", 14, 9, 5, 7], ["aula", 19, 9, 9, 7], ["gimnasio", 28, 2, 12, 12]],
 				"puertas": ["6,5,s", "14,5,s", "22,5,s", "4,9,n", "11,9,n", "16,9,n", "23,9,n"], "arcos": ["17,5,s", "18,5,s"], "huecos": [[28, 2, 12, 12]]}],
 		"subidas": [[16, 0, 1]], "tejados": [{"r": [0, 0, 28, 16], "y": 6.0, "tipo": "cuatro", "alto": 2.6}, {"r": [28, 2, 12, 12], "y": 6.0, "tipo": "plano", "alto": 0.6}], "piezas": [["portal", 17.0, 0, 16.0, 0, 0]]},
-	"hospital": {"nombre": "the District Hospital", "pieles": ["sanitario"], "rotulo": ["БОЛЬНИЦА", "Please die in alphabetical order."], "tam": [24, 15], "pisos": [
+	"hospital": {"nombre": "the District Hospital", "pieles": ["sanitario"], "rotulo": ["БОЛЬНИЦА", "DISTRICT HOSPITAL · VISITS 16–18"], "tam": [24, 15], "pisos": [
 			{"r": [["consultorio", 0, 0, 5, 6], ["consultorio", 5, 0, 5, 6], ["escalera", 10, 0, 4, 6], ["farmacia", 14, 0, 5, 6], ["deposito", 19, 0, 5, 6], ["pasillo", 0, 6, 24, 3], ["oficina", 0, 9, 6, 6], ["espera", 6, 9, 9, 6], ["bano", 15, 9, 3, 6], ["morgue", 18, 9, 6, 6]],
 				"puertas": ["10,14,s", "11,14,s", "2,5,s", "7,5,s", "16,5,s", "21,5,s", "3,9,n", "16,9,n", "20,9,n", "23,7,e"], "arcos": ["10,9,n", "11,9,n", "11,5,s", "12,5,s"]},
 			{"r": [["enfermeria", 0, 0, 10, 6], ["escalera", 10, 0, 4, 6], ["enfermeria", 14, 0, 10, 6], ["pasillo", 0, 6, 24, 3], ["quirofano", 0, 9, 8, 6], ["consultorio", 8, 9, 5, 6], ["enfermeria", 13, 9, 8, 6], ["bano", 21, 9, 3, 6]],
@@ -107,7 +107,7 @@ const LISTA := {
 				"puertas": ["7,5,s", "16,5,s", "3,9,n", "9,9,n", "16,9,n", "22,9,n"], "arcos": ["11,5,s", "12,5,s"]}],
 		"subidas": [[10, 0, 2]], "tejados": [{"r": [0, 0, 24, 15], "y": 9.0, "tipo": "plano", "alto": 0.8}], "piezas": [["portal", 11.0, 0, 15.0, 0, 0]],
 		"fijos": [["nichos_morgue", 20, 0, 13.7, 180, 0], ["nichos_morgue", 22.7, 0, 13.7, 180, 0], ["mesa_quirofano", 4.2, 3, 12.4, 0, 1]]},
-	"cine": {"nombre": "the October Cinema", "rotulo": ["КИНО", "Tonight: the film. Tomorrow: the same film, longer."], "pieles": ["oficial"], "tam": [18, 18], "pisos": [
+	"cine": {"nombre": "the October Cinema", "rotulo": ["КИНО", "16 · 18 · 20 H  TRACTOR LOVE, PART 2"], "pieles": ["oficial"], "tam": [18, 18], "pisos": [
 			{"r": [["cine", 0, 0, 18, 12], ["escalera", 0, 12, 4, 6], ["recibidor", 4, 12, 10, 6], ["bano", 14, 12, 4, 6]], "puertas": ["8,17,s", "9,17,s", "7,12,n", "10,12,n", "4,16,o", "14,15,o", "0,2,o"]},
 			{"r": [["cine", 0, 0, 18, 12], ["escalera", 0, 12, 4, 6], ["taller", 4, 12, 14, 6]], "puertas": ["4,16,o"], "huecos": [[0, 0, 18, 12]]}],
 		"subidas": [[0, 12, 1]], "tejados": [{"r": [0, 0, 18, 18], "y": 6.0, "tipo": "plano", "alto": 0.9}],
@@ -115,23 +115,23 @@ const LISTA := {
 		"fijos": [["pantalla_cine", 9, 0.3, 0.3, 0, 0], ["fila_cine", 5.4, 0, 4.4, 0, 0], ["fila_cine", 12.6, 0, 4.4, 0, 0], ["fila_cine", 5.4, 0, 5.8, 0, 0], ["fila_cine", 12.6, 0, 5.8, 0, 0], ["fila_cine", 5.4, 0, 7.2, 0, 0], ["fila_cine", 12.6, 0, 7.2, 0, 0],
 			["fila_cine", 5.4, 0, 8.6, 0, 0], ["fila_cine", 12.6, 0, 8.6, 0, 0], ["fila_cine", 3.0, 0, 5.8, 0, 0], ["fila_cine", 15.0, 0, 5.8, 0, 0], ["fila_cine", 3.0, 0, 7.2, 0, 0], ["fila_cine", 15.0, 0, 7.2, 0, 0]],
 		"libre": [[7, 0, 4, 12, 0]], "usos": [["proyector", 9.0, 3, 12.8, []]]},
-	"correos": {"nombre": "the Post Office", "pieles": ["rosa", "sanitario"], "rotulo": ["ПОЧТА", "Your letter is important. It is in a pile."], "tam": [12, 9], "pisos": [
+	"correos": {"nombre": "the Post Office", "pieles": ["rosa", "sanitario"], "rotulo": ["ПОЧТА", "POST OFFICE · TELEGRAMS UNTIL 19"], "tam": [12, 9], "pisos": [
 			{"r": [["correo", 0, 4, 12, 5], ["oficina", 0, 0, 5, 4], ["deposito", 5, 0, 7, 4]], "puertas": ["5,8,s", "3,3,s", "8,3,s", "10,0,n"], "vidrieras": ["2,8,s", "9,8,s"]}],
 		"tejados": [{"r": [0, 0, 12, 9], "y": 3.0, "tipo": "cuatro", "alto": 2.0}], "piezas": [["portal", 5.5, 0, 9.0, 0, 0]],
 		"fijos": [["casillero_cartas", 5.6, 0, 4.32, 0, 0], ["casillero_cartas", 1.4, 0, 4.32, 0, 0], ["casillero_cartas", 10.8, 0, 4.32, 0, 0]], "usos": [["cartas", 5.6, 0, 4.8, []]]},
-	"banya": {"nombre": "Public Baths No. 2", "pieles": ["sanitario", "ladrillo"], "rotulo": ["БАНЯ № 2", "All citizens are equal without trousers."], "tam": [16, 12], "pisos": [
+	"banya": {"nombre": "Public Baths No. 2", "pieles": ["sanitario", "ladrillo"], "rotulo": ["БАНЯ № 2", "PUBLIC BATHS · MEN ODD DAYS, WOMEN EVEN"], "tam": [16, 12], "pisos": [
 			{"r": [["piletas", 0, 0, 9, 6], ["vapor", 9, 0, 7, 6], ["vestuario", 0, 6, 6, 6], ["recibidor", 6, 6, 4, 6], ["calderas", 10, 6, 6, 6]], "puertas": ["7,11,s", "6,9,o", "3,6,n", "7,6,n", "9,3,o", "10,9,o", "13,11,s"]}],
 		"hojas": {"9,3,o,0": "", "13,11,s,0": "hierro+candado"}, "ventana_de": {"piletas": "ventana_bloques", "vestuario": "ventana_bloques"},
 		"tejados": [{"r": [0, 0, 16, 12], "y": 3.0, "tipo": "plano", "alto": 0.7}], "piezas": [["portal", 7.5, 0, 12.0, 0, 0], ["chimenea", 13, 3.6, 8, 0, 9]],
 		"fijos": [["estufa_banya", 14.9, 0, 0.8, 0, 0], ["banco_banya", 11.2, 0, 1.6, 0, 0], ["banco_banya", 15.0, 0, 4.2, -90, 0], ["tina_sanatorio", 1.0, 0, 1.4, 0, 0], ["tina_sanatorio", 3.0, 0, 1.4, 0, 0], ["tina_sanatorio", 5.0, 0, 1.4, 0, 0]],
 		"usos": [["estufa", 14.6, 0, 1.6, [12.4, 2.6]]]},
-	"mercado": {"nombre": "the Covered Market", "rotulo": ["РЫНОК", "Forty stalls. One potato. Not for sale."], "pieles": ["rojo", "sanitario"], "sin_tapas": true, "tam": [26, 16], "pisos": [
+	"mercado": {"nombre": "the Covered Market", "rotulo": ["РЫНОК", "COVERED MARKET · 7–15 · CLOSED MONDAY"], "pieles": ["rojo", "sanitario"], "sin_tapas": true, "tam": [26, 16], "pisos": [
 			{"r": [["mercado", 0, 0, 26, 16]], "puertas": ["12,15,s", "13,15,s", "12,0,n", "13,0,n"], "vidrieras": ["3,15,s", "7,15,s", "18,15,s", "22,15,s"]}, {"r": [["mercado", 0, 0, 26, 16]], "huecos": [[0, 0, 26, 16]]}],
 		"tejados": [{"r": [0, 0, 26, 16], "y": 6.0, "tipo": "curvo", "alto": 3.6}], "piezas": [["portal", 13.0, 0, 16.0, 0, 0], ["letras_mercado", 13.0, 4.0, 16.14, 0, 1]],
 		"fijos": [["puesto_mercado", 3.4, 0, 4, 0, 0], ["puesto_mercado", 6.8, 0, 4, 0, 0], ["puesto_mercado", 10.2, 0, 4, 0, 0], ["puesto_mercado", 15.8, 0, 4, 0, 0], ["puesto_mercado", 19.2, 0, 4, 0, 0], ["puesto_mercado", 22.6, 0, 4, 0, 0],
 			["puesto_mercado", 3.4, 0, 9.5, 180, 0], ["puesto_mercado", 6.8, 0, 9.5, 180, 0], ["puesto_mercado", 10.2, 0, 9.5, 180, 0], ["puesto_mercado", 15.8, 0, 9.5, 180, 0], ["puesto_mercado", 19.2, 0, 9.5, 180, 0], ["puesto_mercado", 22.6, 0, 9.5, 180, 0]],
 		"libre": [[11, 0, 4, 16, 0]]},
-	"bomberos": {"nombre": "Fire Station No. 1", "pieles": ["rojo"], "rotulo": ["ПОЖАРНАЯ ЧАСТЬ", "Report fires in writing, three days ahead."], "tam": [24, 12], "pisos": [
+	"bomberos": {"nombre": "Fire Station No. 1", "pieles": ["rojo"], "rotulo": ["ПОЖАРНАЯ ЧАСТЬ", "FIRE STATION No. 1 · KEEP GATE CLEAR"], "tam": [24, 12], "pisos": [
 			{"r": [["hangar", 0, 0, 12, 12], ["escalera", 12, 0, 4, 6], ["taller", 16, 0, 4, 6], ["recibidor", 12, 6, 4, 6], ["oficina", 16, 6, 4, 6], ["torre", 20, 0, 4, 6]],
 				"puertas": ["14,11,s", "12,8,o", "14,6,n", "16,5,o", "16,8,o", "20,5,o"], "portones": [[1, 11, "s", 4], [7, 11, "s", 4]]},
 			{"r": [["cuartel", 0, 0, 12, 12], ["escalera", 12, 0, 4, 6], ["sala", 16, 0, 4, 6], ["cocina", 12, 6, 4, 6], ["bano", 16, 6, 4, 6], ["torre", 20, 0, 4, 6]], "puertas": ["12,4,o", "16,4,o", "14,6,n", "17,6,n"], "huecos": [[9, 1, 2, 2]]},
@@ -141,7 +141,7 @@ const LISTA := {
 	"obra": {"nombre": "Block No. 14 (opening in 1986)", "pieles": ["obra"], "sin_ventanas": true, "sin_hojas": true, "tam": [18, 12], "pisos": [
 			{"r": [["losa", 0, 0, 18, 12]]}, {"r": [["losa", 0, 0, 18, 12]]}, {"r": [["losa", 0, 0, 18, 12]]}, {"r": [["losa", 0, 0, 13, 12]]}],
 		"subidas": [[7, 0, 3]], "tejados": [], "piezas": [], "pilares": [3, 6]},
-	"bloque9": {"base_de": "jruschovka", "nombre": "a nine-storey block", "sube": 4, "rotulo": ["ПОДЪЕЗД №1", "The lift will be repaired in the next plan."]},
+	"bloque9": {"base_de": "jruschovka", "nombre": "a nine-storey block", "sube": 4, "rotulo": ["ПОДЪЕЗД №4", "ENTRANCE 4 · LIFT: USE THE STAIRS"]},
 	"jruschovka_mosaico": {"base_de": "jruschovka", "nombre": "a Khrushchyovka block", "sube": 0, "mosaico": true},
 	"ruina": {"nombre": "a collapsed block", "pieles": ["panel"], "sin_hojas": true, "tam": [16, 11], "pisos": [
 			{"r": [["cocina", 0, 0, 5, 5], ["pasillo", 5, 0, 6, 5], ["ruina", 11, 0, 5, 5], ["sala", 0, 5, 6, 6], ["escalera", 6, 5, 4, 6], ["dormitorio", 10, 5, 6, 6]],
@@ -152,7 +152,7 @@ const LISTA := {
 		"piezas": [["derrumbe", 13.4, 0.6, 2.4, 0, 0], ["derrumbe", 14.6, 0.0, -0.9, 130, 0], ["canto_roto", 11.0, 6.0, 1.0, 90, 9], ["canto_roto", 11.0, 6.0, 3.0, 90, 9], ["canto_roto", 12.5, 6.0, 5.0, 180, 9], ["canto_roto", 14.5, 6.0, 5.0, 180, 9],
 			["canto_roto", 11.0, 3.0, 1.5, 90, 1], ["canto_roto", 13.0, 3.0, 5.0, 180, 1]]},
 	# ------------------------------------------------------------ TREN Y METRO
-	"estacion": {"nombre": "Riverdale-Passenger station", "pieles": ["oficial"], "rotulo": ["ВОКЗАЛ", "All trains are on time. There are no trains."], "tam": [26, 10], "pisos": [
+	"estacion": {"nombre": "Riverdale-Passenger station", "pieles": ["oficial"], "rotulo": ["ВОКЗАЛ", "RIVERDALE-PASSENGER · TICKETS, HALL 2"], "tam": [26, 10], "pisos": [
 			{"r": [["oficina", 0, 0, 6, 5], ["bano", 0, 5, 6, 5], ["espera", 6, 0, 14, 10], ["kiosco", 20, 0, 6, 5], ["deposito", 20, 5, 6, 5]], "puertas": ["12,9,s", "13,9,s", "12,0,n", "13,0,n", "6,2,o", "6,7,o", "19,2,e", "19,7,e", "2,0,n"]},
 			{"r": [["espera", 6, 0, 14, 10]], "huecos": [[6, 0, 14, 10]]}],
 		"tejados": [{"r": [6, 0, 14, 10], "y": 6.0, "tipo": "cuatro", "alto": 2.4}, {"r": [0, 0, 6, 10], "y": 3.0, "tipo": "agua_o", "alto": 1.5, "piso": 1}, {"r": [20, 0, 6, 10], "y": 3.0, "tipo": "agua_e", "alto": 1.5, "piso": 1}],
@@ -161,7 +161,7 @@ const LISTA := {
 			{"r": [["vagon", 0, 0, 16, 3], ["escalon", 1, 3, 1, 1], ["escalon", 14, 3, 1, 1]], "puertas": ["1,2,s", "14,2,s"]}],
 		"escaleras": [{"piso": 0, "material": "hormigon", "tramos": [{"r": [1, 3, 1, 1], "dir": "n", "de": -1.1, "a": 0.0}, {"r": [14, 3, 1, 1], "dir": "n", "de": -1.1, "a": 0.0}]}],
 		"tejados": [{"r": [0, 0, 16, 3], "y": 3.0, "tipo": "curvo", "alto": 0.6}], "piezas": [["bajos_vagon", 8.0, -1.1, 1.5, 0, 0]]},
-	"metro_boca": {"nombre": "the metro", "rotulo": ["ВХОД", "Entrance. The exit is still in committee."], "pieles": ["oficial"], "sin_tapas": true, "tam": [8, 8], "pisos": [{"r": [["vestibulo", 0, 0, 8, 8]], "puertas": ["3,7,s", "4,7,s"], "vidrieras": ["1,7,s", "6,7,s"]}],
+	"metro_boca": {"nombre": "the metro", "rotulo": ["ВХОД", "METRO · 5 KOPECKS · KEEP RIGHT"], "pieles": ["oficial"], "sin_tapas": true, "tam": [8, 8], "pisos": [{"r": [["vestibulo", 0, 0, 8, 8]], "puertas": ["3,7,s", "4,7,s"], "vidrieras": ["1,7,s", "6,7,s"]}],
 		"tejados": [{"r": [0, 0, 8, 8], "y": 3.0, "tipo": "cuatro", "alto": 1.4}], "piezas": [["portal", 4.0, 0, 8.0, 0, 0], ["letras_metro", 6.9, 0, 9.4, 0, 0]],
 		"fijos": [["escalera_mecanica", 4.0, 0, 3.2, 0, 0]], "libre": [[0, 0, 8, 8, 0]], "usos": [["viaje", 4.0, 0, 5.4, ["metro_anden", 17.0, 14.0, "Walk down the dead escalator"]], ["luz", 4, 2.5, 5.6, []]]},
 	"metro_anden": {"nombre": "Unanimity metro station", "pieles": ["hondo"], "base": HONDO, "sin_ventanas": true, "sin_tapas": true, "tam": [38, 16], "pisos": [
@@ -174,11 +174,11 @@ const LISTA := {
 		"libre": [[12, 11, 10, 5, 0]],
 		"usos": [["viaje", 17.0, 0, 15.2, ["metro_boca", 4.0, 6.4, "Climb the dead escalator"]], ["metro", 37.0, 0, 1.5, []], ["luz", 9, 2.6, 7, []], ["luz", 19, 2.6, 7, []], ["luz", 29, 2.6, 7, []], ["luz", 17, 2.6, 13.5, []], ["luz", 9, 2.5, 1.5, []]]},
 	# ------------------------------------------------------------ FUERA DEL PUEBLO
-	"radio": {"nombre": "Radio Unanimity", "pieles": ["oficial"], "rotulo": ["РАДИО", "One voice. The others are off air."], "tam": [13, 10], "pisos": [
+	"radio": {"nombre": "Radio Unanimity", "pieles": ["oficial"], "rotulo": ["РАДИО", "RADIO UNANIMITY · QUIET, ON AIR"], "tam": [13, 10], "pisos": [
 			{"r": [["estudio", 0, 0, 7, 5], ["taller", 7, 0, 6, 5], ["recibidor", 4, 5, 5, 5], ["oficina", 0, 5, 4, 5], ["deposito", 9, 5, 4, 5]], "puertas": ["6,9,s", "5,5,n", "7,5,n", "4,7,o", "9,7,o"]}],
 		"hojas": {"5,5,n,0": "acolchada_rota"}, "tejados": [{"r": [0, 0, 13, 10], "y": 3.0, "tipo": "plano", "alto": 0.7}], "piezas": [["portal", 6.5, 0, 10.0, 0, 0], ["antena", 3, 3.0, 3, 0, 9]],
 		"libre": [[2, 1, 3, 3, 0]], "usos": [["radio", 3.4, 0, 1.0, []]]},
-	"tropa": {"nombre": "Barracks No. 27", "pieles": ["milicia", "ladrillo"], "rotulo": ["КАЗАРМА", "Bed made: hero. Bed unmade: deserter."], "tam": [22, 10], "pisos": [
+	"tropa": {"nombre": "Barracks No. 27", "pieles": ["milicia", "ladrillo"], "rotulo": ["КАЗАРМА", "BARRACKS No. 27 · SHOW YOUR PASS"], "tam": [22, 10], "pisos": [
 			{"r": [["cuartel", 0, 0, 9, 6], ["cuartel", 13, 0, 9, 6], ["recibidor", 9, 0, 4, 10], ["arsenal", 0, 6, 5, 4], ["oficina", 5, 6, 4, 4], ["bano", 13, 6, 4, 4], ["cocina_popular", 17, 6, 5, 4]],
 				"puertas": ["10,9,s", "11,9,s", "9,3,o", "12,3,e", "9,8,o", "5,8,o", "12,8,e", "19,6,n"]}],
 		"hojas": {"10,9,s,0": "hierro", "11,9,s,0": "hierro", "5,8,o,0": "reja+candado"}, "tejados": [{"r": [0, 0, 22, 10], "y": 3.0, "tipo": "cuatro", "alto": 2.2}], "piezas": [["portal", 11.0, 0, 10.0, 0, 0]]},
@@ -188,7 +188,7 @@ const LISTA := {
 			{"r": [["nave", 0, 3, 9, 9], ["nave", 2, 0, 5, 3], ["recibidor", 2, 12, 5, 2]], "puertas": ["4,13,s", "4,12,n"], "arcos": ["4,3,n"]}, {"r": [["nave", 0, 3, 9, 9]], "huecos": [[0, 3, 9, 9]]}],
 		"tejados": [{"r": [0, 3, 9, 9], "y": 6.0, "tipo": "dos_z", "alto": 3.4}, {"r": [2, 0, 5, 3], "y": 3.0, "tipo": "agua_n", "alto": 1.6, "piso": 1}, {"r": [2, 12, 5, 2], "y": 3.0, "tipo": "agua_s", "alto": 1.1, "piso": 1}],
 		"piezas": [["porche", 4.5, 0, 14.0, 0, 0], ["cupula_madera", 4.5, 8.8, 7.5, 0, 9, 1.35]], "fijos": [["iconostasio", 4.5, 0, 3.5, 0, 0]], "libre": [[3.5, 3, 2, 9, 0]]},
-	"sanatorio": {"nombre": "Sanatorium 'Red Wave'", "pieles": ["rosa", "sanitario"], "rotulo": ["САНАТОРИЙ", "Rest is compulsory. Bring your own rest."], "tam": [36, 14], "pisos": [
+	"sanatorio": {"nombre": "Sanatorium 'Red Wave'", "pieles": ["rosa", "sanitario"], "rotulo": ["САНАТОРИЙ", "SANATORIUM RED WAVE · REST HOUR 14–16"], "tam": [36, 14], "pisos": [
 			{"r": [["piletas", 0, 0, 10, 5], ["consultorio", 10, 0, 6, 5], ["escalera", 16, 0, 4, 5], ["cocina_popular", 20, 0, 6, 5], ["deposito", 26, 0, 5, 5], ["bano", 31, 0, 5, 5], ["pasillo", 0, 5, 36, 2],
 				["sala", 0, 7, 12, 5], ["recibidor", 12, 7, 12, 5], ["comedor_popular", 24, 7, 12, 5], ["anden", 0, 12, 36, 2]],
 				"puertas": ["17,11,s", "18,11,s", "5,4,s", "13,4,s", "23,4,s", "28,4,s", "33,4,s", "6,7,n", "26,7,n", "6,11,s", "0,5,o"], "arcos": ["17,7,n", "18,7,n", "17,4,s", "18,4,s"]},
