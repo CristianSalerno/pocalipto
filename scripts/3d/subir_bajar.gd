@@ -70,7 +70,7 @@ func subir_al_coche(coche: Node3D) -> void:
 	var al_lado: Vector3 = coche.lado_de(n)
 	# 1) Rodear el vehículo hasta la manija (si tocas una tecla de moverte, se cancela)
 	var parada := al_lado
-	if hoja != "" and al_lado.x != 0.0 and coche.modelo != "bus":
+	if hoja != "" and al_lado.x != 0.0 and coche.familia() != "bus":
 		# Un paso por detrás de la manija: así la puerta se abre por delante de ti y no a través de ti
 		parada.z = _manija(coche, hoja).z + 0.32
 		parada.x -= signf(parada.x) * 0.06
@@ -193,6 +193,9 @@ func subir_a_bici(b: Node3D) -> void:
 # ================================================================== bajar
 ## E dentro del coche o de la bici.
 func pedir_bajar(vehiculo: Node3D) -> void:
+	if vehiculo.is_in_group("vehiculos") and vehiculo.datos.vuela and not vehiculo.posado and vehiculo.Vuelo.altura(vehiculo) > 1.2:
+		mundo.mostrar_mensaje("Land first. The People's Air Taxi has no stairs", 2.0)
+		return
 	if not _activo():
 		_bajar_ya(vehiculo)
 		return
@@ -513,7 +516,7 @@ func _sentado(j: CharacterBody3D, rig: Dictionary, coche: Node3D, n: int, k: flo
 	var donde: Transform3D = mundo._visual(coche, coche.global_transform)
 	PoseSentado.sentar(j.modelo, rig, coche, donde, n, get_process_delta_time(), 0.0)
 	var punto: Variant = _punto_puerta(coche, hoja, donde)
-	if punto != null and coche.modelo != "bus":
+	if punto != null and coche.familia() != "bus":
 		_mano(rig, "der" if coche.sitio(n).basis.x.dot(coche.lado_de(n)) > 0.0 else "izq", punto, k)
 
 

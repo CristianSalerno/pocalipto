@@ -190,6 +190,10 @@ func _dibujar_capa() -> void:
 		var m := _a_capa(r.global_position)
 		if _dentro(m, 8.0) and ("refugio_" + r.dueno_nombre) in vistas:
 			_icono(lienzo, "refugio", m, 13.0, Estilo.TINTA)
+	for a in get_tree().get_nodes_in_group("aldeas"):  # AL-01
+		var m := _a_capa(a.global_position)
+		if _dentro(m, 8.0) and ("aldea_" + a.id) in vistas:
+			_icono(lienzo, "hoguera", m, 14.0, Estilo.TINTA)
 	for l in get_tree().get_nodes_in_group("lugares"):
 		var m := _a_capa(l.global_position)
 		if _dentro(m, 8.0) and _visto(l.global_position):

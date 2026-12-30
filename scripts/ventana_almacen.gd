@@ -274,7 +274,7 @@ func _process(_delta: float) -> void:
 		cerrar()
 
 
-## Un texto con la fuente del HUD y del inventario (VT323), un poco más grande porque es más fina.
+## Un texto con la fuente del HUD y del inventario (PT Sans Narrow), un poco más grande porque es más fina.
 func _etiqueta(texto: String, tam := 18, color := Estilo.COLOR_TEXTO) -> Label:
 	var e := Estilo.etiqueta(texto, roundi(tam * 1.35), color)
 	e.remove_theme_font_override("font")

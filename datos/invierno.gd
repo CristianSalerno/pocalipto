@@ -3,7 +3,7 @@ extends RefCounted
 ## Clave: "<lugar>_<opción>" igual que en datos/personajes/catalogo.gd. Lo que no está aquí abriga 0.
 
 const ABRIGA := {
-	"sombrero_gorra": 0.5, "sombrero_gorro": 3.0, "sombrero_ushanka": 4.0, "sombrero_ushanka_abajo": 6.0, "sombrero_pasamontanas": 4.5,
+	"sombrero_gorra": 0.5, "sombrero_vaquero": 0.8, "sombrero_gorro": 3.0, "sombrero_ushanka": 4.0, "sombrero_ushanka_abajo": 6.0, "sombrero_pasamontanas": 4.5,
 	"torso_remera": 1.0, "torso_musculosa": 0.0, "torso_camisa": 1.5, "torso_deportiva": 4.0,
 	"torso_telogreika": 10.0, "torso_tapado": 11.0, "torso_piel": 15.0,
 	"piernas_short": 0.0, "piernas_jean": 1.5, "piernas_jogging": 2.0, "piernas_acolchado": 6.0,

@@ -221,6 +221,9 @@ func _dibujar_capa() -> void:
 	for r in get_tree().get_nodes_in_group("refugios"):  # P3-51
 		if "refugio_" + r.dueno_nombre in mundo.vinetas_vistas:
 			_marca(r.global_position, "Shelter of " + r.dueno_nombre, Color(0.3, 0.6, 0.3))
+	for a in get_tree().get_nodes_in_group("aldeas"):  # AL-01
+		if "aldea_" + a.id in mundo.vinetas_vistas:
+			_marca(a.global_position, a.nombre(), Color(0.85, 0.45, 0.15))
 	for z in get_tree().get_nodes_in_group("zonas_radiactivas"):
 		if "zona_" + z.tipo in mundo.vinetas_vistas:
 			_marca(z.global_position, z.nombre().capitalize() + " (radiation)", Color(0.35, 0.6, 0.15))

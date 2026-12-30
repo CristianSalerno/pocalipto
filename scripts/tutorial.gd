@@ -50,7 +50,7 @@ func empezar(p_mundo: Node, desde := 0) -> void:
 
 
 func _crear_panel() -> void:
-	var fuente: Font = load("res://assets/fuentes/VT323-Regular.ttf")
+	var fuente: Font = load("res://assets/fuentes/PTSansNarrow-Bold.ttf")
 	panel = PanelContainer.new()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	panel.offset_left = -300

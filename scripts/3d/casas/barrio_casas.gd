@@ -24,6 +24,7 @@ const CHOQUES := {
 }
 const Vestidor = preload("res://scripts/3d/pueblos/vestir_barrio.gd")
 const DatosPueblos = preload("res://datos/pueblos.gd")
+const DatosLugares = preload("res://datos/barrios_lugares.gd")
 const LEJOS := ["estatua", "cohete", "tractor", "arco", "mosaico"]  # se ven desde muy lejos
 
 var modulo: Node3D
@@ -48,7 +49,7 @@ func poner(pieza: String, x: float, z: float, giro := 0.0, y := 0.0, esc := 1.0)
 	if not _sitios.has(pieza):
 		_sitios[pieza] = []
 	_sitios[pieza].append(t)
-	for c in CHOQUES.get(pieza, DatosPueblos.CHOQUES.get(pieza, [])):
+	for c in CHOQUES.get(pieza, DatosPueblos.CHOQUES.get(pieza, DatosLugares.CHOQUES.get(pieza, []))):
 		_choques.append([t * Transform3D(Basis(), c[0]), c[1]])
 	if pieza == "fuente":
 		fuentes.append(Vector3(x, 0, z))
@@ -108,10 +109,17 @@ func levantar(p_modulo: Node3D, p_clave: String, p_plano: Dictionary, p_azar: Ra
 		_plaza(Rect2(q[0], q[1], q[2], q[3]))
 	for c in plano["calles"]:
 		_calle(c)
+	for v in plano.get("vias", []):  # [x0, x1, z]: vía de tren, de 10 en 10 m
+		var x: float = v[0] + 5.0
+		while x < v[1]:
+			poner("via", x, v[2])
+			x += 10.0
+	if plano.has("muros"):
+		_muros(plano["muros"])
 	for p in plano["piezas"]:
 		poner(p[0], p[1], p[2], p[3])
 	if vestidor:
-		vestidor.barrio(plano, plano.get("vestido", DatosPueblos.BARRIOS.get(clave, {})))
+		vestidor.barrio(plano, plano.get("pueblo", DatosPueblos.BARRIOS.get(clave, {})))
 	terminar()
 
 
@@ -212,6 +220,40 @@ func _parcela(q: Array) -> void:
 		vestidor.parcela(r, rc, frente, hacia, porton, todas)
 
 
+## Muro de placas de hormigón (cuartel, prisión): postes, placas algo torcidas, alambre de espino y musgo al pie.
+func _muros(lista: Array) -> void:
+	var m := Malla.new()
+	for q in lista:
+		var a := Vector2(q[0], q[1])
+		var b := Vector2(q[2], q[3])
+		var largo := a.distance_to(b)
+		var n := maxi(1, roundi(largo / 3.0))
+		var u := (b - a) / largo
+		var base := Basis(Vector3.UP, -u.angle())
+		for i in n + 1:
+			var p := a.lerp(b, float(i) / n)
+			m.caja("hormigon", Vector3(p.x, 1.55, p.y), Vector3(0.24, 3.1, 0.24), Color(0.62, 0.6, 0.56), true, base)
+			m.caja("oxido", Vector3(p.x, 3.35, p.y), Vector3(0.05, 0.6, 0.05), Color(0.4, 0.3, 0.25), true, base)
+			if i == n:
+				break
+			var c := a.lerp(b, (i + 0.5) / n)
+			var tono := azar.randf_range(0.62, 0.82)
+			m.caja("hormigon", Vector3(c.x, 1.4 + azar.randf_range(-0.04, 0.04), c.y), Vector3(largo / n, 2.8, 0.14), Color(tono, tono * 0.98, tono * 0.92), true, base * Basis(Vector3.RIGHT, azar.randf_range(-0.02, 0.02)))
+			if azar.randf() < 0.3:
+				m.malla(Mat.pieza("musgo"), Transform3D(base, Vector3(c.x, 0, c.y) + base * Vector3(0, 0, 0.08)))
+			if azar.randf() < 0.1:
+				m.malla(Mat.pieza("pintada_%d" % azar.randi_range(1, 5)), Transform3D(base, Vector3(c.x, 0, c.y) + base * Vector3(0, 0, 0.09)))
+		for k in 3:
+			var medio := (a + b) / 2.0
+			m.caja("oxido", Vector3(medio.x, 3.2 + k * 0.17, medio.y), Vector3(largo, 0.03, 0.03), Color(0.35, 0.28, 0.24), false, base)
+		_choques.append([Transform3D(base, Vector3((a.x + b.x) / 2.0, 1.7, (a.y + b.y) / 2.0)), Vector3(largo, 3.4, 0.26)])
+	var n := MeshInstance3D.new()
+	n.name = "Muros"
+	n.mesh = m.hacer()
+	n.visibility_range_end = 420.0
+	add_child(n)
+
+
 ## Junta todo en pocas mallas.
 func terminar() -> void:
 	for t in _tierra:
@@ -234,7 +276,7 @@ func terminar() -> void:
 		var n := MultiMeshInstance3D.new()
 		n.name = "P_" + p
 		n.multimesh = mm
-		n.visibility_range_end = 700.0 if p in LEJOS else 190.0
+		n.visibility_range_end = 700.0 if p in LEJOS or p in DatosLugares.LEJOS else 190.0
 		add_child(n)
 	_cuerpo(_choques, 1, false)
 	_cuerpo(_choques_valla, CAPA_SOLO_JUGADOR, true)

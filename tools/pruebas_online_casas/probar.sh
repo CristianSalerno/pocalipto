@@ -9,7 +9,7 @@ SALIDA="${2:-${TMPDIR:-/tmp}/online_casas}"
 FOTO="${3:-}"
 TOPE="${TOPE:-200}"
 G="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
-GUION=res://tools/pruebas_online_casas/probar.gd
+GUION="${GUION:-res://tools/pruebas_online_casas/probar.gd}"  # (otra prueba puede traer el suyo: tools/destruccion/online.gd)
 export POCALIPTO_PUERTO="${POCALIPTO_PUERTO:-24691}"  # propio: a la vez puede haber otras pruebas en el 24680
 mkdir -p "$SALIDA"
 rm -f "$SALIDA"/senal_*

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """AFICHES DE PROPAGANDA (23/12/2026): 24 verticales, 12 vallas y 4 pancartas, dibujados por código.
-Todo es nuestro: figuras geométricas de aire constructivista + la letra Russo One (OFL).
+Todo es nuestro: figuras geométricas de aire constructivista + nuestra letra Pocalipto Plan (tools/letras).
 Uso: python3 tools/propaganda/afiches.py   ->  assets/propaganda/{afiches,vallas,pancartas}.jpg
 Las roturas, la mugre y el mojado los pone el juego (scripts/3d/propaganda/afiche.gdshader)."""
 import math
@@ -15,7 +15,7 @@ from cirilico import mascara
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.join(AQUI, "..", "..")
-LETRA = os.path.join(RAIZ, "assets/fuentes/RussoOne-Regular.ttf")
+LETRA = os.path.join(RAIZ, "assets/fuentes/Pocalipto-Plan.ttf")
 SALIDA = os.path.join(RAIZ, "assets/propaganda")
 
 ROJO, CREMA, OCRE = (168, 38, 28), (230, 217, 184), (201, 143, 43)
@@ -57,7 +57,7 @@ class Lienzo:
     # --- letra: cada renglón se estira hasta llenar el ancho (como los carteles de tipos móviles)
     def renglon(self, texto, x, y, ancho, alto, c, sombra=None, inclina=0.0, centrado=False):
         m = mascara(texto, LETRA)
-        w = min(ancho, alto * m.width / m.height * 1.45)   # se deja estirar, no aplastar del todo
+        w = min(ancho, alto * m.width / m.height * 1.7)   # se deja estirar, no aplastar del todo
         if centrado:
             x += (ancho - w) / 2
         m = m.resize((max(1, int(w * self.k)), max(1, int(alto * self.k))), Image.LANCZOS)
@@ -77,7 +77,7 @@ class Lienzo:
     def bloque(self, lineas, x, y, ancho, alto, c, sombra=None, inclina=0.0, hueco=0.12, centrado=False):
         """Reparte el alto entre las líneas según lo largas que son (la corta, más alta)."""
         f = ImageFont.truetype(LETRA, 100)
-        altos = [min(1.25, 9.0 / max(3, f.getlength(t) / 62.0)) for t in lineas]
+        altos = [min(1.25, 9.0 / max(3, f.getlength(t) / 50.0)) for t in lineas]
         total = sum(altos) * (1 + hueco)
         for t, a in zip(lineas, altos):
             h = alto * a / total

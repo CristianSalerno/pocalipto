@@ -12,14 +12,302 @@ Las entradas nuevas van arriba.
 - **Semáforos** en algunos pueblos y cruces, y **túneles** con bóveda, lámparas y cartel. Dentro no llueve, no nieva ni entra el sol, y el monte de encima se abre para que la cámara te vea.
 - **Mapas:** el grande, el de papel y el minimapa dibujan los caminos nuevos.
 - **Interruptor:** "calles_nuevas" en el menú F2. Se decide al empezar una partida nueva; las guardadas siguen con sus calles de antes.
-- **Online:** la versión de la red sube a 15 y el anfitrión manda qué calles usar.
+- **Online:** la versión de la red sube a 18 y el anfitrión manda qué calles usar.
 - **Cómo probarlo:** empezar una partida NUEVA, abrir el mapa (J) y seguir una carretera hacia la montaña. No hay teclas nuevas.
 - **De dónde sale la idea:** de dos trabajos de investigación sobre caminos procedurales y uno sobre aldeas (están en `CREDITOS.md`). El código es propio.
 - **Comprobado:** con Godot sin ventana, el mapa fijo y las semillas 7 y 23: cargan sin errores de script y todos los pueblos y caminos quedan unidos en una sola red. El mapa fijo y la semilla 7, repetidos, dan exactamente la misma red (hace falta para jugar online). Con `calles_nuevas` apagado cargan las calles de antes. Fotos de día de túnel, portal, risco, curvas, semáforo, sendero y pueblos.
 - **Sin comprobar:** jugar una partida de verdad (a pie o en vehículo) por estos caminos, jugar online, cómo se ve de noche, y el rendimiento (sin medir, por pedido de Pablo). Calcular la red alarga la carga: unos 5 segundos en una medición con la computadora ocupada.
 - **Falta:** las carreteras principales con curvas todavía no llevan escenas, cercas ni basura al costado. Donde dos caminos se pisan se nota algún corte en el dibujo.
-- **Al juntar ramas:** `cerros` (montañas para explorar) y `agua-nueva` tocan los mismos archivos (`relieve.gd`, `mundo_grande.gd`, `mundo_vivo.gd`); hay que conservar los dos enganches. `agua-nueva` también cambia `suelo.gdshader` y `carretera.gdshader`, y tiene un puente volado (`roto`) que esta red no debe contar como cruce. Las dos ramas juntas no están probadas: ahí hay que correr `tools/caminos/revisar.gd`. `cerros` también usa la versión 15 de la red: la que entre segunda pasa a 16.
+- **Al juntar ramas:** `cerros` (montañas para explorar) y `agua-nueva` tocan los mismos archivos (`relieve.gd`, `mundo_grande.gd`, `mundo_vivo.gd`); hay que conservar los dos enganches. `agua-nueva` también cambia `suelo.gdshader` y `carretera.gdshader`, y tiene un puente volado (`roto`) que esta red no debe contar como cruce. Las dos ramas juntas no están probadas: ahí hay que correr `tools/caminos/revisar.gd`. La versión de la red queda en 18: la próxima rama que entre la sube otra vez.
 - **Dudas para Pablo:** ¿110 m de alto está bien o las querés más bajas? ¿Los senderos se notan lo justo?
+
+## 30/12/2026 — Helicóptero soviético (VH-16, pedido por Pablo)
+- **Qué cambió:** existe el "Kolibri-2 Air Taxi", un helicóptero chico, soviético y viejo. Lleva 2 personas y solo 4 huecos de carga.
+- **Dónde está:** perdido en claros del campo, uno cada 1,4 km más o menos (unos 50 en todo el mapa de 10 × 10 km). Le faltan una o dos piezas y tiene entre 5 y 14 % de combustible.
+- **Cómo se maneja (como GTA V en PC):** `W` sube, `S` baja, `A` / `D` giran. En el teclado numérico, `8` / `5` inclinan adelante y atrás, y `4` / `6` a los lados; las flechas hacen lo mismo. `V` cambia entre la vista de arriba y la cabina. Se cambian en Options > Controls. Si se sueltan las teclas, se queda quieto en el aire.
+- **Combustible:** el tanque lleno dura unos 2 minutos y medio en el aire. Se llena igual que un auto. Si se acaba, el rotor frena la caída: se llega al suelo con daño, no explota.
+- **Mecánica:** batería, radiador, pieza de motor y chapa, igual que los autos y con los mismos repuestos. No tiene ruedas. El panel muestra un bastidor propio con un motor en estrella.
+- **Sonido (VH-17):** una grabación real hecha en la cabina de un helicóptero en vuelo (Fredrik Johansson / Sounds of Changes, CC BY). Pablo dio el sí para bajarla. Es un tramo de 8,8 s que se repite; sube de tono y de volumen con las palas.
+- **Límites:** no pasa de unos 30 m de altura y no deja bajarse en el aire.
+- **Cómo probarlo:** menú > Vehicle yard; está en la pista, cerca de los cargadores.
+- **De dónde sale la física:** de la librería MIT de fbcosentino (ver `CREDITOS.md`), adaptada a nuestros vehículos.
+- **Comprobado:** un vuelo completo en el patio sin ventana (despegar, quedarse quieto, avanzar, girar, aterrizar, quedarse sin combustible), que la grabación suena y sigue a las palas en ese vuelo, que aparece en el mapa con piezas de menos, y fotos en el campo, en el aire y del panel.
+- **Sin comprobar:** en línea entre dos, con mando y de oído (cómo suena la grabación y si se nota la unión al repetirse). Rendimiento sin medir, por pedido de Pablo.
+- **Dudas para Conie:** ninguna.
+
+## 30/12/2026 — Los legendarios con dos jugadores (LEG-2, pedida por Pablo)
+- **Qué se probó:** una partida con anfitrión e invitada, y una tercera persona que entra tarde. Aparecieron tres fallos, ya arreglados:
+  - Si un invitado se iba con un objeto apoyado, el objeto desaparecía. Ahora queda en el suelo y también se guarda con la partida.
+  - Al pasarle a otro un objeto a medio gastar, volvía a tener todos los usos. Ahora los usos viajan con el objeto, y el golpe del Sputnik es uno por día para todos.
+  - Si un golpe despertaba a un infectado que bailaba, el invitado lo seguía viendo bailar. Ahora lo ve parar.
+- **Comprobado online, sin fallos:** los mismos diez lugares para todos, un cofre abierto a la vez da un solo objeto, y funcionan desde el invitado el clima, la bobina, el samovar, el acordeón, Laika-2, la fotocopiadora, el Sputnik (mata a un infectado común) y la valija.
+- **Cómo probarlo:** `tools/pruebas_online/correr.sh legendarios`. La prueba de un jugador (lugares y guardar) también se repitió.
+- **Sin comprobar:** el exoesqueleto y el cohete online, dos ordenadores de verdad por internet (las copias corren en el mismo Mac, sin imagen), un mando y el rendimiento (sin medir, por pedido de Pablo).
+- **Límite que sigue:** no se ve el exoesqueleto, el cohete ni la Laika-2 de los demás.
+- **Dudas para Conie:** ninguna.
+
+## 30/12/2026 — Diez objetos legendarios en la cima de los cerros (LEG, pedida por Pablo)
+- **Qué cambió:** hay diez objetos muy buenos y muy raros: **uno de cada uno por mapa**. Están en cerros nuevos de unos 50 m, lejos de casa (en el mapa de prueba, entre 1,2 y 4 km). Arriba hay una torre de radio, un tanque de agua, un puño gigante, un trampolín de esquí o una cápsula espacial caída, con una luz roja que se ve de lejos, guardianes y un cofre rojo. Romper el sello lleva 6 segundos quieto.
+- **Los diez:**
+  - *Red October Sky*: cambia el clima (3 usos).
+  - *Comrade Volt*: electrocuta a los infectados a 9 m durante 40 s.
+  - *Sputnik-K Uplink*: golpe desde el espacio a los 20 s, uno por día.
+  - *Stakhanov-5*: exoesqueleto; 4 minutos de velocidad, golpe triple y mucha carga.
+  - *Eternal Tea Reactor*: samovar nuclear que cura todo (5 usos). Si se derrama, hay fuga.
+  - *Comrade Bayan*: acordeón; a 25 m todos bailan 30 s.
+  - *Laika-2*: perra robot que muerde y avisa hacia dónde hay otro legendario (12 minutos).
+  - *Gagarin Rocket Pack*: volar 45 s, cuidando el calor.
+  - *Little Comrade*: valija nuclear, un solo uso. Mata todo a 60 m y da 60 s para correr.
+  - *People's Photocopier*: duplica algo de la mochila (3 copias; no copia legendarios).
+- **Son complicados de usar:** se apoyan en el suelo y tienen de 2 a 4 pasos (materiales, bombear, sintonizar, equilibrar, códigos, ritmo). El juego no se para mientras tanto. Si cierras el panel, lo hecho queda.
+- **Cómo probarlo:** solo hay lugares en una **partida nueva**. En `F2`: "Go to: legendary …" lleva a cada cerro, "Legendary: drop all 10 around you" los tira al suelo y "Legendary: drop the materials they need" da los materiales. `E` operar, `R` guardar; en el panel `A/D/W/S` o flechas, `E` y `Esc`. Con el cohete, `Espacio` vuela. Con el cohete o el exoesqueleto, `R` suelta calor y mantenerla los saca. Mapa fijo: `POCALIPTO_SEMILLA=252097`.
+- **Para apagarlo:** en `F2`, "World: legendary items on the high hills (new game)".
+- **Cómo está hecho:** `scripts/modulos/legendarios.gd`, `scripts/3d/legendarios/`, los pasos en `datos/legendarios.gd` y los modelos en `_referencias/blender/legendarios/objetos.py`. La versión online sube a 17: los dos jugadores necesitan la misma versión.
+- **Comprobado:** `tools/legendarios/probar.gd`: los diez paneles y sus efectos, subir y abrir el cofre en los cinco tipos de lugar, y guardar y cargar. Los cerros, en cuatro mapas distintos. Todo sin fallos. Fotos en `_capturas_legendarios/`.
+- **Sin comprobar:** una partida online, un mando de verdad y cuánto daño hace el golpe del Sputnik. Rendimiento sin medir, por pedido de Pablo; en las pruebas con fotos hubo tirones de cerca de 1 segundo al estallar la valija y con la bobina, y no se sabe si son por las fotos.
+- **Límites que se conocen:** online no se ve el exoesqueleto, el cohete ni la Laika-2 de los demás. Un invitado que se va con un objeto apoyado en el suelo podría perderlo.
+- **Dudas para Conie:** ¿está bien uno de cada uno por mapa? ¿Y que la valija mate también a quien la usa si no corre?
+
+## 30/12/2026 — Habilidades y destrucción, juntas en una sola versión (pedido por Pablo)
+- **Qué cambió:** la rama `destruccion` tiene ahora también las habilidades, encima de lo último de `main`. La pestaña SKILLS y la frase sobre el personaje usan los colores de la cartilla de papel.
+- **Online:** la versión de la red pasa de 16 a 17, porque los edificios rotos mandan mensajes nuevos. Ojo: la rama `legendarios` también usa el 17; al juntarlas hay que pasar al 18.
+- **Cómo probarlo:** romper una pared (F2 tiene el kit de explosivos), y después Tab y 6 para ver las habilidades.
+- **Comprobado:** las pruebas de habilidades, de casas, de choques y de lugares, y online con dos juegos en la misma máquina, sin fallos. Fotos de SKILLS y STATUS.
+- **Sin comprobar:** una partida larga, los sonidos de oído, online con dos ordenadores y el rendimiento.
+
+## 30/12/2026 — Edificios destructibles (DT-01 a DT-08, pedido por Pablo)
+- **Qué cambió:** los edificios se rompen con explosivos y con choques de auto. El agujero es de verdad: se entra, se mira y se dispara por ahí, y los infectados también pasan. Con varios misiles el edificio entero se viene abajo y queda un montón de escombros.
+- **Con qué:** lanzamisiles (`Glasnost rocket launcher`), dinamita, granada, carga que se pega a la pared (`Urban planning satchel`) y maza. Se encuentran en el botín; la dinamita, la carga y los cohetes también se fabrican. Las balas gastan la madera de a poco, pero no abren hormigón.
+- **Cómo se ve:** cada material se rompe a su manera (ladrillo a escalones, hormigón con hierros, madera astillada, chapa), con polvo, fuego, humo, hollín y pedazos con física. Al derrumbarse, las paredes caen con su propio dibujo y pintura. Fotos en `_capturas_destruccion/`.
+- **Cómo probarlo:** en la partida, `F9` > Main > "DEMOLITION KIT" da todo de una vez. Apuntar a una pared y disparar; o entrar con un auto a buena velocidad. El interruptor "Destruction" de ese menú lo apaga.
+- **Online y guardado:** los agujeros y los derrumbes son los mismos para todos y se guardan con la partida. Los pedazos sueltos los mueve cada ordenador por su cuenta.
+- **Errores que ya estaban o salieron de paso:** el juego podía quedarse congelado al copiar la malla de una casa (`scripts/3d/casas/malla_casa.gd`); y los muebles volvían a tapar los agujeros.
+- **Cómo está hecho:** `PLAN_DESTRUCCION.md`. El código está en `scripts/modulos/destruccion.gd`, `scripts/3d/destruccion/`, `scripts/3d/armas/explosivos.gd` y `scripts/red/red_destruccion.gd`.
+- **Comprobado:** las pruebas de `tools/destruccion/` sin fallos en casas, tiendas, fábrica, gasolinera, garajes, puerto, aldea, lugares, muros y recinto: entrar por el agujero, choques, derrumbes, guardar y volver a cargar. También una partida online con dos juegos en el mismo ordenador (agujeros, dinamita, maza, cohete y choque iguales en los dos).
+- **Límites:** los edificios bajo tierra no se rompen. Los muros largos se agujerean, pero no se derrumban como una casa. En casas de tronco o de hormigón el auto entra solo hasta la mitad. Lo que había en la azotea de un edificio derrumbado no vuelve al recargar. Una carga pegada a un pedazo de pared que desaparece puede quedar flotando.
+- **Sin comprobar:** los sonidos (hechos por nosotros, nadie los escuchó todavía), online con dos ordenadores de verdad y el rendimiento, que no se midió por pedido de Pablo.
+- **Dudas para Conie:** ¿los búnkeres también tienen que romperse, o quedan como único refugio seguro?
+
+## 30/12/2026 — Habilidades: mejorás en lo que hacés (HA-01, HA-02 y HA-03, pedido por Pablo)
+- **Qué cambió:** seis habilidades de 0 a 10 que suben solas con el uso: aguante (correr, nadar, trepar), puntería (disparar), boxeo (pegar), carga (mochila pesada), sigilo (agachado cerca de infectados) y aguantar golpes. La tabla de cuánto da cada una está en `PLAN_HABILIDADES.md` y los números, en `datos/habilidades.gd`.
+- **Comer engorda:** más si comés sin hambre. Gordo corrés menos y te cansás más, pero pegás más fuerte y te duele menos. Se baja corriendo, nadando o pasando hambre.
+- **Mejoras de un rato:** el vodka ahora también pega más y duele menos; el café recupera la energía más rápido; comer de más te deja lento un minuto.
+- **La pantalla (Tab):** sobre el personaje, una frase de cómo estás y lo que te cambia por un rato, con su tiempo. En STATUS, la energía original y la lograda. Pestaña nueva SKILLS (tecla 6).
+- **De paso:** el inventario medía mal lo mojado (de 0 a 100 en vez de 0 a 1) y casi nunca lo mostraba. Arreglado.
+- **Cómo probarlo:** correr un minuto y abrir Tab, 6. El interruptor "habilidades" del menú F2 deja el juego como antes.
+- **Comprobado:** `tools/habilidades/probar.gd`, 18 pruebas bien, con y sin ventana (cada habilidad sube con lo suyo, el tope es 10, se guarda y se carga, el vodka y el empacho hacen efecto, con el interruptor apagado queda como antes). La prueba del inventario, sin fallos. Con fotos a 1280×720: SKILLS, STATUS y BACKPACK. Después de la última foto sólo se juntaron 3 píxeles los números de SKILLS.
+- **Sin comprobar:** jugando online, jugando un rato largo (si suben rápido o lento) y el rendimiento, por pedido de Pablo.
+- **Dudas para Pablo:** al morir se borra la partida y con ella las habilidades: ¿querés que algo quede para la siguiente? Online, el daño extra de bala de un invitado no cuenta, porque lo calcula el anfitrión.
+
+## 30/12/2026 — Letras propias para todo el juego (LETRAS, pedida por Cristian)
+- **Qué pasaba:** los carteles y los menús usaban fuentes gratuitas muy vistas y parecían hechos por una IA sin cuidado. Cristian eligió las propuestas recomendadas de una página con ejemplos.
+- **Qué cambió:** hay nueve letras dibujadas para Pocalipto, una por mundo: Plan (lo soviético), Cartilla (menús e inventario), Chapa y Plantilla (la planta), Oeste (Fort Mullet), Papel y Rotulador (Villa Consigna), Parador (gasolineras) y Garra (bandas y pintadas).
+- **Carteles:** 67 carteles pintados con textos nuevos, todos en una sola imagen (`assets/carteles/carteles.jpg`). También cambian los afiches, los decretos, la parada, las etiquetas y las letras de las azoteas.
+- **Menús:** los botones son cupones de papel y el inventario es una cartilla de racionamiento ("RATION BOOK").
+- **Cómo probarlo:** abrir el juego y mirar el menú, Options y New game. En la partida, `Tab` abre la cartilla. Para las aldeas: `POCALIPTO_ALDEA=fort_mullet` o `villa_consigna`.
+- **Cómo está hecho:** los trazos están en `tools/letras/`. `fuentes.py` crea las fuentes, `carteles.py` pinta los carteles y escribe `datos/rotulos.gd`, y `scripts/3d/rotulos.gd` los coloca. Si un edificio no tiene cartel pintado, escribe su nombre con la letra de su mundo.
+- **Para cambiar un texto:** editarlo en `tools/letras/carteles.js` y pasar `python3 tools/letras/carteles.py`.
+- **Comprobado:** `tools/pruebas_casas/letreros.gd`, `tools/inventario/probar.gd` y partidas con el mapa fijo y al azar, con las dos aldeas. Fotos en `_capturas_letras/`.
+- **Sin comprobar:** la fluidez en el Mac (aquí no hay tarjeta gráfica) y una partida online.
+- **Sin cambiar todavía:** los vehículos, los iconos de comida y muebles, las cosas del puerto, las estampas de la ropa y el "REAL COMMUNISM" del logo.
+- **Dudas para Conie:** ninguna. Pablo tiene que aprobar los textos de Fort Mullet y Villa Consigna.
+
+## 29/12/2026 — Rueda de acciones para elegir arma, usar cosas y cambiar la radio (UI-RUEDA, pedida por Cristian)
+- **Qué cambió:** una rueda con tres pestañas: armas, acciones (luz, teléfono, mapa, construir, fabricar, moneda, fumar, vodka, sentadilla, silbar, cuotas...) y radio. Cristian la eligió entre cuatro ejemplos. Solo sale lo que llevas o puedes hacer en ese momento, y con más de diez armas los golpes van en su propia pestaña.
+- **Con el mando:** mantener `←` de la cruceta, apuntar con el stick derecho y soltar. `L1` / `R1` cambian de pestaña y `○` cancela. Un toque corto de `←` sigue siendo construir.
+- **Con el ratón:** mantener apretada la rueda, apuntar y soltar. Girarla cambia de pestaña y el clic derecho cancela.
+- **Con el teclado:** mantener `Q`, apuntar con el ratón o con `←` / `→`, y soltar. `↑` / `↓` cambian de pestaña y `Esc` cancela.
+- **De paso:** la radio del vehículo no tenía botón en el mando; ahora se elige en la rueda. La tecla y el botón se cambian en Options > Controls ("Action wheel (hold)").
+- **Ojo:** el juego no se para con la rueda abierta. Con el mando, mientras mantienes `←` el pulgar no está en el stick de andar.
+- **La radio:** hoy ofrece encendida o apagada. Con las cuatro emisoras de la rama `web-beta` salen las cuatro solas, y también la radio de bolsillo.
+- **Cómo está hecho:** `scripts/hud/rueda_acciones.gd`. Los dibujos del teléfono y el mapa son nuestros.
+- **Comprobado:** `tools/pruebas_rueda/probar.gd` la maneja con eventos de mando, ratón y teclado, a pie y en un auto, y también con los archivos de radio de `web-beta`. Fotos en `_capturas_rueda/`.
+- **Sin comprobar:** con un mando de verdad, online, la radio de bolsillo y el rendimiento en el Mac.
+- **Dudas para Conie:** ninguna.
+
+## 29/12/2026 — El menú principal con el mando (pedido por Cristian)
+- **Qué pasaba:** con el mando se podía recorrer el menú, pero no elegir nada. Godot trae la cruceta y el stick para moverse, y ningún botón para aceptar ni volver.
+- **Qué cambió:** en los menús ✕ acepta y ○ vuelve (`_teclas_de_menu` en `scripts/ajustes.gd`). La ayuda de abajo del menú principal enseña los botones del mando cuando se usa el mando. Al volver de "Play online" queda marcado ese botón, y no otro.
+- **Cómo probarlo:** abrir el juego, moverse con la cruceta o el stick, ✕ para entrar y ○ para salir.
+- **Comprobado:** con pulsaciones simuladas de dos mandos, Options, Credits, Play online y New game (brillo, decreto y personaje) hasta que empieza la partida.
+- **También comprobado:** la pausa y sus opciones, junto con la rueda de acciones (`tools/pruebas_rueda/probar_menu.gd`).
+- **Sin comprobar:** con un mando de verdad. El código de "Join" sigue necesitando teclado.
+
+## 29/12/2026 — Fort Mullet: encontrarla y unirse, con su precio (AL-05)
+- **Encontrarla:** de noche, a veces Earl tapa la radio oficial con un banjo y dice a cuánto y hacia dónde está la aldea. Desde la entrada salen huellas de ruedas enormes, con latas y alambrados con mechones rubios.
+- **Unirse:** Rhonda te frena en la entrada, hay que caerle bien a la gente para que Duke te acepte, y Dwayne te ofrece el sombrero.
+- **Lo bueno:** el sombrero, rebaja con Darlene y un encargo por día.
+- **El precio:** las tiendas del Estado te cierran, la radio te llama traidor y el recaudador viene cada dos días. No se puede deshacer.
+- **Todo hecho por nosotros:** el banjo y el sombrero (anotado en `CREDITOS.md`).
+- **Textos PROVISIONALES: Pablo todavía no los vio ni los aprobó.** Son todos los de `datos/aldeas_textos.gd`, el nombre y las frases del sombrero, y los nombres y lo pintado en los vehículos. No hay ninguna voz grabada y no se graba nada hasta su sí. El cartel de llegada queda sin frase.
+- **Cómo probarlo:** `POCALIPTO_ALDEA=fort_mullet`, menú F2, "Go to: Fort Mullet". Hablar y acariciar, con las teclas de siempre.
+- **Comprobado:** `tools/aldeas/union.gd` lo recorre entero en tres mapas distintos, más fotos de las huellas, los mechones y el sombrero. `tools/aldeas/guardado.gd` guarda una partida, la vuelve a abrir y mira que sigas unido, que los muertos no vuelvan y que el vehículo que moviste esté donde lo dejaste.
+- **Ojo:** las huellas no siempre llegan a la ruta. Si está a más de 420 m, o hay un lugar grande en el medio, se pierden en el bosque (pasó en 2 de los 3 mapas).
+- **Sin comprobar:** jugando online, el rendimiento y el banjo escuchado de oído.
+- **Online:** cambia lo que se envía al entrar, así que la versión de red pasa a 16. Los dos jugadores necesitan el mismo juego.
+- **Queda para más adelante:** las mejoras de Cody, el mapa de Rhonda, los rangos y las voces grabadas. Ahora hablan solo con texto.
+
+## 29/12/2026 — Los siete vehículos de Fort Mullet (AL-04)
+- **Qué cambió:** cada vecino tiene el suyo, estacionado en la aldea. Seis salen de vehículos que ya estaban, con otra pintura y otras piezas; se manejan igual que los demás.
+- **Big Bertha (Cody):** ruedas de tractor. Les pasa por arriba a los autos y a los infectados, gasta mucho y se oye de lejos.
+- **El cupé del 71 (Dwayne):** el más rápido en la ruta y el peor en el barro.
+- **La ahumadora (Brisket):** siempre echa humo. Con carne cruda en la caja y el motor andando, asa una pieza cada 25 segundos.
+- **También:** el buggy de Rhonda, el micro de radio de Earl, el carrito rosa de Darlene con su acoplado y la moto de Skeeter.
+- **Si no son tus amigos, llevarte uno es robar:** se enoja toda la aldea. Vienen sin averías, porque alguien los cuida.
+- **Textos míos, para que Pablo los apruebe:** los nombres de los vehículos y lo que llevan pintado ("Low & Slow", "Cooks at 60 mph", "They are listening", "Birds: fake", "Mama said no"...).
+- **Cómo probarlo:** `POCALIPTO_ALDEA=fort_mullet`, menú F2, "Go to: Fort Mullet". Las teclas son las de siempre.
+- **Comprobado:** `tools/aldeas/vehiculos.gd` sube, maneja y baja de los siete, aplasta un auto con Bertha, asa carne, roba la moto y mira que ninguno pise nada. Todo bien, y fotos dentro de la partida.
+- **Sin comprobar:** jugando online, el rendimiento, y cerrar y volver a abrir una partida guardada con ellos movidos.
+
+## 29/12/2026 — Los seis edificios de Fort Mullet, por fuera y por dentro (AL-03)
+- **Qué hay:** El Rancho (Dwayne), Wholestock (Darlene), Bertha's Garage (Cody), la cabaña de Rhonda, Boone's BBQ (Brisket) y Papaw FM (Earl). Se entra a todos y cada uno tiene sus cosas. Afuera: la torre de vigía, el mástil de radio, el molino, mesas de picnic, vallas y el cartel de entrada.
+- **Cómo están hechos:** usan el mismo sistema que las casas del juego, con sus planos en `datos/plantas_aldeas.gd`. Están cuidados: no se cortan las luces ni hay infectados adentro.
+- **La aldea es más grande:** 76 metros de lado (antes 64). Igual sale en 41 de 60 partidas de prueba, sin pisar nada.
+- **Todo hecho por nosotros:** los cuadros, carteles y cabezas son dibujos propios. Nada nuevo para `CREDITOS.md`.
+- **Cómo probarlo:** abrir el juego con `POCALIPTO_ALDEA=fort_mullet`, y en el menú F2 "Go to: Fort Mullet". No hay tecla nueva.
+- **Comprobado:** fotos de los seis por fuera y por dentro de día, tres de noche, la gente y el trato, y la aldea dentro de la partida, sin errores.
+- **Sin comprobar:** jugando online, el rendimiento (sin medir, por pedido de Pablo) y si la gente se traba con las paredes cuando pelea.
+- **Todavía no:** comprar en Wholestock, los encargos y las mejoras. Los edificios ya tienen el lugar.
+
+## 29/12/2026 — Villa Consigna, la segunda aldea (AL-06, AL-07 y AL-08, pedido por Pablo)
+- **Qué cambió:** aparece al azar una aldea nueva, la que apoya al comunismo desde lejos. Tiene plaza, portón, cinco edificios en los que se entra y seis vehículos de adorno (los que ya había, pintados).
+- **La marcha:** los siete caminan con pancartas y cantos, y pegan la vuelta antes del portón: nunca lo cruzan. De noche se guardan. Si golpeas a uno, se rompe la fila y se enojan todos.
+- **La gente:** Luna, Sol, Río, Teo, Bruno, Ernesto y Kiki, con su ropa, su pelo y lo que llevan en la mano, y el gato Che Miau con boina. Si les ofreces casa, cada uno contesta con su excusa.
+- **Todo hecho por nosotros** (Blender por script y código): nada nuevo para `CREDITOS.md`. Reutiliza piezas y gestos de Fort Mullet. Las piezas nuevas son solo de la aldea: no aparecen al crear tu personaje.
+- **Cuándo sale:** en unas 6 de cada 10 partidas. Pueden salir las dos aldeas en la misma.
+- **Online:** subió la versión de la red a 16: todos tienen que tener el mismo juego.
+- **Cómo probarlo:** abrir el juego con `POCALIPTO_ALDEA=villa_consigna` (o `todas`, para tener las dos), y en el menú F2 "Go to: Villa Consigna". No hay tecla nueva.
+- **Comprobado:** sin ventana: están los siete, dan la vuelta entera, cantan todos, ninguno pasa el portón y cada uno contesta su excusa; de noche se guardan y de día vuelven a salir; un golpe los pone a todos en contra. Con las dos aldeas en la misma partida, las dos funcionan. En 60 partidas salió en 38, en lugares distintos y sin pisar nada. Online, con dos juegos en esta computadora: el invitado ve la marcha, oye los cantos y charla. Con fotos: la aldea por fuera, la marcha y cada personaje al lado del artefacto.
+- **Sin comprobar:** jugando a mano, los cantos con mucha gente cerca, una partida guardada en disco de verdad, y el rendimiento (sin medir, por pedido de Pablo).
+- **La ropa, revisada en movimiento:** los siete vistos quietos, caminando, corriendo, con gestos, peleando y en el suelo, desde cuatro lados. Se corrigió: las piernas de Sol ya no atraviesan el delantal, el pantalón de Río y de Teo ya no asoma por la espalda, las correas del bombo de Bruno siguen al cuerpo y Ernesto sostiene el libro sin meter los dedos. Foto: `_capturas_villa_consigna/ropa.jpg`.
+- **Ojo, cambió ropa que usa otra gente del juego:** la remera y la musculosa del cuerpo flaco y el tapado del cuerpo neutro ahora se separan un poco más y siguen más a las piernas. Por eso se rehicieron también, para el cuerpo flaco, la pechera de Earl y los delantales. Cody, Earl y Skeeter se volvieron a mirar corriendo y con gestos (Earl, en todas las hojas), y siguen bien.
+- **Detalles que se notan de cerca:** el flequillo de Luna y el pelo rosa de Kiki son más oscuros que en el artefacto, y los rulos de Sol más ralos. La franja arcoíris de Sol casi no se ve bajo el cinto. Al correr, a Ernesto se le ve un trozo gris del forro entre las dos mitades del tapado y puntitos de piel en los codos (última fila de la foto). La remera de Río queda algo despegada por detrás, y su franja de colores se dobla cuando levanta la pierna. A Teo se le abre una rendijita oscura en la cintura, de frente, en un momento de la carrera.
+- **Dudas para Pablo:** ¿los siete personajes están aprobados? ¿Y los textos? Hoy son provisionales (`datos/aldea_villa_consigna.gd`).
+
+## 29/12/2026 — La ropa de las aldeas, revisada en movimiento (corrección de AL-02, pedida por Pablo)
+- **Regla nueva para todas las aldeas:** ninguna prenda se mete en otra cosa y todas acompañan al cuerpo. Es un paso obligatorio de `ALDEAS.md`, con una herramienta que saca las fotos: `tools/aldeas/movimiento.gd` (caminar, correr, gestos, pelea y suelo, desde cuatro lados).
+- **Qué se arregló:** la pierna ya no atraviesa los delantales de Darlene y Brisket; a Dwayne no se le ve piel por la sisa del chaleco con los brazos cruzados; los tiradores de Earl van pegados a la camisa y sin la mancha oscura; la camisa ya no atraviesa las pecheras; y al morir, sueltan lo que llevaban en la mano.
+- **Ojo, también cambia a Guido:** la camisa de los cuerpos gordo y gorda esconde un poco más de piel en la axila. Se ve igual.
+- **Todo hecho por nosotros:** nada nuevo para `CREDITOS.md`.
+- **Cómo probarlo:** abrir el juego con `POCALIPTO_ALDEA=fort_mullet`, y en el menú F2 "Go to: Fort Mullet". No hay tecla nueva.
+- **Comprobado:** fotos de los siete en movimiento, la camisa en los seis cuerpos, la comprobación de la aldea y la aldea dentro de la partida, sin errores.
+- **Lo que queda y se nota de cerca:**
+  - Al correr, a Cody le asoma un poco de pantalón por atrás de la musculosa (en Rhonda y Skeeter, puntitos). Esa musculosa la usa también otra gente del juego, por eso no se tocó.
+  - A Rhonda se le ve algo azulado en el escote y la sisa: es la camiseta pintada en la piel de ese cuerpo, que comparte con otros.
+  - Al correr, el delantal de Darlene se levanta y tapa parte del cinto y de las letras, y el de Brisket se recoge de un lado.
+  - Al correr, el cinto de Earl se abre un poco por delante, y se le ve una línea fina despegada en la espalda.
+  - La manguera de Brisket queda suelta si empuja un vehículo (pasa poco).
+- **Sin comprobar:** jugando online y el rendimiento (sin medir, por pedido de Pablo).
+
+## 29/12/2026 — La ropa de Fort Mullet ya no tapa los brazos (corrección de AL-02, pedida por Pablo)
+- **Qué pasaba:** musculosas, camisas y chalecos eran demasiado anchos junto a las axilas y pasaban por encima de los brazos.
+- **Qué cambió:** remeras, musculosas y camisas van más ceñidas al pecho según el cuerpo, los chalecos ya no se estiran con el brazo, y los codos se abren un poco más. También se arreglaron los delantales de Darlene y Brisket (siguen a la pierna), las correas y la manguera de Brisket, los tirantes de Earl, el megáfono, las manos, el mono del sombrero de Darlene y el pañuelo de Duke.
+- **Ojo, también cambia a Guido:** usa las mismas remeras, musculosas y camisas, que ahora le quedan un poco más ceñidas.
+- **Todo hecho por nosotros:** nada nuevo para `CREDITOS.md`.
+- **Cómo probarlo:** abrir el juego con `POCALIPTO_ALDEA=fort_mullet`, y en el menú F2 "Go to: Fort Mullet". No hay tecla nueva.
+- **Comprobado:** con fotos, los siete quietos, caminando y usando lo suyo, desde seis lados; la ropa de Guido en los seis cuerpos; mochila, chaleco y canana encima de una remera en tres cuerpos; y la aldea dentro de la partida, sin errores.
+- **Detalles que se notan de cerca:** un pico chico de piel en el hombro de Skeeter y Rhonda, unos huequitos en el hombro izquierdo de Dwayne, y los tirantes de Earl se cruzan torcidos en la espalda.
+- **Sin comprobar:** jugando online y el rendimiento (sin medir, por pedido de Pablo).
+- **Dudas para Pablo:** ¿los personajes están aprobados? Hasta su sí no se empieza AL-03 (los edificios).
+
+## 29/12/2026 — La gente de Fort Mullet y el perro Duke (AL-02, pedido por Pablo)
+- **Qué cambió:** Dwayne, Darlene, Cody, Brisket, Rhonda, Earl y Skeeter ya tienen su cara, su mullet, su ropa y lo que llevan en la mano, hechos con el sistema de personajes. Las piezas nuevas (mullets, chalecos, delantales, garrafas, lentes espejados) son solo de la aldea: no aparecen al crear tu personaje.
+- **Duke:** se queda sentado en su puesto, te mira, ladra si hay un infectado a menos de 22 m y entonces toda la aldea sale a pelear. Gruñe si la aldea está enojada contigo. Se puede acariciar ("Pat Duke"). Si lo matas, la aldea te ataca.
+- **Todo hecho por nosotros** (Blender por script y código): nada nuevo para `CREDITOS.md`. Las armas y el perro de base son los que ya tenía el juego.
+- **Cómo probarlo:** abrir el juego con `POCALIPTO_ALDEA=fort_mullet`, y en el menú F2 "Go to: Fort Mullet". No hay tecla nueva.
+- **Comprobado:** sin ventana: están los siete y Duke; Duke avisa y el infectado cae a los 4 segundos; si golpeas a uno, la aldea se te viene encima; Brisket, muerto, no vuelve, y la muerte de Duke queda anotada. El sorteo sigue igual (41 de 60 partidas). Con fotos: cada personaje al lado del artefacto y todos juntos en la aldea.
+- **Sin comprobar:** jugando online, acariciar a Duke, su aullido de noche, cómo se ven dormidos, que se calmen con el tiempo, y el rendimiento (sin medir, por pedido de Pablo).
+- **Detalles que se notan de cerca:** a Duke se le asoma un poco de pelo blanco por el pañuelo. Las armas de Cody, Earl, Rhonda y Skeeter son las del juego, no copias de las del artefacto.
+- **Dudas para Pablo:** ¿los personajes están aprobados? Hasta su sí no se empieza AL-03 (los edificios).
+
+## 28/12/2026 — La base de las aldeas (AL-01, pedido por Pablo)
+- **Qué cambió:** hay aldeas que aparecen al azar en el campo. Una aldea nueva son datos (`datos/aldeas.gd`). La primera es Fort Mullet, por ahora un campamento con carpas y la gente a medio vestir: la ropa buena es AL-02 y los edificios, AL-03.
+- **La gente:** desconfía. Si uno te toma confianza, los demás aflojan un poco; si golpeas a uno, te atacan todos. Pelean contra los infectados y no huyen. Los muertos no vuelven.
+- **Cuándo sale:** en 6 de cada 10 partidas, entre 700 y 2.200 m del barrio. Se anota en el mapa al encontrarla.
+- **Online:** subió la versión de la red a 15: todos tienen que tener el mismo juego.
+- **Cómo probarlo:** abrir el juego con `POCALIPTO_ALDEA=fort_mullet`, y en el menú F2 "Go to: Fort Mullet". No hay tecla nueva.
+- **Comprobado:** sin ventana: en 60 partidas salió en 41, siempre en otro lugar y sin tocar rutas, agua ni casas; aparecen los siete; un golpe los pone a todos en contra; el muerto sigue muerto al volver; los datos guardados se vuelven a cargar igual.
+- **Sin comprobar:** jugando online, una partida guardada en disco de verdad, la pelea contra infectados, que se calmen con el tiempo, y el rendimiento (sin medir, por pedido de Pablo).
+- **Dudas para Pablo:** ¿6 de cada 10 partidas está bien, o la querés más rara? Es un solo número.
+
+## 27/12/2026 — Se dispara desde el auto (VH-TIRO, pedido por Cristian)
+- **Qué cambió:** en primera persona, dentro de un vehículo con volante o de acompañante, se puede disparar, apuntar con la mira, recargar y cambiar de arma.
+- **El arma sigue tu mirada hasta un límite:** mirando casi al frente descansa. Al mirar a un lado, apuntar o tirar, la levanta y apunta a donde miras: hasta unos 65 grados a la izquierda, 80 a la derecha y 24 arriba y abajo. Si miras más allá, el arma se queda en el tope y la cruz se queda donde apunta el arma.
+- **Teclas:** clic izquierdo o K dispara, clic derecho apunta, R recarga (suelta el volante un momento), y la rueda, el 1 (si conduces) o el 8 cambian de arma. Con mando: □ dispara (R2 sigue acelerando) y R1 cambia de arma.
+- **Puntería:** con una mano y en marcha los tiros se abren más.
+- **Dónde:** `mundo_3d.gd` (`_arma_en_el_coche`, `_teclas_arma_en_coche`, límites en `ARMA_COCHE_*`), `arsenal.gd` (`en_el_coche`), `manejo_arma.gd`, `disparos.gd`, `cruz_mira.gd`.
+- **Cómo probarlo:** subir a un auto, V para primera persona, 1 para sacar la pistola, mover el ratón y clic.
+- **La mano del volante:** al apuntar hacia la ventanilla izquierda baja a un costado del aro, para no tapar el arma.
+- **Comprobado:** sin ventana, disparar, ráfaga del fusil, recarga, topes a los dos lados, cambio por todas las armas, acompañante y volver a tirar a pie; nunca se ven más de dos manos. Las balas dan en infectados al frente y a los dos costados. Con fotos en el Auto Lata. No se probó en otros vehículos, ni online, ni con un mando de verdad.
+- **A tener en cuenta:** las balas no rompen los vidrios del auto propio. Con el hacha y demás armas de golpe no se pega desde el asiento. En la vista de arriba no se dispara manejando.
+
+## 27/12/2026 — Se maneja con una mano y el arma en la otra (VH-ARMA, pedido por Cristian)
+- **Qué pasaba:** al subir a un auto con un arma en la mano, en primera persona se veían tres manos: las dos del volante y la del arma, que se quedaba dibujada.
+- **Qué cambió:** con un arma en la mano, la izquierda maneja sola, floja en lo alto del volante, y a veces tamborilea con los dedos. La derecha lleva el arma descansando: la pistola ladeada, y las largas con el cañón para arriba. Vale también para las armas de golpe. En motos, bicis y todo lo que se maneja con las dos manos (también el bote de remos), el arma se guarda sola al subir; al bajar hay que volver a sacarla. Sin arma, las dos manos van al volante como siempre.
+- **Dónde:** `manos_conducir.gd` (la mano sola), `arsenal.gd` y `manejo_arma.gd` (función `descansar`), `mundo_3d.gd` (`_arma_al_conducir`).
+- **Cómo probarlo:** sacar un arma (1), subir a un auto (E) y ponerse en primera persona (V). Girar con A y D. Después, lo mismo con una moto o una bici.
+- **Comprobado:** con fotos en el auto (pistola, fusil, hacha y sin arma), girando y otra vez a pie; y que en la moto y en la bici el arma se guarda y quedan las dos manos en el manubrio.
+- **A tener en cuenta:** en tercera persona no cambió nada.
+
+## 27/12/2026 — Los textos ya no se salen de los carteles (LU-06, visto por Cristian)
+- **Qué cambió:** ocho textos eran más anchos que su tabla: supermercado, comedor, arsenal, cine, bomberos y tres carteles de la planta. Ahora las frases largas van en dos renglones y los nombres largos se achican lo justo. En el campamento de los Carroñeros los postes tapaban las puntas del nombre: también corregido.
+- **Dónde:** `scripts/3d/letrero.gd`, una función común. Lo usan los edificios, la planta y los campamentos.
+- **Cómo probarlo:** mirar los carteles del centro del distrito y del Kremlin (hay que empezar partida nueva). Para revisarlos todos juntos: `godot --path . -s tools/pruebas_casas/letreros.gd -- carpeta` guarda una foto y avisa si alguno se sale.
+- **También:** el cartel de la piscina, el alto del de la tienda de Thornville, y el "DANGER RADIOACTIVE" de la zona radiactiva, que flotaba en el aire y ahora tiene su tabla.
+- **Comprobado:** 38 carteles en foto, ninguno se sale. El de la tienda de Thornville solo está medido. El mundo carga sin ventana sin errores de script.
+- **Sin comprobar:** verlos caminando por la partida.
+
+## 27/12/2026 — Los lugares nuevos: Kremlin, centro, metro, prisión, feria y más (LU-01 a LU-03, pedido por Cristian)
+- **Nueve lugares nuevos en el mapa**, cada uno con su camino hasta la carretera: el Kremlin del Pueblo, el centro del distrito, la estación, el cuartel, la prisión, Radio Unanimidad, la iglesia del bosque, el parque de atracciones y el sanatorio junto al mar. A todos los edificios se entra.
+- **El Kremlin:** la entrada principal es la torre del reloj (parado a las 2:47) y tiene infectados. La entrada tranquila es una brecha en la muralla, por el norte. Se camina por arriba de la muralla. Dentro están la catedral (una cúpula rota deja entrar la lluvia), el campanario, el palacio con su sala de votación y el arsenal, que se abre con el formulario 27-B sellado. Los túneles unen la catedral, el palacio y una salida al bosque.
+- **El centro:** escuela, hospital, dos bloques de nueve pisos, cine, correos, baños públicos, mercado, bomberos, una obra con grúa, un bloque derrumbado, casas quemadas y la boca del metro. El metro lleva hasta la feria.
+- **Cosas que se usan (tecla E):** la campana atrae a todos los infectados de la zona; el proyector del cine hace ruido 50 segundos; la radio se apaga o se vuelve a encender (agachado, le hablas al micrófono); la estufa de los baños quita el frío (pide 1 madera); en correos hay cartas para leer; en los bomberos se baja por la barra; en el palacio se vota.
+- **Puertas nuevas:** hierro con portero, vidrio de dos hojas, acolchada rota, hermética con volante, reja plegable, con candado, tapiada con tablas y blindada.
+- **Ventanas nuevas:** vidriera de tienda, reja, postigos (agachado y E), diarios, cortinas, bloques de vidrio y vitral.
+- **En las tiendas de siempre:** vidrieras, toldos y un cartel propio en cada una. Los carteles de las gasolineras ya estaban y no los toqué. En las fachadas ciegas hay hiedra, musgo y pintadas; hay más colores de pintura.
+- **Azoteas:** se sube a los bloques nuevos, la escuela, el hospital, el cine, los baños, la radio y el sanatorio.
+- **Cómo probarlo:** hay que **empezar partida nueva**. En una partida ya empezada los lugares nuevos no aparecen, para no caer encima de lo que alguien construyó. Se apagan con "lugares" y "fachadas" en el menú F2.
+- **Online:** subió la versión de la red a 15: todos tienen que tener el mismo juego.
+- **Hecho en casa:** todas las piezas salen de `_referencias/blender/lugares/` (Blender por script). No hay nada de fuera que anotar en `CREDITOS.md`.
+- **Comprobado:** sin ventana y con fotos. Se llega andando a todos los cuartos de los edificios nuevos y se pasa por todas sus puertas. Funcionan el metro, los túneles, la campana, el proyector, la radio, la estufa, las cartas, la barra y el arsenal. Al guardar y cargar, los lugares siguen en su sitio, y una partida de antes carga sin ellos. Sin dibujar, los sitios de siempre tardan lo mismo por fotograma que antes (unos 7 ms en el contenedor) y el hospital recién visitado también. Recorriendo cinco sitios seguidos, con 116 infectados juntos en el mundo, el hospital subió a 13,5 ms.
+- **A tener en cuenta:** cargar la partida tarda más: de 21 a 27 segundos en el contenedor (sin ventana). `tools/pruebas_casas/guardar.gd` da dos diferencias de muebles, las mismas que ya daba antes de este cambio.
+- **Sin comprobar:** la fluidez en una computadora de verdad (`comprobar.sh` necesita el Mac), jugando online, y el sonido de oído.
+- **Dudas para Cristian:** ¿las partidas ya empezadas también deberían recibir los lugares nuevos? ¿El Kremlin queda bien donde está, a unos 640 metros del barrio, o lo quieres más cerca?
+
+## 27/12/2026 - Página: videos del clima y de los vehículos
+- **Qué cambió:** ya están los cuatro videos de la página. "Dynamic weather" (42 s): amanecer, nevada, lluvia ácida, atardecer y tormenta. "Vehicles" (49 s): el patio, el Auto Lata, la moto con sidecar, el ómnibus, cambiar la batería, guardar cosas en el baúl, la lancha, el cisne, el auto salchicha y el inodoro con ruedas. Los dos con música del juego y textos cortos en inglés, sin voz.
+- **Cómo probarlo:** https://pocalipto.tuggsy.com, bajar hasta los videos y tocar play.
+- **Sin comprobar:** nadie los escuchó todavía de oído, solo se midió el volumen.
+- **Falta:** la foto real de los infectados.
+
+## 27/12/2026 - Tráiler nuevo con música en la página
+- **Qué cambió:** el Beta Trailer es el nuevo: el fusil, la escopeta y la pistola disparan en lugares distintos y aciertan, hay más tercera persona, Guido entra a una casa y el narrador tiene mejor ritmo. Desde el primer disparo hasta el logo suena una marcha propia, y los disparos y el ambiente quedaron más bajos.
+- **También:** dos fotos nuevas en la galería (zombies de noche con linterna y el botiquín) y el ícono nuevo del café.
+- **La música** se arma con `python3 tools/web/musica_trailer.py salida.wav`.
+- **Cómo probarlo:** https://pocalipto.tuggsy.com, bajar hasta el video y tocar play.
+- **Sin comprobar:** nadie escuchó todavía la música de oído, solo se midieron los niveles. Los verticales siguen con la música anterior.
+- **Falta:** los videos de climas y vehículos, y la foto de los infectados.
+
+## 27/12/2026 - Página: fotos nuevas en la galería
+- **Qué cambió:** tres fotos nuevas (el bote cisne, la cupé azul y la hoz) y mejores tomas del bosque y de la fogata.
+- **Cómo probarlo:** https://pocalipto.tuggsy.com, bajar hasta la galería del video y tocar las fotos.
+- **Falta:** lootear dentro de una casa, zombies de noche con linterna y la foto de los infectados.
+
+## 27/12/2026 - Página: clip nuevo del editor de personaje
+- **Qué cambió:** el video corto de "Choose your citizen" ahora muestra caras, nariz, orejas, pelo, barba, ropa, botas, gorro y varios Random, en los mismos 10 segundos. Antes casi todo eran grosores del cuerpo.
+- **Cómo probarlo:** https://pocalipto.tuggsy.com, sección "Choose your citizen".
+- **Ojo:** al subir un video a descargas.tuggsy.com, no abrir su dirección antes de subirlo: el "no existe" queda guardado un rato (por eso este es el `-4`).
+
+## 27/12/2026 — Página nueva: vehículos, gadgets, desayuno, Steam y creadores (pedido por Pablo)
+- **Qué cambió** (publicado en https://pocalipto.tuggsy.com, descargas de la 0.4.2): el video ocupa toda la pantalla al bajar, en pausa y con botón de play; al seguir bajando entra en su sección con la galería. Hay secciones nuevas: vehículos y gadgets en pestañas (con Breakfast: cigarrillos, vodka y café), infectados, creador de personaje con un clip en movimiento, cuatro videos, "Coming soon" a Steam con formulario, y Pablo y Cristian como cocreadores con Tuggsy como agencia.
+- **Galería:** cuatro fotos nuevas que no salen en el video: bote, moto con sidecar, fogata en la nieve y bosque.
+- **Lista para testers:** ahora se abre en una ventana al tocar descargar, y pide mandar por correo la carpeta de registros.
+- **Editor de personaje:** la cara ya no salta al cambiar barba, pelo o ropa. Este arreglo **no** está en la 0.4.2 que se descarga.
+- **Cómo probarlo:** abrir la página y bajar despacio; en el juego, cambiar la barba en el editor.
+- **Después, el mismo día:** el clip del editor va a todo el ancho; se sacaron las secciones "Vehicle yard" y "Most of them need a hand first" (fotos en `_a_borrar/web/`); ya está el video del creador de personaje (70 segundos, con textos y música; se graba con `tools/web/grabar_creador.gd`).
+- **Todavía falta:** el tráiler nuevo y los videos de clima y vehículos (los dos últimos dicen "Coming soon" en la página), y más fotos (auto, casa, zombies).
+- **Sin comprobar:** Safari, iPhone, Firefox y Windows; que lleguen los correos del formulario, que hoy abre el programa de correo de la persona.
+- **Dudas para Pablo y Cristian:** faltan los enlaces de LinkedIn. ¿Activamos el envío automático del formulario?
 
 ## 27/12/2026 — El kiosco que quedaba enterrado junto a un puente (DE-02)
 - **Qué pasaba:** al elegir dónde poner las tiendas de ruta nadie miraba los puentes. Un kiosco caía pegado a la rampa de tierra de un puente, que sube hasta 3,7 m, y el terreno le tapaba el frente. En las fotos parecía un suelo blanco: la cámara estaba debajo de la tierra.

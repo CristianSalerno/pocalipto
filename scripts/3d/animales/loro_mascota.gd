@@ -36,7 +36,7 @@ func preparar(p_mundo: Node3D) -> void:
 	modelo.preparar("loro", 0, false, 3)
 	modelo.gestos.fuerza_mira = 1.0
 	_letrero = Label3D.new()
-	_letrero.font = load("res://assets/fuentes/RussoOne-Regular.ttf")
+	_letrero.font = load("res://assets/fuentes/Pocalipto-Cartilla.ttf")
 	_letrero.font_size = 40
 	_letrero.pixel_size = 0.0026
 	_letrero.outline_size = 14

@@ -624,6 +624,9 @@ func _dibujar_capa() -> void:
 	for r in get_tree().get_nodes_in_group("refugios"):
 		if "refugio_" + r.dueno_nombre in vistas:
 			_sitio(capa, r.global_position, "refugio", "Shelter of " + r.dueno_nombre)
+	for a in get_tree().get_nodes_in_group("aldeas"):  # AL-01
+		if "aldea_" + a.id in vistas:
+			_sitio(capa, a.global_position, "hoguera", a.nombre())
 	# Lugares: con nombre si ya llegaste; un "?" si solo lo has visto de lejos
 	for lugar in get_tree().get_nodes_in_group("lugares"):
 		if "lugar_" + lugar.tipo in vistas:

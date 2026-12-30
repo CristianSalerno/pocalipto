@@ -24,6 +24,7 @@ const LISTA := {
 	"papel": {"nombre": "Paper", "color": Color(0.88, 0.84, 0.72), "icono": I + "papel.png", "peso": 0.05, "pila": 20, "al_mojarse": ""},
 	"formulario": {"nombre": "Form 27-B", "color": Color(0.85, 0.8, 0.65), "icono": I + "formulario.png", "peso": 0.02, "pila": 20, "al_mojarse": "", "modulo": "muebles", "verbo": "Read"},
 	"periodico": {"nombre": "Newspaper 'The Only Truth'", "color": Color(0.8, 0.78, 0.7), "icono": I + "periodico.png", "peso": 0.1, "pila": 5, "al_mojarse": "papel", "modulo": "muebles", "verbo": "Read"},
+	"carta": {"nombre": "Undelivered letter", "color": Color(0.88, 0.84, 0.72), "icono": I + "papel.png", "peso": 0.02, "pila": 10, "al_mojarse": "papel", "modulo": "lugares", "verbo": "Read", "en_muebles": {"correo": [0.4, 1, 2]}},
 	"manual": {"nombre": "Manual of the Good Citizen", "color": Color(0.66, 0.15, 0.11), "icono": I + "manual.png", "peso": 0.5, "pila": 3, "modulo": "muebles", "verbo": "Read"},
 	"racion": {"nombre": "Ration card", "color": Color(0.78, 0.6, 0.3), "icono": I + "racion.png", "peso": 0.01, "pila": 10, "modulo": "muebles", "verbo": "Show"},
 	"carnet": {"nombre": "Someone's party card", "color": Color(0.66, 0.12, 0.1), "icono": I + "carnet.png", "peso": 0.03, "pila": 10, "modulo": "muebles", "verbo": "Read"},

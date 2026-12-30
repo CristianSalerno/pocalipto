@@ -230,6 +230,9 @@ func _postura(delta: float, mano_libre: bool, izquierda_libre: bool) -> void:
 		giro = giro.lerp(Vector3(0.21, 0.35, -0.17), _obra)
 	else:
 		giro = Vector3(0.1, 0.2, 0.75) if larga else Vector3(-0.2, 0, 0)
+		if arma == "maza":
+			palma = Arsenal.PALMA_MAZA
+			giro = Arsenal.GIRO_MAZA
 	if _golpe > 0.0:
 		var k := clampf(1.0 - _golpe / DURA_GOLPE, 0.0, 1.0)
 		var s := smoothstep(0.15, 0.6, k)

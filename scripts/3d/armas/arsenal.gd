@@ -5,10 +5,12 @@
 ## - De golpe y de tirar: todo está aquí.
 extends Node3D
 
+const Habilidades = preload("res://datos/habilidades.gd")
 const ModeloArma := preload("res://scripts/3d/armas/modelo_arma.gd")
 const Animar := preload("res://scripts/3d/armas/animar_arma.gd")
 const Manejo := preload("res://scripts/3d/armas/manejo_arma.gd")
 const PosturaMuneco := preload("res://scripts/3d/armas/postura_muneco.gd")
+const Explosivos := preload("res://scripts/3d/armas/explosivos.gd")
 const BotellaFuego := preload("res://scripts/3d/armas/botella_fuego.gd")
 const BrazoGuido := preload("res://scripts/3d/brazo_guido.gd")
 const CelularEnMano := preload("res://scripts/celular/celular_en_mano.gd")
@@ -17,13 +19,16 @@ const CAPA_FP := 1 << 18
 const PIEL_FP := 0.78
 const CAPA_CUERPO := 2
 const ORDEN := ["comisaria", "revolver", "doscanos", "cerrojo", "asalto", "tambor", "hozymartillo", "hoz", "martillo",
-	"llave", "zapador", "hacha", "cano", "balalaika", "botella"]
+	"llave", "zapador", "hacha", "cano", "balalaika", "botella", "lanzacohetes", "maza", "dinamita", "granada", "carga"]
 const PEGA_A := 0.11   # segundos entre empezar el golpe y que llegue
 const TIEMPO_GOLPE := 0.3
+const PALMA_MAZA := Vector3(0.2, 1.02, -0.42)  # cómo se lleva la maza
+const GIRO_MAZA := Vector3(-0.45, 0.0, 0.75)
 
 var mundo: Node3D
 var en_mano := ""
 var botellas: Node3D
+var explosivos: Node3D       # cohetes, dinamita, granadas y cargas (DT-03)
 var _golpe_que := 0
 var _guardadas := []
 var _pega_en := 0.0
@@ -56,6 +61,9 @@ func preparar(p_mundo: Node3D) -> void:
 	botellas = BotellaFuego.new()
 	botellas.mundo = mundo
 	add_child(botellas)
+	explosivos = Explosivos.new()
+	add_child(explosivos)
+	explosivos.preparar(mundo)
 	var efectos = mundo.disparos.efectos
 	for d in Armas.GOLPE.values():
 		efectos._cargar(d["aire"])
@@ -263,7 +271,7 @@ func _golpear() -> bool:
 	j.espera_golpe = float(d["espera"])
 	j.tiempo_golpe = TIEMPO_GOLPE
 	if j.supervivencia:
-		j.supervivencia.gastar_energia(float(d["energia"]) * Personajes.rasgo("cansancio"))
+		j.supervivencia.gastar_energia(float(d["energia"]) * Personajes.rasgo("cansancio") * Habilidades.factor("cansancio_golpe"))
 	_pega_en = PEGA_A
 	_golpe_que += 1
 	mundo.disparos.efectos.sonar(d["aire"], j.global_position + Vector3(0, 1.3, 0), -6.0, randf_range(0.92, 1.08))
@@ -293,22 +301,49 @@ func _pegar() -> void:
 	for par in cerca:
 		if dados >= int(d["varios"]):
 			break
-		par[1].recibir_golpe(float(d["dano"]) * Personajes.rasgo("golpe") * (1.0 if dados == 0 else 0.6), j.global_position)
+		par[1].recibir_golpe(float(d["dano"]) * Personajes.rasgo("golpe") * (1.0 if dados == 0 else 0.6) * j.efecto("golpe"), j.global_position)
 		dados += 1
+	var pared := false
 	var punto := j.global_position + delante + Vector3(0, 0.2, 0)
 	if dados > 0:
 		punto = cerca[0][1].global_position + Vector3(0, 1.2, 0)
-	elif not preload("res://scripts/3d/caido.gd").golpear_cerca(get_tree(), j.global_position, delante, alcance, float(d["dano"]) * Personajes.rasgo("golpe")):
-		return
+	elif not preload("res://scripts/3d/caido.gd").golpear_cerca(get_tree(), j.global_position, delante, alcance, float(d["dano"]) * Personajes.rasgo("golpe") * j.efecto("golpe")):
+		if not d.has("rompe") or not _mazazo(d, delante, alcance):
+			return
+		pared = true
 	var suenan: Array = d["sonidos"]
 	mundo.disparos.efectos.sonar(suenan[_golpe_que % suenan.size()] if en_mano != "balalaika" else suenan.pick_random(),
 			punto, 0.0, randf_range(0.94, 1.06))
+	if pared:
+		return
 	if mundo.efectos:
 		mundo.efectos.polvo(punto, 0.35, Color(0.22, 0.015, 0.015))
 	if d.has("ruido"):
 		mundo.energia_mundo.ruido(j.global_position, float(d["ruido"]))
 	Mando.vibrar(0.35, 0.2, 0.1)
 	j.golpe_acertado.emit()
+
+
+## La maza contra una pared: abre un pedazo donde pega. Devuelve si había algo duro delante.
+func _mazazo(d: Dictionary, delante: Vector3, alcance: float) -> bool:
+	var j: Node3D = mundo.jugador
+	var desde: Vector3 = j.global_position + Vector3(0, 1.35, 0)
+	var dir := delante
+	if mundo.primera_persona:
+		desde = mundo.camara.global_position
+		dir = -mundo.camara.global_basis.z
+	var q := PhysicsRayQueryParameters3D.create(desde, desde + dir * (alcance + 0.35), 1, [j.get_rid()])
+	var x := get_world_3d().direct_space_state.intersect_ray(q)
+	if x.is_empty() or not x["collider"] is StaticBody3D:
+		return false
+	var punto: Vector3 = x["position"] + dir * 0.12  # (un pelo adentro: la maza entra)
+	mundo.disparos.efectos.sonar(String((d["sonidos"] as Array).pick_random()), punto, 2.0, randf_range(0.92, 1.05))
+	mundo.camara_arriba.sacudir(0.35)
+	Mando.vibrar(0.6, 0.7, 0.16)
+	mundo.energia_mundo.ruido(j.global_position, float(d["ruido"]))
+	j.golpe_acertado.emit()
+	mundo.modulo("destruccion").explotar(punto, String(d["rompe"]))
+	return true
 
 
 func _tirar() -> void:
@@ -326,8 +361,12 @@ func _tirar() -> void:
 	else:
 		fuerza *= 0.72
 	var vel: Vector3 = (dir + Vector3.UP * 0.32).normalized() * fuerza + j.velocity * 0.5
-	botellas.tirar(desde, vel)
-	Red.extra.botella_tirada(desde, vel)
+	if en_mano == "botella":
+		botellas.tirar(desde, vel)
+		Red.extra.botella_tirada(desde, vel)
+	else:
+		explosivos.tirar(en_mano, desde, vel)
+		Red.extra.explosivo_tirado(en_mano, desde, vel)
 	mundo.disparos.efectos.sonar("aire_pesado", desde, -6.0, 1.15)
 	mundo.mochila.quitar(nombre, 1)
 
@@ -509,8 +548,88 @@ func boca_tp() -> Vector3:
 	return j.global_transform.origin + Basis(Vector3.UP, j.mirando) * (_palma_apuntando() + punta)
 
 
+const LEVANTADA := 2.2        # segundos que sigue levantada después de tirar
+const DESCANSA_SI := 0.12     # mirando casi al frente (radianes), el arma vuelve a descansar
+
+var descanso := 1.0           # en el vehículo: 1 descansando .. 0 levantada y apuntando a donde miras
+var arma_al_tope := false     # miras más allá de donde llega el brazo
+var linea_coche := Vector3.FORWARD   # hacia dónde apunta el arma desde el asiento
+var frente_coche := Transform3D()     # los ojos mirando al frente del asiento
+var _t_levantada := 0.0
+var _t_descanso := 0.0
+
+
+## Va a tirar: que la levante ya.
+func levantar_en_coche() -> void:
+	_t_levantada = LEVANTADA
+
+
+func izquierda_ocupada() -> bool:
+	return _fp.visible and _izq.visible
+
+
+func esconder_fp() -> void:
+	_fp.visible = false
+
+
+## En un vehículo, en primera persona: la izquierda va al volante y la derecha lleva el arma. Descansa hasta que miras
+## a un lado, apuntas o tiras; entonces sigue la mirada.
+## frente: los ojos mirando al frente del asiento; apunta: hacia donde va el arma, ya con el tope (globales).
+## mirada: cuánto has girado la cabeza (x a los lados, y arriba). false = no lleva nada, la derecha queda libre.
+func en_el_coche(frente: Transform3D, apunta: Transform3D, mirada: Vector2, velocidad: float, puede: bool, delta: float) -> bool:
+	_fp.visible = false
+	manejo.en_coche = false
+	if not puede or en_mano == "" and not mundo.lleva_pistola:
+		descanso = 1.0
+		return false
+	var arma: ArmaEnMano = mundo.disparos.arma
+	var tira := en_mano == "" or de_fuego()
+	frente_coche = frente
+	linea_coche = -apunta.basis.z
+	arma_al_tope = linea_coche.angle_to(-mundo.camara.global_basis.z) > 0.03
+	_t_levantada = maxf(0.0, _t_levantada - delta)
+	var alta: bool = tira and (_t_levantada > 0.0 or arma.recargando > 0.0 or manejo.pide_mira() or mirada.length() > DESCANSA_SI * (1.0 if descanso < 0.5 else 1.4))
+	descanso = lerpf(descanso, 0.0 if alta else 1.0, 1.0 - exp(-(15.0 if alta else 4.0) * delta))
+	_t_descanso += delta * (1.0 + minf(velocidad, 12.0) * 0.12)
+	# respira, y el camino la mueve un poco
+	var vaiven := Vector3(sin(_t_descanso * 1.1) * 0.003, sin(_t_descanso * 1.7) * 0.004, 0.0)
+	vaiven.y += sin(_t_descanso * 13.0) * 0.0012 * clampf(velocidad / 8.0, 0.0, 1.0)
+	frente.origin += frente.basis * vaiven
+	mundo.jugador.tiempo_disparo = 0.0   # (sentado, el muñeco no lleva estas cuentas)
+	mundo.jugador.golpe_arma = 0.0
+	var clave := en_mano if en_mano != "" else "pistola"
+	if manejo.activo() and ArmasAnimacion.tiene(clave):
+		manejo.en_coche = true
+		manejo.marco_frente = frente
+		manejo.marco_apunta = apunta
+		_fp.visible = true
+		manejo.mover(0.0, arma.recargando <= 0.0, delta)
+		return true
+	if en_mano == "":
+		return false
+	if _visto_fp != en_mano:
+		_poner_fp(en_mano)
+	_sacar = 1.0
+	if en_mano == "hozymartillo":
+		_fp_de("martillo")["nodo"].visible = false   # el martillo iba en la mano que ahora maneja
+	_izq.visible = false
+	_fp.visible = true
+	var quieta := Transform3D(Basis.from_euler(Vector3(0.8, 0.14, -0.24) if tira else Vector3(-0.2, 0.3, -0.35)), Vector3(0.3, -0.27, -0.42))
+	var pone := frente * quieta
+	if tira:   # (estas no tienen los muelles de manejo_arma.gd)
+		Animar.mover(_fp_modelos[en_mano]["piezas"], arma)
+		var golpe := clampf(1.0 - arma.desde_tiro / 0.18, 0.0, 1.0)
+		var baja: float = arma.bajada_recarga()
+		var alzada := Transform3D(Basis.from_euler(Vector3(0.05 + 0.075 * golpe + 0.22 * baja, 0.05, -0.03 - 0.35 * baja)),
+				(datos()["fp"]["pos"] as Vector3) + Vector3(0.05, -0.01 - 0.035 * baja, 0.036 * golpe))
+		pone = (apunta * alzada).interpolate_with(pone, descanso)
+	_fp.global_transform = pone
+	return true
+
+
 ## Lo llama el mundo al final de colocar los brazos de primera persona.
 func mover_fp(golpe: float, retroceso: float, apunta: float, una_mano: bool) -> void:
+	manejo.en_coche = false
 	if manejo.mover(golpe, una_mano, mundo.get_process_delta_time()):
 		return
 	if en_mano != "" and _visto_fp != en_mano:   # (se apagó el interruptor con ella en la mano)
@@ -551,6 +670,8 @@ func mover_fp(golpe: float, retroceso: float, apunta: float, una_mano: bool) -> 
 		_izq.visible = not una_mano
 		_izq.transform = Transform3D(_izq_base.basis, _izq_base.origin + Animar.mano_izquierda(arma, _apoyo(en_mano, m)))
 	else:
+		if en_mano == "hozymartillo":
+			_fp_de("martillo")["nodo"].visible = true   # (al conducir se guarda)
 		var tira := Armas.TIRAR.has(en_mano)
 		var k := clampf(1.0 - mundo.jugador.tiempo_golpe / TIEMPO_GOLPE, 0.0, 1.0) if mundo.jugador.tiempo_golpe > 0.0 else 0.0
 		var carga := Animar.bulto(k, 0.0, 0.42, 0.2)
@@ -646,6 +767,9 @@ func _postura(delta: float) -> void:
 		giro.x += 0.3 * mundo.disparos.arma.bajada_recarga()
 	else:
 		giro = Vector3(0.1, 0.2, 0.75) if larga else Vector3(-0.2, 0, 0)
+		if en_mano == "maza":  # (el mango es largo: va por delante de la panza)
+			palma = PALMA_MAZA
+			giro = GIRO_MAZA
 	if golpeando:
 		var k := clampf(1.0 - j.tiempo_golpe / TIEMPO_GOLPE, 0.0, 1.0)
 		var s := smoothstep(0.15, 0.6, k)
