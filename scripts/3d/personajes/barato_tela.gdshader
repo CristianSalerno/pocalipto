@@ -75,6 +75,10 @@ void fragment() {
 		aspero = 0.35;
 	}
 	vec3 tinte = mix(mix(color1, color2, z.r), color3, z.g);
+	if (p == 5 && UV.x > 1.5) {   // vidrio de espejo (la pieza lo marca con UV.x pasado de 1): cielo abajo, su color arriba
+		tinte = mix(color1, vec3(0.42, 0.78, 0.9), smoothstep(0.35, 0.75, fract(UV.y)));
+		aspero = 0.12;
+	}
 	int dibujo = p == 0 ? int(dibujos.x + 0.5) : (p == 1 ? int(dibujos.y + 0.5) : 0);
 	vec2 fino = fwidth(UV);
 	if (dibujo > 0) {

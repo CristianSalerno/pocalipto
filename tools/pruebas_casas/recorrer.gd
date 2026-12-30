@@ -1,6 +1,6 @@
 extends SceneTree
 ## Recorre edificios enteros y dice qué no funciona: cuartos a los que no se llega, puertas y ventanas tapadas,
-## caídas, muebles en el aire. Uso (sin ventana): -s tools/pruebas_casas/recorrer.gd -- salida.tsv [desde] [cuantos] [planta]
+## caídas, muebles en el aire. Uso (sin ventana): -s tools/pruebas_casas/recorrer.gd -- salida.tsv [desde] [cuantos] [planta,otra planta]
 var a  # ayuda.gd (se carga después de los autoload: antes no compila)
 var lineas: PackedStringArray = []
 
@@ -16,7 +16,7 @@ func _correr() -> void:
 	await a.cargar(self)
 	var lista: Array = a.casas.edificios
 	if g.size() > 3:
-		lista = lista.filter(func(e): return e.nombre == g[3])
+		lista = lista.filter(func(e): return e.nombre in g[3].split(","))
 	var desde := int(g[1]) if g.size() > 1 else 0
 	var hasta := mini(lista.size(), desde + (int(g[2]) if g.size() > 2 else 999))
 	var t0 := Time.get_ticks_msec()
@@ -54,12 +54,18 @@ func _uno(e: Node3D) -> void:
 				var p: Vector3 = q.global_position + q.global_basis.z.normalized() * 1.0 * s
 				if not e.dentro(p):
 					desde.append(Vector3(p.x, 0, p.z))
+	for q in o.planta.get("usos", []):  # bajo tierra se empieza donde deja el viaje: junto a cada salida
+		if e.bajo_tierra and q[0] == "viaje":
+			desde.append(e.global_transform * Vector3(q[1], 0.0, q[3]))
 	for d in o.portones:
 		for s in [1.2, -1.2]:
 			for eje in [Vector3(0, 0, s), Vector3(s, 0, 0)]:
 				var p: Vector3 = e.global_transform * (d["pos"] + eje)
 				if not e.dentro(p):
 					desde.append(Vector3(p.x, 0, p.z))
+	if not e.bajo_tierra and (desde.is_empty() or o.puertas.is_empty()):  # sin puertas a la calle (muralla, obra): por los cuatro lados
+		for p in [Vector3(o.ancho / 2.0, 0, -1), Vector3(o.ancho / 2.0, 0, o.fondo + 1), Vector3(-1, 0, o.fondo / 2.0), Vector3(o.ancho + 1, 0, o.fondo / 2.0)]:
+			desde.append(e.global_transform * p)
 	var caidas := []
 	a.empujando = true  # (andando se apartan: solo cuenta lo que no se puede mover)
 	var visto: Dictionary = a.inundar(e, desde, caidas)

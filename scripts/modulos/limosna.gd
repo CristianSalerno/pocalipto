@@ -14,7 +14,7 @@ const Modulos = preload("res://scripts/modulos/modulos.gd")
 const Moneda = preload("res://scripts/3d/limosna/moneda_3d.gd")
 const Recaudador = preload("res://scripts/3d/limosna/recaudador.gd")
 const Maletin = preload("res://scripts/3d/limosna/maletin_3d.gd")
-const LETRA := preload("res://assets/fuentes/RussoOne-Regular.ttf")
+const LETRA := preload("res://assets/fuentes/Pocalipto-Cartilla.ttf")
 const KOPECK := "Spare Changeski"
 
 # Hablar

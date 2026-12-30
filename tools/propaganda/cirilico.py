@@ -95,7 +95,7 @@ def _rusa(c, f):
 def mascara(texto, ruta):
     """La máscara recortada del texto entero, con letras latinas o rusas."""
     f = ImageFont.truetype(ruta, 200)
-    if all(ord(c) < 0x400 for c in texto):
+    if "Pocalipto-" in ruta or all(ord(c) < 0x400 for c in texto):   # nuestras letras ya traen las rusas
         x0, y0, x1, y1 = f.getbbox(texto)
         m = Image.new("L", (x1 - x0 + 8, y1 - y0 + 8), 0)
         ImageDraw.Draw(m).text((4 - x0, 4 - y0), texto, font=f, fill=255)

@@ -26,11 +26,13 @@ const BASE := {
 	"vuelca": false,  # doblar fuerte lo puede volcar
 	# --- interruptores de la misma física
 	"inclina": false, "gira_en_el_lugar": false, "agua": false,
+	"vuela": false, "autonomia": 0.0,  # (lo que vuela) segundos que dura el tanque lleno quieto en el aire
 	"caballito": 0.0,  # cuánto levanta la rueda de adelante con gas + espacio (0 = no puede)
 	# --- golpes
 	"vida": 100.0, "fragil": 1.35,  # daño por choque ×esto
 	"golpes_vidrio": 3,  # golpes de infectado que aguanta un vidrio (0 = no se rompe)
 	"atropello": 1.0,
+	"aplasta": 0.0,  # 0 = choca como todos · más = le pasa por arriba a otros coches: los rompe y casi no se frena
 	# --- ruido y luces
 	"ruido": 1.1, "motor": "normal", "tono": 1.0, "bocina": 1.0,
 	"luz": 1.0,  # fuerza de los faros (0 = no tiene)
@@ -46,6 +48,7 @@ const BASE := {
 	"chapa": "x",  # qué objeto pide la chapa (la Lata, chatarra)
 	"calle": 0.0,  # cuánto aparece en las calles (0 = no aparece ahí)
 	"solo_sano": false,
+	"familia": "",  # el modelo del que copia puertas y asientos (los de las aldeas salen de uno que ya existe)
 	"colores": [Color(0.55, 0.12, 0.1), Color(0.75, 0.7, 0.58), Color(0.16, 0.26, 0.42), Color(0.24, 0.32, 0.24), Color(0.8, 0.8, 0.78), Color(0.12, 0.12, 0.13)],
 	"color2": Color(0.85, 0.85, 0.82),
 }
@@ -63,6 +66,28 @@ const LATA_COLORES := [Color(0.56, 0.69, 0.71), Color(0.90, 0.85, 0.72), Color(0
 const BOTIN_LATA := "lata"
 
 const LISTA := {
+	# ------------------------------------------------------------ Fort Mullet (AL-04): no salen en la calle, están en la aldea
+	"fm_bertha": {"nombre": "Big Bertha", "familia": "camioneta", "maletero": 40, "tanque": 120.0, "alcance": 900.0, "masa": 5200.0, "velocidad": 14.0, "atras": 4.5, "aceleracion": 5.2, "frenada": 11.0,
+		"giro": 38.0, "agarre": 0.95, "campo": 1.0, "altura": 1.0, "vida": 260.0, "fragil": 0.5, "atropello": 3.0, "aplasta": 1.0, "ruido": 3.0, "motor": "diesel", "tono": 0.55, "bocina": 0.6, "luz": 1.3,
+		"botin": BOTIN_CARGA, "bultos": 2, "colores": [Color("#a3201c")], "color2": Color("#f1ede2")},
+	"fm_cupe": {"nombre": "Dwayne's '71", "familia": "cupe", "maletero": 8, "tanque": 65.0, "alcance": 1300.0, "masa": 1450.0, "velocidad": 23.5, "aceleracion": 11.0, "agarre": 0.72, "derrape": 0.65,
+		"campo": 0.34, "altura": 0.3, "vida": 110.0, "ruido": 2.1, "motor": "v8", "tono": 0.66, "bocina": 0.8, "abierto": true,
+		"botin": BOTIN_AUTO, "bultos": 1, "colores": [Color("#f1ede2")], "color2": Color("#22396b")},
+	"fm_ahumadora": {"nombre": "Boone's Rolling Smoker", "familia": "camioneta", "maletero": 24, "tanque": 70.0, "alcance": 2100.0, "masa": 2600.0, "velocidad": 13.0, "aceleracion": 5.0, "frenada": 12.0,
+		"campo": 0.85, "altura": 0.8, "vida": 160.0, "fragil": 1.0, "atropello": 1.3, "ruido": 1.5, "motor": "diesel", "tono": 0.78, "bocina": 0.8,
+		"botin": BOTIN_CARGA, "bultos": 2, "colores": [Color("#2b2a2b")], "color2": Color("#c9641e")},
+	"fm_buggy": {"nombre": "Rhonda's Hunting Buggy", "familia": "buggy", "maletero": 8, "tanque": 25.0, "alcance": 2000.0, "masa": 580.0, "velocidad": 17.0, "aceleracion": 8.8, "agarre": 0.88,
+		"campo": 1.0, "altura": 0.6, "vida": 95.0, "fragil": 0.95, "atropello": 1.0, "ruido": 1.2, "motor": "moto", "tono": 0.8, "bocina": 1.4, "abierto": true,
+		"botin": BOTIN_CHICO, "bultos": 1, "colores": [Color("#5c6338")], "color2": Color("#2b2d26")},
+	"fm_micro": {"nombre": "Papaw FM, the Bus", "familia": "bus", "maletero": 40, "tanque": 110.0, "alcance": 2400.0, "masa": 6200.0, "velocidad": 12.5, "atras": 3.5, "aceleracion": 3.2, "frenada": 9.0,
+		"giro": 42.0, "altura": 1.0, "campo": 0.55, "vida": 230.0, "fragil": 0.7, "golpes_vidrio": 8, "atropello": 2.2, "ruido": 1.7, "motor": "diesel", "tono": 0.68, "bocina": 0.7, "luz": 1.1,
+		"botin": BOTIN_CARGA, "bultos": 3, "colores": [Color("#5f7f86")], "color2": Color("#f1ede2")},
+	"fm_golf": {"nombre": "Honey Express", "familia": "golf", "maletero": 18, "energia": "electrica", "tanque": 100.0, "alcance": 1700.0, "masa": 560.0, "velocidad": 8.0, "aceleracion": 3.5, "frenada": 10.0,
+		"giro": 38.0, "campo": 0.85, "altura": 0.8, "vuelca": true, "vida": 65.0, "ruido": 0.25, "motor": "electrico", "tono": 1.15, "bocina": 1.7, "luz": 0.6, "abierto": true, "atropello": 0.6,
+		"botin": BOTIN_CHICO, "bultos": 3, "colores": [Color("#e88fb4")], "color2": Color("#f6ead6")},
+	"fm_cross": {"nombre": "Skeeter's Dirt Bike", "familia": "cross", "maletero": 0, "tanque": 9.0, "alcance": 1700.0, "masa": 105.0, "velocidad": 18.0, "atras": 1.5, "aceleracion": 9.5, "frenada": 13.0,
+		"giro": 36.0, "campo": 1.0, "inclina": true, "caballito": 1.0, "vida": 55.0, "ruido": 1.8, "motor": "moto", "tono": 1.65, "bocina": 1.9, "luz": 0.7, "abierto": true, "atropello": 0.35,
+		"bultos": 0, "colores": [Color("#6fb4d6")], "color2": Color("#f1ede2")},
 	# ------------------------------------------------------------ la Lata (MS-07): la mitad de los coches de la calle
 	# Floja, ruidosa y blanda; arranca cuando quiere ("tose"), pero se arregla con chatarra y a los golpes.
 	"lata": {"nombre": "Lazya Offski", "maletero": 18, "tanque": 39.0, "alcance": 3000.0, "masa": 950.0, "velocidad": 12.5, "aceleracion": 4.8, "vida": 90.0, "bultos": 3, "calle": 22.0,
@@ -124,6 +149,9 @@ const LISTA := {
 	"buggy": {"nombre": "Cheapski Dunebumov", "maletero": 6, "tanque": 25.0, "alcance": 1800.0, "masa": 560.0, "velocidad": 17.0, "aceleracion": 8.5, "agarre": 0.85, "campo": 1.0, "altura": 0.6, "vida": 85.0, "fragil": 1.0,
 		"ruido": 1.6, "motor": "moto", "tono": 0.85, "bocina": 1.5, "abierto": true, "atropello": 0.8, "calle": 0.8, "bultos": 1, "botin": BOTIN_CHICO,
 		"colores": [Color(0.85, 0.4, 0.05), Color(0.2, 0.5, 0.5), Color(0.8, 0.7, 0.15), Color(0.6, 0.08, 0.08)]},
+	"helicoptero": {"nombre": "Kolibri-2 Air Taxi", "maletero": 4, "tanque": 90.0, "alcance": 2600.0, "autonomia": 150.0, "masa": 1100.0, "velocidad": 19.0, "aceleracion": 4.0, "calle": 0.0, "bultos": 1,
+		"vida": 90.0, "fragil": 1.4, "ruido": 3.0, "motor": "diesel", "tono": 1.35, "bocina": 0.0, "vuela": true, "botin": BOTIN_CHICO,
+		"colores": [Color("#6f7d56"), Color("#7d8a7c")], "color2": Color("#d9d2bd")},
 	"tractor": {"nombre": "Yawn Potatov", "maletero": 4, "tanque": 70.0, "alcance": 3500.0, "masa": 3200.0, "velocidad": 6.5, "atras": 3.0, "aceleracion": 2.2, "frenada": 9.0, "giro": 45.0, "campo": 1.0, "altura": 0.8,
 		"vida": 190.0, "fragil": 0.6, "atropello": 1.6, "ruido": 1.5, "motor": "diesel", "tono": 0.65, "bocina": 0.9, "luz": 0.8, "abierto": true,
 		"especial": "acoplar", "pista": "Hitch / drop trailer", "calle": 1.6, "bultos": 0,
@@ -232,7 +260,7 @@ static func partes_de(clave: String) -> PackedStringArray:
 		lista.append("motor")
 		if d.energia == "nafta" and d.masa >= 700.0 and not d.agua:
 			lista.append("radiador")
-	if not d.agua:
+	if not d.agua and not d.vuela:
 		lista.append("rueda")
 	return lista
 

@@ -419,8 +419,8 @@ func _poner_rumores() -> void:
 		for x in [-0.8, 0.8]:
 			m.caja("oxido", Vector3(x, 0.8, -0.05), Vector3(0.08, 1.7, 0.08), Recinto.c(Recinto.OSCURO), true)
 		recinto.colgar(m, n, "Postes")
-		recinto.letrero(n, Vector3(0, 1.75, 0), 0, "АЭС  %s" % ("→" if p.x < sitio.x and p.x < sitio.x - 60 else ("←" if p.x > sitio.x + 60 else "↑")),
-			"POWER PLANT %s\nCLOSED. INTACT. DO NOT LOOK." % ("AHEAD" if p.distance_to(sitio) < 200 else Datos.rumbo(mg.centro, sitio).to_upper()), Recinto.ROJO)
+		recinto.letrero(n, Vector3(0, 1.75, 0), 0, "АЭС %s" % ("→" if p.x < sitio.x and p.x < sitio.x - 60 else ("←" if p.x > sitio.x + 60 else "↑")),
+			"POWER PLANT %s\nROAD CLOSED" % ("AHEAD" if p.distance_to(sitio) < 200 else Datos.rumbo(mg.centro, sitio).to_upper()))
 		_nota("rumor", n, Vector3(0, 0, 0.4), "Read the newspaper pinned to the sign", 0.8)
 		_hoja(n, Vector3(0.7, 1.05, 0.02))
 
@@ -983,7 +983,7 @@ void fragment() {
 	_vaho.visible = false
 	_capa.add_child(_vaho)
 	_letra = Label.new()
-	_letra.add_theme_font_override("font", load("res://assets/fuentes/ChakraPetch-SemiBold.ttf"))
+	_letra.add_theme_font_override("font", load("res://assets/fuentes/PTSans-Bold.ttf"))
 	_letra.add_theme_font_size_override("font_size", 17)
 	_letra.add_theme_color_override("font_color", Color("e6d9b8"))
 	_letra.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))

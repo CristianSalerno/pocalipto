@@ -3,15 +3,15 @@ from ropa_final import *
 from scipy.spatial import ConvexHull
 
 # talle: vuelo = ancho del paño contra la vuelta del cuerpo; largo = altura del dobladillo (parte del alto); manga = parte del brazo
-REMERA = dict(neutro=dict(vuelo=1.08, bajo=.485, manga=.80), gordo=dict(vuelo=1.0, bajo=.495, manga=.98, boca=.82, hombro=.045), flaco=dict(vuelo=1.30, bajo=.465, manga=.88),
-              enano=dict(vuelo=1.18, bajo=.32, manga=1.0), gorda=dict(vuelo=1.02, bajo=.485, manga=.98, boca=.82, hombro=.045), flaca=dict(vuelo=1.30, bajo=.46, manga=.88))
+REMERA = dict(neutro=dict(vuelo=1.08, bajo=.485, manga=.80), gordo=dict(vuelo=1.0, bajo=.495, manga=.98, boca=.82, hombro=.045), flaco=dict(vuelo=1.06, pecho=1.12, bajo=.465, manga=.88),
+              enano=dict(vuelo=1.18, bajo=.32, manga=1.0), gorda=dict(vuelo=1.02, pecho=1.05, bajo=.485, manga=.98, boca=.82, hombro=.045), flaca=dict(vuelo=1.06, pecho=1.10, bajo=.46, manga=.88))
 FB, CB, AB = 81, 57, 25       # filas y columnas de delantera/espalda; filas de la sisa
 # musculosa: tira angosta (hombro negativo = más adentro que la articulación), cuello y sisa hondos
-MUSCULOSA = dict(neutro=dict(vuelo=1.06, bajo=.495, hombro=-.012, sisa=-.015), gordo=dict(vuelo=.95, bajo=.515, hombro=-.01, sisa=.015), flaco=dict(vuelo=1.24, bajo=.47, hombro=-.030, sisa=-.005),
-                 enano=dict(vuelo=1.12, bajo=.35, hombro=-.02, sisa=-.03), gorda=dict(vuelo=.97, bajo=.505, hombro=.0, sisa=-.005), flaca=dict(vuelo=1.20, bajo=.47, hombro=-.014, sisa=-.02))
+MUSCULOSA = dict(neutro=dict(vuelo=1.06, bajo=.495, hombro=-.012, sisa=-.015), gordo=dict(vuelo=.95, pecho=1.02, bajo=.515, hombro=-.01, sisa=.015), flaco=dict(vuelo=1.05, pecho=1.06, bajo=.47, hombro=-.030, sisa=-.005),
+                 enano=dict(vuelo=1.12, bajo=.35, hombro=-.02, sisa=-.03), gorda=dict(vuelo=.97, pecho=1.02, bajo=.505, hombro=.0, sisa=-.005), flaca=dict(vuelo=1.05, pecho=1.05, bajo=.47, hombro=-.014, sisa=-.02))
 # camisa: «cierre» = abierta (con musculosa o con piel), prendida, o tirante (solo agarran los botones)
-CAMISA = dict(neutro=dict(vuelo=1.10, bajo=.475, manga=.86, cierre="musculosa", abre=.045), gordo=dict(vuelo=.93, bajo=.49, manga=.98, boca=.85, hombro=.045, cierre="tirante"), flaco=dict(vuelo=1.28, bajo=.455, manga=.92, cierre="piel", abre=.05),
-              enano=dict(vuelo=1.16, bajo=.31, manga=1.0, cierre="prendida"), gorda=dict(vuelo=.95, bajo=.48, manga=.98, boca=.85, hombro=.045, cierre="tirante"), flaca=dict(vuelo=1.28, bajo=.45, manga=.90, cierre="prendida"))
+CAMISA = dict(neutro=dict(vuelo=1.10, bajo=.475, manga=.86, cierre="musculosa", abre=.045), gordo=dict(vuelo=.93, bajo=.49, manga=.98, boca=.85, hombro=.045, cierre="tirante"), flaco=dict(vuelo=1.08, pecho=1.12, bajo=.455, manga=.92, cierre="piel", abre=.05),
+              enano=dict(vuelo=1.16, bajo=.31, manga=1.0, cierre="prendida"), gorda=dict(vuelo=.95, pecho=1.02, bajo=.48, manga=.98, boca=.85, hombro=.045, cierre="tirante"), flaca=dict(vuelo=1.08, pecho=1.12, bajo=.45, manga=.90, cierre="prendida"))
 CORTES = dict(musculosa=dict(cuello=(.092, .150, .060)), camisa=dict(cuello=(.080, .110, .016)))
 FM = 25                        # filas de la manga (columnas = 2*AB-1)
 
@@ -43,7 +43,9 @@ def con_pantalones(m, T):
 def moldes_torso(m, t, cuello=(.088, .095, .022), hombro=.030, sisa=None, filas=FB):
     """Delantera y espalda. cuello: medio ancho, hondo adelante, hondo atrás. hombro: cuánto se cae la costura pasada la articulación."""
     T = con_pantalones(m, m.torso()); cuerpo = m.cuerpo; alto = m.c["alto"]; yh = m.art["HombroDer"][1]; xh = m.art["HombroDer"][0]; yc = m.art["Cuello"][1]
-    alturas = np.linspace(alto * t["bajo"], yh - .10, 25); vueltas = np.array([corte(T, y)[0] for y in alturas]); medio = vueltas.max() / 4 * t["vuelo"]
+    alturas = np.linspace(alto * t["bajo"], yh - .10, 25); vueltas = np.array([corte(T, y)[0] for y in alturas]); ruedo = vueltas.max() / 4 * t["vuelo"]; medio = ruedo
+    if t.get("pecho"):                       # entallada: bajo la axila sigue al pecho y recién se abre para librar la panza y el pantalón
+        medio = max(corte(m.torso_exacto, y)[0] for y in np.linspace(yh - .26, yh - .14, 7)) / 4 * t["pecho"]
     ex = xh + t.get("hombro", hombro); nw = cuello[0]; u = np.linspace(-1, 1, CB); nc = 9; c0 = (CB - 1) // 2
     # columnas de arriba: hombro (nc de cada lado) y cuello
     xs = np.concatenate([np.linspace(-ex, -nw, nc), np.linspace(-nw, nw, CB - 2 * nc + 2)[1:-1], np.linspace(nw, ex, nc)])
@@ -57,7 +59,7 @@ def moldes_torso(m, t, cuello=(.088, .095, .022), hombro=.030, sisa=None, filas=
         for i in range(filas):
             if i < AB:
                 k = i / (AB - 1); y = arriba + (bajo_sisa - arriba) * k; w = ex + (medio - ex) * (k ** 3.0) - .012 * np.sin(np.pi * k) * (medio > ex); x = xs / ex * w * (1 - k) + (u * w) * k
-            else: y = np.full(CB, fila[i]); w = medio; x = u * w
+            else: y = np.full(CB, fila[i]); w = medio + (ruedo - medio) * suave(bajo_sisa, base - alturas[vueltas.argmax()], fila[i]); x = u * w
             pl[i, :, 0] = x; pl[i, :, 1] = -y
             yy = base + .012 - y; gy, hw, z0, z1 = corte(T, min(max(float(yy.mean()), alto * .32), yh - .02)); s = suave(0, .16, y - caida); zm = (z0 + z1) / 2
             an = np.clip(x / max(w, 1e-6), -1, 1) * np.pi / 2; r = np.cos(an) ** .85; dz = ((zm - z0) if lado == "frente" else (z1 - zm)) + .03; an2 = 2 * (2 * w / np.pi) ** 2; dz = max(dz, np.sqrt(max(an2 - min(w, hw + .01) ** 2, 0)) if i >= AB - 1 else dz); sg = -1 if lado == "frente" else 1

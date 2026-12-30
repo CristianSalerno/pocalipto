@@ -135,7 +135,7 @@ func usar(tipo: String, datos: Dictionary) -> bool:
 
 func _hace_falta(que: Dictionary, s: Node) -> bool:
 	for barra in que:
-		if (que[barra] > 0.0 and s.get(barra) < s.MAXIMO - 1.0) or (barra == "radiacion" and que[barra] < 0.0 and s.radiacion > 1.0):
+		if (que[barra] > 0.0 and s.get(barra) < s.tope(barra) - 1.0) or (barra == "radiacion" and que[barra] < 0.0 and s.radiacion > 1.0):
 			return true
 	return false
 
@@ -288,7 +288,7 @@ func _efecto(tipo: String) -> void:
 			quitar("panza")
 			_decir("Stomach settled. Your tongue is black until further notice.", 4.0)
 		"jeringa":
-			s.energia = s.MAXIMO
+			s.energia = s.tope("energia")
 			quitar("bajon")
 			poner("adrenalina", 40.0)
 			mundo.camara_arriba.sacudir(0.35)

@@ -87,7 +87,7 @@ func _draw() -> void:
 	var ancho := _ancho_linea()
 	for i in BARRAS.size():
 		var datos: Array = BARRAS[i]
-		var valor := clampf(float(supervivencia.get(datos[0])) / 100.0, 0.0, 1.0)
+		var valor := clampf(float(supervivencia.get(datos[0])) / supervivencia.tope(datos[0]), 0.0, 1.0)
 		var r := Rect2(_inicio(i) + ICONO + 8.0, (size.y - GROSOR) / 2.0, ancho, GROSOR)
 		draw_style_box(_pista, r)
 		if valor > 0.0:
@@ -103,7 +103,7 @@ func actualizar() -> void:
 		return
 	var parpadeo := 0.5 + 0.5 * absf(sin(Time.get_ticks_msec() / 180.0))
 	for nombre in piezas:
-		var valor: float = supervivencia.get(nombre)
+		var valor: float = 100.0 * supervivencia.get(nombre) / supervivencia.tope(nombre)
 		var p: Array = piezas[nombre]
 		var bajo := valor <= 20.0
 		var rojo := Color(1, 0.3, 0.25)

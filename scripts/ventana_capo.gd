@@ -11,8 +11,8 @@ extends CanvasLayer
 const Estilo = preload("res://scripts/menus/estilo_menu.gd")
 const DatosObjetos = preload("res://datos/objetos.gd")
 const DatosVehiculos = preload("res://datos/vehiculos.gd")
-const FUENTE = preload("res://assets/fuentes/ChakraPetch-Bold.ttf")
-const FUENTE_FINA = preload("res://assets/fuentes/ChakraPetch-SemiBold.ttf")
+const FUENTE = preload("res://assets/fuentes/PTSans-Bold.ttf")
+const FUENTE_FINA = preload("res://assets/fuentes/PTSans-Bold.ttf")
 const DISTANCIA_MAXIMA := 3.0
 const MODELOS := {"bateria": "bateria_auto", "motor": "pieza_motor", "radiador": "radiador", "rueda": "rueda_auxilio"}
 const ORDEN := ["rueda", "motor", "radiador", "bateria"]  # de izquierda a derecha en pantalla
@@ -116,6 +116,8 @@ func _montar_escena() -> void:
 		cual = "vano_electrico"
 	if not vehiculo.partes.has("radiador") and vehiculo.datos.masa < 800.0:
 		cual = "vano_chico"
+	if vehiculo.datos.vuela:
+		cual = "vano_helicoptero"
 	var vano: Node3D = load("res://assets/energia/%s.glb" % cual).instantiate()
 	_escena.add_child(vano)
 	_poner_piso()
@@ -512,6 +514,9 @@ func _mover_camara(delta: float) -> void:
 		else:
 			mira = mira.lerp(h, 0.6) - Vector3(0, 0.09, 0)
 			ojo = mira + Vector3(h.x * 0.5 + 0.18, 1.1, -1.3)
+	if vehiculo.datos.get("vuela", false):  # el motor en estrella es alto: se mira desde más lejos y más arriba
+		mira += Vector3(0, 0.2, 0)
+		ojo = mira + (ojo - mira) * 1.35
 	if _trabajando != "":
 		ojo = ojo.lerp(mira, 0.14)
 	var raton := _dibujo.get_local_mouse_position() / Vector2(maxf(_dibujo.size.x, 1.0), maxf(_dibujo.size.y, 1.0)) - Vector2(0.5, 0.5)

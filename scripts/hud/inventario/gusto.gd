@@ -3,19 +3,24 @@ extends RefCounted
 
 const Estilo := preload("res://scripts/hud/estilo_papel.gd")
 
-const FONDO := Color(0.062, 0.05, 0.043)
-const PANEL := Color(0.115, 0.093, 0.076, 0.94)
-const CASILLA := Color(0.165, 0.134, 0.108)
-const CASILLA_CLARA := Color(0.225, 0.182, 0.144)
-const HUECO := Color(0.1, 0.082, 0.068)
-const BORDE := Color(0.34, 0.27, 0.2)
-const ORO := Color(0.98, 0.8, 0.36)
-const ROJO := Color(0.76, 0.15, 0.1)
-const CREMA := Color(0.95, 0.91, 0.82)
-const TENUE := Color(0.7, 0.64, 0.55)
-const APAGADO := Color(0.47, 0.41, 0.34)
-const MEJOR := Color(0.6, 0.85, 0.44)
-const PEOR := Color(0.96, 0.47, 0.37)
+## La ventana es una cartilla de racionamiento: papel crema, tinta negra y sello rojo.
+const FONDO := Color("2e2721")  # la mesa, alrededor de la cartilla
+const PAPEL := Color("e7dbbd")
+const PANEL := Color("ddcfad")
+const CASILLA := Color("efe6cd")
+const CASILLA_CLARA := Color("fbf5e2")
+const HUECO := Color("d6c8a5")
+const BORDE := Color("8f7f62")
+const SELLO := Color("8f1f17")  # tinta roja: lo elegido y los datos que mandan
+const ROJO := Color("8f1f17")
+const TINTA := Color("1b1613")
+const TENUE := Color("6d5f4a")
+const APAGADO := Color("94845f")
+const CREMA := Color("efe6cd")  # letra sobre rojo o sobre foto
+const FOTO := Color("322b25")  # fondo oscuro de las fotos de los objetos
+const MEJOR := Color("3f6b2a")
+const REGULAR := Color("b8791c")
+const PEOR := Color("b3301f")
 
 
 static func letra() -> Font:
@@ -66,7 +71,7 @@ static func icono(l: CanvasItem, tex: Texture2D, r: Rect2, tinte := Color.WHITE)
 
 
 static func barra(l: CanvasItem, r: Rect2, valor: float, color: Color) -> void:
-	l.draw_rect(r, Color(0, 0, 0, 0.45))
+	l.draw_rect(r, Color(TINTA, 0.2))
 	l.draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(valor, 0.0, 1.0), r.size.y)), color)
 
 
@@ -83,15 +88,22 @@ static func tecla(l: CanvasItem, texto: String, x: float, cy: float, alto := 18.
 	var f := letra()
 	var w := maxf(alto, f.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 10.0)
 	l.draw_style_box(_estilo_tecla(), Rect2(x, cy - alto * 0.5, w, alto))
-	escribir(l, f, texto, x + w * 0.5, cy + 4.5, 12, CREMA, 0)
+	escribir(l, f, texto, x + w * 0.5, cy + 4.5, 12, TINTA, 0)
 	return w
 
 
 static var _caja_tecla: StyleBoxFlat
 static func _estilo_tecla() -> StyleBoxFlat:
 	if _caja_tecla == null:
-		_caja_tecla = caja(Color(0.95, 0.91, 0.82, 0.13), Color(0.95, 0.91, 0.82, 0.55), 1, 4)
+		_caja_tecla = caja(CASILLA, TENUE, 1, 3)
 	return _caja_tecla
+
+
+## Borde de cupón: la línea de puntos por la que se corta.
+static func cupon(l: CanvasItem, r: Rect2, color: Color) -> void:
+	var e := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+	for i in 4:
+		l.draw_dashed_line(e[i], e[(i + 1) % 4], color, 1.0, 3.0)
 
 
 ## Luz suave detrás de un icono: así se ven también los objetos oscuros.

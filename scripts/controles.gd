@@ -55,6 +55,10 @@ const TECLAS := {
 	"cuotas": [KEY_0],  # la cartilla de cuotas (campaña); con mando, desde la pausa
 	"reparar": [KEY_R],  # arreglar el coche que tienes al lado
 	"radio_coche": [KEY_B],  # conduciendo: enciende la radio, pasa de emisora y la apaga
+	"heli_adelante": [KEY_KP_8],  # volando (como en GTA); las flechas hacen lo mismo
+	"heli_atras": [KEY_KP_5],
+	"heli_izquierda": [KEY_KP_4],
+	"heli_derecha": [KEY_KP_6],
 	"moneda": [KEY_3],  # tirar una moneda (distrae a los infectados)
 	"fumar": [KEY_4],
 	"vodka": [KEY_5],
@@ -65,6 +69,7 @@ const TECLAS := {
 	"hablar": [KEY_ALT],  # online: mantener apretada para hablar (scripts/red/red_voz.gd)
 	"movil_siguiente": [KEY_N],  # siguiente mensaje del móvil
 	"construir": [KEY_B],  # entrar y salir del modo construcción
+	"rueda": [KEY_Q, -MOUSE_BUTTON_MIDDLE],  # mantener: la rueda de acciones (scripts/hud/rueda_acciones.gd)
 	"construir_libre": [KEY_O],  # modo libre ("obra"): construir desde arriba con el ratón
 	"construir_girar": [KEY_R],
 	"construir_pieza": [KEY_Q],
@@ -95,6 +100,7 @@ const FILAS := [
 	["pistola", "Pistol", "pie"],
 	["pala", "Shovel", "pie"],
 	["cambiar_arma", "Next weapon", "pie"],
+	["rueda", "Action wheel (hold)", "pie"],
 	["linterna", "Flashlight", "pie"],
 	["inventario", "Inventory", "pie"],
 	["fabricar", "Craft", "pie"],
@@ -110,6 +116,10 @@ const FILAS := [
 	["ayuda", "Show keys", "pie"],
 	["moneda", "Throw a coin", "pie"],
 	["radio_coche", "Vehicle radio: next station", "coche"],
+	["heli_adelante", "Helicopter: nose down", "coche"],
+	["heli_atras", "Helicopter: nose up", "coche"],
+	["heli_izquierda", "Helicopter: tilt left", "coche"],
+	["heli_derecha", "Helicopter: tilt right", "coche"],
 	["fumar", "Smoke", "pie"],
 	["vodka", "Drink vodka", "pie"],
 	["cuclillas", "Slav squat", "pie"],
@@ -125,6 +135,9 @@ const FILAS := [
 	["construir_libre", "Build: free mode (mouse)", "construir"],
 	["movil_siguiente", "Phone: next option", "movil"],
 ]
+
+## Estas dos pueden tener el MISMO botón del mando: un toque corto construye y mantenerlo abre la rueda.
+const COMPARTEN := ["construir", "rueda"]
 
 ## Acciones que en el mando van con un stick (no se cambian: se enseñan como "Stick")
 const CON_STICK := {
@@ -238,7 +251,7 @@ static func poner_boton(accion: String, boton: int, botones_propios: Dictionary)
 	var aviso := ""
 	for f in FILAS:
 		var otra: String = f[0]
-		if otra == accion or f[2] != grupo_de(accion) or CON_STICK.has(otra):
+		if otra == accion or f[2] != grupo_de(accion) or CON_STICK.has(otra) or (otra in COMPARTEN and accion in COMPARTEN):
 			continue
 		if boton_de(otra, botones_propios) == boton:
 			_poner_boton_o_quitar(botones_propios, otra, antes)

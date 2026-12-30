@@ -7,6 +7,7 @@ extends Node3D
 ## Los números están en datos/objetos_extra/equipo.gd. Poner y sacar: scripts/3d/invierno/ropero.gd.
 ## La ventana (scripts/hud/panel_equipo.gd) solo pregunta aquí.
 
+const Habilidades = preload("res://datos/habilidades.gd")
 const Objetos = preload("res://datos/objetos.gd")
 const Rasgos = preload("res://datos/personajes/rasgos.gd")
 const BOLSILLOS_KILOS := 10.0  # sin mochila
@@ -93,13 +94,13 @@ func numeros(c: Dictionary) -> Dictionary:
 		n.recarga = float(e.get("recarga", 1.0))
 		n.bolsillos = int(e.get("bolsillos", 0))
 	# lo que te da o te quita el cuerpo y la ropa (datos/personajes/rasgos.gd)
-	n.carga = float(n.kilos) * _carga_con(c)
+	n.carga = float(n.kilos) * _carga_con(c) * Habilidades.factor("carga") * _fuerza_extra()
 	return n
 
 
 ## El rasgo "carga" si llevaras ese conjunto.
 func _carga_con(c: Dictionary) -> float:
-	if Personajes.rasgo("carga") == 1.0 and c == conjunto():
+	if is_equal_approx(Personajes.rasgo("carga"), Habilidades.factor("carga")) and c == conjunto():
 		return 1.0
 	if not Fisica.on("personajes_rasgos") or not Personajes.nuevos():
 		return 1.0
@@ -174,10 +175,15 @@ func _enumerar(fuera: Array) -> String:
 	return ", ".join(partes)
 
 
+## El exoesqueleto legendario multiplica lo que se puede cargar.
+func _fuerza_extra() -> float:
+	return mundo.jugador.efecto("carga") if is_instance_valid(mundo.jugador) else 1.0
+
+
 func _limites() -> void:
 	var n := numeros(conjunto())
 	var m: Node = mundo.mochila
-	m.kilos = n.kilos
+	m.kilos = n.kilos * _fuerza_extra()
 	m.huecos_equipo = n.huecos
 	m.peso_municion = n.municion
 	m.cambiada.emit()
@@ -349,7 +355,7 @@ func _process(delta: float) -> void:
 	var c := conjunto()
 	var arma = mundo.disparos.arma if mundo.disparos else null
 	if arma:
-		arma.prisa = 1.0 / float(numeros(c).recarga)
+		arma.prisa = 1.0 / (float(numeros(c).recarga) * Habilidades.factor("recarga"))
 	var mojado: float = mundo.supervivencia.mojado
 	var ahora := mojado > (0.4 if empapada else 0.6)
 	if ahora != empapada:

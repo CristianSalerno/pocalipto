@@ -251,14 +251,8 @@ func _cartel(p: Vector3) -> void:
 	add_child(tabla)
 	var atras := Atrezo.caja(self, Vector3(0.78, 0.78, 0.03), p + Vector3(0, 1.45, 0.025), madera)
 	atras.rotation.z = 0.0
-	var letras := Label3D.new()
-	letras.text = "DANGER\nRADIOACTIVE"
-	letras.font_size = 48
-	letras.pixel_size = 0.004
-	letras.modulate = Color(0.95, 0.85, 0.2)
-	letras.outline_size = 8
-	letras.position = p + Vector3(0, 0.78, 0.06)
-	add_child(letras)
+	Atrezo.caja(self, Vector3(1.0, 0.44, 0.03), p + Vector3(0, 0.78, 0.045), madera)
+	load("res://scripts/3d/rotulos.gd").poner(self, "RADIACTIVO", p + Vector3(0, 0.78, 0.066), 0.0, 60.0, 0.006)
 
 
 func _cisterna() -> void:

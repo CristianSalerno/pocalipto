@@ -16,7 +16,7 @@ const Modulos = preload("res://scripts/modulos/modulos.gd")
 const LEJOS := 1500.0  # metros de carretera con propaganda, a cada lado del barrio
 const VER := 230.0  # a menos de esto se levanta; a más de VER + 40 se quita
 ## Los vehículos sin radio (los demás la traen)
-const SIN_RADIO := ["monopatin", "segway", "bici_carga", "silla", "cross", "sidecar", "cortadora", "chocador", "acoplado",
+const SIN_RADIO := ["monopatin", "segway", "bici_carga", "silla", "cross", "fm_cross", "sidecar", "cortadora", "chocador", "acoplado",
 	"bote", "cisne", "inodoro", "supermercado", "cama", "zapatilla"]
 
 var mundo: Node3D

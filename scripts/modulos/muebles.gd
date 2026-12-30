@@ -184,8 +184,11 @@ func _de_lista(a: Array) -> Transform3D:
 
 
 ## Hace "trabajo" en otro hilo y después llama a "al_terminar" en el normal.
-func en_otro_hilo(trabajo: Callable, al_terminar: Callable) -> void:
-	_cola.append([trabajo, al_terminar])
+func en_otro_hilo(trabajo: Callable, al_terminar: Callable, primero := false) -> void:
+	if primero:  # (un cuarto recién roto por una explosión no espera a los patios de lejos)
+		_cola.push_front([trabajo, al_terminar])
+	else:
+		_cola.append([trabajo, al_terminar])
 
 
 func _llevar_hilos() -> void:

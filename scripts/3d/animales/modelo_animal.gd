@@ -61,6 +61,13 @@ func preparar(p_especie: String, pelaje := 0, p_infectado := false, semilla := 0
 	gestos.set_script(GESTOS)
 	gestos.preparar(self)
 	esqueleto.add_child(gestos)
+	for hueso in datos.get("adornos", {}):
+		var sujeta := BoneAttachment3D.new()
+		sujeta.bone_name = hueso
+		esqueleto.add_child(sujeta)
+		var o: Node3D = load("res://scripts/3d/aldea_gestos.gd").objeto(datos["adornos"][hueso])
+		o.transform = esqueleto.get_bone_global_rest(esqueleto.find_bone(hueso)).affine_inverse()
+		sujeta.add_child(o)
 	poner("quieto", 0.0)
 	anim.seek(randf() * 2.0)
 

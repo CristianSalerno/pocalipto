@@ -57,4 +57,18 @@ const LISTA := {
 	"botella": {"nombre": "Molotoff Fire Bottle", "color": Color(0.42, 0.56, 0.4), "icono": "res://assets/objetos/botella.png",
 		"modelo": "res://assets/armas/suelo/botella.tscn", "peso": 0.6, "pila": 4, "modulo": "sovietico", "verbo": "Equip",
 		"en_muebles": {"cocina": [0.015, 1, 1], "deposito": [0.03, 1, 1]}},
+
+	# para tirar casas (DT-03)
+	"lanzacohetes": {"nombre": "Glasnost rocket launcher", "color": Color(0.35, 0.4, 0.27), "icono": "res://assets/objetos/lanzacohetes.png",
+		"modelo": "res://assets/armas/suelo/lanzacohetes.tscn", "peso": 6.4, "pila": 1, "modulo": "sovietico", "verbo": "Equip", "en_muebles": {"armero": [0.03, 1, 1]}},
+	"cohete": {"nombre": "Rocket", "color": Color(0.4, 0.45, 0.3), "icono": "res://assets/objetos/cohete.png",
+		"modelo": "res://assets/armas/suelo/cohete.tscn", "peso": 2.2, "pila": 3, "en_muebles": {"armero": [0.08, 1, 2]}},
+	"dinamita": {"nombre": "Collective dynamite", "color": Color(0.7, 0.2, 0.15), "icono": "res://assets/objetos/dinamita.png",
+		"modelo": "res://assets/armas/suelo/dinamita.tscn", "peso": 0.5, "pila": 6, "modulo": "sovietico", "verbo": "Equip", "en_muebles": {"taller": [0.03, 1, 2], "deposito": [0.025, 1, 2]}},
+	"granada": {"nombre": "Limonka grenade", "color": Color(0.35, 0.42, 0.25), "icono": "res://assets/objetos/granada.png",
+		"modelo": "res://assets/armas/suelo/granada.tscn", "peso": 0.6, "pila": 4, "modulo": "sovietico", "verbo": "Equip", "en_muebles": {"armero": [0.1, 1, 2]}},
+	"maza": {"nombre": "Stakhanov sledgehammer", "color": Color(0.5, 0.42, 0.33), "icono": "res://assets/objetos/maza.png",
+		"modelo": "res://assets/armas/suelo/maza.tscn", "peso": 5.0, "pila": 1, "modulo": "sovietico", "verbo": "Equip", "en_muebles": {"taller": [0.05, 1, 1], "deposito": [0.03, 1, 1]}},
+	"carga": {"nombre": "Urban planning satchel", "color": Color(0.45, 0.42, 0.28), "icono": "res://assets/objetos/carga.png",
+		"modelo": "res://assets/armas/suelo/carga.tscn", "peso": 3.0, "pila": 2, "modulo": "sovietico", "verbo": "Equip", "en_muebles": {"armero": [0.03, 1, 1]}},
 }

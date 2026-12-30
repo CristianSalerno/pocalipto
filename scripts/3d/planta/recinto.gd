@@ -11,6 +11,8 @@ const Piezas = preload("res://scripts/3d/planta/piezas.gd")
 const Malla = preload("res://scripts/3d/casas/malla_casa.gd")
 const Mat = preload("res://scripts/3d/casas/materiales_casa.gd")
 const CorteCamara = preload("res://scripts/3d/corte_camara.gd")
+const Letrero = preload("res://scripts/3d/letrero.gd")
+const Rotulos := preload("res://scripts/3d/rotulos.gd")
 
 const POZO := Vector3(36, 0, -5)
 const FUEGOS := [Vector3(-14.5, 0.05, 36), Vector3(47.5, 0.05, -14.5), Vector3(24.5, 0.05, 27)]
@@ -803,33 +805,30 @@ func _patio() -> void:
 		f.mesh = foco
 		f.position = Vector3(q[0] + 1.2, 6.7, q[1])
 		detalle.add_child(f)
-	letrero(detalle, Vector3(-9.2, 1.5, 55.12), 0, "СТОП", "KEEP OUT.\nNOTHING HAPPENED HERE.", ROJO)
-	letrero(detalle, Vector3(12.0, 1.5, 55.12), 0, "ВНИМАНИЕ", "THE WARM SNOW IS NORMAL.\nDO NOT EAT IT.", OCRE)
-	letrero(detalle, Vector3(-17.6, 2.3, 12.32), 0, "МАШИННЫЙ ЗАЛ", "TURBINE HALL\nSMILING IS MANDATORY", VERDE)
-	letrero(detalle, Vector3(19.2, 2.4, -4.2), -90, "РЕАКТОР", "THERE IS NO REACTOR\nBEHIND THIS DOOR", ROJO)
+	letrero(detalle, Vector3(-9.2, 1.5, 55.12), 0, "СТОП")
+	letrero(detalle, Vector3(12.0, 1.5, 55.12), 0, "ВНИМАНИЕ")
+	letrero(detalle, Vector3(-17.6, 2.3, 12.32), 0, "МАШИННЫЙ ЗАЛ")
+	letrero(detalle, Vector3(19.2, 2.4, -4.2), -90, "РЕАКТОР")
 
 
-func letrero(padre: Node3D, pos: Vector3, giro: float, grande: String, chico: String, col: Color) -> void:
-	var n := Node3D.new()
-	n.position = pos
-	n.rotation.y = deg_to_rad(giro)
-	padre.add_child(n)
-	var m := Malla.new()
-	m.caja("metal", Vector3.ZERO, Vector3(1.9, 1.15, 0.05), c(CREMA, 0.85))
-	m.caja("pintura", Vector3(0, 0.34, 0.03), Vector3(1.8, 0.4, 0.02), c(col))
-	colgar(m, n, "Chapa")
-	for q in [[grande, 0.34, 64, "RussoOne-Regular", CREMA], [chico, -0.16, 34, "ChakraPetch-SemiBold", Color("2a2622")]]:
-		var l := Label3D.new()
-		l.text = q[0]
-		l.font = load("res://assets/fuentes/%s.ttf" % q[3])
-		l.font_size = q[2]
-		l.pixel_size = 0.0042
-		l.outline_size = 0
-		l.modulate = q[4]
-		l.shaded = true
-		l.position = Vector3(0, q[1], 0.045)
-		l.visibility_range_end = 60.0
-		n.add_child(l)
+## Chapa de la planta (lámina de Rotulos). chico: renglón aparte, para los que cambian según el sitio (los de camino).
+func letrero(padre: Node3D, pos: Vector3, giro: float, clave: String, chico := "") -> void:
+	var n := Rotulos.poner(padre, clave, pos + Vector3(0, 0, 0.025).rotated(Vector3.UP, deg_to_rad(giro)), deg_to_rad(giro), 120.0, 0.05)
+	if chico == "":
+		return
+	var l := Label3D.new()
+	l.text = chico
+	l.font = load("res://assets/fuentes/Pocalipto-Plantilla.ttf")
+	l.font_size = 48
+	l.line_spacing = -6
+	l.pixel_size = 0.0036
+	l.outline_size = 0
+	l.modulate = Color("1d1c1a")
+	l.shaded = true
+	l.position = Vector3(0, -0.33, 0.008)
+	l.visibility_range_end = 60.0
+	Letrero.ajustar(l, 1.7)
+	n.add_child(l)
 
 
 # ------------------------------------------------------------------ luces

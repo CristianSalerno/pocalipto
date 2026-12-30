@@ -12,7 +12,7 @@ const Canciones = preload("res://datos/radio_canciones.gd")
 const VOZ := "res://assets/audio/radio/voz/"
 const SINTONIA := "res://assets/audio/radio/sintonia.ogg"
 const ESTATICA := preload("res://assets/audio/radio/estatica.ogg")  # el ruidito de girar el dial
-const LETRA := preload("res://assets/fuentes/RussoOne-Regular.ttf")
+const LETRA := preload("res://assets/fuentes/Pocalipto-Cartilla.ttf")
 const CREMA := Color("#e6d9b8")
 const BUS := &"Radio"  # altavoces de la calle, bocina del faro, carillón: va con el volumen de la música
 const BUS_EMISORAS := &"Emisoras"  # solo las radios: va con "Radio in-game volume" (Ajustes.volumen_radio)
@@ -212,6 +212,11 @@ func subtitulo_calle(texto: String, segundos: float) -> void:
 	_espera = 0.0
 
 
+## Algo urgente: es lo próximo que dice el locutor de Radio Unanimity.
+func urgente(texto: String) -> void:
+	programas[0].cola.push_front({"ruta": SINTONIA, "dura": 2.0 + texto.length() * 0.065, "texto": texto})
+
+
 ## Texto e identificador de un anuncio para los altavoces.
 func anuncio_de_calle() -> Dictionary:
 	var lista: Array = Textos.LOCUTOR.filter(func(n): return n.get("calle", false) and int(n.get("dia", 1)) <= mundo.reloj.dia)
@@ -279,16 +284,7 @@ func _letra(p: Programa) -> String:
 			dice = linea[1]
 			calla = INF
 	if dice == "" or (calla != INF and vuelve - calla >= PAUSA_CORTA):
-		return p.ahora.titulo
-	return dice
-
-
-static func verso(letra: Array, segundo: float) -> String:
-	var dice := ""
-	for linea in letra:
-		if float(linea[0]) > segundo:
-			break
-		dice = linea[1]
+		return p.ahora.get("titulo", "")  # la radio pirata de las aldeas no tiene título
 	return dice
 
 
@@ -355,6 +351,9 @@ func _llenar(p: Programa) -> void:
 	for n in Textos.SALUDOS:
 		if n.id == p.emisora.hola:
 			_voz(p, n)
+	var aldeas: Node = mundo.modulo("aldeas")
+	if aldeas and p.emisora == Textos.EMISORAS[0]:  # de noche se cuela en Radio Unanimity la radio pirata de una aldea
+		p.cola.append_array(aldeas.por_radio())
 
 
 func _voz(p: Programa, n: Dictionary) -> void:
