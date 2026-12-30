@@ -21,7 +21,7 @@ const CUPO := {"cuerpo": 1000, "manos": 560, "cabeza": 1250, "ojos": 140, "pelo"
 ## Sombreros que tapan media cabeza: con 400 se les notan las puntas
 const CUPO_DE := {"sombrero_ushanka": 760, "sombrero_ushanka_abajo": 820, "sombrero_pasamontanas": 720,
 	"sombrero_obrero": 700, "sombrero_casco_acero": 700, "sombrero_motociclista": 900, "sombrero_olla": 700, "sombrero_colador": 800,
-	"sombrero_vaquero": 1800, "sombrero_gorra": 960, "sombrero_auriculares": 1140}
+	"sombrero_vaquero": 1800, "sombrero_gorra": 960, "sombrero_auriculares": 1140, "sombrero_nuclear": 1300}
 ## Error (metros) de las versiones para lejos; Godot elige según lo que mide en pantalla
 const LEJOS := [0.02, 0.045, 0.1, 0.22]
 const Hilos := preload("res://scripts/hilos.gd")

@@ -11,7 +11,7 @@ extends RefCounted
 
 const GROSOR_GUANTE := 0.0034
 ## Lo que engorda la manga de cada abrigo (m) y su tejido en manga_abrigo.gdshader
-const MANGAS := {"telogreika": [0.017, 1], "tapado": [0.015, 2], "piel": [0.024, 3], "deportiva": [0.010, 4]}
+const MANGAS := {"telogreika": [0.017, 1], "tapado": [0.015, 2], "piel": [0.024, 3], "deportiva": [0.010, 4], "nuclear": [0.018, 5]}
 const FALANGES := ["Indice2", "Indice3", "Medio2", "Medio3", "Anular2", "Anular3", "Menique2", "Menique3", "Pulgar2"]
 
 static var _cortadas := {}
@@ -24,10 +24,14 @@ static var _materiales := {}
 
 static func vestir_brazo(b: Node3D, receta: Dictionary, con_manga := false) -> void:
 	var op: String = receta.get("manos", "")
-	if op != "":
+	if op == "nuclear":   # goma amarilla con el trébol en el dorso: no se tiñe
+		_colgar(b, _guante(b, false, true), _material(6, Color("#ffe000"), Color("#26272a")))
+	elif op != "":
 		_colgar(b, _guante(b, op == "mitones"), _material(0, receta.get("color_manos", Color("#2f3036")), Color.WHITE))
 	var torso: String = receta.get("torso", "")
-	if con_manga and MANGAS.has(torso):
+	if con_manga and torso == "nuclear":
+		_colgar(b, _manga(b, MANGAS[torso][0]), _material(5, Color("#eceae0"), Color("#ffe000")))
+	elif con_manga and MANGAS.has(torso):
 		var c1: Color = receta.get("color_torso", Color("#5f6142"))
 		var c2: Color = receta.get("color2_torso", Color("#e6e0cf") if torso == "deportiva" else c1.darkened(0.25))
 		_colgar(b, _manga(b, MANGAS[torso][0]), _material(MANGAS[torso][1], c1, c2))
@@ -81,15 +85,18 @@ static func _clave_brazo(b: Node3D) -> String:
 
 
 ## La mano (y un puño de 3 cm sobre la muñeca) un poco más gorda. Los mitones dejan libres las puntas de los dedos.
-static func _guante(b: Node3D, sin_dedos: bool) -> ArrayMesh:
-	var clave := _clave_brazo(b) + str(sin_dedos)
+## El nuclear es más grueso, con el puño más largo, y lleva en UV2 dónde cae cada punto en el dorso (para el trébol).
+static func _guante(b: Node3D, sin_dedos: bool, nuclear := false) -> ArrayMesh:
+	var clave := _clave_brazo(b) + str(sin_dedos) + str(nuclear)
 	if _guantes.has(clave):
 		return _guantes[clave]
 	var esq: Skeleton3D = b.esqueleto
 	var codo := esq.get_bone_global_rest(esq.find_bone("Antebrazo")).origin
 	var muneca := esq.get_bone_global_rest(esq.find_bone("Muneca")).origin
 	var eje := (muneca - codo).normalized()
-	var limite := codo.distance_to(muneca) - 0.032
+	var puno := 0.09 if nuclear else 0.032
+	var limite := codo.distance_to(muneca) - puno
+	var mano := _ejes_mano(esq, muneca, eje) if nuclear else []
 	var puntas := {}
 	var skin: Skin = b.malla.skin
 	for i in skin.get_bind_count():
@@ -108,6 +115,7 @@ static func _guante(b: Node3D, sin_dedos: bool) -> ArrayMesh:
 		usa.resize(v.size())
 		var uv := PackedVector2Array()
 		uv.resize(v.size())
+		var uv2 := PackedVector2Array()
 		var lado := eje.cross(Vector3.FORWARD).normalized()
 		var otro := eje.cross(lado)
 		for i in v.size():
@@ -119,6 +127,10 @@ static func _guante(b: Node3D, sin_dedos: bool) -> ArrayMesh:
 					punta += w[i * 4 + k]
 			usa[i] = 1 if alto > limite and not (sin_dedos and punta > 0.5) else 0
 			uv[i] = Vector2(atan2(d.dot(lado), d.dot(otro)) * 0.035, alto)
+			if nuclear:   # x e y en metros desde el centro del dorso; del lado de la palma, lejos
+				uv[i].y = alto - limite
+				var c: Vector3 = v[i] - mano[0]
+				uv2.append(Vector2(c.dot(mano[1]), c.dot(eje)) if n[i].dot(mano[2]) > 0.15 else Vector2(1, 1))
 		var idx := PackedInt32Array()
 		var viejo: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 		for t in range(0, viejo.size(), 3):
@@ -139,7 +151,7 @@ static func _guante(b: Node3D, sin_dedos: bool) -> ArrayMesh:
 					vistas[suelta] = p
 		var v2 := PackedVector3Array()
 		for i in v.size():
-			var gordo := GROSOR_GUANTE + (0.0016 if (v[i] - codo).dot(eje) < limite + 0.022 else 0.0)
+			var gordo := GROSOR_GUANTE * (1.5 if nuclear else 1.0) + ((0.006 if nuclear else 0.0016) if (v[i] - codo).dot(eje) < limite + 0.022 else 0.0)
 			v2.append(v[i] + n[i] * gordo)
 		var n2 := n.duplicate()
 		var h2 := h.duplicate()
@@ -150,12 +162,26 @@ static func _guante(b: Node3D, sin_dedos: bool) -> ArrayMesh:
 				v2.append(v[i] - n[i] * 0.001)
 				n2.append(n[i])
 				uv.append(uv[i])
+				if nuclear:
+					uv2.append(uv2[i])
 				h2.append_array(h.slice(i * 4, i * 4 + 4))
 				w2.append_array(w.slice(i * 4, i * 4 + 4))
 			idx.append_array(PackedInt32Array([p.y, p.x, desde, p.y, desde, desde + 1]))
-		_agregar(fuera, v2, n2, uv, h2, w2, idx)
+		_agregar(fuera, v2, n2, uv, h2, w2, idx, uv2)
 	_guantes[clave] = fuera
 	return fuera
+
+
+## [centro del dorso, hacia el meñique, hacia afuera del dorso]. El pulgar siempre queda del lado de la palma.
+static func _ejes_mano(esq: Skeleton3D, muneca: Vector3, eje: Vector3) -> Array:
+	var lugar := func(h: String) -> Vector3: return esq.get_bone_global_rest(esq.find_bone(h)).origin
+	var medio: Vector3 = lugar.call("Medio1")
+	var ancho: Vector3 = lugar.call("Menique1") - lugar.call("Indice1")
+	ancho = (ancho - eje * ancho.dot(eje)).normalized()
+	var fuera := eje.cross(ancho).normalized()
+	if fuera.dot(lugar.call("Pulgar2") - muneca) > 0.0:
+		fuera = -fuera
+	return [muneca.lerp(medio, 0.6), ancho, fuera]
 
 
 ## Un tubo de tela del codo a la muñeca, con el grosor del antebrazo más el del abrigo.
@@ -229,12 +255,14 @@ static func _manga(b: Node3D, gordo: float) -> ArrayMesh:
 	return fuera
 
 
-static func _agregar(m: ArrayMesh, v: PackedVector3Array, n: PackedVector3Array, uv: PackedVector2Array, h: PackedInt32Array, w: PackedFloat32Array, idx: PackedInt32Array) -> void:
+static func _agregar(m: ArrayMesh, v: PackedVector3Array, n: PackedVector3Array, uv: PackedVector2Array, h: PackedInt32Array, w: PackedFloat32Array, idx: PackedInt32Array, uv2 := PackedVector2Array()) -> void:
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = v
 	a[Mesh.ARRAY_NORMAL] = n
 	a[Mesh.ARRAY_TEX_UV] = uv
+	if not uv2.is_empty():
+		a[Mesh.ARRAY_TEX_UV2] = uv2
 	a[Mesh.ARRAY_BONES] = h
 	a[Mesh.ARRAY_WEIGHTS] = w
 	a[Mesh.ARRAY_INDEX] = idx
