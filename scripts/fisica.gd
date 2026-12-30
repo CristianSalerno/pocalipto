@@ -155,6 +155,8 @@ const NOMBRES := {
 	"marca_mira": "Hit marker (white hit, yellow head, red kill)",
 	"infectados_podridos": "Infected: rotten skin, torn clothes, eyes that glow at night, broken walks (look: new ones only)",
 	"moto_nueva": "Motorbikes: lean steering, rider pose and wheelie (gas + space)",
+	"cargar": "Carry people and infected over the shoulder (Q)",
+	"heridos": "Survivors can fall wounded instead of dying",
 	"gestos_clip": "Animations: hits, deaths, getting up, working, chopping, swimming (new motion clips)",
 }
 
@@ -185,6 +187,7 @@ var activas := {
 	"personajes_rasgos": true,
 	"moto_nueva": true,
 	"gestos_clip": true,
+	"cargar": true, "heridos": true,
 }
 
 

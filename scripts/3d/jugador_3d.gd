@@ -209,7 +209,7 @@ func _physics_process(delta: float) -> void:
 		trepando.seguir(delta, entrada)
 		return
 	espera_golpe = max(0.0, espera_golpe - delta)
-	if puede_moverse and Input.is_action_just_pressed("golpear") and espera_golpe <= 0.0 and tiempo_rodando <= 0.0:
+	if puede_moverse and Input.is_action_just_pressed("golpear") and espera_golpe <= 0.0 and tiempo_rodando <= 0.0 and not efectos.has("cargar"):
 		_golpear()
 	valla_cerca = not ventana_delante and _hueco_tras_valla() != Vector3.INF
 	espera_rodar = max(0.0, espera_rodar - delta)

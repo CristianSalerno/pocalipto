@@ -48,7 +48,7 @@ func nombre_grupo() -> String:
 # ---------------------------------------------------------------- qué hace
 
 func _physics_process(delta: float) -> void:
-	if jugador == null or mundo == null:
+	if jugador == null or mundo == null or cargado_por != null:
 		return
 	_golpeando -= delta
 	if remoto:

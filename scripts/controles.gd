@@ -41,6 +41,7 @@ const TECLAS := {
 	"inv_usar": [KEY_E, KEY_ENTER],  # dentro del inventario: comer o beber
 	"inv_tirar": [KEY_Q],  # dentro del inventario: tirar al suelo
 	"golpear": [KEY_F],
+	"cargar": [KEY_Q],  # levantar a alguien al hombro y bajarlo (mando: mantener L3; scripts/modulos/cargar.gd)
 	"reiniciar": [KEY_ENTER, KEY_R],  # en la pantalla de muerte
 	"vista": [KEY_V],  # cambiar entre la vista de arriba y la primera persona
 	"fabricar": [KEY_G],  # abre el inventario directamente en la lista FABRICAR
@@ -91,6 +92,7 @@ const FILAS := [
 	["rodar", "Roll / jump fence", "pie"],
 	["interactuar", "Use / pick up / talk", "pie"],
 	["golpear", "Hit", "pie"],
+	["cargar", "Carry someone / put down", "pie"],
 	["disparar", "Shoot", "pie"],
 	["pistola", "Pistol", "pie"],
 	["pala", "Shovel", "pie"],

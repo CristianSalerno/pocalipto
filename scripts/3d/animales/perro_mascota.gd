@@ -465,8 +465,8 @@ func _peligro_cerca(hasta: float) -> Node3D:
 	var mejor: Node3D = null
 	var md := hasta
 	for e in get_tree().get_nodes_in_group("enemigos"):
-		if absf(e.global_position.y - global_position.y) > 2.5:
-			continue
+		if absf(e.global_position.y - global_position.y) > 2.5 or e.get("cargado_por") != null:
+			continue  # (al que alguien lleva al hombro lo deja en paz)
 		var d := global_position.distance_to(e.global_position)
 		if d < md and _vivo(e):
 			md = d

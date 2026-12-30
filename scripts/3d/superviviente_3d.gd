@@ -48,6 +48,10 @@ const RADIO_VIGILAR := 14.0  # ...o a esta distancia del sitio que vigila
 const DANO_ALIADO := 20.0  # un infectado tiene 100 de salud: 5 golpes
 const ESPERA_GOLPE_ALIADO := 0.9  # segundos entre golpes
 const ALCANCE_GOLPE := 1.6
+const ALTO_TUMBADO := 0.17  # m: la espalda sobre el suelo
+const SALUD_HERIDO := 12.0
+const SE_DESANGRA := 180.0  # s que aguanta un herido si nadie lo lleva a un sitio tranquilo
+const SE_LEVANTA := 30.0  # con esta salud ya se pone de pie
 const DANO_MORDISCO := 7.0  # lo que le quita cada golpe de un infectado pegado a él
 const SALUD_HUIR := 25.0  # con menos salud, se aparta de los infectados
 const RECUPERA_POR_SEGUNDO := 1.5  # se cura solo si no hay infectados cerca
@@ -145,6 +149,12 @@ var _red_estado := ""
 var _confianza_contada := 0  # (invitado) lo último que sabe el anfitrión, para mandarle solo la diferencia
 var _salud_contada := 0.0
 var _espera_jugador := 0.0
+var cargado_por: Node3D = null  # quien lo lleva al hombro (scripts/modulos/cargar.gd)
+var herido := false  # en el suelo, sin poder andar
+var _sangra := 0.0
+var _mira_peligro := 0.0
+var _en_peligro := false
+var _agradecido := false
 
 
 func _ready() -> void:
@@ -235,11 +245,16 @@ func _leer_datos() -> void:
 
 
 func texto_accion() -> String:
+	if herido:
+		return "bandage " + nombre
 	return "talk to " + nombre + (" (with you)" if aliado else "")
 
 
 ## Hablar (E): abre la ventana de conversación con opciones (PS-02).
 func usar(principal) -> void:
+	if herido:
+		_vendar()
+		return
 	if ocupado_con > 1:
 		mundo.mostrar_mensaje("%s is busy talking to a comrade." % nombre, 2.0)
 		return
@@ -345,6 +360,13 @@ func huir_de_ti() -> void:
 
 func _physics_process(delta: float) -> void:
 	if mundo == null or muerto:
+		return
+	if cargado_por != null:
+		if herido and not remoto:
+			_desangrarse(delta)
+		return
+	if herido and not remoto:
+		_estar_herido(delta)
 		return
 	if remoto:
 		_seguir_red(delta)
@@ -519,6 +541,10 @@ func recibir_golpe(dano: float, desde: Vector3, quien: Node3D = null) -> void:
 		return
 	salud -= dano
 	jugador = quien if quien else mundo.jugador
+	if salud <= 0.0 and _caer_herido():
+		confianza = maxi(-100, confianza - 30)
+		enfadado = enfadado or not aliado
+		return
 	if salud <= 0.0:
 		for s in get_tree().get_nodes_in_group("supervivientes"):
 			if s != self and not s.muerto and s.global_position.distance_to(global_position) < 25.0:
@@ -527,6 +553,8 @@ func recibir_golpe(dano: float, desde: Vector3, quien: Node3D = null) -> void:
 				if s.aliado and s.confianza < 20:
 					s.dejar_de_ser_aliado()
 		_morir()
+		return
+	if herido or cargado_por != null:
 		return
 	_levantarse()
 	trabajo = {}
@@ -592,6 +620,8 @@ func _infectado_cerca() -> Node3D:
 
 ## Los guardias de un grupo rival que solo vigilan su campamento no son un peligro (PS-04).
 func _es_peligro(e: Node) -> bool:
+	if e.get("cargado_por") != null:
+		return false  # alguien lo lleva al hombro: que no se lo mate encima
 	return not e.has_method("es_amenaza") or e.es_amenaza()
 
 
@@ -945,7 +975,7 @@ func _pensar_aliado(delta: float) -> void:
 
 ## El infectado al que va a atacar: el más cercano a ti (o al sitio que vigila), si está a tiro.
 func _enemigo_a_por_el(centro: Vector3, radio: float) -> Node3D:
-	if is_instance_valid(enemigo_objetivo) and enemigo_objetivo.is_in_group("enemigos") \
+	if is_instance_valid(enemigo_objetivo) and enemigo_objetivo.is_in_group("enemigos") and enemigo_objetivo.get("cargado_por") == null \
 			and _plano(enemigo_objetivo.global_position).distance_to(_plano(centro)) < radio + 4.0:
 		return enemigo_objetivo
 	enemigo_objetivo = null
@@ -1076,11 +1106,14 @@ func _recibir_mordiscos(delta: float) -> void:
 	espera_mordisco = 1.1
 	salud -= DANO_MORDISCO * cuantos
 	_parpadeo_rojo()
-	if salud <= 0.0:
+	if salud <= 0.0 and not _caer_herido():
 		_morir()
 
 
 func _morir() -> void:
+	if cargado_por != null:
+		mundo.modulo("cargar").soltar_a(self)
+	herido = false
 	Red.extra.gente.gesto(self, "muere")
 	muerto = true
 	aliado = false
@@ -1096,6 +1129,131 @@ func _morir() -> void:
 	var t := create_tween()
 	t.tween_interval(30.0)
 	t.tween_callback(queue_free)
+
+
+# ---------------------------------------------------------------- herido en el suelo (CG-01)
+
+## Se queda sin salud: los aliados siempre, y los demás seis de cada diez veces, caen heridos en vez de morir.
+## Rematarlo en el suelo sí lo mata. (Interruptor "heridos".)
+func _caer_herido() -> bool:
+	if herido or not Fisica.on("heridos") or salud < -40.0 or (not aliado and randf() > 0.6):
+		return false
+	_levantarse()
+	herido = true
+	estado = "herido"
+	salud = SALUD_HERIDO
+	furia = 0.0
+	trabajo = {}
+	ruta.clear()
+	velocity = Vector3.ZERO
+	_sangra = SE_DESANGRA
+	liberar()
+	GestosAccion.cortar(rig)
+	if cargado_por == null:
+		_postura_herido()
+	etiqueta.text = nombre + " · wounded"
+	mundo.mostrar_mensaje("%s is down! Carry them somewhere quiet, comrade." % nombre, 4.0)
+	return true
+
+
+func _estar_herido(delta: float) -> void:
+	estado = "herido"
+	velocity = Vector3.ZERO
+	etiqueta.visible = global_position.distance_to(mundo.jugador.global_position) < (25.0 if aliado else 7.0)
+	_postura_herido()
+	_mira_peligro -= delta
+	if _mira_peligro <= 0.0:
+		_mira_peligro = 0.5
+		_en_peligro = _infectado_cerca() != null
+	if _en_peligro:
+		_desangrarse(delta)
+		return
+	salud = minf(SE_LEVANTA, salud + 0.6 * delta)  # tranquilo, se recupera solo
+	if salud >= SE_LEVANTA:
+		_recuperarse()
+
+
+func _desangrarse(delta: float) -> void:
+	_sangra -= delta
+	if _sangra <= 0.0:
+		_morir()
+
+
+func _recuperarse() -> void:
+	herido = false
+	modelo.transform = Transform3D(Basis(Vector3.UP, mirando), Vector3.ZERO)
+	estado = "vigilar" if aliado else "rebuscar"
+	pausa = 2.0
+	_rotular()
+	decir("I'm up. The five-year plan continues.", 3.0)
+
+
+func _postura_herido() -> void:
+	modelo.rotation = Vector3(PI / 2.0, mirando, 0)
+	modelo.position = Vector3(0, ALTO_TUMBADO, 0)
+	if rig.is_empty():
+		return
+	var t := Time.get_ticks_msec() * 0.001
+	var quejido := sin(t * 1.7) * 0.06
+	rig["cadera"].position.y = _alto_cadera
+	rig["tronco"].rotation = Vector3.ZERO
+	rig["cabeza"].rotation = Vector3(0.1, sin(t * 0.6) * 0.35, 0)
+	rig["muslo_izq"].rotation = Vector3(0.75 + quejido, 0, 0)  # una pierna encogida y una mano en la barriga
+	rig["rodilla_izq"].rotation = Vector3(-1.35, 0, 0)
+	rig["muslo_der"].rotation = Vector3(0.05, 0, 0)
+	rig["rodilla_der"].rotation = Vector3(-0.1, 0, 0)
+	rig["hombro_der"].rotation = Vector3(0.5, 0, 0)
+	rig["codo_der"].rotation = Vector3(1.5 + quejido, 0, 0)
+	rig["hombro_izq"].rotation = Vector3(0.1, 0, 0.5)
+	rig["codo_izq"].rotation = Vector3(0.3, 0, 0)
+
+
+## Una venda (E) lo pone de pie al momento.
+func _vendar() -> void:
+	var venda := "Bandage"
+	if mundo.mochila.cantidad(venda) <= 0:
+		mundo.mostrar_mensaje("No bandages. Carry %s somewhere quiet to recover." % nombre, 3.0)
+		return
+	mundo.mochila.quitar(venda, 1)
+	if remoto:
+		Red.extra.gente.orden(self, "curar")
+	else:
+		curado()
+
+
+func curado() -> void:
+	if not herido:
+		return
+	salud = 45.0
+	confianza = mini(100, confianza + 25)
+	enfadado = false
+	_recuperarse()
+
+
+## Quien lo llevaba al hombro lo ha dejado en el suelo.
+func al_bajarlo(quien: Node3D, peleaba: bool) -> void:
+	if muerto:
+		return
+	if herido:
+		estado = "herido"
+		if _infectado_cerca() == null and not _agradecido:
+			_agradecido = true
+			confianza = mini(100, confianza + 15)
+			decir("You carried me. I'll put it in the report, comrade.", 3.0)
+		return
+	_rotular()
+	estado = "vigilar" if aliado else "rebuscar"
+	pausa = 1.5
+	if aliado and orden == "vigilar":
+		punto_guardia = global_position  # se queda de guardia donde lo dejas
+	if not peleaba or quien == null:
+		return
+	jugador = quien
+	if caracter == "amable" or salud <= SALUD_HUIR:
+		huir_de_ti()
+	else:
+		enfadado = true
+		furia = 12.0
 
 
 ## El golpe: el brazo derecho (y un empujón hacia delante).
@@ -1128,7 +1286,7 @@ func _plano(v: Vector3) -> Vector2:
 ## Para guardar la partida.
 func datos_aliado() -> Dictionary:
 	return {"nombre": nombre, "pos": global_position, "orden": orden, "guardia": punto_guardia,
-		"salud": salud, "confianza": confianza, "ayudado": ayudado, "dia_base": _dia_base}
+		"salud": salud, "confianza": confianza, "ayudado": ayudado, "dia_base": _dia_base, "herido": herido}
 
 
 ## Al cargar la partida: vuelve a poner a un aliado (lo busca por su nombre o lo crea).
@@ -1165,6 +1323,9 @@ static func poner_aliado(el_mundo: Node, d: Dictionary) -> void:
 		s.punto_guardia = d["guardia"]
 		s.estado = "volver"
 		s._dia_base = d.get("dia_base", el_mundo.reloj.dia)
+	if d.get("herido", false):
+		s.salud = 0.0
+		s._caer_herido()
 
 
 # ---------------------------------------------------------------- la base (PS-05)
@@ -1491,6 +1652,15 @@ func _seguir_red(delta: float) -> void:
 		return
 	jugador = mundo.jugador
 	etiqueta.visible = global_position.distance_to(jugador.global_position) < (25.0 if aliado else 7.0)
+	herido = _red_estado == "herido"
+	if herido:
+		if estado != "herido":
+			estado = "herido"
+			etiqueta.text = nombre + " · wounded"
+		global_position = _red_pos
+		mirando = _red_mirando
+		_postura_herido()
+		return
 	if _red_estado == "dormir":
 		if estado != "dormir":
 			estado = "dormir"
@@ -1499,7 +1669,7 @@ func _seguir_red(delta: float) -> void:
 		mirando = _red_mirando
 		_postura_dormido()
 		return
-	if estado == "dormir":
+	if estado in ["dormir", "herido"]:
 		modelo.position = Vector3.ZERO
 		modelo.rotation = Vector3.ZERO
 		_rotular()

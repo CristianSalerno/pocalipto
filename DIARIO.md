@@ -4,6 +4,19 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 30/12/2026 — Cargar gente al hombro (CG-01, pedido por Pablo)
+- **Qué cambió:** se puede levantar, llevar al hombro como un militar y soltar a heridos, aliados, cualquier superviviente, rivales y zombies. Con peso encima caminas más despacio (×0,74), corres menos y haces más ruido. El código está en `scripts/modulos/cargar.gd`.
+- **Si se resiste, te pega:** cada 2 o 3 segundos, 6 de daño un superviviente, 8 un rival, 7 un zombie (los radiactivos además contagian). Los aliados y los heridos no hacen nada. Llevarse a alguien que no es aliado le baja la confianza, y agarrar a uno de un grupo rival pacífico vuelve hostil al grupo.
+- **Heridos (nuevo):** un aliado que se queda sin salud cae herido en vez de morir; los demás, 6 de cada 10 veces. Con zombies cerca se desangra en 3 minutos; en un sitio tranquilo se recupera solo. Con una venda (E) se levanta al momento.
+- **Aliados y perro:** dejan en paz al zombie que alguien lleva encima.
+- **La cara se ve (pedido por Pablo):** el cuerpo quedaba pegado al cuello y tapaba la cara del que carga. Ahora va más afuera y más bajo, apoyado en el hombro, y el brazo cruza por delante de las piernas para sujetarlas.
+- **Online:** funciona en compañía y la versión de la red sube a 15: todos tienen que tener el mismo juego.
+- **Cómo probarlo:** acercarse a alguien y pulsar Q; otra vez Q para bajarlo. Con mando, mantener apretado el stick izquierdo. Se apaga en F2 ("cargar" y "heridos").
+- **Comprobado:** sin ventana, aliado, hostil, herido, venda y zombie; y online con anfitrión e invitado, también si el invitado se desconecta. Con fotos en el mundo: aliado, herido y zombie al hombro.
+- **Sin comprobar:** cargar a un rival, el mando, la primera persona, y el rendimiento (sin medir, por pedido de Pablo).
+- **No se puede todavía:** cargar a otro jugador online ni meter en un coche a quien llevas.
+- **Dudas para Pablo:** ¿quieres poder meter al cargado en el coche? ¿El daño del que se resiste está bien o es poco?
+
 ## 27/12/2026 — El kiosco que quedaba enterrado junto a un puente (DE-02)
 - **Qué pasaba:** al elegir dónde poner las tiendas de ruta nadie miraba los puentes. Un kiosco caía pegado a la rampa de tierra de un puente, que sube hasta 3,7 m, y el terreno le tapaba el frente. En las fotos parecía un suelo blanco: la cámara estaba debajo de la tierra.
 - **Qué cambió:** las tiendas de ruta ya no eligen sitios que toquen la rampa de un puente (`junto_a_puente` en `scripts/3d/mar/costa.gd`). Ese kiosco aparece ahora en otro lugar, también en partidas ya empezadas.
