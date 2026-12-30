@@ -212,6 +212,7 @@ var _altura_ojos := ALTURA_OJOS  # la del cuerpo elegido
 var sol: DirectionalLight3D
 var luna: DirectionalLight3D
 var nubes: Decal  # sombras de nubes que pasan por el suelo
+var tratamiento: CanvasLayer  # el acabado "Chernóbil" de la imagen (ver tratamiento.gd)
 var aire: Node3D  # cielo, rayos de sol, polvo, humo lejano y acabado de color (lote 7, ver aire.gd)
 var luciernagas: CPUParticles3D
 const TAM_NUBES := 160.0
@@ -2196,6 +2197,9 @@ func _crear_ambiente() -> void:
 	aire = load("res://scripts/3d/aire.gd").new()
 	aire.configurar(self)
 	add_child(aire)
+	tratamiento = load("res://scripts/3d/tratamiento.gd").new()
+	tratamiento.mundo = self
+	add_child(tratamiento)
 	aplicar_rendimiento()
 
 
@@ -5081,6 +5085,7 @@ func _actualizar_dia_y_noche() -> void:
 	_piso_de_luz()
 	if aire:
 		aire.aplicar(dia, luz_clima, bruma)
+		tratamiento.aplicar()  # siempre después de poner toda la luz
 	# RENDIMIENTO: la cámara no dibuja más allá de donde la niebla ya lo tapa casi todo (98 %):
 	# lo que hay más lejos se vería del color de la niebla igualmente, así que no se nota.
 	if Ajustes.con_ahorro("plano_lejano"):

@@ -387,3 +387,7 @@ El planteo está en `PLAN_ZOMBIES.md`.
 - [x] HA-03 Frase de cómo estás sobre el personaje y pestaña SKILLS en el inventario
 - [ ] HA-04 Mejorar las armas en el banco (la otra parte de la vuelta del juego)
 - [ ] HA-05 Que el personaje engorde a la vista
+
+## Imagen (pedido por Pablo, 30/12)
+- [x] IMG-01 Tratamiento visual "Chernóbil": colores apagados y verdosos, más volumen, viñeta y grano, con interruptor en F2 (elegido por Pablo entre tres opciones con capturas)
+- [ ] IMG-02 Medir lo que cuesta el tratamiento con `tools/rendimiento/comprobar.sh`, sin otros Godot abiertos

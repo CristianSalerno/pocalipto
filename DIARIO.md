@@ -9,9 +9,17 @@ Las entradas nuevas van arriba.
 - **Para sacárselos de encima:** F varias veces o Espacio. Al ladrón, un golpe o un tiro y suelta el arma. Todo agarre termina solo.
 - **Para perderlos:** te olvidan a los 4 segundos de no verte; en lo oscuro, agachado y sin luz, a los 2. Corriendo les ganás a todos.
 - **Cómo probarlo:** acercarse a varios zombies y dejar que lleguen por atrás. `zombis_astutos` en el menú F2 apaga todo, y hay un interruptor por truco.
-- **Comprobado (sin ventana):** abrazo, pierna, robo, emboscada, falso muerto, rodeo y el interruptor apagado, sin fallos en `tools/pruebas_zombis/prueba_astucia.gd`. Repetido después de traer `main`: 32 comprobaciones, 0 fallos. Después entraron el helicóptero y los legendarios, y con ellos falta repetirlo.
+- **Comprobado (sin ventana):** abrazo, pierna, robo, emboscada, falso muerto, rodeo y el interruptor apagado, sin fallos en `tools/pruebas_zombis/prueba_astucia.gd`. Repetido con el `main` del 30/12 ya unido (helicóptero, legendarios, edificios que se rompen, habilidades y tratamiento visual): 32 comprobaciones, 0 fallos.
 - **Sin comprobar:** cómo se ven las posturas (todavía no hay ninguna foto). Perderlos de vista hay que volver a medirlo: una de las mediciones contaba un agarre como "perdido", y en `prueba_sigilo.gd` un zombie volvió a encontrar al jugador quieto a los 19,5 segundos. Online no se probó jugando, solo se revisó el código: los agarres y el robo le pasan únicamente al anfitrión, así que un invitado no queda trabado, pero tampoco lo agarran. El invitado puede ver de pie a un falso muerto o a uno colgado de la pierna del anfitrión. El rendimiento quedó sin medir, por pedido de Pablo.
 - **Ojo al unir:** la carpeta principal tiene cambios de otra sesión en `enemigo_3d.gd`, `jugador_3d.gd`, `mundo_3d.gd` y `fisica.gd`.
+
+## 30/12/2026 — Tratamiento visual "Chernóbil" (IMG-01, pedido por Pablo)
+- **Qué cambió:** la imagen del juego tiene un acabado nuevo: colores apagados y verdosos, esquinas más marcadas, un poco más de niebla, brillo suave en las luces, bordes oscuros y grano de película. No se añadió nada al mundo. Pablo lo eligió entre tres opciones con capturas.
+- **Cómo probarlo:** entrar a una partida; ya viene prendido. Con `F2`, en "Look & HUD", la fila "Chernobyl look" lo apaga y lo prende para comparar. También se puede abrir el juego con `POCALIPTO_TRATAMIENTO_VIEJO=1`.
+- **Cómo está hecho:** `scripts/3d/tratamiento.gd` tiene todos los valores juntos, y `shaders/tratamiento.gdshaderinc` hace el color. Va debajo de los textos y los iconos, así que no los tiñe. En calidad gráfica baja se usa una versión más liviana, que solo hace color, viñeta y grano.
+- **Comprobado (calidad alta, antes de unir los edificios destructibles):** `tools/capturas_luz/tratamiento.gd` saca fotos con y sin el tratamiento (día, noche, lluvia y primera persona) y revisa que al apagarlo todo vuelva a como estaba. Fotos en `_capturas_tratamiento_visual/`.
+- **Sin comprobar:** la versión liviana de calidad gráfica baja (la prueba se cortó al cargar), las fotos sobre el main más nuevo (solo se importó, sin errores) y cuánto cuesta en fotogramas por segundo (IMG-02).
+- **Dudas para Conie:** ninguna.
 
 ## 30/12/2026 — Helicóptero soviético (VH-16, pedido por Pablo)
 - **Qué cambió:** existe el "Kolibri-2 Air Taxi", un helicóptero chico, soviético y viejo. Lleva 2 personas y solo 4 huecos de carga.
