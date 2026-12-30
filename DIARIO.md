@@ -4,6 +4,17 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 30/12/2026 — Habilidades: mejorás en lo que hacés (HA-01, HA-02 y HA-03, pedido por Pablo)
+- **Qué cambió:** seis habilidades de 0 a 10 que suben solas con el uso: aguante (correr, nadar, trepar), puntería (disparar), boxeo (pegar), carga (mochila pesada), sigilo (agachado cerca de infectados) y aguantar golpes. La tabla de cuánto da cada una está en `PLAN_HABILIDADES.md` y los números, en `datos/habilidades.gd`.
+- **Comer engorda:** más si comés sin hambre. Gordo corrés menos y te cansás más, pero pegás más fuerte y te duele menos. Se baja corriendo, nadando o pasando hambre.
+- **Mejoras de un rato:** el vodka ahora también pega más y duele menos; el café recupera la energía más rápido; comer de más te deja lento un minuto.
+- **La pantalla (Tab):** sobre el personaje, una frase de cómo estás y lo que te cambia por un rato, con su tiempo. En STATUS, la energía original y la lograda. Pestaña nueva SKILLS (tecla 6).
+- **De paso:** el inventario medía mal lo mojado (de 0 a 100 en vez de 0 a 1) y casi nunca lo mostraba. Arreglado.
+- **Cómo probarlo:** correr un minuto y abrir Tab, 6. El interruptor "habilidades" del menú F2 deja el juego como antes.
+- **Comprobado:** `tools/habilidades/probar.gd`, 18 pruebas bien, con y sin ventana (cada habilidad sube con lo suyo, el tope es 10, se guarda y se carga, el vodka y el empacho hacen efecto, con el interruptor apagado queda como antes). La prueba del inventario, sin fallos. Con fotos a 1280×720: SKILLS, STATUS y BACKPACK. Después de la última foto sólo se juntaron 3 píxeles los números de SKILLS.
+- **Sin comprobar:** jugando online, jugando un rato largo (si suben rápido o lento) y el rendimiento, por pedido de Pablo.
+- **Dudas para Pablo:** al morir se borra la partida y con ella las habilidades: ¿querés que algo quede para la siguiente? Online, el daño extra de bala de un invitado no cuenta, porque lo calcula el anfitrión.
+
 ## 27/12/2026 — El kiosco que quedaba enterrado junto a un puente (DE-02)
 - **Qué pasaba:** al elegir dónde poner las tiendas de ruta nadie miraba los puentes. Un kiosco caía pegado a la rampa de tierra de un puente, que sube hasta 3,7 m, y el terreno le tapaba el frente. En las fotos parecía un suelo blanco: la cámara estaba debajo de la tierra.
 - **Qué cambió:** las tiendas de ruta ya no eligen sitios que toquen la rampa de un puente (`junto_a_puente` en `scripts/3d/mar/costa.gd`). Ese kiosco aparece ahora en otro lugar, también en partidas ya empezadas.

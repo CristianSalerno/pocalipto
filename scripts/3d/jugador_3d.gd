@@ -13,6 +13,7 @@ extends CharacterBody3D
 
 signal golpe_acertado  # un puñetazo o un palazo ha dado a alguien (la cámara se sacude)
 
+const Habilidades = preload("res://datos/habilidades.gd")
 const CelularEnMano = preload("res://scripts/celular/celular_en_mano.gd")
 const VELOCIDAD_ANDAR := 4.4  # metros por segundo (las de antes: con "pasos" apagado en F9)
 const VELOCIDAD_CORRER := 7.2
@@ -494,7 +495,7 @@ func _golpear() -> void:
 	espera_golpe = ESPERA_GOLPE
 	tiempo_golpe = 0.3
 	if supervivencia:
-		supervivencia.gastar_energia(ENERGIA_GOLPE * Personajes.rasgo("cansancio"))
+		supervivencia.gastar_energia(ENERGIA_GOLPE * Personajes.rasgo("cansancio") * Habilidades.factor("cansancio_golpe"))
 	var delante := Vector3(-sin(mirando), 0, -cos(mirando))
 	var alcance := (ALCANCE_PALA if lleva_pala else ALCANCE_GOLPE) * Personajes.rasgo("alcance")
 	var acertado := false

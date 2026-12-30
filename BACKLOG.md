@@ -314,3 +314,11 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 
 - [x] DE-01 Cigarrillos, vodka y café: el café nuevo en vaso soviético, la categoría "Breakfast" y que los tres aparezcan juntos en el mundo
 - [x] DE-02 Kiosco enterrado junto a la rampa de un puente: las tiendas de ruta ya no se ponen ahí
+
+## Habilidades (pedido por Pablo, 30/12; el detalle está en PLAN_HABILIDADES.md)
+
+- [x] HA-01 Habilidades que suben con el uso: aguante, puntería, boxeo, carga, sigilo y aguantar golpes
+- [x] HA-02 Peso del cuerpo (comer) y mejoras momentáneas (vodka, cigarrillo, café, desayuno)
+- [x] HA-03 Frase de cómo estás sobre el personaje y pestaña SKILLS en el inventario
+- [ ] HA-04 Mejorar las armas en el banco (la otra parte de la vuelta del juego)
+- [ ] HA-05 Que el personaje engorde a la vista

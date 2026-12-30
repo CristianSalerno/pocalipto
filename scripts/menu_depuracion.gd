@@ -498,7 +498,7 @@ func _alternar_inmortal() -> void:
 func _process(_delta: float) -> void:
 	if inmortal and mundo and not mundo.supervivencia.esta_muerto:
 		for barra in ["salud", "hambre", "sed", "energia"]:
-			mundo.supervivencia.set(barra, mundo.supervivencia.MAXIMO)
+			mundo.supervivencia.set(barra, mundo.supervivencia.tope(barra))
 		mundo.supervivencia.radiacion = 0.0
 
 
