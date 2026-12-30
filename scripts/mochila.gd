@@ -8,6 +8,7 @@ signal cambiada  # se ha metido o sacado algo
 ## Los kilos y los huecos los da la mochila que lleves puesta y el cinturón (scripts/modulos/equipo.gd).
 var kilos := 25.0
 var huecos_equipo := 12
+var agua := 0.0  # kilos de agua en la ropa y la mochila mojadas (scripts/modulos/empapado.gd)
 var peso_municion := 1.0  # parte del peso de las balas que cuenta (con canana, la mitad)
 var puestos := {}  # nombre -> parte de su peso que cuenta: lo que llevas puesto no ocupa hueco (lo pone ropero.gd)
 const MUNICION := ["balas_pistola", "cartuchos", "balas_fusil"]
@@ -76,7 +77,7 @@ func cantidad(nombre: String) -> int:
 
 ## Kilos que pesa todo lo que llevas.
 func peso_total() -> float:
-	var total := 0.0
+	var total := agua
 	for nombre in contenido:
 		total += (contenido[nombre] - (1.0 - puestos[nombre] if puestos.has(nombre) else 0.0)) * peso_de(nombre)
 	return total
@@ -96,7 +97,7 @@ func sobrante(max_kilos: float, max_huecos: int) -> Array:
 	var fuera := []
 	if infinito:
 		return fuera
-	var peso := peso_total()
+	var peso := peso_total() - agua  # por mojarte no se te cae nada: solo no puedes cargar más
 	var lista := pilas()
 	var usados := lista.size()
 	for i in range(lista.size() - 1, -1, -1):

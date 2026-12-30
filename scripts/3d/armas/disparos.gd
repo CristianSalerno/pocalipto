@@ -274,6 +274,12 @@ func gatillo() -> bool:
 		else:
 			mundo.mostrar_mensaje("Out of ammo", 1.2)
 		return false
+	var empapado: Node = mundo.modulo("empapado")
+	if empapado and empapado.falla_tiro():  # pólvora húmeda: clic, y la bala sigue ahí
+		arma.espera = 0.35
+		_sonido("vacio", -2.0)
+		mundo.mostrar_mensaje("Damp powder. The round is reconsidering.", 1.4)
+		return false
 	var fp: bool = mundo.primera_persona
 	var una_mano := con_una_mano()
 	var linea := _linea()

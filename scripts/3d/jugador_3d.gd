@@ -268,7 +268,7 @@ func _physics_process(delta: float) -> void:
 
 	if supervivencia:
 		if corre and plano.length() > vel_andar():
-			supervivencia.gastar_energia(ENERGIA_POR_SEGUNDO * delta * Personajes.rasgo("cansancio"))
+			supervivencia.gastar_energia(ENERGIA_POR_SEGUNDO * delta * Personajes.rasgo("cansancio") * efecto("cansancio"))
 			if _energia() <= 0.0:
 				agotado = true
 		else:
@@ -576,7 +576,7 @@ func _sonar_caida() -> void:
 
 
 ## Lo que te hacen el frío, el alcohol y los vicios: cada módulo deja sus multiplicadores
-## (vel, correr, ruido, pulso, manos) con su nombre, y aquí se juntan todos.
+## (vel, correr, ruido, cansancio, pulso, manos) con su nombre, y aquí se juntan todos.
 var efectos := {}
 var vicioso: Vicioso = null  # fumar, beber y la sentadilla (scripts/modulos/vicios.gd)
 var pose_izq := ""  # pose de la mano izquierda que piden los vicios ("" = la normal)

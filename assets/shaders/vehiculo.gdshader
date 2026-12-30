@@ -24,6 +24,8 @@ uniform float tablero = 0.0;   // relojes encendidos
 uniform float sirena = 0.0;
 uniform float dentro = 0.0;    // 1 = la cámara va adentro: una luz tenue en la cabina de noche
 uniform vec4 golpes[6];        // abolladuras: punto (en el vehículo) y hondura en metros
+uniform vec3 fijas_desde = vec3(0.0);  // caja de los limpiaparabrisas quietos del modelo: se esconden cuando
+uniform vec3 fijas_hasta = vec3(0.0);  // están los que barren (scripts/3d/vehiculos/lluvia_vidrio.gd). 0 = se ven
 instance uniform vec3 pieza_en = vec3(0.0);  // dónde está la pieza dentro del vehículo
 
 varying flat float v_id;
@@ -56,7 +58,10 @@ void vertex() {
 	v_lugar = VERTEX + pieza_en;
 	v_normal = NORMAL;
 	v_golpe = 0.0;
-	if (golpes[0].w > 0.0) {
+	if (fijas_hasta.y > 0.0 && all(greaterThan(v_lugar, fijas_desde)) && all(lessThan(v_lugar, fijas_hasta))
+			&& (distance(v_color, vec3(0.106, 0.106, 0.110)) < 0.004 || distance(v_color, vec3(0.122, 0.129, 0.137)) < 0.004)) {
+		VERTEX = vec3(0.0);
+	} else if (golpes[0].w > 0.0) {
 		vec3 t = normalize(abs(NORMAL.y) < 0.9 ? cross(NORMAL, vec3(0.0, 1.0, 0.0)) : cross(NORMAL, vec3(1.0, 0.0, 0.0)));
 		vec3 b = cross(NORMAL, t);
 		float nada = 0.0;

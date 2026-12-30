@@ -7,6 +7,7 @@ render_mode blend_mix, depth_draw_never, cull_back;
 
 global uniform float noche;
 #include "res://shaders/nieve.gdshaderinc"
+#include "res://shaders/lluvia_mundo.gdshaderinc"
 uniform sampler2D distancia : filter_linear, repeat_disable;  // R asfalto, G baldosa, B tierra, A hormigón
 uniform vec2 origen;
 uniform vec2 tamano;
@@ -188,6 +189,10 @@ void fragment() {
 	float agua = mojado * mix(0.75, 1.0, smoothstep(0.4, 0.6, n2));
 	c *= 1.0 - 0.3 * agua;
 	r.b = mix(r.b, 0.16, agua * (0.55 + 0.45 * smoothstep(-0.5, 0.5, firme)));
+	if (lluvia_mundo.y > 0.01) {  // charcos (lluvia_mundo)
+		float hueco = texture(ruido, p * 0.05 + vec2(0.9, 0.2)).r * 0.7 + n2 * 0.3;
+		lluvia_charco(p, hueco, 1.0, length(VERTEX), c, r.rg, r.b);
+	}
 	float cuanta = nieve_sitio(pos_mundo);
 	if (cuanta > 0.002) {
 		vec3 h = nieve_pisada(p);

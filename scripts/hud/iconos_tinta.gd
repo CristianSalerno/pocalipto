@@ -41,6 +41,12 @@ static func dibujar(l: CanvasItem, tipo: String, c: Vector2, t: float, col: Colo
 			l.draw_circle(c + Vector2(0, 3) * u, 5.5 * u, col)
 			l.draw_colored_polygon(PackedVector2Array([c + Vector2(-5.0, 1.0) * u, c + Vector2(0, -9) * u, c + Vector2(5.0, 1.0) * u]), col)
 			l.draw_arc(c + Vector2(0, 3) * u, 3.0 * u, 2.3, 3.3, 5, Color(1, 1, 1, 0.6 * col.a), 1.2 * u)
+		"secando":  # secándote: gota más chica y tres hilos de vapor que suben
+			l.draw_circle(c + Vector2(0, 5) * u, 4.2 * u, col)
+			l.draw_colored_polygon(PackedVector2Array([c + Vector2(-3.8, 3.4) * u, c + Vector2(0, -3.5) * u, c + Vector2(3.8, 3.4) * u]), col)
+			for x in [-6.0, 0.0, 6.0]:
+				var alto := 0.0 if x != 0.0 else -3.0
+				l.draw_polyline(PackedVector2Array([c + Vector2(x, -1.5 + alto) * u, c + Vector2(x + 1.6, -3.8 + alto) * u, c + Vector2(x - 0.6, -6.0 + alto) * u, c + Vector2(x + 1.0, -8.0 + alto) * u]), col, g * 0.8, true)
 		"cigarro":  # tabaco
 			l.draw_line(c + Vector2(-9, 5) * u, c + Vector2(4, 1) * u, col, g * 2.2, true)
 			l.draw_line(c + Vector2(5.5, 0.6) * u, c + Vector2(8.5, -0.4) * u, Color("#a8261c"), g * 2.2, true)

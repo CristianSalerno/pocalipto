@@ -12,6 +12,11 @@ extends Node3D
 ##     se estropea lo que no aguanta el agua.
 ## Interruptor: Fisica.on("agua"). Apagado, el agua es un muro como antes.
 
+const Ondas = preload("res://scripts/3d/agua_ondas.gd")
+const OlasBlender = preload("res://scripts/3d/mar/olas_blender.gd")
+const SHADER_ANTES := preload("res://shaders/agua.gdshader")
+const SHADER_BLENDER := preload("res://shaders/agua_blender.gdshader")
+
 const PROFUNDIDAD_MAX := 1.25  # metros: hasta aquí puedes meterte (te llega al pecho)
 const PROFUNDIDAD_MOCHILA := 0.95  # metros: desde aquí el agua moja la mochila
 const PROFUNDIDAD_SIN_CORRER := 0.45  # con más agua no se puede correr ni rodar
@@ -29,6 +34,8 @@ var _estelas: Array[Vector4] = [Vector4.ZERO, Vector4.ZERO]
 var _gotas: Array[GPUParticles3D] = []
 var _siguiente_gota := 0
 var _voces: Array[AudioStreamPlayer3D] = []
+var _vivas: Ondas  # las ondas que se mueven de verdad, cerca del jugador (null si no se puede)
+var _blender := false  # con el agua nueva puesta
 var _perfiles := {}  # modelo de barco → {z0, z1, mangas}
 
 
@@ -38,11 +45,16 @@ func _ready() -> void:
 	for i in 16:
 		_ondas.append(Vector4.ZERO)
 	material = ShaderMaterial.new()
-	material.shader = load("res://shaders/agua.gdshader")
+	OlasBlender.vestir(material)
+	material.shader = SHADER_ANTES
 	material.set_shader_parameter("normal_a", _textura_normal(7, 0.018, 6.0))
 	material.set_shader_parameter("normal_b", _textura_normal(19, 0.045, 3.0))
 	material.set_shader_parameter("ruido_espuma", _textura_ruido(31))
 	material.set_shader_parameter("causticas", _textura_causticas())
+	if Ondas.se_puede():
+		_vivas = Ondas.new()
+		add_child(_vivas)
+		material.set_shader_parameter("ondas_vivas", _vivas.textura)
 	material.render_priority = 1  # después del resto de cosas transparentes de suelo
 	for i in 6:
 		_gotas.append(_crear_gotas())
@@ -90,6 +102,8 @@ func profundidad(p: Vector3) -> float:
 func onda(p: Vector3, fuerza := 1.0) -> void:
 	_ondas[_siguiente_onda] = Vector4(p.x, p.z, t, fuerza)
 	_siguiente_onda = (_siguiente_onda + 1) % _ondas.size()
+	if _vivas and _blender:
+		_vivas.gota(p, fuerza)
 
 
 ## Estela de quien camina dentro del agua (0 = el jugador, 1 = otro). fuerza 0 la quita.
@@ -153,7 +167,44 @@ func _process(delta: float) -> void:
 	material.set_shader_parameter("color_luz", color_luz)
 	material.set_shader_parameter("ondas", _ondas)
 	material.set_shader_parameter("estelas", _estelas)
+	_nueva(delta)
 	_cascos()
+
+
+## El agua de Blender (interruptor "agua_blender"): se cambia el shader sin tocar nada más.
+func _nueva(delta: float) -> void:
+	var si := Fisica.on("agua_blender")
+	if si != _blender:
+		_blender = si
+		material.shader = SHADER_BLENDER if si else SHADER_ANTES
+	if not si or mundo == null:
+		return
+	var sol: DirectionalLight3D = mundo.get("sol")
+	if sol:
+		material.set_shader_parameter("dir_sol", sol.global_basis.z)
+	var lluvia := 0.0
+	if mundo.get("clima"):
+		lluvia = clampf(mundo.clima.valor("lluvia"), 0.0, 1.0)
+	material.set_shader_parameter("lluvia", lluvia)
+	var j: Node3D = mundo.get("jugador")
+	if _vivas == null or j == null:
+		return
+	var centro := j.global_position
+	for i in 2:
+		var e := _estelas[i]
+		if e.z > 0.0:
+			_vivas.cuerpo("pies%d" % i, e.x, e.y, e.w, 0.03 + 0.09 * e.z)
+	for b: Node3D in get_tree().get_nodes_in_group("barcos"):
+		var o := b.global_position
+		if o.distance_squared_to(centro) > 150.0 or not _perfiles.has(b.modelo):
+			continue
+		var p: Dictionary = _perfiles[b.modelo]
+		var manga: float = Array(p.mangas).max()
+		for k in 3:  # proa, medio y popa
+			var q := b.global_transform * Vector3(0, 0, lerpf(p.z0, p.z1, 0.2 + 0.3 * k))
+			_vivas.cuerpo("%d_%d" % [b.get_instance_id(), k], q.x, q.z, maxf(manga, 0.4), 0.11)
+	_vivas.avanzar(delta, centro, lluvia)
+	material.set_shader_parameter("zona_ondas", _vivas.zona)
 
 
 ## Le dice al agua dónde están los (hasta 4) barcos más cercanos, para que no se vea dentro de ellos.

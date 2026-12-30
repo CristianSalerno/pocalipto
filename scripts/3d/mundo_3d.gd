@@ -40,6 +40,7 @@ var precalentador: Node3D = null  # prepara los sombreadores al empezar (scripts
 var _llegada := false
 var _sin_bateria_avisado := false
 var semilla_mapa := 0
+var agua_entra := true  # el mapa tiene el mar metido en la tierra (se guarda: una partida vieja conserva su mapa)
 ## ¿Hay supervivientes, refugios y grupos rivales? En compañía lo decide el anfitrión (F2, "gente_online") al crear el mundo.
 var con_gente := true
 var centro_mapa := Vector3(23, 0, 12)
@@ -371,6 +372,7 @@ func _ready() -> void:
 	mojado.set_script(load("res://scripts/3d/mojado_3d.gd"))
 	mojado.mundo = self
 	add_child(mojado)
+	load("res://scripts/3d/lluvia_mundo.gd").poner_en(self)  # charcos, plantas mojadas y goteo
 
 	camara = Camera3D.new()
 	camara.fov = 40.0
@@ -586,17 +588,20 @@ func _elegir_mapa() -> void:
 		Ajustes.cargar_partida = false
 		MAPA_ALEATORIO = Red.bienvenida["mapa_aleatorio"]
 		semilla_mapa = Red.bienvenida["semilla"]
+		agua_entra = Red.bienvenida.get("agua_entra", false)  # el mapa del anfitrión, no mi interruptor
 		MAPA = Generador.generar(semilla_mapa) if MAPA_ALEATORIO else MAPA_FIJO
 		var ancho_c := 0
 		for fila in MAPA:
 			ancho_c = max(ancho_c, fila.length())
 		centro_mapa = Vector3(ancho_c / 2.0, 0, MAPA.size() / 2.0)
 		return
+	agua_entra = Fisica.on("agua_entra")
 	if Ajustes.cargar_partida:
 		Ajustes.cargar_partida = false
 		datos_cargados = Partida.cargar()
 		if not datos_cargados.is_empty():
 			MAPA_ALEATORIO = datos_cargados["mapa_aleatorio"]
+			agua_entra = datos_cargados.get("agua_entra", false)
 	if MAPA_ALEATORIO:
 		semilla_mapa = SEMILLA_FIJA if SEMILLA_FIJA != 0 else randi() % 1000000
 		if OS.get_environment("POCALIPTO_SEMILLA") != "":  # para las pruebas y capturas: siempre el mismo mapa
@@ -963,6 +968,7 @@ func guardar_partida() -> String:
 	var d := {}
 	d["mapa_aleatorio"] = MAPA_ALEATORIO
 	d["semilla"] = semilla_mapa
+	d["agua_entra"] = agua_entra
 	d["dia"] = reloj.dia
 	d["minutos"] = reloj.minutos
 	d["hora_inicio"] = reloj.hora_inicio

@@ -7,7 +7,12 @@ extends RefCounted
 ## El MAR ocupa todo el norte (z pequeñas). El RÍO nace en una dársena al suroeste del barrio, pasa
 ## pegado a su lado oeste, cruza la carretera del norte y desemboca al este del puerto. El PUERTO
 ## está donde la carretera del norte llega al agua.
+##
+## Con "agua_entra" el mar además SE METE en la tierra: una ría al oeste, un CANAL al este que parte una
+## ciudad en dos (la avenida en una orilla y el microdistrito en la otra) y acaba en una laguna con una
+## isla, y unas lagunas repartidas por el campo. Todo cuenta como río (rio_dentro).
 
+const OlasBlender = preload("res://scripts/3d/mar/olas_blender.gd")
 const NIVEL := 0.07  # el agua, medida en las alturas de relieve.gd (AGUA_Y - SUELO_Y)
 const LEJOS_COSTA := 780.0  # del centro del barrio a la orilla del mar
 const LEJOS_BOYAS := 1290.0  # la línea de boyas del Estado
@@ -20,6 +25,50 @@ const RAMPA := 31.0  # metros que tarda la carretera en subir al puente
 const MEDIO_TABLERO := 5.0  # medio ancho del puente
 const NADA := -9999.0
 const PASO_TABLA := 4.0
+const MEDIO_CANAL := 14.0
+const PATIO_O := 42.0  # del canal a la avenida (ahí caben el malecón y la rampa del puente)
+const PATIO_E := 70.0  # del canal al microdistrito (más, porque la calle hace una curva)
+const HUECO_ROTO := 11.0  # lo que le falta en medio a un puente volado
+
+
+## Un brazo de agua que va de norte a sur, con el ancho y el rumbo en tablas (una muestra cada PASO_TABLA).
+class Brazo:
+	var x := PackedFloat32Array()
+	var coseno := PackedFloat32Array()
+	var medio := PackedFloat32Array()
+	var z0 := 0.0
+	var z1 := 0.0
+	var caja := Rect2()
+
+	func en(z: float) -> Vector3:  # (x del centro, coseno, medio ancho)
+		var f := clampf((z - z0) / PASO_TABLA, 0.0, x.size() - 1.001)
+		var i := floori(f)
+		f -= i
+		return Vector3(lerpf(x[i], x[i + 1], f), lerpf(coseno[i], coseno[i + 1], f), lerpf(medio[i], medio[i + 1], f))
+
+	func dentro(px: float, pz: float) -> float:
+		var e := en(pz)
+		if pz > z1:  # (la punta es redonda)
+			return e.z - Vector2(px - e.x, pz - z1).length()
+		return e.z - absf(px - e.x) * e.y - maxf(z0 - pz, 0.0)
+
+
+## Una laguna puesta a mano: redonda pero con la orilla que entra y sale, y a veces con una isla.
+class Laguna:
+	var c := Vector2.ZERO
+	var radio := 50.0
+	var isla := Vector2.ZERO
+	var radio_isla := 0.0
+	var caja := Rect2()
+	var ruido: FastNoiseLite
+
+	func dentro(px: float, pz: float) -> float:
+		var v := Vector2(px, pz) - c
+		var lejos := maxf(v.length(), 0.01)
+		var d := radio * (1.0 + 0.4 * ruido.get_noise_2d(c.x + v.x / lejos * 170.0, c.y + v.y / lejos * 170.0)) - lejos
+		if radio_isla > 0.0:
+			d = minf(d, isla.distance_to(Vector2(px, pz)) - radio_isla)
+		return d
 
 var centro := Vector3.ZERO
 var barrio := Rect2()
@@ -37,6 +86,12 @@ var rampa_botes := Rect2()  # la rampa de hormigón del puerto que entra en el a
 var espigon: PackedVector2Array = []  # rompeolas con el faro en la punta
 var llanos: Array[Rect2] = []  # lugares reservados después (los apunta mundo_grande.reservar)
 var zona_planta := Rect2()  # prado llano que se guarda para la central (MS-10)
+var brazos: Array[Brazo] = []  # la ría y el canal ("agua_entra")
+var lagunas: Array[Laguna] = []
+var canal: Brazo
+var ciudad := {}  # {barrio: Rect2} lo que va a las orillas del canal (ver casas.poner_barrio)
+var calles_ciudad: Array = []  # [puntos]: las calles que unen los barrios con el puente volado
+var z_puente_ciudad := 0.0
 var _costa := FastNoiseLite.new()
 var _tipo := FastNoiseLite.new()
 var _x_rio := PackedFloat32Array()
@@ -60,8 +115,14 @@ func configurar(mg: Node, semilla: int) -> void:
 	_tipo.fractal_octaves = 2
 	_trazar_rio(mg)
 	_poner_puerto()
+	var m = mg.get("mundo")
+	# (lo decide el mundo: una partida guardada o un invitado usan el mapa con el que se empezó)
+	if m.agua_entra if m and m.get("agua_entra") != null else Fisica.on("agua_entra"):
+		_meter_el_mar(mg, semilla)
 	_buscar_puentes(mg)
 	_poner_muelles_rio()
+	if canal:
+		_poner_orillas_del_canal()
 
 
 # ---------------------------------------------------------------- el trazado
@@ -106,6 +167,128 @@ func _trazar_rio(mg: Node) -> void:
 		menor = minf(menor, crudo[i])
 		mayor = maxf(mayor, crudo[i])
 	_caja_rio = Rect2(menor, _z0, mayor - menor, z_darsena - _z0).grow(70.0)
+
+
+## La ría, el canal con su laguna y las lagunas del campo.
+func _meter_el_mar(mg: Node, semilla: int) -> void:
+	var oeste: float = mg.carreteras_z.min()
+	var este: float = mg.carreteras_z.max()
+	var calle: float = mg.carreteras_x.max()  # la carretera que cruza el canal
+	# La ría: boca ancha y se va cerrando tierra adentro
+	var xr := oeste - 305.0
+	_brazo([Vector3(xr - 40, z_costa - 110, 58), Vector3(xr - 25, z_costa + 40, 46), Vector3(xr + 22, z_costa + 150, 30),
+		Vector3(xr - 8, z_costa + 260, 22), Vector3(xr + 26, z_costa + 350, 17), Vector3(xr + 10, z_costa + 430, 24)])
+	# El canal: con curvas en el campo y recto entre los dos barrios
+	var xc := par(este + 370.0)
+	var m := MEDIO_CANAL
+	canal = _brazo([Vector3(xc - 24, z_costa - 110, 34), Vector3(xc - 14, z_costa + 40, 24), Vector3(xc + 34, z_costa + 190, 17),
+		Vector3(xc + 30, z_costa + 330, 15), Vector3(xc - 22, z_costa + 460, 15), Vector3(xc, calle - 220, m), Vector3(xc, calle - 100, m),
+		Vector3(xc, calle, m), Vector3(xc, calle + 90, m), Vector3(xc + 8, calle + 150, 20)])
+	var l := _laguna(Vector2(xc + 14, calle + 178), 74.0)
+	l.isla = l.c + Vector2(20, 14)
+	l.radio_isla = 17.0
+	# Los dos barrios, cara a cara. (medidas de datos/plantas_tiendas.gd y datos/barrios.gd)
+	z_puente_ciudad = calle - 50.0  # la calle mayor de la avenida
+	var a := Rect2(roundf(xc - m - PATIO_O - 100.0), roundf(calle - 86.0), 100, 70)
+	var b := Rect2(roundf(xc + m + PATIO_E), roundf(calle - 124.0), 120, 108)
+	ciudad = {"avenida": a, "microdistrito": b}
+	for z: float in mg.carreteras_x:  # (en un mapa con otra carretera por en medio, que busquen sitio como siempre)
+		if z < calle - 1.0 and z > calle - 134.0:
+			ciudad = {}
+	if not ciudad.is_empty():
+		var s := z_puente_ciudad
+		calles_ciudad = [PackedVector2Array([Vector2(a.end.x - 9.0, s), Vector2(xc - m - 3.0, s)]),
+			_curva(Vector2(xc + m + 3.0, s), Vector2(xc + m + 40.0, s), Vector2(b.position.x, b.position.y + 55.0))]
+	# Lagunas sueltas, lejos de las carreteras y de lo que ya tiene sitio
+	var azar := RandomNumberGenerator.new()
+	azar.seed = semilla + 903
+	var puestas := 0
+	for intento in 300:
+		if puestas >= 5:
+			break
+		var p := Vector2(centro.x, centro.z) + Vector2.from_angle(azar.randf() * TAU) * azar.randf_range(230.0, 880.0)
+		var radio := azar.randf_range(34.0, 68.0)
+		if _cabe_laguna(mg, p, radio):
+			var nueva := _laguna(p, radio)
+			puestas += 1
+			if radio > 52.0:
+				nueva.isla = p + Vector2.from_angle(azar.randf() * TAU) * radio * 0.3
+				nueva.radio_isla = radio * 0.17
+
+
+func _cabe_laguna(mg: Node, p: Vector2, radio: float) -> bool:
+	var borde := radio * 1.4
+	if p.y < z_costa + 170.0 + borde or _hasta(barrio, p.x, p.y) < borde + 90.0 or _hasta(zona_planta, p.x, p.y) < borde + 60.0:
+		return false
+	for z: float in mg.carreteras_x:
+		if absf(p.y - z) < borde + 130.0:  # (junto a la carretera van los pueblos)
+			return false
+	for x: float in mg.carreteras_z:
+		if absf(p.x - x) < borde + 45.0:
+			return false
+	for r in ciudad.values():
+		if _hasta(r, p.x, p.y) < borde + 40.0:
+			return false
+	for q in lagunas:
+		if q.c.distance_to(p) < q.radio * 1.4 + borde + 120.0:
+			return false
+	for q in brazos:
+		if q.dentro(p.x, p.y) > -borde - 70.0:
+			return false
+	return p.y > z_darsena + borde + 80.0 or absf(p.x - rio(p.y).x) * rio(p.y).y > borde + 90.0
+
+
+## Un brazo que pasa por esos puntos (x, z, medio ancho), de norte a sur, con las esquinas redondeadas.
+func _brazo(puntos: Array) -> Brazo:
+	var b := Brazo.new()
+	b.z0 = puntos[0].y
+	b.z1 = puntos[-1].y
+	var n := ceili((b.z1 - b.z0) / PASO_TABLA) + 1
+	var crudo: Array[Vector2] = []
+	var k := 0
+	for i in n:
+		var z := b.z0 + i * PASO_TABLA
+		while k < puntos.size() - 2 and z > puntos[k + 1].y:
+			k += 1
+		var f := clampf((z - puntos[k].y) / (puntos[k + 1].y - puntos[k].y), 0.0, 1.0)
+		crudo.append(Vector2(lerpf(puntos[k].x, puntos[k + 1].x, f), lerpf(puntos[k].z, puntos[k + 1].z, f)))
+	for pasada in 60:
+		var otro := crudo.duplicate()
+		for i in range(1, n - 1):
+			otro[i] = (crudo[i - 1] + crudo[i] * 2.0 + crudo[i + 1]) / 4.0
+		crudo = otro
+	var caja := Rect2(crudo[0].x, b.z0, 0, b.z1 - b.z0)
+	var ancho := 0.0
+	for i in n:
+		var pend := (crudo[mini(i + 1, n - 1)].x - crudo[maxi(i - 1, 0)].x) / (PASO_TABLA * 2.0)
+		b.x.append(crudo[i].x)
+		b.medio.append(crudo[i].y)
+		b.coseno.append(1.0 / sqrt(1.0 + pend * pend))
+		caja = caja.expand(Vector2(crudo[i].x, b.z0))
+		ancho = maxf(ancho, crudo[i].y)
+	b.caja = caja.grow(ancho + 76.0)
+	brazos.append(b)
+	return b
+
+
+func _laguna(c: Vector2, radio: float) -> Laguna:
+	var l := Laguna.new()
+	l.c = c
+	l.radio = radio
+	l.ruido = _costa
+	l.caja = Rect2(c, Vector2.ZERO).grow(radio * 1.4 + 76.0)
+	lagunas.append(l)
+	return l
+
+
+## Una calle que sale recta de "a", pasa por "medio" y llega derecha (de oeste a este) a "b".
+static func _curva(a: Vector2, medio: Vector2, b: Vector2) -> PackedVector2Array:
+	var l := PackedVector2Array([a])
+	for i in 13:
+		var f := i / 12.0
+		l.append(Vector2(lerpf(medio.x, b.x, f), lerpf(medio.y, b.y, smoothstep(0.0, 1.0, f))))
+	l.append(b + Vector2(4.0, 0))
+	return l
 
 
 ## Por dónde va el río en esa z: (x del centro, coseno de lo torcido que va).
@@ -168,13 +351,33 @@ func losa(x: float, z: float) -> bool:
 
 ## Metros hacia dentro del RÍO (negativo = metros de tierra hasta la orilla).
 func rio_dentro(x: float, z: float) -> float:
-	if not _caja_rio.has_point(Vector2(x, z)):
-		return NADA
+	var aqui := Vector2(x, z)
 	var d := NADA
-	if z < z_darsena:
-		var r := rio(z)
-		d = MEDIO_RIO + sin(z * 0.05) * 1.2 - absf(x - r.x) * r.y
-	return maxf(d, 21.0 - Vector2(x - x_darsena, z - z_darsena).length())
+	if _caja_rio.has_point(aqui):
+		if z < z_darsena:
+			var r := rio(z)
+			d = MEDIO_RIO + sin(z * 0.05) * 1.2 - absf(x - r.x) * r.y
+		d = maxf(d, 21.0 - Vector2(x - x_darsena, z - z_darsena).length())
+	for b in brazos:
+		if b.caja.has_point(aqui):
+			d = maxf(d, b.dentro(x, z))
+	for l in lagunas:
+		if l.caja.has_point(aqui):
+			d = maxf(d, l.dentro(x, z))
+	return d
+
+
+## ¿Cae cerca del río, del canal o de alguna laguna? (para descartar rápido)
+func _cerca_del_rio(p: Vector2) -> bool:
+	if _caja_rio.has_point(p):
+		return true
+	for b in brazos:
+		if b.caja.has_point(p):
+			return true
+	for l in lagunas:
+		if l.caja.has_point(p):
+			return true
+	return false
 
 
 ## Metros hacia dentro del agua (mar o río). Muy negativo si está lejos de los dos.
@@ -225,6 +428,12 @@ func secar(x: float, z: float) -> float:
 	if _caja_rio.grow(margen_rio).has_point(Vector2(x, z)):
 		var dx := absf(x - rio(minf(z, z_darsena)).x) + maxf(z - z_darsena, 0.0) + maxf(_z0 - z, 0.0)
 		s = maxf(s, 1.0 - smoothstep(100.0, 160.0, dx))
+	for b in brazos:
+		if b.caja.grow(40.0).has_point(Vector2(x, z)):
+			s = maxf(s, 1.0 - smoothstep(60.0, 110.0, -b.dentro(x, z)))
+	for l in lagunas:
+		if l.caja.grow(40.0).has_point(Vector2(x, z)):
+			s = maxf(s, 1.0 - smoothstep(60.0, 110.0, -l.dentro(x, z)))
 	for r in secos:
 		s = maxf(s, 1.0 - smoothstep(8.0, 50.0, _hasta(r, x, z)))
 	if s >= 1.0:
@@ -398,7 +607,7 @@ func pasarelas() -> Array:
 
 ## Altura de lo que se pisa por encima del suelo (puente, muelle), o -INF si ahí no hay nada.
 func tablero(x: float, z: float) -> float:
-	if tableros.is_empty() or (z > z_costa + 60.0 and not _caja_rio.has_point(Vector2(x, z))):
+	if tableros.is_empty() or (z > z_costa + 60.0 and not _cerca_del_rio(Vector2(x, z))):
 		return -INF
 	for t in tableros:
 		if (t["r"] as Rect2).has_point(Vector2(x, z)):
@@ -493,6 +702,14 @@ func _buscar_puentes(mg: Node) -> void:
 			a = minf(a, r.x - (MEDIO_RIO + 1.3) / r.y)
 			b = maxf(b, r.x + (MEDIO_RIO + 1.3) / r.y)
 		_puente(true, z, a, b)
+	if canal:
+		for z in mg.carreteras_x:
+			if z > z_costa + 60.0 and z < canal.z1 - 20.0:
+				var e := canal.en(z)
+				_puente(true, z, e.x - (e.z + 1.3) / e.y, e.x + (e.z + 1.3) / e.y)
+		if not ciudad.is_empty():  # el que une los dos barrios: volado
+			var e := canal.en(z_puente_ciudad)
+			_puente(true, z_puente_ciudad, e.x - e.z - 1.3, e.x + e.z + 1.3, true)
 	for x in mg.carreteras_z:
 		var a := INF
 		var b := -INF
@@ -506,11 +723,37 @@ func _buscar_puentes(mg: Node) -> void:
 			_puente(false, x, a, b)
 
 
-func _puente(eo: bool, fijo: float, a: float, b: float) -> void:
-	puentes.append({"eo": eo, "fijo": fijo, "a": a, "b": b})
-	var largo := b - a + 6.0
-	var r := Rect2(a - 3.0, fijo - MEDIO_TABLERO, largo, MEDIO_TABLERO * 2.0) if eo else Rect2(fijo - MEDIO_TABLERO, a - 3.0, MEDIO_TABLERO * 2.0, largo)
-	tableros.append({"r": r, "y": ALTO_PUENTE + 0.04, "tipo": "puente", "nombre": "puente"})
+## "roto": volado por la mitad. Se sube por las dos orillas, pero en medio faltan HUECO_ROTO metros.
+func _puente(eo: bool, fijo: float, a: float, b: float, roto := false) -> void:
+	puentes.append({"eo": eo, "fijo": fijo, "a": a, "b": b, "roto": roto})
+	var trozos := [[a - 3.0, b + 3.0]]
+	if roto:
+		var medio := (a + b) / 2.0
+		trozos = [[a - 3.0, medio - HUECO_ROTO / 2.0], [medio + HUECO_ROTO / 2.0, b + 3.0]]
+	for t in trozos:
+		var largo: float = t[1] - t[0]
+		var r := Rect2(t[0], fijo - MEDIO_TABLERO, largo, MEDIO_TABLERO * 2.0) if eo else Rect2(fijo - MEDIO_TABLERO, t[0], MEDIO_TABLERO * 2.0, largo)
+		tableros.append({"r": r, "y": ALTO_PUENTE + 0.04, "tipo": "puente", "nombre": "puente"})
+
+
+## Las dos orillas de la ciudad partida: hormigón, embarcaderos frente a frente (se cruza en bote) y el de la isla.
+func _poner_orillas_del_canal() -> void:
+	if not ciudad.is_empty():
+		var z0 := par(z_puente_ciudad)
+		var x := canal.en(z0).x
+		var oeste := par(x - MEDIO_CANAL)
+		var este := par(x + MEDIO_CANAL)
+		for t in [[z0 - 74.0, 60.0], [z0 + 14.0, 22.0]]:
+			tableros.append({"r": Rect2(oeste - 6.0, t[0], 10.0, t[1]), "y": 0.75, "tipo": "losa", "nombre": "malecon_oeste"})
+			tableros.append({"r": Rect2(este - 4.0, t[0], 10.0, t[1]), "y": 0.75, "tipo": "losa", "nombre": "malecon"})
+		tableros.append({"r": Rect2(oeste + 4.0, z0 - 30.0, 6.0, 2.0), "y": 0.72, "tipo": "madera", "nombre": "canal_oeste"})
+		tableros.append({"r": Rect2(este - 10.0, z0 - 48.0, 6.0, 2.0), "y": 0.72, "tipo": "madera", "nombre": "canal_este"})
+	var l := lagunas[0]
+	tableros.append({"r": Rect2(par(l.isla.x - l.radio_isla) - 8.0, par(l.isla.y), 12.0, 2.0), "y": 0.72, "tipo": "madera", "nombre": "isla"})
+	var ria := brazos[0]
+	var zr := par(ria.z1 - 10.0)
+	var e := ria.en(zr)
+	tableros.append({"r": Rect2(par(e.x + e.z / e.y) - 8.0, zr, 12.0, 2.0), "y": 0.72, "tipo": "madera", "nombre": "ria"})
 
 
 ## Orilla de hormigón a lo largo del barrio, a los dos lados del puente, y embarcaderos chicos.
@@ -544,6 +787,13 @@ func reservas() -> Array[Rect2]:
 	for t in tableros:
 		if t["tipo"] == "losa":
 			l.append(t["r"])
+	for r: Rect2 in ciudad.values():
+		l.append(r.grow_individual(5, 5, 5, 13))
+	for calle in calles_ciudad:  # (que no crezcan árboles en la calle del puente volado)
+		var caja := Rect2(calle[0], Vector2.ZERO)
+		for p in calle:
+			caja = caja.expand(p)
+		l.append(caja.grow(5.0))
 	return l
 
 
@@ -601,11 +851,13 @@ static func _hasta(r: Rect2, x: float, z: float) -> float:
 
 # ---------------------------------------------------------------- oleaje
 
-## Altura de la ola en un punto del mar (la misma cuenta que shaders/agua.gdshader, "olas_mar").
+## Altura de la ola en un punto del mar (la misma cuenta que el shader del agua, "ola_mar").
 func ola(x: float, z: float, t: float) -> float:
 	var fuerza := smoothstep(2.0, 90.0, mar(x, z))
 	if fuerza <= 0.0:
 		return 0.0
+	if Fisica.on("agua_blender"):
+		return OlasBlender.altura(x, z, t) * fuerza
 	return ((sin(z * 0.2 + x * 0.05 + t * 0.9) * 0.5 + sin(x * 0.16 - z * 0.1 + t * 0.7) * 0.32
 		+ sin((x + z) * 0.31 + t * 1.3) * 0.18)) * 0.24 * fuerza
 

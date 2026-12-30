@@ -314,3 +314,11 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 
 - [x] DE-01 Cigarrillos, vodka y café: el café nuevo en vaso soviético, la categoría "Breakfast" y que los tres aparezcan juntos en el mundo
 - [x] DE-02 Kiosco enterrado junto a la rampa de un puente: las tiendas de ruta ya no se ponen ahí
+
+## Agua (pedido por Pablo, 30/12)
+
+- [x] AG-01 Agua nueva con olas hechas en Blender: mar, ríos, lagos, fuentes y piletas
+- [x] AG-02 El mar entra en la tierra: ría, canal que parte una ciudad, puente volado, lagunas, botes y más piletas
+- [x] AG-03 Lluvia que moja suelo y plantas, sonidos, gotas en el parabrisas y limpiaparabrisas automáticos
+- [x] AG-04 Estar mojado: peso, frío, equipo y sus indicadores
+- [ ] AG-05 Detalles: puente volado en el mapa de papel, prenda mojada tirada al suelo, secarse al fuego sin el interruptor del frío

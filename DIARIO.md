@@ -4,6 +4,31 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 30/12/2026 — Agua nueva, ciudad partida en dos, lluvia que moja y ropa empapada (AG-01 a AG-04, pedido por Pablo)
+Rama `agua-nueva`. Todo se prende y apaga en F2.
+
+**El agua (`agua_blender`)**
+- **Qué cambió:** las olas se simulan en Blender (`tools/agua/hornear_olas.py`) y quedan guardadas en `assets/agua/`: mar, lago calmo y las luces del fondo. El agua se tiñe con la profundidad, brilla con el sol y la luna, las crestas dejan pasar la luz y las ondas de lo que se mueve chocan entre sí. Sirve para mar, ríos, lagos, fuentes y piletas.
+- Técnicas tomadas de tres proyectos MIT: están en `CREDITOS.md`.
+
+**El mapa (`agua_entra`)**
+- **Qué cambió:** el mar entra en la tierra: una ría, un canal que parte una ciudad en dos, seis lagunas (una con isla y monumento) y muelles con botes en las dos orillas. El puente de la ciudad está volado: hay que nadar, ir en bote o dar la vuelta por la ruta. También hay 13 piletas en vez de 6.
+- **Cartel nuevo:** "THE BRIDGE IS NOT BROKEN / IT IS RESTING. SWIM, COMRADE".
+- **Hace falta empezar una partida nueva.** Las partidas guardadas conservan su mapa de antes, y quien entra online usa el mapa del anfitrión. La versión de la red subió a 15.
+
+**La lluvia (`lluvia_mundo`, `lluvia_vidrio`)**
+- **Qué cambió:** se forman charcos de a poco y tardan en secarse; hojas y troncos se oscurecen, brillan y gotean. Hay sonidos nuevos de lluvia en charcos y en el agua. En el parabrisas se pegan gotas y los limpiaparabrisas andan solos con el motor en marcha, más rápido si llueve más. Sin batería se quedan trabados.
+
+**Estar mojado (`mojado_pesa`)**
+- **Qué cambió:** cada prenda chupa agua y pesa más (un tapado, hasta 2,8 kg). Empapado hasta el cuello son unos 7 kg: se corre 14 % menos, se gasta 30 % más de energía y se pasa mucho más frío. La pólvora húmeda falla hasta en 12 % de los tiros y la luz del celular titila. Se seca con el tiempo, más rápido bajo techo y mucho más junto al fuego.
+- **Indicadores:** se sumaron a los que ya había: "Soaked", "Drying" y "Wet gear" en la pantalla, y el agua en STATUS, en el peso y en la ficha de cada prenda. De paso se arregló la barra WETNESS, que estaba siempre casi en cero.
+
+- **Cómo probarlo:** partida nueva; ir a la costa. F7 elige el clima (lluvia o tormenta). Subir a un coche y arrancar para ver los limpiaparabrisas. Meterse al agua y salir; Tab y después 5 (STATUS) o 1 (WEAR). F2 para comparar con y sin.
+- **Comprobado:** el juego carga sin errores de código, sin ventana, y el canal, los barrios, el puente volado, las 13 piletas, las lagunas y la isla están donde deben. Sin `agua_entra` sale el mapa de antes. Peso, frío, tiros fallados e indicadores: su prueba da 0 fallos. Fotos en el juego: mar de día y con luna, canal con y sin lluvia, puente volado, isla y pileta; las del parabrisas y los charcos son de un estudio de prueba.
+- **Sin comprobar:** jugarlo de punta a punta, cómo suena, el online, la versión web, los 32 vehículos uno por uno, y cargar una partida vieja de verdad. Rendimiento sin medir, por pedido de Pablo.
+- **Falta:** una prenda mojada que se tira al suelo se olvida de que estaba mojada; secarse al fuego necesita el interruptor del frío; el mapa de papel dibuja entero el puente volado.
+- **Decidido por Pablo:** el puente de la ruta principal queda sano, para que siempre haya un paso en coche.
+
 ## 27/12/2026 — El kiosco que quedaba enterrado junto a un puente (DE-02)
 - **Qué pasaba:** al elegir dónde poner las tiendas de ruta nadie miraba los puentes. Un kiosco caía pegado a la rampa de tierra de un puente, que sube hasta 3,7 m, y el terreno le tapaba el frente. En las fotos parecía un suelo blanco: la cámara estaba debajo de la tierra.
 - **Qué cambió:** las tiendas de ruta ya no eligen sitios que toquen la rampa de un puente (`junto_a_puente` en `scripts/3d/mar/costa.gd`). Ese kiosco aparece ahora en otro lugar, también en partidas ya empezadas.

@@ -1157,7 +1157,7 @@ func _dibujar_resumen() -> void:
 	if equipo:
 		para = 0.6 * float(equipo.de(pecho).get("golpe", 0.0) if pecho != "" else 0.0) + 0.4 * float(equipo.de(cabeza).get("golpe", 0.0) if cabeza != "" else 0.0)
 	var abrigo: float = _ropero().abrigo() if _ropero() else 0.0
-	var datos := [["WEIGHT", "%.1f / %d kg" % [peso, roundi(tope)], G.PEOR if peso > tope * 0.9 else G.CREMA], ["SLOTS", "%d / %d" % [mochila.huecos_usados(), mochila.HUECOS], G.PEOR if mochila.huecos_usados() >= mochila.HUECOS else G.CREMA],
+	var datos := [["WEIGHT", "%.1f / %d kg" % [peso, roundi(tope)] + (" (%.1f water)" % mochila.agua if mochila.agua >= 0.1 else ""), G.PEOR if peso > tope * 0.9 else G.CREMA], ["SLOTS", "%d / %d" % [mochila.huecos_usados(), mochila.HUECOS], G.PEOR if mochila.huecos_usados() >= mochila.HUECOS else G.CREMA],
 		["WARMTH", "+%d°" % roundi(abrigo), G.CREMA], ["ARMOR", "%d%%" % roundi(para * 100.0), G.CREMA]]
 	if mochila.infinito:
 		datos[0][1] = "unlimited"
@@ -1222,6 +1222,10 @@ func _males() -> Array:
 	var frio: Node = _mundo().modulo("frio")
 	if frio and frio.nivel() > 0:
 		l.append([["", "Cold", "Freezing", "Frozen"][frio.nivel()], "find a fire or a coat", Color(0.6, 0.8, 1.0)])
+	var empapado: Node = _mundo().modulo("empapado")
+	if empapado:
+		for m in empapado.males():
+			l.append([m[0], m[1], Color(0.5, 0.68, 0.85)])
 	return l
 
 
@@ -1240,7 +1244,7 @@ func _dibujar_estado() -> void:
 		filas.append([b[1], _supervivencia.get(b[0]) / 100.0, b[2], "%d" % roundi(_supervivencia.get(b[0]))])
 	filas.append(["BODY HEAT", (frio.calor / 100.0) if frio else 1.0, Color(0.95, 0.5, 0.3), "%d° outside" % roundi(frio.grados) if frio else ""])
 	filas.append(["RADIATION", _supervivencia.radiacion / 100.0, Color(0.68, 0.85, 0.3), "%d" % roundi(_supervivencia.radiacion)])
-	filas.append(["WETNESS", _supervivencia.mojado / 100.0, Color(0.5, 0.68, 0.85), "%d" % roundi(_supervivencia.mojado)])
+	filas.append(["WETNESS", _supervivencia.mojado, Color(0.5, 0.68, 0.85), "%d%%" % roundi(_supervivencia.mojado * 100.0)])
 	var y := 27.0
 	for f in filas:
 		G.escribir(_estado, G.letra(), f[0], 14, y, 13, G.TENUE)

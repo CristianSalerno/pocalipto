@@ -16,7 +16,8 @@ extends Node3D
 ## suave; en campo abierto, casi nada.
 
 const FONDOS := ["viento", "campo", "bosque", "noche", "barrio", "lluvia", "tormenta", "interior",
-		"orilla", "lluvia_hojas", "lluvia_calle", "lluvia_chapa"]
+		"orilla", "lluvia_hojas", "lluvia_calle", "lluvia_chapa", "lluvia_charcos", "lluvia_agua", "goteo"]
+const DE_LLUVIA := ["lluvia_charcos", "lluvia_agua", "goteo"]  # y estos en mundo/lluvia/ (tools/sonidos_lluvia/generar.py)
 const DE_ENTORNO := ["orilla", "lluvia_hojas", "lluvia_calle", "lluvia_chapa"]  # estos están en mundo/entorno/
 # Los que respiran: [nivel mínimo, nivel máximo] cuando les toca sonar
 const RESPIRAN := {"campo": [0.25, 0.55], "bosque": [0.25, 0.55], "noche": [0.3, 0.65], "barrio": [0.5, 1.0], "orilla": [0.6, 1.0]}
@@ -54,7 +55,7 @@ var _lugar_aqui := "pradera"
 
 func _ready() -> void:
 	for nombre in FONDOS:
-		var s := SonidoVivo.uno(("entorno/" if nombre in DE_ENTORNO else "ambiente/") + nombre)
+		var s := SonidoVivo.uno(("lluvia/" if nombre in DE_LLUVIA else "entorno/" if nombre in DE_ENTORNO else "ambiente/") + nombre)
 		if s == null:
 			continue
 		var p := AudioStreamPlayer.new()
@@ -159,6 +160,11 @@ func _lluvia_segun_lugar(objetivos: Dictionary, delta: float) -> void:
 	objetivos["lluvia_hojas"] = agua * hojas
 	objetivos["lluvia_calle"] = agua * calle * 0.8
 	objetivos["lluvia"] = agua * clampf(1.0 - hojas - calle, 0.0, 1.0)
+	var lm: Node = sv.mundo.get_node_or_null("LluviaMundo")  # charcos, lluvia sobre el agua y goteo ("lluvia_mundo")
+	if lm:
+		var nuevos: Dictionary = lm.fondos(hojas, sv.lluvia())
+		for n in nuevos:
+			objetivos[n] = nuevos[n] * (1.0 - _dentro * 0.7)
 	for n in objetivos:
 		objetivos[n] *= 1.0 - _en_auto * 0.65
 	objetivos["lluvia_chapa"] = sv.lluvia() * _en_auto

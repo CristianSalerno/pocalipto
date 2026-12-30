@@ -83,6 +83,8 @@ func _ready() -> void:
 		RenderingServer.global_shader_parameter_add("pisada_%d" % i, RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 	# La nieve (shaders/nieve.gdshaderinc): la mueve scripts/3d/invierno/nevada.gd
 	load("res://scripts/3d/invierno/nevada.gd").registrar()
+	# El mundo mojado (shaders/lluvia_mundo.gdshaderinc): lo mueve scripts/3d/lluvia_mundo.gd
+	load("res://scripts/3d/lluvia_mundo.gd").registrar()
 
 
 func _process(delta: float) -> void:
