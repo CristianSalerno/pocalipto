@@ -169,6 +169,7 @@ const NOMBRES := {
 	"astucia_robo": "Smart zombies: steal your weapon",
 	"astucia_perder": "Smart zombies: easier to lose them (they forget sooner)",
 	"aldeas_azar": "World: villages appear by chance (off: always there; new game)",
+	"legendarios": "World: legendary items on the high hills (new game)",
 }
 
 var activas := {
@@ -205,7 +206,7 @@ var activas := {
 	"astucia_pierna": true,
 	"astucia_robo": true,
 	"astucia_perder": true,
-	"aldeas_azar": true,
+	"aldeas_azar": true, "legendarios": true,
 }
 
 

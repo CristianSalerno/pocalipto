@@ -12,7 +12,8 @@ const PARTES := {"Animales": "res://scripts/red/red_animales.gd", "Mascotas": "r
 		"Base": "res://scripts/red/red_base.gd",
 		"Rivales": "res://scripts/red/red_rivales.gd",
 		"Gente": "res://scripts/red/red_gente.gd",
-		"Voz": "res://scripts/red/red_voz.gd", "Bicis": "res://scripts/red/red_bicis.gd"}
+		"Voz": "res://scripts/red/red_voz.gd", "Bicis": "res://scripts/red/red_bicis.gd",
+	"Legendarios": "res://scripts/red/red_legendarios.gd"}
 
 var animales: Node
 var mascotas: Node
@@ -26,6 +27,7 @@ var rivales: Node
 var gente: Node
 var voz: Node
 var bicis: Node
+var legendarios: Node
 var _golpe_antes := 0.0
 
 
@@ -47,6 +49,7 @@ func _ready() -> void:
 	gente = get_node("Gente")
 	voz = get_node("Voz")
 	bicis = get_node("Bicis")
+	legendarios = get_node("Legendarios")
 
 
 ## La partida se cerró.
@@ -57,7 +60,7 @@ func limpiar() -> void:
 
 ## (anfitrión) Lo que hay que contarle a quien entra.
 func estado() -> Dictionary:
-	return {"animales": animales.estado(), "mascotas": mascotas.estado(), "limosna": limosna.estado(), "botin": botin.estado(), "planta": planta.estado(), "hogar": hogar.estado(), "techos": techos.estado(), "base": base.estado(), "rivales": rivales.estado(), "gente": gente.estado(), "bicis": bicis.estado(), "mar": Red.mundo.modulo("mar").guardar() if Red.mundo.modulo("mar") else {}}
+	return {"animales": animales.estado(), "mascotas": mascotas.estado(), "limosna": limosna.estado(), "botin": botin.estado(), "planta": planta.estado(), "hogar": hogar.estado(), "techos": techos.estado(), "base": base.estado(), "rivales": rivales.estado(), "gente": gente.estado(), "bicis": bicis.estado(), "legendarios": legendarios.estado(), "mar": Red.mundo.modulo("mar").guardar() if Red.mundo.modulo("mar") else {}}
 
 
 ## (invitado) Lo que ya había al entrar.
@@ -73,6 +76,7 @@ func aplicar(d: Dictionary) -> void:
 	rivales.aplicar(d.get("rivales", {}))
 	gente.aplicar(d.get("gente", {}))
 	bicis.aplicar(d.get("bicis", {}))
+	legendarios.aplicar(d.get("legendarios", {}))
 	if Red.mundo.modulo("mar"):
 		Red.mundo.modulo("mar").cargar(d.get("mar", {}))
 
