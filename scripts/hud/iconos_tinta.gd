@@ -52,6 +52,11 @@ static func dibujar(l: CanvasItem, tipo: String, c: Vector2, t: float, col: Colo
 			l.draw_line(c + Vector2(5.5, 0.6) * u, c + Vector2(8.5, -0.4) * u, Color("#a8261c"), g * 2.2, true)
 			Estilo.trazo(l, c + Vector2(8, -3) * u, c + Vector2(6, -6) * u, col, g * 0.8, 0.4)
 			Estilo.trazo(l, c + Vector2(6, -6) * u, c + Vector2(8.5, -10) * u, col, g * 0.8, 0.4)
+		"gafas":  # coolness
+			for x in [-5.2, 5.2]:
+				l.draw_colored_polygon(PackedVector2Array([c + Vector2(x - 4.4, -2.6) * u, c + Vector2(x + 4.4, -2.6) * u, c + Vector2(x + 3.4, 2.8) * u, c + Vector2(x, 4.4) * u, c + Vector2(x - 3.4, 2.8) * u]), col)
+				l.draw_line(c + Vector2(x - 2.4, 1.0) * u, c + Vector2(x - 0.2, -1.4) * u, Color(1, 1, 1, 0.6 * col.a), 1.1 * u, true)
+			l.draw_line(c + Vector2(-9.8, -2.8) * u, c + Vector2(9.8, -2.8) * u, col, g * 1.3, true)
 		"botella":  # borrachera
 			var p := PackedVector2Array()
 			for q in [[-1.6, -10], [1.6, -10], [1.6, -4], [4.4, -1], [4.4, 10], [-4.4, 10], [-4.4, -1], [-1.6, -4]]:
