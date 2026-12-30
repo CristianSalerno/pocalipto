@@ -4,6 +4,19 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 30/12/2026 — El traje para entrar a la planta (TN-01 a TN-05, pedido por Pablo)
+- **Qué cambió:** el juego tiene su gran objetivo. Guido quiere volver a trabajar en la planta dañada y para eso necesita un traje nuclear de siete piezas: capucha, chaqueta, pantalón, guantes, botas, tanque de aire y contador de radiación.
+- **El traje:** blanco, con amarillo nuclear y un logo en cada pieza, hecho por nosotros para los seis cuerpos. La capucha es grande, con una ventanita.
+- **Dónde están las piezas:** son raras y cada una sale en pocos sitios (milicia, cuarteles, fábricas, garajes, camiones militares, escuelas...). Ninguna está dentro de la planta. Fort Mullet da la chaqueta al unirte, o la deja Dwayne si muere.
+- **Cómo te ayuda el juego:** cada pieza nueva avisa "PLANT SUIT n/7" y da una pista de la siguiente. La cartilla tiene la lista y la campaña una cuota nueva.
+- **La planta:** sin las siete piezas puestas la radiación de dentro se multiplica por 8 y quita vida. Con el traje completo llega solo el 6 %. Llevarlas en la mochila no alcanza.
+- **Cómo probarlo:** conseguir las piezas, ponérselas en el inventario y entrar a la planta. En el menú F2, el interruptor `traje_nuclear` lo apaga y vuelve a lo de antes.
+- **Comprobado (sobre la mezcla con main, sin ventana):** `tools/traje_nuclear/probar.gd` (cuenta y avisa, los textos de qué falta, con y sin traje dentro de la planta, guardar y cargar) y `tools/aldeas/union.gd` (Fort Mullet y la chaqueta), las dos sin fallos. El traje se miró en fotos de estudio: `_capturas_traje_nuclear/`.
+- **Ojo:** `union.gd` corrida en otro mapa, sin las variables que pide su cabecera, dio 4 fallos al unirse sin Duke. Lo más probable es que el perro estuviera caído (en ese caso el juego deja unirse sin él), pero no se confirmó.
+- **Sin comprobar:** la lista de la cartilla no se vio en pantalla (las dos fotos con ventana se cortaron porque la computadora estaba muy cargada); tampoco la entrega de la chaqueta si muere Dwayne, las mangas en primera persona, el online ni cuánto cuesta juntar las siete jugando. Rendimiento sin medir, por pedido de Pablo.
+- **Detalles que quedan:** la correa del tanque sobresale en un hombro; al enano se le ve un huequito bajo la chaqueta al andar; de lejos no se dibujan los guantes; quien ya estaba unido a Fort Mullet en una partida vieja no recibe la chaqueta (puede encontrarla o sacársela a Dwayne).
+- **Dudas para Conie y Pablo:** ¿qué otras aldeas dan una pieza, y a cambio de qué? ¿El juego debe exigir también ir armado, o alcanza con lo peligrosos que son los infectados de la planta?
+
 ## 30/12/2026 — Fumar bien: agarre, humo y coolness (CI-01, pedido por Pablo)
 - **Desde el principio:** Guido empieza la partida nueva con 8 cigarrillos en la mochila. El objeto, la tecla y el mechero ya existían.
 - **Coolness:** encender da +2, cada calada +1 y terminarlo +3. Sale en pantalla con un ícono de gafas y tiene rangos: Uncool, Almost cool (10), Cool (30), Bus stop legend (75), Smooth operative (150) y People's icon (300). Se guarda con la partida. Por ahora no ayuda en nada.

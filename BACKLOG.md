@@ -389,3 +389,15 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 ## Imagen (pedido por Pablo, 30/12)
 - [x] IMG-01 Tratamiento visual "Chernóbil": colores apagados y verdosos, más volumen, viñeta y grano, con interruptor en F2 (elegido por Pablo entre tres opciones con capturas)
 - [ ] IMG-02 Medir lo que cuesta el tratamiento con `tools/rendimiento/comprobar.sh`, sin otros Godot abiertos
+
+## Traje nuclear, el objetivo del juego (pedido por Pablo, 30/12)
+
+- [x] TN-01 Traje blanco para los seis cuerpos: capucha con ventanita, chaqueta, pantalón, guantes, botas y tanque de aire, con logo nuclear en cada pieza
+- [x] TN-02 Siete piezas raras repartidas por el mundo (la séptima es el contador de radiación)
+- [x] TN-03 Que el juego explique qué falta: aviso X/7, pista de la siguiente pieza, lista en la cartilla y cuota de la campaña
+- [x] TN-04 Sin el traje completo puesto, la radiación de la planta mata; con él se puede trabajar
+- [x] TN-05 Fort Mullet entrega la chaqueta, por las buenas o por las malas
+- [ ] TN-06 Jugar varios días y ajustar lo difícil que es encontrar cada pieza
+- [ ] TN-07 Ver en pantalla la lista de piezas en la cartilla y probar online
+- [!] TN-08 Decidir qué otras aldeas dan una pieza y cómo
+- [!] TN-09 La bomba de la planta (Pablo: "lo vamos viendo después")
