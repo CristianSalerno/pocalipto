@@ -171,6 +171,11 @@ func estorbo(c: Vector2, f: Vector2, hasta: float) -> String:
 	for o in lista:  # nunca dos juntos
 		if o.centro.distance_to(c) < o.radio + hasta + 250.0:
 			return "otro cerro"
+	if mg.relieve:  # ni encima de los cerros de los legendarios (modulos/legendarios.gd)
+		for q: Dictionary in mg.relieve.cerros:
+			var cerca: Vector2 = (q["c"] as Vector2).clamp(r.position, r.end)
+			if cerca.distance_to(q["c"]) < q["radio"] + 40.0:
+				return "cerro de un legendario"
 	var pie := c + f * hasta
 	for i in range(-3, 4):
 		var p := pie + Vector2(-f.y, f.x) * i * 12.0
