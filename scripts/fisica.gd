@@ -27,6 +27,9 @@ extends Node
 ##   - "pasos":    andar, correr y agacharse más lentos, y los pies pisan de verdad: el pie apoyado se
 ##                  queda quieto en el suelo (ver scripts/3d/zancada.gd). Apagado: velocidades y piernas
 ##                  de antes (flotaba un poco). También vale para supervivientes, el otro jugador e infectados.
+##   - "andar_natural": personas (no infectados): pisan con los pies más juntos, la cadera acompaña, la
+##                  espalda va suelta y los brazos se balancean como péndulos; en primera persona las
+##                  manos asoman apenas al andar (zancada.gd, postura_natural.gd y manos_andando.gd).
 ##   - "brazos_peso": primera persona: los brazos tienen peso (balanceo al andar, atraso al girar,
 ##                  vaivén al arrancar y frenar). Ver scripts/3d/peso_brazos.gd.
 ##   - "bici_suelo": la bici sabe qué pisa: en asfalto, vereda o piso de casa casi no tiembla y suena
@@ -101,6 +104,7 @@ const NOMBRES := {
 	"zombis_andar": "Infected walk: curves, sway and own pace",
 	"pasos": "Footsteps: slower walk/run/crouch, feet don't slide",
 	"andar_suave": "Smooth walk: less head and back bounce on each step",
+	"andar_natural": "Natural walk: feet closer, relaxed back, arms swing like a pendulum (also first person)",
 	"vehiculos_suaves": "Vehicles: camera pulls back with speed, gentler acceleration",
 	"pasto_tupido": "Thick grass: much denser and taller in patches (needs restart)",
 	"cielo_noche_ff": "Night sky from Freedom Fleet: big moon, stars, moonlit clouds",
@@ -168,7 +172,7 @@ var activas := {
 	"techos": true, "fachadas": true, "lugares": true,
 	"auto": true, "bici": true, "jugador": true, "objetos": true, "muebles_pasar": true,
 	"camara": true, "sonido": true, "efectos": true, "suavizado": true, "subir_bajar": true,
-	"ciclista": true, "agua": true, "zombis_grupo": true, "zombis_rodean": true, "zombis_andar": true, "pasos": true, "andar_suave": true, "paredes_fantasma": true, "pasto_tupido": true, "vehiculos_suaves": true, "cielo_noche_ff": true,
+	"ciclista": true, "agua": true, "zombis_grupo": true, "zombis_rodean": true, "zombis_andar": true, "pasos": true, "andar_suave": true, "andar_natural": true, "paredes_fantasma": true, "pasto_tupido": true, "vehiculos_suaves": true, "cielo_noche_ff": true,
 	"sigilo_sospecha": true, "sigilo_cobertura": true, "sigilo_luz": true, "sigilo_escondites": true,
 	"sigilo_cadena": true, "sigilo_ojo": true, "camara_fantasma": true, "vehiculos_fantasma": true, "bunker_fundido": true, "brazos_peso": true,
 	"bici_suelo": true,
