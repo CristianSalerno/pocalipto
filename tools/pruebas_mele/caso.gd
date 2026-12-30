@@ -38,13 +38,14 @@ func todo() -> void:
 		e.salud = 1000.0
 		m.supervivencia.energia = 100.0
 		j.espera_golpe = 0.0
+		var fuerza: float = Personajes.rasgo("golpe")  # antes del golpe: al pegar puede subir de nivel
 		ar._golpear()
 		for i in 60:
 			if e.salud < 1000.0:
 				break
 			await arbol.process_frame
 		var quito: float = 1000.0 - e.salud
-		ok(is_equal_approx(quito, float(d["dano"]) * Personajes.rasgo("golpe")), "%s: pega %.2f (una sola vez), %s" % [clave, quito, e.estado])
+		ok(is_equal_approx(quito, float(d["dano"]) * fuerza), "%s: pega %.0f (una sola vez), %s" % [clave, quito, e.estado])
 		e.free()
 		j.pausa_golpe = 0.0
 		j.tiempo_golpe = 0.0
