@@ -385,6 +385,10 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [ ] HA-04 Mejorar las armas en el banco (la otra parte de la vuelta del juego)
 - [ ] HA-05 Que el personaje engorde a la vista
 
+## Cigarros (pedido por Pablo, 30/12)
+
+- [x] CI-01 Fumar perfecto: el agarre de la mano, los gestos, el humo y la brasa; coolness por fumar y cigarrillos desde el principio
+
 ## Imagen (pedido por Pablo, 30/12)
 - [x] IMG-01 Tratamiento visual "Chernóbil": colores apagados y verdosos, más volumen, viñeta y grano, con interruptor en F2 (elegido por Pablo entre tres opciones con capturas)
 - [ ] IMG-02 Medir lo que cuesta el tratamiento con `tools/rendimiento/comprobar.sh`, sin otros Godot abiertos

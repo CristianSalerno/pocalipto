@@ -143,7 +143,7 @@ func guion_cliente() -> void:
 	ok(await agarrar(a), "cargo al vecino")
 	await senal("uno_visto")
 	await create_timer(1.0).timeout
-	ok(a.global_position.distance_to(j.global_position) < 0.3 and j.efectos.has("cargar"), "va conmigo y peso")
+	ok(a.global_position.distance_to(j.global_position) < 0.3 and j.efectos.has("cargar"), "va conmigo y peso (a %.2f m, efectos %s)" % [a.global_position.distance_to(j.global_position), j.efectos.keys()])
 	c.soltar()
 	ok(await hasta(func(): return a.cargado_por == null and not j.efectos.has("cargar")), "lo bajo")
 	dar("uno_suelto")
