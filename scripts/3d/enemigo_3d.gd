@@ -1466,6 +1466,8 @@ func recibir_golpe_arma(dano: float, desde: Vector3, clave: String) -> void:
 			_espantar_cerca(float(d["espanta"]))
 	else:
 		recibir_golpe(dano, desde)
+		if estado in ["abrazo", "pierna"]:  # sigue agarrado a ti: el golpe lo afloja (astucia.gd), no lo aparta ni lo espanta
+			return
 		velocity = dir * fuerza
 		_empujado = float(d["aturde"]) * (0.5 if radiactivo else 1.0)
 		if randf() < float(d["espanta"]):
