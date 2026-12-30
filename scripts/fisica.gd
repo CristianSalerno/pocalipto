@@ -164,6 +164,7 @@ const NOMBRES := {
 	"gestos_clip": "Animations: hits, deaths, getting up, working, chopping, swimming (new motion clips)",
 	"aldeas_azar": "World: villages appear by chance (off: always there; new game)",
 	"destruccion": "Destruction: every building breaks (rockets, dynamite, car crashes)",
+	"legendarios": "World: legendary items on the high hills (new game)",
 }
 
 var activas := {
@@ -196,6 +197,7 @@ var activas := {
 	"aldeas_azar": true,
 	"destruccion": true,
 	"habilidades": true,
+	"legendarios": true,
 }
 
 

@@ -301,13 +301,13 @@ func _pegar() -> void:
 	for par in cerca:
 		if dados >= int(d["varios"]):
 			break
-		par[1].recibir_golpe(float(d["dano"]) * Personajes.rasgo("golpe") * (1.0 if dados == 0 else 0.6), j.global_position)
+		par[1].recibir_golpe(float(d["dano"]) * Personajes.rasgo("golpe") * (1.0 if dados == 0 else 0.6) * j.efecto("golpe"), j.global_position)
 		dados += 1
 	var pared := false
 	var punto := j.global_position + delante + Vector3(0, 0.2, 0)
 	if dados > 0:
 		punto = cerca[0][1].global_position + Vector3(0, 1.2, 0)
-	elif not preload("res://scripts/3d/caido.gd").golpear_cerca(get_tree(), j.global_position, delante, alcance, float(d["dano"]) * Personajes.rasgo("golpe")):
+	elif not preload("res://scripts/3d/caido.gd").golpear_cerca(get_tree(), j.global_position, delante, alcance, float(d["dano"]) * Personajes.rasgo("golpe") * j.efecto("golpe")):
 		if not d.has("rompe") or not _mazazo(d, delante, alcance):
 			return
 		pared = true

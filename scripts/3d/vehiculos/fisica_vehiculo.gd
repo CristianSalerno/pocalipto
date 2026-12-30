@@ -11,6 +11,7 @@ const EstiloLuces = preload("res://scripts/3d/estilo_luces.gd")
 const EfectosFisica = preload("res://scripts/3d/efectos_fisica.gd")
 const SuavizadoVisual = preload("res://scripts/3d/suavizado_visual.gd")
 const Agua_de_mar = preload("res://scripts/3d/agua.gd")
+const Vuelo = preload("res://scripts/3d/vehiculos/vuelo_vehiculo.gd")
 
 const MARCHAS := [0.0, 0.24, 0.46, 0.7, 1.05]
 const CORTE_FUERA := 9000.0
@@ -103,6 +104,16 @@ var _fondo := 0.0  # (barcos) altura del fondo debajo
 var _mojado := 1.0  # (barcos) qué parte del casco tiene agua debajo (0..1)
 var _saliendo := 0.0  # (barcos) 0..1: el envión para volver al agua desde la orilla
 var _hacia_agua := Vector3.ZERO
+# --- Lo que vuela (vuelo_vehiculo.gd)
+var pide_adelante := 0.0  # palanca: 1 adelante, -1 atrás
+var pide_lado := 0.0  # 1 derecha, -1 izquierda
+var posado := true
+var potencia := 0.0  # 0..1; con 0,5 se sostiene
+var rotor_vel := 0.0  # 0 parado, 1 lanzado
+var cabeceo := 0.0  # radianes, positivo = morro abajo
+var alabeo := 0.0  # radianes, positivo = a la derecha
+var giro_rotor := 0.0
+var giro_cola := 0.0
 var _hondos := {}  # (barcos) los cuerpos de agua honda que ya no me frenan
 
 var _snd_motor: AudioStreamPlayer3D
@@ -165,7 +176,7 @@ func _preparar_fisica() -> void:
 	masa = datos.masa
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	wall_min_slide_angle = 0.0
-	if not datos.agua:
+	if not datos.agua and not datos.vuela:
 		collision_mask |= 128  # las piscinas cavadas (los infectados sí se caen)
 		collision_mask |= 64  # la orilla para a los de tierra
 
@@ -183,6 +194,8 @@ func _crear_sonidos() -> void:
 			capas = []
 		_:
 			capas = ["motor_bajo", "motor_medio", "motor_alto"]
+	if datos.vuela and Vuelo.crear_sonidos(self, CANAL):
+		capas = []
 	for nombre in capas:
 		_capas_motor.append(EfectosFisica.crear_bucle(self, nombre, 45.0, CANAL))
 	if not _capas_motor.is_empty():
@@ -515,6 +528,9 @@ func _direccion_moto(girar: float, v_lon: float, hielo: float, delta: float) -> 
 
 
 func _mover(delta: float) -> void:
+	if datos.vuela:
+		Vuelo.mover(self, delta)
+		return
 	var hielo := 1.0 if datos.agua else Nevada.agarre(global_position + Vector3.UP * 0.1)  # nieve y hielo (MS-06)
 	_agua_debajo(delta)
 	var acelerar := gas if conducido else 0.0
@@ -898,6 +914,9 @@ func _choques_nuevos(previa: Vector3, delta: float) -> void:
 ## Cabeceo (al acelerar y frenar) y balanceo (en las curvas) con un muelle amortiguado:
 ## la carrocería se pasa un poco y vuelve, como en un coche de verdad.
 func _carroceria(delta: float, acelerar: float) -> void:
+	if datos.vuela:
+		Vuelo.carroceria(self)
+		return
 	var a_lat := velocidad * giro_vel
 	var cab_obj := clampf(_acel_lon * 0.0075, -0.055, 0.05)
 	var bal_obj := clampf(-a_lat * 0.0065, -0.065, 0.065)
@@ -972,6 +991,9 @@ func _marcas_y_polvo(delta: float, patina: float) -> void:
 ## Motor (tono según las revoluciones), ruedas, chirrido al derrapar y viento a toda velocidad.
 func _sonidos(delta: float, acelerar: float) -> void:
 	if _snd_ruedas == null:
+		return
+	if datos.vuela:
+		Vuelo.sonidos(self, delta)
 		return
 	var en_marcha := motor_andando()
 	var rapidez := absf(velocidad)

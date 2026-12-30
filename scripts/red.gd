@@ -351,6 +351,7 @@ func estado_del_mundo() -> Dictionary:
 		"semilla": mundo.semilla_mapa, "mapa_aleatorio": mundo.MAPA_ALEATORIO,
 		"dia": mundo.reloj.dia, "minutos": mundo.reloj.minutos, "decreto": Decreto.activo(),
 		"lugares": mundo.modulo("lugares") != null and mundo.modulo("lugares").activo,
+		"legendarios": mundo.modulo("legendarios") != null and mundo.modulo("legendarios").activo,
 		"parada": mundo.modulo("campana").sitio if mundo.modulo("campana") else Vector3.INF,
 		"clima": [mundo.clima.actual, mundo.clima.siguiente, mundo.clima.mezcla, mundo.clima.minutos_para_cambiar],
 		"construcciones": construidas, "objetos": objetos, "muebles": registrados, "puertas": como_estan,
@@ -494,6 +495,7 @@ func _quitar_remoto(id: int) -> void:
 	extra.animales.se_fue(id)
 	extra.gente.se_fue(id)
 	extra.hogar.se_fue(id)
+	extra.legendarios.se_fue(id)
 	extra.bicis.se_fue(id)
 	if remotos.has(id):
 		if is_instance_valid(remotos[id]):
