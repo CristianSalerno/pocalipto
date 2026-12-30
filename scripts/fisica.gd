@@ -66,6 +66,8 @@ extends Node
 ##   - "zombis_astutos" y "astucia_...": emboscadas, rodeo, agarrones, ladrones y perderlos de vista
 ##                  (scripts/modulos/astucia.gd, PLAN_ZOMBIES.md).
 ##   - "aldeas_azar": las aldeas (datos/aldeas.gd) salen solo en algunas partidas. Apagado: siempre (para probarlas).
+##   - "destruccion": los edificios se rompen (scripts/modulos/destruccion.gd). Apagado: los explosivos solo hacen daño.
+##   - "habilidades": mejorás en lo que hacés, engordás al comer y hay ayudas de un rato (datos/habilidades.gd).
 ##   - "voz":      online: voz por cercanía y en las llamadas del celular (scripts/red/red_voz.gd). El micrófono
 ##                  además se enciende aparte, en Options > Sound.
 ##   - Armas (26/12/2026, ver scripts/3d/armas/):
@@ -160,6 +162,7 @@ const NOMBRES := {
 	"marca_mira": "Hit marker (white hit, yellow head, red kill)",
 	"infectados_podridos": "Infected: rotten skin, torn clothes, eyes that glow at night, broken walks (look: new ones only)",
 	"moto_nueva": "Motorbikes: lean steering, rider pose and wheelie (gas + space)",
+	"habilidades": "Skills: you get better at what you do, get fat, and vodka helps for a while",
 	"gestos_clip": "Animations: hits, deaths, getting up, working, chopping, swimming (new motion clips)",
 	"zombis_astutos": "Smart zombies: ALL the smart zombie tricks below (off = as before)",
 	"astucia_emboscada": "Smart zombies: hide and jump at you, play dead",
@@ -169,6 +172,7 @@ const NOMBRES := {
 	"astucia_robo": "Smart zombies: steal your weapon",
 	"astucia_perder": "Smart zombies: easier to lose them (they forget sooner)",
 	"aldeas_azar": "World: villages appear by chance (off: always there; new game)",
+	"destruccion": "Destruction: every building breaks (rockets, dynamite, car crashes)",
 	"legendarios": "World: legendary items on the high hills (new game)",
 }
 
@@ -206,7 +210,10 @@ var activas := {
 	"astucia_pierna": true,
 	"astucia_robo": true,
 	"astucia_perder": true,
-	"aldeas_azar": true, "legendarios": true,
+	"aldeas_azar": true,
+	"destruccion": true,
+	"habilidades": true,
+	"legendarios": true,
 }
 
 

@@ -366,3 +366,24 @@ El planteo está en `PLAN_ZOMBIES.md`.
 - [x] LEG Objetos legendarios: diez objetos muy raros y complicados de usar, en la cima de cerros y torres (pedida por Pablo, rama `legendarios`)
 - [x] LEG-2 Objetos legendarios: probarlos con dos jugadores online y arreglar lo que falle (pedida por Pablo, rama `legendarios`)
 - [ ] LEG-3 Objetos legendarios: que se vean el exoesqueleto, el cohete y Laika-2 de los demás jugadores, y medir el rendimiento
+
+## Edificios destructibles (pedido por Pablo, 30/12, ver `PLAN_DESTRUCCION.md`)
+
+- [x] DT-01 Cortador de paredes, losas y techos: agujeros por los que se pasa
+- [x] DT-02 Escombros con física, polvo, fuego, humo, sonido y hollín
+- [x] DT-03 Lanzamisiles, dinamita, granada y maza
+- [x] DT-04 Choques de vehículos que rompen la pared
+- [x] DT-05 Derrumbe de edificios enteros
+- [x] DT-06 Los demás edificios: tiendas, fábrica, planta, barrio y aldeas (los de bajo tierra no: ver DT-10)
+- [x] DT-07 Online, guardado y rutas de los infectados
+- [x] DT-08 Pruebas y capturas
+- [ ] DT-09 Escuchar los sonidos nuevos, probar online con dos ordenadores y medir la fluidez con `tools/rendimiento/comprobar.sh`
+- [!] DT-10 Decidir si los edificios bajo tierra también se rompen
+
+## Habilidades (pedido por Pablo, 30/12; el detalle está en PLAN_HABILIDADES.md)
+
+- [x] HA-01 Habilidades que suben con el uso: aguante, puntería, boxeo, carga, sigilo y aguantar golpes
+- [x] HA-02 Peso del cuerpo (comer) y mejoras momentáneas (vodka, cigarrillo, café, desayuno)
+- [x] HA-03 Frase de cómo estás sobre el personaje y pestaña SKILLS en el inventario
+- [ ] HA-04 Mejorar las armas en el banco (la otra parte de la vuelta del juego)
+- [ ] HA-05 Que el personaje engorde a la vista

@@ -13,7 +13,8 @@ const PARTES := {"Animales": "res://scripts/red/red_animales.gd", "Mascotas": "r
 		"Rivales": "res://scripts/red/red_rivales.gd",
 		"Gente": "res://scripts/red/red_gente.gd",
 		"Voz": "res://scripts/red/red_voz.gd", "Bicis": "res://scripts/red/red_bicis.gd",
-	"Legendarios": "res://scripts/red/red_legendarios.gd"}
+		"Destruccion": "res://scripts/red/red_destruccion.gd",
+		"Legendarios": "res://scripts/red/red_legendarios.gd"}
 
 var animales: Node
 var mascotas: Node
@@ -27,6 +28,7 @@ var rivales: Node
 var gente: Node
 var voz: Node
 var bicis: Node
+var destruccion: Node
 var legendarios: Node
 var _golpe_antes := 0.0
 
@@ -49,6 +51,7 @@ func _ready() -> void:
 	gente = get_node("Gente")
 	voz = get_node("Voz")
 	bicis = get_node("Bicis")
+	destruccion = get_node("Destruccion")
 	legendarios = get_node("Legendarios")
 
 
@@ -60,7 +63,7 @@ func limpiar() -> void:
 
 ## (anfitrión) Lo que hay que contarle a quien entra.
 func estado() -> Dictionary:
-	return {"animales": animales.estado(), "mascotas": mascotas.estado(), "limosna": limosna.estado(), "botin": botin.estado(), "planta": planta.estado(), "hogar": hogar.estado(), "techos": techos.estado(), "base": base.estado(), "rivales": rivales.estado(), "gente": gente.estado(), "bicis": bicis.estado(), "legendarios": legendarios.estado(), "mar": Red.mundo.modulo("mar").guardar() if Red.mundo.modulo("mar") else {}}
+	return {"animales": animales.estado(), "mascotas": mascotas.estado(), "limosna": limosna.estado(), "botin": botin.estado(), "planta": planta.estado(), "hogar": hogar.estado(), "techos": techos.estado(), "base": base.estado(), "rivales": rivales.estado(), "gente": gente.estado(), "bicis": bicis.estado(), "destruccion": destruccion.estado(), "legendarios": legendarios.estado(), "mar": Red.mundo.modulo("mar").guardar() if Red.mundo.modulo("mar") else {}}
 
 
 ## (invitado) Lo que ya había al entrar.
@@ -76,6 +79,7 @@ func aplicar(d: Dictionary) -> void:
 	rivales.aplicar(d.get("rivales", {}))
 	gente.aplicar(d.get("gente", {}))
 	bicis.aplicar(d.get("bicis", {}))
+	destruccion.aplicar(d.get("destruccion", {}))
 	legendarios.aplicar(d.get("legendarios", {}))
 	if Red.mundo.modulo("mar"):
 		Red.mundo.modulo("mar").cargar(d.get("mar", {}))
@@ -177,6 +181,34 @@ func _botella_vuela(desde: Vector3, velocidad: Vector3) -> void:
 		r.armas.golpe()
 	Red.mundo.arsenal.botellas.tirar(desde, velocidad.limit_length(40.0), r)
 	Red.mundo.disparos.efectos.sonar("aire_pesado", desde, -6.0, 1.15)
+
+
+## Tiré dinamita, una granada o una carga (DT-03): los demás la ven volar. Dónde revienta lo dice el anfitrión.
+func explosivo_tirado(clave: String, desde: Vector3, velocidad: Vector3) -> void:
+	if en_marcha():
+		_explosivo_vuela.rpc(clave, desde, velocidad)
+
+
+@rpc("any_peer", "reliable")
+func _explosivo_vuela(clave: String, desde: Vector3, velocidad: Vector3) -> void:
+	var r := remoto(multiplayer.get_remote_sender_id())
+	if not en_marcha() or r == null or Red.mundo.arsenal == null or not desde.is_finite() or not velocidad.is_finite():
+		return
+	if not clave in ["dinamita", "granada", "carga"] or desde.distance_to(r.global_position) > 12.0:
+		return
+	if r.armas:
+		r.armas.golpe()
+	Red.mundo.arsenal.explosivos.tirar(clave, desde, velocidad.limit_length(40.0), r)
+	Red.mundo.disparos.efectos.sonar("aire_pesado", desde, -6.0, 1.15)
+
+
+## El compañero más cercano a una boca de arma: su cohete no choca con él mismo.
+func quien_tiro(boca: Vector3) -> Node3D:
+	var mejor: Node3D = null
+	for r in Red.remotos.values():
+		if is_instance_valid(r) and r.global_position.distance_to(boca) < (4.0 if mejor == null else mejor.global_position.distance_to(boca)):
+			mejor = r
+	return mejor
 
 
 ## (anfitrión) Dónde se rompió: el charco arde en el mismo sitio para todos.

@@ -182,7 +182,8 @@ func tiro(arma: Dictionary, boca: Vector3, dir: Vector3, fin: Vector3, tono := 1
 		_calor = minf(1.0, _calor + float(f["calor"]))
 		_callado = 0.0
 		_cano = boca_viva
-	_lanzar_estela(boca, fin)
+	if not arma.has("cohete"):  # (el cohete se ve volar: no lleva estela de bala)
+		_lanzar_estela(boca, fin)
 	sonar_tiro(arma, boca, tono)
 
 
