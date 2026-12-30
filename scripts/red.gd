@@ -24,6 +24,7 @@ signal fallo(motivo: String)  # no se pudo conectar, o se ha cortado
 signal jugadores_cambiados
 
 const Nombres := preload("res://datos/personajes/nombres.gd")
+const LegendarioAjeno = preload("res://scripts/red/legendario_ajeno.gd")
 const PUERTO := 24680
 const MAX_JUGADORES := 5
 const VERSION := 18  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
@@ -602,13 +603,14 @@ func _process(delta: float) -> void:
 	if _t_envio <= 0.0:
 		_t_envio = 1.0 / ENVIOS_POR_SEGUNDO
 		var j: Node3D = mundo.jugador
+		var leg: Array = LegendarioAjeno.mio(mundo.modulo("legendarios"))
 		_estado_jugador.rpc([j.global_position, j.mirando, j.modo, Vector2(j.velocity.x, j.velocity.z).length(),
 			j.factor_luz if mundo.get("lleva_linterna") else 0.0, j.nivel_ruido(), mundo.supervivencia.esta_muerto,
 			bool(mundo.get("lleva_linterna")), j.modelo.position.y, bool(j.get("mira_celular")),
 			String(mundo.coche_actual.name) if mundo.coche_actual else "",
 			mundo.coche_actual.mi_asiento if mundo.coche_actual else 0,
 			mundo.modulo("vicios").para_red() if mundo.modulo("vicios") else 0,
-			_arma_en_mano(), bool(j.apuntando_mira), _recarga(), _estilo_recarga()])
+			_arma_en_mano(), bool(j.apuntando_mira), _recarga(), _estilo_recarga(), leg[0], leg[1]])
 	if es_anfitrion():
 		_enviar_zombis(delta)
 		_t_reloj -= delta

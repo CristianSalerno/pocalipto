@@ -1,27 +1,21 @@
-extends Node3D
+extends "res://scripts/3d/legendarios/laika_cuerpo.gd"
 ## LAIKA-2 despierta: te sigue, muerde infectados y olfatea el legendario sin abrir más cercano.
 
 const DURA := 720.0
 var modulo: Node3D
 var mundo: Node3D
 var resta := DURA
-var _piezas := {}
-var _t := 0.0
 var _muerde := 0.0
 var _olfatea := 8.0
 var _busca := 0.0
 var _presa: Node3D
-var _boca := 0.0
 
 
 func configurar(el_modulo: Node3D, cuanto: float) -> void:
 	modulo = el_modulo
 	mundo = modulo.mundo
 	resta = cuanto
-	var m: Node3D = load("res://assets/legendarios/laika.glb").instantiate()
-	add_child(m)
-	for n in m.find_children("*", "Node3D", true, false):
-		_piezas[String(n.name)] = [n, n.transform]
+	armar(load(RUTA))
 
 
 func _ready() -> void:
@@ -52,28 +46,15 @@ func _oler() -> void:
 	mundo.mostrar_mensaje("Laika-2: " + modulo.pista(global_position), 5.0)
 
 
-func _ladrar() -> void:
-	_boca = 1.0
-	mundo.efectos.sonar("arranque_falla", global_position + Vector3.UP * 0.6, 0.8, 2.3)
-
-
-func _girar(pieza: String, eje: Vector3, a: float) -> void:
-	if _piezas.has(pieza):
-		var b: Transform3D = _piezas[pieza][1]
-		_piezas[pieza][0].transform = Transform3D(b.basis * Basis(eje, a), b.origin)
-
-
 func _process(delta: float) -> void:
 	resta -= delta
 	if resta <= 0.0:
 		mundo.mostrar_mensaje("Laika-2 needs a new heart.", 3.0)
 		modulo.dormir_laika(true)
 		return
-	_t += delta
 	_muerde -= delta
 	_busca -= delta
 	_olfatea -= delta
-	_boca = move_toward(_boca, 0.0, delta * 3.0)
 	if _olfatea <= 0.0:
 		_oler()
 	var j: Node3D = mundo.jugador
@@ -105,10 +86,4 @@ func _process(delta: float) -> void:
 		_muerde = 0.8
 		_ladrar()
 		_presa.recibir_golpe(25.0, global_position)
-	var a := sin(_t * 15.0) * clampf(paso / 6.0, 0.0, 1.0) * 0.7
-	_girar("PataDI", Vector3.RIGHT, a)
-	_girar("PataTD", Vector3.RIGHT, a)
-	_girar("PataDD", Vector3.RIGHT, -a)
-	_girar("PataTI", Vector3.RIGHT, -a)
-	_girar("Cola", Vector3.UP, sin(_t * 11.0) * 0.6)
-	_girar("Mandibula", Vector3.RIGHT, _boca * 0.5)
+	animar(delta, paso)
