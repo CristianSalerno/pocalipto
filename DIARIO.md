@@ -29,6 +29,8 @@ Las entradas nuevas van arriba.
 - **Cómo funciona:** viaja junto con la posición de cada jugador, así que quien entra tarde también lo ve. Es solo dibujo y sonido: la batería, el daño y el ruido los sigue llevando su dueño. La Laika-2 de otro no se puede doblar.
 - **Cómo probarlo:** partida entre dos; uno se pone el exoesqueleto o el cohete, o despierta a Laika-2, y el otro mira. Prueba sin ventana: `tools/pruebas_online/correr.sh legendarios_puestos` (con la máquina ocupada, `POCALIPTO_LENTA=3` delante, para que espere más).
 - **Comprobado:** esa prueba con tres copias en la misma máquina, en los dos sentidos: ponerse, cambiarse de ropa, volar a la altura correcta, aterrizar, sacárselo, Laika-2, entrar tarde y un corte brusco. También que el exoesqueleto y el cohete propios siguen andando igual.
+- **Foto:** `_capturas_legendarios/ajenos.jpg` (escena armada con los tres a la vez).
+- **Ojo, corte al entrar (sin resolver):** a veces al invitado se le corta la conexión justo al entrar, vuelve al menú y entra de nuevo. Con las armas de mano ya unidas, `legendarios_puestos` falló dos veces seguidas por eso; después, tres entradas medidas con el mismo código no se cortaron. También pasó en una corrida de `mele` sin LEG-3. No se sabe la causa.
 - **Sin comprobar:** entre dos computadoras de verdad. La prueba online anterior de los legendarios (`legendarios`) dio fallos en una corrida con la máquina muy cargada y no se repitió después. Rendimiento sin medir, por pedido de Pablo (LEG-4).
 - **Dudas para Conie:** ninguna.
 
