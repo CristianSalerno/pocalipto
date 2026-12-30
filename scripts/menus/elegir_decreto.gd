@@ -36,9 +36,9 @@ func _ready() -> void:
 	add_child(fondo)
 	_s = AudioStreamPlayer.new()
 	add_child(_s)
-	var arriba := _letra("CHOOSE A DECREE", "RussoOne-Regular", 40, CREMA)
+	var arriba := _letra("CHOOSE A DECREE", "Pocalipto-Cartilla", 40, CREMA)
 	arriba.name = "Arriba"
-	var sub := _letra("Finish the plan under one decree and the next one will be declassified.", "ChakraPetch-SemiBold", 17, Color(CREMA, 0.6))
+	var sub := _letra("Finish the plan under one decree and the next one will be declassified.", "PTSans-Bold", 17, Color(CREMA, 0.6))
 	sub.name = "Sub"
 	for i in Datos.DECRETOS.size():
 		var d: Dictionary = Datos.DECRETOS[i]
@@ -54,7 +54,7 @@ func _ready() -> void:
 		if Decretos.abierto(d.id):
 			cual = i  # de entrada, el más alto que tengas abierto
 		if d.id in Ajustes.decretos_ganados:
-			var f := _letra("FULFILLED", "RussoOne-Regular", 20, ROJO)
+			var f := _letra("FULFILLED", "Pocalipto-Cartilla", 20, ROJO)
 			f.reparent(a)
 			f.name = "Cumplido"
 			var caja := StyleBoxFlat.new()
@@ -65,9 +65,9 @@ func _ready() -> void:
 			caja.content_margin_right = 8
 			f.add_theme_stylebox_override("normal", caja)
 			f.rotation = -0.16
-	_titulo = _letra("", "RussoOne-Regular", 30, CREMA)
+	_titulo = _letra("", "Pocalipto-Cartilla", 30, CREMA)
 	_frase = _letra("", "PatrickHand-Regular", 23, Color(CREMA, 0.85))
-	_efecto = _letra("", "ChakraPetch-SemiBold", 19, Color("c98f2b"))
+	_efecto = _letra("", "PTSans-Bold", 19, Color("c98f2b"))
 	_botones = HBoxContainer.new()
 	_botones.add_theme_constant_override("separation", 18)
 	add_child(_botones)
@@ -84,7 +84,7 @@ func _ready() -> void:
 	_volver.focus_neighbor_top = _firmar.get_path()
 	_firmar.focus_neighbor_top = _volver.get_path()
 	_firmar.focus_neighbor_bottom = _volver.get_path()
-	_sello = _letra("APPROVED", "RussoOne-Regular", 54, ROJO)
+	_sello = _letra("APPROVED", "Pocalipto-Cartilla", 54, ROJO)
 	var s := StyleBoxFlat.new()
 	s.bg_color = Color(CREMA, 0.88)
 	s.border_color = ROJO

@@ -41,7 +41,7 @@ const TECLAS := {
 	"inv_usar": [KEY_E, KEY_ENTER],  # dentro del inventario: comer o beber
 	"inv_tirar": [KEY_Q],  # dentro del inventario: tirar al suelo
 	"golpear": [KEY_F],
-	"cargar": [KEY_Q],  # levantar a alguien al hombro y bajarlo (mando: mantener L3; scripts/modulos/cargar.gd)
+	"cargar": [KEY_Q],  # levantar a alguien al hombro y bajarlo (toque corto; mantener = rueda. Mando: mantener L3; scripts/modulos/cargar.gd)
 	"reiniciar": [KEY_ENTER, KEY_R],  # en la pantalla de muerte
 	"vista": [KEY_V],  # cambiar entre la vista de arriba y la primera persona
 	"fabricar": [KEY_G],  # abre el inventario directamente en la lista FABRICAR
@@ -66,6 +66,7 @@ const TECLAS := {
 	"hablar": [KEY_ALT],  # online: mantener apretada para hablar (scripts/red/red_voz.gd)
 	"movil_siguiente": [KEY_N],  # siguiente mensaje del móvil
 	"construir": [KEY_B],  # entrar y salir del modo construcción
+	"rueda": [KEY_Q, -MOUSE_BUTTON_MIDDLE],  # mantener: la rueda de acciones (scripts/hud/rueda_acciones.gd)
 	"construir_libre": [KEY_O],  # modo libre ("obra"): construir desde arriba con el ratón
 	"construir_girar": [KEY_R],
 	"construir_pieza": [KEY_Q],
@@ -97,6 +98,7 @@ const FILAS := [
 	["pistola", "Pistol", "pie"],
 	["pala", "Shovel", "pie"],
 	["cambiar_arma", "Next weapon", "pie"],
+	["rueda", "Action wheel (hold)", "pie"],
 	["linterna", "Flashlight", "pie"],
 	["inventario", "Inventory", "pie"],
 	["fabricar", "Craft", "pie"],
@@ -127,6 +129,11 @@ const FILAS := [
 	["construir_libre", "Build: free mode (mouse)", "construir"],
 	["movil_siguiente", "Phone: next option", "movil"],
 ]
+
+## Estas dos pueden tener el MISMO botón del mando: un toque corto construye y mantenerlo abre la rueda.
+const COMPARTEN := ["construir", "rueda"]
+## Y estas dos, la misma TECLA: un toque corto carga o baja a alguien y mantenerla abre la rueda.
+const COMPARTEN_TECLA := ["cargar", "rueda"]
 
 ## Acciones que en el mando van con un stick (no se cambian: se enseñan como "Stick")
 const CON_STICK := {
@@ -223,7 +230,7 @@ static func poner_tecla(accion: String, codigo: int, teclas_propias: Dictionary)
 	var aviso := ""
 	for f in FILAS:
 		var otra: String = f[0]
-		if otra == accion or f[2] != grupo_de(accion):
+		if otra == accion or f[2] != grupo_de(accion) or (otra in COMPARTEN_TECLA and accion in COMPARTEN_TECLA):
 			continue
 		if tecla_principal(otra, teclas_propias) == codigo:
 			_poner_o_quitar(teclas_propias, otra, antes, TECLAS.get(otra, [NINGUNO]))
@@ -240,7 +247,7 @@ static func poner_boton(accion: String, boton: int, botones_propios: Dictionary)
 	var aviso := ""
 	for f in FILAS:
 		var otra: String = f[0]
-		if otra == accion or f[2] != grupo_de(accion) or CON_STICK.has(otra):
+		if otra == accion or f[2] != grupo_de(accion) or CON_STICK.has(otra) or (otra in COMPARTEN and accion in COMPARTEN):
 			continue
 		if boton_de(otra, botones_propios) == boton:
 			_poner_boton_o_quitar(botones_propios, otra, antes)

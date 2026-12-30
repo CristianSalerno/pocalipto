@@ -228,7 +228,7 @@ func aspecto_completo() -> Dictionary:
 ## Busca sus textos de conversación en datos/supervivientes.gd (por su nombre).
 func _leer_datos() -> void:
 	var datos = load("res://datos/supervivientes.gd")
-	for p in datos.LISTA:
+	for p in datos.todos():
 		if p["nombre"] != nombre:
 			continue
 		caracter = p.get("caracter", caracter)
@@ -1181,7 +1181,8 @@ func _desangrarse(delta: float) -> void:
 
 func _recuperarse() -> void:
 	herido = false
-	modelo.transform = Transform3D(Basis(Vector3.UP, mirando), Vector3.ZERO)
+	modelo.rotation = Vector3(0, mirando, 0)  # (sin tocar la escala: en las aldeas hay gente más alta y más baja)
+	modelo.position = Vector3.ZERO
 	estado = "vigilar" if aliado else "rebuscar"
 	pausa = 2.0
 	_rotular()
@@ -1297,13 +1298,13 @@ static func poner_aliado(el_mundo: Node, d: Dictionary) -> void:
 			s = otro
 	if s == null:
 		var persona := {}
-		for p in load("res://datos/supervivientes.gd").LISTA:
+		for p in load("res://datos/supervivientes.gd").todos():
 			if p["nombre"] == d["nombre"]:
 				persona = p
 		if persona.is_empty():
 			return
 		s = CharacterBody3D.new()
-		s.set_script(load("res://scripts/3d/superviviente_3d.gd"))
+		s.set_script(load(persona.get("guion", "res://scripts/3d/superviviente_3d.gd")))
 		s.position = d["pos"]
 		s.mundo = el_mundo
 		s.jugador = el_mundo.jugador

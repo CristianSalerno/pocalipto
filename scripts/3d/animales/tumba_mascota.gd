@@ -39,7 +39,7 @@ func _poner() -> void:
 	add_child(_dibujo)
 	var marca: Node3D = _dibujo.find_child("nombre*", true, false)
 	var l := Label3D.new()
-	l.font = load("res://assets/fuentes/RussoOne-Regular.ttf")
+	l.font = load("res://assets/fuentes/Pocalipto-Cartilla.ttf")
 	l.text = "%s\nday %d" % [(nombre if nombre != "" else "A DOG").to_upper(), dia]
 	l.font_size = 48
 	l.pixel_size = minf(0.0011, 0.34 / maxf(1.0, l.text.length() * 24.0) * 1.5)

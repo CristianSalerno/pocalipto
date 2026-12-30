@@ -29,7 +29,7 @@ func _hay() -> bool:
 
 
 func _lista() -> Array:
-	return load("res://datos/supervivientes.gd").LISTA
+	return load("res://datos/supervivientes.gd").todos()
 
 
 func _numero(nombre: String) -> int:
@@ -151,7 +151,7 @@ func _crear(i: int, d: Array) -> void:
 		return
 	var p: Dictionary = _lista()[i]
 	var s := CharacterBody3D.new()
-	s.set_script(load("res://scripts/3d/superviviente_3d.gd"))
+	s.set_script(load(p.get("guion", "res://scripts/3d/superviviente_3d.gd")))
 	s.remoto = true
 	s.position = d[1]
 	s.mundo = Red.mundo

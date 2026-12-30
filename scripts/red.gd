@@ -26,7 +26,7 @@ signal jugadores_cambiados
 const Nombres := preload("res://datos/personajes/nombres.gd")
 const PUERTO := 24680
 const MAX_JUGADORES := 5
-const VERSION := 15  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
+const VERSION := 17  # si cambia lo que se envía, súbelo (así no entra alguien con otro juego)
 const ENVIOS_POR_SEGUNDO := 15.0
 const ZOMBIS_POR_SEGUNDO := 10.0
 const ALFABETO := "0123456789ABCDEFGHJKMNPQRSTVWXYZ"  # sin I, L, O, U para no confundirse
@@ -350,6 +350,7 @@ func estado_del_mundo() -> Dictionary:
 		"gente": mundo.con_gente,
 		"semilla": mundo.semilla_mapa, "mapa_aleatorio": mundo.MAPA_ALEATORIO,
 		"dia": mundo.reloj.dia, "minutos": mundo.reloj.minutos, "decreto": Decreto.activo(),
+		"lugares": mundo.modulo("lugares") != null and mundo.modulo("lugares").activo,
 		"parada": mundo.modulo("campana").sitio if mundo.modulo("campana") else Vector3.INF,
 		"clima": [mundo.clima.actual, mundo.clima.siguiente, mundo.clima.mezcla, mundo.clima.minutos_para_cambiar],
 		"construcciones": construidas, "objetos": objetos, "muebles": registrados, "puertas": como_estan,
@@ -357,6 +358,7 @@ func estado_del_mundo() -> Dictionary:
 		"energia": mundo.energia_mundo.guardar() if mundo.energia_mundo else {},
 		"vehiculos": _vehiculos_para_enviar(),
 		"pueblos": mundo.modulo("pueblos").guardar() if mundo.modulo("pueblos") else {},
+		"aldeas": mundo.modulo("aldeas").guardar() if mundo.modulo("aldeas") else {},
 	}
 
 

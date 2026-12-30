@@ -1,5 +1,5 @@
 extends Node3D
-## MÓDULO CARGAR (CG-01): levantar a alguien, llevarlo al hombro como un soldado a un herido, y bajarlo (tecla Q).
+## MÓDULO CARGAR (CG-01): levantar a alguien, llevarlo al hombro como un soldado a un herido, y bajarlo (toque corto de Q; mantenerla abre la rueda de acciones).
 ## Sirve con heridos, aliados, cualquier superviviente (raptar), gente de los grupos rivales e infectados.
 ## Lo que te pase depende de quién lleves: el que va tranquilo no hace nada; el que no quiere ir te pega en la espalda.
 ## Interruptor "cargar" del menú F2. En compañía decide el anfitrión: scripts/red/red_cargar.gd.
@@ -116,8 +116,14 @@ func pistas() -> Array:
 	return []
 
 
+## Lo pregunta la rueda de acciones, que comparte la tecla: ¿llevo a alguien, o tengo a alguien al lado?
+func hay_a_quien() -> bool:
+	return llevo() != null or (_cerca != null and is_instance_valid(_cerca))
+
+
 func _pulsada(delta: float) -> bool:
-	if Input.is_action_just_pressed("cargar"):
+	var rueda: Node = mundo.jugador.rueda
+	if rueda.quiere_cargar() if rueda != null else Input.is_action_just_pressed("cargar"):
 		return true
 	var antes := _mando
 	_mando = _mando + delta if Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_STICK) else 0.0
@@ -170,6 +176,8 @@ func empezar_a_llevar(id: int, n: Node3D) -> void:
 		n.trabajo = {}
 		if not n.aliado and not n.herido:  # esto es un rapto, y se lo toma como tal
 			n.confianza = maxi(-100, n.confianza - (5 if n.caracter == "amable" else 20))
+			if n.get("aldea") != null:
+				n.aldea.ofendida()  # te llevas a uno: responde toda la aldea
 	elif n.is_in_group("rivales") and is_instance_valid(n.territorio) and not n.territorio.hostil and not n.asaltante:
 		n.territorio.ponerse_hostil()
 	var pelea := _se_resiste(n)

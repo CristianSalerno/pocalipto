@@ -80,14 +80,14 @@ def esculpir(pz, dibujar, mat, tinte, voxel=.05, suave=4, caras=2500, ruido=0.0)
     bpy.data.meshes.remove(out)
 
 
-def texto(pz, frase, c, alto, grosor, mat, tinte, ry=0):
-    """Letras en relieve (Russo One), centradas en c y mirando a +Z."""
+def texto(pz, frase, c, alto, grosor, mat, tinte, ry=0, fuente="Pocalipto-Plan.ttf"):
+    """Letras en relieve, centradas en c y mirando a +Z. fuente: un .ttf de assets/fuentes (las Pocalipto-* traen latín y ruso); None: Inter."""
     cu = bpy.data.curves.new("t", "FONT")
     # la fuente del juego no trae letras rusas: se usa Inter (OFL), que viene con Blender, engordada
-    cu.font = bpy.data.fonts.load(sorted(glob.glob(os.path.join(bpy.utils.resource_path("LOCAL"), "datafiles", "fonts", "Inter.woff2")))[0], check_existing=True)
-    cu.offset = alto * .035
+    cu.font = bpy.data.fonts.load(os.path.join(REPO, "assets", "fuentes", fuente) if fuente else sorted(glob.glob(os.path.join(bpy.utils.resource_path("LOCAL"), "datafiles", "fonts", "Inter.woff2")))[0], check_existing=True)
+    cu.offset = 0 if fuente else alto * .035
     cu.body = frase
-    cu.size = alto * 1.3
+    cu.size = alto * 1.3 * (1.06 if fuente else 1)
     cu.align_x, cu.align_y = "CENTER", "CENTER"
     cu.extrude = grosor / 2
     cu.resolution_u = 2

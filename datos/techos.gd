@@ -30,6 +30,15 @@ const CASAS := {
 	"bar": {"azotea": 0, "salida": [6, 0], "subidas": {"gato": 50, "mano": 30, "nada": 20}},
 	"comedor": {"azotea": 0, "salida": [10, 0], "subidas": {"gato": 60, "mano": 20, "nada": 20}},
 	"kiosco": {"azotea": 0, "subidas": {"mano": 25, "nada": 75}},
+	# lugares nuevos (datos/plantas_lugares.gd)
+	"bloque9": {"azotea": 0, "bloque": true, "subidas": {"gato": 100}},
+	"jruschovka_mosaico": {"azotea": 0, "bloque": true, "subidas": {"incendio": 60, "gato": 40}},
+	"escuela": {"azotea": 1, "subidas": {"gato": 100}},
+	"hospital": {"azotea": 0, "subidas": {"incendio": 100}},
+	"cine": {"azotea": 0, "subidas": {"gato": 100}},
+	"banya": {"azotea": 0, "subidas": {"mano": 60, "nada": 40}},
+	"radio": {"azotea": 0, "subidas": {"gato": 100}},
+	"sanatorio": {"azotea": 0, "subidas": {"incendio": 100}},
 }
 
 

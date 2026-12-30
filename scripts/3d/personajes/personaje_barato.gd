@@ -20,7 +20,8 @@ const CUPO := {"cuerpo": 1000, "manos": 560, "cabeza": 1250, "ojos": 140, "pelo"
 	"torso": 1050, "piernas": 1250, "pies": 440, "espalda": 600, "sombrero": 400, "lentes": 360, "cuello": 420}
 ## Sombreros que tapan media cabeza: con 400 se les notan las puntas
 const CUPO_DE := {"sombrero_ushanka": 760, "sombrero_ushanka_abajo": 820, "sombrero_pasamontanas": 720,
-	"sombrero_obrero": 700, "sombrero_casco_acero": 700, "sombrero_motociclista": 900, "sombrero_olla": 700, "sombrero_colador": 800}
+	"sombrero_obrero": 700, "sombrero_casco_acero": 700, "sombrero_motociclista": 900, "sombrero_olla": 700, "sombrero_colador": 800,
+	"sombrero_vaquero": 1800, "sombrero_gorra": 960, "sombrero_auriculares": 1140}
 ## Error (metros) de las versiones para lejos; Godot elige según lo que mide en pantalla
 const LEJOS := [0.02, 0.045, 0.1, 0.22]
 const Hilos := preload("res://scripts/hilos.gd")
@@ -136,6 +137,7 @@ func poner_colores(r: Dictionary) -> void:
 	var pelo: Color = r.get("color_pelo", PersonajeDetalle.PELO_BASE)
 	malla.set_instance_shader_parameter("colores_cuerpo", Vector4i(_n(r.get("piel", PersonajeDetalle.PIEL_BASE)),
 		_n(Color(String(z["iris"])) if z.has("iris") else r.get("ojos", Color(0.30, 0.19, 0.10))), _n(pelo), _n(r.get("color_barba", pelo))))
+	malla.set_instance_shader_parameter("color2_pelo", _n(r.get("color2_pelo", pelo)))
 	var t: Array[int] = []
 	for n_lugar in LUGARES_TELA.size():
 		var lugar := _lugar(n_lugar, r)
@@ -218,7 +220,7 @@ static func _material(superficie: String, r: Dictionary) -> ShaderMaterial:
 			var datos := _datos("torso", r)
 			if r.get("estampa", "") != "" and datos.has("estampa_caja") and _textura(m, "estampa", "estampa_" + r["estampa"]):
 				var q: Array = datos["estampa_caja"]
-				m.set_shader_parameter("estampa_caja", Vector4(q[0], q[1], q[2], q[3]))
+				m.set_shader_parameter("estampa_caja", CatalogoPersonajes.caja_estampa(r["estampa"], q))
 	return m
 
 
@@ -254,6 +256,8 @@ static func _clave(r: Dictionary) -> String:
 	var s: String = r.get("cuerpo", "neutro") + "|" + _cara(r)
 	for l in LUGARES_PELO + LUGARES_TELA + ["cuello"]:
 		s += "|" + r.get(l, "")
+	if r.get("agarre", "") != "":
+		s += "|" + r["agarre"]
 	return s
 
 
@@ -351,7 +355,11 @@ static func _calcular(r: Dictionary, prendas: Dictionary, salida: Array) -> void
 		if t.has("tronco"):
 			var a: Array = tapado.get("tronco", t["tronco"])
 			tapado["tronco"] = [minf(a[0], t["tronco"][0]), maxf(a[1], t["tronco"][1])]
-	var piel := [_parte_cuerpo(c, tapado, prendas), _parte_manos(c), _parte_cabeza(c, cara), _parte_ojos(c, cara)]
+		if t.has("costado"):
+			tapado["costado"] = t["costado"]
+		if t.has("axila"):
+			tapado["axila"] = t["axila"]
+	var piel := [_parte_cuerpo(c, tapado, prendas), _parte_manos(c, r.get("agarre", "")), _parte_cabeza(c, cara), _parte_ojos(c, cara)]
 	_unir("piel", piel, false, salida)
 	var pelos := []
 	var forma_pelo := ""
@@ -434,11 +442,16 @@ static func _meter_bajo(p: Dictionary, prenda: Dictionary, cuanto := 1.0, es_pie
 
 
 ## Antebrazos y manos: vienen con todo el detalle, se simplifican aquí.
-static func _parte_manos(c: CuerpoPersonaje) -> Dictionary:
-	var clave := "manos|" + c.nombre
+## agarre: "arma" o "megafono" son manos cerradas ya hechas (tools/aldeas/manos.gd); si no, los dedos estirados.
+static func _parte_manos(c: CuerpoPersonaje, agarre := "") -> Dictionary:
+	var clave := "manos|" + c.nombre + agarre
 	if not _partes.has(clave):
-		var p := _recortar(c.arreglos, [c.indices_manos], 0.0)
-		_simplificar(p, CUPO["manos"])
+		var p: Dictionary
+		if agarre != "":
+			p = (load("res://assets/aldeas/manos/%s_%s.res" % [agarre, c.nombre]) as Resource).get_meta("parte").duplicate(true)
+		else:
+			p = _recortar(c.arreglos, [c.indices_manos], 0.0)
+			_simplificar(p, CUPO["manos"])
 		var alto: float = c.art["CodoDer"].y
 		var largo: float = (ArmazonPersonaje.CODO_BRAZO.y - ArmazonPersonaje.AGARRE_BRAZO.y) * c.escala_brazo
 		for i in p["v"].size():
@@ -521,10 +534,21 @@ static func _vuelta(a: Array) -> PackedByteArray:
 					if s[i] == 1 or not celdas.has(k + Vector3i(x, y, z)):
 						continue
 					for j: int in celdas[k + Vector3i(x, y, z)]:
-						if sombra[j].r > sombra[i].r * 1.3 and n[j].dot(n[i]) < -0.5 and (v[j] - v[i]).dot(n[j]) > 0.002 and v[j].distance_squared_to(v[i]) < 0.00015:
+						if sombra[j].r > sombra[i].r * 1.3 and n[j].dot(n[i]) < -0.5 and (v[j] - v[i]).dot(n[j]) > 0.002 and v[j].distance_squared_to(v[i]) < 0.00015 and _juntos(a, i, j):
 							s[i] = 1
 							break
 	return s
+
+
+## Si dos puntos se mueven con los mismos huesos. El ruedo de la manga apoya en el costado del cuerpo y parecía su vuelta:
+## se quitaba ese trozo de tela y al levantar el brazo quedaba un agujero en la axila.
+static func _juntos(a: Array, i: int, j: int) -> bool:
+	var igual := 0.0
+	for x in 4:
+		for y in 4:
+			if a[Mesh.ARRAY_BONES][i * 4 + x] == a[Mesh.ARRAY_BONES][j * 4 + y]:
+				igual += minf(a[Mesh.ARRAY_WEIGHTS][i * 4 + x], a[Mesh.ARRAY_WEIGHTS][j * 4 + y])
+	return igual > 0.5
 
 
 static func _sin(idx: PackedInt32Array, quitar: PackedByteArray) -> PackedInt32Array:
@@ -576,7 +600,7 @@ static func _parte_pieza(pieza: PiezaPersonaje, c: CuerpoPersonaje, cara: String
 			RopaInvierno.despejar(parte, d, c, cara, 0.007)
 			for x in v.size():
 				v[x] = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)[x] + d[x]
-		if lugar == "sombrero":   # un poco más grande que en detalle: que el pelo simplificado no lo atraviese
+		if lugar == "sombrero" and pieza.nombre != "sombrero_mono":   # un poco más grande que en detalle: que el pelo simplificado no lo atraviese
 			var caja := AABB(v[0], Vector3.ZERO)
 			for x in v.size():
 				caja = caja.expand(v[x])
@@ -951,12 +975,45 @@ static func _juntar(partes: Array) -> Dictionary:
 	return s
 
 
+## Al quitar triángulos algunos quedan dados vuelta o con la luz de otro lado: se veían como manchas casi negras en
+## axilas, muñecas y dobladillos. Aquí se les da la vuelta, y la luz de esos vértices se acerca a la de su cara.
+static func _enderezar(p: Dictionary) -> void:
+	var v: PackedVector3Array = p["v"]
+	var n: PackedVector3Array = p["n"]
+	var caras := PackedVector3Array()   # hacia dónde miran de verdad los triángulos de cada vértice
+	caras.resize(v.size())
+	var niveles: Array = p["niveles"]
+	for k in niveles.size():
+		var idx: PackedInt32Array = niveles[k]
+		for i in range(0, idx.size(), 3):
+			var x := idx[i]
+			var y := idx[i + 1]
+			var z := idx[i + 2]
+			var g := (v[z] - v[x]).cross(v[y] - v[x])
+			if g.dot(n[x] + n[y] + n[z]) < 0.0:
+				idx[i + 1] = z
+				idx[i + 2] = y
+				g = -g
+			if k == 0:
+				caras[x] += g
+				caras[y] += g
+				caras[z] += g
+		niveles[k] = idx
+	for i in v.size():
+		var g := caras[i].normalized()
+		if g != Vector3.ZERO and g.dot(n[i]) < 0.45:
+			n[i] = (n[i] * 0.4 + g).normalized()
+	p["n"] = n
+
+
 static func _unir(nombre: String, partes: Array, con_color: bool, salida: Array) -> void:
 	if partes.is_empty():
 		return
 	var p := _juntar(partes)
 	if p["niveles"].is_empty() or p["niveles"][0].size() == 0:
 		return
+	if nombre != "pelo":   # (los mechones llevan la luz torcida a propósito)
+		_enderezar(p)
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = p["v"]

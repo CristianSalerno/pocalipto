@@ -1,7 +1,7 @@
 extends SceneTree
 ## Comprobación (y fotos, si hay ventana) de cargar gente al hombro (CG-01):
-##   /Applications/Godot.app/Contents/MacOS/Godot --headless --fixed-fps 60 --path . -s res://tools/cargar/probar.gd -- CARPETA [gente|heridos]
-##   QUIETO_MAX=400 tools/capturas_luz/godot_quieto.sh --path . --fixed-fps 60 -s res://tools/cargar/probar.gd -- CARPETA [gente|heridos]
+##   /Applications/Godot.app/Contents/MacOS/Godot --headless --fixed-fps 60 --path . -s res://tools/cargar/probar.gd -- CARPETA [gente|heridos|tecla|aldea]
+##   QUIETO_MAX=400 tools/capturas_luz/godot_quieto.sh --path . --fixed-fps 60 -s res://tools/cargar/probar.gd -- CARPETA [gente|heridos|tecla|aldea]
 
 var carpeta := "/tmp"
 var mundo: Node
@@ -89,12 +89,93 @@ func _todo() -> void:
 	mira("hay gente (%d)" % gente.size(), gente.size() >= 3)
 
 	var parte: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
-	if parte != "heridos":
+	if parte in ["", "gente"]:
 		await _gente(gente)
-	if parte != "gente":
+	if parte in ["", "heridos"]:
 		await _heridos(gente)
+	if parte in ["", "tecla"]:
+		await _tecla(gente[0])
+	if parte in ["", "aldea"]:
+		await _aldeano()
 	print("FIN")
 	quit()
+
+
+func q(apretada: bool) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = KEY_Q
+	e.keycode = KEY_Q
+	e.pressed = apretada
+	Input.parse_input_event(e)
+	await pasos(0.05)
+
+
+## La Q de verdad: toque corto = cargar o bajar; mantener = rueda de acciones; sin nadie al lado, rueda al instante.
+func _tecla(a: Node3D) -> void:
+	for x in get_nodes_in_group("supervivientes"):
+		x.global_position += Vector3(0, 0, 60)
+	await pasos(0.5)
+	await q(true)
+	mira("sin nadie cerca, la rueda se abre al instante", mundo.rueda.abierta)
+	await q(false)
+	a.aliado = true
+	traer(a)
+	await pasos(0.3)
+	traer(a)
+	await q(true)
+	mira("con alguien al lado, espera a ver si es un toque", not mundo.rueda.abierta and c.llevo() == null)
+	await q(false)
+	await pasos(0.2)
+	mira("toque corto: lo carga", c.llevo() == a and not mundo.rueda.abierta)
+	await q(true)
+	var tope := Time.get_ticks_msec() + 500  # (la rueda cuenta tiempo de reloj, no de juego)
+	while Time.get_ticks_msec() < tope:
+		await process_frame
+	mira("mantenida: abre la rueda y no lo suelta", mundo.rueda.abierta and c.llevo() == a)
+	await q(false)
+	await pasos(0.3)
+	mira("al soltar la rueda lo sigo llevando", not mundo.rueda.abierta and c.llevo() == a)
+	await q(true)
+	await q(false)
+	await pasos(0.8)
+	mira("otro toque: lo baja", c.llevo() == null and a.cargado_por == null)
+	a.global_position += Vector3(0, 0, 60)
+
+
+## La gente de las aldeas tiene su propio guion: herida o al hombro no puede seguir peleando.
+func _aldeano() -> void:
+	var p: Dictionary = load("res://datos/supervivientes.gd").todos().filter(func(x): return x.get("escala", 1.0) > 1.05 and x.has("guion"))[0]
+	var s := CharacterBody3D.new()
+	s.set_script(load(p["guion"]))
+	s.mundo = mundo
+	s.jugador = j
+	for dato in ["nombre", "ropa", "pantalon", "frases"]:
+		s.set(dato, p[dato])
+	s.position = j.global_position + Vector3(0, 0, -1)
+	mundo.add_child(s)
+	await pasos(0.3)
+	s.aliado = true  # (así cae herido siempre; luego vuelve a ser vecino)
+	s.salud = 5.0
+	s.recibir_golpe(10.0, j.global_position, null)
+	s.aliado = false
+	await pasos(0.3)
+	mira("aldeano %s cae herido" % p["nombre"], s.herido and s.modelo.rotation.x > 1.4)
+	var z: Node3D = mundo.crear_enemigo(s.global_position + Vector3(0, 0, -5))
+	await pasos(0.7)
+	mira("herido no pelea y se desangra con un zombie cerca", s.estado == "herido" and s._en_peligro)
+	z.queue_free()
+	traer(s)
+	curarme()
+	await pulsar()
+	await pasos(1.5)
+	mira("cargo al aldeano", c.llevo() == s and s.global_position.distance_to(j.global_position) < 0.3)
+	await foto("7_aldeano", 1.0)
+	await pulsar()
+	await pasos(0.8)
+	s.curado()
+	await pasos(0.5)
+	mira("curado queda de pie y con su tamano (%.2f)" % s.modelo.scale.y, not s.herido and absf(s.modelo.scale.y - p["escala"]) < 0.01 and absf(s.modelo.rotation.x) < 0.2)
+	s.queue_free()
 
 
 func _gente(gente: Array) -> void:

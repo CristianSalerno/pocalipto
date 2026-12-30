@@ -13,6 +13,10 @@ var clave := Vector2i.ZERO  # para guardar la partida
 var pos_lampara := Vector3.ZERO
 var alcance := 4.0
 var con_sombras := true
+var fuerza := 1.5  # cuánto alumbra
+var cuidada := false  # casa donde vive gente: la bombilla nunca está rota ni parpadea
+var otras: Array[Vector3] = []  # más lámparas con el mismo interruptor (salones grandes)
+var luces_otras: Array[OmniLight3D] = []
 var encendida := false
 var palanca: MeshInstance3D
 var bombilla: StandardMaterial3D
@@ -42,30 +46,37 @@ func _ready() -> void:
 	palanca = Atrezo.caja(self, Vector3(0.025, 0.045, 0.02), Vector3(0, 0, 0.014), Atrezo.color(Color(0.7, 0.68, 0.62), 0.5))
 	_de_cerca(palanca, 25.0)
 
+	bombilla = StandardMaterial3D.new()
+	bombilla.albedo_color = Color(0.9, 0.88, 0.8)
+	bombilla.emission = COLOR_LUZ
 	# Lámpara en el centro de la habitación, colgando del techo
+	luz = _colgar(pos_lampara, con_sombras)
+	for p in otras:
+		luces_otras.append(_colgar(p, false))
+	_aplicar()
+
+
+func _colgar(donde: Vector3, sombras: bool) -> OmniLight3D:
 	var lampara := Node3D.new()
 	lampara.top_level = true
 	add_child(lampara)
-	lampara.global_position = pos_lampara
+	lampara.global_position = donde
 	_malla_quieta(lampara, "pantalla", func(n):
 		var metal := Atrezo.color(Color(0.25, 0.25, 0.27), 0.5, 0.6)
 		Atrezo.cilindro(n, 0.006, 0.006, 0.25, Vector3(0, 2.875, 0), metal, Vector3.ZERO, 6)  # cable
 		Atrezo.cilindro(n, 0.05, 0.2, 0.13, Vector3(0, 2.7, 0), metal), 45.0)  # pantalla
-	bombilla = StandardMaterial3D.new()
-	bombilla.albedo_color = Color(0.9, 0.88, 0.8)
-	bombilla.emission = COLOR_LUZ
 	_de_cerca(Atrezo.esfera(lampara, 0.05, Vector3(0, 2.63, 0), bombilla), 70.0)
-	luz = OmniLight3D.new()
-	luz.position = Vector3(0, 2.58, 0)
-	luz.light_color = COLOR_LUZ
-	luz.light_energy = 1.5
-	luz.omni_range = alcance
-	luz.omni_attenuation = 1.1
-	luz.shadow_enabled = con_sombras
-	Atrezo.luz_cercana(luz, 35.0, 18.0)
-	luz.light_cull_mask &= ~TECHO.CAPA_TEJADO  # está pegada al techo: si no, salpica el tejado por fuera
-	lampara.add_child(luz)
-	_aplicar()
+	var l := OmniLight3D.new()
+	l.position = Vector3(0, 2.58, 0)
+	l.light_color = COLOR_LUZ
+	l.light_energy = fuerza
+	l.omni_range = alcance
+	l.omni_attenuation = 1.1
+	l.shadow_enabled = sombras
+	Atrezo.luz_cercana(l, 35.0, 18.0)
+	l.light_cull_mask &= ~TECHO.CAPA_TEJADO  # está pegada al techo: si no, salpica el tejado por fuera
+	lampara.add_child(l)
+	return l
 
 
 static var _quietas := {}  # nombre -> Mesh: la misma malla para todas las lámparas del mundo
@@ -126,6 +137,8 @@ func alternar() -> void:
 
 func _aplicar() -> void:
 	luz.visible = encendida
+	for l in luces_otras:
+		l.visible = encendida
 	bombilla.emission_enabled = encendida
 	bombilla.emission_energy_multiplier = 4.0 if encendida else 0.0
 	palanca.rotation.x = -0.4 if encendida else 0.4  # la palanca sube o baja
@@ -136,5 +149,8 @@ func _aplicar() -> void:
 func brillo(f: float) -> void:
 	if not encendida:
 		return
-	luz.light_energy = 1.5 * f
+	luz.light_energy = fuerza * f
+	for l in luces_otras:
+		l.light_energy = fuerza * f
+		l.light_color = luz.light_color
 	bombilla.emission_energy_multiplier = 4.0 * f
