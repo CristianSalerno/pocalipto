@@ -63,6 +63,30 @@ func traer(n: Node3D) -> void:
 	n.velocity = Vector3.ZERO
 
 
+## Un sitio en la calle, sin techo y con 7 m libres alrededor: para caminar y sacar fotos sin paredes.
+func al_aire_libre() -> void:
+	var espacio: PhysicsDirectSpaceState3D = j.get_world_3d().direct_space_state
+	var desde := j.global_position
+	for r in range(4, 80, 4):
+		for k in 16:
+			var p := desde + Vector3(r, 0, 0).rotated(Vector3.UP, k * TAU / 16.0)
+			var suelo := espacio.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 40.0, p + Vector3.DOWN * 5.0))
+			if suelo.is_empty() or absf(suelo["position"].y - desde.y) > 0.6:
+				continue
+			var pies: Vector3 = suelo["position"] + Vector3.UP * 0.5
+			var libre := true
+			for i in 16:
+				if not espacio.intersect_ray(PhysicsRayQueryParameters3D.create(pies, pies + Vector3(7, 0.3, 0).rotated(Vector3.UP, i * TAU / 16.0))).is_empty():
+					libre = false
+					break
+			if libre:
+				j.global_position = suelo["position"] + Vector3.UP * 0.1
+				await pasos(0.6)
+				print("AL AIRE LIBRE a %d m" % r)
+				return
+	print("SIN SITIO LIBRE")
+
+
 func curarme() -> void:
 	mundo.supervivencia.salud = 100.0
 
@@ -179,6 +203,7 @@ func _aldeano() -> void:
 
 
 func _gente(gente: Array) -> void:
+	await al_aire_libre()
 	var a: Node3D = gente[0]  # aliado tranquilo
 	a.aliado = true
 	a.confianza = 80
@@ -193,8 +218,14 @@ func _gente(gente: Array) -> void:
 	var antes := j.global_position
 	Input.action_press("mover_arriba") if InputMap.has_action("mover_arriba") else Input.action_press("arriba")
 	await pasos(1.0)
+	print("a que paso va: %.2f m/s" % Vector2(j.velocity.x, j.velocity.z).length())
 	await foto("2_andando", 1.0)
-	await pasos(5.0)
+	await foto("2_andando_otro", -1.0)
+	Input.action_press("correr")
+	await pasos(0.6)
+	await foto("2_corriendo", 1.0)
+	Input.action_release("correr")
+	await pasos(4.0)
 	Input.action_release("mover_arriba") if InputMap.has_action("mover_arriba") else Input.action_release("arriba")
 	mira("camina con el (%.1f m)" % antes.distance_to(j.global_position), a.global_position.distance_to(j.global_position) < 0.2 and antes.distance_to(j.global_position) > 1.0)
 	mira("el aliado no me hace nada (%.0f)" % mundo.supervivencia.salud, mundo.supervivencia.salud > 97.0)
