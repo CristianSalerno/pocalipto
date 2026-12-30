@@ -353,6 +353,7 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [ ] LETRAS-2 Medir la fluidez en el Mac con `tools/rendimiento/comprobar.sh` y mirar los carteles en una partida online
 - [!] LETRAS-3 Pablo tiene que aprobar los textos nuevos de Fort Mullet y Villa Consigna
 - [ ] LETRAS-4 Cambiar la letra de los vehículos (cuando se una `web-beta`), los iconos de comida y muebles, las cosas del puerto, las estampas de la ropa y el "REAL COMMUNISM" del logo
+- [x] MELE 16 armas de mano nuevas (cuchillos, espadas, hachas y cosas encontradas), con agarre, golpes propios, zombies que se espantan, golpes recibidos en pantalla y fuego amigo (pedida por Pablo)
 - [x] LEG Objetos legendarios: diez objetos muy raros y complicados de usar, en la cima de cerros y torres (pedida por Pablo, rama `legendarios`)
 - [x] LEG-2 Objetos legendarios: probarlos con dos jugadores online y arreglar lo que falle (pedida por Pablo, rama `legendarios`)
 - [ ] LEG-3 Objetos legendarios: que se vean el exoesqueleto, el cohete y Laika-2 de los demás jugadores, y medir el rendimiento

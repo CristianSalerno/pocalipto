@@ -217,7 +217,7 @@ func _brazo(j: Node3D, lado: String) -> Node3D:
 		if fp.tiene_pose(pose) and not b.tiene_pose(pose):
 			b.agregar_pose(pose, fp.datos_pose(pose), "pala")
 	_brazos[lado] = b
-	_base[lado] = b.transform
+	_base[lado] = load("res://scripts/3d/armas/mano_en_mango.gd").reposo(b)   # (load: ese guion usa este)
 	_largo[lado] = b.esqueleto.get_bone_rest(b._indice["Muneca"]).origin.length() * b.transform.basis.get_scale().x
 	return b
 
@@ -272,7 +272,7 @@ func _llevar(j: Node3D, p: PiezasVivas, cual: String, pista: Array, arma: Transf
 	var hasta: Vector3 = mano.position.normalized() * float(_largo[cual])
 	_doblar(hombro, codo, hasta, modelo * meta.origin)
 	var hacia := (CODO_BAJO as Vector3).lerp(CODO_ALTO, _alta) * Vector3(1.0 if der else -1.0, 1, 1)
-	_abrir_codo(hombro, codo, hasta, hacia, j)
+	_abrir_codo(hombro, codo, hasta, hacia, j.modelo)
 	_descansar_muneca(hombro, codo, hasta, (modelo * meta).basis.orthonormalized() * b.antebrazo_natural(), cual, modelo)
 	var llega: Vector3 = modelo.affine_inverse() * (codo.global_transform * hasta)
 	var falta := llega - meta.origin
@@ -295,7 +295,7 @@ func _llevar(j: Node3D, p: PiezasVivas, cual: String, pista: Array, arma: Transf
 
 
 ## Dobla el codo y orienta el hombro para que "hasta" (la muñeca, vista desde el codo) caiga en un punto global.
-func _doblar(hombro: Node3D, codo: Node3D, hasta: Vector3, punto: Vector3) -> void:
+static func _doblar(hombro: Node3D, codo: Node3D, hasta: Vector3, punto: Vector3) -> void:
 	var meta: Vector3 = (hombro.get_parent() as Node3D).global_transform.affine_inverse() * punto - hombro.position
 	var a := codo.position
 	var largo := clampf(meta.length(), 0.12, a.length() + hasta.length() - 0.004)
@@ -309,11 +309,11 @@ func _doblar(hombro: Node3D, codo: Node3D, hasta: Vector3, punto: Vector3) -> vo
 
 
 ## Gira el brazo alrededor de la línea hombro-muñeca para que el codo caiga hacia afuera y no dentro de la panza.
-func _abrir_codo(hombro: Node3D, codo: Node3D, hasta: Vector3, hacia: Vector3, j: Node3D) -> void:
+static func _abrir_codo(hombro: Node3D, codo: Node3D, hasta: Vector3, hacia: Vector3, modelo: Node3D) -> void:
 	var eje := (codo.global_transform * hasta - hombro.global_position).normalized()
 	var ahora := codo.global_position - hombro.global_position
 	ahora -= eje * ahora.dot(eje)
-	var va := (j.modelo as Node3D).global_basis.orthonormalized() * hacia
+	var va := modelo.global_basis.orthonormalized() * hacia
 	va -= eje * va.dot(eje)
 	if ahora.length() < 0.005 or va.length() < 0.05:
 		return

@@ -17,6 +17,7 @@ extends Node3D
 ## hueso del codo. La mano cambia de pose sola según lo que lleve el dueño (pistola, pala, puñetazo).
 
 const ESCENA := preload("res://assets/personaje/guido_hd/guido_hd.glb")
+const ManoEnMango := preload("res://scripts/3d/armas/mano_en_mango.gd")
 const D := preload("res://scripts/3d/guido_hd_datos.gd")
 
 ## Colores con los que se pintó el modelo (el "Guido de siempre" de datos/personaje.gd): lo que elijas
@@ -388,7 +389,8 @@ func _poses_de_mano() -> void:
 		elif _dueno.get("lleva_pala"):
 			der = "pala_t"
 	brazo_der.poner_pose(der)
-	brazo_izq.poner_pose(izq)
+	if not ManoEnMango.sigue(brazo_izq):
+		brazo_izq.poner_pose(izq)
 
 
 ## Pone cada hueso donde está su articulación (con el desfase fijo medido en reposo).

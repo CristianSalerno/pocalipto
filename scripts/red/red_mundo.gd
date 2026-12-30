@@ -31,6 +31,7 @@ var bicis: Node
 var destruccion: Node
 var legendarios: Node
 var _golpe_antes := 0.0
+const Jugador := preload("res://scripts/3d/jugador_3d.gd")
 
 
 func _ready() -> void:
@@ -134,17 +135,84 @@ func _process(_delta: float) -> void:
 		return
 	var j: Node3D = Red.mundo.jugador
 	if j.tiempo_golpe > _golpe_antes + 0.05:
-		_golpe_ajeno.rpc()
+		_golpe_ajeno.rpc(Red.mundo.arsenal._golpe_que if Red.mundo.arsenal and Red.mundo.arsenal.de_golpe() else -1)
 	_golpe_antes = j.tiempo_golpe
 
 
 # ---------------------------------------------------------------- golpes y disparos de los demás
 
 @rpc("any_peer", "unreliable")
-func _golpe_ajeno() -> void:
+func _golpe_ajeno(cual: int) -> void:
 	var r := remoto(multiplayer.get_remote_sender_id())
 	if r and r.armas:
-		r.armas.golpe()
+		r.armas.golpe(cual)
+
+
+# ---------------------------------------------------------------- fuego amigo (30/12): los golpes también dan a los tuyos
+
+const PARTE_AMIGA := 0.45   # lo que duele un golpe de un compañero, comparado con el mismo golpe a un infectado
+const TOPE_AMIGO := 30.0    # ningún golpe suelto quita más que esto
+var _me_pego := {}          # peer -> cuándo me pegó por última vez (ms)
+
+
+## Les pega a los compañeros que haya delante (hasta "cuantos"). "clave" es el arma, "pala" o "" (puños). Devuelve a cuántos dio.
+func fuego_amigo(donde: Vector3, delante: Vector3, alcance: float, angulo: float, clave: String, cuantos: int) -> int:
+	if not en_marcha() or cuantos <= 0:
+		return 0
+	var cerca := []
+	for r in get_tree().get_nodes_in_group("jugadores_remotos"):
+		if r.muerto or r.vehiculo != null:
+			continue
+		var hacia: Vector3 = r.global_position - donde
+		if absf(hacia.y) > 2.0:
+			continue
+		hacia.y = 0.0
+		var lejos := hacia.length()
+		if lejos > alcance or (lejos > 0.5 and rad_to_deg(delante.angle_to(hacia.normalized())) > angulo / 2.0):
+			continue
+		cerca.append([lejos, r])
+	cerca.sort_custom(func(a, b): return a[0] < b[0])
+	for par in cerca.slice(0, cuantos):
+		_me_pegan.rpc_id(par[1].peer, clave)
+	return mini(cerca.size(), cuantos)
+
+
+## Un compañero me dio. El daño lo saco yo de mis datos: lo que llega por la red es solo con qué me pegó.
+@rpc("any_peer", "reliable")
+func _me_pegan(clave: String) -> void:
+	var quien := multiplayer.get_remote_sender_id()
+	var r := remoto(quien)
+	if not en_marcha() or r == null:
+		return
+	var yo: Node3D = Red.mundo.jugador
+	if yo.muerto or r.global_position.distance_to(yo.global_position) > 5.0:
+		return
+	var ahora := Time.get_ticks_msec()
+	if ahora - int(_me_pego.get(quien, -1000)) < 200:
+		return
+	_me_pego[quien] = ahora
+	var dano := dano_amigo(clave)
+	if dano <= 0.0:
+		return
+	var antes: float = Red.mundo.supervivencia.salud
+	Red.mundo.jugador_herido(dano, r.global_position, "golpe")
+	if Red.mundo.supervivencia.salud < antes:
+		var d: Dictionary = Armas.GOLPE.get(clave, {})
+		var lejos: Vector3 = yo.global_position - r.global_position
+		lejos.y = 0.0
+		yo.velocity += lejos.normalized() * float(d.get("empuje", 1.0)) * 0.6
+		Red.mundo.hud.mostrar_mensaje("Comrade %s hit you!" % r.nombre, 1.8)
+
+
+func dano_amigo(clave: String) -> float:
+	var dano := 0.0
+	if clave == "":
+		dano = Jugador.DANO_GOLPE
+	elif clave == "pala":
+		dano = Jugador.DANO_PALA
+	elif Armas.GOLPE.has(clave):
+		dano = float(Armas.GOLPE[clave]["dano"])
+	return minf(dano * PARTE_AMIGA, TOPE_AMIGO)
 
 
 ## Llega el tiro de otro (scripts/red.gd): sube el brazo, el fogonazo sale de su arma y, en el anfitrión, se oye.

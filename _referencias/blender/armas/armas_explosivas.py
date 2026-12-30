@@ -131,7 +131,7 @@ def maza():
     N.caja(a, P(0, .521), (.003, .002, .012), "acero_claro", .0004)
     N.mallar_texto(a, "СТАХАНОВ", P(0, y, .0325), ADELANTE, ARRIBA, .017, color(BLANCO), .0025, ancho_max=.10)
     N.mallar_texto(a, "+300%", P(0, y, -.0325), -ADELANTE, ARRIBA, .017, color(BLANCO), .0025, ancho_max=.08)
-    N.marca("mano_izq", P(0, .20))
+    N.marca("mano_izq", P(0, -.165))  # las dos manos abajo, como las demás armas largas
 
 
 def carga():

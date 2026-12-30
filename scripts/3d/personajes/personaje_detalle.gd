@@ -5,6 +5,7 @@ extends Node3D
 ##   var rig := PersonajeDetalle.construir(raiz, receta, capa)   # receta: datos/personajes/receta.gd
 
 const BrazoGuido := preload("res://scripts/3d/brazo_guido.gd")
+const ManoEnMango := preload("res://scripts/3d/armas/mano_en_mango.gd")
 const AgarreCelular := preload("res://scripts/celular/agarre_celular.gd")
 const PIEL_BASE := Color("#dba178")
 const TEXTURAS := "res://assets/personajes/texturas/"
@@ -335,6 +336,8 @@ func _poses_de_mano() -> void:
 	if del_arma == null or not del_arma.get("der", false):
 		brazo_der.poner_pose(libre if der == "relajada" else der)
 	if del_arma != null and del_arma.get("izq", false):
+		return
+	if ManoEnMango.sigue(brazo_izq):   # agarrada a un arma de dos manos
 		return
 	var vicio = _dueno.get("pose_izq")  # cigarrillo o botella (scripts/3d/vicios/vicioso.gd)
 	brazo_izq.poner_pose(AgarreCelular.POSE if con_celular and en_izq else (vicio if vicio and brazo_izq.tiene_pose(vicio) else libre))
