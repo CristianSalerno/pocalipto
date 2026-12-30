@@ -2,7 +2,8 @@ extends SceneTree
 ## Prueba de los pasos (scripts/3d/zancada.gd): Guido anda de izquierda a derecha delante de una
 ## cámara quieta, de costado. Mide cuánto PATINA el pie que está en el suelo (cm por paso: 0 = perfecto)
 ## y guarda una foto cada pocos fotogramas para montar la comparación antes / después.
-##   tools/capturas_luz/godot_quieto.sh --path . --fixed-fps 60 -s res://tools/pruebas_pasos/capturar.gd -- CARPETA andar|correr|agachado nuevo|viejo [hd|caricatura] [altura] [fotos|sinfotos] [normal|delgado|fuerte]
+##   tools/capturas_luz/godot_quieto.sh --path . --fixed-fps 60 -s res://tools/pruebas_pasos/capturar.gd -- CARPETA andar|correr|agachado nuevo|viejo [hd|caricatura] [altura] [fotos|sinfotos] [normal|delgado|fuerte] [suave|brusco] [rigido] [frente]
+##   (rigido = sin el andar natural, para comparar; frente = la cámara le mira de cara)
 ## Sin ventana (solo los números): godot --headless --path . --fixed-fps 60 -s res://tools/pruebas_pasos/capturar.gd -- CARPETA andar nuevo hd 1.0 sinfotos
 
 var carpeta := "/tmp/pasos"
@@ -13,6 +14,8 @@ var altura := 1.0
 var fotos := true
 var complexion := "normal"
 var suave := true
+var natural := true  # "rigido": sin el andar natural (para comparar)
+var frente := false  # "frente": la cámara mira a Guido de cara, no de costado
 var _cabeza_min := INF  # cuánto sube y baja la cabeza al andar
 var _cabeza_max := -INF
 var n := 0
@@ -42,16 +45,20 @@ func _initialize() -> void:
 	if args.size() >= 6: fotos = args[5] != "sinfotos"
 	if args.size() >= 7: complexion = args[6]
 	if args.size() >= 8: suave = args[7] != "brusco"  # "brusco": sin el andar suave (para comparar)
+	natural = not "rigido" in args
+	frente = "frente" in args
 	root.set_flag(Window.FLAG_NO_FOCUS, true)
 	var ajustes = root.get_node("Ajustes")
 	ajustes.mapa_aleatorio = false
 	ajustes.intro = false
 	ajustes.hora_inicio = 13
+	ajustes.ahorro["precalentar"] = false  # (carga 40 s antes)
 	ajustes.guido_hd = hd
 	ajustes.personaje = {"altura": altura, "complexion": complexion}  # (solo en memoria: no se guarda)
 	var fisica = root.get_node("Fisica")
 	fisica.poner("pasos", nuevo)
 	fisica.poner("andar_suave", suave)
+	fisica.poner("andar_natural", natural)
 	fisica.poner("suavizado", false)
 	change_scene_to_file("res://escenas/mundo_3d.tscn")
 
@@ -90,8 +97,11 @@ func _process(_delta: float) -> bool:
 		if mundo.get("mat_silueta"):  # (con el mundo parado la silueta no sabe dónde está Guido y se le dibuja encima)
 			mundo.mat_silueta.set_shader_parameter("activa", 0.0)
 	cam.fov = 40.0
-	var mira := Vector3(j.global_position.x if n < EMPIEZA else inicio.x + _x_camara(), inicio.y + 0.7, inicio.z)
+	var mira := Vector3(j.global_position.x if n < EMPIEZA else inicio.x + _x_camara(), j.global_position.y + 0.7, inicio.z)
 	cam.global_position = mira + Vector3(0, 0.15, 4.2)
+	if frente:
+		mira = j.global_position + Vector3(0, 0.9, 0)
+		cam.global_position = mira + Vector3(3.6, 0.1, 0)
 	cam.look_at(mira, Vector3.UP)
 	_medir()
 	if n >= EMPIEZA and j.get("cabeza"):
