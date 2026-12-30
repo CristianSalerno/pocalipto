@@ -16,6 +16,7 @@ Las entradas nuevas van arriba.
 - **Comprobado:** `tools/pruebas_mele/probar.gd` (56 bien, 0 mal), `tools/pruebas_online/correr.sh mele` (dos juegos conectados pegándose, todo bien) y el inventario. Fotos en `_capturas_mele/`.
 - **Ojo, no es de esta tarea:** `tools/pruebas_tiro/probar.gd` da a veces 1 mal de 33, un tiro a las piernas que cuenta como cuerpo. Medido aparte: 58 de 400 en el juego sin estos cambios y 42 de 400 con ellos. Además, la prueba de la rueda pasa, pero muestra un error en `scripts/3d/vehiculos/pose_sentado.gd:37`, un archivo que no se tocó; sin investigar.
 - **Al unir con main:** había dos mazas y quedó una sola, la "Stakhanov sledgehammer" que rompe paredes; ahora también empuja y aturde a los zombies, y se agarra con las dos manos.
+- **Repetido con todo main junto:** `tools/pruebas_mele/probar.gd`, `tools/destruccion/armas.gd` (la maza abre la pared) y los golpes online, todo bien. La prueba de golpes ahora tiene en cuenta que Guido puede subir de nivel en fuerza justo al pegar.
 - **En esa prueba** se cambiaron dos esperas que contaban fotogramas y ahora cuentan segundos.
 - **Sin comprobar:** el rendimiento (sin medir, por pedido de Pablo), los rivales online y una partida real entre dos personas. Los supervivientes no reciben estos golpes.
 - **Dudas para Conie:** ¿el fuego amigo duele mucho o poco? Se cambia con `PARTE_AMIGA` y `TOPE_AMIGO` en `scripts/red/red_mundo.gd`.
