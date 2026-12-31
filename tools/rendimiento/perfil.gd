@@ -41,7 +41,8 @@ func _process(_delta: float) -> bool:
 		0:
 			if OS.get_environment("CUADROS") != "":
 				_n_cuadros = int(OS.get_environment("CUADROS"))
-			ruta = ruta if ruta in ["barrio", "bosque", "quieto"] else "este"
+			var con_horda := ruta == "horda"  # (31/12) la horda más grande, ya encima
+			ruta = ruta if ruta in ["barrio", "bosque", "quieto"] else ("quieto" if con_horda else "este")
 			_preparar()
 			if ruta == "este":  # al campo: 200 m al este del barrio, quieto
 				_poner(mundo.jugador, mundo.jugador.global_position + Vector3(200, 0, 0))
@@ -53,6 +54,11 @@ func _process(_delta: float) -> bool:
 				if mejor:
 					_poner(mundo.jugador, mejor.global_position + Vector3(1.6, 0, 1.2))
 			_t0 = Time.get_ticks_msec() / 1000.0
+			if con_horda:
+				mundo.noches_con_horda = 99
+				mundo.tope_enemigos = 999
+				mundo._lanzar_horda()
+				_t0 += 8.0
 			_fase = 1
 		1:
 			if Time.get_ticks_msec() / 1000.0 - _t0 > 6.0:
