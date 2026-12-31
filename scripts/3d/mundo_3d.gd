@@ -2221,6 +2221,7 @@ func _crear_ambiente() -> void:
 	add_child(tratamiento)
 	add_child(preload("res://scripts/3d/calidad_sola.gd").new())
 	add_child(preload("res://scripts/3d/descanso_lejano.gd").new())
+	add_child(preload("res://scripts/3d/resolucion_justa.gd").new())
 	add_child(preload("res://scripts/3d/chicas_lejos.gd").new())
 	aplicar_rendimiento()
 

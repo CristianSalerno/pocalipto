@@ -96,6 +96,8 @@ func _initialize() -> void:
 			ajustes.ahorro[clave] = false
 		else:
 			push_error("APAGAR: no existe la mejora " + clave)
+	if OS.get_environment("PLACA_FLOJA") != "":  # 1.5, 2...: dibuja de más, para imitar una placa de video floja
+		ajustes.escala_prueba = float(OS.get_environment("PLACA_FLOJA"))
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	change_scene_to_file("res://escenas/mundo_3d.tscn")
 
@@ -173,6 +175,10 @@ func _sin_tope() -> void:
 	var ajustes = root.get_node("Ajustes")
 	ajustes.vsync = false
 	ajustes.limite_fps = 0
+	if ajustes.escala_prueba != 1.0:
+		ajustes.ajustar_3d()
+		root.msaa_3d = Viewport.MSAA_8X
+		print("PLACA FLOJA: 3D a %s, ventana %s, escala %.2f" % [ajustes.tamano_3d(), root.size, root.scaling_3d_scale])
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 
