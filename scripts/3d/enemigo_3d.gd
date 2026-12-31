@@ -411,6 +411,13 @@ func _junta_pasos() -> bool:
 	if cuadro == _cuadro_movido:
 		_pasos_debe = mini(_pasos_debe + 1, 2)
 		return true
+	# ("fuera_a_saltos") Fuera de la pantalla y a más de 14 m: un paso largo cada cuatro (15 por segundo). Va igual
+	# de rápido y choca igual; cada uno empieza en un turno distinto para que no caigan todos en el mismo fotograma
+	if Ajustes.con_ahorro("fuera_a_saltos") and _fuera_de_vista():
+		if _pasos_debe < 3 and (Engine.get_physics_frames() + get_instance_id()) % 4 != 0:
+			_pasos_debe += 1
+			cuadro_saltado = cuadro
+			return true
 	_cuadro_movido = cuadro
 	_pasos_juntos = 1.0 + _pasos_debe
 	_pasos_debe = 0

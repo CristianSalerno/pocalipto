@@ -58,6 +58,8 @@ func _process(delta: float) -> void:
 	_sin_mirar += delta
 	if _sin_mirar < _descanso and not _voz.playing:
 		return
+	if _sin_mirar < 0.05 and Ajustes.con_ahorro("fuera_a_saltos"):
+		return  # (31/12) veinte veces por segundo alcanza para oírlo a tiempo
 	delta = _sin_mirar
 	_sin_mirar = 0.0
 	var sv := SonidoVivo
