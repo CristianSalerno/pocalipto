@@ -118,7 +118,14 @@ var _tras_voces := 0  # cuántos quedan por leer cuando las voces de los infecta
 
 ## ¿Están ya leídas las voces de los infectados? (31/12) Si no, el primer gruñido las leía de golpe: 30-40 ms.
 func voces_leidas() -> bool:
-	return not Ajustes.con_ahorro("sonido_en_hilo") or _por_leer.size() < _tras_voces - LEE_JUNTOS or _por_leer.is_empty() and _leyendo.is_empty()
+	if _por_leer.is_empty() or not Ajustes.con_ahorro("sonido_en_hilo"):
+		return true
+	if _por_leer.size() > _tras_voces:
+		return false
+	for ruta in _leyendo:
+		if ruta.contains("/zombi/"):
+			return false
+	return true
 
 
 var _leyendo: PackedStringArray = []  # los que están leyendo otros hilos ("sonido_en_hilo")
