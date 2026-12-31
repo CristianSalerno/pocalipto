@@ -2981,7 +2981,12 @@ func _process(delta: float) -> void:
 	var aviso := ""
 	var arbol_campo := _arbol_campo
 	if hud.get("pistas"):  # HUD nuevo: pistas de teclas chiquitas (scripts/hud/pistas_teclas.gd)
-		_poner_pistas(_pistas_a_pie(arbol_campo), delta)
+		_espera_pistas -= delta
+		if _espera_pistas <= 0.0 or cosa_cercana != _pistas_de or not Ajustes.con_ahorro("mirar_por_turnos"):
+			_espera_pistas = 0.1
+			_pistas_de = cosa_cercana
+			_pistas_puestas = _pistas_a_pie(arbol_campo)
+		_poner_pistas(_pistas_puestas, delta)
 	else:
 		if cosa_cercana:
 			aviso = "E: " + cosa_cercana.texto_accion()
@@ -3024,6 +3029,10 @@ func _pistas_de_cosa(cosa: Node) -> Array:
 
 
 ## A pie: lo que tienes cerca, y lo que llevas en la mano (solo las primeras veces).
+var _espera_pistas := 0.0
+var _pistas_de: Variant = null
+var _pistas_puestas: Array = []
+
 func _pistas_a_pie(arbol_campo: Vector3) -> Array:
 	var lista: Array = []
 	if cosa_cercana:
@@ -3042,7 +3051,7 @@ func _pistas_a_pie(arbol_campo: Vector3) -> Array:
 		lista.append({"accion": "construir", "texto": "Dig & build", "aprender": "bunker"})
 	lista.append({"accion": "rueda", "texto": "Action wheel", "detalle": "hold", "aprender": "rueda"})
 	if _tiempo_pista_vista > 0.0:  # acabas de pulsar V
-		_tiempo_pista_vista -= get_process_delta_time()
+		_tiempo_pista_vista -= maxf(get_process_delta_time(), 0.1 if Ajustes.con_ahorro("mirar_por_turnos") else 0.0)
 		if primera_persona:
 			lista.append({"accion": "@raton", "texto": "Look", "aprender": "mirar"})
 		lista.append({"accion": "vista", "texto": "Top view" if primera_persona else "First person", "aprender": "vista"})
@@ -3861,6 +3870,23 @@ func _al_nuevo_dia(numero: int) -> void:
 
 ## ¿Estás a cubierto de la lluvia? (bajo techo, en el coche, en el búnker, en la fábrica...)
 func a_cubierto() -> bool:
+	# (31/12) Lo preguntan varios a la vez en cada fotograma: vale la misma respuesta un ratito
+	var p := jugador.global_position
+	var clave := Vector3i(floori(p.x), floori(p.y), floori(p.z))
+	var ahora := Time.get_ticks_msec()
+	if clave == _cubierto_en and ahora < _cubierto_hasta and coche_actual == null and Ajustes.con_ahorro("mirar_por_turnos"):
+		return _cubierto
+	_cubierto_en = clave
+	_cubierto_hasta = ahora + 150
+	_cubierto = _mirar_si_a_cubierto()
+	return _cubierto
+
+
+var _cubierto := false
+var _cubierto_en := Vector3i.MAX
+var _cubierto_hasta := 0
+
+func _mirar_si_a_cubierto() -> bool:
 	if jugador.suelo_y < -1.0 or coche_actual:
 		return true
 	var p := jugador.global_position
@@ -4687,10 +4713,19 @@ func _visual(cuerpo: Node, t: Transform3D) -> Transform3D:
 
 
 func _colocar_camara(delta: float) -> void:
-	# El círculo transparente y la silueta solo van en la vista de arriba normal (se encienden abajo)
-	_poner_corte(false)
-	if mat_silueta:
-		mat_silueta.set_shader_parameter("activa", 0.0)
+	# El círculo transparente y la silueta solo van en la vista de arriba normal. (31/12: antes se apagaban y se
+	# volvían a encender en cada fotograma, material por material; ahora se ponen una sola vez)
+	_corte_puesto = false
+	_colocar_camara_ya(delta)
+	if not _corte_puesto:
+		_poner_corte(false)
+		if mat_silueta:
+			mat_silueta.set_shader_parameter("activa", 0.0)
+
+
+var _corte_puesto := false
+
+func _colocar_camara_ya(delta: float) -> void:
 	if modulo("planta") and modulo("planta").camara_propia(camara, delta):
 		return  # (MS-10) el final de la planta
 	if modulo("campana") and modulo("campana").lleva_camara(camara, delta):
@@ -4787,6 +4822,7 @@ func _colocar_camara(delta: float) -> void:
 		modulo("cerros").sobre_la_ladera(camara, pos_dibujada, delta)
 	if modulo("vicios"):
 		modulo("vicios").mover_camara(camara, false)
+	_corte_puesto = true
 	_poner_corte(camara_arriba.nueva and camara_arriba.con_corte)
 	mat_silueta.set_shader_parameter("activa", 1.0 if camara_arriba.nueva and camara_arriba.con_silueta and jugador.modelo.visible else 0.0)
 	mat_silueta.set_shader_parameter("pos_jugador", pos_dibujada)
@@ -4798,6 +4834,20 @@ func _colocar_camara(delta: float) -> void:
 ## ¿Está el jugador bajo un tejado (casa del barrio o nave de la fábrica)?
 func _en_casa_desde_arriba() -> bool:
 	var j := Vector2i(floori(jugador.global_position.x), floori(jugador.global_position.z))
+	var ahora := Time.get_ticks_msec()
+	if j == _casa_en and ahora < _casa_hasta and Ajustes.con_ahorro("mirar_por_turnos"):
+		return _casa_si
+	_casa_en = j
+	_casa_hasta = ahora + 150
+	_casa_si = _mirar_si_en_casa(j)
+	return _casa_si
+
+
+var _casa_en := Vector2i.MAX
+var _casa_hasta := 0
+var _casa_si := false
+
+func _mirar_si_en_casa(j: Vector2i) -> bool:
 	for techo in get_tree().get_nodes_in_group("techos"):
 		if techo.cubre(j):
 			return true
@@ -4806,12 +4856,21 @@ func _en_casa_desde_arriba() -> bool:
 
 ## Posiciones de los infectados que te persiguen o atacan (para que la cámara los encuadre).
 func _enemigos_que_atacan() -> Array:
+	var ahora := Time.get_ticks_msec()
+	if ahora < _atacan_hasta and Ajustes.con_ahorro("mirar_por_turnos"):
+		return _atacan
+	_atacan_hasta = ahora + 100  # (la cámara los sigue despacio)
 	var lista := []
+	_atacan = lista
 	for e in get_tree().get_nodes_in_group("enemigos"):
 		if e.salud > 0.0 and e.estado in ["perseguir", "atacar", "horda"]:
 			if absf(e.global_position.y - jugador.global_position.y) < 3.0:  # no los del otro piso
 				lista.append(e.global_position)
 	return lista
+
+
+var _atacan := []
+var _atacan_hasta := 0
 
 
 ## Viaje suave de la cámara al pulsar V (fase 3): sale de donde estaba y llega a la vista nueva.

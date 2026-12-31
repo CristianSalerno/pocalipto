@@ -267,6 +267,7 @@ func _process(delta: float) -> void:
 		for d in [Vector3(300, 0, 0), Vector3(-300, 0, 0), Vector3(0, 0, 300), Vector3(0, 0, -300)]:
 			if zona(j + d) > 0.01:
 				cerca_nevado = true
+	_se_ve_nieve = cerca_nevado
 	_espera_mat -= delta
 	if cerca_nevado and _espera_mat <= 0.0:
 		_espera_mat = 4.0
@@ -279,28 +280,43 @@ func _process(delta: float) -> void:
 
 # ---------------------------------------------------------------- materiales comunes
 
+var _se_ve_nieve := false
+
 func _poner_encima() -> void:
 	var Atrezo = load("res://scripts/3d/atrezo.gd")
 	for clave: String in Atrezo._materiales:
 		for nombre in DE_FUERA:
 			if clave.begins_with(nombre + "_"):
 				_encimar(Atrezo._materiales[clave])
+	# (31/12: todo junto eran 45 ms de golpe cada 4 segundos; ahora va por pedacitos en Reparto)
 	for t in get_tree().get_nodes_in_group("techos"):  # los tejados del pueblo llevan su propia copia
-		for malla in t.find_children("*", "MeshInstance3D", true, false):
-			_encimar(malla.material_override)
-			if malla.mesh:
-				for i in malla.mesh.get_surface_count():
-					_encimar(malla.get_active_material(i))
+		Reparto.encargar(_encimar_en.bind(t.get_instance_id(), "MeshInstance3D"), Reparto.BORRAR)
 	var mg: Node = mundo.mundo_grande
 	if mg == null:
 		return
 	for v in ["_mat_suelo", "_mat_asfalto", "_mat_teja"]:
 		_encimar(mg.get(v))
-	for mm in mg.find_children("*", "MultiMeshInstance3D", true, false):
-		var multi := (mm as MultiMeshInstance3D).multimesh
-		if multi and multi.mesh:
-			for i in multi.mesh.get_surface_count():
-				_encimar(multi.mesh.surface_get_material(i))
+	for hijo in mg.get_children():
+		Reparto.encargar(_encimar_en.bind(hijo.get_instance_id(), "MultiMeshInstance3D"), Reparto.BORRAR)
+
+
+## Le pone la nieve a lo que cuelga de ese nodo (si sigue estando y todavía se ve nieve por aquí).
+func _encimar_en(id: int, clase: String) -> void:
+	var de := instance_from_id(id) as Node
+	if de == null or not _se_ve_nieve:
+		return
+	var todos := de.find_children("*", clase, true, false)
+	if de.is_class(clase):
+		todos.append(de)
+	for n in todos:
+		if n is MeshInstance3D:
+			_encimar(n.material_override)
+			if n.mesh:
+				for i in n.mesh.get_surface_count():
+					_encimar(n.get_active_material(i))
+		elif n is MultiMeshInstance3D and n.multimesh and n.multimesh.mesh:
+			for i in n.multimesh.mesh.get_surface_count():
+				_encimar(n.multimesh.mesh.surface_get_material(i))
 
 
 func _encimar(m) -> void:

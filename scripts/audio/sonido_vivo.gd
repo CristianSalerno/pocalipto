@@ -111,19 +111,21 @@ func _apuntar_lectura() -> void:
 	_por_leer.reverse()  # (se sacan del final)
 
 
-var _leyendo := ""  # el que está leyendo otro hilo ("sonido_en_hilo")
+var _leyendo: PackedStringArray = []  # los que están leyendo otros hilos ("sonido_en_hilo")
+const LEE_JUNTOS := 8
 
 func _leer_uno() -> void:
 	var ultimo := _por_leer.size() - 1
-	if _leyendo != "":
-		if ResourceLoader.load_threaded_get_status(_leyendo) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			return
-		_leidos.append(ResourceLoader.load_threaded_get(_leyendo) as AudioStream)
-		_leyendo = ""
-		_por_leer.resize(ultimo)
-		return
-	if Ajustes.con_ahorro("sonido_en_hilo") and ResourceLoader.load_threaded_request(_por_leer[ultimo]) == OK:
-		_leyendo = _por_leer[ultimo]
+	if Ajustes.con_ahorro("sonido_en_hilo") or not _leyendo.is_empty():
+		for i in range(_leyendo.size() - 1, -1, -1):
+			if ResourceLoader.load_threaded_get_status(_leyendo[i]) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				_leidos.append(ResourceLoader.load_threaded_get(_leyendo[i]) as AudioStream)
+				_leyendo.remove_at(i)
+		while _leyendo.size() < LEE_JUNTOS and not _por_leer.is_empty():
+			var ruta := _por_leer[_por_leer.size() - 1]
+			_por_leer.resize(_por_leer.size() - 1)
+			if ResourceLoader.load_threaded_request(ruta) == OK:
+				_leyendo.append(ruta)
 		return
 	_leidos.append(load(_por_leer[ultimo]) as AudioStream)
 	_por_leer.resize(ultimo)
@@ -146,7 +148,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if not _por_leer.is_empty():
+	if not _por_leer.is_empty() or not _leyendo.is_empty():
 		_leer_uno()
 	var justo: bool = Ajustes.con_ahorro("guiones_justos")
 	_espera_vigilar -= delta

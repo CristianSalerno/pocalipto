@@ -130,6 +130,7 @@ var ahorro := {
 	"paso_por_cuadro": true,  # la gente a más de 12 m da un paso largo por fotograma dibujado, no dos o tres cortos
 	"suelo_recordado": true,  # de lejos, la altura del piso se mira cada 25 cm andados; las ventanas, cada 12
 	"sonido_en_hilo": true,  # los sonidos se leen del disco en otro núcleo
+	"mirar_por_turnos": true,  # techos, pistas de teclas, vaho y rivales que te ven: 7-10 veces por segundo, no en cada fotograma
 	"flojo_gente": true,  # hordas más chicas, y los infectados que pasean lejos piensan menos
 }
 const NOMBRES_AHORRO := {
@@ -179,6 +180,7 @@ const NOMBRES_AHORRO := {
 	"paso_por_cuadro": "Far people take one long step per frame",
 	"suelo_recordado": "Far people check the ground less often",
 	"sonido_en_hilo": "Sounds loaded on another core",
+	"mirar_por_turnos": "Roofs, key hints, breath: 10 checks a second",
 	"flojo_gente": "Very low: smaller hordes, lazier far infected",
 }
 
