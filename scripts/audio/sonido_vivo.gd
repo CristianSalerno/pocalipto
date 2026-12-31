@@ -109,6 +109,16 @@ func _apuntar_lectura() -> void:
 			if archivo.get_extension() in ["wav", "ogg"]:
 				_por_leer.append(carpeta + archivo)
 	_por_leer.reverse()  # (se sacan del final)
+	for ruta in _por_leer:
+		if not ruta.begins_with(CARPETA + "zombi/"):
+			_tras_voces += 1
+
+
+var _tras_voces := 0  # cuántos quedan por leer cuando las voces de los infectados ya están pedidas
+
+## ¿Están ya leídas las voces de los infectados? (31/12) Si no, el primer gruñido las leía de golpe: 30-40 ms.
+func voces_leidas() -> bool:
+	return not Ajustes.con_ahorro("sonido_en_hilo") or _por_leer.size() < _tras_voces - LEE_JUNTOS or _por_leer.is_empty() and _leyendo.is_empty()
 
 
 var _leyendo: PackedStringArray = []  # los que están leyendo otros hilos ("sonido_en_hilo")

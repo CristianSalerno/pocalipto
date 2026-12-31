@@ -148,6 +148,8 @@ func _sonar(que: String, volumen_db: float, alcance := 25.0) -> void:
 	var p: int = PRIORIDAD.get(que, 0)
 	if _voz.playing and p < _prioridad_actual:
 		return
+	if not SonidoVivo.voces_leidas():
+		return  # (solo los primeros segundos de la partida)
 	var s := SonidoVivo.uno("zombi/" + que)
 	if s == null:
 		return
