@@ -122,7 +122,26 @@ func _registrar() -> void:
 		_ahora = t
 
 
+var _turno := randi() % 8
+var _lejos := false
+
+## A más de 45 m, o detrás de la cámara, el punto intermedio no se distingue. (Se mira cada 8 cuadros.)
+func _no_se_nota() -> bool:
+	_turno += 1
+	if _turno % 8 == 0:
+		_lejos = false
+		if sigue == null and Ajustes.con_ahorro("suavizado_cerca"):
+			var cam := get_viewport().get_camera_3d()
+			if cam != null:
+				var hacia := cuerpo.global_position - cam.global_position
+				var d := hacia.length_squared()
+				_lejos = d > 2025.0 or d > 100.0 and hacia.dot(cam.global_basis.z) > 0.0
+	return _lejos
+
+
 func _process(_delta: float) -> void:
+	if _no_se_nota():
+		return
 	_registrar()
 	if not _activo():
 		return

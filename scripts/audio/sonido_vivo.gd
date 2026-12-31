@@ -100,7 +100,7 @@ var _leidos: Array[AudioStream] = []   # (guardados: si nadie los tiene, se olvi
 
 ## Sin esto, el primer gemido o la primera pisada leía sus veinte variantes de golpe: 13-20 ms de tirón.
 func _apuntar_lectura() -> void:
-	for carpeta: String in [CARPETA + "zombi/", CARPETA + "pisadas/", CARPETA + "animales/", CARPETA + "entorno/", CARPETA + "ambiente/",
+	for carpeta: String in [CARPETA + "zombi/", CARPETA + "pisadas/", CARPETA + "armas/", CARPETA + "animales/", CARPETA + "entorno/", CARPETA + "ambiente/",
 			CARPETA + "suspenso/", CARPETA + "tension/", CARPETA + "casas/", CARPETA + "cuerpo/", CARPETA + "equipo/", CARPETA + "pasos/",
 			CARPETA + "pajaros/", CARPETA + "bichos/", CARPETA + "invierno/", CARPETA + "bici/", CARPETA + "hogar/", CARPETA + "techos/",
 			CARPETA + "pueblos/", CARPETA + "vicios/", CARPETA + "mar/", CARPETA + "planta/", CARPETA + "campana/", "res://assets/audio/limosna/",
@@ -115,6 +115,10 @@ func _apuntar_lectura() -> void:
 	for ruta in _por_leer:
 		if not ruta.begins_with(CARPETA + "zombi/"):
 			_tras_voces += 1
+
+
+func todo_leido() -> bool:
+	return _por_leer.is_empty() and _leyendo.is_empty() or not Ajustes.con_ahorro("sonido_en_hilo")
 
 
 var _tras_voces := 0  # cuántos quedan por leer cuando las voces de los infectados ya están pedidas
