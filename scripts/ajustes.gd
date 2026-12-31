@@ -132,6 +132,7 @@ var ahorro := {
 	"sonido_en_hilo": true,  # los sonidos se leen del disco en otro núcleo
 	"suavizado_cerca": true,  # de lejos o detrás de la cámara no se calcula el punto intermedio entre dos pasos
 	"luz_justa": true,  # la sombra del resplandor de la linterna en 2 caras y no 6; la lámpara en un apagón no se calcula
+	"pasos_justos": true,  # con cualquier calidad: por debajo de 45 fps, a pie, 30 pasos de movimiento por segundo y no 60
 	"mirar_por_turnos": true,  # techos, pistas de teclas, vaho y rivales que te ven: 7-10 veces por segundo, no en cada fotograma
 	"flojo_gente": true,  # hordas más chicas, y los infectados que pasean lejos piensan menos
 }
@@ -184,6 +185,7 @@ const NOMBRES_AHORRO := {
 	"sonido_en_hilo": "Sounds loaded on another core",
 	"suavizado_cerca": "Smooth movement only where you can see it",
 	"luz_justa": "Flashlight glow: cheaper shadow",
+	"pasos_justos": "30 movement steps when the PC struggles",
 	"mirar_por_turnos": "Roofs, key hints, breath: 10 checks a second",
 	"flojo_gente": "Very low: smaller hordes, lazier far infected",
 }
