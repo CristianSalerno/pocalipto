@@ -101,7 +101,18 @@ func _apuntar(ahora: int) -> void:
 
 func _guardar() -> void:
 	super()
-	print("QUIÉN MEDIA: " + _primeros(_total, 25, float(_n)))
+	print("QUIÉN MEDIA: " + _primeros(_total, int(OS.get_environment("CUANTOS")) if OS.get_environment("CUANTOS") != "" else 25, float(_n)))
+	var suma := 0.0
+	for k in _total:
+		suma += _total[k]
+	print("SUMA DE GUIONES (sin el cronómetro): %.2f ms por fotograma, %d guiones" % [suma / _n, _total.size()])
+	# Lo que mueve el motor por su cuenta (animaciones, partículas, relojes, voces...)
+	var motor := {}
+	for n in root.find_children("*", "", true, false):
+		if n.is_processing_internal() or n.is_physics_processing_internal():
+			motor[n.get_class()] = motor.get(n.get_class(), 0) + 1
+	print("MOTOR: ", motor, " nodos ", Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+		" · en process_frame ", process_frame.get_connections().size(), " · en physics_frame ", physics_frame.get_connections().size())
 
 
 func _primeros(d: Dictionary, cuantos: int, entre: float) -> String:
