@@ -146,6 +146,8 @@ func _montar_vitrina() -> void:
 	_vitrina = Node3D.new()
 	camara.add_child(_vitrina)
 	_vitrina.position = Vector3(0, 0, -DISTANCIA)
+	if Nevada.actual:
+		Nevada.actual.precalentar(true)
 	var piezas: Array[Node3D] = []
 	var vistos := {}
 	var pila: Array[Node] = [mundo]
@@ -308,6 +310,8 @@ func _process(_delta: float) -> void:
 		return
 	# Listo: se quita todo y se enseña el juego
 	_vitrina.queue_free()
+	if Nevada.actual:
+		Nevada.actual.precalentar(false)
 	for m in _muestras:
 		if is_instance_valid(m):
 			m.queue_free()

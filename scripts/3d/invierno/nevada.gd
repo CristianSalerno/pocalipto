@@ -264,16 +264,23 @@ func _process(delta: float) -> void:
 	# La segunda pasada de los materiales comunes, solo mientras se ve nieve por aquí
 	var cerca_nevado := hay > 0.01
 	if not cerca_nevado:
-		for d in [Vector3(300, 0, 0), Vector3(-300, 0, 0), Vector3(0, 0, 300), Vector3(0, 0, -300)]:
+		# (31/12) Desde arriba no se ve ni a 60 m: la segunda pasada no se dibuja si la nieve está a más de 110
+		# (y una vez puesta, no se quita hasta estar lejos de verdad: ponerla y sacarla es lo que cuesta)
+		var m := 300.0 if mundo.primera_persona or mundo.coche_actual or not _con_nieve.is_empty() or not Ajustes.con_ahorro("mirar_por_turnos") else 110.0
+		for d in [Vector3(m, 0, 0), Vector3(-m, 0, 0), Vector3(0, 0, m), Vector3(0, 0, -m)]:
 			if zona(j + d) > 0.01:
 				cerca_nevado = true
 	_se_ve_nieve = cerca_nevado
 	_espera_mat -= delta
-	if cerca_nevado and _espera_mat <= 0.0:
-		_espera_mat = 4.0
+	if _precalentando:
+		pass
+	elif cerca_nevado and _espera_mat <= 0.0:
+		_espera_mat = 6.0
 		_poner_encima()
 	elif not cerca_nevado and not _con_nieve.is_empty():
 		_quitar_encima()
+	if not _por_cambiar.is_empty() and _pila_techos.is_empty() and _pila_campo.is_empty():
+		_cambiar_todos()
 	_mover_huellas(delta, j, hay, nevando)
 	_mover_copos(j, maxf(nevando, zona_j * 0.16))
 
@@ -289,34 +296,61 @@ func _poner_encima() -> void:
 			if clave.begins_with(nombre + "_"):
 				_encimar(Atrezo._materiales[clave])
 	# (31/12: todo junto eran 45 ms de golpe cada 4 segundos; ahora va por pedacitos en Reparto)
-	for t in get_tree().get_nodes_in_group("techos"):  # los tejados del pueblo llevan su propia copia
-		Reparto.encargar(_encimar_en.bind(t.get_instance_id(), "MeshInstance3D"), Reparto.BORRAR)
+	if not _pila_techos.is_empty() or not _pila_campo.is_empty():
+		return  # todavía va por la vuelta anterior
+	_pila_techos.assign(get_tree().get_nodes_in_group("techos"))  # los tejados del pueblo llevan su propia copia
+	Reparto.encargar(_seguir_encimando, Reparto.NORMAL + 0.5)
 	var mg: Node = mundo.mundo_grande
 	if mg == null:
 		return
 	for v in ["_mat_suelo", "_mat_asfalto", "_mat_teja"]:
 		_encimar(mg.get(v))
-	for hijo in mg.get_children():
-		Reparto.encargar(_encimar_en.bind(hijo.get_instance_id(), "MultiMeshInstance3D"), Reparto.BORRAR)
+	_pila_campo.assign(mg.get_children())
 
 
-## Le pone la nieve a lo que cuelga de ese nodo (si sigue estando y todavía se ve nieve por aquí).
-func _encimar_en(id: int, clase: String) -> void:
-	var de := instance_from_id(id) as Node
-	if de == null or not _se_ve_nieve:
-		return
-	var todos := de.find_children("*", clase, true, false)
-	if de.is_class(clase):
-		todos.append(de)
-	for n in todos:
-		if n is MeshInstance3D:
+var _pila_techos := []  # nodos que falta mirar (piezas sueltas de los techos y casas)
+var _pila_campo := []  # lo mismo en el campo (solo piezas repetidas)
+
+## Sigue poniendo nieve donde quedó la vuelta anterior, hasta 0,7 ms por fotograma.
+func _seguir_encimando() -> void:
+	var t0 := Time.get_ticks_usec()
+	while not _pila_techos.is_empty() or not _pila_campo.is_empty():
+		if not _se_ve_nieve:
+			_pila_techos.clear()
+			_pila_campo.clear()
+			return
+		var de_techos := not _pila_techos.is_empty()
+		var pila := _pila_techos if de_techos else _pila_campo
+		var n = pila.pop_back()
+		if not is_instance_valid(n):
+			continue
+		pila.append_array(n.get_children())
+		if de_techos and n is MeshInstance3D:
 			_encimar(n.material_override)
 			if n.mesh:
 				for i in n.mesh.get_surface_count():
 					_encimar(n.get_active_material(i))
-		elif n is MultiMeshInstance3D and n.multimesh and n.multimesh.mesh:
+		elif not de_techos and n is MultiMeshInstance3D and n.multimesh and n.multimesh.mesh:
 			for i in n.multimesh.mesh.get_surface_count():
 				_encimar(n.multimesh.mesh.surface_get_material(i))
+		if Time.get_ticks_usec() - t0 > 700 and Reparto.activo() and not _precalentando:
+			Reparto.encargar(_seguir_encimando, Reparto.NORMAL + 0.5)
+			return
+
+
+var _precalentando := false
+
+## Con la pantalla de carga delante, todos los materiales con su nieve puesta: así la tarjeta prepara cada
+## combinación. Antes se preparaban al llegar a la primera nieve: 70-100 ms de tirón, dos o tres veces.
+func precalentar(si: bool) -> void:
+	_precalentando = si
+	if not con or _encima == null:
+		return
+	if si:
+		_se_ve_nieve = true
+		_poner_encima()
+		_seguir_encimando()
+	# (al terminar no se quita aquí: si no hay nieve cerca la saca _process en el primer fotograma, todavía tapado)
 
 
 func _encimar(m) -> void:
@@ -324,11 +358,27 @@ func _encimar(m) -> void:
 		return
 	if m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED or m.emission_enabled:
 		return
-	m.next_pass = _encima
 	_con_nieve[m] = true
+	if _precalentando or not Reparto.activo():
+		m.next_pass = _encima
+	else:
+		_por_cambiar.append(m)
+
+
+## (31/12) Al cambiarle algo a un material, Godot rehace TODAS las piezas del mundo que lo usan: con los
+## compartidos son 30-90 ms. De a uno por fotograma sale peor (cada pieza se rehace varias veces: probado), así
+## que se juntan mientras se recorre el mundo y se cambian todos en un solo fotograma, al terminar la vuelta.
+var _por_cambiar := []
+
+func _cambiar_todos() -> void:
+	for m: Material in _por_cambiar:
+		if _con_nieve.has(m) and m.next_pass == null:
+			m.next_pass = _encima
+	_por_cambiar.clear()
 
 
 func _quitar_encima() -> void:
+	_por_cambiar.clear()
 	for m in _con_nieve:
 		if m.next_pass == _encima:
 			m.next_pass = null
