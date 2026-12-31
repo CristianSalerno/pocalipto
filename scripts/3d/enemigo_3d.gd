@@ -206,6 +206,9 @@ func _physics_process(delta: float) -> void:
 			return
 	if presa != null and _cazar_presa(delta):
 		return
+	if _junta_pasos():
+		return
+	delta *= _pasos_juntos
 	# R-07: los que pasean lejos de ti (a más de 45 m) piensan 5 veces por segundo, no 60.
 	# (Los de la horda, los que te persiguen o investigan siguen pensando en cada fotograma.)
 	if estado == "deambular" and Ajustes.con_ahorro("menos_trabajo") and not Red.activa():
@@ -389,6 +392,35 @@ func _duerme(delta: float) -> bool:
 	var lejos := global_position.distance_to(jugador.global_position)
 	_sueno = lejos > DUERME_A and not Red.activa() and jugador.nivel_ruido() * OIDO_POR_RUIDO < lejos
 	return _sueno
+
+
+var _pasos_juntos := 1.0  # cuántos pasos de física vale este
+var _pasos_debe := 0
+var _cuadro_movido := -1
+var _juntado_en := -1
+
+## (31/12, "paso_por_cuadro") Con el juego lento hay dos o tres pasos de física por fotograma dibujado: el que
+## está a más de 12 m y no te pega los da juntos, en uno solo más largo. Con el juego fluido no cambia nada.
+func _junta_pasos() -> bool:
+	_pasos_juntos = 1.0
+	if estado == "atacar" or Red.activa() or not Ajustes.con_ahorro("paso_por_cuadro") \
+			or global_position.distance_squared_to(jugador.global_position) < 144.0:
+		_pasos_debe = 0
+		return false
+	var cuadro := Engine.get_process_frames()
+	if cuadro == _cuadro_movido:
+		_pasos_debe = mini(_pasos_debe + 1, 2)
+		return true
+	_cuadro_movido = cuadro
+	_pasos_juntos = 1.0 + _pasos_debe
+	_pasos_debe = 0
+	_juntado_en = Engine.get_physics_frames()
+	return false
+
+
+## Los que vale el paso de ahora mismo (1 si este paso no pidió juntarlos: compañeros, encargos...).
+func _pasos_de_ahora() -> float:
+	return _pasos_juntos if _juntado_en == Engine.get_physics_frames() else 1.0
 
 
 var _sin_animar := 0.0  # segundos que lleva sin mover el muñeco
@@ -907,7 +939,10 @@ func _moverse(velocidad: float, delta: float) -> void:
 	if _descansa_quieto(delta):
 		return
 	var antes := _plano(global_position)
+	var pasos := _pasos_de_ahora()
+	velocity *= pasos  # (move_and_slide avanza siempre un paso de los normales)
 	move_and_slide()
+	velocity /= pasos
 	_mirar_atasco(velocidad, delta)
 	global_position.y = _a_suelo(delta)
 	if direccion != Vector3.ZERO:
@@ -999,8 +1034,24 @@ func _descansa_quieto(delta: float) -> bool:
 
 ## Altura de los pies: pegado al suelo, pero si se acaba el techo (o le abren la trampilla) cae, no se teletransporta.
 func _a_suelo(delta: float) -> float:
-	var h := MundoVivo.altura(global_position)
+	var h := _altura_piso(delta)
 	return h if global_position.y - h < 0.6 or not Fisica.on("techos") else maxf(h, global_position.y - 9.0 * delta)
+
+
+var _piso_en := Vector3.INF
+var _piso_alto := 0.0
+var _piso_hace := 0.0
+
+## La altura del piso. De lejos ("suelo_recordado") se vuelve a mirar cada 25 cm andados o cada 0,3 s.
+func _altura_piso(delta: float) -> float:
+	_piso_hace += delta
+	if _piso_hace < 0.3 and Ajustes.con_ahorro("suelo_recordado") and global_position.distance_squared_to(jugador.global_position) > 625.0 \
+			and Vector2(global_position.x - _piso_en.x, global_position.z - _piso_en.z).length_squared() < 0.0625:
+		return _piso_alto
+	_piso_hace = 0.0
+	_piso_en = global_position
+	_piso_alto = MundoVivo.altura(global_position)
+	return _piso_alto
 
 
 ## (volando de un golpe o cayéndose) Lo que baja el suelo de golpe al pasar el borde de un techo.
@@ -1127,10 +1178,12 @@ func _mismo_piso() -> bool:
 
 
 var _en_ventana := false
+var _ventana_en := Vector3.INF
 
 ## Al pasar por una ventana rota, el muñeco sube como si trepara por el alféizar.
 func _trepar(delta: float) -> void:
-	if _tiempo_quieto == 0.0:  # (parado, no hace falta volver a mirarlo cada vez)
+	if _tiempo_quieto == 0.0 and (_ventana_en.distance_squared_to(global_position) > 0.0144 or not Ajustes.con_ahorro("suelo_recordado")):  # (parado, no hace falta volver a mirarlo cada vez)
+		_ventana_en = global_position
 		var casilla := Vector2i(floori(global_position.x), floori(global_position.z))
 		_en_ventana = mundo.ventanas.has(casilla) or (mundo.modulo("casas") != null and mundo.modulo("casas").trepando(global_position)) \
 				or (mundo.modulo("hogar") != null and mundo.modulo("hogar").trepando(global_position))

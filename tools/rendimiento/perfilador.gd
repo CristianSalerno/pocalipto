@@ -103,7 +103,7 @@ func _escribir() -> void:
 		f.store_line("\n=== por tiempo %s (ms por cuadro · veces por cuadro · µs por llamada)" % ("PROPIO" if modo == 1 else "TOTAL, con lo que llama"))
 		var ids := _suma.keys()
 		ids.sort_custom(func(a, b): return _suma[a][modo] > _suma[b][modo])
-		for id in ids.slice(0, 110):
+		for id in ids.slice(0, 260):
 			var x: Array = _suma[id]
 			f.store_line("%8.3f %8.1f %9.1f  %s" % [x[modo] / n * 1000.0, x[0] / n, x[modo] / maxf(x[0], 1) * 1000000.0, _nombres.get(id, str(id))])
 	f.close()

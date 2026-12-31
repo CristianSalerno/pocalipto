@@ -54,6 +54,7 @@ var _hb := PackedFloat32Array()
 var _via := PackedInt32Array()
 var _niv := PackedByteArray()
 var _tun := PackedByteArray()
+var _celdas_tunel := {}  # lo mismo, solo los tramos de túnel (casi todo el mapa no tiene ninguno)
 var _celdas := {}  # int -> PackedInt32Array de tramos
 var _de_parcela := {}  # Vector2i -> PackedInt32Array de tramos (los dibuja esa parcela)
 
@@ -227,12 +228,10 @@ func distancias(x: float, z: float) -> Vector3:
 ## Si el punto está en un túnel (o sobre él): la altura del piso del túnel. Si no, -INF.
 ## "punta": metros de más por delante de cada boca (para que no caigan rocas sobre el portal).
 func tunel(x: float, z: float, margen := 7.6, punta := 0.0) -> float:
-	var ids = _celdas.get(_clave(x, z))
+	var ids = _celdas_tunel.get(_clave(x, z))
 	if ids == null:
 		return -INF
 	for e: int in ids:
-		if _tun[e] == 0:
-			continue
 		var a := Vector2(_ax[e], _az[e])
 		var u := Vector2(_bx[e], _bz[e]) - a
 		var t := (Vector2(x, z) - a).dot(u) / u.length_squared()
@@ -1074,6 +1073,10 @@ func _apuntar(numero: int) -> void:
 				if not _celdas.has(c):
 					_celdas[c] = PackedInt32Array()
 				_celdas[c].append(e)
+				if _tun[e] != 0:
+					if not _celdas_tunel.has(c):
+						_celdas_tunel[c] = PackedInt32Array()
+					_celdas_tunel[c].append(e)
 		var m: Vector2 = (p[i] + p[i + 1]) * 0.5 / mg.TAM
 		var parcela := Vector2i(floori(m.x), floori(m.y))
 		if not _de_parcela.has(parcela):

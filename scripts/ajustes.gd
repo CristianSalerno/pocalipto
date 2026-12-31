@@ -125,6 +125,11 @@ var ahorro := {
 	"guiones_justos": true,  # cielo, minimapa, iconos, sonido y personajes de lejos no se recalculan en cada fotograma
 	"flojo_pasos": true,  # si la PC no llega, los movimientos se calculan 30 veces por segundo y no 60 (a pie)
 	"flojo_chicas": true,  # las piezas chicas sueltas no se dibujan de lejos (scripts/3d/chicas_lejos.gd)
+	# 31/12/2026: lo que más pesaba en Windows es el procesador, no la tarjeta de video
+	"autos_dormidos": true,  # los vehículos estacionados lejos descansan enseguida (también acoplados y barcos en su tráiler)
+	"paso_por_cuadro": true,  # la gente a más de 12 m da un paso largo por fotograma dibujado, no dos o tres cortos
+	"suelo_recordado": true,  # de lejos, la altura del piso se mira cada 25 cm andados; las ventanas, cada 12
+	"sonido_en_hilo": true,  # los sonidos se leen del disco en otro núcleo
 	"flojo_gente": true,  # hordas más chicas, y los infectados que pasean lejos piensan menos
 }
 const NOMBRES_AHORRO := {
@@ -170,6 +175,10 @@ const NOMBRES_AHORRO := {
 	"guiones_justos": "Lighter scripts: sky, HUD, items, far characters",
 	"flojo_pasos": "Very low: 30 movement steps when the PC struggles",
 	"flojo_chicas": "Very low: tiny things not drawn far away",
+	"autos_dormidos": "Parked vehicles far away rest at once",
+	"paso_por_cuadro": "Far people take one long step per frame",
+	"suelo_recordado": "Far people check the ground less often",
+	"sonido_en_hilo": "Sounds loaded on another core",
 	"flojo_gente": "Very low: smaller hordes, lazier far infected",
 }
 
