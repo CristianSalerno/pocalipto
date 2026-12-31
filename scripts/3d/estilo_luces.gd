@@ -148,6 +148,8 @@ static func _textura_haz() -> Texture2D:
 ## un poco de luz a tus pies para que veas dónde pisas, no una lámpara.
 static func halo_jugador(halo: OmniLight3D, relleno: OmniLight3D) -> void:
 	halo.omni_range = 5.5 if nuevas() else 7.0
+	# (31/12) Va siempre con el jugador, así que su sombra se rehace en cada fotograma: 2 caras y no las 6 del cubo
+	halo.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID if Ajustes.con_ahorro("luz_justa") else OmniLight3D.SHADOW_CUBE
 	halo.omni_attenuation = 1.8 if nuevas() else 1.2
 	halo.light_volumetric_fog_energy = 0.0 if nuevas() else 1.0  # sin bola de bruma brillante alrededor
 	halo.set_meta("energia", 1.5 if nuevas() else 3.2)

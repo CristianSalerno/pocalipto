@@ -150,6 +150,8 @@ func brillo(f: float) -> void:
 	if not encendida:
 		return
 	luz.light_energy = fuerza * f
+	# (31/12) En un apagón, ni luz ni sombra que calcular
+	luz.visible = f > 0.002 or not Ajustes.con_ahorro("luz_justa")
 	for l in luces_otras:
 		l.light_energy = fuerza * f
 		l.light_color = luz.light_color
