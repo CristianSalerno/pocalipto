@@ -93,7 +93,11 @@ const INFECTADOS_CAMPO_MAX := 18  # como mucho, a la vez, por el campo
 var con_fisica := {}  # Vector2i -> Node3D (los choques de esa parcela)
 var arboles_talados := {}  # "x,z" -> true (para que no vuelvan a salir)
 var cumbres: Array[Rect2] = []  # la punta de los cerros legendarios: sin árboles, pero sin aplanar el suelo
-var reservas: Array[Rect2] = []  # zonas sin árboles (la fábrica...)
+var reservas: Array[Rect2] = []:  # zonas sin árboles (la fábrica...)
+	set(v):
+		reservas = v
+		zonas_cerca.olvidar()
+var zonas_cerca := ZonasCerca.new(50.0)  # las reservas repartidas en casillas, para no recorrerlas todas en cada punto
 var bosques: Array[Rect2] = []  # zonas que siempre son bosque (el camino de la bici)
 var camino: PackedVector2Array = []  # sendero de tierra (x, z) por el bosque
 var _tramos_camino: Array[MeshInstance3D] = []
@@ -2761,7 +2765,7 @@ func olvidar_suelo() -> void:
 
 
 func _reservado(x: float, z: float, margen := 0.0) -> bool:
-	for r in reservas:
+	for r in (zonas_cerca.de(reservas, x, z) if margen <= 50.0 else reservas):
 		if r.grow(margen).has_point(Vector2(x, z)):
 			return true
 	for r in cumbres:

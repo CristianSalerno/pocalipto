@@ -85,6 +85,7 @@ var tableros: Array[Dictionary] = []
 var rampa_botes := Rect2()  # la rampa de hormigón del puerto que entra en el agua
 var espigon: PackedVector2Array = []  # rompeolas con el faro en la punta
 var llanos: Array[Rect2] = []  # lugares reservados después (los apunta mundo_grande.reservar)
+var _llanos_cerca := ZonasCerca.new(45.0)
 var zona_planta := Rect2()  # prado llano que se guarda para la central (MS-10)
 var brazos: Array[Brazo] = []  # la ría y el canal ("agua_entra")
 var lagunas: Array[Laguna] = []
@@ -411,6 +412,7 @@ func hondura(x: float, z: float) -> float:
 
 ## Barrios de casas: si caen al borde de una laguna, la laguna se retira (si no, su orilla tapa la calle)
 var secos: Array[Rect2] = []
+var _secos_cerca := ZonasCerca.new(50.0)
 
 ## Interruptor "caminos_secos": las lagunas también se retiran de las carreteras (antes quedaban
 ## tramos enteros bajo el agua). Se prende cuando ya se eligieron todos los lugares, para que en las
@@ -434,7 +436,7 @@ func secar(x: float, z: float) -> float:
 	for l in lagunas:
 		if l.caja.grow(40.0).has_point(Vector2(x, z)):
 			s = maxf(s, 1.0 - smoothstep(60.0, 110.0, -l.dentro(x, z)))
-	for r in secos:
+	for r in _secos_cerca.de(secos, x, z):
 		s = maxf(s, 1.0 - smoothstep(8.0, 50.0, _hasta(r, x, z)))
 	if s >= 1.0:
 		return 1.0
@@ -539,7 +541,7 @@ func altura(x: float, z: float, h: float) -> float:
 	# El prado de la central, a ras (altura 0): su piso y sus muros están hechos a esa altura
 	p *= smoothstep(4.0, 50.0, _hasta(zona_planta, x, z))
 	# Lo mismo los lugares hechos a altura 0 (si no, la gasolinera grande quedaba enterrada un metro)
-	for l in llanos:
+	for l in _llanos_cerca.de(llanos, x, z):
 		var a := _hasta(l, x, z)
 		if a < 45.0:
 			p *= smoothstep(4.0, 45.0, a)

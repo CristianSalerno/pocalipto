@@ -39,6 +39,7 @@ var clima := "despejado"
 var mundo: Node = null
 var preparado := false
 var _terminando := false
+var _avisado := false
 var t_inicio := 0.0
 var ultimo_us := 0
 var tiempos: Array[float] = []
@@ -120,6 +121,9 @@ func _process(delta: float) -> bool:
 			root.get_texture().get_image().save_png(salida.get_basename() + ".png")
 	if t > CALENTAR:
 		_mover(j, delta, t - CALENTAR)
+	if t > CALENTAR and not _avisado and EngineDebugger.is_active():
+		_avisado = true
+		EngineDebugger.send_message("medir:empieza", [])  # (perfilador.gd)
 	if t > CALENTAR and ultimo_us > 0 and not _terminando:
 		var ms := (ahora - ultimo_us) / 1000.0
 		tiempos.append(ms)
@@ -155,8 +159,22 @@ func _process(delta: float) -> bool:
 	if t > CALENTAR + segundos and not _terminando:
 		_terminando = true
 		_guardar()
-		quit()
+		if EngineDebugger.is_active():
+			EngineDebugger.send_message("medir:termina", [])
+			create_timer(1.5).timeout.connect(quit)
+		else:
+			quit()
 	return false
+
+
+## 31/12/2026: los ajustes guardados se cargan DESPUÉS de abrir la ventana y volvían a poner la sincronía
+## vertical: toda medida quedaba topada en los Hz de la pantalla (60 en una PC, 120 en la Mac).
+func _sin_tope() -> void:
+	var ajustes = root.get_node("Ajustes")
+	ajustes.vsync = false
+	ajustes.limite_fps = 0
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
 
 
 func _estado() -> Array:
@@ -170,6 +188,7 @@ func _estado() -> Array:
 
 
 func _preparar() -> void:
+	_sin_tope()
 	# LENTO=1: a partir de aquí (ya cargado), como una PC lenta: macOS deja este proceso solo en
 	# los núcleos de bajo consumo. Así no hay que esperar cinco minutos a que cargue despacio.
 	if OS.get_environment("LENTO") != "":
@@ -329,6 +348,7 @@ func _guardar() -> void:
 	peores.sort_custom(func(a, b): return a["ms"] > b["ms"])
 	var datos := {
 		"ruta": ruta,
+		"vsync": DisplayServer.window_get_vsync_mode(),
 		"pantalla_completa": OS.get_environment("PANTALLA_COMPLETA") != "",
 		"apagadas": OS.get_environment("APAGAR"),
 		"quitado": OS.get_environment("QUITAR"),

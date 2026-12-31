@@ -22,6 +22,8 @@ var _fino := FastNoiseLite.new()
 var _talud := FastNoiseLite.new()
 var _sendero := FastNoiseLite.new()
 var _manchas := FastNoiseLite.new()
+var _sueltas := {}  # Vector2i (vértice) -> altura, donde todavía no hay rejilla (lo lejano)
+var _firma_sueltas := []  # con qué terreno se calcularon
 var _rejillas := {}  # Vector2i (parcela) -> PackedFloat32Array con las alturas (con un borde de 1)
 var _candado := Mutex.new()  # las parcelas se calculan en hilos aparte (R-03): _rejillas se toca con el candado
 var _zona_camino := Rect2()  # por dónde pasa el sendero de la bici (para no buscarlo en todo el mapa)
@@ -92,6 +94,7 @@ func olvidar(c: Vector2i) -> void:
 func olvidar_todo() -> void:
 	_candado.lock()
 	_rejillas.clear()
+	_sueltas.clear()
 	_candado.unlock()
 	datos.clear()
 	_zona_camino = Rect2()
@@ -261,7 +264,7 @@ func _cuanto_relieve(x: float, z: float) -> float:
 	var k := smoothstep(0.0, 85.0, _distancia(mg.barrio.grow(4.0), x, z))
 	if k <= 0.0:
 		return 0.0
-	for r in mg.reservas:
+	for r in mg.zonas_cerca.de(mg.reservas, x, z):
 		var d := _distancia(r.grow(5.0), x, z)
 		if d < 45.0:
 			k *= smoothstep(0.0, 45.0, d)
@@ -337,13 +340,42 @@ func pisable(x: float, z: float) -> float:
 	else:
 		var x0 := c.x * tam + i * PASO
 		var z0 := c.y * tam + j * PASO
-		a = altura(x0, z0)
-		b = altura(x0 + PASO, z0)
-		d = altura(x0, z0 + PASO)
-		e = altura(x0 + PASO, z0 + PASO)
+		_revisar_sueltas()
+		a = _altura_suelta(x0, z0)
+		b = _altura_suelta(x0 + PASO, z0)
+		d = _altura_suelta(x0, z0 + PASO)
+		e = _altura_suelta(x0 + PASO, z0 + PASO)
 	if fx + fz <= 1.0:
 		return a + (b - a) * fx + (d - a) * fz
 	return e + (d - e) * (1.0 - fx) + (b - e) * (1.0 - fz)
+
+
+## La altura de un vértice sin rejilla, recordada: quien vive lejos (barcos, autos, gente) la pedía entera
+## (cuatro alturas completas) en cada paso, aunque estuviera quieto.
+func _altura_suelta(x: float, z: float) -> float:
+	var c := Vector2i(roundi(x / PASO), roundi(z / PASO))
+	_candado.lock()
+	var h = _sueltas.get(c)
+	_candado.unlock()
+	if h != null:
+		return h
+	h = altura(x, z)
+	_candado.lock()
+	if _sueltas.size() > 20000:
+		_sueltas.clear()
+	_sueltas[c] = h
+	_candado.unlock()
+	return h
+
+
+## Si cambió algo que mueve el terreno (un lugar reservado, los caminos, un cerro), lo recordado no vale.
+func _revisar_sueltas() -> void:
+	var f := [mg._generacion, mg.reservas.size(), mg.red != null, cerros.size(), mg.cerros.size(), mg.costa.secos.size() if mg.costa else -1]
+	_candado.lock()
+	if f != _firma_sueltas:
+		_firma_sueltas = f
+		_sueltas.clear()
+	_candado.unlock()
 
 
 ## Hacia dónde mira el suelo (para inclinar coches y bicis, y para saber si es empinado).

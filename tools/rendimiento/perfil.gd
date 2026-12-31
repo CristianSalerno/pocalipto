@@ -353,6 +353,7 @@ func _mediana(a: Array[float]) -> float:
 
 
 func _terminar() -> void:
+	print("PERFIL vsync %d, tope %d, ventana %s, 3D %s" % [DisplayServer.window_get_vsync_mode(), Engine.max_fps, root.size, Vector2(root.size) * root.scaling_3d_scale])
 	_resultados.sort_custom(func(a, b): return a["ahorra_ms"] > b["ahorra_ms"])
 	var f := FileAccess.open(salida, FileAccess.WRITE)
 	if f:
