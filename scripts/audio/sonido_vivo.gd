@@ -105,7 +105,10 @@ func _apuntar_lectura() -> void:
 			CARPETA + "pajaros/", CARPETA + "bichos/", CARPETA + "invierno/", CARPETA + "bici/", CARPETA + "hogar/", CARPETA + "techos/",
 			CARPETA + "pueblos/", CARPETA + "vicios/", CARPETA + "mar/", CARPETA + "planta/", CARPETA + "campana/", "res://assets/audio/limosna/",
 			"res://assets/audio/limosna_ataque/"]:
-		for archivo in ResourceLoader.list_directory(carpeta):
+		var hay := ResourceLoader.list_directory(carpeta)
+		if carpeta.begins_with(CARPETA):  # (listar la carpeta en plena partida eran 10 ms)
+			_archivos[carpeta.trim_prefix(CARPETA).trim_suffix("/")] = hay
+		for archivo in hay:
 			if archivo.get_extension() in ["wav", "ogg"]:
 				_por_leer.append(carpeta + archivo)
 	_por_leer.reverse()  # (se sacan del final)
@@ -129,7 +132,7 @@ func voces_leidas() -> bool:
 
 
 var _leyendo: PackedStringArray = []  # los que están leyendo otros hilos ("sonido_en_hilo")
-const LEE_JUNTOS := 8
+const LEE_JUNTOS := 48
 
 func _leer_uno() -> void:
 	var ultimo := _por_leer.size() - 1
