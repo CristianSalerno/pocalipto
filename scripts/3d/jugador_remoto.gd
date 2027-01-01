@@ -229,7 +229,12 @@ func _physics_process(delta: float) -> void:
 	armas.posar(delta, guardado or celular_lado == "Izq", guardado)
 	CelularEnMano.posar(rig, celular_t, _celular_izq if celular_lado == "Izq" else _celular_mano, 1.0 if alumbra else 0.0,
 			0.0, 0.0, celular_lado)
-	vicioso.derecha_libre = celular_t <= 0.0 and not armas.ocupada()
+	# (mismas reglas que las propias: dos manos y nada más)
+	var montado := en_bici or vehiculo != null
+	vicioso.derecha_libre = celular_t <= 0.0 and not armas.ocupada() and not montado and modo != "trepar"
+	vicioso.izquierda_libre = not (montado or modo == "trepar" or preload("res://datos/armas.gd").dos_manos(armas.arma) \
+			or (celular_t > 0.0 and celular_lado == "Izq"))
+	vicioso.en_labios = modo in ["correr", "rodar"] or not vicioso.izquierda_libre
 	preload("res://scripts/modulos/vicios.gd").de_red(vicioso, _vicios, delta)
 	vicioso.posar(rig, delta)
 

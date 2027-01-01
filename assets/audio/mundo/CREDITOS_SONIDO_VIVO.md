@@ -241,11 +241,11 @@ Los de Freesound son todos CC0 (dominio público: no hace falta nombrar a nadie 
 | entorno/cartel_1 a cartel_3.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
 | entorno/disparo_lejos_1 a disparo_lejos_2.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
 | entorno/golpe_lejos_1 a golpe_lejos_3.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
-| entorno/gota_hoja_1 a gota_hoja_4.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
+| entorno/gota_hoja_1 a gota_hoja_4.ogg | síntesis (tools/sonidos_lluvia/generar.py) | Pocalipto | - | propio |
 | entorno/lamento_1 a lamento_3.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
-| entorno/lluvia_calle.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
-| entorno/lluvia_chapa.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
-| entorno/lluvia_hojas.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
+| entorno/lluvia_calle.ogg | mezcla (tools/sonidos_lluvia/generar.py) de Rain 3.wav, Heavy rain.wav y Rain 2 | Smukey9, BonnyOrbit | https://freesound.org/people/Smukey9/sounds/387062/ https://freesound.org/people/BonnyOrbit/sounds/380153/ https://freesound.org/people/Smukey9/sounds/387063/ | CC0 |
+| entorno/lluvia_chapa.ogg | mezcla (tools/sonidos_lluvia/generar.py) de Rain 3.wav, Heavy rain.wav y Rain 2 | Smukey9, BonnyOrbit | https://freesound.org/people/Smukey9/sounds/387062/ https://freesound.org/people/BonnyOrbit/sounds/380153/ https://freesound.org/people/Smukey9/sounds/387063/ | CC0 |
+| entorno/lluvia_hojas.ogg | mezcla (tools/sonidos_lluvia/generar.py) de Rain 3.wav, Heavy rain.wav y Rain 2 | Smukey9, BonnyOrbit | https://freesound.org/people/Smukey9/sounds/387062/ https://freesound.org/people/BonnyOrbit/sounds/380153/ https://freesound.org/people/Smukey9/sounds/387063/ | CC0 |
 | entorno/mano_chapa_1 a mano_chapa_5.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
 | entorno/mano_vidrio_1 a mano_vidrio_3.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |
 | entorno/metal_lejos_1 a metal_lejos_3.ogg | síntesis (tools/mundo_vivo/sonido/entorno.py) | Pocalipto | - | propio |

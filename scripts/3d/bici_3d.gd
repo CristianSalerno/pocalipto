@@ -25,6 +25,7 @@ const EstiloLuces = preload("res://scripts/3d/estilo_luces.gd")
 const EfectosFisica = preload("res://scripts/3d/efectos_fisica.gd")
 const SuavizadoVisual = preload("res://scripts/3d/suavizado_visual.gd")
 const Atropello := preload("res://scripts/3d/vehiculos/atropello.gd")
+const ChoqueSuave := preload("res://scripts/3d/vehiculos/choque_suave.gd")
 const MASA_BICI := 20.0
 const BiciHD = preload("res://scripts/3d/bici_hd.gd")
 const BiciPanel = preload("res://scripts/3d/bici_panel.gd")
@@ -128,18 +129,48 @@ func _ready() -> void:
 	add_to_group("interactuables")
 	add_to_group("bicis")
 	collision_layer = 1
-	collision_mask = 1 | 16 | 64  # (64: la orilla del agua)
-	var forma := CollisionShape3D.new()
-	var caja := BoxShape3D.new()
-	caja.size = Vector3(0.55, 1.1, 1.8)
-	forma.shape = caja
-	forma.position.y = 0.6
-	add_child(forma)
+	collision_mask = 1 | 4 | 16 | 64  # (4: vallas y ventanas, antes las atravesaba; 64: la orilla del agua)
+	_forma = CollisionShape3D.new()
+	add_child(_forma)
+	_poner_forma()
 	if tipo == "clasica":
 		bateria = 0.0
 	_construir_modelo()
 	bielas.rotation.x = -fase_pedal
 	_nivelar_pedales()
+
+
+## La caja de siempre o la forma que resbala (interruptor "choques_suaves").
+var _forma: CollisionShape3D
+var _alza := 0.0  # lo que sube por encima de un bordillo
+var _encajada := {}  # último sitio libre (choque_suave.gd)
+
+
+func _poner_forma() -> void:
+	var suave := Fisica.on("choques_suaves")
+	if _forma.shape != null and (_forma.shape is ConvexPolygonShape3D) == suave:
+		return
+	if suave:
+		_forma.shape = ChoqueSuave.forma_bici()
+		_forma.position.y = 0.0
+	else:
+		var caja := BoxShape3D.new()
+		caja.size = Vector3(0.55, 1.1, 1.8)
+		_forma.shape = caja
+		_forma.position.y = 0.6
+
+
+## Altura del suelo bajo la bici, más el bordillo o la madera que esté pisando alguna rueda.
+func _altura_ruedas(delta: float) -> float:
+	var suelo: float = MundoVivo.altura(global_position - Vector3.UP * _alza)
+	var sube := 0.0
+	if Fisica.on("choques_suaves") and (conducido or _alza > 0.0):
+		var atras := global_transform.basis.z
+		sube = ChoqueSuave.escalon(self, [global_position - atras * 0.8, global_position, global_position + atras * 0.6], suelo)
+	_alza = lerpf(_alza, sube, 1.0 - exp(-(18.0 if sube > _alza else 9.0) * delta))
+	if _alza < 0.004 and sube == 0.0:
+		_alza = 0.0
+	return suelo + _alza
 
 
 ## Los sonidos se crean la primera vez que alguien se sube (hay muchas bicis tiradas por el mapa).
@@ -566,6 +597,15 @@ func _fisica_nueva(delta: float) -> void:
 	giro_vel = lerpf(giro_vel, giro_obj, 1.0 - exp(-9.0 * delta))
 	rotation.y += giro_vel * delta
 	giro_manillar = angulo_ruedas  # se ve en el manillar y en la cámara
+	var suave := Fisica.on("choques_suaves")
+	_poner_forma()
+	if suave and conducido and v_lon > 1.0:
+		var ve := ChoqueSuave.adelante(self, -global_transform.basis.z * v_lon, 0.7, 13.0)
+		if not ve.is_empty():
+			v_lon = minf(v_lon, maxf(ve.tope, v_lon - 13.0 * delta))
+			# El morro se endereza solo, salvo que estés girando para el otro lado
+			if ve.giro != 0.0 and (girar == 0.0 or signf(girar) == signf(ve.giro)):
+				rotation.y += clampf(ve.giro, -2.6 * delta, 2.6 * delta)
 	# Agarre lateral
 	var en_mundo := adelante * v_lon + derecha * v_lat
 	adelante = -global_transform.basis.z
@@ -586,9 +626,11 @@ func _fisica_nueva(delta: float) -> void:
 	var antes_del_agua := global_position
 	move_and_slide()
 	_agua_para(antes_del_agua, delta)
-	global_position.y = MundoVivo.altura(global_position)
+	global_position.y = _altura_ruedas(delta)
 	MundoVivo.inclinar(self, delta)
 	_choques_nuevos(previa)
+	if suave and conducido:
+		ChoqueSuave.sacar_de_dentro(self, _encajada, delta)
 	velocidad = vel.dot(-global_transform.basis.z)
 	deslizamiento = smoothstep(0.8, 3.0, absf(v_lat))
 	if deslizamiento > 0.2:
@@ -659,6 +701,20 @@ func _choques_nuevos(previa: Vector3) -> void:
 		if hecho:
 			continue
 		hecho = true
+		if Fisica.on("choques_suaves"):
+			if absf(choque.get_normal().y) > 0.7:
+				hecho = false  # es el suelo, no una pared
+				continue
+			vel = ChoqueSuave.tras_golpe(self, previa, n, 0.7)
+			if vn < -1.5 and _espera_golpe <= 0.0:
+				_espera_golpe = 0.4
+				_tambaleo = maxf(_tambaleo, clampf(-vn / 9.0, 0.1, 0.6))
+				if vn < -5.0 and Fisica.on("cadena") and randf() < 0.2:
+					sacar_cadena()
+				if ef:
+					ef.choque_vehiculo("bici", EfectosFisica.material_de(otro), -vn, punto)
+					ef.sacudir(clampf(-vn / 18.0, 0.04, 0.3))
+			continue
 		if vn < -1.0:
 			# De frente: rebota un poco y se tambalea
 			var impacto := -vn

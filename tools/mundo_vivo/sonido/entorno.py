@@ -221,28 +221,7 @@ def misterio():
 
 # ------------------------------------------------------------------------------------ lluvia según dónde cae
 
-def gotas(seg, cuantas, hacer, dibujo=1.6):
-    """Miles de gotas distintas: se hacen 60 y se reparten al azar, unas pocas fuertes y casi todas flojas."""
-    banco = [hacer() for _ in range(60)]
-    x = np.zeros(int(seg * HZ))
-    for _ in range(cuantas):
-        poner(x, banco[azar.integers(60)], azar.uniform(0, seg - 0.12), azar.random() ** dibujo)
-    return x / (np.sqrt(np.mean(x * x)) + 1e-9)
-
-
-def lluvias():
-    s = 15.0
-    hoja = lambda: ruido(0.03, 900, azar.uniform(2500, 7000)) * np.exp(-t(0.03) * azar.uniform(160, 400))
-    piso = lambda: ruido(0.02, 1800, 10000) * np.exp(-t(0.02) * azar.uniform(350, 800))
-    chapa = lambda: (modos(0.09, azar.uniform(380, 900), (1, 1.83, 2.9, 4.3, 6.1), 0.018, 0.7)
-                     + ruido(0.09, 1500, 8000) * np.exp(-t(0.09) * 500) * 0.8)
-    for nombre, g, n, bajo, alto, fondo in (("lluvia_hojas", hoja, 5200, 300, 3000, 0.45), ("lluvia_calle", piso, 9000, 900, 9000, 0.6),
-                                            ("lluvia_chapa", chapa, 1700, 120, 900, 0.35)):
-        canales = [gotas(s, n, g) + ruido(s, bajo, alto) * fondo for _ in range(2)]
-        guardar(nombre, bucle(np.stack(canales, axis=1)), suave=False, rms=0.12)
-    for i in range(1, 5):  # la gota gorda que cae de una rama después de llover
-        a = t(0.2)
-        guardar("gota_hoja_%d" % i, ruido(0.2, 500, 3500) * np.exp(-a * 70) + np.sin(2 * np.pi * azar.uniform(500, 900) * a) * np.exp(-a * 60) * 0.7, 0.4)
+# (Desde el 30/12/2026 la lluvia y las gotas las hace tools/sonidos_lluvia/generar.py, con grabaciones reales.)
 
 
 # ------------------------------------------------------------------------------------ manos en el auto
@@ -286,6 +265,6 @@ def susto():
 
 if __name__ == "__main__":
     os.makedirs(SALIDA, exist_ok=True)
-    for f in (viento_en_cosas, barrio, lago, misterio, lluvias, auto, susto):
+    for f in (viento_en_cosas, barrio, lago, misterio, auto, susto):
         f()
     print(len([f for f in os.listdir(SALIDA) if f.endswith(".ogg")]), "sonidos")

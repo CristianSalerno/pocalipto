@@ -8,13 +8,13 @@ const Barrios = preload("res://datos/barrios.gd")
 const Edificio = preload("res://scripts/3d/casas/edificio.gd")
 const BarrioCasas = preload("res://scripts/3d/casas/barrio_casas.gd")
 const PueblosNuevos = preload("res://scripts/3d/pueblos/pueblos_nuevos.gd")
+const Ciudades = preload("res://scripts/3d/pueblos/ciudades.gd")
+const CampoPoblado = preload("res://scripts/3d/pueblos/campo_poblado.gd")
 const LugarCasas = preload("res://scripts/3d/casas/lugar_casas.gd")
 const MueblesBasicos = preload("res://scripts/3d/casas/muebles_basicos.gd")
 const DatosLugares = preload("res://datos/barrios_lugares.gd")
 const Malla = preload("res://scripts/3d/casas/malla_casa.gd")
 const Mat = preload("res://scripts/3d/casas/materiales_casa.gd")
-const MONTAR_A := 110.0
-const DESMONTAR_A := 170.0  # más lejos que esto el interior se quita (lo cambiado se recuerda)
 
 var mundo: Node3D
 var edificios: Array = []
@@ -33,6 +33,15 @@ var _nueva := false
 var _luces_calle: Array = []
 var _chorros: Array = []
 var _cuenta := 0
+# (mundo lleno) lo que estrenan las casas que se levanten ahora: en una ciudad hay muchas juntas y se arman más tarde
+var montar_ahora := 110.0
+var desmontar_ahora := 170.0  # más lejos que esto el interior se quita (lo cambiado se recuerda)
+var vista_ahora := 430.0
+var mantos_en_hilos := false  # (mundo lleno) el suelo de los barrios se pinta en varios hilos
+var _candidatas: Array = []   # las casas que se miran en cada fotograma (_a_mano)
+var _candidatas_faltan := 0
+var _candidatas_de := -1
+var _candidatas_en := Vector3.INF
 var _descansa := {}  # edificio lejano -> fotogramas que faltan para volver a mirarlo
 var _escondidos: Array = []
 var _escalon := 0.0  # altura del último peldaño que crujió
@@ -61,7 +70,16 @@ func poner_lugares() -> void:
 	if Fisica.on("tiendas") and mundo.modulo("tiendas"):
 		mundo.modulo("tiendas").levantar_en(self)
 	if mundo.calles_nuevas:  # pueblos con traza propia, unidos por la red de caminos (CA-01)
+		mantos_en_hilos = mundo.mundo_lleno
+		if mundo.mundo_lleno:
+			mundo.mundo_grande.preparar_vida()
+			# (primero las ciudades: son las que más sitio piden)
+			Ciudades.new(self, mundo.modulos.azar(mundo.semilla_mapa, "ciudades")).poner()
 		PueblosNuevos.new(self, mundo.modulos.azar(mundo.semilla_mapa, "pueblos_nuevos")).poner()
+		if mundo.mundo_lleno:
+			CampoPoblado.new(self, mundo.modulos.azar(mundo.semilla_mapa, "campo_poblado")).poner()
+			Manto.terminar_pendientes()
+		mantos_en_hilos = false
 	_precalentar()
 
 
@@ -74,6 +92,9 @@ func levantar_casa(planta: String, esquina: Vector2i, giro: int) -> Node3D:
 	var e := Node3D.new()
 	e.set_script(Edificio)
 	e.configurar(self, planta, esquina, giro, hash("%d_%d_%d" % [mundo.semilla_mapa, esquina.x, esquina.y]) & 0xffffff, edificios.size())
+	e.montar_a = montar_ahora
+	e.desmontar_a = desmontar_ahora
+	e.vista = vista_ahora
 	add_child(e)
 	edificios.append(e)
 	for x in range(esquina.x, esquina.x + int(e.rect.size.x)):
@@ -138,6 +159,8 @@ func levantar_planeado(clave: String, plano: Dictionary, sitio: Vector2, r: Rand
 	b.levantar(self, clave, plano, r)
 	barrios.append(b)
 	vallas.merge(b.vallas)
+	if plano.get("sin_nombre", false):  # (un distrito: el nombre lo pone la ciudad)
+		return
 	var l := Node3D.new()
 	l.set_script(LugarCasas)
 	b.add_child(l)
@@ -375,7 +398,8 @@ func casa_montada(e: Node3D) -> void:
 		return
 	var r2: RandomNumberGenerator = mundo.modulos.azar(e.semilla, "inquilinos")
 	var j: Vector3 = mundo.jugador.global_position
-	for n in ([0, 0, 1, 1, 2][r2.randi() % 5] + (1 if e.obra.pisos > 1 and r2.randf() < 0.5 else 0)):
+	var ciudad: bool = e.montar_a < 100.0  # (en las manzanas hay muchas casas juntas: menos por casa)
+	for n in ([0, 0, 1, 1, 2][r2.randi() % 5] / (2 if ciudad else 1) + (1 if e.obra.pisos > 1 and r2.randf() < 0.5 else 0)):
 		var c: Dictionary = e.cuartos[r2.randi() % e.cuartos.size()]
 		if c["tipo"] in ["bano", "escalera"] or c["huecos"].size() > (1 if c.has("trampilla") else 0):
 			continue
@@ -601,18 +625,18 @@ func _process(delta: float) -> void:
 			if is_instance_valid(r):
 				otros.append(r.global_position)
 	var justo: bool = fino and Ajustes.con_ahorro("guiones_justos")
-	for e in edificios:
+	for e in (_a_mano(j, otros) if fino and mundo.mundo_lleno else edificios):
 		if justo:
 			var faltan: int = _descansa.get(e, 0)
 			if faltan > 0:
 				_descansa[e] = faltan - 1
 				continue
 		var d := _lejos_de(e, j)
-		if justo and d > MONTAR_A + 25.0:
-			_descansa[e] = 6 if d < MONTAR_A + 60.0 else 15
-		if not e.pedida and (d < MONTAR_A or otros.any(func(p): return _lejos_de(e, p) < MONTAR_A)):
+		if justo and d > e.montar_a + 25.0:
+			_descansa[e] = 6 if d < e.montar_a + 60.0 else 15
+		if not e.pedida and (d < e.montar_a or otros.any(func(p): return _lejos_de(e, p) < e.montar_a)):
 			e.montar(1)
-		elif d > DESMONTAR_A and e.montada and not Red.activa():
+		elif d > e.desmontar_a and e.montada and not Red.activa():
 			e.desmontar()
 		if d < dc:
 			dc = d
@@ -628,6 +652,21 @@ func _process(delta: float) -> void:
 	_cuenta += 1
 	if _cuenta % 10 == 0:
 		_cada_poco(j, cerca)
+
+
+## Con el mundo lleno hay cientos de casas: en cada fotograma solo se miran las que están cerca de alguien o
+## a medio cambiar. La lista se rehace cada poco y cuando el jugador se mueve un trecho.
+func _a_mano(j: Vector3, otros: Array) -> Array:
+	_candidatas_faltan -= 1
+	if _candidatas_faltan > 0 and _candidatas_de == edificios.size() and _candidatas_en.distance_to(j) < 20.0:
+		return _candidatas
+	_candidatas_faltan = 20
+	_candidatas_de = edificios.size()
+	_candidatas_en = j
+	_candidatas = edificios.filter(func(e):
+		return e.montada or e.pedida or e._tarea >= 0 or not e.lejos.visible or e.techo.get_meta("fundido", 0.0) > 0.0 \
+				or _lejos_de(e, j) < 210.0 or otros.any(func(p): return _lejos_de(e, p) < 150.0))
+	return _candidatas
 
 
 ## ¿Ese punto está en un piso, ático o azotea que la cámara de arriba ahora no dibuja?

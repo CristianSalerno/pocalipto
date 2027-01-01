@@ -132,6 +132,7 @@ var atributos_camara: CameraAttributesPractical  # desenfoque de lo lejano (solo
 var _dentro_de_casa := 0.0  # 0 = fuera, 1 = bajo un techo (para quitar bruma)
 var respiro_niebla_fijo := -1.0  # para las capturas: deja la niebla que va y viene quieta (0,3 a 0,85); -1 = suelta
 var calles_nuevas := false  # montañas y red de caminos nueva (CA-01): se decide al empezar y se guarda
+var mundo_lleno := false  # ciudades, más pueblos y campo con cosas (ML-01): se decide al empezar y se guarda
 var primera_persona := false  # tecla V: vista desde los ojos del personaje
 const PoseSentado := preload("res://scripts/3d/vehiculos/pose_sentado.gd")
 const Especial := preload("res://scripts/3d/vehiculos/especial_vehiculo.gd")
@@ -591,6 +592,7 @@ func _elegir_mapa() -> void:
 		con_gente = bool(Red.bienvenida.get("gente", false)) if Red.es_cliente() else Fisica.on("gente_online")
 	MAPA_ALEATORIO = Ajustes.mapa_aleatorio
 	calles_nuevas = Fisica.on("calles_nuevas") and not en_patio()
+	mundo_lleno = calles_nuevas and Fisica.on("mundo_lleno")
 	if en_patio():
 		var Patio = load("res://scripts/3d/patio_vehiculos.gd")
 		Ajustes.cargar_partida = false
@@ -603,6 +605,7 @@ func _elegir_mapa() -> void:
 		Ajustes.cargar_partida = false
 		MAPA_ALEATORIO = Red.bienvenida["mapa_aleatorio"]
 		calles_nuevas = bool(Red.bienvenida.get("calles_nuevas", false))
+		mundo_lleno = bool(Red.bienvenida.get("mundo_lleno", false))
 		semilla_mapa = Red.bienvenida["semilla"]
 		agua_entra = Red.bienvenida.get("agua_entra", false)  # el mapa del anfitrión, no mi interruptor
 		MAPA = Generador.generar(semilla_mapa) if MAPA_ALEATORIO else MAPA_FIJO
@@ -618,6 +621,7 @@ func _elegir_mapa() -> void:
 		if not datos_cargados.is_empty():
 			MAPA_ALEATORIO = datos_cargados["mapa_aleatorio"]
 			calles_nuevas = bool(datos_cargados.get("calles_nuevas", false))  # (una partida vieja sigue con sus calles)
+			mundo_lleno = bool(datos_cargados.get("mundo_lleno", false))
 			agua_entra = datos_cargados.get("agua_entra", false)
 	if MAPA_ALEATORIO:
 		semilla_mapa = SEMILLA_FIJA if SEMILLA_FIJA != 0 else randi() % 1000000
@@ -985,6 +989,7 @@ func guardar_partida() -> String:
 	var d := {}
 	d["mapa_aleatorio"] = MAPA_ALEATORIO
 	d["calles_nuevas"] = calles_nuevas
+	d["mundo_lleno"] = mundo_lleno
 	d["semilla"] = semilla_mapa
 	d["agua_entra"] = agua_entra
 	d["dia"] = reloj.dia
@@ -3433,6 +3438,7 @@ func _crear_pistola_fp() -> Node3D:
 
 ## Al volante: las dos manos agarran el aro a las "diez y diez" y giran con él.
 func _brazos_en_volante() -> void:
+	_destapar_manos()
 	brazos_fp.visible = not supervivencia.esta_muerto
 	brazos_fp.position = Vector3.ZERO
 	brazos_fp.rotation = Vector3.ZERO
@@ -4094,9 +4100,13 @@ func _guardar_celular() -> void:
 func bajar_de_bici() -> void:
 	var b := bici_actual
 	var lado: Vector3 = b.global_transform.basis.x
+	var largo: Vector3 = b.global_transform.basis.z
 	var sitio: Vector3 = b.global_position + lado * 0.9
-	if not _hay_sitio(sitio):
-		sitio = b.global_position - lado * 0.9
+	# El primer hueco que esté libre de verdad: a los lados, atrás o adelante (nunca dentro de una pared)
+	for d: Vector3 in [lado * 0.9, -lado * 0.9, largo * 1.4, lado * 0.8 + largo, -lado * 0.8 + largo, -largo * 1.5, lado * 1.4, -lado * 1.4]:
+		if _hay_sitio(b.global_position + d) and not _pared_entre(b.global_position, b.global_position + d):
+			sitio = b.global_position + d
+			break
 	b.conducido = false
 	b.velocidad = 0.0
 	b.vel = Vector3.ZERO
@@ -4200,6 +4210,7 @@ func _bici_sin_traqueteo(b: Node3D, t: Transform3D) -> Transform3D:
 
 
 func _camara_bici() -> void:
+	_destapar_manos()
 	var b := bici_actual
 	var t: Transform3D = _visual(b, b.global_transform)
 	if Fisica.on("bici"):
@@ -4251,7 +4262,60 @@ func _poner_brazo(brazo: Node3D, mano: Vector3, direccion: Vector3, giro: float)
 	brazo.transform = Transform3D(base, mano - base * Vector3(0, -0.03, -0.335))
 
 
+## DOS MANOS Y NADA MÁS (30/12/2026). Cada cosa de primera persona trae sus propios brazos; aquí se decide
+## cuál se ve de cada lado: el primero de la lista que esté a la vista. Los demás se esconden este fotograma.
+var _manos_tapadas: Array[Node3D] = []
+
+
+func manos_fp(lado: String) -> Array:
+	var lista := []
+	var vicios := modulo("vicios")
+	if vicios and vicios._fp:
+		lista.append(vicios._fp.izq if lado == "Izq" else vicios._fp.der)
+	if lado == "Izq":
+		lista.append(pose_movil)   # (con el teléfono: no se queda flotando sin mano)
+	if arsenal:
+		lista.append(arsenal._izq if lado == "Izq" else arsenal._der)
+	if manos_fp_nuevas and _manos_fp_son_nuevas():
+		for pose in ["Pose_Pala", "Pose_Pistola", "Pose_Linterna"]:
+			lista.append(manos_fp_nuevas.manos.get(pose + "/" + lado))
+	lista.append(brazo_izq_fp if lado == "Izq" else brazo_der_fp)
+	return lista.filter(func(n): return n != null)
+
+
+func _destapar_manos() -> void:
+	for n in _manos_tapadas:
+		if is_instance_valid(n):
+			n.visible = true
+	_manos_tapadas.clear()
+
+
+func repartir_manos_fp() -> void:
+	_destapar_manos()
+	for lado in ["Izq", "Der"]:
+		var hay := false
+		for n: Node3D in manos_fp(lado):
+			if not n.is_visible_in_tree():
+				continue
+			if hay:
+				n.visible = false
+				_manos_tapadas.append(n)
+			hay = true
+
+
+func izquierda_con_vicio() -> bool:
+	var vicios := modulo("vicios")
+	return vicios != null and vicios.izquierda_ocupada()
+
+
+## La izquierda está llevando el cigarrillo a los labios para quedar libre.
+func suelta_el_cigarro() -> bool:
+	var vicios := modulo("vicios")
+	return izquierda_con_vicio() and not vicios.bebiendo() and vicios.yo.en_labios and _sacar_movil <= 0.0
+
+
 func _mover_brazos_fp() -> void:
+	_destapar_manos()
 	var delta := get_process_delta_time()
 	var anda := clampf(Vector2(jugador.velocity.x, jugador.velocity.z).length() / 4.0, 0.0, 1.0)
 	var corre := 1.0 if jugador.modo == "correr" else 0.0
@@ -4281,8 +4345,15 @@ func _mover_brazos_fp() -> void:
 	# (si tiene las dos manos ocupadas, la luz sale de ahí, sin sacar el teléfono)
 	# (con un arma de una mano, el celular alumbra en la izquierda y se dispara con la derecha)
 	var alumbra: bool = lleva_linterna and not con_movil and _mano_libre_para_alumbrar()
-	var una_mano: bool = alumbra and lleva_pistola
-	_sacar_movil = move_toward(_sacar_movil, 1.0 if con_movil or alumbra else 0.0, delta * 3.5)
+	# Para beber guarda el teléfono un momento; y no lo saca hasta que la mano suelta lo que tenía
+	var con_vicio := izquierda_con_vicio()
+	if modulo("vicios") and modulo("vicios").bebiendo():
+		alumbra = false
+	var saca_movil: bool = (con_movil or alumbra) and not (con_vicio and _sacar_movil <= 0.0)
+	_sacar_movil = move_toward(_sacar_movil, 1.0 if saca_movil else 0.0, delta * 3.5)
+	# La izquierda ya tiene algo (teléfono, cigarrillo, botella o vaso): el arma, con la derecha sola
+	var izq_ocupada: bool = con_vicio or alumbra or _sacar_movil > 0.0
+	var una_mano: bool = izq_ocupada and (lleva_pistola or (arsenal != null and arsenal.en_mano != ""))
 	_leer_movil = move_toward(_leer_movil, 1.0 if con_movil else 0.0, delta * 3.5)
 	_sacar_linterna = move_toward(_sacar_linterna, 1.0 if con_linterna else 0.0, delta * 4.0)
 	var baja_d := Vector3(0, -0.35, 0.1) * (1.0 - ease(_sacar_pistola, 0.5))
@@ -4297,7 +4368,7 @@ func _mover_brazos_fp() -> void:
 	_sacar_pala = move_toward(_sacar_pala, 1.0 if lleva_pala else 0.0, delta * 3.5)
 	var pala_en_mano := _sacar_pala > 0.0 and _sacar_movil < 0.5
 	var pistola_en_mano := _sacar_pistola > 0.0 and golpe <= 0.01 and _leer_movil < 0.5 and not pala_en_mano \
-			and (una_mano or _sacar_movil < 0.5)
+			and (alumbra or _sacar_movil < 0.5)
 	# Los brazos viejos solo para el puñetazo (con la pala se golpea con la pala)
 	var punetazo := golpe > 0.01 and not pala_en_mano
 	var manos_libres := Fisica.on("andar_natural") and _manos_fp_son_nuevas()
@@ -4375,6 +4446,7 @@ func _mover_brazos_fp() -> void:
 				and not fumando and jugador.modo != "trepar" and (arsenal == null or arsenal.en_mano == "") \
 				and (modulo("cargar") == null or modulo("cargar").llevo() == null)  # con alguien al hombro, no
 		_manos_andando.mover(self, delta, vacias, punetazo)
+	repartir_manos_fp()
 
 
 ## ¿Le queda una mano para el celular? Con las manos vacías, o con un arma de una mano.
@@ -5361,6 +5433,14 @@ func pie_al_bajar(coche: Node3D, lado: Vector3) -> Vector3:
 				pos.y = maxf(pos.y, muelle)
 		pos.y += 0.12  # el fondo está en cuesta: que los pies no empiecen metidos en él
 	return pos
+
+
+## ¿Hay algo firme entre dos puntos? (para no bajar de la bici al otro lado de una pared o de una valla)
+func _pared_entre(a: Vector3, b: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(a + Vector3.UP * 0.7, b + Vector3.UP * 0.7, jugador.MASCARA, [jugador.get_rid()])
+	if bici_actual:
+		q.exclude = [jugador.get_rid(), bici_actual.get_rid()]
+	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
 func _hay_sitio(pos: Vector3) -> bool:

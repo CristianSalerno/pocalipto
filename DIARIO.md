@@ -4,6 +4,13 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 01/01/2027 — Manos, choques, lluvia, coches y mundo lleno, unidos con el rendimiento de main (pedido por Pablo)
+- **Qué cambió:** se juntaron las dos ramas del 30/12 (`dos-manos-y-choques` y `mundo-lleno`) con la mejora de rendimiento que ya estaba en main. Las dos partes habían hecho la misma rejilla para buscar zonas reservadas: queda la de main (`ZonasCerca`) y el mundo lleno también la usa.
+- **Cómo probarlo:** empezar una **partida nueva**. Online, todos necesitan esta versión (la red es la 20).
+- **Comprobado (sin ventana, con todo junto):** manos y guantes con todas las armas, choques de bici y coche, mapas 7 y 23 (salen iguales que antes de juntar) y el terreno en 6000 puntos, sin fallos.
+- **Sin comprobar:** jugarlo a mano, el rendimiento y la carga con las ciudades, el online, el mando, Windows y la lluvia de oído.
+- **Dudas para Conie y Pablo:** sigue la de las ciudades: ¿calles llenas de infectados o tranquilas?
+
 ## 31/12/2026 — Rendimiento: entre un 30 % y un 100 % más de fps (pedido por Pablo)
 - **Qué cambió:** el juego se ve y se juega igual, pero hace mucho menos trabajo por fotograma. En High y Low da de media cerca de un 80 % más de fps que antes; en Very low, un 42 % más. Los tirones de más de 25 ms bajaron más de un 90 %.
 - **Lo principal:** los infectados, supervivientes y vehículos lejanos o fuera de la pantalla calculan menos seguido; el relieve y los caminos recuerdan lo que ya averiguaron; la nieve, los sonidos y los modelos del campo se preparan de a poco o con la pantalla de carga; y si la que no da abasto es la placa de video, el 3D se dibuja un poco más chico hasta que alcanza (`scripts/3d/resolucion_justa.gd`).
@@ -12,6 +19,32 @@ Las entradas nuevas van arriba.
 - **Sin comprobar:** una computadora floja de verdad, Mac, mando y online entre dos computadoras. Medido solo en una RTX 3060 con Ryzen 7 2700X, sin exportar.
 - **Detalles que quedan:** la meta (peor 1 % por encima de 80 fps) todavía no se cumple. Al acercarse a una zona nevada hay un tirón de unos 100 ms.
 - **Dudas para Conie:** ninguna.
+
+## 30/12/2026 — Dos manos, choques suaves, gotas nuevas y más coches (MC-01 a MC-04, pedido por Pablo)
+- **Manos:** en primera persona ya no pueden verse tres manos. Con un arma de una mano, la otra lleva el cigarrillo; con una de dos manos, el cigarrillo queda en los labios. Si llevas guantes, se ven en todas las manos.
+- **Choques:** la bici y los coches resbalan por el costado de postes, esquinas y cordones en vez de clavarse. De frente contra algo grande sí se paran, pero más suave en la bici. Nada queda metido dentro de otra cosa.
+- **Lluvia:** la lluvia se ve igual; cambian los sonidos de gotas en hojas y charcos, el goteo y la lluvia sobre calle, hojas, chapa y agua (`tools/sonidos_lluvia/generar.py`, créditos en `CREDITOS.md`).
+- **Coches:** los que andan tal como los encuentras pasan de 13-17 % a 26-30 % según el modelo; los destrozados bajan de 40 % a 33 %. El tanque de los que andan trae de media 45 % (antes 36 %) y la nafta rinde 1,5 veces más (`RINDE` en `datos/vehiculos.gd`; también las baterías de los eléctricos).
+- **Cómo probarlo:** empezar una partida nueva. Fumar con el revólver y con la escopeta de dos caños en la mano, en primera persona. Rozar postes, esquinas y coches en bici. En el menú F2, `choques_suaves` apagado vuelve a los choques de antes.
+- **Comprobado (sin ventana, `tools/pruebas_choques/probar.gd`):** manos y guantes con todas las armas, y choques de coche en tres sitios distintos del mapa fijo y de bici en dos, sin fallos. Fotos: `_capturas_manos_y_choques/`.
+- **Sin comprobar:** nadie escuchó todavía los sonidos nuevos. La duración de la nafta sale de la cuenta, no de manejar hasta vaciar el tanque. Tampoco el online, disparar desde el coche en primera persona, el mando ni Windows. Rendimiento sin medir, por pedido de Pablo.
+- **Ojo online:** el estado de los coches sale del mapa, así que todos necesitan esta misma versión. La red sube a la 20 (`VERSION` en `scripts/red.gd`), junto con el mundo lleno.
+- **Detalles que quedan:** con el revólver se ve una tira de piel entre el guante y la manga. Los coches siguen atravesando las vallas, como antes.
+- **Dudas para Conie:** ninguna.
+
+## 30/12/2026 — Mundo lleno: ciudades, pueblos y rutas con cosas (ML-01, pedido por Pablo)
+- **Qué cambió:** el mundo estaba vacío y ahora hay mucho más para encontrar, sin perder los tramos desiertos.
+- **Cuatro ciudades de muchas manzanas:** Pyatiletka (6×5), Krasnozavodsk-12 (5×5), Dolgostroy (5×4) y Ocheredgrad (4×4), lejos una de otra, con bloques de viviendas, comercios, mercado y plazas.
+- **Doce pueblos más**, caseríos, comedores de ruta y casas de campo.
+- **Rutas y caminos:** autos sin nafta o en la zanja, bicis tiradas con lo que llevaban, paradas de colectivo, puestos de venta, carga caída, carteles, cercas y basura.
+- **Campo:** campamentos, cosecha de heno a medio hacer, autos perdidos y botín.
+- **Cuánto más:** en la misma muestra de terreno (1461 parcelas de 64 m, mapa 7) se pasó de 29 a 64 autos, de 0 a 39 bicis, de 14 a 133 escenas y de 143 a 293 sitios con botín. Tres de cada cuatro parcelas siguen sin nada de eso.
+- **Cómo probarlo:** empezar una **partida nueva** (las guardadas siguen con su mapa) y mirar el mapa. En el menú F2, el interruptor `mundo_lleno` lo apaga; también hace falta partida nueva. Online, todos necesitan esta versión (la red es la 20).
+- **Comprobado (sin ventana):** `tools/caminos/revisar.gd` con el interruptor prendido (mapas 7 y 23) y apagado (mapa 7), sin errores de código; apagado, la red de caminos queda igual que antes. El mapa 23 y el apagado se corrieron antes del último ajuste (más autos en los caminos); después solo se repitió el mapa 7 prendido. Fotos y mapa en `_capturas_mundo_lleno/`.
+- **Ojo:** la carga tarda unos 8 segundos más (de 28 a 36-38 s en esta computadora).
+- **Sin comprobar:** jugarlo a mano, las bicis y los puestos de venta en foto, y el online entre dos computadoras. Rendimiento sin medir, por pedido de Pablo (queda como ML-02).
+- **Visto de paso, sin tocar:** en la foto de la parada, el puesto de un cerro legendario parece flotar: se ve desde unos 400 m, pero el terreno solo se dibuja hasta unos 250 m. No se comprobó si pasa también con la cámara del juego.
+- **Dudas para Conie y Pablo:** las calles de las ciudades no tienen infectados propios, solo los de dentro de las casas. ¿Las quieren llenas de infectados o tranquilas?
 
 ## 30/12/2026 — Todo lo de la noche, unido en main: versión 0.4.3 (pedido por Pablo)
 - **Qué cambió:** se juntó el trabajo de todas las sesiones: montañas, túneles y calles nuevas; cerros con letras gigantes y mina; agua nueva; vehículos con peso, remolque y lancha; armas cuerpo a cuerpo y daño entre compañeros; zombies más listos; cargar gente al hombro y heridos; equipo legendario visible online; traje de la planta; radio con dos temas más; mejoras para computadoras lentas; y la página web, que ahora queda guardada en el repositorio.

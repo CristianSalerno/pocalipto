@@ -31,6 +31,8 @@ var minimo := -INF  # con relieve, sobre esta losa ("losa") la capa no baja de e
 var losa := Rect2()
 var parametros := {}   # los del sombreador que cambian (rodada, tinte_tierra, quemado…)
 
+var recorte := Rect2()  # si tiene tamaño, solo se pinta eso (mundo, en múltiplos de CELDA): las manzanas de una ciudad se tocan sin pisarse
+
 static var tendidos := []  # [malla, manto, caja] de lo tendido: así las pisadas saben qué suelo hay
 static var _ruido: Texture2D
 static var _serpentea: FastNoiseLite
@@ -173,6 +175,8 @@ func bordes_de_calles() -> Array:
 				var p := a.lerp(b, float(k) / n) + l * lado
 				var q := a.lerp(b, float(k + 1) / n) + l * lado
 				var medio := (p + q) / 2.0
+				if recorte.has_area() and not recorte.has_point(medio):
+					continue
 				if dentro_de(ASFALTO, medio, i) < -0.3 and dentro_de(BALDOSA, medio + l.normalized() * lado * 0.5) > 0.3:
 					lista.append([p, q])
 	for i in formas.size():
@@ -180,6 +184,8 @@ func bordes_de_calles() -> Array:
 		if f[0] == ASFALTO and f[1] == "filete" and f[2][5]:
 			for t in _arco(f[2]):
 				var medio: Vector2 = (t[0] + t[1]) / 2.0
+				if recorte.has_area() and not recorte.has_point(medio):
+					continue
 				if dentro_de(ASFALTO, medio, i) < -0.15:
 					lista.append(t)
 	return lista
@@ -343,11 +349,42 @@ func _tender_luego(mundo: Node, padre: Node3D, alto: float, _yo: RefCounted) -> 
 func tender(padre: Node3D, alto: float, relieve = null, lejos := 420.0) -> MeshInstance3D:
 	if formas.is_empty():
 		return null
+	return _colocar(_dibujo(), padre, alto, relieve, lejos)
+
+
+# Pintar las distancias es lo caro y no toca ningún nodo: con muchos pueblos se hace en varios hilos a la vez.
+static var _pendientes := []  # [tarea, manto, padre, alto, cordones]
+
+## Como tender() y cordones() juntos, pero se calcula en otro hilo. Hay que llamar a terminar_pendientes() después.
+func tender_en_hilo(padre: Node3D, alto: float, hormigon: Material) -> void:
+	if formas.is_empty():
+		return
+	desvio(0.0, 0.0)  # (los ruidos se crean aquí: dos hilos a la vez los harían dobles)
+	roto(0.0, 0.0)
+	var caja_de_hilo := {}
+	var tarea := WorkerThreadPool.add_task(func():
+		caja_de_hilo["dibujo"] = _dibujo()
+		caja_de_hilo["bordes"] = bordes_de_calles())
+	_pendientes.append([tarea, self, padre, alto, hormigon, caja_de_hilo])
+
+
+static func terminar_pendientes() -> void:
+	for q in _pendientes:
+		WorkerThreadPool.wait_for_task_completion(q[0])
+		q[1]._colocar(q[5]["dibujo"], q[2], q[3])
+		cordones(q[2], q[5]["bordes"], q[3], q[4])
+	_pendientes.clear()
+
+
+## [distancias, ancho y alto en píxeles, caja]: la textura con la distancia al borde de cada material.
+func _dibujo() -> Array:
 	redondear()
 	var caja: Rect2 = formas[0][3]
 	for f in formas:
 		caja = caja.merge(f[3])
 	caja = caja.grow(ALCANCE)
+	if recorte.has_area():
+		caja = recorte
 	var o := (caja.position / CELDA).floor() * CELDA
 	caja = Rect2(o, ((caja.end - o) / CELDA).ceil() * CELDA)
 	var ancho := int(caja.size.x / PX)
@@ -376,6 +413,15 @@ func tender(padre: Node3D, alto: float, relieve = null, lejos := 420.0) -> MeshI
 				var menos := int(roto(p.x, p.y) * cerca * 20.0)
 				datos[k] = maxi(datos[k] - menos, 0)
 				datos[k + 1] = maxi(datos[k + 1] - menos, 0)
+	return [datos, ancho, alto_px, caja]
+
+
+func _colocar(dibujo: Array, padre: Node3D, alto: float, relieve = null, lejos := 420.0) -> MeshInstance3D:
+	var datos: PackedByteArray = dibujo[0]
+	var ancho: int = dibujo[1]
+	var alto_px: int = dibujo[2]
+	var caja: Rect2 = dibujo[3]
+	var o := caja.position
 	var malla := _malla(datos, ancho, caja, alto, relieve, padre.global_position if padre.is_inside_tree() else Vector3.ZERO)
 	if malla == null:
 		return null

@@ -330,7 +330,13 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 ## Calles y montañas (pedido por Pablo, 30/12)
 
 - [x] CA-01 Montañas, túneles, riscos, pueblos con trazado y red de caminos que sigue el terreno (rama `calles-montanas`, interruptor "calles_nuevas")
-- [ ] CA-02 Vestir las carreteras con curvas: escenas, cercas y basura al costado, y prolijar los cruces donde dos caminos se pisan
+- [ ] CA-02 Prolijar los cruces donde dos caminos se pisan (las escenas, cercas y basura de las curvas ya están, ver ML-01)
+
+## Mundo lleno (pedido por Pablo, 30/12)
+
+- [x] ML-01 Cuatro ciudades de muchas manzanas, doce pueblos más, paradores y casas de campo, y rutas, caminos y campo con autos, bicis, paradas, campamentos y botín (rama `mundo-lleno`, interruptor "mundo_lleno")
+- [ ] ML-02 Medir el rendimiento de las ciudades (no se midió, por pedido de Pablo)
+
 ## Vehículos reales (pedido por Pablo, 30/12)
 
 - [x] VR-01 Manejo con peso, tracción y suspensión; ruedas, luces y sonido nuevos en todos los vehículos
@@ -440,3 +446,12 @@ El planteo está en `PLAN_ZOMBIES.md`.
 - [ ] TN-07 Ver en pantalla la lista de piezas en la cartilla y probar online
 - [!] TN-08 Decidir qué otras aldeas dan una pieza y cómo
 - [!] TN-09 La bomba de la planta (Pablo: "lo vamos viendo después")
+
+## Manos, choques, lluvia y autos (pedido por Pablo, 30/12)
+
+- [x] MC-01 En primera persona nunca más de dos manos, y guantes en todas si los llevas puestos (armas y cigarrillo)
+- [x] MC-02 Choques más suaves en bici y en coche: se resbala por los costados en vez de frenar de golpe, sin meterse dentro de las cosas
+- [x] MC-03 Sonidos nuevos de gotas, charcos y goteo de la lluvia
+- [x] MC-04 Más coches que andan y nafta que rinde un 50 % más
+- [ ] MC-05 Escuchar la lluvia jugando y decir si las gotas ya suenan bien
+- [ ] MC-06 Detalle: con el revólver se ve una tira de piel entre el guante y la manga

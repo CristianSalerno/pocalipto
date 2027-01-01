@@ -458,6 +458,22 @@ func _color_bioma(nombre: String, x: float, z: float) -> Color:
 	return Color(1.0 + d, 1.0 + d, 0.92 + d)
 
 
+## MUNDO LLENO: dónde hay gente (0 o más) y dónde manda el desierto (menos de 0, como una cuarta parte del mapa).
+## Son manchas grandes, de un kilómetro o más: lo usan las casas de campo, los lugares de la ruta y lo que hay tirado.
+var _vida: FastNoiseLite
+
+func preparar_vida() -> void:
+	_vida = FastNoiseLite.new()
+	_vida.seed = mundo.semilla_mapa + 4417
+	_vida.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_vida.fractal_octaves = 2
+	_vida.frequency = 1.0 / 2200.0
+
+
+func vida_en(x: float, z: float) -> float:
+	return _vida.get_noise_2d(x, z) + 0.2 if _vida else 1.0
+
+
 func en_carretera(x: float, z: float, margen := 0.0) -> bool:
 	if red:
 		var ds := red.distancias(x, z)
@@ -1199,7 +1215,7 @@ func _armar_parcela(c: Vector2i, d: Dictionary, por_partes := false) -> Node3D:
 		else:
 			_helicoptero_perdido(c, d["helicoptero"])
 	# Las bicis abandonadas, igual: se quedan aunque te alejes
-	for b in cosas.get("bici", []):
+	for b in cosas.get("bici", []) + (d["ambiente"].get("bicis", []) if d.has("ambiente") else []):
 		if Reparto.activo():
 			Reparto.encargar(_bici_abandonada.bind(b), Reparto.por_distancia(Reparto.NORMAL, b[0], mundo.jugador))
 		else:
@@ -2762,6 +2778,11 @@ func olvidar_suelo() -> void:
 	_cache_piedras.clear()
 	_cache_agua.clear()
 	if ambiente: ambiente.olvidar()
+
+
+## Las zonas reservadas a menos de 50 m de ese punto (y alguna más), sin recorrer las de todo el mundo.
+func reservas_cerca(x: float, z: float) -> Array[Rect2]:
+	return zonas_cerca.de(reservas, x, z)
 
 
 func _reservado(x: float, z: float, margen := 0.0) -> bool:
