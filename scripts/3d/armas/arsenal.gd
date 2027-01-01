@@ -456,6 +456,19 @@ func _crear_fp() -> void:
 	for b in [_der, _izq]:
 		b.poner_capa(CAPA_FP, false)
 		_fp.add_child(b)
+	vestir(aspecto)
+
+
+## Los guantes y las mangas que lleva puestos, también en las manos de las armas (los cambia ropero.gd).
+func vestir(aspecto: Dictionary) -> void:
+	for b in [_der, _izq]:
+		if b == null:
+			continue
+		for m in b.encima:
+			m.queue_free()
+		b.encima.clear()
+		preload("res://scripts/3d/personajes/ropa_invierno.gd").vestir_brazo(b, aspecto.get("receta", {}), true)
+		b.poner_capa(CAPA_FP, false)
 
 
 func _modelo(clave: String, capa: int, sombra: bool) -> Dictionary:
@@ -778,7 +791,7 @@ func mover_fp(golpe: float, retroceso: float, apunta: float, una_mano: bool) -> 
 		_izq.transform = Transform3D(_izq_base.basis, _izq_base.origin + Animar.mano_izquierda(arma, _apoyo(en_mano, m)))
 	else:
 		if en_mano == "hozymartillo":
-			_fp_de("martillo")["nodo"].visible = true   # (al conducir se guarda)
+			_fp_de("martillo")["nodo"].visible = not una_mano   # (al conducir se guarda)
 		var tira := Armas.TIRAR.has(en_mano)
 		var k := clampf(1.0 - mundo.jugador.tiempo_golpe / mundo.jugador.dura_golpe, 0.0, 1.0) if mundo.jugador.tiempo_golpe > 0.0 else 0.0
 		var carga := Animar.bulto(k, 0.0, 0.42, 0.2)
@@ -791,14 +804,14 @@ func mover_fp(golpe: float, retroceso: float, apunta: float, una_mano: bool) -> 
 			_fp.visible = k <= 0.6   # ya voló; la siguiente sale después
 		elif _estilo != "" and k > 0.0:
 			var reposo := Transform3D(Basis.from_euler(giro + Vector3(-0.9, 0, 0.25) * fuera), pos + Vector3(0.03, -0.34, 0.08) * fuera)
-			_izq.visible = _ve_izq
+			_izq.visible = _ve_izq and not una_mano
 			_fp.transform = GolpesEstilo.pose(_estilo, k, reposo, true, _rebota)
 			_acomodar_brazos(smoothstep(0.0, 0.18, k) * (1.0 - smoothstep(0.75, 1.0, k)))
 			return
 		else:
 			giro += Vector3(0.75, -0.1, -0.25 * alterna) * carga + Vector3(-0.85, 0.35 * alterna, 0.55 * alterna) * baja
 			pos += Vector3(0.05 * alterna, 0.15, 0.05) * carga + Vector3(-0.15 * alterna, 0.05, -0.2) * baja
-		_izq.visible = _ve_izq
+		_izq.visible = _ve_izq and not una_mano
 		if _brazos_girados:   # terminó el golpe: los brazos vuelven a su sitio
 			_fp.transform = Transform3D(Basis.from_euler(_inclinada()), _reposo())
 			_acomodar_brazos(0.0)

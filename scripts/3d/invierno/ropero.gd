@@ -248,6 +248,8 @@ func _vestir() -> void:
 	mundo.jugador.rehacer_muneco()
 	if mundo.manos_fp_nuevas:
 		mundo.manos_fp_nuevas.vestir(Personajes.aspecto_fp(Ajustes.personaje))
+	if mundo.arsenal:
+		mundo.arsenal.vestir(Personajes.aspecto_fp(Ajustes.personaje))
 	if mundo.modulo("vicios"):
 		mundo.modulo("vicios").vestir(Personajes.aspecto_fp(Ajustes.personaje))
 	if not _callado:

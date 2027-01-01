@@ -4,6 +4,18 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 30/12/2026 — Dos manos, choques suaves, gotas nuevas y más coches (MC-01 a MC-04, pedido por Pablo)
+- **Manos:** en primera persona ya no pueden verse tres manos. Con un arma de una mano, la otra lleva el cigarrillo; con una de dos manos, el cigarrillo queda en los labios. Si llevas guantes, se ven en todas las manos.
+- **Choques:** la bici y los coches resbalan por el costado de postes, esquinas y cordones en vez de clavarse. De frente contra algo grande sí se paran, pero más suave en la bici. Nada queda metido dentro de otra cosa.
+- **Lluvia:** la lluvia se ve igual; cambian los sonidos de gotas en hojas y charcos, el goteo y la lluvia sobre calle, hojas, chapa y agua (`tools/sonidos_lluvia/generar.py`, créditos en `CREDITOS.md`).
+- **Coches:** los que andan tal como los encuentras pasan de 13-17 % a 26-30 % según el modelo; los destrozados bajan de 40 % a 33 %. El tanque de los que andan trae de media 45 % (antes 36 %) y la nafta rinde 1,5 veces más (`RINDE` en `datos/vehiculos.gd`; también las baterías de los eléctricos).
+- **Cómo probarlo:** empezar una partida nueva. Fumar con el revólver y con la escopeta de dos caños en la mano, en primera persona. Rozar postes, esquinas y coches en bici. En el menú F2, `choques_suaves` apagado vuelve a los choques de antes.
+- **Comprobado (sin ventana, `tools/pruebas_choques/probar.gd`):** manos y guantes con todas las armas, y choques de coche en tres mapas distintos y de bici en dos, sin fallos. Fotos: `_capturas_manos_y_choques/`.
+- **Sin comprobar:** nadie escuchó todavía los sonidos nuevos. La duración de la nafta sale de la cuenta, no de manejar hasta vaciar el tanque. Tampoco el online, disparar desde el coche en primera persona, el mando ni Windows. Rendimiento sin medir, por pedido de Pablo.
+- **Ojo online:** el estado de los coches sale del mapa, así que todos necesitan esta misma versión. Falta subir `VERSION` en `scripts/red.gd` (está en 19) al unir esta rama.
+- **Detalles que quedan:** con el revólver se ve una tira de piel entre el guante y la manga. Los coches siguen atravesando las vallas, como antes.
+- **Dudas para Conie:** ninguna.
+
 ## 30/12/2026 — Todo lo de la noche, unido en main: versión 0.4.3 (pedido por Pablo)
 - **Qué cambió:** se juntó el trabajo de todas las sesiones: montañas, túneles y calles nuevas; cerros con letras gigantes y mina; agua nueva; vehículos con peso, remolque y lancha; armas cuerpo a cuerpo y daño entre compañeros; zombies más listos; cargar gente al hombro y heridos; equipo legendario visible online; traje de la planta; radio con dos temas más; mejoras para computadoras lentas; y la página web, que ahora queda guardada en el repositorio.
 - **Arreglos al unir:** vendar a un herido buscaba "Bandage" y la venda ahora se llama "Stickov Bandage"; el daño entre compañeros daba un error de tipo. Al entrar online, a veces se cortaba la conexión: ahora se espera 30-40 s (antes 3-8) para exigir respuesta rápida (`scripts/red.gd`). La causa es una sospecha, no está confirmada.

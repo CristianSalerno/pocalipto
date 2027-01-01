@@ -440,3 +440,12 @@ El planteo está en `PLAN_ZOMBIES.md`.
 - [ ] TN-07 Ver en pantalla la lista de piezas en la cartilla y probar online
 - [!] TN-08 Decidir qué otras aldeas dan una pieza y cómo
 - [!] TN-09 La bomba de la planta (Pablo: "lo vamos viendo después")
+
+## Manos, choques, lluvia y autos (pedido por Pablo, 30/12)
+
+- [x] MC-01 En primera persona nunca más de dos manos, y guantes en todas si los llevas puestos (armas y cigarrillo)
+- [x] MC-02 Choques más suaves en bici y en coche: se resbala por los costados en vez de frenar de golpe, sin meterse dentro de las cosas
+- [x] MC-03 Sonidos nuevos de gotas, charcos y goteo de la lluvia
+- [x] MC-04 Más coches que andan y nafta que rinde un 50 % más
+- [ ] MC-05 Escuchar la lluvia jugando y decir si las gotas ya suenan bien
+- [ ] MC-06 Detalle: con el revólver se ve una tira de piel entre el guante y la manga

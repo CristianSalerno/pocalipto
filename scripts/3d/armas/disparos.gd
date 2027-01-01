@@ -142,7 +142,12 @@ func texto() -> String:
 
 ## ¿Va con una sola mano porque la otra lleva el celular alumbrando?
 func con_una_mano() -> bool:
-	return mundo.lleva_pistola and (mundo.jugador.alumbra_celular or mundo.coche_actual != null)
+	return mundo.lleva_pistola and (mundo.jugador.alumbra_celular or mundo.coche_actual != null or mundo.izquierda_con_vicio())
+
+
+## Recargar con una sola mano: la otra tiene el celular o la botella (el cigarrillo se va a los labios).
+func _recarga_con_una() -> bool:
+	return mundo.jugador.alumbra_celular or (mundo.izquierda_con_vicio() and not mundo.suelta_el_cigarro())
 
 
 ## ¿El arma deja libre la izquierda?
@@ -240,13 +245,13 @@ func recargar() -> void:
 		if enteros() <= 0:
 			mundo.mostrar_mensaje("No %s left" % String(arma.d["objeto_cargador"]).to_lower(), 1.4)
 		else:
-			epoca.empezar_con(enteros(), mundo.jugador.alumbra_celular)
+			epoca.empezar_con(enteros(), _recarga_con_una())
 		return
 	var mejor_a_medias: int = 0 if arma.a_medias.is_empty() else int(arma.a_medias.max())
 	if enteros() <= 0 and mejor_a_medias <= arma.balas:
 		mundo.mostrar_mensaje("No more magazines", 1.4)
 		return
-	arma.empezar_recarga(mundo.jugador.alumbra_celular)
+	arma.empezar_recarga(_recarga_con_una())
 
 
 ## Aprieta el gatillo (una bala por vez). Devuelve si salió el tiro.

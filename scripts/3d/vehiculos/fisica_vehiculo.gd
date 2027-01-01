@@ -58,6 +58,10 @@ var conducido := false  # hay alguien en el asiento 1
 var velocidad := 0.0
 var vel := Vector3.ZERO
 var giro_vel := 0.0
+var _normal_pared := Vector3.ZERO  # la pared que se está rozando, y por cuánto más se endereza
+var _sigue_pared := 0.0
+var _esquiva := Vector3.ZERO  # hacia dónde se corre para pasar un poste o una esquina, y por cuánto más
+var _sigue_esquiva := 0.0
 var angulo_ruedas := 0.0
 var giro_volante := 0.0
 var masa := 1000.0
@@ -711,6 +715,19 @@ func _mover(delta: float) -> void:
 	_mover_y_chocar(delta, acelerar, frenando, v_lon, v_lat, levantada)
 
 
+## Corriéndose al costado de un poste o una esquina: las cubiertas matarían ese movimiento en el acto, así que
+## se sostiene hasta que adelante queda libre.
+func _seguir_esquiva(delta: float) -> void:
+	if _sigue_esquiva <= 0.0:
+		return
+	_sigue_esquiva -= delta
+	var rumbo := vel - _esquiva * vel.dot(_esquiva)
+	if not conducido or rumbo.length() < 0.4 or not test_move(global_transform.translated(-rumbo.normalized() * 0.08), rumbo.normalized() * 0.7):
+		_sigue_esquiva = 0.0
+		return
+	vel = rumbo + _esquiva * clampf(rumbo.length() * 0.8, 1.8, 3.5)
+
+
 ## La segunda mitad de _mover, común a las dos físicas: moverse, chocar, apoyar en el suelo, marcas y sonido.
 func _mover_y_chocar(delta: float, acelerar: float, frenando: bool, v_lon: float, v_lat: float, levantada: float) -> void:
 	var rapidez := absf(v_lon)
@@ -726,6 +743,7 @@ func _mover_y_chocar(delta: float, acelerar: float, frenando: bool, v_lon: float
 		if datos.agua:
 			_apoyar(delta)
 		return
+	_seguir_esquiva(delta)
 	var previa := vel
 	velocity = vel
 	var antes_del_agua := global_position
@@ -780,6 +798,7 @@ func _mover_y_chocar(delta: float, acelerar: float, frenando: bool, v_lon: float
 
 
 const Atropello := preload("res://scripts/3d/vehiculos/atropello.gd")
+const ChoqueSuave := preload("res://scripts/3d/vehiculos/choque_suave.gd")
 
 
 ## Choca a un infectado: él decide si se aparta, cae o sale volando; el vehículo pierde algo de velocidad.
@@ -839,6 +858,7 @@ func _choques_nuevos(previa: Vector3, delta: float) -> void:
 	var ef := EfectosFisica.de(self)
 	var pared_hecha := false
 	var rozando := false
+	var enderezar := Vector3.ZERO  # normal de la pared a la que hay que ponerse paralelo
 	for i in get_slide_collision_count():
 		var choque := get_slide_collision(i)
 		var otro := choque.get_collider()
@@ -890,6 +910,8 @@ func _choques_nuevos(previa: Vector3, delta: float) -> void:
 			if ef and golpe > 2.0:
 				_sacudir(ef, clampf(golpe * reparto * 0.6, 0.03, 0.2))
 			continue
+		if _sigue_esquiva > 0.0 and ChoqueSuave.es_firme(otro):
+			continue  # ya se está corriendo al lado libre: el golpe ya se contó
 		if otro and otro.has_method("recibir_empujon") and otro != self:
 			# Otro coche: se reparten el golpe según lo que pesa cada uno
 			var su_masa: float = otro.masa if "masa" in otro else masa
@@ -922,10 +944,23 @@ func _choques_nuevos(previa: Vector3, delta: float) -> void:
 			var tangente := previa - n * vn
 			var friccion := clampf(0.1 + impacto * 0.025, 0.1, 0.45)
 			vel = tangente * (1.0 - friccion) - n * vn * datos.rebote
+			if Fisica.on("choques_suaves") and conducido and ChoqueSuave.es_firme(otro):
+				# De refilón sigue de largo y se endereza; contra algo fino o una esquina, se corre al lado libre
+				var frontal := impacto / maxf(previa.length(), 0.1)
+				if frontal < ChoqueSuave.DE_FRENTE:
+					vel = tangente.normalized() * previa.length() * lerpf(0.98, 0.72, frontal / ChoqueSuave.DE_FRENTE)
+					enderezar = n
+				elif impacto < 9.0:
+					var lado := ChoqueSuave.hueco(self, previa.normalized(), 1.2, 0.8)
+					if lado != Vector3.ZERO:
+						vel = previa * 0.6
+						_esquiva = lado
+						_sigue_esquiva = 0.8
 			# El golpe de lado (lejos del centro) hace girar el coche
 			var r := punto - global_position
 			r.y = 0.0
-			giro_vel += r.cross(n * impacto).y * 0.35 / batalla
+			if enderezar == Vector3.ZERO and _sigue_esquiva <= 0.0:
+				giro_vel += r.cross(n * impacto).y * 0.35 / batalla
 			# Carrocería: el golpe la sacude
 			var local_n := global_transform.basis.inverse() * n
 			_cab.y += local_n.z * impacto * 0.06
@@ -945,6 +980,14 @@ func _choques_nuevos(previa: Vector3, delta: float) -> void:
 		else:
 			rozando = true
 			_roce_madera = EfectosFisica.material_de(otro) == "arbol"
+			if vn < 0.0 and Fisica.on("choques_suaves") and conducido and ChoqueSuave.es_firme(otro):
+				enderezar = n
+	if enderezar != Vector3.ZERO:
+		_normal_pared = enderezar
+		_sigue_pared = 0.3
+	if _sigue_pared > 0.0:  # (toca, se despega y vuelve a tocar: el morro sigue girando entre toque y toque)
+		_sigue_pared -= delta
+		vel = ChoqueSuave.enderezar(self, _normal_pared, delta)
 	# Rozando una pared de lado: se frena poco a poco y salen chispas
 	_rozando_ahora = rozando and not pared_hecha
 	if rozando and not pared_hecha:

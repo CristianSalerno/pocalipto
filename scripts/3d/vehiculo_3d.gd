@@ -474,12 +474,12 @@ func _paso_motor(delta: float) -> void:
 	if datos.energia == "" or explotado:
 		return
 	if motor_encendido:
-		var gasto := absf(velocidad) * delta / float(datos.alcance) * energia_max
+		var gasto := absf(velocidad) * delta / (float(datos.alcance) * DATOS.RINDE) * energia_max
 		if datos.desventaja == "carga_pesa":
 			gasto *= 1.0 + 0.35 * maxf(ocupantes.size() - 1, 0) + minf(maletero_usados() * 0.03, 1.0)
 		if datos.vuela:
 			gasto = Vuelo.gasto(self, delta)
-		energia = maxf(energia - gasto - energia_max / 1800.0 * delta, 0.0)
+		energia = maxf(energia - gasto - energia_max / (1800.0 * DATOS.RINDE) * delta, 0.0)
 		if le_falta("radiador") and absf(gas) > 0.1:  # sin radiador se recalienta
 			salud = maxf(salud - vida_max * 0.006 * delta, vida_max * 0.04)
 		if datos.desventaja == "se_moja":

@@ -366,6 +366,7 @@ func _process(delta: float) -> void:
 	_efectos(delta)
 	if _fp:
 		_fp.mover(yo, delta)
+		mundo.repartir_manos_fp()
 
 
 func _teclas(delta: float) -> void:
@@ -423,13 +424,31 @@ func _una_vez(clave: String, cuando: float, t: float) -> bool:
 	return true
 
 
+## ¿La mano izquierda de primera persona lleva ahora el cigarrillo, la botella o el vaso?
+func izquierda_ocupada() -> bool:
+	return _fp != null and _fp.is_visible_in_tree() and _fp.izq.visible
+
+
+func bebiendo() -> bool:
+	return yo.saca > 0.0 and yo.izquierda_libre
+
+
+## Quién tiene cada mano. Solo hay dos: lo que pide las dos manda el cigarrillo a los labios y no deja beber.
 func _manos() -> void:
 	var j: Node3D = mundo.jugador
 	var alumbra_izq: bool = j.lleva_pistola and j.alumbra_celular
-	yo.derecha_libre = not (j.lleva_pistola or j.lleva_pala or j.celular_t > 0.0 or j.tiempo_golpe > 0.0 or mundo.construccion.activo)
-	yo.izquierda_libre = not (j.lleva_pala or alumbra_izq or mundo.construccion.activo or j.vehiculo != null
+	var arsenal = mundo.arsenal
+	var con_arma: bool = arsenal != null and arsenal.en_mano != ""
+	var de_dos: bool = arsenal != null and arsenal.dos_manos()
+	var carga: bool = mundo.modulo("cargar") != null and mundo.modulo("cargar").llevo() != null
+	# en primera persona el celular va siempre en la izquierda
+	var lee: bool = mundo.primera_persona and mundo.movil.abierto
+	var luz_fp: bool = mundo.primera_persona and (j.alumbra_celular or mundo._sacar_movil > 0.0)
+	yo.derecha_libre = not (con_arma or carga or mundo.bici_actual != null or j.vehiculo != null or j.modo == "trepar" or j.lleva_pistola or j.lleva_pala or j.celular_t > 0.0 or j.tiempo_golpe > 0.0 or mundo.construccion.activo)
+	yo.izquierda_libre = not (de_dos or carga or lee or mundo.bici_actual != null or j.modo == "trepar" or j.lleva_pala or alumbra_izq or mundo.construccion.activo or j.vehiculo != null
 		or (j.lleva_pistola and not mundo.disparos.libre_la_izquierda()))
-	yo.en_labios = j.modo in ["correr", "rodar"] or not yo.izquierda_libre
+	yo.en_labios = j.modo in ["correr", "rodar"] or not yo.izquierda_libre or luz_fp \
+		or (j.lleva_pistola and mundo.disparos.arma.recargando > 0.0)  # recargar pide las dos manos
 	# La mano: la mira personaje_detalle.gd
 	j.pose_izq = ""
 	if yo.izquierda_libre:

@@ -108,7 +108,9 @@ func mover(delta: float, arma: ArmaEnMano, una_mano := false) -> void:
 			cual = "una_" + cual
 		elif ":" in cual:   # sacó el celular en mitad de una de dos manos: sigue con la normal de una
 			k = minf(1.0, k * ArmasEstilo.dura(clave, cual))
-			cual = "una_" + ArmasAnimacion.base(cual)
+			cual = ArmasAnimacion.base(cual)
+			if not ArmasAnimacion.secuencia(clave, "una_" + cual).is_empty():   # (el peine ya se mete con la derecha sola)
+				cual = "una_" + cual
 	var normal := ArmasAnimacion.base(cual)
 	cambio = cual != secuencia
 	if cambio:

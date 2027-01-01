@@ -268,27 +268,33 @@ static func partes_de(clave: String) -> PackedStringArray:
 	return lista
 
 
-## En qué estado aparece en la calle. 60 % se puede hacer andar; el 40 % no.
+## Cuánto rinde el tanque (y la batería de los eléctricos) sobre el «alcance» de cada modelo.
+## Con 1,0 se acababa en unos minutos de manejo.
+const RINDE := 1.5
+
+
+## En qué estado aparece en la calle. Dos de cada tres se pueden hacer andar (el
+## resto son ruinas) y más o menos uno de cada tres anda tal cual está.
 ## Devuelve {estado, salud, faltan (repuestos), energia (0 a 1), roto (0 a 1)}
 static func estado_al_azar(clave: String, azar: RandomNumberGenerator) -> Dictionary:
 	var n := azar.randf()
-	if n < 0.40:
-		# 0.10 ardiendo · 0.12 explotado · 0.18 quemado hace tiempo
-		var e := "ardiendo" if n < 0.10 else ("explotado" if n < 0.22 else "quemado")
+	if n < 0.33:
+		# 0.08 ardiendo · 0.10 explotado · 0.15 quemado hace tiempo
+		var e := "ardiendo" if n < 0.08 else ("explotado" if n < 0.18 else "quemado")
 		return {"estado": e, "salud": 0.0, "faltan": [], "energia": 0.0, "roto": 1.0}
-	var sano := azar.randf() < 0.25
-	# casi siempre falta uno; a veces dos y rara vez tres
+	var sano := azar.randf() < 0.32
+	# lo normal es que falte uno; a veces ninguno, a veces dos y rara vez tres
 	var cuantas := 0
 	var a := azar.randf()
 	if sano:
 		cuantas = 1 if a < 0.25 else 0
 	else:
-		cuantas = 0 if a < 0.12 else (1 if a < 0.70 else (2 if a < 0.92 else 3))
+		cuantas = 0 if a < 0.28 else (1 if a < 0.80 else (2 if a < 0.95 else 3))
 	var quedan := Array(partes_de(clave))
 	var faltan: Array = []
 	while cuantas > 0 and not quedan.is_empty():
 		faltan.append(quedan.pop_at(azar.randi_range(0, quedan.size() - 1)))
 		cuantas -= 1
-	var energia := 0.0 if azar.randf() < 0.5 else azar.randf_range(0.12, 0.6)
+	var energia := 0.0 if azar.randf() < 0.33 else azar.randf_range(0.2, 0.7)
 	return {"estado": "sano" if sano else "golpeado", "salud": azar.randf_range(0.85, 1.0) if sano else azar.randf_range(0.35, 0.7),
 		"faltan": faltan, "energia": energia, "roto": azar.randf_range(0.0, 0.12) if sano else azar.randf_range(0.3, 0.8)}
