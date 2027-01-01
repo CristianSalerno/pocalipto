@@ -132,6 +132,7 @@ var atributos_camara: CameraAttributesPractical  # desenfoque de lo lejano (solo
 var _dentro_de_casa := 0.0  # 0 = fuera, 1 = bajo un techo (para quitar bruma)
 var respiro_niebla_fijo := -1.0  # para las capturas: deja la niebla que va y viene quieta (0,3 a 0,85); -1 = suelta
 var calles_nuevas := false  # montañas y red de caminos nueva (CA-01): se decide al empezar y se guarda
+var mundo_lleno := false  # ciudades, más pueblos y campo con cosas (ML-01): se decide al empezar y se guarda
 var primera_persona := false  # tecla V: vista desde los ojos del personaje
 const PoseSentado := preload("res://scripts/3d/vehiculos/pose_sentado.gd")
 const Especial := preload("res://scripts/3d/vehiculos/especial_vehiculo.gd")
@@ -591,6 +592,7 @@ func _elegir_mapa() -> void:
 		con_gente = bool(Red.bienvenida.get("gente", false)) if Red.es_cliente() else Fisica.on("gente_online")
 	MAPA_ALEATORIO = Ajustes.mapa_aleatorio
 	calles_nuevas = Fisica.on("calles_nuevas") and not en_patio()
+	mundo_lleno = calles_nuevas and Fisica.on("mundo_lleno")
 	if en_patio():
 		var Patio = load("res://scripts/3d/patio_vehiculos.gd")
 		Ajustes.cargar_partida = false
@@ -603,6 +605,7 @@ func _elegir_mapa() -> void:
 		Ajustes.cargar_partida = false
 		MAPA_ALEATORIO = Red.bienvenida["mapa_aleatorio"]
 		calles_nuevas = bool(Red.bienvenida.get("calles_nuevas", false))
+		mundo_lleno = bool(Red.bienvenida.get("mundo_lleno", false))
 		semilla_mapa = Red.bienvenida["semilla"]
 		agua_entra = Red.bienvenida.get("agua_entra", false)  # el mapa del anfitrión, no mi interruptor
 		MAPA = Generador.generar(semilla_mapa) if MAPA_ALEATORIO else MAPA_FIJO
@@ -618,6 +621,7 @@ func _elegir_mapa() -> void:
 		if not datos_cargados.is_empty():
 			MAPA_ALEATORIO = datos_cargados["mapa_aleatorio"]
 			calles_nuevas = bool(datos_cargados.get("calles_nuevas", false))  # (una partida vieja sigue con sus calles)
+			mundo_lleno = bool(datos_cargados.get("mundo_lleno", false))
 			agua_entra = datos_cargados.get("agua_entra", false)
 	if MAPA_ALEATORIO:
 		semilla_mapa = SEMILLA_FIJA if SEMILLA_FIJA != 0 else randi() % 1000000
@@ -985,6 +989,7 @@ func guardar_partida() -> String:
 	var d := {}
 	d["mapa_aleatorio"] = MAPA_ALEATORIO
 	d["calles_nuevas"] = calles_nuevas
+	d["mundo_lleno"] = mundo_lleno
 	d["semilla"] = semilla_mapa
 	d["agua_entra"] = agua_entra
 	d["dia"] = reloj.dia

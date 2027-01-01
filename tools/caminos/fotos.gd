@@ -113,6 +113,17 @@ func _elegir(mg: Node) -> void:
 				mejor["cruce"] = [nota, c.pos, Vector2(0, 1)]
 	for i in mg.pueblos.size():
 		mejor["pueblo%d" % i] = [0, mg.pueblos[i].r.get_center(), Vector2(0, -1)]
+	for que: String in ["parada", "puesto_verdura", "tienda", "bicis"]:  # la más cercana de cada una (ML-01)
+		if not (pedidas.has(que) or pedidas.has(que + "_lejos")):
+			continue
+		for x in range(-24, 24):
+			for y in range(-24, 24):
+				var d: Dictionary = mg.ambiente.calcular(Vector2i(x, y))
+				for t in d["pueblos"].get(que, []) + d.get(que, []):
+					var o: Vector3 = t.origin if t is Transform3D else t[0]
+					var hacia := Vector2(-t.basis.x.x, -t.basis.x.z) if t is Transform3D else Vector2(0, -1)
+					if maxf(absf(o.x), absf(o.z)) > 150.0 and (not mejor.has(que) or o.length() < mejor[que][1].length()):
+						mejor[que] = [0, Vector2(o.x, o.z), hacia]
 	for q in mg.red_malla.semaforos:
 		if not mejor.has("semaforo") or q[0].length() < mejor["semaforo"][1].length():
 			mejor["semaforo"] = [0, q[0], Vector2(0, -1)]

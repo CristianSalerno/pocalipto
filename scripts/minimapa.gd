@@ -140,7 +140,7 @@ func _color(x: float, z: float, mg: Node) -> Color:
 		return Color(0.3, 0.3, 0.32)
 	if mg._en_camino(x, z, 1.8):
 		return Color(0.55, 0.42, 0.3)
-	for r in mg.reservas:
+	for r: Rect2 in mg.reservas_cerca(x, z):
 		if r.has_point(Vector2(x, z)):
 			return Color(0.5, 0.45, 0.4)
 	match mg.bioma(x, z):

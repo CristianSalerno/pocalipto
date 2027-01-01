@@ -8,6 +8,8 @@ var _n := 0
 func _initialize() -> void:
 	if OS.get_environment("CALLES_VIEJAS") != "":
 		root.get_node("Fisica").activas["calles_nuevas"] = false  # (sin guardarlo)
+	if OS.get_environment("MUNDO_VACIO") != "":
+		root.get_node("Fisica").activas["mundo_lleno"] = false
 	_empezar.call_deferred()
 
 
@@ -35,6 +37,8 @@ func _process(_d: float) -> bool:
 		print("SIN RED (interruptor apagado o no se armó)")
 		return true
 	_contar(mg, red, "")
+	if OS.get_environment("CONTENIDO") != "":
+		_contenido(m, mg)
 	# OTRAS=7,23 arma además la red de esas semillas, sin volver a cargar el mundo
 	for otra in OS.get_environment("OTRAS").split(",", false):
 		print("--- semilla ", otra)
@@ -43,6 +47,32 @@ func _process(_d: float) -> bool:
 		r.construir()
 		_contar(mg, r, "_" + otra)
 	return true
+
+
+## CONTENIDO=1: qué hay para encontrar en una de cada nueve parcelas de tierra firme (autos, bicis, escenas...).
+func _contenido(m: Node, mg: Node) -> void:
+	var t0 := Time.get_ticks_msec()
+	var n := 0
+	var hay := {"autos": 0, "bicis": 0, "escenas": 0, "choques": 0, "botin": 0, "parcelas_vacias": 0}
+	var peor := 0
+	var botin = m.modulo("botin")
+	for x in range(-78, 78, 3):
+		for y in range(-78, 78, 3):
+			var c := Vector2i(x, y)
+			var medio: Vector2 = (Vector2(c) + Vector2.ONE * 0.5) * mg.TAM
+			if mg.bioma(medio.x, medio.y) == "lago" or (mg.costa and mg.costa.hondura(medio.x, medio.y) > 0.0):
+				continue
+			n += 1
+			var u0 := Time.get_ticks_usec()
+			var d: Dictionary = mg.ambiente.calcular(c)
+			peor = maxi(peor, Time.get_ticks_usec() - u0)
+			for k in ["autos", "bicis", "escenas", "choques"]:
+				hay[k] += d[k].size()
+			var b: int = botin._escenas.de_parcela(c, {}).size() if botin and botin.activo() else 0
+			hay["botin"] += b
+			if d["autos"].is_empty() and d["bicis"].is_empty() and d["escenas"].is_empty() and b == 0:
+				hay["parcelas_vacias"] += 1
+	print("CONTENIDO ", n, " parcelas ", hay, " | ", Time.get_ticks_msec() - t0, " ms, la peor ", peor / 1000.0, " ms")
 
 
 func _contar(mg: Node, red: RedCaminos, cola: String) -> void:

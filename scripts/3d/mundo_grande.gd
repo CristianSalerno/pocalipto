@@ -93,7 +93,14 @@ const INFECTADOS_CAMPO_MAX := 18  # como mucho, a la vez, por el campo
 var con_fisica := {}  # Vector2i -> Node3D (los choques de esa parcela)
 var arboles_talados := {}  # "x,z" -> true (para que no vuelvan a salir)
 var cumbres: Array[Rect2] = []  # la punta de los cerros legendarios: sin árboles, pero sin aplanar el suelo
-var reservas: Array[Rect2] = []  # zonas sin árboles (la fábrica...)
+var reservas: Array[Rect2] = []:  # zonas sin árboles (la fábrica...)
+	set(v):
+		reservas = v
+		_rejilla_de = -1
+const REJILLA := 128.0          # m de cada casilla de la rejilla de zonas reservadas
+const REJILLA_MARGEN := 50.0    # hasta esta distancia de una zona, la rejilla la devuelve
+var _rejilla := {}              # Vector2i -> Array de Rect2 (las zonas que tocan esa casilla)
+var _rejilla_de := -1           # con cuántas zonas se armó
 var bosques: Array[Rect2] = []  # zonas que siempre son bosque (el camino de la bici)
 var camino: PackedVector2Array = []  # sendero de tierra (x, z) por el bosque
 var _tramos_camino: Array[MeshInstance3D] = []
@@ -452,6 +459,22 @@ func _color_bioma(nombre: String, x: float, z: float) -> Color:
 	if _ruido_bioma.get_noise_2d(x, z) < -0.36 and Vector2(x - centro.x, z - centro.z).length() > 120.0:
 		return Color(1.05 + d, 0.95 + d, 0.72 + d)  # cerca del lago: arena y barro
 	return Color(1.0 + d, 1.0 + d, 0.92 + d)
+
+
+## MUNDO LLENO: dónde hay gente (0 o más) y dónde manda el desierto (menos de 0, como una cuarta parte del mapa).
+## Son manchas grandes, de un kilómetro o más: lo usan las casas de campo, los lugares de la ruta y lo que hay tirado.
+var _vida: FastNoiseLite
+
+func preparar_vida() -> void:
+	_vida = FastNoiseLite.new()
+	_vida.seed = mundo.semilla_mapa + 4417
+	_vida.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_vida.fractal_octaves = 2
+	_vida.frequency = 1.0 / 2200.0
+
+
+func vida_en(x: float, z: float) -> float:
+	return _vida.get_noise_2d(x, z) + 0.2 if _vida else 1.0
 
 
 func en_carretera(x: float, z: float, margen := 0.0) -> bool:
@@ -1195,7 +1218,7 @@ func _armar_parcela(c: Vector2i, d: Dictionary, por_partes := false) -> Node3D:
 		else:
 			_helicoptero_perdido(c, d["helicoptero"])
 	# Las bicis abandonadas, igual: se quedan aunque te alejes
-	for b in cosas.get("bici", []):
+	for b in cosas.get("bici", []) + (d["ambiente"].get("bicis", []) if d.has("ambiente") else []):
 		if Reparto.activo():
 			Reparto.encargar(_bici_abandonada.bind(b), Reparto.por_distancia(Reparto.NORMAL, b[0], mundo.jugador))
 		else:
@@ -2760,8 +2783,27 @@ func olvidar_suelo() -> void:
 	if ambiente: ambiente.olvidar()
 
 
+## Las zonas reservadas a menos de 50 m de ese punto (y alguna más), sin recorrer las de todo el mundo.
+## La llaman también los hilos: la rejilla se arma aparte y se cambia entera.
+func reservas_cerca(x: float, z: float) -> Array:
+	if _rejilla_de != reservas.size():
+		var nueva := {}
+		var cuantas := reservas.size()
+		for r in reservas:
+			var g := r.grow(REJILLA_MARGEN)
+			for cx in range(floori(g.position.x / REJILLA), floori(g.end.x / REJILLA) + 1):
+				for cz in range(floori(g.position.y / REJILLA), floori(g.end.y / REJILLA) + 1):
+					var k := Vector2i(cx, cz)
+					if not nueva.has(k):
+						nueva[k] = []
+					nueva[k].append(r)
+		_rejilla = nueva
+		_rejilla_de = cuantas
+	return _rejilla.get(Vector2i(floori(x / REJILLA), floori(z / REJILLA)), [])
+
+
 func _reservado(x: float, z: float, margen := 0.0) -> bool:
-	for r in reservas:
+	for r: Rect2 in (reservas_cerca(x, z) if margen <= REJILLA_MARGEN else reservas):
 		if r.grow(margen).has_point(Vector2(x, z)):
 			return true
 	for r in cumbres:

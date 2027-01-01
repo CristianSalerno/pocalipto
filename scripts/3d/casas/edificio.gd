@@ -14,6 +14,9 @@ const Letrero = preload("res://scripts/3d/letrero.gd")
 const Rotulos := preload("res://scripts/3d/rotulos.gd")
 const Huecos = preload("res://datos/huecos.gd")
 const VISTA := 430.0
+var vista := VISTA        # (en las ciudades, menos: hay muchas casas juntas)
+var montar_a := 110.0     # m a los que se arma el interior
+var desmontar_a := 170.0  # m a los que se quita
 const DE_CERCA := 60.0
 const GIROS := {"s": 0.0, "n": PI, "e": PI / 2, "o": -PI / 2}
 
@@ -101,7 +104,7 @@ func _dibujo(malla: Mesh, padre: Node, n: String) -> MeshInstance3D:
 	var d := MeshInstance3D.new()
 	d.name = n
 	d.mesh = malla
-	d.visibility_range_end = VISTA
+	d.visibility_range_end = vista
 	d.visibility_range_end_margin = 20.0
 	padre.add_child(d)
 	if malla != null and malla.has_meta("sombra") and Ajustes.con_ahorro("sombra_unida"):
@@ -110,7 +113,7 @@ func _dibujo(malla: Mesh, padre: Node, n: String) -> MeshInstance3D:
 		s.name = "Sombra"
 		s.mesh = malla.get_meta("sombra")
 		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		s.visibility_range_end = VISTA
+		s.visibility_range_end = vista
 		s.visibility_range_end_margin = 20.0
 		d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		d.add_child(s)
