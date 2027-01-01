@@ -628,7 +628,19 @@ func vel_agachado() -> float:
 
 
 ## Cuánto ruido hace: 0 = nada, 1 = andar, 2 = correr.
+## (Se calcula una vez por paso: se lo pregunta cada infectado.)
 func nivel_ruido() -> float:
+	var paso := Engine.get_physics_frames()
+	if paso != _ruido_paso:
+		_ruido_paso = paso
+		_ruido_ahora = _calcular_ruido()
+	return _ruido_ahora
+
+
+var _ruido_paso := -1
+var _ruido_ahora := 0.0
+
+func _calcular_ruido() -> float:
 	if vehiculo:
 		return vehiculo.nivel_ruido()
 	if agua_comp:

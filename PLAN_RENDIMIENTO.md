@@ -410,3 +410,45 @@ Sin medir: primera persona (`fp`), porque agarra el ratón.
 - **La variable `CALIDAD` no hacía nada:** los ajustes guardados se cargaban después y la pisaban. Toda medida anterior
   de esta rama rotulada Low o Very low era en realidad High. Arreglado en `Ajustes._calidad_de_prueba()`; la tabla de
   arriba ya es con el arreglo.
+
+## 31/12/2026 — Ronda grande: el procesador (rama `rendimiento-fps`)
+
+RTX 3060, Ryzen 7 2700X, Windows 10. Dos pasadas de 20 s por caso, sin tope de fps, con `tools/rendimiento/medir_pc.sh`.
+"Antes" es `main` del 30/12. No se comparan con las tablas de arriba: otra máquina y otro recorrido.
+
+| Calidad | Recorrido | fps antes → ahora | Mejora | Peor 1 % antes → ahora | Tirones >25 ms antes → ahora |
+|---|---|---|---|---|---|
+| High | Barrio, noche | 57 → 90 | +58 % | 27 → 52 | 109 → 3 |
+| High | Pueblo, noche | 58 → 90 | +56 % | 27 → 51 | 100 → 2,5 |
+| High | Bosque, día | 49 → 88 | +80 % | 16 → 45 | 161,5 → 7 |
+| High | Auto, noche | 43 → 87 | +102 % | 15 → 42 | 277,5 → 12,5 |
+| High | Este, noche | 43 → 83 | +93 % | 16 → 41 | 278,5 → 14 |
+| High | Horda, noche | 32 → 61 | +91 % | 18 → 35 | 425,5 → 57,5 |
+| Low | Barrio, noche | 58 → 91 | +58 % | 27 → 54 | 115 → 1 |
+| Low | Pueblo, noche | 61 → 93 | +53 % | 28 → 56 | 90,5 → 0 |
+| Low | Bosque, día | 50 → 95 | +90 % | 16 → 47 | 177 → 4,5 |
+| Low | Auto, noche | 45 → 85 | +87 % | 16 → 42 | 247,5 → 9,5 |
+| Low | Este, noche | 42 → 84 | +102 % | 16 → 42 | 305 → 10,5 |
+| Low | Horda, noche | 37 → 68 | +86 % | 21 → 37 | 403,5 → 40,5 |
+| Very low | Barrio, noche | 81 → 107 | +32 % | 47 → 65 | 4,5 → 0 |
+| Very low | Pueblo, noche | 82 → 106 | +29 % | 47 → 67 | 4,5 → 0 |
+| Very low | Bosque, día | 71 → 105 | +48 % | 20 → 53 | 89 → 3 |
+| Very low | Auto, noche | 62 → 94 | +52 % | 18 → 50 | 111,5 → 3 |
+| Very low | Este, noche | 64 → 99 | +55 % | 19 → 49 | 104 → 5 |
+| Very low | Horda, noche | 63 → 84 | +34 % | 39 → 53 | 19,5 → 1 |
+
+Nevando (barrio, día, High, 60 s, una pasada y antes del último ajuste de la nieve): 39,5 → 71,8 fps; tirones 853 → 10.
+
+**La meta (peor 1 % por encima de 80 y ningún tirón) sigue sin cumplirse.** Sin medir: placa integrada, Mac y juego exportado.
+
+### Lo que se probó y no se adoptó
+
+- **Dibujo en un hilo aparte:** la horda pasaba de 49,5 a 65,7 fps, pero se cerró solo en 1 de 2 pruebas. Godot lo marca como experimental.
+- **Dibujador `mobile`:** en la RTX 3060 no va más rápido. Vale la pena probar `--rendering-method mobile` en una placa integrada.
+- **Dibujador `Compatibility`:** rompe el juego.
+
+### Lo próximo
+
+- El tirón de unos 100 ms al acercarse a la nieve: al ponerles la segunda pasada a los materiales compartidos, Godot rehace
+  todas las piezas que los usan. Repartirlo de a un material por fotograma salió peor.
+- La horda: en High, dejar una sola luz con sombra ahorra 4,8 ms; 30 pasos de física, 3,2 ms.

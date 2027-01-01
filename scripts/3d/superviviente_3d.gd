@@ -377,6 +377,9 @@ func _physics_process(delta: float) -> void:
 	if aliado:
 		_pensar_aliado(delta)
 		return
+	if _junta_pasos():
+		return
+	delta *= _pasos_juntos
 	espera_ruta -= delta
 	var cerca_jugador := global_position.distance_to(jugador.global_position)
 	etiqueta.visible = global_position.distance_to(mundo.jugador.global_position) < 7.0
@@ -678,8 +681,17 @@ func _moverse(velocidad: float, delta: float) -> void:
 			direccion = hacia.normalized()
 	var deseada := direccion * velocidad
 	velocity = velocity.move_toward(Vector3(deseada.x, 0, deseada.z), 10.0 * delta)
+	if velocity == Vector3.ZERO and global_position == _quieto_en and Ajustes.con_ahorro("suelo_recordado"):
+		_quieto_hace += delta  # parado en el mismo sitio: choques y piso, 5 veces por segundo
+		if _quieto_hace < 0.2:
+			return
+	_quieto_hace = 0.0
+	var pasos := _pasos_de_ahora()
+	velocity *= pasos  # (move_and_slide avanza siempre un paso de los normales)
 	move_and_slide()
+	velocity /= pasos
 	global_position.y = MundoVivo.altura(global_position)
+	_quieto_en = global_position
 	if direccion != Vector3.ZERO:
 		_mirar_hacia(direccion, delta, 7.0)
 
@@ -689,6 +701,35 @@ func _mirar_hacia(direccion: Vector3, delta: float, rapidez: float) -> void:
 		return
 	mirando = lerp_angle(mirando, atan2(-direccion.x, -direccion.z), 1.0 - exp(-rapidez * delta))
 	modelo.rotation.y = mirando
+
+
+var _quieto_en := Vector3.INF
+var _quieto_hace := 0.0
+var _pasos_juntos := 1.0  # cuántos pasos de física vale este
+var _pasos_debe := 0
+var _cuadro_movido := -1
+var _juntado_en := -1
+
+## (31/12, "paso_por_cuadro") Lo mismo que los infectados: a más de 12 m, un solo paso largo por fotograma dibujado.
+func _junta_pasos() -> bool:
+	_pasos_juntos = 1.0
+	if Red.activa() or not Ajustes.con_ahorro("paso_por_cuadro") or global_position.distance_squared_to(jugador.global_position) < 144.0:
+		_pasos_debe = 0
+		return false
+	var cuadro := Engine.get_process_frames()
+	if cuadro == _cuadro_movido:
+		_pasos_debe = mini(_pasos_debe + 1, 2)
+		return true
+	_cuadro_movido = cuadro
+	_pasos_juntos = 1.0 + _pasos_debe
+	_pasos_debe = 0
+	_juntado_en = Engine.get_physics_frames()
+	return false
+
+
+## Los que vale el paso de ahora mismo (1 si este paso no pidió juntarlos: compañeros, encargos...).
+func _pasos_de_ahora() -> float:
+	return _pasos_juntos if _juntado_en == Engine.get_physics_frames() else 1.0
 
 
 var _delta_animar := 1.0 / 60.0  # el tiempo que tiene que avanzar _animar
@@ -720,7 +761,7 @@ func _salta_animacion(junto: float) -> bool:
 
 
 func _animar_justo(velocidad: float) -> void:
-	_sin_animar += get_physics_process_delta_time()
+	_sin_animar += get_physics_process_delta_time() * _pasos_de_ahora()
 	if Ajustes.con_ahorro("guiones_justos") and _salta_animacion(_sin_animar):
 		return
 	_delta_animar = _sin_animar

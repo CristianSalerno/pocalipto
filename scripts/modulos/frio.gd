@@ -196,9 +196,16 @@ func _process(delta: float) -> void:
 		calor = minf(100.0, calor + minf(-falta, 34.0) * GANA * delta + fuego * 1.2 * delta)
 	if calor < CONGELADO * 0.5:
 		mundo.supervivencia.sumar("salud", -DANO_POR_SEGUNDO * (1.0 - calor / (CONGELADO * 0.5)) * resiste * delta)
-	_respirar(delta)
 	_castanetear(delta)
-	_tapar_sonido(delta)
+	_junto += delta
+	if _junto < 0.1 and Ajustes.con_ahorro("mirar_por_turnos"):
+		return
+	_respirar(_junto)
+	_tapar_sonido(_junto)
+	_junto = 0.0
+
+
+var _junto := 0.0  # tiempo desde la última vez que se miró el vaho y el viento
 
 
 func _aplicar() -> void:

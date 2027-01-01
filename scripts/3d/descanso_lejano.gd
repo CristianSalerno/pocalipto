@@ -60,6 +60,7 @@ func _exit_tree() -> void:
 
 ## En una PC lenta, a 15 fotogramas por segundo, el juego calcula 3 o 4 pasos de movimiento por cada
 ## fotograma que dibuja. Con 30 pasos hace la mitad, y no se pone en cámara lenta hasta los 10 fps.
+## (31/12) Con cualquier calidad, no solo la muy baja: el dibujo va suavizado entre paso y paso.
 ## Manejando se queda en 60: a esa velocidad, un paso largo se nota en las ruedas y en los choques.
 func _elegir_pasos() -> void:
 	var fps := Engine.get_frames_per_second()
@@ -72,7 +73,7 @@ func _elegir_pasos() -> void:
 	var jugador = mundo.get("jugador")
 	var a_pie: bool = mundo.get("coche_actual") == null and mundo.get("bici_actual") == null \
 		and (jugador == null or jugador.vehiculo == null)
-	var pasos := PASOS_JUSTOS if _justos and a_pie and Ajustes.con_flojo("flojo_pasos") else PASOS
+	var pasos := PASOS_JUSTOS if _justos and a_pie and (Ajustes.con_flojo("flojo_pasos") or Ajustes.con_ahorro("pasos_justos")) else PASOS
 	if pasos_a_mano > 0:
 		pasos = pasos_a_mano
 	var ahora := Engine.physics_ticks_per_second

@@ -96,11 +96,8 @@ var cumbres: Array[Rect2] = []  # la punta de los cerros legendarios: sin árbol
 var reservas: Array[Rect2] = []:  # zonas sin árboles (la fábrica...)
 	set(v):
 		reservas = v
-		_rejilla_de = -1
-const REJILLA := 128.0          # m de cada casilla de la rejilla de zonas reservadas
-const REJILLA_MARGEN := 50.0    # hasta esta distancia de una zona, la rejilla la devuelve
-var _rejilla := {}              # Vector2i -> Array de Rect2 (las zonas que tocan esa casilla)
-var _rejilla_de := -1           # con cuántas zonas se armó
+		zonas_cerca.olvidar()
+var zonas_cerca := ZonasCerca.new(50.0)  # las reservas repartidas en casillas, para no recorrerlas todas en cada punto
 var bosques: Array[Rect2] = []  # zonas que siempre son bosque (el camino de la bici)
 var camino: PackedVector2Array = []  # sendero de tierra (x, z) por el bosque
 var _tramos_camino: Array[MeshInstance3D] = []
@@ -2784,26 +2781,12 @@ func olvidar_suelo() -> void:
 
 
 ## Las zonas reservadas a menos de 50 m de ese punto (y alguna más), sin recorrer las de todo el mundo.
-## La llaman también los hilos: la rejilla se arma aparte y se cambia entera.
-func reservas_cerca(x: float, z: float) -> Array:
-	if _rejilla_de != reservas.size():
-		var nueva := {}
-		var cuantas := reservas.size()
-		for r in reservas:
-			var g := r.grow(REJILLA_MARGEN)
-			for cx in range(floori(g.position.x / REJILLA), floori(g.end.x / REJILLA) + 1):
-				for cz in range(floori(g.position.y / REJILLA), floori(g.end.y / REJILLA) + 1):
-					var k := Vector2i(cx, cz)
-					if not nueva.has(k):
-						nueva[k] = []
-					nueva[k].append(r)
-		_rejilla = nueva
-		_rejilla_de = cuantas
-	return _rejilla.get(Vector2i(floori(x / REJILLA), floori(z / REJILLA)), [])
+func reservas_cerca(x: float, z: float) -> Array[Rect2]:
+	return zonas_cerca.de(reservas, x, z)
 
 
 func _reservado(x: float, z: float, margen := 0.0) -> bool:
-	for r: Rect2 in (reservas_cerca(x, z) if margen <= REJILLA_MARGEN else reservas):
+	for r in (zonas_cerca.de(reservas, x, z) if margen <= 50.0 else reservas):
 		if r.grow(margen).has_point(Vector2(x, z)):
 			return true
 	for r in cumbres:

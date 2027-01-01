@@ -4,13 +4,29 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 01/01/2027 — Manos, choques, lluvia, coches y mundo lleno, unidos con el rendimiento de main (pedido por Pablo)
+- **Qué cambió:** se juntaron las dos ramas del 30/12 (`dos-manos-y-choques` y `mundo-lleno`) con la mejora de rendimiento que ya estaba en main. Las dos partes habían hecho la misma rejilla para buscar zonas reservadas: queda la de main (`ZonasCerca`) y el mundo lleno también la usa.
+- **Cómo probarlo:** empezar una **partida nueva**. Online, todos necesitan esta versión (la red es la 20).
+- **Comprobado (sin ventana, con todo junto):** manos y guantes con todas las armas, choques de bici y coche, mapas 7 y 23 (salen iguales que antes de juntar) y el terreno en 6000 puntos, sin fallos.
+- **Sin comprobar:** jugarlo a mano, el rendimiento y la carga con las ciudades, el online, el mando, Windows y la lluvia de oído.
+- **Dudas para Conie y Pablo:** sigue la de las ciudades: ¿calles llenas de infectados o tranquilas?
+
+## 31/12/2026 — Rendimiento: entre un 30 % y un 100 % más de fps (pedido por Pablo)
+- **Qué cambió:** el juego se ve y se juega igual, pero hace mucho menos trabajo por fotograma. En High y Low da de media cerca de un 80 % más de fps que antes; en Very low, un 42 % más. Los tirones de más de 25 ms bajaron más de un 90 %.
+- **Lo principal:** los infectados, supervivientes y vehículos lejanos o fuera de la pantalla calculan menos seguido; el relieve y los caminos recuerdan lo que ya averiguaron; la nieve, los sonidos y los modelos del campo se preparan de a poco o con la pantalla de carga; y si la que no da abasto es la placa de video, el 3D se dibuja un poco más chico hasta que alcanza (`scripts/3d/resolucion_justa.gd`).
+- **Cómo probarlo:** jugar normal. Cada mejora tiene su interruptor en `Ajustes.ahorro` (`scripts/ajustes.gd`), por si alguna molesta. La tabla completa está en `PLAN_RENDIMIENTO.md`.
+- **Comprobado:** 15 pruebas sin ventana de `tools/`, en la versión de antes y en la de ahora, sin fallos nuevos. "Habla con un superviviente" (`pruebas_online/solo.gd`) falla a veces en las dos versiones. `pruebas_bici/probar_abandonadas.gd` cuenta fotogramas y no segundos: para comparar velocidades hay que correrla con `--fixed-fps 30` (así da idéntico).
+- **Sin comprobar:** una computadora floja de verdad, Mac, mando y online entre dos computadoras. Medido solo en una RTX 3060 con Ryzen 7 2700X, sin exportar.
+- **Detalles que quedan:** la meta (peor 1 % por encima de 80 fps) todavía no se cumple. Al acercarse a una zona nevada hay un tirón de unos 100 ms.
+- **Dudas para Conie:** ninguna.
+
 ## 30/12/2026 — Dos manos, choques suaves, gotas nuevas y más coches (MC-01 a MC-04, pedido por Pablo)
 - **Manos:** en primera persona ya no pueden verse tres manos. Con un arma de una mano, la otra lleva el cigarrillo; con una de dos manos, el cigarrillo queda en los labios. Si llevas guantes, se ven en todas las manos.
 - **Choques:** la bici y los coches resbalan por el costado de postes, esquinas y cordones en vez de clavarse. De frente contra algo grande sí se paran, pero más suave en la bici. Nada queda metido dentro de otra cosa.
 - **Lluvia:** la lluvia se ve igual; cambian los sonidos de gotas en hojas y charcos, el goteo y la lluvia sobre calle, hojas, chapa y agua (`tools/sonidos_lluvia/generar.py`, créditos en `CREDITOS.md`).
 - **Coches:** los que andan tal como los encuentras pasan de 13-17 % a 26-30 % según el modelo; los destrozados bajan de 40 % a 33 %. El tanque de los que andan trae de media 45 % (antes 36 %) y la nafta rinde 1,5 veces más (`RINDE` en `datos/vehiculos.gd`; también las baterías de los eléctricos).
 - **Cómo probarlo:** empezar una partida nueva. Fumar con el revólver y con la escopeta de dos caños en la mano, en primera persona. Rozar postes, esquinas y coches en bici. En el menú F2, `choques_suaves` apagado vuelve a los choques de antes.
-- **Comprobado (sin ventana, `tools/pruebas_choques/probar.gd`):** manos y guantes con todas las armas, y choques de coche en tres mapas distintos y de bici en dos, sin fallos. Fotos: `_capturas_manos_y_choques/`.
+- **Comprobado (sin ventana, `tools/pruebas_choques/probar.gd`):** manos y guantes con todas las armas, y choques de coche en tres sitios distintos del mapa fijo y de bici en dos, sin fallos. Fotos: `_capturas_manos_y_choques/`.
 - **Sin comprobar:** nadie escuchó todavía los sonidos nuevos. La duración de la nafta sale de la cuenta, no de manejar hasta vaciar el tanque. Tampoco el online, disparar desde el coche en primera persona, el mando ni Windows. Rendimiento sin medir, por pedido de Pablo.
 - **Ojo online:** el estado de los coches sale del mapa, así que todos necesitan esta misma versión. La red sube a la 20 (`VERSION` en `scripts/red.gd`), junto con el mundo lleno.
 - **Detalles que quedan:** con el revólver se ve una tira de piel entre el guante y la manga. Los coches siguen atravesando las vallas, como antes.

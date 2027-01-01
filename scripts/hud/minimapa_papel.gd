@@ -62,6 +62,8 @@ func _ready() -> void:
 	set_meta("aro", aro)
 
 
+var _aro_dice := "?"
+
 func _process(delta: float) -> void:
 	if mundo == null or mundo.get("jugador") == null:
 		return
@@ -82,7 +84,8 @@ func _process(delta: float) -> void:
 		_sin_pintar += delta
 		var ahora := Vector3(j.x, j.z, mundo.jugador.mirando)
 		var cambio := absf(ahora.x - _pintado.x) + absf(ahora.y - _pintado.y) > mpp * 0.5 or absf(ahora.z - _pintado.z) > 0.03
-		if _sin_pintar < ((0.15 if Ajustes.muy_baja else 0.03) if cambio else 0.25):
+		# (31/12: 15 veces por segundo y no 30: pintarlo cuesta más de 1 ms y en 66 ms no te corres ni un píxel)
+		if _sin_pintar < ((0.15 if Ajustes.muy_baja else 0.064) if cambio else 0.25):
 			return
 		_sin_pintar = 0.0
 		_pintado = ahora
@@ -92,7 +95,12 @@ func _process(delta: float) -> void:
 	mat.set_shader_parameter("tam_px", tam)
 	capa.queue_redraw()
 	var aro: Control = get_meta("aro")
-	if aro and (Ajustes.con_ahorro("guiones_justos") or Engine.get_process_frames() % 20 == 0):
+	if aro and Ajustes.con_ahorro("guiones_justos"):  # el aro es fijo: solo cambia el nombre de la tecla
+		var dice := "Touchpad" if Ajustes.usando_mando else _tecla_mapa()
+		if dice != _aro_dice:
+			_aro_dice = dice
+			aro.queue_redraw()
+	elif aro and Engine.get_process_frames() % 20 == 0:
 		aro.queue_redraw()  # (por si cambia de teclado a mando)
 
 

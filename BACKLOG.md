@@ -288,7 +288,7 @@ El detalle de cada historia, las medidas de partida y la meta están en `PLAN_RE
 - [x] MS-24 Repaso de MS-18 a MS-23: online (garajes, armario, baúles, equipo, balde), sonidos, noche, minimapa y rendimiento → Hecho el 26/12, salvo oír los sonidos y medir los fps (MS-17 y MS-27)
 - [x] MS-25 Fluidez del barrio inicial: juntar las sombras de luna de las piezas sueltas (~540 órdenes de dibujo), la interfaz (~480) y las bicis aparcadas (150 a 390) → Hecho el 26/12: cerca de la mitad de órdenes de dibujo; se apaga por partes en F2. Los fps, sin medir (MS-27).
 - [x] MS-26 Infectados que se traban en la dacha con torre (contra una pieza de `Barrio_dachas`) y, visto una sola vez, contra un mueble del pasillo de arriba en otra casa. Mejoró un poco en MS-28: ahora prueban de costado y llegan 29 de 31 (antes 28). **Hecho:** ahora rodean el mueble o la pieza que los traba; llegan todos en las 8 casas medidas (una corrida por casa)
-- [ ] MS-27 Medir los fps con la computadora tranquila: `tools/rendimiento/comprobar.sh`
+- [ ] MS-27 Medir los fps con la computadora tranquila: `tools/rendimiento/comprobar.sh` → Medido el 31/12 en otra computadora con `medir_pc.sh`: la meta no se cumple todavía (tabla en `PLAN_RENDIMIENTO.md`)
 - [x] **MS-23 Escaleras por fuera, techos y áticos** en los pueblos.
 - [x] **MS-23b Techos, remates:** probar online con dos jugadores, primera persona y sonido. La bombilla, la ventana y las partidas viejas ya se arreglaron (MS-28). Dos jugadores: hecho el 26/12. Falta oír los sonidos (MS-17).
 - [!] **MS-23c Techos en el barrio inicial:** hay que rehacer su techo; decide Pablo.

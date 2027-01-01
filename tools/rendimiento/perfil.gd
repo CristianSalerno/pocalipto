@@ -41,7 +41,8 @@ func _process(_delta: float) -> bool:
 		0:
 			if OS.get_environment("CUADROS") != "":
 				_n_cuadros = int(OS.get_environment("CUADROS"))
-			ruta = ruta if ruta in ["barrio", "bosque", "quieto"] else "este"
+			var con_horda := ruta == "horda"  # (31/12) la horda más grande, ya encima
+			ruta = ruta if ruta in ["barrio", "bosque", "quieto"] else ("quieto" if con_horda else "este")
 			_preparar()
 			if ruta == "este":  # al campo: 200 m al este del barrio, quieto
 				_poner(mundo.jugador, mundo.jugador.global_position + Vector3(200, 0, 0))
@@ -53,6 +54,11 @@ func _process(_delta: float) -> bool:
 				if mejor:
 					_poner(mundo.jugador, mejor.global_position + Vector3(1.6, 0, 1.2))
 			_t0 = Time.get_ticks_msec() / 1000.0
+			if con_horda:
+				mundo.noches_con_horda = 99
+				mundo.tope_enemigos = 999
+				mundo._lanzar_horda()
+				_t0 += 8.0
 			_fase = 1
 		1:
 			if Time.get_ticks_msec() / 1000.0 - _t0 > 6.0:
@@ -62,6 +68,59 @@ func _process(_delta: float) -> bool:
 		2:
 			_medir(ms)
 	return false
+
+
+## QUE=sombras: quién obliga a rehacer las sombras de las lámparas (31/12/2026)
+func _pruebas_de_sombras() -> void:
+	var luces := root.find_children("*", "Light3D", true, false).filter(func(l): return l.shadow_enabled and l.is_visible_in_tree() and not l is DirectionalLight3D)
+	luces.sort_custom(func(a, b): return a.global_position.distance_to(mundo.jugador.global_position) < b.global_position.distance_to(mundo.jugador.global_position))
+	for l in luces:
+		print("LUZ ", l.get_class(), " a ", snappedf(l.global_position.distance_to(mundo.jugador.global_position), 0.1), " alcance ", l.get("omni_range") if l is OmniLight3D else l.get("spot_range"),
+			" modo ", l.get("omni_shadow_mode"), " fin ", l.distance_fade_begin, "/", l.distance_fade_shadow, " energía ", l.light_energy, " ", l.get_path())
+	var de := func(nombre: String, cuales: Callable):
+		var tocadas := []
+		_pruebas.append(["sin sombra: " + nombre, func():
+			tocadas.clear()
+			for g in root.find_children("*", "GeometryInstance3D", true, false):
+				if g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY and cuales.call(g):
+					tocadas.append([g, g.cast_shadow])
+					g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			print("tocadas ", tocadas.size()),
+			func():
+				for t in tocadas:
+					if is_instance_valid(t[0]):
+						t[0].cast_shadow = t[1]])
+	var de_grupo := func(g: Node, grupo: String) -> bool:
+		while g:
+			if g.is_in_group(grupo):
+				return true
+			g = g.get_parent()
+		return false
+	var lejos := func(g: Node3D, m: float) -> bool: return g.global_position.distance_to(root.get_camera_3d().global_position) > m
+	de.call("personas", func(g): return g is MeshInstance3D and g.skin != null)
+	de.call("personas a más de 15 m", func(g): return g is MeshInstance3D and g.skin != null and lejos.call(g, 15.0))
+	de.call("enemigos", func(g): return de_grupo.call(g, "enemigos"))
+	de.call("enemigos a más de 15 m", func(g): return de_grupo.call(g, "enemigos") and lejos.call(g, 15.0))
+	de.call("vehiculos", func(g): return de_grupo.call(g, "vehiculos"))
+	de.call("jugador", func(g): return mundo.jugador.is_ancestor_of(g))
+	de.call("todas las sueltas", func(g): return g is MeshInstance3D)
+	var modos := []
+	_pruebas.append(["omni con 2 caras y no 6", func():
+		modos.clear()
+		for l in luces:
+			if l is OmniLight3D:
+				modos.append([l, l.omni_shadow_mode])
+				l.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID,
+		func():
+			for m in modos:
+				m[0].omni_shadow_mode = m[1]])
+	for n in [1, 3, 5]:
+		_pruebas.append(["solo %d luces con sombra" % n, func():
+			for l in luces.slice(n):
+				l.shadow_enabled = false,
+			func():
+				for l in luces.slice(n):
+					l.shadow_enabled = true])
 
 
 func _armar_pruebas() -> void:
@@ -97,6 +156,8 @@ func _armar_pruebas() -> void:
 							e[0].set_physics_process(e[2])])
 	if "motor" in que:
 		_pruebas_del_motor()
+	if "sombras" in que:
+		_pruebas_de_sombras()
 	if "efectos" in que:
 		var e: Environment = mundo.entorno
 		for prop in ["ssao_enabled", "ssil_enabled", "volumetric_fog_enabled", "glow_enabled", "sdfgi_enabled", "ssr_enabled", "fog_enabled"]:
@@ -353,6 +414,7 @@ func _mediana(a: Array[float]) -> float:
 
 
 func _terminar() -> void:
+	print("PERFIL vsync %d, tope %d, ventana %s, 3D %s" % [DisplayServer.window_get_vsync_mode(), Engine.max_fps, root.size, Vector2(root.size) * root.scaling_3d_scale])
 	_resultados.sort_custom(func(a, b): return a["ahorra_ms"] > b["ahorra_ms"])
 	var f := FileAccess.open(salida, FileAccess.WRITE)
 	if f:
