@@ -4,6 +4,15 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 31/12/2026 — Rendimiento: entre un 30 % y un 100 % más de fps (pedido por Pablo)
+- **Qué cambió:** el juego se ve y se juega igual, pero hace mucho menos trabajo por fotograma. En High y Low da de media cerca de un 80 % más de fps que antes; en Very low, un 42 % más. Los tirones de más de 25 ms bajaron más de un 90 %.
+- **Lo principal:** los infectados, supervivientes y vehículos lejanos o fuera de la pantalla calculan menos seguido; el relieve y los caminos recuerdan lo que ya averiguaron; la nieve, los sonidos y los modelos del campo se preparan de a poco o con la pantalla de carga; y si la que no da abasto es la placa de video, el 3D se dibuja un poco más chico hasta que alcanza (`scripts/3d/resolucion_justa.gd`).
+- **Cómo probarlo:** jugar normal. Cada mejora tiene su interruptor en `Ajustes.ahorro` (`scripts/ajustes.gd`), por si alguna molesta. La tabla completa está en `PLAN_RENDIMIENTO.md`.
+- **Comprobado:** 15 pruebas sin ventana de `tools/`, en la versión de antes y en la de ahora, sin fallos nuevos. "Habla con un superviviente" (`pruebas_online/solo.gd`) falla a veces en las dos versiones. `pruebas_bici/probar_abandonadas.gd` cuenta fotogramas y no segundos: para comparar velocidades hay que correrla con `--fixed-fps 30` (así da idéntico).
+- **Sin comprobar:** una computadora floja de verdad, Mac, mando y online entre dos computadoras. Medido solo en una RTX 3060 con Ryzen 7 2700X, sin exportar.
+- **Detalles que quedan:** la meta (peor 1 % por encima de 80 fps) todavía no se cumple. Al acercarse a una zona nevada hay un tirón de unos 100 ms.
+- **Dudas para Conie:** ninguna.
+
 ## 30/12/2026 — Todo lo de la noche, unido en main: versión 0.4.3 (pedido por Pablo)
 - **Qué cambió:** se juntó el trabajo de todas las sesiones: montañas, túneles y calles nuevas; cerros con letras gigantes y mina; agua nueva; vehículos con peso, remolque y lancha; armas cuerpo a cuerpo y daño entre compañeros; zombies más listos; cargar gente al hombro y heridos; equipo legendario visible online; traje de la planta; radio con dos temas más; mejoras para computadoras lentas; y la página web, que ahora queda guardada en el repositorio.
 - **Arreglos al unir:** vendar a un herido buscaba "Bandage" y la venda ahora se llama "Stickov Bandage"; el daño entre compañeros daba un error de tipo. Al entrar online, a veces se cortaba la conexión: ahora se espera 30-40 s (antes 3-8) para exigir respuesta rápida (`scripts/red.gd`). La causa es una sospecha, no está confirmada.
