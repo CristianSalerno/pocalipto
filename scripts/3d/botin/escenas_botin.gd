@@ -38,6 +38,8 @@ const CAMINO_CERCA := 0.8  # probabilidad por parcela de 64 m
 const CAMINO_LEJOS := 0.4
 const MONTE_CERCA := 0.3
 const MONTE_LEJOS := 0.11
+const MONTE_LLENO := 0.24  # con "mundo_lleno", lejos de todo pero en zona con vida
+const RED_CADA := 95.0  # metros entre escenas en las rutas con curvas y los caminos de tierra ("mundo_lleno")
 
 var modulo: Node3D
 var _claros := {}  # parcela -> {posición: radio}: dónde va el pasto pisado (una escena puede tocar dos parcelas)
@@ -82,7 +84,9 @@ func de_parcela(c: Vector2i, cosas: Dictionary) -> Array:
 				if toca and _sirve(mg, p, giro, CAMINO[cual], cosas, 0.3):
 					salen.append([cual, CAMINO, p, giro + azar.randf_range(-0.2, 0.2)])
 					toca = false
-	var monte: bool = azar.randf() < (MONTE_CERCA if habitado else MONTE_LEJOS)
+	var lleno: bool = modulo.mundo.mundo_lleno
+	var lejos := MONTE_LLENO if lleno and mg.vida_en(o.x + t / 2.0, o.y + t / 2.0) >= 0.0 else MONTE_LEJOS
+	var monte: bool = azar.randf() < (MONTE_CERCA if habitado else lejos)
 	var cual_m := _sortear(MONTE, azar)
 	for intento in 8:
 		var p := o + Vector2(azar.randf_range(6.0, t - 6.0), azar.randf_range(6.0, t - 6.0))
@@ -90,7 +94,41 @@ func de_parcela(c: Vector2i, cosas: Dictionary) -> Array:
 		if monte and _sirve(mg, p, giro, MONTE[cual_m], cosas, 9.0):
 			salen.append([cual_m, MONTE, p, giro])
 			monte = false
+	if lleno and mg.red:
+		_por_la_red(mg, c, cosas, habitado, salen)
 	return salen
+
+
+## Las mismas historias, en los caminos que doblan (los que no son una recta de las de siempre).
+func _por_la_red(mg, c: Vector2i, cosas: Dictionary, habitado: bool, salen: Array) -> void:
+	var red: RedCaminos = mg.red
+	var zona := Rect2(Vector2(c) * mg.TAM, Vector2.ONE * mg.TAM)
+	var vistas := {}
+	for e in red.tramos_de(c):
+		vistas[red.via_de(e)] = red.nivel_de(e)
+	for via: int in vistas:
+		var nivel: int = vistas[via]
+		for k in floori(red.vias[via].largo / RED_CADA):
+			var azar := RandomNumberGenerator.new()
+			azar.seed = hash([int(mg.semilla), via, k, 7724])
+			var q: Array = red.punto(via, (k + azar.randf()) * RED_CADA)
+			var eje: Vector2 = q[0]
+			if not zona.has_point(eje) or azar.randf() > (0.7 if habitado else (0.5 if mg.vida_en(eje.x, eje.y) >= 0.0 else 0.15)):
+				continue
+			var u: Vector2 = q[1]
+			var eo := absf(u.x) > absf(u.y)
+			if nivel == RedCaminos.PRINCIPAL and maxf(absf(u.x), absf(u.y)) > 0.9999 and red.sigue_recta(eo, eje.y if eo else eje.x, (eje.x if eo else eje.y) - 40.0, (eje.x if eo else eje.y) + 40.0):
+				continue  # ahí ya las pone la recta
+			if red.tunel(eje.x, eje.y, 8.0) > -INF:
+				continue
+			var cual := _sortear(CAMINO, azar)
+			for lado: float in ([1.0, -1.0] if azar.randf() < 0.5 else [-1.0, 1.0]):
+				var n := Vector2(-u.y, u.x) * lado
+				var p: Vector2 = eje + n * (RedCaminos.MEDIO[nivel] + azar.randf_range(2.4, 3.6))
+				var giro := atan2(-n.x, -n.y)  # +Z mira al camino
+				if _sirve(mg, p, giro, CAMINO[cual], cosas, 0.3) and salen.all(func(x): return x[2].distance_to(p) > 6.0):
+					salen.append([cual, CAMINO, p, giro])
+					break
 
 
 func _cerca_de_gente(mg, p: Vector2) -> bool:

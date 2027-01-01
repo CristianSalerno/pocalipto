@@ -98,6 +98,9 @@ func levantar(p_modulo: Node3D, p_clave: String, p_plano: Dictionary, p_azar: Ra
 	plano = p_plano
 	azar = p_azar
 	name = "Barrio_" + clave
+	if plano.has("recorte"):
+		var c: Rect2 = plano["recorte"]
+		_manto.recorte = Rect2(c.position + Vector2(position.x, position.z), c.size)
 	var pueblos: Node = modulo.mundo.modulo("pueblos")
 	if pueblos:
 		vestidor = Vestidor.new(self, pueblos, clave)
@@ -261,8 +264,11 @@ func terminar() -> void:
 	for t in _sendas:
 		_manto.tramo(Manto.TIERRA, t[0], t[1], 0.75)
 	_manto.parametros = {"rodada": 1.75}
-	_manto.tender(self, 0.02)
-	Manto.cordones(self, _manto.bordes_de_calles(), 0.02, Mat.mat("hormigon"))
+	if modulo.mantos_en_hilos:
+		_manto.tender_en_hilo(self, 0.02, Mat.mat("hormigon"))
+	else:
+		_manto.tender(self, 0.02)
+		Manto.cordones(self, _manto.bordes_de_calles(), 0.02, Mat.mat("hormigon"))
 	for p in _sitios:
 		var malla := Mat.pieza(p)
 		if malla == null:

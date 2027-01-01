@@ -261,7 +261,7 @@ func _cuanto_relieve(x: float, z: float) -> float:
 	var k := smoothstep(0.0, 85.0, _distancia(mg.barrio.grow(4.0), x, z))
 	if k <= 0.0:
 		return 0.0
-	for r in mg.reservas:
+	for r: Rect2 in mg.reservas_cerca(x, z):
 		var d := _distancia(r.grow(5.0), x, z)
 		if d < 45.0:
 			k *= smoothstep(0.0, 45.0, d)

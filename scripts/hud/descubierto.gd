@@ -184,7 +184,7 @@ func _terreno(i: int, mg) -> int:
 		return PRADERA
 	if mg.costa and mg.costa.agua(x, z) > 0.0 and not mg.costa.losa(x, z):
 		return LAGO  # mar y río, antes que las zonas reservadas del puerto
-	for r in mg.reservas:
+	for r: Rect2 in mg.reservas_cerca(x, z):
 		if r.has_point(Vector2(x, z)):
 			return PELADO
 	match mg.bioma(x, z):

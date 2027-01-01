@@ -21,6 +21,7 @@ extends RefCounted
 const Flora = preload("res://scripts/3d/flora.gd")
 const MG = preload("res://scripts/3d/mundo_grande.gd")
 const EscenasRuta = preload("res://scripts/3d/pueblos/escenas_ruta.gd")
+const VidaDelCamino = preload("res://scripts/3d/pueblos/vida_del_camino.gd")
 const MatCasa = preload("res://scripts/3d/casas/materiales_casa.gd")
 const SEPARACION_POSTES := 38.0
 ## Colores de las telas: rojo desteñido, lona azul, blanco sucio, verde oliva, amarillo gastado
@@ -91,7 +92,7 @@ func guardar(c: Vector2i, d: Dictionary) -> void:
 
 ## Lo mismo que datos(), sin tocar la caché (vale para un hilo aparte: no toca nodos).
 func calcular(c: Vector2i) -> Dictionary:
-	var d := {"postes": [], "cables": PackedVector3Array(), "manchas": [], "choques": [], "telas": [], "autos": [], "sangre": [], "pueblos": {}, "escenas": []}
+	var d := {"postes": [], "cables": PackedVector3Array(), "manchas": [], "choques": [], "telas": [], "autos": [], "sangre": [], "pueblos": {}, "escenas": [], "bicis": []}
 	var telas: bool = MundoVivo.on("telas")
 	var rnd: RandomNumberGenerator = mg._azar_de(c, 606)
 	var zona := Rect2(c.x * MG.TAM, c.y * MG.TAM, MG.TAM, MG.TAM)
@@ -252,6 +253,8 @@ func calcular(c: Vector2i) -> Dictionary:
 			_poner(d, "cajas", base * Transform3D(Basis(Vector3.UP, 1.0), Vector3(2.5, 0, 0.4)))
 			if telas:
 				_tendedero(d, base, absi(hash(c)))
+	if mg.mundo.mundo_lleno:  # rutas con curvas, caminos de tierra, senderos y campo (con su propio azar)
+		VidaDelCamino.poner(self, d, c)
 	return d
 
 

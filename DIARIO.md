@@ -4,6 +4,20 @@ Las entradas nuevas van arriba.
 
 ---
 
+## 30/12/2026 — Mundo lleno: ciudades, pueblos y rutas con cosas (ML-01, pedido por Pablo)
+- **Qué cambió:** el mundo estaba vacío y ahora hay mucho más para encontrar, sin perder los tramos desiertos.
+- **Cuatro ciudades de muchas manzanas:** Pyatiletka (6×5), Krasnozavodsk-12 (5×5), Dolgostroy (5×4) y Ocheredgrad (4×4), lejos una de otra, con bloques de viviendas, comercios, mercado y plazas.
+- **Doce pueblos más**, caseríos, comedores de ruta y casas de campo.
+- **Rutas y caminos:** autos sin nafta o en la zanja, bicis tiradas con lo que llevaban, paradas de colectivo, puestos de venta, carga caída, carteles, cercas y basura.
+- **Campo:** campamentos, cosecha de heno a medio hacer, autos perdidos y botín.
+- **Cuánto más:** en la misma muestra de terreno (1461 parcelas de 64 m, mapa 7) se pasó de 29 a 64 autos, de 0 a 39 bicis, de 14 a 133 escenas y de 143 a 293 sitios con botín. Tres de cada cuatro parcelas siguen sin nada de eso.
+- **Cómo probarlo:** empezar una **partida nueva** (las guardadas siguen con su mapa) y mirar el mapa. En el menú F2, el interruptor `mundo_lleno` lo apaga; también hace falta partida nueva. Online, todos necesitan esta versión (la red es la 20).
+- **Comprobado (sin ventana):** `tools/caminos/revisar.gd` con el interruptor prendido (mapas 7 y 23) y apagado (mapa 7), sin errores de código; apagado, la red de caminos queda igual que antes. El mapa 23 y el apagado se corrieron antes del último ajuste (más autos en los caminos); después solo se repitió el mapa 7 prendido. Fotos y mapa en `_capturas_mundo_lleno/`.
+- **Ojo:** la carga tarda unos 8 segundos más (de 28 a 36-38 s en esta computadora).
+- **Sin comprobar:** jugarlo a mano, las bicis y los puestos de venta en foto, y el online entre dos computadoras. Rendimiento sin medir, por pedido de Pablo (queda como ML-02).
+- **Visto de paso, sin tocar:** en la foto de la parada, el puesto de un cerro legendario parece flotar: se ve desde unos 400 m, pero el terreno solo se dibuja hasta unos 250 m. No se comprobó si pasa también con la cámara del juego.
+- **Dudas para Conie y Pablo:** las calles de las ciudades no tienen infectados propios, solo los de dentro de las casas. ¿Las quieren llenas de infectados o tranquilas?
+
 ## 30/12/2026 — Todo lo de la noche, unido en main: versión 0.4.3 (pedido por Pablo)
 - **Qué cambió:** se juntó el trabajo de todas las sesiones: montañas, túneles y calles nuevas; cerros con letras gigantes y mina; agua nueva; vehículos con peso, remolque y lancha; armas cuerpo a cuerpo y daño entre compañeros; zombies más listos; cargar gente al hombro y heridos; equipo legendario visible online; traje de la planta; radio con dos temas más; mejoras para computadoras lentas; y la página web, que ahora queda guardada en el repositorio.
 - **Arreglos al unir:** vendar a un herido buscaba "Bandage" y la venda ahora se llama "Stickov Bandage"; el daño entre compañeros daba un error de tipo. Al entrar online, a veces se cortaba la conexión: ahora se espera 30-40 s (antes 3-8) para exigir respuesta rápida (`scripts/red.gd`). La causa es una sospecha, no está confirmada.
