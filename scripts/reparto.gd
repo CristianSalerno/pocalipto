@@ -140,7 +140,7 @@ func _hacer_uno() -> void:
 			var ms := (Time.get_ticks_usec() - t0) / 1000.0
 			if ms > 4.0:
 				var extra = trabajo.get_bound_arguments().back() if not trabajo.get_bound_arguments().is_empty() else ""
-				print("REPARTO LENTO %.1f ms: %s %s" % [ms, trabajo.get_method(), str(extra) if typeof(extra) in [TYPE_INT, TYPE_VECTOR2I, TYPE_CALLABLE] else ""])
+				print("REPARTO LENTO %.1f ms: %s de %s %s" % [ms, trabajo.get_method(), trabajo.get_object().get_script().resource_path.get_file() if trabajo.get_object() and trabajo.get_object().get_script() else "", str(extra) if typeof(extra) in [TYPE_INT, TYPE_VECTOR2I, TYPE_CALLABLE] else ""])
 		else:
 			trabajo.call()
 

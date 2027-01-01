@@ -659,6 +659,8 @@ func _physics_process(delta: float) -> void:
 	_espera_golpe = maxf(_espera_golpe - delta, 0.0)
 	if datos.agua and not conducido and String(extra.get("sobre", "")) == "" and _lejos_de_todo():
 		return
+	if _descansa_lejos(delta):
+		return
 	if Especial.mueve(self, delta):  # lo arrastra otro (acoplado) o lo llevan plegado
 		_medir_movimiento(delta)
 		if mio():
@@ -683,9 +685,32 @@ func _physics_process(delta: float) -> void:
 	_dormir_si_puede(delta)
 
 
-func _lejos_de_todo() -> bool:
+var _calma_lejos := 0.0
+
+## (31/12, "autos_dormidos") Enganchado o cargado sobre otro no se duerme nunca (tiene que seguirlo), pero si está
+## a más de 60 m y el que lo lleva también está quieto, no hay nada que calcular.
+func _descansa_lejos(delta: float) -> bool:
+	if conducido or bocina or _avisar or ardiendo or empujado > 0.0 or remolcado > 0.0 or vel.length_squared() > 0.01 or Red.activa() \
+			or int(extra.get("mano", 0)) != 0 or extra.get("cuerda") is Array or extra.get("punta") is Array \
+			or not Ajustes.con_ahorro("autos_dormidos") or not _lejos_de_todo(3600.0):
+		_calma_lejos = 0.0
+		return false
+	var otro := String(extra.get("tira", ""))
+	if otro == "":
+		otro = String(extra.get("sobre", ""))
+	if otro == "":
+		return false  # (el suelto se duerme del todo: _dormir_si_puede)
+	var lleva := get_parent().get_node_or_null(NodePath(otro))
+	if lleva == null or not "vel" in lleva or lleva.conducido or lleva.vel.length_squared() > 0.01:
+		_calma_lejos = 0.0
+		return false
+	_calma_lejos += delta
+	return _calma_lejos > 0.5
+
+
+func _lejos_de_todo(tope := 2500.0) -> bool:
 	var cam := get_viewport().get_camera_3d()
-	return cam != null and cam.global_position.distance_squared_to(global_position) > 2500.0
+	return cam != null and cam.global_position.distance_squared_to(global_position) > tope
 
 
 var _espacio_es_caballito := false
@@ -722,7 +747,8 @@ func _dormir_si_puede(delta: float) -> void:
 		_quieto = 0.0
 		return
 	_quieto += delta
-	if _quieto > 1.5:
+	# (31/12: recién creado y lejos, con un cuarto de segundo quieto alcanza: cada uno costaba medio milisegundo por paso)
+	if _quieto > 1.5 or _quieto > 0.25 and Ajustes.con_ahorro("autos_dormidos") and _lejos_de_todo(3600.0):
 		_quieto = 0.0
 		set_physics_process(false)
 

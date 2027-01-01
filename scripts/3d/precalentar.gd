@@ -55,8 +55,28 @@ func _poner_pantalla() -> void:
 	fondo.add_child(texto)
 
 
+## (31/12) Modelos y sonidos del campo que se leían del disco la primera vez que salían (bici, mochilas, fogón,
+## collar del perro: 5-15 ms cada uno en mitad del paseo). Se leen acá y quedan en memoria: son 4 MB.
+static var _guardados := []
+
+static func _guardar_del_campo() -> void:
+	if not _guardados.is_empty():
+		return
+	var Piezas = load("res://scripts/3d/botin/piezas_botin.gd")
+	for archivo in ResourceLoader.list_directory("res://assets/botin"):
+		if archivo.ends_with(".glb"):
+			Piezas.modelo(archivo.get_basename()).free()
+	for t in load("res://scripts/3d/botin/hallazgo.gd").TIPOS.values():
+		_guardados.append(load("res://assets/audio/sfx/%s.wav" % t["suena"]))
+	_guardados.append(load("res://assets/animales/objetos/fogon.glb"))
+	_guardados.append(load("res://assets/animales/objetos/collar.glb"))
+	for r in load("res://scripts/3d/bici_hd.gd").ESCENAS.values():
+		_guardados.append(load(r))
+
+
 ## Cosas que pueden salir más tarde y que al empezar no están en el mundo.
 func _crear_muestras() -> void:
+	_guardar_del_campo()
 	var lejos := Vector3(0, -50, 0)  # bajo tierra, para que no se vean ni choquen mientras tanto
 	# Infectados: normal y radiactivo (con sus luces y motas verdes)
 	for radiactivo in [false, true]:
@@ -146,6 +166,8 @@ func _montar_vitrina() -> void:
 	_vitrina = Node3D.new()
 	camara.add_child(_vitrina)
 	_vitrina.position = Vector3(0, 0, -DISTANCIA)
+	if Nevada.actual:
+		Nevada.actual.precalentar(true)
 	var piezas: Array[Node3D] = []
 	var vistos := {}
 	var pila: Array[Node] = [mundo]
@@ -308,6 +330,8 @@ func _process(_delta: float) -> void:
 		return
 	# Listo: se quita todo y se enseña el juego
 	_vitrina.queue_free()
+	if Nevada.actual:
+		Nevada.actual.precalentar(false)
 	for m in _muestras:
 		if is_instance_valid(m):
 			m.queue_free()

@@ -70,7 +70,9 @@ func _preparar() -> void:
 	var m = mundo
 	m.reloj.minutos_por_segundo = 0.0
 	m.reloj.minutos = (23.0 if hora == "noche" else 13.0) * 60.0
-	m.clima.poner("despejado", 300)
+	m.clima.poner(OS.get_environment("CLIMA") if OS.get_environment("CLIMA") != "" else "despejado", 300)
+	if OS.get_environment("CLIMA") == "nevada":  # con la nieve ya juntada
+		m.modulo("frio").nevada.junta = 1.0
 	m.hud.visible = false
 	for n in m.find_children("*", "CanvasLayer", true, false):
 		if n != m.get("depuracion"):

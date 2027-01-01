@@ -125,6 +125,17 @@ var ahorro := {
 	"guiones_justos": true,  # cielo, minimapa, iconos, sonido y personajes de lejos no se recalculan en cada fotograma
 	"flojo_pasos": true,  # si la PC no llega, los movimientos se calculan 30 veces por segundo y no 60 (a pie)
 	"flojo_chicas": true,  # las piezas chicas sueltas no se dibujan de lejos (scripts/3d/chicas_lejos.gd)
+	# 31/12/2026: lo que más pesaba en Windows es el procesador, no la tarjeta de video
+	"autos_dormidos": true,  # los vehículos estacionados lejos descansan enseguida (también acoplados y barcos en su tráiler)
+	"paso_por_cuadro": true,  # la gente a más de 12 m da un paso largo por fotograma dibujado, no dos o tres cortos
+	"suelo_recordado": true,  # de lejos, la altura del piso se mira cada 25 cm andados; las ventanas, cada 12
+	"sonido_en_hilo": true,  # los sonidos se leen del disco en otro núcleo
+	"suavizado_cerca": true,  # de lejos o detrás de la cámara no se calcula el punto intermedio entre dos pasos
+	"luz_justa": true,  # la sombra del resplandor de la linterna en 2 caras y no 6; la lámpara en un apagón no se calcula
+	"fuera_a_saltos": true,  # los infectados que no se ven dan pasos largos (15 por segundo) y su voz se revisa 20 veces por segundo
+	"resolucion_justa": true,  # por debajo de 50 fps, si lo que frena es la placa de video, el 3D se dibuja un poco más chico
+	"pasos_justos": true,  # con cualquier calidad: por debajo de 45 fps, a pie, 30 pasos de movimiento por segundo y no 60
+	"mirar_por_turnos": true,  # techos, pistas de teclas, vaho y rivales que te ven: 7-10 veces por segundo, no en cada fotograma
 	"flojo_gente": true,  # hordas más chicas, y los infectados que pasean lejos piensan menos
 }
 const NOMBRES_AHORRO := {
@@ -170,6 +181,16 @@ const NOMBRES_AHORRO := {
 	"guiones_justos": "Lighter scripts: sky, HUD, items, far characters",
 	"flojo_pasos": "Very low: 30 movement steps when the PC struggles",
 	"flojo_chicas": "Very low: tiny things not drawn far away",
+	"autos_dormidos": "Parked vehicles far away rest at once",
+	"paso_por_cuadro": "Far people take one long step per frame",
+	"suelo_recordado": "Far people check the ground less often",
+	"sonido_en_hilo": "Sounds loaded on another core",
+	"suavizado_cerca": "Smooth movement only where you can see it",
+	"luz_justa": "Flashlight glow: cheaper shadow",
+	"fuera_a_saltos": "Off-screen infected take longer steps",
+	"resolucion_justa": "Lower 3D resolution when the GPU struggles",
+	"pasos_justos": "30 movement steps when the PC struggles",
+	"mirar_por_turnos": "Roofs, key hints, breath: 10 checks a second",
 	"flojo_gente": "Very low: smaller hordes, lazier far infected",
 }
 
@@ -407,6 +428,9 @@ func alto_3d() -> int:
 ## Dibuja el mundo 3D a la resolución elegida, sea cual sea el tamaño real de la ventana
 ## (en un monitor 5K a pantalla completa la ventana mide 5120×2880 píxeles: con FHD, el 3D
 ## se dibuja a 1920×1080 y se amplía). Se llama otra vez cada vez que la ventana cambia de tamaño.
+var escala_justa := 1.0  # la baja sola una placa floja (scripts/3d/resolucion_justa.gd)
+var escala_prueba := 1.0  # solo pruebas: más de 1 = dibujar de más, para imitar una placa floja
+
 func ajustar_3d() -> void:
 	var raiz := get_tree().root
 	var alto_ventana := raiz.size.y
@@ -420,6 +444,9 @@ func ajustar_3d() -> void:
 		escala = maxf(alto * 0.75, minf(alto, 720.0)) / alto_ventana
 	if con_flojo("flojo_res") and alto_ventana > 0:
 		escala = minf(escala, 540.0 / alto_ventana)
+	if escala_justa < 1.0 and alto_ventana > 0:
+		escala = maxf(escala * escala_justa, minf(escala, 400.0 / alto_ventana))
+	escala = minf(escala * escala_prueba, 2.0)
 	raiz.scaling_3d_scale = escala
 	# FSR 1: amplía sin que se vea borroso. Si no hay que ampliar, el normal (no gasta nada).
 	raiz.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if escala < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR

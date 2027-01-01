@@ -609,7 +609,7 @@ func _process(delta: float) -> void:
 				continue
 		var d := _lejos_de(e, j)
 		if justo and d > MONTAR_A + 25.0:
-			_descansa[e] = 6
+			_descansa[e] = 6 if d < MONTAR_A + 60.0 else 15
 		if not e.pedida and (d < MONTAR_A or otros.any(func(p): return _lejos_de(e, p) < MONTAR_A)):
 			e.montar(1)
 		elif d > DESMONTAR_A and e.montada and not Red.activa():

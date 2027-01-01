@@ -100,19 +100,57 @@ var _leidos: Array[AudioStream] = []   # (guardados: si nadie los tiene, se olvi
 
 ## Sin esto, el primer gemido o la primera pisada leía sus veinte variantes de golpe: 13-20 ms de tirón.
 func _apuntar_lectura() -> void:
-	for carpeta: String in [CARPETA + "zombi/", CARPETA + "pisadas/", CARPETA + "animales/", CARPETA + "entorno/", CARPETA + "ambiente/",
+	for carpeta: String in [CARPETA + "zombi/", CARPETA + "pisadas/", CARPETA + "armas/", CARPETA + "animales/", CARPETA + "entorno/", CARPETA + "ambiente/",
 			CARPETA + "suspenso/", CARPETA + "tension/", CARPETA + "casas/", CARPETA + "cuerpo/", CARPETA + "equipo/", CARPETA + "pasos/",
 			CARPETA + "pajaros/", CARPETA + "bichos/", CARPETA + "invierno/", CARPETA + "bici/", CARPETA + "hogar/", CARPETA + "techos/",
 			CARPETA + "pueblos/", CARPETA + "vicios/", CARPETA + "mar/", CARPETA + "planta/", CARPETA + "campana/", "res://assets/audio/limosna/",
 			"res://assets/audio/limosna_ataque/"]:
-		for archivo in ResourceLoader.list_directory(carpeta):
+		var hay := ResourceLoader.list_directory(carpeta)
+		if carpeta.begins_with(CARPETA):  # (listar la carpeta en plena partida eran 10 ms)
+			_archivos[carpeta.trim_prefix(CARPETA).trim_suffix("/")] = hay
+		for archivo in hay:
 			if archivo.get_extension() in ["wav", "ogg"]:
 				_por_leer.append(carpeta + archivo)
 	_por_leer.reverse()  # (se sacan del final)
+	for ruta in _por_leer:
+		if not ruta.begins_with(CARPETA + "zombi/"):
+			_tras_voces += 1
 
+
+func todo_leido() -> bool:
+	return _por_leer.is_empty() and _leyendo.is_empty() or not Ajustes.con_ahorro("sonido_en_hilo")
+
+
+var _tras_voces := 0  # cuántos quedan por leer cuando las voces de los infectados ya están pedidas
+
+## ¿Están ya leídas las voces de los infectados? (31/12) Si no, el primer gruñido las leía de golpe: 30-40 ms.
+func voces_leidas() -> bool:
+	if _por_leer.is_empty() or not Ajustes.con_ahorro("sonido_en_hilo"):
+		return true
+	if _por_leer.size() > _tras_voces:
+		return false
+	for ruta in _leyendo:
+		if ruta.contains("/zombi/"):
+			return false
+	return true
+
+
+var _leyendo: PackedStringArray = []  # los que están leyendo otros hilos ("sonido_en_hilo")
+const LEE_JUNTOS := 48
 
 func _leer_uno() -> void:
 	var ultimo := _por_leer.size() - 1
+	if Ajustes.con_ahorro("sonido_en_hilo") or not _leyendo.is_empty():
+		for i in range(_leyendo.size() - 1, -1, -1):
+			if ResourceLoader.load_threaded_get_status(_leyendo[i]) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				_leidos.append(ResourceLoader.load_threaded_get(_leyendo[i]) as AudioStream)
+				_leyendo.remove_at(i)
+		while _leyendo.size() < LEE_JUNTOS and not _por_leer.is_empty():
+			var ruta := _por_leer[_por_leer.size() - 1]
+			_por_leer.resize(_por_leer.size() - 1)
+			if ResourceLoader.load_threaded_request(ruta) == OK:
+				_leyendo.append(ruta)
+		return
 	_leidos.append(load(_por_leer[ultimo]) as AudioStream)
 	_por_leer.resize(ultimo)
 
@@ -134,7 +172,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if not _por_leer.is_empty():
+	if not _por_leer.is_empty() or not _leyendo.is_empty():
 		_leer_uno()
 	var justo: bool = Ajustes.con_ahorro("guiones_justos")
 	_espera_vigilar -= delta

@@ -70,7 +70,7 @@ func _voz_centro() -> AudioStreamPlayer:
 
 
 func _process(delta: float) -> void:
-	if not _por_cargar.is_empty():  # uno por fotograma, para que no se note
+	if not _por_cargar.is_empty() and SonidoVivo.todo_leido():  # uno por fotograma, para que no se note
 		SonidoVivo.variantes("armas/" + _por_cargar.pop_front())
 	for v: AudioStreamPlayer in _yendose.keys():
 		v.volume_db -= _yendose[v] * delta
